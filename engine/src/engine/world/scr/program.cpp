@@ -1,6 +1,7 @@
 #include "scr/program.h"
 
 #include <algorithm>
+#include <cctype>
 #include <string>
 
 #include "big/archive.h"
@@ -8,6 +9,15 @@
 
 namespace scr {
 namespace {
+
+bool sameRuleName(std::string_view a, std::string_view b) {
+    // 0x6EF000 uses _stricmp on the name in a rule literal and the loaded rule name.
+    if (a.size() != b.size()) return false;
+    for (size_t i = 0; i < a.size(); ++i)
+        if (std::tolower(static_cast<unsigned char>(a[i])) !=
+            std::tolower(static_cast<unsigned char>(b[i]))) return false;
+    return true;
+}
 
 res::Resource resource(const big::Library& library, u32 key) {
     auto bytes = library.read(key);
@@ -41,10 +51,19 @@ Program Program::load(const big::Library& library, u32 key) {
             out.linkCalls(rule.inputs);
             out.linkCalls(rule.outputs);
             out.linkCalls(rule.execution);
+            out.linkRules(rule.inputs);
+            out.linkRules(rule.outputs);
+            out.linkRules(rule.execution);
         }
     for (const auto& [_, list] : out.libraries)
-        for (const Procedure& proc : list.procedures) out.linkCalls(proc.nodes);
-    for (const auto& [_, function] : out.functions) out.linkCalls(function.nodes);
+        for (const Procedure& proc : list.procedures) {
+            out.linkCalls(proc.nodes);
+            out.linkRules(proc.nodes);
+        }
+    for (const auto& [_, function] : out.functions) {
+        out.linkCalls(function.nodes);
+        out.linkRules(function.nodes);
+    }
     return out;
 }
 
@@ -53,6 +72,35 @@ const Procedure* Program::procedure(std::string_view name) const {
         for (const Procedure& proc : list.procedures)
             if (proc.name == name) return &proc;
     return nullptr;
+}
+
+const Rule* Program::rule(std::string_view name) const {
+    for (const auto& [_, list] : rules)
+        for (const Rule& candidate : list.rules)
+            if (sameRuleName(candidate.name, name)) return &candidate;
+    return nullptr;
+}
+
+void Program::linkRules(std::span<const u32> code) {
+    // 0x700060 leaves a 0x88-byte rule reference in the widened stream. The first 0x40
+    // bytes are its name; 0x6EF000 lazily replaces its +0x40 word with a 1-based index.
+    for (size_t ip = 0; ip < code.size(); ++ip) {
+        if (code[ip] != 0x00340000) continue;
+        if (code.size() - ip < 18) throw core::LoadError("SCR rule literal exceeds stream");
+        std::string name;
+        for (size_t word = ip + 1; word < ip + 17 && name.size() < 64; ++word) {
+            const u32 packed = code[word];
+            for (int byte = 0; byte < 4 && name.size() < 64; ++byte) {
+                const char c = char(packed >> (byte * 8));
+                if (!c) break;
+                name.push_back(c);
+            }
+            if (name.size() < (word - ip) * 4) break;
+        }
+        if (name.empty() || !rule(name)) throw core::LoadError("SCR rule has no target: " + name);
+        ++linkedRules;
+        ip += 17;
+    }
 }
 
 void Program::linkCalls(std::span<const u32> code) {

@@ -10,8 +10,8 @@
 namespace scr {
 
 Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Program* program,
-                     NativeHost* nativeHost, u32 baseObject)
-    : localDefs_(&locals), program_(program), nativeHost_(nativeHost),
+                     NativeHost* nativeHost, u32 baseObject, RuleControl* ruleControl)
+    : localDefs_(&locals), program_(program), nativeHost_(nativeHost), ruleControl_(ruleControl),
       localBytes_(locals.bufferSize, 0), globalBytes_(globals ? globals->bufferSize : 0, 0),
       currentObject_(baseObject), baseObject_(baseObject) {
     if (!locals.initial.empty()) {
@@ -113,6 +113,15 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     push({reinterpret_cast<u8*>(const_cast<u32*>(code.data() + ip + 2)),
                           size_t(count) * 4, false});
                     ip += 2 + count; break;
+                }
+                case 0x00340000: {  // 0x700060: 0x88-byte wide rule ref, name in first 0x40
+                    // The PC widens all 18 source words to 0x90 bytes. Its lazy linker
+                    // (0x6EF000) resolves the name to a rule index at ref+0x40. Retain the
+                    // shipped name; RuleControl performs that same lookup on use.
+                    require(ip + 1, 17);
+                    push({reinterpret_cast<u8*>(const_cast<u32*>(code.data() + ip + 1)),
+                          17 * sizeof(u32), false});
+                    ip += 18; break;
                 }
                 case 0x081D0000: {  // 0x6F4890: CVTSI2SS, signed integer to float
                     const f32 value = f32(i32(load(pop())));
@@ -231,6 +240,26 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (stock.size < 0x8c) throw std::runtime_error("SCR stock is smaller than 140 bytes");
                     if (!stock.writable) throw std::runtime_error("SCR stock is not writable");
                     std::memset(stock.bytes, 0, 0x8c);
+                    ++ip; break;
+                }
+                case 0x1BDA0000:
+                case 0x1BDB0000: {  // 0x6EF000 -> 0x66EAF0 / 0x66E900
+                    if (!ruleControl_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR rule control has no model host"};
+                    const Address ref = pop();
+                    if (ref.size < 64) throw std::runtime_error("SCR rule reference is too small");
+                    const auto end = static_cast<const u8*>(std::memchr(ref.bytes, 0, 64));
+                    if (!end) throw std::runtime_error("SCR rule name is unterminated");
+                    const std::string_view name(reinterpret_cast<const char*>(ref.bytes),
+                                                size_t(end - ref.bytes));
+                    if (op == 0x1BDA0000) ruleControl_->unpause(name);
+                    else ruleControl_->pause(name);
+                    ++ip; break;
+                }
+                case 0x1BE10000: {  // 0x66E860: pause the currently executing rule
+                    if (!ruleControl_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR rule control has no model host"};
+                    ruleControl_->pauseCurrent();
                     ++ip; break;
                 }
                 case 0x080C0000: {  // 0x6FBD40: select ultraobj for subsequent native operations
@@ -394,6 +423,14 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const i64 to = i64(ip + 1) + i32(code[ip + 1]);
                     if (to < 0 || to >= i64(code.size())) throw std::runtime_error("SCR jump outside stream");
                     ip = size_t(to); break;
+                }
+                case 0x08190000: {  // 0x6FA660: set this slot/rule's next execution PC
+                    require(ip, 2);
+                    const i64 to = i64(ip) + i32(code[ip + 1]);
+                    if (to < 0 || to >= i64(code.size()))
+                        throw std::runtime_error("SCR meta resume address outside stream");
+                    metaResumeWord_ = size_t(to);
+                    ip += 2; break;
                 }
                 case 0x07D30000: {  // 0x6FB8E0: reverse-search case table; pair zero is default
                     require(ip, 2);

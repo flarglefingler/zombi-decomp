@@ -25,6 +25,16 @@ public:
     virtual i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) = 0;
 };
 
+// 0x6EF000 resolves a rule literal's name against the current model on first use, ignoring
+// case. 0x66E900/0x66EAF0/0x66E860 then change that model's rule-state flags.
+class RuleControl {
+public:
+    virtual ~RuleControl() = default;
+    virtual void pause(std::string_view name) = 0;
+    virtual void unpause(std::string_view name) = 0;
+    virtual void pauseCurrent() = 0;
+};
+
 struct EvalResult {
     enum Status { Returned, Waiting, Unsupported, Invalid } status = Returned;
     size_t nextWord = 0;
@@ -37,10 +47,11 @@ class Evaluator {
 public:
     explicit Evaluator(const Variables& locals, const Variables* globals = nullptr,
                        const Program* program = nullptr, NativeHost* nativeHost = nullptr,
-                       u32 baseObject = 0);
+                       u32 baseObject = 0, RuleControl* ruleControl = nullptr);
     EvalResult run(std::span<const u32> code, size_t firstWord = 0);
     const std::vector<u8>& locals() const { return localBytes_; }
     const std::vector<u8>& globals() const { return globalBytes_; }
+    std::optional<size_t> metaResumeWord() const { return metaResumeWord_; }
 
 private:
     struct Address { u8* bytes = nullptr; size_t size = 0; bool writable = true; };
@@ -58,6 +69,7 @@ private:
     const Variables* localDefs_;
     const Program* program_;
     NativeHost* nativeHost_;
+    RuleControl* ruleControl_;
     std::vector<u8> localBytes_;
     std::vector<u8> globalBytes_;
     // 0x66E3E0 stores a vector as three adjacent 32-bit values on the temporary stack.
@@ -69,6 +81,7 @@ private:
     unsigned procedureDepth_ = 0;
     u32 currentObject_ = 0;
     u32 baseObject_ = 0;
+    std::optional<size_t> metaResumeWord_;
 };
 
 }  // namespace scr

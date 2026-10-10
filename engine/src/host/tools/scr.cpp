@@ -13,6 +13,7 @@
 #include "scr/evaluator.h"
 #include "scr/native_host.h"
 #include "scr/program.h"
+#include "scr/rule_states.h"
 #include "wor/objects.h"
 
 namespace {
@@ -126,6 +127,12 @@ int vmCheck() {
                      castResult.status, std::bit_cast<f32>(bits), castResult.reason.c_str());
         return 1;
     }
+    scr::Evaluator metaEvaluator(variables);
+    const u32 metaStream[] = {0x00140000, 0, 0x08190000, u32(-2), 0};
+    const scr::EvalResult metaResult = metaEvaluator.run(metaStream);
+    if (metaResult.status != scr::EvalResult::Returned ||
+        metaEvaluator.metaResumeWord() != 0)
+        throw std::runtime_error("SCR meta resume PC check failed");
     scr::Variables globals;
     globals.bufferSize = 80;
     globals.initial.resize(80);
@@ -346,6 +353,7 @@ int main(int argc, char** argv) {
         std::array<unsigned, 6> counts{};
         unsigned graphs = 0;
         size_t linkedCalls = 0;
+        size_t linkedRules = 0;
         for (const auto& archive : library.archives()) {
             for (const big::Entry& entry : archive->entries()) {
                 if (library.find(entry.key)->entry != &entry) continue;
@@ -370,6 +378,7 @@ int main(int argc, char** argv) {
                         case 2: {
                             const scr::Program program = scr::Program::load(library, entry.key);
                             linkedCalls += program.linkedCalls;
+                            linkedRules += program.linkedRules;
                             ++graphs;
                             if (entry.key == 0xE4200579) {  // shipped helicopter script graph
                                 scr::Variables empty;
@@ -432,6 +441,36 @@ int main(int argc, char** argv) {
                                 if (result.status != scr::EvalResult::Returned || actual != 1 || !probe.seen)
                                     throw std::runtime_error("shipped LD_Test_ActorPivotInBV call failed: " +
                                                              result.reason);
+                                scr::RuleStates rules(program);
+                                struct ZoneProbe final : scr::NativeHost {
+                                    i32 callAINative(u32 object, std::string_view name,
+                                                     std::span<u8> stock) override {
+                                        return object == 0x5F10BCE3 && name == "Test_ActorPivotInBV" &&
+                                               stock.size() == 0x8c ? 1 : -1;
+                                    }
+                                } zone;
+                                const scr::Rule* start = program.rule("start_thunder");
+                                const scr::Rule* sun = program.rule("SUN_THUNDER");
+                                if (!start || !sun)
+                                    throw std::runtime_error("shipped thunder rules not linked");
+                                auto flagsFor = [&](const scr::Rule* rule) {
+                                    for (const auto& state : rules.entries())
+                                        if (state.rule == rule) return state.flags;
+                                    throw std::runtime_error("shipped rule missing from rule states");
+                                };
+                                if (flagsFor(start) != 0 || flagsFor(sun) != 2)
+                                    throw std::runtime_error("shipped rule initial flags mismatch");
+                                rules.setCurrent(start);
+                                scr::Evaluator startVm(start->variables, &program.model.variables,
+                                                       &program, &zone, 0, &rules);
+                                const scr::EvalResult startResult = startVm.run(start->execution);
+                                if (startResult.status != scr::EvalResult::Returned ||
+                                    flagsFor(sun) != 0 || flagsFor(start) != 2)
+                                    throw std::runtime_error("shipped Start_Thunder rule control failed: " +
+                                                             startResult.reason);
+                                rules.reset();
+                                if (flagsFor(start) != 0 || flagsFor(sun) != 2)
+                                    throw std::runtime_error("SCR rule-state reset failed");
                             }
                             break;
                         }
@@ -450,7 +489,7 @@ int main(int argc, char** argv) {
                     counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], graphs,
                     linkedCalls);
         return counts == std::array<unsigned, 6>{36, 23, 23, 15, 3, 6} && graphs == 23 &&
-               linkedCalls == 518 ? 0 : 1;
+               linkedCalls == 518 && linkedRules == 88 ? 0 : 1;
     } catch (const std::exception& e) {
         std::fprintf(stderr, "zd_scr: %s\n", e.what());
         return 1;
