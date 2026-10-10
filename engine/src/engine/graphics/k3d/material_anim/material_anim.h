@@ -31,6 +31,7 @@ struct MatAnimDraw {
         bool splash = false;
         f32 curves[4] = {};    // f4_Curves
         f32 colorAlpha = 1;    // f4_Color.w
+        std::optional<MaterialLayer::Sky> sky; // the SkyMat instance's mutable copy
         // A Projector layer's projections as its update left them (null for another class, or
         // without a projection)
         std::shared_ptr<const MatAnimProjectorDraw> projector;
@@ -57,6 +58,7 @@ public:
     // switches the layer (value 0 inactive, else active), every other parameter goes to the layer's class.
     void setInt(u32 level, u32 param, i32 value);
     void setFloat(u32 level, u32 param, f32 value);
+    void setFloat4(u32 level, u32 param, const f32 value[4]);
     // MATANIM_GetInt (0x499D00) and MATANIM_GetFloat (0x499C30), read at once: the level's low 16 bits
     // clamped to the last layer; GetInt's 0x10000001 is the layer's activity, 0x10000002 the layer
     // count; -1 without layers

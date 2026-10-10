@@ -853,6 +853,21 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             const GpuMaterial& m = *d.material;
             SkyUniforms su{};
             std::copy(&m.skyConst[0][0], &m.skyConst[0][0] + 64, &su.c[0][0]);
+            if (d.matAnim && d.matAnim->sky) {
+                // The render instance's SkyMat copy (0x4EB000), after SCR's
+                // MATANIM_SetFloat4 command 6 (0x4EAEC0). The source .mta
+                // remains immutable and supplies the other sky constants.
+                const auto& sky = *d.matAnim->sky;
+                for (int c = 0; c < 3; ++c) {
+                    su.c[0][c] = sky.colorUp[c];
+                    su.c[1][c] = sky.colorDown[c];
+                    su.c[4][c] = sky.sunColor[c];
+                    su.c[5][c] = sky.haloColor[c];
+                    su.c[7][c] = sky.colorBack[c];
+                }
+                for (int layer = 0; layer < 4; ++layer)
+                    std::copy_n(sky.layers[layer].color, 4, su.c[9 + 2 * layer]);
+            }
             su.flags[0] = m.skyFlags;
             [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
             DrawUniforms du = d.uniforms;

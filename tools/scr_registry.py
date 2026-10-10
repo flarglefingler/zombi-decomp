@@ -21,7 +21,11 @@ from zombi.resource import Resource
 from zombi.scr import read_procedure_list, read_rule_list, read_script_function
 
 
-REGISTRATIONS = ((0x618F30, 0x61BCE5), (0x657520, 0x6678FD))
+# 0x7D7630 registers the visual/modifier interface's AI natives by adding the
+# interface ID at this+0x10 to each family ID. The shipped SCR words 0x0D0003,
+# 0xAB0003, 0xAE0003 and 0xB00003 establish that the live ID here is 3.
+REGISTRATIONS = ((0x618F30, 0x61BCE5, 0), (0x657520, 0x6678FD, 0),
+                 (0x7D7630, 0x7D9998, 3))
 NATIVE_REGISTER = 0xB7E6E0  # AI native registry call, e.g. 0x7550F2 for OBJ_MDFGet
 
 
@@ -32,7 +36,7 @@ def registry(exe: Path):
     dis.detail = True
     dis.skipdata = True
     entries = {}
-    for start, end in REGISTRATIONS:
+    for start, end, interface in REGISTRATIONS:
         code = pe.get_data(start - base, end - start)
         instructions = list(dis.disasm(code, start))
         for i, instruction in enumerate(instructions):
@@ -41,7 +45,7 @@ def registry(exe: Path):
             imm = instruction.operands[1]
             if imm.type != X86_OP_IMM or imm.imm < 0x10000:
                 continue
-            op = imm.imm
+            op = imm.imm + interface
             name = ""
             for following in instructions[i + 1:i + 8]:
                 if following.mnemonic != "mov" or len(following.operands) != 2:

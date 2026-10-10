@@ -86,6 +86,16 @@ void MatAnimInstance::setFloat(u32 level, u32 param, f32 value) {
     }
 }
 
+void MatAnimInstance::setFloat4(u32 level, u32 param, const f32 value[4]) {
+    // Render-list command 6 (0x4EAEC0 -> 0x4996D0): -1 broadcasts,
+    // otherwise the low 16 bits select a layer and clamp to the last.
+    if (level == 0xFFFFFFFFu) {
+        for (MatAnimLayer& l : layers_) l.setFloat4(param, value);
+    } else if (!layers_.empty()) {
+        layers_[clampLevel(level, layers_.size())].setFloat4(param, value);
+    }
+}
+
 i32 MatAnimInstance::getInt(u32 level, u32 param) const {
     // 0x499D00
     if (layers_.empty()) return -1;
@@ -130,6 +140,7 @@ MatAnimDraw MatAnimInstance::draw(u32 sub) const {
         dl.splash = l.splash();
         std::copy(l.curves(), l.curves() + 4, dl.curves);
         dl.colorAlpha = l.colorAlpha();
+        dl.sky = l.sky();
         if (const MatAnimProjector* p = l.projector(); p && p->draw().count)
             dl.projector = std::make_shared<MatAnimProjectorDraw>(p->draw());
         d.layers.push_back(dl);

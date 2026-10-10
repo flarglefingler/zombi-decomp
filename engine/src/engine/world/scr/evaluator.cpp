@@ -132,7 +132,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 case 0x00190000:
                     require(ip, 2); pushValue(code[ip + 1]); ip += 2; break;
                 case 0x00170000:
-                case 0x005F0000: {  // 0x700120: pointer to the inline narrow-string bytes
+                case 0x005F0000: {  // 0x700120: inline bytes; 0x5F is UTF-16LE (0x6EDD90)
                     require(ip, 2);
                     const u32 count = code[ip + 1];
                     require(ip + 2, count);
@@ -425,6 +425,41 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     currentModifier_ = 0;
                     if (!nativeHost_->modifierFloatSet(modifier, param, index, value))
                         return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Setf handle is unresolved"};
+                    ++ip; break;
+                }
+                case 0x00AB0003: {  // 0x7D7630 registration: MATANIM_CreateInstanceAnim, interface 3
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR material animation has no world host"};
+                    const i32 sub = i32(load(pop()));
+                    const u32 modifier = currentModifier_;
+                    currentModifier_ = 0;  // 0x7D50C0 consumes the selected ultramdf
+                    const auto instance = nativeHost_->materialAnimCreate(modifier, sub);
+                    if (!instance)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR material animation modifier is unresolved"};
+                    pushValue(*instance);
+                    ++ip; break;
+                }
+                case 0x00AE0003: {  // 0x7D7630 registration: MATANIM_SetFloat, interface 3
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR material animation has no world host"};
+                    const f32 value = std::bit_cast<f32>(load(pop()));
+                    const i32 param = i32(load(pop()));
+                    const i32 level = i32(load(pop()));
+                    const u32 instance = load(pop());
+                    if (!nativeHost_->materialAnimFloatSet(instance, level, param, value))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR material animation handle is unresolved"};
+                    ++ip; break;
+                }
+                case 0x00B00003: {  // 0x7D6A10: MATANIM_SetFloat4, seven address arguments
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR material animation has no world host"};
+                    std::array<f32, 4> value{};
+                    for (int i = 3; i >= 0; --i) value[size_t(i)] = std::bit_cast<f32>(load(pop()));
+                    const i32 param = i32(load(pop()));
+                    const i32 level = i32(load(pop()));
+                    const u32 instance = load(pop());
+                    if (!nativeHost_->materialAnimFloat4Set(instance, level, param, value))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR material animation handle is unresolved"};
                     ++ip; break;
                 }
                 case 0x1C050000: {  // 0x668850 -> 0x6688B0: general AI native call

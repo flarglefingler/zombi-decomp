@@ -62,6 +62,16 @@ public:
     virtual bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) {
         (void)modifier; (void)param; (void)index; (void)value; return false;
     }
+    virtual std::optional<u32> materialAnimCreate(u32 modifier, i32 sub) {
+        (void)modifier; (void)sub; return std::nullopt;
+    }
+    virtual bool materialAnimFloatSet(u32 instance, i32 level, i32 param, f32 value) {
+        (void)instance; (void)level; (void)param; (void)value; return false;
+    }
+    virtual bool materialAnimFloat4Set(u32 instance, i32 level, i32 param,
+                                       std::array<f32, 4> value) {
+        (void)instance; (void)level; (void)param; (void)value; return false;
+    }
 };
 
 // 0x6EF000 resolves a rule literal's name against the current model on first use, ignoring

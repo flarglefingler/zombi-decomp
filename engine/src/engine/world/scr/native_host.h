@@ -1,10 +1,12 @@
 #pragma once
 
+#include <memory>
 #include <unordered_map>
 
 #include "scr/evaluator.h"
 
 namespace ai { class ClassRegistrator; }
+namespace k3d { class MatAnimInstance; }
 namespace obj { class GameObject; class Modifier; }
 namespace wor { class Objects; }
 
@@ -27,6 +29,10 @@ public:
     bool modifierApplySet(u32 modifier, bool on) override;
     bool modifierRenderSet(u32 modifier, bool on) override;
     bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) override;
+    std::optional<u32> materialAnimCreate(u32 modifier, i32 sub) override;
+    bool materialAnimFloatSet(u32 instance, i32 level, i32 param, f32 value) override;
+    bool materialAnimFloat4Set(u32 instance, i32 level, i32 param,
+                               std::array<f32, 4> value) override;
 
     // The same dispatcher with an already-resolved object, for checks and object references.
     static i32 callOnObject(obj::GameObject& object, const ai::ClassRegistrator& classes,
@@ -41,6 +47,8 @@ private:
     u32 nextHandle_ = 2;
     std::unordered_map<u32, Handle> handles_;
     std::unordered_map<obj::Modifier*, u32> reverseHandles_;
+    std::unordered_map<u32, std::weak_ptr<k3d::MatAnimInstance>> animHandles_;
+    std::unordered_map<k3d::MatAnimInstance*, u32> reverseAnimHandles_;
 };
 
 }  // namespace scr

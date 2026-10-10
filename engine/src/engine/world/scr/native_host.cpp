@@ -3,6 +3,8 @@
 #include "abi/reflx.h"
 #include "ai/class_registrator.h"
 #include "ai/modifier.h"
+#include "k3d/material_anim/material_anim.h"
+#include "k3d/material_anim/material_anim_natives.h"
 #include "obj/game_object.h"
 #include "obj/modifier.h"
 #include "obj/natives.h"
@@ -123,6 +125,45 @@ bool WorldNativeHost::modifierRenderSet(u32 id, bool on) {
 bool WorldNativeHost::modifierFloatSet(u32 id, i32 param, i32 index, f32 value) {
     if (id && !modifier(id)) return false;
     obj::MDF_Setf(modifier(id) ? modifier(id)->handle() : nullptr, param, index, value);
+    return true;
+}
+
+std::optional<u32> WorldNativeHost::materialAnimCreate(u32 id, i32 sub) {
+    obj::Modifier* selected = modifier(id);
+    if (id && !selected) return std::nullopt;
+    const i64 value = k3d::MATANIM_CreateInstanceAnim(selected ? selected->handle() : nullptr, sub);
+    if (!value) return 0;
+    auto* instance = reinterpret_cast<k3d::MatAnimInstance*>(value);
+    if (const auto old = reverseAnimHandles_.find(instance); old != reverseAnimHandles_.end()) {
+        const auto live = animHandles_.at(old->second).lock();
+        if (live && live.get() == instance) return old->second;
+    }
+    const u32 handleId = nextHandle_;
+    nextHandle_ += 2;
+    animHandles_[handleId] = instance->shared_from_this();
+    reverseAnimHandles_[instance] = handleId;
+    return handleId;
+}
+
+bool WorldNativeHost::materialAnimFloatSet(u32 id, i32 level, i32 param, f32 value) {
+    if (!id) return true;  // 0x7D6E30 returns without an instance.
+    const auto found = animHandles_.find(id);
+    if (found == animHandles_.end()) return false;
+    const auto instance = found->second.lock();
+    if (!instance) return false;
+    k3d::MATANIM_SetFloat(reinterpret_cast<i64>(instance.get()), level, param, value);
+    return true;
+}
+
+bool WorldNativeHost::materialAnimFloat4Set(u32 id, i32 level, i32 param,
+                                             std::array<f32, 4> value) {
+    if (!id) return true;  // 0x7D6C20 returns without an instance.
+    const auto found = animHandles_.find(id);
+    if (found == animHandles_.end()) return false;
+    const auto instance = found->second.lock();
+    if (!instance) return false;
+    k3d::MATANIM_SetFloat4(reinterpret_cast<i64>(instance.get()), level, param,
+                           value[0], value[1], value[2], value[3]);
     return true;
 }
 

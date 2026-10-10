@@ -10,6 +10,8 @@
 #include "big/archive.h"
 #include "ai/class_registrator.h"
 #include "ai/modifier.h"
+#include "k3d/material_anim/material_anim_commands.h"
+#include "k3d/visual/visual_modifier.h"
 #include "scr/format.h"
 #include "scr/evaluator.h"
 #include "scr/native_host.h"
@@ -393,6 +395,28 @@ int main(int argc, char** argv) {
         world.destroy(*probeObject);
         if (native.modifierApplySet(*modifierHandle, true))
             throw std::runtime_error("SCR destroyed modifier handle remained valid");
+        // Front Gates' shipped init (0x5F10C6B6) takes CloudSkyFoggy's visual
+        // modifier and calls MATANIM_CreateInstanceAnim(sub 0). Exercise the
+        // same asset and host handle rather than a fabricated animation.
+        if (!world.load(0x7DD06AA3u))
+            throw std::runtime_error("Front Gates SCR visual did not load");
+        const auto visualHandle = native.objectModifierGet(0x7DD06AA3u, 3, 0);
+        if (!visualHandle || !*visualHandle)
+            throw std::runtime_error("Front Gates SCR visual modifier missing");
+        const auto animation = native.materialAnimCreate(*visualHandle, 0);
+        if (!animation || !*animation || (*animation & 1u) ||
+            !native.materialAnimFloat4Set(*animation, 0, 0x80015,
+                                          {0.2f, 0.3f, 0.4f, 0.5f}))
+            throw std::runtime_error("Front Gates SCR material animation handle failed");
+        world.matAnimCommands().run();
+        obj::GameObject* cloud = world.loadedObject(0x7DD06AA3u);
+        auto* visual = cloud ? dynamic_cast<k3d::VisualModifier*>(cloud->modifiers()[0].get()) : nullptr;
+        const auto drawn = visual ? visual->item() : k3d::VisualItem{};
+        if (drawn.matAnims.empty() || drawn.matAnims[0].layers.empty() ||
+            !drawn.matAnims[0].layers[0].sky ||
+            drawn.matAnims[0].layers[0].sky->layers[0].color[0] != 0.2f ||
+            drawn.matAnims[0].layers[0].sky->layers[0].color[3] != 0.5f)
+            throw std::runtime_error("Front Gates SCR animated sky colour was not drawn");
         std::array<unsigned, 6> counts{};
         unsigned graphs = 0;
         size_t linkedCalls = 0;
