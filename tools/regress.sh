@@ -445,6 +445,7 @@ TEXTS=(
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
   "sound_room_reverb|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set GPE_Alarm_Warning --source -80,4,59 --source-only --camera -76,4,59 --stop-source-at 3.3 --seconds 4.25 --render /tmp/zdecomp-regress-sound-room-reverb.wav"
+  "ambience_area_boundaries|check_area_ambience.py"
   "sound_propagation_clear|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -76,8,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-clear.wav"
   "sound_propagation_wall|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -72,4,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-wall.wav"
   "sound_propagation_door_closed|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
@@ -488,10 +489,12 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_survivor_look.py || $tool == check_door_attachments.py ]]; then
+    if [[ $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
-      ZD_SAVE_DIR=$save_dir ZD_PLAYER=$player_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"
+      local sound_bin=$BIN/zd_sound
+      [[ $sound_bin == /* ]] || sound_bin=$ROOT/$sound_bin
+      ZD_SAVE_DIR=$save_dir ZD_PLAYER=$player_bin ZD_SOUND=$sound_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"
     else
       ZD_SAVE_DIR=$save_dir $BIN/$tool $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
     fi

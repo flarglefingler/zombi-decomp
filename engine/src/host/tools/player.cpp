@@ -184,7 +184,7 @@ int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim] [--fields] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
+                             "[--anim] [--fields] [--sound-sources] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
                              "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
@@ -212,6 +212,7 @@ int main(int argc, char** argv) {
     std::string lootFilter;  // --loot NAME
     bool loot = false;
     bool fields = false;
+    bool soundSources = false;
     bool zombies = false;
     bool outfits = false;  // --outfits
     bool lookRows = false;
@@ -424,6 +425,8 @@ int main(int argc, char** argv) {
             lootFilter = argv[++i];
         } else if (a == "--fields") {
             fields = withSound = true;
+        } else if (a == "--sound-sources") {
+            soundSources = fields = withSound = true;
         } else if (a == "--zombies") {
             zombies = true;
         } else if (a == "--outfits") {
@@ -649,13 +652,14 @@ int main(int argc, char** argv) {
         soundWorld = std::make_unique<snd::SoundWorld>(*sound, scene);
         player.setSoundWorld(soundWorld.get());
     }
-    // An area change's level (docs/gameplay/flow/streaming.md 4): the sound world built again (the
-    // previous one kept: the doors' binds point into it)
-    std::vector<std::unique_ptr<snd::SoundWorld>> soundWorldsGone;
+    // The loader commit keeps sound players for retained objects and stops the
+    // dropped worlds' players (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     player.setLevelChanged([&](const k3d::Scene& s, cob::World&) {
         if (!soundWorld) return;
-        soundWorldsGone.push_back(std::move(soundWorld));
-        soundWorld = std::make_unique<snd::SoundWorld>(*sound, s);
+        auto next = std::make_unique<snd::SoundWorld>(*sound, s);
+        next->takeRetainedFrom(*soundWorld);
+        soundWorld = std::move(next);
+        soundWorld->activate();
         player.setSoundWorld(soundWorld.get());
     });
     player.setLocalSecond(localSecond);
@@ -1469,6 +1473,14 @@ int main(int argc, char** argv) {
             lastFields[i] = what;
         }
     };
+    std::vector<std::string> lastSources;
+    auto sourcesCheck = [&](u32 f) {
+        const std::vector<std::string> now = soundWorld->activeSources();
+        if (now == lastSources) return;
+        std::printf("%6u %7.3f ambient sources %zu\n", f, f * dt, now.size());
+        for (const std::string& s : now) std::printf("%6u %7.3f ambient source %s\n", f, f * dt, s.c_str());
+        lastSources = now;
+    };
     u32 frame = 0;
     // --paf: a paf to the player every period (the first a period in), before the frame
     const u32 pafEvery = pafPeriod > 0.0f ? std::max(1u, u32(std::lround(pafPeriod / dt))) : 0;
@@ -1777,6 +1789,7 @@ int main(int argc, char** argv) {
         if (commodes) commodesCheck(frame);
         if (loot) lootCheck(frame);
         if (soundWorld) fieldsCheck(frame);
+        if (soundSources && soundWorld) sourcesCheck(frame);
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
         survivorVisualsCheck(frame);

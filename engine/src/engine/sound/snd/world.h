@@ -30,6 +30,14 @@ public:
     SoundWorld(System& system, const k3d::Scene& scene);
     ~SoundWorld();
 
+    // A streaming commit keeps the same object instances for worlds still named by the
+    // next state (0x610FD0 -> 0x60EC90). Keep their active kit/field players too;
+    // the previous world's destructor stops only the dropped objects' instances.
+    void takeRetainedFrom(SoundWorld& previous);
+    // The previous world's destructor clears its occlusion callback. Rebind after the
+    // handoff so the new sound field answers source occlusion probes.
+    void activate();
+
     void update(f32 dt, const Listener& listener);
     // Offline sound diagnostics: keep field states and room mixes, omit ambient beds/emitters.
     void setSourceOnly(bool on) { sourceOnly_ = on; }
@@ -66,6 +74,8 @@ public:
         i32 volume0 = 0, volume1 = 0;  // mB
     };
     std::vector<LayerReport> report() const;
+    // Headless area-boundary checks: active sound-field beds/mixes and object kits.
+    std::vector<std::string> activeSources() const;
     // A bind's name by its UID on a layer, in any field ("-" for none)
     std::string bindName(u32 layer, i32 uid) const;
 
