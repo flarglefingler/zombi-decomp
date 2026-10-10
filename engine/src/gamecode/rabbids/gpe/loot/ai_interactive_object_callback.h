@@ -42,7 +42,7 @@ public:
     // item drawn (DAT_1035C010: kept when (s >> 8 ^ s) % 100 < m_randomPercent, never 0x219)
     void zd_Reset() override;
     // vt+0x14 (0x10178540): the locks' reset (none in the data); with m_Save, the saved items and
-    // dialogs' index ([I] T93); an empty container of the types 1, 3, 4, 5, 7, 8 and 13 shown open
+    // dialogs' index (0x101BE180, savedRead); an empty container of the types 1, 3, 4, 5, 7, 8 and 13 shown open
     // (0x10177E90); the empty text's latch cleared (+0x5AD)
     void zd_Init() override;
     // vt+0x18 (0x101784E0): its sound helper (+0x5B4) on the object, its list +0x5F8 untracked
@@ -111,6 +111,10 @@ public:
     // +0x5A4: the parts' motion (0 still, 1 opening, 2 closing); +0x5A8: open
     i32 partsState() const { return partsState_; }
     bool open() const { return open_; }
+    // Tools: the dialogues' entries, index (+0x5B0) and latch (+0x5A0)
+    i32 zd_DialogCount() const { return i32(dialogs_.size()); }
+    i32 zd_DialogIndex() const { return dialogIndex_; }
+    bool zd_NoMoreDialog() const { return noMoreDialog_; }
 
     // --- The script methods (0x10178970's) ---
     static void methodsRegister();
@@ -137,8 +141,8 @@ private:
     };
     // rabbids::AI_InteractiveObjectCallback::DialogByMission (0x14)
     struct DialogByMission {
-        u32 fromMission = 0;    // +0 m_FromMission
-        u32 fromObjective = 0;  // +8 m_FromObjective
+        i32 fromMission = 0;    // +0 m_FromMission (a data::EnumRef)
+        i32 fromObjective = 0;  // +8 m_FromObjective (a data::EnumRef)
         i32 txdRank = -1;       // +0x10 m_TxdRank
     };
 
@@ -150,6 +154,20 @@ private:
     void enterEnd(bool aborted);             // +0x1A8: 0x10178400
     // The exit callback's activation (+0x2D8's +0x198: 0x10177610)
     void exitActivate();
+
+    // 0x101BE180: with a record in the save's world, the items replaced by it (0x10178170(record, 4,
+    // 0, 0): no player filter, weapons kept) and the dialogues' index set (0x10178150)
+    void savedRead();
+    // 0x10178420 (the enter's activation, unless m_NoMoreDialogByMission): while the index is below
+    // the entries, the latest entry whose mission is reached (dialogPick); when there is one at or
+    // past the index, the index's entry's line played on the object through the dialogue manager
+    // (0x10298830(object, 0, 0, m_TxdRank, -1, 0)), the index advanced and written to the save
+    // (0x101BFAF0, with or without m_Save)
+    void dialogPlay();
+    // 0x101B1B70(m_DialogByMission, the object's vt+0xC (unused), 0): the last entry whose
+    // m_FromMission is active or validated and whose m_FromObjective is none or active or validated
+    // (the first entry also when its mission is none); -1 without the mission manager or a match
+    i32 dialogPick() const;
 
     // --- The animated parts (ai_interactive_object_callback_parts.cpp) ---
     // 0x10177E90: still: the parts' motion opening (+0x5A4 1), each part's progress 0 and its

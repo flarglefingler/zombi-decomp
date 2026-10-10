@@ -578,6 +578,27 @@ bool SaveManager::pickupTaken(u32 key) const {
     return false;
 }
 
+void SaveManager::lootWrite(u32 key, const std::vector<LootItem>& items) {
+    if (World* w = currentWorld()) w->loots[key] = items;
+}
+
+const std::vector<SaveManager::LootItem>* SaveManager::lootRead(u32 key) const {
+    // 0x101BE180 looks in the current map's world only (0x101BCC80: none made)
+    if (const World* w = currentWorld())
+        if (auto it = w->loots.find(key); it != w->loots.end()) return &it->second;
+    return nullptr;
+}
+
+void SaveManager::dialogWrite(u32 key, u32 index) {
+    if (World* w = currentWorld()) w->dialogs[key] = index;
+}
+
+std::optional<u32> SaveManager::dialogRead(u32 key) const {
+    if (const World* w = currentWorld())
+        if (auto it = w->dialogs.find(key); it != w->dialogs.end()) return it->second;
+    return std::nullopt;
+}
+
 void SaveManager::treeUpdate() {
     Node& player = objectField(profile_, "player", "rabbids_save::Player");
     Node& state = objectField(player, "state", "rabbids_save::PlayerState");
@@ -644,6 +665,28 @@ void SaveManager::treeUpdate() {
         Node& pickups = array(n, "pickableObjects");
         for (const auto& [key, value] : record.pickups)
             pickups.children.push_back(flagNode("rabbids_save::PickableObject", key, "taken", value));
+        // rabbids_save::LootInventory (0x101CA8B0: aiRef +0, inventory +4) and
+        // rabbids_save::DialogByMission (0x101CA4E0: aiRef +0, index +4, a u32)
+        Node& loots = array(n, "lootInventories");
+        for (const auto& [key, items] : record.loots) {
+            Node r = makeNode("rabbids_save::LootInventory", 0x20, 4);
+            setU32(objectField(r, "aiRef", "rabbids_save::AIModelRef"), "ownerKey", key);
+            Node& list = array(objectField(r, "inventory", "rabbids_save::InventoryContent"), "items");
+            for (const LootItem& item : items) {
+                Node e = makeNode("rabbids_save::InventoryItem", 0x20, 4);
+                setI32(e, "type", item.type);
+                setI32(e, "count", item.count);
+                list.children.push_back(std::move(e));
+            }
+            loots.children.push_back(std::move(r));
+        }
+        Node& dialogs = array(n, "dialogsByMission");
+        for (const auto& [key, index] : record.dialogs) {
+            Node r = makeNode("rabbids_save::DialogByMission", 0x20, 4);
+            setU32(objectField(r, "aiRef", "rabbids_save::AIModelRef"), "ownerKey", key);
+            setU32(r, "index", index);
+            dialogs.children.push_back(std::move(r));
+        }
         worlds.children.push_back(std::move(n));
     }
     Node& missions = array(objectField(profile_, "missionProgression", "rabbids_save::MissionProgression"), "missions");
@@ -758,6 +801,22 @@ void SaveManager::treeRead() {
             const reflx::View v = world.element("pickableObjects", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 w.pickups[key] = v.boolField("taken").value_or(false);
+        }
+        for (size_t k = 0, n = world.arraySize("lootInventories"); k < n; k++) {
+            const reflx::View v = world.element("lootInventories", k);
+            const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0);
+            if (!key) continue;
+            std::vector<LootItem>& items = w.loots[key];
+            const reflx::View content = v.structField("inventory");
+            for (size_t e = 0, en = content.arraySize("items"); e < en; e++) {
+                const reflx::View item = content.element("items", e);
+                items.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
+            }
+        }
+        for (size_t k = 0, n = world.arraySize("dialogsByMission"); k < n; k++) {
+            const reflx::View v = world.element("dialogsByMission", k);
+            if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
+                w.dialogs[key] = v.u32Field("index").value_or(0);
         }
     }
     missions_.clear();

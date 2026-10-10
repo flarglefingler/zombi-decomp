@@ -5,6 +5,8 @@
 #include <algorithm>
 
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -56,7 +58,9 @@ AI_InteractiveObjectCallback::AI_InteractiveObjectCallback(const reflx::View& va
     }
     for (size_t i = 0, n = values.arraySize("m_DialogByMission"); i < n; i++) {
         const reflx::View e = values.element("m_DialogByMission", i);
-        dialogs_.push_back({0, 0, e.i32Field("m_TxdRank").value_or(-1)});
+        dialogs_.push_back({e.structField("m_FromMission").i32Field("m_value").value_or(0),
+                            e.structField("m_FromObjective").i32Field("m_value").value_or(0),
+                            e.i32Field("m_TxdRank").value_or(-1)});
     }
     all().push_back(this);
 }
@@ -107,8 +111,7 @@ void AI_InteractiveObjectCallback::zd_Reset() {
 void AI_InteractiveObjectCallback::zd_Init() {
     // 0x10178540: the locks reset again (none); (the object's vt+0xC: [I] what it is isn't traced)
     if (save_) {
-        // 0x101BE180: the save's lootInventories record of the object (0x10178170(record, 4, 0, 0))
-        // and dialogsByMission's index (0x10178150). [I] Not mirrored (T93)
+        savedRead();  // 0x101BE180
         if (items_.empty() && (lootType_ == 4 || lootType_ == 1 || lootType_ == 5 || lootType_ == 8 ||
                                lootType_ == 0xD || lootType_ == 7 || lootType_ == 3))
             partsOpen();  // 0x10177E90
@@ -146,6 +149,21 @@ void AI_InteractiveObjectCallback::zd_Update(f32 dt) {
     // (The locks' updates, vt+0x48: none)
     partsUpdate(dt);
     // vt+0x50 (0x10176D80): the locks' 0x1016E060 (none)
+}
+
+void AI_InteractiveObjectCallback::savedRead() {
+    // 0x101BE180: both records by the object's key (vt+0x60), in the current map's world
+    // (0x101BCC80, none made)
+    Universe* u = Universe::instance();
+    if (!u || !object) return;
+    const SaveManager& saves = u->saves();
+    const u32 key = object->zd_SaveKeyGet();
+    if (const auto* record = saves.lootRead(key)) {
+        std::vector<Saved> items;
+        for (const SaveManager::LootItem& i : *record) items.push_back({i.type, i.count});
+        load(items, 4, false, false);  // 0x10178170(record, 4, 0, 0)
+    }
+    if (const auto index = saves.dialogRead(key)) dialogIndex_ = i32(*index);  // 0x10178150
 }
 
 i32 AI_InteractiveObjectCallback::itemTotal() const {

@@ -8,9 +8,13 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/dialog/dialog_manager.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/missions/mission_manager.h"
 #include "rabbids/puppet/human_puppet.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
@@ -162,9 +166,44 @@ void AI_InteractiveObjectCallback::enterActivate() {
     }
     // (A body's 0x10099060: its searched state and the previous survivor's save, [I] T93)
     if (!noMoreDialog_) {
-        // 0x10178420: the next of m_DialogByMission for the current mission played. [I] T93
+        dialogPlay();  // 0x10178420
         noMoreDialog_ = true;
     }
+}
+
+i32 AI_InteractiveObjectCallback::dialogPick() const {
+    // 0x101B1B70 (its third argument 0: an active flag counts as well as a validated one)
+    MissionManager* missions = MissionManager::instance();  // DAT_1039602C
+    if (!missions) return -1;
+    i32 pick = -1;
+    for (size_t i = 0; i < dialogs_.size(); i++) {
+        const DialogByMission& d = dialogs_[i];
+        if (i == 0 && d.fromMission == 0) {
+            pick = i32(i);
+            continue;
+        }
+        s_mission* m = missions->mission(d.fromMission);  // 0x102E6B40
+        if (!m || !(m->active || m->validated)) continue;  // +0x24, +0x25
+        if (d.fromObjective != 0) {
+            const s_objective* o = m->objective(d.fromObjective);  // 0x102E6DC0
+            if (!o || !(o->active || o->validated)) continue;      // +0x38, +0x39
+        }
+        pick = i32(i);
+    }
+    return pick;
+}
+
+void AI_InteractiveObjectCallback::dialogPlay() {
+    // 0x10178420
+    if (dialogIndex_ >= i32(dialogs_.size())) return;
+    const i32 pick = dialogPick();
+    if (pick == -1 || pick < dialogIndex_) return;
+    // The index's entry, not the pick's
+    if (DialogManager* dm = DialogManager::instance())
+        dm->ownerPlay(object, 0, false, dialogs_[size_t(dialogIndex_)].txdRank, -1, 0);  // 0x10298830
+    dialogIndex_++;
+    if (Universe* u = Universe::instance(); u && object)
+        u->saves().dialogWrite(object->zd_SaveKeyGet(), u32(dialogIndex_));  // 0x101BFAF0
 }
 
 void AI_InteractiveObjectCallback::enterEnd(bool) {
@@ -183,8 +222,15 @@ void AI_InteractiveObjectCallback::exitActivate() {
         if (!drc) return;
         drc->lootClose(this, true);  // 0x102ACC70
     }
-    // (m_Save: the items written to the save's lootInventories, 0x101BFBD0: [I] T93; a body's
-    // 0x10099060: [I] T93)
+    if (save_) {
+        // 0x101BFBD0: the items into the save's lootInventories record (0x10178310)
+        if (Universe* u = Universe::instance(); u && object) {
+            std::vector<SaveManager::LootItem> saved;
+            for (const Item& i : items_) saved.push_back({i.type, i.count});
+            u->saves().lootWrite(object->zd_SaveKeyGet(), saved);
+        }
+    }
+    // (A body's 0x10099060: [I] T93)
 }
 
 void AI_InteractiveObjectCallback::closeByApp(zd_Player* player) {
