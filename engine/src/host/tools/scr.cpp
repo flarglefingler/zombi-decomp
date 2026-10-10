@@ -217,7 +217,64 @@ int vmCheck() {
                      switchResult.status, bits, switchResult.reason.c_str());
         return 1;
     }
-    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6\n");
+    scr::Program callProgram;
+    callProgram.libraries.emplace_back();
+    scr::Procedure setter;
+    setter.name = "SetValue";
+    setter.variables.bufferSize = 4;
+    setter.variables.entries.push_back(value);
+    setter.nodes = {
+        0x08210000, 4, 0,        // popproc 4 bytes to local offset 0
+        0x0C1E0000, 20, 4,      // model global offset 20
+        0x0BBA0000, 0,          // procedure local argument
+        0x09F60000,             // affect4
+        0,
+    };
+    callProgram.libraries.back().second.procedures.push_back(std::move(setter));
+    scr::Procedure echo;
+    echo.name = "Echo";
+    echo.variables.bufferSize = 4;
+    echo.variables.entries.push_back(value);
+    echo.nodes = {
+        0x08210000, 4, 0, // popproc
+        0x08240000,       // outprocstack
+        0x0BBA0000, 0,   // local return value
+        0x0C300000, 4, 0, // returnpp
+    };
+    callProgram.libraries.back().second.procedures.push_back(std::move(echo));
+    scr::Variables callGlobals;
+    callGlobals.bufferSize = 24;
+    scr::Evaluator callEvaluator(variables, &callGlobals, &callProgram);
+    const u32 callStream[] = {
+        0x08230000,             // inprocstack
+        0x00140000, 42,         // argument
+        0x08220000, 0xFFFFFFFF, 2, 0x56746553, 0x65756C61, // call "SetValue"
+        0,
+    };
+    const scr::EvalResult callResult = callEvaluator.run(callStream);
+    std::memcpy(&bits, callEvaluator.globals().data() + 20, 4);
+    if (callResult.status != scr::EvalResult::Returned || bits != 42) {
+        std::fprintf(stderr, "SCR VM procedure argument/global check failed: status %u value %u (%s)\n",
+                     callResult.status, bits, callResult.reason.c_str());
+        return 1;
+    }
+    scr::Evaluator returnEvaluator(variables, &callGlobals, &callProgram);
+    const u32 returnStream[] = {
+        0x0BBA0000, 0,         // caller's assignment destination stays on its stack
+        0x08230000,            // inprocstack records that stack depth
+        0x00140000, 17,
+        0x08220000, 0xFFFFFFFF, 2, 0x6F686345, 0, // call "Echo"
+        0x09F60000,
+        0,
+    };
+    const scr::EvalResult returnResult = returnEvaluator.run(returnStream);
+    std::memcpy(&bits, returnEvaluator.locals().data(), 4);
+    if (returnResult.status != scr::EvalResult::Returned || bits != 17) {
+        std::fprintf(stderr, "SCR VM procedure return check failed: status %u value %u (%s)\n",
+                     returnResult.status, bits, returnResult.reason.c_str());
+        return 1;
+    }
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17\n");
     return 0;
 }
 
@@ -259,6 +316,28 @@ int main(int argc, char** argv) {
                             const scr::Program program = scr::Program::load(library, entry.key);
                             linkedCalls += program.linkedCalls;
                             ++graphs;
+                            if (entry.key == 0xE4200579) {  // shipped helicopter script graph
+                                scr::Variables empty;
+                                scr::Evaluator vm(empty, &program.model.variables, &program);
+                                const std::string name = "SCR_Helico_SetInitSpeed";
+                                std::vector<u32> code = {
+                                    0x08230000, 0x00150000, std::bit_cast<u32>(42.0f),
+                                    0x08220000, 0xFFFFFFFF, u32((name.size() + 3) / 4),
+                                };
+                                for (size_t at = 0; at < name.size(); at += 4) {
+                                    u32 packed = 0;
+                                    for (size_t byte = 0; byte < 4 && at + byte < name.size(); ++byte)
+                                        packed |= u32(u8(name[at + byte])) << (byte * 8);
+                                    code.push_back(packed);
+                                }
+                                code.push_back(0);
+                                const scr::EvalResult result = vm.run(code);
+                                u32 actual = 0;
+                                std::memcpy(&actual, vm.globals().data() + 20, 4);
+                                if (result.status != scr::EvalResult::Returned ||
+                                    actual != std::bit_cast<u32>(42.0f))
+                                    throw std::runtime_error("shipped SCR_Helico_SetInitSpeed call failed: " + result.reason);
+                            }
                             break;
                         }
                         case 3:

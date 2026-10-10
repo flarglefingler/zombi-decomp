@@ -5,10 +5,12 @@
 #include <limits>
 #include <stdexcept>
 
+#include "scr/program.h"
+
 namespace scr {
 
-Evaluator::Evaluator(const Variables& locals, const Variables* globals)
-    : localDefs_(locals), localBytes_(locals.bufferSize, 0),
+Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Program* program)
+    : localDefs_(&locals), program_(program), localBytes_(locals.bufferSize, 0),
       globalBytes_(globals ? globals->bufferSize : 0, 0) {
     if (!locals.initial.empty()) {
         if (locals.initial.size() != localBytes_.size()) throw std::runtime_error("SCR initial variable size mismatch");
@@ -68,8 +70,8 @@ Evaluator::Address Evaluator::pop() {
 Evaluator::Address Evaluator::variable(u32 index) {
     // 0x6F9BB0: localvar indexes the descriptor array, then adds its position to the current
     // frame's variable buffer. Structured values need their own verified handlers.
-    if (index >= localDefs_.entries.size()) throw std::runtime_error("SCR local variable index out of range");
-    const Variable& v = localDefs_.entries[index];
+    if (index >= localDefs_->entries.size()) throw std::runtime_error("SCR local variable index out of range");
+    const Variable& v = localDefs_->entries[index];
     if (v.size < 4 || v.position > localBytes_.size() || localBytes_.size() - v.position < v.size)
         throw std::runtime_error("SCR local variable address is out of range");
     return {localBytes_.data() + v.position, v.size};
@@ -89,8 +91,9 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
     auto require = [&](size_t i, size_t n) {
         if (i > code.size() || n > code.size() - i) throw std::runtime_error("SCR instruction crosses stream end");
     };
+    size_t ip = firstWord;
     try {
-        for (size_t ip = firstWord, steps = 0; ip < code.size(); ++steps) {
+        for (size_t steps = 0; ip < code.size(); ++steps) {
             if (steps >= 100000) return {EvalResult::Invalid, ip, 0, code[ip], "SCR instruction limit"};
             const u32 op = code[ip];
             switch (op) {
@@ -111,6 +114,82 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x0BBA0000:  // 0x6F9BB0: localvar
                     require(ip, 2); push(variable(code[ip + 1])); ip += 2; break;
+                case 0x08230000: {  // 0x6F8740: save the caller's stack cursors for the next frame
+                    pendingCallBase_ = stack_.size();
+                    ++ip; break;
+                }
+                case 0x08210000: {  // 0x6FB2A0: copy one argument into this procedure's local buffer
+                    require(ip, 3);
+                    if (!procedureDepth_) throw std::runtime_error("SCR popproc outside procedure");
+                    const u32 size = code[ip + 1], offset = code[ip + 2];
+                    const Address source = pop();
+                    if (source.size < size || offset > localBytes_.size() ||
+                        localBytes_.size() - offset < size)
+                        throw std::runtime_error("SCR popproc argument exceeds local buffer");
+                    std::memcpy(localBytes_.data() + offset, source.bytes, size);
+                    ip += 3; break;
+                }
+                case 0x08240000: {  // 0x6FABD0: restore this frame's saved expression cursors
+                    if (!procedureDepth_) throw std::runtime_error("SCR outprocstack outside procedure");
+                    if (stack_.size() < frameBase_) throw std::runtime_error("SCR procedure stack underflow");
+                    stack_.resize(frameBase_);
+                    ++ip; break;
+                }
+                case 0x0C300000: {  // 0x6FB380: copy a procedure result to a temporary and return
+                    require(ip, 3);
+                    if (!procedureDepth_) throw std::runtime_error("SCR returnpp outside procedure");
+                    const u32 size = code[ip + 1];
+                    const Address source = pop();
+                    if (source.size < size) throw std::runtime_error("SCR returnpp source is too small");
+                    if (size == 4) pushValue(load(source));
+                    else if (size == 12) pushVector(vector(source));
+                    else return {EvalResult::Unsupported, ip, 0, op,
+                                 "SCR returnpp value size has no traced temporary representation"};
+                    return {EvalResult::Returned, ip + 3, 0, op, {}};
+                }
+                case 0x08220000: {  // 0x6F4680 -> 0x6F46C0 -> 0x6F5A90: call a linked procedure
+                    require(ip, 3);
+                    const u32 count = code[ip + 2];
+                    require(ip + 3, count);
+                    if (!program_ || !pendingCallBase_)
+                        throw std::runtime_error("SCR procedure call has no program or inprocstack");
+                    if (procedureDepth_ >= 64) throw std::runtime_error("SCR procedure depth exceeds 64");
+                    std::string name;
+                    for (u32 word = 0; word < count; ++word) {
+                        const u32 packed = code[ip + 3 + word];
+                        for (int byte = 0; byte < 4; ++byte) {
+                            const char c = char(packed >> (byte * 8));
+                            if (!c) break;
+                            name.push_back(c);
+                        }
+                    }
+                    const Procedure* procedure = program_->procedure(name);
+                    if (!procedure) throw std::runtime_error("SCR procedure is not linked: " + name);
+                    if (!procedure->variables.initial.empty() &&
+                        procedure->variables.initial.size() != procedure->variables.bufferSize)
+                        throw std::runtime_error("SCR procedure initial variable size mismatch");
+                    const size_t childBase = *pendingCallBase_;
+                    const Variables* parentDefs = localDefs_;
+                    std::vector<u8> parentBytes = std::move(localBytes_);
+                    const size_t parentBase = frameBase_;
+                    localDefs_ = &procedure->variables;
+                    localBytes_.assign(procedure->variables.bufferSize, 0);
+                    if (!procedure->variables.initial.empty()) localBytes_ = procedure->variables.initial;
+                    frameBase_ = childBase;
+                    pendingCallBase_.reset();
+                    ++procedureDepth_;
+                    const EvalResult nested = run(procedure->nodes);
+                    --procedureDepth_;
+                    localBytes_ = std::move(parentBytes);
+                    localDefs_ = parentDefs;
+                    frameBase_ = parentBase;
+                    pendingCallBase_.reset();
+                    if (nested.status == EvalResult::Waiting)
+                        return {EvalResult::Unsupported, ip, 0, op,
+                                "SCR wait inside a procedure requires a resumable nested frame"};
+                    if (nested.status != EvalResult::Returned) return nested;
+                    ip += 3 + count; break;
+                }
                 case 0x08280000: {  // 0x6F61D0 -> PC EVE_Skip 0x829D80 (empty): field byte offset
                     require(ip, 2);
                     if (stack_.empty()) throw std::runtime_error("SCR field has no base address");
@@ -346,7 +425,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
         }
         return {EvalResult::Returned, code.size(), 0, 0, {}};
     } catch (const std::exception& e) {
-        return {EvalResult::Invalid, firstWord, 0, firstWord < code.size() ? code[firstWord] : 0, e.what()};
+        return {EvalResult::Invalid, ip, 0, ip < code.size() ? code[ip] : 0, e.what()};
     }
 }
 
