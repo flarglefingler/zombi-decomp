@@ -408,20 +408,30 @@ public:
             // The spawn's height, again for a new actor (a rebirth's new actor waits at its template's
             // place, 55 m under the Safe House, until the start places it: not a fall)
             const void* actor = play_.player->playerActor();
-            if (firstPlayFrame_ || actor != spawnActor_) {
-                spawnZ_ = play_.player->puppetMatrix().at(2, 3);
-                spawnActor_ = actor;
+            // The loading state's 0x601CF0 -> 0x601BC0 sweep removes the old
+            // actor before 0x102D93A0 makes the next one. Keep the last view
+            // [I, T103: the PC loading screen's exact camera is untraced]
+            // through that interval; there are no puppet feet to inspect.
+            if (actor && play_.player->puppetObject()) {
+                const f32 feetZ = play_.player->puppetMatrix().at(2, 3);
+                if (firstPlayFrame_ || actor != spawnActor_) {
+                    spawnZ_ = feetZ;
+                    spawnActor_ = actor;
+                    fallWarned_ = false;
+                }
+                // Falling far below the spawn: the loaded worlds have no ground there. The Topo groups
+                // leave out the area's Common world, which holds its ground collision (docs/levels.md)
+                if (!fallWarned_ && feetZ < spawnZ_ - 50.0f) {
+                    LOG_WARN("play: fell 50 m below the spawn: these worlds have no ground collision here. Load one of the "
+                             "area's mission level states (M##_..., docs/levels.md, Playing), which include its Common world");
+                    fallWarned_ = true;
+                }
+                camera_ = pcPlayerCamera(*play_.player);
+            } else {
+                spawnActor_ = nullptr;
                 fallWarned_ = false;
             }
             firstPlayFrame_ = false;
-            // Falling far below the spawn: the loaded worlds have no ground there. The Topo groups
-            // leave out the area's Common world, which holds its ground collision (docs/levels.md)
-            if (!fallWarned_ && play_.player->puppetMatrix().at(2, 3) < spawnZ_ - 50.0f) {
-                LOG_WARN("play: fell 50 m below the spawn: these worlds have no ground collision here. Load one of the "
-                         "area's mission level states (M##_..., docs/levels.md, Playing), which include its Common world");
-                fallWarned_ = true;
-            }
-            camera_ = pcPlayerCamera(*play_.player);
             // FIRe's players over the view (the HUD), unless ZD_FIRE draws a movie of its own
             if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
         } else {
@@ -468,7 +478,7 @@ public:
     }
 
     const char* status() override {
-        if (playing_) {
+        if (playing_ && play_.player->puppetObject()) {
             const tools::PlayerSession& p = *play_.player;
             const core::Vec3 v = p.puppetDyn().speed();
             const core::Mat4& pm = p.puppetMatrix();
@@ -480,6 +490,10 @@ public:
                           "Esc leaves",
                           fps_, std::sqrt(v.x * v.x + v.y * v.y), st.stamina * 100.0f, feet.x, feet.y, feet.z,
                           st.pitch / kDegToRad, camera_.fovY / kDegToRad);
+            return status_;
+        }
+        if (playing_) {
+            std::snprintf(status_, sizeof(status_), "%.0f fps · play · loading", fps_);
             return status_;
         }
         // The camera as --camera takes it, so a view can be reproduced exactly.
@@ -545,12 +559,12 @@ private:
         const bool firstStart = !play_.player->sessionStarted();
         if (firstStart) {
             if (!startSession(play_, camera_)) return;
-        } else {
+        } else if (play_.player->puppetObject()) {
             placePlayerAtCamera(*play_.player, camera_);
         }
         playing_ = true;
         firstPlayFrame_ = true;
-        camera_ = playerCamera(*play_.player);
+        if (play_.player->puppetObject()) camera_ = playerCamera(*play_.player);
         // The session has finished its initial load, but the renderer otherwise decodes the
         // run-time visuals' meshes and materials on the first presented frame (hundreds of ms).
         // Collect once here to populate only the renderer caches; encode collects again after
@@ -1113,7 +1127,7 @@ int main(int argc, char** argv) {
                     }
                 renderer.advance(dt);
                 particles.update(dt);
-                if (log) {
+                if (log && player.puppetObject()) {
                     const core::Vec3 v = player.puppetDyn().speed();
                     const core::Mat4& pm = player.puppetMatrix();
                     const core::Vec3 feet{pm.at(0, 3), pm.at(1, 3), pm.at(2, 3)};
@@ -1121,6 +1135,8 @@ int main(int argc, char** argv) {
                     LOG_INFO("play %4zu: speed %.4f feet %.4f,%.4f,%.4f eye %.4f,%.4f,%.4f yaw %.3f pitch %.4f fov %.3f",
                              played, std::sqrt(v.x * v.x + v.y * v.y), feet.x, feet.y, feet.z, c.position.x, c.position.y,
                              c.position.z, c.yaw / kDegToRad, player.state().pitch, c.fovY / kDegToRad);
+                } else if (log) {
+                    LOG_INFO("play %4zu: no player puppet (loading)", played);
                 }
             };
             // What the renderer draws of it: the run-time objects' lights (the torch), the

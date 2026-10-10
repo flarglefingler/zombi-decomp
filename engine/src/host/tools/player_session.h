@@ -136,7 +136,10 @@ public:
     // The viewer's teleport (the player placed with its feet at the matrix, facing its sight, its DYN
     // stopped).
     void teleport(const core::Mat4& to) { tools_->zd_PlayerTeleport(&to); }
-    bool spawned() const { return tools_->zd_PlayerSpawned(); }
+    // The game flow may still report its previous spawn during 0x601BC0's
+    // actor-copy sweep. Host UI commands need a live puppet before reading it.
+    // [I, T103] The host query is stricter than the gamecode's internal flag.
+    bool spawned() const { return tools_->zd_PlayerSpawned() && puppetObject() != nullptr; }
 
     // One frame with TIME's dt (the caller clamps it) and this frame's input; nothing before the
     // session's start.

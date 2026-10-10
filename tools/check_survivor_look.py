@@ -2,7 +2,9 @@
 """The shipped first three survivor identities, their bodies, and save continuation."""
 
 from pathlib import Path
+import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -193,6 +195,29 @@ def check_same_session_rebirths(folder):
     print("ok  five deaths in one process retain human H outfits, matching arms/body tint and selected voice banks")
 
 
+def check_viewer_rebirth(folder):
+    # This is the viewer's own scripted-play path. Before the actorless loading
+    # frame was handled, ZD_PLAY_LOG dereferenced its missing puppet at frame 507;
+    # the live Viewer::update and status used the same unguarded accessor.
+    viewer = PLAYER.with_name("zd_viewer")
+    assert viewer.is_file(), f"viewer build missing: {viewer}"
+    env = dict(os.environ, ZD_SAVE_DIR=str(folder), ZD_PLAY_LOG="1")
+    result = subprocess.run([
+        str(viewer), "--data", str(DATA), "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+        "--play", "--play-start", "-11,-14.278,60.92,180", "--play-paf", "0x1008001,1000,2",
+        "--play-input", "500 .;2 Enter;75 .", "--screenshot", str(folder / "reborn.png"),
+        "--size", "320x200"], env=env, text=True, capture_output=True)
+    output = result.stdout + result.stderr
+    assert result.returncode == 0, f"viewer died on Enter (code {result.returncode}): {output[-1800:]}"
+    gap = re.search(r"play\s+(\d+): no player puppet \(loading\)", output)
+    assert gap, "death confirmation did not exercise the actorless loading frame"
+    later = re.findall(r"play\s+(\d+): speed .*feet (-?[\d.]+),(-?[\d.]+),(-?[\d.]+)", output)
+    assert any(int(frame) > int(gap[1]) and abs(float(x) + 83.72) < .1 for frame, x, _, _ in later), (
+        "the replacement survivor did not arrive after the actorless frame")
+    assert (folder / "reborn.png").stat().st_size > 0, "the reborn view was not rendered"
+    print("ok  viewer survives the actorless loading frame after death-screen Enter and renders the reborn survivor")
+
+
 def fall(folder, continued=False):
     args = ("--continue", "0") if continued else ("--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1")
     return looks(run(folder, *args, "--start", "-11,-14.278,60.92,180",
@@ -283,6 +308,10 @@ def main():
         same_session = folder / "same-session"
         same_session.mkdir()
         check_same_session_rebirths(same_session)
+
+        viewer_rebirth = folder / "viewer-rebirth"
+        viewer_rebirth.mkdir()
+        check_viewer_rebirth(viewer_rebirth)
 
 
 if __name__ == "__main__":
