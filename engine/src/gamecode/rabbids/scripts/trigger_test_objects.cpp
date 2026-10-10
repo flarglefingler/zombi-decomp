@@ -261,6 +261,20 @@ bool zoneHasPuppet(i32 keyType, zd_OBJ* bv, i32 lifeType, bool includeZombiePlay
 }  // namespace
 
 i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
+    // 0x1002DEC0 -> 0x1002FFC0: the SCR raw-stock route uses word 10 for the zone and word 0
+    // for inversion. It tests the active players' puppet pivots directly, without the Trigger's
+    // stateful enter/exit modes (0x10033600). This is the general DLL method's second ABI.
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        zd_OBJ* zone = g_AIFunctionTable->OBJ_IsLoaded(stockWord(stock, 0x28));
+        bool inside = false;
+        if (zone)
+            if (PlayerManager* players = PlayerManager::instance())
+                for (int slot = 0; slot < 4 && !inside; ++slot)
+                    if (zd_Player* player = players->slot(slot); player && player->actor)
+                        if (HumanPuppet* puppet = player->actor->puppet(); puppet && puppet->object)
+                            inside = inZone(zone, puppet->object->zd_PosGet());
+        return stockWord(stock, 0) ? !inside : inside;
+    }
     // 0x10033600 {m_Mode, m_KeyObject, m_KeyType, m_pivot, m_bv, m_state, m_InvertResult, m_debug, m_oldValue,
     // m_IsExit, m_IsEnter, m_IsInside, m_IsOutside, m_LifeType, m_IncludeZombiePlayer}: the zone test
     // (0x1002FCC0) then m_state's flag (0 entered, 1 left, 2 inside, 3 outside), inverted with

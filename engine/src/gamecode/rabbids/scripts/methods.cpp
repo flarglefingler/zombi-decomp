@@ -1,5 +1,7 @@
 #include "rabbids/scripts/methods.h"
 
+#include <cstring>
+
 namespace rabbids {
 
 void methodsRegister(const char* className, std::span<reflx::zd_Method> methods) {
@@ -13,6 +15,19 @@ void methodsRegister(const char* className, std::span<reflx::zd_Method> methods)
 const reflx::View* methodParams(const reflx::zd_MethodParams* p) {
     const ai::Trigger* t = ai::Trigger::from(p);
     return t && t->params().valid() ? &t->params() : nullptr;
+}
+
+std::span<const u8> methodStock(const reflx::zd_MethodParams* p) {
+    return p && p->data && p->size == 0x8c && p->classHash == 0xA423B612u
+               ? std::span<const u8>(static_cast<const u8*>(p->data), p->size)
+               : std::span<const u8>{};
+}
+
+u32 stockWord(std::span<const u8> stock, size_t offset) {
+    if (offset > stock.size() || stock.size() - offset < 4) return 0;
+    u32 word = 0;
+    std::memcpy(&word, stock.data() + offset, 4);
+    return word;
 }
 
 zd_OBJ* paramObject(const reflx::View& v, const char* name) {

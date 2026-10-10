@@ -22,6 +22,9 @@ void methodsRegister(const char* className, std::span<reflx::zd_Method> methods)
 // The trigger's parameters (m_fileBuffer's tree) for a method's view; an invalid view without one
 // (a method's "no parameters" path: it returns 0)
 const reflx::View* methodParams(const reflx::zd_MethodParams* p);
+// 0x6688B0 passes SCR calls as a 140-byte struct of class 0xA423B612, instead of a Trigger.
+std::span<const u8> methodStock(const reflx::zd_MethodParams* p);
+u32 stockWord(std::span<const u8> stock, size_t offset);
 
 // An object a parameter names (a key: the world's object of it, ai::EngineInterface's
 // zd_LevelObjectGet), null when it names none or the world has none (the handle's test: +8 > 0, +4)
