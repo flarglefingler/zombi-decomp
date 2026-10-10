@@ -257,6 +257,33 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (to < 0 || to >= i64(code.size())) throw std::runtime_error("SCR jump outside stream");
                     ip = size_t(to); break;
                 }
+                case 0x07D30000: {  // 0x6FB8E0: reverse-search case table; pair zero is default
+                    require(ip, 2);
+                    const u32 count = code[ip + 1];
+                    if (count > (code.size() - ip - 2) / 2)
+                        throw std::runtime_error("SCR switch table crosses stream end");
+                    const u32 value = load(pop());
+                    const size_t table = ip + 2;
+                    size_t target = table + count * 2;
+                    bool matched = false;
+                    for (u32 entry = count; entry > 1; --entry) {
+                        const size_t pair = table + (entry - 1) * 2;
+                        if (code[pair] != value) continue;
+                        const i64 to = i64(table) + i32(code[pair + 1]);
+                        if (to < 0 || to > i64(code.size()))
+                            throw std::runtime_error("SCR switch case outside stream");
+                        target = size_t(to);
+                        matched = true;
+                        break;
+                    }
+                    if (!matched && count && (code[table] || code[table + 1])) {
+                        const i64 to = i64(table) + i32(code[table + 1]);
+                        if (to < 0 || to > i64(code.size()))
+                            throw std::runtime_error("SCR switch default outside stream");
+                        target = size_t(to);
+                    }
+                    ip = target; break;
+                }
                 case 0x08340000:  // 0x6F9890: jump on false
                 case 0x08390000: {  // 0x6F9B40: jump on true
                     require(ip, 2);

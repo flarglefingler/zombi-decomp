@@ -149,7 +149,28 @@ int vmCheck() {
                      copyResult.status, copyResult.reason.c_str());
         return 1;
     }
-    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140\n");
+    scr::Evaluator switchEvaluator(variables);
+    const u32 switchStream[] = {
+        0x0BBA0000, 0,    // assignment target
+        0x00140000, 1,    // switch value
+        0x07D30000, 3,    // default pair, then cases 0 and 1
+        0, 0,
+        0, 6,             // table starts at 6; case 0 points to word 12
+        1, 9,             // case 1 points to word 15
+        0x00140000, 4,
+        0,
+        0x00140000, 9,
+        0x09F60000,
+        0,
+    };
+    const scr::EvalResult switchResult = switchEvaluator.run(switchStream);
+    std::memcpy(&bits, switchEvaluator.locals().data(), sizeof(bits));
+    if (switchResult.status != scr::EvalResult::Returned || bits != 9) {
+        std::fprintf(stderr, "SCR VM switch check failed: status %u value %u (%s)\n",
+                     switchResult.status, bits, switchResult.reason.c_str());
+        return 1;
+    }
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9\n");
     return 0;
 }
 
