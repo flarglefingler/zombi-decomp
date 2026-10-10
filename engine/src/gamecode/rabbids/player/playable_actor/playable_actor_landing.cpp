@@ -25,7 +25,11 @@ void PlayableActor::landing(f32 dt) {
     const HumanPuppetFPS* first = puppet_ ? puppet()->puppetOfType(0) : nullptr;
     const bool onGround = first && first->onGround();
     i32 m = -1;
-    // (ViD_SectoUpdateApply: the actor's sectors, not mirrored)
+    // 0x100DB340: before the ground transition, the actor's current position updates the
+    // engine's applied-sector list (ABI 1788, 0x6C9820 -> 0x602340).
+    const core::Vec3 actorPos = object->zd_PosGet();
+    applySectorCount_ = u32(g_AIFunctionTable->ViD_SectoUpdateApply(
+        &actorPos, 8, 0, applySectors_.data(), applySectorCount_));
     if (onGround == inAir_) {
         if (!onGround) {
             inAir_ = true;

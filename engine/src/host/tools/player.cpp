@@ -324,6 +324,8 @@ int main(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<MdfActive> mdfActives;
+    struct ObjectApply { std::string object; i32 on = 0; f32 start = 0; };
+    std::vector<ObjectApply> objectApplies;
     // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
     // as zd_viewer's teleport (the feet at the point, the sight at the yaw): a test switch for a run
     // through a level's trigger zones in order
@@ -412,6 +414,17 @@ int main(int argc, char** argv) {
             }
             m.object = v.substr(0, comma);
             mdfActives.push_back(m);
+        } else if (a == "--obj-apply") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            ObjectApply item;
+            if (comma == std::string::npos ||
+                std::sscanf(v.c_str() + comma + 1, "%d,%f", &item.on, &item.start) != 2) {
+                std::fprintf(stderr, "--obj-apply needs OBJECT,ON,T\n");
+                return 2;
+            }
+            item.object = v.substr(0, comma);
+            objectApplies.push_back(std::move(item));
         } else if (a == "--teleport") {
             Teleport t;
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f,%f", &t.start, &t.x, &t.y, &t.z, &t.yaw) != 5) {
@@ -1942,6 +1955,12 @@ int main(int argc, char** argv) {
                     const bool done = player.mdfActive(lib, m.object, m.type, m.rank, m.on != 0);
                     std::printf("%6u %7.3f mdf active %s class 0x%X rank %d %s%s\n", frame, frame * dt, m.object.c_str(), m.type,
                                 m.rank, m.on ? "on" : "off", done ? "" : " (no modifier)");
+                }
+            for (const ObjectApply& item : objectApplies)
+                if (frame == u32(std::lround(item.start / dt))) {
+                    const bool done = player.objectApply(lib, item.object, item.on != 0);
+                    std::printf("%6u %7.3f object apply %s %s%s\n", frame, frame * dt,
+                                item.object.c_str(), item.on ? "on" : "off", done ? "" : " (no object)");
                 }
             for (const Teleport& t : teleports)
                 if (frame == u32(std::lround(t.start / dt))) {

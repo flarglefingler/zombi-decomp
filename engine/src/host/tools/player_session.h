@@ -287,6 +287,7 @@ public:
     // MDF_ControlApplySet does (Exec_MdfActive: a test switch for a cinematic's stop exec,
     // docs/deviations.md 7); false without the object or the modifier
     bool mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on);
+    bool objectApply(const big::Library& library, const std::string& object, bool on);
     // zd_player --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
     int spawnerEvolved(const big::Library& library, const std::string& name);

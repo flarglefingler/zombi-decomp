@@ -78,6 +78,7 @@ void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to);
 f32 MDF_Getf(zd_MDF* modifier, i64 param, i64 index);                 // 0x753020 -> vt+0x8C
 void MDF_Setf(zd_MDF* modifier, i64 param, i64 index, f32 value);     // 0x7540F0 -> vt+0x80
 void MDF_Seti(zd_MDF* modifier, i64 param, i64 index, i64 value);     // 0x7542A0 -> vt+0x7C
+void MDF_Setv(zd_MDF* modifier, i64 param, i64 index, const core::Vec3* value); // 671, 0x7545E0 -> vt+0x84
 i64 MDF_Geti(zd_MDF* modifier, i64 param, i64 index);                 // 657, 0x7531D0 -> vt+0x88
 
 }  // namespace obj

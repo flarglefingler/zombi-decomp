@@ -101,4 +101,13 @@ bool Modifier::allDead() const {
     return true;
 }
 
+void Modifier::resetOldMatrix() {
+    // [I, T108] 0x4DCB80 queues command 0x200C01/0 with the particle item's
+    // current matrix. The renderer's deferred command consumer is not yet
+    // mirrored; matching old and current emitter matrices removes its movement
+    // delta at the next particle step (0x4E6FD0).
+    if (!system_) return;
+    for (Emitter& e : system_->emitters) e.steppedMatrix = e.matrix;
+}
+
 }  // namespace vfx

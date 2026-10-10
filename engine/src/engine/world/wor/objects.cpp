@@ -24,6 +24,7 @@
 #include "obj/object.h"
 #include "skl/modifier.h"
 #include "snd/snk/kit_modifier.h"
+#include "scr/modifier.h"
 #include "wor/world.h"
 #include "wor/world_callbacks.h"
 #include "txt/modifier.h"
@@ -50,11 +51,36 @@ Objects::Objects(const big::Library& library, const ai::ClassRegistrator& classe
 
 Objects::~Objects() = default;
 
+u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount) {
+    if (!sectors_ || !previous) return previousCount;
+    const std::vector<u16> found = sectors_->applyQuery(point, std::min(max, 10u));
+    if (found.size() == previousCount &&
+        std::equal(found.begin(), found.end(), previous)) return previousCount;
+    auto adjust = [this](u32 sector, i32 step) {
+        if (sector >= activeSectors_.size() || !sectors_->registered(u16(sector))) return;
+        auto apply = [this, step](u16 s) {
+            if (s >= activeSectors_.size()) return;
+            if (step < 0 && activeSectors_[s] == 0) return;
+            activeSectors_[s] += step;
+        };
+        apply(u16(sector));
+        for (u16 linked : sectors_->activeLinks(u16(sector))) apply(linked);
+    };
+    for (u32 i = 0; i < std::min(previousCount, max); ++i) adjust(previous[i], -1);
+    for (u32 i = 0; i < found.size(); ++i) {
+        previous[i] = found[i];
+        adjust(found[i], 1);
+    }
+    return u32(found.size());
+}
+
 void Objects::clear() {
+    activeSectors_.fill(0);
     changed_.clear();
     level_.clear();
     gone_.clear();
     objects_.clear();
+    serialObjects_.clear();
     worldModifiersPending_.clear();
     worldModifiers_.clear();
     models_.clear();
@@ -422,6 +448,44 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
     return model ? this->model(key) : nullptr;
 }
 
+obj::GameObject* Objects::loadedObject(u32 key) const {
+    if (!key) return nullptr;
+    for (const auto& object : objects_)
+        if (object->key() == key && !object->destroyed && !object->zd_unloaded && object->inWorld())
+            return object.get();
+    return nullptr;
+}
+
+obj::GameObject* Objects::loadedObjectBySerial(u32 serial) const {
+    const auto found = serialObjects_.find(serial);
+    if (found == serialObjects_.end() || found->second->destroyed) return nullptr;
+    return found->second;
+}
+
+u32 Objects::scrObjectWord(const obj::GameObject* object) {
+    if (!object || object->destroyed) return 0;
+    const u32 serial = object->zd_DebugSerialGet();
+    if (const auto found = scrSerialTokens_.find(serial); found != scrSerialTokens_.end())
+        return found->second;
+    // These words stand for pointers. Avoid every shipped resource key so a literal object
+    // and a resolved object never share a word.
+    for (u32 count = 0; count < 0x0FFFFFFFu; ++count) {
+        const u32 token = nextScrToken_++;
+        if (!token || library_.find(token) || scrTokenSerials_.contains(token)) continue;
+        scrTokenSerials_.emplace(token, serial);
+        scrSerialTokens_.emplace(serial, token);
+        return token;
+    }
+    return 0;
+}
+
+obj::GameObject* Objects::scrObject(u32 word) {
+    if (!word) return nullptr;
+    if (const auto found = scrTokenSerials_.find(word); found != scrTokenSerials_.end())
+        return loadedObjectBySerial(found->second);
+    return levelObject(word, false);
+}
+
 size_t Objects::listCount(u32 list) const {
     if (!placed_ || list >= 16) return 0;
     const u16 bit = u16(1u << list);
@@ -516,6 +580,7 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
     if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
     o->zd_serial = ++serial_;
     o->zd_maker = applying_;
+    serialObjects_.emplace(o->zd_serial, o.get());
     objects_.push_back(std::move(o));
     return objects_.back().get();
 }
@@ -535,18 +600,22 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
                 auto file = library_.read(m.key);
                 if (!file) continue;
                 const res::Resource r(std::move(*file));
-                if (r.tag() != "AI") continue;
+                if (r.tag() != "AI" && r.tag() != "SCR") continue;
                 // [I] Applied at start: the header's flag 1 (the world applies the modifiers with its
                 // run-time flag 2, 0x6A21D0)
                 if (!(obj::readModifierHeader(r).flags & 1)) continue;
-                auto ai = ai::Modifier::load(library_, m.key, worldKey);
-                ai->setId(modifierId(library_, m.key));
-                ai->instantiate(*this);
-                if (init)
-                    ai->init();
-                else
-                    worldModifiersPending_.push_back(ai.get());
-                worldModifiers_.push_back(std::move(ai));
+                std::unique_ptr<obj::Modifier> modifier;
+                if (r.tag() == "AI") {
+                    auto ai = ai::Modifier::load(library_, m.key, worldKey);
+                    ai->instantiate(*this);
+                    modifier = std::move(ai);
+                } else {
+                    modifier = std::make_unique<scr::Modifier>(library_, *this, m.key, worldKey);
+                }
+                modifier->setId(modifierId(library_, m.key));
+                if (init) modifier->init();
+                else worldModifiersPending_.push_back(modifier.get());
+                worldModifiers_.push_back(std::move(modifier));
                 n++;
             }
         }
@@ -560,6 +629,21 @@ obj::Modifier* Objects::worldModifierById(u32 type, i32 id) const {
     for (auto it = worldModifiers_.rbegin(); it != worldModifiers_.rend(); ++it)
         if ((*it)->type() == type && (*it)->id() == id) return it->get();
     return nullptr;
+}
+
+obj::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) const {
+    // 0x755780 -> 0x6A2980: type's Nth modifier in the SCR modifier's own
+    // world (+0x20), not a lookup across every loaded world.
+    if (index < 0) return nullptr;
+    for (const auto& modifier : worldModifiers_)
+        if (modifier->objectKey() == worldKey && modifier->type() == type && index-- == 0)
+            return modifier.get();
+    return nullptr;
+}
+
+bool Objects::worldModifierAlive(const obj::Modifier* modifier) const {
+    return std::any_of(worldModifiers_.begin(), worldModifiers_.end(),
+                       [modifier](const auto& loaded) { return loaded.get() == modifier; });
 }
 
 size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
@@ -600,7 +684,7 @@ void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
     // instances (by their object and .coi, as takeIn links them), every object placed again in the
     // new sectors, the placed objects' index rebuilt
     collision_ = collision;
-    sectors_ = sectors;
+    setSectors(sectors);
     setPlaced(placed);
     linkLevelHierarchy();
     for (obj::GameObject* o : level_) {
@@ -863,7 +947,11 @@ void Objects::flush() {
     // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
     for (const auto& o : objects_)
         if (o->destroyed) o->zd_HierarchyLeave();
-    objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
+    objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [&](const auto& o) {
+        if (!o->destroyed) return false;
+        serialObjects_.erase(o->zd_serial);
+        return true;
+    }), objects_.end());
 }
 
 void Objects::place(obj::GameObject& o, bool changes) const {

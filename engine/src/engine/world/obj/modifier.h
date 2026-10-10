@@ -134,6 +134,11 @@ public:
     // 0x7E8750, 0x7E7730); the others ignore sets and read 0.
     virtual void zd_Seti(u64 key, i64 value) {}
     virtual void zd_Setf(u64 key, f32 value) {}
+    // MDF_Setv 671 (0x7545E0) calls vt+0x84. A class without a vector setter
+    // must not silently consume a scripted vector operation.
+    virtual bool zd_Setv(u64 key, const core::Vec3& value) {
+        (void)key; (void)value; return false;
+    }
     virtual f32 zd_Getf(u64 key) const { return 0.0f; }
     // MDF_Geti (657, 0x7531D0) calls vt+0x88 with the key: the PAR modifier's sub-systems
     // (vfx/modifier.h, 0x7ECAB0); the others read 0.

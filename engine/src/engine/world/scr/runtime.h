@@ -1,0 +1,64 @@
+#pragma once
+
+#include <array>
+#include <functional>
+#include <memory>
+#include <string>
+#include <vector>
+
+#include "scr/evaluator.h"
+#include "scr/program.h"
+#include "scr/rule_states.h"
+
+// ZOMBI.exe 0x6178A0 / 0x638EC0 / 0x639690 / 0x639A40: per-instance SCR execution
+// state. It is independent of a particular level or effect. Until the remaining shipped
+// native handlers and world references are mirrored, callers receive an explicit failure
+// for any instruction that cannot be executed faithfully.
+namespace scr {
+
+struct TickResult {
+    EvalResult evaluation;
+    std::string context;
+    bool ok() const { return evaluation.status == EvalResult::Returned; }
+};
+
+class Runtime final : public TrackControl {
+public:
+    Runtime(const Program& program, NativeHost* nativeHost, u32 baseObject = 0);
+    void reset();
+    TickResult tick(f32 dt);
+    const RuleStates& rules() const { return rules_; }
+    const std::vector<u8>& globals() const { return globals_; }
+    // 0x639690 consults a section's runtime apply flag for the three shipped rules
+    // with sectionApply != 0xFFFF. The caller supplies that world-state test.
+    void setSectionInactive(std::function<bool(u16)> check) { sectionInactive_ = std::move(check); }
+
+    void stopCurrentTrack() override;
+    void changeCurrentTrack(u32 functionKey) override;
+
+private:
+    struct Track {
+        u32 key = 0;
+        size_t resumeWord = 0;
+        f32 wait = 0;
+        std::unique_ptr<Evaluator> evaluator;
+    };
+
+    const ScriptFunction* function(u32 key) const;
+    TickResult runTrack(size_t slot, f32 dt);
+    TickResult runRules(f32 dt);
+    TickResult gate(size_t index, std::span<const u32> code, const char* phase, bool& value);
+    static bool empty(std::span<const u32> code);
+
+    const Program& program_;
+    NativeHost* nativeHost_;
+    u32 baseObject_;
+    std::vector<u8> globals_;
+    RuleStates rules_;
+    std::vector<std::unique_ptr<Evaluator>> ruleEvaluators_;
+    std::array<Track, 5> tracks_;
+    size_t currentTrack_ = 5;
+    std::function<bool(u16)> sectionInactive_;
+};
+
+}  // namespace scr

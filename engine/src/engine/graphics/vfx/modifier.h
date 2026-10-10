@@ -64,6 +64,9 @@ public:
     bool registered() const { return registered_; }
     ParticleSystem* system() { return system_.get(); }
     const ParticleSystem* system() const { return system_.get(); }
+    // PAR_ResetOldMatrix (0x7EDD30 -> 0x7EDE40 -> 0x4DCB80): the particle item's
+    // 0x200C01/0 command after moving an effect.
+    void resetOldMatrix();
     // The registered item, for the renderer
     ParticleItem item() const { return {system_.get(), sectors_}; }
 

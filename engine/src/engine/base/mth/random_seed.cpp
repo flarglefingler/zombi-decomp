@@ -44,6 +44,15 @@ i32 RandomSeed::range(i32 min, i32 max) {
     return i32(v % u32(max - min) + u32(min));
 }
 
+f32 RandomSeed::floatRange(f32 min, f32 max) {
+    // 0xB92940 converts the unsigned word through a double, rounds it to f32,
+    // then multiplies by 2^-32 and 2. 0xB92B30 uses that result as its factor.
+    f32 factor = f32(double(next()));
+    factor *= 0x1p-32f;
+    factor *= 2.0f;
+    return factor * (max - min) + min;
+}
+
 RandomSeed& randomSeed() {
     static RandomSeed s;  // DAT_00D91EB8
     return s;

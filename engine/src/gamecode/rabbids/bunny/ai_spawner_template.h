@@ -44,6 +44,8 @@ public:
     // State, for the tools
     i32 status() const { return status_; }        // +0x144: −1 not spawned, 0 alive, 1 dead, 2 gone
     BunnyActor* zombie() const { return zombie_; } // +0x14C
+    // 0x1023D870 (Test_JammerDeathIsFinsihed): spawned and its zombie gone or her death handled
+    bool jammerDeathFinished() const;
     zd_OBJ* zombieObject() const;                  // +0x148 resolved
     // 0x1023CEF0: its zombie while it lives (status 0, its reference resolving), else none
     BunnyActor* liveZombie() const;

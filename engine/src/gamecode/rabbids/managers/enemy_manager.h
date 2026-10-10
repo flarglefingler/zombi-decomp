@@ -44,6 +44,9 @@ public:
 
     // [I] Through the AI manager's +0x54; null without one
     static EnemyManager* instance();
+    // 0x10293ED0: the class's script methods registered (vt+0x28), those mirrored
+    // (rabbids/managers/enemy_manager_methods.cpp)
+    static void methodsRegister();
 
     // 0x10291350: an actor's object registered when its rabbids::Actor's m_type (+0x54) isn't −1:
     // {its object, its position (vt+0x18), state 1} into the alive list (0x10293DE0), the count of

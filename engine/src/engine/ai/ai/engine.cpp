@@ -45,6 +45,12 @@ zd_OBJ* Engine::zd_LevelObjectGet(u32 key) { return key ? objects_.levelObject(k
 
 zd_OBJ* Engine::zd_KitObjectGet(u32 key) { return key ? objects_.kitObject(key) : nullptr; }
 
+zd_OBJ* Engine::zd_ScrObjectGet(u32 word) { return objects_.scrObject(word); }
+
+u32 Engine::zd_ScrObjectWordGet(zd_OBJ* object) {
+    return objects_.scrObjectWord(obj::GameObject::from(object));
+}
+
 bool Engine::zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* context) {
     const auto* m = aiModifier ? dynamic_cast<const Modifier*>(obj::Modifier::from(aiModifier)) : nullptr;
     if (!m || !read || m->component().className.empty()) return false;

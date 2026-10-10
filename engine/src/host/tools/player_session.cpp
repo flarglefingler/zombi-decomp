@@ -20,6 +20,7 @@
 #include "fire/player.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"
+#include "obj/natives.h"
 #include "obj/object.h"
 #include "skl/modifier.h"
 #include "snd/natives.h"
@@ -599,6 +600,14 @@ bool PlayerSession::mdfActive(const big::Library& library, const std::string& ob
     obj::Modifier* m = o && rank >= 0 ? o->modifier(u32(type), size_t(rank)) : nullptr;
     if (!m) return false;
     m->appliedSet(on);  // MDF_ControlApplySet (0x752A30)
+    return true;
+}
+
+bool PlayerSession::objectApply(const big::Library& library, const std::string& object, bool on) {
+    const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
+    obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+    if (!found) return false;
+    obj::OBJ_ControlApplySet(found, on);
     return true;
 }
 

@@ -50,7 +50,13 @@ public:
     const cob::World* collision() const { return collision_; }
     // The loaded sectors, which the objects are placed in (0x63E1E0; null or empty: every object
     // is in sector 0).
-    void setSectors(const k3d::SectorSystem* sectors) { sectors_ = sectors; }
+    void setSectors(const k3d::SectorSystem* sectors) { sectors_ = sectors; activeSectors_.fill(0); }
+    // 0x602340 / 0x600E50: the actor's previous sector list is replaced after the spatial
+    // query, with each old sector lowered and each new one and its active links raised.
+    u32 sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount);
+    bool sectorInactive(u16 sector) const {
+        return sector >= activeSectors_.size() || activeSectors_[sector] == 0;
+    }
     // The listeners the object pass calls at its end (0x4632E0), null for none.
     void setUserManager(lyn::UserManager* users) { users_ = users; }
     // The world's callbacks by event (world_callbacks.h), which a destroyed object's AI modifiers
@@ -100,6 +106,19 @@ public:
     // reference names the world's object; here the world takes a level object in when the gamecode
     // names it (a lock's commode, which its door moves; docs/deviations.md T22).
     obj::GameObject* levelObject(u32 key, bool model = true);
+    // An object already in this world, without levelObject's on-demand placement/load.
+    obj::GameObject* loadedObject(u32 key) const;
+    // SCR's 32-bit modifier handles retain the object instance, including copies with the
+    // same resource key. A destroyed object's serial no longer resolves after the flush.
+    obj::GameObject* loadedObjectBySerial(u32 serial) const;
+    // An SCR object word. ZOMBI.exe keeps a resolved object as its OBJ* in a 32-bit script word,
+    // and the gamecode's raw-stock methods read and write the same words (0x1000B810 on a stock
+    // field; Exec_ZombieInfoGet's 0x1023CE50 writes them). [I, T108] The host's objects get a
+    // 32-bit token instead, never a shipped resource key, which keeps the live serial: a
+    // destroyed object's token stops resolving. A word that is no token is the shipped key the
+    // compiled code carries, resolved as OBJ_IsLoaded does (levelObject(key, false)).
+    u32 scrObjectWord(const obj::GameObject* object);
+    obj::GameObject* scrObject(u32 word);
     // 0x6CC520 / 0x6CC5F0: .obj m_ListFlagInit on the level's placed objects.
     size_t listCount(u32 list) const;
     obj::GameObject* listObject(u32 list, size_t index);
@@ -137,6 +156,8 @@ public:
     // world's 0x6A2900); null for none. [I] Only their AI modifiers are loaded (loadWorldModifiers)
     // and in one list: the last loaded first
     obj::Modifier* worldModifierById(u32 type, i32 id) const;
+    obj::Modifier* worldModifierByIndex(u32 worldKey, u32 type, i32 index) const;
+    bool worldModifierAlive(const obj::Modifier* modifier) const;
 
     // The AI universe (the exe's ai::Manager +0x24, ai/universe.h): the world's frame applies it
     // first in the object pass, whatever the pause (0x601010 -> 0x61DDA0 for the main world, +8 & 1)
@@ -246,6 +267,7 @@ private:
     k3d::zd_MatAnimCommands matAnimCommands_;
     cob::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
+    std::array<i32, 256> activeSectors_{};
     std::vector<obj::GameObject*> level_;  // the level objects loadLevel and levelObject took in
     std::vector<k3d::ObjectPlacement> gone_;  // the level objects destroyed: their scene draws, hidden
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
@@ -264,6 +286,10 @@ private:
     i32 unpauseDeferred_ = 0;    // +0x760C
     bool reinit_ = false;        // +0x7600
     u32 serial_ = 0;             // the last object's obj::GameObject::zd_serial
+    std::unordered_map<u32, obj::GameObject*> serialObjects_;
+    u32 nextScrToken_ = 0xF0000000u;                    // scrObjectWord's tokens
+    std::unordered_map<u32, u32> scrTokenSerials_;      // token -> live object serial
+    std::unordered_map<u32, u32> scrSerialTokens_;      // serial -> token
     u32 applying_ = 0;           // the object being applied in the pass (its serial), 0 none
     size_t copiesDropped_ = 0;
     std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C

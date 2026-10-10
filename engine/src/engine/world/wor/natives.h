@@ -1,6 +1,7 @@
 #pragma once
 
 #include "abi/handles.h"
+#include "core/math.h"
 #include "core/types.h"
 
 // The WOR_* natives of the AI function table (abi/ai_function_table.h) the game flow calls: the
@@ -11,6 +12,9 @@ namespace wor {
 class Objects;
 
 void nativesSet(Objects* world);
+
+// 1788, 0x6C9820 -> 0x602340: update an actor's sectors and the world's active counts.
+i64 ViD_SectoUpdateApply(const core::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount);
 
 // 0x6B3060: the world's pause of level `level` (0 or 1), now when `now` or `flag` (its third and
 // fourth arguments), else at the end of the world's frame (+0x7608 = level + 1); the deferred

@@ -145,6 +145,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<CAM_PlayableActorCamera>();   // 0x10195CD0
     registerClass<ViewportManager>();           // 0x102E0D80
     registerClass<PlayerManager>();             // 0x102DE340
+    PlayerManager::methodsRegister();
     registerClass<CharactersCyclingManager>();  // 0x102BD9F0
     registerClass<SoundBankObject>();           // 0x102BDDC0
     registerClass<GMatManager>();               // 0x102A92A0
@@ -177,6 +178,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MaterialAssociationManager>(); // 0x102C8AB0
     registerClass<EntityManager>();             // 0x102A7C00
     registerClass<EnemyManager>();              // 0x10293ED0
+    EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();       // 0x10237C10's update

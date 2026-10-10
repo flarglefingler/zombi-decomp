@@ -59,6 +59,8 @@ i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams*);        // 0x1001E300
 i32 miniMapObjectiveSetFloorId(ai::Model*, const reflx::zd_MethodParams*);  // 0x10021240
 i32 resetScanState(ai::Model*, const reflx::zd_MethodParams*);              // 0x10021FD0
 i32 forceItemHasBeenSeen(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001FDC0
+// (rabbids/scripts/trigger_exec_player.cpp)
+i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022F90
 }  // namespace exec
 
 }  // namespace sharedLib

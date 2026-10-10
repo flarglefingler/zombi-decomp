@@ -13,6 +13,7 @@
 //              [--play-drc-level N]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
+//              [--play-obj-apply name,0|1] (an object's apply control before the first frame)
 //              [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
 //             [--local-second N]
 //   (--play-camera: the end of the play rendered from that free camera instead of the player's,
@@ -326,6 +327,7 @@ struct Play {
     std::optional<u32> continueSlot;  // --play-continue: the save slot read before world init
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
+    std::vector<std::string> objApply; // world-object apply switches for script activation probes
 };
 
 // --play-profile: the save's player state the first spawn loads into the inventory (zd_player's
@@ -379,6 +381,12 @@ bool startSession(Play& play, const render::Camera& camera) {
         player.startSession(start ? &*start : nullptr);
         loadProfile(player, *play.library, play.profile);
         applySpawners(player, *play.library, play.zplace, play.zevolved, play.zapply);
+        for (const std::string& spec : play.objApply) {
+            const size_t comma = spec.rfind(',');
+            if (comma == std::string::npos || (spec.substr(comma + 1) != "0" && spec.substr(comma + 1) != "1") ||
+                !player.objectApply(*play.library, spec.substr(0, comma), spec[comma + 1] == '1'))
+                LOG_ERROR("--play-obj-apply %s: no such object or invalid switch", spec.c_str());
+        }
         player.runToPlay(1.0f / 60.0f);
         if (play.torchFull) player.torchFull();
     } catch (const std::exception& e) {
@@ -683,6 +691,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> playZplace;  // --play-zplace (zd_player's --zplace)
     std::vector<std::string> playZevolved;  // --play-zevolved (zd_player's --zevolved)
     std::vector<std::string> playZapply;  // --play-zapply (zd_player's --zapply)
+    std::vector<std::string> playObjApply;
     std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
@@ -759,6 +768,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-zplace") playZplace.push_back(value());
         else if (a == "--play-zevolved") playZevolved.push_back(value());
         else if (a == "--play-zapply") playZapply.push_back(value());
+        else if (a == "--play-obj-apply") playObjApply.push_back(value());
         else if (a == "--play-matanim") playMatAnim.push_back(value());
         else if (a == "--play-paf") {
             if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
@@ -951,6 +961,7 @@ int main(int argc, char** argv) {
     playState.continueSlot = playContinue;
     playState.zevolved = playZevolved;
     playState.zapply = playZapply;
+    playState.objApply = playObjApply;
     if (!playStart.empty()) {
         f32 x = 0, y = 0, z = 0, yaw = 0;
         if (std::sscanf(playStart.c_str(), "%f,%f,%f,%f", &x, &y, &z, &yaw) == 4) {
