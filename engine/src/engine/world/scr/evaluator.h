@@ -27,6 +27,12 @@ public:
     virtual std::optional<f32> floatCurve(u32 curve, f32 x) {
         (void)curve; (void)x; return std::nullopt;
     }
+    virtual std::optional<u32> colorCurve(u32 curve, f32 x) {
+        (void)curve; (void)x; return std::nullopt;
+    }
+    virtual bool floatCurveMarkerSet(u32 curve, f32 marker) {
+        (void)curve; (void)marker; return false;
+    }
     virtual std::optional<f32> floatCurveBound(u32 curve, u32 opcode) {
         (void)curve; (void)opcode; return std::nullopt;
     }
@@ -36,6 +42,30 @@ public:
     virtual std::optional<std::array<f32, 3>> cameraProject(i32 view,
                                                                std::array<f32, 3> position) {
         (void)view; (void)position; return std::nullopt;
+    }
+    virtual i32 textDisplay(std::u16string_view value, std::array<f32, 3> position,
+                            u32 viewport, u32 option) {
+        (void)value; (void)position; (void)viewport; (void)option; return -1;
+    }
+    virtual void textErase(i32 index) { (void)index; }
+    virtual void textInsert(i32 index, i32 position, std::u16string_view value) {
+        (void)index; (void)position; (void)value;
+    }
+    virtual std::optional<std::u16string_view> textString(i32 index) const {
+        (void)index; return std::nullopt;
+    }
+    virtual void textSet3D(i32 index, u32 object, u8 option) {
+        (void)index; (void)object; (void)option;
+    }
+    virtual void textSetOrder(i32 index, u8 order) { (void)index; (void)order; }
+    virtual std::optional<u32> visualMaterialGet(u32 modifier) {
+        (void)modifier; return std::nullopt;
+    }
+    virtual bool visualInstanceColorSet(u32 modifier, u32 rgba) {
+        (void)modifier; (void)rgba; return false;
+    }
+    virtual std::optional<i32> textMaterialSet(u32 material) {
+        (void)material; return std::nullopt;
     }
     // The direct engine-native half of the same SCR registry. Zero is a null modifier;
     // nonzero even values are host handles for PC modifier pointers. An unknown handle or
@@ -64,6 +94,9 @@ public:
     }
     virtual bool objectRotateGlobalZ(u32 object, f32 angle) {
         (void)object; (void)angle; return false;
+    }
+    virtual bool objectRotateLocal(u32 object, u32 axis, f32 angle) {
+        (void)object; (void)axis; (void)angle; return false;
     }
     virtual bool objectRejoin(u32 object, u32 target, bool orient) {
         (void)object; (void)target; (void)orient; return false;
@@ -180,7 +213,10 @@ private:
     void store(Address a, u32 value);
     void pushValue(u32 value);
     void pushVector(std::array<f32, 3> value);
+    void pushCopy(Address source, size_t size);
     std::array<f32, 3> vector(Address a) const;
+    std::u16string wideString(Address a) const;
+    u32 widePointer(const u8* bytes, size_t size, std::optional<i32> strIndex = {});
     void storeVector(Address a, std::array<f32, 3> value);
     void push(Address a);
     Address pop();
@@ -199,6 +235,11 @@ private:
     // 0x66E3E0 stores a vector as three adjacent 32-bit values on the temporary stack.
     // deque keeps previously pushed addresses stable while later expressions run.
     std::deque<std::array<u32, 3>> temporary_;
+    std::deque<std::vector<u8>> bulkTemporary_;
+    struct WideRef { const u8* bytes = nullptr; size_t size = 0;
+                     std::optional<i32> strIndex; };
+    std::unordered_map<u32, WideRef> wideRefs_;
+    u32 nextWideRef_ = 0xE0000000u;
     std::vector<Address> stack_;
     size_t frameBase_ = 0;
     std::optional<size_t> pendingCallBase_;

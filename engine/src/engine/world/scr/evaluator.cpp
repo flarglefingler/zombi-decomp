@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <bit>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <limits>
 #include <stdexcept>
@@ -80,11 +81,51 @@ void Evaluator::pushVector(std::array<f32, 3> value) {
     stack_.push_back({reinterpret_cast<u8*>(temporary_.back().data()), 12});
 }
 
+void Evaluator::pushCopy(Address source, size_t size) {
+    if (!source.bytes || source.size < size) throw std::runtime_error("SCR return value is out of range");
+    bulkTemporary_.emplace_back(source.bytes, source.bytes + size);
+    stack_.push_back({bulkTemporary_.back().data(), size});
+}
+
 std::array<f32, 3> Evaluator::vector(Address a) const {
     if (a.size < 12) throw std::runtime_error("SCR vector address is too small");
     std::array<f32, 3> out;
     std::memcpy(out.data(), a.bytes, 12);
     return out;
+}
+
+std::u16string Evaluator::wideString(Address a) const {
+    if (a.size >= 4) {
+        const auto ref = wideRefs_.find(load(a));
+        if (ref != wideRefs_.end()) {
+            if (ref->second.strIndex) {
+                if (!nativeHost_) throw std::runtime_error("SCR STR pointer has no world host");
+                const auto text = nativeHost_->textString(*ref->second.strIndex);
+                if (!text) throw std::runtime_error("SCR STR pointer refers to deleted text");
+                return std::u16string(*text);
+            }
+            a = {const_cast<u8*>(ref->second.bytes), ref->second.size, false};
+        }
+    }
+    if (!a.bytes || a.size < 2) throw std::runtime_error("SCR UTF-16 string address is invalid");
+    std::u16string value;
+    for (size_t i = 0; i + 1 < a.size; i += 2) {
+        char16_t c;
+        std::memcpy(&c, a.bytes + i, 2);
+        if (!c) return value;
+        value.push_back(c);
+    }
+    throw std::runtime_error("SCR UTF-16 string is unterminated");
+}
+
+u32 Evaluator::widePointer(const u8* bytes, size_t size, std::optional<i32> strIndex) {
+    // 0x700120 places a pointer to the widened UTF-16 literal into a four-byte
+    // temporary. A 32-bit token carries that pointer through popproc's four-byte
+    // copy on this 64-bit host [I, T108]. The referent is not copied.
+    if (nextWideRef_ >= 0xF0000000u) throw std::runtime_error("SCR UTF-16 pointer space exhausted");
+    const u32 token = nextWideRef_++;
+    wideRefs_.emplace(token, WideRef{bytes, size, strIndex});
+    return token;
 }
 
 void Evaluator::storeVector(Address a, std::array<f32, 3> value) {
@@ -153,8 +194,9 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     require(ip, 2);
                     const u32 count = code[ip + 1];
                     require(ip + 2, count);
-                    push({reinterpret_cast<u8*>(const_cast<u32*>(code.data() + ip + 2)),
-                          size_t(count) * 4, false});
+                    const auto* bytes = reinterpret_cast<const u8*>(code.data() + ip + 2);
+                    if (op == 0x005F0000) pushValue(widePointer(bytes, size_t(count) * 4));
+                    else push({const_cast<u8*>(bytes), size_t(count) * 4, false});
                     ip += 2 + count; break;
                 }
                 case 0x00340000: {  // 0x700060: 0x88-byte wide rule ref, name in first 0x40
@@ -218,8 +260,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (source.size < size) throw std::runtime_error("SCR returnpp source is too small");
                     if (size == 4) pushValue(load(source));
                     else if (size == 12) pushVector(vector(source));
-                    else return {EvalResult::Unsupported, ip, 0, op,
-                                 "SCR returnpp value size has no traced temporary representation"};
+                    else pushCopy(source, size);
                     return {EvalResult::Returned, ip + 3, 0, op, {}};
                 }
                 case 0x08220000: {  // 0x6F4680 -> 0x6F46C0 -> 0x6F5A90: call a linked procedure
@@ -321,6 +362,111 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x1BEF0000: {  // 0x6773F0: TIME_GetDT returns DAT_00D93A64
                     pushValue(std::bit_cast<u32>(frameDt_));
+                    ++ip; break;
+                }
+                case 0x17CE0000:
+                case 0x17CC0000: {  // 0x6758F0/0x675A40 -> 0x517C30: STR_Display[Viewport]_W
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR STR has no world host"};
+                    // 0x6759B0 has three inputs (text, vector, option); 0x675880
+                    // adds a fourth viewport byte. Both pass option as 0x517C30's
+                    // param_5, and only the latter supplies param_8.
+                    const u32 viewport = op == 0x17CE0000 ? load(pop()) : 0;
+                    const u32 option = load(pop());
+                    const auto position = vector(pop());
+                    const auto value = wideString(pop());
+                    pushValue(u32(nativeHost_->textDisplay(value, position, viewport, option)));
+                    ++ip; break;
+                }
+                case 0x17780000:  // DBG_Error is registered to 0x829D80, an empty body.
+                    ++ip; break;
+                case 0x17C30000: {  // 0x675110 -> 0x517540: STR_Del
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR STR has no world host"};
+                    nativeHost_->textErase(i32(load(pop())));
+                    ++ip; break;
+                }
+                case 0x17CF0000:  // 0x6764D0 -> 0x517690: STR_InsText_W
+                case 0x17BA0000:  // 0x6761F0: STR_InsInt
+                case 0x17BB0000:  // 0x6760F0: STR_InsHexa
+                case 0x17BC0000: {  // 0x675D70: STR_InsFloat
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR STR has no world host"};
+                    std::u16string value;
+                    if (op == 0x17CF0000) value = wideString(pop());
+                    else {
+                        const i32 number = i32(load(pop()));
+                        char buffer[64] = {};
+                        if (op == 0x17BA0000) std::snprintf(buffer, sizeof(buffer), "%d", number);
+                        else if (op == 0x17BB0000) std::snprintf(buffer, sizeof(buffer), "%X", u32(number));
+                        else {
+                            const i32 precision = number;
+                            const f32 scalar = std::bit_cast<f32>(load(pop()));
+                            if (precision == -1) std::snprintf(buffer, sizeof(buffer), "%f", double(scalar));
+                            else std::snprintf(buffer, sizeof(buffer), "%.*f",
+                                                    std::clamp(precision, 0, 32), double(scalar));
+                        }
+                        for (const char* c = buffer; *c; ++c) value.push_back(char16_t(u8(*c)));
+                    }
+                    const i32 position = i32(load(pop()));
+                    const i32 index = i32(load(pop()));
+                    nativeHost_->textInsert(index, position, value);
+                    ++ip; break;
+                }
+                case 0x17D00000: {  // 0x676C40 -> 0x517650: STR_StringGet_W
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR STR has no world host"};
+                    const i32 index = i32(load(pop()));
+                    const auto value = nativeHost_->textString(index);
+                    if (!value)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR STR string handle is invalid"};
+                    pushValue(widePointer(nullptr, 0, index));
+                    ++ip; break;
+                }
+                case 0x17C00000: {  // 0x6767A0: STR_Set3D
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR STR has no world host"};
+                    const u8 option = u8(load(pop()));
+                    const u32 object = load(pop());
+                    const i32 index = i32(load(pop()));
+                    nativeHost_->textSet3D(index, object, option);
+                    ++ip; break;
+                }
+                case 0x17C50000: {  // 0x676930: STR_SetOrder
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR STR has no world host"};
+                    const u8 order = u8(load(pop()));
+                    nativeHost_->textSetOrder(i32(load(pop())), order);
+                    ++ip; break;
+                }
+                case 0x000D0003: {  // 0x7DB960: VIS_MaterialGet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR visual has no world host"};
+                    const u32 selected = currentModifier_;
+                    currentModifier_ = 0;
+                    const auto material = nativeHost_->visualMaterialGet(selected);
+                    if (!material)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR visual material is unresolved"};
+                    pushValue(*material);
+                    ++ip; break;
+                }
+                case 0x00290003: {  // 0x7DB0A0 -> 0x7DB1E0: VIS_InstanceColorSet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR visual has no world host"};
+                    const u32 rgba = load(pop());
+                    const u32 selected = currentModifier_;
+                    currentModifier_ = 0;
+                    if (!nativeHost_->visualInstanceColorSet(selected, rgba))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR visual modifier is unresolved"};
+                    ++ip; break;
+                }
+                case 0x17AC0000: {  // 0x6766C0 -> 0x517890: STR_MaterialSet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR STR material has no world host"};
+                    const auto count = nativeHost_->textMaterialSet(load(pop()));
+                    if (!count)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR STR material is unresolved"};
+                    pushValue(u32(*count));
                     ++ip; break;
                 }
                 case 0x1C8D0000:  // 0x64A280: CAM_ViewHorizonGet
@@ -440,6 +586,53 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pushValue(std::bit_cast<u32>(result));
                     ++ip; break;
                 }
+                case 0x1FEA0000:
+                case 0x1FEB0000: {  // 0x653A80/0x653B40 -> 0xB6C7B0/0xB6C8D0
+                    const auto axis = vector(pop()), source = vector(pop());
+                    const f32 length = std::sqrt((axis[0] * axis[0] + axis[1] * axis[1]) +
+                                                 axis[2] * axis[2]);
+                    std::array<f32, 3> unit{};
+                    if (length != 0.0f) {
+                        const f32 inverse = 1.0f / length;
+                        for (size_t i = 0; i < 3; ++i) unit[i] = axis[i] * inverse;
+                    }
+                    const f32 projection = (source[0] * unit[0] + source[1] * unit[1]) +
+                                           source[2] * unit[2];
+                    std::array<f32, 3> result{};
+                    for (size_t i = 0; i < 3; ++i)
+                        result[i] = op == 0x1FEA0000 ? source[i] - unit[i] * projection
+                                                      : unit[i] * projection;
+                    pushVector(result);
+                    ++ip; break;
+                }
+                case 0x1FE60000: {  // 0x653CA0 -> 0xB6C9A0: rotate vector about an axis
+                    const auto axis = vector(pop());
+                    const f32 angle = std::bit_cast<f32>(load(pop()));
+                    const auto source = vector(pop());
+                    std::array<f32, 3> result{};
+                    if (std::fabs(source[0]) > 1.0e-7f || std::fabs(source[1]) > 1.0e-7f ||
+                        std::fabs(source[2]) > 1.0e-7f) {
+                        const f32 length = std::sqrt((axis[0] * axis[0] + axis[1] * axis[1]) +
+                                                     axis[2] * axis[2]);
+                        std::array<f32, 3> unit{};
+                        if (length != 0.0f) {
+                            const f32 inverse = 1.0f / length;
+                            for (size_t i = 0; i < 3; ++i) unit[i] = axis[i] * inverse;
+                        }
+                        const f32 dot = (source[0] * unit[0] + source[1] * unit[1]) +
+                                        source[2] * unit[2];
+                        const std::array<f32, 3> cross = {
+                            source[1] * unit[2] - source[2] * unit[1],
+                            source[2] * unit[0] - source[0] * unit[2],
+                            source[0] * unit[1] - source[1] * unit[0]};
+                        const f32 cosine = std::cos(angle), sine = std::sin(angle);
+                        for (size_t i = 0; i < 3; ++i)
+                            result[i] = unit[i] * dot +
+                                        (source[i] - unit[i] * dot) * cosine + cross[i] * sine;
+                    }
+                    pushVector(result);
+                    ++ip; break;
+                }
                 case 0x200E0000: {  // 0x650800: MTH_FloatRand, 2048-entry engine table
                     const f32 max = std::bit_cast<f32>(load(pop()));
                     const f32 min = std::bit_cast<f32>(load(pop()));
@@ -470,6 +663,18 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const u32 object = currentObject_;
                     currentObject_ = baseObject_;
                     if (!nativeHost_->objectRotateGlobalZ(object, angle))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR rotated object is unresolved"};
+                    ++ip; break;
+                }
+                case 0x1BC2FFFF:
+                case 0x1BC4FFFF: {  // 0x6D1790/0x6D1930 -> 0x6D1A00: local X/Z
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object rotation has no world host"};
+                    const f32 angle = std::bit_cast<f32>(load(pop()));
+                    const u32 selected = currentObject_;
+                    currentObject_ = baseObject_;
+                    if (!nativeHost_->objectRotateLocal(selected,
+                                                        op == 0x1BC2FFFF ? 0u : 2u, angle))
                         return {EvalResult::Unsupported, ip, 0, op, "SCR rotated object is unresolved"};
                     ++ip; break;
                 }
@@ -597,6 +802,24 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (!value)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR curve reference is unresolved"};
                     pushValue(std::bit_cast<u32>(*value));
+                    ++ip; break;
+                }
+                case 0x202F0000: {  // 0x64F030 -> 0x64F080 -> 0xB61C40: MTH_ColorCurve
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR curve has no world host"};
+                    const f32 x = std::bit_cast<f32>(load(pop()));
+                    const auto color = nativeHost_->colorCurve(load(pop()), x);
+                    if (!color)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR color curve is unresolved"};
+                    pushValue(*color);
+                    ++ip; break;
+                }
+                case 0x202E0000: {  // 0x64F710 -> 0x64F790: MTH_FloatCurveMarkerSet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR curve has no world host"};
+                    const f32 marker = std::bit_cast<f32>(load(pop()));
+                    if (!nativeHost_->floatCurveMarkerSet(load(pop()), marker))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR marker curve is unresolved"};
                     ++ip; break;
                 }
                 case 0x20270000:

@@ -18,6 +18,7 @@
 #include "scr/program.h"
 #include "scr/rule_states.h"
 #include "scr/runtime.h"
+#include "str/system.h"
 #include "wor/objects.h"
 
 namespace {
@@ -370,6 +371,16 @@ int vmCheck() {
     std::memcpy(&bits, byRefEvaluator.locals().data(), 4);
     if (byRefResult.status != scr::EvalResult::Returned || bits != 31)
         throw std::runtime_error("SCR by-reference procedure argument did not write caller");
+    // 0x517C30/0x517690/0x517540: a text handle is recycled after deletion, and
+    // inserting after the first visible character skips a leading STR escape.
+    str::System strings;
+    const i32 first = strings.display(u"/CFF0000/AB", {0.5f, 0.5f, 0}, 0, 0);
+    if (first != 0 || !strings.insert(first, 1, u"X") ||
+        strings.string(first) != std::optional<std::u16string_view>(u"/CFF0000/AXB"))
+        throw std::runtime_error("SCR STR insertion/display check failed");
+    strings.erase(first);
+    if (strings.display(u"again", {0, 0, 0}, 0, 0) != first)
+        throw std::runtime_error("SCR STR deleted handle was not reused");
     std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, native=23\n");
     return 0;
 }
@@ -456,6 +467,47 @@ int main(int argc, char** argv) {
             drawn.matAnims[0].layers[0].sky->layers[0].color[0] != 0.2f ||
             drawn.matAnims[0].layers[0].sky->layers[0].color[3] != 0.5f)
             throw std::runtime_error("Front Gates SCR animated sky colour was not drawn");
+        // Run the shipped text-library procedure through the same interpreter. Its
+        // UTF-16 pointer passes through popproc to a local, then into STR_InsText_W;
+        // the returned 140-byte stock crosses returnpp back to the caller.
+        if (!world.load(0xF6000BA2u)) throw std::runtime_error("SCR font object did not load");
+        const u32 textLibraryKey = 0x08044959u;  // LD_Text_LIB.efg in _kit_fixe
+        const auto textBytes = library.read(textLibraryKey);
+        if (!textBytes) throw std::runtime_error("SCR text library resource missing");
+        scr::Program textProgram;
+        textProgram.libraries.emplace_back(textLibraryKey,
+            scr::readProcedureList(res::Resource(*textBytes)));
+        scr::Variables textCaller;
+        textCaller.bufferSize = 140;
+        scr::Variable textStock;
+        textStock.size = 140;
+        textCaller.entries.push_back(textStock);
+        std::vector<u32> textCode = {
+            0x0BBA0000, 0, 0x08230000,
+            0x005F0000, 2, 0x00490048, 0x00000021, // UTF-16 "HI!"
+            0x00150000, std::bit_cast<u32>(0.4f),
+            0x00150000, std::bit_cast<u32>(0.6f),
+            0x08220000, 0xFFFFFFFF, 4,
+        };
+        const std::string textCall = "LD_Text_Create";
+        for (size_t at = 0; at < 16; at += 4) {
+            u32 packed = 0;
+            for (size_t i = 0; i < 4 && at + i < textCall.size(); ++i)
+                packed |= u32(u8(textCall[at + i])) << (i * 8);
+            textCode.push_back(packed);
+        }
+        textCode.insert(textCode.end(), {0x09F70000, 140, 0});
+        scr::Evaluator textVm(textCaller, nullptr, &textProgram, &native);
+        const scr::EvalResult textResult = textVm.run(textCode);
+        if (textResult.status != scr::EvalResult::Returned)
+            throw std::runtime_error("shipped LD_Text_Create stopped at word " +
+                                     std::to_string(textResult.nextWord) + ": " + textResult.reason);
+        u32 textIndex = ~0u;
+        std::memcpy(&textIndex, textVm.locals().data(), 4);
+        const auto displayedText = str::system().string(i32(textIndex));
+        if (!displayedText || displayedText->find(u"HI!") == std::u16string_view::npos)
+            throw std::runtime_error("shipped LD_Text_Create did not display its UTF-16 argument");
+        str::system().erase(i32(textIndex));
         // This isolated fixture started with a Safe House object. The Front Gates
         // script's ao_thunder references are placed objects in that area's world,
         // so load their shipped object files before exercising its init track.

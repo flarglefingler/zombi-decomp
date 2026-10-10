@@ -11,10 +11,12 @@
 #include "cam/view.h"
 #include "k3d/material_anim/material_anim.h"
 #include "k3d/material_anim/material_anim_natives.h"
+#include "k3d/visual/natives.h"
 #include "obj/game_object.h"
 #include "obj/modifier.h"
 #include "obj/natives.h"
 #include "wor/objects.h"
+#include "str/system.h"
 
 namespace scr {
 namespace {
@@ -55,6 +57,60 @@ std::optional<std::array<f32, 3>> WorldNativeHost::cameraProject(
     return std::array<f32, 3>{projected.x, projected.y, projected.z};
 }
 
+i32 WorldNativeHost::textDisplay(std::u16string_view value, std::array<f32, 3> position,
+                                 u32 viewport, u32 option) {
+    return str::system().display(value, position, viewport, option);  // 0x517C30
+}
+
+void WorldNativeHost::textErase(i32 index) { str::system().erase(index); }  // 0x517540
+
+void WorldNativeHost::textInsert(i32 index, i32 position, std::u16string_view value) {
+    str::system().insert(index, position, value);  // 0x517690
+}
+
+std::optional<std::u16string_view> WorldNativeHost::textString(i32 index) const {
+    return str::system().string(index);  // 0x517650
+}
+
+void WorldNativeHost::textSet3D(i32 index, u32 selected, u8 option) {
+    obj::GameObject* target = selected ? object(selected) : nullptr;
+    str::system().set3D(index, target ? target->zd_DebugSerialGet() : 0, option); // 0x6767A0
+}
+
+void WorldNativeHost::textSetOrder(i32 index, u8 order) {
+    str::system().setOrder(index, order);  // 0x676930
+}
+
+std::optional<u32> WorldNativeHost::visualMaterialGet(u32 id) {
+    obj::Modifier* selected = modifier(id);
+    if (id && !selected) return std::nullopt;
+    if (!selected || !k3d::VIS_MaterialGet(selected->handle())) return 0;
+    const u32 token = nextHandle_;
+    nextHandle_ += 2;
+    textMaterialHandles_.emplace(token, id);
+    return token;  // 0x7DB960 returns the visual's .mat pointer on PC.
+}
+
+bool WorldNativeHost::visualInstanceColorSet(u32 id, u32 rgba) {
+    obj::Modifier* selected = modifier(id);
+    if (id && !selected) return false;
+    // 0x7DB0A0 -> 0x7DB1E0 accepts a null modifier and otherwise forwards
+    // to the visual instance colour setter.
+    k3d::VIS_InstanceColorSet(selected ? selected->handle() : nullptr, rgba);
+    return true;
+}
+
+std::optional<i32> WorldNativeHost::textMaterialSet(u32 token) {
+    const auto found = textMaterialHandles_.find(token);
+    if (found == textMaterialHandles_.end()) return std::nullopt;
+    obj::Modifier* selected = modifier(found->second);
+    if (!selected) return std::nullopt;
+    zd_MAT* mat = k3d::VIS_MaterialGet(selected->handle());
+    if (!mat) return std::nullopt;
+    if (!str::system().selectMaterial(mat)) return 0;  // 0x517890: same-material fast path
+    return i32(k3d::MAT_SubCountGet(mat));  // 0x517890 returns present glyph submaterials.
+}
+
 obj::GameObject* WorldNativeHost::object(u32 keyOrHandle) {
     // A resolved SCR object reference is a pointer on PC. The host's 32-bit token retains
     // its live object serial, including copies that share a resource key (0x606D50).
@@ -90,6 +146,23 @@ std::optional<f32> WorldNativeHost::floatCurve(u32 curve, f32 x) {
     if (!curve) return 0.0f;
     const k3d::Curve* loaded = curves_.get(curve);
     return loaded ? std::optional<f32>(loaded->evaluate(x)) : std::nullopt;
+}
+
+std::optional<u32> WorldNativeHost::colorCurve(u32 curve, f32 x) {
+    // 0x64F080 returns zero for null and delegates to 0xB61C40 otherwise.
+    if (!curve) return 0;
+    const k3d::Curve* loaded = curves_.get(curve);
+    return loaded ? std::optional<u32>(loaded->evaluateColor(x)) : std::nullopt;
+}
+
+bool WorldNativeHost::floatCurveMarkerSet(u32 curve, f32 marker) {
+    // 0x64F790 stores the marker at +0x1C and sets bit 4 in the same shared curve.
+    if (!curve) return true;
+    k3d::Curve* loaded = curves_.getMutable(curve);
+    if (!loaded) return false;
+    loaded->marker = marker;
+    loaded->flags |= 4;
+    return true;
 }
 
 std::optional<f32> WorldNativeHost::floatCurveBound(u32 curve, u32 opcode) {
@@ -207,6 +280,23 @@ bool WorldNativeHost::objectRotateGlobalZ(u32 object, f32 angle) {
         const f32 x = matrix.at(0, axis), y = matrix.at(1, axis);
         matrix.at(0, axis) = x * c - y * s;
         matrix.at(1, axis) = x * s + y * c;
+    }
+    target->zd_MatrixSetM44(&matrix);
+    return true;
+}
+
+bool WorldNativeHost::objectRotateLocal(u32 selected, u32 axis, f32 angle) {
+    obj::GameObject* target = object(selected);
+    if (!target || (axis != 0 && axis != 2)) return false;
+    // 0x6D1790/0x6D1930 -> 0x6D1A00 applies the rotation to the object's
+    // local basis. 0x6D7D30 mixes Y/Z for X; 0x6D7F90 mixes X/Y for Z.
+    core::Mat4 matrix = target->matrix;
+    const f32 c = std::cos(angle), s = std::sin(angle);
+    const int a = axis == 0 ? 1 : 0, b = axis == 0 ? 2 : 1;
+    for (int row = 0; row < 3; ++row) {
+        const f32 first = matrix.at(row, a), second = matrix.at(row, b);
+        matrix.at(row, a) = first * c + second * s;
+        matrix.at(row, b) = second * c - first * s;
     }
     target->zd_MatrixSetM44(&matrix);
     return true;

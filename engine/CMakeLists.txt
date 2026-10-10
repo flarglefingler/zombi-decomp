@@ -230,6 +230,7 @@ add_library(zd_engine STATIC
   src/engine/world/scr/modifier.cpp
   src/engine/world/scr/rule_states.cpp
   src/engine/world/scr/runtime.cpp
+  src/engine/ui/str/system.cpp
   src/engine/world/obj/modifier.cpp
   src/engine/world/obj/modifier_header.cpp
   src/engine/world/obj/game_object.cpp

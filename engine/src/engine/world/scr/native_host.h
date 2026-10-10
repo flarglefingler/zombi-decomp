@@ -20,10 +20,22 @@ public:
     explicit WorldNativeHost(wor::Objects& world);
     i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) override;
     std::optional<f32> floatCurve(u32 curve, f32 x) override;
+    std::optional<u32> colorCurve(u32 curve, f32 x) override;
+    bool floatCurveMarkerSet(u32 curve, f32 marker) override;
     std::optional<f32> floatCurveBound(u32 curve, u32 opcode) override;
     std::optional<std::array<f32, 3>> cameraVectorGet(i32 view, u32 opcode) override;
     std::optional<std::array<f32, 3>> cameraProject(i32 view,
                                                      std::array<f32, 3> position) override;
+    i32 textDisplay(std::u16string_view value, std::array<f32, 3> position,
+                    u32 viewport, u32 option) override;
+    void textErase(i32 index) override;
+    void textInsert(i32 index, i32 position, std::u16string_view value) override;
+    std::optional<std::u16string_view> textString(i32 index) const override;
+    void textSet3D(i32 index, u32 object, u8 option) override;
+    void textSetOrder(i32 index, u8 order) override;
+    std::optional<u32> visualMaterialGet(u32 modifier) override;
+    bool visualInstanceColorSet(u32 modifier, u32 rgba) override;
+    std::optional<i32> textMaterialSet(u32 material) override;
     std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override;
     std::optional<u32> resolveObjectRef(u32 reference) override;
     std::optional<u32> worldModifierGetById(u32 type, i32 id) override;
@@ -34,6 +46,7 @@ public:
     bool objectControlApplySet(u32 object, bool on) override;
     bool objectControlRenderSet(u32 object, bool on) override;
     bool objectRotateGlobalZ(u32 object, f32 angle) override;
+    bool objectRotateLocal(u32 object, u32 axis, f32 angle) override;
     bool objectRejoin(u32 object, u32 target, bool orient) override;
     std::optional<f32> objectDistance(u32 object, u32 target) override;
     std::optional<u32> objectDuplicate(u32 object,
@@ -80,6 +93,7 @@ private:
     std::unordered_map<u32, u32> reverseObjectHandles_;  // serial -> synthetic pointer
     std::unordered_map<u32, std::weak_ptr<k3d::MatAnimInstance>> animHandles_;
     std::unordered_map<k3d::MatAnimInstance*, u32> reverseAnimHandles_;
+    std::unordered_map<u32, u32> textMaterialHandles_;  // STR's .mat token -> visual modifier handle
 };
 
 }  // namespace scr

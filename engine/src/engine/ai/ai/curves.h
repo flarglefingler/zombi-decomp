@@ -17,6 +17,7 @@ public:
 
     // Null for key 0 or a curve that can't be read (logged once).
     const k3d::Curve* get(u32 key);
+    k3d::Curve* getMutable(u32 key) { return const_cast<k3d::Curve*>(get(key)); }
 
 private:
     const big::Library& library_;
