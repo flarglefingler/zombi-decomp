@@ -223,6 +223,14 @@ add_library(zd_engine STATIC
   src/engine/physics/zde/natives.cpp
   src/engine/physics/zde/world.cpp
   src/engine/world/scr/natives.cpp
+  src/engine/world/scr/format.cpp
+  src/engine/world/scr/program.cpp
+  src/engine/world/scr/evaluator.cpp
+  src/engine/world/scr/native_host.cpp
+  src/engine/world/scr/modifier.cpp
+  src/engine/world/scr/rule_states.cpp
+  src/engine/world/scr/runtime.cpp
+  src/engine/ui/str/system.cpp
   src/engine/world/obj/modifier.cpp
   src/engine/world/obj/modifier_header.cpp
   src/engine/world/obj/game_object.cpp
@@ -537,6 +545,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
   src/gamecode/rabbids/scripts/trigger_exec_inventory.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_player.cpp
   src/gamecode/rabbids/scripts/trigger_exec_scanner.cpp
   src/gamecode/rabbids/scripts/trigger_test_missions.cpp
   src/gamecode/rabbids/scripts/trigger_test_inventory.cpp
@@ -624,6 +633,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/sound/sound_area_for_manager.cpp
   src/gamecode/rabbids/managers/entity_manager.cpp
   src/gamecode/rabbids/managers/enemy_manager.cpp
+  src/gamecode/rabbids/managers/enemy_manager_methods.cpp
   src/gamecode/rabbids/bunny/zombi_tunning.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template.cpp
   src/gamecode/rabbids/bunny/bunny_actor_player_zombie.cpp
@@ -796,6 +806,8 @@ add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
 add_executable(zd_nav src/host/tools/nav.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)
+add_executable(zd_scr src/host/tools/scr.cpp)
+target_link_libraries(zd_scr PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
 # render/metal/renderer_impl.h (docs/engine.md, Renderer).

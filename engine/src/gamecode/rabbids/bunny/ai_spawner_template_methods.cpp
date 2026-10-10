@@ -2,12 +2,17 @@
 // ask of a spawner and do to its zombie (docs/gameplay/zombies.md 3.1; docs/gameplay/flow/scripts.md
 // 2). Each thunk (0x1023C390...) calls its body on the instance (+0x1C back to the class).
 
+#include <cstring>
+
 #include "rabbids/behaviours/bunny/behaviour_generic_action.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_controller.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/entity/actor.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/puppet/puppet.h"
 #include "rabbids/scripts/methods.h"
 
 namespace rabbids {
@@ -43,6 +48,12 @@ bool AI_Spawner_Template::statusIs(i32 value) {
     // 0x1023D8F0
     post();  // 0x1023DBF0
     return status_ == value || (value == 1 && status_ == 2);
+}
+
+bool AI_Spawner_Template::jammerDeathFinished() const {
+    // 0x1023D870: spawned (status not −1) and its zombie gone: the reference not resolving, no
+    // zombie (+0x14C), or her death handled (+0xCC3)
+    return status_ != -1 && (!zombieObject() || !zombie_ || zombie_->jammerDeathHandled());
 }
 
 bool AI_Spawner_Template::zombieRemove() {
@@ -117,8 +128,10 @@ i32 changePerception(ai::Model* instance, const reflx::zd_MethodParams* p) {
 }
 
 i32 statusGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
-    // Test_SpawnerTemplateStatusGet (0x1023C540 -> 0x1023D8F0) {m_Value}
+    // Test_SpawnerTemplateStatusGet (0x1023C540 -> 0x1023D8F0) {m_Value}; the SCR stock's word 0
     AI_Spawner_Template* s = spawner(instance);
+    if (const auto stock = methodStock(p); !stock.empty())
+        return s && s->statusIs(i32(stockWord(stock, 0))) ? 1 : 0;
     const reflx::View* v = methodParams(p);
     return s && v && s->statusIs(v->i32Field("m_Value").value_or(0)) ? 1 : 0;
 }
@@ -130,6 +143,37 @@ i32 hasTarget(ai::Model* instance, const reflx::zd_MethodParams* p) {
     if (!s || !v) return 0;
     const bool has = s->zombieHasTarget();
     return (v->boolField("m_Invert").value_or(false) ? !has : has) ? 1 : 0;
+}
+
+i32 jammerDeathIsFinished(ai::Model* instance, const reflx::zd_MethodParams*) {
+    // Test_JammerDeathIsFinsihed (0x1023C4E0 -> 0x1023D870)
+    AI_Spawner_Template* s = spawner(instance);
+    return s && s->jammerDeathFinished() ? 1 : 0;
+}
+
+i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
+    // Exec_ZombieInfoGet (0x1023C4B0 -> 0x1023CE50): the SCR stock only (the trigger's view leaves
+    // it alone); always 0. Its +0x14 and +0x28 cleared; with the zombie's object (+0x148 resolving),
+    // the object at +0x28, then its rabbids::Actor (0x10090330): its puppet of kind 0's object
+    // (+0xBC, vt+0x94(0), +0x1C) at +0x2C when there is one (+0x2C left as it was otherwise) and its
+    // health (0x10255200(0)) at +0x14
+    AI_Spawner_Template* s = spawner(instance);
+    const auto stock = methodStockOut(p);
+    if (stock.empty()) return 0;
+    stockWordSet(stock, 0x14, 0);
+    stockWordSet(stock, 0x28, 0);
+    zd_OBJ* o = s ? s->zombieObject() : nullptr;
+    if (!o) return 0;
+    stockObjectSet(stock, 0x28, o);
+    if (Actor* a = instanceOf<Actor>(o)) {
+        if (Puppet* puppet = a->puppet() ? a->puppet()->puppetOfKind(0) : nullptr)
+            stockObjectSet(stock, 0x2c, puppet->object);
+        const f32 health = a->healthOf(false);
+        u32 bits = 0;
+        std::memcpy(&bits, &health, 4);
+        stockWordSet(stock, 0x14, bits);
+    }
+    return 0;
 }
 
 i32 removeZombie(ai::Model* instance, const reflx::zd_MethodParams*) {
@@ -161,11 +205,13 @@ i32 forceScream(ai::Model* instance, const reflx::zd_MethodParams*) {
 
 // The registration's order (0x1023DEF0), of the mirrored ones
 reflx::zd_Method g_methods[] = {
+    {"Test_JammerDeathIsFinsihed", 0, 0, &jammerDeathIsFinished},
     {"Test_SpawnerTemplateStatusGet", 0, 0, &statusGet},
     {"Test_ZombieHasTarget", 0, 0, &hasTarget},
     {"Exec_RemoveSpawnedZombie", 0, 0, &removeZombie},
     {"Exec_ChangeZombiPerception", 0, 0, &changePerception},
     {"Exec_WakeUpSleeper", 0, 0, &wakeUpSleeper},
+    {"Exec_ZombieInfoGet", 0, 0, &zombieInfoGet},
     {"Exec_PlayAnimation", 0, 0, &playAnimation},
     {"Exec_Screamer_ForceScream", 0, 0, &forceScream},
 };

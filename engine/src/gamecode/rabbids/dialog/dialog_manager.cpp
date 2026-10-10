@@ -206,8 +206,17 @@ namespace {
 i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Exec_PlayDialog (0x10297E90 -> 0x10298490) {m_TextOwner, m_Random, m_Rank, m_TxdRank, m_TxdSubRank,
     // m_Speaker, m_priority}: the text owner kept (+0xD0), the speaker when it resolves (+0xE8), the
-    // owner's TXT modifier's file m_Rank (TeXTs vt+0x20) and its line played; 0
+    // owner's TXT modifier's file m_Rank (TeXTs vt+0x20) and its line played; 0. The SCR stock holds
+    // m_Rank at +0, m_Random at +4 (not 0), m_TxdRank at +8, m_TxdSubRank at +0xC, m_priority at
+    // +0x10, the text owner at +0x28 and the speaker at +0x2C (0x102984BD..0x102984EF)
     auto* m = dynamic_cast<DialogManager*>(instance);
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        if (m)
+            m->scriptPlay(stockObject(stock, 0x28), stockObject(stock, 0x2c), i32(stockWord(stock, 0)),
+                          stockWord(stock, 4) != 0, i32(stockWord(stock, 8)), i32(stockWord(stock, 0xc)),
+                          i32(stockWord(stock, 0x10)));
+        return 0;
+    }
     const reflx::View* v = methodParams(p);
     if (!m || !v) return 0;
     m->scriptPlay(paramObject(*v, "m_TextOwner"), paramObject(*v, "m_Speaker"), v->i32Field("m_Rank").value_or(0),

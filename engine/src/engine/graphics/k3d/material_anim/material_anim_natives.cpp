@@ -1,6 +1,7 @@
 #include "k3d/material_anim/material_anim_natives.h"
 
 #include <string_view>
+#include <array>
 
 #include "abi/texture_projector.h"
 #include "k3d/material_anim/material_anim.h"
@@ -52,6 +53,14 @@ void MATANIM_SetFloat(i64 inst, i64 level, i64 param, f32 value) {
     if (!inst) return;
     // command 4: {instance, level, parameter, value} (0x4EAF10)
     post(instanceOf(inst), [l = u32(level), p = u32(param), value](MatAnimInstance& i) { i.setFloat(l, p, value); });
+}
+
+void MATANIM_SetFloat4(i64 inst, i64 level, i64 param, f32 x, f32 y, f32 z, f32 w) {
+    if (!inst) return;
+    const std::array<f32, 4> value{x, y, z, w};
+    post(instanceOf(inst), [l = u32(level), p = u32(param), value](MatAnimInstance& i) {
+        i.setFloat4(l, p, value.data());
+    });
 }
 
 void MATANIM_SetInt(i64 inst, i32 level, i64 param, i32 value) {

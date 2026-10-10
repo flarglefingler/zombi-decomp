@@ -22,6 +22,9 @@ i64 MATANIM_GetInt(i64 inst, i64 level, i64 param);
 // 625 (0x7D6E30: the render list's command 4 -> 0x4997B0): a layer's (level -1: every layer's) float
 // parameter
 void MATANIM_SetFloat(i64 inst, i64 level, i64 param, f32 value);
+// 627 (0x7D6C20): command 6 -> 0x4EAEC0 -> 0x4996D0, the layer's
+// vt+0x74 four-float parameter (SkyMat 0x4D61F0 among others).
+void MATANIM_SetFloat4(i64 inst, i64 level, i64 param, f32 x, f32 y, f32 z, f32 w);
 // 628 (0x7D7000: command 7 -> 0x499850): 0x10000001 switches a layer (every layer for level -1) on
 // (value non-zero) or off, else the class's integer parameter. The DLL pushes the level and the value
 // as 32-bit (0x1027B5E7, 0x10010F57)

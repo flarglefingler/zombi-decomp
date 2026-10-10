@@ -117,6 +117,7 @@ AIFunctionTable build() {
     t.MDF_Setf = obj::MDF_Setf;
     t.LIG_TypeGet = k3d::LIG_TypeGet;
     t.MDF_Seti = obj::MDF_Seti;
+    t.MDF_Setv = obj::MDF_Setv;
     t.MTH_FloatCurve = mth::MTH_FloatCurve;
     t.MTH_FloatCurveMaxXGet = mth::MTH_FloatCurveMaxXGet;
     t.MTH_FloatCurveMaxYGet = mth::MTH_FloatCurveMaxYGet;
@@ -260,6 +261,7 @@ AIFunctionTable build() {
     t.WOR_Reinit = wor::WOR_Reinit;
     t.WOR_PauseIsActive = wor::WOR_PauseIsActive;
     t.WOR_MDFGetByID = wor::WOR_MDFGetByID;
+    t.ViD_SectoUpdateApply = wor::ViD_SectoUpdateApply;
     t.OBJ_IsLoaded = wor::OBJ_IsLoaded;
     return t;
 }

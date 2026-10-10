@@ -180,6 +180,8 @@ void SectorSystem::build(const std::vector<wor::World>& worlds) {
         Sector& t = sectors_[i];
         for (u16 v : s.visible)
             if (v != i && v < table.size() && sectors_[v].used && v != 0) t.visible.push_back(v);
+        for (u16 v : s.active)
+            if (v < table.size() && sectors_[v].used) t.active.push_back(v);
         if (s.volumeType == 0) {  // 0x50DE20: the box as centre and half-size
             t.hasBox = true;
             t.center = (s.boxMin + s.boxMax) * 0.5f;
@@ -250,6 +252,26 @@ size_t SectorSystem::sectorCount() const {
     size_t n = 0;
     for (size_t i = 1; i < sectors_.size(); i++) n += sectors_[i].used;
     return n;
+}
+
+std::vector<u16> SectorSystem::applyQuery(core::Vec3 point, u32 max) const {
+    for (f32 radius : {0.1f, 1.0f, 10.0f}) {
+        WorldBox sphere;
+        sphere.center = point;
+        sphere.half = {radius, radius, radius};
+        sphere.sphere = radius;
+        std::vector<u16> found = boxQuery(sphere, 0xFF, 10);
+        if (!found.empty()) {
+            if (found.size() > max) found.resize(max);
+            return found;
+        }
+    }
+    return {};
+}
+
+const std::vector<u16>& SectorSystem::activeLinks(u16 sector) const {
+    static const std::vector<u16> empty;
+    return registered(sector) ? sectors_[sector].active : empty;
 }
 
 std::string SectorSystem::name(u16 index) const {

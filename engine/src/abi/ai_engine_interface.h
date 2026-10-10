@@ -77,6 +77,13 @@ public:
     // inventory.md 6.1, docs/deviations.md T71)
     using ModelValuesFn = void (*)(void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults);
     virtual bool zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* context) = 0;
+    // An SCR raw stock's object field (0x6688B0's 0x8C-byte struct): on PC the 32-bit field is
+    // the OBJ* itself, which a method reads (0x1000B810) or writes (Exec_ZombieInfoGet,
+    // 0x1023CE50). Here the field is a 32-bit word the SCR interpreter shares: a resolved
+    // object's token or a shipped key (docs/deviations.md T108). Null for a word that names no
+    // live object; 0 for no object.
+    virtual zd_OBJ* zd_ScrObjectGet(u32 word) = 0;
+    virtual u32 zd_ScrObjectWordGet(zd_OBJ* object) = 0;
 
 protected:
     ~EngineInterface() = default;

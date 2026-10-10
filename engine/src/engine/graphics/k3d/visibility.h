@@ -111,6 +111,13 @@ public:
     SectorList objectSectors(u8 mask, const std::vector<u16>& exceptions, const WorldBox* bv, bool infinite,
                              core::Vec3 point, bool* outside = nullptr) const;
 
+    // 0x602340: ViD_SectoUpdateApply searches with spheres of radius .1, 1, then 10 until
+    // it finds a sector, before limiting the actor's list to its requested capacity.
+    std::vector<u16> applyQuery(core::Vec3 point, u32 max) const;
+    // 0x600E50: raising a sector also raises the sectors in its au32_Actif list.
+    const std::vector<u16>& activeLinks(u16 sector) const;
+    bool registered(u16 sector) const { return sector < sectors_.size() && sectors_[sector].used; }
+
     // 0x47D990: the sectors around the camera, then through portals and visible lists.
     void traverse(const SectorCamera& camera, SectorView& out) const;
 
@@ -132,6 +139,7 @@ private:
         bool hasBox = false;
         core::Vec3 center, half;   // the box volume (0x50DE20)
         std::vector<u16> visible;  // visible links (0x4A3810 -> 0x50C6D0), in list order
+        std::vector<u16> active;   // +0x144: sectors raised with this sector (0x600E50)
         struct Link {
             u16 sector;
             u32 portal;

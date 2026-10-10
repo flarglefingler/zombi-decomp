@@ -1,0 +1,37 @@
+#pragma once
+
+#include <memory>
+
+#include "obj/modifier.h"
+#include "scr/native_host.h"
+#include "scr/program.h"
+#include "scr/runtime.h"
+
+namespace big { class Library; }
+namespace wor { class Objects; }
+
+namespace scr {
+
+// The SCR instance in a world's .mdf (0x6178A0/0x638EC0). Its immutable
+// program is shared by all of that instance's rules and five function tracks.
+class Modifier final : public obj::Modifier {
+public:
+    Modifier(const big::Library& library, wor::Objects& world, u32 instanceKey, u32 worldKey);
+    void init() override;
+    void apply(f32 dt) override;
+    void zd_Reinit() override;
+    void zd_ReinitInit() override;
+
+    const Program& program() const { return program_; }
+    const Runtime* runtime() const { return runtime_.get(); }
+    const TickResult& lastResult() const { return lastResult_; }
+
+private:
+    Program program_;
+    WorldNativeHost host_;
+    std::unique_ptr<Runtime> runtime_;
+    TickResult lastResult_;
+    bool stopped_ = false;
+};
+
+}  // namespace scr

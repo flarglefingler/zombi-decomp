@@ -4,6 +4,8 @@
 // without parameters it returns 0.
 
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -95,7 +97,16 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
 
 i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x10032030 {m_object, m_bitsSum, m_invert}: the object has every bit of m_bitsSum (OBJ_CustomBitsGet)
-    // and not m_invert, or not and m_invert; false without the object
+    // and not m_invert, or not and m_invert; false without the object. The SCR stock holds the object
+    // at +0x28, m_bitsSum at +0 and m_invert at +4 (0x10032060..0x10032078)
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        zd_OBJ* o = stockObject(stock, 0x28);
+        if (!o) return 0;
+        const u32 sum = stockWord(stock, 0);
+        const bool invert = stockWord(stock, 4) != 0;
+        const u32 bits = u32(g_AIFunctionTable->OBJ_CustomBitsGet(o));
+        return ((bits & sum) == sum) ? !invert : invert;
+    }
     const reflx::View* v = methodParams(p);
     if (!v) return 0;
     zd_OBJ* o = paramObject(*v, "m_object");
@@ -259,6 +270,34 @@ bool zoneHasPuppet(i32 keyType, zd_OBJ* bv, i32 lifeType, bool includeZombiePlay
     return r;
 }
 }  // namespace
+
+i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams* p) {
+    // Test_ActorPivotInBV (0x1002DEC0 -> 0x1002FFC0), not Test_PivotInBV's state machine
+    // (0x10033600). The SCR stock holds the zone at +0x28 and the inversion at +0 (0x1002FFE2..
+    // 0x1002FFF2). The active players' actors (0x102DB610: a slot's game player in state 0 with an
+    // actor, at most 4), each one's puppet of kind 0 (+0xBC, vt+0x94(0)) and that puppet's object's
+    // position in one of the zone's ZDE modifiers (0x10033AC0): the first found decides, inverted
+    // with the flag; without one, false inverted. [I] The Trigger path (0x1002CE60: the zone and an
+    // inversion byte) is never named by the data's triggers; its field names aren't traced, so it
+    // returns 0 here.
+    const auto stock = methodStock(p);
+    if (stock.empty()) return 0;
+    zd_OBJ* zone = stockObject(stock, 0x28);
+    const bool invert = stockWord(stock, 0) != 0;
+    bool inside = false;
+    if (PlayerManager* players = PlayerManager::instance())
+        for (u32 slot = 0; slot < 4 && !inside; ++slot)
+            if (zd_Player* player = players->player(slot); player && player->state == 0 && player->actor)
+                if (Puppet* puppet = player->actor->puppet() ? player->actor->puppet()->puppetOfKind(0) : nullptr;
+                    puppet && puppet->object && zone) {
+                    const core::Vec3 pos = puppet->object->zd_PosGet();
+                    inside = inZone(zone, pos);
+                    if (std::getenv("ZD_SCR_TRACE"))
+                        std::fprintf(stderr, "SCR player pivot %.2f %.2f %.2f zone %08X loaded %d inside %d\n",
+                                     pos.x, pos.y, pos.z, stockWord(stock, 0x28), 1, inside);
+                }
+    return invert ? !inside : inside;
+}
 
 i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // 0x10033600 {m_Mode, m_KeyObject, m_KeyType, m_pivot, m_bv, m_state, m_InvertResult, m_debug, m_oldValue,

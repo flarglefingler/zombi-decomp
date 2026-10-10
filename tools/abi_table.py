@@ -26,6 +26,8 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (1788, 'i64', 'const core::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount',
+     "the actor's sector list and the world's active counts (0x602340)", '0x006c9820'),
     (616, 'zd_OBJ*', 'i64 list, i64 world, i64 index, i64 flags',
      "the index-th object of list `list` in world 0 (m_ListFlagInit bit 1 << list; weather lists 5/6)", '0x6CC520'),
     (617, 'i64', 'i64 list, i64 world',
@@ -137,6 +139,8 @@ ENTRIES = [
      "sets a modifier's float parameter (vt+0x80; a light's 1: its multiplier)", None),
     (669, 'void', 'zd_MDF* modifier, i64 param, i64 index, i64 value',
      "sets a modifier's integer parameter (vt+0x7C; a light's 2 / 3: enable / disable)", None),
+    (671, 'void', 'zd_MDF* modifier, i64 param, i64 index, const core::Vec3* value',
+     "sets a modifier's vector parameter (vt+0x84; EFF forwards to 0x531930)", '0x007545e0'),
     (744, 'f32', 'f32 a, f32 b, f32 t', 'a + (b − a) × t, t clamped to 0..1', None),
     (745, 'f32', 'f32 x', 'cos(x) (__libm_sse2_cosf)', None),
     (746, 'f32', 'zd_MTH_tt_Curve* curve, f32 x', 'the curve at x (k3d::Curve::evaluate, 0xB61450)', None),

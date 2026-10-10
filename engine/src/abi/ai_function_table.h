@@ -136,7 +136,9 @@ struct AIFunctionTable {
     void* zd_unused_666_667[2];
     void (*MDF_Setf)(zd_MDF* modifier, i64 param, i64 index, f32 value);  // 668, exe 0x7540F0: sets a modifier's float parameter (vt+0x80; a light's 1: its multiplier)
     void (*MDF_Seti)(zd_MDF* modifier, i64 param, i64 index, i64 value);  // 669, exe 0x7542A0: sets a modifier's integer parameter (vt+0x7C; a light's 2 / 3: enable / disable)
-    void* zd_unused_670_743[74];
+    void* zd_unused_670_670[1];
+    void (*MDF_Setv)(zd_MDF* modifier, i64 param, i64 index, const core::Vec3* value);  // 671, exe 0x7545E0: sets a modifier's vector parameter (vt+0x84; EFF forwards to 0x531930)
+    void* zd_unused_672_743[72];
     f32 (*MTH_FloatBlend)(f32 a, f32 b, f32 t);  // 744, exe 0x64F540: a + (b − a) × t, t clamped to 0..1
     f32 (*MTH_FloatCos)(f32 x);  // 745, exe 0x64F630: cos(x) (__libm_sse2_cosf)
     f32 (*MTH_FloatCurve)(zd_MTH_tt_Curve* curve, f32 x);  // 746, exe 0x64FB60: the curve at x (k3d::Curve::evaluate, 0xB61450)
@@ -258,7 +260,9 @@ struct AIFunctionTable {
     void (*VIS_InstanceExtraSet)(zd_MDF* visual, f32 x, f32 y, f32 z);  // 1756, exe 0x7DB7B0: the render instance's extra colour/vector (vi +0xD8)
     void* zd_unused_1757_1757[1];
     zd_MAT* (*VIS_MaterialGet)(zd_MDF* visual);  // 1758, exe 0x7DB960: the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)
-    void* zd_unused_1759_1811[53];
+    void* zd_unused_1759_1787[29];
+    i64 (*ViD_SectoUpdateApply)(const core::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount);  // 1788, exe 0x6C9820: the actor's sector list and the world's active counts (0x602340)
+    void* zd_unused_1789_1811[23];
     zd_MDF* (*WOR_MDFGetByID)(i64 type, i64 id);  // 1812, exe 0x755970: the worlds' own modifier of that class (u16) and ID, the worlds from the last one (0x6CC350 -> 0x6A2900), null for none
     void* zd_unused_1813_1814[2];
     void (*WOR_PauseApply)(i64 level, i64 unused, i64 now, i64 flag);  // 1815, exe 0x6B3060: the world's pause of level 0 or 1 (0x601720: its objects out of the pass, the physics stopped), at once when now or flag, else at the end of the world's frame (+0x7608)
@@ -466,6 +470,7 @@ static_assert(offsetof(AIFunctionTable, MDF_IsApply) == 661 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_OwnerGet) == 665 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_Setf) == 668 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_Seti) == 669 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MDF_Setv) == 671 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatBlend) == 744 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCos) == 745 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurve) == 746 * sizeof(void*));
@@ -539,6 +544,7 @@ static_assert(offsetof(AIFunctionTable, VIS_DrawMaskSet) == 1693 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, VIS_InstanceColorSet) == 1752 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_InstanceExtraSet) == 1756 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_MaterialGet) == 1758 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ViD_SectoUpdateApply) == 1788 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_MDFGetByID) == 1812 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_PauseApply) == 1815 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_Reinit) == 1822 * sizeof(void*));

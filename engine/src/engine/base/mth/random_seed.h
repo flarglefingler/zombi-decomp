@@ -29,6 +29,9 @@ public:
     // vt+0x2C (0xB92B70): next() modulo (max − min) as unsigned, plus min (max − min of 0 divides
     // by zero in the exe; no caller passes it)
     i32 range(i32 min, i32 max);
+    // vt+0x30 (0xB92B30): the seeded float range uses 0xB92940's
+    // single-precision conversion of the next word, scaled twice.
+    f32 floatRange(f32 min, f32 max);
 
 private:
     // 0xB92A20: every word from its own top bit and its successor's low 31 bits, shifted right by

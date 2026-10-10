@@ -30,9 +30,12 @@ i32 missionIsValidated(ai::Model*, const reflx::zd_MethodParams* p) {
 }
 
 i32 missionObjectiveIsActive(ai::Model*, const reflx::zd_MethodParams* p) {
-    // 0x10031750: 0x102E6ED0
-    const reflx::View* v = methodParams(p);
+    // 0x10031750: 0x102E6ED0. The SCR stock holds the mission at +0 and the objective at +4
+    // (0x10031772..0x1003177C)
     MissionManager* mm = MissionManager::instance();
+    if (const auto stock = methodStock(p); !stock.empty())
+        return mm && mm->objectiveActive(i32(stockWord(stock, 0)), i32(stockWord(stock, 4))) ? 1 : 0;
+    const reflx::View* v = methodParams(p);
     if (!v || !mm) return 0;
     return mm->objectiveActive(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
 }

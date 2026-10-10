@@ -14,6 +14,10 @@ void ClassRegistrator::zd_MethodRegister(u32 classHash, const reflx::zd_Method* 
 
 const reflx::zd_Method* ClassRegistrator::zd_MethodGet(u32 classHash, u32 methodHash) {
     // vt+0x48
+    return method(classHash, methodHash);
+}
+
+const reflx::zd_Method* ClassRegistrator::method(u32 classHash, u32 methodHash) const {
     const auto c = methods_.find(classHash);
     if (c == methods_.end()) return nullptr;
     const auto m = c->second.find(methodHash);

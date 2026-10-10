@@ -192,6 +192,21 @@ i32 duplicateObj(ai::Model*, const reflx::zd_MethodParams* p) {
 }
 
 i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
+    // 0x1001BA60 -> 0x10021870: the SCR struct path reads {item, bankRank, ..., source,
+    // position} at word offsets 0, 1, 10 and 11. The Trigger reflection path below uses the
+    // same sound helper. Both return 0, including a missing source.
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        auto* self = dynamic_cast<TriggerExec*>(instance);
+        zd_OBJ* source = stockObject(stock, 0x28);
+        if (!self || !source) return 0;
+        self->sounds().init(source);
+        self->soundList() = zd_SoundInstanceList{{-1}, -1};
+        zd_OBJ* position = stockObject(stock, 0x2c);
+        self->sounds().play(self->soundList(), i32(stockWord(stock, 0)),
+                            position ? position : source, i32(stockWord(stock, 4)),
+                            false, 0xFFFFFFFF, -1, -1, 0);
+        return 0;
+    }
     // 0x10021870 {m_objSnd, m_objPositionSnd, m_indice, m_sndbnk_id}: the instance's sound helper (+0x70)
     // on m_objSnd (0x10039B30), its list (+0x7C) untracked (0x10039B10), item m_indice of the kit of rank
     // m_sndbnk_id played following m_objPositionSnd (else m_objSnd) (0x10039F00(list, item, owner, rank,

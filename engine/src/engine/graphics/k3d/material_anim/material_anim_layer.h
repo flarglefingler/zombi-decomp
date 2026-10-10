@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 
 #include "k3d/curve.h"
 #include "k3d/material.h"
@@ -41,6 +42,7 @@ public:
     // nothing here needs).
     f32 getFloat(u32 param) const;
     bool setFloat(u32 param, f32 value);
+    bool setFloat4(u32 param, const f32 value[4]);
     i32 getInt(u32 param) const;
     bool setInt(u32 param, i32 value);
     // vt+0x8C: a projection (Projector 0x4FD980, its slot; the others -1, 0x4ED7D0). `renderInstance`:
@@ -59,6 +61,7 @@ public:
     const f32* curves() const { return curvesNow_; }
     f32 colorAlpha() const { return colorAlpha_; }
     f32 clock() const { return clock_; }
+    const std::optional<MaterialLayer::Sky>& sky() const { return sky_; }
 
 private:
     f32 curveAt(int k) const;  // 0x500BA0 / 0x500BE0 / 0x500C20 / 0x500C60
@@ -76,6 +79,7 @@ private:
     f32 curvesNow_[4] = {};        // f4_Curves (0x503580's locals, into VS_MatConst)
     // Projector's run-time part (+0x90..+0x3DC); the copy starts with the source's, which has none
     std::unique_ptr<MatAnimProjector> projector_;
+    std::optional<MaterialLayer::Sky> sky_;
 };
 
 }  // namespace k3d

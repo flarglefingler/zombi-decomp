@@ -48,6 +48,31 @@ MatAnimLayer::MatAnimLayer(std::shared_ptr<const Material> mta, u32 mtaKey, u16 
         if (!l.slotParams.empty()) colorAlpha_ = l.slotParams[0].color[3];
     }
     if (l.isClass("Projector")) projector_ = std::make_unique<MatAnimProjector>();
+    if (l.isClass("SkyMat")) sky_ = l.sky;  // vt+0x4C copies the source layer
+}
+
+bool MatAnimLayer::setFloat4(u32 param, const f32 value[4]) {
+    // SkyMat vt+0x74 (0x4D61F0): top-level RGB slots are stored in reverse
+    // order; the four layer colours at +0xD0/+0xF0/+0x110/+0x130 are in order.
+    if (!sky_) return true;  // base layer handler 0x4ED7A0
+    f32* top = nullptr;
+    switch (param) {
+        case 0x80001: top = sky_->sunColor; break;
+        case 0x80008: top = sky_->colorUp; break;
+        case 0x80009: top = sky_->colorDown; break;
+        case 0x80010: top = sky_->colorBack; break;
+        case 0x80012: top = sky_->haloColor; break;
+        default: break;
+    }
+    if (top) {
+        top[0] = value[2], top[1] = value[1], top[2] = value[0];
+        return true;
+    }
+    if (param >= 0x80015 && param <= 0x80018) {
+        std::copy_n(value, 4, sky_->layers[param - 0x80015].color);
+        return true;
+    }
+    return true;  // the SkyMat handler delegates to the base class
 }
 
 f32 MatAnimLayer::curveAt(int k) const {
