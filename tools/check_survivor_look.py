@@ -166,8 +166,8 @@ def check_same_session_rebirths(folder):
         expect(rows, f"third {third}", f"first {first}",
                f"material {head_material}/{body_material}/{body_material}", f"cloth {garment}")
     trader = expect(rows, "survivor 3 ", "first Trader_First_H_M_Reg.obj",
-                    "third Trader_Third_H_M_Reg_Test.obj", "material 05D1904F/05D1904E/05D1904E",
-                    "cloth 05D1944B/05D19449")
+                    "third Trader_Third_H_M_Reg_Test.obj", "material 05D19058/05D1904E/05D1904E",
+                    "cloth C500227A/05D19449")
     bound_voice(trader)
     assert "arms ChGen_Trd_H_M_Reg_Arms" in trader
     # 0x102D9470 resolves the new survivor's skin colour before kind-1 arms
@@ -178,10 +178,10 @@ def check_same_session_rebirths(folder):
     body_tint = re.search(r"\btint ([0-9A-F]{8})/([0-9A-F]{8})/([0-9A-F]{8})\b", assembled_trader)
     assert arms_tint and body_tint and all(arms_tint[1] == channel for channel in body_tint.groups()), (
         f"new-character preview did not commit the selected colour before arm creation: {assembled_trader}")
-    # The fourth death records the trader's assembled outfit after the load.
-    # The asset's human H mesh and selected human skin are independent of
-    # the dirty cloth variant chosen for this seed.
-    expect(rows, "corpse human body Trader_Third_H_M_Reg_Test.obj", "material 05D1904F/05D1904E")
+    # With the rebirth inventory loaded on each life, this scripted run selects
+    # human skin 15 and a second shipped dirty human garment. The body and
+    # corpse must agree on the selected material.
+    expect(rows, "corpse human body Trader_Third_H_M_Reg_Test.obj", "material 05D19058/05D1904E")
     # After the fifth death the profile has advanced again, but this script does
     # not confirm the sixth loading state. Match the loaded fifth actor only.
     next_woman = expect(rows, "survivor 4 ", "first Chav_First_H_F_Reg.obj", "third Chav_Third_H_F_Reg.obj",
