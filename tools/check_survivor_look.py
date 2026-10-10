@@ -27,6 +27,12 @@ def voice(row):
     return index, bank
 
 
+def bound_voice(row):
+    match = re.search(r"\bvoice \d+ ([0-9A-F]{8}) bound ([0-9A-F]{8})\b", row)
+    assert match and int(match[2], 16) == int(match[1], 16) + 1, f"wrong live voice bank: {row}"
+    return int(match[1], 16)
+
+
 def check_chase_voice(folder, survivor, expected_voice):
     output = run(folder, "--continue", "0", "--start", "-5.01,8.13,55.5,-20",
                  "--zombie", "Roaming_00", "--input", "300 .", "--every", "60",
@@ -43,13 +49,13 @@ def check_chase_voice(folder, survivor, expected_voice):
 def visual_rows(output):
     rows = {}
     pattern = re.compile(r"^\s*(\d+)\s+[\d.]+ visual (\w+) (.+?) serial (\d+) "
-                         r"control ([0-9A-F]{8}) at .* owner (.+?) sectors [0-9,]+ dynamic \d+ sh \d+$")
+                         r"control ([0-9A-F]{8}) at .* owner (.+?) sectors ([0-9,]+) dynamic \d+ sh \d+$")
     for line in output.splitlines():
         match = pattern.match(line)
         if match:
-            frame, label, name, serial, control, owner = match.groups()
+            frame, label, name, serial, control, owner, sectors = match.groups()
             rows.setdefault(int(frame), {}).setdefault(label, []).append(
-                (name, int(serial), int(control, 16), owner))
+                (name, int(serial), int(control, 16), owner, sectors))
     return rows
 
 
@@ -77,7 +83,10 @@ def check_puppet_lifecycle(folder):
     assert len(upper_serials) == len(head_serials) == 1, "backpack switches rebuilt the man's outfit"
     old_head = visual(rows, 1320, "corpseHead", man_head)
     assert old_head[3] == "Casual_Third_H_M_Reg_TEST.obj", "corpse head lost its table link"
-    assert rows[1320].get("liveHead") == [old_head], "old puppet left an orphan head after rebirth"
+    live = rows[1320].get("liveHead", [])
+    assert old_head in live and len(live) == 2 and all(h[3] in (
+        "Casual_Third_H_M_Reg_TEST.obj", "Casual_Third_H_F_Reg.obj") for h in live), (
+        "the rebirth left an orphan head or failed to prepare the new survivor's head", live)
 
     woman_head = visual(rows, 1440, "head", "ChGen_Nak_H_F_Reg_Head02_skA_SecondPlayer.obj")
     woman_hair = visual(rows, 1440, "accessory", "ChGen_Nak_H_F_Reg_Hair00_Blonde.obj")
@@ -102,14 +111,86 @@ def check_death_without_third_person(folder):
     man_head = "ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj"
     head_rows = [(frame, head) for frame, parts in rows.items()
                  for head in parts.get("head", [])]
-    assert head_rows and all(head[0] == man_head for _, head in head_rows), head_rows
+    # The new woman's cached third-person puppet now gets its head at her own spawn;
+    # only the dying first actor's head must remain the first man's.
+    dying_heads = [(frame, head) for frame, head in head_rows if frame <= 500]
+    assert dying_heads and all(head[0] == man_head for _, head in dying_heads), dying_heads[-8:]
     corpse_rows = [(frame, head) for frame, parts in rows.items()
                    for head in parts.get("corpseHead", [])
                    if head[3] == "Casual_Third_Z0_M_Reg_TEST.obj"]
     assert corpse_rows and all(head[0] == man_head for _, head in corpse_rows), corpse_rows
     expect(looks(output), "survivor 1", "corpse zombie body Casual_Third_Z0_M_Reg_TEST.obj",
-           "head ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj")
-    print("ok  death before any backpack view uses the first survivor's head on both dying puppet and infected corpse")
+           "head ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj", "material 05D1919D/05D19052")
+    print("ok  infected corpse keeps the first survivor's head object and uses its associated zombie skin")
+
+
+def check_body_sectors_after_move(folder):
+    # The owner starts in sector 10 and moves to sector 26 before its first backpack view.
+    # 0x63D960 copies the owner's sector when the outfit shape is made; 0x63E1E0 never
+    # re-places shape objects. They must be made while the unplaced puppet is in sector 0.
+    output = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--profile", "rebirth",
+                 "--give-item", "520,1", "--give-item", "532,1",
+                 "--teleport", "3,3.99,6.3,55.5,270", "--input", "200 .;1 Tab;120 .",
+                 "--every", "300", "--survivor-visuals")
+    rows = visual_rows(output)
+    owner = visual(rows, 300, "third", "Casual_Third_H_M_Reg_TEST.obj")
+    head = visual(rows, 300, "head", "ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj")
+    upper = visual(rows, 300, "upper", "ChGen_Cas_H_M_Reg_UpBody01.obj")
+    lower = visual(rows, 300, "lower", "ChGen_Cas_H_M_Reg_LoBody00.obj")
+    assert owner[4] == head[4] == "26", (owner, head)
+    assert upper[4] == lower[4] == "0", (upper, lower)
+    print("ok  third-person outfit stays in sector 0 after moving from spawn sector 10 to 26")
+
+
+def check_same_session_rebirths(folder):
+    # Five deaths in one process. Separate --continue runs missed retained kit banks and
+    # world copies, so check the actor only after each loading state has made it.
+    output = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                 "--start", "-11,-14.278,60.92,180", "--local-second", "37",
+                 "--paf", "0x400000,1000,8", "--paf-count", "5",
+                 "--input", "700 .;2 Enter;500 .;2 Enter;500 .;2 Enter;400 .;2 Enter;700 .",
+                 "--every", "1000", "--survivor-look")
+    rows = looks(output)
+    for index, first, third, head_material, body_material, garment in (
+        (1, "Casual_First_F_M_Reg.obj", "Casual_Third_H_F_Reg.obj",
+         "05D19E0B", "05D1A2B9", "C5001AA2/C500216A"),
+        (2, "COP_H_M_First_Reg_Test.obj", "COP_Third_H_M_Reg_Test.obj",
+         "05D1904B", "05D1904C", "05D1905C/05D1905C"),
+    ):
+        # The next DNA is selected on death while the dying actor and its body
+        # remain on screen; compare voice only as the newly loaded actor appears.
+        spawned = expect(rows, f"survivor {index} ", f"first {first}", f"third {third}")
+        bound_voice(spawned)
+        expect(rows, f"third {third}", f"first {first}",
+               f"material {head_material}/{body_material}/{body_material}", f"cloth {garment}")
+    trader = expect(rows, "survivor 3 ", "first Trader_First_H_M_Reg.obj",
+                    "third Trader_Third_H_M_Reg_Test.obj", "material 05D1904F/05D1904E/05D1904E",
+                    "cloth 05D1944B/05D19449")
+    bound_voice(trader)
+    assert "arms ChGen_Trd_H_M_Reg_Arms" in trader
+    # 0x102D9470 resolves the new survivor's skin colour before kind-1 arms
+    # are made. The later kind-2 body must carry that exact colour too.
+    assembled_trader = expect(rows, "first Trader_First_H_M_Reg.obj",
+                            "third Trader_Third_H_M_Reg_Test.obj")
+    arms_tint = re.search(r"\barmsDraw [0-9A-F]{8}/([0-9A-F]{8})\b", assembled_trader)
+    body_tint = re.search(r"\btint ([0-9A-F]{8})/([0-9A-F]{8})/([0-9A-F]{8})\b", assembled_trader)
+    assert arms_tint and body_tint and all(arms_tint[1] == channel for channel in body_tint.groups()), (
+        f"new-character preview did not commit the selected colour before arm creation: {assembled_trader}")
+    # The fourth death records the trader's assembled outfit after the load.
+    # The asset's human H mesh and selected human skin are independent of
+    # the dirty cloth variant chosen for this seed.
+    expect(rows, "corpse human body Trader_Third_H_M_Reg_Test.obj", "material 05D1904F/05D1904E")
+    # After the fifth death the profile has advanced again, but this script does
+    # not confirm the sixth loading state. Match the loaded fifth actor only.
+    next_woman = expect(rows, "survivor 4 ", "first Chav_First_H_F_Reg.obj", "third Chav_Third_H_F_Reg.obj",
+                        "head ChGen_Nak_H_F_Reg_Head")
+    bound_voice(next_woman)
+    arms_tint = re.search(r"\barmsDraw [0-9A-F]{8}/([0-9A-F]{8})\b", next_woman)
+    body_tint = re.search(r"\btint ([0-9A-F]{8})/([0-9A-F]{8})/([0-9A-F]{8})\b", next_woman)
+    assert arms_tint and body_tint and all(arms_tint[1] == channel for channel in body_tint.groups()), (
+        f"the fifth survivor's arms/body skin colour diverged: {next_woman}")
+    assert "Head02_skA_SecondPlayer" not in next_woman, "the fifth survivor reused the second's head"
+    print("ok  five deaths in one process retain human H outfits, matching arms/body tint and selected voice banks")
 
 
 def fall(folder, continued=False):
@@ -183,6 +264,7 @@ def main():
                            "--input", "500 .;2 Enter;75 .", "--every", "1000", "--survivor-look"))
         expect(bitten, "survivor 1", "corpse zombie body Casual_Third_Z0_M_Reg_TEST.obj",
                "head ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj",
+               "material 05D1919D/05D19052", "cloth C5001AAA",
                "bag ChCom_H_M_Reg_Accs_BackPack.obj visible 1", "torch - visible 0")
         print("ok  zombie death: saved survivor in the infected body with bag; zombie outfit has no torch mesh")
 
@@ -193,6 +275,14 @@ def main():
         no_backpack = folder / "death-no-backpack"
         no_backpack.mkdir()
         check_death_without_third_person(no_backpack)
+
+        moved = folder / "moved-body"
+        moved.mkdir()
+        check_body_sectors_after_move(moved)
+
+        same_session = folder / "same-session"
+        same_session.mkdir()
+        check_same_session_rebirths(same_session)
 
 
 if __name__ == "__main__":

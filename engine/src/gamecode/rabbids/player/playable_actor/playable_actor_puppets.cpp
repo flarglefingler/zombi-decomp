@@ -39,6 +39,20 @@ zd_OBJ* PlayableActor::puppetContextObject(int i) const {
     return g_AIFunctionTable->OBJ_IsDuplicated(puppetsContext_[i]) != 0 ? puppetsContext_[i] : nullptr;
 }
 
+void PlayableActor::zd_PrepareThirdOutfit() {
+    // [I, T100] The host's synchronous actor callback reaches 0x100E47B0 before
+    // the camera slot is bound. It already copied the third-person puppet, but
+    // the no-camera return leaves its outfit unconfigured. Apply the same
+    // 0x1027B0D0 -> 0x10278FD0 setup to that unplaced copy now: 0x63D960
+    // copies its sector (0) to each shape part. Doing this after placement
+    // copies the spawn sector and culls the body after the player moves away.
+    zd_OBJ* third = puppetContextObject(1);
+    Shape_Manager* shapes = third ? instanceOf<Shape_Manager>(third) : nullptr;
+    if (!shapes || shapes->puppetAssigned()) return;
+    shapes->spawnDataSet(survivorLook_);
+    shapes->zd_PuppetSetup(nullptr, third, 2, false);
+}
+
 CAM_BaseCamera* PlayableActor::gamePlayerCamera(i32 screen) const {
     // 0x100DF330: the game player's (+0x328) camera slots (+0x38, +0x3C), the first there is of the
     // screen (4: any, else its m_DisplayTarget). [I] Without one, the game manager's HUD's call

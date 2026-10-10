@@ -201,6 +201,7 @@ public:
     // view, the first person's; else the third person's), the other kind's its other puppet while a
     // view needs it; after a change, set up (its outfit, its views, its weapon, what it takes over)
     void setupPuppets();
+    void zd_PrepareThirdOutfit();
     // 0x100DF330: the game player's camera (its slots, +0x38, +0x3C) of the screen (4: any), none
     CAM_BaseCamera* gamePlayerCamera(i32 screen) const;
     // vt+0xC8 (0x100E12F0)

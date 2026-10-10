@@ -177,6 +177,7 @@
 #include "reflx/reflection.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
+#include "core/perf.h"
 #include "wor/group.h"
 
 int main(int argc, char** argv) {
@@ -223,6 +224,7 @@ int main(int argc, char** argv) {
     std::string motionSupportFilter;
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
+    u32 pafCount = 0;  // --paf-count N: stop after N scripted player hits (0: unlimited)
     // --zplace name,x,y,z,yawDeg (any number): spawners moved before they spawn
     struct ZPlace {
         std::string name;
@@ -451,6 +453,8 @@ int main(int argc, char** argv) {
                 return 2;
             }
             melee = true;
+        } else if (a == "--paf-count") {
+            pafCount = u32(std::strtoul(value().c_str(), nullptr, 0));
         } else if (a == "--ray" || a == "--ray-eye") {
             // A probe ray after a frame: --ray F,ox,oy,oz,dx,dy,dz[,mask,max] (a segment) or
             // --ray-eye F,length[,mask,max] (from the view's eye along it)
@@ -1227,21 +1231,29 @@ int main(int argc, char** argv) {
         if (!survivorLook) return;
         const zd_SurvivorLook s = player.survivorLook();
         if (!s.first && !s.third) return;
-        const auto headMaterial = visibleMaterial(s.head, 0), upperMaterial = visibleMaterial(s.upper, 0),
-                   lowerMaterial = visibleMaterial(s.lower, 0);
+        const auto armsMaterial = visibleMaterial(s.arms, 0),
+                   headMaterial = visibleMaterial(s.head, 0), upperMaterial = visibleMaterial(s.upper, 0),
+                   lowerMaterial = visibleMaterial(s.lower, 0), upperCloth = visibleMaterial(s.upper, 1),
+                   lowerCloth = visibleMaterial(s.lower, 1), corpseHeadMaterial = visibleMaterial(s.corpseHead, 0),
+                   corpseUpperMaterial = visibleMaterial(s.corpseUpper, 0),
+                   corpseUpperCloth = visibleMaterial(s.corpseUpper, 1);
         const core::Vec3 corpsePos = s.corpse ? s.corpse->zd_PosGet() : core::Vec3{};
-        char line[1200];
+        char line[1400];
         std::snprintf(line, sizeof line,
-                      "survivor %u family %d outfit %d first %s arms %s third %s head %s head-id %d accessory %d %s skin %d/%d material %08X/%08X/%08X tint %08X/%08X/%08X voice %d %08X corpse %s body %s head %s accessory %s upper %s lower %s head-id %d skin %d/%d bag %s visible %d level %d torch %s visible %d at %.3f,%.3f,%.3f",
+                      "survivor %u family %d outfit %d first %s arms %s armsDraw %08X/%08X third %s head %s head-id %d accessory %d %s skin %d/%d material %08X/%08X/%08X tint %08X/%08X/%08X cloth %08X/%08X voice %d %08X bound %08X corpse %s body %s head %s accessory %s upper %s lower %s head-id %d skin %d/%d material %08X/%08X cloth %08X bag %s visible %d level %d torch %s visible %d at %.3f,%.3f,%.3f",
                       s.index, s.family, s.outfit, objName(s.first).c_str(), objName(s.arms).c_str(),
+                      armsMaterial.first, armsMaterial.second,
                       objName(s.third).c_str(), objName(s.head).c_str(), s.headId, s.accessoryId,
                       objName(s.accessory).c_str(), s.skinSet, s.skinColor,
                       headMaterial.first, upperMaterial.first, lowerMaterial.first,
                       headMaterial.second, upperMaterial.second, lowerMaterial.second,
-                      s.voiceIndex, s.voiceBank, s.corpse ? (s.corpseInfected ? "zombie" : "human") : "-",
+                      upperCloth.first, lowerCloth.first,
+                      s.voiceIndex, s.voiceBank, s.boundVoiceObject,
+                      s.corpse ? (s.corpseInfected ? "zombie" : "human") : "-",
                       objName(s.corpse).c_str(), objName(s.corpseHead).c_str(), objName(s.corpseAccessory).c_str(),
                       objName(s.corpseUpper).c_str(), objName(s.corpseLower).c_str(),
                       s.corpseHeadId, s.corpseSkinSet, s.corpseSkinColor,
+                      corpseHeadMaterial.first, corpseUpperMaterial.first, corpseUpperCloth.first,
                       objName(s.corpseBag).c_str(),
                       s.corpseBagVisible ? 1 : 0, s.corpseBagLevel,
                       objName(s.corpseTorch).c_str(), s.corpseTorchVisible ? 1 : 0,
@@ -1457,6 +1469,7 @@ int main(int argc, char** argv) {
     u32 frame = 0;
     // --paf: a paf to the player every period (the first a period in), before the frame
     const u32 pafEvery = pafPeriod > 0.0f ? std::max(1u, u32(std::lround(pafPeriod / dt))) : 0;
+    u32 pafSent = 0;
     // --melee: the pafs the gamecode sent this frame, one line each
     auto pafsCheck = [&](u32 f) {
         // The capsule sweep of this frame's shooting update, and the stimuli the shots emitted
@@ -1802,7 +1815,10 @@ int main(int argc, char** argv) {
     for (const tools::InputStep& step : steps) {
         for (u32 i = 0; i < step.frames; i++) {
             hudFrame = frame + 1;
-            if (pafEvery && frame > 0 && frame % pafEvery == 0) player.playerPaf(pafType, pafDamage);
+            if (pafEvery && frame > 0 && frame % pafEvery == 0 && (!pafCount || pafSent < pafCount)) {
+                player.playerPaf(pafType, pafDamage);
+                pafSent++;
+            }
             // --zpaf: `count` pafs to the nearest zombie, the first at `start` s, then every `period`
             for (const ZPaf& z : zpafs)
                 for (i32 k = 0; k < z.count; k++)
@@ -1888,7 +1904,10 @@ int main(int argc, char** argv) {
                     player.teleport(m);
                     std::printf("%6u %7.3f teleport %.3f,%.3f,%.3f yaw %.1f\n", frame, frame * dt, t.x, t.y, t.z, t.yaw);
                 }
+            core::perf::frameBegin();
+            const auto frameStart = core::perf::Clock::now();
             player.frame(dt, step.input);
+            core::perf::frameEnd(std::chrono::duration<double, std::milli>(core::perf::Clock::now() - frameStart).count());
             frame++;
             afterFrame(frame, true);
         }

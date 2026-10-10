@@ -109,19 +109,28 @@ void PlayerManager::zd_Start() {
     if (!universe || universe->loading().loadedMode() != 3) return;
     SaveManager& saves = universe->saves();
     if (saves.newCharacter()) {
-        // 0x102DD1E0 first loads the DNA into +0x1058 (0x102DBC80), then sets up the
-        // third-person preview with newCharacter as 0x10278FD0's accessory-pick argument
-        // (0x102D9470). The chosen look is copied back into +0x1058 (0x1027B930) and the
-        // profile (0x101BFCC0) before the flag is cleared. Our preview puppet is not mirrored;
-        // its data-driven head-accessory pick is needed by the playable puppet as well.
+        // 0x102DD1E0 loads the selected DNA into +0x1058; 0x102D9470 makes its third-person
+        // preview, calls 0x1027B0D0(data, 1) (the picks), 0x10278FD0(kind 2,
+        // newCharacter), and 0x1027B930 copies the resolved look back into +0x1058.
+        // 0x101BFCC0 then saves that full result. A temporary copy of the same shipped
+        // third-person template stands in for the preview's CinePj display object [I].
         const zd_GameFlow* flow = zd_GameFlow::instance();
-        const CharactersCyclingManager* ccm = CharactersCyclingManager::instance();
         const Shape_Manager::SpawnData look = survivorSpawnData();
-        if ((!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer)) && ccm && look.head && !look.accessory)
-            if (const EnumObjectManager* heads = ccm->heads()) {
-                const i32 list = heads->headAccessoryList(look.head);  // 0x102BCE20
-                if (list) saves.newCharacterAccessorySet(ccm->listPick(6, list));  // 0x102BD180(6, list)
+        if (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer)) {
+            if (zd_OBJ* model = puppetTemplate(2, saves.family(), saves.kind())) {
+                const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+                if (zd_OBJ* preview = ai.OBJ_Duplicate(model)) {
+                    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(preview)) {
+                        shapes->spawnDataSet(look);
+                        shapes->picksMake(look.shape, -1, look.head, look.skinSet, look.skinColor, 0);
+                        shapes->zd_PuppetSetup(nullptr, preview, 2, true);
+                        saves.newCharacterLookSet(shapes->spawnDataGet());
+                        shapes->release();
+                    }
+                    ai.OBJ_DestroyRequest(preview);
+                }
             }
+        }
         saves.newCharacterClear();  // 0x101BD1A0, 0x101BFCC0
     }
 }
@@ -276,6 +285,16 @@ void PlayerManager::playerSpawn(u32 index) {
     if (player_.state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();
 }
 
+void PlayerManager::zd_ActorDestroyed(PlayableActor* actor) {
+    if (actor_ != actor) return;
+    actor_ = nullptr;
+    camera_ = nullptr;
+    player_.actor = nullptr;
+    // The copied camera may already have been freed by the same sweep; cameraSet would
+    // try to toggle its controls. The next spawn binds a new camera and lays out the view.
+    player_.cameras.fill(nullptr);
+}
+
 void PlayerManager::playerPlace(u32 index, const core::Mat4& m) {
     // 0x102DC6D0: an active slot's player with an actor (+0x44): its network entity's vt+0x3C (none
     // here), else the actor's vt+0x58 with the matrix's position and axes (spawn() stands in)
@@ -289,6 +308,12 @@ void PlayerManager::playerPlace(u32 index, const core::Mat4& m) {
 
 bool PlayerManager::createPlayer() {
     if (actor_) return true;
+    // The new-character preview (0x102DD1E0 -> 0x102D9470 -> 0x101BFCC0)
+    // writes its accessory choice back into the DNA before the playable
+    // actor copies that DNA at 0x1026DED0. The host can reach this request
+    // before the manager's ordinary Start callback, so complete that same
+    // preview here while the new-character flag is still set.
+    zd_Start();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     ai::EngineInterface& engine = *g_ai_EngineInterface;
     // The actor and the camera, copies of the model objects (0x102DC1D0: OBJ_Duplicate, then the
@@ -317,11 +342,13 @@ bool PlayerManager::createPlayer() {
     player_.controller = this;
     player_.actor = actor;
     actor->setPlayer(&player_);
-    // 0x100E2BD0: the actor's inventory, puppets, and front-kick weapon. The
-    // camera slot is empty during this setup, so its third-person copy is cached
-    // without the saved appearance until it becomes the active puppet.
+    // 0x100E2BD0: the actor's inventory, puppets, and front-kick weapon.
     actor->inventoryCreate();
     actor->setupPuppets();
+    // The no-camera setup above copies an unplaced third-person puppet. Apply
+    // its outfit before placement, so 0x63D960 leaves its parts in sector 0.
+    // This keeps the host's existing camera/DYN initialization order [I, T100].
+    actor->zd_PrepareThirdOutfit();
     actor->frontKickCreate();
     player_.cameraSet(0, camera);  // 0x1019A7C0(0, camera)
     actor_ = actor;

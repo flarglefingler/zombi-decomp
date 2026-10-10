@@ -166,6 +166,9 @@ public:
     // +0x10BC, when m_ForceUseNetworkPlayer, +0x44), made by the callback 0x102DC1D0. [I] Made at once
     // by createPlayer, which stands in for the request and its callback
     void playerSpawn(u32 index);
+    // The host mirrors 0x601BC0's duplicate sweep before reinit. Its copy's destructor clears
+    // the tool-side raw pointer that otherwise outlives the removed actor.
+    void zd_ActorDestroyed(PlayableActor* actor);
     // 0x102DC6D0 (the start's enter, 0x1019D320): an active slot's actor placed at the matrix (its
     // network entity's vt+0x3C, else the actor's vt+0x58: spawn() stands in)
     void playerPlace(u32 index, const core::Mat4& m);

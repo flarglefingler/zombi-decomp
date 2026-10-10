@@ -457,14 +457,24 @@ void SaveManager::newCharacterClear() {
     note("rebirth: the new character's flag cleared at the player manager's start");
 }
 
-void SaveManager::newCharacterAccessorySet(i32 accessory) {
-    // 0x101BFCC0 copies the player manager's preview result (+0x1058) into the current DNA.
+void SaveManager::newCharacterLookSet(const Shape_Manager::SpawnData& look) {
+    // 0x102D9470 -> 0x1027B930 -> 0x101BFCC0 copies the preview's resolved
+    // Entity_ChoosenSpawnData back into the current DNA, including its chosen
+    // skin and outfit materials. Copying only the accessory left later
+    // survivors' first-person arms with the pre-preview skin colour.
     if (!hasProfile_ || !newCharacter_) return;
     Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
                               "state", "rabbids_save::PlayerState");
     Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
     Node& spawn = objectField(dna, "m_SpawnData", "rabbids::Entity_ChoosenSpawnData_Extended");
-    setI32(spawn, "m_AccessoryIdx", accessory);
+    setI32(spawn, "m_ShapeIdx", look.shape);
+    for (const auto& [name, value] : std::initializer_list<std::pair<const char*, i32>>{
+             {"m_HeadId", look.head}, {"m_SkinSet", look.skinSet}, {"m_SkinColor", look.skinColor},
+             {"m_UpBodyMat", look.upBodyMat}, {"m_UpBodyColor", look.upBodyColor},
+             {"m_LowBodyMat", look.lowBodyMat}, {"m_LowBodyColor", look.lowBodyColor}})
+        setI32(objectField(spawn, name, "data::EnumRef"), "m_value", value);
+    setI32(spawn, "m_AccessoryIdx", look.accessory);
+    setBool(spawn, "m_bHasHat", look.hasHat);
 }
 
 void SaveManager::gameOver() {

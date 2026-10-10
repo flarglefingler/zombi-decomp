@@ -69,6 +69,7 @@ void CharactersCyclingManager::zd_Reset() {
     colors_ = nullptr;
     skinSets_ = nullptr;
     textileSets_ = nullptr;           // +0xE8
+    materialAssociations_ = nullptr;   // +0xEC
     outfits_.clear();                 // (0x1012C2C0 on the two maps)
     lists_.clear();
     maleVoice_ = femaleVoice_ = 0;    // +0xF8, +0xFC

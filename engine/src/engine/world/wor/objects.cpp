@@ -579,10 +579,19 @@ void Objects::worldFrameEnd() {
         // (0x6306C0: +0x18 | 0x10), and each queued one is re-initialised (0x601E90 -> 0x632250): its
         // pause flags (+0x18 & 0x300000, and 0xC000) cleared and set again from the world's (unless its
         // +0x14 & 0x4000000, [I] never set here), none since they were just cleared. [I] Of the
+        // 0x601CF0 calls 0x601BC0 before reinitialising retained objects. The latter queues
+        // every OBJ_Duplicate copy without an owner (+0x60) for removal; that includes the
+        // previous life's player and every spawned zombie. Without the sweep, the spawners'
+        // reinit made another set of zombies while the old MOTION bodies kept stepping.
+        for (const auto& o : objects_)
+            if (!o->destroyed && o->duplicated && !o->zd_appliedByOwner) {
+                o->control |= obj::GameObject::kControlDestroyRequested;
+                destroy(*o);
+            }
+        flush();
         // 0x601CF0 -> 0x632250: every retained object's modifiers receive reinit (vt+0x1C),
         // then init (vt+0xCC). This rearms _kit_interne's PlayerZombieSpawner +0x120 for the
-        // newly loaded map. The matrix, sectors and change flags aren't mirrored; neither is
-        // 0x601BC0's deletion of all OBJ_Duplicate copies (docs/deviations.md T74).
+        // newly loaded map. The matrix, sectors and change flags aren't mirrored.
         for (const auto& o : objects_) {
             if (o->destroyed || (o->flags & obj::GameObject::kFlagTableShape) || o->zd_appliedByOwner) continue;
             o->flags &= ~0x30C000u;

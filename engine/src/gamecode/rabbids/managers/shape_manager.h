@@ -53,6 +53,8 @@ public:
     // into +0x58..+0x98, without the picks (the player's survivor's puppets, SetupPuppets; the
     // previous survivor's zombie, 0x102BD4A0)
     void spawnDataSet(const SpawnData& d) { spawn_ = d; }
+    // 0x1027B930 -> 0x1026DF60 copies the preview's resolved fields into the DNA.
+    const SpawnData& spawnDataGet() const { return spawn_; }
     // A DNA's m_SpawnData (rabbids::Entity_ChoosenSpawnData_Extended) as 0x1026E7C0 copies it
     static SpawnData spawnDataOf(const reflx::View& spawn);
 

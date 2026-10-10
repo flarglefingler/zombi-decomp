@@ -151,6 +151,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
 }
 
 PlayableActor::~PlayableActor() {
+    if (PlayerManager::instance() == manager_) manager_->zd_ActorDestroyed(this);
     // vt+0xB4 (0x100E11A0): the listener out of the user manager
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
 }

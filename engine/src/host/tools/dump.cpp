@@ -452,6 +452,10 @@ int main(int argc, char** argv) {
                 for (const k3d::MaterialLayer& l : m.layers) {
                     std::printf("  layer %-14s v%-2u %s%s", l.className.c_str(), l.classVersion,
                                 l.classDecoded ? "decoded" : "not decoded", l.inactive ? ", inactive" : "");
+                    if (l.className == "BasicRabbids") {
+                        std::printf(" textures");
+                        for (u32 key : l.textureSlots) std::printf(" %08X", key);
+                    }
                     if (l.className == "SkyMat") {
                         const auto& k = l.sky;
                         std::printf(": up %.2f %.2f %.2f, down %.2f %.2f %.2f, slope %.2f..%.2f, layer 0 %08X colour %.2f %.2f %.2f %.2f",

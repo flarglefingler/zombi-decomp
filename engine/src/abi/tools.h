@@ -407,6 +407,7 @@ struct zd_PlayerObjects {
 // Tools-only resolved identity across the player's two puppets and the last survivor's body.
 struct zd_SurvivorLook {
     u32 index = 0, voiceBank = 0;
+    u32 boundVoiceObject = 0;  // tools: SoundBankObject currently supplying puppet kit ranks 0/1
     i32 voiceIndex = 0, family = 0, outfit = 0, headId = 0, accessoryId = 0, skinSet = 0, skinColor = 0;
     zd_OBJ* first = nullptr;
     zd_OBJ* arms = nullptr;

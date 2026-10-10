@@ -82,8 +82,11 @@ public:
             s.family = saves->family();
             s.outfit = saves->kind();
             s.voiceIndex = saves->voice();
-            if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
+            if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance()) {
                 s.voiceBank = ccm->soundBankWog(s.outfit, s.voiceIndex);
+                if (const ai::Model* bank = ccm->soundBankObject(); bank && bank->object)
+                    s.boundVoiceObject = bank->object->zd_SaveKeyGet();
+            }
         }
         if (actor) {
             s.first = actor->puppetContextObject(0);

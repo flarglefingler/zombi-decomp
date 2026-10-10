@@ -6,6 +6,7 @@
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/managers/enum_skin_set_manager.h"
 #include "rabbids/managers/enum_textile_set_manager.h"
+#include "rabbids/managers/material_association_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/random.h"
 #include "rabbids/tuning.h"
@@ -336,9 +337,16 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                         if (spawn_.skinColor == 0) spawn_.skinColor = ccm->listPick(3, colours);
                         // 0x10279880 uses material sub 0 for the copied head and the shape's
                         // upper/lower body parts. 0x1027A0C0 colours all three instances.
-                        materialSet(headObject(), set->head, 0);
-                        materialSet(partObject(4), set->upBody, 0);
-                        materialSet(partObject(2), set->lowBody, 0);
+                        // 0x10279880 calls 0x102BD320 on each skin material for
+                        // kind 0. The shipped association manager maps the saved
+                        // survivor's human skin to zombie skin (0x102C89F0).
+                        const MaterialAssociationManager* associations = ccm->materialAssociations();
+                        auto skinMaterial = [&](i32 id) {
+                            return kind == 0 && associations ? associations->zombieMaterial(id) : id;
+                        };
+                        materialSet(headObject(), skinMaterial(set->head), 0);
+                        materialSet(partObject(4), skinMaterial(set->upBody), 0);
+                        materialSet(partObject(2), skinMaterial(set->lowBody), 0);
                         colorSet(headObject(), spawn_.skinColor, false);
                         colorSet(partObject(4), spawn_.skinColor, false);
                         colorSet(partObject(2), spawn_.skinColor, false);

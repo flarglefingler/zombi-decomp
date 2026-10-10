@@ -6,11 +6,14 @@
 #include <cstdlib>
 #include <set>
 #include <string>
+#include <unordered_map>
 
 #include "cam/view.h"
 #include "cob/cob.h"
 #include "core/log.h"
 #include "core/perf.h"
+#include "mot/entity.h"
+#include "motion/physics_world.h"
 #include "ai/instance.h"
 #include "dyn/modifier.h"
 #include "fire/manager_file.h"
@@ -96,6 +99,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
 
 void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     const big::Library& library = objects_.library();
+    std::set<u32> requested;
     for (u32 i = 0; i < count; i++) {
         for (u32 w : wor::worldsToLoad(library, kits[i])) {
             const auto bytes = library.read(w);
@@ -103,21 +107,29 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
             try {
                 const wor::World world = wor::parse(w, res::Resource(*bytes));
                 for (u32 o : world.objectKeys) {
-                    if (kitBanks_.count(o)) {
-                        // The kit's world loaded again: its bank's init makes it the voice again
-                        if (obj::GameObject* bank = objects_.kitObject(o)) bank->zd_Reinit();
-                        continue;
-                    }
                     if (!ai::findComponent(library, o, "rabbids::SoundBankObject")) continue;
-                    kitBanks_.insert(o);
-                    if (!objects_.load(o))
-                        LOG_WARN("player: the voice kit's bank %08X can't be loaded", o);
-                    else
-                        LOG_INFO("player: the voice kit's bank %s taken in", library.nameOf(o).c_str());
+                    requested.insert(o);
                 }
             } catch (const std::exception& e) {
                 LOG_WARN("player: kit %08X: %s", kits[i], e.what());
             }
+        }
+    }
+    // 0x610FD0 drops the previous session's kit worlds when the next load no
+    // longer names them. Keeping their SoundBankObject instances through
+    // WOR_Reinit made each old zd_Init overwrite CharactersCyclingManager+0xF4
+    // in insertion order, so a reborn policeman could inherit the woman's bank.
+    for (u32 old : kitBanks_)
+        if (!requested.count(old))
+            if (obj::GameObject* bank = objects_.kitObject(old)) objects_.destroy(*bank);
+    kitBanks_ = requested;
+    for (u32 key : requested) {
+        if (obj::GameObject* bank = objects_.kitObject(key)) {
+            bank->zd_Reinit();
+        } else if (!objects_.load(key)) {
+            LOG_WARN("player: the voice kit's bank %08X can't be loaded", key);
+        } else {
+            LOG_INFO("player: the voice kit's bank %s taken in", library.nameOf(key).c_str());
         }
     }
 }
@@ -269,6 +281,9 @@ void PlayerSession::startSession(const core::Mat4* start) {
                                            "rabbids::EnumMtaManager", "rabbids::EnumColorManager", "rabbids::EnumSkinSetManager",
                                            "rabbids::EnumTextileSetManager"});
         LOG_INFO("player: %zu of the zombies' kit managers", managers);
+        // The shipped colour/material kit also contains the human -> infected skin association.
+        // Load it after the existing manager group so its registration follows the other tables.
+        loadKitObjects("_kit_Zombie_Player_Color_Mat_MNG.wor", {"rabbids::MaterialAssociationManager"});
         // 0x1019DB90 requests the survivor's character kit and, when its record is on this map,
         // the previous survivor's kit. The offline host loads kit objects individually. Their
         // three EnumObjectManagers include the zombie body at family+3 (0x102DB3C0).
@@ -499,6 +514,24 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // context 1 (iface vt+0xFC(1): the zombies' obstacle avoidance rays, read on the next frame,
     // 0x1026FAE0). [I] What runs those in the exe (its worker, 0x87EA90) isn't traced
     { core::perf::Scope scope(core::perf::Motion); if (!objects_.physicsPaused()) motion_.update(dt); }
+    if (core::perf::enabled() && motion_.frame() % 240 == 0) {
+        const auto& entities = motion_.world(0).library().entities();
+        size_t bodies = 0;
+        std::unordered_map<std::string, size_t> names;
+        for (const mot::Entity* e : entities) {
+            bodies += e->bodies().size();
+            names[e->name()]++;
+        }
+        std::fprintf(stderr, "ZD_CPU_PROFILE motion frame %u entities %zu bodies %zu\n",
+                     motion_.frame(), entities.size(), bodies);
+        static std::unordered_map<std::string, size_t> previous;
+        if (motion_.frame() >= 1200)
+            for (const auto& [name, count] : names) {
+                const size_t old = previous.count(name) ? previous[name] : 0;
+                if (count != old) std::fprintf(stderr, "ZD_CPU_PROFILE motion entity %s %zu -> %zu\n", name.c_str(), old, count);
+            }
+        previous = std::move(names);
+    }
     { core::perf::Scope scope(core::perf::Queries); physics_.zd_QueriesRun(1); }
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
