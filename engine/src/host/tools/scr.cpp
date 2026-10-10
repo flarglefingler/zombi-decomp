@@ -364,6 +364,46 @@ int main(int argc, char** argv) {
                                     actual != std::bit_cast<u32>(42.0f))
                                     throw std::runtime_error("shipped SCR_Helico_SetInitSpeed call failed: " + result.reason);
                             }
+                            if (entry.key == 0x5F10C6AF) {  // Front Gates' shipped SCR graph
+                                struct Probe final : scr::NativeHost {
+                                    bool seen = false;
+                                    i32 callAINative(u32 object, std::string_view name,
+                                                     std::span<u8> stock) override {
+                                        u32 first = 0, pivot = 0;
+                                        if (stock.size() == 140) {
+                                            std::memcpy(&first, stock.data(), 4);
+                                            std::memcpy(&pivot, stock.data() + 0x28, 4);
+                                        }
+                                        seen = object == 0x60006592 && name == "Test_ActorPivotInBV" &&
+                                               first == 0 && pivot == 0x12345678;
+                                        return seen ? 1 : -1;
+                                    }
+                                } probe;
+                                scr::Variables caller;
+                                caller.bufferSize = 4;
+                                caller.entries.push_back(scr::Variable{});
+                                caller.entries.back().size = 4;
+                                scr::Evaluator vm(caller, &program.model.variables, &program, &probe);
+                                const std::string name = "LD_Test_ActorPivotInBV";
+                                std::vector<u32> code = {
+                                    0x0BBA0000, 0, 0x08230000,
+                                    0x00190000, 0x12345678,
+                                    0x08220000, 0xFFFFFFFF, u32((name.size() + 3) / 4),
+                                };
+                                for (size_t at = 0; at < name.size(); at += 4) {
+                                    u32 packed = 0;
+                                    for (size_t byte = 0; byte < 4 && at + byte < name.size(); ++byte)
+                                        packed |= u32(u8(name[at + byte])) << (byte * 8);
+                                    code.push_back(packed);
+                                }
+                                code.insert(code.end(), {0x09F60000, 0});
+                                const scr::EvalResult result = vm.run(code);
+                                u32 actual = 0;
+                                std::memcpy(&actual, vm.locals().data(), 4);
+                                if (result.status != scr::EvalResult::Returned || actual != 1 || !probe.seen)
+                                    throw std::runtime_error("shipped LD_Test_ActorPivotInBV call failed: " +
+                                                             result.reason);
+                            }
                             break;
                         }
                         case 3:

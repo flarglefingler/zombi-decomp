@@ -259,7 +259,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const u32 value = load(pop());
                     if (stack_.empty()) throw std::runtime_error("SCR affect4 has no destination");
                     store(stack_.back(), value);
-                    stack_.clear();
+                    stack_.resize(frameBase_);
                     ++ip; break;
                 }
                 case 0x09F70000: {  // 0x6F43B0 -> 0x63A5B0: size-delimited copy
@@ -272,7 +272,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         throw std::runtime_error("SCR assignment exceeds value bounds");
                     if (!dst.writable) throw std::runtime_error("SCR literal is not a writable destination");
                     std::memcpy(dst.bytes, src.bytes, size);
-                    stack_.clear(); ip += 2; break;
+                    stack_.resize(frameBase_); ip += 2; break;
                 }
                 case 0x0A460000: {  // 0x6F8A40: integer equality
                     const u32 b = load(pop()), a = load(pop()); pushValue(a == b); ++ip; break;
@@ -301,7 +301,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 case 0x0A2F0000: {  // 0x6F8CE0 -> 0x63A5B0: increment destination
                     if (stack_.empty()) throw std::runtime_error("SCR increment has no destination");
                     store(stack_.back(), load(stack_.back()) + 1);
-                    stack_.clear(); ++ip; break;
+                    stack_.resize(frameBase_); ++ip; break;
                 }
                 case 0x09D10000: {  // 0x6F4450: bitwise and
                     const u32 b = load(pop()), a = load(pop()); pushValue(a & b); ++ip; break;
@@ -338,7 +338,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const f32 result = op == 0x0A920000 ? lhs + rhs :
                                        op == 0x0A940000 ? lhs - rhs : lhs * rhs;
                     store(stack_.back(), std::bit_cast<u32>(result));
-                    stack_.clear(); ++ip; break;
+                    stack_.resize(frameBase_); ++ip; break;
                 }
                 case 0x0AAA0000:
                 case 0x0AAC0000:
@@ -355,7 +355,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const auto value = vector(pop());
                     if (stack_.empty()) throw std::runtime_error("SCR vector assignment has no destination");
                     storeVector(stack_.back(), value);
-                    stack_.clear(); ++ip; break;
+                    stack_.resize(frameBase_); ++ip; break;
                 }
                 case 0x0AF90000: {  // 0x6FCDE0 -> 0x498AD0 -> 0x63A5B0
                     const auto rhs = vector(pop());
@@ -363,7 +363,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     auto lhs = vector(stack_.back());
                     for (size_t i = 0; i < 3; ++i) lhs[i] += rhs[i];
                     storeVector(stack_.back(), lhs);
-                    stack_.clear(); ++ip; break;
+                    stack_.resize(frameBase_); ++ip; break;
                 }
                 case 0x0AFB0000: {  // 0x6FCB90: multiply a vector destination in place
                     const f32 scalar = std::bit_cast<f32>(load(pop()));

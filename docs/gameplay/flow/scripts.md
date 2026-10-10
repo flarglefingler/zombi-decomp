@@ -183,6 +183,8 @@ The native wrapper for `SCR_ResetStock` (`0x66E5A0`) consumes one address-stack 
 
 The isolated VM now decodes a narrow inline string (`0x00170000`, `0x700120`), selects the `ultraobj` context (`0x080C0000`, `0x6FBD40`), and passes `(object, name, 140-byte stock)` to a general host callback for `0x1C050000` (`0x668850`). It also pushes the callback's 32-bit result. `zd_scr --vm-check` uses a fake host to verify the stock reset, exact method name, selected object and result. The live host is intentionally absent: it still needs the EXE's class-69 modifier iteration and the DLL's raw-struct method decoding. The callback cannot be substituted with the trigger-only `methodParams()` path. [V for opcode call shape; I for the host callback representation]
 
+`0x63A5B0` resets the expression cursors to the **current procedure frame's** saved values. The VM previously cleared the whole host stack at an assignment; that erased a caller's pending destination across a nested procedure. It now restores the frame base. The resource check executes the shipped Front Gates `LD_Test_ActorPivotInBV` procedure with a fake native host: its `popproc`, 140-byte stock reset, field assignments, `outprocstack`, inline method name, object selection, AI native call and scalar return all produce the expected `(object=60006592, name=Test_ActorPivotInBV, stock[0]=0, stock[0x28]=pivot)` and return 1 to its caller. This validates the bytecode path, not the live zone test or world dispatch. [V]
+
 | World (instance) | Rules | What they do |
 |---|---|---|
 | `MBukPaBF_Topo_GEN` (Buckingham front) | `SCR_thunder`, `SCR_thunder_script`, `SCR_MBukPaBF_Topo_GEN_Rules` | thunder and lightning, a container door |
