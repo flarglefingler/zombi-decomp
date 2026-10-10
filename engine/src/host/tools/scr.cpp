@@ -1,4 +1,5 @@
 // Inspect every shipped SCR resource with the engine's reader. The evaluator is checked separately.
+#include <algorithm>
 #include <array>
 #include <bit>
 #include <cstdio>
@@ -105,7 +106,50 @@ int vmCheck() {
                      globalResult.status, bits, globalResult.reason.c_str());
         return 1;
     }
-    std::printf("SCR VM scalar/wait/branch/vector/global check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7\n");
+    scr::Variables structVars;
+    structVars.bufferSize = 144;
+    structVars.initial.resize(144);
+    structVars.entries.resize(2);
+    structVars.entries[0].position = 0;
+    structVars.entries[0].size = 4;
+    structVars.entries[1].position = 4;
+    structVars.entries[1].size = 140;
+    std::memcpy(structVars.initial.data() + 4 + 40, &itemValue, 4);
+    scr::Evaluator fieldEvaluator(structVars);
+    const u32 fieldStream[] = {
+        0x0BBA0000, 0, // scalar destination
+        0x0BBA0000, 1, // structure
+        0x08280000, 40, // field offset
+        0x09F60000,
+        0,
+    };
+    const scr::EvalResult fieldResult = fieldEvaluator.run(fieldStream);
+    std::memcpy(&bits, fieldEvaluator.locals().data(), sizeof(bits));
+    if (fieldResult.status != scr::EvalResult::Returned || bits != 7) {
+        std::fprintf(stderr, "SCR VM field check failed: status %u value %u (%s)\n",
+                     fieldResult.status, bits, fieldResult.reason.c_str());
+        return 1;
+    }
+    scr::Variables copyVars;
+    copyVars.bufferSize = 280;
+    copyVars.initial.resize(280);
+    copyVars.entries.resize(2);
+    for (u32 i = 0; i < 2; ++i) {
+        copyVars.entries[i].position = i * 140;
+        copyVars.entries[i].size = 140;
+    }
+    for (u32 i = 0; i < 140; ++i) copyVars.initial[140 + i] = u8(i);
+    scr::Evaluator copyEvaluator(copyVars);
+    const u32 copyStream[] = {0x0BBA0000, 0, 0x0BBA0000, 1, 0x09F70000, 140, 0};
+    const scr::EvalResult copyResult = copyEvaluator.run(copyStream);
+    if (copyResult.status != scr::EvalResult::Returned ||
+        !std::equal(copyEvaluator.locals().begin(), copyEvaluator.locals().begin() + 140,
+                    copyEvaluator.locals().begin() + 140)) {
+        std::fprintf(stderr, "SCR VM 140-byte copy check failed: status %u (%s)\n",
+                     copyResult.status, copyResult.reason.c_str());
+        return 1;
+    }
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140\n");
     return 0;
 }
 

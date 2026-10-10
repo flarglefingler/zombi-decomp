@@ -101,6 +101,15 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     require(ip, 2); pushValue(code[ip + 1]); ip += 2; break;
                 case 0x0BBA0000:  // 0x6F9BB0: localvar
                     require(ip, 2); push(variable(code[ip + 1])); ip += 2; break;
+                case 0x08280000: {  // 0x6F61D0 -> PC EVE_Skip 0x829D80 (empty): field byte offset
+                    require(ip, 2);
+                    if (stack_.empty()) throw std::runtime_error("SCR field has no base address");
+                    Address& a = stack_.back();
+                    if (code[ip + 1] > a.size) throw std::runtime_error("SCR field exceeds base value");
+                    a.bytes += code[ip + 1];
+                    a.size -= code[ip + 1];
+                    ip += 2; break;
+                }
                 case 0x0C1E0000: {  // 0x6F7630: model-global scalar/structure by byte offset
                     require(ip, 3);
                     push(global(code[ip + 1], code[ip + 2])); ip += 3; break;
@@ -123,6 +132,17 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     store(stack_.back(), value);
                     stack_.clear();
                     ++ip; break;
+                }
+                case 0x09F70000: {  // 0x6F43B0 -> 0x63A5B0: size-delimited copy
+                    require(ip, 2);
+                    const Address src = pop();
+                    if (stack_.empty()) throw std::runtime_error("SCR assignment has no destination");
+                    const Address dst = stack_.back();
+                    const u32 size = code[ip + 1];
+                    if (src.size < size || dst.size < size)
+                        throw std::runtime_error("SCR assignment exceeds value bounds");
+                    std::memcpy(dst.bytes, src.bytes, size);
+                    stack_.clear(); ip += 2; break;
                 }
                 case 0x0A460000: {  // 0x6F8A40: integer equality
                     const u32 b = load(pop()), a = load(pop()); pushValue(a == b); ++ip; break;
