@@ -5,6 +5,7 @@
 // 0x1027AB70), which the puppets forward (0x102742D0, 0x102742F0, 0x10274290).
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/shape_manager.h"
+#include "rabbids/managers/weather_manager.h"
 
 namespace rabbids {
 
@@ -26,7 +27,10 @@ void Shape_Manager::zd_Update(f32) {
             channelMapBuild(puppet_);
             setUp_ = false;
             if (!noChannels_) {
-                // (the weather's rain, the AI manager's +0x84 +0xDC: [I] 0, no rain)
+                // 0x10278D90: after the map is made, the AI manager's weather
+                // state (+0x84/+0xDC) selects the matching rain channel.
+                if (const WeatherManager* weather = WeatherManager::instance(); weather && weather->state())
+                    channelSet(weather->state(), true, 0x7F);
                 const std::vector<QueuedChannelSet> queued = std::move(queued_);
                 queued_.clear();
                 for (const QueuedChannelSet& q : queued) channelSet(q.channel, q.on, q.regions);

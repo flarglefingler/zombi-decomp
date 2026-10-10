@@ -67,6 +67,10 @@ RENDERS=(
   "buckingham||--map /Buckingham_Palace/MAP_Topo/ --camera -310,79,7,78,0"
   "supermarket||--map /BrickLane_Supermarket/MAP_Topo/ --camera -70.6,82.3,4.3,99,18"
   "frontgates||--wog M04M05_FrontGatestoFrontGatesSASshelter --camera 2.3,23.5,2.4,90,0"
+  # WeatherManager at the same exposed Front Gates view: the PC camera mesh's
+  # heavy rain and on-lens emitters must change the image without moving it.
+  "weather_rain_dry|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 0 --play-input 900~."
+  "weather_rain_heavy|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-input 900~."
   "nursery_decals||--wog MBrkLnNur_TopoNIGHT --camera -127,296.2,0.4,314,-3"
   "nursery_water||--wog MBrkLnNur_TopoNIGHT --camera -132.8,266.7,2.0,279,-30"
   "gs_park||--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"

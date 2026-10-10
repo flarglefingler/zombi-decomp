@@ -12,7 +12,8 @@ import tempfile
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
 PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
-ROW = re.compile(r"^\s*(\d+)\s+[\d.]+ weather present (\d) target (\d) value ([\d.]+) covered (\d) rain-param ([-\d.]+) roof-param ([-\d.]+) lists (\d+)/(\d+)$")
+ROW = re.compile(r"^\s*(\d+)\s+[\d.]+ weather present (\d) target (\d) value ([\d.]+) covered (\d) rain-param ([-\d.]+) outside-param ([-\d.]+) lists (\d+)/(\d+) cone ([\d.]+) inside ([\d.]+) cam (\d+)/(\d+)/(\d+)/(\d+) alpha ([\d.]+)/([\d.]+) lens ([0-9A-F]+)$")
+ZOMBIE_RAIN = re.compile(r"^\s*(\d+)\s+[\d.]+ zombie AI_SpawnT_Seq04_BuckDoor_A_0.obj rain channel (\d+) exposed (\d+) fx (\d+)$")
 
 
 def main():
@@ -22,25 +23,76 @@ def main():
             "--input", "780 .", "--every", "60", "--weather", "--sound",
             "--weather-set", "1,1", "--weather-set", "2,5", "--weather-set", "0,10",
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
+        open_run = subprocess.run([
+            str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+            "--start", "10,20,0,0", "--input", "360 .", "--every", "60", "--weather", "--sound",
+            "--weather-set", "2,1",
+        ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
+        zombie_runs = []
+        for place, start in [("10,20,0,0", ["--start", "10,20,0,0"]),
+                             ("14.645,24.218,0.122,0", [])]:
+            zombie_runs.append(subprocess.run([
+                str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+                *start, "--input", "180 .", "--every", "60", "--weather", "--weather-set", "2,1",
+                "--zombies", "--zombie", "AI_SpawnT_Seq04_BuckDoor_A_0",
+                "--zplace", "AI_SpawnT_Seq04_BuckDoor_A_0," + place,
+            ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
+        late_zombie = subprocess.run([
+            str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+            "--start", "10,20,0,0", "--input", "120 .", "--every", "60", "--weather", "--weather-set", "2,0",
+            "--zombies", "--zombie", "LD_SPT_Seq_Gatling_B5",
+            "--zplace", "LD_SPT_Seq_Gatling_B5,10,20,0,0", "--zapply", "LD_SPT_Seq_Gatling_B5",
+        ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
     assert run.returncode == 0, f"zd_player exited {run.returncode}: {run.stderr[-1200:]}"
+    assert open_run.returncode == 0, f"exposed zd_player exited {open_run.returncode}: {open_run.stderr[-1200:]}"
+    for run_z in zombie_runs:
+        assert run_z.returncode == 0, f"zombie zd_player exited {run_z.returncode}: {run_z.stderr[-1200:]}"
+    assert late_zombie.returncode == 0, f"late zombie exited {late_zombie.returncode}: {late_zombie.stderr[-1200:]}"
     rows = {}
     for line in run.stdout.splitlines():
         if match := ROW.match(line):
             frame = int(match[1])
             rows[frame] = (int(match[2]), int(match[3]), float(match[4]), int(match[5]),
-                           float(match[6]), float(match[7]), int(match[8]), int(match[9]))
+                           float(match[6]), float(match[7]), int(match[8]), int(match[9]),
+                           float(match[10]), float(match[11]), int(match[12]),
+                           int(match[13]), int(match[14]), int(match[15]), int(match[18], 16))
     for frame, target, value in [(60, 0, 0), (120, 1, .25), (180, 1, .5),
                                  (240, 1, .75), (300, 1, 1), (360, 2, 1 + 1 / 12),
                                  (600, 2, 1 + 5 / 12), (660, 0, 1 + 4 / 12)]:
         assert frame in rows, f"missing weather row {frame}"
-        present, actual_target, actual, covered, rain, roof, outside, inside = rows[frame]
-        assert present == 1 and actual_target == target and covered == 0, f"frame {frame}: {rows[frame]}"
-        assert (outside, inside) == (35, 19), f"frame {frame}: list-5/list-6 {outside}/{inside}"
+        present, actual_target, actual, covered, rain, roof, exterior, interior, cone, inside, cam, rendered, layers, groups, lens = rows[frame]
+        assert present == 1 and actual_target == target and covered == 1, f"frame {frame}: {rows[frame]}"
+        assert (exterior, interior) == (35, 19), f"frame {frame}: list-5/list-6 {exterior}/{interior}"
         assert abs(actual - value) < .004, f"frame {frame}: blend {actual}, expected {value}"
         assert abs(rain - (actual - 1)) < .0002 and roof == 0, f"frame {frame}: SLib params {rain}, {roof}"
+        assert cam and groups == 3 and rendered == 0 and cone == 0, f"frame {frame}: sheltered camera {rows[frame]}"
+        assert lens == 0, f"frame {frame}: sheltered lens {rows[frame]}"
+        if target:
+            assert abs(inside - actual) < .004, f"frame {frame}: sheltered inside blend {rows[frame]}"
+        else:
+            assert 0 <= inside <= actual, f"frame {frame}: sheltered fade-out {rows[frame]}"
     for target in (1, 2, 0):
         assert f"weather set {target}: done" in run.stdout, f"weather state {target} did not run"
-    print("Weather 0 -> light -> heavy -> dry: 35/19 rain objects, 4 s / 12 s blends and SLib 0x9B/0x9C match")
+    exposed = {}
+    for line in open_run.stdout.splitlines():
+        if match := ROW.match(line):
+            exposed[int(match[1])] = match
+    for frame in (120, 180, 240, 300, 360):
+        assert frame in exposed, f"missing exposed weather row {frame}"
+        row = exposed[frame]
+        assert int(row[5]) == 0 and float(row[7]) == 1, f"frame {frame}: exposed state {row.group(0)}"
+        assert int(row[13]) == 1 and float(row[10]) > 0 and float(row[11]) == 0, f"frame {frame}: exposed cone {row.group(0)}"
+        assert int(row[18], 16) != 0, f"frame {frame}: no on-lens emitter {row.group(0)}"
+    assert int(exposed[360][14]) > 0, f"heavy camera layers inactive: {exposed[360].group(0)}"
+    for run_z, expected_visible in zip(zombie_runs, (1, 0)):
+        zombie = {int(m[1]): (int(m[2]), int(m[3]), int(m[4]))
+                  for line in run_z.stdout.splitlines() if (m := ZOMBIE_RAIN.match(line))}
+        assert zombie[60] == (0, 0, 0), f"dry zombie {zombie}"
+        assert zombie[120] == (2, expected_visible, 3), f"wet zombie {zombie}"
+        assert zombie[180] == (2, expected_visible, 3), f"wet zombie {zombie}"
+    assert re.search(r"\b66\s+1\.100 spawner LD_SPT_Seq_Gatling_B5\.obj status 0", late_zombie.stdout), "late zombie did not spawn after rain started"
+    assert re.search(r"\b120\s+2\.000 zombie LD_SPT_Seq_Gatling_B5\.obj rain channel 2 exposed 1 fx 3", late_zombie.stdout), "late zombie did not inherit rain"
+    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, zombie rain, and SLib 0x9B/0x9C match")
 
 
 if __name__ == "__main__":

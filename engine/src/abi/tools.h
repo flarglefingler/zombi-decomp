@@ -309,6 +309,9 @@ struct zd_ZombieState {
     i32 comboLevel = 0;
     u32 comboCount = 0;
     char effects[256] = {};
+    i32 rainChannel = 0;  // CharacterVFX +0x338
+    bool rainVisible = false;  // +0x352 after layer-5 projection
+    i32 rainFxCount = 0;  // linked shoulder/head particle copies
     bool finishHimEnabled = false;  // m_finishHimCallback (+0x660) offered
     // A radar jammer (+0x478) and her damage since her last teleport (+0xCBC)
     bool jammer = false;
@@ -401,6 +404,13 @@ struct zd_WeatherInfo {
     i32 target = 0;
     f32 value = 0;
     i32 outsideObjects = 0, insideObjects = 0;
+    f32 cone = 0, inside = 0;
+    u32 cameraRainSerial = 0;
+    bool cameraRainRendered = false;
+    i32 cameraRainActiveLayers = 0;
+    u32 cameraRainGroups = 0;
+    u32 onLensEmitterMask = 0;
+    f32 coneLightAlpha = 0, coneHeavyAlpha = 0;
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor

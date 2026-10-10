@@ -5,6 +5,7 @@
 #include "rabbids/entity/actor_detector.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
 
@@ -228,8 +229,32 @@ void EnemyManager::registerEnemy(zd_OBJ* object, i32 type, bool playerZombie) {
     if (!object || type == -1) return;
     alive_.push_back({object, g_AIFunctionTable->OBJ_MDFGet(object, 0x45, 0), object->zd_PosGet(), 1,
                       g_AIFunctionTable->OBJ_ObjRefGet(object)});  // 0x10293DE0
+    // 0x10292CE0: an enemy that starts after the rain has changed inherits
+    // the manager's active channels.
+    if (zd_MDF* mdf = alive_.back().modifier)
+        if (auto* bunny = dynamic_cast<BunnyActor*>(g_ai_EngineInterface->zd_ModelGet(mdf)))
+            if (BaseEnemy_Puppet* body = bunny->body())
+                for (i32 channel : weatherChannels_) body->effects().rainSet(true, channel);
     if (!playerZombie && type >= 0 && type < 32) typeCounts_[type]++;
     registrations_++;
+}
+
+void EnemyManager::weatherChannelSet(i32 channel, bool on) {
+    // 0x10292900: update +0x288's unique channel list before visiting +0x168.
+    auto it = std::find(weatherChannels_.begin(), weatherChannels_.end(), channel);
+    if (on && it == weatherChannels_.end()) weatherChannels_.push_back(channel);
+    if (!on && it != weatherChannels_.end()) weatherChannels_.erase(it);
+    for (const Enemy& e : alive_) {
+        if (!e.modifier) continue;
+        auto* bunny = dynamic_cast<BunnyActor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier));
+        if (!bunny) continue;
+        BaseEnemy_Puppet* body = bunny->body();
+        if (!body) continue;
+        if (channel == 1 || channel == 2)
+            body->effects().rainSet(on, channel);  // 0x10269EA0
+        else
+            body->channelSet(channel, on, 0x7F);  // 0x1027B550
+    }
 }
 
 std::vector<Actor*> EnemyManager::actorsWithin(core::Vec3 position, f32 radius) const {
