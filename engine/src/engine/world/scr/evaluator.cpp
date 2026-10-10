@@ -11,8 +11,9 @@ namespace scr {
 
 Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Program* program,
                      NativeHost* nativeHost, u32 baseObject, RuleControl* ruleControl,
-                     std::vector<u8>* sharedGlobals)
+                     std::vector<u8>* sharedGlobals, TrackControl* trackControl)
     : localDefs_(&locals), program_(program), nativeHost_(nativeHost), ruleControl_(ruleControl),
+      trackControl_(trackControl),
       localBytes_(locals.bufferSize, 0), globalBytes_(globals ? globals->bufferSize : 0, 0),
       currentObject_(baseObject), baseObject_(baseObject) {
     if (!locals.initial.empty()) {
@@ -42,6 +43,8 @@ void Evaluator::clearExpressionStack() {
     temporary_.clear();
     frameBase_ = 0;
     pendingCallBase_.reset();
+    metaResumeWord_.reset();
+    currentObject_ = baseObject_;
 }
 
 u32 Evaluator::load(Address a) const {
@@ -283,6 +286,18 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x1BEF0000: {  // 0x6773F0: TIME_GetDT returns DAT_00D93A64
                     pushValue(std::bit_cast<u32>(frameDt_));
+                    ++ip; break;
+                }
+                case 0x1BC00000: {  // 0x672A10: clear current function slot and its PC
+                    if (!trackControl_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR track control has no model host"};
+                    trackControl_->stopCurrentTrack();
+                    ++ip; break;
+                }
+                case 0x1BBE0000: {  // 0x672840: resolve EFC key and replace current function slot
+                    if (!trackControl_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR track control has no model host"};
+                    trackControl_->changeCurrentTrack(load(pop()));
                     ++ip; break;
                 }
                 case 0x080C0000: {  // 0x6FBD40: select ultraobj for subsequent native operations

@@ -35,6 +35,14 @@ public:
     virtual void pauseCurrent() = 0;
 };
 
+// 0x672A10/0x672840 change the current one of the five SCR function tracks.
+class TrackControl {
+public:
+    virtual ~TrackControl() = default;
+    virtual void stopCurrentTrack() = 0;
+    virtual void changeCurrentTrack(u32 functionKey) = 0;
+};
+
 struct EvalResult {
     enum Status { Returned, Waiting, Unsupported, Invalid } status = Returned;
     size_t nextWord = 0;
@@ -48,7 +56,7 @@ public:
     explicit Evaluator(const Variables& locals, const Variables* globals = nullptr,
                        const Program* program = nullptr, NativeHost* nativeHost = nullptr,
                        u32 baseObject = 0, RuleControl* ruleControl = nullptr,
-                       std::vector<u8>* sharedGlobals = nullptr);
+                       std::vector<u8>* sharedGlobals = nullptr, TrackControl* trackControl = nullptr);
     EvalResult run(std::span<const u32> code, size_t firstWord = 0);
     const std::vector<u8>& locals() const { return localBytes_; }
     const std::vector<u8>& globals() const { return *globalStorage_; }
@@ -74,6 +82,7 @@ private:
     const Program* program_;
     NativeHost* nativeHost_;
     RuleControl* ruleControl_;
+    TrackControl* trackControl_;
     std::vector<u8> localBytes_;
     std::vector<u8> globalBytes_;
     std::vector<u8>* globalStorage_ = &globalBytes_;

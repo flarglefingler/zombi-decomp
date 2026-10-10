@@ -24,6 +24,7 @@ public:
     void reset();
     void restart(size_t index);
     void setCurrent(const Rule* rule);
+    std::vector<State>& entries() { return entries_; }
     const std::vector<State>& entries() const { return entries_; }
 
     void pause(std::string_view name) override;

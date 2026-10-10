@@ -14,6 +14,7 @@
 #include "scr/native_host.h"
 #include "scr/program.h"
 #include "scr/rule_states.h"
+#include "scr/runtime.h"
 #include "wor/objects.h"
 
 namespace {
@@ -492,6 +493,25 @@ int main(int argc, char** argv) {
                                 rules.reset();
                                 if (flagsFor(start) != 0 || flagsFor(sun) != 2)
                                     throw std::runtime_error("SCR rule-state reset failed");
+                                // Run the two shipped rules through the frame scheduler, with
+                                // the real rule bytecode and linked library method. The other
+                                // Front Gates rules and its init track need world native hosts.
+                                scr::Program subset = program;
+                                subset.model.initFunctions.clear();
+                                subset.rules.clear();
+                                scr::RuleList selected;
+                                selected.rules.push_back(*start);
+                                selected.rules.push_back(*sun);
+                                subset.rules.emplace_back(0, std::move(selected));
+                                scr::Runtime runtime(subset, &zone);
+                                const scr::TickResult frame = runtime.tick(1.0f / 60.0f);
+                                const auto& states = runtime.rules().entries();
+                                if (!frame.ok() || states.size() != 2 || (states[0].flags & 3u) != 2 ||
+                                    (states[1].flags & 3u) != 0)
+                                    throw std::runtime_error("shipped SCR rule scheduler failed: " +
+                                                             frame.context + ": " + frame.evaluation.reason +
+                                                             " flags " + std::to_string(states[0].flags) +
+                                                             "/" + std::to_string(states[1].flags));
                             }
                             break;
                         }
