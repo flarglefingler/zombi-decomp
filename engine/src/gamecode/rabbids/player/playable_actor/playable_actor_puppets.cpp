@@ -10,6 +10,7 @@
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/managers/viewport_manager.h"
+#include "rabbids/managers/weather_manager.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
@@ -192,10 +193,12 @@ void PlayableActor::setupPuppets() {
             shapes->channelFloatSet(bloodChannel, 0x1C, 0.0f);
             // (+0xF88 = 0: [I] what reads it isn't traced)
         }
-        // The rain (the AI manager's +0x84, the weather, its +0xDC: 1 the channel 1, 2 the channel
-        // 2). [I] The weather manager isn't mirrored (no rain): both off
+        // 0x100E47B0: the current weather state selects channel 1 or 2 on the
+        // newly set-up puppet. The manager's 0x102BAB30 updates an existing one.
         shapes->channelSet(1, false, 0x7F);
         shapes->channelSet(2, false, 0x7F);
+        if (const WeatherManager* weather = WeatherManager::instance(); weather && weather->state())
+            shapes->channelSet(weather->state(), true, 0x7F);
     }
     puppetChanged(oldMain);  // vt+0xC8
     // The views: the camera's (its first-person views), or, for a third-person camera or puppet,

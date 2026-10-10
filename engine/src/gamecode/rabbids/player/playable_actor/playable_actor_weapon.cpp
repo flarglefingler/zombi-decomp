@@ -17,8 +17,50 @@
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/weapons/weapon_entity.h"
+#include "rabbids/weapons/weapon_puppet.h"
 
 namespace rabbids {
+
+void PlayableActor::weatherWeaponSet(bool exposed, i32 weatherState) {
+    // 0x100E1EC0 stores +0xF89/+0xF8C and calls 0x100E1EF0 only on a
+    // change. Without a weapon puppet it clears +0xF89 so the next one can
+    // receive the state. 0x10010E20 switches the exact material group 1/2.
+    if (weatherWeaponOn_ == exposed && weatherWeaponState_ == weatherState) return;
+    weatherWeaponOn_ = exposed;
+    weatherWeaponState_ = weatherState;
+    Weapon_Puppet* puppet = weaponInUse_ ? weaponInUse_->weaponPuppet(0) : nullptr;
+    if (!puppet || !puppet->object) {
+        if (exposed) weatherWeaponOn_ = false;
+        return;
+    }
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* weapon = puppet->object;
+    if (zd_MDF* visual = ai.OBJ_MDFGet(weapon, 3, 0)) {
+        if (zd_MAT* material = ai.VIS_MaterialGet(visual)) {
+            const i64 subs = ai.MAT_SubCountGet(material);
+            for (i64 sub = 0; sub < subs; ++sub) {
+                const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, sub);
+                if (!inst) continue;
+                const i64 levels = ai.MATANIM_GetInt(inst, 0, 0x10000002);
+                for (i64 level = 0; level < levels; ++level) {
+                    const i64 group = ai.MATANIM_CustomBitsGet(visual, sub, level);
+                    if (group == 1 || group == 2)
+                        ai.MATANIM_SetInt(inst, i32(level), 0x10000001,
+                                          exposed && weatherState == group ? 1 : 0);
+                }
+            }
+        }
+    }
+    if (zd_MDF* par = ai.OBJ_MDFGet(weapon, 10, 0)) {
+        const i64 count = ai.MDF_Geti(par, 0x32, 0);
+        for (i64 i = 0; i < count; ++i) {
+            const i64 sub = ai.MDF_Geti(par, 0x33, i);
+            const i64 id = ai.PAR_SubFX_Geti(sub, 0x3F, 0);
+            if (id == 1 || id == 2)
+                ai.PAR_SubFX_Seti(sub, 0x3A, 0, exposed && weatherState == id ? 1 : 0);
+        }
+    }
+}
 
 namespace {
 constexpr i32 kTakeIn = 0x31, kStandToCrouch = 0x34, kTakeInFromAim = 0x36, kTakeOut = 0x1E;

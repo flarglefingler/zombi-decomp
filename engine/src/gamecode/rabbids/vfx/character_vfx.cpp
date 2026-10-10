@@ -1,5 +1,7 @@
 #include "rabbids/vfx/character_vfx.h"
 
+#include <cmath>
+
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
@@ -33,6 +35,8 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     superArm_ = v.keyField("m_SuperZombie_SFXTemplate_Arm").value_or(0);
     spitterBody_ = v.keyField("m_Spitter_SFXTemplate_Body").value_or(0);
     spitterArm_ = v.keyField("m_Spitter_SFXTemplate_Arm").value_or(0);
+    shoulderRain_ = v.keyField("m_ShoulderRain_SFXTemplate").value_or(0);
+    headRain_ = v.keyField("m_HeadRain_SFXTemplate").value_or(0);
     canGetHoles_ = v.boolField("m_bCanGetHoles").value_or(false);
     canDismember_ = v.boolField("m_bCanGetDismembered").value_or(true);
     for (size_t i = 0; i < v.arraySize("m_Hit_SFXTemplates"); i++)
@@ -67,6 +71,113 @@ void CharacterVFX::init(Puppet* puppet) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(puppet->object, kSkeleton, 0);
     table_ = ai.OBJ_MDFGet(puppet->object, kTable, 0);
+}
+
+zd_OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse) {
+    // 0x10269EA0: copy the reflected particle template and link it to the
+    // shoulder or head bone. The second shoulder's link offset is a 180° turn
+    // around local Y (0x1000C8C0 followed by sin/cos of pi).
+    if (!key || !table_) return nullptr;
+    const auto& ai = *g_AIFunctionTable;
+    zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(key);
+    zd_OBJ* fx = model ? ai.OBJ_Duplicate(model) : nullptr;
+    if (!fx) return nullptr;
+    ai.OBJ_ControlApplySet(fx, 1);
+    ai.OBJ_ControlRenderSet(fx, 1);
+    zd_OBJRef* ref = ai.OBJ_ObjRefGet(fx);
+    link = i32(ai.TBL_LinkCreate(table_, i64(u64(bone)), fx));
+    if (reverse && link != -1) {
+        core::Mat4 offset = core::Mat4::identity();
+        offset.m[0] = -1.0f;
+        offset.m[10] = -1.0f;
+        ai.TBL_LinkOffsetSet(table_, link, &offset);
+    }
+    return ref;
+}
+
+void CharacterVFX::rainFxPhase(zd_OBJRef* ref, bool light, bool heavy) {
+    // 0x102689B0: emitter ID 1 uses the light bit; every other ID uses heavy.
+    const auto& ai = *g_AIFunctionTable;
+    zd_OBJ* object = ref ? ai.SCR_ObjRefResolve(ref) : nullptr;
+    zd_MDF* particle = object ? ai.OBJ_MDFGet(object, 10, 0) : nullptr;
+    if (!particle) return;
+    const i64 n = ai.MDF_Geti(particle, 0x32, 0);
+    for (i64 i = 0; i < n; ++i) {
+        const i64 sub = ai.MDF_Geti(particle, 0x33, i);
+        const i64 id = ai.PAR_SubFX_Geti(sub, 0x3F, 0);
+        ai.PAR_SubFX_Seti(sub, 0x3A, 0, (id == 1 ? light : heavy) ? 1 : 0);
+    }
+}
+
+void CharacterVFX::rainFxClear() {
+    // 0x10266250: unlink each live bone attachment, then destroy the copy.
+    const auto& ai = *g_AIFunctionTable;
+    zd_OBJRef** refs[] = {&rainShoulder_[1], &rainShoulder_[0], &rainHead_};
+    const int links[] = {1, 0, 2};
+    for (int i = 0; i < 3; ++i) {
+        const int slot = links[i];
+        if (table_ && rainLinks_[slot] != -1 && ai.TBL_LinkExists(table_, rainLinks_[slot]))
+            ai.TBL_LinkDestroy(table_, rainLinks_[slot]);
+        rainLinks_[slot] = -1;
+        if (zd_OBJ* fx = *refs[i] ? ai.SCR_ObjRefResolve(*refs[i]) : nullptr) ai.OBJ_DestroyRequest(fx);
+        *refs[i] = nullptr;
+    }
+}
+
+void CharacterVFX::rainSet(bool on, i32 channel) {
+    // 0x10269EA0: the enemy manager's weather channel reaches the puppet's
+    // material regions and these three particle copies.
+    if (!puppet_) return;
+    puppet_->channelSet(channel, on, 0x7F);
+    rainOn_ = on;
+    rainVisible_ = on;
+    rainChannel_ = channel;
+    if (!on) {
+        rainFxClear();
+        return;
+    }
+    if (shoulderRain_) {
+        if (rainLinks_[1] == -1) rainShoulder_[1] = rainFxSpawn(shoulderRain_, 0xF60647E5u, rainLinks_[1], true);
+        if (rainLinks_[0] == -1) rainShoulder_[0] = rainFxSpawn(shoulderRain_, 0x2D4660A8u, rainLinks_[0], false);
+        rainFxPhase(rainShoulder_[1], channel == 1, channel == 2);
+        rainFxPhase(rainShoulder_[0], channel == 1, channel == 2);
+    }
+    if (headRain_) {
+        if (rainLinks_[2] == -1) rainHead_ = rainFxSpawn(headRain_, 0x07C159A2u, rainLinks_[2], false);
+        rainFxPhase(rainHead_, channel == 1, channel == 2);
+    }
+}
+
+void CharacterVFX::rainUpdate(f32 dt) {
+    // 0x1026AF90: check each (random+1)*0.4 seconds, project onto layer 5,
+    // and allow wet material/particles only when horizontal distance² < 0.05.
+    if (!rainOn_ || !puppet_) return;
+    specialTimer_ -= dt;
+    if (specialTimer_ > 0.0f) return;
+    specialTimer_ = (g_zd_RandomTable.next() + 1.0f) * 0.4f;
+    bool exposed = false;
+    if (navigation::zd_Path* path = g_navigation_Interface ? g_navigation_Interface->zd_PathNew() : nullptr) {
+        navigation::zd_ProjectionRequest req;
+        req.pos = puppet_->object->zd_PosGet();
+        req.surface = -1;
+        req.layer = 5;
+        core::Vec3 projected;
+        if (path->zd_Project(&req, &projected)) {
+            const f32 x = projected.x - req.pos.x, y = projected.y - req.pos.y;
+            exposed = x * x + y * y < 0.05f;
+        }
+        path->zd_Release();
+    }
+    if (exposed == rainVisible_) return;
+    rainVisible_ = exposed;
+    const auto& ai = *g_AIFunctionTable;
+    for (zd_OBJRef* ref : {rainShoulder_[0], rainShoulder_[1], rainHead_}) {
+        if (zd_OBJ* fx = ref ? ai.SCR_ObjRefResolve(ref) : nullptr) {
+            ai.OBJ_ControlRenderSet(fx, exposed ? 1 : 0);
+            ai.OBJ_ControlApplySet(fx, exposed ? 1 : 0);
+        }
+    }
+    puppet_->channelSet(rainChannel_, exposed, 0x7F);
 }
 
 void CharacterVFX::hook(const char* what) {
@@ -216,7 +327,8 @@ void CharacterVFX::update(f32 dt) {
     // (0x10269DF0 on +0x318's object: [I] not mirrored, as the header says)
     puddle();       // 0x10265610: unreachable, nothing arms its trigger (known-bugs.md #52)
     deathShaderUpdate(dt);  // (the jammer's Death channel, character_vfx_jammer.cpp)
-    // (+0x31C's channel 0x17 and 0x1026AF90 the rain: [I] not mirrored, as the header says)
+    // (+0x31C's channel 0x17: [I] not mirrored, as the header says)
+    rainUpdate(dt);  // 0x1026AF90
     superArms();    // 0x1026AAC0
     // (0x1026A360 / 0x1026A790 the water curtains: [I] not mirrored, as the header says)
     spitterArms();  // 0x1026A280

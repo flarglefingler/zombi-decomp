@@ -55,7 +55,8 @@ public:
     // sub-system (+0x2C[index]) as the sub-FX handle PAR_SubFX_Seti / Geti take (0 for an empty
     // slot), 0x35 the selected one (+0x30: none, 0), 0x36 its +8 (-1 without), 0x37 its slot (-1);
     // 0x3B whether every sub-system answers it (the sub-FX getter's 0x3B, 0 here); the others the
-    // first sub-system's sub-FX getter. [I] 0x34 (0x75A0A0) isn't traced: 0.
+    // first sub-system's sub-FX getter. 0x34 finds the first sub-system with the requested
+    // emitter ID (0x75A0A0); the on-lens weather path uses IDs 1..6.
     i64 zd_Geti(u64 key) const override;
 
     // PAR_AreAllSubFXDead (0x7ED360): every sub-system's state is 5 (a modifier without any: true)

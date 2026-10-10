@@ -219,6 +219,8 @@ public:
     // vt+0x1D4 (0x100E5A00): the weapon in hand
     Weapon_Entity* weaponInHand() const;
     Weapon_Entity* weaponInUse() const { return weaponInUse_; }  // +0xDE0
+    // 0x100E1EC0 / 0x100E1EF0: rain channels and emitters on the held weapon.
+    void weatherWeaponSet(bool exposed, i32 weatherState);
     Weapon_Entity* frontKick() const { return frontKick_; }      // +0xE18
     // 0x100E6890: the weapon in use lowered, then the weapon in hand taken out
     void switchWeapon();
@@ -789,6 +791,8 @@ private:
     bool ammoGamePad_ = false;   // +0xE09: last frame's GamePad state
     f32 batteryTimer_ = 0;       // +0xEA8
     bool batteryHeld_ = false;   // +0xEAC: held up (low, the drain while off, or the GamePad's)
+    bool weatherWeaponOn_ = false;  // +0xF89: last wet-weapon state
+    i32 weatherWeaponState_ = 0;    // +0xF8C: last rain state
 };
 
 }  // namespace rabbids

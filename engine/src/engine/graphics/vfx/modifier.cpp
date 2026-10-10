@@ -77,7 +77,11 @@ i64 Modifier::zd_Geti(u64 key) const {
                 for (const Emitter& e : system_->emitters)
                     if (e.element.slot == index) return i64(reinterpret_cast<intptr_t>(&e));
             return 0;
-        case 0x34: return 0;   // [I] 0x75A0A0(index)
+        case 0x34:                          // 0x75A0A0: first sub-system whose +8 ID equals index
+            if (system_)
+                for (const Emitter& e : system_->emitters)
+                    if (e.element.id == index) return i64(reinterpret_cast<intptr_t>(&e));
+            return 0;
         case 0x35: return 0;   // +0x30: no sub-system is selected
         case 0x36: return -1;  // the selected one's +8, -1 without
         case 0x37: return -1;  // its slot, -1 without

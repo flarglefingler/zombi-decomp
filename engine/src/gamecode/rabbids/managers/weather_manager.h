@@ -5,6 +5,7 @@
 
 #include "abi/ai_model.h"
 #include "abi/handles.h"
+#include "abi/navigation.h"
 #include "reflx/reflection.h"
 
 namespace rabbids {
@@ -25,8 +26,17 @@ public:
     void stateSet(i32 target);  // 0x102B91D0 / 0x102B8700 / 0x102B8570
     i32 state() const { return target_; }      // +0xDC
     f32 value() const { return value_; }        // +0xD4
-    bool covered() const { return covered_; }  // +0xE0
+    bool covered() const { return !outside_; }  // +0xE0 is outside/exposed (0x102B9220)
     i32 listCount(i32 list) const { return list >= 5 && list <= 6 ? i32(lists_[size_t(list - 5)].size()) : 0; }
+    f32 coneValue() const { return coneValue_; }
+    f32 insideValue() const { return insideValue_; }
+    u32 cameraRainSerial() const;
+    bool cameraRainRendered() const;
+    i32 cameraRainActiveLayers() const;
+    u32 cameraRainGroups() const;
+    u32 onLensEmitterMask() const { return onLensEmitterMask_; }  // tool: last 0x102BA5F0 selection
+    f32 coneLightAlpha() const;
+    f32 coneHeavyAlpha() const;
 
 private:
     void listsRebuild();  // 0x102B8750
@@ -35,7 +45,13 @@ private:
     void particlesSet();  // 0x102BACF0
     void materialSet(zd_OBJ* object, f32 light, f32 heavy);  // 0x102BA240
     void materialsUpdate();  // 0x102BA420
+    void splashesUpdate();   // 0x102BAF10
     void soundParamsUpdate();  // 0x102BB140
+    void shelterUpdate();     // 0x102B8330
+    void insideMaterialsUpdate(f32 dt);  // 0x102B9F80
+    void cameraUpdate(f32 dt);  // 0x102B96F0 / 0x102B9BE0
+    void onLensUpdate();        // 0x102BA5F0
+    void playerChannelsUpdate();         // 0x102BAB30
 
     f32 lightTime_ = 0, heavyTime_ = 0;  // +0x30/+0x34
     std::array<zd_MTH_tt_Curve*, 2> objectAlpha_{};  // +0x38/+0x40
@@ -49,11 +65,18 @@ private:
     std::array<std::vector<zd_OBJRef*>, 2> lists_;  // +0xB8 / +0xC8: LST lists 5 / 6
     i32 previous_ = 0, target_ = 0;  // +0xD8/+0xDC
     f32 value_ = 0;                   // +0xD4
-    bool covered_ = false;           // +0xE0
+    bool outside_ = false;           // +0xE0: projected onto outdoor navmesh layer 5
     bool changed_ = false;           // +0xE1
     bool active_ = false;            // +0xE2
     bool forceUpdate_ = true;        // +0xE3: first update after reset
     f32 lightAlpha_ = 0, heavyAlpha_ = 0;  // +0xEC/+0xF0
+    f32 insideValue_ = 0;  // +0x114
+    f32 coneValue_ = 0;    // +0x104
+    zd_OBJRef* cameraRain_ = nullptr;  // +0x60
+    zd_OBJRef* cameraRainDrc_ = nullptr;  // +0x68
+    zd_OBJRef* onLens_ = nullptr;  // +0x78
+    u32 onLensEmitterMask_ = 0;
+    navigation::zd_Path* shelterPath_ = nullptr;  // +0x120
 };
 
 }  // namespace rabbids

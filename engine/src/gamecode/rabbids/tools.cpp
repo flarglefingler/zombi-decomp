@@ -531,6 +531,15 @@ public:
             out.value = w->value();
             out.outsideObjects = w->listCount(5);
             out.insideObjects = w->listCount(6);
+            out.cone = w->coneValue();
+            out.inside = w->insideValue();
+            out.cameraRainSerial = w->cameraRainSerial();
+            out.cameraRainRendered = w->cameraRainRendered();
+            out.cameraRainActiveLayers = w->cameraRainActiveLayers();
+            out.cameraRainGroups = w->cameraRainGroups();
+            out.onLensEmitterMask = w->onLensEmitterMask();
+            out.coneLightAlpha = w->coneLightAlpha();
+            out.coneHeavyAlpha = w->coneHeavyAlpha();
         }
         return out;
     }
@@ -700,6 +709,9 @@ public:
             s.boltLootCount = a->boltLootCount();
             if (const BaseEnemy_Puppet* body = a->body()) {
                 s.stuckBolts = i32(body->effects().stuckProjectileCount());
+                s.rainChannel = body->effects().rainChannel();
+                s.rainVisible = body->effects().rainVisible();
+                s.rainFxCount = body->effects().rainFxCount();
                 if (zd_OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->zd_PosGet();
             }
             s.lastHitBone = a->zd_lastHit().bone;

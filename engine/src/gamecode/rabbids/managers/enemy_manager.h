@@ -51,6 +51,9 @@ public:
     // registrations' count (+0x278) + 1. (0x10292CE0's part, the object's sorted list +0x188, isn't
     // mirrored.)
     void registerEnemy(zd_OBJ* object, i32 type, bool playerZombie);
+    // 0x10292900: remember a weather/material channel and broadcast it to the
+    // registered enemies. 0x10292CE0 applies live channels to a new arrival.
+    void weatherChannelSet(i32 channel, bool on);
     // 0x10292B70 (a zombie's teardown, 0x10097E10): the object's entries out of the alive list (its
     // actor's type's count − 1 unless it's a player's zombie, BunnyActor +0xE7A), the dead and the
     // cadavers. (The original matches each entry's handle's object; the object it's handed is still
@@ -113,6 +116,7 @@ private:
     i32 maxState_ = 0;          // +0x274
     i32 threats_ = 0;
     std::vector<Enemy> alive_;  // +0x164
+    std::vector<i32> weatherChannels_;  // +0x288 (the live material channels)
     std::vector<Enemy> dead_;   // +0x174
     std::vector<Enemy> cadavers_;  // +0x184
     i32 typeCounts_[32] = {};   // +0x194

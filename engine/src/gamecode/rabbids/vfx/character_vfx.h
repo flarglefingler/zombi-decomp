@@ -54,6 +54,13 @@ public:
     void ghostMake(core::Vec3 dir);
     void ghostDestroy();
     void teleportFlash();
+    // 0x10269EA0 / 0x1026AF90: wet material and linked shoulder/head rain
+    // emitters, exposed only when projected onto outdoor navmesh layer 5.
+    void rainSet(bool on, i32 channel);
+    i32 rainChannel() const { return rainChannel_; }
+    bool rainVisible() const { return rainVisible_; }
+    i32 rainFxCount() const { return (rainShoulder_[0] != nullptr) + (rainShoulder_[1] != nullptr) +
+                                     (rainHead_ != nullptr); }
     void explodingDeath(f32 time);
     void deathShaderUpdate(f32 dt);
     f32 timeJamDeathShader() const { return timeJamDeathShader_; }  // +0x168 (the puppet's +0x73C)
@@ -162,6 +169,10 @@ private:
     // 0x1026AAC0 (the update, before the spitter's): the same for the super zombie, with +0x1B5 and
     // m_SuperZombie_SFXTemplate_Arm (+0x20C, +0x210)
     void superArms();
+    void rainUpdate(f32 dt);
+    void rainFxClear();
+    void rainFxPhase(zd_OBJRef* ref, bool light, bool heavy);
+    zd_OBJRef* rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
     // A hook for the tools (zd_player --melee's effects) on the puppet: what isn't mirrored
     void hook(const char* what);
 
@@ -196,6 +207,8 @@ private:
     zd_OBJRef* spitterBodyFx_ = nullptr;     // +0x1FC
     zd_OBJRef* spitterArmFx_[2] = {};        // +0x200, +0x204
     u32 boneHead_ = 0;           // +0x28: m_BoneId_Head
+    u32 shoulderRain_ = 0;       // +0x140: m_ShoulderRain_SFXTemplate
+    u32 headRain_ = 0;           // +0x148: m_HeadRain_SFXTemplate
     bool canGetHoles_ = false;   // +0x2C: m_bCanGetHoles
     bool canDismember_ = true;   // +0x2D: m_bCanGetDismembered (the constructor's 1)
     std::vector<HitEntry> hits_;  // +0x30: m_Hit_SFXTemplates
@@ -245,6 +258,12 @@ private:
     std::vector<StuckProjectile> stuckProjectiles_;  // +0x2C0
     std::vector<zd_OBJRef*> cutFx_;      // +0x2E0
     f32 specialTimer_ = 0;               // +0x33C
+    i32 rainChannel_ = 0;                 // +0x338
+    bool rainOn_ = false;                 // +0x351
+    bool rainVisible_ = false;            // +0x352
+    zd_OBJRef* rainShoulder_[2] = {};     // +0x278, +0x280
+    zd_OBJRef* rainHead_ = nullptr;       // +0x288
+    i32 rainLinks_[3] = {-1, -1, -1};     // +0x27C, +0x284, +0x28C
 };
 
 }  // namespace rabbids

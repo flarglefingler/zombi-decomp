@@ -662,6 +662,17 @@ int main(int argc, char** argv) {
         auto found = wor::worldsToLoad(lib, key);
         worlds.insert(worlds.end(), found.begin(), found.end());
     }
+    // The world-render probe can use the same SLib globals as --kit. WeatherManager
+    // writes 0x9B/0x9C (global parameters 5/6) each frame (DLL 0x102BB140).
+    for (const std::string& a : item.globals) {
+        u32 n = 0;
+        f32 v = 0;
+        if (!parsePair(a, n, v) || !system.setParam(0, snd::System::kGlobalParamId + n, v)) {
+            std::fprintf(stderr, "bad --global %s\n", a.c_str());
+            return 2;
+        }
+        std::printf("global %u = %g\n", n, v);
+    }
     k3d::Assets assets(lib);
     k3d::Scene scene = k3d::buildScene(assets, worlds);
     std::printf("%zu objects, %zu with sound components\n", scene.objectCount, scene.soundObjects.size());

@@ -1810,10 +1810,18 @@ int main(int argc, char** argv) {
             print(frame);
             if (weatherLog) {
                 const zd_WeatherInfo w = player.weather();
-                std::printf("%6u %7.3f weather present %d target %d value %.4f covered %d rain-param %.4f roof-param %.4f lists %d/%d\n",
+                std::printf("%6u %7.3f weather present %d target %d value %.4f covered %d rain-param %.4f outside-param %.4f lists %d/%d cone %.4f inside %.4f cam %u/%d/%d/%X alpha %.3f/%.3f lens %X\n",
                             frame, frame * dt, int(w.present), w.target, w.value, int(w.covered),
                             sound ? sound->gameParam(0x9B - 0x96) : 0.0f,
-                            sound ? sound->gameParam(0x9C - 0x96) : 0.0f, w.outsideObjects, w.insideObjects);
+                            sound ? sound->gameParam(0x9C - 0x96) : 0.0f, w.outsideObjects, w.insideObjects,
+                            w.cone, w.inside, w.cameraRainSerial, int(w.cameraRainRendered),
+                            w.cameraRainActiveLayers, w.cameraRainGroups, w.coneLightAlpha, w.coneHeavyAlpha,
+                            w.onLensEmitterMask);
+                if (zombies)
+                    for (const zd_ZombieState& z : player.zombies())
+                        if (z.status >= 0 && zombieShown(z))
+                            std::printf("%6u %7.3f zombie %s rain channel %d exposed %d fx %d\n", frame, frame * dt,
+                                        objName(z.spawner).c_str(), z.rainChannel, z.rainVisible ? 1 : 0, z.rainFxCount);
             }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())
