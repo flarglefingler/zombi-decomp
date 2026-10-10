@@ -278,6 +278,14 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& m) {
 void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) {
     sectorLists.resize(sceneSectorLists);  // (the visual items' lists come after, collectVisualItems)
     for (const k3d::ObjectPlacement& p : placements) {
+        if (objectSectors.count(p.objectKey)) {
+            objectSectors[p.objectKey] = p.sectors;
+            if (particleWorld)
+                for (const vfx::ParticleSystem& sys : particleWorld->systems())
+                    if (sys.objectKey == p.objectKey)
+                        for (const vfx::Emitter& e : sys.emitters)
+                            if (auto gpu = emitterGpu.find(&e); gpu != emitterGpu.end()) gpu->second.sectors = p.sectors;
+        }
         auto [it, fresh] = placedObjects.try_emplace(p.objectKey);
         PlacedObject& po = it->second;
         if (fresh) {
@@ -291,10 +299,30 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                 collect(*list);
             for (SfxCaster& c : shadowSfx)
                 if (c.item.objectKey == p.objectKey) po.items.push_back(&c.item);
-            if (po.items.empty()) continue;
-            std::copy(std::begin(po.items[0]->uniforms.model), std::end(po.items[0]->uniforms.model), po.transform.m);
-            po.sectors = sectorLists[po.items[0]->sectors];
-            po.hidden = {~0u};  // (the first placement sets every draw's: those not rendered from load are hidden)
+            if (!po.items.empty()) {
+                std::copy(std::begin(po.items[0]->uniforms.model), std::end(po.items[0]->uniforms.model), po.transform.m);
+                po.sectors = sectorLists[po.items[0]->sectors];
+                po.hidden = {~0u};  // (the first placement sets every draw's: those not rendered from load are hidden)
+            }
+        }
+        // 0x63F550 updates a child light's registered item after its hierarchy
+        // matrix changes. The scene's light is static in this host renderer, so
+        // move that item's omni position and sector with the child's placement.
+        if (auto it = placedOmniLights.find(p.objectKey); it != placedOmniLights.end()) {
+            for (size_t index : it->second) {
+                if (index >= lights.size()) continue;
+                GpuLight& light = lights[index];
+                const core::Vec3 pos{p.transform.m[12], p.transform.m[13], p.transform.m[14]};
+                if (light.position[0] != pos.x || light.position[1] != pos.y || light.position[2] != pos.z) {
+                    light.position[0] = pos.x;
+                    light.position[1] = pos.y;
+                    light.position[2] = pos.z;
+                    lightBounds[index].min = lightBounds[index].max = pos;
+                    lightBounds[index].radius = lightRadius[index];
+                    placedOmniMoved = true;
+                }
+                lightSectors[index] = p.sectors;
+            }
         }
         if (po.items.empty()) continue;
         // Its matrix: every draw moved, and the spot shadow maps redrawn when one casts (the game

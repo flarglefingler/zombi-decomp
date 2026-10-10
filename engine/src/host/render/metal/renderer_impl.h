@@ -893,6 +893,11 @@ struct Renderer::Impl {
         std::vector<u32> hidden;  // its hidden visuals
     };
     std::unordered_map<u32, PlacedObject> placedObjects;
+    // The scene's omni items carried by a placed hierarchy child (door indicators).
+    // Every shipped door-child light is omni; their .lig values stay fixed as the
+    // hierarchy updates the item's position and sectors (0x62F250, 0x63F550).
+    std::unordered_map<u32, std::vector<size_t>> placedOmniLights;
+    bool placedOmniMoved = false;
     // The scene's lightmaps by .vii (its worlds' .lml entries: a visual instance's +0xC0), which a
     // run-time item drawing a level visual (a posed skin, a material animation) takes as the scene's
     // draw does (0x5297C0, visual_items.mm)

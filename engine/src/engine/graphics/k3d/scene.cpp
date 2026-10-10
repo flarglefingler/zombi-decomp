@@ -416,11 +416,23 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             // AI components (role 69) likewise, for the objects the engine's world runs
             // and every one, for the objects the gamecode names (wor::Objects::levelObject)
             const ObjectVolume volume = objectVolume(assets, o);
-            if (o.component(obj::kComponentAi))
-                scene.aiObjects.push_back({objectKey, world, volume, l.worldKey});
-            else if (o.component(obj::kComponentZone))
-                scene.zoneObjects.push_back({objectKey, world, volume, l.worldKey});
-            scene.placedObjects.push_back({objectKey, world, volume, l.worldKey});
+            // Keep the file's parent and local matrix as well as the initially composed
+            // matrix. 0x62ED80 links the child to its father; 0x62F250 / 0x62F340
+            // recompute it whenever that father turns (door tags and indicator lights).
+            SceneAiObject placedObject;
+            placedObject.objectKey = objectKey;
+            placedObject.transform = world;
+            placedObject.volume = volume;
+            placedObject.worldKey = l.worldKey;
+            placedObject.fatherKey = o.fatherKey;
+            placedObject.hierarchyLocal = o.transform.matrix();
+            placedObject.controlFlags = o.controlFlags;
+            placedObject.sectoMask = o.sectoMask;
+            placedObject.sectoExceptions = o.sectoExceptions;
+            placedObject.renderedAtLoad = !((!showHidden || !hideNames.empty()) && !rendered(li));
+            if (o.component(obj::kComponentAi)) scene.aiObjects.push_back(placedObject);
+            else if (o.component(obj::kComponentZone)) scene.zoneObjects.push_back(placedObject);
+            scene.placedObjects.push_back(std::move(placedObject));
 
             // Not rendered from load (control flag 0x10 clear, here or up the father chain): its
             // visuals, particles, flares and lights don't show. Its visuals are kept apart, not
@@ -462,6 +474,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 if (hiddenAtLoad) break;
                 SceneParticles sp;
                 sp.objectKey = objectKey;
+                sp.fatherKey = o.fatherKey;
                 sp.parKey = par->key;
                 sp.transform = world;
                 sp.scripted = o.component(obj::kComponentAi) != nullptr;

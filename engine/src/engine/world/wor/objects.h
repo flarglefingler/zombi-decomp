@@ -91,10 +91,7 @@ public:
     // were taken in.
     size_t loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects);
     // Every object the level placed (k3d::Scene::placedObjects), which levelObject takes in from.
-    void setPlaced(const std::vector<k3d::SceneAiObject>* placed) {
-        placed_ = placed;
-        placedIndex_.clear();
-    }
+    void setPlaced(const std::vector<k3d::SceneAiObject>* placed);
     // The level's object of that key as the world runs it: one already taken in (or loaded from that
     // file by load(), not a copy: a kit's object), or the placed
     // object taken in now (as loadLevel takes its objects in: placed in the sectors as the scene
@@ -250,6 +247,8 @@ private:
     std::vector<k3d::ObjectPlacement> gone_;  // the level objects destroyed: their scene draws, hidden
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
     std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once
+    std::vector<size_t> placedChildren_;  // only hierarchy members need their scene matrix updated
+    void linkLevelHierarchy();
     lyn::UserManager* users_ = nullptr;
     WorldCallbacks* worldCallbacks_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed

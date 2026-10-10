@@ -425,7 +425,10 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
                 bool kept = false;
                 for (const k3d::SceneAiObject& b : levelBodies_) kept = kept || b.objectKey == o.objectKey;
                 if (kept) continue;
-                k3d::SceneAiObject b{o.objectKey, o.transform, {}, o.worldKey};
+                k3d::SceneAiObject b;
+                b.objectKey = o.objectKey;
+                b.transform = o.transform;
+                b.worldKey = o.worldKey;
                 if (levelPlaced_)
                     for (const k3d::SceneAiObject& p : *levelPlaced_)
                         if (p.objectKey == o.objectKey) {
