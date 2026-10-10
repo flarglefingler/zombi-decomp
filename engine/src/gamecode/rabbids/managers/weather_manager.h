@@ -1,0 +1,59 @@
+#pragma once
+
+#include <array>
+#include <vector>
+
+#include "abi/ai_model.h"
+#include "abi/handles.h"
+#include "reflx/reflection.h"
+
+namespace rabbids {
+
+// rabbids::WeatherManager, 0x102BB210 (hash B867B7CC, vtable 0x1034B648). The kit's
+// Mng_Weather.obj drives weather from the map overwriter and the level's sequencers.
+class WeatherManager final : public ai::Model {
+public:
+    static constexpr const char* kClassName = "rabbids::WeatherManager";
+    explicit WeatherManager(const reflx::View& values);
+    ~WeatherManager() override;
+    void zd_Reset() override;  // 0x102B85C0
+    void zd_Init() override;   // attach at 0x102BB1C0
+    void update(f32 dt);       // 0x102B9220, AIManager +0x84
+    static void methodsRegister();
+    static WeatherManager* instance();
+
+    void stateSet(i32 target);  // 0x102B91D0 / 0x102B8700 / 0x102B8570
+    i32 state() const { return target_; }      // +0xDC
+    f32 value() const { return value_; }        // +0xD4
+    bool covered() const { return covered_; }  // +0xE0
+    i32 listCount(i32 list) const { return list >= 5 && list <= 6 ? i32(lists_[size_t(list - 5)].size()) : 0; }
+
+private:
+    void listsRebuild();  // 0x102B8750
+    void activate();      // 0x102B8BB0
+    void deactivate();    // 0x102B8F00
+    void particlesSet();  // 0x102BACF0
+    void materialSet(zd_OBJ* object, f32 light, f32 heavy);  // 0x102BA240
+    void materialsUpdate();  // 0x102BA420
+    void soundParamsUpdate();  // 0x102BB140
+
+    f32 lightTime_ = 0, heavyTime_ = 0;  // +0x30/+0x34
+    std::array<zd_MTH_tt_Curve*, 2> objectAlpha_{};  // +0x38/+0x40
+    std::array<zd_MTH_tt_Curve*, 2> coneAlpha_{};    // +0x50/+0x58
+    std::array<zd_MTH_tt_Curve*, 2> insideAlpha_{};  // +0x94/+0x9C
+    std::array<zd_MTH_tt_Curve*, 2> splashCoeff_{}; // +0xA4/+0xAC
+    f32 coneBlendIn_ = 0, coneBlendOut_ = 0, insideBlendIn_ = 0, insideBlendOut_ = 0;
+    u32 cameraRainKey_ = 0, cameraRainDrcKey_ = 0, onLensKey_ = 0;
+    zd_MTH_tt_Curve* cameraAngle_ = nullptr;
+    f32 onLensAngle_ = 0, onLensDelay_ = 0, onLensDelayCurrent_ = 0;
+    std::array<std::vector<zd_OBJRef*>, 2> lists_;  // +0xB8 / +0xC8: LST lists 5 / 6
+    i32 previous_ = 0, target_ = 0;  // +0xD8/+0xDC
+    f32 value_ = 0;                   // +0xD4
+    bool covered_ = false;           // +0xE0
+    bool changed_ = false;           // +0xE1
+    bool active_ = false;            // +0xE2
+    bool forceUpdate_ = true;        // +0xE3: first update after reset
+    f32 lightAlpha_ = 0, heavyAlpha_ = 0;  // +0xEC/+0xF0
+};
+
+}  // namespace rabbids

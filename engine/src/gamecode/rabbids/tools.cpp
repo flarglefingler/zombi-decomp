@@ -20,6 +20,7 @@
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/shape_manager.h"
+#include "rabbids/managers/weather_manager.h"
 #include "rabbids/gpe/crouch_area.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/flow/flow_log.h"
@@ -520,6 +521,24 @@ public:
         if (const APPQuestItems* q = d->questItems())
             for (i32 i = 0; i < APPQuestItems::kEntries; i++) out.quest[i] = {q->entry(i).type, q->entry(i).count};
         return out;
+    }
+    zd_WeatherInfo zd_WeatherGet() override {
+        zd_WeatherInfo out;
+        if (const WeatherManager* w = WeatherManager::instance()) {
+            out.present = true;
+            out.covered = w->covered();
+            out.target = w->state();
+            out.value = w->value();
+            out.outsideObjects = w->listCount(5);
+            out.insideObjects = w->listCount(6);
+        }
+        return out;
+    }
+    bool zd_WeatherSet(i32 target) override {
+        WeatherManager* w = WeatherManager::instance();
+        if (!w || target < 0 || target > 2) return false;
+        w->stateSet(target);
+        return true;
     }
     zd_InventoryInfo zd_InventoryGet() override {
         zd_InventoryInfo out;

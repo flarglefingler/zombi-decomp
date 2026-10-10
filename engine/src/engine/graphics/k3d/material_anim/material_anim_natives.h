@@ -31,6 +31,7 @@ void MATANIM_SetInt(i64 inst, i32 level, i64 param, i32 value);
 i64 MATANIM_CustomBitsGet(zd_MDF* visual, i64 sub, i64 level);
 // 2720 (0x7D5840 -> 0x4D2710): the group of the instance's level `level`, 0 past the last
 i64 MATANIM_CustomBitsGetInst(zd_MDF* visual, i64 inst, i64 level);
+i64 MATANIM_TestType(i64 inst, i64 level, const char* typeName);  // 2704
 // 2706 (0x7D4EA0 -> 0x7D4910: the render list's command 12, its own copy of the description (0x76D8C0)
 // with the rank and attach at +0x88 / +0x8C, 32-bit -> 0x4EAF80 -> 0x499A30): a projection added to
 // a layer, which only a Projector layer takes (k3d/material_anim/material_anim_projector.h, 0x4FD980). The DLL pushes

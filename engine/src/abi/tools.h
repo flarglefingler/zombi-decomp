@@ -396,6 +396,13 @@ struct zd_DrcInfo {
     } quest[19];
 };
 
+struct zd_WeatherInfo {
+    bool present = false, covered = false;
+    i32 target = 0;
+    f32 value = 0;
+    i32 outsideObjects = 0, insideObjects = 0;
+};
+
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
 // template's copy with the fixed part's modifiers) and the camera (CineCAM_mesh.obj's copy).
 struct zd_PlayerObjects {
@@ -556,6 +563,10 @@ public:
     virtual zd_InventoryInfo zd_InventoryGet() = 0;
     // The GamePad applications' manager's state (zd_player --drc)
     virtual zd_DrcInfo zd_DrcGet() = 0;
+    // Tools-only weather probe and a script-equivalent state change for deterministic checks.
+    // The change uses WeatherManager's Exec_Light/Heavy/StopWeather bodies.
+    virtual zd_WeatherInfo zd_WeatherGet() = 0;
+    virtual bool zd_WeatherSet(i32 target) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

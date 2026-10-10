@@ -8,6 +8,7 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/flow/player_zombie_spawner.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/weather_manager.h"
 #include "rabbids/managers/level_manager.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/bunny/ai_spawner_template.h"
@@ -148,6 +149,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<SoundBankObject>();           // 0x102BDDC0
     registerClass<GMatManager>();               // 0x102A92A0
     registerClass<AIManager>();                 // 0x102850A0
+    registerClass<WeatherManager>();            // 0x102BB210
+    WeatherManager::methodsRegister();
     registerClass<InteractiveObjectsManager>(); // 0x102B69D0
     registerClass<CrouchArea>();                // 0x10179DC0
     registerClass<InteractiveBed>();            // 0x1017CCB0

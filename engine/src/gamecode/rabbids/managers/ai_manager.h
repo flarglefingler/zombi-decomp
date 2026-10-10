@@ -21,6 +21,7 @@ class InterestManager;
 class LevelManager;
 class SFXManager;
 class SoundManager;
+class WeatherManager;
 
 class AIManager final : public ai::Model {
 public:
@@ -59,6 +60,8 @@ public:
     // +0x7C, set by the manager's attach (its vt+0x0C, 0x102B66E0)
     InteractiveObjectsManager* interactiveObjects() const { return interactiveObjects_; }
     void interactiveObjectsSet(InteractiveObjectsManager* m) { interactiveObjects_ = m; }
+    WeatherManager* weather() const { return weather_; }  // +0x84
+    void weatherSet(WeatherManager* m) { weather_ = m; }
 
     // +0x3C, set by the manager's attach (its vt+0x0C, 0x10286CA0); its update isn't mirrored
     LevelManager* level() const { return level_; }
@@ -99,6 +102,7 @@ private:
     SoundManager* sound_ = nullptr;  // +0x40
     SFXManager* sfx_ = nullptr;      // +0x4C
     InteractiveObjectsManager* interactiveObjects_ = nullptr;  // +0x7C
+    WeatherManager* weather_ = nullptr;  // +0x84
 };
 
 }  // namespace rabbids

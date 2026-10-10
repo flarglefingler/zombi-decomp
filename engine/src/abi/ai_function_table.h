@@ -107,7 +107,10 @@ struct AIFunctionTable {
     void (*K3D_RatioSet)(i64 ratio);  // 603, exe 0x6BE560: the render's ratio (DAT_00D93F68 +4), the integer's low word
     void* zd_unused_604_611[8];
     i64 (*LIG_TypeGet)(zd_MDF* light);  // 612, exe ?: the light modifier's .lig type byte (+0xC0)
-    void* zd_unused_613_619[7];
+    void* zd_unused_613_615[3];
+    zd_OBJ* (*LST_ObjectGet)(i64 list, i64 world, i64 index, i64 flags);  // 616, exe 0x6CC520: the index-th object of list `list` in world 0 (m_ListFlagInit bit 1 << list; weather lists 5/6)
+    i64 (*LST_ObjectNbGet)(i64 list, i64 world);  // 617, exe 0x6CC5F0: the number of objects in list `list` in world 0 (weather lists 5/6)
+    void* zd_unused_618_619[2];
     i64 (*MATANIM_CreateInstanceAnim)(zd_MDF* visual, i64 sub);  // 620, exe 0x7D5460: the material animation instance of the visual's .mat entry `sub` (0x4D0B30): the one registered, else a new one (0x4EB000: the .mta's layers and its libraries' appended) registered by the render list; 0 when no element takes it
     f32 (*MATANIM_GetFloat)(i64 inst, i64 level, i64 param);  // 621, exe 0x7D5A60: a layer's float parameter (0x499C30: the class's vt+0x68; SplashRabbids 0x1C the clock, 0x1D the threshold, 0x1E the opacity), -1 without an instance
     i64 (*MATANIM_GetInt)(i64 inst, i64 level, i64 param);  // 622, exe 0x7D5BC0: a layer's integer parameter (0x499D00: 0x10000001 active, 0x10000002 the layer count, else the class's vt+0x78), -1 without an instance
@@ -366,7 +369,8 @@ struct AIFunctionTable {
     i64 (*ACT_CurSignalSoundIsStopOnOut)(zd_MDF* kit, i64 list, i64 index);  // 2701, exe 0x7F9630: a crossed sound signal stops when it's left (m_flags & 2)
     i64 (*ACT_CurSignalSoundModifierRankGet)(zd_MDF* kit, i64 list, i64 index);  // 2702, exe 0x7F9880: a crossed sound signal's m_mdfRank (the sound kit's rank)
     i64 (*TBL_LinkExists)(zd_MDF* table, i64 link);  // 2703, exe 0x73A380: the link exists
-    void* zd_unused_2704_2705[2];
+    i64 (*MATANIM_TestType)(i64 inst, i64 level, const char* typeName);  // 2704, exe ?: whether a material-animation layer is of the named class (weather excludes K3D_material_Refraction from opacity)
+    void* zd_unused_2705_2705[1];
     void (*MATANIM_AddProjDesc)(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach);  // 2706, exe 0x7D4EA0: a projection added to a layer (the render list's command 12, 0x7D4910 -> 0x4EAF80 -> 0x499A30: a level past the last is refused, the layer's vt+0x8C, which only K3D_material_Projector has, 0x4FD980: four slots, the oldest replaced, the projector's matrix taken into the bone `rank`'s space with attach); the rank and attach read as 32-bit
     void* zd_unused_2707_2710[4];
     i64 (*ACT_TreeVarExists)(zd_MDF* kit, i64 tree, i64 key);  // 2711, exe 0x801750: the tree has that variable (0 or 1)
@@ -444,6 +448,8 @@ static_assert(offsetof(AIFunctionTable, IO_MouseButtonPressed) == 589 * sizeof(v
 static_assert(offsetof(AIFunctionTable, IO_MouseMove) == 591 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, K3D_RatioSet) == 603 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, LIG_TypeGet) == 612 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, LST_ObjectGet) == 616 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, LST_ObjectNbGet) == 617 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CreateInstanceAnim) == 620 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_GetFloat) == 621 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_GetInt) == 622 * sizeof(void*));
@@ -601,6 +607,7 @@ static_assert(offsetof(AIFunctionTable, MATANIM_CustomBitsGet) == 2699 * sizeof(
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIsStopOnOut) == 2701 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundModifierRankGet) == 2702 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkExists) == 2703 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MATANIM_TestType) == 2704 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_AddProjDesc) == 2706 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CreateInstanceAnimSpec) == 2715 * sizeof(void*));

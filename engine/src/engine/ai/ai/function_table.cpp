@@ -79,6 +79,8 @@ AIFunctionTable build() {
     t.MDF_GetType = obj::MDF_GetType;
     t.OBJ_MdfByRankGet = obj::OBJ_MdfByRankGet;
     t.OBJ_MdfCountGet = obj::OBJ_MdfCountGet;
+    t.LST_ObjectGet = wor::LST_ObjectGet;
+    t.LST_ObjectNbGet = wor::LST_ObjectNbGet;
     t.TBL_NumShapeObjsGet = tbl::TBL_NumShapeObjsGet;
     t.TBL_ShapeObjsGet = tbl::TBL_ShapeObjsGet;
     t.VIS_DrawMaskSet = k3d::VIS_DrawMaskSet;
@@ -93,6 +95,7 @@ AIFunctionTable build() {
     t.MATANIM_SetFloat = k3d::MATANIM_SetFloat;
     t.MATANIM_SetInt = k3d::MATANIM_SetInt;
     t.MATANIM_CustomBitsGet = k3d::MATANIM_CustomBitsGet;
+    t.MATANIM_TestType = k3d::MATANIM_TestType;
     t.MATANIM_CustomBitsGetInst = k3d::MATANIM_CustomBitsGetInst;
     t.MATANIM_AddProjDesc = k3d::MATANIM_AddProjDesc;
     t.MATANIM_AddHole = k3d::MATANIM_AddHole;

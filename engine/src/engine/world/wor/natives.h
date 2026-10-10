@@ -29,5 +29,7 @@ zd_MDF* WOR_MDFGetByID(i64 type, i64 id);
 // when it has none. [I] The level's objects are the scene's until named (docs/deviations.md T22): one
 // the level placed is taken into the world now (wor::Objects::levelObject without the model)
 zd_OBJ* OBJ_IsLoaded(i64 key);
+zd_OBJ* LST_ObjectGet(i64 list, i64 world, i64 index, i64 flags); // 616, 0x6CC520
+i64 LST_ObjectNbGet(i64 list, i64 world);  // 617, 0x6CC5F0
 
 }  // namespace wor

@@ -6,6 +6,7 @@
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/level_manager.h"
+#include "rabbids/managers/weather_manager.h"
 #include "rabbids/player/player_manager.h"
 
 namespace rabbids {
@@ -36,6 +37,7 @@ MapOverwriter::MapOverwriter(const reflx::View& values) {
     rebirthMapId_ = zd_EnumValue(values, "m_RebirthMapId");
     rebirthWogByMission_ = KeyByMission(values.structField("m_RebirthWogByMission"));
     mapType_ = values.i32Field("m_MapType").value_or(0);
+    weatherState_ = values.i32Field("m_WeatherManager_State").value_or(0);
     levelManager_ = LevelManager_Struct(values.structField("m_LevelManager_Struct"));
     activateRTS_ = values.boolField("m_activateRTS").value_or(false);
     gameModeType_ = values.i32Field("m_GameModeType").value_or(0);
@@ -78,8 +80,9 @@ void MapOverwriter::zd_Init() {
         pm->hudFlagsSet((pm->hudFlags() & ~2u) | (displayDPadInterface_ ? 2u : 0u) | 4u);  // +0x11E8
     }
     // (m_AIDirector_IsUsed's 0x1029F290, slib::ai's sound propagation and GMat debug, the game
-    // manager's +0x30 (m_LifePool unless -2) and +0x34 (m_MapType), the Buddha cheat (U+0x106C), the
-    // weather manager's state: [I] not mirrored)
+    // manager's +0x30 (m_LifePool unless -2) and +0x34 (m_MapType), the Buddha cheat (U+0x106C))
+    // The weather state is the MapOverwriter's three-way call at 0x10243D30.
+    if (WeatherManager* weather = WeatherManager::instance()) weather->stateSet(weatherState_);
     g_mapType = mapType_;  // DAT_1035EC94
     zd_FlowEvent e{zd_FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "MapOverwriter: map %d (priority %d), map id %d", mapId_, priority_, flow->mapId());

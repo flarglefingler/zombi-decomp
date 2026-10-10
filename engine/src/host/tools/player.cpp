@@ -7,6 +7,7 @@
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
+//           [--weather] [--weather-set STATE,T]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -295,6 +296,9 @@ int main(int argc, char** argv) {
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
     bool viewLog = false;     // --view: view 0's sight on each row
+    bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
+    struct WeatherSet { i32 target = 0; f32 start = 0; };
+    std::vector<WeatherSet> weatherSets;
     bool subtitles = false;   // --subtitles: the subtitles option on (a test switch)
     // --mission ACTION,M,O,T (any number): a mission exec at T seconds, before the frame (a test switch)
     struct MissionAct {
@@ -362,6 +366,15 @@ int main(int argc, char** argv) {
             scannerLog = true;
         } else if (a == "--view") {
             viewLog = true;
+        } else if (a == "--weather") {
+            weatherLog = true;
+        } else if (a == "--weather-set") {
+            WeatherSet w;
+            if (std::sscanf(value().c_str(), "%d,%f", &w.target, &w.start) != 2 || w.target < 0 || w.target > 2) {
+                std::fprintf(stderr, "--weather-set needs STATE,T (STATE 0 dry, 1 light, 2 heavy)\n");
+                return 2;
+            }
+            weatherSets.push_back(w);
         } else if (a == "--subtitles") {
             subtitles = true;
         } else if (a == "--mission") {
@@ -1795,6 +1808,13 @@ int main(int argc, char** argv) {
         survivorVisualsCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);
+            if (weatherLog) {
+                const zd_WeatherInfo w = player.weather();
+                std::printf("%6u %7.3f weather present %d target %d value %.4f covered %d rain-param %.4f roof-param %.4f lists %d/%d\n",
+                            frame, frame * dt, int(w.present), w.target, w.value, int(w.covered),
+                            sound ? sound->gameParam(0x9B - 0x96) : 0.0f,
+                            sound ? sound->gameParam(0x9C - 0x96) : 0.0f, w.outsideObjects, w.insideObjects);
+            }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())
                     if (lib.nameOf(p.objectKey).find(placementFilter) != std::string::npos)
@@ -1882,6 +1902,10 @@ int main(int argc, char** argv) {
                     std::printf("%6u %7.3f give item %d count %d%s\n", frame, frame * dt, g.type, g.count, ok ? "" : " refused");
                 }
             // --mission, --custom-bits: at `start`, before the frame
+            for (const WeatherSet& w : weatherSets)
+                if (frame == u32(std::lround(w.start / dt)))
+                    std::printf("%6u %7.3f weather set %d: %s\n", frame, frame * dt, w.target,
+                                player.weatherSet(w.target) ? "done" : "refused");
             for (const MissionAct& m : missionActs)
                 if (frame == u32(std::lround(m.start / dt))) {
                     static const char* const kActions[] = {"activate", "validate", "silence", "osilence", "reset"};

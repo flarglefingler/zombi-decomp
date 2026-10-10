@@ -71,6 +71,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     o->applyRank = file.applyPrio;
     o->renderRank = file.applyAlwaysPrio;
     o->customBits = file.customBitsInit;  // +0x20 from mu32_CustomBitsInit (+0x1C), 0x632250
+    o->listFlagInit = file.listFlagInit;
     o->dynamicState = file.dynamicState;
     o->sectoMask = file.sectoMask;
     o->sectoExceptions = file.sectoExceptions;
@@ -419,6 +420,24 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
             }
     }
     return model ? this->model(key) : nullptr;
+}
+
+size_t Objects::listCount(u32 list) const {
+    if (!placed_ || list >= 16) return 0;
+    const u16 bit = u16(1u << list);
+    return size_t(std::count_if(placed_->begin(), placed_->end(), [bit](const k3d::SceneAiObject& o) {
+        return (o.listFlagInit & bit) != 0;
+    }));
+}
+
+obj::GameObject* Objects::listObject(u32 list, size_t index) {
+    if (!placed_ || list >= 16) return nullptr;
+    const u16 bit = u16(1u << list);
+    for (const k3d::SceneAiObject& o : *placed_) {
+        if (!(o.listFlagInit & bit)) continue;
+        if (index-- == 0) return levelObject(o.objectKey, false);
+    }
+    return nullptr;
 }
 
 obj::GameObject* Objects::kitObject(u32 key) const {

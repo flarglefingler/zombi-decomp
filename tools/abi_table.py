@@ -26,6 +26,12 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (616, 'zd_OBJ*', 'i64 list, i64 world, i64 index, i64 flags',
+     "the index-th object of list `list` in world 0 (m_ListFlagInit bit 1 << list; weather lists 5/6)", '0x6CC520'),
+    (617, 'i64', 'i64 list, i64 world',
+     "the number of objects in list `list` in world 0 (weather lists 5/6)", '0x6CC5F0'),
+    (2704, 'i64', 'i64 inst, i64 level, const char* typeName',
+     "whether a material-animation layer is of the named class (weather excludes K3D_material_Refraction from opacity)", None),
     (38, 'i64', 'zd_MDF* kit, i64 list, i64 index', "a crossed sound signal's m_soundId (the bank's item)", None),
     (39, 'i64', 'zd_MDF* kit', "the current action node's father is a blend node (0x77BCB0)", None),
     (48, 'void', 'zd_MDF* kit, core::Vec3* out',

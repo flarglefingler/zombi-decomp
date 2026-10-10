@@ -1,5 +1,7 @@
 #include "k3d/material_anim/material_anim_natives.h"
 
+#include <string_view>
+
 #include "abi/texture_projector.h"
 #include "k3d/material_anim/material_anim.h"
 #include "k3d/material_anim/material_anim_commands.h"
@@ -68,6 +70,16 @@ i64 MATANIM_CustomBitsGetInst(zd_MDF* m, i64 inst, i64 level) {
     // (the native asks the modifier for its render instance, vt+0x58, and doesn't use it)
     if (!m || !inst) return 0;
     return instanceOf(inst)->customBitsGet(level);
+}
+
+i64 MATANIM_TestType(i64 inst, i64 level, const char* typeName) {
+    if (!inst || !typeName || level < 0 || level >= instanceOf(inst)->count()) return 0;
+    // [I, T106] The native receives the PC RTTI name; the shipped .mta stores
+    // its short class name. WeatherManager asks only for K3D_material_Refraction.
+    const std::string_view name(typeName);
+    const std::string_view prefix("K3D_material_");
+    const std::string_view shortName = name.starts_with(prefix) ? name.substr(prefix.size()) : name;
+    return instanceOf(inst)->layer(u16(level)).source().isClass(shortName.data()) ? 1 : 0;
 }
 
 void MATANIM_AddProjDesc(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach) {
