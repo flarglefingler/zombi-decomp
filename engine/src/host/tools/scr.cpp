@@ -59,7 +59,33 @@ int vmCheck() {
                      branchResult.status, bits, branchResult.reason.c_str());
         return 1;
     }
-    std::printf("SCR VM scalar/wait/branch check: value 1.25, wait 0.5, false branch 2\n");
+    scr::Variables vectorVariables;
+    vectorVariables.bufferSize = 12;
+    vectorVariables.entries.push_back(scr::Variable{});
+    vectorVariables.entries.back().size = 12;
+    const std::array<f32, 3> start = {1.0f, 2.0f, 3.0f};
+    vectorVariables.initial.resize(12);
+    std::memcpy(vectorVariables.initial.data(), start.data(), 12);
+    scr::Evaluator vectorEvaluator(vectorVariables);
+    const u32 vectorStream[] = {
+        0x0BBA0000, 0,                         // vector destination
+        0x0BBA0000, 0,                         // vector value
+        0x00150000, std::bit_cast<u32>(2.0f), // scalar
+        0x0AF40000,                            // vecmul1
+        0x0AF90000,                            // vecplusaffect
+        0,
+    };
+    const scr::EvalResult vectorResult = vectorEvaluator.run(vectorStream);
+    std::array<f32, 3> transformed{};
+    std::memcpy(transformed.data(), vectorEvaluator.locals().data(), 12);
+    if (vectorResult.status != scr::EvalResult::Returned ||
+        transformed != std::array<f32, 3>{3.0f, 6.0f, 9.0f}) {
+        std::fprintf(stderr, "SCR VM vector check failed: status %u components %g,%g,%g (%s)\n",
+                     vectorResult.status, transformed[0], transformed[1], transformed[2],
+                     vectorResult.reason.c_str());
+        return 1;
+    }
+    std::printf("SCR VM scalar/wait/branch/vector check: 1.25, 0.5 s, false branch 2, vector 3/6/9\n");
     return 0;
 }
 

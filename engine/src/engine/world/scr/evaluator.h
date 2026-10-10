@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <deque>
 #include <span>
 #include <string>
@@ -27,17 +28,22 @@ public:
     const std::vector<u8>& locals() const { return localBytes_; }
 
 private:
-    struct Address { u8* bytes = nullptr; };
+    struct Address { u8* bytes = nullptr; size_t size = 0; };
     u32 load(Address a) const;
     void store(Address a, u32 value);
     void pushValue(u32 value);
+    void pushVector(std::array<f32, 3> value);
+    std::array<f32, 3> vector(Address a) const;
+    void storeVector(Address a, std::array<f32, 3> value);
     void push(Address a);
     Address pop();
     Address variable(u32 index);
 
     const Variables& localDefs_;
     std::vector<u8> localBytes_;
-    std::deque<u32> temporary_;
+    // 0x66E3E0 stores a vector as three adjacent 32-bit values on the temporary stack.
+    // deque keeps previously pushed addresses stable while later expressions run.
+    std::deque<std::array<u32, 3>> temporary_;
     std::vector<Address> stack_;
 };
 

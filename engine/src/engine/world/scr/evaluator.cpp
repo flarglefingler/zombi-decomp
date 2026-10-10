@@ -14,16 +14,38 @@ Evaluator::Evaluator(const Variables& locals) : localDefs_(locals), localBytes_(
 }
 
 u32 Evaluator::load(Address a) const {
+    if (a.size < 4) throw std::runtime_error("SCR scalar address is too small");
     u32 value;
     std::memcpy(&value, a.bytes, sizeof(value));
     return value;
 }
 
-void Evaluator::store(Address a, u32 value) { std::memcpy(a.bytes, &value, sizeof(value)); }
+void Evaluator::store(Address a, u32 value) {
+    if (a.size < 4) throw std::runtime_error("SCR scalar destination is too small");
+    std::memcpy(a.bytes, &value, sizeof(value));
+}
 
 void Evaluator::pushValue(u32 value) {
-    temporary_.push_back(value);
-    stack_.push_back({reinterpret_cast<u8*>(&temporary_.back())});
+    temporary_.push_back({value, 0, 0});
+    stack_.push_back({reinterpret_cast<u8*>(temporary_.back().data()), 4});
+}
+
+void Evaluator::pushVector(std::array<f32, 3> value) {
+    temporary_.push_back({std::bit_cast<u32>(value[0]), std::bit_cast<u32>(value[1]),
+                          std::bit_cast<u32>(value[2])});
+    stack_.push_back({reinterpret_cast<u8*>(temporary_.back().data()), 12});
+}
+
+std::array<f32, 3> Evaluator::vector(Address a) const {
+    if (a.size < 12) throw std::runtime_error("SCR vector address is too small");
+    std::array<f32, 3> out;
+    std::memcpy(out.data(), a.bytes, 12);
+    return out;
+}
+
+void Evaluator::storeVector(Address a, std::array<f32, 3> value) {
+    if (a.size < 12) throw std::runtime_error("SCR vector destination is too small");
+    std::memcpy(a.bytes, value.data(), 12);
 }
 
 void Evaluator::push(Address a) { stack_.push_back(a); }
@@ -40,9 +62,9 @@ Evaluator::Address Evaluator::variable(u32 index) {
     // frame's variable buffer. Structured values need their own verified handlers.
     if (index >= localDefs_.entries.size()) throw std::runtime_error("SCR local variable index out of range");
     const Variable& v = localDefs_.entries[index];
-    if (v.size != 4 || v.position > localBytes_.size() || localBytes_.size() - v.position < 4)
-        throw std::runtime_error("SCR local variable is not a four-byte value");
-    return {localBytes_.data() + v.position};
+    if (v.size < 4 || v.position > localBytes_.size() || localBytes_.size() - v.position < v.size)
+        throw std::runtime_error("SCR local variable address is out of range");
+    return {localBytes_.data() + v.position, v.size};
 }
 
 EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
@@ -100,6 +122,9 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     store(stack_.back(), load(stack_.back()) + 1);
                     stack_.clear(); ++ip; break;
                 }
+                case 0x09D10000: {  // 0x6F4450: bitwise and
+                    const u32 b = load(pop()), a = load(pop()); pushValue(a & b); ++ip; break;
+                }
                 case 0x0A8C0000: {  // 0x6F6DA0: float subtraction
                     const f32 b = std::bit_cast<f32>(load(pop()));
                     const f32 a = std::bit_cast<f32>(load(pop()));
@@ -145,6 +170,36 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                                         op == 0x0AAD0000 ? a > b : a < b;
                     pushValue(result); ++ip; break;
                 }
+                case 0x0AF80000: {  // 0x6FC300 -> 0x63A5B0: three-component assignment
+                    const auto value = vector(pop());
+                    if (stack_.empty()) throw std::runtime_error("SCR vector assignment has no destination");
+                    storeVector(stack_.back(), value);
+                    stack_.clear(); ++ip; break;
+                }
+                case 0x0AF90000: {  // 0x6FCDE0 -> 0x498AD0 -> 0x63A5B0
+                    const auto rhs = vector(pop());
+                    if (stack_.empty()) throw std::runtime_error("SCR vector addition has no destination");
+                    auto lhs = vector(stack_.back());
+                    for (size_t i = 0; i < 3; ++i) lhs[i] += rhs[i];
+                    storeVector(stack_.back(), lhs);
+                    stack_.clear(); ++ip; break;
+                }
+                case 0x0AF20000:
+                case 0x0AF30000: {  // 0x6FC7A0 / 0x6FCD00: vector difference / sum
+                    const auto rhs = vector(pop()), lhs = vector(pop());
+                    std::array<f32, 3> result;
+                    for (size_t i = 0; i < 3; ++i)
+                        result[i] = op == 0x0AF20000 ? lhs[i] - rhs[i] : lhs[i] + rhs[i];
+                    pushVector(result); ++ip; break;
+                }
+                case 0x0AF40000:
+                case 0x0AF50000: {  // 0x6FC8F0 / 0x6FC9D0: vector * scalar, scalar * vector
+                    const Address rhs = pop(), lhs = pop();
+                    const f32 scalar = std::bit_cast<f32>(load(op == 0x0AF40000 ? rhs : lhs));
+                    auto value = vector(op == 0x0AF40000 ? lhs : rhs);
+                    for (f32& component : value) component *= scalar;
+                    pushVector(value); ++ip; break;
+                }
                 case 0x08350000: {  // 0x6F9750: signed relative jump from the next word
                     require(ip, 2);
                     const i64 to = i64(ip + 1) + i32(code[ip + 1]);
@@ -158,6 +213,23 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (condition == (op == 0x08390000)) {
                         const i64 to = i64(ip + 1) + i32(code[ip + 1]);
                         if (to < 0 || to >= i64(code.size())) throw std::runtime_error("SCR branch outside stream");
+                        ip = size_t(to);
+                    } else ip += 2;
+                    break;
+                }
+                case 0x0C5D0000: {  // 0x6F9A40: normalize int to 0/1
+                    pushValue(load(pop()) != 0); ++ip; break;
+                }
+                case 0x0C5B0000:
+                case 0x0C5C0000: {  // 0x6F9780/0x6F9980: short-circuit AND/OR
+                    require(ip, 2);
+                    const bool value = load(pop()) != 0;
+                    const bool shortCircuit = value == (op == 0x0C5C0000);
+                    if (shortCircuit) {
+                        pushValue(value);
+                        const i64 to = i64(ip + 1) + i32(code[ip + 1]);
+                        if (to < 0 || to >= i64(code.size()))
+                            throw std::runtime_error("SCR short-circuit jump outside stream");
                         ip = size_t(to);
                     } else ip += 2;
                     break;
