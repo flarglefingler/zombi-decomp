@@ -10,6 +10,7 @@
 #include "mth/random_seed.h"
 #include "mth/float_math.h"
 #include "mth/vec_math.h"
+#include "mth/vec_angle.h"
 #include "scr/program.h"
 
 namespace scr {
@@ -46,6 +47,7 @@ std::optional<u32> Evaluator::stackScalar() const {
 void Evaluator::clearExpressionStack() {
     stack_.clear();
     temporary_.clear();
+    localAliases_.clear();
     frameBase_ = 0;
     pendingCallBase_.reset();
     metaResumeWord_.reset();
@@ -108,6 +110,11 @@ Evaluator::Address Evaluator::variable(u32 index) {
     if (found == localDefs_->entries.end())
         throw std::runtime_error("SCR local variable index out of range");
     const Variable& v = *found;
+    if (const auto alias = localAliases_.find(v.position); alias != localAliases_.end()) {
+        if (alias->second.size < v.size)
+            throw std::runtime_error("SCR by-reference argument is smaller than its variable");
+        return {alias->second.bytes, v.size, alias->second.writable};
+    }
     if (v.size < 4 || v.position > localBytes_.size() || localBytes_.size() - v.position < v.size)
         throw std::runtime_error("SCR local variable address is out of range");
     return {localBytes_.data() + v.position, v.size};
@@ -185,6 +192,17 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     std::memcpy(localBytes_.data() + offset, source.bytes, size);
                     ip += 3; break;
                 }
+                case 0x082C0000: {  // 0x6FB1F0: bind the caller's address to a by-reference parameter
+                    require(ip, 3);
+                    if (!procedureDepth_) throw std::runtime_error("SCR poppproc outside procedure");
+                    const u32 size = code[ip + 1], offset = code[ip + 2];
+                    const Address source = pop();
+                    if (source.size < size || offset > localBytes_.size() ||
+                        localBytes_.size() - offset < size)
+                        throw std::runtime_error("SCR poppproc argument exceeds local buffer");
+                    localAliases_[offset] = {source.bytes, size, source.writable};
+                    ip += 3; break;
+                }
                 case 0x08240000: {  // 0x6FABD0: restore this frame's saved expression cursors
                     if (!procedureDepth_) throw std::runtime_error("SCR outprocstack outside procedure");
                     if (stack_.size() < frameBase_) throw std::runtime_error("SCR procedure stack underflow");
@@ -227,9 +245,11 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const size_t childBase = *pendingCallBase_;
                     const Variables* parentDefs = localDefs_;
                     std::vector<u8> parentBytes = std::move(localBytes_);
+                    auto parentAliases = std::move(localAliases_);
                     const size_t parentBase = frameBase_;
                     localDefs_ = &procedure->variables;
                     localBytes_.assign(procedure->variables.bufferSize, 0);
+                    localAliases_.clear();
                     if (!procedure->variables.initial.empty()) localBytes_ = procedure->variables.initial;
                     frameBase_ = childBase;
                     pendingCallBase_.reset();
@@ -237,6 +257,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const EvalResult nested = run(procedure->nodes);
                     --procedureDepth_;
                     localBytes_ = std::move(parentBytes);
+                    localAliases_ = std::move(parentAliases);
                     localDefs_ = parentDefs;
                     frameBase_ = parentBase;
                     pendingCallBase_.reset();
@@ -335,6 +356,15 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pushValue(std::bit_cast<u32>(mth::randomSeed().floatRange(min, max)));
                     ++ip; break;
                 }
+                case 0x081E0000: {  // 0x6F48E0: SCR cint, x87 float -> integer (0xAA23D6)
+                    const f32 value = std::bit_cast<f32>(load(pop()));
+                    const double rounded = std::trunc(double(value));
+                    const i32 result = !std::isfinite(rounded) || rounded < -2147483648.0 ||
+                                       rounded >= 2147483648.0
+                                           ? std::numeric_limits<i32>::min() : i32(rounded);
+                    pushValue(u32(result));
+                    ++ip; break;
+                }
                 case 0x20080000:  // 0x650BD0: MTH_FloatSin
                 case 0x200A0000:  // 0x64F3E0: MTH_FloatAbs
                 case 0x200B0000: {  // 0x650B30: MTH_FloatSign
@@ -342,6 +372,43 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const f32 result = op == 0x20080000 ? std::sin(input) :
                                        op == 0x200A0000 ? std::fabs(input) :
                                        input < 0.0f ? -1.0f : 1.0f;
+                    pushValue(std::bit_cast<u32>(result));
+                    ++ip; break;
+                }
+                case 0x202B0000: {  // 0x6503D0 -> 0xC94B14: |float| <= 0.0001
+                    const f32 value = std::bit_cast<f32>(load(pop()));
+                    pushValue(std::fabs(value) <= 0.0001f);
+                    ++ip; break;
+                }
+                case 0x1FEC0000: {  // 0x653870 -> 0x498CB0: every vector component within epsilon
+                    const auto value = vector(pop());
+                    pushValue(std::fabs(value[0]) <= 0.0001f &&
+                              std::fabs(value[1]) <= 0.0001f &&
+                              std::fabs(value[2]) <= 0.0001f);
+                    ++ip; break;
+                }
+                case 0x1FDF0000: {  // 0x652E10 -> 0x4A0830: clamped linear vector blend
+                    const f32 ratio = std::bit_cast<f32>(load(pop()));
+                    const auto to = vector(pop()), from = vector(pop());
+                    const f32 t = ratio < 0.0f ? 0.0f : 1.0f - ratio < 0.0f ? 1.0f : ratio;
+                    std::array<f32, 3> result{};
+                    for (size_t i = 0; i < 3; ++i) result[i] = (to[i] - from[i]) * t + from[i];
+                    pushVector(result);
+                    ++ip; break;
+                }
+                case 0x1FE00000: {  // 0x652DE0 -> 0xB6C220: clamped angular vector blend
+                    const f32 ratio = std::bit_cast<f32>(load(pop()));
+                    const auto to = vector(pop()), from = vector(pop());
+                    const core::Vec3 result = mth::vecBlendRotate(
+                        {from[0], from[1], from[2]}, {to[0], to[1], to[2]}, ratio, true);
+                    pushVector({result.x, result.y, result.z});
+                    ++ip; break;
+                }
+                case 0x1FE40000: {  // 0x652C00 -> 0xB6BCD0: signed angle about axis
+                    const auto axis = vector(pop()), to = vector(pop()), from = vector(pop());
+                    const f32 result = mth::vecSignedAngle(
+                        {from[0], from[1], from[2]}, {to[0], to[1], to[2]},
+                        {axis[0], axis[1], axis[2]});
                     pushValue(std::bit_cast<u32>(result));
                     ++ip; break;
                 }
@@ -376,6 +443,17 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     currentObject_ = baseObject_;
                     if (!nativeHost_->objectRotateGlobalZ(object, angle))
                         return {EvalResult::Unsupported, ip, 0, op, "SCR rotated object is unresolved"};
+                    ++ip; break;
+                }
+                case 0x1BC0FFFF:
+                case 0x1BC1FFFF: {  // 0x6D0B20/0x6D0BA0 -> OBJ_Rejoin[/AndOrient]
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object rejoin has no world host"};
+                    const u32 target = load(pop());
+                    const u32 selected = currentObject_;
+                    currentObject_ = baseObject_;
+                    if (!nativeHost_->objectRejoin(selected, target, op == 0x1BC1FFFF))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object rejoin target is unresolved"};
                     ++ip; break;
                 }
                 case 0x189CFFFF:  // 0x6D04B0: OBJ_PosGet
@@ -475,6 +553,15 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x080C0000: {  // 0x6FBD40: select ultraobj for subsequent native operations
                     currentObject_ = load(pop());
+                    ++ip; break;
+                }
+                case 0x222E0000: {  // 0x66E120 -> 0x606D50: SCR_ObjRefResolve
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object reference has no world host"};
+                    const auto object = nativeHost_->resolveObjectRef(load(pop()));
+                    if (!object)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object reference is unresolved"};
+                    pushValue(*object);
                     ++ip; break;
                 }
                 case 0x080D0000: {  // 0x6FBA80 -> 0x66E140: select ultramdf
@@ -594,6 +681,31 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     currentModifier_ = 0;
                     if (!nativeHost_->modifierFloatSet(modifier, param, index, value))
                         return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Setf handle is unresolved"};
+                    ++ip; break;
+                }
+                case 0x3A9DFFFF: {  // 0x753050 -> 0x7531D0: MDF_Geti(param,index)
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Geti has no world host"};
+                    const i32 index = i32(load(pop()));
+                    const i32 param = i32(load(pop()));
+                    const u32 modifier = currentModifier_;
+                    currentModifier_ = 0;
+                    const auto value = nativeHost_->modifierIntGet(modifier, param, index);
+                    if (!value)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Geti handle is unresolved"};
+                    pushValue(*value);
+                    ++ip; break;
+                }
+                case 0x3A9CFFFF: {  // 0x754130 -> 0x7542A0: MDF_Seti(param,index,value)
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Seti has no world host"};
+                    const i32 value = i32(load(pop()));
+                    const i32 index = i32(load(pop()));
+                    const i32 param = i32(load(pop()));
+                    const u32 modifier = currentModifier_;
+                    currentModifier_ = 0;
+                    if (!nativeHost_->modifierIntSet(modifier, param, index, value))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Seti handle is unresolved"};
                     ++ip; break;
                 }
                 case 0x00AB0003: {  // 0x7D7630 registration: MATANIM_CreateInstanceAnim, interface 3

@@ -145,6 +145,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<CAM_PlayableActorCamera>();   // 0x10195CD0
     registerClass<ViewportManager>();           // 0x102E0D80
     registerClass<PlayerManager>();             // 0x102DE340
+    PlayerManager::methodsRegister();
     registerClass<CharactersCyclingManager>();  // 0x102BD9F0
     registerClass<SoundBankObject>();           // 0x102BDDC0
     registerClass<GMatManager>();               // 0x102A92A0

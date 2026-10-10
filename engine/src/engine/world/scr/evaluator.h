@@ -6,6 +6,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 #include "scr/format.h"
@@ -35,6 +36,9 @@ public:
     virtual std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) {
         (void)object; (void)type; (void)index; return std::nullopt;
     }
+    virtual std::optional<u32> resolveObjectRef(u32 reference) {
+        (void)reference; return std::nullopt;
+    }
     virtual std::optional<u32> worldModifierGetById(u32 type, i32 id) {
         (void)type; (void)id; return std::nullopt;
     }
@@ -53,6 +57,9 @@ public:
     }
     virtual bool objectRotateGlobalZ(u32 object, f32 angle) {
         (void)object; (void)angle; return false;
+    }
+    virtual bool objectRejoin(u32 object, u32 target, bool orient) {
+        (void)object; (void)target; (void)orient; return false;
     }
     virtual std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) {
         (void)object; (void)opcode; return std::nullopt;
@@ -83,6 +90,12 @@ public:
         (void)modifier; (void)on; return false;
     }
     virtual bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) {
+        (void)modifier; (void)param; (void)index; (void)value; return false;
+    }
+    virtual std::optional<u32> modifierIntGet(u32 modifier, i32 param, i32 index) {
+        (void)modifier; (void)param; (void)index; return std::nullopt;
+    }
+    virtual bool modifierIntSet(u32 modifier, i32 param, i32 index, i32 value) {
         (void)modifier; (void)param; (void)index; (void)value; return false;
     }
     virtual std::optional<u32> materialAnimCreate(u32 modifier, i32 sub) {
@@ -156,6 +169,7 @@ private:
     RuleControl* ruleControl_;
     TrackControl* trackControl_;
     std::vector<u8> localBytes_;
+    std::unordered_map<u32, Address> localAliases_;
     std::vector<u8> globalBytes_;
     std::vector<u8>* globalStorage_ = &globalBytes_;
     // 0x66E3E0 stores a vector as three adjacent 32-bit values on the temporary stack.

@@ -132,6 +132,7 @@ public:
     // Mng_Player's values: the bindings, the pads' tables and the model objects.
     explicit PlayerManager(const reflx::View& manager);
     ~PlayerManager() override;
+    static void methodsRegister();  // 0x102DE340: Exec_GetPlayerObject
     // vt+0x10 (0x102DDC30): [I] of the players' and lists' reset, only the keyboard's: its action
     // table filled once (0x100016A0 for each slot's actions, +0x10B0) with the keyboard's layout
     // (0x10001C90), then the keys' names sent to FIRe's movies (0x10001E90)

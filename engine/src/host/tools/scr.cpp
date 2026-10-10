@@ -315,6 +315,18 @@ int vmCheck() {
         0x0C300000, 4, 0, // returnpp
     };
     callProgram.libraries.back().second.procedures.push_back(std::move(echo));
+    scr::Procedure byRef;
+    byRef.name = "ByRef";
+    byRef.variables.bufferSize = 4;
+    byRef.variables.entries.push_back(value);
+    byRef.nodes = {
+        0x082C0000, 4, 0,        // 0x6FB1F0: bind the caller's scalar address
+        0x0BBA0000, 0,           // write through that address
+        0x00140000, 31,
+        0x09F60000,
+        0,
+    };
+    callProgram.libraries.back().second.procedures.push_back(std::move(byRef));
     scr::Variables callGlobals;
     callGlobals.bufferSize = 24;
     scr::Evaluator callEvaluator(variables, &callGlobals, &callProgram);
@@ -347,7 +359,18 @@ int vmCheck() {
                      returnResult.status, bits, returnResult.reason.c_str());
         return 1;
     }
-    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, native=23\n");
+    scr::Evaluator byRefEvaluator(variables, &callGlobals, &callProgram);
+    const u32 byRefStream[] = {
+        0x08230000,
+        0x0BBA0000, 0,
+        0x08220000, 0xFFFFFFFF, 2, 0x65527942, 0x00000066, // call "ByRef"
+        0,
+    };
+    const scr::EvalResult byRefResult = byRefEvaluator.run(byRefStream);
+    std::memcpy(&bits, byRefEvaluator.locals().data(), 4);
+    if (byRefResult.status != scr::EvalResult::Returned || bits != 31)
+        throw std::runtime_error("SCR by-reference procedure argument did not write caller");
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, native=23\n");
     return 0;
 }
 
@@ -394,9 +417,17 @@ int main(int argc, char** argv) {
             throw std::runtime_error("SCR 32-bit modifier handle check failed");
         obj::GameObject* probeObject = world.loadedObject(0x60006592u);
         if (!probeObject) throw std::runtime_error("SCR native probe object vanished");
+        const u32 serial = probeObject->zd_DebugSerialGet();
+        const auto objectHandle = native.resolveObjectRef(serial);
+        if (!objectHandle || !*objectHandle ||
+            native.callAINative(*objectHandle, "Test_ActorPivotInBV", stock) != 23)
+            throw std::runtime_error("SCR live object reference did not select its AI object");
         world.destroy(*probeObject);
         if (native.modifierApplySet(*modifierHandle, true))
             throw std::runtime_error("SCR destroyed modifier handle remained valid");
+        if (native.callAINative(*objectHandle, "Test_ActorPivotInBV", stock) != -1 ||
+            native.resolveObjectRef(serial) != 0)
+            throw std::runtime_error("SCR destroyed object reference remained valid");
         // Front Gates' shipped init (0x5F10C6B6) takes CloudSkyFoggy's visual
         // modifier and calls MATANIM_CreateInstanceAnim(sub 0). Exercise the
         // same asset and host handle rather than a fabricated animation.

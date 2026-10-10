@@ -22,6 +22,7 @@ public:
     std::optional<f32> floatCurve(u32 curve, f32 x) override;
     std::optional<f32> floatCurveBound(u32 curve, u32 opcode) override;
     std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override;
+    std::optional<u32> resolveObjectRef(u32 reference) override;
     std::optional<u32> worldModifierGetById(u32 type, i32 id) override;
     void setScriptModifier(obj::Modifier* modifier) { scriptModifier_ = modifier; }
     std::optional<u32> scriptModifierMe() override;
@@ -30,6 +31,7 @@ public:
     bool objectControlApplySet(u32 object, bool on) override;
     bool objectControlRenderSet(u32 object, bool on) override;
     bool objectRotateGlobalZ(u32 object, f32 angle) override;
+    bool objectRejoin(u32 object, u32 target, bool orient) override;
     std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) override;
     bool objectPosSet(u32 object, std::array<f32, 3> position) override;
     bool objectSightSet(u32 object, std::array<f32, 3> sight,
@@ -40,6 +42,8 @@ public:
     bool modifierApplySet(u32 modifier, bool on) override;
     bool modifierRenderSet(u32 modifier, bool on) override;
     bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) override;
+    std::optional<u32> modifierIntGet(u32 modifier, i32 param, i32 index) override;
+    bool modifierIntSet(u32 modifier, i32 param, i32 index, i32 value) override;
     std::optional<u32> materialAnimCreate(u32 modifier, i32 sub) override;
     bool materialAnimFloatSet(u32 instance, i32 level, i32 param, f32 value) override;
     bool materialAnimFloat4Set(u32 instance, i32 level, i32 param,
@@ -54,12 +58,16 @@ private:
                     obj::Modifier* pointer = nullptr; };
     obj::Modifier* modifier(u32 handle) const;
     u32 handle(obj::Modifier* modifier);
+    obj::GameObject* object(u32 keyOrHandle);
     wor::Objects& world_;
     ai::Curves curves_;
     obj::Modifier* scriptModifier_ = nullptr;
     u32 nextHandle_ = 2;
     std::unordered_map<u32, Handle> handles_;
     std::unordered_map<obj::Modifier*, u32> reverseHandles_;
+    u32 nextObjectHandle_ = 0xF0000000u;
+    std::unordered_map<u32, u32> objectHandles_;  // synthetic pointer -> live object serial
+    std::unordered_map<u32, u32> reverseObjectHandles_;  // serial -> synthetic pointer
     std::unordered_map<u32, std::weak_ptr<k3d::MatAnimInstance>> animHandles_;
     std::unordered_map<k3d::MatAnimInstance*, u32> reverseAnimHandles_;
 };

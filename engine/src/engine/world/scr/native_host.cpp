@@ -33,6 +33,35 @@ u32 methodHash(std::string_view name) {
 
 WorldNativeHost::WorldNativeHost(wor::Objects& world) : world_(world), curves_(world.library()) {}
 
+obj::GameObject* WorldNativeHost::object(u32 keyOrHandle) {
+    // A resolved SCR object reference is a pointer on PC. The host's 32-bit token retains
+    // its live object serial, including copies that share a resource key (0x606D50).
+    const auto found = objectHandles_.find(keyOrHandle);
+    if (found != objectHandles_.end()) return world_.loadedObjectBySerial(found->second);
+    return world_.levelObject(keyOrHandle, false);
+}
+
+std::optional<u32> WorldNativeHost::resolveObjectRef(u32 reference) {
+    // 0x66E120 -> 0x606D50 returns null for a dead or absent reference. The DLL's
+    // Exec_GetPlayerObject (0x102DF010) obtains OBJ_ObjRefGet; its 64-bit host wrapper
+    // returns the object's serial to the SCR interpreter [I, T108].
+    if (!reference) return 0;
+    obj::GameObject* selected = world_.loadedObjectBySerial(reference);
+    if (!selected) return 0;
+    if (const auto found = reverseObjectHandles_.find(reference);
+        found != reverseObjectHandles_.end()) return found->second;
+    // These IDs represent pointers only within this SCR world. Avoid every shipped
+    // resource key so a literal object and a resolved object never have the same token.
+    for (u32 count = 0; count < 0x0FFFFFFFu; ++count) {
+        const u32 id = nextObjectHandle_++;
+        if (!id || world_.library().find(id) || objectHandles_.contains(id)) continue;
+        objectHandles_.emplace(id, reference);
+        reverseObjectHandles_.emplace(reference, id);
+        return id;
+    }
+    return std::nullopt;
+}
+
 std::optional<f32> WorldNativeHost::floatCurve(u32 curve, f32 x) {
     // 0x64FB60 returns zero for a null curve; the world resolved a non-null
     // .crv reference before passing the native its pointer.
@@ -59,7 +88,7 @@ std::optional<f32> WorldNativeHost::floatCurveBound(u32 curve, u32 opcode) {
 i32 WorldNativeHost::callAINative(u32 object, std::string_view name, std::span<u8> stock) {
     // 0x6688B0 receives the selected SCR object context. The PC has already loaded the level's
     // objects; this host takes a placed object in on demand (T22) before searching class 69.
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     const i32 result = target ? callOnObject(*target, world_.classes(), name, stock) : -1;
     if (std::getenv("ZD_SCR_TRACE")) {
         if (name == "Test_ActorPivotInBV") {
@@ -102,7 +131,7 @@ obj::Modifier* WorldNativeHost::modifier(u32 id) const {
 }
 
 std::optional<u32> WorldNativeHost::objectModifierGet(u32 object, u32 type, i32 index) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     // 0x754610 -> OBJ_MDFGet returns null if the object or requested modifier is absent.
     zd_MDF* found = target ? obj::OBJ_MDFGet(target, type, index) : nullptr;
     return handle(obj::Modifier::from(found));
@@ -127,26 +156,26 @@ std::optional<u32> WorldNativeHost::worldScriptModifierGet(u32 script, u32 type,
 }
 
 std::optional<u32> WorldNativeHost::objectControlGet(u32 object) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     return target ? std::optional<u32>(target->control) : std::nullopt;
 }
 
 bool WorldNativeHost::objectControlApplySet(u32 object, bool on) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     if (!target) return false;
     obj::OBJ_ControlApplySet(target, on);
     return true;
 }
 
 bool WorldNativeHost::objectControlRenderSet(u32 object, bool on) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     if (!target) return false;
     obj::OBJ_ControlRenderSet(target, on);
     return true;
 }
 
 bool WorldNativeHost::objectRotateGlobalZ(u32 object, f32 angle) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     if (!target) return false;
     // 0x6D1430 -> 0x6D14C0 -> 0x6D1500 -> 0x6D7C00 rotates the world X/Y
     // coordinates of each basis vector; it leaves translation unchanged.
@@ -161,8 +190,22 @@ bool WorldNativeHost::objectRotateGlobalZ(u32 object, f32 angle) {
     return true;
 }
 
+bool WorldNativeHost::objectRejoin(u32 selected, u32 target, bool orient) {
+    obj::GameObject* destination = object(selected);
+    obj::GameObject* source = object(target);
+    if (!destination || !source) return false;
+    // 0x6D0C20 passes the target's transform to 0x62F880; 0x6D0C70
+    // passes only its translation to zd_OBJ_SetPosition.
+    if (orient) destination->zd_MatrixSetM44(&source->matrix);
+    else {
+        const core::Vec3 position = source->zd_PosGet();
+        destination->zd_PosSet(&position);
+    }
+    return true;
+}
+
 std::optional<std::array<f32, 3>> WorldNativeHost::objectVectorGet(u32 object, u32 opcode) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     if (!target) return std::nullopt;
     core::Vec3 value{};
     switch (opcode) {
@@ -176,7 +219,7 @@ std::optional<std::array<f32, 3>> WorldNativeHost::objectVectorGet(u32 object, u
 }
 
 bool WorldNativeHost::objectPosSet(u32 object, std::array<f32, 3> position) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     if (!target) return false;
     const core::Vec3 value{position[0], position[1], position[2]};
     target->zd_PosSet(&value);  // 0x6D05F0 -> 0x6D0A50 -> 0x710F40
@@ -185,7 +228,7 @@ bool WorldNativeHost::objectPosSet(u32 object, std::array<f32, 3> position) {
 
 bool WorldNativeHost::objectSightSet(u32 object, std::array<f32, 3> sight,
                                      std::array<f32, 3> banking) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     if (!target) return false;
     const core::Vec3 y{sight[0], sight[1], sight[2]};
     const core::Vec3 z{banking[0], banking[1], banking[2]};
@@ -194,12 +237,12 @@ bool WorldNativeHost::objectSightSet(u32 object, std::array<f32, 3> sight,
 }
 
 std::optional<u32> WorldNativeHost::objectCustomBitsGet(u32 object) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     return target ? std::optional<u32>(u32(obj::OBJ_CustomBitsGet(target))) : std::nullopt;
 }
 
 bool WorldNativeHost::objectCustomBitsSet(u32 object, u32 set, u32 clear) {
-    obj::GameObject* target = world_.levelObject(object, false);
+    obj::GameObject* target = this->object(object);
     if (!target) return false;
     obj::OBJ_CustomBitsSet(target, set, clear);
     return true;
@@ -225,6 +268,19 @@ bool WorldNativeHost::modifierRenderSet(u32 id, bool on) {
 bool WorldNativeHost::modifierFloatSet(u32 id, i32 param, i32 index, f32 value) {
     if (id && !modifier(id)) return false;
     obj::MDF_Setf(modifier(id) ? modifier(id)->handle() : nullptr, param, index, value);
+    return true;
+}
+
+std::optional<u32> WorldNativeHost::modifierIntGet(u32 id, i32 param, i32 index) {
+    obj::Modifier* selected = modifier(id);
+    if (id && !selected) return std::nullopt;
+    return u32(obj::MDF_Geti(selected ? selected->handle() : nullptr, param, index));
+}
+
+bool WorldNativeHost::modifierIntSet(u32 id, i32 param, i32 index, i32 value) {
+    obj::Modifier* selected = modifier(id);
+    if (id && !selected) return false;
+    obj::MDF_Seti(selected ? selected->handle() : nullptr, param, index, value);
     return true;
 }
 

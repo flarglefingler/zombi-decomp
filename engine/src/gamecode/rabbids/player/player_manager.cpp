@@ -18,10 +18,31 @@
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/weapons/weapon_entity.h"
 #include "rabbids/tuning.h"
+#include "rabbids/scripts/methods.h"
 
 namespace rabbids {
 
 namespace {
+
+i32 execGetPlayerObject(ai::Model* model, const reflx::zd_MethodParams* params) {
+    // 0x102D7470 -> 0x102DF010 -> 0x102DB1E0 -> 0x1019A080:
+    // a valid active player slot's actor object, returned via OBJ_ObjRefGet.
+    auto* manager = dynamic_cast<PlayerManager*>(model);
+    if (!manager) return 0;
+    const auto stock = methodStock(params);
+    const u32 index = !stock.empty() ? stockWord(stock, 0) : 0;
+    const zd_Player* player = manager->player(index);
+    zd_OBJ* actor = player && player->actor ? player->actor->object : nullptr;
+    if (!actor) return 0;
+    // [I, T108] PC returns zd_OBJRef* into the 32-bit SCR stack. This 64-bit
+    // host returns the live object's serial; SCR_ObjRefResolve turns it into a
+    // world-local object token after checking the object's lifetime.
+    return i32(actor->zd_DebugSerialGet());
+}
+
+reflx::zd_Method g_scrMethods[] = {
+    {"Exec_GetPlayerObject", 0, 0, &execGetPlayerObject},
+};
 
 // The keyboard table's slots as Windows virtual keys (DLL 0x10355000, read by 0x10001710);
 // negative entries are mouse button masks (slots 106 / 107, MWUp / MWDn, the wheel's 8 / 16), 0
@@ -45,6 +66,8 @@ constexpr const char* kCasualManThird = "Casual_Third_H_M_Reg_TEST.obj";
 PlayerManager* g_instance = nullptr;
 
 }  // namespace
+
+void PlayerManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_scrMethods); }
 
 PlayerManager::PlayerManager(const reflx::View& mng) {
     // 0x102D75F0: DAT_103952F4
