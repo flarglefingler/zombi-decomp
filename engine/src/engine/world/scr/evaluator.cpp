@@ -74,14 +74,36 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 case 0x0A460000: {  // 0x6F8A40: integer equality
                     const u32 b = load(pop()), a = load(pop()); pushValue(a == b); ++ip; break;
                 }
+                case 0x0A470000: {  // 0x6F8820: integer inequality
+                    const u32 b = load(pop()), a = load(pop()); pushValue(a != b); ++ip; break;
+                }
+                case 0x0A490000: {  // 0x6F8B20: signed integer greater-than
+                    const i32 b = i32(load(pop())), a = i32(load(pop())); pushValue(a > b); ++ip; break;
+                }
+                case 0x0A4A0000: {  // 0x6F8E00: signed integer less-or-equal
+                    const i32 b = i32(load(pop())), a = i32(load(pop())); pushValue(a <= b); ++ip; break;
+                }
                 case 0x0A4B0000: {  // 0x6F8D20: signed integer less-than
                     const i32 b = i32(load(pop())), a = i32(load(pop())); pushValue(a < b); ++ip; break;
+                }
+                case 0x0A280000: {  // 0x6F8EE0: integer subtraction, 32-bit wrap
+                    const u32 b = load(pop()), a = load(pop()); pushValue(a - b); ++ip; break;
                 }
                 case 0x0A2C0000: {  // 0x6F93E0: integer logical not
                     pushValue(load(pop()) == 0); ++ip; break;
                 }
                 case 0x0A2D0000: {  // 0x6F9350: signed integer negation
                     pushValue(0u - load(pop())); ++ip; break;
+                }
+                case 0x0A2F0000: {  // 0x6F8CE0 -> 0x63A5B0: increment destination
+                    if (stack_.empty()) throw std::runtime_error("SCR increment has no destination");
+                    store(stack_.back(), load(stack_.back()) + 1);
+                    stack_.clear(); ++ip; break;
+                }
+                case 0x0A8C0000: {  // 0x6F6DA0: float subtraction
+                    const f32 b = std::bit_cast<f32>(load(pop()));
+                    const f32 a = std::bit_cast<f32>(load(pop()));
+                    pushValue(std::bit_cast<u32>(a - b)); ++ip; break;
                 }
                 case 0x0A8D0000: {  // 0x6F73B0: float addition
                     const f32 b = std::bit_cast<f32>(load(pop()));
@@ -92,6 +114,36 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const f32 b = std::bit_cast<f32>(load(pop()));
                     const f32 a = std::bit_cast<f32>(load(pop()));
                     pushValue(std::bit_cast<u32>(a * b)); ++ip; break;
+                }
+                case 0x0A8F0000: {  // 0x6F66E0: float division
+                    const f32 b = std::bit_cast<f32>(load(pop()));
+                    const f32 a = std::bit_cast<f32>(load(pop()));
+                    pushValue(std::bit_cast<u32>(a / b)); ++ip; break;
+                }
+                case 0x0A910000: {  // 0x6F72A0: sign-bit xor, including -0 and NaN payloads
+                    pushValue(load(pop()) ^ 0x80000000u); ++ip; break;
+                }
+                case 0x0A920000:
+                case 0x0A940000:
+                case 0x0A960000: {  // 0x6F7560/0x6F6F50/0x6F71D0 -> 0x63A5B0
+                    const f32 rhs = std::bit_cast<f32>(load(pop()));
+                    if (stack_.empty()) throw std::runtime_error("SCR float assignment has no destination");
+                    const f32 lhs = std::bit_cast<f32>(load(stack_.back()));
+                    const f32 result = op == 0x0A920000 ? lhs + rhs :
+                                       op == 0x0A940000 ? lhs - rhs : lhs * rhs;
+                    store(stack_.back(), std::bit_cast<u32>(result));
+                    stack_.clear(); ++ip; break;
+                }
+                case 0x0AAA0000:
+                case 0x0AAC0000:
+                case 0x0AAD0000:
+                case 0x0AAF0000: {  // 0x6F6850/0x6F6A50/0x6F6950/0x6F6BA0
+                    const f32 b = std::bit_cast<f32>(load(pop()));
+                    const f32 a = std::bit_cast<f32>(load(pop()));
+                    const bool result = op == 0x0AAA0000 ? a == b :
+                                        op == 0x0AAC0000 ? a >= b :
+                                        op == 0x0AAD0000 ? a > b : a < b;
+                    pushValue(result); ++ip; break;
                 }
                 case 0x08350000: {  // 0x6F9750: signed relative jump from the next word
                     require(ip, 2);
