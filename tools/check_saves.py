@@ -145,6 +145,26 @@ def main():
         assert not bad
         print("ok  corrupt STMF rejected")
 
+        # A saved loot container (m_Save, 0x101BFBD0 at the close, 0x101BE180 at the init): the
+        # Safe House badge locker taken empty, a bed save, and the locker still empty after a
+        # fresh-process continue.
+        loot = folder / "loot"
+        looted = run(loot, "--wog", WOG, "--profile", "rebirth", "--give-item", "532,1",
+                     "--teleport", "0.5,4.318,-20.2,60.932,-90",
+                     "--input", "60 .;6 E;200 .;6 E;100 .;2 Tab;240 .;600 .",
+                     "--teleport", "8,-83.3,-6.8,57.913,-90", "--bed-use", "WP_LD_Trigg_REST,8.5",
+                     "--loot", "CasierHaut", "--flow", "--drc")
+        assert "save: slept at a bed" in looted
+        assert re.search(r"loot GPE_Loot2_CasierHaut_Base.*looted 0 items$", looted, re.M), "badge not taken"
+        world = child(read_save(loot, "ZombiU_data_0", 2), "worlds").children[0]
+        records = child(world, "lootInventories").children
+        locker = [r for r in records if value(child(r, "aiRef"), "ownerKey") == 0xDAD02071]
+        assert locker and not child(child(locker[0], "inventory"), "items").children, "empty locker not saved"
+        resumed = run(loot, "--continue", "0", "--input", "30 .", "--loot", "CasierHaut", "--flow", "--drc")
+        assert "save: continued slot 0" in resumed
+        assert not re.search(r"loot GPE_Loot2_CasierHaut_Base.* items 523:1", resumed), "locker refilled after continue"
+        print("ok  a looted container stays empty after a save and continue")
+
 
 if __name__ == "__main__":
     try:

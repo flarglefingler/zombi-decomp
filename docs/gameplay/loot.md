@@ -11,7 +11,8 @@ for the player to take. Traced from `Rabbids.win32.f.dll`; the addresses are the
 Status: the containers, their open and close, the bodies' loot and the handover to the inventory
 (L1); the third-person use (L4: behaviour `0x34`'s camera and the walk-in's teleport, which keep the
 use going while the screen is open); the loot screen's list, take, side switch and the chest's
-put-in (L2). Still to come: the saves, the dialogues and the screen's texts (deviations.md T93).
+put-in (L2); the save's records and the chest's dialogues (L3, 4.1). Still to come: the screen's
+texts (deviations.md T93).
 The user's case runs: the Safe House badge locker opens on E, the screen lists the badge (render
 `loot_screen_badge`), E takes it, and the badge opens `GPE_Door_WoodCardLocker($DAD)` through the
 key card lock (text `loot_badge_door`).
@@ -151,6 +152,39 @@ locker's `0x1000025`: action 281, a loop until the close). The walk-in (`vt+0xA0
 actor at once with `m_Reach_Teleport` (at `m_Reach_Waypoint`'s frame, or the point less its height
 facing against the direction). The exit (`0x100FA480`) asks the first person back and raises the
 weapon.
+
+### 4.1 The save and the dialogues (L3)
+
+- **The items** (`m_Save`): the close (`0x10177610`) writes the container's entries, every one's
+  {type, count} (`0x10178310`), into the current map's world's `lootInventories` record of its object
+  (`0x101BFBD0` → `0x101B74A0(+8)`: the world's list at `+0x8`, a record made on first use; the key is
+  the object's vt+`0x60`). The serialised record is `rabbids_save::LootInventory` (`0xE1DB1987`,
+  registration `0x101CA8B0`): `aiRef` `+0`, `inventory` `+4` (a `rabbids_save::InventoryContent`,
+  `items` [{`type`, `count`}]). The init (`0x10178540` → `0x101BE180`) looks the object up in the
+  current map's world only (`0x101BCC80`, none made) and, when found, replaces the entries
+  (`0x10178170(record, 4, 0, 0)`: no player filter, weapons kept, 100% each, `m_isRandomGenerated`
+  cleared); an empty container of the open-shown types is then shown open. Without a record the reset's
+  draw stays. The close returns before the write while the DRC manager isn't ready (`+0x5C`).
+- **The dialogues** (`m_DialogByMission`, `DialogByMission` `0xD34FF57B`, registration `0x10178E60`:
+  `m_FromMission` `+0`, `m_FromObjective` `+8`, both `data::EnumRef`, `m_TxdRank` `+0x10`). At the
+  open, unless `m_NoMoreDialogByMission` (`+0x5A0`, which the reset clears and the open then sets),
+  `0x10178420`: while the index (`+0x5B0`) is below the entries, `0x101B1B70(list, the object's vt+0xC
+  (unused), 0)` picks the last entry whose mission (`0x102E6B40`) is active (`+0x24`) or validated
+  (`+0x25`) and whose objective is none or (`0x102E6DC0`) active (`+0x38`) or validated (`+0x39`); the
+  first entry also counts when its mission is none. When one is picked at or past the index, the line of
+  the **index's** entry (not the pick's) plays on the object (`0x10298830(object, 0, 0, m_TxdRank, −1,
+  0)`), the index goes up by one and is written to the save, `m_Save` or not (`0x101BFAF0` →
+  `0x101B73F0(+0xC8)`: `rabbids_save::DialogByMission` `0x5EE16FA9`, registration `0x101CA4E0`:
+  `aiRef`, `index` a u32). The init restores the index (`0x10178150`). So the chest speaks its lines in
+  order, one per open, as far as the missions have reached.
+- **The data**: only the Safe House chest has dialogues (`GPE_SafeChest_BaseNew_0`, `m_Save`, 87
+  entries: missions 1 to 16; entry 16 is mission 1's objective 1, the rest name no objective). It is in
+  the kit world `_kit_interne.wor`'s prefab group `PFB_GPE_SafeChest_New.igr`, which our Safe House
+  loads don't instantiate yet (T93 (4)).
+
+Check: `tools/check_saves.py`'s last case takes the badge from the Safe House locker, sleeps, and
+continues in a new process: the save holds the locker's empty `lootInventories` record (`0xDAD02071`)
+and the locker stays empty.
 
 ## 5. The animated parts
 

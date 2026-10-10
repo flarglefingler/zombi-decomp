@@ -809,6 +809,9 @@ public:
             s.open = c->open();
             s.looted = c == looted;
             s.count = c->entryCount();
+            s.dialogs = c->zd_DialogCount();
+            s.dialogIndex = c->zd_DialogIndex();
+            s.noMoreDialog = c->zd_NoMoreDialog();
             for (i32 i = 0; i < 8 && i < s.count; i++) {
                 s.items[i][0] = c->item(i).type;
                 s.items[i][1] = c->item(i).count;

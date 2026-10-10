@@ -108,6 +108,19 @@ public:
     bool ladderUnfolded(u32 key) const;                        // 0x101BE130
     void pickupWrite(u32 key, bool taken);                       // 0x101BFCA0
     bool pickupTaken(u32 key) const;                             // 0x101BE310
+    // A loot container's items (rabbids_save::LootInventory, the world's lootInventories at
+    // +0x8: {aiRef, inventory} with InventoryContent's {type, count} items) and its dialogues'
+    // index (rabbids_save::DialogByMission, dialogsByMission at +0xC8: {aiRef, index})
+    struct LootItem { i32 type = -1, count = 0; };
+    // 0x101BFBD0: the record of `key` (0x101B74A0(+8): made on first use) replaced by the items
+    // (0x10178310: every entry's {type, count}, type -1 too)
+    void lootWrite(u32 key, const std::vector<LootItem>& items);
+    // 0x101BE180's first part: the record of `key` in the current map's world, null without one
+    const std::vector<LootItem>* lootRead(u32 key) const;
+    // 0x101BFAF0: the index of `key` (0x101B73F0(+0xC8): made on first use; 0x101782F0)
+    void dialogWrite(u32 key, u32 index);
+    // 0x101BE180's second part (0x10178150)
+    std::optional<u32> dialogRead(u32 key) const;
 
 private:
     struct World {
@@ -116,6 +129,8 @@ private:
         std::map<u32, bool> spawners;
         std::map<u32, bool> ladders;
         std::map<u32, bool> pickups;
+        std::map<u32, std::vector<LootItem>> loots;
+        std::map<u32, u32> dialogs;
     };
     i32 currentMap() const;              // 0x101BCC80, GF+0xA8
     World* currentWorld();

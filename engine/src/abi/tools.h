@@ -221,6 +221,9 @@ struct zd_LootState {
     bool looted = false;       // the inventory application's looting names it (+0x9C8)
     i32 count = 0;             // its entries
     i32 items[8][2] = {};      // the first eight entries' type and count
+    i32 dialogs = 0;           // m_DialogByMission's entries
+    i32 dialogIndex = 0;       // +0x5B0
+    bool noMoreDialog = false; // +0x5A0
 };
 
 // A door's commode (a rabbids::DoorBlocker of type 5, docs/gpe/commodes.md), for zd_player

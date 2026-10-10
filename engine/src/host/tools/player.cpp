@@ -1227,6 +1227,9 @@ int main(int argc, char** argv) {
                           c.exitOn ? 1 : 0, c.exitUse ? 1 : 0, c.parts, c.open ? 1 : 0, c.looted ? 1 : 0);
             std::string text = line;
             for (i32 i = 0; i < c.count && i < 8; i++) text += " " + std::to_string(c.items[i][0]) + ":" + std::to_string(c.items[i][1]);
+            if (c.dialogs)
+                text += " dialogs " + std::to_string(c.dialogIndex) + "/" + std::to_string(c.dialogs) +
+                        (c.noMoreDialog ? " done" : "");
             if (lastLoot[c.object] != text) std::printf("%6u %7.3f loot %s\n", f, f * dt, text.c_str());
             lastLoot[c.object] = text;
         }
