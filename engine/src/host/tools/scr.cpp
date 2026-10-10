@@ -1,14 +1,72 @@
 // Inspect every shipped SCR resource with the engine's reader. The evaluator is checked separately.
 #include <array>
+#include <bit>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <string>
 
 #include "big/archive.h"
 #include "scr/format.h"
+#include "scr/evaluator.h"
 #include "scr/program.h"
 
+namespace {
+
+int vmCheck() {
+    scr::Variables variables;
+    variables.bufferSize = 4;
+    scr::Variable value;
+    value.position = 0;
+    value.size = 4;
+    variables.entries.push_back(value);
+    scr::Evaluator evaluator(variables);
+    const u32 stream[] = {
+        0x0BBA0000, 0,                         // localvar0, destination
+        0x0BBA0000, 0,                         // localvar0, input
+        0x00150000, std::bit_cast<u32>(1.25f), // float literal
+        0x0A8D0000,                            // floatplus
+        0x09F60000,                            // affect4
+        0x00150000, std::bit_cast<u32>(0.5f),  // wait duration
+        0x081C0000,
+        0,
+    };
+    const scr::EvalResult result = evaluator.run(stream);
+    u32 bits = 0;
+    std::memcpy(&bits, evaluator.locals().data(), sizeof(bits));
+    if (result.status != scr::EvalResult::Waiting || result.nextWord != 11 ||
+        result.waitSeconds != 0.5f || std::bit_cast<f32>(bits) != 1.25f) {
+        std::fprintf(stderr, "SCR VM scalar/wait check failed: status %u ip %zu wait %g value %g (%s)\n",
+                     result.status, result.nextWord, result.waitSeconds, std::bit_cast<f32>(bits),
+                     result.reason.c_str());
+        return 1;
+    }
+    const u32 branch[] = {
+        0x0BBA0000, 0,            // destination
+        0x00140000, 0,            // false
+        0x08340000, 5,            // jump to word 10 when false
+        0x00140000, 9,
+        0x08350000, 3,            // otherwise jump to affect4
+        0x00140000, 2,
+        0x09F60000,
+        0,
+    };
+    scr::Evaluator branchEvaluator(variables);
+    const scr::EvalResult branchResult = branchEvaluator.run(branch);
+    std::memcpy(&bits, branchEvaluator.locals().data(), sizeof(bits));
+    if (branchResult.status != scr::EvalResult::Returned || bits != 2) {
+        std::fprintf(stderr, "SCR VM branch check failed: status %u value %u (%s)\n",
+                     branchResult.status, bits, branchResult.reason.c_str());
+        return 1;
+    }
+    std::printf("SCR VM scalar/wait/branch check: value 1.25, wait 0.5, false branch 2\n");
+    return 0;
+}
+
+}  // namespace
+
 int main(int argc, char** argv) {
+    if (argc == 2 && std::string(argv[1]) == "--vm-check") return vmCheck();
     if (argc != 3 || std::string(argv[2]) != "--check") {
         std::fprintf(stderr, "usage: zd_scr <Data dir> --check\n");
         return 2;
