@@ -22,7 +22,8 @@ void subFxSeti(Emitter& e, u32 param, i64 index, i64 value);
 // 0x84A030: a parameter read. 1 the speed type (+0x58), 3 and 4 the PARFlags (+0x274), 6 the phase
 // count (+0x278), 7 the orientation (+0x60), 8 the burst count (+0x1D2), 9 the render type (+0x5C),
 // 0xB / 0xC / 0xD element flags 1 / 2 / 4, 0xE the emission over without particles or dead, 0xF
-// element flag 0x400, 0x10 its ID (+8). [I] 0 (the shape byte +0x45), 2, 5, 10, 0x11..0x16 aren't
+// element flag 0x400, 0x3F its ID (+8; jump table 0x84A498 slot 16 -> 0x84A422).
+// [I] 0 (the shape byte +0x45), 2, 5, 10, 0x11..0x16 aren't
 // mirrored: 0.
 i64 subFxGeti(const Emitter& e, u32 param, i64 index);
 

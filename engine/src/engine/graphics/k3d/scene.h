@@ -224,6 +224,7 @@ struct SceneMotionObject {
 // the object renders.
 struct SceneAiObject {
     u32 objectKey = 0;
+    u16 listFlagInit = 0;  // .obj +0x50: LST_ObjectGet/NbGet lists (weather uses bits 5 and 6)
     core::Mat4 transform;  // the object's world transform
     ObjectVolume volume;   // its components' volume, which places it in the sectors (k3d/object_volume.h)
     u32 worldKey = 0;      // the world that listed it (a prefab group's member: the group's world), which

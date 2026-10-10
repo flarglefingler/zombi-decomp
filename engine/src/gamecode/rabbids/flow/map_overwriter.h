@@ -51,6 +51,7 @@ private:
     i32 rebirthMapId_ = 0;      // +0x40 m_RebirthMapId
     KeyByMission rebirthWogByMission_;  // +0x48
     i32 mapType_ = 0;           // +0x58 m_MapType
+    i32 weatherState_ = 0;      // m_WeatherManager_State
     LevelManager_Struct levelManager_;  // +0x94
     bool activateRTS_ = false;  // +0x154
     i32 gameModeType_ = 0;      // +0x158

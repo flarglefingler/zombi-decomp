@@ -181,6 +181,9 @@ void PlayerSession::startSession(const core::Mat4* start) {
         // The interactive objects' manager (Mng_InteractiveObjects.obj, in _kit_interne, [I] by
         // name), which the crouch areas and obstacles register with at their init: before them
         if (!objects_.load(requireKey(library, "Mng_InteractiveObjects.obj"))) LOG_WARN("player: no interactive objects' manager");
+        // _kit_interne's WeatherManager (0x102BB210): the MapOverwriter and sequencers
+        // address this instance by the Mng_Weather object key.
+        if (!objects_.load(requireKey(library, "Mng_Weather.obj"))) LOG_WARN("player: no weather manager");
         // The sound manager (Mng_Sound.obj, in _kit_interne, [I] by name), which the level's sound
         // field objects (rabbids::SoundAreaForManager) give their fields to at their init
         if (!objects_.load(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");

@@ -92,6 +92,7 @@ public:
     u32 zd_serial = 0;
     u32 zd_maker = 0;
     u32 customBits = 0; // +0x20: the custom bits (OBJ_CustomBitsGet), mu32_CustomBitsInit at the init (0x632250)
+    u16 listFlagInit = 0;  // .obj +0x50: the initial membership in the world's object lists
     u8 dynamicState = 0;  // mu8_DynamicState (+0x4D): its visuals take SH from 3 on (0x63F550, flag 8)
 
     // Where it's placed among the sectors (0x63E1E0, from the file's mu8_SectoMask and exception

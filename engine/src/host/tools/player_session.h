@@ -274,6 +274,8 @@ public:
     int spawnerApply(const big::Library& library, const std::string& name);
     // zd_player --mission: a mission exec (abi/tools.h zd_MissionAct, a test switch)
     bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->zd_MissionAct(action, mission, objective); }
+    zd_WeatherInfo weather() const { return tools_->zd_WeatherGet(); }
+    bool weatherSet(i32 target) { return tools_->zd_WeatherSet(target); }
     // zd_player --subtitles: the dialogues' subtitles shown (abi/tools.h zd_SubtitlesShow, a test switch)
     bool subtitlesShow(bool show) { return tools_->zd_SubtitlesShow(show); }
     // zd_player --custom-bits: the level object `name`'s custom bits |= set, then &= ~clear, as

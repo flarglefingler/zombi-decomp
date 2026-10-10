@@ -476,6 +476,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/human_puppet_fps_arms.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_interaction.cpp
   src/gamecode/rabbids/managers/ai_manager.cpp
+  src/gamecode/rabbids/managers/weather_manager.cpp
   src/gamecode/rabbids/gpe/interactive_objects_manager.cpp
   src/gamecode/rabbids/gpe/interactive_template.cpp
   src/gamecode/rabbids/gpe/crouch_area.cpp

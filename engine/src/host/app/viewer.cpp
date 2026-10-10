@@ -7,6 +7,7 @@
 //             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
 //             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
 //              [--play-give weapon[,clip,reserve]] [--play-give-item type,count] [--play-profile rebirth|new]
+//              [--play-weather 0|1|2] (weather script call at play start, for captures)
 //              [--play-paf type,damage,period]
 //              [--play-continue slot] (load a saved survivor before this session starts)
 //              [--play-drc-level N]
@@ -320,6 +321,7 @@ struct Play {
     std::string give;        // --play-give: the weapon given at the first spawn
     std::vector<std::pair<i32, i32>> giveItems;  // --play-give-item: items given at the first spawn
     i32 drcLevel = -1;       // --play-drc-level: the Prepper pad's level set at play (zd_player's --drc-level)
+    i32 weatherState = -1;   // --play-weather: Exec_Stop/Light/HeavyWeather at play start
     std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
     std::optional<u32> continueSlot;  // --play-continue: the save slot read before world init
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
@@ -387,6 +389,7 @@ bool startSession(Play& play, const render::Camera& camera) {
     for (const auto& [type, count] : play.giveItems)
         if (!player.inventoryItemGive(type, count)) LOG_ERROR("--play-give-item %d,%d: refused", type, count);
     if (0 <= play.drcLevel && !player.drcLevelSet(play.drcLevel)) LOG_ERROR("--play-drc-level: no game player");
+    if (0 <= play.weatherState && !player.weatherSet(play.weatherState)) LOG_ERROR("--play-weather: no weather manager");
     return true;
 }
 
@@ -670,6 +673,7 @@ int main(int argc, char** argv) {
     std::string playGive;   // --play-give weapon (zd_player's --give)
     std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (zd_player's --give-item)
     i32 playDrcLevel = -1;  // --play-drc-level N (zd_player's --drc-level)
+    i32 playWeather = -1;   // --play-weather 0|1|2: weather script call at play start
     std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
     std::optional<u32> playContinue;  // --play-continue slot
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
@@ -736,6 +740,10 @@ int main(int argc, char** argv) {
             playTeleports.push_back(t);
         }
         else if (a == "--play-give") playGive = value();
+        else if (a == "--play-weather") {
+            playWeather = std::atoi(value().c_str());
+            if (playWeather < 0 || playWeather > 2) LOG_ERROR("--play-weather needs 0, 1 or 2");
+        }
         else if (a == "--play-give-item") {
             i32 type = 0, count = 1;
             if (std::sscanf(value().c_str(), "%d,%d", &type, &count) < 1) LOG_ERROR("--play-give-item needs type,count");
@@ -936,6 +944,7 @@ int main(int argc, char** argv) {
     playState.give = playGive;
     playState.giveItems = playGiveItems;
     playState.drcLevel = playDrcLevel;
+    playState.weatherState = playWeather;
     playState.profile = playProfile;
     playState.torchFull = playTorchFull;
     playState.zplace = playZplace;

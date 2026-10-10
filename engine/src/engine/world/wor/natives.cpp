@@ -45,6 +45,16 @@ zd_OBJ* OBJ_IsLoaded(i64 key) {
     return o;  // (a GameObject is its zd_OBJ)
 }
 
+zd_OBJ* LST_ObjectGet(i64 list, i64 world, i64 index, i64) {
+    if (!g_world || world != 0 || list < 0 || index < 0) return nullptr;
+    return g_world->listObject(u32(list), size_t(index));
+}
+
+i64 LST_ObjectNbGet(i64 list, i64 world) {
+    if (!g_world || world != 0 || list < 0) return 0;
+    return i64(g_world->listCount(u32(list)));
+}
+
 zd_MDF* WOR_MDFGetByID(i64 type, i64 id) {
     obj::Modifier* m = g_world ? g_world->worldModifierById(u32(u16(type)), i32(id)) : nullptr;
     return m ? m->handle() : nullptr;

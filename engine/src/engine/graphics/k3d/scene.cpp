@@ -421,6 +421,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             // recompute it whenever that father turns (door tags and indicator lights).
             SceneAiObject placedObject;
             placedObject.objectKey = objectKey;
+            placedObject.listFlagInit = o.listFlagInit;
             placedObject.transform = world;
             placedObject.volume = volume;
             placedObject.worldKey = l.worldKey;
@@ -477,7 +478,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 sp.fatherKey = o.fatherKey;
                 sp.parKey = par->key;
                 sp.transform = world;
-                sp.scripted = o.component(obj::kComponentAi) != nullptr;
+                sp.scripted = o.component(obj::kComponentAi) != nullptr || (o.listFlagInit & 0x20) != 0;
                 sp.sectors = sectors;
                 scene.particles.push_back(sp);
             }
