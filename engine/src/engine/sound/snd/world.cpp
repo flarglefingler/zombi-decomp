@@ -36,6 +36,7 @@ core::Vec3 axisOf(const core::Mat4& m, int i) { return core::normalize({m.m[i * 
 // A sound kit on its object, with the player's state (the player data at SNK +0x48).
 struct SoundWorld::Emitter {
     u32 objectKey = 0;
+    u32 componentKey = 0;
     std::string name;
     SoundKit kit;
     core::Mat4 transform;
@@ -55,6 +56,7 @@ struct SoundWorld::Emitter {
 // A sound field on its object: the parsed field, its area mesh and the per-layer state.
 struct SoundWorld::Field {
     u32 objectKey = 0;
+    u32 componentKey = 0;
     std::string name;
     SoundField field;
     std::unique_ptr<AreaMesh> mesh;
@@ -108,6 +110,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     if (!bytes) throw core::LoadError("not in any archive");
                     auto e = std::make_unique<Emitter>();
                     e->objectKey = so.objectKey;
+                    e->componentKey = ref.key;
                     e->name = objName;
                     e->kit = parseSoundKit(res::Resource(std::move(*bytes)));
                     e->transform = so.transform;
@@ -123,6 +126,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     if (!bytes) throw core::LoadError("not in any archive");
                     auto f = std::make_unique<Field>();
                     f->objectKey = so.objectKey;
+                    f->componentKey = ref.key;
                     f->name = objName;
                     f->field = parseSoundField(res::Resource(std::move(*bytes)));
                     // The local frame: 0x6DF590 takes points into the owner object's space.
@@ -167,7 +171,29 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
     }
     LOG_INFO("sound: %zu emitters (%zu start on their own), %zu sound fields", emitters_.size(), autoEmitters(),
              fields_.size());
+    activate();
+}
+
+void SoundWorld::activate() {
     system_.setOcclusionEvaluator([this](core::Vec3 source) { return occlusionFrequency(source); });
+}
+
+void SoundWorld::takeRetainedFrom(SoundWorld& previous) {
+    // 0x610FD0 / 0x60EC90 discard only objects in worlds absent from the next
+    // state's slots. A kept object's component player, and therefore its
+    // sound instance, does not restart on a DynLoading or SynchroLoading commit.
+    for (auto& current : emitters_)
+        for (auto& old : previous.emitters_)
+            if (current->objectKey == old->objectKey && current->componentKey == old->componentKey) {
+                current.swap(old);
+                break;
+            }
+    for (auto& current : fields_)
+        for (auto& old : previous.fields_)
+            if (current->objectKey == old->objectKey && current->componentKey == old->componentKey) {
+                current.swap(old);
+                break;
+            }
 }
 
 SoundWorld::~SoundWorld() {
@@ -178,6 +204,25 @@ SoundWorld::~SoundWorld() {
             for (auto& slot : layer.slots) system_.stop(slot.instance);
         }
     }
+}
+
+std::vector<std::string> SoundWorld::activeSources() const {
+    std::vector<std::string> out;
+    auto label = [&](System::InstanceId id) {
+        std::string s = system_.describe(id);
+        if (const size_t at = s.find(" ("); at != std::string::npos) s.resize(at);
+        return s;
+    };
+    for (const auto& f : fields_)
+        for (u32 l = 0; l < 2; l++)
+            for (const Field::Slot& slot : f->layers[l].slots)
+                if (slot.instance && system_.playing(slot.instance))
+                    out.push_back("field " + f->name + " L" + std::to_string(l) + " " + label(slot.instance));
+    for (const auto& e : emitters_)
+        for (System::InstanceId id : e->instances)
+            if (system_.playing(id)) out.push_back("kit " + e->name + " " + label(id));
+    std::sort(out.begin(), out.end());
+    return out;
 }
 
 // SNF callback 0x6DE130, invoked by a type-24 filter insert with bit 31 set at 0x5F52A0.

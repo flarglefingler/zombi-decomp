@@ -1302,8 +1302,8 @@ int main(int argc, char** argv) {
             playState.player->setSoundWorld(soundWorld.get());
         }
     }
-    // An area change's sound world too (the previous one kept: the doors' binds point into it)
-    std::vector<std::unique_ptr<snd::SoundWorld>> soundWorldsGone;
+    // A loader commit retains sound components in kept worlds and stops those
+    // whose objects unload (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     Viewer* viewerOf = nullptr;  // (the viewer below, which hears the sound world)
     if (playState.player)
         playState.player->setLevelChanged([&](const k3d::Scene& s, cob::World&) {
@@ -1311,8 +1311,10 @@ int main(int argc, char** argv) {
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
             if (soundSystem) {
-                soundWorldsGone.push_back(std::move(soundWorld));
-                soundWorld = std::make_unique<snd::SoundWorld>(*soundSystem, s);
+                auto next = std::make_unique<snd::SoundWorld>(*soundSystem, s);
+                next->takeRetainedFrom(*soundWorld);
+                soundWorld = std::move(next);  // stops only the old world's dropped sources
+                soundWorld->activate();        // old destructor cleared the field callback
                 playState.player->setSoundWorld(soundWorld.get());
                 if (viewerOf) viewerOf->setSound(soundWorld.get());
             }

@@ -16,6 +16,7 @@
 //   --probe-propagation         print the source voice's resulting low-pass in the render log
 //   --stop-source-at S          silence --source-set at S seconds for a reverb-tail check
 //   --probe-fields --path ...   print the sound field areas at the path points
+//   --probe-sources --path ...  print the active field and kit sources as the listener walks
 //   --scan-environment          list shipped filter/send data for trace checks
 //   --scan-pan                  count shipped pan modes and stereo sets
 //   --scan-fields               list the shipped sound-field flags
@@ -324,7 +325,8 @@ int main(int argc, char** argv) {
     }
     const std::string dataDir = argv[1];
     std::string wog, renderPath, cameraArg, pathArg, waveKey, wavePath, sourceSet, sourceArg, inspectSet, inspectMix;
-    bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, sourceOnly = false;
+    bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, probeSources = false,
+         sourceOnly = false;
     bool source2d = false;
     bool scanPan = false, probePropagation = false;
     i32 scanUser = -1;
@@ -365,6 +367,7 @@ int main(int argc, char** argv) {
         else if (a == "--scan-fields") scanFields = true;
         else if (a == "--scan-user") scanUser = i32(std::strtol(value().c_str(), nullptr, 0));
         else if (a == "--probe-fields") probeFields = true;
+        else if (a == "--probe-sources") probeSources = true;
         else if (a == "--source-only") sourceOnly = true;
         else {
             worlds.push_back(u32(std::strtoul(a.c_str(), nullptr, 16)));
@@ -689,6 +692,7 @@ int main(int argc, char** argv) {
     const u32 rate = system.outputRate();
     const u32 block = rate / 60;  // one game frame
     const u32 blocks = u32(seconds * 60);
+    std::vector<std::string> lastSources;
     std::vector<f32> mix(size_t(block) * 2);
     std::vector<i16> out;
     out.reserve(size_t(blocks) * block * 2);
@@ -725,6 +729,14 @@ int main(int argc, char** argv) {
         const f32 yr = yaw * 3.14159265f / 180.0f;
         listener.forward = {std::cos(yr), std::sin(yr), 0};
         world.update(1.0f / 60.0f, listener);
+        if (probeSources) {
+            const auto now = world.activeSources();
+            if (now != lastSources) {
+                std::printf("t %.2f s  ambient sources %zu\n", (b + 1) / 60.0f, now.size());
+                for (const std::string& s : now) std::printf("  ambient source %s\n", s.c_str());
+                lastSources = now;
+            }
+        }
         system.render(mix.data(), block);
         for (f32 s : mix) {
             sum2 += f64(s) * s;
