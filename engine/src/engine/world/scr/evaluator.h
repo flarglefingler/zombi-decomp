@@ -10,9 +10,9 @@
 
 #include "scr/format.h"
 
-// The SCR bytecode's address stack. This is deliberately not connected to world modifiers until
-// every opcode and native reached by shipped scripts has a verified handler. Unsupported opcodes
-// stop with an error: no script is permitted to continue with guessed values or a dropped action.
+// The SCR bytecode's address stack. The world host supplies verified engine natives. Unsupported
+// opcodes stop the affected script explicitly; a script never continues with a guessed value or
+// a dropped action.
 namespace scr {
 
 struct Program;
@@ -23,6 +23,12 @@ class NativeHost {
 public:
     virtual ~NativeHost() = default;
     virtual i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) = 0;
+    virtual std::optional<f32> floatCurve(u32 curve, f32 x) {
+        (void)curve; (void)x; return std::nullopt;
+    }
+    virtual std::optional<f32> floatCurveBound(u32 curve, u32 opcode) {
+        (void)curve; (void)opcode; return std::nullopt;
+    }
     // The direct engine-native half of the same SCR registry. Zero is a null modifier;
     // nonzero even values are host handles for PC modifier pointers. An unknown handle or
     // unresolved packed reference returns nullopt, so the interpreter can stop explicitly.
@@ -32,6 +38,10 @@ public:
     virtual std::optional<u32> worldModifierGetById(u32 type, i32 id) {
         (void)type; (void)id; return std::nullopt;
     }
+    virtual std::optional<u32> scriptModifierMe() { return std::nullopt; }
+    virtual std::optional<u32> worldScriptModifierGet(u32 script, u32 type, i32 index) {
+        (void)script; (void)type; (void)index; return std::nullopt;
+    }
     virtual std::optional<u32> objectControlGet(u32 object) {
         (void)object; return std::nullopt;
     }
@@ -40,6 +50,19 @@ public:
     }
     virtual bool objectControlRenderSet(u32 object, bool on) {
         (void)object; (void)on; return false;
+    }
+    virtual bool objectRotateGlobalZ(u32 object, f32 angle) {
+        (void)object; (void)angle; return false;
+    }
+    virtual std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) {
+        (void)object; (void)opcode; return std::nullopt;
+    }
+    virtual bool objectPosSet(u32 object, std::array<f32, 3> position) {
+        (void)object; (void)position; return false;
+    }
+    virtual bool objectSightSet(u32 object, std::array<f32, 3> sight,
+                                std::array<f32, 3> banking) {
+        (void)object; (void)sight; (void)banking; return false;
     }
     virtual std::optional<u32> objectCustomBitsGet(u32 object) {
         (void)object; return std::nullopt;

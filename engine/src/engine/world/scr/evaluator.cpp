@@ -1,10 +1,15 @@
 #include "scr/evaluator.h"
 
+#include <algorithm>
 #include <bit>
+#include <cmath>
 #include <cstring>
 #include <limits>
 #include <stdexcept>
 
+#include "mth/random_seed.h"
+#include "mth/float_math.h"
+#include "mth/vec_math.h"
 #include "scr/program.h"
 
 namespace scr {
@@ -95,10 +100,14 @@ Evaluator::Address Evaluator::pop() {
 }
 
 Evaluator::Address Evaluator::variable(u32 index) {
-    // 0x6F9BB0: localvar indexes the descriptor array, then adds its position to the current
-    // frame's variable buffer. Structured values need their own verified handlers.
-    if (index >= localDefs_->entries.size()) throw std::runtime_error("SCR local variable index out of range");
-    const Variable& v = localDefs_->entries[index];
+    // 0x6F1AE0 reads each serialized descriptor into pt_Infos[u32_Index],
+    // regardless of its file order. 0x6F9BB0 then indexes that array. The
+    // LD_Exec_PlaySnd file orders its descriptors 0,3,2,1; index 3 is stock.
+    const auto found = std::find_if(localDefs_->entries.begin(), localDefs_->entries.end(),
+                                    [index](const Variable& entry) { return entry.index == index; });
+    if (found == localDefs_->entries.end())
+        throw std::runtime_error("SCR local variable index out of range");
+    const Variable& v = *found;
     if (v.size < 4 || v.position > localBytes_.size() || localBytes_.size() - v.position < v.size)
         throw std::runtime_error("SCR local variable address is out of range");
     return {localBytes_.data() + v.position, v.size};
@@ -290,6 +299,166 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x1BEF0000: {  // 0x6773F0: TIME_GetDT returns DAT_00D93A64
                     pushValue(std::bit_cast<u32>(frameDt_));
+                    ++ip; break;
+                }
+                case 0x1BC20000: {  // 0x66DBB0: SCR_MdfMe, current modifier at SCR frame +0x24014
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR current modifier has no world host"};
+                    const auto modifier = nativeHost_->scriptModifierMe();
+                    if (!modifier)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR current modifier is unresolved"};
+                    pushValue(*modifier);
+                    ++ip; break;
+                }
+                case 0x3AB7FFFF: {  // 0x7555B0 -> 0x755780 -> 0x6A2980
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR world modifier has no host"};
+                    const i32 index = i32(load(pop()));
+                    const u32 type = load(pop()) & 0xFFFFu;
+                    const u32 script = currentModifier_;
+                    currentModifier_ = 0;
+                    const auto found = nativeHost_->worldScriptModifierGet(script, type, index);
+                    if (!found)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR world modifier source is unresolved"};
+                    pushValue(*found);
+                    ++ip; break;
+                }
+                case 0x20420000: {  // 0x651750 -> seeded generator vt+0x2C (0xB92B70)
+                    const i32 max = i32(load(pop()));
+                    const i32 min = i32(load(pop()));
+                    pushValue(u32(mth::randomSeed().range(min, max)));
+                    ++ip; break;
+                }
+                case 0x20320000: {  // 0x6507C0 -> seeded generator vt+0x30 (0xB92B30)
+                    const f32 max = std::bit_cast<f32>(load(pop()));
+                    const f32 min = std::bit_cast<f32>(load(pop()));
+                    pushValue(std::bit_cast<u32>(mth::randomSeed().floatRange(min, max)));
+                    ++ip; break;
+                }
+                case 0x20080000:  // 0x650BD0: MTH_FloatSin
+                case 0x200A0000:  // 0x64F3E0: MTH_FloatAbs
+                case 0x200B0000: {  // 0x650B30: MTH_FloatSign
+                    const f32 input = std::bit_cast<f32>(load(pop()));
+                    const f32 result = op == 0x20080000 ? std::sin(input) :
+                                       op == 0x200A0000 ? std::fabs(input) :
+                                       input < 0.0f ? -1.0f : 1.0f;
+                    pushValue(std::bit_cast<u32>(result));
+                    ++ip; break;
+                }
+                case 0x200E0000: {  // 0x650800: MTH_FloatRand, 2048-entry engine table
+                    const f32 max = std::bit_cast<f32>(load(pop()));
+                    const f32 min = std::bit_cast<f32>(load(pop()));
+                    pushValue(std::bit_cast<u32>(mth::MTH_FloatRand(min, max)));
+                    ++ip; break;
+                }
+                case 0x200D0000:  // 0x64F540: MTH_FloatBlend
+                case 0x201B0000: {  // 0x64FDE0: MTH_FloatLimit
+                    const f32 last = std::bit_cast<f32>(load(pop()));
+                    const f32 middle = std::bit_cast<f32>(load(pop()));
+                    const f32 first = std::bit_cast<f32>(load(pop()));
+                    // Keep the exe's comparison order, including min > max and NaNs.
+                    f32 result;
+                    if (op == 0x200D0000) {
+                        const f32 t = last < 0.0f ? 0.0f : last;
+                        result = (middle - first) * (1.0f < last ? 1.0f : t) + first;
+                    } else {
+                        const f32 lower = first < middle ? middle : first;
+                        result = last < first ? last : lower;
+                    }
+                    pushValue(std::bit_cast<u32>(result));
+                    ++ip; break;
+                }
+                case 0x1BC7FFFF: {  // 0x6D1430 -> OBJ_RotateGlobalZ (0x6D1500)
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object rotation has no world host"};
+                    const f32 angle = std::bit_cast<f32>(load(pop()));
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    if (!nativeHost_->objectRotateGlobalZ(object, angle))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR rotated object is unresolved"};
+                    ++ip; break;
+                }
+                case 0x189CFFFF:  // 0x6D04B0: OBJ_PosGet
+                case 0x189DFFFF:  // 0x6D0560: OBJ_PosInitGet
+                case 0x18A3FFFF:  // 0x6D3070: OBJ_SightGet
+                case 0x18A4FFFF: {  // 0x6CD010: OBJ_BankingGet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object vector has no world host"};
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    const auto result = nativeHost_->objectVectorGet(object, op);
+                    if (!result)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object vector source is unresolved"};
+                    pushVector(*result);
+                    ++ip; break;
+                }
+                case 0x18A0FFFF: {  // 0x6D05F0 -> 0x6D0A50: OBJ_PosSet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object position has no world host"};
+                    const auto position = vector(pop());
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    if (!nativeHost_->objectPosSet(object, position))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR positioned object is unresolved"};
+                    ++ip; break;
+                }
+                case 0x18A9FFFF: {  // 0x6D31B0 -> 0x6D3270: OBJ_SightSet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object sight has no world host"};
+                    const auto banking = vector(pop());
+                    const auto sight = vector(pop());
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    if (!nativeHost_->objectSightSet(object, sight, banking))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR sight object is unresolved"};
+                    ++ip; break;
+                }
+                case 0x1FD80000:  // 0x653680 -> 0x478EA0: MTH_VecNorm
+                case 0x1FD90000: {  // 0x653710 -> 0x498B70: MTH_VecNormalize
+                    const auto values = vector(pop());
+                    core::Vec3 v{values[0], values[1], values[2]};
+                    const f32 length = mth::MTH_VecNorm(&v);
+                    if (op == 0x1FD80000) pushValue(std::bit_cast<u32>(length));
+                    else if (length != 0.0f) {
+                        const f32 scale = 1.0f / length;
+                        pushVector({v.x * scale, scale * v.y, v.z * scale});
+                    } else pushVector({0.0f, 0.0f, 0.0f});
+                    ++ip; break;
+                }
+                case 0x1FD60000: {  // 0x6530C0: MTH_VecDotProduct
+                    const auto b = vector(pop()), a = vector(pop());
+                    pushValue(std::bit_cast<u32>((a[0] * b[0] + a[1] * b[1]) + a[2] * b[2]));
+                    ++ip; break;
+                }
+                case 0x20240000: {  // 0x64FB60: MTH_FloatCurve(curve, x) -> 0xB61450
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR curve has no world host"};
+                    const f32 x = std::bit_cast<f32>(load(pop()));
+                    const u32 curve = load(pop());
+                    const auto value = nativeHost_->floatCurve(curve, x);
+                    if (!value)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR curve reference is unresolved"};
+                    pushValue(std::bit_cast<u32>(*value));
+                    ++ip; break;
+                }
+                case 0x20270000:
+                case 0x20280000:
+                case 0x20290000:
+                case 0x202A0000: {  // 0x64F920/0x64F9A0/0x64F820/0x64F8A0
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR curve has no world host"};
+                    const auto value = nativeHost_->floatCurveBound(load(pop()), op);
+                    if (!value)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR curve reference is unresolved"};
+                    pushValue(std::bit_cast<u32>(*value));
+                    ++ip; break;
+                }
+                case 0x1C210000:
+                case 0x1C220000:
+                case 0x1C230000: {  // 0x64B110/0x64B050/0x64AF90: packed RGB byte channels
+                    const u32 color = load(pop());
+                    const u32 shift = op == 0x1C210000 ? 0u : op == 0x1C220000 ? 8u : 16u;
+                    pushValue((color >> shift) & 0xFFu);
                     ++ip; break;
                 }
                 case 0x1BC00000: {  // 0x672A10: clear current function slot and its PC
@@ -620,13 +789,13 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (to < 0 || to >= i64(code.size())) throw std::runtime_error("SCR jump outside stream");
                     ip = size_t(to); break;
                 }
-                case 0x08190000: {  // 0x6FA660: set this slot/rule's next execution PC
+                case 0x08190000: {  // 0x6FA660: save resume PC and yield status 1 this frame
                     require(ip, 2);
                     const i64 to = i64(ip) + i32(code[ip + 1]);
                     if (to < 0 || to >= i64(code.size()))
                         throw std::runtime_error("SCR meta resume address outside stream");
                     metaResumeWord_ = size_t(to);
-                    ip += 2; break;
+                    return {EvalResult::Waiting, size_t(to), 0, op, {}};
                 }
                 case 0x07D30000: {  // 0x6FB8E0: reverse-search case table; pair zero is default
                     require(ip, 2);

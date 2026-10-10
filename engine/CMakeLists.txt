@@ -227,6 +227,7 @@ add_library(zd_engine STATIC
   src/engine/world/scr/program.cpp
   src/engine/world/scr/evaluator.cpp
   src/engine/world/scr/native_host.cpp
+  src/engine/world/scr/modifier.cpp
   src/engine/world/scr/rule_states.cpp
   src/engine/world/scr/runtime.cpp
   src/engine/world/obj/modifier.cpp

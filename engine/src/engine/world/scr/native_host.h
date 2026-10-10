@@ -3,6 +3,7 @@
 #include <memory>
 #include <unordered_map>
 
+#include "ai/curves.h"
 #include "scr/evaluator.h"
 
 namespace ai { class ClassRegistrator; }
@@ -16,13 +17,23 @@ namespace scr {
 // ai::Trigger reflection view. Unregistered methods return -1 as the PC dispatcher does.
 class WorldNativeHost final : public NativeHost {
 public:
-    explicit WorldNativeHost(wor::Objects& world) : world_(world) {}
+    explicit WorldNativeHost(wor::Objects& world);
     i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) override;
+    std::optional<f32> floatCurve(u32 curve, f32 x) override;
+    std::optional<f32> floatCurveBound(u32 curve, u32 opcode) override;
     std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override;
     std::optional<u32> worldModifierGetById(u32 type, i32 id) override;
+    void setScriptModifier(obj::Modifier* modifier) { scriptModifier_ = modifier; }
+    std::optional<u32> scriptModifierMe() override;
+    std::optional<u32> worldScriptModifierGet(u32 script, u32 type, i32 index) override;
     std::optional<u32> objectControlGet(u32 object) override;
     bool objectControlApplySet(u32 object, bool on) override;
     bool objectControlRenderSet(u32 object, bool on) override;
+    bool objectRotateGlobalZ(u32 object, f32 angle) override;
+    std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) override;
+    bool objectPosSet(u32 object, std::array<f32, 3> position) override;
+    bool objectSightSet(u32 object, std::array<f32, 3> sight,
+                        std::array<f32, 3> banking) override;
     std::optional<u32> objectCustomBitsGet(u32 object) override;
     bool objectCustomBitsSet(u32 object, u32 set, u32 clear) override;
     std::optional<u32> worldPauseIsActive(i32 level) override;
@@ -44,6 +55,8 @@ private:
     obj::Modifier* modifier(u32 handle) const;
     u32 handle(obj::Modifier* modifier);
     wor::Objects& world_;
+    ai::Curves curves_;
+    obj::Modifier* scriptModifier_ = nullptr;
     u32 nextHandle_ = 2;
     std::unordered_map<u32, Handle> handles_;
     std::unordered_map<obj::Modifier*, u32> reverseHandles_;

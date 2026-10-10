@@ -134,8 +134,8 @@ int vmCheck() {
     scr::Evaluator metaEvaluator(variables);
     const u32 metaStream[] = {0x00140000, 0, 0x08190000, u32(-2), 0};
     const scr::EvalResult metaResult = metaEvaluator.run(metaStream);
-    if (metaResult.status != scr::EvalResult::Returned ||
-        metaEvaluator.metaResumeWord() != 0)
+    if (metaResult.status != scr::EvalResult::Waiting ||
+        metaResult.nextWord != 0 || metaEvaluator.metaResumeWord() != 0)
         throw std::runtime_error("SCR meta resume PC check failed");
     scr::Variables globals;
     globals.bufferSize = 80;
@@ -172,6 +172,7 @@ int vmCheck() {
     structVars.entries[0].position = 0;
     structVars.entries[0].size = 4;
     structVars.entries[1].position = 4;
+    structVars.entries[1].index = 1;
     structVars.entries[1].size = 140;
     std::memcpy(structVars.initial.data() + 4 + 40, &itemValue, 4);
     scr::Evaluator fieldEvaluator(structVars);
@@ -253,6 +254,7 @@ int vmCheck() {
     copyVars.initial.resize(280);
     copyVars.entries.resize(2);
     for (u32 i = 0; i < 2; ++i) {
+        copyVars.entries[i].index = i;
         copyVars.entries[i].position = i * 140;
         copyVars.entries[i].size = 140;
     }
@@ -417,6 +419,15 @@ int main(int argc, char** argv) {
             drawn.matAnims[0].layers[0].sky->layers[0].color[0] != 0.2f ||
             drawn.matAnims[0].layers[0].sky->layers[0].color[3] != 0.5f)
             throw std::runtime_error("Front Gates SCR animated sky colour was not drawn");
+        // This isolated fixture started with a Safe House object. The Front Gates
+        // script's ao_thunder references are placed objects in that area's world,
+        // so load their shipped object files before exercising its init track.
+        for (u32 key : {0x06D10277u, 0x06D1027Du, 0x06D10279u, 0x06D1027Fu,
+                        0x06D10287u, 0x06D1027Bu, 0x06D10281u, 0x06D10285u,
+                        0x06D10289u}) {
+            if (!world.load(key))
+                throw std::runtime_error("Front Gates SCR background did not load");
+        }
         std::array<unsigned, 6> counts{};
         unsigned graphs = 0;
         size_t linkedCalls = 0;
@@ -470,6 +481,40 @@ int main(int argc, char** argv) {
                                     throw std::runtime_error("shipped SCR_Helico_SetInitSpeed call failed: " + result.reason);
                             }
                             if (entry.key == 0x5F10C6AF) {  // Front Gates' shipped SCR graph
+                                // Execute the entire shipped init function, including its first
+                                // wait, visual modifier lookup, five material-animation creates,
+                                // rule unpause and track stop. This is an isolated world fixture;
+                                // no live world yet owns and ticks a SCR modifier.
+                                bool initChecked = false;
+                                for (const auto& [key, script] : program.functions) {
+                                    if (key != 0x5F10C6B6u) continue;
+                                    initChecked = true;
+                                    scr::RuleStates traceRules(program);
+                                    struct TrackProbe final : scr::TrackControl {
+                                        bool stopped = false;
+                                        void stopCurrentTrack() override { stopped = true; }
+                                        void changeCurrentTrack(u32) override {}
+                                    } trackProbe;
+                                    scr::Evaluator trace(script.variables, &program.globals, &program,
+                                                         &native, 0, &traceRules, nullptr, &trackProbe);
+                                    scr::EvalResult step = trace.run(script.nodes);
+                                    if (step.status != scr::EvalResult::Waiting)
+                                        throw std::runtime_error("Front Gates SCR init did not wait");
+                                    step = trace.run(script.nodes, step.nextWord);
+                                    if (step.status != scr::EvalResult::Returned || !trackProbe.stopped)
+                                        throw std::runtime_error("Front Gates SCR init failed at " +
+                                                                 std::to_string(step.nextWord) + ": " +
+                                                                 step.reason);
+                                    for (u32 offset : {24u, 80u, 84u, 88u, 92u}) {
+                                        u32 handle = 0;
+                                        std::memcpy(&handle, trace.globals().data() + offset, 4);
+                                        if (!handle || (handle & 1u))
+                                            throw std::runtime_error("Front Gates SCR init material animation null at " +
+                                                                     std::to_string(offset));
+                                    }
+                                }
+                                if (!initChecked)
+                                    throw std::runtime_error("Front Gates SCR init function missing");
                                 auto boundKey = [&](std::string_view name) {
                                     for (const scr::Variable& v : program.globals.entries) {
                                         if (v.name != name) continue;

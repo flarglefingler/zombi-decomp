@@ -16,6 +16,7 @@ reflx::zd_Method g_methods[] = {
     {"Test_MultiGAOApply", 0, 0, &test::multiGaoApply},                  // 0x1002E670
     {"Test_MultiGAORender", 0, 0, &test::multiGaoRender},                // 0x1002E6A0
     {"Test_PivotInBV", 0, 0, &test::pivotInBV},                          // 0x1002E8E0
+    {"Test_ActorPivotInBV", 0, 0, &test::pivotInBV},                     // 0x1002DEC0 -> 0x1002FFC0 (SCR stock)
     {"Test_OBJ_CustomBits", 0, 0, &test::objCustomBits},                 // 0x1002E6D0
     {"Test_OBJ_MultipleCustomBits", 0, 0, &test::objMultipleCustomBits}, // 0x1002E700
     {"Test_ObjIsOnScreen", 0, 0, &test::objIsOnScreen},                  // 0x1002E730

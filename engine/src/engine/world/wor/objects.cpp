@@ -24,6 +24,7 @@
 #include "obj/object.h"
 #include "skl/modifier.h"
 #include "snd/snk/kit_modifier.h"
+#include "scr/modifier.h"
 #include "wor/world.h"
 #include "wor/world_callbacks.h"
 #include "txt/modifier.h"
@@ -551,18 +552,22 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
                 auto file = library_.read(m.key);
                 if (!file) continue;
                 const res::Resource r(std::move(*file));
-                if (r.tag() != "AI") continue;
+                if (r.tag() != "AI" && r.tag() != "SCR") continue;
                 // [I] Applied at start: the header's flag 1 (the world applies the modifiers with its
                 // run-time flag 2, 0x6A21D0)
                 if (!(obj::readModifierHeader(r).flags & 1)) continue;
-                auto ai = ai::Modifier::load(library_, m.key, worldKey);
-                ai->setId(modifierId(library_, m.key));
-                ai->instantiate(*this);
-                if (init)
-                    ai->init();
-                else
-                    worldModifiersPending_.push_back(ai.get());
-                worldModifiers_.push_back(std::move(ai));
+                std::unique_ptr<obj::Modifier> modifier;
+                if (r.tag() == "AI") {
+                    auto ai = ai::Modifier::load(library_, m.key, worldKey);
+                    ai->instantiate(*this);
+                    modifier = std::move(ai);
+                } else {
+                    modifier = std::make_unique<scr::Modifier>(library_, *this, m.key, worldKey);
+                }
+                modifier->setId(modifierId(library_, m.key));
+                if (init) modifier->init();
+                else worldModifiersPending_.push_back(modifier.get());
+                worldModifiers_.push_back(std::move(modifier));
                 n++;
             }
         }
@@ -576,6 +581,21 @@ obj::Modifier* Objects::worldModifierById(u32 type, i32 id) const {
     for (auto it = worldModifiers_.rbegin(); it != worldModifiers_.rend(); ++it)
         if ((*it)->type() == type && (*it)->id() == id) return it->get();
     return nullptr;
+}
+
+obj::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) const {
+    // 0x755780 -> 0x6A2980: type's Nth modifier in the SCR modifier's own
+    // world (+0x20), not a lookup across every loaded world.
+    if (index < 0) return nullptr;
+    for (const auto& modifier : worldModifiers_)
+        if (modifier->objectKey() == worldKey && modifier->type() == type && index-- == 0)
+            return modifier.get();
+    return nullptr;
+}
+
+bool Objects::worldModifierAlive(const obj::Modifier* modifier) const {
+    return std::any_of(worldModifiers_.begin(), worldModifiers_.end(),
+                       [modifier](const auto& loaded) { return loaded.get() == modifier; });
 }
 
 size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {

@@ -142,6 +142,8 @@ public:
     // world's 0x6A2900); null for none. [I] Only their AI modifiers are loaded (loadWorldModifiers)
     // and in one list: the last loaded first
     obj::Modifier* worldModifierById(u32 type, i32 id) const;
+    obj::Modifier* worldModifierByIndex(u32 worldKey, u32 type, i32 index) const;
+    bool worldModifierAlive(const obj::Modifier* modifier) const;
 
     // The AI universe (the exe's ai::Manager +0x24, ai/universe.h): the world's frame applies it
     // first in the object pass, whatever the pause (0x601010 -> 0x61DDA0 for the main world, +8 & 1)

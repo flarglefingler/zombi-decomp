@@ -4,6 +4,8 @@
 // without parameters it returns 0.
 
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -271,8 +273,13 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
             if (PlayerManager* players = PlayerManager::instance())
                 for (int slot = 0; slot < 4 && !inside; ++slot)
                     if (zd_Player* player = players->slot(slot); player && player->actor)
-                        if (HumanPuppet* puppet = player->actor->puppet(); puppet && puppet->object)
-                            inside = inZone(zone, puppet->object->zd_PosGet());
+                        if (HumanPuppet* puppet = player->actor->puppet(); puppet && puppet->object) {
+                            const core::Vec3 pos = puppet->object->zd_PosGet();
+                            inside = inZone(zone, pos);
+                            if (std::getenv("ZD_SCR_TRACE"))
+                                std::fprintf(stderr, "SCR player pivot %.2f %.2f %.2f zone %08X loaded %d inside %d\n",
+                                             pos.x, pos.y, pos.z, stockWord(stock, 0x28), zone != nullptr, inside);
+                        }
         return stockWord(stock, 0) ? !inside : inside;
     }
     // 0x10033600 {m_Mode, m_KeyObject, m_KeyType, m_pivot, m_bv, m_state, m_InvertResult, m_debug, m_oldValue,

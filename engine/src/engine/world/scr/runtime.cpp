@@ -1,7 +1,10 @@
 #include "scr/runtime.h"
 
 #include <algorithm>
+#include <cstdlib>
 #include <stdexcept>
+
+#include "core/log.h"
 
 namespace scr {
 namespace {
@@ -184,7 +187,15 @@ TickResult Runtime::runRules(f32 dt) {
         rules_.setCurrent(state.rule);
         Evaluator& evaluator = *ruleEvaluators_[i];
         evaluator.setFrameDt(dt);
+        const char* traceRule = std::getenv("ZD_SCR_TRACE_RULE");
+        if (traceRule && state.rule->name.find(traceRule) != std::string::npos)
+            LOG_INFO("SCR run %s flags %X wait %.3f pc %zu", state.rule->name.c_str(),
+                     state.flags, state.wait, state.resumeWord);
         EvalResult result = evaluator.run(state.rule->execution, state.resumeWord);
+        if (traceRule && state.rule->name.find(traceRule) != std::string::npos)
+            LOG_INFO("SCR result %s status %u next %zu wait %.3f opcode %08X flags %X",
+                     state.rule->name.c_str(), unsigned(result.status), result.nextWord,
+                     result.waitSeconds, result.opcode, state.flags);
         if (result.status == EvalResult::Unsupported || result.status == EvalResult::Invalid)
             return {std::move(result), "rule " + state.rule->name + " execution"};
         if (result.status == EvalResult::Waiting) {
