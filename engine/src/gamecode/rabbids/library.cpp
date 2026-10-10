@@ -178,6 +178,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MaterialAssociationManager>(); // 0x102C8AB0
     registerClass<EntityManager>();             // 0x102A7C00
     registerClass<EnemyManager>();              // 0x10293ED0
+    EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();       // 0x10237C10's update

@@ -545,6 +545,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/sequencer_ld.cpp
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
   src/gamecode/rabbids/scripts/trigger_exec_inventory.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_player.cpp
   src/gamecode/rabbids/scripts/trigger_exec_scanner.cpp
   src/gamecode/rabbids/scripts/trigger_test_missions.cpp
   src/gamecode/rabbids/scripts/trigger_test_inventory.cpp
@@ -632,6 +633,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/sound/sound_area_for_manager.cpp
   src/gamecode/rabbids/managers/entity_manager.cpp
   src/gamecode/rabbids/managers/enemy_manager.cpp
+  src/gamecode/rabbids/managers/enemy_manager_methods.cpp
   src/gamecode/rabbids/bunny/zombi_tunning.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template.cpp
   src/gamecode/rabbids/bunny/bunny_actor_player_zombie.cpp

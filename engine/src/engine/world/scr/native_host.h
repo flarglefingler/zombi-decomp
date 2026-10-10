@@ -96,9 +96,6 @@ private:
     u32 nextHandle_ = 2;
     std::unordered_map<u32, Handle> handles_;
     std::unordered_map<obj::Modifier*, u32> reverseHandles_;
-    u32 nextObjectHandle_ = 0xF0000000u;
-    std::unordered_map<u32, u32> objectHandles_;  // synthetic pointer -> live object serial
-    std::unordered_map<u32, u32> reverseObjectHandles_;  // serial -> synthetic pointer
     std::unordered_map<u32, std::weak_ptr<k3d::MatAnimInstance>> animHandles_;
     std::unordered_map<k3d::MatAnimInstance*, u32> reverseAnimHandles_;
     std::unordered_map<u32, u32> textMaterialHandles_;  // STR's .mat token -> visual modifier handle

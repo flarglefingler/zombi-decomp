@@ -116,13 +116,12 @@ std::optional<i32> WorldNativeHost::textMaterialSet(u32 token) {
 }
 
 obj::GameObject* WorldNativeHost::object(u32 keyOrHandle) {
-    // A resolved SCR object reference is a pointer on PC. The host's 32-bit token retains
-    // its live object serial, including copies that share a resource key (0x606D50).
-    const auto found = objectHandles_.find(keyOrHandle);
-    if (found != objectHandles_.end()) return world_.loadedObjectBySerial(found->second);
+    // A resolved SCR object reference is a pointer on PC. The world's 32-bit token retains
+    // its live object serial, including copies that share a resource key (0x606D50); the
+    // gamecode's raw-stock methods resolve the same words (wor::Objects::scrObject).
     const bool loaded = world_.loadedObject(keyOrHandle) != nullptr;
-    obj::GameObject* result = world_.levelObject(keyOrHandle, false);
-    if (result && !loaded && std::getenv("ZD_SCR_TRACE"))
+    obj::GameObject* result = world_.scrObject(keyOrHandle);
+    if (result && !loaded && result->key() == keyOrHandle && std::getenv("ZD_SCR_TRACE"))
         LOG_INFO("SCR take-in %08X %s", keyOrHandle, world_.library().nameOf(keyOrHandle).c_str());
     return result;
 }
@@ -134,18 +133,9 @@ std::optional<u32> WorldNativeHost::resolveObjectRef(u32 reference) {
     if (!reference) return 0;
     obj::GameObject* selected = world_.loadedObjectBySerial(reference);
     if (!selected) return 0;
-    if (const auto found = reverseObjectHandles_.find(reference);
-        found != reverseObjectHandles_.end()) return found->second;
-    // These IDs represent pointers only within this SCR world. Avoid every shipped
-    // resource key so a literal object and a resolved object never have the same token.
-    for (u32 count = 0; count < 0x0FFFFFFFu; ++count) {
-        const u32 id = nextObjectHandle_++;
-        if (!id || world_.library().find(id) || objectHandles_.contains(id)) continue;
-        objectHandles_.emplace(id, reference);
-        reverseObjectHandles_.emplace(reference, id);
-        return id;
-    }
-    return std::nullopt;
+    const u32 word = world_.scrObjectWord(selected);
+    if (!word) return std::nullopt;
+    return word;
 }
 
 std::optional<f32> WorldNativeHost::floatCurve(u32 curve, f32 x) {

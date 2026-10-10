@@ -197,11 +197,11 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // same sound helper. Both return 0, including a missing source.
     if (const auto stock = methodStock(p); !stock.empty()) {
         auto* self = dynamic_cast<TriggerExec*>(instance);
-        zd_OBJ* source = g_AIFunctionTable->OBJ_IsLoaded(stockWord(stock, 0x28));
+        zd_OBJ* source = stockObject(stock, 0x28);
         if (!self || !source) return 0;
         self->sounds().init(source);
         self->soundList() = zd_SoundInstanceList{{-1}, -1};
-        zd_OBJ* position = g_AIFunctionTable->OBJ_IsLoaded(stockWord(stock, 0x2c));
+        zd_OBJ* position = stockObject(stock, 0x2c);
         self->sounds().play(self->soundList(), i32(stockWord(stock, 0)),
                             position ? position : source, i32(stockWord(stock, 4)),
                             false, 0xFFFFFFFF, -1, -1, 0);

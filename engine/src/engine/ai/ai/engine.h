@@ -28,6 +28,8 @@ public:
     const char* zd_ModelClassNameGet(zd_MDF* aiModifier) override;
     zd_OBJ* zd_LevelObjectGet(u32 key) override;
     zd_OBJ* zd_KitObjectGet(u32 key) override;
+    zd_OBJ* zd_ScrObjectGet(u32 word) override;
+    u32 zd_ScrObjectWordGet(zd_OBJ* object) override;
     bool zd_ModelValuesRead(zd_MDF* aiModifier, ModelValuesFn read, void* context) override;
 
 private:

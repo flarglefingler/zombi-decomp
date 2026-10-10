@@ -1,5 +1,8 @@
 // sharedLib::TriggerTest's tests on the actors and the view: the enemies' count, a player alive, an
 // object on screen (docs/gameplay/flow/scripts.md 2).
+#include <cmath>
+
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
@@ -45,17 +48,58 @@ i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x100324B0 {m_objToCheck, m_margeUpDown, m_margeRightLeft, m_debug}: the object's box in viewport
     // 0's view (OBJ_BVView3Dto2DRect) on screen, not within m_margeRightLeft of the left or right edge
     // with both its x (min and max), nor within m_margeUpDown of the top or bottom with both its y; with
-    // m_debug the box's corners drawn (STR_Display_W: [I] not mirrored)
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
-    zd_OBJ* o = paramObject(*v, "m_objToCheck");
-    const f32 upDown = v->f32Field("m_margeUpDown").value_or(0.0f);
-    const f32 rightLeft = v->f32Field("m_margeRightLeft").value_or(0.0f);
+    // m_debug the box's corners drawn (STR_Display_W: [I] not mirrored). The SCR stock (0xA423B612)
+    // holds the object at +0x28, m_margeUpDown at +0x14, m_margeRightLeft at +0x18 and m_debug at +0
+    // (0x100324D4..0x100324F9)
+    zd_OBJ* o = nullptr;
+    f32 upDown = 0.0f, rightLeft = 0.0f;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        o = stockObject(stock, 0x28);
+        upDown = stockFloat(stock, 0x14);
+        rightLeft = stockFloat(stock, 0x18);
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        o = paramObject(*v, "m_objToCheck");
+        upDown = v->f32Field("m_margeUpDown").value_or(0.0f);
+        rightLeft = v->f32Field("m_margeRightLeft").value_or(0.0f);
+    }
     core::Vec3 lo, hi;
     if (g_AIFunctionTable->OBJ_BVView3Dto2DRect(o, 0, &lo, &hi) == 0) return 0;
     if ((lo.x <= rightLeft && hi.x <= rightLeft) || (1.0f - rightLeft <= lo.x && 1.0f - rightLeft <= hi.x)) return 0;
     if ((lo.y <= upDown && hi.y <= upDown) || (1.0f - upDown <= lo.y && 1.0f - upDown <= hi.y)) return 0;
     return 1;
+}
+
+i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002E760 -> 0x100328E0. The SCR stock holds the object at +0x28, the screen radius at +0x14
+    // and the distance at +0x18 (0x10032900..0x1003291C). True while the scanner shows (the DRC
+    // manager's +0x6E0 0x1000000, its +0x6E3 bit 0) when the object's position (OBJ_PosGet) projects
+    // on view 2 (CAM_View3Dto2D(2, 0)) within the radius of the screen's centre, (x − 0.5)² +
+    // (y − 0.5)² under it squared, and the first player's slot is active (0x102DBCF0(0)) with its
+    // game player (+0x10C8) whose position (0x1019A150: its actor's object's, else the origin) is
+    // nearer than the distance (SQRTPS then COMISS, so a NaN fails). The call's CAM_ViewSightGet(2, 0) result isn't
+    // read. [I] The Trigger path (0x1002D730) copies only the object; its radius and distance stay
+    // whatever the stack held. The data's triggers never name this method, so it returns 0 here.
+    const auto stock = methodStock(p);
+    if (stock.empty()) return 0;
+    zd_OBJ* o = stockObject(stock, 0x28);
+    const f32 radius = stockFloat(stock, 0x14);
+    const f32 distance = stockFloat(stock, 0x18);
+    const DRCManager* drc = DRCManager::instance();
+    if (!drc || !(drc->events() & 0x1000000u)) return 0;
+    core::Vec3 pos;
+    g_AIFunctionTable->OBJ_PosGet(o, &pos);
+    core::Vec3 screen;
+    g_AIFunctionTable->CAM_View3Dto2D(2, &pos, &screen);
+    const f32 dx = screen.x - 0.5f, dy = screen.y - 0.5f;
+    if (!(std::sqrt(dy * dy + dx * dx) < radius)) return 0;
+    PlayerManager* pm = PlayerManager::instance();
+    const zd_Player* first = pm ? pm->player(0) : nullptr;
+    if (!first) return 0;
+    const core::Vec3 at = first->actor && first->actor->object ? first->actor->object->zd_PosGet() : core::Vec3{};
+    const f32 ax = pos.x - at.x, ay = pos.y - at.y, az = pos.z - at.z;
+    return std::sqrt(ay * ay + ax * ax + az * az) < distance ? 1 : 0;
 }
 
 }  // namespace test

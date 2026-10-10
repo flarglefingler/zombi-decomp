@@ -31,6 +31,7 @@ i32 objMultipleCustomBits(ai::Model*, const reflx::zd_MethodParams*);  // 0x1003
 i32 multiGaoApply(ai::Model*, const reflx::zd_MethodParams*);       // 0x10031830
 i32 multiGaoRender(ai::Model*, const reflx::zd_MethodParams*);      // 0x10031C30
 i32 pivotInBV(ai::Model*, const reflx::zd_MethodParams*);           // 0x10033600
+i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams*);      // 0x1002FFC0
 // (rabbids/scripts/trigger_test_missions.cpp)
 i32 missionObjectiveIsActive(ai::Model*, const reflx::zd_MethodParams*);     // 0x10031750
 i32 missionObjectiveIsValidated(ai::Model*, const reflx::zd_MethodParams*);  // 0x100317C0
@@ -45,6 +46,7 @@ i32 isDialogFinished(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030CC0
 i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams*);     // 0x100308F0
 i32 isOnePlayerAlive(ai::Model*, const reflx::zd_MethodParams*);  // 0x10031080
 i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams*);     // 0x100324B0
+i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams*);  // 0x100328E0
 // (rabbids/scripts/trigger_test_scanner.cpp)
 i32 enterScanner(ai::Model*, const reflx::zd_MethodParams*);             // 0x10030AD0
 i32 exitScanner(ai::Model*, const reflx::zd_MethodParams*);              // 0x10030BE0

@@ -16,7 +16,7 @@ reflx::zd_Method g_methods[] = {
     {"Test_MultiGAOApply", 0, 0, &test::multiGaoApply},                  // 0x1002E670
     {"Test_MultiGAORender", 0, 0, &test::multiGaoRender},                // 0x1002E6A0
     {"Test_PivotInBV", 0, 0, &test::pivotInBV},                          // 0x1002E8E0
-    {"Test_ActorPivotInBV", 0, 0, &test::pivotInBV},                     // 0x1002DEC0 -> 0x1002FFC0 (SCR stock)
+    {"Test_ActorPivotInBV", 0, 0, &test::actorPivotInBV},                // 0x1002DEC0 -> 0x1002FFC0
     {"Test_OBJ_CustomBits", 0, 0, &test::objCustomBits},                 // 0x1002E6D0
     {"Test_OBJ_MultipleCustomBits", 0, 0, &test::objMultipleCustomBits}, // 0x1002E700
     {"Test_ObjIsOnScreen", 0, 0, &test::objIsOnScreen},                  // 0x1002E730
@@ -32,6 +32,7 @@ reflx::zd_Method g_methods[] = {
     {"Test_ExitScanner", 0, 0, &test::exitScanner},                                  // 0x1002E2E0
     {"Test_ScanObject", 0, 0, &test::scanObject},                                    // 0x1002EA60
     {"Test_ObjectIsScannerAnalyzed", 0, 0, &test::objectIsScannerAnalyzed},          // 0x1002E790
+    {"Test_ObjectInBlueLightRange", 0, 0, &test::objectInBlueLightRange},            // 0x1002E760
     {"Test_IsOnePlayerAlive", 0, 0, &test::isOnePlayerAlive},                        // 0x1002E4F0
     {"Test_IsDialogFinished", 0, 0, &test::isDialogFinished},                        // 0x1002E3A0
 };

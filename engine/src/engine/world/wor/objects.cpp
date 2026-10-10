@@ -462,6 +462,30 @@ obj::GameObject* Objects::loadedObjectBySerial(u32 serial) const {
     return found->second;
 }
 
+u32 Objects::scrObjectWord(const obj::GameObject* object) {
+    if (!object || object->destroyed) return 0;
+    const u32 serial = object->zd_DebugSerialGet();
+    if (const auto found = scrSerialTokens_.find(serial); found != scrSerialTokens_.end())
+        return found->second;
+    // These words stand for pointers. Avoid every shipped resource key so a literal object
+    // and a resolved object never share a word.
+    for (u32 count = 0; count < 0x0FFFFFFFu; ++count) {
+        const u32 token = nextScrToken_++;
+        if (!token || library_.find(token) || scrTokenSerials_.contains(token)) continue;
+        scrTokenSerials_.emplace(token, serial);
+        scrSerialTokens_.emplace(serial, token);
+        return token;
+    }
+    return 0;
+}
+
+obj::GameObject* Objects::scrObject(u32 word) {
+    if (!word) return nullptr;
+    if (const auto found = scrTokenSerials_.find(word); found != scrTokenSerials_.end())
+        return loadedObjectBySerial(found->second);
+    return levelObject(word, false);
+}
+
 size_t Objects::listCount(u32 list) const {
     if (!placed_ || list >= 16) return 0;
     const u16 bit = u16(1u << list);
