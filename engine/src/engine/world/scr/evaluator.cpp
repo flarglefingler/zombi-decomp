@@ -99,6 +99,16 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 case 0x00150000:
                 case 0x00190000:
                     require(ip, 2); pushValue(code[ip + 1]); ip += 2; break;
+                case 0x081D0000: {  // 0x6F4890: CVTSI2SS, signed integer to float
+                    const f32 value = f32(i32(load(pop())));
+                    pushValue(std::bit_cast<u32>(value)); ++ip; break;
+                }
+                case 0x08200000: {  // 0x6F4C10: three scalar addresses to one vector temporary
+                    const f32 z = std::bit_cast<f32>(load(pop()));
+                    const f32 y = std::bit_cast<f32>(load(pop()));
+                    const f32 x = std::bit_cast<f32>(load(pop()));
+                    pushVector({x, y, z}); ++ip; break;
+                }
                 case 0x0BBA0000:  // 0x6F9BB0: localvar
                     require(ip, 2); push(variable(code[ip + 1])); ip += 2; break;
                 case 0x08280000: {  // 0x6F61D0 -> PC EVE_Skip 0x829D80 (empty): field byte offset
@@ -234,6 +244,14 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     for (size_t i = 0; i < 3; ++i) lhs[i] += rhs[i];
                     storeVector(stack_.back(), lhs);
                     stack_.clear(); ++ip; break;
+                }
+                case 0x0AFB0000: {  // 0x6FCB90: multiply a vector destination in place
+                    const f32 scalar = std::bit_cast<f32>(load(pop()));
+                    const Address destination = pop();
+                    auto value = vector(destination);
+                    for (f32& component : value) component *= scalar;
+                    storeVector(destination, value);
+                    ++ip; break;
                 }
                 case 0x0AF20000:
                 case 0x0AF30000: {  // 0x6FC7A0 / 0x6FCD00: vector difference / sum

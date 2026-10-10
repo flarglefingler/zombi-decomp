@@ -86,6 +86,43 @@ int vmCheck() {
                      vectorResult.reason.c_str());
         return 1;
     }
+    scr::Evaluator constructedVector(vectorVariables);
+    const u32 constructedStream[] = {
+        0x0BBA0000, 0,                         // vector destination
+        0x00150000, std::bit_cast<u32>(1.0f), // x
+        0x00150000, std::bit_cast<u32>(2.0f), // y
+        0x00150000, std::bit_cast<u32>(3.0f), // z
+        0x08200000,                            // cvector
+        0x0AF80000,                            // vecaffect
+        0x0BBA0000, 0,                         // vector destination
+        0x00150000, std::bit_cast<u32>(2.0f), // scale
+        0x0AFB0000,                            // vecmulaffect
+        0,
+    };
+    const scr::EvalResult constructedResult = constructedVector.run(constructedStream);
+    std::memcpy(transformed.data(), constructedVector.locals().data(), 12);
+    if (constructedResult.status != scr::EvalResult::Returned ||
+        transformed != std::array<f32, 3>{2.0f, 4.0f, 6.0f}) {
+        std::fprintf(stderr, "SCR VM vector construction/scale failed: status %u components %g,%g,%g (%s)\n",
+                     constructedResult.status, transformed[0], transformed[1], transformed[2],
+                     constructedResult.reason.c_str());
+        return 1;
+    }
+    scr::Evaluator castEvaluator(variables);
+    const u32 castStream[] = {
+        0x0BBA0000, 0,
+        0x00140000, u32(-3),
+        0x081D0000, // cfloat: signed integer to float
+        0x09F60000,
+        0,
+    };
+    const scr::EvalResult castResult = castEvaluator.run(castStream);
+    std::memcpy(&bits, castEvaluator.locals().data(), sizeof(bits));
+    if (castResult.status != scr::EvalResult::Returned || std::bit_cast<f32>(bits) != -3.0f) {
+        std::fprintf(stderr, "SCR VM signed cfloat failed: status %u value %g (%s)\n",
+                     castResult.status, std::bit_cast<f32>(bits), castResult.reason.c_str());
+        return 1;
+    }
     scr::Variables globals;
     globals.bufferSize = 80;
     globals.initial.resize(80);
@@ -170,7 +207,7 @@ int vmCheck() {
                      switchResult.status, bits, switchResult.reason.c_str());
         return 1;
     }
-    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9\n");
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6\n");
     return 0;
 }
 
