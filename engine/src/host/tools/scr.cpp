@@ -11,6 +11,7 @@
 #include "ai/class_registrator.h"
 #include "ai/modifier.h"
 #include "k3d/material_anim/material_anim_commands.h"
+#include "k3d/visibility.h"
 #include "k3d/visual/visual_modifier.h"
 #include "scr/format.h"
 #include "scr/evaluator.h"
@@ -20,6 +21,7 @@
 #include "scr/runtime.h"
 #include "str/system.h"
 #include "wor/objects.h"
+#include "wor/world.h"
 
 namespace {
 
@@ -250,6 +252,59 @@ int vmCheck() {
     if (modifierResult.status != scr::EvalResult::Returned || !modifierProbe.found || !modifierProbe.set)
         throw std::runtime_error("SCR modifier native stack/selection check failed: " +
                                  modifierResult.reason);
+    struct ParticleProbe final : scr::NativeHost {
+        bool emitterSet = false, reset = false;
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        bool particleSubFxIntSet(u32 subFx, i32 param, i32 index, i32 value) override {
+            emitterSet = subFx == 0x2468 && param == 0x3A && index == 0x3A && value == 1;
+            return emitterSet;
+        }
+        bool particleResetOldMatrix(u32 modifier) override {
+            reset = modifier == 2;
+            return reset;
+        }
+        std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override {
+            return object == 0x12345678 && type == 10 && index == 0 ? std::optional<u32>(2)
+                                                               : std::nullopt;
+        }
+    } particleProbe;
+    scr::Evaluator particleEvaluator(variables, nullptr, nullptr, &particleProbe);
+    const u32 particleStream[] = {
+        0x00140000, 0x2468, 0x00140000, 0x3A, 0x00140000, 0x3A,
+        0x00140000, 1, 0x0064000A,
+        0x00140000, 10, 0x00140000, 0,
+        0x00190000, 0x12345678, 0x080C0000, 0x3AADFFFF,
+        0x080D0000, 0x0010000A, 0,
+    };
+    const scr::EvalResult particleResult = particleEvaluator.run(particleStream);
+    if (particleResult.status != scr::EvalResult::Returned || !particleProbe.emitterSet ||
+        !particleProbe.reset)
+        throw std::runtime_error("SCR PAR native stack/selection check failed: " +
+                                 particleResult.reason);
+    struct ActorProbe final : scr::NativeHost {
+        u32 actor = 0;
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        std::optional<u32> mainActorGet(i32 slot) override {
+            return slot == 0 ? std::optional<u32>(actor) : std::nullopt;
+        }
+        bool mainActorSet(i32 slot, u32 value) override {
+            if (slot != 0) return false;
+            actor = value;
+            return true;
+        }
+    } actorProbe;
+    scr::Evaluator actorEvaluator(variables, nullptr, nullptr, &actorProbe);
+    const u32 actorStream[] = {
+        0x00140000, 0, 0x00140000, 0x2468, 0x1BC50000,
+        0x0BBA0000, 0, 0x00140000, 0, 0x1BC70000, 0x09F60000, 0,
+    };
+    const scr::EvalResult actorResult = actorEvaluator.run(actorStream);
+    u32 actorValue = 0;
+    std::memcpy(&actorValue, actorEvaluator.locals().data(), 4);
+    if (actorResult.status != scr::EvalResult::Returned || actorValue != 0x2468 ||
+        actorProbe.actor != 0x2468)
+        throw std::runtime_error("SCR main actor native stack check failed: " +
+                                 actorResult.reason);
     scr::Variables copyVars;
     copyVars.bufferSize = 280;
     copyVars.initial.resize(280);
@@ -412,6 +467,26 @@ int main(int argc, char** argv) {
             }};
         classes.zd_MethodRegister(0x71DDC7CAu, &method);
         wor::Objects world(library, classes);
+        // The shipped Tower sector graph exercises 0x602340's three-radius actor query and
+        // 0x600E50's active links without fabricating a thunder-specific section state.
+        const auto sectorBytes = library.read(0x91D00753u); // MThaTower_SECTO.wor
+        if (!sectorBytes) throw std::runtime_error("SCR sector world missing");
+        const wor::World sectorWorld = wor::parse(0x91D00753u, res::Resource(*sectorBytes));
+        k3d::SectorSystem sectors;
+        sectors.build({sectorWorld});
+        world.setSectors(&sectors);
+        const auto* sectorBlock = sectorWorld.sectors ? &*sectorWorld.sectors : nullptr;
+        if (!sectorBlock || sectorBlock->sectors.empty())
+            throw std::runtime_error("SCR shipped sector block missing");
+        const wor::Sector& firstSector = sectorBlock->sectors.front();
+        const core::Vec3 centre = (firstSector.boxMin + firstSector.boxMax) * 0.5f;
+        u32 previous[8]{};
+        u32 previousCount = world.sectorUpdateApply(centre, 8, previous, 0);
+        if (!previousCount || world.sectorInactive(firstSector.index))
+            throw std::runtime_error("SCR sector did not raise from player position");
+        previousCount = world.sectorUpdateApply({100000, 100000, 100000}, 8, previous, previousCount);
+        if (previousCount || !world.sectorInactive(firstSector.index))
+            throw std::runtime_error("SCR sector did not lower after leaving it");
         if (!world.load(0x60006592u)) throw std::runtime_error("SCR native probe object did not load");
         scr::WorldNativeHost native(world);
         std::array<u8, 0x8c> stock{};

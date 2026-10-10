@@ -260,6 +260,7 @@ AIFunctionTable build() {
     t.WOR_Reinit = wor::WOR_Reinit;
     t.WOR_PauseIsActive = wor::WOR_PauseIsActive;
     t.WOR_MDFGetByID = wor::WOR_MDFGetByID;
+    t.ViD_SectoUpdateApply = wor::ViD_SectoUpdateApply;
     t.OBJ_IsLoaded = wor::OBJ_IsLoaded;
     return t;
 }

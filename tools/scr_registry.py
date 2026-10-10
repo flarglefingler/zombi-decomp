@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read the PC EXE's two SCR opcode registration functions.
+"""Read the PC EXE's SCR opcode and component-interface registrations.
 
 The EXE is read from the user's install and is never copied into the repository. This is a
 trace aid, not the runtime dispatch table: an opcode still needs its handler ported and checked.
@@ -21,11 +21,12 @@ from zombi.resource import Resource
 from zombi.scr import read_procedure_list, read_rule_list, read_script_function
 
 
-# 0x7D7630 registers the visual/modifier interface's AI natives by adding the
-# interface ID at this+0x10 to each family ID. The shipped SCR words 0x0D0003,
-# 0xAB0003, 0xAE0003 and 0xB00003 establish that the live ID here is 3.
+# 0x7D7630 and 0x7EEA90 add their component IDs at this+0x10 to the
+# family ID. The shipped visual words establish ID 3; the PAR modifier's
+# component ID is 10 (0x7ECAB0), and its 0x0064000A word is shipped in
+# Helico_LIB.efl. Other interfaces must be added after identifying their ID.
 REGISTRATIONS = ((0x618F30, 0x61BCE5, 0), (0x657520, 0x6678FD, 0),
-                 (0x7D7630, 0x7D9998, 3))
+                 (0x7D7630, 0x7D9998, 3), (0x7EEA90, 0x7EF1C4, 10))
 NATIVE_REGISTER = 0xB7E6E0  # AI native registry call, e.g. 0x7550F2 for OBJ_MDFGet
 
 
@@ -70,7 +71,7 @@ def registry(exe: Path):
 
 
 def native_registry(exe: Path, used=None):
-    """Find shipped ...FFFF AI natives registered outside the two SCR opcode tables.
+    """Find shipped ...FFFF AI natives registered outside the main SCR opcode tables.
 
     0x7550C1/0x7550F2 show the pattern: an entry on the stack holds handler at
     [base], opcode at [base+8] and name pointer at [base+0x14], then calls

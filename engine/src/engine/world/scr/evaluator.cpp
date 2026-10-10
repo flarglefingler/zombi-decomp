@@ -1011,6 +1011,43 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Seti handle is unresolved"};
                     ++ip; break;
                 }
+                case 0x0064000A: {  // 0x7EEA90: PAR_SubFX_Seti, PAR interface 10
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR PAR_SubFX_Seti has no world host"};
+                    const i32 value = i32(load(pop()));
+                    const i32 index = i32(load(pop()));
+                    const i32 param = i32(load(pop()));
+                    const u32 subFx = load(pop());
+                    if (!nativeHost_->particleSubFxIntSet(subFx, param, index, value))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR PAR sub-FX handle is unresolved"};
+                    ++ip; break;
+                }
+                case 0x0010000A: {  // 0x7EEA90: PAR_ResetOldMatrix, PAR interface 10
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR PAR_ResetOldMatrix has no world host"};
+                    const u32 modifier = currentModifier_;
+                    currentModifier_ = 0;  // 0x7EDD30 consumes selected ultramdf
+                    if (!nativeHost_->particleResetOldMatrix(modifier))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR PAR modifier is unresolved"};
+                    ++ip; break;
+                }
+                case 0x1BC50000:  // 0x66DB00: SCR_MainActorSet(slot,actor)
+                case 0x1BC60000:  // 0x66D990: SCR_MainActorClear(slot)
+                case 0x1BC70000: {  // 0x66DA00: SCR_MainActorGet(slot)
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR main actor has no world host"};
+                    const u32 actor = op == 0x1BC50000 ? load(pop()) : 0;
+                    const i32 slot = i32(load(pop()));
+                    if (op == 0x1BC70000) {
+                        const auto value = nativeHost_->mainActorGet(slot);
+                        if (!value)
+                            return {EvalResult::Unsupported, ip, 0, op, "SCR main actor slot is invalid"};
+                        pushValue(*value);
+                    } else if (!nativeHost_->mainActorSet(slot, actor)) {
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR main actor slot is invalid"};
+                    }
+                    ++ip; break;
+                }
                 case 0x00AB0003: {  // 0x7D7630 registration: MATANIM_CreateInstanceAnim, interface 3
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR material animation has no world host"};

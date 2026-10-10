@@ -17,6 +17,8 @@
 #include "obj/natives.h"
 #include "wor/objects.h"
 #include "str/system.h"
+#include "vfx/modifier.h"
+#include "vfx/natives.h"
 
 namespace scr {
 namespace {
@@ -35,6 +37,8 @@ u32 methodHash(std::string_view name) {
 }  // namespace
 
 WorldNativeHost::WorldNativeHost(wor::Objects& world) : world_(world), curves_(world.library()) {}
+
+bool WorldNativeHost::sectionInactive(u16 sector) const { return world_.sectorInactive(sector); }
 
 std::optional<std::array<f32, 3>> WorldNativeHost::cameraVectorGet(i32 view, u32 opcode) {
     if (view < 0) return std::nullopt;
@@ -441,7 +445,63 @@ bool WorldNativeHost::modifierFloatSet(u32 id, i32 param, i32 index, f32 value) 
 std::optional<u32> WorldNativeHost::modifierIntGet(u32 id, i32 param, i32 index) {
     obj::Modifier* selected = modifier(id);
     if (id && !selected) return std::nullopt;
-    return u32(obj::MDF_Geti(selected ? selected->handle() : nullptr, param, index));
+    const i64 value = obj::MDF_Geti(selected ? selected->handle() : nullptr, param, index);
+    if (selected && selected->type() == vfx::kComponent &&
+        (param == 0x33 || param == 0x34 || param == 0x35)) {
+        // 0x7ECAB0 returns a 32-bit sub-FX pointer. The SCR word needs a host token,
+        // validated against the live PAR modifier when PAR_SubFX_Seti consumes it.
+        auto* emitter = reinterpret_cast<vfx::Emitter*>(static_cast<intptr_t>(value));
+        if (!emitter) return 0;
+        if (auto found = reverseSubFxHandles_.find(emitter); found != reverseSubFxHandles_.end())
+            return found->second;
+        const u32 token = nextHandle_;
+        nextHandle_ += 2;
+        subFxHandles_.emplace(token, SubFxHandle{id, emitter});
+        reverseSubFxHandles_.emplace(emitter, token);
+        return token;
+    }
+    return u32(value);
+}
+
+bool WorldNativeHost::particleSubFxIntSet(u32 token, i32 param, i32 index, i32 value) {
+    // 0x7EE6F0 pops four addresses; 0x7EE810 treats a null sub-FX as a no-op.
+    if (!token) return true;
+    const auto found = subFxHandles_.find(token);
+    if (found == subFxHandles_.end()) return false;
+    auto* selected = dynamic_cast<vfx::Modifier*>(modifier(found->second.modifier));
+    if (!selected || !selected->system()) return false;
+    for (vfx::Emitter& emitter : selected->system()->emitters) {
+        if (&emitter == found->second.emitter) {
+            vfx::subFxSeti(emitter, u32(param), index, value);  // 0x84A950
+            return true;
+        }
+    }
+    return false;
+}
+
+bool WorldNativeHost::particleResetOldMatrix(u32 id) {
+    auto* selected = dynamic_cast<vfx::Modifier*>(modifier(id));
+    if (!selected) return false;
+    selected->resetOldMatrix();
+    return true;
+}
+
+namespace {
+// ZOMBI.exe DAT_00DA7338 is the SCR_MainActorGet/Set/Clear pointer array.
+// No call to Set or Clear is reachable from the shipped DLL or EXE outside
+// their unused script wrappers, so its zero-initialised slots stay empty.
+std::array<u32, 4> g_scrMainActors{};
+}
+
+std::optional<u32> WorldNativeHost::mainActorGet(i32 slot) {
+    if (slot < 0 || size_t(slot) >= g_scrMainActors.size()) return std::nullopt;
+    return g_scrMainActors[size_t(slot)];
+}
+
+bool WorldNativeHost::mainActorSet(i32 slot, u32 actor) {
+    if (slot < 0 || size_t(slot) >= g_scrMainActors.size()) return false;
+    g_scrMainActors[size_t(slot)] = actor;
+    return true;
 }
 
 bool WorldNativeHost::modifierIntSet(u32 id, i32 param, i32 index, i32 value) {

@@ -50,7 +50,13 @@ public:
     const cob::World* collision() const { return collision_; }
     // The loaded sectors, which the objects are placed in (0x63E1E0; null or empty: every object
     // is in sector 0).
-    void setSectors(const k3d::SectorSystem* sectors) { sectors_ = sectors; }
+    void setSectors(const k3d::SectorSystem* sectors) { sectors_ = sectors; activeSectors_.fill(0); }
+    // 0x602340 / 0x600E50: the actor's previous sector list is replaced after the spatial
+    // query, with each old sector lowered and each new one and its active links raised.
+    u32 sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount);
+    bool sectorInactive(u16 sector) const {
+        return sector >= activeSectors_.size() || activeSectors_[sector] == 0;
+    }
     // The listeners the object pass calls at its end (0x4632E0), null for none.
     void setUserManager(lyn::UserManager* users) { users_ = users; }
     // The world's callbacks by event (world_callbacks.h), which a destroyed object's AI modifiers
@@ -253,6 +259,7 @@ private:
     k3d::zd_MatAnimCommands matAnimCommands_;
     cob::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
+    std::array<i32, 256> activeSectors_{};
     std::vector<obj::GameObject*> level_;  // the level objects loadLevel and levelObject took in
     std::vector<k3d::ObjectPlacement> gone_;  // the level objects destroyed: their scene draws, hidden
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;

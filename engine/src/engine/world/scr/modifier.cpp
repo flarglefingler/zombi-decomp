@@ -18,6 +18,7 @@ Modifier::Modifier(const big::Library& library, wor::Objects& world,
 void Modifier::init() {
     if (!runtime_) runtime_ = std::make_unique<Runtime>(program_, &host_);
     else runtime_->reset();
+    runtime_->setSectionInactive([this](u16 sector) { return host_.sectionInactive(sector); });
     stopped_ = false;
     lastResult_ = {};
 }

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <map>
 #include <memory>
 #include <string>
@@ -723,6 +724,8 @@ private:
     f32 airTime_ = 0;                // +0xC6C
     bool landingReactions_ = true;   // +0xC70: some states clear it, which silences the next landing
     i32 landingMaterial_ = -1;       // +0xC5C: the landing ray's surface, −1 on other frames
+    std::array<u32, 8> applySectors_{}; // +0xD7C in the PC object: actor's last applied sectors
+    u32 applySectorCount_ = 0;        // +0xD9C, DLL 0x100DB340
     // The running zoom's curve and clock (+0xBB4, +0xBB8, +0xBBC)
     zd_MTH_tt_Curve* zoomCurve_ = nullptr;
     f32 zoomT_ = 0;

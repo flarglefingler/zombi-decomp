@@ -26,6 +26,8 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (1788, 'i64', 'const core::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount',
+     "the actor's sector list and the world's active counts (0x602340)", '0x006c9820'),
     (616, 'zd_OBJ*', 'i64 list, i64 world, i64 index, i64 flags',
      "the index-th object of list `list` in world 0 (m_ListFlagInit bit 1 << list; weather lists 5/6)", '0x6CC520'),
     (617, 'i64', 'i64 list, i64 world',

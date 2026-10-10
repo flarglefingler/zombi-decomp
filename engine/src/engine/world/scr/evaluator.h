@@ -152,6 +152,18 @@ public:
     virtual std::optional<u32> modifierIntGet(u32 modifier, i32 param, i32 index) {
         (void)modifier; (void)param; (void)index; return std::nullopt;
     }
+    virtual bool particleSubFxIntSet(u32 subFx, i32 param, i32 index, i32 value) {
+        (void)subFx; (void)param; (void)index; (void)value; return false;
+    }
+    virtual bool particleResetOldMatrix(u32 modifier) {
+        (void)modifier; return false;
+    }
+    virtual std::optional<u32> mainActorGet(i32 slot) {
+        (void)slot; return std::nullopt;
+    }
+    virtual bool mainActorSet(i32 slot, u32 actor) {
+        (void)slot; (void)actor; return false;
+    }
     virtual bool modifierIntSet(u32 modifier, i32 param, i32 index, i32 value) {
         (void)modifier; (void)param; (void)index; (void)value; return false;
     }

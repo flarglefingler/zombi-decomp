@@ -10,6 +10,7 @@ namespace ai { class ClassRegistrator; }
 namespace k3d { class MatAnimInstance; }
 namespace obj { class GameObject; class Modifier; }
 namespace wor { class Objects; }
+namespace vfx { struct Emitter; }
 
 namespace scr {
 
@@ -40,6 +41,7 @@ public:
     std::optional<u32> resolveObjectRef(u32 reference) override;
     std::optional<u32> worldModifierGetById(u32 type, i32 id) override;
     void setScriptModifier(obj::Modifier* modifier) { scriptModifier_ = modifier; }
+    bool sectionInactive(u16 sector) const;
     std::optional<u32> scriptModifierMe() override;
     std::optional<u32> worldScriptModifierGet(u32 script, u32 type, i32 index) override;
     std::optional<u32> objectControlGet(u32 object) override;
@@ -66,6 +68,10 @@ public:
     bool modifierRenderSet(u32 modifier, bool on) override;
     bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) override;
     std::optional<u32> modifierIntGet(u32 modifier, i32 param, i32 index) override;
+    bool particleSubFxIntSet(u32 subFx, i32 param, i32 index, i32 value) override;
+    bool particleResetOldMatrix(u32 modifier) override;
+    std::optional<u32> mainActorGet(i32 slot) override;
+    bool mainActorSet(i32 slot, u32 actor) override;
     bool modifierIntSet(u32 modifier, i32 param, i32 index, i32 value) override;
     std::optional<u32> materialAnimCreate(u32 modifier, i32 sub) override;
     bool materialAnimFloatSet(u32 instance, i32 level, i32 param, f32 value) override;
@@ -94,6 +100,9 @@ private:
     std::unordered_map<u32, std::weak_ptr<k3d::MatAnimInstance>> animHandles_;
     std::unordered_map<k3d::MatAnimInstance*, u32> reverseAnimHandles_;
     std::unordered_map<u32, u32> textMaterialHandles_;  // STR's .mat token -> visual modifier handle
+    struct SubFxHandle { u32 modifier = 0; vfx::Emitter* emitter = nullptr; };
+    std::unordered_map<u32, SubFxHandle> subFxHandles_;
+    std::unordered_map<vfx::Emitter*, u32> reverseSubFxHandles_;
 };
 
 }  // namespace scr

@@ -51,7 +51,31 @@ Objects::Objects(const big::Library& library, const ai::ClassRegistrator& classe
 
 Objects::~Objects() = default;
 
+u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount) {
+    if (!sectors_ || !previous) return previousCount;
+    const std::vector<u16> found = sectors_->applyQuery(point, std::min(max, 10u));
+    if (found.size() == previousCount &&
+        std::equal(found.begin(), found.end(), previous)) return previousCount;
+    auto adjust = [this](u32 sector, i32 step) {
+        if (sector >= activeSectors_.size() || !sectors_->registered(u16(sector))) return;
+        auto apply = [this, step](u16 s) {
+            if (s >= activeSectors_.size()) return;
+            if (step < 0 && activeSectors_[s] == 0) return;
+            activeSectors_[s] += step;
+        };
+        apply(u16(sector));
+        for (u16 linked : sectors_->activeLinks(u16(sector))) apply(linked);
+    };
+    for (u32 i = 0; i < std::min(previousCount, max); ++i) adjust(previous[i], -1);
+    for (u32 i = 0; i < found.size(); ++i) {
+        previous[i] = found[i];
+        adjust(found[i], 1);
+    }
+    return u32(found.size());
+}
+
 void Objects::clear() {
+    activeSectors_.fill(0);
     changed_.clear();
     level_.clear();
     gone_.clear();
@@ -636,7 +660,7 @@ void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
     // instances (by their object and .coi, as takeIn links them), every object placed again in the
     // new sectors, the placed objects' index rebuilt
     collision_ = collision;
-    sectors_ = sectors;
+    setSectors(sectors);
     setPlaced(placed);
     linkLevelHierarchy();
     for (obj::GameObject* o : level_) {
