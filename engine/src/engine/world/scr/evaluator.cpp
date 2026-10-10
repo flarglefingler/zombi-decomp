@@ -12,6 +12,7 @@
 #include "mth/vec_math.h"
 #include "mth/vec_angle.h"
 #include "scr/program.h"
+#include "time/time.h"
 
 namespace scr {
 
@@ -322,6 +323,33 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pushValue(std::bit_cast<u32>(frameDt_));
                     ++ip; break;
                 }
+                case 0x1C8D0000:  // 0x64A280: CAM_ViewHorizonGet
+                case 0x1C8E0000:  // 0x64AA40: CAM_ViewSightGet
+                case 0x1C920000: {  // 0x64A5A0: CAM_ViewPosGet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR camera has no world host"};
+                    const i32 view = i32(load(pop()));
+                    const auto value = nativeHost_->cameraVectorGet(view, op);
+                    if (!value)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR camera view is unresolved"};
+                    pushVector(*value);
+                    ++ip; break;
+                }
+                case 0x1C910000: {  // 0x649DF0: CAM_View3Dto2D
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR camera projection has no host"};
+                    const auto position = vector(pop());
+                    const i32 view = i32(load(pop()));
+                    const auto value = nativeHost_->cameraProject(view, position);
+                    if (!value)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR camera view is unresolved"};
+                    pushVector(*value);
+                    ++ip; break;
+                }
+                case 0x1BEE0000: {  // 0x677430: TIME_Get returns DAT_00D93A58
+                    pushValue(std::bit_cast<u32>(time_::TIME_Get()));
+                    ++ip; break;
+                }
                 case 0x1BC20000: {  // 0x66DBB0: SCR_MdfMe, current modifier at SCR frame +0x24014
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR current modifier has no world host"};
@@ -456,8 +484,45 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         return {EvalResult::Unsupported, ip, 0, op, "SCR object rejoin target is unresolved"};
                     ++ip; break;
                 }
+                case 0x18CEFFFF: {  // 0x6CDF10 -> 0x6CDFD0: OBJ_Dist
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object distance has no world host"};
+                    const u32 target = load(pop());
+                    const u32 selected = currentObject_;
+                    currentObject_ = baseObject_;
+                    const auto distance = nativeHost_->objectDistance(selected, target);
+                    if (!distance)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object distance target is unresolved"};
+                    pushValue(std::bit_cast<u32>(*distance));
+                    ++ip; break;
+                }
+                case 0x19C8FFFF:
+                case 0x1C23FFFF: {  // 0x6CE090/0x6CE260: OBJ_Duplicate[/PosSet]
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object duplication has no world host"};
+                    std::optional<std::array<f32, 3>> position;
+                    if (op == 0x1C23FFFF) position = vector(pop());
+                    const u32 selected = currentObject_;
+                    currentObject_ = baseObject_;
+                    const auto copy = nativeHost_->objectDuplicate(selected, position);
+                    if (!copy)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR duplicate source is unresolved"};
+                    pushValue(*copy);
+                    ++ip; break;
+                }
+                case 0x19D2FFFF: {  // 0x6CDDC0 -> 0x6CDCF0: OBJ_DestroyRequest
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object destroy has no world host"};
+                    const u32 selected = currentObject_;
+                    currentObject_ = baseObject_;
+                    if (!nativeHost_->objectDestroyRequest(selected))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR destroyed object is unresolved"};
+                    if (selected == baseObject_) return {EvalResult::Returned, ip + 1, 0, op, {}};
+                    ++ip; break;
+                }
                 case 0x189CFFFF:  // 0x6D04B0: OBJ_PosGet
                 case 0x189DFFFF:  // 0x6D0560: OBJ_PosInitGet
+                case 0x18A2FFFF:  // 0x6CEAF0: OBJ_HorizonGet
                 case 0x18A3FFFF:  // 0x6D3070: OBJ_SightGet
                 case 0x18A4FFFF: {  // 0x6CD010: OBJ_BankingGet
                     if (!nativeHost_)
@@ -470,14 +535,29 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pushVector(*result);
                     ++ip; break;
                 }
-                case 0x18A0FFFF: {  // 0x6D05F0 -> 0x6D0A50: OBJ_PosSet
+                case 0x18A0FFFF:
+                case 0x18A1FFFF: {  // 0x6D05F0/0x6D06A0: OBJ_PosSet[/Cut]
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR object position has no world host"};
                     const auto position = vector(pop());
                     const u32 object = currentObject_;
                     currentObject_ = baseObject_;
-                    if (!nativeHost_->objectPosSet(object, position))
+                    const bool handled = op == 0x18A0FFFF
+                                             ? nativeHost_->objectPosSet(object, position)
+                                             : nativeHost_->objectPosSetCut(object, position);
+                    if (!handled)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR positioned object is unresolved"};
+                    ++ip; break;
+                }
+                case 0x18A8FFFF:
+                case 0x18AAFFFF: {  // 0x6CEBD0/0x6CD150: OBJ_HorizonSet/BankingSet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object axes have no world host"};
+                    const auto second = vector(pop()), first = vector(pop());
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    if (!nativeHost_->objectAxesSet(object, op, first, second))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object axes target is unresolved"};
                     ++ip; break;
                 }
                 case 0x18A9FFFF: {  // 0x6D31B0 -> 0x6D3270: OBJ_SightSet

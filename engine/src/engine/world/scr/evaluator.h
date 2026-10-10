@@ -30,6 +30,13 @@ public:
     virtual std::optional<f32> floatCurveBound(u32 curve, u32 opcode) {
         (void)curve; (void)opcode; return std::nullopt;
     }
+    virtual std::optional<std::array<f32, 3>> cameraVectorGet(i32 view, u32 opcode) {
+        (void)view; (void)opcode; return std::nullopt;
+    }
+    virtual std::optional<std::array<f32, 3>> cameraProject(i32 view,
+                                                               std::array<f32, 3> position) {
+        (void)view; (void)position; return std::nullopt;
+    }
     // The direct engine-native half of the same SCR registry. Zero is a null modifier;
     // nonzero even values are host handles for PC modifier pointers. An unknown handle or
     // unresolved packed reference returns nullopt, so the interpreter can stop explicitly.
@@ -61,15 +68,32 @@ public:
     virtual bool objectRejoin(u32 object, u32 target, bool orient) {
         (void)object; (void)target; (void)orient; return false;
     }
+    virtual std::optional<f32> objectDistance(u32 object, u32 target) {
+        (void)object; (void)target; return std::nullopt;
+    }
+    virtual std::optional<u32> objectDuplicate(u32 object,
+                                               std::optional<std::array<f32, 3>> position) {
+        (void)object; (void)position; return std::nullopt;
+    }
+    virtual bool objectDestroyRequest(u32 object) {
+        (void)object; return false;
+    }
     virtual std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) {
         (void)object; (void)opcode; return std::nullopt;
     }
     virtual bool objectPosSet(u32 object, std::array<f32, 3> position) {
         (void)object; (void)position; return false;
     }
+    virtual bool objectPosSetCut(u32 object, std::array<f32, 3> position) {
+        (void)object; (void)position; return false;
+    }
     virtual bool objectSightSet(u32 object, std::array<f32, 3> sight,
                                 std::array<f32, 3> banking) {
         (void)object; (void)sight; (void)banking; return false;
+    }
+    virtual bool objectAxesSet(u32 object, u32 opcode, std::array<f32, 3> first,
+                               std::array<f32, 3> second) {
+        (void)object; (void)opcode; (void)first; (void)second; return false;
     }
     virtual std::optional<u32> objectCustomBitsGet(u32 object) {
         (void)object; return std::nullopt;

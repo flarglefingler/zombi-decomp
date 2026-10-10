@@ -21,6 +21,9 @@ public:
     i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) override;
     std::optional<f32> floatCurve(u32 curve, f32 x) override;
     std::optional<f32> floatCurveBound(u32 curve, u32 opcode) override;
+    std::optional<std::array<f32, 3>> cameraVectorGet(i32 view, u32 opcode) override;
+    std::optional<std::array<f32, 3>> cameraProject(i32 view,
+                                                     std::array<f32, 3> position) override;
     std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override;
     std::optional<u32> resolveObjectRef(u32 reference) override;
     std::optional<u32> worldModifierGetById(u32 type, i32 id) override;
@@ -32,10 +35,17 @@ public:
     bool objectControlRenderSet(u32 object, bool on) override;
     bool objectRotateGlobalZ(u32 object, f32 angle) override;
     bool objectRejoin(u32 object, u32 target, bool orient) override;
+    std::optional<f32> objectDistance(u32 object, u32 target) override;
+    std::optional<u32> objectDuplicate(u32 object,
+                                       std::optional<std::array<f32, 3>> position) override;
+    bool objectDestroyRequest(u32 object) override;
     std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) override;
     bool objectPosSet(u32 object, std::array<f32, 3> position) override;
+    bool objectPosSetCut(u32 object, std::array<f32, 3> position) override;
     bool objectSightSet(u32 object, std::array<f32, 3> sight,
                         std::array<f32, 3> banking) override;
+    bool objectAxesSet(u32 object, u32 opcode, std::array<f32, 3> first,
+                       std::array<f32, 3> second) override;
     std::optional<u32> objectCustomBitsGet(u32 object) override;
     bool objectCustomBitsSet(u32 object, u32 set, u32 clear) override;
     std::optional<u32> worldPauseIsActive(i32 level) override;

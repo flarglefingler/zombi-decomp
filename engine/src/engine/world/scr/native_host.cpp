@@ -8,6 +8,7 @@
 #include "ai/class_registrator.h"
 #include "ai/modifier.h"
 #include "core/log.h"
+#include "cam/view.h"
 #include "k3d/material_anim/material_anim.h"
 #include "k3d/material_anim/material_anim_natives.h"
 #include "obj/game_object.h"
@@ -32,6 +33,27 @@ u32 methodHash(std::string_view name) {
 }  // namespace
 
 WorldNativeHost::WorldNativeHost(wor::Objects& world) : world_(world), curves_(world.library()) {}
+
+std::optional<std::array<f32, 3>> WorldNativeHost::cameraVectorGet(i32 view, u32 opcode) {
+    if (view < 0) return std::nullopt;
+    const cam::View* selected = cam::view(size_t(view));
+    if (!selected) return std::nullopt;
+    // 0x64A280/0x64AA40/0x64A5A0 copy the viewport's X/Y/T columns.
+    const i32 column = opcode == 0x1C8D0000 ? 0 : opcode == 0x1C8E0000 ? 1 :
+                       opcode == 0x1C920000 ? 3 : -1;
+    if (column < 0) return std::nullopt;
+    return std::array<f32, 3>{selected->matrix.at(0, column), selected->matrix.at(1, column),
+                              selected->matrix.at(2, column)};
+}
+
+std::optional<std::array<f32, 3>> WorldNativeHost::cameraProject(
+    i32 view, std::array<f32, 3> position) {
+    if (view < 0 || !cam::view(size_t(view))) return std::nullopt;
+    const core::Vec3 world{position[0], position[1], position[2]};
+    core::Vec3 projected{};
+    cam::CAM_View3Dto2D(view, &world, &projected);  // 0x649DF0 -> 0x48C7A0
+    return std::array<f32, 3>{projected.x, projected.y, projected.z};
+}
 
 obj::GameObject* WorldNativeHost::object(u32 keyOrHandle) {
     // A resolved SCR object reference is a pointer on PC. The host's 32-bit token retains
@@ -204,6 +226,39 @@ bool WorldNativeHost::objectRejoin(u32 selected, u32 target, bool orient) {
     return true;
 }
 
+std::optional<f32> WorldNativeHost::objectDistance(u32 selected, u32 target) {
+    obj::GameObject* a = object(selected);
+    obj::GameObject* b = object(target);
+    if (!a || !b) return std::nullopt;
+    // 0x6CDFD0 subtracts the two transform translations, then 0x478EA0's
+    // squared length and scalar square root.
+    const core::Vec3 pa = a->zd_PosGet(), pb = b->zd_PosGet();
+    const f32 x = pa.x - pb.x, y = pa.y - pb.y, z = pa.z - pb.z;
+    return std::sqrt((x * x + y * y) + z * z);
+}
+
+std::optional<u32> WorldNativeHost::objectDuplicate(
+    u32 selected, std::optional<std::array<f32, 3>> position) {
+    obj::GameObject* source = object(selected);
+    if (!source) return std::nullopt;
+    // 0x6CE090 -> 0x6CE3F0 duplicates at the model's transform; 0x6CE260
+    // -> 0x6CE340 replaces its translation before making the copy.
+    zd_OBJ* copy = nullptr;
+    if (position) {
+        const core::Vec3 pos{(*position)[0], (*position)[1], (*position)[2]};
+        copy = obj::OBJ_DuplicatePosSet(source, &pos);
+    } else copy = obj::OBJ_Duplicate(source);
+    if (!copy) return 0;
+    return resolveObjectRef(copy->zd_DebugSerialGet());
+}
+
+bool WorldNativeHost::objectDestroyRequest(u32 selected) {
+    obj::GameObject* target = object(selected);
+    if (!target) return false;
+    obj::OBJ_DestroyRequest(target);  // 0x6CDDC0 -> 0x6CDCF0
+    return true;
+}
+
 std::optional<std::array<f32, 3>> WorldNativeHost::objectVectorGet(u32 object, u32 opcode) {
     obj::GameObject* target = this->object(object);
     if (!target) return std::nullopt;
@@ -213,6 +268,8 @@ std::optional<std::array<f32, 3>> WorldNativeHost::objectVectorGet(u32 object, u
         case 0x189DFFFF: obj::OBJ_PosInitGet(target, &value); break;    // 0x6D0560
         case 0x18A3FFFF: obj::OBJ_SightGet(target, &value); break;      // 0x6D3070
         case 0x18A4FFFF: value = target->zd_BankingGet(); break;       // 0x6CD010
+        case 0x18A2FFFF: value = {target->matrix.at(0, 0), target->matrix.at(1, 0),
+                                   target->matrix.at(2, 0)}; break;  // 0x6CEAF0
         default: return std::nullopt;
     }
     return std::array<f32, 3>{value.x, value.y, value.z};
@@ -226,6 +283,14 @@ bool WorldNativeHost::objectPosSet(u32 object, std::array<f32, 3> position) {
     return true;
 }
 
+bool WorldNativeHost::objectPosSetCut(u32 object, std::array<f32, 3> position) {
+    obj::GameObject* target = this->object(object);
+    if (!target) return false;
+    const core::Vec3 value{position[0], position[1], position[2]};
+    obj::OBJ_PosSetCut(target, &value);  // 0x6D06A0 -> 0x6D0730
+    return true;
+}
+
 bool WorldNativeHost::objectSightSet(u32 object, std::array<f32, 3> sight,
                                      std::array<f32, 3> banking) {
     obj::GameObject* target = this->object(object);
@@ -233,6 +298,18 @@ bool WorldNativeHost::objectSightSet(u32 object, std::array<f32, 3> sight,
     const core::Vec3 y{sight[0], sight[1], sight[2]};
     const core::Vec3 z{banking[0], banking[1], banking[2]};
     target->zd_SightBankingSet(&y, &z);  // 0x6D31B0 -> 0x6D3270 -> 0xB63050
+    return true;
+}
+
+bool WorldNativeHost::objectAxesSet(u32 object, u32 opcode, std::array<f32, 3> first,
+                                     std::array<f32, 3> second) {
+    obj::GameObject* target = this->object(object);
+    if (!target) return false;
+    const core::Vec3 a{first[0], first[1], first[2]};
+    const core::Vec3 b{second[0], second[1], second[2]};
+    if (opcode == 0x18A8FFFF) target->zd_XAxisBankingSet(&a, &b);  // 0x6CEC90 -> 0xB62F00
+    else if (opcode == 0x18AAFFFF) obj::OBJ_BankingSet(target, &a, &b); // 0x6CD210
+    else return false;
     return true;
 }
 

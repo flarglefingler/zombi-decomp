@@ -422,6 +422,12 @@ int main(int argc, char** argv) {
         if (!objectHandle || !*objectHandle ||
             native.callAINative(*objectHandle, "Test_ActorPivotInBV", stock) != 23)
             throw std::runtime_error("SCR live object reference did not select its AI object");
+        const auto duplicate = native.objectDuplicate(0x60006592u, std::array<f32, 3>{1, 2, 3});
+        const auto copyPosition = duplicate ? native.objectVectorGet(*duplicate, 0x189CFFFF)
+                                            : std::nullopt;
+        if (!copyPosition || *copyPosition != std::array<f32, 3>{1, 2, 3} ||
+            !native.objectDestroyRequest(*duplicate))
+            throw std::runtime_error("SCR object duplication and destruction failed");
         world.destroy(*probeObject);
         if (native.modifierApplySet(*modifierHandle, true))
             throw std::runtime_error("SCR destroyed modifier handle remained valid");
