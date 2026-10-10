@@ -278,8 +278,12 @@ void PlayerManager::playerSpawn(u32 index) {
         camera_ = nullptr;
         player_.actor = nullptr;
         player_.cameras[0] = nullptr;  // the camera slot 0 (0x1019A7C0), its object just destroyed
-        spawned_ = false;
     }
+    // 0x102D93A0 requests a new actor for this set-up even when the old duplicate
+    // was already removed by 0x601CF0 -> 0x601BC0. Its 0x100E2BD0 spawn must
+    // apply the new player's 0x101BE380 inventory once, regardless of whether
+    // there was still an actor to retire here.
+    spawned_ = false;
     // (the tools' start override makes the player in a state without a MapOverwriter too: a test
     // switch, abi/tools.h)
     if (player_.state == 1 || forceUseNetworkPlayer_ || hasStartOverride_) createPlayer();

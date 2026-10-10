@@ -64,6 +64,20 @@ def main():
         assert "0:503 1/99 1:6 -1/-1 2:1 6/13" in continued
         print("ok  fresh-process continue restores the new survivor and the old zombie")
 
+        # 0x102D93A0 destroys the previous actor before each new actor request.
+        # A single rebirth can pass while a retained PlayerManager spawn flag
+        # skips Inventory::load on later survivors in the same process.
+        repeated = folder / "repeated-rebirth"
+        repeated.mkdir()
+        session = run(repeated, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                      "--start", "-11,-14.278,60.92,180", "--local-second", "37",
+                      "--paf", "0x400000,1000,8", "--paf-count", "5",
+                      "--input", "700 .;2 Enter;500 .;2 Enter;500 .;2 Enter;400 .;2 Enter;700 .",
+                      "--every", "1000", "--inventory")
+        loadouts = re.findall(r"inventory nb 10 .*0:503 1/99 1:6 -1/-1 2:1 6/13", session)
+        assert len(loadouts) >= 4, f"later rebirths lost the torch, bat or Browning: {len(loadouts)}"
+        print("ok  four consecutive rebirths retain the torch, bat and loaded Browning")
+
         # Mng_Score.reflx's 500/2000 boundaries drive 0x102373B0. Change only the
         # dead survivor's saved score, then let each fresh process spawn that corpse.
         score_field = child(zombie, "ScoreWhenDead")
