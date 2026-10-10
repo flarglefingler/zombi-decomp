@@ -168,6 +168,8 @@ SCR globals are addressed through the current script context's live byte buffer 
 
 The compiled `0x08220000` call embeds a two-word header followed by a length-counted procedure name. `0x6F46C0` advances past the name after its nested call; `0x6F4020` / `0x6F3630` resolve the target against the model's procedure libraries. `scr::Program::load` now validates those links for every rule, procedure and standalone function; across the 23 shipped instance graphs, all 518 call sites resolve, with no duplicate procedure name in an instance's libraries. This link stage still does not execute or marshal calls. [V]
 
+The general native bridge is a separate, large part of the runtime. `SCR_CallAINativeOperation` (`0x6688B0`) enumerates class-69 AI modifiers on the **object argument** (`0x6339A0`), hashes the operation name (`0x680C20`), searches the instance's registered class and bases (`0x6DADA0`), and passes the native's raw argument structure as class `0xA423B612` (with size `0x8C`); a missing method returns −1. The shipped code has 86 `0x1C050000` native call words, and the procedure streams contain 74 distinct nearby method-name strings, including `Test_ActorPivotInBV`, `Exec_PlaySnd`, `Exec_Teleport`, the mission methods and the door methods. The mirrored gamecode's current `methodParams()` accepts only `ai::Trigger`'s reflection view, not this raw SCR-struct path, so wiring the bridge to it as-is would silently reject these calls. This must be implemented generally before activating any SCR modifier. [V]
+
 | World (instance) | Rules | What they do |
 |---|---|---|
 | `MBukPaBF_Topo_GEN` (Buckingham front) | `SCR_thunder`, `SCR_thunder_script`, `SCR_MBukPaBF_Topo_GEN_Rules` | thunder and lightning, a container door |
