@@ -17,6 +17,13 @@ public:
     explicit WorldNativeHost(wor::Objects& world) : world_(world) {}
     i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) override;
     std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override;
+    std::optional<u32> worldModifierGetById(u32 type, i32 id) override;
+    std::optional<u32> objectControlGet(u32 object) override;
+    bool objectControlApplySet(u32 object, bool on) override;
+    bool objectControlRenderSet(u32 object, bool on) override;
+    std::optional<u32> objectCustomBitsGet(u32 object) override;
+    bool objectCustomBitsSet(u32 object, u32 set, u32 clear) override;
+    std::optional<u32> worldPauseIsActive(i32 level) override;
     bool modifierApplySet(u32 modifier, bool on) override;
     bool modifierRenderSet(u32 modifier, bool on) override;
     bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) override;
@@ -26,7 +33,8 @@ public:
                             std::string_view name, std::span<u8> stock);
 
 private:
-    struct Handle { u32 ownerSerial = 0; obj::Modifier* pointer = nullptr; };
+    struct Handle { u32 ownerSerial = 0; u32 worldType = 0; i32 worldId = -1;
+                    obj::Modifier* pointer = nullptr; };
     obj::Modifier* modifier(u32 handle) const;
     u32 handle(obj::Modifier* modifier);
     wor::Objects& world_;

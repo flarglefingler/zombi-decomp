@@ -25,9 +25,9 @@ u32 methodHash(std::string_view name) {
 }  // namespace
 
 i32 WorldNativeHost::callAINative(u32 object, std::string_view name, std::span<u8> stock) {
-    // 0x6688B0 receives the selected SCR object context. Only an object loaded into the world
-    // can expose its class-69 modifiers. The PC returns -1 if the method cannot be found.
-    obj::GameObject* target = world_.loadedObject(object);
+    // 0x6688B0 receives the selected SCR object context. The PC has already loaded the level's
+    // objects; this host takes a placed object in on demand (T22) before searching class 69.
+    obj::GameObject* target = world_.levelObject(object, false);
     return target ? callOnObject(*target, world_.classes(), name, stock) : -1;
 }
 
@@ -39,7 +39,8 @@ u32 WorldNativeHost::handle(obj::Modifier* modifier) {
     // even stable ID and maps it back at the native boundary (T108).
     const u32 id = nextHandle_;
     nextHandle_ += 2;
-    handles_.emplace(id, Handle{modifier->owner() ? modifier->owner()->zd_serial : 0, modifier});
+    handles_.emplace(id, Handle{modifier->owner() ? modifier->owner()->zd_serial : 0,
+                                modifier->type(), modifier->id(), modifier});
     reverseHandles_.emplace(modifier, id);
     return id;
 }
@@ -47,7 +48,11 @@ u32 WorldNativeHost::handle(obj::Modifier* modifier) {
 obj::Modifier* WorldNativeHost::modifier(u32 id) const {
     if (!id) return nullptr;
     const auto found = handles_.find(id);
-    if (found == handles_.end() || !found->second.ownerSerial) return nullptr;
+    if (found == handles_.end()) return nullptr;
+    if (!found->second.ownerSerial) {
+        obj::Modifier* active = world_.worldModifierById(found->second.worldType, found->second.worldId);
+        return active == found->second.pointer ? active : nullptr;
+    }
     obj::GameObject* owner = world_.loadedObjectBySerial(found->second.ownerSerial);
     if (!owner) return nullptr;
     for (const auto& item : owner->modifiers())
@@ -56,10 +61,51 @@ obj::Modifier* WorldNativeHost::modifier(u32 id) const {
 }
 
 std::optional<u32> WorldNativeHost::objectModifierGet(u32 object, u32 type, i32 index) {
-    obj::GameObject* target = world_.loadedObject(object);
+    obj::GameObject* target = world_.levelObject(object, false);
     // 0x754610 -> OBJ_MDFGet returns null if the object or requested modifier is absent.
     zd_MDF* found = target ? obj::OBJ_MDFGet(target, type, index) : nullptr;
     return handle(obj::Modifier::from(found));
+}
+
+std::optional<u32> WorldNativeHost::worldModifierGetById(u32 type, i32 id) {
+    // 0x755890 -> 0x6CC350: last matching world's own modifier.
+    return handle(world_.worldModifierById(type & 0xFFFFu, id));
+}
+
+std::optional<u32> WorldNativeHost::objectControlGet(u32 object) {
+    obj::GameObject* target = world_.levelObject(object, false);
+    return target ? std::optional<u32>(target->control) : std::nullopt;
+}
+
+bool WorldNativeHost::objectControlApplySet(u32 object, bool on) {
+    obj::GameObject* target = world_.levelObject(object, false);
+    if (!target) return false;
+    obj::OBJ_ControlApplySet(target, on);
+    return true;
+}
+
+bool WorldNativeHost::objectControlRenderSet(u32 object, bool on) {
+    obj::GameObject* target = world_.levelObject(object, false);
+    if (!target) return false;
+    obj::OBJ_ControlRenderSet(target, on);
+    return true;
+}
+
+std::optional<u32> WorldNativeHost::objectCustomBitsGet(u32 object) {
+    obj::GameObject* target = world_.levelObject(object, false);
+    return target ? std::optional<u32>(u32(obj::OBJ_CustomBitsGet(target))) : std::nullopt;
+}
+
+bool WorldNativeHost::objectCustomBitsSet(u32 object, u32 set, u32 clear) {
+    obj::GameObject* target = world_.levelObject(object, false);
+    if (!target) return false;
+    obj::OBJ_CustomBitsSet(target, set, clear);
+    return true;
+}
+
+std::optional<u32> WorldNativeHost::worldPauseIsActive(i32 level) {
+    // 0x6B3160: only levels 0 and 1 read the world's pause bits.
+    return (level == 0 || level == 1) && world_.paused(level) ? 1u : 0u;
 }
 
 bool WorldNativeHost::modifierApplySet(u32 id, bool on) {

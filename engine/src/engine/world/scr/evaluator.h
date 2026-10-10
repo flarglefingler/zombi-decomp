@@ -29,6 +29,27 @@ public:
     virtual std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) {
         (void)object; (void)type; (void)index; return std::nullopt;
     }
+    virtual std::optional<u32> worldModifierGetById(u32 type, i32 id) {
+        (void)type; (void)id; return std::nullopt;
+    }
+    virtual std::optional<u32> objectControlGet(u32 object) {
+        (void)object; return std::nullopt;
+    }
+    virtual bool objectControlApplySet(u32 object, bool on) {
+        (void)object; (void)on; return false;
+    }
+    virtual bool objectControlRenderSet(u32 object, bool on) {
+        (void)object; (void)on; return false;
+    }
+    virtual std::optional<u32> objectCustomBitsGet(u32 object) {
+        (void)object; return std::nullopt;
+    }
+    virtual bool objectCustomBitsSet(u32 object, u32 set, u32 clear) {
+        (void)object; (void)set; (void)clear; return false;
+    }
+    virtual std::optional<u32> worldPauseIsActive(i32 level) {
+        (void)level; return std::nullopt;
+    }
     virtual std::optional<u32> resolveModifierRef(u32 reference) {
         (void)reference; return std::nullopt;
     }

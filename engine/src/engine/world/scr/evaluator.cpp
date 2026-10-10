@@ -125,11 +125,14 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
             const u32 op = code[ip];
             switch (op) {
                 case 0: return {EvalResult::Returned, ip, 0, op, {}};
+                case 0x08160000: return {EvalResult::Returned, ip + 1, 0, op, {}}; // 0x6FB360
                 case 0x00140000:  // 0x746EA0: four-byte scalar literal
                 case 0x00150000:
+                case 0x00180000:
                 case 0x00190000:
                     require(ip, 2); pushValue(code[ip + 1]); ip += 2; break;
-                case 0x00170000: {  // 0x700120: pointer to the inline narrow-string bytes
+                case 0x00170000:
+                case 0x005F0000: {  // 0x700120: pointer to the inline narrow-string bytes
                     require(ip, 2);
                     const u32 count = code[ip + 1];
                     require(ip + 2, count);
@@ -328,6 +331,75 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (!modifier)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR OBJ_MDFGet host cannot resolve object"};
                     pushValue(*modifier);
+                    ++ip; break;
+                }
+                case 0x3AABFFFF: {  // 0x755890 -> 0x6CC350: WOR_MDFGetByID(type,id)
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR WOR_MDFGetByID has no world host"};
+                    const i32 id = i32(load(pop()));
+                    const u32 type = load(pop()) & 0xFFFFu;
+                    const auto modifier = nativeHost_->worldModifierGetById(type, id);
+                    if (!modifier)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR world modifier lookup is unavailable"};
+                    pushValue(*modifier);
+                    ++ip; break;
+                }
+                case 0x1901FFFF:
+                case 0x1B59FFFF: {  // 0x6CD4B0 / 0x6CD9A0: object control or custom bits
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object getter has no world host"};
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    const auto value = op == 0x1901FFFF ? nativeHost_->objectControlGet(object)
+                                                        : nativeHost_->objectCustomBitsGet(object);
+                    if (!value)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object getter is unresolved"};
+                    pushValue(*value);
+                    ++ip; break;
+                }
+                case 0x1902FFFF:
+                case 0x1903FFFF: {  // 0x6CD3D0 / 0x6CD620: OBJ apply/render control
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object control has no world host"};
+                    const bool on = load(pop()) != 0;
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    const bool handled = op == 0x1902FFFF ? nativeHost_->objectControlApplySet(object, on)
+                                                          : nativeHost_->objectControlRenderSet(object, on);
+                    if (!handled)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object control is unresolved"};
+                    ++ip; break;
+                }
+                case 0x1B58FFFF: {  // 0x6CDAE0 -> 0x6CDBA0: set/clear custom-bit masks
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR custom bits have no world host"};
+                    const u32 clear = load(pop()), set = load(pop());
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    if (!nativeHost_->objectCustomBitsSet(object, set, clear))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR custom-bit setter is unresolved"};
+                    ++ip; break;
+                }
+                case 0x1B5AFFFF: {  // 0x6CDBE0 -> 0x6CDCB0: any requested custom bit
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR custom bits have no world host"};
+                    const u32 mask = load(pop());
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    const auto bits = nativeHost_->objectCustomBitsGet(object);
+                    if (!bits)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR custom-bit test is unresolved"};
+                    pushValue((*bits & mask) != 0);
+                    ++ip; break;
+                }
+                case 0x2777FFFF: {  // 0x6B30C0 -> 0x6B3160: world pause level 0 or 1
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR world pause has no host"};
+                    const i32 level = i32(load(pop()));
+                    const auto active = nativeHost_->worldPauseIsActive(level);
+                    if (!active)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR world pause state is unavailable"};
+                    pushValue(*active);
                     ++ip; break;
                 }
                 case 0x3A9AFFFF:

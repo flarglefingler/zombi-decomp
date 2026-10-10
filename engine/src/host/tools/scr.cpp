@@ -9,6 +9,7 @@
 
 #include "big/archive.h"
 #include "ai/class_registrator.h"
+#include "ai/modifier.h"
 #include "scr/format.h"
 #include "scr/evaluator.h"
 #include "scr/native_host.h"
@@ -382,6 +383,16 @@ int main(int argc, char** argv) {
             native.callAINative(0x60006592u, "MissingMethod", stock) != -1 ||
             native.callAINative(0x12345678u, "Test_ActorPivotInBV", stock) != -1)
             throw std::runtime_error("SCR native world dispatch check failed");
+        const auto modifierHandle = native.objectModifierGet(0x60006592u, ai::kComponent, 0);
+        if (!modifierHandle || !*modifierHandle || (*modifierHandle & 1u) ||
+            !native.modifierApplySet(*modifierHandle, false) ||
+            !native.modifierRenderSet(*modifierHandle, true))
+            throw std::runtime_error("SCR 32-bit modifier handle check failed");
+        obj::GameObject* probeObject = world.loadedObject(0x60006592u);
+        if (!probeObject) throw std::runtime_error("SCR native probe object vanished");
+        world.destroy(*probeObject);
+        if (native.modifierApplySet(*modifierHandle, true))
+            throw std::runtime_error("SCR destroyed modifier handle remained valid");
         std::array<unsigned, 6> counts{};
         unsigned graphs = 0;
         size_t linkedCalls = 0;
