@@ -166,6 +166,8 @@ SCR globals are addressed through the current script context's live byte buffer 
 
 `tools/scr_registry.py <ZOMBI.exe> --used <Data>` reads both registry functions from the user's EXE. It finds 788 registered opcode IDs; 117 of those 32-bit IDs occur as words in the shipped code streams (an upper-bound inventory because a literal can have the same bits as an opcode). The shipped graph contains 85 rules, 149 library procedures and six standalone functions, with 9,609 execution-section words, 8,740 library words and 2,699 function words. This is why the Front Gates cannot be the interpreter's implementation boundary. `0x6F46C0` resolves a call in the instance's procedure table and `0x6F5A90` creates the nested evaluation frame. `SCR_CallAINativeOperation` (`0x6688B0`) looks up an AI modifier of class 69 and invokes the DLL method by its name, so the general bridge also depends on the registered gamecode script methods. [V]
 
+The compiled `0x08220000` call embeds a two-word header followed by a length-counted procedure name. `0x6F46C0` advances past the name after its nested call; `0x6F4020` / `0x6F3630` resolve the target against the model's procedure libraries. `scr::Program::load` now validates those links for every rule, procedure and standalone function; across the 23 shipped instance graphs, all 518 call sites resolve, with no duplicate procedure name in an instance's libraries. This link stage still does not execute or marshal calls. [V]
+
 | World (instance) | Rules | What they do |
 |---|---|---|
 | `MBukPaBF_Topo_GEN` (Buckingham front) | `SCR_thunder`, `SCR_thunder_script`, `SCR_MBukPaBF_Topo_GEN_Rules` | thunder and lightning, a container door |

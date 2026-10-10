@@ -121,6 +121,7 @@ int main(int argc, char** argv) {
         const big::Library library{std::filesystem::path(argv[1])};
         std::array<unsigned, 6> counts{};
         unsigned graphs = 0;
+        size_t linkedCalls = 0;
         for (const auto& archive : library.archives()) {
             for (const big::Entry& entry : archive->entries()) {
                 if (library.find(entry.key)->entry != &entry) continue;
@@ -144,7 +145,7 @@ int main(int argc, char** argv) {
                         case 1: (void)scr::readModel(resource); break;
                         case 2: {
                             const scr::Program program = scr::Program::load(library, entry.key);
-                            (void)program;
+                            linkedCalls += program.linkedCalls;
                             ++graphs;
                             break;
                         }
@@ -159,9 +160,11 @@ int main(int argc, char** argv) {
                 ++counts[kind];
             }
         }
-        std::printf("SCR resources: ERU %u MDL %u INS %u EFG %u EFL %u EFC %u; %u instance graphs\n",
-                    counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], graphs);
-        return counts == std::array<unsigned, 6>{36, 23, 23, 15, 3, 6} && graphs == 23 ? 0 : 1;
+        std::printf("SCR resources: ERU %u MDL %u INS %u EFG %u EFL %u EFC %u; %u instance graphs, %zu linked calls\n",
+                    counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], graphs,
+                    linkedCalls);
+        return counts == std::array<unsigned, 6>{36, 23, 23, 15, 3, 6} && graphs == 23 &&
+               linkedCalls == 518 ? 0 : 1;
     } catch (const std::exception& e) {
         std::fprintf(stderr, "zd_scr: %s\n", e.what());
         return 1;

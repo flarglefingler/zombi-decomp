@@ -1,6 +1,8 @@
 #pragma once
 
 #include <utility>
+#include <span>
+#include <string_view>
 #include <vector>
 
 #include "scr/format.h"
@@ -18,8 +20,13 @@ struct Program {
     std::vector<std::pair<u32, RuleList>> rules;
     std::vector<std::pair<u32, ProcedureList>> libraries;
     std::vector<std::pair<u32, ScriptFunction>> functions;
+    size_t linkedCalls = 0;
 
     static Program load(const big::Library& archive, u32 instanceKey);
+    const Procedure* procedure(std::string_view name) const;
+
+private:
+    void linkCalls(std::span<const u32> code);
 };
 
 }  // namespace scr
