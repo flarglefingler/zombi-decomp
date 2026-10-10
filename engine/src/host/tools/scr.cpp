@@ -8,9 +8,12 @@
 #include <string>
 
 #include "big/archive.h"
+#include "ai/class_registrator.h"
 #include "scr/format.h"
 #include "scr/evaluator.h"
+#include "scr/native_host.h"
 #include "scr/program.h"
+#include "wor/objects.h"
 
 namespace {
 
@@ -314,6 +317,32 @@ int main(int argc, char** argv) {
     }
     try {
         const big::Library library{std::filesystem::path(argv[1])};
+        // Use a shipped two-AI object to exercise 0x6688B0's class-69 search and raw-stock
+        // method ABI. The method itself is a probe, not a claim that the gamecode's body runs.
+        ai::ClassRegistrator classes;
+        classes.zd_ClassRegister(0x71DDC7CAu, "sharedLib::TriggerTest",
+                                 [](const reflx::zd_Resource*, const reflx::zd_Resource*) -> ai::Model* {
+                                     return new ai::Model;
+                                 });
+        static const reflx::zd_Method method{
+            "Test_ActorPivotInBV", 0xED5A2056u, 0,
+            [](ai::Model*, const reflx::zd_MethodParams* p) -> i32 {
+                u32 first = 0;
+                if (p && p->data && p->size >= 4) std::memcpy(&first, p->data, 4);
+                return p && p->size == 0x8c && p->classHash == 0xA423B612u && !p->flag &&
+                       first == 0x12345678u ? 23 : -2;
+            }};
+        classes.zd_MethodRegister(0x71DDC7CAu, &method);
+        wor::Objects world(library, classes);
+        if (!world.load(0x60006592u)) throw std::runtime_error("SCR native probe object did not load");
+        scr::WorldNativeHost native(world);
+        std::array<u8, 0x8c> stock{};
+        const u32 marker = 0x12345678u;
+        std::memcpy(stock.data(), &marker, 4);
+        if (native.callAINative(0x60006592u, "Test_ActorPivotInBV", stock) != 23 ||
+            native.callAINative(0x60006592u, "MissingMethod", stock) != -1 ||
+            native.callAINative(0x12345678u, "Test_ActorPivotInBV", stock) != -1)
+            throw std::runtime_error("SCR native world dispatch check failed");
         std::array<unsigned, 6> counts{};
         unsigned graphs = 0;
         size_t linkedCalls = 0;

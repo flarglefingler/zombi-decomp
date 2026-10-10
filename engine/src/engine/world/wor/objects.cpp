@@ -422,6 +422,14 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
     return model ? this->model(key) : nullptr;
 }
 
+obj::GameObject* Objects::loadedObject(u32 key) const {
+    if (!key) return nullptr;
+    for (const auto& object : objects_)
+        if (object->key() == key && !object->destroyed && !object->zd_unloaded && object->inWorld())
+            return object.get();
+    return nullptr;
+}
+
 size_t Objects::listCount(u32 list) const {
     if (!placed_ || list >= 16) return 0;
     const u16 bit = u16(1u << list);

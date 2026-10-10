@@ -100,6 +100,8 @@ public:
     // reference names the world's object; here the world takes a level object in when the gamecode
     // names it (a lock's commode, which its door moves; docs/deviations.md T22).
     obj::GameObject* levelObject(u32 key, bool model = true);
+    // An object already in this world, without levelObject's on-demand placement/load.
+    obj::GameObject* loadedObject(u32 key) const;
     // 0x6CC520 / 0x6CC5F0: .obj m_ListFlagInit on the level's placed objects.
     size_t listCount(u32 list) const;
     obj::GameObject* listObject(u32 list, size_t index);

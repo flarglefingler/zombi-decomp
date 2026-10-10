@@ -17,6 +17,7 @@ public:
     // The method table (docs/gameplay/flow/scripts.md 2): each class's methods by their name's hash
     void zd_MethodRegister(u32 classHash, const reflx::zd_Method* method) override;
     const reflx::zd_Method* zd_MethodGet(u32 classHash, u32 methodHash) override;
+    const reflx::zd_Method* method(u32 classHash, u32 methodHash) const;
 
     // The registered class of that name, null if none.
     reflx::zd_CreateFn find(std::string_view name) const;
