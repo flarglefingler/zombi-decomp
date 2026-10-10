@@ -13,6 +13,7 @@ from pathlib import Path
 
 from capstone import Cs, CS_ARCH_X86, CS_MODE_32
 from capstone.x86 import X86_OP_IMM
+from capstone.x86 import X86_OP_MEM
 import pefile
 
 from zombi.bfz import BfzLibrary
@@ -21,6 +22,7 @@ from zombi.scr import read_procedure_list, read_rule_list, read_script_function
 
 
 REGISTRATIONS = ((0x618F30, 0x61BCE5), (0x657520, 0x6678FD))
+NATIVE_REGISTER = 0xB7E6E0  # AI native registry call, e.g. 0x7550F2 for OBJ_MDFGet
 
 
 def registry(exe: Path):
@@ -63,6 +65,62 @@ def registry(exe: Path):
     return entries
 
 
+def native_registry(exe: Path, used=None):
+    """Find shipped ...FFFF AI natives registered outside the two SCR opcode tables.
+
+    0x7550C1/0x7550F2 show the pattern: an entry on the stack holds handler at
+    [base], opcode at [base+8] and name pointer at [base+0x14], then calls
+    0xB7E6E0. Search every direct call in .text, not one hand-picked native family.
+    """
+    pe = pefile.PE(str(exe), fast_load=True)
+    section = next(s for s in pe.sections if s.Name.startswith(b".text"))
+    code = section.get_data()
+    base = pe.OPTIONAL_HEADER.ImageBase + section.VirtualAddress
+    dis = Cs(CS_ARCH_X86, CS_MODE_32)
+    dis.detail = True
+    dis.skipdata = True
+    entries = {}
+    for offset in range(len(code) - 5):
+        if code[offset] != 0xE8:
+            continue
+        target = base + offset + 5 + int.from_bytes(code[offset + 1:offset + 5],
+                                                    "little", signed=True)
+        if target != NATIVE_REGISTER:
+            continue
+        window = max(0, offset - 120)
+        moves = []
+        for ins in dis.disasm(code[window:offset + 5], base + window):
+            try:
+                if (ins.mnemonic == "mov" and len(ins.operands) == 2 and
+                        ins.operands[0].type == X86_OP_MEM and
+                        ins.operands[1].type == X86_OP_IMM):
+                    moves.append((ins.address, ins.operands[0].mem.base,
+                                  ins.operands[0].mem.disp, ins.operands[1].imm))
+            except Exception:  # Capstone marks skipdata as non-instructions.
+                pass
+        candidates = [m for m in moves if m[3] != 0xFFFFFFFF and
+                      m[3] & 0xFFFF == 0xFFFF and m[3] >= 0x10000 and
+                      (used is None or m[3] in used)]
+        if not candidates:
+            continue
+        ident = candidates[-1]
+        handler = 0
+        name = ""
+        for address, register, displacement, value in moves:
+            if register != ident[1]:
+                continue
+            if (address < ident[0] and displacement == ident[2] - 8 and
+                    0x400000 <= value < 0xC00000):
+                handler = value
+            if (address > ident[0] and displacement == ident[2] + 12 and
+                    0xC00000 <= value < 0xD00000):
+                raw = pe.get_data(value - pe.OPTIONAL_HEADER.ImageBase, 96)
+                name = raw.split(b"\0", 1)[0].decode("latin1", "replace")
+        if name:
+            entries[ident[3]] = (handler, name)
+    return entries
+
+
 def used_words(data: Path):
     library = BfzLibrary(data)
     words = Counter()
@@ -88,8 +146,9 @@ def main():
     parser.add_argument("exe", type=Path)
     parser.add_argument("--used", type=Path, metavar="DATA")
     args = parser.parse_args()
-    entries = registry(args.exe)
     used = used_words(args.used) if args.used else None
+    entries = registry(args.exe)
+    entries.update(native_registry(args.exe, used))
     for op, (handler, name) in sorted(entries.items()):
         count = used[op] if used is not None else 0
         if used is not None and not count:

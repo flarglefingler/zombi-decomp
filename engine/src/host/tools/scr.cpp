@@ -153,6 +153,14 @@ int vmCheck() {
                      globalResult.status, bits, globalResult.reason.c_str());
         return 1;
     }
+    std::vector<u8> shared = globals.initial;
+    scr::Evaluator sharedEvaluator(variables, &globals, nullptr, nullptr, 0, nullptr, &shared);
+    sharedEvaluator.setFrameDt(0.125f);
+    const u32 dtStream[] = {0x0C1E0000, 0, 4, 0x1BEF0000, 0x09F60000, 0};
+    const scr::EvalResult dtResult = sharedEvaluator.run(dtStream);
+    std::memcpy(&bits, shared.data(), 4);
+    if (dtResult.status != scr::EvalResult::Returned || std::bit_cast<f32>(bits) != 0.125f)
+        throw std::runtime_error("SCR shared globals/TIME_GetDT check failed");
     scr::Variables structVars;
     structVars.bufferSize = 144;
     structVars.initial.resize(144);

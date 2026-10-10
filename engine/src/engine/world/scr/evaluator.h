@@ -47,11 +47,15 @@ class Evaluator {
 public:
     explicit Evaluator(const Variables& locals, const Variables* globals = nullptr,
                        const Program* program = nullptr, NativeHost* nativeHost = nullptr,
-                       u32 baseObject = 0, RuleControl* ruleControl = nullptr);
+                       u32 baseObject = 0, RuleControl* ruleControl = nullptr,
+                       std::vector<u8>* sharedGlobals = nullptr);
     EvalResult run(std::span<const u32> code, size_t firstWord = 0);
     const std::vector<u8>& locals() const { return localBytes_; }
-    const std::vector<u8>& globals() const { return globalBytes_; }
+    const std::vector<u8>& globals() const { return *globalStorage_; }
     std::optional<size_t> metaResumeWord() const { return metaResumeWord_; }
+    std::optional<u32> stackScalar() const;
+    void clearExpressionStack();
+    void setFrameDt(f32 dt) { frameDt_ = dt; }
 
 private:
     struct Address { u8* bytes = nullptr; size_t size = 0; bool writable = true; };
@@ -72,6 +76,7 @@ private:
     RuleControl* ruleControl_;
     std::vector<u8> localBytes_;
     std::vector<u8> globalBytes_;
+    std::vector<u8>* globalStorage_ = &globalBytes_;
     // 0x66E3E0 stores a vector as three adjacent 32-bit values on the temporary stack.
     // deque keeps previously pushed addresses stable while later expressions run.
     std::deque<std::array<u32, 3>> temporary_;
@@ -82,6 +87,7 @@ private:
     u32 currentObject_ = 0;
     u32 baseObject_ = 0;
     std::optional<size_t> metaResumeWord_;
+    f32 frameDt_ = 0;
 };
 
 }  // namespace scr

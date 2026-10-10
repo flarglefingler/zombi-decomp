@@ -10,7 +10,8 @@
 namespace scr {
 
 Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Program* program,
-                     NativeHost* nativeHost, u32 baseObject, RuleControl* ruleControl)
+                     NativeHost* nativeHost, u32 baseObject, RuleControl* ruleControl,
+                     std::vector<u8>* sharedGlobals)
     : localDefs_(&locals), program_(program), nativeHost_(nativeHost), ruleControl_(ruleControl),
       localBytes_(locals.bufferSize, 0), globalBytes_(globals ? globals->bufferSize : 0, 0),
       currentObject_(baseObject), baseObject_(baseObject) {
@@ -23,6 +24,24 @@ Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Pr
             throw std::runtime_error("SCR initial global size mismatch");
         globalBytes_ = globals->initial;
     }
+    if (sharedGlobals) {
+        if (!globals || sharedGlobals->size() != globals->bufferSize)
+            throw std::runtime_error("SCR shared global buffer size mismatch");
+        globalStorage_ = sharedGlobals;
+        globalBytes_.clear();
+    }
+}
+
+std::optional<u32> Evaluator::stackScalar() const {
+    if (stack_.empty() || stack_.back().size < 4) return std::nullopt;
+    return load(stack_.back());
+}
+
+void Evaluator::clearExpressionStack() {
+    stack_.clear();
+    temporary_.clear();
+    frameBase_ = 0;
+    pendingCallBase_.reset();
 }
 
 u32 Evaluator::load(Address a) const {
@@ -84,9 +103,9 @@ Evaluator::Address Evaluator::variable(u32 index) {
 Evaluator::Address Evaluator::global(u32 position, u32 size) {
     // 0x6F7630 / 0x6F7970: the current SCR model's live buffer is at model+0x104.
     // 0x617B70 copies each descriptor's initial bytes from model+0x100 to that buffer.
-    if (!size || position > globalBytes_.size() || globalBytes_.size() - position < size)
+    if (!size || position > globalStorage_->size() || globalStorage_->size() - position < size)
         throw std::runtime_error("SCR global variable address is out of range");
-    return {globalBytes_.data() + position, size};
+    return {globalStorage_->data() + position, size};
 }
 
 EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
@@ -260,6 +279,10 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (!ruleControl_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR rule control has no model host"};
                     ruleControl_->pauseCurrent();
+                    ++ip; break;
+                }
+                case 0x1BEF0000: {  // 0x6773F0: TIME_GetDT returns DAT_00D93A64
+                    pushValue(std::bit_cast<u32>(frameDt_));
                     ++ip; break;
                 }
                 case 0x080C0000: {  // 0x6FBD40: select ultraobj for subsequent native operations
