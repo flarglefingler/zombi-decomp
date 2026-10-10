@@ -40,7 +40,7 @@ struct RuleList {
 
 struct Model {
     Variables variables;
-    std::vector<u32> initFunctions, ruleLists, libraries;
+    std::vector<u32> initFunctions, ruleLists, libraries, functions;
 };
 
 struct Instance {

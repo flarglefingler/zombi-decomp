@@ -91,6 +91,7 @@ class Model:
     init_functions: tuple[int, ...]
     rule_lists: tuple[int, ...]
     libraries: tuple[int, ...]
+    functions: tuple[int, ...]
 
 
 @dataclass(frozen=True)
@@ -230,13 +231,18 @@ def read_model(resource: Resource) -> Model:
     n = reader.readU32()
     if n > 16:
         raise ResourceError("SCR model init-function count exceeds its 16 slots")
-    init_functions = _words(reader, n)
+    init_offset = reader.pos
+    stored_init = _words(reader, n)
+    init_functions = tuple(next((ref.key for ref in resource.refs
+                                 if ref.role == init_offset + i * 4 and not ref.resolved_by_loader), key)
+                           for i, key in enumerate(stored_init))
     if reader.remaining() not in (0, 0x200):
         raise ResourceError(f"SCR model has {reader.remaining()} unexpected bytes after init functions")
     reader.skip(reader.remaining())  # 0x6F0210's pair of 0x80-byte masks, two banks
     return Model(variables, init_functions,
                  tuple(r.key for r in resource.refs if r.role == 0xFFFFFFFD),
-                 tuple(r.key for r in resource.refs if r.role in (0xFFFFFFFE, 0xFFFFFFFF)))
+                 tuple(r.key for r in resource.refs if r.role == 0xFFFFFFFE),
+                 tuple(r.key for r in resource.refs if r.role == 0xFFFFFFFF))
 
 
 def read_instance(resource: Resource) -> Instance:

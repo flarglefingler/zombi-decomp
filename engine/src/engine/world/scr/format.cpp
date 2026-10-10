@@ -123,13 +123,18 @@ Model readModel(const res::Resource& resource) {
     out.variables = readVariables(reader);
     const u32 initCount = reader.readU32();
     if (initCount > 16) throw core::LoadError("SCR model has too many init functions");
-    out.initFunctions = words(reader, initCount);
+    for (u32 i = 0; i < initCount; ++i) {
+        const size_t offset = reader.pos();
+        const u32 stored = reader.readU32();
+        out.initFunctions.push_back(resource.keyAt(offset, stored));
+    }
     if (reader.remaining() != 0 && reader.remaining() != 0x200)
         throw core::LoadError("SCR model has an unexpected mask block");
     reader.skip(reader.remaining());  // four 0x80-byte masks, 0x6F0210
     for (const res::Ref& ref : resource.refs()) {
         if (ref.role == 0xFFFFFFFDu) out.ruleLists.push_back(ref.key);
-        else if (ref.role == 0xFFFFFFFEu || ref.role == 0xFFFFFFFFu) out.libraries.push_back(ref.key);
+        else if (ref.role == 0xFFFFFFFEu) out.libraries.push_back(ref.key);
+        else if (ref.role == 0xFFFFFFFFu) out.functions.push_back(ref.key);
     }
     return out;
 }
