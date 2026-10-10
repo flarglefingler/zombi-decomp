@@ -4,6 +4,8 @@
 #include "ai/class_registrator.h"
 #include "ai/modifier.h"
 #include "obj/game_object.h"
+#include "obj/modifier.h"
+#include "obj/natives.h"
 #include "wor/objects.h"
 
 namespace scr {
@@ -27,6 +29,55 @@ i32 WorldNativeHost::callAINative(u32 object, std::string_view name, std::span<u
     // can expose its class-69 modifiers. The PC returns -1 if the method cannot be found.
     obj::GameObject* target = world_.loadedObject(object);
     return target ? callOnObject(*target, world_.classes(), name, stock) : -1;
+}
+
+u32 WorldNativeHost::handle(obj::Modifier* modifier) {
+    if (!modifier) return 0;
+    if (const auto found = reverseHandles_.find(modifier); found != reverseHandles_.end())
+        return found->second;
+    // The PC stores an even pointer. The bytecode is 32-bit, so a 64-bit host keeps an
+    // even stable ID and maps it back at the native boundary (T108).
+    const u32 id = nextHandle_;
+    nextHandle_ += 2;
+    handles_.emplace(id, Handle{modifier->owner() ? modifier->owner()->zd_serial : 0, modifier});
+    reverseHandles_.emplace(modifier, id);
+    return id;
+}
+
+obj::Modifier* WorldNativeHost::modifier(u32 id) const {
+    if (!id) return nullptr;
+    const auto found = handles_.find(id);
+    if (found == handles_.end() || !found->second.ownerSerial) return nullptr;
+    obj::GameObject* owner = world_.loadedObjectBySerial(found->second.ownerSerial);
+    if (!owner) return nullptr;
+    for (const auto& item : owner->modifiers())
+        if (item.get() == found->second.pointer) return item.get();
+    return nullptr;
+}
+
+std::optional<u32> WorldNativeHost::objectModifierGet(u32 object, u32 type, i32 index) {
+    obj::GameObject* target = world_.loadedObject(object);
+    // 0x754610 -> OBJ_MDFGet returns null if the object or requested modifier is absent.
+    zd_MDF* found = target ? obj::OBJ_MDFGet(target, type, index) : nullptr;
+    return handle(obj::Modifier::from(found));
+}
+
+bool WorldNativeHost::modifierApplySet(u32 id, bool on) {
+    if (id && !modifier(id)) return false;
+    obj::MDF_ControlApplySet(modifier(id) ? modifier(id)->handle() : nullptr, on);
+    return true;
+}
+
+bool WorldNativeHost::modifierRenderSet(u32 id, bool on) {
+    if (id && !modifier(id)) return false;
+    obj::MDF_ControlRenderSet(modifier(id) ? modifier(id)->handle() : nullptr, on);
+    return true;
+}
+
+bool WorldNativeHost::modifierFloatSet(u32 id, i32 param, i32 index, f32 value) {
+    if (id && !modifier(id)) return false;
+    obj::MDF_Setf(modifier(id) ? modifier(id)->handle() : nullptr, param, index, value);
+    return true;
 }
 
 i32 WorldNativeHost::callOnObject(obj::GameObject& object, const ai::ClassRegistrator& classes,

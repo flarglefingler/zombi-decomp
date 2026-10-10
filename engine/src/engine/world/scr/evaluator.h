@@ -23,6 +23,24 @@ class NativeHost {
 public:
     virtual ~NativeHost() = default;
     virtual i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) = 0;
+    // The direct engine-native half of the same SCR registry. Zero is a null modifier;
+    // nonzero even values are host handles for PC modifier pointers. An unknown handle or
+    // unresolved packed reference returns nullopt, so the interpreter can stop explicitly.
+    virtual std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) {
+        (void)object; (void)type; (void)index; return std::nullopt;
+    }
+    virtual std::optional<u32> resolveModifierRef(u32 reference) {
+        (void)reference; return std::nullopt;
+    }
+    virtual bool modifierApplySet(u32 modifier, bool on) {
+        (void)modifier; (void)on; return false;
+    }
+    virtual bool modifierRenderSet(u32 modifier, bool on) {
+        (void)modifier; (void)on; return false;
+    }
+    virtual bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) {
+        (void)modifier; (void)param; (void)index; (void)value; return false;
+    }
 };
 
 // 0x6EF000 resolves a rule literal's name against the current model on first use, ignoring
@@ -95,6 +113,7 @@ private:
     unsigned procedureDepth_ = 0;
     u32 currentObject_ = 0;
     u32 baseObject_ = 0;
+    u32 currentModifier_ = 0;
     std::optional<size_t> metaResumeWord_;
     f32 frameDt_ = 0;
 };

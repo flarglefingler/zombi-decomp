@@ -102,6 +102,9 @@ public:
     obj::GameObject* levelObject(u32 key, bool model = true);
     // An object already in this world, without levelObject's on-demand placement/load.
     obj::GameObject* loadedObject(u32 key) const;
+    // SCR's 32-bit modifier handles retain the object instance, including copies with the
+    // same resource key. A destroyed object's serial no longer resolves after the flush.
+    obj::GameObject* loadedObjectBySerial(u32 serial) const;
     // 0x6CC520 / 0x6CC5F0: .obj m_ListFlagInit on the level's placed objects.
     size_t listCount(u32 list) const;
     obj::GameObject* listObject(u32 list, size_t index);
@@ -266,6 +269,7 @@ private:
     i32 unpauseDeferred_ = 0;    // +0x760C
     bool reinit_ = false;        // +0x7600
     u32 serial_ = 0;             // the last object's obj::GameObject::zd_serial
+    std::unordered_map<u32, obj::GameObject*> serialObjects_;
     u32 applying_ = 0;           // the object being applied in the pass (its serial), 0 none
     size_t copiesDropped_ = 0;
     std::vector<obj::GameObject*> changed_;  // the world's list at +0x483C

@@ -222,6 +222,29 @@ int vmCheck() {
                      nativeResult.status, bits, nativeResult.reason.c_str());
         return 1;
     }
+    struct ModifierProbe final : scr::NativeHost {
+        bool found = false, set = false;
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override {
+            found = object == 0x12345678 && type == 3 && index == 0;
+            return found ? std::optional<u32>(2) : std::nullopt;
+        }
+        bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) override {
+            set = modifier == 2 && param == 4 && index == 1 && value == 0.25f;
+            return set;
+        }
+    } modifierProbe;
+    scr::Evaluator modifierEvaluator(variables, nullptr, nullptr, &modifierProbe);
+    const u32 modifierStream[] = {
+        0x00140000, 3, 0x00140000, 0,
+        0x00190000, 0x12345678, 0x080C0000, 0x3AADFFFF,
+        0x080D0000, 0x00140000, 4, 0x00140000, 1,
+        0x00150000, std::bit_cast<u32>(0.25f), 0x3A9EFFFF, 0,
+    };
+    const scr::EvalResult modifierResult = modifierEvaluator.run(modifierStream);
+    if (modifierResult.status != scr::EvalResult::Returned || !modifierProbe.found || !modifierProbe.set)
+        throw std::runtime_error("SCR modifier native stack/selection check failed: " +
+                                 modifierResult.reason);
     scr::Variables copyVars;
     copyVars.bufferSize = 280;
     copyVars.initial.resize(280);

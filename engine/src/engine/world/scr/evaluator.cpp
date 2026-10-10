@@ -45,6 +45,7 @@ void Evaluator::clearExpressionStack() {
     pendingCallBase_.reset();
     metaResumeWord_.reset();
     currentObject_ = baseObject_;
+    currentModifier_ = 0;
 }
 
 u32 Evaluator::load(Address a) const {
@@ -302,6 +303,56 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 }
                 case 0x080C0000: {  // 0x6FBD40: select ultraobj for subsequent native operations
                     currentObject_ = load(pop());
+                    ++ip; break;
+                }
+                case 0x080D0000: {  // 0x6FBA80 -> 0x66E140: select ultramdf
+                    const u32 reference = load(pop());
+                    if (reference & 1u) {
+                        if (!nativeHost_)
+                            return {EvalResult::Unsupported, ip, 0, op, "SCR packed modifier has no world host"};
+                        const auto resolved = nativeHost_->resolveModifierRef(reference);
+                        if (!resolved)
+                            return {EvalResult::Unsupported, ip, 0, op, "SCR packed modifier reference is unresolved"};
+                        currentModifier_ = *resolved;
+                    } else currentModifier_ = reference;
+                    ++ip; break;
+                }
+                case 0x3AADFFFF: {  // 0x754610 -> 0x754850: OBJ_MDFGet(object,type,index)
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR OBJ_MDFGet has no world host"};
+                    const i32 index = i32(load(pop()));
+                    const u32 type = load(pop());
+                    const u32 object = currentObject_;
+                    currentObject_ = baseObject_;
+                    const auto modifier = nativeHost_->objectModifierGet(object, type, index);
+                    if (!modifier)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR OBJ_MDFGet host cannot resolve object"};
+                    pushValue(*modifier);
+                    ++ip; break;
+                }
+                case 0x3A9AFFFF:
+                case 0x3A9BFFFF: {  // 0x7527D0 / 0x752AE0: MDF apply/render controls
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR MDF control has no world host"};
+                    const bool on = load(pop()) != 0;
+                    const u32 modifier = currentModifier_;
+                    currentModifier_ = 0;
+                    const bool handled = op == 0x3A9AFFFF ? nativeHost_->modifierApplySet(modifier, on)
+                                                          : nativeHost_->modifierRenderSet(modifier, on);
+                    if (!handled)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR MDF control handle is unresolved"};
+                    ++ip; break;
+                }
+                case 0x3A9EFFFF: {  // 0x753F70 -> 0x7540F0: MDF_Setf(param,index,float)
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Setf has no world host"};
+                    const f32 value = std::bit_cast<f32>(load(pop()));
+                    const i32 index = i32(load(pop()));
+                    const i32 param = i32(load(pop()));
+                    const u32 modifier = currentModifier_;
+                    currentModifier_ = 0;
+                    if (!nativeHost_->modifierFloatSet(modifier, param, index, value))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Setf handle is unresolved"};
                     ++ip; break;
                 }
                 case 0x1C050000: {  // 0x668850 -> 0x6688B0: general AI native call

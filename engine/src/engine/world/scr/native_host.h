@@ -1,9 +1,11 @@
 #pragma once
 
+#include <unordered_map>
+
 #include "scr/evaluator.h"
 
 namespace ai { class ClassRegistrator; }
-namespace obj { class GameObject; }
+namespace obj { class GameObject; class Modifier; }
 namespace wor { class Objects; }
 
 namespace scr {
@@ -14,13 +16,23 @@ class WorldNativeHost final : public NativeHost {
 public:
     explicit WorldNativeHost(wor::Objects& world) : world_(world) {}
     i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) override;
+    std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override;
+    bool modifierApplySet(u32 modifier, bool on) override;
+    bool modifierRenderSet(u32 modifier, bool on) override;
+    bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) override;
 
     // The same dispatcher with an already-resolved object, for checks and object references.
     static i32 callOnObject(obj::GameObject& object, const ai::ClassRegistrator& classes,
                             std::string_view name, std::span<u8> stock);
 
 private:
+    struct Handle { u32 ownerSerial = 0; obj::Modifier* pointer = nullptr; };
+    obj::Modifier* modifier(u32 handle) const;
+    u32 handle(obj::Modifier* modifier);
     wor::Objects& world_;
+    u32 nextHandle_ = 2;
+    std::unordered_map<u32, Handle> handles_;
+    std::unordered_map<obj::Modifier*, u32> reverseHandles_;
 };
 
 }  // namespace scr

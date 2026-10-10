@@ -55,6 +55,7 @@ void Objects::clear() {
     level_.clear();
     gone_.clear();
     objects_.clear();
+    serialObjects_.clear();
     worldModifiersPending_.clear();
     worldModifiers_.clear();
     models_.clear();
@@ -430,6 +431,12 @@ obj::GameObject* Objects::loadedObject(u32 key) const {
     return nullptr;
 }
 
+obj::GameObject* Objects::loadedObjectBySerial(u32 serial) const {
+    const auto found = serialObjects_.find(serial);
+    if (found == serialObjects_.end() || found->second->destroyed) return nullptr;
+    return found->second;
+}
+
 size_t Objects::listCount(u32 list) const {
     if (!placed_ || list >= 16) return 0;
     const u16 bit = u16(1u << list);
@@ -524,6 +531,7 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
     if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
     o->zd_serial = ++serial_;
     o->zd_maker = applying_;
+    serialObjects_.emplace(o->zd_serial, o.get());
     objects_.push_back(std::move(o));
     return objects_.back().get();
 }
@@ -871,7 +879,11 @@ void Objects::flush() {
     // (out of their hierarchies first: 0x62F1D0's lists keep no deleted object)
     for (const auto& o : objects_)
         if (o->destroyed) o->zd_HierarchyLeave();
-    objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [](const auto& o) { return o->destroyed; }), objects_.end());
+    objects_.erase(std::remove_if(objects_.begin(), objects_.end(), [&](const auto& o) {
+        if (!o->destroyed) return false;
+        serialObjects_.erase(o->zd_serial);
+        return true;
+    }), objects_.end());
 }
 
 void Objects::place(obj::GameObject& o, bool changes) const {
