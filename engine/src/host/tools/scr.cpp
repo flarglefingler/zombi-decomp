@@ -382,7 +382,7 @@ int main(int argc, char** argv) {
                             ++graphs;
                             if (entry.key == 0xE4200579) {  // shipped helicopter script graph
                                 scr::Variables empty;
-                                scr::Evaluator vm(empty, &program.model.variables, &program);
+                                scr::Evaluator vm(empty, &program.globals, &program);
                                 const std::string name = "SCR_Helico_SetInitSpeed";
                                 std::vector<u32> code = {
                                     0x08230000, 0x00150000, std::bit_cast<u32>(42.0f),
@@ -403,6 +403,19 @@ int main(int argc, char** argv) {
                                     throw std::runtime_error("shipped SCR_Helico_SetInitSpeed call failed: " + result.reason);
                             }
                             if (entry.key == 0x5F10C6AF) {  // Front Gates' shipped SCR graph
+                                auto boundKey = [&](std::string_view name) {
+                                    for (const scr::Variable& v : program.globals.entries) {
+                                        if (v.name != name) continue;
+                                        u32 key = 0;
+                                        std::memcpy(&key, program.globals.initial.data() + v.position, 4);
+                                        return key;
+                                    }
+                                    return 0u;
+                                };
+                                if (boundKey("c_thunder01") != 0xADD18633u ||
+                                    boundKey("c_lighting_curve") != 0x06D10275u ||
+                                    boundKey("c_door_rotate") != 0x5F10C1F9u)
+                                    throw std::runtime_error("Front Gates SCR instance globals not bound");
                                 struct Probe final : scr::NativeHost {
                                     bool seen = false;
                                     i32 callAINative(u32 object, std::string_view name,
@@ -421,7 +434,7 @@ int main(int argc, char** argv) {
                                 caller.bufferSize = 4;
                                 caller.entries.push_back(scr::Variable{});
                                 caller.entries.back().size = 4;
-                                scr::Evaluator vm(caller, &program.model.variables, &program, &probe);
+                                scr::Evaluator vm(caller, &program.globals, &program, &probe);
                                 const std::string name = "LD_Test_ActorPivotInBV";
                                 std::vector<u32> code = {
                                     0x0BBA0000, 0, 0x08230000,
@@ -461,7 +474,7 @@ int main(int argc, char** argv) {
                                 if (flagsFor(start) != 0 || flagsFor(sun) != 2)
                                     throw std::runtime_error("shipped rule initial flags mismatch");
                                 rules.setCurrent(start);
-                                scr::Evaluator startVm(start->variables, &program.model.variables,
+                                scr::Evaluator startVm(start->variables, &program.globals,
                                                        &program, &zone, 0, &rules);
                                 const scr::EvalResult startResult = startVm.run(start->execution);
                                 if (startResult.status != scr::EvalResult::Returned ||

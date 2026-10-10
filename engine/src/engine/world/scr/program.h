@@ -17,6 +17,7 @@ struct Program {
     u32 instanceKey = 0;
     Instance instance;
     Model model;
+    Variables globals;  // 0x6ECEF0/0x6EF080: model initial buffer with .ins overrides
     std::vector<std::pair<u32, RuleList>> rules;
     std::vector<std::pair<u32, ProcedureList>> libraries;
     std::vector<std::pair<u32, ScriptFunction>> functions;

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstring>
 #include <string>
 
 #include "big/archive.h"
@@ -34,6 +35,27 @@ Program Program::load(const big::Library& library, u32 key) {
     out.instanceKey = key;
     out.instance = readInstance(resource(library, key));
     out.model = readModel(resource(library, out.instance.modelKey));
+    out.globals = out.model.variables;
+    // 0x6ECEF0 builds the model's initial buffer, then 0x6EF080 resolves every instance
+    // descriptor against model descriptors with 0x6EE340 (_stricmp) and copies its bytes.
+    // All shipped instance fields have the same size and flat shape as their matched model
+    // fields. Retain resource keys in those bytes until the world object resolver uses them.
+    if (out.globals.initial.empty()) out.globals.initial.resize(out.globals.bufferSize, 0);
+    for (const Variable& source : out.instance.variables.entries) {
+        const auto target = std::find_if(out.globals.entries.begin(), out.globals.entries.end(),
+            [&](const Variable& v) { return sameRuleName(v.name, source.name); });
+        if (target == out.globals.entries.end()) continue;  // 0x6EE340 leaves link null
+        if (!source.fields.empty() || !target->fields.empty())
+            throw core::LoadError("SCR structured instance override needs 0x6EF680 conversion");
+        const size_t bytes = std::min(source.size, target->size);
+        if (source.position > out.instance.variables.initial.size() ||
+            bytes > out.instance.variables.initial.size() - source.position ||
+            target->position > out.globals.initial.size() ||
+            bytes > out.globals.initial.size() - target->position)
+            throw core::LoadError("SCR instance override exceeds a variable buffer");
+        std::memcpy(out.globals.initial.data() + target->position,
+                    out.instance.variables.initial.data() + source.position, bytes);
+    }
     for (u32 ruleKey : out.model.ruleLists)
         out.rules.emplace_back(ruleKey, readRuleList(resource(library, ruleKey)));
     for (u32 libraryKey : out.model.libraries)
