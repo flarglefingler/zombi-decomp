@@ -167,6 +167,16 @@ int vmCheck() {
                      fieldResult.status, bits, fieldResult.reason.c_str());
         return 1;
     }
+    scr::Evaluator stockEvaluator(structVars);
+    const u32 stockStream[] = {0x0BBA0000, 1, 0x1BE80000, 0};
+    const scr::EvalResult stockResult = stockEvaluator.run(stockStream);
+    if (stockResult.status != scr::EvalResult::Returned ||
+        !std::all_of(stockEvaluator.locals().begin() + 4, stockEvaluator.locals().end(),
+                     [](u8 byte) { return byte == 0; })) {
+        std::fprintf(stderr, "SCR VM 140-byte stock reset failed: status %u (%s)\n",
+                     stockResult.status, stockResult.reason.c_str());
+        return 1;
+    }
     scr::Variables copyVars;
     copyVars.bufferSize = 280;
     copyVars.initial.resize(280);

@@ -135,6 +135,12 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         throw std::runtime_error("SCR global array position overflow");
                     push(global(code[ip + 1] + item * stride, stride)); ip += 4; break;
                 }
+                case 0x1BE80000: {  // 0x66E5A0 -> 0x66E5F0 -> 0x618010: SCR_ResetStock
+                    const Address stock = pop();
+                    if (stock.size < 0x8c) throw std::runtime_error("SCR stock is smaller than 140 bytes");
+                    std::memset(stock.bytes, 0, 0x8c);
+                    ++ip; break;
+                }
                 case 0x09F60000: {  // 0x6F4340 -> 0x63A5B0: affect4 resets the frame's stack
                     require(ip, 1);
                     const u32 value = load(pop());
