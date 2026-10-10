@@ -276,7 +276,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         matched = true;
                         break;
                     }
-                    if (!matched && count && (code[table] || code[table + 1])) {
+                    if (!matched && count && code[table + 1]) {
                         const i64 to = i64(table) + i32(code[table + 1]);
                         if (to < 0 || to > i64(code.size()))
                             throw std::runtime_error("SCR switch default outside stream");
