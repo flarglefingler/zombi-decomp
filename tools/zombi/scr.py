@@ -100,6 +100,31 @@ class Instance:
     flags: int
 
 
+@dataclass(frozen=True)
+class Procedure:
+    name: str
+    variables: Variables
+    flags: int
+    return_type: int
+    nodes: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class ProcedureList:
+    variables: Variables
+    procedures: tuple[Procedure, ...]
+    source_key: int
+
+
+@dataclass(frozen=True)
+class ScriptFunction:
+    name: str
+    flags: int
+    variables: Variables
+    nodes: tuple[int, ...]
+    source_key: int
+
+
 def _words(reader: Reader, count: int) -> tuple[int, ...]:
     if count > reader.remaining() // 4:
         raise ResourceError("SCR node array exceeds the resource")
@@ -230,3 +255,47 @@ def read_instance(resource: Resource) -> Instance:
         raise ResourceError(f"SCR instance has {reader.remaining()} unexpected tail bytes")
     reader.readU32()
     return Instance(model_key, variables, flags)
+
+
+def read_procedure_list(resource: Resource) -> ProcedureList:
+    """0x6F0D20, shared .efg procedures and level-specific .efl procedures."""
+    if resource.tag not in ("EFG_", "EFL_"):
+        raise ResourceError(f"expected EFG_/EFL_, got {resource.tag}")
+    reader = Reader(resource.data)
+    variables = read_variables(reader)
+    count = reader.readU16()
+    procedures = []
+    for _ in range(count):
+        local = read_variables(reader)
+        name = reader.readString()
+        flags = reader.readU16()
+        return_type = reader.readU32()
+        n = reader.readU32()
+        nodes = _words(reader, n)
+        _words(reader, n)
+        procedures.append(Procedure(name, local, flags, return_type, nodes))
+    source_key = reader.readU32()
+    if reader.remaining():
+        raise ResourceError(f"SCR procedure list has {reader.remaining()} unparsed bytes")
+    return ProcedureList(variables, tuple(procedures), source_key)
+
+
+def read_script_function(resource: Resource) -> ScriptFunction:
+    """0x6EFC40, a model's init/loop function (.efc)."""
+    if resource.tag != "EFC_":
+        raise ResourceError(f"expected EFC_, got {resource.tag}")
+    reader = Reader(resource.data)
+    marker = reader.readU32()
+    if marker != 0xC0DEC0DE or reader.readU32() != 1:
+        raise ResourceError("unsupported SCR function version")
+    flags = reader.readU32()
+    name = reader.readString()
+    reader.skip(8)
+    variables = read_variables(reader)
+    n = reader.readU32()
+    nodes = _words(reader, n)
+    source_key = reader.readU32()
+    _words(reader, n)
+    if reader.remaining():
+        raise ResourceError(f"SCR function has {reader.remaining()} unparsed bytes")
+    return ScriptFunction(name, flags, variables, nodes, source_key)

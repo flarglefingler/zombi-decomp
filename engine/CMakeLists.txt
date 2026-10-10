@@ -223,6 +223,7 @@ add_library(zd_engine STATIC
   src/engine/physics/zde/natives.cpp
   src/engine/physics/zde/world.cpp
   src/engine/world/scr/natives.cpp
+  src/engine/world/scr/format.cpp
   src/engine/world/obj/modifier.cpp
   src/engine/world/obj/modifier_header.cpp
   src/engine/world/obj/game_object.cpp
@@ -796,6 +797,8 @@ add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
 add_executable(zd_nav src/host/tools/nav.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)
+add_executable(zd_scr src/host/tools/scr.cpp)
+target_link_libraries(zd_scr PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
 # render/metal/renderer_impl.h (docs/engine.md, Renderer).
