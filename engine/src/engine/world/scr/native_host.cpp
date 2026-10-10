@@ -120,7 +120,11 @@ obj::GameObject* WorldNativeHost::object(u32 keyOrHandle) {
     // its live object serial, including copies that share a resource key (0x606D50).
     const auto found = objectHandles_.find(keyOrHandle);
     if (found != objectHandles_.end()) return world_.loadedObjectBySerial(found->second);
-    return world_.levelObject(keyOrHandle, false);
+    const bool loaded = world_.loadedObject(keyOrHandle) != nullptr;
+    obj::GameObject* result = world_.levelObject(keyOrHandle, false);
+    if (result && !loaded && std::getenv("ZD_SCR_TRACE"))
+        LOG_INFO("SCR take-in %08X %s", keyOrHandle, world_.library().nameOf(keyOrHandle).c_str());
+    return result;
 }
 
 std::optional<u32> WorldNativeHost::resolveObjectRef(u32 reference) {
@@ -440,6 +444,14 @@ bool WorldNativeHost::modifierFloatSet(u32 id, i32 param, i32 index, f32 value) 
     if (id && !modifier(id)) return false;
     obj::MDF_Setf(modifier(id) ? modifier(id)->handle() : nullptr, param, index, value);
     return true;
+}
+
+bool WorldNativeHost::modifierVectorSet(u32 id, i32 param, i32 index,
+                                        std::array<f32, 3> value) {
+    obj::Modifier* selected = modifier(id);
+    if (!selected) return false;  // 0x7545E0 dereferences its selected modifier.
+    const core::Vec3 vector{value[0], value[1], value[2]};
+    return selected->zd_Setv(u64(u32(param)) | (u64(u32(index)) << 16), vector);
 }
 
 std::optional<u32> WorldNativeHost::modifierIntGet(u32 id, i32 param, i32 index) {

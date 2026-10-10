@@ -366,6 +366,11 @@ void MDF_Seti(zd_MDF* modifier, i64 param, i64 index, i64 value) {
     if (Modifier* m = Modifier::from(modifier)) m->zd_Seti(parameterKey(param, index), value);
 }
 
+void MDF_Setv(zd_MDF* modifier, i64 param, i64 index, const core::Vec3* value) {
+    if (Modifier* m = Modifier::from(modifier); m && value)
+        m->zd_Setv(parameterKey(param, index), *value);
+}
+
 i64 MDF_Geti(zd_MDF* modifier, i64 param, i64 index) {
     const Modifier* m = Modifier::from(modifier);
     return m ? m->zd_Geti(parameterKey(param, index)) : 0;

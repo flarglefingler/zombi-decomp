@@ -136,7 +136,9 @@ struct AIFunctionTable {
     void* zd_unused_666_667[2];
     void (*MDF_Setf)(zd_MDF* modifier, i64 param, i64 index, f32 value);  // 668, exe 0x7540F0: sets a modifier's float parameter (vt+0x80; a light's 1: its multiplier)
     void (*MDF_Seti)(zd_MDF* modifier, i64 param, i64 index, i64 value);  // 669, exe 0x7542A0: sets a modifier's integer parameter (vt+0x7C; a light's 2 / 3: enable / disable)
-    void* zd_unused_670_743[74];
+    void* zd_unused_670_670[1];
+    void (*MDF_Setv)(zd_MDF* modifier, i64 param, i64 index, const core::Vec3* value);  // 671, exe 0x7545E0: sets a modifier's vector parameter (vt+0x84; EFF forwards to 0x531930)
+    void* zd_unused_672_743[72];
     f32 (*MTH_FloatBlend)(f32 a, f32 b, f32 t);  // 744, exe 0x64F540: a + (b − a) × t, t clamped to 0..1
     f32 (*MTH_FloatCos)(f32 x);  // 745, exe 0x64F630: cos(x) (__libm_sse2_cosf)
     f32 (*MTH_FloatCurve)(zd_MTH_tt_Curve* curve, f32 x);  // 746, exe 0x64FB60: the curve at x (k3d::Curve::evaluate, 0xB61450)
@@ -468,6 +470,7 @@ static_assert(offsetof(AIFunctionTable, MDF_IsApply) == 661 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_OwnerGet) == 665 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_Setf) == 668 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MDF_Seti) == 669 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MDF_Setv) == 671 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatBlend) == 744 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCos) == 745 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurve) == 746 * sizeof(void*));

@@ -252,6 +252,28 @@ int vmCheck() {
     if (modifierResult.status != scr::EvalResult::Returned || !modifierProbe.found || !modifierProbe.set)
         throw std::runtime_error("SCR modifier native stack/selection check failed: " +
                                  modifierResult.reason);
+    struct VectorSetterProbe final : scr::NativeHost {
+        bool set = false;
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        bool modifierVectorSet(u32 modifier, i32 param, i32 index,
+                               std::array<f32, 3> value) override {
+            set = modifier == 0 && param == 100 && index == 0 &&
+                  value == std::array<f32, 3>{1, 2, 3};
+            return set;
+        }
+    } vectorSetterProbe;
+    scr::Evaluator vectorSetterEvaluator(variables, nullptr, nullptr, &vectorSetterProbe);
+    const u32 vectorSetterStream[] = {
+        0x00140000, 100, 0x00140000, 0,
+        0x00150000, std::bit_cast<u32>(1.0f),
+        0x00150000, std::bit_cast<u32>(2.0f),
+        0x00150000, std::bit_cast<u32>(3.0f),
+        0x08200000, 0x3AA0FFFF, 0,
+    };
+    const scr::EvalResult vectorSetterResult = vectorSetterEvaluator.run(vectorSetterStream);
+    if (vectorSetterResult.status != scr::EvalResult::Returned || !vectorSetterProbe.set)
+        throw std::runtime_error("SCR MDF_Setv argument check failed: " +
+                                 vectorSetterResult.reason);
     struct ParticleProbe final : scr::NativeHost {
         bool emitterSet = false, reset = false;
         i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }

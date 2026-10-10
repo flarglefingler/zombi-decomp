@@ -67,6 +67,8 @@ public:
     bool modifierApplySet(u32 modifier, bool on) override;
     bool modifierRenderSet(u32 modifier, bool on) override;
     bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) override;
+    bool modifierVectorSet(u32 modifier, i32 param, i32 index,
+                           std::array<f32, 3> value) override;
     std::optional<u32> modifierIntGet(u32 modifier, i32 param, i32 index) override;
     bool particleSubFxIntSet(u32 subFx, i32 param, i32 index, i32 value) override;
     bool particleResetOldMatrix(u32 modifier) override;

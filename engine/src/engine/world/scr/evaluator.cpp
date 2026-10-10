@@ -999,6 +999,19 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pushValue(*value);
                     ++ip; break;
                 }
+                case 0x3AA0FFFF: {  // 0x754470 -> 0x7545E0: MDF_Setv(param,index,vector)
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Setv has no world host"};
+                    const auto value = vector(pop());
+                    const i32 index = i32(load(pop()));
+                    const i32 param = i32(load(pop()));
+                    const u32 modifier = currentModifier_;
+                    currentModifier_ = 0;
+                    if (!nativeHost_->modifierVectorSet(modifier, param, index, value))
+                        return {EvalResult::Unsupported, ip, 0, op,
+                                "SCR MDF_Setv modifier has no mirrored vector setter"};
+                    ++ip; break;
+                }
                 case 0x3A9CFFFF: {  // 0x754130 -> 0x7542A0: MDF_Seti(param,index,value)
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR MDF_Seti has no world host"};

@@ -149,6 +149,10 @@ public:
     virtual bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) {
         (void)modifier; (void)param; (void)index; (void)value; return false;
     }
+    virtual bool modifierVectorSet(u32 modifier, i32 param, i32 index,
+                                   std::array<f32, 3> value) {
+        (void)modifier; (void)param; (void)index; (void)value; return false;
+    }
     virtual std::optional<u32> modifierIntGet(u32 modifier, i32 param, i32 index) {
         (void)modifier; (void)param; (void)index; return std::nullopt;
     }
