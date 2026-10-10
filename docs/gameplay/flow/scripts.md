@@ -181,6 +181,8 @@ The general native bridge is a separate, large part of the runtime. `SCR_CallAIN
 
 The native wrapper for `SCR_ResetStock` (`0x66E5A0`) consumes one address-stack argument, then `0x66E5F0` → `0x618010` clears exactly `0x8C` bytes at it. The `LD_*` procedures use this stock before filling their method arguments; the isolated evaluator mirrors and checks the complete 140-byte reset. The `SCR_CallAINativeOperation` wrapper (`0x668850`) consumes the method-name string address and stock address, passes the current object context, and pushes the method's integer result. Its raw `0xA423B612` parameter remains a separate method-decoding task, not a trigger reflection buffer. [V]
 
+The isolated VM now decodes a narrow inline string (`0x00170000`, `0x700120`), selects the `ultraobj` context (`0x080C0000`, `0x6FBD40`), and passes `(object, name, 140-byte stock)` to a general host callback for `0x1C050000` (`0x668850`). It also pushes the callback's 32-bit result. `zd_scr --vm-check` uses a fake host to verify the stock reset, exact method name, selected object and result. The live host is intentionally absent: it still needs the EXE's class-69 modifier iteration and the DLL's raw-struct method decoding. The callback cannot be substituted with the trigger-only `methodParams()` path. [V for opcode call shape; I for the host callback representation]
+
 | World (instance) | Rules | What they do |
 |---|---|---|
 | `MBukPaBF_Topo_GEN` (Buckingham front) | `SCR_thunder`, `SCR_thunder_script`, `SCR_MBukPaBF_Topo_GEN_Rules` | thunder and lightning, a container door |

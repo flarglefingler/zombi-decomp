@@ -9,9 +9,11 @@
 
 namespace scr {
 
-Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Program* program)
-    : localDefs_(&locals), program_(program), localBytes_(locals.bufferSize, 0),
-      globalBytes_(globals ? globals->bufferSize : 0, 0) {
+Evaluator::Evaluator(const Variables& locals, const Variables* globals, const Program* program,
+                     NativeHost* nativeHost, u32 baseObject)
+    : localDefs_(&locals), program_(program), nativeHost_(nativeHost),
+      localBytes_(locals.bufferSize, 0), globalBytes_(globals ? globals->bufferSize : 0, 0),
+      currentObject_(baseObject), baseObject_(baseObject) {
     if (!locals.initial.empty()) {
         if (locals.initial.size() != localBytes_.size()) throw std::runtime_error("SCR initial variable size mismatch");
         localBytes_ = locals.initial;
@@ -32,6 +34,7 @@ u32 Evaluator::load(Address a) const {
 
 void Evaluator::store(Address a, u32 value) {
     if (a.size < 4) throw std::runtime_error("SCR scalar destination is too small");
+    if (!a.writable) throw std::runtime_error("SCR literal is not a writable destination");
     std::memcpy(a.bytes, &value, sizeof(value));
 }
 
@@ -55,6 +58,7 @@ std::array<f32, 3> Evaluator::vector(Address a) const {
 
 void Evaluator::storeVector(Address a, std::array<f32, 3> value) {
     if (a.size < 12) throw std::runtime_error("SCR vector destination is too small");
+    if (!a.writable) throw std::runtime_error("SCR literal is not a writable destination");
     std::memcpy(a.bytes, value.data(), 12);
 }
 
@@ -102,6 +106,14 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 case 0x00150000:
                 case 0x00190000:
                     require(ip, 2); pushValue(code[ip + 1]); ip += 2; break;
+                case 0x00170000: {  // 0x700120: pointer to the inline narrow-string bytes
+                    require(ip, 2);
+                    const u32 count = code[ip + 1];
+                    require(ip + 2, count);
+                    push({reinterpret_cast<u8*>(const_cast<u32*>(code.data() + ip + 2)),
+                          size_t(count) * 4, false});
+                    ip += 2 + count; break;
+                }
                 case 0x081D0000: {  // 0x6F4890: CVTSI2SS, signed integer to float
                     const f32 value = f32(i32(load(pop())));
                     pushValue(std::bit_cast<u32>(value)); ++ip; break;
@@ -217,7 +229,29 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 case 0x1BE80000: {  // 0x66E5A0 -> 0x66E5F0 -> 0x618010: SCR_ResetStock
                     const Address stock = pop();
                     if (stock.size < 0x8c) throw std::runtime_error("SCR stock is smaller than 140 bytes");
+                    if (!stock.writable) throw std::runtime_error("SCR stock is not writable");
                     std::memset(stock.bytes, 0, 0x8c);
+                    ++ip; break;
+                }
+                case 0x080C0000: {  // 0x6FBD40: select ultraobj for subsequent native operations
+                    currentObject_ = load(pop());
+                    ++ip; break;
+                }
+                case 0x1C050000: {  // 0x668850 -> 0x6688B0: general AI native call
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR AI native has no world host"};
+                    const Address stock = pop();
+                    const Address name = pop();
+                    if (stock.size < 0x8c || !name.bytes || !name.size)
+                        throw std::runtime_error("SCR AI native name or stock is invalid");
+                    const auto end = static_cast<const u8*>(std::memchr(name.bytes, 0, name.size));
+                    if (!end) throw std::runtime_error("SCR AI native name is unterminated");
+                    const std::string_view method(reinterpret_cast<const char*>(name.bytes),
+                                                  size_t(end - name.bytes));
+                    const u32 selected = currentObject_;
+                    currentObject_ = baseObject_;  // 0x668850 copies the saved context into the current slot
+                    pushValue(u32(nativeHost_->callAINative(selected, method,
+                                                               {stock.bytes, 0x8c})));
                     ++ip; break;
                 }
                 case 0x09F60000: {  // 0x6F4340 -> 0x63A5B0: affect4 resets the frame's stack
@@ -236,6 +270,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const u32 size = code[ip + 1];
                     if (src.size < size || dst.size < size)
                         throw std::runtime_error("SCR assignment exceeds value bounds");
+                    if (!dst.writable) throw std::runtime_error("SCR literal is not a writable destination");
                     std::memcpy(dst.bytes, src.bytes, size);
                     stack_.clear(); ip += 2; break;
                 }

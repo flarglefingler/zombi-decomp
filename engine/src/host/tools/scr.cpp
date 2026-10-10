@@ -177,6 +177,32 @@ int vmCheck() {
                      stockResult.status, stockResult.reason.c_str());
         return 1;
     }
+    struct NativeProbe final : scr::NativeHost {
+        bool seen = false;
+        i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) override {
+            seen = object == 0x60006592 && name == "Test" && stock.size() == 140 &&
+                   std::all_of(stock.begin(), stock.end(), [](u8 byte) { return byte == 0; });
+            return seen ? 23 : -1;
+        }
+    } nativeProbe;
+    scr::Evaluator nativeEvaluator(structVars, nullptr, nullptr, &nativeProbe);
+    const u32 nativeStream[] = {
+        0x0BBA0000, 0,                         // destination
+        0x0BBA0000, 1, 0x1BE80000,            // reset stock
+        0x00170000, 2, 0x74736554, 0,       // narrow string "Test"
+        0x0BBA0000, 1,                         // stock address
+        0x00190000, 0x60006592, 0x080C0000, // ultraobj
+        0x1C050000,                            // SCR_CallAINativeOperation
+        0x09F60000,
+        0,
+    };
+    const scr::EvalResult nativeResult = nativeEvaluator.run(nativeStream);
+    std::memcpy(&bits, nativeEvaluator.locals().data(), 4);
+    if (nativeResult.status != scr::EvalResult::Returned || bits != 23 || !nativeProbe.seen) {
+        std::fprintf(stderr, "SCR VM AI native bridge check failed: status %u value %u (%s)\n",
+                     nativeResult.status, bits, nativeResult.reason.c_str());
+        return 1;
+    }
     scr::Variables copyVars;
     copyVars.bufferSize = 280;
     copyVars.initial.resize(280);
@@ -274,7 +300,7 @@ int vmCheck() {
                      returnResult.status, bits, returnResult.reason.c_str());
         return 1;
     }
-    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17\n");
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, native=23\n");
     return 0;
 }
 

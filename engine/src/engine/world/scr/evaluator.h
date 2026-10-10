@@ -5,6 +5,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "scr/format.h"
@@ -15,6 +16,14 @@
 namespace scr {
 
 struct Program;
+
+// 0x6688B0's general gamecode bridge. The VM passes the object selected by ultraobj, the
+// method name and the exact 0x8C-byte stock; the world host resolves loaded AI modifiers.
+class NativeHost {
+public:
+    virtual ~NativeHost() = default;
+    virtual i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) = 0;
+};
 
 struct EvalResult {
     enum Status { Returned, Waiting, Unsupported, Invalid } status = Returned;
@@ -27,13 +36,14 @@ struct EvalResult {
 class Evaluator {
 public:
     explicit Evaluator(const Variables& locals, const Variables* globals = nullptr,
-                       const Program* program = nullptr);
+                       const Program* program = nullptr, NativeHost* nativeHost = nullptr,
+                       u32 baseObject = 0);
     EvalResult run(std::span<const u32> code, size_t firstWord = 0);
     const std::vector<u8>& locals() const { return localBytes_; }
     const std::vector<u8>& globals() const { return globalBytes_; }
 
 private:
-    struct Address { u8* bytes = nullptr; size_t size = 0; };
+    struct Address { u8* bytes = nullptr; size_t size = 0; bool writable = true; };
     u32 load(Address a) const;
     void store(Address a, u32 value);
     void pushValue(u32 value);
@@ -47,6 +57,7 @@ private:
 
     const Variables* localDefs_;
     const Program* program_;
+    NativeHost* nativeHost_;
     std::vector<u8> localBytes_;
     std::vector<u8> globalBytes_;
     // 0x66E3E0 stores a vector as three adjacent 32-bit values on the temporary stack.
@@ -56,6 +67,8 @@ private:
     size_t frameBase_ = 0;
     std::optional<size_t> pendingCallBase_;
     unsigned procedureDepth_ = 0;
+    u32 currentObject_ = 0;
+    u32 baseObject_ = 0;
 };
 
 }  // namespace scr
