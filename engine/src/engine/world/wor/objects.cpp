@@ -55,7 +55,7 @@ Objects::~Objects() = default;
 u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount) {
     if (!sectors_ || !previous) return previousCount;
     const std::vector<u16> found = sectors_->applyQuery(point, std::min(max, 10u));
-    if (found.size() == previousCount &&
+    if (!sectorRefresh_ && found.size() == previousCount &&
         std::equal(found.begin(), found.end(), previous)) return previousCount;
     auto adjust = [this](u32 sector, i32 step) {
         if (sector >= activeSectors_.size() || !sectors_->registered(u16(sector))) return;
@@ -67,16 +67,22 @@ u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 pre
         apply(u16(sector));
         for (u16 linked : sectors_->activeLinks(u16(sector))) apply(linked);
     };
-    for (u32 i = 0; i < std::min(previousCount, max); ++i) adjust(previous[i], -1);
+    // The host reconstructs its sector table for a streamed state; the retail loader retains
+    // the world and adjusts sectors in place. Counters were reset at setSectors, so the
+    // actor's stale previous list must not be lowered against the new table.
+    if (!sectorRefresh_)
+        for (u32 i = 0; i < std::min(previousCount, max); ++i) adjust(previous[i], -1);
     for (u32 i = 0; i < found.size(); ++i) {
         previous[i] = found[i];
         adjust(found[i], 1);
     }
+    sectorRefresh_ = false;
     return u32(found.size());
 }
 
 void Objects::clear() {
     activeSectors_.fill(0);
+    sectorRefresh_ = false;
     changed_.clear();
     level_.clear();
     gone_.clear();
@@ -811,14 +817,28 @@ void Objects::pass(f32 dt) {
         m->callbacksRun(ai::kCallbackAfterApply);
     }
     // (a table's shape objects are applied by their table, tbl/modifier.h.) An object applies when
-    // it's active (0x602FE0): applied (0x400) and not 0x20000000, and one of its sectors active,
-    // or always with 0x40000 or without sectors. [I] Every sector is taken as active: the
-    // player's raise of the sectors around it (ViD_SectoUpdateApply in 0x100DB340) isn't mirrored
-    // (docs/deviations.md #5).
-    auto applies = [](const obj::GameObject& o) {
-        // (paused: +0x18 & 0x300000, 0x602FE0)
-        return !o.zd_appliedByOwner && !o.destroyed && !(o.flags & 0x300000u) &&
-               (o.control & obj::GameObject::kControlApplied) && !(o.control & 0x20000000u);
+    // 0x602FE0: the player raises its sector and the sector's au32_Actif links through
+    // ViD_SectoUpdateApply (0x602340). The object's +0x10000 inactive bit is updated by
+    // 0x632E70; on a transition 0x630A10 tells applied modifiers and their owners. Sector 0
+    // and control +0x40000 are always active. The apply bit alone must not run an upstairs
+    // sleeper whose sector has no active count.
+    auto applies = [this](obj::GameObject& o) {
+        if (o.zd_appliedByOwner || o.destroyed || (o.flags & 0x300000u)) return false;
+        bool sectorActive = (o.control & 0x40000u) || !sectors_ || sectors_->empty() ||
+                            o.sectors.count == 0 || o.sectors.sector[0] == 0;
+        if (!sectorActive) {
+            for (u8 i = 0; i < o.sectors.count; i++)
+                if (!sectorInactive(o.sectors.sector[i])) { sectorActive = true; break; }
+        }
+        const bool wasInactive = (o.flags & 0x10000u) != 0;
+        if (sectorActive != !wasInactive) {
+            if (sectorActive) o.flags &= ~0x10000u;
+            else o.flags |= 0x10000u;
+            for (const auto& m : o.modifiers())
+                if (m->applied()) m->zd_ApplyChanged(sectorActive, true);
+        }
+        return sectorActive && (o.control & obj::GameObject::kControlApplied) &&
+               !(o.control & 0x20000000u);
     };
     // The world's lists by apply rank (+0x423C + rank × 0xC), walked rank after rank with each
     // list's count read live: an object made during the pass (OBJ_Duplicate: 0x633320 -> 0x610030
@@ -1083,7 +1103,11 @@ void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
 std::vector<k3d::LightItem> Objects::lightItems() const {
     std::vector<k3d::LightItem> items;
     for (const auto& o : objects_) {
-        if (o->zd_level) continue;  // (a level object's lights are the scene's, [I])
+        // Lights rendered from load are already in the scene's static light list. A level
+        // light hidden at load is absent from that list, but OBJ_ControlRenderSet can register
+        // its modifier later (0x630B40 -> 0x63DB30 -> 0x759340). Take that registered item
+        // through the same live visibility path as a duplicated object's light.
+        if (o->zd_level && (o->control & obj::kControlRenderInit)) continue;
         for (const auto& m : o->modifiers())
             if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()); l && l->registered()) items.push_back(l->item());
     }

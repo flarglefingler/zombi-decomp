@@ -73,6 +73,8 @@ RENDERS=(
   "weather_rain_heavy|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-input 900~."
   "nursery_decals||--wog MBrkLnNur_TopoNIGHT --camera -127,296.2,0.4,314,-3"
   "nursery_water||--wog MBrkLnNur_TopoNIGHT --camera -132.8,266.7,2.0,279,-30"
+  "nursery_jammer_light_off|ZD_DEBUG_VIEW=2 ZD_NO_PARTICLES=1 ZD_HIDE_GAME_HUD=1|--wog M12_NurserySAS1toNursery --play --play-start 38.714,178.232,-20.097,176 --play-input 1200~. --play-camera 37.0,178.0,-18.8,176,-4"
+  "nursery_jammer_light|ZD_DEBUG_VIEW=2 ZD_NO_PARTICLES=1 ZD_HIDE_GAME_HUD=1|--wog M12_NurserySAS1toNursery --play --play-start 38.714,178.232,-20.097,176 --play-zplace Nurse,38.714,177.2,-20.097,0 --play-zapply Nurse --play-zpaf 0x100032,10000,6,6,3,0.1,1 --play-input 1200~. --play-camera 37.0,178.0,-18.8,176,-4"
   "gs_park||--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
   "gs_park_ao|ZD_FORCE_AO=0.55|--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
   "gs_park_ao_lyngame|ZD_FORCE_AO=0.55 ZD_AO_LYNGAME=1|--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
@@ -453,6 +455,7 @@ TEXTS=(
   "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
   "sound_room_reverb|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set GPE_Alarm_Warning --source -80,4,59 --source-only --camera -76,4,59 --stop-source-at 3.3 --seconds 4.25 --render /tmp/zdecomp-regress-sound-room-reverb.wav"
   "ambience_area_boundaries|check_area_ambience.py"
+  "nursery_followups|check_nursery_followups.py"
   "sound_propagation_clear|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -76,8,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-clear.wav"
   "sound_propagation_wall|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -72,4,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-wall.wav"
   "sound_propagation_door_closed|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
@@ -496,7 +499,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py ]]; then
+    if [[ $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

@@ -658,6 +658,11 @@ void SectorSystem::print() const {
             for (u16 v : s.visible) std::printf(" %u", v);
             std::printf("\n");
         }
+        if (!s.active.empty()) {
+            std::printf("           active:");
+            for (u16 v : s.active) std::printf(" %u", v);
+            std::printf("\n");
+        }
         for (const Sector::Link& l : s.portals) {
             const Portal& pt = portals_[l.portal];
             std::printf("           portal %-28s -> %u", pt.name.c_str(), l.sector);

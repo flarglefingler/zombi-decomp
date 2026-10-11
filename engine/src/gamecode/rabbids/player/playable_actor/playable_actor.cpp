@@ -160,12 +160,13 @@ void PlayableActor::zd_Init() {
     // 0x100E72C0 (after the base's, 0x102562C0): the health's maximum (+0x2C0) m_HealthMax_Story
     // (m_HealthMax_RTS with the game flags' bit 6, [I] 0: no game flow), the health set to it
     // (vt+0xE0(max, 0, 0)); +0xE48, +0xE4C, +0xE64 cleared, +0xE60 m_TimeAfterGrab_Invicibility (not
-    // mirrored: nothing reads them here); the torch. (OBJ_ControlSet(0x40000) and the actor's own
-    // sound helper aren't mirrored.) The behaviour table and the manager's channel mask, 0xBF
+    // mirrored: nothing reads them here); the torch. The actor's own sound helper isn't
+    // mirrored. The behaviour table and the manager's channel mask, 0xBF
     // (vt+0x104 = 0x100E00A0 -> 0x1025DE10; [I] where vt+0x104 is called isn't traced: here,
     // before any behaviour starts)
     maxHealth_ = healthMaxStory_;
     healthSet(maxHealth(), false, false);
+    g_AIFunctionTable->OBJ_ControlSet(object, 0x40000, 0);
     flashLightCreate();
     behaviours_.maskSet(0xBF);
 }
