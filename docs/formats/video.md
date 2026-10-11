@@ -96,6 +96,21 @@ An `ActivatorEvent` is class `0xBE0C20C6`, registered at DLL
 the `.tre` list. The video key is a `.tre` reference, rather than a field of
 `ActivatorEvent`.
 
+The activator's machine is made by `0x1014DCE0`. State 5 enters 6 on a tick
+when `0x1014DBF0` passes its `m_Start_TriggerTest` list (its logical connector
+at `+0x48`). State 6 has default child 7; 7 enters 8 after the start fade's
+completion guard `0x1014E160`. State 8's enter (`0x1014E230`) runs the start
+exec list (`+0x50`, 0x80-byte triggers) and calls EVE_PlayAll (AI index 452).
+Its exit (`0x1014E330`) checks skip, reinit, EVE_StopAll and the stop exec list
+(`+0x80`). The 8→9 guard (`0x1014E0B0`) waits until EVE track 0 is no longer
+running; 9→5 uses the stop fade's guard. The parent 6's enter/exit
+(`0x1014DA20`/`0x1014DAD0`) manage the player's cinematic state, locks,
+visibility and save completion. The activator's reset (`0x1014E960`) binds its
+class-13 event modifier. Its init (`0x1014E500`) stops the old event and applies
+the skip probability and bypass list. The update (`0x1014E5A0`) ticks the
+machine and switches its object off once the ending flag at `+0xFC` is set.
+The generic gamecode class and its manager side are still being ported.
+
 | Event track | Referenced clip |
 |---|---|
 | `CineEVT_INTRO.tre` | `GENERIC.PC.bik` |
