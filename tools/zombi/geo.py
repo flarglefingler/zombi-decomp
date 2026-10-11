@@ -29,6 +29,7 @@ class Element:
     name: str           # "elementName"
     # Triangles as 5 index triplets: (points, uv1, normals, tangents, binormals).
     triangles: list = field(default_factory=list)
+    face_tags: list = field(default_factory=list)  # final u16 pair of each 0x12 face record (0x511E00)
 
 
 @dataclass
@@ -116,14 +117,17 @@ def parse(data):
         for _ in range(n_tris):
             v = r.u16s(15)
             tris.append((v[0:3], v[3:6], v[6:9], v[9:12], v[12:15]))
-        r.skip(n_tris * 0x12)  # 18 bytes per triangle, skipped by the engine on PC
+        face_tags = []
+        for _ in range(n_tris):
+            r.skip(14)
+            face_tags.append(r.u32())
         if flags & 0x4000:
             r.skip(n_tris * 12)
         if el_flags & 0x80:
             r.skip(n_tris)
         if el_flags & 0x20:
             r.skip(n_tris * 6)
-        elements.append(Element(index, field_16, el_flags, name, tris))
+        elements.append(Element(index, field_16, el_flags, name, tris, face_tags))
 
     # Per-point streams (0x5250F0): {u32 has_type, [u32 type], 0x20 bytes, u32 per point
     # (skipped by the engine when type is 0 or 2), u32, u32}.

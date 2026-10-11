@@ -12,6 +12,19 @@ namespace {
 
 core::Vec3 readVec3(res::Reader& r) { return {r.readF32(), r.readF32(), r.readF32()}; }
 
+// 0x835F40: tag 1's optional bind-space tree. Each node serializes a box, a list of
+// vertex indices, then child nodes. The tree accelerates the original shape queries;
+// the host tests the bind's explicit vectors and box directly.
+void skipBindTree(res::Reader& r, unsigned depth = 0) {
+    if (depth > 64) throw core::LoadError("bind-space tree too deep");
+    for (int i = 0; i < 3; i++) readVec3(r);
+    r.skip(4);  // 0x548740: mt_Box tail
+    const u16 indices = r.readU16();
+    r.skip(size_t(indices) * sizeof(u16));
+    const u16 children = r.readU16();
+    for (u16 i = 0; i < children; i++) skipBindTree(r, depth + 1);
+}
+
 // A bind's shape data (0x859860): u32 aslotVersion, then u8-tagged fields until 0xFF.
 void readBindShape(res::Reader& r, SoundField::Bind& b) {
     const u32 version = r.readU32();
@@ -21,6 +34,7 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
         const u8 tag = r.readU8();
         if (tag == 0xFF) break;
         switch (tag) {
+            case 1: skipBindTree(r); break;  // 0x859860 -> 0x835F40
             case 2: {  // mu_VectCount, then 2 points each
                 const u32 n = r.readU32();
                 for (u32 i = 0; i < 2 * n; i++) b.vects.push_back(readVec3(r));
