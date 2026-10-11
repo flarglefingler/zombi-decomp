@@ -147,4 +147,15 @@ Vec4 NavMesh::normal(u16 tri) const {
     return normalizeNewton(cross(b, a));
 }
 
+void NavMesh::place(const core::Mat4& owner) {
+    if (vertices_.empty()) return;
+    for (Vertex& v : vertices_) v.pos = Vec4::from(owner.transformPoint(v.pos.xyz()));
+    for (Triangle& t : triangles_) t.centre = Vec4::from(owner.transformPoint(t.centre.xyz()));
+    min_ = max_ = vertices_[0].pos;
+    for (const Vertex& v : vertices_) {
+        min_ = {std::min(min_.x, v.pos.x), std::min(min_.y, v.pos.y), std::min(min_.z, v.pos.z), 0};
+        max_ = {std::max(max_.x, v.pos.x), std::max(max_.y, v.pos.y), std::max(max_.z, v.pos.z), 0};
+    }
+}
+
 }  // namespace pilot

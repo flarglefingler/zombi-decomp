@@ -35,7 +35,7 @@ public:
                                                             navigation::EditorImplementation& editor);
 
     // vt+0xC0 (0x769160): the owner resolved, the meshes placed by its matrix (EditorInterface
-    // vt+0x3C; [I] identity: no shipped mesh has an owner it would move, docs/deviations.md), and
+    // vt+0x3C/+0x58; the Nursery's master owner is not at the origin, docs/formats/nav.md), and
     // a non-master .nav's meshes that ride no actor destroyed (vt+0x20)
     void afterLoading();
     // vt+0xC4 (0x7691C0): the LyN navlinks added (0x76A570, EditorInterface vt+0x60; [I] not moved
@@ -59,6 +59,7 @@ private:
     NavFile file_;
     navigation::EditorImplementation& editor_;
     std::vector<u64> ids_;  // +0x8C
+    core::Mat4 ownerTransform_;
     bool loaded_ = false;   // +0xA8
 };
 

@@ -61,6 +61,11 @@ const NavMesh* NavMeshManager::mesh(u64 id) const {
     return index == 0xFFFF ? nullptr : byIndex_[index].get();
 }
 
+NavMesh* NavMeshManager::meshMutable(u64 id) {
+    const u16 index = indexOf(id);
+    return index == 0xFFFF ? nullptr : byIndex_[index].get();
+}
+
 const NavMesh* NavMeshManager::meshByIndex(u16 index) const {
     return index < byIndex_.size() ? byIndex_[index].get() : nullptr;
 }

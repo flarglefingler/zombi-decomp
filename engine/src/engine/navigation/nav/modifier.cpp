@@ -3,6 +3,7 @@
 #include "big/archive.h"
 #include "core/log.h"
 #include "navigation/editor_implementation.h"
+#include "obj/object.h"
 #include "wor/world.h"
 
 namespace nav {
@@ -12,6 +13,11 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key, n
     if (!bytes) throw core::LoadError(core::format("%08X: not in the archives", key));
     const res::Resource resource(std::move(*bytes));
     std::unique_ptr<Modifier> m(new Modifier(key, parse(resource), editor));
+    if (m->file_.owner) {
+        auto ownerBytes = library.read(m->file_.owner);
+        if (!ownerBytes) throw core::LoadError(core::format(".nav owner %08X is absent", m->file_.owner));
+        m->ownerTransform_ = obj::parse(res::Resource(std::move(*ownerBytes))).transform.matrix();
+    }
     if (m->file_.available) {
         // the Pilot blob through EditorInterface vt+0xC (after 0xBAC6F0)
         res::Reader r(resource.data());
@@ -54,13 +60,24 @@ std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const big::Library& l
 void Modifier::afterLoading() {
     // 0x769160 → 0x76A380
     loaded_ = true;
+    if (file_.owner) editor_.place(ids_, ownerTransform_);  // 0x833CC0: the owner's matrix
     if (!file_.master) editor_.destroyStatic(ids_);
 }
 
 void Modifier::attach() {
     // 0x7691C0: from version 16 the navlinks (0x76A570)
     if (file_.version > 15)
-        for (const navigation::zd_LinkDescriptor& d : file_.navlinks) editor_.navLinkAdd(d);
+        for (navigation::zd_LinkDescriptor d : file_.navlinks) {
+            if (file_.owner) {
+                const core::Vec3 origin = ownerTransform_.transformPoint({});
+                for (auto& e : d.extremities) {
+                    e.position = ownerTransform_.transformPoint(e.position);
+                    e.position2 = ownerTransform_.transformPoint(e.position2);
+                    e.normal = ownerTransform_.transformPoint(e.normal) - origin;
+                }
+            }
+            editor_.navLinkAdd(d);
+        }
     std::vector<u64> dropped;
     for (auto it = ids_.begin(); it != ids_.end();) {
         if (editor_.isValid(*it)) {

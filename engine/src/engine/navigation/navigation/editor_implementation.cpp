@@ -17,6 +17,11 @@ bool EditorImplementation::loadBlob(res::Reader& r, std::vector<u64>* ids) {
     return true;
 }
 
+void EditorImplementation::place(const std::vector<u64>& ids, const core::Mat4& owner) {
+    for (u64 id : ids)
+        if (pilot::NavMesh* mesh = navigation_.meshes().meshMutable(id)) mesh->place(owner);
+}
+
 void EditorImplementation::destroyStatic(const std::vector<u64>& ids) {
     for (u64 id : ids) {
         const pilot::NavMesh* m = navigation_.meshes().mesh(id);

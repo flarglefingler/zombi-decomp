@@ -45,8 +45,8 @@ public:
     i32 actorId() const { return actorId_; }      // +0x114 (vt+0x18)
     i32 kind() const { return kind_; }            // +0x11C (vt+0x20)
     // vt+0x10 (0x42B170): it moves with an actor (or its kind is 2 or 4). [I] Moving meshes'
-    // transforms (the actor's matrix, 0x42B440) aren't applied: every shipped static mesh is
-    // identity, and the Ravens Flat elevator's two aren't in the Safe House (docs/deviations.md).
+    // transforms (the actor's matrix, 0x42B440) aren't applied: the shipped static mesh's owner
+    // is placed at load, while moving actors still need a live transform (docs/deviations.md).
     bool isMoving() const { return actorId_ != -1 || kind_ == 2 || kind_ == 4; }
     f32 agentRadius() const { return agentRadius_; }  // +0x1E8
     f32 agentHeight() const { return agentHeight_; }  // +0x1EC
@@ -70,6 +70,10 @@ public:
     // traced, the box stands in for its cells).
     const Vec4& boundsMin() const { return min_; }
     const Vec4& boundsMax() const { return max_; }
+
+    // The .nav owner's matrix applied by 0x833CC0 through EditorInterface vt+0x3C/+0x58.
+    // The host stores static vertices in world space after placement.
+    void place(const core::Mat4& owner);
 
     // vt+0x84 (0x428110): the endpoint located on this mesh (nav_mesh_locate.cpp).
     bool locate(const PathEndpoint& endpoint, NavIndex* out, bool allowNear) const;

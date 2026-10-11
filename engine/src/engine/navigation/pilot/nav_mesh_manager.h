@@ -35,6 +35,7 @@ public:
     u16 indexFor(u64 id);
     // vt+0x28 (0x40FF50) / 0x40C480: a mesh by id, by index (null when destroyed or unknown)
     const NavMesh* mesh(u64 id) const;
+    NavMesh* meshMutable(u64 id);
     const NavMesh* meshByIndex(u16 index) const;
     // 0x40FDD0: the mesh of a triangle id; 0x40DFF0 / vt+0xC0 (0x40DF40): the triangle
     const NavMesh* meshOf(u32 tri) const { return meshByIndex(u16(tri >> 16)); }

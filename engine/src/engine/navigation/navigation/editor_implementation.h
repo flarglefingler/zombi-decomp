@@ -25,6 +25,7 @@ public:
     // mesh (NavMeshManager vt+8); its id into `ids`. False at the first mesh refused, the rest
     // unread.
     bool loadBlob(res::Reader& r, std::vector<u64>* ids);
+    void place(const std::vector<u64>& ids, const core::Mat4& owner);
     // vt+0x20 (0xB9EEF0): the meshes of `ids` that ride no actor destroyed
     // (NavMeshManager::DestroyNavMesh), their ids remembered as gone but valid
     void destroyStatic(const std::vector<u64>& ids);
