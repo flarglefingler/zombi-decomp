@@ -80,6 +80,40 @@ struct EventScriptTrack {
     std::vector<EventScriptCue> cues;
 };
 
+// 0x70C200's ordered track list, including tracks that do not carry video.
+// Payload offsets are in the TRE_ data section, so the resource must outlive
+// this view. The per-type runtime uses these exact serialized cue boundaries.
+struct EventCueRef {
+    u16 flags = 0;
+    u32 frame = 0;
+    size_t payload = 0;
+    size_t payloadSize = 0;
+};
+
+struct EventTrackRef {
+    u32 objectIndex = 0;
+    u8 type = 0;
+    u8 specFlags = 0;
+    u16 flags = 0;
+    u32 channel = 0;
+    u8 skeleton = 0;
+    u32 modifier = 0;
+    u32 param1 = 0;
+    u32 param2 = 0;
+    u32 durationFrames = 0;
+    size_t metadata = 0;
+    size_t metadataSize = 0;
+    std::vector<EventCueRef> cues;
+};
+
+struct EventTimeline {
+    u32 flags = 0;
+    f32 frameDelay = 0;
+    std::vector<EventTrackRef> tracks;
+};
+
+std::optional<EventTimeline> parseEventTimeline(const res::Resource& trackList);
+
 // Decodes the ordered tracks sequentially through their v0x24 serializers,
 // including variable CHUK stocks and camera events. An unsupported variant
 // yields no tracks; no marker scan can conceal a bad boundary.

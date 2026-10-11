@@ -106,5 +106,7 @@ terms and source link.
 two startup logos, the rebirth and one CCTV clip. The check reads the user's
 archives at run time and writes only hash text to `out/regress`.
 `video_event_lists` sequentially decodes all 19 Bink-referencing `.tre` lists
-and reports their video, sound and script tracks; it fails on a misplaced or
+and reports their total tracks, timed cues, video, sound and script tracks;
+the cue references retain their serialized payload and metadata offsets for
+the event runtime. It fails on a misplaced or
 unknown serialized track instead of finding a later header by pattern.

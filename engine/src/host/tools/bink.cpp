@@ -89,11 +89,15 @@ void eventListsCheck(const big::Library& lib) {
                 }
             }
             if (!hasVideo) continue;
+            const auto timeline = k3d::parseEventTimeline(resource);
+            if (!timeline) throw std::runtime_error(entry.name + ": sequential event decoding failed");
             const auto videos = k3d::parseEventVideoTracks(resource, lib);
             if (videos.empty()) throw std::runtime_error(entry.name + ": sequential event decoding failed");
             const auto sounds = k3d::parseEventSoundTracks(resource, lib);
             const auto scripts = k3d::parseEventScriptTracks(resource);
-            std::cout << entry.name << " tracks " << core::readU32(resource.data().data())
+            size_t cues = 0;
+            for (const auto& track : timeline->tracks) cues += track.cues.size();
+            std::cout << entry.name << " tracks " << timeline->tracks.size() << " cues " << cues
                       << " video " << videos.size() << " sound " << sounds.size()
                       << " script " << scripts.size() << '\n';
             ++checked;
