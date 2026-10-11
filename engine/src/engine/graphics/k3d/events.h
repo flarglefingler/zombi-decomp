@@ -80,9 +80,9 @@ struct EventScriptTrack {
     std::vector<EventScriptCue> cues;
 };
 
-// Finds every type-0x18 track through the serialized track header and its
-// resolved Bink references. Other TRE_ track types can precede it; their
-// serializers do not need to be guessed to locate a video track.
+// Decodes the ordered tracks sequentially through their v0x24 serializers,
+// including variable CHUK stocks and camera events. An unsupported variant
+// yields no tracks; no marker scan can conceal a bad boundary.
 std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& trackList, const big::Library& library);
 std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& trackList, const big::Library& library);
 std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& trackList);

@@ -38,12 +38,12 @@ the cues come the output texture reference (`m_ref.m_key`), `m_fullScreen` and
 Safe House CCTV tracks and the guard-room track have `m_fullScreen=0` and
 name their `.tex`. The three video tracks in each Safe House CCTV event list
 address object indices 1, 2 and 3, all naming the same output texture. The
-engine parser finds a complete type-`0x18` header and cue list with resolved
-Bink references rather than assuming it is the first track in a `.tre`.
-It checks the ordered header count against the list's declared count for all
-19 shipped Bink-referencing lists. [I, T111] The header scan uses the shipped
-editor marker `0x7F` and active bit `0x100`; the per-type serializers must
-replace it with sequential decoding.
+engine parser advances through each track's serializer in order and checks
+that the final cursor matches the data section's end. All 19 shipped
+Bink-referencing lists pass, including the 223-track evacuation sequence.
+The variable type-22 stock and type-21 dialogue metadata use `0x7AC550`'s
+CHUK length; the ending's camera events use `0x845750` / `0x844160`.
+An unknown serialized variant fails rather than scanning for a plausible header.
 `0x795490` handles its timeline and `0x796900` loads and advances the player.
 
 Type-10 sound tracks use `0x791590` → `0x788130`, `0x790E40` and cue serializer

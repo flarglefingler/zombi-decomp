@@ -27,31 +27,107 @@ struct TrackHeader { size_t start; u16 count; u8 type; };
 
 std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
     resource.expectTag("TRE_");
-    if (resource.version() >= 0x25) return {};  // 0x70C200
+    if (resource.version() != 0x24) return {};  // the shipped Bink event lists; 0x70C200
     const auto data = resource.data();
     if (data.size() < 12) return {};
     const u32 trackCount = core::readU32(data.data());
     if (!trackCount || trackCount > 1024 || !(core::readF32(data.data() + 8) > 0)) return {};
 
-    // 0x70C200 reads each ordered track's object index, count and type before
-    // 0x791590 dispatches it. All shipped lists referencing Bink have exactly
-    // trackCount headers with the editor spec 0x7F and active flag 0x100.
-    // [I, T111] These marker bytes locate variable-length track boundaries;
-    // the individual serializers are being ported to replace the scan.
+    // 0x70C200 reads tracks sequentially through 0x791590. The common 27-byte
+    // header and 32-byte editor tail are 0x790E40; type 24 uses 0x796680,
+    // type 21 uses 0x8415D0, and type 2 uses 0x83F610. Every Bink-referencing
+    // TRE_ in the shipped data is version 0x24 and ends exactly after its final
+    // track. Do not look for plausible header bytes inside a cue's payload.
     std::vector<TrackHeader> headers;
-    for (size_t start = 12; start + 27 <= data.size(); ++start) {
-        const u16 count = core::readU16(data.data() + start + 4);
-        const u8 type = data[start + 6];
-        if (count > 256 || data[start + 7] != 0x7f ||
-            !(core::readU16(data.data() + start + 8) & 0x100)) continue;
-        switch (type) {  // constructors registered at 0x791590
-            case 1: case 2: case 3: case 4: case 5: case 7: case 8: case 9:
-            case 10: case 11: case 12: case 13: case 14: case 16: case 17:
-            case 19: case 20: case 21: case 22: case 23: case 24:
-                headers.push_back({start, count, type});
+    size_t pos = 12;
+    auto skip = [&](size_t bytes) -> bool {
+        if (bytes > data.size() - pos) return false;
+        pos += bytes;
+        return true;
+    };
+    // 0x7AC550 reads a CHUK archive: 16-byte header and the low 31 bits of
+    // its size word at +8. The high bit is the archive's storage flag.
+    auto chunk = [&]() -> bool {
+        if (pos + 16 > data.size() || core::readU32(data.data() + pos) != 0x4348554b) return false;
+        return skip(16u + (core::readU32(data.data() + pos + 8) & 0x7fffffffu));
+    };
+    for (u32 index = 0; index < trackCount; ++index) {
+        if (pos + 27 > data.size()) return {};
+        const size_t start = pos;
+        const u16 count = core::readU16(data.data() + pos + 4);
+        const u8 type = data[pos + 6];
+        if (count > 256) return {};
+        headers.push_back({start, count, type});
+        pos += 27;
+        for (u16 i = 0; i < count; ++i) {
+            if (pos + 4 > data.size()) return {};  // 0x839230 flags and delay
+            const u16 flags = core::readU16(data.data() + pos);
+            pos += 4;
+            switch (type) {
+                case 1: {  // 0x839340: word count includes its own first word
+                    if (pos + 4 > data.size()) return {};
+                    const u32 words = core::readU32(data.data() + pos);
+                    if (words > 65536 || !skip(4u + size_t(words ? words - 1 : 0) * 4u)) return {};
+                    break;
+                }
+                case 2:  // 0x83DAF0: shipped events have no extended control points
+                case 20: // 0x843CA0: shipped snapshot flags have no offset transform
+                    if (!skip(12)) return {};
+                    break;
+                case 10: // 0x839B80: resource and SLib type
+                case 21: // 0x8414A0: OLI key and owner alias
+                case 24: // 0x7965D0: Bink key and dummy
+                    if (!skip(8)) return {};
+                    break;
+                case 11: // 0x83A100: comment, color, old parameter
+                    if (!skip(136)) return {};
+                    break;
+                case 12: { // 0x845750 / 0x844160: camera type and interpolation
+                    if (pos + 2 > data.size()) return {};
+                    u16 cameraType = core::readU16(data.data() + pos);
+                    pos += 2;
+                    if (cameraType == 0xffff) {
+                        if (pos + 6 > data.size()) return {};
+                        cameraType = core::readU16(data.data() + pos + 4);
+                        pos += 6;  // version and camType
+                    }
+                    if (!skip(1)) return {};  // camera flags
+                    if (!(flags & 2)) {
+                        if (cameraType == 1) {
+                            // camera mark/version, inter flags, rotation, translation,
+                            // focal value/type and focal interpolation parameters
+                            if (!skip(4 + 4 + 1 + 48 + 12 + 4 + 4 + 8)) return {};
+                        } else if (cameraType != 0) return {};
+                    }
+                    break;
+                }
+                case 14: // 0x83F290: three typed float triples
+                    if (!skip(48)) return {};
+                    break;
+                case 17: // 0x841DB0: spec flags, byte, blend, key, delay, start, frequency
+                    if (!skip(17)) return {};
+                    break;
+                case 22: // 0x83B2C0: version followed by CHUK stock
+                    if (!skip(4) || !chunk()) return {};
+                    break;
+                case 23: // 0x83AE20: nested event key, start frame and float in v0x24
+                    if (!skip(12)) return {};
+                    break;
+                default: return {};  // an untraced serializer, never skip by scanning
+            }
         }
+        if (type == 21) {
+            // 0x8415D0: metadata version/flags followed by its CHUK stock.
+            // The 19 shipped Bink lists all use version 2 here.
+            if (pos + 8 > data.size() || core::readU32(data.data() + pos) != 2) return {};
+            pos += 8;
+            if (!chunk()) return {};
+        } else if (type == 24) {
+            if (!skip(12)) return {};  // target texture, full-screen and display
+        }
+        if (!skip(32)) return {};  // 0x790E40's editor fields
     }
-    if (headers.size() != trackCount) return {};
+    if (pos != data.size()) return {};
     return headers;
 }
 
