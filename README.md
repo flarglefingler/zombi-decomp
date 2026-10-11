@@ -3,7 +3,7 @@
 A functionally accurate decompilation of **ZOMBI / ZombiU** (latest Steam release; `ZOMBI.exe` SHA-256 `900cdbc6eb92b61781dd72461cdf0eef13d5f05815cd6b44295bd4a0e3f0994e`, `Rabbids.win32.f.dll` SHA-256 `372248bfe1ccfc9c969940eb2beb92907108645b95d07912f6c2f16b18322383`).
 
 ![progress](https://img.shields.io/badge/progress-~50%25-orange)
-![AI function table](https://img.shields.io/badge/AI%20function%20table-199%2F377%20(80%25%20of%20calls)-blue)
+![AI function table](https://img.shields.io/badge/AI%20function%20table-225%2F377%20(83%25%20of%20calls)-blue)
 ![platform](https://img.shields.io/badge/platform-macOS%20%2F%20Metal-lightgrey)
 
 ![Front Gates in zd_viewer](data/github/preview.png)
@@ -36,21 +36,23 @@ In the viewer, `` ` `` opens the developer console. More in [docs/engine.md](doc
 - sound: banks, ambiences, sound fields, reverb, occlusion through walls and doors;
 - the game flow: the session start, level scripts, missions and objectives, dialogues, area changes, rooms streamed behind doors;
 - the inventory: pickups, the weapon wheel, quick slots, quest items, the backpack's logic;
+- death and rebirth as the next survivor, including the third-person views and the backpack screen on PC;
 - saves: beds, checkpoints, continue;
+- rain and Front Gates thunder;
+- the Prepper pad's scanner;
 - SDL3, the gamepad and rumble.
 
 **In progress:**
 - the rest of the level scripts' methods, mission by mission;
-- death and rebirth as the next survivor;
-- third-person views (the backpack's kneel, deaths);
-- the backpack screen on PC.
+- the Prepper pad's remaining scanner and mission integrations.
 
 **Not started:**
 - cinematics and Bink videos;
-- the Prepper pad's scanner and map, the hammer;
-- menus and options, weather.
+- the Prepper pad's map and minimap;
+- the hammer;
+- menus and options.
 
-`tools/regress.sh` (110 renders, 226 headless checks) has to pass before anything is merged. Specs are in [docs/](docs/); the plan is [docs/roadmap.md](docs/roadmap.md).
+`tools/regress.sh` (124 renders, 242 headless checks) has to pass before engine-wide changes are merged; smaller changes use the checks prescribed in [docs/roadmap.md](docs/roadmap.md). Specs are in [docs/](docs/).
 
 ## Rules
 

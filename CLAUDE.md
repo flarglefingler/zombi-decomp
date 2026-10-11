@@ -18,7 +18,7 @@ A faithful native macOS/Metal reimplementation of ZOMBI (ZombiU PC, Ubisoft 2012
   - Modules mirror LyN's (`cob`, `dyn`, `motion`, `snd`, `k3d`, …) and the game's own classes and types. Nothing invented that the game doesn't have.
   - `engine/src` is `engine/` (the exe: a folder per system, LyN's modules inside), `gamecode/` (the DLL), `abi/` (the boundary), `host/` (platform, Metal, our programs) and `core/` (both sides); class and family folders inside modules.
   - Small public headers; internals stay private.
-- **Engine / gamecode boundary.** Gamecode (`rabbids::`) reaches the engine only through the AI function table (`data/abi_map.csv`, the game's names and signatures) and the engine's C++ interfaces, as `Rabbids.win32.f.dll` does. It becomes its own library; don't add new direct dependencies from gamecode onto engine internals.
+- **Engine / gamecode boundary.** Gamecode (`rabbids::`) reaches the engine only through the AI function table (`data/abi_map.csv`, the game's names and signatures) and the engine's C++ interfaces, as `Rabbids.win32.f.dll` does. It builds as its own library; don't add new direct dependencies from gamecode onto engine internals.
 - **Check before merging.** `tools/regress.sh` compares renders and headless checks against baselines. Identical-by-design changes must come out identical.
 - **Docs are the spec.** Update them in the same commit.
 
@@ -28,7 +28,7 @@ A faithful native macOS/Metal reimplementation of ZOMBI (ZombiU PC, Ubisoft 2012
 - No leaked Ubisoft source. The Just Dance 4 ELF (`references/JD4/`) is for names and structure only; borrowed or invented names get the `zd_` prefix.
 - Don't redistribute game audio. Write renders and WAVs outside the repo (`out/` or a scratch folder).
 - The repo is private. Don't put the user's e-mail address anywhere.
-- Commit messages end with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`
+- Claude-authored commit messages end with: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`; other agents use their own attribution (AGENTS.md).
 
 ## Build and data
 

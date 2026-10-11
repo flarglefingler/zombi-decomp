@@ -1004,7 +1004,7 @@ Scope: `M01M02_SafeHouseSUBtoSafeHouseSAS1`, the zombie of `LD_Spawner_Scripted_
 
 ### 11.1 Retail checks (2026-10-07)
 
-What only the real game can settle about losing the player, the crawl, the ladders and the head tracking (5.2, 6.2, 6.4, 6.6, 7.6), and the looks (7.7, items 10 to 13). The code is traced; these check that nothing outside it (scripts, data the engine doesn't load yet) changes what a player sees.
+What only the real game can settle about losing the player, the crawl, the ladders and the head tracking (5.2, 6.2, 6.4, 6.6, 7.6), and the looks (7.7, items 10 to 13). The code is traced; these check whether the active scripts and area data change what a player sees.
 
 1. **Around a corner, walking.** In the Safe House subway, let the roaming zombie see you, wait until it walks after you, then walk (don't run) round a pillar or into the south corridor so it can't see you. Expected: it keeps coming for about a second after you vanish, then walks to where you were about a second later (not where it last saw you), stands and looks around for about 5 s (up to 10 s), then wanders within about 2 m. If it comes round the corner and finds you when you're out of its view and more than 4 m away by path, something else is at work (a script, a sound we don't emit).
 2. **Around a corner, close.** Same, but turn the corner with the zombie 1–3 m behind you and stop just past it. Expected: it follows you round without stopping (it smells you within 4 m by path).

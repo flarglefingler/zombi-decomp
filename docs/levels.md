@@ -80,7 +80,7 @@ Every M01M02 Safe House state names the same 69 worlds over its slots and every 
 5. Airlock exits and lifts (`rabbids::SynchroLoading`) change area instead: a fade, then the other area's airlock state, unloading this one.
 6. Slots 1–7 are also prefetched (files only) while the loader is idle.
 
-The engine doesn't stream yet. `zd_viewer --wog <state> --all-slots` loads every slot's worlds at once, to look at a whole area (a viewing aid, not the game's behaviour); or add the missing worlds' keys after `--wog`, e.g. `--wog M06_PalacetoPalaceSAS1 E3901C7B ADD18044 7DD05537 5800C4AE CE900B08`.
+In play, `DynLoading` streams the destination state's worlds as the door's loading object fires. For inspection without play, `zd_viewer --wog <state> --all-slots` loads every slot's worlds at once (a viewing aid, not the game's behaviour); or add the missing worlds' keys after `--wog`, e.g. `--wog M06_PalacetoPalaceSAS1 E3901C7B ADD18044 7DD05537 5800C4AE CE900B08`.
 
 **Which state the game loads** when is the game flow's: every loading object, airlock, bed and rebirth picks its state from a table by mission progression ([gameplay/flow/streaming.md](gameplay/flow/streaming.md); the missions and their states: [gameplay/flow/campaign.md](gameplay/flow/campaign.md) 3).
 

@@ -392,19 +392,16 @@ Character collision is the game's own COB + DYN pair ([formats/physics.md](forma
 Rendering, roughly in order of how much it changes the look:
 - Smog volumes (3 worlds; the fog is done), and so `USE_SMOG` in forward materials.
 - The rest of the particle system ([formats/vfx.md](formats/vfx.md#the-engine)): sub-emitters, mesh particles, trails, force fields (flies), world collision, scripted effects and some gamecode-spawned ones (explosions, the player's blood: [gameplay/gore.md](gameplay/gore.md) 13; the zombies' footstep puffs and blood and the bat's impacts on the environment run), the `.ssg` rain splashes (`K3D_material_GPUSprite`).
-- Camera-attached effects: the rain cylinder (`VFX_Camera_Rain.obj`) and the drops on the lens (`VFX_Camera_Water_OnLens`), attached by gameplay.
 - The sun, box lights; shafts of box lights.
-- Forward BasicRabbids (puddles, glass) use only their precomputed lighting: no normal map, specular or cube map yet.
-- Other material classes (BasicOpaque, PostProcessMask, SimpleSprite, VertexLitTransparency…), RNM lightmaps.
+- Other material classes (PostProcessMask and remaining SimpleSprite paths), RNM lightmaps.
 - The screen-space shadow pass for spots without flag `0x800000` (no live shadowed spot lacks it).
-- Object event tracks other than a light's spin: their events run AI scripts.
-- Post: remanence and zoom blur (script effects), a vignette blending between two textures, PostProcessMask objects (the scanner's highlights), timed cross-fades, letterboxing to 16:9 with the game's camera field of view.
+- Object event tracks other than a light's spin.
+- Post: remanence and zoom blur (script effects), PostProcessMask objects (the scanner's highlights), timed cross-fades, letterboxing to 16:9 with the game's camera field of view.
 
 Sound (details in [formats/sound.md](formats/sound.md)):
-- Reverb and echo: the per-room scene mixes the sound fields' second layer selects, and the sets' aux sends.
-- Filter (with occlusion), cone and pan inserts (panning is a simple equal-power stand-in), propagation through doors, categories and polyphony limits.
+- Equal-priority room-scene tie blending, multiple active microphones and non-stereo output layouts, sound-layer segment navlinks and the propagation probe's asynchronous pool (T31, T66).
 - The chain and sequence play modes are approximated; the door progression is a reconstruction of the exe's.
 
-The HUD, menus and GamePad screens: FIRe's player draws the movies' display lists and text and runs their ActionScript, and in play its manager runs the `.fir`'s players with the gamecode's events (`src/engine/ui/fire`, stages 1 to 4 of [formats/fire.md](formats/fire.md) 8): the interaction prompts, the health bar, the hit screen, the battery gauge and the crosshairs are the game's (stage 5's start, [formats/fire.md](formats/fire.md) 7.5). Left: the rest of the HUD's gamecode (ammunition with guns, the scanner, the logs, messages: their events), the menus (and FIRe's `Localizer`), the gradients, filters and the GamePad's movies (stage 5), FIRe's native tween (the credits).
+The HUD, menus and GamePad screens: FIRe's player draws the movies' display lists and text and runs their ActionScript, and in play its manager runs the `.fir`'s players with the gamecode's events (`engine/src/engine/ui/fire`, [formats/fire.md](formats/fire.md) 8). The HUD's prompts, gauges, crosshairs, ammunition and logs, the scanner, and the backpack's PC screen run. Left: the menus (and FIRe's `Localizer`), remaining gradients and filters, and FIRe's native tween (the credits).
 
-Needing the engine proper: skinned and animated models, scripts (they switch lights, modifiers and fades, and start most sounds: condition-driven and activated emitters, music, voice, actor and weapon sounds; they also set which sectors keep updating, `ViD_SectoUpdateApply`), occluders and streaming. (Sector visibility is done: Renderer, Sectors.) (LOD switching is done: [formats/visual.md](formats/visual.md), LOD set.)
+The engine runs skinned and animated models, scripts, sector-gated object updates and streaming. SCR end-to-end mission paths and unsupported native paths remain in [gameplay/flow/scripts.md](gameplay/flow/scripts.md) 6 (T107–T109).
