@@ -70,6 +70,38 @@ void tracks(const big::Library& lib, std::string_view name) {
     }
 }
 
+void transportCheck(const big::Library& lib, std::string_view name) {
+    const u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
+    auto bytes = lib.read(key);
+    if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
+    const res::Resource resource(std::move(*bytes));
+    const auto timeline = k3d::parseEventTimeline(resource);
+    if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
+    k3d::EventTransport transport(*timeline);
+    transport.playAll();
+    struct Observation { int first = -1, last = -1, stop = -1; u32 applications = 0; };
+    std::vector<Observation> seen(timeline->tracks.size());
+    for (int frame = 0; frame < 20000; ++frame) {
+        transport.update(1.0f / 60.0f,
+                         [&](size_t track, size_t, f32) {
+                             auto& s = seen[track];
+                             if (s.first < 0) s.first = frame;
+                             s.last = frame;
+                             ++s.applications;
+                         },
+                         [&](size_t track) { seen[track].stop = frame; });
+        bool active = false;
+        for (size_t i = 0; i < transport.size(); ++i) active |= transport.running(i);
+        if (!active) break;
+        if (frame == 19999) throw std::runtime_error("TRE list did not finish in 20000 frames");
+    }
+    for (size_t i = 0; i < seen.size(); ++i)
+        std::cout << name << " track " << i << " type " << unsigned(timeline->tracks[i].type)
+                  << " first " << seen[i].first << " last " << seen[i].last
+                  << " stop " << seen[i].stop << " applications " << seen[i].applications << '\n';
+}
+
 void eventListsCheck(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t checked = 0;
@@ -145,7 +177,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 4) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --event-lists-check | --event-components-check | --all-event-components-check]\n";
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check]\n";
         return 2;
     }
     try {
@@ -158,6 +190,8 @@ int main(int argc, char** argv) {
             eventComponentsCheck(lib, true);
         } else if (argc == 4 && std::string_view(argv[2]) == "--tracks") {
             tracks(lib, argv[3]);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--transport-check") {
+            transportCheck(lib, argv[3]);
         } else if (argc == 4) {
             check(lib, argv[2], std::stoi(argv[3]));
         } else {

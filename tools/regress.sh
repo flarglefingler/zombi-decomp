@@ -464,6 +464,7 @@ TEXTS=(
   "video_event_lists|zd_bink --event-lists-check"
   "video_event_components|zd_bink --event-components-check"
   "all_event_components|zd_bink --all-event-components-check"
+  "video_intro_transport|zd_bink --transport-check CineEVT_INTRO.tre"
   "fire_check|zd_fire --check"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"

@@ -122,3 +122,26 @@ through their PC serializers. This reaches type-2/3/4 control points
 type-13 animation actions (`0x83C970`), and snapshot offset transforms
 (`0x843CA0` → `0x51A400`). This check establishes boundaries and references;
 their run-time effects still need the corresponding handlers.
+
+## Event transport
+
+The EXE's per-instance track state is 0x1c bytes per track. `0x6FF6B0`
+initializes its cue to zero and sets the running bit when the track has flag
+`0x100`. `EVE_PlayAll` (`0x772760`) and `EVE_PlayTrack` (`0x772920`) set that
+bit without rewinding; `EVE_IsTrackRunning` (`0x7725C0`) also rejects tracks
+with flag `0x1000`. The per-object event apply (`0x770770`) visits tracks in
+file order and calls their `+0x34` advance, generally `0x791060`. That advance
+applies the current cue through `+0x38`, moves at the serialized frame delay,
+loops at flag `0x200`, and calls `+0x54` to stop a completed track. `0x795490`
+seeks by cue and local time without executing passed cues. The last cue is a
+terminal marker. `k3d::EventTransport` keeps this common timing and exposes the
+per-type apply and stop callbacks; its sound, video, dialogue, camera, script,
+and world-action consumers are still being connected. `0x770B90` gives a
+running sound track special synchronization treatment, which must be retained
+when those consumers are installed.
+
+`zd_bink --transport-check CineEVT_INTRO.tre` advances the shipped intro at
+60 Hz and reports each track's first apply, last apply, stop and call count.
+The five tracks start together through `EVE_PlayAll`; the delayed dialogue and
+stock tracks first apply at frames 930 and 4071 respectively. This checks the
+transport's cue boundaries, not the playback of their effects.
