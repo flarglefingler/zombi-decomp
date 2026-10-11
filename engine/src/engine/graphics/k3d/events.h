@@ -32,6 +32,7 @@ struct EventVideoCue {
 };
 
 struct EventVideoTrack {
+    u32 trackIndex = 0;  // position in the TRE_'s ordered track list (0x70C200)
     u32 objectIndex = 0;
     u16 flags = 0;
     bool fullScreen = false;
@@ -42,10 +43,30 @@ struct EventVideoTrack {
     std::vector<EventVideoCue> cues;
 };
 
+// Sound track type 10 (0x791590 -> 0x788130, serialized by 0x790E40 and
+// 0x839B80). The SLib type is in each cue, not inferred from its extension:
+// for example the intro plays a type-3 .set and a type-5 .smx at frame zero.
+struct EventSoundCue {
+    u32 resourceKey = 0;
+    u32 frame = 0;
+    u32 slibType = 0;
+    u16 flags = 0;
+};
+
+struct EventSoundTrack {
+    u32 trackIndex = 0;
+    u32 objectIndex = 0;
+    u16 flags = 0;
+    f32 frameDelay = 0;
+    u32 durationFrames = 0;
+    std::vector<EventSoundCue> cues;
+};
+
 // Finds every type-0x18 track through the serialized track header and its
 // resolved Bink references. Other TRE_ track types can precede it; their
 // serializers do not need to be guessed to locate a video track.
 std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& trackList, const big::Library& library);
+std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& trackList, const big::Library& library);
 
 // The spin a track list describes, or nothing when it does anything else. Throws core::LoadError
 // on a malformed list.

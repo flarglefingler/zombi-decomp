@@ -43,9 +43,17 @@ void tracks(const big::Library& lib, std::string_view name) {
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
+    const auto soundTracks = k3d::parseEventSoundTracks(resource, lib);
+    for (const auto& track : soundTracks) {
+        std::cout << name << " track " << track.trackIndex << " sound object " << track.objectIndex << "\n";
+        for (const auto& cue : track.cues)
+            if (cue.resourceKey)
+                std::cout << "  frame " << cue.frame << " type " << cue.slibType
+                          << " sound " << lib.nameOf(cue.resourceKey) << "\n";
+    }
     const auto videoTracks = k3d::parseEventVideoTracks(resource, lib);
     for (const auto& track : videoTracks) {
-        std::cout << name << " video object " << track.objectIndex << " full " << track.fullScreen
+        std::cout << name << " track " << track.trackIndex << " video object " << track.objectIndex << " full " << track.fullScreen
                   << " target " << lib.nameOf(track.targetKey) << " mode " << track.videoTarget << "\n";
         for (const auto& cue : track.cues)
             if (cue.clipKey)

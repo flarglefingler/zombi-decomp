@@ -40,7 +40,19 @@ name their `.tex`. The three video tracks in each Safe House CCTV event list
 address object indices 1, 2 and 3, all naming the same output texture. The
 engine parser finds a complete type-`0x18` header and cue list with resolved
 Bink references rather than assuming it is the first track in a `.tre`.
+It checks the ordered header count against the list's declared count for all
+19 shipped Bink-referencing lists. [I, T111] The header scan uses the shipped
+editor marker `0x7F` and active bit `0x100`; the per-type serializers must
+replace it with sequential decoding.
 `0x795490` handles its timeline and `0x796900` loads and advances the player.
+
+Type-10 sound tracks use `0x791590` → `0x788130`, `0x790E40` and cue serializer
+`0x839B80` (the event header is `0x839230`). A cue gives a resource key and an
+SLib type. The intro's frame-zero sound is `CINE_Intro_VI.set`, type 3; a second
+track starts `Cine_00_Intro_SMX.smx`, type 5. The rebirth video likewise starts
+`CineEVT_Mus_Rebirth.set` and `SMX_CINE.smx` at frame zero. `zd_bink --tracks`
+prints these timed cues beside the video cues; this is an inspection path,
+not yet an event-playback path.
 
 An `ActivatorEvent` is class `0xBE0C20C6`, registered at DLL
 `0x1014EA50`; its `m_UserCanSkip` is offset `+0x94`, and its update is

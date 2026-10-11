@@ -23,26 +23,52 @@ bool hasExtension(const std::string& name, const char* extension) {
     return true;
 }
 
+struct TrackHeader { size_t start; u16 count; u8 type; };
+
+std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
+    resource.expectTag("TRE_");
+    if (resource.version() >= 0x25) return {};  // 0x70C200
+    const auto data = resource.data();
+    if (data.size() < 12) return {};
+    const u32 trackCount = core::readU32(data.data());
+    if (!trackCount || trackCount > 1024 || !(core::readF32(data.data() + 8) > 0)) return {};
+
+    // 0x70C200 reads each ordered track's object index, count and type before
+    // 0x791590 dispatches it. All shipped lists referencing Bink have exactly
+    // trackCount headers with the editor spec 0x7F and active flag 0x100.
+    // [I, T111] These marker bytes locate variable-length track boundaries;
+    // the individual serializers are being ported to replace the scan.
+    std::vector<TrackHeader> headers;
+    for (size_t start = 12; start + 27 <= data.size(); ++start) {
+        const u16 count = core::readU16(data.data() + start + 4);
+        const u8 type = data[start + 6];
+        if (count > 256 || data[start + 7] != 0x7f ||
+            !(core::readU16(data.data() + start + 8) & 0x100)) continue;
+        switch (type) {  // constructors registered at 0x791590
+            case 1: case 2: case 3: case 4: case 5: case 7: case 8: case 9:
+            case 10: case 11: case 12: case 13: case 14: case 16: case 17:
+            case 19: case 20: case 21: case 22: case 23: case 24:
+                headers.push_back({start, count, type});
+        }
+    }
+    if (headers.size() != trackCount) return {};
+    return headers;
+}
+
 }  // namespace
 
 std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource, const big::Library& library) {
-    resource.expectTag("TRE_");
     std::vector<EventVideoTrack> found;
-    if (resource.version() >= 0x25) return found;  // 0x70C200
     const auto data = resource.data();
-    if (data.size() < 12) return found;
-    const u32 trackCount = core::readU32(data.data());
-    if (!trackCount || trackCount > 1024) return found;
+    const auto headers = trackHeaders(resource);
+    if (headers.empty()) return found;
     const f32 frameDelay = core::readF32(data.data() + 8);
-    if (!(frameDelay > 0)) return found;
 
-    // 0x70C200's type dispatch leads to the video serializer at 0x796680.
-    // Search for its complete header and all of its 0x7965D0 event records.
-    // Matching a resolved .bik reference at the event's exact key offset
-    // distinguishes the header from the preceding tracks' arbitrary payloads.
-    for (size_t start = 12; start + 27 + 12 + 12 <= data.size(); ++start) {
-        const u16 count = core::readU16(data.data() + start + 4);
-        if (data[start + 6] != 0x18 || count == 0 || count > 256) continue;
+    // The video serializer is 0x796680; each cue is 0x7965D0. Verify the
+    // resolved clip keys as well as the common header before accepting it.
+    for (size_t index = 0; index < headers.size(); ++index) {
+        const auto [start, count, type] = headers[index];
+        if (type != 0x18 || count == 0) continue;
         const size_t events = start + 27;
         const size_t metadata = events + size_t(count) * 12;
         if (metadata + 12 > data.size()) continue;
@@ -53,6 +79,7 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
         if (fullScreen > 1 || (targetKey && !hasExtension(library.nameOf(targetKey), ".tex"))) continue;
 
         EventVideoTrack track;
+        track.trackIndex = u32(index);
         track.objectIndex = core::readU32(data.data() + start);
         track.flags = core::readU16(data.data() + start + 8);
         track.fullScreen = fullScreen != 0;
@@ -74,7 +101,40 @@ std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource
         if (!valid || !hasBink) continue;
         track.durationFrames = frame;
         found.push_back(std::move(track));
-        start = metadata + 11;
+    }
+    return found;
+}
+
+std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource, const big::Library& library) {
+    std::vector<EventSoundTrack> found;
+    const auto data = resource.data();
+    const auto headers = trackHeaders(resource);
+    if (headers.empty()) return found;
+    const f32 frameDelay = core::readF32(data.data() + 8);
+    for (size_t index = 0; index < headers.size(); ++index) {
+        const auto [start, count, type] = headers[index];
+        if (type != 10 || count == 0) continue;
+        const size_t events = start + 27;
+        if (events + size_t(count) * 12 > data.size() ||
+            (index + 1 < headers.size() && events + size_t(count) * 12 > headers[index + 1].start)) continue;
+        EventSoundTrack track;
+        track.trackIndex = u32(index);
+        track.objectIndex = core::readU32(data.data() + start);
+        track.flags = core::readU16(data.data() + start + 8);
+        track.frameDelay = frameDelay;
+        u32 frame = 0;
+        bool valid = true;
+        for (u16 i = 0; i < count; ++i) {
+            const size_t event = events + size_t(i) * 12;
+            const u32 stored = core::readU32(data.data() + event + 4);
+            const u32 key = resource.keyAt(event + 4, stored);
+            const u32 slibType = core::readU32(data.data() + event + 8);
+            if (key && library.nameOf(key).empty()) { valid = false; break; }
+            track.cues.push_back({key, frame, slibType ? slibType : 10,
+                                  core::readU16(data.data() + event)});
+            frame += core::readU16(data.data() + event + 2);
+        }
+        if (valid) { track.durationFrames = frame; found.push_back(std::move(track)); }
     }
     return found;
 }
