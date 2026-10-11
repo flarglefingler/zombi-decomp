@@ -111,6 +111,12 @@ public:
     virtual bool objectDestroyRequest(u32 object) {
         (void)object; return false;
     }
+    virtual bool objectResurrect(u32 object) {
+        (void)object; return false;
+    }
+    virtual bool cameraFocalSet(i32 view, f32 focal) {
+        (void)view; (void)focal; return false;
+    }
     virtual std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) {
         (void)object; (void)opcode; return std::nullopt;
     }
@@ -222,6 +228,7 @@ public:
     std::optional<u32> stackScalar() const;
     void clearExpressionStack();
     void setFrameDt(f32 dt) { frameDt_ = dt; }
+    void setEventCueFraction(f32 fraction) { eventCueFraction_ = fraction; }
 
 private:
     struct Address { u8* bytes = nullptr; size_t size = 0; bool writable = true; };
@@ -257,6 +264,7 @@ private:
     std::unordered_map<u32, WideRef> wideRefs_;
     u32 nextWideRef_ = 0xE0000000u;
     std::vector<Address> stack_;
+    f32 eventCueFraction_ = 1.0f;  // 0x770770 -> 0x791060 -> OBJ_RotateLocal (0x6D1A00)
     // [I, T108] The PC keeps procedure locals in one scratch buffer (0x6F5A90).
     // Preserve each host child frame when a nested call yields to the scheduler.
     struct SuspendedProcedure {

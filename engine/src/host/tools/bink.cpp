@@ -70,6 +70,33 @@ void tracks(const big::Library& lib, std::string_view name) {
     }
 }
 
+void scriptCues(const big::Library& lib, std::string_view name) {
+    const u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
+    auto bytes = lib.read(key);
+    if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
+    const res::Resource resource(std::move(*bytes));
+    for (const auto& track : k3d::parseEventScriptTracks(resource)) {
+        for (size_t i = 0; i < track.cues.size(); ++i) {
+            const auto& cue = track.cues[i];
+            if (cue.words.empty()) continue;
+            std::cout << name << " track " << track.trackIndex << " cue " << i << " frame " << cue.frame;
+            for (u32 word : cue.words)
+                std::cout << ' ' << std::hex << std::setw(8) << std::setfill('0') << word << std::dec;
+            std::cout << '\n';
+        }
+    }
+}
+
+void allScriptCues(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    for (const auto& archive : lib.archives())
+        for (const auto& entry : archive->entries())
+            if (seen.insert(entry.key).second && entry.name.size() >= 4 &&
+                entry.name.substr(entry.name.size() - 4) == ".tre")
+                scriptCues(lib, entry.name);
+}
+
 void transportCheck(const big::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
@@ -177,7 +204,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 4) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check]\n";
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check]\n";
         return 2;
     }
     try {
@@ -188,8 +215,12 @@ int main(int argc, char** argv) {
             eventComponentsCheck(lib, false);
         } else if (argc == 3 && std::string_view(argv[2]) == "--all-event-components-check") {
             eventComponentsCheck(lib, true);
+        } else if (argc == 3 && std::string_view(argv[2]) == "--all-script-cues") {
+            allScriptCues(lib);
         } else if (argc == 4 && std::string_view(argv[2]) == "--tracks") {
             tracks(lib, argv[3]);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--script-cues") {
+            scriptCues(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--transport-check") {
             transportCheck(lib, argv[3]);
         } else if (argc == 4) {

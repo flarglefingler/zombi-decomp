@@ -1,12 +1,38 @@
 #include "k3d/event_modifier.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "core/log.h"
 #include "obj/object.h"
 
 namespace k3d {
 
 EventModifier::EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file)
-    : obj::Modifier(obj::kComponentEvents, fileKey, objectKey), file_(std::move(file)) {}
+    : obj::Modifier(obj::kComponentEvents, fileKey, objectKey), file_(std::move(file)), transport_(file_->timeline) {}
+
+void EventModifier::apply(f32 dt) {
+    // 0x770770 is the class-13 per-object apply. The world attaches the
+    // family consumers before it advances a track, so no cue is lost.
+    if (applyCue_) advance(dt);
+}
+
+u32 EventModifier::currentFrameNumber() const {
+    // EVE_GetCurrentFrameNumber (0x772320) takes the greatest current
+    // frame among tracks whose running bit is set.
+    u32 frame = 0;
+    const f32 delay = file_->timeline.frameDelay;
+    if (!(delay > 0)) return 0;
+    for (size_t i = 0; i < transport_.size(); ++i) {
+        if (!transport_.running(i)) continue;
+        const auto& state = transport_.state(i);
+        const auto& track = file_->timeline.tracks[i];
+        if (track.cues.empty()) continue;
+        const f32 time = f32(track.cues[state.cueIndex].frame) * delay + state.cueTime;
+        frame = std::max(frame, u32(u16((time / delay + 0.5f) - 0.0001f))); // 0x6FF0D0
+    }
+    return frame;
+}
 
 std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);

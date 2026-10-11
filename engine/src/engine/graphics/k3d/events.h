@@ -131,6 +131,7 @@ public:
     using StopTrack = std::function<void(size_t track)>;
 
     explicit EventTransport(const EventTimeline& timeline);
+    void reset();
     void playAll();
     void playTrack(size_t track);
     void stopAll(const StopTrack& stop);

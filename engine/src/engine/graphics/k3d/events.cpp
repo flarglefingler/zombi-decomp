@@ -249,7 +249,12 @@ std::optional<EventTimeline> parseEventTimeline(const res::Resource& resource) {
 }
 
 EventTransport::EventTransport(const EventTimeline& timeline) : timeline_(timeline), states_(timeline.tracks.size()) {
+    reset();
+}
+
+void EventTransport::reset() {
     for (size_t i = 0; i < states_.size(); ++i) {
+        states_[i] = {};
         const EventTrackRef& track = timeline_.tracks[i];
         // 0x6FF6B0: reset to cue zero and copy the track's play-on-load bit.
         if (track.flags & 0x100) states_[i].flags |= 1;

@@ -26,6 +26,13 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (451, 'i64', 'zd_MDF* event, i64 track', 'event track running bit, except disabled flag 0x1000 (0x7725C0)', '0x007725c0'),
+    (452, 'void', 'zd_MDF* event', 'enable every event track without rewinding (0x772760)', '0x00772760'),
+    (453, 'void', 'zd_MDF* event, i64 track', 'enable one event track without rewinding (0x772920)', '0x00772920'),
+    (454, 'void', 'zd_MDF* event', 'reset every event track to its start state (0x772A80 -> 0x6FF5E0)', '0x00772a80'),
+    (463, 'void', 'zd_MDF* event', 'stop every event track through its type cleanup (0x773DA0)', '0x00773da0'),
+    (2196, 'i64', 'zd_MDF* event', 'greatest running event-track frame (0x772320 -> 0x6FF0D0)', '0x00772320'),
+    (2719, 'void', 'zd_MDF* event', 'empty PC native (0x829D80)', '0x00829d80'),
     (1788, 'i64', 'const core::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount',
      "the actor's sector list and the world's active counts (0x602340)", '0x006c9820'),
     (616, 'zd_OBJ*', 'i64 list, i64 world, i64 index, i64 flags',

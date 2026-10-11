@@ -190,6 +190,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 case 0x00150000:
                 case 0x00180000:
                 case 0x00190000:
+                case 0x001A0000:
                     require(ip, 2); pushValue(code[ip + 1]); ip += 2; break;
                 case 0x00170000:
                 case 0x005F0000: {  // 0x700120: inline bytes; 0x5F is UTF-16LE (0x6EDD90)
@@ -494,6 +495,15 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pushValue(u32(*count));
                     ++ip; break;
                 }
+                case 0x1C850000: {  // 0x64A190: CAM_ViewFocalSet, 0.05..2.8 rad
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR camera has no world host"};
+                    const f32 focal = std::bit_cast<f32>(load(pop()));
+                    const i32 view = i32(load(pop()));
+                    if (!nativeHost_->cameraFocalSet(view, focal))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR camera view is unresolved"};
+                    ++ip; break;
+                }
                 case 0x1C8D0000:  // 0x64A280: CAM_ViewHorizonGet
                 case 0x1C8E0000:  // 0x64AA40: CAM_ViewSightGet
                 case 0x1C920000: {  // 0x64A5A0: CAM_ViewPosGet
@@ -748,6 +758,30 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (!nativeHost_->objectDestroyRequest(selected))
                         return {EvalResult::Unsupported, ip, 0, op, "SCR destroyed object is unresolved"};
                     if (selected == baseObject_) return {EvalResult::Returned, ip + 1, 0, op, {}};
+                    ++ip; break;
+                }
+                case 0x1BEFFFFF: {  // 0x6D0EF0 -> 0x6D0F30: OBJ_Resurrect
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object resurrect has no world host"};
+                    const u32 selected = currentObject_;
+                    currentObject_ = baseObject_;
+                    if (!nativeHost_->objectResurrect(selected))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR resurrect object is unresolved"};
+                    ++ip; break;
+                }
+                case 0x1BBCFFFF:
+                case 0x1BC3FFFF: {  // 0x6D1670/0x6D1860 -> 0x6D1A00: local rotation
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR object rotation has no world host"};
+                    const f32 z = op == 0x1BBCFFFF ? std::bit_cast<f32>(load(pop())) * eventCueFraction_ : 0.0f;
+                    const f32 y = std::bit_cast<f32>(load(pop())) * eventCueFraction_;
+                    const f32 x = op == 0x1BBCFFFF ? std::bit_cast<f32>(load(pop())) * eventCueFraction_ : 0.0f;
+                    const u32 selected = currentObject_;
+                    currentObject_ = baseObject_;
+                    if ((x != 0.0f && !nativeHost_->objectRotateLocal(selected, 0, x)) ||
+                        (y != 0.0f && !nativeHost_->objectRotateLocal(selected, 1, y)) ||
+                        (z != 0.0f && !nativeHost_->objectRotateLocal(selected, 2, z)))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR local rotation object is unresolved"};
                     ++ip; break;
                 }
                 case 0x189CFFFF:  // 0x6D04B0: OBJ_PosGet

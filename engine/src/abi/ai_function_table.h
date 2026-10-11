@@ -93,7 +93,14 @@ struct AIFunctionTable {
     f32 (*DYN_ZDMSizeGet)(zd_MDF* dyn, i64 zdm);  // 444, exe 0x7B6430: a shape's size: a sphere's radius, a box's largest extent, an ellipsoid's largest radius; -1 past the last
     void* zd_unused_445_446[2];
     i64 (*DYN_ZDMTypeGet)(zd_MDF* dyn, i64 zdm);  // 447, exe 0x7B69D0: the ZDM's shape type (byte 0 of its 0x28-byte record), -1 past the last
-    void* zd_unused_448_581[134];
+    void* zd_unused_448_450[3];
+    i64 (*EVE_IsTrackRunning)(zd_MDF* event, i64 track);  // 451, exe 0x7725C0: event track running bit, except disabled flag 0x1000 (0x7725C0)
+    void (*EVE_PlayAll)(zd_MDF* event);  // 452, exe 0x772760: enable every event track without rewinding (0x772760)
+    void (*EVE_PlayTrack)(zd_MDF* event, i64 track);  // 453, exe 0x772920: enable one event track without rewinding (0x772920)
+    void (*EVE_ReinitAll)(zd_MDF* event);  // 454, exe 0x772A80: reset every event track to its start state (0x772A80 -> 0x6FF5E0)
+    void* zd_unused_455_462[8];
+    void (*EVE_StopAll)(zd_MDF* event);  // 463, exe 0x773DA0: stop every event track through its type cleanup (0x773DA0)
+    void* zd_unused_464_581[118];
     i64 (*IO_KeyboardKeyJustPressed)(i64 virtualKey);  // 582, exe 0x6BDC00: the key went down since the last frame
     i64 (*IO_KeyboardKeyJustReleased)(i64 virtualKey);  // 583, exe 0x6BDCC0: the key went up since the last frame
     i64 (*IO_KeyboardKeyPressed)(i64 virtualKey);  // 584, exe 0x6BDD80: the key is held (a Windows virtual key)
@@ -308,7 +315,9 @@ struct AIFunctionTable {
     void* zd_unused_1966_2003[38];
     void (*SKL_GlobalHorizonGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 2004, exe 0x715A90: a bone's world X axis (its world matrix's first row), zero for an unknown bone
     void (*SKL_GlobalSightGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 2005, exe 0x716850: a bone's world Y axis, its sight (its world matrix's second row), zero for an unknown bone
-    void* zd_unused_2006_2249[244];
+    void* zd_unused_2006_2195[190];
+    i64 (*EVE_GetCurrentFrameNumber)(zd_MDF* event);  // 2196, exe 0x772320: greatest running event-track frame (0x772320 -> 0x6FF0D0)
+    void* zd_unused_2197_2249[53];
     void (*OBJ_MdfMergeById)(zd_OBJ* object, zd_OBJ* from, i64 type, i64 id);  // 2250, exe 0x6CFCD0: a copy of from's modifier of that class and ID inserted among the object's by class order (0x631C70)
     void* zd_unused_2251_2271[21];
     void (*ACT_TreeVarFloatSet)(zd_MDF* kit, i64 tree, i64 key, f32 value);  // 2272, exe 0x801B30: a tree variable's value
@@ -382,7 +391,7 @@ struct AIFunctionTable {
     i64 (*MATANIM_CreateInstanceAnimSpec)(zd_MDF* visual, i64 sub, const zd_MaterialRef* material);  // 2715, exe 0x7D5420: the visual's material animation for one element, copied from the specified .mta (0x4D0C90)
     void* zd_unused_2716_2717[2];
     i64 (*ACT_CurSignalSoundBankGet)(zd_MDF* kit, i64 list, i64 index);  // 2718, exe 0x7F8F70: a crossed sound signal's m_soundBank (the kit's bank)
-    void* zd_unused_2719_2719[1];
+    void (*EVE_Skip)(zd_MDF* event);  // 2719, exe 0x829D80: empty PC native (0x829D80)
     i64 (*MATANIM_CustomBitsGetInst)(zd_MDF* visual, i64 inst, i64 level);  // 2720, exe 0x7D5840: the group (+0x14) of the instance's level `level` (0x4D2710), 0 past the last
     void* zd_unused_2721_2723[3];
     zd_OBJ* (*TBL_DuplicateShapeObj)(zd_MDF* table, i64 channel, i64 id, core::Mat4* bind);  // 2724, exe 0x739D00: a copy of the table's shape object of that bone and id (0x6A0D50; 0x633320(1, 0, 1), 0x632560), placed by the inverse of the bone's bind matrix (the .skn's, its object space, into `bind`) composed with its own transform; null without one
@@ -443,6 +452,11 @@ static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosGet) == 442 * sizeof(void
 static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosSet) == 443 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMSizeGet) == 444 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMTypeGet) == 447 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, EVE_IsTrackRunning) == 451 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, EVE_PlayAll) == 452 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, EVE_PlayTrack) == 453 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, EVE_ReinitAll) == 454 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, EVE_StopAll) == 463 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, IO_KeyboardKeyJustPressed) == 582 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, IO_KeyboardKeyJustReleased) == 583 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, IO_KeyboardKeyPressed) == 584 * sizeof(void*));
@@ -573,6 +587,7 @@ static_assert(offsetof(AIFunctionTable, ACT_ActionItemsNbGet) == 1960 * sizeof(v
 static_assert(offsetof(AIFunctionTable, ACT_CurActionNodeSet) == 1965 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalHorizonGet) == 2004 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalSightGet) == 2005 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, EVE_GetCurrentFrameNumber) == 2196 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfMergeById) == 2250 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarFloatSet) == 2272 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurNumSignalsGet) == 2328 * sizeof(void*));
@@ -618,6 +633,7 @@ static_assert(offsetof(AIFunctionTable, MATANIM_AddProjDesc) == 2706 * sizeof(vo
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CreateInstanceAnimSpec) == 2715 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundBankGet) == 2718 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, EVE_Skip) == 2719 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CustomBitsGetInst) == 2720 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_DuplicateShapeObj) == 2724 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_PauseIsActive) == 2725 * sizeof(void*));

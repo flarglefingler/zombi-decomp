@@ -63,12 +63,18 @@ loads each in order through `0x791590`; `0x770770` advances enabled tracks.
 `0x772760` turns every track on, while `0x7725C0` tests the state of one track.
 A complete cinematic player therefore needs the event runtime and its gamecode
 activator (`0x1014DCE0`), not just a call that starts a Bink decoder.
-The type-1 script cue serializer (`0x839340`) is decoded for inspection: it
-stores a word count, then count minus one bytecode words. The 19 Bink lists
-contain 126 such tracks and 401 cues. Their native calls are object render and
-apply control (`0x1903FFFF`, `0x1902FFFF`), object destruction (`0x19D2FFFF`),
-object rotation (`0x1BEFFFFF`), modifier apply (`0x3A9AFFFF`) and custom bits
-(`0x1B58FFFF`); the existing SCR evaluator handles those opcodes.
+The type-1 script cue serializer (`0x839340`) stores a word count, then count
+minus one bytecode words. The 19 Bink lists contain 126 such tracks and 401
+cues. Across all 250 shipped event lists, 1,636 cues have bytecode. The EXE's
+`0x618F30`/`0x657520`/native registries identify object render and apply
+control (`0x1903FFFF`, `0x1902FFFF`), destroy (`0x19D2FFFF`), **resurrect**
+(`0x1BEFFFFF`, `0x6D0EF0` → `0x6D0F30`), modifier apply (`0x3A9AFFFF`), custom
+bits (`0x1B58FFFF`), local rotation (`0x1BBCFFFF`, `0x1BC3FFFF`), and camera
+focal/view changes (`0x1C850000`, `0x1C9A0000`). The earlier identification of
+`0x1BEFFFFF` as rotation was wrong: it is `OBJ_Resurrect`. The shared SCR
+evaluator now has the registered literal `0x001A0000`, resurrect, rotations and
+focal setting. Its `CAM_ViewSet` object argument still needs its runtime
+resolution traced before the 12 shipped cues with `0x1C9A0000` can execute.
 
 An `ActivatorEvent` is class `0xBE0C20C6`, registered at DLL
 `0x1014EA50`; its `m_UserCanSkip` is offset `+0x94`, and its update is
@@ -139,6 +145,16 @@ per-type apply and stop callbacks; its sound, video, dialogue, camera, script,
 and world-action consumers are still being connected. `0x770B90` gives a
 running sound track special synchronization treatment, which must be retained
 when those consumers are installed.
+
+The EVE AI-table functions currently mirrored are indices 451
+(`IsTrackRunning`, `0x7725C0`), 452 (`PlayAll`, `0x772760`), 453
+(`PlayTrack`, `0x772920`), 454 (`ReinitAll`, `0x772A80`), 463 (`StopAll`,
+`0x773DA0`), 2196 (`GetCurrentFrameNumber`, `0x772320`) and the PC's empty
+2719 (`Skip`, `0x829D80`). The header is generated from `tools/abi_table.py`.
+`StopAll` passes each track to its type's stop callback; the modifier advances
+in the object pass after those callbacks are installed. `zd_scr --vm-check`
+checks the shipped EVE bytecode shapes for resurrect, rotation and focal
+setting, including the event cue's rotation fraction (`0x6D1A00`).
 
 `zd_bink --transport-check CineEVT_INTRO.tre` advances the shipped intro at
 60 Hz and reports each track's first apply, last apply, stop and call count.

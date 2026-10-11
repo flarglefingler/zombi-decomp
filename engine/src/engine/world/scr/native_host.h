@@ -55,6 +55,8 @@ public:
     std::optional<u32> objectDuplicate(u32 object,
                                        std::optional<std::array<f32, 3>> position) override;
     bool objectDestroyRequest(u32 object) override;
+    bool objectResurrect(u32 object) override;
+    bool cameraFocalSet(i32 view, f32 focal) override;
     std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) override;
     bool objectPosSet(u32 object, std::array<f32, 3> position) override;
     bool objectPosSetCut(u32 object, std::array<f32, 3> position) override;

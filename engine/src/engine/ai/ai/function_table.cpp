@@ -53,6 +53,13 @@ AIFunctionTable build() {
     t.K3D_RatioSet = k3d::K3D_RatioSet;
     t.K3D_ClearUncoveredScreenSet = k3d::K3D_ClearUncoveredScreenSet;
     t.K3D_LodOffsetSet = k3d::K3D_LodOffsetSet;
+    t.EVE_IsTrackRunning = k3d::EVE_IsTrackRunning;
+    t.EVE_PlayAll = k3d::EVE_PlayAll;
+    t.EVE_PlayTrack = k3d::EVE_PlayTrack;
+    t.EVE_StopAll = k3d::EVE_StopAll;
+    t.EVE_ReinitAll = k3d::EVE_ReinitAll;
+    t.EVE_GetCurrentFrameNumber = k3d::EVE_GetCurrentFrameNumber;
+    t.EVE_Skip = k3d::EVE_Skip;
     t.DYN_FlagsSet = dyn::DYN_FlagsSet;
     t.DYN_FrictionGet = dyn::DYN_FrictionGet;
     t.DYN_FrictionModel_MinSpeedSet = dyn::DYN_FrictionModel_MinSpeedSet;

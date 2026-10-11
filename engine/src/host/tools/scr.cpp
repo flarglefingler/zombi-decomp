@@ -541,6 +541,34 @@ int vmCheck() {
     strings.erase(first);
     if (strings.display(u"again", {0, 0, 0}, 0, 0) != first)
         throw std::runtime_error("SCR STR deleted handle was not reused");
+    struct EventProbe final : scr::NativeHost {
+        bool resurrected = false, rotated = false, focal = false;
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        bool objectResurrect(u32 object) override {
+            resurrected = object == 0x12345678;
+            return resurrected;
+        }
+        bool objectRotateLocal(u32 object, u32 axis, f32 angle) override {
+            rotated = object == 0x12345678 && axis == 1 && angle == 0.25f;
+            return rotated;
+        }
+        bool cameraFocalSet(i32 view, f32 value) override {
+            focal = view == 0 && value == 0.6f;
+            return focal;
+        }
+    } eventProbe;
+    scr::Evaluator eventEvaluator(variables, nullptr, nullptr, &eventProbe);
+    eventEvaluator.setEventCueFraction(0.5f);
+    const u32 eventStream[] = {
+        0x00190000, 0x12345678, 0x080C0000, 0x1BEFFFFF,
+        0x00190000, 0x12345678, 0x080C0000,
+        0x00150000, std::bit_cast<u32>(0.5f), 0x1BC3FFFF,
+        0x00140000, 0, 0x00150000, std::bit_cast<u32>(0.6f), 0x1C850000, 0,
+    };
+    const scr::EvalResult eventResult = eventEvaluator.run(eventStream);
+    if (eventResult.status != scr::EvalResult::Returned || !eventProbe.resurrected ||
+        !eventProbe.rotated || !eventProbe.focal)
+        throw std::runtime_error("EVE script opcode bridge check failed: " + eventResult.reason);
     std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23\n");
     return 0;
 }
