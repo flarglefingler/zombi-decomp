@@ -73,6 +73,9 @@
 #include "devconsole/devconsole.h"  // devconsole: the developer console (docs/devconsole.md)
 #include "dyn/dyn.h"
 #include "fire/movie.h"
+#include "k3d/material.h"
+#include "str/font_data.h"
+#include "str/system.h"
 #include "fire/display_list/movie_clip.h"
 #include "fire/debug_run.h"
 #include "fire/movie_element.h"
@@ -663,7 +666,7 @@ int main(int argc, char** argv) {
     std::string dataDir = "references/app_339230/depot_339231/Data";
     std::string worLog;
     bool worLogProvided = false;
-    std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg;
+    std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg, strTest;
     bool allSlots = false;
     bool listWogs = false;
     std::string listFilter;
@@ -721,6 +724,7 @@ int main(int argc, char** argv) {
             if (i + 1 < argc && argv[i + 1][0] != '-') listFilter = argv[++i];
         }
         else if (a == "--screenshot") screenshot = value();
+        else if (a == "--str-test") strTest = value();  // renderer fixture: text through FONTS.mat/FOD
         else if (a == "--display") {
             const std::string v = value();
             if (v != "0" && v != "1" && v != "2") {
@@ -894,6 +898,16 @@ int main(int argc, char** argv) {
     void* device = platform::createMetalDevice();
     render::Renderer renderer(device, (executableDir() / "shaders").string());
     renderer.setScene(scene, assets);
+    if (!strTest.empty()) {
+        const auto fontBytes = library.read(0xDB0110E3u);  // shipped FONTS.mat
+        if (!fontBytes) throw core::LoadError("STR test: FONTS.mat missing");
+        const std::vector<u32> submaterials = k3d::parseMaterialList(res::Resource(*fontBytes));
+        static const int fontIdentity = 0;
+        str::system().selectMaterial(&fontIdentity, str::materialSources(library, submaterials));
+        std::u16string wide;
+        for (unsigned char c : strTest) wide.push_back(char16_t(c));
+        str::system().display(wide, {0.5f, 0.5f, 0}, 0, 0);
+    }
     vfx::ParticleWorld particles(scene, assets);
     renderer.setParticles(&particles, assets);
     // The collision objects: what the player walks on (play mode), and with ZD_SHOW_COLLISION drawn

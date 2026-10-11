@@ -346,6 +346,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     { core::perf::Scope scope(core::perf::SceneEncode);
       fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction); }
     depthCull.distance = 0;
+    encodeStr(cb, w, h);  // 0x47FD00: STR quads flush before 0x4B8F70's post chain.
     { core::perf::Scope scope(core::perf::PostEncode);
       encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats); }
     if (debug.collision && ensureCollision()) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)

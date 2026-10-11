@@ -37,6 +37,7 @@ public:
     // Returns zero for the same material; otherwise the number of usable font sources.
     i32 selectMaterial(const void* material, std::vector<std::optional<GlyphSource>> sources);
     const Entry* entry(i32 index) const;
+    const std::deque<Entry>& entries() const { return entries_; }
     const std::vector<std::optional<GlyphSource>>& sources() const { return sources_; }
 
 private:

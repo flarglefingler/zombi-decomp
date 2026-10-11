@@ -55,6 +55,7 @@ std::vector<std::optional<GlyphSource>> materialSources(const big::Library& libr
             source.width = width;
             source.height = height;
             source.textureKey = textureKey;
+            layerList.layers[0].diffuseMultiplier(source.colorMul);
             sources[i] = std::move(source);
             break;
         }

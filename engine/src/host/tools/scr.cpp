@@ -21,6 +21,7 @@
 #include "scr/rule_states.h"
 #include "scr/runtime.h"
 #include "str/system.h"
+#include "str/layout.h"
 #include "wor/objects.h"
 #include "wor/world.h"
 
@@ -724,6 +725,14 @@ int main(int argc, char** argv) {
             !fonts[0] || fonts[0]->width != 512 || fonts[0]->height != 512 ||
             fonts[0]->uv[65][1] <= fonts[0]->uv[65][0])
             throw std::runtime_error("FONTS.mat did not build its four shipped FOD sources");
+        const str::Entry* textEntry = str::system().entry(i32(textIndex));
+        if (!textEntry) throw std::runtime_error("shipped LD_Text_Create lost its STR entry");
+        const str::TextLayout textLayout = str::layout(*textEntry, fonts, 1280, 720);
+        if (textLayout.glyphs.size() != 3 || textLayout.glyphs[0].character != u'H' ||
+            textLayout.glyphs[1].character != u'I' || textLayout.glyphs[2].character != u'!' ||
+            textLayout.glyphs[0].textureKey != fonts[0]->textureKey ||
+            textLayout.glyphs[1].x <= textLayout.glyphs[0].x)
+            throw std::runtime_error("shipped FOD glyph layout did not place HI!");
         str::system().erase(i32(textIndex));
         // This isolated fixture started with a Safe House object. The Front Gates
         // script's ao_thunder references are placed objects in that area's world,

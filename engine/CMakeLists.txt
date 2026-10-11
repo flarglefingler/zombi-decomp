@@ -231,6 +231,7 @@ add_library(zd_engine STATIC
   src/engine/world/scr/rule_states.cpp
   src/engine/world/scr/runtime.cpp
   src/engine/ui/str/font_data.cpp
+  src/engine/ui/str/layout.cpp
   src/engine/ui/str/system.cpp
   src/engine/world/obj/modifier.cpp
   src/engine/world/obj/modifier_header.cpp
@@ -834,6 +835,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/debug.mm
   src/host/render/metal/gpu_profiler.mm
   src/host/render/metal/fire.mm
+  src/host/render/metal/str.mm
 )
 add_library(zd_render STATIC ${ZD_RENDER_SOURCES})
 target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework CoreGraphics" "-framework ImageIO"

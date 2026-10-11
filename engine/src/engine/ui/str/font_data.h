@@ -17,6 +17,7 @@ struct GlyphSource {
     f32 scaleX = 1, scaleY = 1;
     u16 width = 0, height = 0;
     u32 textureKey = 0;
+    f32 colorMul[4] = {1, 1, 1, 1};  // SimpleSprite VS_Element.f4_DiffuseColorMul
 };
 
 GlyphSource parseFontData(const res::Resource& resource);
