@@ -7,6 +7,7 @@
 
 #include "big/archive.h"
 #include "bink/stream.h"
+#include "k3d/event_modifier.h"
 #include "k3d/events.h"
 #include "res/resource.h"
 
@@ -106,17 +107,55 @@ void eventListsCheck(const big::Library& lib) {
     if (checked != 19) throw std::runtime_error("expected 19 shipped Bink event lists");
 }
 
+void eventComponentsCheck(const big::Library& lib, bool all) {
+    std::unordered_set<u32> seen;
+    size_t checked = 0;
+    for (const auto& archive : lib.archives()) {
+        for (const auto& entry : archive->entries()) {
+            if (!seen.insert(entry.key).second ||
+                entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".eve") continue;
+            auto bytes = lib.read(entry.key);
+            if (!bytes) throw std::runtime_error(entry.name + ": unreadable component");
+            const res::Resource event(std::move(*bytes));
+            const auto at = event.data();
+            if (event.tag() != "EVE" || at.size() < 0x16)
+                throw std::runtime_error(entry.name + ": invalid component");
+            const u32 key = event.keyAt(0x12, core::readU32(at.data() + 0x12));
+            auto trackBytes = lib.read(key);
+            if (!trackBytes) throw std::runtime_error(entry.name + ": absent TRE_ reference");
+            const res::Resource list(std::move(*trackBytes));
+            bool hasVideo = false;
+            for (const auto& ref : list.refs()) {
+                const std::string name = lib.nameOf(ref.key);
+                if (name.size() >= 4 && name.substr(name.size() - 4) == ".bik") hasVideo = true;
+            }
+            if (!hasVideo && !all) continue;
+            auto modifier = k3d::EventModifier::load(lib, entry.key, 0);
+            std::cout << entry.name << " list " << lib.nameOf(modifier->component().trackListKey)
+                      << " tracks " << modifier->component().timeline.tracks.size() << '\n';
+            ++checked;
+        }
+    }
+    if (checked != (all ? 250u : 19u))
+        throw std::runtime_error(all ? "expected 250 shipped event components"
+                                     : "expected 19 shipped Bink event components");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 4) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --event-lists-check]\n";
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --event-lists-check | --event-components-check | --all-event-components-check]\n";
         return 2;
     }
     try {
         big::Library lib(argv[1]);
         if (argc == 3 && std::string_view(argv[2]) == "--event-lists-check") {
             eventListsCheck(lib);
+        } else if (argc == 3 && std::string_view(argv[2]) == "--event-components-check") {
+            eventComponentsCheck(lib, false);
+        } else if (argc == 3 && std::string_view(argv[2]) == "--all-event-components-check") {
+            eventComponentsCheck(lib, true);
         } else if (argc == 4 && std::string_view(argv[2]) == "--tracks") {
             tracks(lib, argv[3]);
         } else if (argc == 4) {

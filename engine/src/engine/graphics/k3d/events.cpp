@@ -91,10 +91,36 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                     if (words > 65536 || !skip(4u + size_t(words ? words - 1 : 0) * 4u)) return {};
                     break;
                 }
-                case 2:  // 0x83DAF0: shipped events have no extended control points
-                case 20: // 0x843CA0: shipped snapshot flags have no offset transform
-                    if (!skip(12)) return {};
+                case 2:
+                case 3:
+                case 4: { // 0x83DAF0 / 0x83F3F0 / 0x840160: value and control points
+                    if (flags & 0x20) {
+                        if (pos + 8 > data.size()) return {};
+                        const u32 pointType = core::readU32(data.data() + pos);
+                        const u32 points = core::readU32(data.data() + pos + 4);
+                        if (pointType > 4 || points > 4096) return {};
+                        // 0x858B80: type, point count, Vec3 points, then one
+                        // time key per three interior points (0x8588E0).
+                        const u32 timeKeys = points < 3 ? 0 : (points - 2) / 3;
+                        if (!skip(8u + size_t(points) * 12u + size_t(timeKeys) * 4u)) return {};
+                    }
+                    if (flags & 0x100) return {}; // 0xB61080 stock variant awaits its serializer
+                    if (!skip(type == 2 ? 12 : type == 3 ? 16 : 36)) return {}; // 0x4EA410
                     break;
+                }
+                case 7:
+                case 8:
+                case 9: // 0x83C140: Vec3 plus two control Vec3s since v0x21
+                    if (flags & 0x100) return {}; // 0xB61080 stock variant
+                    if (!skip(36)) return {};
+                    break;
+                case 20: { // 0x843CA0: snapshot may carry an offset transform
+                    if (pos + 12 > data.size()) return {};
+                    const u32 snapshotFlags = core::readU32(data.data() + pos + 8);
+                    if (!skip(12)) return {};
+                    if ((snapshotFlags & 1) && !skip(0x90)) return {}; // 0x51A400
+                    break;
+                }
                 case 10: // 0x839B80: resource and SLib type
                 case 21: // 0x8414A0: OLI key and owner alias
                 case 24: // 0x7965D0: Bink key and dummy
@@ -118,8 +144,57 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                             // camera mark/version, inter flags, rotation, translation,
                             // focal value/type and focal interpolation parameters
                             if (!skip(4 + 4 + 1 + 48 + 12 + 4 + 4 + 8)) return {};
+                            // Version >= 0x21 reads interpolation points and
+                            // optional channel reference after the fixed block.
+                            // 0x844160 -> 0x858B80 / 0x8588E0.
+                            if (flags & 0x20) {
+                                if (pos + 8 > data.size()) return {};
+                                const u32 pointType = core::readU32(data.data() + pos);
+                                const u32 points = core::readU32(data.data() + pos + 4);
+                                if (pointType > 4 || points > 4096) return {};
+                                const u32 timeKeys = points < 3 ? 0 : (points - 2) / 3;
+                                if (!skip(8u + size_t(points) * 12u + size_t(timeKeys) * 4u)) return {};
+                            }
+                            if ((flags & 0x8000) && !skip(8)) return {};
+                            if (flags & 0x100) return {}; // 0xB61080 stock variant
+                        } else if (cameraType == 2) {
+                            // 0x844A60 chooses an order from 0x7375F0. The
+                            // order type 2's camera shake is 0x7A3210;
+                            // order type 1's attached camera is 0x7A2440.
+                            if (pos + 12 > data.size()) return {};
+                            const u32 orderType = core::readU32(data.data() + pos + 8);
+                            pos += 12;
+                            if (pos + 4 > data.size()) return {};
+                            const u32 orderVersion = core::readU32(data.data() + pos);
+                            if (orderType == 2) {
+                                if (!skip(orderVersion > 1 ? 48 : 44)) return {};
+                            } else if (orderType == 1) {
+                                if (pos + 16 > data.size()) return {};
+                                const u32 orderFrame = core::readU32(data.data() + pos + 12);
+                                pos += 16; // version, owner, channel, frame
+                                if ((orderFrame != 0 || orderVersion < 2) && !skip(12)) return {};
+                                if (pos + 5 > data.size()) return {};
+                                pos += 1; // 0x7A2440's byte parameter
+                                const u32 hasBlendCurve = core::readU32(data.data() + pos);
+                                if (!skip(4) || hasBlendCurve) return {}; // 0xB61080
+                                if (orderVersion > 2 && !skip(4)) return {};
+                            } else return {};
                         } else if (cameraType != 0) return {};
                     }
+                    break;
+                }
+                case 13: { // 0x83C970: animation action and playback speed
+                    if (pos + 1 > data.size()) return {};
+                    const u8 mark = data[pos++];
+                    const u32 version = mark == 0xff && pos + 4 <= data.size()
+                                            ? core::readU32(data.data() + pos) : 0;
+                    if (mark == 0xff) pos += 4;
+                    if (version > 4) return {};
+                    if (version < 4 && mark == 0xff && !skip(1)) return {};
+                    if (!skip(2)) return {}; // action
+                    if (version > 1 && !skip(4)) return {}; // old flags
+                    if (version > 2 && !skip(6)) return {}; // speed and start frame
+                    if (version < 4) return {}; // older cue variants remain separate
                     break;
                 }
                 case 14: // 0x83F290: three typed float triples
@@ -134,7 +209,7 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
                 case 23: // 0x83AE20: nested event key, start frame and float in v0x24
                     if (!skip(12)) return {};
                     break;
-                default: return {};  // an untraced serializer, never skip by scanning
+                default: return {}; // an untraced serializer, never skip by scanning
             }
             cue.payloadSize = pos - cue.payload;
             track.cues.push_back(cue);

@@ -110,3 +110,15 @@ and reports their total tracks, timed cues, video, sound and script tracks;
 the cue references retain their serialized payload and metadata offsets for
 the event runtime. It fails on a misplaced or
 unknown serialized track instead of finding a later header by pattern.
+`video_event_components` checks their 19 `.eve` owners: the PC registers class
+`0x0D` as Events at `0x6C9C50`, and all 250 shipped `.eve` files have their
+`TRE_` reference at data offset `0x12`. The world now loads that component and
+keeps the parsed timeline with its owner. The separate `0x7704E0` loader is for
+class `0x57` (Dominapse Graph), so its node format does not apply to `.eve`.
+`all_event_components` additionally parses all 250 shipped `.eve`/`.tre` pairs
+through their PC serializers. This reaches type-2/3/4 control points
+(`0x83DAF0`/`0x83F3F0`/`0x840160` → `0x858B80`), type-7/8/9 curves
+(`0x83C140`), camera orders (`0x845750`, `0x844160`, `0x844A60`),
+type-13 animation actions (`0x83C970`), and snapshot offset transforms
+(`0x843CA0` → `0x51A400`). This check establishes boundaries and references;
+their run-time effects still need the corresponding handlers.

@@ -462,6 +462,8 @@ TEXTS=(
   "sound_propagation_door_open|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
   "video_decode|zd_bink"
   "video_event_lists|zd_bink --event-lists-check"
+  "video_event_components|zd_bink --event-components-check"
+  "all_event_components|zd_bink --all-event-components-check"
   "fire_check|zd_fire --check"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
