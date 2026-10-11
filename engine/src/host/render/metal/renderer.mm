@@ -269,6 +269,7 @@ void Renderer::Impl::setRuntimeParticles(const std::vector<vfx::ParticleItem>& i
 }
 
 void Renderer::setTrailItems(const std::vector<k3d::TrailItem>& items) { impl_->runtimeTrails = items; }
+void Renderer::setEffectItems(const std::vector<const k3d::EffectModifier*>& items) { impl_->runtimeEffects = items; }
 
 void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
     particleWorld = world;
@@ -527,6 +528,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     std::vector<TrailVertex> trailVerts;
     std::vector<TrailDraw> trailDraws;
     id<MTLBuffer> trailVertices = buildTrails(cam, trailVerts, trailDraws);
+    std::vector<vfx::ParticleVertex> effectVerts;
+    std::vector<EffectDraw> effectDraws;
+    id<MTLBuffer> effectVertices = buildEffects(cam, effectVerts, effectDraws);
     // Mesh particles, drawn like scene objects
     std::vector<DrawItem> meshOpaque, meshMask, meshBlend, meshSfxOpaque, meshRefraction;
     buildMeshParticles(meshOpaque, meshMask, meshBlend, meshSfxOpaque, &meshRefraction);
@@ -891,7 +895,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             logItemDraw(d, d.material->projector ? "forward Projector" : d.material->sfx ? "forward SplashRabbids" : "forward BasicRabbids",
                         frustum);
     encodeForward(cb, fu, cam, frustum, frameLights, meshBlend, particleForward, particleVertices,
-                  trailDraws, trailVertices, stats);
+                  trailDraws, trailVertices, effectDraws, effectVertices, stats);
     if (refraction) *refraction = {std::move(meshRefraction), std::move(particleRefraction), particleVertices};
     return fu;
 }

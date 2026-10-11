@@ -95,11 +95,13 @@ id<MTLTexture> Renderer::Impl::forwardEnvMap(u32 lightPlusOne) const {
 void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, const Frustum& frustum,
                                    id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
                                    const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices,
-                                   const std::vector<TrailDraw>& trailDraws, id<MTLBuffer> trailVertices, FrameStats& stats) {
+                                   const std::vector<TrailDraw>& trailDraws, id<MTLBuffer> trailVertices,
+                                   const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices, FrameStats& stats) {
     struct Entry {
         const DrawItem* item;
         const ParticleDraw* particles;
         const TrailDraw* trail;
+        const EffectDraw* effect;
         u8 zList;
         f32 depth;  // view depth of the bounding centre
     };
@@ -107,20 +109,22 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     auto viewDepth = [&](core::Vec3 p) { return core::dot(p - cam.position, forward); };
     postDepth = zReadRT;  // GBufferZRead's, until a forward draw may write depth
     std::vector<Entry> entries;
-    entries.reserve(blend.size() + particleDraws.size() + trailDraws.size());
-    bool anySfx = !particleDraws.empty();
+    entries.reserve(blend.size() + particleDraws.size() + trailDraws.size() + effectDraws.size());
+    bool anySfx = !particleDraws.empty() || !effectDraws.empty();
     const std::vector<DrawItem>* lists[3] = {&blend, &meshBlend, &itemBlend};
     for (const std::vector<DrawItem>* list : lists) {
         for (const DrawItem& d : *list) {
             if (!visible(frustum, d)) continue;
-            entries.push_back({&d, nullptr, nullptr, d.zList, viewDepth(d.center)});
+            entries.push_back({&d, nullptr, nullptr, nullptr, d.zList, viewDepth(d.center)});
             anySfx |= d.material->sfx != nullptr;
         }
     }
     for (const ParticleDraw& p : particleDraws)
-        entries.push_back({nullptr, &p, nullptr, p.batch->system->zList, viewDepth(p.batch->center)});
+        entries.push_back({nullptr, &p, nullptr, nullptr, p.batch->system->zList, viewDepth(p.batch->center)});
     for (const TrailDraw& t : trailDraws)
-        entries.push_back({nullptr, nullptr, &t, t.zList, viewDepth(t.center)});
+        entries.push_back({nullptr, nullptr, &t, nullptr, t.zList, viewDepth(t.center)});
+    for (const EffectDraw& e : effectDraws)
+        entries.push_back({nullptr, nullptr, nullptr, &e, e.zList, viewDepth(e.center)});
     std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
         return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
     });
@@ -162,6 +166,19 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             [enc setVertexBytes:&en.trail->uniforms length:sizeof(en.trail->uniforms) atIndex:2];
             [enc setFragmentTexture:en.trail->diffuse ? en.trail->diffuse : white atIndex:0];
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:en.trail->first vertexCount:en.trail->count];
+            stats.drawCalls++;
+            continue;
+        }
+        if (en.effect) {
+            if (debug.noSfx) continue;
+            const SfxMaterial& m = *en.effect->material->sfx;
+            const ForwardLights fl = m.lit ? pickForwardLights(en.effect->center, 1.0f, 0xFF) : ForwardLights{};
+            const SfxUniforms u = sfxUniforms(m, en.effect->uniforms, fl, viewFog);
+            [enc setDepthStencilState:depthDecal];
+            [enc setRenderPipelineState:psfxForward[std::min(m.p.blendMode, 4u)]];
+            bindSfx(enc, m, u, nil, nil);
+            [enc setVertexBuffer:effectVertices offset:0 atIndex:0];
+            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:en.effect->first vertexCount:en.effect->count];
             stats.drawCalls++;
             continue;
         }

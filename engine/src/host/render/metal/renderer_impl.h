@@ -675,6 +675,7 @@ struct Renderer::Impl {
     // with every call (an emitter's address can be a new one's)
     std::vector<vfx::ParticleItem> runtimeParticles;
     std::vector<k3d::TrailItem> runtimeTrails;
+    std::vector<const k3d::EffectModifier*> runtimeEffects;
     id<MTLRenderPipelineState> trailPass;
     struct TrailVertex {
         f32 position[3];
@@ -693,6 +694,15 @@ struct Renderer::Impl {
         TrailUniforms uniforms{};
     };
     id<MTLBuffer> buildTrails(const Camera& cam, std::vector<TrailVertex>& vertices, std::vector<TrailDraw>& draws);
+    struct EffectDraw {
+        u32 first = 0, count = 0;
+        u8 zList = 3;
+        core::Vec3 center;
+        const GpuMaterial* material = nullptr;
+        DrawUniforms uniforms{};
+    };
+    id<MTLBuffer> buildEffects(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
+                              std::vector<EffectDraw>& draws);
     std::unordered_map<const vfx::Emitter*, EmitterGpu> runtimeEmitterGpu;
     EmitterGpu emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors, u32 drawMask, k3d::Assets& assets);
     const EmitterGpu* emitterGpuFind(const vfx::Emitter* e) const;
@@ -1150,7 +1160,8 @@ struct Renderer::Impl {
     void encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Camera& cam, const Frustum& frustum,
                        id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
                        const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices,
-                       const std::vector<TrailDraw>& trailDraws, id<MTLBuffer> trailVertices, FrameStats& stats);
+                       const std::vector<TrailDraw>& trailDraws, id<MTLBuffer> trailVertices,
+                       const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices, FrameStats& stats);
     bool encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
                           const std::vector<DrawItem>& meshItems, const std::vector<ParticleDraw>& particleDraws,
                           id<MTLBuffer> particleVertices, FrameStats& stats);

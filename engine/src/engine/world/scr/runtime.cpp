@@ -63,6 +63,23 @@ void Runtime::reset() {
     currentTrack_ = tracks_.size();
 }
 
+void Runtime::reinitWorld() {
+    // The whole-world reinit 0x601880 calls 0x618D10 before the modifiers'
+    // vt+0x1C/+0xCC passes. 0x618D10 copies only variables marked 0x200
+    // from their initial buffer to the live one. SCR's vtable at 0xC902D0
+    // leaves both modifier reinit slots at the generic no-op. In particular,
+    // rule flags, waits and the five active tracks survive a retained world.
+    for (const Variable& variable : program_.globals.entries) {
+        if (!(variable.flags & 0x200u)) continue;
+        if (variable.position > globals_.size() || variable.size > globals_.size() - variable.position ||
+            variable.position > program_.globals.initial.size() ||
+            variable.size > program_.globals.initial.size() - variable.position)
+            throw std::logic_error("SCR reinit variable exceeds global buffer");
+        std::copy_n(program_.globals.initial.begin() + variable.position, variable.size,
+                    globals_.begin() + variable.position);
+    }
+}
+
 void Runtime::stopCurrentTrack() {
     // 0x672A10 clears current slot +0x34 and PC +0x5C. Defer evaluator destruction until
     // the instruction returns; it is currently using that evaluator's expression stack.

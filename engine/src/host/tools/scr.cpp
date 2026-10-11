@@ -11,6 +11,7 @@
 #include "ai/class_registrator.h"
 #include "ai/modifier.h"
 #include "k3d/material_anim/material_anim_commands.h"
+#include "k3d/effect_modifier.h"
 #include "k3d/visibility.h"
 #include "k3d/visual/visual_modifier.h"
 #include "scr/format.h"
@@ -472,6 +473,23 @@ int main(int argc, char** argv) {
     }
     try {
         const big::Library library{std::filesystem::path(argv[1])};
+        // Both shipped .gfx resources use EFF type 2. Check the resource
+        // serialization and 0x200C00/1's A/B/Z update on the actual sniper line.
+        auto sniper = k3d::EffectModifier::load(library, 0x95D00CCEu, 0x95D00CCFu);
+        const auto& line = sniper->effect();
+        if (line.type != 2 || line.materialKey != 0xE4200F98u ||
+            line.width < 0.019f || line.width > 0.021f ||
+            line.vectors[0].x != -195.625f || line.vectors[0].y != -67.5f ||
+            !sniper->zd_Setv(100, {1, 2, 3}) ||
+            sniper->effect().vectors[0].x != 1 ||
+            sniper->effect().vectors[1].x != line.vectors[1].x)
+            throw std::runtime_error("EFF sniper line parse or vector command failed");
+        k3d::LineEffect geometry = line;
+        geometry.vectors = {{{0, 0, 0}, {1, 0, 0}, {0, 0, 1}}};
+        const auto corners = k3d::lineEffectCorners(geometry, {0.5f, 1, 0});
+        if (corners[0].z != -geometry.width || corners[1].z != geometry.width ||
+            corners[2].x != 1 || corners[3].z != -geometry.width)
+            throw std::runtime_error("EFF sniper line billboard geometry failed");
         // Use a shipped two-AI object to exercise 0x6688B0's class-69 search and raw-stock
         // method ABI. The method itself is a probe, not a claim that the gamecode's body runs.
         ai::ClassRegistrator classes;
@@ -511,6 +529,20 @@ int main(int argc, char** argv) {
             throw std::runtime_error("SCR sector did not lower after leaving it");
         if (!world.load(0x60006592u)) throw std::runtime_error("SCR native probe object did not load");
         scr::WorldNativeHost native(world);
+        if (!world.load(0x95D00CCFu)) throw std::runtime_error("EFF sniper object did not load");
+        const auto effectHandle = native.objectModifierGet(0x95D00CCFu, k3d::kComponentEffect, 0);
+        auto* effectObject = world.loadedObject(0x95D00CCFu);
+        k3d::EffectModifier* effect = nullptr;
+        if (effectObject)
+            for (const auto& part : effectObject->modifiers())
+                if (part->type() == k3d::kComponentEffect)
+                    effect = dynamic_cast<k3d::EffectModifier*>(part.get());
+        if (!effectHandle || !*effectHandle || !effect ||
+            !native.modifierVectorSet(*effectHandle, 101, 0, {7, 8, 9}) ||
+            effect->effect().vectors[1].x != 7 ||
+            !native.modifierVectorSet(*effectHandle, 150, 0, {4, 5, 6}) ||
+            effect->effect().basis[0].z != 6)
+            throw std::runtime_error("EFF sniper world modifier command failed");
         std::array<u8, 0x8c> stock{};
         const u32 marker = 0x12345678u;
         std::memcpy(stock.data(), &marker, 4);
@@ -801,6 +833,13 @@ int main(int argc, char** argv) {
                                                              frame.context + ": " + frame.evaluation.reason +
                                                              " flags " + std::to_string(states[0].flags) +
                                                              "/" + std::to_string(states[1].flags));
+                                const auto globalsBeforeReinit = runtime.globals();
+                                const u32 startBeforeReinit = states[0].flags;
+                                const u32 sunBeforeReinit = states[1].flags;
+                                runtime.reinitWorld();
+                                if (runtime.globals() != globalsBeforeReinit ||
+                                    states[0].flags != startBeforeReinit || states[1].flags != sunBeforeReinit)
+                                    throw std::runtime_error("retained SCR world lost its rule or global state on reinit");
                             }
                             break;
                         }

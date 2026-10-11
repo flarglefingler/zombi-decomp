@@ -20,6 +20,7 @@
 #include "io/input.h"
 #include "io/pad.h"
 #include "k3d/scene.h"
+#include "k3d/effect_modifier.h"
 #include "k3d/texture_projector_manager.h"
 #include "cam/display_interface.h"
 #include "lyn/user_manager.h"
@@ -170,6 +171,7 @@ public:
     // renderer (render::Renderer::setRuntimeParticles), as they are after the last frame.
     std::vector<vfx::ParticleItem> particleItems() const;
     std::vector<k3d::TrailItem> trailItems() const;
+    std::vector<const k3d::EffectModifier*> effectItems() const;
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
     std::vector<k3d::ObjectPlacement> placements() const { return objects_.placements(); }

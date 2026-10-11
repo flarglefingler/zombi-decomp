@@ -1,5 +1,6 @@
 // The XMen trail's dynamic strips (ZOMBI.exe 0x543F40 / 0x53B300 / 0x543C50).
 #include "render/metal/renderer_impl.h"
+#include "k3d/effect_modifier.h"
 
 namespace render {
 
@@ -67,6 +68,49 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         LOG_INFO("trails: %zu registered, %zu draws, %zu vertices", runtimeTrails.size(), draws.size(), vertices.size());
     if (vertices.empty()) return nil;
     return [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(TrailVertex)
+                             options:MTLResourceStorageModeShared];
+}
+
+id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
+                                           std::vector<EffectDraw>& draws) {
+    if (!assets || debug.noSfx) return nil;
+    for (const k3d::EffectModifier* modifier : runtimeEffects) {
+        if (!modifier || !modifier->registered()) continue;
+        const k3d::LineEffect& line = modifier->effect();
+        const core::Vec3 a = line.vectors[0], b = line.vectors[1];
+        const core::Vec3 axis = b - a;
+        const f32 length2 = core::dot(axis, axis);
+        if (length2 <= 0 || line.width <= 0) continue;
+        const core::Vec3 center = (a + b) * 0.5f;
+        if (debug.sectors && !sectorView.accepts(modifier->sectors(), center, core::length(axis) * 0.5f + line.width))
+            continue;
+        auto list = assets->materialList(line.materialKey);
+        if (!list || line.materialId >= list->size()) continue;
+        const u32 mta = (*list)[line.materialId];
+        const auto corners = k3d::lineEffectCorners(line, cam.position);
+        const f32 uv[4][2] = {{0, 0}, {0, 1}, {1, 1}, {1, 0}};
+        const u8 rgba[4] = {u8(line.color), u8(line.color >> 8), u8(line.color >> 16), u8(line.color >> 24)};
+        const u32 first = u32(vertices.size());
+        // 0x4DAEA0: two triangles, indices 0,1,2,2,3,0.
+        for (u32 corner : {0u, 1u, 2u, 2u, 3u, 0u}) {
+            const core::Vec3 p = corners[corner];
+            vertices.push_back({{p.x, p.y, p.z}, {uv[corner][0], uv[corner][1]},
+                                {line.vectors[2].x, line.vectors[2].y, line.vectors[2].z}, 0,
+                                {rgba[0], rgba[1], rgba[2], rgba[3]}});
+        }
+        DrawUniforms uniforms{};
+        copyMatrix(core::Mat4::identity(), uniforms.model);
+        std::fill(uniforms.instanceColor, uniforms.instanceColor + 4, 1.0f);
+        uniforms.features2[0] = 1;
+        if (k3d::sampleProbeClouds(probeClouds, center, uniforms.sh)) uniforms.params[0] = 1;
+        for (int layer : drawnLayers(mta, *assets)) {
+            const GpuMaterial* material = gpuMaterial(mta, layer, *assets);
+            if (!material->sfx || material->sfx->refraction || material->sfx->p.blendMode == 0) continue;
+            draws.push_back({first, 6, line.zList, center, material, uniforms});
+        }
+    }
+    if (vertices.empty()) return nil;
+    return [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(vfx::ParticleVertex)
                              options:MTLResourceStorageModeShared];
 }
 

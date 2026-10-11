@@ -8,6 +8,7 @@
 
 #include "big/archive.h"
 #include "k3d/material_anim/material_anim_commands.h"
+#include "k3d/effect_modifier.h"
 #include "k3d/scene.h"
 #include "k3d/trail.h"
 #include "obj/game_object.h"
@@ -219,6 +220,7 @@ public:
     // the effects the gamecode duplicated.
     std::vector<vfx::ParticleItem> particleItems() const;
     std::vector<k3d::TrailItem> trailItems() const;
+    std::vector<const k3d::EffectModifier*> effectItems() const;
     // [I] The K3D render's update of the objects' registered items (obj::Modifier::zd_RenderUpdate:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation

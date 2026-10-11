@@ -26,6 +26,7 @@ class Runtime final : public TrackControl {
 public:
     Runtime(const Program& program, NativeHost* nativeHost, u32 baseObject = 0);
     void reset();
+    void reinitWorld();
     TickResult tick(f32 dt);
     const RuleStates& rules() const { return rules_; }
     const std::vector<u8>& globals() const { return globals_; }

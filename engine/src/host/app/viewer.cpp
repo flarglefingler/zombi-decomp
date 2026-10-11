@@ -456,6 +456,7 @@ public:
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
             renderer_.setTrailItems(play_.player->trailItems());
+            renderer_.setEffectItems(play_.player->effectItems());
             renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
             const auto placements = play_.player->placements();
             particles_.placeObjects(placements);
@@ -1176,6 +1177,7 @@ int main(int argc, char** argv) {
                 renderer.setVisualItems(pcPlayerVisuals(player, captureDisplay));
                 renderer.setRuntimeParticles(player.particleItems());
                 renderer.setTrailItems(player.trailItems());
+                renderer.setEffectItems(player.effectItems());
                 renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setObjectPlacements(placementsNow);
                 if (std::getenv("ZD_HIDE_GAME_HUD")) renderer.setFire({});  // inspect the third-person puppet and corpse

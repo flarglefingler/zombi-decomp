@@ -14,6 +14,7 @@
 #include "core/perf.h"
 #include "dyn/modifier.h"
 #include "k3d/light_modifier.h"
+#include "k3d/effect_modifier.h"
 #include "k3d/trail.h"
 #include "k3d/visual/visual_modifier.h"
 #include "lyn/user_manager.h"
@@ -164,6 +165,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case k3d::kComponentLight:
                 try {
                     o->modifierAdd(k3d::LightModifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
+            case k3d::kComponentEffect:
+                try {
+                    o->modifierAdd(k3d::EffectModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -1018,6 +1027,17 @@ std::vector<k3d::TrailItem> Objects::trailItems() const {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers())
             if (const auto* t = dynamic_cast<const k3d::TrailModifier*>(m.get()); t && t->registered()) items.push_back(t->item());
+    }
+    return items;
+}
+
+std::vector<const k3d::EffectModifier*> Objects::effectItems() const {
+    std::vector<const k3d::EffectModifier*> items;
+    for (const auto& o : objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers())
+            if (const auto* e = dynamic_cast<const k3d::EffectModifier*>(m.get()); e && e->registered())
+                items.push_back(e);
     }
     return items;
 }

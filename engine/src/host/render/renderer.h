@@ -19,6 +19,7 @@ namespace fire {
 class Player;
 }
 namespace k3d {
+class EffectModifier;
 struct TextureProjector;
 }
 
@@ -131,6 +132,7 @@ public:
     // renderer's use (until the next call).
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
     void setTrailItems(const std::vector<k3d::TrailItem>& items);
+    void setEffectItems(const std::vector<const k3d::EffectModifier*>& items);
     // The texture projectors (k3d::TextureProjectorManager::projectors: the impacts' marks and the
     // blood the gamecode projects): from the next frame on, painted into the G-buffer after the
     // CrackDirt decals (render/metal/texture_projection.mm; docs/gameplay/gore.md 6.3)
