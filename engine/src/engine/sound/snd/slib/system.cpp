@@ -127,6 +127,9 @@ struct System::SetPlay {
     u32 played = 0;
     f32 wait = 0;                         // sequences: blank time before the next slot
     bool finished = false;
+    bool groupStopping = false;           // the enclosing all-children multi-player stopped it
+    f32 groupStopAge = 0;
+    f32 groupStopDuration = 0;
 };
 
 // A scene-mix instance (0x5DB9C0; update 0x5DBF40, stop 0x5DBED0).
@@ -141,11 +144,21 @@ struct System::Snapshot {
 };
 
 struct System::Instance {
+    struct MultiGroup {
+        // 0x5DB380 tests the first child and, unless resource flag 0x80 is set,
+        // 0x5DB2F0 sends stop state 2 to every child when that first child ends.
+        // The ranges are stable because finished set slots stay in this instance.
+        size_t firstSetEnd = 0, firstSnapshotEnd = 0;
+        size_t setBegin = 0, snapshotBegin = 0;
+        size_t setEnd = 0, snapshotEnd = 0;
+        bool stopSent = false;
+    };
     InstanceId id = 0;
     PlayParams params;
     Propagation::Probe propagation;
     std::vector<SetPlay> sets;
     std::vector<Snapshot> snapshots;
+    std::vector<MultiGroup> multiGroups;
     f32 instanceParams[16] = {};  // +0xDC (a multi-player copies them to its children, 0x5DAD30)
     // 0x5D5CE0, each update: +0x78 = (position - last position) / frame time, 0 on the first
     // update (flag 0x2000000); +0x6C the last position.
@@ -384,7 +397,25 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
                 const int i = m->switchChild(switchValue(inst.params.owner, m->variable));
                 if (i >= 0 && size_t(i) < m->children.size()) addChild(inst, m->children[i].key, m->children[i].type, depth + 1);
             } else {
-                for (const auto& c : m->children) addChild(inst, c.key, c.type, depth + 1);
+                const size_t setBegin = inst.sets.size(), snapshotBegin = inst.snapshots.size();
+                size_t firstSetEnd = setBegin, firstSnapshotEnd = snapshotBegin;
+                for (size_t i = 0; i < m->children.size(); ++i) {
+                    const auto& c = m->children[i];
+                    addChild(inst, c.key, c.type, depth + 1);
+                    if (i == 0) {
+                        firstSetEnd = inst.sets.size();
+                        firstSnapshotEnd = inst.snapshots.size();
+                    }
+                }
+                // 0x5EB350 masks the serialized flags with 0x3F9C.  With bit
+                // 0x80 clear, 0x5DB380 watches child zero; 0x5DB2F0 stops all
+                // children after it ends.  A nested group is inserted first,
+                // so it can settle before its enclosing group checks the child.
+                if (!(m->flags & 0x80) &&
+                    (firstSetEnd != setBegin || firstSnapshotEnd != snapshotBegin)) {
+                    inst.multiGroups.push_back({firstSetEnd, firstSnapshotEnd, setBegin, snapshotBegin,
+                                                inst.sets.size(), inst.snapshots.size()});
+                }
             }
             break;
         }
@@ -638,9 +669,10 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
             updateUsers(*inst, sp, 4);  // start (sent by 0x5C7980 to the inserts with flag 0x10)
         }
     }
-    inst->sets.erase(std::remove_if(inst->sets.begin(), inst->sets.end(), [](const SetPlay& sp) { return sp.finished; }),
-                     inst->sets.end());
-    if (inst->sets.empty() && inst->snapshots.empty()) return 0;
+    // Preserve the flattened child slots: multi-player groups refer to their
+    // ranges, including a first child that was refused or ended at start.
+    if (std::none_of(inst->sets.begin(), inst->sets.end(), [](const SetPlay& sp) { return !sp.finished; }) &&
+        inst->snapshots.empty()) return 0;
     inst->id = nextId_++;
     if (nextId_ == 0) nextId_ = 1;
     applyGains(*inst);
@@ -792,9 +824,10 @@ Millibel System::fade(const Instance& inst, const SetPlay& sp) const {
     if (const Insert* fi = sp.set->insert(Insert::kFadeIn); fi && fi->duration > 0 && inst.age < fi->duration) {
         mb += roundAway(dbAt(*fi, inst.age / fi->duration, false) * 100.0f);
     }
-    if (inst.stopping && inst.stopDuration > 0) {
+    if ((inst.stopping && inst.stopDuration > 0) || (sp.groupStopping && sp.groupStopDuration > 0)) {
         if (const Insert* fo = sp.set->insert(Insert::kFadeOut); fo && fo->duration > 0) {
-            mb += roundAway(dbAt(*fo, inst.stopAge / fo->duration, true) * 100.0f);
+            const f32 age = inst.stopping ? inst.stopAge : sp.groupStopAge;
+            mb += roundAway(dbAt(*fo, age / fo->duration, true) * 100.0f);
         }
     }
     return clampMb(mb);
@@ -1266,10 +1299,18 @@ void System::update(f32 dt) {
         bool any = false;
         for (SetPlay& sp : inst.sets) {
             if (sp.finished) continue;
+            if (sp.groupStopping) {
+                sp.groupStopAge += dt;
+                if (sp.groupStopAge >= sp.groupStopDuration) {
+                    for (const Track& t : sp.tracks) mixer_.stop(t.voice);
+                    sp.finished = true;
+                    continue;
+                }
+            }
             bool playing = false;
             for (const Track& t : sp.tracks) playing |= mixer_.playing(t.voice);
             if (!playing) {
-                if (sp.sequence && !inst.stopping) {
+                if (sp.sequence && !inst.stopping && !sp.groupStopping) {
                     if (sp.wait > 0) {
                         sp.wait -= dt;
                     } else {
@@ -1282,6 +1323,34 @@ void System::update(f32 dt) {
             if (!sp.finished) updateUsers(inst, sp, 1);
             any |= !sp.finished;
         }
+        for (Instance::MultiGroup& group : inst.multiGroups) {
+            if (group.stopSent) continue;
+            bool firstAlive = false;
+            for (size_t i = group.setBegin; i < group.firstSetEnd; ++i)
+                firstAlive |= !inst.sets[i].finished;
+            for (size_t i = group.snapshotBegin; i < group.firstSnapshotEnd; ++i)
+                firstAlive |= inst.snapshots[i].state != 0;
+            if (firstAlive) continue;
+            group.stopSent = true;
+            // 0x5DB2F0 calls 0x5D5560(2) on each child.  Sets receive
+            // their stop inserts, while snapshots take 0x5DBED0's fade-out.
+            for (size_t i = group.setBegin; i < group.setEnd; ++i) {
+                SetPlay& sp = inst.sets[i];
+                if (sp.finished || sp.groupStopping) continue;
+                updateUsers(inst, sp, 2);
+                sp.groupStopping = true;
+                if (sp.set) {
+                    if (const Insert* fo = sp.set->insert(Insert::kFadeOut)) sp.groupStopDuration = fo->duration;
+                }
+                if (sp.groupStopDuration <= 0) {
+                    for (const Track& t : sp.tracks) mixer_.stop(t.voice);
+                    sp.finished = true;
+                }
+            }
+            for (size_t i = group.snapshotBegin; i < group.snapshotEnd; ++i)
+                stopSnapshot(inst.snapshots[i]);
+        }
+        any = std::any_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return !sp.finished; });
         if (!any && !inst.snapshotsAlive()) {
             inst.ended = true;
             continue;
@@ -1302,6 +1371,7 @@ std::string System::describe(InstanceId id) const {
     if (!inst) return "";
     std::string s;
     for (const SetPlay& sp : inst->sets) {
+        if (!sp.admitted) continue;
         if (!s.empty()) s += ", ";
         s += lib_.nameOf(sp.key);
         if (sp.set) s += core::format(" (%d mB, bus %u)", sp.volume, sp.set->group);
@@ -1318,6 +1388,7 @@ std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
     const Instance* inst = find(id);
     if (!inst) return out;
     for (const SetPlay& sp : inst->sets) {
+        if (!sp.admitted) continue;
         for (const Track& t : sp.tracks) {
             VoiceInfo v;
             v.setKey = sp.key;

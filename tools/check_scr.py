@@ -20,15 +20,22 @@ WOG = "M04M05_FrontGatestoFrontGatesSASshelter"
 THUNDER = re.compile(r"^\s*(\d+)\s+[\d.]+ sound (Amb_Sfx_Thunder_[^ ]+\.set)", re.M)
 
 
-def run(start: str, zone: bool, saves: str, teleports: tuple[str, ...] = ()) -> tuple[str, str]:
+def run(start: str, zone: bool, saves: str, teleports: tuple[str, ...] = (),
+        frames: int = 900, buses: bool = False, trace: bool = True) -> tuple[str, str]:
     args = [str(PLAYER), str(DATA), "--wog", WOG, "--start", start,
-            "--input", "900 .", "--every", "900", "--sound"]
+            "--input", f"{frames} .", "--every", "600" if buses else "900", "--sound"]
+    if buses:
+        args.append("--sound-buses")
     if zone:
         args += ["--obj-apply", "LD_ZDE_BeginThunder_Random,1,0"]
     for teleport in teleports:
         args += ["--teleport", teleport]
-    result = subprocess.run(args, cwd=ROOT, text=True, capture_output=True,
-                            env={**os.environ, "ZD_SAVE_DIR": saves, "ZD_SCR_TRACE": "1"})
+    env = {**os.environ, "ZD_SAVE_DIR": saves}
+    if trace:
+        env["ZD_SCR_TRACE"] = "1"
+    else:
+        env.pop("ZD_SCR_TRACE", None)
+    result = subprocess.run(args, cwd=ROOT, text=True, capture_output=True, env=env)
     if result.returncode:
         raise AssertionError(f"zd_player exited {result.returncode}: {result.stderr[-1200:]}")
     if "SCR " in result.stderr and "stopped at word" in result.stderr:
@@ -48,6 +55,8 @@ def main() -> None:
         reentry, reentry_rules = run("-26.36,-10.98,2.28,0", True, saves,
                                      ("0,-26.36,-10.98,2.28,0", "4,10,20,0,0",
                                       "8,-26.36,-10.98,2.28,0"))
+        long_sound, _ = run("-26.36,-10.98,2.28,0", True, saves,
+                            frames=7800, buses=True, trace=False)
     for rule in ("Start_Thunder", "Sun_Thunder", "Sun_Update", "Display_Lighting"):
         assert re.search(rf"SCR 5F10C6AF rule {rule} flags", inside_rules), rule
     assert re.search(r"zone 5F10BCE3 loaded 1 inside 1", inside_rules), "trigger zone was never entered"
@@ -60,9 +69,19 @@ def main() -> None:
     assert reentry.count("teleport ") == 3, "zone exit/re-entry teleports"
     assert reentry_rules.count("rule Start_Thunder flags 9 -> A") == 1, "one-shot thunder rule restarted"
     assert THUNDER.search(reentry), "zone-entry thunder absent"
+    main_strikes = len(re.findall(r"sound Amb_Sfx_Thunder_Distant_Rd.set", long_sound))
+    assert main_strikes >= 8, f"long Front Gates run had only {main_strikes} main thunder strikes"
+    bus_rows = [tuple(map(int, m.groups())) for m in re.finditer(
+        r"^\s*\d+\s+[\d.]+ sound buses zombie (-?\d+) zombie-fx (-?\d+) player-fx (-?\d+) voice (-?\d+)",
+        long_sound, re.M)]
+    assert len(bus_rows) == 13, f"missing long-run bus samples: {bus_rows}"
+    assert all(z == zfx and -793 <= z <= -416 and p == -234 and v == -1334
+               for z, zfx, p, v in bus_rows), f"thunder snapshots accumulated or changed other buses: {bus_rows}"
+    assert sum(z == -416 for z, _, _, _ in bus_rows) >= 4, f"zombie bus never returned after thunder: {bus_rows}"
     print("SCR Front Gates: trigger entered; Start_Thunder -> Sun_Thunder -> Sun_Update and lightning rules ran")
     print("SCR Front Gates: zone thunder starts at frame 153 with distant/crack kits; outside has no distant kit")
     print("SCR Front Gates: exit/re-entry retains the one-shot Start_Thunder rule state")
+    print("SCR Front Gates: main thunder snapshot releases after its first set; repeated strikes do not accumulate bus ducking")
 
 
 if __name__ == "__main__":
