@@ -48,6 +48,14 @@ std::optional<ObjectVolume> LightModifier::zd_Volume() const {
     return v;
 }
 
+void LightModifier::enterWorld() {
+    // The EXE's first placement flush gives the item's 0x50A4D0 matrix setter the
+    // owner's transform (0x63F550, change bit 2). The host's initial object entry
+    // currently flushes only render bit 1; seed the same item matrix here so a
+    // script-shown level light is not left at the constructor's origin.
+    if (const obj::GameObject* o = owner()) matrix_ = o->matrix;
+}
+
 void LightModifier::stateChange(u32 changes) {
     // 0x759340
     if (changes & 1) {

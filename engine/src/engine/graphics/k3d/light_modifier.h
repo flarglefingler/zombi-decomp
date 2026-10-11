@@ -33,6 +33,7 @@ public:
     // the object's sectors when the object shows its lights (+0x18 & 0x1000) and the modifier is
     // active ((+0xC & 0x1008) == 8), or takes it out.
     void stateChange(u32 flags) override;
+    void enterWorld() override;
     // vt+0x4C (0x7671E0): +0x90, the light item's volume (its +0x60: 0x506800, k3d::lightVolume)
     std::optional<ObjectVolume> zd_Volume() const override;
     // MDF_Seti (0x7E9060): 1 the colour (not done), 2 enables (flag bit 0 |= value & 1), 3

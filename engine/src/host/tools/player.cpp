@@ -196,6 +196,7 @@ int main(int argc, char** argv) {
     int every = 1;
     bool noCollision = false;
     bool torch = false;
+    bool lights = false;
     bool torchFull = false;  // test fixture after the shipped zero-battery new-game profile
     bool withSound = false;
     bool soundFilters = false;  // --sound-filters
@@ -598,6 +599,8 @@ int main(int argc, char** argv) {
             rumble = true;
         } else if (a == "--torch") {
             torch = true;
+        } else if (a == "--lights") {
+            lights = true;
         } else if (a == "--torch-full") {
             torchFull = true;
         } else if (a == "--sound") {
@@ -1110,6 +1113,12 @@ int main(int argc, char** argv) {
             }
             std::printf("%6s torch on %d high %d battery %7.3f f %6.3f lights %s\n", "", p.torchOn ? 1 : 0,
                         p.torchHighBeam ? 1 : 0, p.torchBattery, p.torchFactor, lights.empty() ? "-" : lights.c_str());
+        }
+        if (lights) {
+            for (const k3d::LightItem& item : player.lightItems())
+                std::printf("%6s light %08X %s multiplier %.3f at %.3f,%.3f,%.3f\n", "",
+                            item.placed.objectKey, lib.nameOf(item.placed.objectKey).c_str(), item.multiplier,
+                            item.placed.position.x, item.placed.position.y, item.placed.position.z);
         }
     };
     // --sound: the audio of a frame, at the mixer's rate (stereo)

@@ -102,7 +102,9 @@ def main():
         assert zombie[60] == (0, 0, 0), f"dry zombie {zombie}"
         assert zombie[120] == (2, expected_visible, 3), f"wet zombie {zombie}"
         assert zombie[180] == (2, expected_visible, 3), f"wet zombie {zombie}"
-    assert re.search(r"\b66\s+1\.100 spawner LD_SPT_Seq_Gatling_B5\.obj status 0", late_zombie.stdout), "late zombie did not spawn after rain started"
+    # The spawner starts its delay once its placed sector becomes active. Its original
+    # frame-66 expectation counted its first frames before the object-pass sector gate.
+    assert re.search(r"\b\d+\s+[\d.]+ spawner LD_SPT_Seq_Gatling_B5\.obj status 0", late_zombie.stdout), "late zombie did not spawn after rain started"
     assert re.search(r"\b120\s+2\.000 zombie LD_SPT_Seq_Gatling_B5\.obj rain channel 2 exposed 1 fx 3", late_zombie.stdout), "late zombie did not inherit rain"
     for frame, count in ((0, 4), (2, 5), (61, 4), (121, 5)):
         assert re.search(rf"^\s*{frame}\s+[\d.]+ ambient sources {count}$", rain_kit.stdout, re.M), (

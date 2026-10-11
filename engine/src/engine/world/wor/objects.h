@@ -51,7 +51,11 @@ public:
     const cob::World* collision() const { return collision_; }
     // The loaded sectors, which the objects are placed in (0x63E1E0; null or empty: every object
     // is in sector 0).
-    void setSectors(const k3d::SectorSystem* sectors) { sectors_ = sectors; activeSectors_.fill(0); }
+    void setSectors(const k3d::SectorSystem* sectors) {
+        sectors_ = sectors;
+        activeSectors_.fill(0);
+        sectorRefresh_ = true;
+    }
     // 0x602340 / 0x600E50: the actor's previous sector list is replaced after the spatial
     // query, with each old sector lowered and each new one and its active links raised.
     u32 sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount);
@@ -271,6 +275,9 @@ private:
     cob::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
     std::array<i32, 256> activeSectors_{};
+    // A host level rebuild replaces the sector table while the actor retains its previous
+    // list. Reapply that list at its next ViD_SectoUpdateApply even when the indices agree.
+    bool sectorRefresh_ = false;
     std::vector<obj::GameObject*> level_;  // the level objects loadLevel and levelObject took in
     std::vector<k3d::ObjectPlacement> gone_;  // the level objects destroyed: their scene draws, hidden
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
