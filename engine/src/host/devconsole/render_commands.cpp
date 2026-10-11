@@ -12,6 +12,7 @@
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
 #include "render/renderer.h"
+#include "tools/player_session.h"
 
 namespace devconsole {
 
@@ -59,6 +60,26 @@ RenderCommands::RenderCommands(Console& console, ViewerLink& link) : console_(co
 }
 
 RenderCommands::~RenderCommands() = default;
+
+void RenderCommands::levelChanged() {
+    if (!link_.renderer) return;
+    // The debug meshes cache the source world, not just a switch. Drop them before releasing
+    // the old console navigation and point both overlays at the committed play-session world.
+    link_.renderer->setNavMesh(nullptr, {});
+    navModifiers_.clear();
+    navEditor_.reset();
+    navigation_.reset();
+    navPath_.clear();
+    navHanded_ = false;
+    collisionHanded_ = false;
+    render::DebugSettings& d = link_.renderer->debugSettings();
+    link_.renderer->setCollision(d.collision ? link_.collision : nullptr);
+    collisionHanded_ = d.collision != 0;
+    if (d.navMesh) {
+        if (link_.player) link_.renderer->setNavMesh(&link_.player->navigation().meshes(), {});
+        else showNavigation({});
+    }
+}
 
 void RenderCommands::registerVariables() {
     render::DebugSettings& d = link_.renderer->debugSettings();

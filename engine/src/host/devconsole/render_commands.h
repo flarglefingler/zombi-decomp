@@ -32,6 +32,7 @@ public:
     };
     PendingPick takePick();
     std::string takeScreenshot();  // its path, "" for none
+    void levelChanged();
 
 private:
     void registerVariables();

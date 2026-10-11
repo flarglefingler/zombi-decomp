@@ -1342,10 +1342,12 @@ int main(int argc, char** argv) {
     // whose objects unload (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     Viewer* viewerOf = nullptr;  // (the viewer below, which hears the sound world)
     if (playState.player)
-        playState.player->setLevelChanged([&](const k3d::Scene& s, cob::World&) {
+        playState.player->setLevelChanged([&](const k3d::Scene& s, cob::World& c) {
             renderer.setScene(s, assets);
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
+            console.levelChanged(s, c, playState.player->levelWorlds(),
+                                 library.nameOf(playState.player->levelState()));
             if (soundSystem) {
                 auto next = std::make_unique<snd::SoundWorld>(*soundSystem, s);
                 next->takeRetainedFrom(*soundWorld);

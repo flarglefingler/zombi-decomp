@@ -24,6 +24,9 @@ public:
 
     // Once the level is loaded and the renderer and play session are made
     void attach(const ViewerLink& link);
+    // The play session replaced the loaded scene during an in-process area change.
+    void levelChanged(const k3d::Scene& scene, const cob::World& collision,
+                      const std::vector<u32>& worlds, std::string level);
     // Offscreen (--screenshot): runs autoexec.cfg's and the +commands once, before the frames are
     // played or rendered (a second call does nothing)
     void runStartup();

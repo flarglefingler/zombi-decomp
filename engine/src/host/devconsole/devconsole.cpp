@@ -62,6 +62,16 @@ void DevConsole::attach(const ViewerLink& link) {
         m->link.renderer->setOverlay([m](void* cb, void* texture, u32 w, u32 h) { m->drawFrame(cb, texture, w, h); });
 }
 
+void DevConsole::levelChanged(const k3d::Scene& scene, const cob::World& collision,
+                              const std::vector<u32>& worlds, std::string level) {
+    Impl* m = impl_.get();
+    m->link.scene = &scene;
+    m->link.collision = &collision;
+    m->link.worlds = worlds;
+    m->link.level = std::move(level);
+    if (m->render) m->render->levelChanged();
+}
+
 void DevConsole::runStartup() { impl_->console.runStartup(); }
 
 platform::AppHandler& DevConsole::wrap(platform::AppHandler& viewer, std::function<render::Camera&()> camera,
