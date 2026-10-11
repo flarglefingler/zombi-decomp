@@ -139,6 +139,53 @@ std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& resource
     return found;
 }
 
+std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& resource) {
+    std::vector<EventScriptTrack> found;
+    const auto data = resource.data();
+    const auto headers = trackHeaders(resource);
+    if (headers.empty()) return found;
+    const f32 frameDelay = core::readF32(data.data() + 8);
+    for (size_t index = 0; index < headers.size(); ++index) {
+        const auto [start, count, type] = headers[index];
+        if (type != 1) continue;
+        const size_t end = index + 1 < headers.size() ? headers[index + 1].start : data.size();
+        size_t cursor = start + 27;
+        EventScriptTrack track;
+        track.trackIndex = u32(index);
+        track.objectIndex = core::readU32(data.data() + start);
+        track.flags = core::readU16(data.data() + start + 8);
+        track.frameDelay = frameDelay;
+        u32 frame = 0;
+        bool valid = true;
+        for (u16 i = 0; i < count; ++i) {
+            if (cursor + 8 > end) { valid = false; break; }
+            const u16 flags = core::readU16(data.data() + cursor);
+            const u16 delay = core::readU16(data.data() + cursor + 2);
+            const u32 words = core::readU32(data.data() + cursor + 4);
+            cursor += 8;
+            // 0x839340 stores the count as the first word of a run-time array
+            // and reads count-1 bytecode words. A zero count is an empty cue.
+            const size_t serialized = words ? size_t(words - 1) * 4 : 0;
+            if (words > 65536 || serialized > end - cursor) { valid = false; break; }
+            EventScriptCue cue;
+            cue.frame = frame;
+            cue.flags = flags;
+            cue.words.reserve(words ? words - 1 : 0);
+            for (u32 j = 1; j < words; ++j) {
+                cue.words.push_back(core::readU32(data.data() + cursor));
+                cursor += 4;
+            }
+            track.cues.push_back(std::move(cue));
+            frame += delay;
+        }
+        if (valid && cursor + 32 <= end) {
+            track.durationFrames = frame;
+            found.push_back(std::move(track));
+        }
+    }
+    return found;
+}
+
 std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
     resource.expectTag("TRE_");
     const u32 version = resource.version();

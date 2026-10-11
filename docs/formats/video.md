@@ -54,6 +54,22 @@ track starts `Cine_00_Intro_SMX.smx`, type 5. The rebirth video likewise starts
 prints these timed cues beside the video cues; this is an inspection path,
 not yet an event-playback path.
 
+The Bink lists are not video-only timelines. The intro has five tracks (two
+sound, one video, one `.oli`/dialogue, one stock-effect); its video, voice
+set and mix snapshot all begin at frame zero. The evacuation ending has 223
+tracks: script, position, scale, sound, comment, animation, material,
+`.oli`/dialogue, stock-effect, nested-event and video tracks. `0x70C200`
+loads each in order through `0x791590`; `0x770770` advances enabled tracks.
+`0x772760` turns every track on, while `0x7725C0` tests the state of one track.
+A complete cinematic player therefore needs the event runtime and its gamecode
+activator (`0x1014DCE0`), not just a call that starts a Bink decoder.
+The type-1 script cue serializer (`0x839340`) is decoded for inspection: it
+stores a word count, then count minus one bytecode words. The 19 Bink lists
+contain 126 such tracks and 401 cues. Their native calls are object render and
+apply control (`0x1903FFFF`, `0x1902FFFF`), object destruction (`0x19D2FFFF`),
+object rotation (`0x1BEFFFFF`), modifier apply (`0x3A9AFFFF`) and custom bits
+(`0x1B58FFFF`); the existing SCR evaluator handles those opcodes.
+
 An `ActivatorEvent` is class `0xBE0C20C6`, registered at DLL
 `0x1014EA50`; its `m_UserCanSkip` is offset `+0x94`, and its update is
 `0x1014E5A0`. Its `.obj` references an `.eve` event component, which references
@@ -85,3 +101,7 @@ The FFmpeg 9.0.2 Bink demuxer and `bink`, `binkaudio_rdft`,
 the official release and SHA-256 and builds shared libraries under the build
 directory. The [third-party notice](../../THIRD_PARTY_NOTICES.md) records its LGPL
 terms and source link.
+
+`tools/regress.sh --texts --only video_decode` hashes decoded planes from the
+two startup logos, the rebirth and one CCTV clip. The check reads the user's
+archives at run time and writes only hash text to `out/regress`.

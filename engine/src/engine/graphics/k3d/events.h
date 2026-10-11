@@ -62,11 +62,30 @@ struct EventSoundTrack {
     std::vector<EventSoundCue> cues;
 };
 
+// Type-1 AI-script cues (0x839340): the serialized word count is retained as
+// the first word in memory; the following words are bytecode for 0x839450.
+// The zero-count terminal cue is retained because it determines duration.
+struct EventScriptCue {
+    u32 frame = 0;
+    u16 flags = 0;
+    std::vector<u32> words;
+};
+
+struct EventScriptTrack {
+    u32 trackIndex = 0;
+    u32 objectIndex = 0;
+    u16 flags = 0;
+    f32 frameDelay = 0;
+    u32 durationFrames = 0;
+    std::vector<EventScriptCue> cues;
+};
+
 // Finds every type-0x18 track through the serialized track header and its
 // resolved Bink references. Other TRE_ track types can precede it; their
 // serializers do not need to be guessed to locate a video track.
 std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& trackList, const big::Library& library);
 std::vector<EventSoundTrack> parseEventSoundTracks(const res::Resource& trackList, const big::Library& library);
+std::vector<EventScriptTrack> parseEventScriptTracks(const res::Resource& trackList);
 
 // The spin a track list describes, or nothing when it does anything else. Throws core::LoadError
 // on a malformed list.
