@@ -158,6 +158,7 @@ public:
     // and in one list: the last loaded first
     obj::Modifier* worldModifierById(u32 type, i32 id) const;
     obj::Modifier* worldModifierByIndex(u32 worldKey, u32 type, i32 index) const;
+    obj::Modifier* worldModifierByGlobalIndex(u32 type, i32 index) const;
     bool worldModifierAlive(const obj::Modifier* modifier) const;
 
     // The AI universe (the exe's ai::Manager +0x24, ai/universe.h): the world's frame applies it

@@ -253,6 +253,30 @@ int vmCheck() {
     if (modifierResult.status != scr::EvalResult::Returned || !modifierProbe.found || !modifierProbe.set)
         throw std::runtime_error("SCR modifier native stack/selection check failed: " +
                                  modifierResult.reason);
+    struct PackedModifierProbe final : scr::NativeHost {
+        bool resolved = false, applied = false;
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        std::optional<u32> resolveModifierRef(u32 reference, u32 selectedObject) override {
+            resolved = reference == (1u | (18u << 1) | (2u << 17)) &&
+                       selectedObject == 0x12345678;
+            return resolved ? std::optional<u32>(4) : std::nullopt;
+        }
+        bool modifierApplySet(u32 modifier, bool on) override {
+            applied = modifier == 4 && on;
+            return applied;
+        }
+    } packedProbe;
+    scr::Evaluator packedEvaluator(variables, nullptr, nullptr, &packedProbe);
+    const u32 packedStream[] = {
+        0x00190000, 0x12345678, 0x080C0000, // selected object
+        0x00140000, 1u | (18u << 1) | (2u << 17), 0x080D0000,
+        0x00140000, 1, 0x3A9AFFFF, 0,
+    };
+    const scr::EvalResult packedResult = packedEvaluator.run(packedStream);
+    if (packedResult.status != scr::EvalResult::Returned || !packedProbe.resolved ||
+        !packedProbe.applied)
+        throw std::runtime_error("SCR packed modifier reference check failed: " +
+                                 packedResult.reason);
     struct VectorSetterProbe final : scr::NativeHost {
         bool set = false;
         i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }

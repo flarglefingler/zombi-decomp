@@ -137,8 +137,8 @@ public:
     virtual std::optional<u32> worldPauseIsActive(i32 level) {
         (void)level; return std::nullopt;
     }
-    virtual std::optional<u32> resolveModifierRef(u32 reference) {
-        (void)reference; return std::nullopt;
+    virtual std::optional<u32> resolveModifierRef(u32 reference, u32 selectedObject) {
+        (void)reference; (void)selectedObject; return std::nullopt;
     }
     virtual bool modifierApplySet(u32 modifier, bool on) {
         (void)modifier; (void)on; return false;

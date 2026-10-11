@@ -138,6 +138,26 @@ std::optional<u32> WorldNativeHost::resolveObjectRef(u32 reference) {
     return word;
 }
 
+std::optional<u32> WorldNativeHost::resolveModifierRef(u32 reference, u32 selectedObject) {
+    // 0x66E140: bit 0 marks an encoded reference, bits 1..15 its component type,
+    // bits 17..31 its ordinal, and bit 16 selects the main world rather than the
+    // object in the SCR interpreter's +0x24008 slot (0x6FBD40).
+    if (!(reference & 1u)) return reference;
+    const u32 type = (reference & 0xffffu) >> 1;
+    const i32 ordinal = i32(reference >> 17);
+    obj::Modifier* selected = nullptr;
+    if (reference & 0x10000u) {
+        // [I, T108] The host's combined world-modifier list represents the PC
+        // main world at DAT_00D32724+0xC. The type/ordinal lookup itself is
+        // 0x6A2980 -> 0x6A2B50.
+        selected = world_.worldModifierByGlobalIndex(type, ordinal);
+    } else {
+        obj::GameObject* target = object(selectedObject);
+        selected = target ? obj::Modifier::from(obj::OBJ_MDFGet(target, type, ordinal)) : nullptr;
+    }
+    return handle(selected);  // PC 0x6339A0 returns null for an absent component.
+}
+
 std::optional<f32> WorldNativeHost::floatCurve(u32 curve, f32 x) {
     // 0x64FB60 returns zero for a null curve; the world resolved a non-null
     // .crv reference before passing the native its pointer.

@@ -650,6 +650,13 @@ obj::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) 
     return nullptr;
 }
 
+obj::Modifier* Objects::worldModifierByGlobalIndex(u32 type, i32 index) const {
+    if (index < 0) return nullptr;
+    for (const auto& modifier : worldModifiers_)
+        if (modifier->type() == type && index-- == 0) return modifier.get();
+    return nullptr;
+}
+
 bool Objects::worldModifierAlive(const obj::Modifier* modifier) const {
     return std::any_of(worldModifiers_.begin(), worldModifiers_.end(),
                        [modifier](const auto& loaded) { return loaded.get() == modifier; });

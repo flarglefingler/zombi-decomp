@@ -897,7 +897,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (reference & 1u) {
                         if (!nativeHost_)
                             return {EvalResult::Unsupported, ip, 0, op, "SCR packed modifier has no world host"};
-                        const auto resolved = nativeHost_->resolveModifierRef(reference);
+                        const auto resolved = nativeHost_->resolveModifierRef(reference, currentObject_);
                         if (!resolved)
                             return {EvalResult::Unsupported, ip, 0, op, "SCR packed modifier reference is unresolved"};
                         currentModifier_ = *resolved;
