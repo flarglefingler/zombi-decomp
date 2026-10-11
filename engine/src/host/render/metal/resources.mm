@@ -88,7 +88,7 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
                                                                                                   width:frame->width height:frame->height mipmapped:NO];
                     d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
                     video.rgb = [device newTextureWithDescriptor:d];
-                    uploadVideoPlanes(video);
+                    uploadVideoPlanes(video, frame);
                     video.dirty = true;
                     tex = video.rgb;
                     videoTextures.emplace(texKey, std::move(video));

@@ -331,6 +331,7 @@ struct Play {
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
     std::vector<std::string> objApply; // world-object apply switches for script activation probes
+    std::vector<std::string> events;  // --play-event: EVE_PlayAll inspection, not campaign activation
 };
 
 // --play-profile: the save's player state the first spawn loads into the inventory (zd_player's
@@ -391,6 +392,8 @@ bool startSession(Play& play, const render::Camera& camera) {
                 LOG_ERROR("--play-obj-apply %s: no such object or invalid switch", spec.c_str());
         }
         player.runToPlay(1.0f / 60.0f);
+        for (const std::string& event : play.events)
+            if (!player.eventPlay(*play.library, event)) LOG_ERROR("--play-event %s: no placed EVE object", event.c_str());
         if (play.torchFull) player.torchFull();
     } catch (const std::exception& e) {
         LOG_ERROR("play: %s", e.what());
@@ -460,6 +463,7 @@ public:
             renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
             renderer_.setTrailItems(play_.player->trailItems());
             renderer_.setEffectItems(play_.player->effectItems());
+            renderer_.setEventVideoFrames(play_.player->eventVideoFrames());
             renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
             const auto placements = play_.player->placements();
             particles_.placeObjects(placements);
@@ -697,6 +701,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> playZapply;  // --play-zapply (zd_player's --zapply)
     std::vector<std::string> playObjApply;
     std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
+    std::vector<std::string> playEvents;
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
     // --local-second N (zd_player's); without it, the clock's second in play, as the game reads it
@@ -774,6 +779,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-zevolved") playZevolved.push_back(value());
         else if (a == "--play-zapply") playZapply.push_back(value());
         else if (a == "--play-obj-apply") playObjApply.push_back(value());
+        else if (a == "--play-event") playEvents.push_back(value());
         else if (a == "--play-matanim") playMatAnim.push_back(value());
         else if (a == "--play-paf") {
             if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
@@ -977,6 +983,7 @@ int main(int argc, char** argv) {
     playState.zevolved = playZevolved;
     playState.zapply = playZapply;
     playState.objApply = playObjApply;
+    playState.events = playEvents;
     if (!playStart.empty()) {
         f32 x = 0, y = 0, z = 0, yaw = 0;
         if (std::sscanf(playStart.c_str(), "%f,%f,%f,%f", &x, &y, &z, &yaw) == 4) {
@@ -1192,6 +1199,7 @@ int main(int argc, char** argv) {
                 renderer.setRuntimeParticles(player.particleItems());
                 renderer.setTrailItems(player.trailItems());
                 renderer.setEffectItems(player.effectItems());
+                renderer.setEventVideoFrames(player.eventVideoFrames());
                 renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setObjectPlacements(placementsNow);
                 if (std::getenv("ZD_HIDE_GAME_HUD")) renderer.setFire({});  // inspect the third-person puppet and corpse

@@ -24,6 +24,38 @@ int main(int argc, char** argv) {
     std::vector<u32> worlds;
     for (int i = 2; i < argc; i++) worlds.push_back(u32(std::strtoul(argv[i], nullptr, 16)));
     k3d::Scene scene = k3d::buildScene(assets, worlds);
+    if (const char* name = std::getenv("ZD_FIND_DIFFUSE")) {
+        const u32 key = lib.keyByName(name);
+        std::set<u32> checked;
+        for (const auto& archive : lib.archives()) {
+            for (const auto& entry : archive->entries()) {
+                if (entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".mta" ||
+                    !checked.insert(entry.key).second) continue;
+                auto material = assets.material(entry.key);
+                if (!material) continue;
+                bool found = false;
+                for (const auto& layer : material->layers)
+                    for (u32 slot : layer.textureSlots) found |= slot == key;
+                if (found) std::printf("material video texture %s (%08X)\n", entry.name.c_str(), entry.key);
+            }
+        }
+        const auto inspect = [&](const auto& inst) {
+            for (u32 materialKey : inst.partMaterials) {
+                auto material = materialKey ? assets.material(materialKey) : nullptr;
+                if (!material) continue;
+                bool found = false;
+                for (const auto& layer : material->layers)
+                    for (u32 slot : layer.textureSlots) found |= slot == key;
+                if (!found) continue;
+                auto mesh = assets.mesh(inst.meshKey);
+                const auto center = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
+                std::printf("diffuse %-32s %-32s at %.3f %.3f %.3f\n", lib.nameOf(inst.objectKey).c_str(),
+                            lib.nameOf(materialKey).c_str(), center.x, center.y, center.z);
+            }
+        };
+        for (const auto& inst : scene.instances) inspect(inst);
+        for (const auto& inst : scene.hiddenInstances) inspect(inst);
+    }
 
     std::set<u32> meshes, materials;
     size_t triangles = 0, textured = 0, untextured = 0, alpha[3] = {};

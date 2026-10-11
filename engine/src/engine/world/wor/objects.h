@@ -9,6 +9,7 @@
 #include "big/archive.h"
 #include "k3d/material_anim/material_anim_commands.h"
 #include "k3d/effect_modifier.h"
+#include "k3d/event_modifier.h"
 #include "k3d/scene.h"
 #include "k3d/trail.h"
 #include "obj/game_object.h"
@@ -26,6 +27,7 @@ namespace vfx {
 class EmitterDefs;
 struct ParticleItem;
 }
+namespace snd { class System; }
 
 // The world's game objects at run time: the models loaded by key (templates the gamecode copies,
 // which the object pass doesn't run) and the objects in the world, which it runs by apply rank
@@ -45,6 +47,8 @@ public:
 
     const big::Library& library() const { return library_; }
     const ai::ClassRegistrator& classes() const { return classes_; }
+    void setEventSound(snd::System* sound) { eventSound_ = sound; }
+    snd::System* eventSound() const { return eventSound_; }
     // The level's collision objects, which the DYNs collide with (null for none). The COBs of the
     // level objects the world runs follow them (cob/modifier.h).
     void setCollision(cob::World* world) { collision_ = world; }
@@ -226,6 +230,7 @@ public:
     std::vector<vfx::ParticleItem> particleItems() const;
     std::vector<k3d::TrailItem> trailItems() const;
     std::vector<const k3d::EffectModifier*> effectItems() const;
+    std::vector<k3d::EventVideoFrame> eventVideoFrames() const;
     // [I] The K3D render's update of the objects' registered items (obj::Modifier::zd_RenderUpdate:
     // the particle systems' steps, 0x538420; the material animations' layers, 0x529FF0 -> 0x52A470),
     // once a frame after the flush, with the frame's dt; first the render list's material-animation
@@ -269,6 +274,7 @@ private:
     void place(obj::GameObject& o, bool changes = false) const;
 
     const big::Library& library_;
+    snd::System* eventSound_ = nullptr;
     const ai::ClassRegistrator& classes_;
     // (before the objects: their render instances take their messages out of it when they go)
     k3d::zd_MatAnimCommands matAnimCommands_;

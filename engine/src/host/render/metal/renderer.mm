@@ -227,8 +227,11 @@ void Renderer::Impl::advance(f32 dt) {
     uvClock += dt;
     for (const auto& m : sfxMaterials) updateSfx(*m, dt);
     for (auto& [key, video] : videoTextures) {
-        if (video.player->update(dt)) {
-            uploadVideoPlanes(video);
+        if (video.eventFrame) {
+            uploadVideoPlanes(video, video.eventFrame);
+            video.dirty = true;
+        } else if (video.player && video.player->update(dt)) {
+            uploadVideoPlanes(video, video.player->frame());
             video.dirty = true;
         }
     }
@@ -276,6 +279,21 @@ void Renderer::Impl::setRuntimeParticles(const std::vector<vfx::ParticleItem>& i
 
 void Renderer::setTrailItems(const std::vector<k3d::TrailItem>& items) { impl_->runtimeTrails = items; }
 void Renderer::setEffectItems(const std::vector<const k3d::EffectModifier*>& items) { impl_->runtimeEffects = items; }
+void Renderer::setEventVideoFrames(const std::vector<k3d::EventVideoFrame>& frames) {
+    impl_->eventVideoFrames = frames;
+    if (std::getenv("ZD_EVE_TRACE")) LOG_INFO("EVE render: %zu video frame(s), %zu video texture(s)", frames.size(), impl_->videoTextures.size());
+    for (auto& [key, video] : impl_->videoTextures) video.eventFrame = nullptr;
+    if (!impl_->assets) return;
+    for (const auto& event : frames) {
+        if (std::getenv("ZD_EVE_TRACE")) LOG_INFO("EVE render: target %08X frame %p full %d", event.textureKey, event.frame, event.fullScreen);
+        if (!event.frame || !event.textureKey) continue;
+        // 0x796900 replaces the GPU texture the scene material already samples.
+        impl_->texture(event.textureKey, *impl_->assets);
+        if (auto it = impl_->videoTextures.find(event.textureKey); it != impl_->videoTextures.end())
+            it->second.eventFrame = event.frame;
+        else if (std::getenv("ZD_EVE_TRACE")) LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
+    }
+}
 
 void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
     particleWorld = world;
@@ -356,6 +374,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     encodeStr(cb, w, h);  // 0x47FD00: STR quads flush before 0x4B8F70's post chain.
     { core::perf::Scope scope(core::perf::PostEncode);
       encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats); }
+    encodeFullScreenVideo(cb, output, w, h);
     if (debug.collision && ensureCollision()) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, output, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
     { core::perf::Scope scope(core::perf::FireEncode);

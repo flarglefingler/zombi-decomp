@@ -2,10 +2,14 @@
 
 #include <memory>
 #include <utility>
+#include <vector>
 
 #include "big/archive.h"
 #include "k3d/events.h"
 #include "obj/modifier.h"
+
+namespace bink { class Player; struct Frame; }
+namespace snd { class System; }
 
 // The PC's class-13 Events component (0x6C9C50). Every shipped .eve has its
 // TRE_ reference at data offset 0x12; the referenced list is loaded by 0x70C570.
@@ -15,20 +19,37 @@ struct EventComponent {
     u32 trackListKey = 0;
     EventTimeline timeline;
     res::Resource trackList;
+    std::vector<EventSoundTrack> sounds;
+    std::vector<EventVideoTrack> videos;
+    std::vector<EventScriptTrack> scripts;
+    struct Binding { u32 id = 0, type = 0, key = 0; };
+    std::vector<Binding> bindings;
+};
+
+// A decoded EVE video cue handed to the render pass in the same frame. The
+// frame belongs to the modifier's Bink player and remains valid until its next
+// apply. A zero texture key is the full-screen video target (0x796900).
+struct EventVideoFrame {
+    u32 textureKey = 0;
+    u32 display = 0;
+    bool fullScreen = false;
+    const bink::Frame* frame = nullptr;
 };
 
 class EventModifier final : public obj::Modifier {
 public:
     EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file);
+    ~EventModifier() override;
     static std::unique_ptr<EventModifier> load(const big::Library& library, u32 key, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
     void apply(f32 dt) override;
+    void enterWorld() override;
 
     const EventComponent& component() const { return *file_; }
     void playAll() { transport_.playAll(); }
     void playTrack(size_t track) { transport_.playTrack(track); }
     void stopAll() { transport_.stopAll(stopTrack_); }
-    void reinitAll() { transport_.reset(); }
+    void reinitAll() { stopAll(); transport_.reset(); }
     bool isTrackRunning(size_t track) const { return transport_.running(track); }
     u32 currentFrameNumber() const;
     EventTransport& transport() { return transport_; }
@@ -37,12 +58,19 @@ public:
         stopTrack_ = std::move(stop);
     }
     void advance(f32 dt) { transport_.update(dt, applyCue_, stopTrack_); }
+    std::vector<EventVideoFrame> videoFrames() const;
 
 private:
     std::shared_ptr<const EventComponent> file_;
     EventTransport transport_;
     EventTransport::ApplyCue applyCue_;
     EventTransport::StopTrack stopTrack_;
+    std::vector<u32> soundInstances_;
+    std::vector<std::unique_ptr<bink::Player>> videoPlayers_;
+    std::vector<f32> videoCueTimes_;
+    void applyCue(size_t track, size_t cue, f32 fraction);
+    void stopTrack(size_t track);
+    obj::GameObject* targetObject(size_t track) const;
 };
 
 }  // namespace k3d

@@ -639,6 +639,7 @@ bool PlayerSession::inventoryProfile(const big::Library& library, const std::str
 void PlayerSession::setSound(snd::System* system) {
     slibAi_.setSystem(system);
     snk_.setSystem(system);
+    objects_.setEventSound(system);
 }
 
 std::vector<k3d::LightItem> PlayerSession::lightItems() const { return objects_.lightItems(); }
@@ -646,6 +647,18 @@ std::vector<k3d::VisualItem> PlayerSession::visualItems() const { return objects
 std::vector<vfx::ParticleItem> PlayerSession::particleItems() const { return objects_.particleItems(); }
 std::vector<k3d::TrailItem> PlayerSession::trailItems() const { return objects_.trailItems(); }
 std::vector<const k3d::EffectModifier*> PlayerSession::effectItems() const { return objects_.effectItems(); }
+std::vector<k3d::EventVideoFrame> PlayerSession::eventVideoFrames() const { return objects_.eventVideoFrames(); }
+
+bool PlayerSession::eventPlay(const big::Library& library, const std::string& object) {
+    const u32 key = library.keyByName(object + ".obj");
+    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    if (!o) return false;
+    auto* event = dynamic_cast<k3d::EventModifier*>(o->modifier(obj::kComponentEvents, 0));
+    if (!event) return false;
+    o->zd_ControlApplySet(true);
+    event->playAll();
+    return true;
+}
 
 const core::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
 f32 PlayerSession::fovY() const { return cam::view(0)->focal; }

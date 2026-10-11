@@ -1,15 +1,21 @@
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
+#include <map>
 #include <stdexcept>
 #include <string_view>
 #include <unordered_set>
 
 #include "big/archive.h"
+#include "ai/class_registrator.h"
 #include "bink/stream.h"
 #include "k3d/event_modifier.h"
 #include "k3d/events.h"
+#include "obj/game_object.h"
+#include "obj/object.h"
 #include "res/resource.h"
+#include "snd/slib/system.h"
+#include "wor/objects.h"
 
 namespace {
 
@@ -95,6 +101,48 @@ void allScriptCues(const big::Library& lib) {
             if (seen.insert(entry.key).second && entry.name.size() >= 4 &&
                 entry.name.substr(entry.name.size() - 4) == ".tre")
                 scriptCues(lib, entry.name);
+}
+
+void eventTypes(const big::Library& lib, std::string_view name) {
+    const u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
+    auto bytes = lib.read(key);
+    if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
+    const auto timeline = k3d::parseEventTimeline(res::Resource(std::move(*bytes)));
+    if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
+    std::map<unsigned, std::pair<u32, u32>> counts;
+    for (const auto& track : timeline->tracks) {
+        auto& c = counts[track.type];
+        ++c.first;
+        c.second += u32(track.cues.size());
+    }
+    for (const auto& [type, count] : counts)
+        std::cout << name << " type " << type << " tracks " << count.first
+                  << " cues " << count.second << '\n';
+}
+
+void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& dataDir,
+                        std::string_view name) {
+    const u32 key = lib.keyByName(std::string(name) + ".obj");
+    if (!key) throw std::runtime_error("event object not found: " + std::string(name));
+    ai::ClassRegistrator classes;
+    wor::Objects world(lib, classes);
+    snd::System sound(lib, dataDir, false);
+    world.setEventSound(&sound);
+    obj::GameObject* object = world.load(key);
+    if (!object) throw std::runtime_error("event object failed to load");
+    auto* event = dynamic_cast<k3d::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    if (!event) throw std::runtime_error("event object has no EVE component");
+    event->playAll();
+    for (int frame = 0; frame < 60; ++frame) {
+        event->advance(1.0f / 60.0f);
+        sound.update(1.0f / 60.0f);
+    }
+    for (const auto& video : event->videoFrames())
+        std::cout << name << " video " << lib.nameOf(video.textureKey) << " full " << video.fullScreen
+                  << " display " << video.display << " frame " << (video.frame ? video.frame->time : -1.0)
+                  << " hash " << std::hex << (video.frame ? frameHash(*video.frame) : 0) << std::dec << '\n';
+    std::cout << name << " sound instances " << sound.instanceCount() << '\n';
 }
 
 void transportCheck(const big::Library& lib, std::string_view name) {
@@ -204,7 +252,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 4) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check]\n";
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-play-check event | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check]\n";
         return 2;
     }
     try {
@@ -221,6 +269,10 @@ int main(int argc, char** argv) {
             tracks(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--script-cues") {
             scriptCues(lib, argv[3]);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--event-types") {
+            eventTypes(lib, argv[3]);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--event-play-check") {
+            eventPlaybackCheck(lib, argv[1], argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--transport-check") {
             transportCheck(lib, argv[3]);
         } else if (argc == 4) {

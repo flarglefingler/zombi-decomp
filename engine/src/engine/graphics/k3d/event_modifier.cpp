@@ -5,11 +5,131 @@
 
 #include "core/log.h"
 #include "obj/object.h"
+#include "obj/game_object.h"
+#include "snd/slib/system.h"
+#include "bink/player.h"
+#include "scr/evaluator.h"
+#include "scr/native_host.h"
+#include "wor/objects.h"
 
 namespace k3d {
 
 EventModifier::EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file)
-    : obj::Modifier(obj::kComponentEvents, fileKey, objectKey), file_(std::move(file)), transport_(file_->timeline) {}
+    : obj::Modifier(obj::kComponentEvents, fileKey, objectKey), file_(std::move(file)), transport_(file_->timeline),
+      soundInstances_(transport_.size()), videoPlayers_(transport_.size()), videoCueTimes_(transport_.size()) {}
+
+EventModifier::~EventModifier() { stopAll(); }
+
+void EventModifier::enterWorld() {
+    callbacksSet([this](size_t track, size_t cue, f32 fraction) { applyCue(track, cue, fraction); },
+                 [this](size_t track) { stopTrack(track); });
+}
+
+void EventModifier::stopTrack(size_t track) {
+    if (track >= soundInstances_.size() || !owner()) return;
+    if (snd::System* sound = owner()->world().eventSound(); sound && soundInstances_[track])
+        sound->stop(soundInstances_[track]);
+    soundInstances_[track] = 0;
+    if (videoPlayers_[track]) videoPlayers_[track]->close();
+    videoPlayers_[track].reset();
+    videoCueTimes_[track] = 0;
+}
+
+obj::GameObject* EventModifier::targetObject(size_t track) const {
+    if (!owner() || track >= file_->timeline.tracks.size()) return nullptr;
+    const u32 id = file_->timeline.tracks[track].objectIndex;
+    if (id == 0xffff || file_->bindings.empty()) return owner();
+    const auto it = std::find_if(file_->bindings.begin(), file_->bindings.end(),
+        [id](const EventComponent::Binding& b) { return b.id == id; });
+    if (it == file_->bindings.end()) return nullptr;
+    // 0x6FE970 -> 0x6FFBF0: type 1 is a direct OBJ pointer; type 2 is
+    // resolved through OBJRef (0x606D50), which may have gone null.
+    if (it->type == 1) return owner()->world().levelObject(it->key, false);
+    if (it->type == 2) return owner()->world().loadedObject(it->key);
+    return nullptr;
+}
+
+void EventModifier::applyCue(size_t track, size_t cue, f32) {
+    if (!owner()) return;
+    const auto& ref = file_->timeline.tracks[track];
+    if (ref.type == 1) {
+        // 0x839450 dispatches the cue's compiled SCR words with the linked
+        // target from 0x6FE970 as its current object. Keep the shared engine
+        // evaluator and native host: these are the same opcodes as an .efc.
+        const auto it = std::find_if(file_->scripts.begin(), file_->scripts.end(),
+            [track](const EventScriptTrack& t) { return t.trackIndex == track; });
+        obj::GameObject* target = targetObject(track);
+        if (it == file_->scripts.end() || cue >= it->cues.size() || !target || it->cues[cue].words.empty()) return;
+        scr::WorldNativeHost host(owner()->world());
+        const scr::Variables empty{};
+        scr::Evaluator eval(empty, nullptr, nullptr, &host, owner()->world().scrObjectWord(target));
+        eval.setEventCueFraction(transport_.state(track).cueDuration > 0
+            ? transport_.state(track).cueTime / transport_.state(track).cueDuration : 0);
+        const auto& words = it->cues[cue].words;
+        // EVE's script runner (0x839450) seeds the current OBJ from the
+        // track binding. When the compiled expression starts with a literal
+        // zero followed by select-OBJ, it skips that three-word header before
+        // dispatching the remaining operations; evaluating the header would
+        // select a null OBJ instead of the bound one.
+        const bool boundObjectHeader = words.size() >= 3 && words[0] == 0x00190000 &&
+                                       words[1] == 0 && words[2] == 0x080C0000;
+        const std::span<const u32> body(words.data() + (boundObjectHeader ? 3 : 0),
+                                        words.size() - (boundObjectHeader ? 3 : 0));
+        const scr::EvalResult result = eval.run(body);
+        if (result.status != scr::EvalResult::Returned)
+            LOG_WARN("EVE %08X track %zu cue %zu: SCR %08X %s", fileKey(), track, cue,
+                     result.opcode, result.reason.c_str());
+    } else if (ref.type == 10) {
+        // 0x839CD0: the cue's type and resource are passed to SLib. The old
+        // instance is stopped when the resource changes, and vt+0x54 (0x83A030)
+        // stops it when the track ends.
+        const auto it = std::find_if(file_->sounds.begin(), file_->sounds.end(),
+            [track](const EventSoundTrack& t) { return t.trackIndex == track; });
+        if (it == file_->sounds.end() || cue >= it->cues.size()) return;
+        snd::System* sound = owner()->world().eventSound();
+        if (!sound) return;
+        const EventSoundCue& c = it->cues[cue];
+        if ((transport_.state(track).flags & 4) == 0 && c.resourceKey) {
+            if (soundInstances_[track]) sound->stop(soundInstances_[track]);
+            snd::PlayParams params;
+            if (obj::GameObject* target = targetObject(track); target && target != owner()) {
+                params.positioned = true;
+                params.position = target->zd_PosGet();
+            }
+            soundInstances_[track] = sound->play(c.resourceKey, c.slibType, params);
+        }
+        if (soundInstances_[track])
+            if (obj::GameObject* target = targetObject(track); target && target != owner())
+                sound->setPosition(soundInstances_[track], target->zd_PosGet());
+    } else if (ref.type == 24) {
+        // 0x796900 advances the active clip until the cue changes; 0x796ED0
+        // closes it on track stop. Full-screen and texture tracks share this.
+        const auto it = std::find_if(file_->videos.begin(), file_->videos.end(),
+            [track](const EventVideoTrack& t) { return t.trackIndex == track; });
+        if (it == file_->videos.end() || cue >= it->cues.size()) return;
+        const EventVideoCue& c = it->cues[cue];
+        if (!c.clipKey) return;
+        const f32 cueTime = transport_.state(track).cueTime;
+        if (!videoPlayers_[track] || (transport_.state(track).flags & 4) == 0) {
+            snd::System* sound = owner()->world().eventSound();
+            videoPlayers_[track] = std::make_unique<bink::Player>(owner()->world().library(), c.clipKey,
+                                                                  sound ? &sound->mixer() : nullptr);
+            videoCueTimes_[track] = 0;
+        }
+        videoPlayers_[track]->update(std::max(0.0f, cueTime - videoCueTimes_[track]));
+        videoCueTimes_[track] = cueTime;
+    }
+}
+
+std::vector<EventVideoFrame> EventModifier::videoFrames() const {
+    std::vector<EventVideoFrame> out;
+    for (const auto& track : file_->videos) {
+        const size_t i = track.trackIndex;
+        if (i < videoPlayers_.size() && videoPlayers_[i] && videoPlayers_[i]->frame())
+            out.push_back({track.targetKey, track.videoTarget, track.fullScreen, videoPlayers_[i]->frame()});
+    }
+    return out;
+}
 
 void EventModifier::apply(f32 dt) {
     // 0x770770 is the class-13 per-object apply. The world attaches the
@@ -51,7 +171,29 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
     trackList.expectTag("TRE_");
     auto timeline = parseEventTimeline(trackList);
     if (!timeline) throw core::LoadError(core::format("EVE: TRE_ %08X has an unsupported serializer", trackListKey));
-    auto file = std::make_shared<EventComponent>(EventComponent{trackListKey, std::move(*timeline), std::move(trackList)});
+    auto sounds = parseEventSoundTracks(trackList, library);
+    auto videos = parseEventVideoTracks(trackList, library);
+    auto scripts = parseEventScriptTracks(trackList);
+    std::vector<EventComponent::Binding> bindings;
+    const auto data = event.data();
+    if (data.size() < 0x1e) throw core::LoadError("EVE: short binding header");
+    const u32 flags = core::readU32(data.data() + 0x16);
+    if (flags & ~7u) throw core::LoadError("EVE: unknown binding header flags");
+    const size_t countOffset = 0x1a + ((flags & 1) ? 44 : 0) + ((flags & 2) ? 88 : 0) + ((flags & 4) ? 176 : 0);
+    if (countOffset + 4 > data.size()) throw core::LoadError("EVE: short binding count");
+    const u32 count = core::readU32(data.data() + countOffset);
+    if (count > 1024 || data.size() != countOffset + 4 + size_t(count) * 12 + 4)
+        throw core::LoadError("EVE: binding list does not reach its footer");
+    for (u32 i = 0; i < count; ++i) {
+        const size_t at = countOffset + 4 + size_t(i) * 12;
+        const u32 type = core::readU32(data.data() + at + 4);
+        if (type != 1 && type != 2) throw core::LoadError("EVE: unknown binding type");
+        const u32 stored = core::readU32(data.data() + at + 8);
+        bindings.push_back({core::readU32(data.data() + at), type, event.keyAt(at + 8, stored)});
+    }
+    auto file = std::make_shared<EventComponent>(EventComponent{trackListKey, std::move(*timeline), std::move(trackList),
+                                                              std::move(sounds), std::move(videos), std::move(scripts),
+                                                              std::move(bindings)});
     return std::make_unique<EventModifier>(key, objectKey, std::move(file));
 }
 

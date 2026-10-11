@@ -51,7 +51,11 @@ i32 modifierId(const big::Library& library, u32 key) {
 
 Objects::Objects(const big::Library& library, const ai::ClassRegistrator& classes) : library_(library), classes_(classes) {}
 
-Objects::~Objects() = default;
+Objects::~Objects() {
+    // The host sound system can die before this world. Destructing its event
+    // modifiers must not attempt to stop instances through that old pointer.
+    eventSound_ = nullptr;
+}
 
 u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount) {
     if (!sectors_ || !previous) return previousCount;
@@ -1076,6 +1080,20 @@ std::vector<const k3d::EffectModifier*> Objects::effectItems() const {
                 items.push_back(e);
     }
     return items;
+}
+
+std::vector<k3d::EventVideoFrame> Objects::eventVideoFrames() const {
+    std::vector<k3d::EventVideoFrame> frames;
+    for (const auto& o : objects_) {
+        if (o->destroyed) continue;
+        for (const auto& m : o->modifiers()) {
+            const auto* event = dynamic_cast<const k3d::EventModifier*>(m.get());
+            if (!event) continue;
+            auto active = event->videoFrames();
+            frames.insert(frames.end(), active.begin(), active.end());
+        }
+    }
+    return frames;
 }
 
 void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {

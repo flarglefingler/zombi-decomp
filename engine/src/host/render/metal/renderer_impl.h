@@ -635,11 +635,14 @@ struct Renderer::Impl {
     std::unordered_map<u32, id<MTLTexture>> textures;
     struct VideoTexture {
         std::unique_ptr<bink::Player> player;
+        const bink::Frame* eventFrame = nullptr;
         id<MTLTexture> planes[4];  // Y, Cr, Cb, optional alpha (0x4B62B0)
         id<MTLTexture> rgb;
         bool dirty = false;
     };
     std::unordered_map<u32, VideoTexture> videoTextures;
+    VideoTexture fullScreenVideo;
+    std::vector<k3d::EventVideoFrame> eventVideoFrames;
     id<MTLRenderPipelineState> binkPass;
     std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
     const k3d::Scene* warmScene = nullptr;
@@ -950,8 +953,9 @@ struct Renderer::Impl {
     id<MTLTexture> makeShadowMaps(u32 slices);
     id<MTLTexture> uploadTexture(const k3d::TextureData& t, bool srgb = false);
     id<MTLTexture> texture(u32 texKey, k3d::Assets& assets);
-    void uploadVideoPlanes(VideoTexture& video);
+    void uploadVideoPlanes(VideoTexture& video, const bink::Frame* frame);
     void encodeVideo(id<MTLCommandBuffer> cb);
+    void encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
     static bool neverInSceneColour(const std::string& className);
     std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets);
     std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, k3d::Assets& assets);

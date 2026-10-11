@@ -45,6 +45,11 @@ The variable type-22 stock and type-21 dialogue metadata use `0x7AC550`'s
 CHUK length; the ending's camera events use `0x845750` / `0x844160`.
 An unknown serialized variant fails rather than scanning for a plausible header.
 `0x795490` handles its timeline and `0x796900` loads and advances the player.
+The host now hands active EVE type-24 frames to the animated texture or the
+full-screen Bink pass in the same object frame. At the Safe House CCTV desk,
+`CineEVT_CCTVmonitor_MB_M01_BOB_Intro` replaces `Screen_SafeHouse02.tex` on
+its addressed screens. `video_safehouse_cctv` captures the result; the other
+monitor uses `Screen_SafeHouse01.tex` and belongs to another event.
 
 Type-10 sound tracks use `0x791590` → `0x788130`, `0x790E40` and cue serializer
 `0x839B80` (the event header is `0x839230`). A cue gives a resource key and an
@@ -66,6 +71,15 @@ activator (`0x1014DCE0`), not just a call that starts a Bink decoder.
 The type-1 script cue serializer (`0x839340`) stores a word count, then count
 minus one bytecode words. The 19 Bink lists contain 126 such tracks and 401
 cues. Across all 250 shipped event lists, 1,636 cues have bytecode. The EXE's
+event script runner (`0x839450`) seeds the current OBJ from the track's EVE
+binding and skips the leading `00190000, 00000000, 080C0000` words when that
+header selects the bound OBJ. Running those words literally selected null in
+the host, so the monitor reveal cues could not call `OBJ_Resurrect`. The host
+now applies the same dispatch rule; the shipped monitor event shows its clip.
+The EVE owner supplies the track's binding ID, type and key (`0x6FE970`),
+resolving type 1 as an OBJ and type 2 through OBJRef (`0x6FFBF0`). The parser's
+optional prefix sizes remain inferred from the shipped 250 EVE files (T112).
+The EXE's
 `0x618F30`/`0x657520`/native registries identify object render and apply
 control (`0x1903FFFF`, `0x1902FFFF`), destroy (`0x19D2FFFF`), **resurrect**
 (`0x1BEFFFFF`, `0x6D0EF0` → `0x6D0F30`), modifier apply (`0x3A9AFFFF`), custom
