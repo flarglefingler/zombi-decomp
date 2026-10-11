@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that representative shipped SCR worlds start and dispatch their rules.
+"""Check that representative shipped SCR worlds keep dispatching for 30 seconds.
 
 These are startup checks; mission transitions still need scripted, end-to-end
 cases. Save files and captured logs stay outside the repository.
@@ -30,7 +30,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="zd-scr-worlds-") as saves:
         for world, rule, native in CASES:
             result = subprocess.run(
-                [str(PLAYER), str(DATA), "--wog", world, "--input", "180 .", "--every", "180"],
+                [str(PLAYER), str(DATA), "--wog", world, "--input", "1800 .", "--every", "1800"],
                 cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
                 env={**os.environ, "ZD_SAVE_DIR": str(Path(saves) / world), "ZD_SCR_TRACE": "1"},
                 check=False,
@@ -41,6 +41,10 @@ def main() -> None:
                 raise AssertionError(f"{world}: {rule} did not enter the SCR scheduler")
             if native and f" {native}" not in result.stderr:
                 raise AssertionError(f"{world}: {native} did not dispatch")
+            missing = next((line for line in result.stderr.splitlines()
+                            if "SCR AI " in line and line.endswith(" -> -1")), None)
+            if missing:
+                raise AssertionError(f"{world}: unresolved native: {missing}")
             print(f"{world}: {rule}" + (f", {native}" if native else ""))
 
 
