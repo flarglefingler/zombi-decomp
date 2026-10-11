@@ -59,6 +59,8 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
     u32 permanentAlpha = 0xff, nextAlpha = permanentAlpha;
     u8 alignX = 0, alignY = 0;
     f32 boxWidth = 0, boxHeight = 0;
+    f32 backgroundMarginX = 0, backgroundMarginY = 0;
+    u32 backgroundColor = 0xffffffff, backgroundSymbol = 0, backgroundFont = 0;
     u32 line = 0;
     const f32 sourceScale = f32(viewportWidth) / 640.0f;  // 0x4AA9A0 +0x50/+0x54
     auto newLine = [&] {
@@ -117,7 +119,31 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
                     boxWidth = number(values) * viewportWidth;
                     if (separator != std::u16string_view::npos)
                         boxHeight = number(values.substr(separator + 1)) * viewportHeight;
-                } else if (arg.empty() || arg[0] != u'd') nextFont = permanentFont = decimal(arg);
+                } else if (!arg.empty() && arg[0] == u'd') {
+                    // 0x517E90: /Fd key=value .../ sets the box margins, colour,
+                    // symbol and source font. Uppercase X/Y are pixels; lowercase
+                    // x/y are viewport fractions.
+                    for (size_t at = 1; at < arg.size();) {
+                        while (at < arg.size() && arg[at] == u' ') ++at;
+                        const size_t stop = arg.find(u' ', at);
+                        const auto item = arg.substr(at, stop == std::u16string_view::npos ? arg.size() - at : stop - at);
+                        const size_t eq = item.find(u'=');
+                        if (eq != std::u16string_view::npos) {
+                            const auto key = item.substr(0, eq), value = item.substr(eq + 1);
+                            if (key == u"X") backgroundMarginX = f32(decimal(value));
+                            else if (key == u"x") backgroundMarginX = number(value) * viewportWidth;
+                            else if (key == u"Y") backgroundMarginY = f32(decimal(value));
+                            else if (key == u"y") backgroundMarginY = number(value) * viewportHeight;
+                            else if (key == u"bgc") backgroundColor = hex(value);
+                            else if (key == u"bgs")
+                                backgroundSymbol = value.size() >= 3 && value.front() == u'\'' && value[2] == u'\''
+                                                       ? u32(value[1]) : decimal(value);
+                            else if (key == u"bgf") backgroundFont = decimal(value);
+                        }
+                        if (stop == std::u16string_view::npos) break;
+                        at = stop + 1;
+                    }
+                } else nextFont = permanentFont = decimal(arg);
                 break;
             case u'f': nextFont = decimal(arg); break;
             case u'S': nextScale = permanentScale = number(arg); break;
@@ -144,13 +170,32 @@ TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>
     // position is passed to 0x4AA9A0 as a viewport fraction.
     const f32 originX = entry.position[0] * viewportWidth;
     const f32 originY = entry.position[1] * viewportHeight;
+    const f32 verticalShift = alignY == 1 ? -out.height * 0.5f : alignY == 2 ? -out.height : 0;
+    if (backgroundSymbol && backgroundFont < sources.size() && sources[backgroundFont]) {
+        // 0x516350 emits a type-2 descriptor with FOD UVs. 0x516AB0 turns
+        // its unit rectangle into the text or /Fw/+/Fh/ box plus /Fd/ margins.
+        const GlyphSource& font = *sources[backgroundFont];
+        const auto& uv = font.uv[u8(backgroundSymbol)];
+        const f32 width = boxWidth > 0 ? boxWidth : out.width;
+        const f32 height = boxHeight > 0 ? boxHeight : out.height;
+        GlyphQuad bg;
+        bg.x = originX - (alignX == 1 ? out.width * 0.5f : alignX == 2 ? out.width : 0) - backgroundMarginX;
+        bg.y = originY + verticalShift - backgroundMarginY;
+        bg.width = width + 2 * backgroundMarginX;
+        bg.height = height + 2 * backgroundMarginY;
+        bg.u0 = uv[0]; bg.u1 = uv[1]; bg.v0 = uv[2]; bg.v1 = uv[3];
+        bg.color = backgroundColor;
+        bg.textureKey = font.textureKey;
+        std::copy(std::begin(font.colorMul), std::end(font.colorMul), std::begin(bg.colorMul));
+        bg.character = u16(backgroundSymbol);
+        out.glyphs.push_back(bg);
+    }
     for (const PositionedGlyph& p : placed) {
         if (p.space) continue;  // 0x48E770 does not emit a visible space quad.
         GlyphQuad q = p.quad;
-        const f32 width = boxWidth > 0 ? boxWidth : lineWidths[p.line];
-        const f32 height = boxHeight > 0 ? boxHeight : out.height;
+        const f32 width = lineWidths[p.line];
         q.x += originX - (alignX == 1 ? width * 0.5f : alignX == 2 ? width : 0);
-        q.y += originY - (alignY == 1 ? height * 0.5f : alignY == 2 ? height : 0);
+        q.y += originY + verticalShift;
         out.glyphs.push_back(q);
     }
     return out;
