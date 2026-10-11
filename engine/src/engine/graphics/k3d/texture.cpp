@@ -61,7 +61,16 @@ TextureDesc parseTex(const res::Resource& resource) {
     r.skip(4 + 4 + 2);  // optional key (callback 0x54EFF0), u32, u16
     r.skip(16 + 4);     // four skipped u32, plus one more for version > 16
     if (d.flags & 0x1) r.skip(5);
-    if (d.flags & 0x8) throw core::LoadError("animated textures not supported yet");
+    if (d.flags & 0x8) {
+        // 0x54E8E0 calls the registered animation class's vt+0x14. The type-1 loader
+        // at 0x4DA240 reads version 3, the resolved Bink reference, and two float4s.
+        u32 kind = r.readU32();
+        if (kind != 1) throw core::LoadError("animated texture type not supported");
+        u32 animationVersion = r.readU32();
+        if (animationVersion < 3) throw core::LoadError("old animated texture version not supported");
+        d.videoKey = r.readU32();
+        r.skip(32);  // the type-1 animation's two float4s
+    }
     if (d.flags & 0x1000000) r.skip(8);
     for (f32& v : d.colorScale) v = r.readF32();
     for (f32& v : d.colorOffset) v = r.readF32();

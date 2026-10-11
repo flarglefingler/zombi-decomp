@@ -20,6 +20,7 @@
 #include <vector>
 
 #include "core/log.h"
+#include "bink/player.h"
 #include "k3d/texture_projector.h"
 #include "vfx/particles.h"
 
@@ -632,6 +633,14 @@ struct Renderer::Impl {
     std::unordered_map<u32, GpuMesh> meshes;
     std::unordered_map<u32, f32> bvRadii;  // per mesh: DrawItem::bvRadius
     std::unordered_map<u32, id<MTLTexture>> textures;
+    struct VideoTexture {
+        std::unique_ptr<bink::Player> player;
+        id<MTLTexture> planes[4];  // Y, Cr, Cb, optional alpha (0x4B62B0)
+        id<MTLTexture> rgb;
+        bool dirty = false;
+    };
+    std::unordered_map<u32, VideoTexture> videoTextures;
+    id<MTLRenderPipelineState> binkPass;
     std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
     const k3d::Scene* warmScene = nullptr;
     u64 warmGeneration = 0;
@@ -941,6 +950,8 @@ struct Renderer::Impl {
     id<MTLTexture> makeShadowMaps(u32 slices);
     id<MTLTexture> uploadTexture(const k3d::TextureData& t, bool srgb = false);
     id<MTLTexture> texture(u32 texKey, k3d::Assets& assets);
+    void uploadVideoPlanes(VideoTexture& video);
+    void encodeVideo(id<MTLCommandBuffer> cb);
     static bool neverInSceneColour(const std::string& className);
     std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets);
     std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, k3d::Assets& assets);

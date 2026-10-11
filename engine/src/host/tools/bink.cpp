@@ -1,0 +1,85 @@
+#include <filesystem>
+#include <iomanip>
+#include <iostream>
+#include <stdexcept>
+#include <string_view>
+
+#include "big/archive.h"
+#include "bink/stream.h"
+#include "k3d/events.h"
+#include "res/resource.h"
+
+namespace {
+
+uint64_t frameHash(const bink::Frame& frame) {
+    uint64_t h = 14695981039346656037ull;
+    auto bytes = [&h](const std::vector<u8>& plane) {
+        for (u8 b : plane) { h ^= b; h *= 1099511628211ull; }
+    };
+    bytes(frame.y); bytes(frame.u); bytes(frame.v); bytes(frame.a);
+    return h;
+}
+
+uint64_t check(const big::Library& lib, std::string_view name, int frameNumber) {
+    u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("Bink clip not found: " + std::string(name));
+    auto bytes = lib.read(key);
+    if (!bytes) throw std::runtime_error("Bink clip unreadable: " + std::string(name));
+    bink::Stream video(std::move(*bytes));
+    bink::Frame frame;
+    for (int i = 0; i <= frameNumber; ++i)
+        if (!video.nextFrame(frame)) throw std::runtime_error("Bink clip ended before requested frame");
+    const uint64_t hash = frameHash(frame);
+    std::cout << name << " frame " << frameNumber << " " << frame.width << "x" << frame.height
+              << " time " << std::fixed << std::setprecision(3) << frame.time
+              << " fnv64 " << std::hex << std::setw(16) << std::setfill('0') << hash
+              << std::dec << " audio_chunks " << video.takeAudio().size() << "\n";
+    return hash;
+}
+
+void tracks(const big::Library& lib, std::string_view name) {
+    const u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
+    auto bytes = lib.read(key);
+    if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
+    const res::Resource resource(std::move(*bytes));
+    const auto videoTracks = k3d::parseEventVideoTracks(resource, lib);
+    for (const auto& track : videoTracks) {
+        std::cout << name << " video object " << track.objectIndex << " full " << track.fullScreen
+                  << " target " << lib.nameOf(track.targetKey) << " mode " << track.videoTarget << "\n";
+        for (const auto& cue : track.cues)
+            if (cue.clipKey)
+                std::cout << "  frame " << cue.frame << " clip " << lib.nameOf(cue.clipKey) << "\n";
+    }
+}
+
+}  // namespace
+
+int main(int argc, char** argv) {
+    if (argc < 2 || argc > 4) {
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre]\n";
+        return 2;
+    }
+    try {
+        big::Library lib(argv[1]);
+        if (argc == 4 && std::string_view(argv[2]) == "--tracks") {
+            tracks(lib, argv[3]);
+        } else if (argc == 4) {
+            check(lib, argv[2], std::stoi(argv[3]));
+        } else {
+            struct Expected { const char* clip; int frame; uint64_t hash; };
+            const Expected expected[] = {
+                {"LOGO_UBI_ZOMBIU.bik", 5, 0x95ff3a59861c0325ull},
+                {"SR_Logo_1080p.PC.bik", 5, 0x81e48dcbf54b79d5ull},
+                {"REBIRTH.PC.bik", 20, 0x303d0a8016c7bd4dull},
+                {"MB_M01_BOB_Intro_CCTV_tex.PC.bik", 20, 0x7adc9e20992f55b9ull},
+            };
+            for (const auto& e : expected)
+                if (check(lib, e.clip, e.frame) != e.hash)
+                    throw std::runtime_error(std::string(e.clip) + ": decoded frame hash differs");
+        }
+    } catch (const std::exception& e) {
+        std::cerr << "zd_bink: " << e.what() << "\n";
+        return 1;
+    }
+}

@@ -1,0 +1,75 @@
+# Bink video
+
+The PC release has 20 Bink 1 clips (`BIKf`–`BIKi`) in the user's `Video_Common_*.bfz`
+archives. The host reads them from those archives at run time. No encoded or decoded
+game video belongs in this repository.
+
+## Decoder and render paths
+
+The EXE's Bink call layer sets tracks 0–3 and opens a clip at `0x6AED50`, registers
+its Y, Cr, Cb and optional alpha frame buffers at `0x6AE270`, waits and advances
+frames at `0x6AF890` (full screen) or `0x6AFA10` (animated texture), pauses at
+`0x6AF270`, and closes at `0x6AE040`. The PC's `core/bink.fx` selection is `0x4B62B0`;
+the full screen `core/VideoPlayer.fx` techniques, including the vertically flipped
+versions, are loaded at `0x4B6D90`. The YCrCb conversion constants appear in the
+PC shader cache `Cache/fxlist_PC.fxl` and in those PC shader sources.
+
+`.tex` flag `0x8` invokes an animation class (`0x54E8E0`); subtype 1's version-3
+loader `0x4DA240` reads the clip key. `0x4DA1A0` updates its texture from the active
+frame. Six shipped subtype-1 textures name the video on a CCTV screen:
+
+| Texture | Clip |
+|---|---|
+| `Screen_SafeHouse01.tex` | `MB_M04_BuckFront_CCTV_tex.PC.bik` |
+| `Screen_SafeHouse02.tex` | `MB_M01_BOB_Intro_CCTV_tex.PC.bik` |
+| `Screen_SafeHouse03.tex` | `Buckingham_FrontSwamp_Colonel_cctv_tex.PC.bik` |
+| `Screen_safehouse04.tex` | `MB_MeetTheHorde_CCTV_tex.PC.bik` |
+| `Screen_safehouse05.tex` | `MB_M02_HackTheBox_CCTV_tex.PC.bik` |
+| `CCTV_Guard.tex` | `ZmbDRC_CCTV_RoomGuard.PC.bik` |
+
+The EXE registers `K3D_VideoPlayer_*` SCR operations in `0x6C2D50` (queue with
+key `0x03F5FFFF`, play `0x0406FFFF`, stop `0x0407FFFF`, pause `0x0408FFFF`, finished
+`0x040BFFFF`). Event-track loading dispatches track types at `0x70C200` →
+`0x791590`. Type `0x18` is the video track (`0x795880`), with its serializer
+at `0x796680`. Each cue is an event header (`0x839230`: flags, then a delay
+**after** the cue) followed by a Bink key and a dummy word (`0x7965D0`). After
+the cues come the output texture reference (`m_ref.m_key`), `m_fullScreen` and
+`m_videoTarget`. The intro track has `m_fullScreen=1`, no texture; the five
+Safe House CCTV tracks and the guard-room track have `m_fullScreen=0` and
+name their `.tex`. The three video tracks in each Safe House CCTV event list
+address object indices 1, 2 and 3, all naming the same output texture. The
+engine parser finds a complete type-`0x18` header and cue list with resolved
+Bink references rather than assuming it is the first track in a `.tre`.
+`0x795490` handles its timeline and `0x796900` loads and advances the player.
+
+An `ActivatorEvent` is class `0xBE0C20C6`, registered at DLL
+`0x1014EA50`; its `m_UserCanSkip` is offset `+0x94`, and its update is
+`0x1014E5A0`. Its `.obj` references an `.eve` event component, which references
+the `.tre` list. The video key is a `.tre` reference, rather than a field of
+`ActivatorEvent`.
+
+| Event track | Referenced clip |
+|---|---|
+| `CineEVT_INTRO.tre` | `GENERIC.PC.bik` |
+| `CineEvt_RebirthVIDEO.tre` | `REBIRTH.PC.bik` |
+| `CineEVT_BK_Loading.tre` | `Cine_Loading.PC.bik` |
+| `CineEVT_ELLIPSE.tre` | `Ellipse.PC.bik` |
+| `CineEvt_TITRE.tre` | `TITRE_ZombiU.PC.bik` |
+| `CineEVT_BK_PrepperEnd.tre` | `PREPPER END2a.PC.bik` |
+| `CineEVT_Outro_EvacFinal.tre`, `CineEVT_BK_FinalEVAC_EndVideo.tre` | `FinalEvac.PC.bik` |
+| `CineEVT_BK_FailedEvac_Continue.tre` | `FailedEvac_Continue.PC.bik` |
+| `CineEVT_BK_FailedEvac_Death.tre` | `FailedEvacHd_Death.PC.bik` |
+| `CineEvt_MeetFather.tre` | `MeetFather.PC.bik` |
+| `CineEVT_BK_CBukBunker_DocPiqure.tre` | `Doc-Piqure.PC.bik` |
+| `CineEVT_UPLAY.tre` | `Uplay.PC.bik` |
+
+The six CCTV clips also occur in the relevant monitor event tracks. The two
+startup logos, `LOGO_UBI_ZOMBIU.bik` and `SR_Logo_1080p.PC.bik`, are the only
+shipped Bink clips with embedded audio (stereo 48 kHz, Bink audio DCT). The
+remaining 18 clips have video only: the associated sound is separate game data.
+
+The FFmpeg 9.0.2 Bink demuxer and `bink`, `binkaudio_rdft`,
+`binkaudio_dct` decoders provide the codec behind the host call layer. CMake pins
+the official release and SHA-256 and builds shared libraries under the build
+directory. The [third-party notice](../../THIRD_PARTY_NOTICES.md) records its LGPL
+terms and source link.

@@ -135,7 +135,7 @@ std::shared_ptr<const Assets::Texture> Assets::texture(u32 texKey) {
     try {
         auto t = std::make_shared<Texture>();
         t->desc = parseTex(*load(texKey));
-        t->data = parseTdt(*load(t->desc.tdtKey));
+        if (!t->desc.videoKey) t->data = parseTdt(*load(t->desc.tdtKey));
         textures_[texKey] = t;
         return t;
     } catch (const std::exception& e) {

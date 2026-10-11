@@ -226,6 +226,12 @@ void Renderer::Impl::advance(f32 dt) {
     globalTime += dt;
     uvClock += dt;
     for (const auto& m : sfxMaterials) updateSfx(*m, dt);
+    for (auto& [key, video] : videoTextures) {
+        if (video.player->update(dt)) {
+            uploadVideoPlanes(video);
+            video.dirty = true;
+        }
+    }
 }
 
 Renderer::Impl::EmitterGpu Renderer::Impl::emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors,
@@ -291,6 +297,7 @@ void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& 
 }
 
 FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h) {
+    encodeVideo(cb);
     const auto cpuStart = std::chrono::steady_clock::now();
     if (debug.profile && !profilerStore) {  // switched on while running
         profilerStore = GpuProfiler::create(device);

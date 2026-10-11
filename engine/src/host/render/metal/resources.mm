@@ -80,8 +80,23 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
         // pipeline) is never set on PC, so only lightmaps are decoded; colour maps are sampled as
         // stored (see lighting.md, Gamma).
         if (auto t = assets.texture(texKey)) {
-            const bool srgb = (t->desc.flags & 0x2) || (srgbAllGammaTextures && (t->desc.flags & 0x100000));
-            tex = uploadTexture(t->data, srgb);
+            if (t->desc.videoKey) {
+                VideoTexture video;
+                video.player = std::make_unique<bink::Player>(assets.library(), t->desc.videoKey);
+                if (const bink::Frame* frame = video.player->frame()) {
+                    MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                                  width:frame->width height:frame->height mipmapped:NO];
+                    d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+                    video.rgb = [device newTextureWithDescriptor:d];
+                    uploadVideoPlanes(video);
+                    video.dirty = true;
+                    tex = video.rgb;
+                    videoTextures.emplace(texKey, std::move(video));
+                }
+            } else if (!t->data.levels.empty()) {
+                const bool srgb = (t->desc.flags & 0x2) || (srgbAllGammaTextures && (t->desc.flags & 0x100000));
+                tex = uploadTexture(t->data, srgb);
+            }
         }
         it = textures.emplace(texKey, tex).first;
     }

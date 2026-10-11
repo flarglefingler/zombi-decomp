@@ -32,6 +32,9 @@ add_library(zd_reflx STATIC src/gamecode/reflx/reflection.cpp)
 target_include_directories(zd_reflx PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(zd_reflx PUBLIC zd_core)
 
+# The codec behind the original Bink call layer, built from a pinned, unmodified release.
+include(src/engine/video/bink/ffmpeg.cmake)
+
 # Engine core: data formats and systems, no platform code. Mirrors LyN's modules. The gamecode
 # isn't in it: it reaches the engine through the AI function table and the interfaces in src/abi,
 # which the engine implements (the natives with their modules, registered in ai/function_table).
@@ -39,6 +42,8 @@ add_library(zd_engine STATIC
   src/engine/data/big/lzo.cpp
   src/engine/data/big/archive.cpp
   src/engine/data/res/resource.cpp
+  src/engine/video/bink/stream.cpp
+  src/engine/video/bink/player.cpp
   src/engine/ai/ai/instance.cpp
   src/engine/ai/ai/reflection_files.cpp
   src/engine/ai/ai/modifier.cpp
@@ -357,12 +362,15 @@ add_library(zd_engine STATIC
 )
 # Includes are module-relative ("mot/body.h"): src for abi/ and core/, and one root per system
 # folder of src/engine (docs/engine.md, Layout). The host's root (src/host) isn't among them.
-set(ZD_ENGINE_SYSTEMS ai animation base data graphics navigation physics sound ui world)
+set(ZD_ENGINE_SYSTEMS ai animation base data graphics navigation physics sound ui video world)
 target_include_directories(zd_engine PUBLIC src)
+target_include_directories(zd_engine PRIVATE ${ZD_FFMPEG_PREFIX}/include)
+add_dependencies(zd_engine zd_ffmpeg)
 foreach(system ${ZD_ENGINE_SYSTEMS})
   target_include_directories(zd_engine PUBLIC src/engine/${system})
 endforeach()
 target_link_libraries(zd_engine PUBLIC zd_core)
+target_link_libraries(zd_engine PUBLIC zd_ffmpeg_avformat zd_ffmpeg_avcodec zd_ffmpeg_avutil)
 # Physics (docs/formats/physics.md) mirrors the exe's SSE single-precision arithmetic operation by
 # operation: no fused multiply-adds, so every product and sum rounds on its own as it does there.
 set_source_files_properties(src/engine/base/mth/trmatrix.cpp src/engine/base/mth/wml.cpp src/engine/physics/cob/gmat.cpp src/engine/physics/cob/cob.cpp src/engine/physics/cob/reaper.cpp
@@ -811,6 +819,8 @@ add_executable(zd_nav src/host/tools/nav.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)
 add_executable(zd_scr src/host/tools/scr.cpp)
 target_link_libraries(zd_scr PRIVATE zd_engine)
+add_executable(zd_bink src/host/tools/bink.cpp)
+target_link_libraries(zd_bink PRIVATE zd_engine)
 
 # Metal renderer and macOS platform layer. The renderer's files share Renderer::Impl through
 # render/metal/renderer_impl.h (docs/engine.md, Renderer).
@@ -818,6 +828,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/renderer.mm
   src/host/render/metal/device.mm
   src/host/render/metal/resources.mm
+  src/host/render/metal/video.mm
   src/host/render/metal/scene.mm
   src/host/render/metal/lights.mm
   src/host/render/metal/visual_items.mm
@@ -853,7 +864,7 @@ set_source_files_properties(${ZD_RENDER_SOURCES} src/host/platform/sdl/app.mm PR
 add_executable(zd_viewer src/host/app/viewer.cpp)
 target_link_libraries(zd_viewer PRIVATE zd_render zd_platform zd_play)
 # The host's modules (app/, platform/, render/, tools/) are included from src/host.
-foreach(target zd_play zd_dump zd_scene zd_sound zd_player zd_physics zd_fire zd_nav zd_render zd_platform zd_viewer)
+foreach(target zd_play zd_dump zd_scene zd_sound zd_player zd_physics zd_fire zd_nav zd_scr zd_bink zd_render zd_platform zd_viewer)
   target_include_directories(${target} PRIVATE src/host)
 endforeach()
 # The developer console (ours, not the game's; docs/devconsole.md), built into zd_viewer only.

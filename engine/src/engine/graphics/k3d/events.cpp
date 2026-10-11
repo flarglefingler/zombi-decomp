@@ -1,6 +1,7 @@
 #include "k3d/events.h"
 
 #include <array>
+#include <cctype>
 #include <cstring>
 #include <vector>
 
@@ -14,7 +15,69 @@ f32 asFloat(u32 v) {
     return f;
 }
 
+bool hasExtension(const std::string& name, const char* extension) {
+    const size_t n = std::strlen(extension);
+    if (name.size() < n) return false;
+    for (size_t i = 0; i < n; ++i)
+        if (std::tolower(static_cast<unsigned char>(name[name.size() - n + i])) != extension[i]) return false;
+    return true;
+}
+
 }  // namespace
+
+std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& resource, const big::Library& library) {
+    resource.expectTag("TRE_");
+    std::vector<EventVideoTrack> found;
+    if (resource.version() >= 0x25) return found;  // 0x70C200
+    const auto data = resource.data();
+    if (data.size() < 12) return found;
+    const u32 trackCount = core::readU32(data.data());
+    if (!trackCount || trackCount > 1024) return found;
+    const f32 frameDelay = core::readF32(data.data() + 8);
+    if (!(frameDelay > 0)) return found;
+
+    // 0x70C200's type dispatch leads to the video serializer at 0x796680.
+    // Search for its complete header and all of its 0x7965D0 event records.
+    // Matching a resolved .bik reference at the event's exact key offset
+    // distinguishes the header from the preceding tracks' arbitrary payloads.
+    for (size_t start = 12; start + 27 + 12 + 12 <= data.size(); ++start) {
+        const u16 count = core::readU16(data.data() + start + 4);
+        if (data[start + 6] != 0x18 || count == 0 || count > 256) continue;
+        const size_t events = start + 27;
+        const size_t metadata = events + size_t(count) * 12;
+        if (metadata + 12 > data.size()) continue;
+        const u32 targetStored = core::readU32(data.data() + metadata);
+        const u32 targetKey = resource.keyAt(metadata, targetStored);
+        const u32 fullScreen = core::readU32(data.data() + metadata + 4);
+        const u32 videoTarget = core::readU32(data.data() + metadata + 8);
+        if (fullScreen > 1 || (targetKey && !hasExtension(library.nameOf(targetKey), ".tex"))) continue;
+
+        EventVideoTrack track;
+        track.objectIndex = core::readU32(data.data() + start);
+        track.flags = core::readU16(data.data() + start + 8);
+        track.fullScreen = fullScreen != 0;
+        track.targetKey = targetKey;
+        track.videoTarget = videoTarget;
+        track.frameDelay = frameDelay;
+        u32 frame = 0;
+        bool hasBink = false;
+        bool valid = true;
+        for (u16 i = 0; i < count; ++i) {
+            const size_t event = events + size_t(i) * 12;
+            const u32 stored = core::readU32(data.data() + event + 4);
+            const u32 clipKey = resource.keyAt(event + 4, stored);
+            if (clipKey && !hasExtension(library.nameOf(clipKey), ".bik")) { valid = false; break; }
+            if (clipKey) hasBink = true;
+            track.cues.push_back({clipKey, frame, core::readU16(data.data() + event)});
+            frame += core::readU16(data.data() + event + 2);
+        }
+        if (!valid || !hasBink) continue;
+        track.durationFrames = frame;
+        found.push_back(std::move(track));
+        start = metadata + 11;
+    }
+    return found;
+}
 
 std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
     resource.expectTag("TRE_");

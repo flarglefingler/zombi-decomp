@@ -46,6 +46,7 @@ struct TextureDesc {
     f32 colorScale[4] = {1, 1, 1, 1};   // m_colorScaleAndOffset[0]; for lightmaps: PS_LMScale
     f32 colorOffset[4] = {0, 0, 0, 0};  // m_colorScaleAndOffset[1]; for lightmaps: PS_LMOffset
     u32 tdtKey = 0;  // pixel data, streamed in by the engine
+    u32 videoKey = 0;  // type-1 animated texture: Bink key (0x54E8E0 -> 0x4DA240)
 };
 
 TextureDesc parseTex(const res::Resource& resource);   // throws core::LoadError

@@ -1,7 +1,9 @@
 #pragma once
 
 #include <optional>
+#include <vector>
 
+#include "big/archive.h"
 #include "core/math.h"
 #include "res/resource.h"
 
@@ -11,13 +13,39 @@
 // (0x791060, from the per-object update 0x770770). The engine only understands the one shape
 // the shipped data uses to spin lights: a looping type-1 track whose events each call
 // OBJ_RotateLocal (AI function token 0x1BBCFFFF, 0x6D1670 -> 0x6D1A00) on the object with a
-// constant vector.
+// constant vector. Type 0x18 video tracks have their own parser below.
 namespace k3d {
 
 struct EventSpin {
     core::Vec3 step;  // radians about the local X, Y and Z axes per loop, applied in that order
     f32 period = 0;   // seconds per loop: the events' frame delays x the list's m_FrameDelay
 };
+
+// Type 0x18 of a TRE_ list: 0x791590 -> 0x795880, serialized at 0x796680.
+// Each event is 0x14 bytes in memory but twelve bytes on disk (0x7965D0):
+// flags, frame delay, a Bink reference and a dummy word. The frame delay is
+// applied after that event begins (0x839230).
+struct EventVideoCue {
+    u32 clipKey = 0;
+    u32 frame = 0;
+    u16 flags = 0;
+};
+
+struct EventVideoTrack {
+    u32 objectIndex = 0;
+    u16 flags = 0;
+    bool fullScreen = false;
+    u32 targetKey = 0;  // m_ref.m_key: a .tex for an in-world screen; zero for a full-screen event
+    u32 videoTarget = 0;  // m_videoTarget enum, after m_fullScreen
+    f32 frameDelay = 0;
+    u32 durationFrames = 0;
+    std::vector<EventVideoCue> cues;
+};
+
+// Finds every type-0x18 track through the serialized track header and its
+// resolved Bink references. Other TRE_ track types can precede it; their
+// serializers do not need to be guessed to locate a video track.
+std::vector<EventVideoTrack> parseEventVideoTracks(const res::Resource& trackList, const big::Library& library);
 
 // The spin a track list describes, or nothing when it does anything else. Throws core::LoadError
 // on a malformed list.
