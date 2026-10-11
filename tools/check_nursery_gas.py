@@ -32,6 +32,11 @@ def main():
         "Nursery layer 0 cannot project a position inside the building"
     print("Nursery: owner-placed layer 0 projects at (35, 202)")
 
+    palace = run("zd_nav", "--wog", "M06_PalacetoPalaceSAS1", "--meshes")
+    assert "layer 0: 2776 vertices" in palace and "box (-321." in palace and ".. (-227." in palace, \
+        "The glass room owner's Palace navmesh is still stranded at the origin"
+    print("Palace: the glass room owner's layer 0 lies in the Palace")
+
     gas = run("zd_nav", "--wog", "M11_GasStationtoGasStationSAS1", "--project", "-140.1,91.6,-2.3")
     assert "project (-140.1000, 91.6000, -2.3000): (" in gas, \
         "Gas Station park's shipped layer 0 is absent"
