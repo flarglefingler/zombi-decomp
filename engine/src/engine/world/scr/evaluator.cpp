@@ -49,6 +49,8 @@ std::optional<u32> Evaluator::stackScalar() const {
 void Evaluator::clearExpressionStack() {
     stack_.clear();
     temporary_.clear();
+    bulkTemporary_.clear();
+    suspendedProcedures_.clear();
     localAliases_.clear();
     frameBase_ = 0;
     pendingCallBase_.reset();
@@ -267,7 +269,10 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     require(ip, 3);
                     const u32 count = code[ip + 2];
                     require(ip + 3, count);
-                    if (!program_ || !pendingCallBase_)
+                    const bool resuming = !suspendedProcedures_.empty() &&
+                        suspendedProcedures_.back().callWord == ip &&
+                        suspendedProcedures_.back().depth == procedureDepth_ + 1;
+                    if (!program_ || (!pendingCallBase_ && !resuming))
                         throw std::runtime_error("SCR procedure call has no program or inprocstack");
                     if (procedureDepth_ >= 64) throw std::runtime_error("SCR procedure depth exceeds 64");
                     std::string name;
@@ -281,31 +286,51 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     }
                     const Procedure* procedure = program_->procedure(name);
                     if (!procedure) throw std::runtime_error("SCR procedure is not linked: " + name);
-                    if (!procedure->variables.initial.empty() &&
-                        procedure->variables.initial.size() != procedure->variables.bufferSize)
-                        throw std::runtime_error("SCR procedure initial variable size mismatch");
-                    const size_t childBase = *pendingCallBase_;
                     const Variables* parentDefs = localDefs_;
                     std::vector<u8> parentBytes = std::move(localBytes_);
                     auto parentAliases = std::move(localAliases_);
                     const size_t parentBase = frameBase_;
-                    localDefs_ = &procedure->variables;
-                    localBytes_.assign(procedure->variables.bufferSize, 0);
-                    localAliases_.clear();
-                    if (!procedure->variables.initial.empty()) localBytes_ = procedure->variables.initial;
-                    frameBase_ = childBase;
+                    size_t childWord = 0;
+                    if (resuming) {
+                        // 0x6F46C0 forwards a nested wait's status; its caller's PC
+                        // remains at this call while the child resumes at its saved PC.
+                        SuspendedProcedure child = std::move(suspendedProcedures_.back());
+                        suspendedProcedures_.pop_back();
+                        if (child.definitions != &procedure->variables)
+                            throw std::runtime_error("SCR resumed procedure changed");
+                        localDefs_ = child.definitions;
+                        localBytes_ = std::move(child.locals);
+                        localAliases_ = std::move(child.aliases);
+                        frameBase_ = child.frameBase;
+                        childWord = child.resumeWord;
+                    } else {
+                        if (!procedure->variables.initial.empty() &&
+                            procedure->variables.initial.size() != procedure->variables.bufferSize)
+                            throw std::runtime_error("SCR procedure initial variable size mismatch");
+                        localDefs_ = &procedure->variables;
+                        localBytes_.assign(procedure->variables.bufferSize, 0);
+                        localAliases_.clear();
+                        if (!procedure->variables.initial.empty()) localBytes_ = procedure->variables.initial;
+                        frameBase_ = *pendingCallBase_;
+                    }
                     pendingCallBase_.reset();
                     ++procedureDepth_;
-                    const EvalResult nested = run(procedure->nodes);
+                    const EvalResult nested = run(procedure->nodes, childWord);
                     --procedureDepth_;
+                    if (nested.status == EvalResult::Waiting) {
+                        // [I, T108] The PC's common scratch buffer retains this
+                        // frame; the host retains its separate storage and aliases.
+                        suspendedProcedures_.push_back({localDefs_, std::move(localBytes_),
+                                                        std::move(localAliases_), frameBase_, ip,
+                                                        nested.nextWord, procedureDepth_ + 1});
+                    }
                     localBytes_ = std::move(parentBytes);
                     localAliases_ = std::move(parentAliases);
                     localDefs_ = parentDefs;
                     frameBase_ = parentBase;
                     pendingCallBase_.reset();
                     if (nested.status == EvalResult::Waiting)
-                        return {EvalResult::Unsupported, ip, 0, op,
-                                "SCR wait inside a procedure requires a resumable nested frame"};
+                        return {EvalResult::Waiting, ip, nested.waitSeconds, op, {}};
                     if (nested.status != EvalResult::Returned) return nested;
                     ip += 3 + count; break;
                 }

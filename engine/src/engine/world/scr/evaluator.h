@@ -257,6 +257,18 @@ private:
     std::unordered_map<u32, WideRef> wideRefs_;
     u32 nextWideRef_ = 0xE0000000u;
     std::vector<Address> stack_;
+    // [I, T108] The PC keeps procedure locals in one scratch buffer (0x6F5A90).
+    // Preserve each host child frame when a nested call yields to the scheduler.
+    struct SuspendedProcedure {
+        const Variables* definitions = nullptr;
+        std::vector<u8> locals;
+        std::unordered_map<u32, Address> aliases;
+        size_t frameBase = 0;
+        size_t callWord = 0;
+        size_t resumeWord = 0;
+        unsigned depth = 0;
+    };
+    std::vector<SuspendedProcedure> suspendedProcedures_;
     size_t frameBase_ = 0;
     std::optional<size_t> pendingCallBase_;
     unsigned procedureDepth_ = 0;

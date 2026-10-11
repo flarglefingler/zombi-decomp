@@ -449,6 +449,63 @@ int vmCheck() {
     std::memcpy(&bits, byRefEvaluator.locals().data(), 4);
     if (byRefResult.status != scr::EvalResult::Returned || bits != 31)
         throw std::runtime_error("SCR by-reference procedure argument did not write caller");
+    scr::Procedure waitEcho;
+    waitEcho.name = "WaitEcho";
+    waitEcho.variables.bufferSize = 4;
+    waitEcho.variables.entries.push_back(value);
+    waitEcho.nodes = {
+        0x08210000, 4, 0,                         // popproc: retain caller's value
+        0x00150000, std::bit_cast<u32>(0.5f),
+        0x081C0000,                               // wait inside the procedure
+        0x08240000,                               // outprocstack
+        0x0BBA0000, 0,
+        0x0C300000, 4, 0,                         // returnpp the retained local
+    };
+    callProgram.libraries.back().second.procedures.push_back(std::move(waitEcho));
+    scr::Evaluator waitCallEvaluator(variables, &callGlobals, &callProgram);
+    const u32 waitCallStream[] = {
+        0x0BBA0000, 0,                            // destination survives the yield
+        0x08230000,
+        0x00140000, 77,
+        0x08220000, 0xFFFFFFFF, 2, 0x74696157, 0x6F686345, // WaitEcho
+        0x09F60000,
+        0,
+    };
+    const auto waitingCall = waitCallEvaluator.run(waitCallStream);
+    if (waitingCall.status != scr::EvalResult::Waiting || waitingCall.nextWord != 5 ||
+        waitingCall.waitSeconds != 0.5f)
+        throw std::runtime_error("SCR procedure wait did not yield to the parent");
+    const auto resumedCall = waitCallEvaluator.run(waitCallStream, waitingCall.nextWord);
+    std::memcpy(&bits, waitCallEvaluator.locals().data(), 4);
+    if (resumedCall.status != scr::EvalResult::Returned || bits != 77)
+        throw std::runtime_error("SCR procedure wait did not preserve its local and caller stack");
+    scr::Procedure outerWait;
+    outerWait.name = "OuterWait";
+    outerWait.variables.bufferSize = 4;
+    outerWait.variables.entries.push_back(value);
+    outerWait.nodes = {
+        0x08210000, 4, 0,                         // caller's argument
+        0x08230000,                               // preserve outer call frame
+        0x0BBA0000, 0,
+        0x08220000, 0xFFFFFFFF, 2, 0x74696157, 0x6F686345,
+        0x0C300000, 4, 0,                         // return WaitEcho's result
+    };
+    callProgram.libraries.back().second.procedures.push_back(std::move(outerWait));
+    scr::Evaluator nestedWaitEvaluator(variables, &callGlobals, &callProgram);
+    const u32 nestedWaitStream[] = {
+        0x0BBA0000, 0,
+        0x08230000,
+        0x00140000, 83,
+        0x08220000, 0xFFFFFFFF, 3, 0x6574754F, 0x69615772, 0x00000074,
+        0x09F60000,
+        0,
+    };
+    const auto nestedWaiting = nestedWaitEvaluator.run(nestedWaitStream);
+    const auto nestedResumed = nestedWaitEvaluator.run(nestedWaitStream, nestedWaiting.nextWord);
+    std::memcpy(&bits, nestedWaitEvaluator.locals().data(), 4);
+    if (nestedWaiting.status != scr::EvalResult::Waiting || nestedWaiting.nextWord != 5 ||
+        nestedResumed.status != scr::EvalResult::Returned || bits != 83)
+        throw std::runtime_error("SCR two-level procedure wait did not retain both frames");
     // 0x517C30/0x517690/0x517540: a text handle is recycled after deletion, and
     // inserting after the first visible character skips a leading STR escape.
     str::System strings;
@@ -459,7 +516,7 @@ int vmCheck() {
     strings.erase(first);
     if (strings.display(u"again", {0, 0, 0}, 0, 0) != first)
         throw std::runtime_error("SCR STR deleted handle was not reused");
-    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, native=23\n");
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23\n");
     return 0;
 }
 
