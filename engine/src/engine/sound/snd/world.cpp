@@ -12,6 +12,8 @@ namespace snd {
 
 namespace {
 
+SoundWorld* gActiveSoundWorld = nullptr;
+
 constexpr u32 kControlApplyAtLoad = 0x4;  // mu32_ControlFlags: Apply (0x8) set at load (0x632287)
 constexpr f32 kSideProbeHeight = 1.0f;    // side probes start this far above the door's floor
 
@@ -116,7 +118,9 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     e->transform = so.transform;
                     e->position = {so.transform.m[12], so.transform.m[13], so.transform.m[14]};
                     for (int i = 0; i < 3; i++) e->axes[i] = axisOf(so.transform, i);
-                    e->applied = (so.controlFlags & kControlApplyAtLoad) != 0;
+                    // 0x63EBC0 copies the MDF header's bit 0 to its apply flag;
+                    // 0x632287 applies the owner from its control flags.
+                    e->applied = (so.controlFlags & kControlApplyAtLoad) && (e->kit.modifierFlags & 1);
                     e->zones = zones;
                     e->signals = 1 | 4;  // FUN_00813BE0: the player's reset sets the activation bits
                     emitters_.push_back(std::move(e));
@@ -175,7 +179,48 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
 }
 
 void SoundWorld::activate() {
+    gActiveSoundWorld = this;
     system_.setOcclusionEvaluator([this](core::Vec3 source) { return occlusionFrequency(source); });
+}
+
+SoundWorld* SoundWorld::active() { return gActiveSoundWorld; }
+
+void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, bool flag) {
+    for (auto& ptr : emitters_) {
+        Emitter& e = *ptr;
+        if (e.objectKey != objectKey || e.componentKey != componentKey) continue;
+        if (applies) {
+            // 0x75EFC0: the control and ordinary activation bits of the kit player.
+            if (flag) e.signals |= 1;
+            e.signals |= 4;
+            e.applied = true;
+        } else {
+            // 0x75EFC0: mode 5/6 players step their 0x6E0240 state machine
+            // through the stop signal before the component stops updating.
+            if (flag) e.signals = 2;
+            e.signals = 8;
+            if (e.kit.mode() == SoundKit::ActivatedWithControl || e.kit.mode() == SoundKit::Activated) {
+                for (int i = 0; i < 10; ++i) {
+                    updateEmitter(e, 0);
+                    if (e.state == 7 || e.state == 4 || e.state == 0 || e.state == 1) break;
+                }
+                if (e.state != 7 && e.state != 4 && e.state != 0 && e.state != 1) {
+                    // vt+0x1C (0x75F340) calls 0x813BE0 if ten updates cannot
+                    // settle the player: stop its instances and reset its state.
+                    stopKit(e);
+                    e.signals |= 5;
+                    e.state = 0;
+                    e.playTimer = 0;
+                    e.stopTimer = 0;
+                    if (e.kit.limitKind() == 0 || e.kit.limitKind() == 3) e.playCount = 0;
+                    if ((e.kit.stopMode & 0xFF0000) == 0 || (e.kit.stopMode & 0xFF0000) == 0x30000)
+                        e.stopCount = 0;
+                }
+            }
+            e.signals &= ~0xAu;
+            e.applied = false;
+        }
+    }
 }
 
 void SoundWorld::takeRetainedFrom(SoundWorld& previous) {
@@ -197,6 +242,7 @@ void SoundWorld::takeRetainedFrom(SoundWorld& previous) {
 }
 
 SoundWorld::~SoundWorld() {
+    if (gActiveSoundWorld == this) gActiveSoundWorld = nullptr;
     system_.setOcclusionEvaluator({});
     for (auto& e : emitters_) stopKit(*e);
     for (auto& f : fields_) {

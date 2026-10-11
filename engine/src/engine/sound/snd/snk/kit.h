@@ -28,6 +28,7 @@ struct SoundKit {
     };
 
     u32 version = 0;
+    u32 modifierFlags = 0;      // generic MDF header +0xC; bit 0 is initial apply (0x63EBC0)
     bool useBank = false;        // m_useBank
     u32 soundKey = 0;            // the sound (no bank)
     u32 soundType = 0;           // m_soundFileType: SLib type (3 set, 5 scene mix, 6 micro, 7 multi-player)

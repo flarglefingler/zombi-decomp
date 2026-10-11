@@ -381,6 +381,8 @@ A layer-0 bind usually carries no shape but the tag of a layer-1 bind that has o
 
 The ambience beds have no 3D insert: stereo loops on bus 3 (AMB_Loop) or 31, many with a slow volume swell (a time-driven user insert).
 
+The positioned sound-kit emitters retain both the owning object's apply flag and the kit modifier header's apply bit (`0x63EBC0`), rather than treating them as one flag. `MDF_ControlApplySet` (`0x752A30`) calls a changed kit's vt+`0x9C` (`0x75EFC0`), which signals and steps its `0x6E0240` player; this stops or restarts a live loop. The twelve `SND_RainUnderContainer*` kits in Front Gates have their modifier apply bit clear at load and are script-activated (weather.md 3). `snd::SoundWorld` now mirrors both initial bits and that callback; a retained world keeps its running player across a streaming commit.
+
 ## Volumes
 
 SLib adds everything in integer millibels (mB = 100 × dB = 2000 × log10(gain)), clamped to [−10000, +600], and converts only at the voice. The engine does the same (`snd/slib/volume.h`). A voice's level is:

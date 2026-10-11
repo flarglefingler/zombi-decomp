@@ -14,11 +14,11 @@
 
 // The sound side of a loaded level: the sound kits (emitters, class 22) and sound fields
 // (room ambience, class 23) of the scene's objects, run every frame against the listener,
-// the way the engine runs them without gamecode:
-//  - a kit's player (0x6E0240) only runs on objects applied at load (mu32_ControlFlags bit
-//    0x4 -> Apply, 0x632287); play modes 3-6 start on their own, mode 1 when the listener
-//    (standing in for the player) enters the kit's event zone; condition graphs (mode 2) and
-//    later activations need gamecode and never fire here.
+// the way the engine runs them with the gamecode's object controls:
+//  - a kit's player (0x6E0240) starts on objects applied at load (mu32_ControlFlags bit
+//    0x4 -> Apply, 0x632287); the kit modifier's callback (0x75EFC0) handles later apply
+//    changes. Modes 3-6 start on their own, mode 1 when the listener (standing in for the
+//    player) enters the kit's event zone; condition graphs (mode 2) need their gamecode.
 //  - a field (0x69DE00 -> 0x6DF5F0 area lookup, 0x6DE8F0 / 0x6DBDC0 per layer) plays the
 //    ambience bank item of the area under the listener, and blends two areas' beds by the
 //    listener's position inside a door (bind), steepened by the bind's open level, which the
@@ -37,6 +37,11 @@ public:
     // The previous world's destructor clears its occlusion callback. Rebind after the
     // handoff so the new sound field answers source occlusion probes.
     void activate();
+    static SoundWorld* active();
+
+    // The sound-kit modifier's vt+0x9C (0x75EFC0) changes its live player when
+    // MDF_ControlApplySet or the owner's apply state changes.
+    void kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, bool flag);
 
     void update(f32 dt, const Listener& listener);
     // Offline sound diagnostics: keep field states and room mixes, omit ambient beds/emitters.

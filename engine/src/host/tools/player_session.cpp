@@ -599,7 +599,7 @@ bool PlayerSession::mdfActive(const big::Library& library, const std::string& ob
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     obj::Modifier* m = o && rank >= 0 ? o->modifier(u32(type), size_t(rank)) : nullptr;
     if (!m) return false;
-    m->appliedSet(on);  // MDF_ControlApplySet (0x752A30)
+    obj::MDF_ControlApplySet(m->handle(), on ? 1 : 0);  // 0x752A30, including vt+0x9C
     return true;
 }
 

@@ -43,11 +43,23 @@ def main():
             "--zombies", "--zombie", "LD_SPT_Seq_Gatling_B5",
             "--zplace", "LD_SPT_Seq_Gatling_B5,10,20,0,0", "--zapply", "LD_SPT_Seq_Gatling_B5",
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
+        # The shipped SND_RainUnderContainer kit has activation/stop mode 6.
+        # Exec_MdfActive reaches MDF_ControlApplySet -> kit vt+0x9C: its
+        # positioned rain loop must stop and restart with the component.
+        rain_kit = subprocess.run([
+            str(PLAYER), str(DATA), "--wog", "M04M05_FrontSwamptoFrontGates",
+            "--start", "4,22,1,0", "--input", "180 .", "--every", "60",
+            "--sound", "--fields", "--sound-sources",
+            "--mdf-active", "SND_RainUnderContainer,22,0,1,0",
+            "--mdf-active", "SND_RainUnderContainer,22,0,0,1",
+            "--mdf-active", "SND_RainUnderContainer,22,0,1,2",
+        ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
     assert run.returncode == 0, f"zd_player exited {run.returncode}: {run.stderr[-1200:]}"
     assert open_run.returncode == 0, f"exposed zd_player exited {open_run.returncode}: {open_run.stderr[-1200:]}"
     for run_z in zombie_runs:
         assert run_z.returncode == 0, f"zombie zd_player exited {run_z.returncode}: {run_z.stderr[-1200:]}"
     assert late_zombie.returncode == 0, f"late zombie exited {late_zombie.returncode}: {late_zombie.stderr[-1200:]}"
+    assert rain_kit.returncode == 0, f"rain kit exited {rain_kit.returncode}: {rain_kit.stderr[-1200:]}"
     rows = {}
     for line in run.stdout.splitlines():
         if match := ROW.match(line):
@@ -92,6 +104,11 @@ def main():
         assert zombie[180] == (2, expected_visible, 3), f"wet zombie {zombie}"
     assert re.search(r"\b66\s+1\.100 spawner LD_SPT_Seq_Gatling_B5\.obj status 0", late_zombie.stdout), "late zombie did not spawn after rain started"
     assert re.search(r"\b120\s+2\.000 zombie LD_SPT_Seq_Gatling_B5\.obj rain channel 2 exposed 1 fx 3", late_zombie.stdout), "late zombie did not inherit rain"
+    for frame, count in ((0, 4), (2, 5), (61, 4), (121, 5)):
+        assert re.search(rf"^\s*{frame}\s+[\d.]+ ambient sources {count}$", rain_kit.stdout, re.M), (
+            f"rain kit at frame {frame}: expected {count} active sources")
+    assert len(re.findall(r"ambient source kit SND_RainUnderContainer\.obj", rain_kit.stdout)) == 2, (
+        "the selected rain kit did not stop and restart")
     print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, zombie rain, and SLib 0x9B/0x9C match")
 
 

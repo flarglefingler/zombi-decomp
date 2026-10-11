@@ -16,10 +16,13 @@ namespace snd {
 class KitModifier final : public obj::Modifier {
 public:
     KitModifier(u32 fileKey, u32 objectKey, SoundKit kit)
-        : obj::Modifier(kComponentSoundKit, fileKey, objectKey), kit_(std::move(kit)) {}
+        : obj::Modifier(kComponentSoundKit, fileKey, objectKey), kit_(std::move(kit)) {
+        appliedSet((kit_.modifierFlags & 1) != 0);
+    }
     // Reads the .skm. Throws core::LoadError.
     static std::unique_ptr<KitModifier> load(const big::Library& library, u32 skmKey, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<KitModifier>(*this); }
+    void zd_ApplyChanged(bool applies, bool flag) override;
 
     const SoundKit& kit() const { return kit_; }
 
