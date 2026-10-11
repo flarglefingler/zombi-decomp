@@ -102,12 +102,13 @@ bool Modifier::allDead() const {
 }
 
 void Modifier::resetOldMatrix() {
-    // [I, T108] 0x4DCB80 queues command 0x200C01/0 with the particle item's
-    // current matrix. The renderer's deferred command consumer is not yet
-    // mirrored; matching old and current emitter matrices removes its movement
-    // delta at the next particle step (0x4E6FD0).
+    // 0x4DCB80 queues 0x200C01/0 with the particle item's current position.
+    // Its consumer 0x4DCAF0 copies precisely twelve bytes to item +0x178: the
+    // old position, leaving the old orientation alone. The host's previous
+    // transform is steppedMatrix, whose translation occupies indices 12..14.
     if (!system_) return;
-    for (Emitter& e : system_->emitters) e.steppedMatrix = e.matrix;
+    for (Emitter& e : system_->emitters)
+        for (int axis = 0; axis < 3; ++axis) e.steppedMatrix.m[12 + axis] = e.matrix.m[12 + axis];
 }
 
 }  // namespace vfx
