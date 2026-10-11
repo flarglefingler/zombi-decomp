@@ -636,6 +636,13 @@ int main(int argc, char** argv) {
         const auto displayedText = str::system().string(i32(textIndex));
         if (!displayedText || displayedText->find(u"HI!") == std::u16string_view::npos)
             throw std::runtime_error("shipped LD_Text_Create did not display its UTF-16 argument");
+        const auto& fonts = str::system().sources();
+        if (fonts.size() != 17 ||
+            std::count_if(fonts.begin(), fonts.end(),
+                          [](const auto& source) { return source.has_value(); }) != 4 ||
+            !fonts[0] || fonts[0]->width != 512 || fonts[0]->height != 512 ||
+            fonts[0]->uv[65][1] <= fonts[0]->uv[65][0])
+            throw std::runtime_error("FONTS.mat did not build its four shipped FOD sources");
         str::system().erase(i32(textIndex));
         // This isolated fixture started with a Safe House object. The Front Gates
         // script's ao_thunder references are placed objects in that area's world,

@@ -5,8 +5,10 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 #include "core/types.h"
+#include "str/font_data.h"
 
 // LyN's STR text store, separate from FIRe. ZOMBI.exe 0x517590/0x517C30 allocate and
 // display numbered UTF-16 strings; 0x517690 inserts text; 0x517540 releases a number.
@@ -32,13 +34,16 @@ public:
     std::optional<std::u16string_view> string(i32 index) const;
     bool set3D(i32 index, u32 objectSerial, u8 option);
     bool setOrder(i32 index, u8 order);
-    bool selectMaterial(const void* material);  // false when already selected (0x517890)
+    // Returns zero for the same material; otherwise the number of usable font sources.
+    i32 selectMaterial(const void* material, std::vector<std::optional<GlyphSource>> sources);
     const Entry* entry(i32 index) const;
+    const std::vector<std::optional<GlyphSource>>& sources() const { return sources_; }
 
 private:
     static std::optional<size_t> insertionOffset(std::u16string_view text, i32 position);
     std::deque<Entry> entries_;
     const void* material_ = nullptr;
+    std::vector<std::optional<GlyphSource>> sources_;
 };
 
 System& system();

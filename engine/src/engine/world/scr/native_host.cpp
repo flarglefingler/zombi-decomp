@@ -111,8 +111,8 @@ std::optional<i32> WorldNativeHost::textMaterialSet(u32 token) {
     if (!selected) return std::nullopt;
     zd_MAT* mat = k3d::VIS_MaterialGet(selected->handle());
     if (!mat) return std::nullopt;
-    if (!str::system().selectMaterial(mat)) return 0;  // 0x517890: same-material fast path
-    return i32(k3d::MAT_SubCountGet(mat));  // 0x517890 returns present glyph submaterials.
+    const auto& submaterials = *reinterpret_cast<const std::vector<u32>*>(mat);
+    return str::system().selectMaterial(mat, str::materialSources(world_.library(), submaterials));
 }
 
 obj::GameObject* WorldNativeHost::object(u32 keyOrHandle) {

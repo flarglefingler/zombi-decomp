@@ -125,10 +125,12 @@ bool System::setOrder(i32 index, u8 order) {
     return true;
 }
 
-bool System::selectMaterial(const void* material) {
-    if (material_ == material) return false;
+i32 System::selectMaterial(const void* material, std::vector<std::optional<GlyphSource>> sources) {
+    if (material_ == material) return 0;
     material_ = material;
-    return true;
+    sources_ = std::move(sources);
+    return i32(std::count_if(sources_.begin(), sources_.end(),
+                             [](const auto& source) { return source.has_value(); }));
 }
 
 }  // namespace str
