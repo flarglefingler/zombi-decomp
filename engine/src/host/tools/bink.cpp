@@ -3,6 +3,7 @@
 #include <iostream>
 #include <stdexcept>
 #include <string_view>
+#include <unordered_set>
 
 #include "big/archive.h"
 #include "bink/stream.h"
@@ -68,16 +69,51 @@ void tracks(const big::Library& lib, std::string_view name) {
     }
 }
 
+void eventListsCheck(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    size_t checked = 0;
+    for (const auto& archive : lib.archives()) {
+        for (const auto& entry : archive->entries()) {
+            if (!seen.insert(entry.key).second ||
+                entry.name.size() < 4 || entry.name.substr(entry.name.size() - 4) != ".tre") continue;
+            auto bytes = lib.read(entry.key);
+            if (!bytes) continue;
+            const res::Resource resource(std::move(*bytes));
+            if (resource.tag() != "TRE_") continue;
+            bool hasVideo = false;
+            for (const auto& ref : resource.refs()) {
+                const std::string name = lib.nameOf(ref.key);
+                if (name.size() >= 4 && name.substr(name.size() - 4) == ".bik") {
+                    hasVideo = true;
+                    break;
+                }
+            }
+            if (!hasVideo) continue;
+            const auto videos = k3d::parseEventVideoTracks(resource, lib);
+            if (videos.empty()) throw std::runtime_error(entry.name + ": sequential event decoding failed");
+            const auto sounds = k3d::parseEventSoundTracks(resource, lib);
+            const auto scripts = k3d::parseEventScriptTracks(resource);
+            std::cout << entry.name << " tracks " << core::readU32(resource.data().data())
+                      << " video " << videos.size() << " sound " << sounds.size()
+                      << " script " << scripts.size() << '\n';
+            ++checked;
+        }
+    }
+    if (checked != 19) throw std::runtime_error("expected 19 shipped Bink event lists");
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 4) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre]\n";
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --event-lists-check]\n";
         return 2;
     }
     try {
         big::Library lib(argv[1]);
-        if (argc == 4 && std::string_view(argv[2]) == "--tracks") {
+        if (argc == 3 && std::string_view(argv[2]) == "--event-lists-check") {
+            eventListsCheck(lib);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--tracks") {
             tracks(lib, argv[3]);
         } else if (argc == 4) {
             check(lib, argv[2], std::stoi(argv[3]));
