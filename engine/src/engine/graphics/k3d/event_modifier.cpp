@@ -71,6 +71,18 @@ core::Mat4 quatMatrix(Quat q) {
     return m;
 }
 
+// 0xBB5280: three Euler degree channels become a quaternion before the
+// rotation setter. The shipped parent EVE lists use only kind 1 (linear)
+// and kind 2 (hold) for these channels (0x6FE7E0).
+Quat eulerQuaternion(core::Vec3 degrees) {
+    constexpr f32 halfRadians = 0.017453292f * 0.5f;
+    const f32 sx = std::sin(degrees.x * halfRadians), cx = std::cos(degrees.x * halfRadians);
+    const f32 sy = std::sin(degrees.y * halfRadians), cy = std::cos(degrees.y * halfRadians);
+    const f32 sz = std::sin(degrees.z * halfRadians), cz = std::cos(degrees.z * halfRadians);
+    return {sx*cy*cz - cx*sy*sz, cx*sy*cz + sx*cy*sz,
+            cx*cy*sz - sx*sy*cz, cx*cy*cz + sx*sy*sz};
+}
+
 // 0x845900 converts the interpolated degree channels to radians and calls
 // 0xB629A0. The EXE's row axes map directly to Mat4's three local columns.
 core::Mat4 cameraEuler(core::Vec3 degrees, core::Vec3 position) {
@@ -208,10 +220,53 @@ obj::GameObject* EventModifier::targetObject(size_t track) const {
     return nullptr;
 }
 
-void EventModifier::applyCue(size_t track, size_t cue, f32) {
+void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
     if (!owner()) return;
     const auto& ref = file_->timeline.tracks[track];
-    if (ref.type == 1) {
+    if (ref.type == 2 || ref.type == 14) {
+        // 0x83DD10 places the bound OBJ; 0x83F8B0 converts three degree
+        // channels through 0xBB5280/0xBB5C90 before 0x62FA40 sets rotation.
+        // Both operate on the same bound object and preserve its other
+        // transform channels. Shipped active cues have no 0x20 spline data.
+        obj::GameObject* target = targetObject(track);
+        if (!target || cue >= ref.cues.size()) return;
+        const EventCueRef& key = ref.cues[cue];
+        const size_t width = ref.type == 2 ? 12 : 48;
+        if (key.payloadSize != width || key.flags & 2) return;
+        const auto bytes = file_->trackList.data();
+        const u8* a = bytes.data() + key.payload;
+        const u8* b = a;
+        if (cue + 2 < ref.cues.size()) b = bytes.data() + ref.cues[cue + 1].payload;
+        const f32 t = std::clamp(fraction, 0.0f, 1.0f);
+        core::Mat4 m = target->father ? target->hierarchyLocal : target->matrix;
+        if (ref.type == 2) {
+            // The position track's 0x83E2F0 suppresses interpolation when
+            // the next cue is disabled (flag 2); its current value still
+            // applies. No shipped active parent cue has spline flag 0x20.
+            const bool interpolate = b != a && !(ref.cues[cue + 1].flags & 2);
+            for (int axis = 0; axis < 3; ++axis)
+                m.at(axis, 3) = core::readF32(a + axis*4) * (interpolate ? 1-t : 1.0f)
+                              + (interpolate ? core::readF32(b + axis*4) * t : 0.0f);
+        } else {
+            f32 angle[3];
+            for (int axis = 0; axis < 3; ++axis) {
+                const u8* ca = a + axis*16;
+                const u8* cb = b + axis*16;
+                const u32 kind = core::readU32(ca);
+                if (kind != 1 && kind != 2) return;
+                const f32 va = core::readF32(ca + 4);
+                angle[axis] = kind == 1 && b != a ? va*(1-t) + core::readF32(cb + 4)*t : va;
+            }
+            const core::Mat4 rotation = quatMatrix(eulerQuaternion({angle[0], angle[1], angle[2]}));
+            for (int col = 0; col < 3; ++col)
+                for (int row = 0; row < 3; ++row) m.at(row,col) = rotation.at(row,col);
+        }
+        if (target->father) {
+            target->hierarchyLocal = m;
+            m = mth::mul(m, target->father->matrix);
+        }
+        target->zd_MatrixSetM44(&m);
+    } else if (ref.type == 1) {
         // 0x839450 dispatches the cue's compiled SCR words with the linked
         // target from 0x6FE970 as its current object. Keep the shared engine
         // evaluator and native host: these are the same opcodes as an .efc.

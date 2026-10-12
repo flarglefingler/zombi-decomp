@@ -75,6 +75,23 @@ consumers of the same nested transport (`0x83AF50`). A headless evacuation-world
 0, 30 and 60. The full event's remaining
 track families and activation also remain before an ending can claim complete
 playback.
+
+The parent ending list contains 37 type-2 position and 37 type-14 Euler
+rotation tracks. The type-2 handler is the same `0x83DD10` as CINA. Type 14's
+vtable (`0x83E6E0` → `0xCB0AA0` at +`0x38`) selects `0x83F8B0`: each cue's
+three sixteen-byte channels are evaluated by `0x6FE7E0` (kind 1 linear,
+kind 2 hold), converted from degrees through quaternion `0xBB5280` and
+matrix `0xBB5C90`, then applied by `0x62FA40`. All 37 shipped Bink-event
+type-14 tracks bind `.obj` files whose transform flag is zero, so the host
+can preserve the live translation and assign the rotation without discarding
+a separate scale matrix. The ending's 36 pairs place the camera, helicopter,
+survivors, background and actors. `zd_bink --event-audit` prints the actual
+track/cue flag and channel-kind distributions; the ending has one running
+type-12 camera track, three running type-23 nested tracks, and its 0x1100
+tracks are disabled by `0x770770`. The `video_outro_pose` text case captures
+the bound objects' transforms after one frame. The type-20 snapshot track
+(`0x843DF0`/`0x842CB0`) and the remaining nested CINA orders still need
+their complete runtime and visual checks.
 An unknown serialized variant fails rather than scanning for a plausible header.
 `0x795490` handles its timeline and `0x796900` loads and advances the player.
 The host now hands active EVE type-24 frames to the animated texture or the
