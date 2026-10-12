@@ -35,6 +35,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_ResetScanState", 0, 0, &exec::resetScanState},                      // 0x1001BB80
     {"Exec_ActivatorEventLockInputs", 0, 0, &exec::activatorEventLockInputs}, // 0x1001B3A0 -> 0x1001ED60
     {"Exec_ActivatorEventLockPlayer", 0, 0, &exec::activatorEventLockPlayer}, // 0x1001B3D0 -> 0x1001EE00
+    {"Exec_ActivatorEventHidePlayer", 0, 0, &exec::activatorEventHidePlayer}, // 0x1001B370 -> 0x1001ECB0
     {"Exec_ActivatorEventHideHUD", 0, 0, &exec::activatorEventHideHUD},       // 0x1001B310 -> 0x1001EB60
     {"Exec_ActivatorEventHideCrosshair", 0, 0, &exec::activatorEventHideCrosshair}, // 0x1001B2E0 -> 0x1001EAC0
     {"Exec_DisplayIntroCinematicText", 0, 0, &exec::displayIntroCinematicText}, // 0x1001B580 -> 0x1001F700

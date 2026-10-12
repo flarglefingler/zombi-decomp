@@ -4,6 +4,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/viewport_manager.h"
 #include "rabbids/scripts/methods.h"
 
 namespace sharedLib::exec {
@@ -35,6 +36,18 @@ i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams* params) {
     if (!view) return 0;
     if (auto* event = eventParam(params))
         event->zd_LockPlayersSet(view->boolField("m_LockPlayer").value_or(false));
+    return 0;
+}
+
+i32 activatorEventHidePlayer(ai::Model*, const reflx::zd_MethodParams* params) {
+    // 0x1001B370 -> 0x1001ECB0: m_HidePlayer writes the event's +0x2A,
+    // then 0x102DF440 lays out the views again.
+    const reflx::View* view = rabbids::methodParams(params);
+    if (!view) return 0;
+    if (auto* event = eventParam(params)) {
+        event->zd_HidePlayersSet(view->boolField("m_HidePlayer").value_or(false));
+        if (auto* views = rabbids::ViewportManager::instance()) views->layout();
+    }
     return 0;
 }
 

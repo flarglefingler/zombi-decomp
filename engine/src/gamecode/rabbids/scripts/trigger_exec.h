@@ -64,6 +64,7 @@ i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams*);  // 0
 // The event-track cinematic controls (0x1001EAC0..0x1001EE00).
 i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams*);
+i32 activatorEventHidePlayer(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventHideHUD(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventHideCrosshair(ai::Model*, const reflx::zd_MethodParams*);
 i32 displayIntroCinematicText(ai::Model*, const reflx::zd_MethodParams*);

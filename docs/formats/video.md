@@ -93,6 +93,10 @@ the loading bit `0x100`. The shared trigger now follows that guard.
 1754. The wrapper `0x1001BD90` calls `0x10022E70`, which directly calls the
 existing GameFlow rebirth load `0x101A0C70` and returns 1; the trigger now
 uses that same path.
+The Bunker injection list's `Exec_ActivatorEventHidePlayer` cues call
+`0x1001B370` → `0x1001ECB0`: their `m_HidePlayer` writes the event's byte
+`+0x2A` and calls the views layout `0x102DF440`. The cue now updates that
+live event field and relayouts the same views manager.
 The type-1 script cue serializer (`0x839340`) stores a word count, then count
 minus one bytecode words. The 19 Bink lists contain 126 such tracks and 401
 cues. Across all 250 shipped event lists, 1,636 cues have bytecode. The EXE's

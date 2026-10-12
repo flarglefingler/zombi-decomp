@@ -40,6 +40,7 @@ public:
     // (0x1001ED60, 0x1001EE00, 0x1001EAC0, 0x1014E200).
     void zd_LockInputsSet(bool value) { lockInputs_ = value; }
     void zd_LockPlayersSet(bool value) { lockPlayers_ = value; }
+    void zd_HidePlayersSet(bool value) { hidePlayers_ = value; }
     void zd_HideCrosshairSet(bool value) { hideCrosshair_ = value; }
     void zd_HideHUDSet(bool value);
 
