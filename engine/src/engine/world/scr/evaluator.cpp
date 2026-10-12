@@ -504,6 +504,16 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         return {EvalResult::Unsupported, ip, 0, op, "SCR camera view is unresolved"};
                     ++ip; break;
                 }
+                case 0x1C9A0000: {  // 0x64A940 -> 0x64A9A0: CAM_ViewSet
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR camera has no world host"};
+                    const u32 reference = load(pop());  // 0x66E140 pops the camera MDF first
+                    const i32 view = i32(load(pop()));
+                    const auto selected = nativeHost_->resolveModifierRef(reference, currentObject_);
+                    if (!selected || !nativeHost_->cameraViewSet(view, *selected))
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR camera modifier is unresolved"};
+                    ++ip; break;
+                }
                 case 0x1C8D0000:  // 0x64A280: CAM_ViewHorizonGet
                 case 0x1C8E0000:  // 0x64AA40: CAM_ViewSightGet
                 case 0x1C920000: {  // 0x64A5A0: CAM_ViewPosGet

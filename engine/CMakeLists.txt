@@ -74,6 +74,7 @@ add_library(zd_engine STATIC
   src/engine/animation/act/magic_box.cpp
   src/engine/animation/ani/modifier.cpp
   src/engine/graphics/cam/view.cpp
+  src/engine/graphics/cam/modifier.cpp
   src/engine/graphics/cam/display_interface.cpp
   src/engine/base/io/input.cpp
   src/engine/base/io/pad.cpp

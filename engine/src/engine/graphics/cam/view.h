@@ -16,6 +16,8 @@ struct View {
     // X, Y, -Z, T); the renderer does that here.
     core::Mat4 matrix;
     f32 focal = 0;  // the vertical field of view, rad (+0xB4)
+    f32 cameraRatio = 1;   // source CAM +0xB4 -> view block +0x88 (0x4B5A30)
+    u32 cameraFlags = 0;   // source CAM +0xAC bit 0 -> view block +0x80
     // The rectangle on its display, CAM_ViewRectSet's x, y, width, height (+0x154..+0x160)
     f32 rect[4] = {0, 0, 1, 1};
     u32 flags = 0;          // +0x164: CAM_ViewFlagsSet's

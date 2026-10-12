@@ -1,0 +1,29 @@
+#pragma once
+
+#include <memory>
+
+#include "big/archive.h"
+#include "obj/modifier.h"
+
+namespace cam {
+
+// Camera component class 0x34 (ZOMBI.exe 0x767AA0, vtable 0xCA55A0).
+class Modifier final : public obj::Modifier {
+public:
+    Modifier(u32 fileKey, u32 objectKey, u32 cameraFlags, f32 focal, f32 ratio)
+        : obj::Modifier(0x34, fileKey, objectKey), cameraFlags_(cameraFlags),
+          focal_(focal), ratio_(ratio) {}
+    static std::unique_ptr<Modifier> load(const big::Library& library, u32 fileKey, u32 objectKey);
+    std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
+
+    u32 cameraFlags() const { return cameraFlags_; }
+    f32 focal() const { return focal_; }
+    f32 ratio() const { return ratio_; }
+
+private:
+    u32 cameraFlags_ = 0;  // runtime +0xAC, copied by 0x767B40
+    f32 focal_ = 0;        // runtime +0xB0, clamped by 0x767B40 / 0x4B5A30
+    f32 ratio_ = 1;        // runtime +0xB4
+};
+
+}  // namespace cam

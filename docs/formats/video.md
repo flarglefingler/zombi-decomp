@@ -139,8 +139,18 @@ bits (`0x1B58FFFF`), local rotation (`0x1BBCFFFF`, `0x1BC3FFFF`), and camera
 focal/view changes (`0x1C850000`, `0x1C9A0000`). The earlier identification of
 `0x1BEFFFFF` as rotation was wrong: it is `OBJ_Resurrect`. The shared SCR
 evaluator now has the registered literal `0x001A0000`, resurrect, rotations and
-focal setting. Its `CAM_ViewSet` object argument still needs its runtime
-resolution traced before the 12 shipped cues with `0x1C9A0000` can execute.
+focal setting. The 12 shipped `CAM_ViewSet` cues use `0x1C9A0000` (`0x64A940` →
+`0x64A9A0`). The wrapper pops a class-`0x34` camera modifier with `0x66E140`;
+its packed reference has the component class in bits 17–31 and ordinal in
+bits 1–15. The evacuation cue `0x00680001` selects the first camera modifier
+of its bound object. The EXE registers Camera at `0x6C9C50` and constructs it
+at `0x767AA0`. Its vt+`0x3C` (`0x767AE0`) refreshes the view block from the
+owning object (`0x4B5B40`), then `0x4B5A30` copies its matrix, clamped focal,
+ratio and flag bit 0 to the chosen view. The 36 shipped `.cam` resources are
+all version 0 with a 34-byte payload; their class-`0x34` header is followed by
+the flag, focal and ratio used by that copy (`0x767B40`). The engine now loads
+the component and executes the camera cue. The isolated evacuation event no
+longer stops at `CAM_ViewSet`; the existing three video renders are unchanged.
 
 An `ActivatorEvent` is class `0xBE0C20C6`, registered at DLL
 `0x1014EA50`; its `m_UserCanSkip` is offset `+0x94`, and its update is

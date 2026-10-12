@@ -10,6 +10,7 @@
 #include "ai/modifier.h"
 #include "cob/cob.h"
 #include "cob/modifier.h"
+#include "cam/modifier.h"
 #include "core/log.h"
 #include "core/perf.h"
 #include "dyn/modifier.h"
@@ -140,6 +141,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                          e.what());
         };
         switch (ref.role) {
+            case 0x34:  // CAM: ZOMBI.exe 0x6C9C50 / 0x767AA0
+                try {
+                    o->modifierAdd(cam::Modifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
             case skl::kComponent:
                 try {
                     o->modifierAdd(skl::Modifier::load(library_, ref.key, key));

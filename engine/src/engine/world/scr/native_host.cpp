@@ -9,6 +9,7 @@
 #include "ai/modifier.h"
 #include "core/log.h"
 #include "cam/view.h"
+#include "cam/modifier.h"
 #include "k3d/material_anim/material_anim.h"
 #include "k3d/material_anim/material_anim_natives.h"
 #include "k3d/visual/natives.h"
@@ -140,12 +141,12 @@ std::optional<u32> WorldNativeHost::resolveObjectRef(u32 reference) {
 }
 
 std::optional<u32> WorldNativeHost::resolveModifierRef(u32 reference, u32 selectedObject) {
-    // 0x66E140: bit 0 marks an encoded reference, bits 1..15 its component type,
-    // bits 17..31 its ordinal, and bit 16 selects the main world rather than the
+    // 0x66E140: bit 0 marks an encoded reference, bits 17..31 its component type,
+    // bits 1..15 its ordinal, and bit 16 selects the main world rather than the
     // object in the SCR interpreter's +0x24008 slot (0x6FBD40).
     if (!(reference & 1u)) return reference;
-    const u32 type = (reference & 0xffffu) >> 1;
-    const i32 ordinal = i32(reference >> 17);
+    const u32 type = reference >> 17;
+    const i32 ordinal = i32((reference & 0xffffu) >> 1);
     obj::Modifier* selected = nullptr;
     if (reference & 0x10000u) {
         // [I, T108] The host's combined world-modifier list represents the PC
@@ -401,6 +402,21 @@ bool WorldNativeHost::objectResurrect(u32 selected) {
 bool WorldNativeHost::cameraFocalSet(i32 view, f32 focal) {
     if (view < 0 || !cam::view(size_t(view))) return false;
     cam::CAM_ViewFocalSet(view, focal);  // 0x64A190
+    return true;
+}
+
+bool WorldNativeHost::cameraViewSet(i32 view, u32 selected) {
+    // 0x64A940 -> 0x64A9A0: camera MDF vt+0x3C (0x767AE0) first refreshes
+    // its view block from its owner (0x4B5B40), then 0x4B5A30 copies that
+    // block, clamped focal, ratio and flag bit 0 into the target view.
+    if (view < 0) return false;
+    cam::View* target = cam::viewMutable(size_t(view));
+    auto* camera = dynamic_cast<cam::Modifier*>(modifier(selected));
+    if (!target || !camera || !camera->owner()) return false;
+    cam::CAM_ViewMatrixSet(view, camera->owner());
+    cam::CAM_ViewFocalSet(view, camera->focal());
+    target->cameraRatio = camera->ratio();
+    target->cameraFlags = (target->cameraFlags & ~1u) | (camera->cameraFlags() & 1u);
     return true;
 }
 

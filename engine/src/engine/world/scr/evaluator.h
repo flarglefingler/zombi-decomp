@@ -117,6 +117,9 @@ public:
     virtual bool cameraFocalSet(i32 view, f32 focal) {
         (void)view; (void)focal; return false;
     }
+    virtual bool cameraViewSet(i32 view, u32 modifier) {
+        (void)view; (void)modifier; return false;
+    }
     virtual std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) {
         (void)object; (void)opcode; return std::nullopt;
     }
