@@ -35,3 +35,15 @@ fragment float4 PS_Bink(VideoVertex in [[stage_in]],
     p.w = hasAlpha ? texA.sample(sampleState, in.uv).r : 1.0f;
     return p;
 }
+
+// 0xBC1F10 -> 0x480D90 draws LaunchScreen.tex with the alpha in its
+// 0xAARRGGBB vertex colour, over a black-cleared boot target.
+fragment float4 PS_BootImage(VideoVertex in [[stage_in]],
+                             texture2d<float> image [[texture(0)]],
+                             sampler sampleState [[sampler(0)]],
+                             constant float& alpha [[buffer(0)]]) {
+    // The boot quad's TEX coordinates run top-to-bottom in the PC 2D path
+    // (0x480D90); VS_Bink's video planes use the opposite Y origin.
+    float4 colour = image.sample(sampleState, float2(in.uv.x, 1.0f - in.uv.y));
+    return float4(colour.rgb * colour.a * alpha, 1.0f);
+}

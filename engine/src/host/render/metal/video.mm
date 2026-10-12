@@ -57,6 +57,34 @@ void Renderer::Impl::encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPas
     [enc endEncoding];
 }
 
+void Renderer::Impl::encodeBootImage(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
+    if (!bootImageKey || !assets || !w || !h) return;
+    id<MTLTexture> source = texture(bootImageKey, *assets);
+    if (!source) return;
+    if (!bootImagePass)
+        bootImagePass = makePipeline(fn("core/bink", "VS_Bink"), fn("core/bink", "PS_BootImage"),
+                                     {MTLPixelFormatBGRA8Unorm}, MTLPixelFormatInvalid, nil);
+    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = output.colorAttachments[0].texture;
+    pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+    pass.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 1);
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
+    enc.label = @"BootSequence LaunchScreen.tex";
+    // 0xBC1F10 fits the 16:9 image in the window and leaves black around it.
+    constexpr double aspect = 16.0 / 9.0;
+    const double width = std::min(double(w), double(h) * aspect);
+    const double height = std::min(double(h), double(w) / aspect);
+    [enc setViewport:MTLViewport{(double(w) - width) * 0.5, (double(h) - height) * 0.5,
+                                 width, height, 0.0, 1.0}];
+    [enc setRenderPipelineState:bootImagePass];
+    [enc setFragmentTexture:source atIndex:0];
+    [enc setFragmentSamplerState:clampSampler atIndex:0];
+    [enc setFragmentBytes:&bootImageAlpha length:sizeof(bootImageAlpha) atIndex:0];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [enc endEncoding];
+}
+
 void Renderer::Impl::encodeVideo(id<MTLCommandBuffer> cb) {
     for (auto& [key, video] : videoTextures) {
         if (!video.dirty || !video.rgb || !video.planes[0] || !video.planes[1] || !video.planes[2]) continue;

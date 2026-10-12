@@ -91,6 +91,7 @@
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "vfx/particles.h"
+#include "bink/startup.h"
 
 namespace {
 
@@ -680,6 +681,7 @@ int main(int argc, char** argv) {
     std::string listFilter;
     u32 frames = 1;
     f32 startTime = -1;  // --time: seconds of game time to run before the screenshot
+    f32 bootTime = -1;   // --boot-time: inspect the EXE BootSequence at a fixed time
     f32 fovDeg = 0;      // --fov: the vertical field of view (default Camera::fovY)
     u32 width = 1600, height = 900;
     u32 captureDisplay = 0;  // --display: PC composite 0, or the raw GamePad 1/2
@@ -749,6 +751,7 @@ int main(int argc, char** argv) {
         else if (a == "--fov") fovDeg = f32(std::atof(value().c_str()));  // vertical, to match a capture
         else if (a == "--frames") frames = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--time") startTime = f32(std::atof(value().c_str()));
+        else if (a == "--boot-time") bootTime = f32(std::atof(value().c_str()));
         else if (a == "--size") std::sscanf(value().c_str(), "%ux%u", &width, &height);
         else if (a == "--play") play = true;
         else if (a == "--play-input") playInput = value();
@@ -875,6 +878,28 @@ int main(int argc, char** argv) {
                 for (u32 w : keys) std::printf("    %08X %s\n", w, library.nameOf(w).c_str());
         }
         return 0;
+    }
+    if (bootTime >= 0) {
+        if (screenshot.empty() || !worlds.empty() || !wogArg.empty() || !mapPart.empty()) {
+            LOG_ERROR("--boot-time needs --screenshot and no world selection");
+            return 2;
+        }
+        k3d::Assets bootAssets(library);
+        k3d::Scene bootScene;
+        void* bootDevice = platform::createMetalDevice();
+        render::Renderer bootRenderer(bootDevice, (executableDir() / "shaders").string());
+        bootRenderer.setScene(bootScene, bootAssets);
+        bink::Startup startup(library);
+        constexpr f32 tick = 1.0f / 60.0f;
+        for (f32 at = 0; at < bootTime && !startup.done(); at += tick)
+            startup.update(std::min(tick, bootTime - at));
+        if (const bink::Frame* frame = startup.frame())
+            bootRenderer.setEventVideoFrames({{0, 0, true, frame}});
+        bootRenderer.setBootImage(startup.imageKey(), startup.imageAlpha());
+        render::Camera bootCamera;
+        const bool ok = bootRenderer.renderToPng(bootCamera, width, height, screenshot);
+        LOG_INFO("BootSequence phase %u, %.2f seconds: %s", u32(startup.phase()), bootTime, ok ? screenshot.c_str() : "render failed");
+        return ok ? 0 : 1;
     }
     u32 bootState = 0;               // the level state the boot loaded (the loader's current state)
     std::vector<u32> stateWorlds;    // its slot-0 worlds

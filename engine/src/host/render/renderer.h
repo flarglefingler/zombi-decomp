@@ -135,6 +135,9 @@ public:
     void setTrailItems(const std::vector<k3d::TrailItem>& items);
     void setEffectItems(const std::vector<const k3d::EffectModifier*>& items);
     void setEventVideoFrames(const std::vector<k3d::EventVideoFrame>& frames);
+    // The EXE's type-2 BootSequence entry (0xBC1F10): LaunchScreen.tex over
+    // black with its per-draw alpha, after the two full-screen logo videos.
+    void setBootImage(u32 textureKey, f32 alpha);
     // The texture projectors (k3d::TextureProjectorManager::projectors: the impacts' marks and the
     // blood the gamecode projects): from the next frame on, painted into the G-buffer after the
     // CrackDirt decals (render/metal/texture_projection.mm; docs/gameplay/gore.md 6.3)

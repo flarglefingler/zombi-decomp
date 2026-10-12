@@ -30,6 +30,7 @@ private:
     std::unique_ptr<Player> video_;
     Phase phase_ = Phase::Ubisoft;
     double phaseTime_ = 0;
+    double imageStepTime_ = 0;  // 0xBC1F10's Sleep(0x21) redraw cadence
     int alpha_ = 0;
     int alphaStep_ = 15;
 };

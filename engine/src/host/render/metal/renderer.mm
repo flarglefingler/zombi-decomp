@@ -295,6 +295,11 @@ void Renderer::setEventVideoFrames(const std::vector<k3d::EventVideoFrame>& fram
     }
 }
 
+void Renderer::setBootImage(u32 textureKey, f32 alpha) {
+    impl_->bootImageKey = textureKey;
+    impl_->bootImageAlpha = std::clamp(alpha, 0.0f, 1.0f);
+}
+
 void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets) {
     particleWorld = world;
     emitterGpu.clear();
@@ -375,6 +380,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     { core::perf::Scope scope(core::perf::PostEncode);
       encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats); }
     encodeFullScreenVideo(cb, output, w, h);
+    encodeBootImage(cb, output, w, h);
     if (debug.collision && ensureCollision()) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, output, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
     { core::perf::Scope scope(core::perf::FireEncode);

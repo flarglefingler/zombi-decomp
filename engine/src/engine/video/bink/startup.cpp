@@ -23,6 +23,7 @@ void Startup::next() {
             phase_ = Phase::LaunchImage;
             alpha_ = 0;
             alphaStep_ = 15;
+            imageStepTime_ = 0;
             break;
         case Phase::LaunchImage:
             phase_ = Phase::Done;
@@ -39,10 +40,17 @@ void Startup::update(double dt) {
         if (video_->finished()) next();  // 0xBC1E10: vtable +0x1C completion
         return;
     }
-    // 0xBC1F10, type-2 entry: fade in and out in steps of 15, for five
-    // seconds. The EXE switches to -15 after elapsed time exceeds 5 - 1.
+    // 0xBC1F10, type-2 entry: the alpha changes by 15 on each draw followed
+    // by Sleep(0x21). Keep that cadence independent of the host's display rate.
+    // The EXE switches to -15 after elapsed time exceeds 5 - 1.
     if (phaseTime_ > 4.0) alphaStep_ = -15;
-    alpha_ = std::clamp(alpha_ + alphaStep_, 0, 255);
+    imageStepTime_ += dt;
+    constexpr double kStep = 0.033;
+    while (imageStepTime_ >= kStep) {
+        imageStepTime_ -= kStep;
+        alpha_ = std::clamp(alpha_ + alphaStep_, 0, 255);
+        if (alpha_ == 0 || alpha_ == 255) alphaStep_ = 0;
+    }
     if (phaseTime_ >= 5.0) next();
 }
 

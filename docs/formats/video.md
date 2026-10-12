@@ -129,8 +129,9 @@ Type-10 sound tracks use `0x791590` → `0x788130`, `0x790E40` and cue serialize
 SLib type. The intro's frame-zero sound is `CINE_Intro_VI.set`, type 3; a second
 track starts `Cine_00_Intro_SMX.smx`, type 5. The rebirth video likewise starts
 `CineEVT_Mus_Rebirth.set` and `SMX_CINE.smx` at frame zero. `zd_bink --tracks`
-prints these timed cues beside the video cues; this is an inspection path,
-not yet an event-playback path.
+prints these timed cues beside the video cues. The event runtime now plays each
+cue through its SLib type and stops its prior track instance when replaced
+(`0x788130`/`0x790E40`).
 
 The Bink lists are not video-only timelines. The intro has five tracks (two
 sound, one video, one `.oli`/dialogue, one stock-effect); its video, voice
@@ -327,6 +328,13 @@ and falls by 15 after elapsed time passes four seconds (`0xBC1F10`).
 `bink::Startup` follows those entries and the same Bink player; the
 `zd_bink --startup-check` check reaches Ubisoft, SteelSeries, LaunchImage and
 the type-4 handoff at frames 0, 482, 843 and 1144 at a 60 Hz host clock.
+The image alpha now changes by 15 on the EXE's 33 ms draw cadence, independent
+of the display's refresh rate. The renderer draws `LaunchScreen.tex` over the
+black boot target during this phase. `zd_viewer --data <Data> --boot-time 1|16
+--screenshot <out.png>` captures the first logo or the launch image from the
+user's archive; the `video_boot_*` render cases check repeatability. The host's
+texture-coordinate flip and 16:9 fit are recorded as T114. A PC retail capture
+at a non-16:9 window size would settle the exact fit.
 
 The FFmpeg 9.0.2 Bink demuxer and `bink`, `binkaudio_rdft`,
 `binkaudio_dct` decoders provide the codec behind the host call layer. CMake pins

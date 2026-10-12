@@ -12,6 +12,10 @@ engine/build/zd_viewer --map "/SafeHouse_Room/MAP_Topo/"
 
 Run it from the repo root: by default it reads the game from `references/app_339230/depot_339231/Data` and the world list from `references/ZOMBI-Manager-main/Wor Descriptors.txt`. When `--data` selects another Data tree, `--map` finds the descriptors beside that tree; `--worlog` overrides the derived path. This lets a worktree use `--data` pointed at the main checkout. Worlds can also be given as keys: `zd_viewer ADD0ED19`.
 
+`zd_viewer --boot-time <seconds> --screenshot <out.png>` is an offscreen
+BootSequence inspection path. It needs only the user's Data folder and captures
+the startup Bink videos or `LaunchScreen.tex` at that time ([formats/video.md](formats/video.md)).
+
 In a worktree, `tools/regress.sh` finds the ignored reference Data directory in the checkout that owns the shared Git directory when it is absent locally. `ZD_DATA` still selects a specific Data tree.
 
 Save files live in `~/Library/Application Support/zdecomp/saves`; set `ZD_SAVE_DIR` to isolate a test. `zd_player <Data> --continue 0` loads slot 0's saved resume state in a fresh process. `tools/check_saves.py` runs the Safe House bed, file-header, world-record, inventory, continue and HUD checks in a temporary save directory. The file payload compatibility limit is in [gameplay/flow/saves.md](gameplay/flow/saves.md).

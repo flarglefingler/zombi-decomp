@@ -644,6 +644,9 @@ struct Renderer::Impl {
     VideoTexture fullScreenVideo;
     std::vector<k3d::EventVideoFrame> eventVideoFrames;
     id<MTLRenderPipelineState> binkPass;
+    u32 bootImageKey = 0;
+    f32 bootImageAlpha = 0;
+    id<MTLRenderPipelineState> bootImagePass;
     std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
     const k3d::Scene* warmScene = nullptr;
     u64 warmGeneration = 0;
@@ -956,6 +959,7 @@ struct Renderer::Impl {
     void uploadVideoPlanes(VideoTexture& video, const bink::Frame* frame);
     void encodeVideo(id<MTLCommandBuffer> cb);
     void encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
+    void encodeBootImage(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
     static bool neverInSceneColour(const std::string& className);
     std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets);
     std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, k3d::Assets& assets);
