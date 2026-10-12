@@ -56,6 +56,10 @@ Objects::~Objects() {
     // The host sound system can die before this world. Destructing its event
     // modifiers must not attempt to stop instances through that old pointer.
     eventSound_ = nullptr;
+    // Models own modifiers whose destructors unregister from modifierHandles_.
+    // Explicitly release them while that index is still alive: declaration-order
+    // destruction would otherwise destroy the index before models_.
+    clear();
 }
 
 u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount) {
