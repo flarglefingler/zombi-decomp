@@ -220,5 +220,11 @@ double Stream::frameRate() const {
 }
 u32 Stream::audioSampleRate() const { return impl_->audio ? u32(impl_->audio->sample_rate) : 0; }
 u32 Stream::audioChannels() const { return impl_->audio ? u32(impl_->audio->ch_layout.nb_channels) : 0; }
+u32 Stream::audioTrackCount() const {
+    u32 count = 0;
+    for (unsigned i = 0; i < impl_->format->nb_streams; ++i)
+        count += impl_->format->streams[i]->codecpar->codec_type == AVMEDIA_TYPE_AUDIO;
+    return count;
+}
 
 }  // namespace bink

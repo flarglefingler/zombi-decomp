@@ -43,6 +43,7 @@ public:
     double frameRate() const;
     u32 audioSampleRate() const;
     u32 audioChannels() const;
+    u32 audioTrackCount() const;
 
 private:
     struct Impl;

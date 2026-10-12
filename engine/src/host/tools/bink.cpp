@@ -37,6 +37,10 @@ uint64_t check(const big::Library& lib, std::string_view name, int frameNumber) 
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("Bink clip unreadable: " + std::string(name));
     bink::Stream video(std::move(*bytes));
+    if (std::getenv("ZD_BINK_INFO"))
+        std::cerr << name << " audio tracks " << video.audioTrackCount()
+                  << " first rate " << video.audioSampleRate()
+                  << " channels " << video.audioChannels() << '\n';
     bink::Frame frame;
     for (int i = 0; i <= frameNumber; ++i)
         if (!video.nextFrame(frame)) throw std::runtime_error("Bink clip ended before requested frame");
@@ -351,6 +355,23 @@ void animationSignals(const big::Library& lib, std::string_view name) {
                       << " channel " << signal.channel << '\n';
 }
 
+void audioAudit(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    for (const auto& archive : lib.archives())
+        for (const auto& entry : archive->entries()) {
+            if (entry.name.size() < 4 ||
+                entry.name.substr(entry.name.size() - 4) != ".bik" ||
+                !seen.insert(entry.key).second) continue;
+            auto bytes = lib.read(entry.key);
+            if (!bytes) throw std::runtime_error("Bink clip unreadable");
+            const bink::Stream stream(std::move(*bytes));
+            std::cout << entry.name << " tracks " << stream.audioTrackCount()
+                      << " first " << stream.audioSampleRate() << " Hz "
+                      << stream.audioChannels() << " channels\n";
+        }
+    if (seen.size() != 20) throw std::runtime_error("expected 20 Bink clips");
+}
+
 void transportCheck(const big::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
@@ -535,7 +556,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 5) {
-            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check]\n";
+            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check]\n";
         return 2;
     }
     try {
@@ -552,6 +573,8 @@ int main(int argc, char** argv) {
             eventComponentsCheck(lib, true);
         } else if (argc == 3 && std::string_view(argv[2]) == "--all-script-cues") {
             allScriptCues(lib);
+        } else if (argc == 3 && std::string_view(argv[2]) == "--audio-audit") {
+            audioAudit(lib);
         } else if (argc == 3 && std::string_view(argv[2]) == "--startup-check") {
             startupCheck(lib);
         } else if (argc == 4 && std::string_view(argv[2]) == "--tracks") {

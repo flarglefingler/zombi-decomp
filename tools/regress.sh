@@ -468,6 +468,7 @@ TEXTS=(
   "video_event_components|zd_bink --event-components-check"
   "all_event_components|zd_bink --all-event-components-check"
   "video_intro_transport|zd_bink --transport-check CineEVT_INTRO.tre"
+  "video_audio_tracks|zd_bink --audio-audit"
   "video_cctv_event|zd_bink --event-play-check CineEVT_CCTVmonitor_MB_M01_BOB_Intro"
   "video_cina_bucket15|zd_bink --cina-play-check CineEvt_seauanim 15"
   "video_cina_bucket34|zd_bink --cina-play-check CineEvt_seauanim 34"

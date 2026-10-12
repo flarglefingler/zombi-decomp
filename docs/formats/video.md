@@ -304,6 +304,14 @@ The six CCTV clips also occur in the relevant monitor event tracks. The two
 startup logos, `LOGO_UBI_ZOMBIU.bik` and `SR_Logo_1080p.PC.bik`, are the only
 shipped Bink clips with embedded audio (stereo 48 kHz, Bink audio DCT). The
 remaining 18 clips have video only: the associated sound is separate game data.
+`zd_bink --audio-audit` opens all 20 shipped clips through the pinned decoder
+and checks these track counts; `video_audio_tracks` records them in the text
+regression set. The two logo streams each expose one 48 kHz stereo track,
+which the host sends to the sound mixer's left and right outputs. The EXE's
+`0x6AED50` calls `BinkSetSoundTrack` with IDs 0–3 and maps track 0 to
+speakers 0/1, tracks 1 and 2 to 2 and 3, and track 3 to 4/5 using
+`BinkSetSpeakerVolumes`; the other three tracks are absent from every
+shipped file.
 
 The EXE's boot splash table at `0xD920F0` has two type-1 entries before a
 type-2 five-second image phase and type-4 handoff. The first names key
