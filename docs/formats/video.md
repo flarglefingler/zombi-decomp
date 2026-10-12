@@ -90,8 +90,9 @@ track/cue flag and channel-kind distributions; the ending has one running
 type-12 camera track, three running type-23 nested tracks, and its 0x1100
 tracks are disabled by `0x770770`. The `video_outro_pose` text case captures
 the bound objects' transforms after one frame. The type-20 snapshot track
-(`0x843DF0`/`0x842CB0`) and the remaining nested CINA orders still need
-their complete runtime and visual checks.
+(`0x843DF0`/`0x842CB0`) remains to be implemented; all three in the Bink
+event lists have flag `0x1100`, so `0x770770` skips them. The nested CINA
+position/rotation/scale orders now run; their visual comparison remains open.
 The same ending has a parent type-12 camera track with flag `0x100`; its two
 flag-`0x1100` alternatives do not run in `0x770770`. Its type-1 order uses
 the same `0x8458A0` → `0x845900` evaluator as the CINA camera tracks, so the
@@ -100,6 +101,22 @@ The `video_outro_pose` change is exactly that camera: at frame 1 its position
 becomes (−215.8424, −127.2400, −20.8536) from track 11's first order, where
 the previous capture kept the `.obj` initial (−187.3324, −52.0429, 9.2962).
 An unknown serialized variant fails rather than scanning for a plausible header.
+
+The Bunker injection and evacuation lists use type-17 animation tracks.
+`0x841DB0` reads the 17-byte cue, and `0x841F30` evaluates its named `.trl`
+at `(startFrame × TRL frameDelay / frequency + cueTime) × frequency` onto the
+bound class-6 skeleton through `0x6E92F0`. Nine shipped cues with a
+15-frame blend also evaluate the previous `.trl`; `0x841C70` blends local
+translation and rotation before rebuilding owner matrices. All 59 running
+TRL cues in these lists use TRL flags `0x8` or `0xA`, so the EXE's flag-`0x4`
+root-motion branch does not run. `video_bunker_pose_start/later` and
+`video_outro_pose_blend` check changing bone matrices. The `.trl` signals run
+through `0x6E3840` → `0x776E50` → `0x835A10`; type-1 signals play the
+target's class-22 sound-kit item through `0x84BDA0`/`0x84BE60`/`0x812720`
+and stop through `0x84BF30`/`0x812880` when their stop flag is set. Type-0
+ID signals call the empty `0xBC68D0` body. The evacuation event's bound
+`.obj` files have no class-22 kit, so its animation signals cannot play a
+kit item in this isolated event; its separate type-10 sound tracks remain.
 `0x795490` handles its timeline and `0x796900` loads and advances the player.
 The host now hands active EVE type-24 frames to the animated texture or the
 full-screen Bink pass in the same object frame. At the Safe House CCTV desk,

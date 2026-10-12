@@ -8,6 +8,7 @@
 
 #include "big/archive.h"
 #include "ai/class_registrator.h"
+#include "anim/track_list.h"
 #include "bink/stream.h"
 #include "bink/startup.h"
 #include "k3d/event_modifier.h"
@@ -15,6 +16,7 @@
 #include "obj/game_object.h"
 #include "obj/object.h"
 #include "res/resource.h"
+#include "skl/modifier.h"
 #include "snd/slib/system.h"
 #include "wor/objects.h"
 
@@ -229,11 +231,16 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     std::cout << name << " sound instances " << sound.instanceCount() << '\n';
 }
 
-void cinaPlaybackCheck(const big::Library& lib, std::string_view name, int frames) {
+void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dataDir,
+                       std::string_view name, int frames,
+                       bool skeletons = false, bool sounds = false) {
     const u32 key = lib.keyByName(std::string(name) + ".obj");
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
+    std::unique_ptr<snd::System> sound;
+    if (sounds) sound = std::make_unique<snd::System>(lib, dataDir, false);
     wor::Objects world(lib, classes);
+    if (sound) world.setEventSound(sound.get());
     obj::GameObject* object = world.load(key);
     if (!object) throw std::runtime_error("event object failed to load");
     auto* event = dynamic_cast<k3d::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
@@ -241,7 +248,12 @@ void cinaPlaybackCheck(const big::Library& lib, std::string_view name, int frame
     for (const auto& binding : event->component().bindings)
         if (binding.type == 1 && binding.key) world.load(binding.key);
     event->playAll();
-    for (int frame = 0; frame < frames; ++frame) event->advance(1.0f / 60.0f);
+    for (int frame = 0; frame < frames; ++frame) {
+        event->advance(1.0f / 60.0f);
+        if (sound) sound->update(1.0f / 60.0f);
+    }
+    if (sound) std::cout << name << " frame " << frames << " sound instances " << sound->instanceCount() << '\n';
+    if (sounds && !skeletons) return;
     for (const auto& binding : event->component().bindings) {
         obj::GameObject* target = world.loadedObject(binding.key);
         if (!target) continue;
@@ -251,6 +263,17 @@ void cinaPlaybackCheck(const big::Library& lib, std::string_view name, int frame
                   << m.at(0,3) << ' ' << m.at(1,3) << ' ' << m.at(2,3)
                   << " axes " << m.at(0,0) << ' ' << m.at(1,0) << ' ' << m.at(2,0)
                   << ' ' << m.at(0,1) << ' ' << m.at(1,1) << ' ' << m.at(2,1) << '\n';
+        if (skeletons) {
+            auto* skl = dynamic_cast<skl::Modifier*>(target->modifier(skl::kComponent, 0));
+            if (!skl || skl->skeleton().bones().empty()) continue;
+            const size_t sample = std::min<size_t>(10, skl->owners().size() - 1);
+            const auto& owner = skl->owners()[sample];
+            std::cout << "  skeleton " << lib.nameOf(binding.key)
+                      << " posed " << skl->zd_Posed()
+                      << " bone " << std::hex << skl->skeleton().bones()[sample].hash << std::dec
+                      << " root " << owner.at(0,3) << ' ' << owner.at(1,3) << ' ' << owner.at(2,3)
+                      << " axes " << owner.at(0,0) << ' ' << owner.at(1,0) << ' ' << owner.at(2,0) << '\n';
+        }
     }
 }
 
@@ -266,17 +289,66 @@ void eventBindings(const big::Library& lib, std::string_view name) {
             if (resource.tag() == "OBJ_") {
                 const auto object = obj::parse(resource);
                 std::cout << " transformFlags " << std::hex << object.transform.flags << std::dec;
+                const auto kits = object.components(snd::kComponentSoundKit);
+                std::cout << " soundKits " << kits.size();
+                for (const auto* kit : kits) std::cout << ' ' << lib.nameOf(kit->key);
             }
         }
         std::cout << '\n';
     }
     for (size_t i = 0; i < event->component().timeline.tracks.size(); ++i) {
         const auto& track = event->component().timeline.tracks[i];
-        if (track.type == 23 || track.type == 12 || track.type == 14 || track.type == 2)
+        if (track.type == 23 || track.type == 12 || track.type == 14 || track.type == 2 || track.type == 17)
             std::cout << "track " << i << " type " << unsigned(track.type)
                       << " object " << track.objectIndex << " flags " << std::hex << track.flags
                       << std::dec << " cues " << track.cues.size() << '\n';
+        if (track.type == 17) {
+            const res::Resource& list = event->component().trackList;
+            const auto data = list.data();
+            for (size_t j = 0; j < track.cues.size(); ++j) {
+                const auto& cue = track.cues[j];
+                if (cue.payloadSize != 17) throw std::runtime_error("unexpected type-17 cue width");
+                const size_t p = cue.payload;
+                const u32 stored = core::readU32(data.data() + p + 5);
+                const u32 animation = list.keyAt(p + 5, stored);
+                std::cout << "  animation cue " << j << " frame " << cue.frame
+                          << " flags " << std::hex << cue.flags << std::dec
+                          << " specFlags " << core::readU16(data.data() + p)
+                          << " blend " << core::readU16(data.data() + p + 3)
+                          << " track " << lib.nameOf(animation)
+                          << " delay " << core::readU16(data.data() + p + 9)
+                          << " start " << core::readU16(data.data() + p + 11)
+                          << " frequency " << core::readF32(data.data() + p + 13);
+                if (animation) {
+                    auto bytes = lib.read(animation);
+                    if (!bytes) throw std::runtime_error("type-17 animation resource absent");
+                    const auto list = anim::TrackList::load(res::Resource(std::move(*bytes)));
+                    std::cout << " trlFlags " << std::hex << list.flags() << std::dec
+                              << " trlFrameDelay " << list.frameDelay()
+                              << " trlDuration " << list.duration();
+                    size_t signals = 0;
+                    for (const auto& group : list.signalLists()) signals += group.signals.size();
+                    std::cout << " signalLists " << list.signalLists().size() << " signals " << signals;
+                }
+                std::cout << '\n';
+            }
+        }
     }
+}
+
+void animationSignals(const big::Library& lib, std::string_view name) {
+    const u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("track list not found: " + std::string(name));
+    auto bytes = lib.read(key);
+    if (!bytes) throw std::runtime_error("track list unreadable: " + std::string(name));
+    const auto list = anim::TrackList::load(res::Resource(std::move(*bytes)));
+    for (const auto& group : list.signalLists())
+        for (const auto& signal : group.signals)
+            std::cout << name << " list " << group.id << " time " << signal.time
+                      << " length " << signal.length << " flags " << std::hex << signal.flags << std::dec
+                      << " type " << signal.type << " id " << signal.id
+                      << " bank " << signal.soundBank << " item " << signal.soundId
+                      << " channel " << signal.channel << '\n';
 }
 
 void transportCheck(const big::Library& lib, std::string_view name) {
@@ -463,7 +535,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 5) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --cina-play-check event frames | --event-bindings event | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check]\n";
+            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check]\n";
         return 2;
     }
     try {
@@ -495,9 +567,15 @@ int main(int argc, char** argv) {
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-play-check") {
             eventPlaybackCheck(lib, argv[1], argv[3]);
         } else if (argc == 5 && std::string_view(argv[2]) == "--cina-play-check") {
-            cinaPlaybackCheck(lib, argv[3], std::stoi(argv[4]));
+            cinaPlaybackCheck(lib, argv[1], argv[3], std::stoi(argv[4]));
+        } else if (argc == 5 && std::string_view(argv[2]) == "--event-pose-check") {
+            cinaPlaybackCheck(lib, argv[1], argv[3], std::stoi(argv[4]), true);
+        } else if (argc == 5 && std::string_view(argv[2]) == "--event-sound-check") {
+            cinaPlaybackCheck(lib, argv[1], argv[3], std::stoi(argv[4]), false, true);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-bindings") {
             eventBindings(lib, argv[3]);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--animation-signals") {
+            animationSignals(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--transport-check") {
             transportCheck(lib, argv[3]);
         } else if (argc == 4) {

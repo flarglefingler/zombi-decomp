@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -10,6 +11,7 @@
 
 namespace bink { class Player; struct Frame; }
 namespace snd { class System; }
+namespace anim { class TrackList; struct Signal; }
 
 // The PC's class-13 Events component (0x6C9C50). Every shipped .eve has its
 // TRE_ reference at data offset 0x12; the referenced list is loaded by 0x70C570.
@@ -70,6 +72,12 @@ private:
     std::vector<std::unique_ptr<bink::Player>> videoPlayers_;
     std::vector<f32> videoCueTimes_;
     std::vector<std::unique_ptr<NestedCina>> nestedCina_;
+    std::vector<u32> animationKeys_;
+    std::vector<std::shared_ptr<const anim::TrackList>> animationLists_;
+    std::vector<u32> previousAnimationKeys_;
+    std::vector<std::shared_ptr<const anim::TrackList>> previousAnimationLists_;
+    std::vector<f32> animationTimes_;
+    std::vector<std::unordered_map<const anim::Signal*, u32>> animationSounds_;
     void applyCue(size_t track, size_t cue, f32 fraction);
     void applyCinaCue(NestedCina& nested, obj::GameObject& target, size_t track, size_t cue, f32 fraction);
     void stopTrack(size_t track);

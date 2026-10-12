@@ -8,10 +8,14 @@
 
 #include "core/log.h"
 #include "cam/modifier.h"
+#include "anim/track_list.h"
+#include "edge/blend.h"
 #include "obj/object.h"
 #include "obj/game_object.h"
+#include "skl/modifier.h"
 #include "mth/matrix.h"
 #include "snd/slib/system.h"
+#include "snd/snk/kit_modifier.h"
 #include "bink/player.h"
 #include "scr/evaluator.h"
 #include "scr/native_host.h"
@@ -69,6 +73,71 @@ core::Mat4 quatMatrix(Quat q) {
     m.at(1,0) = 2*(x*y + z*w); m.at(1,1) = 1 - 2*(x*x + z*z); m.at(1,2) = 2*(y*z - x*w);
     m.at(2,0) = 2*(x*z - y*w); m.at(2,1) = 2*(y*z + x*w); m.at(2,2) = 1 - 2*(x*x + y*y);
     return m;
+}
+
+// 0xBB53F0: the local bone matrix becomes a normalized quaternion before
+// 0xB61D70 blends its rotation with 0xBB57D0.
+Quat matrixQuat(const core::Mat4& m) {
+    const f32 x = m.at(0,0), y = m.at(1,1), z = m.at(2,2);
+    Quat q{};
+    if (x + y + z > 0) {
+        const f32 s = std::sqrt(x+y+z+1);
+        const f32 k = 0.5f / s;
+        q = {(m.at(2,1)-m.at(1,2))*k, (m.at(0,2)-m.at(2,0))*k,
+             (m.at(1,0)-m.at(0,1))*k, s*0.5f};
+    } else if (x >= y && x >= z) {
+        const f32 s = std::sqrt(x+1-y-z), k = 0.5f/s;
+        q = {s*0.5f, (m.at(1,0)+m.at(0,1))*k,
+             (m.at(2,0)+m.at(0,2))*k, (m.at(2,1)-m.at(1,2))*k};
+    } else if (y >= z) {
+        const f32 s = std::sqrt(1-x+y-z), k = 0.5f/s;
+        q = {(m.at(0,1)+m.at(1,0))*k, s*0.5f,
+             (m.at(2,1)+m.at(1,2))*k, (m.at(0,2)-m.at(2,0))*k};
+    } else {
+        const f32 s = std::sqrt(1-x-y+z), k = 0.5f/s;
+        q = {(m.at(0,2)+m.at(2,0))*k, (m.at(1,2)+m.at(2,1))*k,
+             s*0.5f, (m.at(1,0)-m.at(0,1))*k};
+    }
+    const f32 len = std::sqrt(q.x*q.x+q.y*q.y+q.z*q.z+q.w*q.w);
+    if (len > 0) { q.x/=len; q.y/=len; q.z/=len; q.w/=len; }
+    return q;
+}
+
+void animationPose(const anim::TrackList& list, const skl::Skeleton& skeleton, f32 time,
+                   std::vector<core::Mat4>& locals, std::vector<core::Mat4>& owners) {
+    if (!list.hasAnimation() || !skeleton.edge()) return;
+    const f32 duration = list.duration();
+    if (duration > 1e-7f) {
+        time = std::fmod(time, duration);
+        if (time < 0) time += duration;
+    }
+    const edge::Leaf leaf{&list.animation(), list.animation().headerSize(), 0, time};
+    std::vector<edge::Matrix> l, o;
+    edge::evaluate({}, std::span<const edge::Leaf>(&leaf, 1), *skeleton.edge(), skeleton.parents(), l, o);
+    if (l.size() != skeleton.bones().size() || o.size() != l.size()) return;
+    locals.resize(l.size()); owners.resize(o.size());
+    for (size_t j = 0; j < l.size(); ++j)
+        for (int i = 0; i < 16; ++i) {
+            locals[j].m[i] = l[j][size_t(i)];
+            owners[j].m[i] = o[j][size_t(i)];
+        }
+}
+
+// 0x841C70 blends each local bone's 3x3 through 0xB61D70, and its
+// translation through 0x4A0830. Parent-owner matrices are rebuilt afterward.
+void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& owners,
+                    const std::vector<core::Mat4>& previous, const skl::Skeleton& skeleton, f32 alpha) {
+    if (previous.size() != locals.size()) return;
+    alpha = std::clamp(alpha, 0.0f, 1.0f);
+    for (size_t j = 0; j < locals.size(); ++j) {
+        const core::Mat4 rotation = quatMatrix(slerp(matrixQuat(previous[j]), matrixQuat(locals[j]), alpha));
+        core::Mat4 blended = rotation;
+        for (int i = 0; i < 3; ++i)
+            blended.at(i,3) = previous[j].at(i,3) * (1-alpha) + locals[j].at(i,3) * alpha;
+        locals[j] = blended;
+        const i32 father = skeleton.parents()[j];
+        owners[j] = father < 0 ? blended : mth::mul(blended, owners[size_t(father)]);
+    }
 }
 
 // 0xBB5280: three Euler degree channels become a quaternion before the
@@ -133,7 +202,10 @@ void applyCameraOrder(const res::Resource& file, const EventTrackRef& track,
 EventModifier::EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file)
     : obj::Modifier(obj::kComponentEvents, fileKey, objectKey), file_(std::move(file)), transport_(file_->timeline),
       soundInstances_(transport_.size()), videoPlayers_(transport_.size()), videoCueTimes_(transport_.size()),
-      nestedCina_(transport_.size()) {}
+      nestedCina_(transport_.size()), animationKeys_(transport_.size()), animationLists_(transport_.size()),
+      previousAnimationKeys_(transport_.size()), previousAnimationLists_(transport_.size()),
+      animationTimes_(transport_.size()),
+      animationSounds_(transport_.size()) {}
 
 EventModifier::~EventModifier() { stopAll(); }
 
@@ -145,6 +217,16 @@ void EventModifier::enterWorld() {
 void EventModifier::stopTrack(size_t track) {
     if (track >= soundInstances_.size()) return;
     nestedCina_[track].reset();
+    if (snd::System* sound = owner() ? owner()->world().eventSound() : nullptr)
+        for (const auto& [signal, instance] : animationSounds_[track]) {
+            if (signal->flags & 2) sound->stop(instance);
+        }
+    animationSounds_[track].clear();
+    animationKeys_[track] = 0;
+    animationLists_[track].reset();
+    previousAnimationKeys_[track] = 0;
+    previousAnimationLists_[track].reset();
+    animationTimes_[track] = 0;
     if (!owner()) return;
     if (snd::System* sound = owner()->world().eventSound(); sound && soundInstances_[track])
         sound->stop(soundInstances_[track]);
@@ -276,6 +358,138 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
             m = mth::mul(m, target->father->matrix);
         }
         target->zd_MatrixSetM44(&m);
+    } else if (ref.type == 17) {
+        // The type-17 vt+0x38 is 0x841F30. Its zero-blend route takes the
+        // serialized TRL, converts startFrame through the TRL frame
+        // delay and the cue frequency, and calls 0x6E92F0 to evaluate that
+        // leaf onto the bound object's class-6 skeleton. The nine shipped
+        // nonzero-blend cues evaluate the previous cue's TRL at its ending
+        // time plus this cue's elapsed time, then blend the local bones.
+        if (cue >= ref.cues.size()) return;
+        const EventCueRef& key = ref.cues[cue];
+        if (key.flags & 2 || key.payloadSize != 17) return;
+        obj::GameObject* target = targetObject(track);
+        if (!target) return;
+        auto* skeleton = dynamic_cast<skl::Modifier*>(target->modifier(skl::kComponent, 0));
+        if (!skeleton || !skeleton->skeleton().edge()) return;
+        const auto data = file_->trackList.data();
+        const size_t p = key.payload;
+        const u16 blendFrames = core::readU16(data.data() + p + 3);
+        const u32 resource = file_->trackList.keyAt(p + 5, core::readU32(data.data() + p + 5));
+        if (!resource) return;
+        if (animationKeys_[track] != resource) {
+            if (snd::System* sound = owner()->world().eventSound())
+                for (const auto& [signal, instance] : animationSounds_[track])
+                    if (signal->flags & 2) sound->stop(instance);
+            animationSounds_[track].clear();
+            animationTimes_[track] = 0;
+            auto bytes = owner()->world().library().read(resource);
+            if (!bytes) throw core::LoadError(core::format("EVE animation %08X is absent", resource));
+            animationLists_[track] = std::make_shared<const anim::TrackList>(
+                anim::TrackList::load(res::Resource(std::move(*bytes))));
+            animationKeys_[track] = resource;
+        }
+        const anim::TrackList& list = *animationLists_[track];
+        if (!list.hasAnimation()) return;
+        const f32 frequency = core::readF32(data.data() + p + 13);
+        if (!(frequency > 0)) return;
+        const f32 start = f32(core::readU16(data.data() + p + 11)) * list.frameDelay();
+        const f32 cueTime = transport_.state(track).cueTime;
+        const f32 time = (start / frequency + cueTime) * frequency;
+        if (time < animationTimes_[track]) {
+            // 0x841F30 sends the player back to zero before advancing a
+            // negative elapsed time. Its in-flight signal records end here.
+            if (snd::System* sound = owner()->world().eventSound())
+                for (const auto& [signal, instance] : animationSounds_[track])
+                    if (signal->flags & 2) sound->stop(instance);
+            animationSounds_[track].clear();
+            animationTimes_[track] = 0;
+        }
+        const auto& skel = skeleton->skeleton();
+        std::vector<core::Mat4> l, o;
+        animationPose(list, skel, time, l, o);
+        if (l.empty()) return;
+        const f32 blendDuration = f32(blendFrames) * file_->timeline.frameDelay;
+        if (blendDuration > 0 && cueTime < blendDuration && cue > 0) {
+            // 0x841F30 reads the prior cue's resource, start frame, duration
+            // and frequency. Its advancing old pose continues across the
+            // transition until 0x841C70's per-bone blend reaches one.
+            const EventCueRef& previous = ref.cues[cue-1];
+            if (!(previous.flags & 2) && previous.payloadSize == 17) {
+                const size_t q = previous.payload;
+                const u32 oldKey = file_->trackList.keyAt(q + 5, core::readU32(data.data() + q + 5));
+                if (oldKey) {
+                    if (previousAnimationKeys_[track] != oldKey) {
+                        auto bytes = owner()->world().library().read(oldKey);
+                        if (!bytes) throw core::LoadError(core::format("EVE previous animation %08X is absent", oldKey));
+                        previousAnimationLists_[track] = std::make_shared<const anim::TrackList>(
+                            anim::TrackList::load(res::Resource(std::move(*bytes))));
+                        previousAnimationKeys_[track] = oldKey;
+                    }
+                    const anim::TrackList& old = *previousAnimationLists_[track];
+                    const f32 oldFreq = core::readF32(data.data() + q + 13);
+                    if (oldFreq > 0) {
+                        const f32 oldStart = f32(core::readU16(data.data() + q + 11)) * old.frameDelay();
+                        const f32 oldElapsed = f32(core::readU16(data.data() + q + 9)) * file_->timeline.frameDelay;
+                        std::vector<core::Mat4> oldLocals, oldOwners;
+                        animationPose(old, skel, (oldStart / oldFreq + oldElapsed + cueTime) * oldFreq,
+                                      oldLocals, oldOwners);
+                        animationBlend(l, o, oldLocals, skel, cueTime / blendDuration);
+                    }
+                }
+            }
+        }
+        skeleton->poseSet(l, o);
+        skeleton->zd_PosedSet();
+        // 0x841F30 calls 0x6E92F0, which visits the TRL signal lists through
+        // 0x6E3840/0x776E50. For each crossed type-1 sound, 0x835A10 invokes
+        // 0x84BDA0: kIn plays the target's class-22 kit bank/item with
+        // 0x84BE60 -> 0x812720; kOut stops it through 0x84BF30 -> 0x812880
+        // only when m_flags has bit 1. Type-0 id signals have empty vt+4
+        // (0xBC68D0). The shipped video TRLs' sound signals all use rank 0,
+        // bank 0 and channel 255.
+        if (snd::System* sound = owner()->world().eventSound(); sound && list.duration() > 0) {
+            const f32 oldTime = animationTimes_[track];
+            const f32 period = list.duration();
+            auto* kit = dynamic_cast<snd::KitModifier*>(target->modifier(snd::kComponentSoundKit, 0));
+            for (const anim::SignalList& group : list.signalLists())
+                for (const anim::Signal& signal : group.signals) {
+                    if (signal.type != 1) continue;
+                    const i64 first = i64(std::floor(oldTime / period));
+                    const i64 last = i64(std::floor(time / period));
+                    for (i64 cycle = first; cycle <= last; ++cycle) {
+                        const f32 begin = f32(cycle) * period + signal.time;
+                        const f32 end = begin + signal.length;
+                        if (begin > time || oldTime >= end) continue; // 0x776E50
+                        auto it = animationSounds_[track].find(&signal);
+                        if (it == animationSounds_[track].end()) {
+                            u32 instance = 0;
+                            if (kit && signal.id == 0) {
+                                snd::PlayParams params;
+                                params.positioned = true;
+                                params.position = target->zd_PosGet();
+                                params.owner = reinterpret_cast<uintptr_t>(kit);
+                                for (int col = 0; col < 3; ++col)
+                                    params.axes[col] = {target->matrix.at(0,col), target->matrix.at(1,col),
+                                                        target->matrix.at(2,col)};
+                                instance = sound->playKitItem(kit->kit(), signal.soundId, params,
+                                                              signal.soundBank);
+                                if (std::getenv("ZD_EVE_TRACE"))
+                                    LOG_INFO("EVE %08X animation sound track %zu item %u bank %u -> %u",
+                                             fileKey(), track, signal.soundId, signal.soundBank, instance);
+                            }
+                            it = animationSounds_[track].emplace(&signal, instance).first;
+                        }
+                        if (end <= time) {
+                            if (signal.flags & 2) sound->stop(it->second);
+                            animationSounds_[track].erase(it);
+                        } else if (it->second) sound->setPosition(it->second, target->zd_PosGet());
+                    }
+                }
+            for (const auto& [signal, instance] : animationSounds_[track])
+                if (instance) sound->setPosition(instance, target->zd_PosGet());
+        }
+        animationTimes_[track] = time;
     } else if (ref.type == 1) {
         // 0x839450 dispatches the cue's compiled SCR words with the linked
         // target from 0x6FE970 as its current object. Keep the shared engine
