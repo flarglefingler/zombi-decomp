@@ -938,6 +938,20 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     } else currentModifier_ = reference;
                     ++ip; break;
                 }
+                case 0x00010016: {  // 0x80CDC0: sound component 22's SND_Play -> 0x811C80
+                    if (!nativeHost_)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR sound has no world host"};
+                    const u32 flags = load(pop());
+                    const u32 owner = load(pop());
+                    const u32 item = load(pop());
+                    const u32 selected = currentModifier_;
+                    currentModifier_ = 0;  // 0x811C80 consumes +0x24010 and restores +0x24014
+                    const auto instance = nativeHost_->soundPlay(selected, item, owner, flags);
+                    if (!instance)
+                        return {EvalResult::Unsupported, ip, 0, op, "SCR sound modifier or owner is unresolved"};
+                    pushValue(*instance);
+                    ++ip; break;
+                }
                 case 0x3AADFFFF: {  // 0x754610 -> 0x754850: OBJ_MDFGet(object,type,index)
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR OBJ_MDFGet has no world host"};

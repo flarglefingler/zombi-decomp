@@ -40,6 +40,7 @@ public:
     std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override;
     std::optional<u32> resolveObjectRef(u32 reference) override;
     std::optional<u32> resolveModifierRef(u32 reference, u32 selectedObject) override;
+    std::optional<u32> soundPlay(u32 modifier, u32 item, u32 owner, u32 flags) override;
     std::optional<u32> worldModifierGetById(u32 type, i32 id) override;
     void setScriptModifier(obj::Modifier* modifier) { scriptModifier_ = modifier; }
     bool sectionInactive(u16 sector) const;

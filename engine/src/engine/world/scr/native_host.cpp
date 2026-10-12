@@ -17,6 +17,7 @@
 #include "obj/natives.h"
 #include "wor/objects.h"
 #include "str/system.h"
+#include "snd/natives.h"
 #include "vfx/modifier.h"
 #include "vfx/natives.h"
 
@@ -156,6 +157,16 @@ std::optional<u32> WorldNativeHost::resolveModifierRef(u32 reference, u32 select
         selected = target ? obj::Modifier::from(obj::OBJ_MDFGet(target, type, ordinal)) : nullptr;
     }
     return handle(selected);  // PC 0x6339A0 returns null for an absent component.
+}
+
+std::optional<u32> WorldNativeHost::soundPlay(u32 kit, u32 item, u32 owner, u32 flags) {
+    // 0x80CDC0 registers 0x10000 + sound component 22 as SND_Play. Its script
+    // wrapper 0x811C80 pops item, owner and flags, then calls native 0x811E80.
+    obj::Modifier* selected = modifier(kit);
+    if (kit && !selected) return std::nullopt;
+    obj::GameObject* source = owner ? object(owner) : nullptr;
+    if (owner && !source) return std::nullopt;
+    return u32(snd::SND_Play(selected ? selected->handle() : nullptr, item, source, flags));
 }
 
 std::optional<f32> WorldNativeHost::floatCurve(u32 curve, f32 x) {

@@ -146,6 +146,9 @@ public:
     virtual std::optional<u32> resolveModifierRef(u32 reference, u32 selectedObject) {
         (void)reference; (void)selectedObject; return std::nullopt;
     }
+    virtual std::optional<u32> soundPlay(u32 modifier, u32 item, u32 owner, u32 flags) {
+        (void)modifier; (void)item; (void)owner; (void)flags; return std::nullopt;
+    }
     virtual bool modifierApplySet(u32 modifier, bool on) {
         (void)modifier; (void)on; return false;
     }

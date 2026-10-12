@@ -141,8 +141,13 @@ flow mode `GF+0xDC` with 2 and applies the reflected inversion; the companion
 These methods are now registered in the shared trigger table. A headless death
 and confirmation loads `M01M02_SafeHouseRoomSASS` in mode 2 and starts the
 placed rebirth event; the prior flow log-only start/stop stand-in is gone. The
-event's type-1 script cue still reports an unhandled `0x00010016` word, so
-the rebirth cinematic is not yet complete.
+event's type-1 script cue uses `0x00010016`, which is the sound-kit class 22's
+`SND_Play` registration (`0x80CDC0`: class ID + `0x10000`, script wrapper
+`0x811C80`, native `0x811E80`). The evaluator now pops its item, owner and
+flags, consumes the selected sound modifier and routes the call to the same
+SLib/SNK native as gamecode. The isolated rebirth event no longer stops at
+this cue; the other event-track families and trigger methods still need their
+run-time consumers before the cinematic is complete.
 
 All 200 shipped `ActivatorEvent` instances have `m_Start_Fade.m_Way = 0`
 and `m_Stop_Fade.m_Way = 0`. The state machine's fade states therefore cross
