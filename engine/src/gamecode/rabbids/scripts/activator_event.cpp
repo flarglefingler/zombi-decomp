@@ -6,7 +6,6 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/random.h"
-
 #include <utility>
 
 namespace rabbids {
@@ -78,7 +77,9 @@ void ActivatorEvent::zd_Reset() {
     if (reinitAtEnd_) save_ = false;
     if (kind_ == 0) {
         priority_ = 0;
-        lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = hideNPCs_ = false;
+        // 0x1014E960 zeros two whole words at +0x28 and +0x2C.
+        lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = false;
+        hideNPCs_ = hideHUD_ = hideCrosshair_ = displayCinematicInterface_ = false;
     } else if (kind_ == 2) {
         lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = hideNPCs_ = hideHUD_ =
             hideCrosshair_ = displayCinematicInterface_ = true;

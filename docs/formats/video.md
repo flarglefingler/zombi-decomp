@@ -126,6 +126,16 @@ visibility, camera blend and platform display paths still require their
 consumers; the transported sound and video cues alone do not complete the
 front-end and death/rebirth playback.
 
+`CineEvt_RebirthVIDEO` has a reflected `Test_PlayerRebirth` start trigger with
+`m_Invert=0`. The DLL's `0x1002E9A0` dispatches to `0x10033A30`, which compares
+flow mode `GF+0xDC` with 2 and applies the reflected inversion; the companion
+`Test_PlayerResumeSavedGame` (`0x1002E9D0` → `0x10033AA0`) tests mode 1.
+These methods are now registered in the shared trigger table. A headless death
+and confirmation loads `M01M02_SafeHouseRoomSASS` in mode 2 and starts the
+placed rebirth event; the prior flow log-only start/stop stand-in is gone. The
+event's type-1 script cue still reports an unhandled `0x00010016` word, so
+the rebirth cinematic is not yet complete.
+
 All 200 shipped `ActivatorEvent` instances have `m_Start_Fade.m_Way = 0`
 and `m_Stop_Fade.m_Way = 0`. The state machine's fade states therefore cross
 in one tick for the shipped data, matching the zero-way branch of

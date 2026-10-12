@@ -1,6 +1,6 @@
 // The single-player death and rebirth states (Rabbids.win32.f.dll 0x1019EB40, 0x1019E870,
-// 0x101A03E0 and 0x101A0C70). The front-end recap movie and rebirth Bink are not loaded yet;
-// their state changes are retained and logged for the tools.
+// 0x101A03E0 and 0x101A0C70). The rebirth event starts after the new world
+// loads through its Test_PlayerRebirth trigger (0x1002E9A0 -> 0x10033A30).
 
 #include <cstdio>
 
@@ -87,10 +87,8 @@ void zd_GameFlow::rebirthLoad() {
     // 0x101A0C70: mode 2, the rebirth state and map chosen at bookkeeping, event 9.
     const SaveManager& saves = Universe::instance()->saves();
     levelChange(saves.resumeWog(), saves.resumeMapId(), 2, true);
-    // REBIRTH_Total.wog's ActivatorEvent and Bink playback belong to package 10. This
-    // start/stop stand-in marks the event that its Test_PlayerRebirth (mode 2) would start.
-    note("rebirth: cinematic start (video stand-in)");
-    note("rebirth: cinematic stop (video stand-in)");
+    // REBIRTH_Total.wog's ActivatorEvent starts its EVE through Test_PlayerRebirth
+    // (0x1002E9A0 -> 0x10033A30) after the new state has loaded.
 }
 
 void zd_GameFlow::deathUpdate(f32 dt) {

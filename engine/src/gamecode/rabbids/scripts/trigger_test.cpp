@@ -34,6 +34,8 @@ reflx::zd_Method g_methods[] = {
     {"Test_ObjectIsScannerAnalyzed", 0, 0, &test::objectIsScannerAnalyzed},          // 0x1002E790
     {"Test_ObjectInBlueLightRange", 0, 0, &test::objectInBlueLightRange},            // 0x1002E760
     {"Test_IsOnePlayerAlive", 0, 0, &test::isOnePlayerAlive},                        // 0x1002E4F0
+    {"Test_PlayerRebirth", 0, 0, &test::playerRebirth},                              // 0x1002E9A0
+    {"Test_PlayerResumeSavedGame", 0, 0, &test::playerResumeSavedGame},              // 0x1002E9D0
     {"Test_IsDialogFinished", 0, 0, &test::isDialogFinished},                        // 0x1002E3A0
 };
 }  // namespace

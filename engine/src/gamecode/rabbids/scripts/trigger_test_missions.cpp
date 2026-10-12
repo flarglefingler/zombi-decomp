@@ -3,6 +3,7 @@
 // values); false without them. No inversion.
 
 #include "rabbids/flow/key_by_mission.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/missions/mission_manager.h"
 #include "rabbids/scripts/methods.h"
 #include "rabbids/scripts/trigger_test.h"
@@ -46,6 +47,27 @@ i32 missionObjectiveIsValidated(ai::Model*, const reflx::zd_MethodParams* p) {
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
     return mm->objectiveValidated(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
+}
+
+i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002E9A0 -> 0x10033A30: flow +0xDC is 2. EmptyParam's
+    // m_Invert (0x01E8F312) reverses the result. The shipped
+    // CineEvt_RebirthVIDEO trigger has m_Invert = 0.
+    bool invert = false;
+    if (const auto stock = methodStock(p); !stock.empty())
+        invert = stockWord(stock, 0) != 0;
+    else if (const reflx::View* v = methodParams(p))
+        invert = v->boolField("m_Invert").value_or(false);
+    else
+        return 0;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    return ((flow && flow->mode() == 2) != invert) ? 1 : 0;
+}
+
+i32 playerResumeSavedGame(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1002E9D0 -> 0x10033AA0 reads only flow +0xDC.
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    return flow && flow->mode() == 1 ? 1 : 0;
 }
 
 }  // namespace test
