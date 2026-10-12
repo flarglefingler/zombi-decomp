@@ -52,6 +52,13 @@ ActivatorEvent::~ActivatorEvent() {
     machine_.reset();
 }
 
+void ActivatorEvent::zd_HideHUDSet(bool value) {
+    // 0x1014E200 writes +0x2D, then 0x10288AD0 refreshes FIRe's
+    // players when a current cinematic exists.
+    hideHUD_ = value;
+    if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
+}
+
 void ActivatorEvent::machineBuild() {
     // 0x1014DCE0: the states and transitions are the DLL's exact hierarchy.
     machine_.stateAdd(4, -1);

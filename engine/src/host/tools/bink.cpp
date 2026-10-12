@@ -122,6 +122,33 @@ void eventTypes(const big::Library& lib, std::string_view name) {
                   << " cues " << count.second << '\n';
 }
 
+void eventHex(const big::Library& lib, std::string_view name) {
+    const u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
+    auto bytes = lib.read(key);
+    if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
+    const res::Resource resource(std::move(*bytes));
+    const auto timeline = k3d::parseEventTimeline(resource);
+    if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
+    const auto data = resource.data();
+    for (size_t i = 0; i < timeline->tracks.size(); ++i) {
+        const auto& track = timeline->tracks[i];
+        if (track.type != 21 && track.type != 22) continue;
+        auto print = [](std::span<const u8> bytes) {
+            for (u8 b : bytes) std::cout << std::hex << std::setw(2) << std::setfill('0') << unsigned(b);
+            std::cout << std::dec;
+        };
+        std::cout << name << " track " << i << " type " << unsigned(track.type) << " metadata ";
+        print(data.subspan(track.metadata, track.metadataSize));
+        std::cout << '\n';
+        for (size_t j = 0; j < track.cues.size(); ++j) {
+            std::cout << "  cue " << j << " frame " << track.cues[j].frame << " ";
+            print(data.subspan(track.cues[j].payload, track.cues[j].payloadSize));
+            std::cout << '\n';
+        }
+    }
+}
+
 void startupCheck(const big::Library& lib) {
     bink::Startup startup(lib);
     auto name = [](bink::Startup::Phase phase) {
@@ -278,7 +305,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 4) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-play-check event | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check | --startup-check]\n";
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-hex list.tre | --event-play-check event | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check | --startup-check]\n";
         return 2;
     }
     try {
@@ -297,6 +324,8 @@ int main(int argc, char** argv) {
             tracks(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--script-cues") {
             scriptCues(lib, argv[3]);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--event-hex") {
+            eventHex(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-types") {
             eventTypes(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-play-check") {

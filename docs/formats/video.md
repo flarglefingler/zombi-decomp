@@ -68,6 +68,14 @@ loads each in order through `0x791590`; `0x770770` advances enabled tracks.
 `0x772760` turns every track on, while `0x7725C0` tests the state of one track.
 A complete cinematic player therefore needs the event runtime and its gamecode
 activator (`0x1014DCE0`), not just a call that starts a Bink decoder.
+The type-22 cue runner (`0x83B340` → `0x700CD0`) deserializes its KUHC
+`ai::Trigger`, binds the target AI modifier and calls its registered method.
+Type 21 takes a different route: `0x841960` resolves the cue's `.oli` line
+and sends it through `0x463890`, then invokes its metadata trigger's method
+with the engine's 0x8C-byte stock (class `0xA423B612`). The stock's first
+word is the line key and `+0x14` is the cue duration; passing the reflected
+trigger itself to that method would leave `Exec_PlayCineDialog` idle. The
+host's engine/gamecode bridge now preserves these two calls separately.
 The type-1 script cue serializer (`0x839340`) stores a word count, then count
 minus one bytecode words. The 19 Bink lists contain 126 such tracks and 401
 cues. Across all 250 shipped event lists, 1,636 cues have bytecode. The EXE's

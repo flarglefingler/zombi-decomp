@@ -36,6 +36,12 @@ public:
     bool running() const { return active_; }  // +0xF4
     bool playing() const { return playing_; }  // +0xF5
     void zd_Cancel() { machine_.dispatch(6); }  // 0x10289730
+    // sharedLib::TriggerExec's cinematic methods write these live bytes
+    // (0x1001ED60, 0x1001EE00, 0x1001EAC0, 0x1014E200).
+    void zd_LockInputsSet(bool value) { lockInputs_ = value; }
+    void zd_LockPlayersSet(bool value) { lockPlayers_ = value; }
+    void zd_HideCrosshairSet(bool value) { hideCrosshair_ = value; }
+    void zd_HideHUDSet(bool value);
 
 private:
     struct Bypass {

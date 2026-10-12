@@ -87,6 +87,19 @@ for each sequence not complete:
 
 **In the engine** (package 2, [plan.md](plan.md) 2): `ai::Trigger` (`rabbids/scripts/trigger.cpp`: the binding, the run, the parameters' view and the decoded state a method keeps in it, `+0x78`), the method table (`rabbids/scripts/methods.cpp` registers a class's records with the class registrator, `ai/class_registrator` keeps them by class and name hash), `rabbids::Sequencer_LD` (`rabbids/scripts/sequencer_ld.cpp`: the update, the activation test with #101, the execution, the completion, the re-arm and the reset with their random delays, the three methods with #105), and the generic methods of `sharedLib::TriggerTest` (`Test_AlwaysTrue` / `False`, `Test_Timer`, `Test_PivotInBV`, `Test_OBJ_CustomBits`, `…MultipleCustomBits`, `Test_MultiGAOApply` / `Render`: `trigger_test_objects.cpp`) and `sharedLib::TriggerExec` (`Exec_GaoControlFlagSet`, `Exec_MdfActive` / `Visible`, `Exec_OBJ_MultipleCustomBitsSet`, `Exec_Teleport` / `TeleportSight` / `Teleporter`, `Exec_DuplicateObj`, `Exec_PlaySnd`, `Exec_StartFade` as a note: `trigger_exec_objects.cpp`). What isn't mirrored (the other methods, the saves, the fade): [../../deviations.md](../../deviations.md) T75. `zd_player --seq` prints each sequence as it completes.
 
+The cinematic EVE type-22 trigger stock reaches the same registered methods
+through EXE `0x83B340` → `0x700CD0`. Type 21 supplies an `0xA423B612`
+cue stock instead (`0x841960`), which `Exec_PlayCineDialog` reads (DLL
+`0x10298420`). The engine/gamecode ABI now dispatches both paths. The
+`sharedLib::TriggerExec` cinematic controls `Exec_ActivatorEventLockInputs`
+(`0x1001B3A0` → `0x1001ED60`, event byte `+0x28`), `LockPlayer`
+(`0x1001B3D0` → `0x1001EE00`, `+0x29`), `HideHUD` (`0x1001B310` →
+`0x1001EB60` → `0x1014E200`, `+0x2D` and FIRe refresh) and
+`HideCrosshair` (`0x1001B2E0` → `0x1001EAC0`, `+0x2E`) read the
+reflected `m_ActivatorEvent` and boolean fields. A Safe House rebirth event
+now dispatches its first LockInputs cue; the intro's first dialogue cue
+dispatches `Exec_PlayCineDialog`. The host ABI representation is [I, T113].
+
 Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequence). The largest: `LD_MissionObj_SEQ_M01` (21 sequences), `SEQ_Walkthrough_Mission_01`.
 
 ## 4. The other trigger owners [V data]

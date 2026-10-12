@@ -1,6 +1,10 @@
 #include "rabbids/scripts/trigger.h"
 
+#include <array>
+#include <cstring>
+
 #include "rabbids/interfaces.h"
+#include "core/log.h"
 
 namespace ai {
 
@@ -57,8 +61,59 @@ i32 Trigger::run() const {
     return method_->function(instance, &view);
 }
 
+i32 Trigger::runCueStock(u32 lineKey, f32 cueDuration) const {
+    // 0x841960's local_e4 starts the 0x8C-byte A423B612 stock. The first
+    // word is the OLI key and +0x14 is the cue's remaining duration.
+    if (!method_) return -2;
+    if (!modifier_) return -1;
+    ai::Model* instance = rabbids::g_ai_EngineInterface->zd_ModelGet(modifier_);
+    if (!instance) return -1;
+    std::array<u8, 0x8c> stock{};
+    std::memcpy(stock.data(), &lineKey, sizeof(lineKey));
+    std::memcpy(stock.data() + 0x14, &cueDuration, sizeof(cueDuration));
+    const reflx::zd_MethodParams view{stock.data(), u32(stock.size()), 0xA423B612u, false};
+    return method_->function(instance, &view);
+}
+
 const Trigger* Trigger::from(const reflx::zd_MethodParams* p) {
     return p && p->classHash == kTriggerClass ? static_cast<const Trigger*>(p->data) : nullptr;
+}
+
+i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner) {
+    if (!stock || size < 16) return -2;
+    try {
+        // 0x7AC550 deserializes the EVE cue's KUHC into the registered
+        // ai::Trigger (0x334E832A); 0x700CD0 rewinds the parameter reader,
+        // binds the target AI instance, then invokes the method. The same
+        // gamecode Trigger reader handles the serialized stock here.
+        const reflx::zd_Resource resource{stock, size, nullptr, 0};
+        reflx::Reflected reflected(resource, nullptr);
+        if (reflected.view().rawNode()->hash != 0x334E832Au) return -2;
+        Trigger trigger(reflected.view());
+        zd_MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
+        trigger.bind(ownerAI);
+        return trigger.run();
+    } catch (const std::exception& e) {
+        LOG_WARN("EVE trigger stock: %s", e.what());
+        return -2;
+    }
+}
+
+i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner,
+                        u32 lineKey, f32 cueDuration) {
+    if (!stock || size < 16) return -2;
+    try {
+        const reflx::zd_Resource resource{stock, size, nullptr, 0};
+        reflx::Reflected reflected(resource, nullptr);
+        if (reflected.view().rawNode()->hash != kTriggerClass) return -2;
+        Trigger trigger(reflected.view());
+        zd_MDF* ownerAI = eventOwner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(eventOwner, 0x45, 0) : nullptr;
+        trigger.bind(ownerAI);
+        return trigger.runCueStock(lineKey, cueDuration);
+    } catch (const std::exception& e) {
+        LOG_WARN("EVE dialogue stock: %s", e.what());
+        return -2;
+    }
 }
 
 }  // namespace ai

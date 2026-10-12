@@ -51,6 +51,15 @@ struct zd_MethodParams {
 // A script method: called on the instance (the object's AI instance whose class registered it) with
 // the parameters; a test is true when the result isn't 0
 using zd_MethodFn = i32 (*)(ai::Model* instance, const zd_MethodParams* params);
+// The EXE's event stock callback (0x83B340 -> 0x700CD0) deserializes an
+// ai::Trigger KUHC tree and calls its registered DLL method. The host registers
+// this bridge with the class table when the gamecode library starts; it keeps
+// the event engine independent of the DLL's reflection reader.
+using zd_EventTriggerFn = i32 (*)(const u8* stock, u64 size, zd_OBJ* eventOwner);
+// EVE type 21 calls its bound method with the engine's 0x8C-byte cue stock
+// (0x841960), rather than with the reflected trigger itself.
+using zd_EventDialogueFn = i32 (*)(const u8* triggerStock, u64 triggerSize,
+                                    zd_OBJ* eventOwner, u32 lineKey, f32 cueDuration);
 // A method's record (the DLL's static {name, hash(name), 0, function}, 16 bytes), which the class
 // registrator keeps
 struct zd_Method {
@@ -79,6 +88,8 @@ public:
     // walks the class's bases when the class has none; the bases aren't registered here, so only the
     // class's own methods are found
     virtual const zd_Method* zd_MethodGet(u32 classHash, u32 methodHash) = 0;
+    virtual void zd_EventTriggerRegister(zd_EventTriggerFn run) = 0;
+    virtual void zd_EventDialogueRegister(zd_EventDialogueFn run) = 0;
 
 protected:
     ~ClassRegistratorInterface() = default;

@@ -64,6 +64,7 @@
 #include "rabbids/scripts/activator_event.h"
 #include "rabbids/scripts/trigger_exec.h"
 #include "rabbids/scripts/trigger_test.h"
+#include "rabbids/scripts/trigger.h"
 #include "rabbids/vfx/sfx_manager.h"
 #include "rabbids/vfx/sfx_particule_auto_destroy.h"
 #include "rabbids/vfx/gfx_light_anim.h"
@@ -132,6 +133,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
         static_cast<lynutils::DisplayInterface*>(registry.zd_InterfaceGet("lynutils::DisplayInterface"));
     g_savegame_SaveInterface = static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
+    g_reflx_ClassRegistratorInterface->zd_EventTriggerRegister(&ai::zd_EventTriggerRun);
+    g_reflx_ClassRegistratorInterface->zd_EventDialogueRegister(&ai::zd_EventDialogueRun);
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
     // 0x1000C870: the random table filled (0x102FDE30), then 0x102FDE80's other tables (the sine
     // table at 0x1039A568, not used here) and the table filled again

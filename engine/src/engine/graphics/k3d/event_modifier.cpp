@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 #include <span>
 
 #include "core/log.h"
@@ -12,6 +14,7 @@
 #include "scr/evaluator.h"
 #include "scr/native_host.h"
 #include "wor/objects.h"
+#include "ai/class_registrator.h"
 
 namespace k3d {
 
@@ -119,6 +122,37 @@ void EventModifier::applyCue(size_t track, size_t cue, f32) {
         }
         videoPlayers_[track]->update(std::max(0.0f, cueTime - videoCueTimes_[track]));
         videoCueTimes_[track] = cueTime;
+    } else if (ref.type == 22 || ref.type == 21) {
+        // Type 22's 0x83B340 calls 0x700CD0 with the cue's reflected
+        // ai::Trigger stock. Type 21's 0x841960 uses the optional trigger
+        // in its metadata, after 0x463890 delivers the OLI dialogue cue.
+        // Both stocks use 0x7AC550's KUHC framing. The DLL registered the
+        // same ai::Trigger executor with the class registry at library start.
+        const auto data = file_->trackList.data();
+        size_t pos = 0, size = 0;
+        if (ref.type == 22 && cue < ref.cues.size()) {
+            pos = ref.cues[cue].payload + 4;  // 0x83B2C0: version, then CHUK
+            size = ref.cues[cue].payloadSize - 4;
+        } else if (ref.type == 21 && ref.metadataSize > 8) {
+            pos = ref.metadata + 8;  // 0x8415D0: version, flags, CHUK
+            size = ref.metadataSize - 8;
+        }
+        if (size >= 16 && pos <= data.size() && size <= data.size() - pos &&
+            std::memcmp(data.data() + pos, "KUHC", 4) == 0) {
+            i32 result = -2;
+            if (ref.type == 22) {
+                result = owner()->world().classes().eventTriggerRun(data.data() + pos, size, owner());
+            } else if (cue < ref.cues.size() && ref.cues[cue].payloadSize >= 8) {
+                const size_t cuePos = ref.cues[cue].payload;
+                const u32 stored = core::readU32(data.data() + cuePos);
+                const u32 lineKey = file_->trackList.keyAt(cuePos, stored);
+                result = owner()->world().classes().eventDialogueRun(
+                    data.data() + pos, size, owner(), lineKey, transport_.state(track).cueDuration);
+            }
+            if (std::getenv("ZD_EVE_TRACE"))
+                LOG_INFO("EVE %08X track %zu cue %zu: %s -> %d", fileKey(), track, cue,
+                         ref.type == 22 ? "trigger" : "dialogue", result);
+        }
     }
 }
 

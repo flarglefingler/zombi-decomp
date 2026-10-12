@@ -28,8 +28,8 @@ public:
     ~DialogManager() override;
     // DAT_1038EAFC
     static DialogManager* instance();
-    // 0x10299A40's methods (vt+0x28): Exec_PlayDialog (0x10297E90 -> 0x10298490). [I] Exec_PlayCineDialog
-    // (0x10297E60, the cinematics') isn't registered (docs/deviations.md T85)
+    // 0x10299A40's methods (vt+0x28): Exec_PlayDialog (0x10297E90 ->
+    // 0x10298490) and Exec_PlayCineDialog (0x10297E60 -> 0x10298420).
     static void methodsRegister();
 
     // vt+0x10 (0x102997E0)
@@ -46,6 +46,10 @@ public:
     // Exec_PlayDialog's body (0x10298490): the text owner kept (+0xD0), the speaker when there's one
     // (+0xE8), the owner's TXT modifier's file `rank` (TeXTs vt+0x20) and its line played (0x10298AC0)
     void scriptPlay(zd_OBJ* owner, zd_OBJ* speaker, i32 rank, bool random, i32 txdRank, i32 sub, i32 priority);
+    // 0x10298420, from an EVE type-21 A423B612 cue stock: OLI key at +0,
+    // cue duration at +0x14. The voice's duration and cinematic timer are
+    // held separately, and the next update ends the shorter one.
+    void cineLinePlay(u32 lineKey, f32 cueDuration);
     // 0x10298830: with `owner` and its TXT modifier (OBJ_MDFGet class 8), its file `rank` (TeXTs vt+0x20)
     // and that file's line played (0x10298AC0); the text owner and the speaker as they were (a door's
     // Prepper hack, docs/gameplay/scanner.md 5)
@@ -86,7 +90,7 @@ private:
     // 0x10299000: their times counted down (a negative one to 0)
     void subtitlesCount(f32 dt);
     // 0x10298370: a cinematic's line's timers (+0xD4, +0xD8), its end (0x10298CC0) when the shorter is
-    // over. [I] +0xDC is the cinematics' (Exec_PlayCineDialog): never set here
+    // over.
     void cineUpdate(f32 dt);
     // 0x10298CC0: the subtitles cleared and hidden, the voice stopped, the cinematic's state cleared
     void cineEnd();

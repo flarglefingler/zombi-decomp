@@ -544,6 +544,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/methods.cpp
   src/gamecode/rabbids/scripts/trigger_exec.cpp
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_events.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
   src/gamecode/rabbids/scripts/trigger_test_actors.cpp

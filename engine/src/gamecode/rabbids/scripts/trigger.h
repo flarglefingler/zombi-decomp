@@ -34,6 +34,9 @@ public:
     // vt+0x30): -1 when they're empty or the instance is missing; else the method on the instance
     // (its +0x1C, ai::Model) with the trigger's view (0x102FE670) and its result
     i32 run() const;
+    // 0x841960 invokes the same bound method with a 0x8C-byte cue stock
+    // (class 0xA423B612), bypassing the trigger parameter reader.
+    i32 runCueStock(u32 lineKey, f32 cueDuration) const;
 
     bool hasMethod() const { return method_ != nullptr; }  // +0x28
     u32 operation() const { return operation_; }           // m_operationId
@@ -64,5 +67,12 @@ private:
     const reflx::zd_Method* method_ = nullptr;  // +0x28
     zd_MDF* modifier_ = nullptr;                // +0x2C
 };
+
+// The EXE's EVE stock path (0x83B340 -> 0x700CD0): the engine owns the
+// serialized stock, while the DLL owns ai::Trigger and its reflected methods.
+// Registered with the engine's class registrator at DLL start.
+i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner);
+i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner,
+                        u32 lineKey, f32 cueDuration);
 
 }  // namespace ai

@@ -202,6 +202,16 @@ void DialogManager::ownerPlay(zd_OBJ* owner, i32 rank, bool random, i32 txdRank,
     play(txt, &cursor, random, txdRank, sub, priority);
 }
 
+void DialogManager::cineLinePlay(u32 lineKey, f32 cueDuration) {
+    // 0x10298420: the A423B612 cue stock supplied by 0x841960.
+    if (!cine_) cineEnd();
+    cine_ = true;
+    cineTimer_ = cueDuration;
+    const zd_SLIB_Sound* voice = g_TeXTs_DialogSDK_Interface->zd_LineVoiceGet(lineKey);
+    cineTimer2_ = g_slib_ai->zd_SoundDurationGet(voice);
+    linePlay(lineKey);
+}
+
 namespace {
 i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Exec_PlayDialog (0x10297E90 -> 0x10298490) {m_TextOwner, m_Random, m_Rank, m_TxdRank, m_TxdSubRank,
@@ -225,8 +235,19 @@ i32 playDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
+i32 playCineDialog(ai::Model* instance, const reflx::zd_MethodParams* p) {
+    // 0x10297E60 -> 0x10298420 reads only the 0x8C-byte cue stock. A
+    // reflected ai::Trigger view does not start a line on this path.
+    const auto stock = methodStock(p);
+    auto* manager = dynamic_cast<DialogManager*>(instance);
+    if (manager && !stock.empty())
+        manager->cineLinePlay(stockWord(stock, 0), stockFloat(stock, 0x14));
+    return 0;
+}
+
 reflx::zd_Method g_methods[] = {
     {"Exec_PlayDialog", 0, 0, &playDialog},
+    {"Exec_PlayCineDialog", 0, 0, &playCineDialog},
 };
 }  // namespace
 

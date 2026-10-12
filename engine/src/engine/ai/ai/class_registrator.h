@@ -17,6 +17,14 @@ public:
     // The method table (docs/gameplay/flow/scripts.md 2): each class's methods by their name's hash
     void zd_MethodRegister(u32 classHash, const reflx::zd_Method* method) override;
     const reflx::zd_Method* zd_MethodGet(u32 classHash, u32 methodHash) override;
+    void zd_EventTriggerRegister(reflx::zd_EventTriggerFn run) override { eventTrigger_ = run; }
+    void zd_EventDialogueRegister(reflx::zd_EventDialogueFn run) override { eventDialogue_ = run; }
+    i32 eventTriggerRun(const u8* stock, u64 size, zd_OBJ* owner) const {
+        return eventTrigger_ ? eventTrigger_(stock, size, owner) : -2;
+    }
+    i32 eventDialogueRun(const u8* stock, u64 size, zd_OBJ* owner, u32 lineKey, f32 cueDuration) const {
+        return eventDialogue_ ? eventDialogue_(stock, size, owner, lineKey, cueDuration) : -2;
+    }
     const reflx::zd_Method* method(u32 classHash, u32 methodHash) const;
 
     // The registered class of that name, null if none.
@@ -26,6 +34,8 @@ private:
     std::unordered_map<u32, std::string> hashes_;
     std::unordered_map<std::string, reflx::zd_CreateFn> byName_;
     std::unordered_map<u32, std::unordered_map<u32, const reflx::zd_Method*>> methods_;
+    reflx::zd_EventTriggerFn eventTrigger_ = nullptr;
+    reflx::zd_EventDialogueFn eventDialogue_ = nullptr;
 };
 
 }  // namespace ai
