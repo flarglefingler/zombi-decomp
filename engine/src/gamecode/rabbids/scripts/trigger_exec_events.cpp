@@ -2,6 +2,7 @@
 
 #include "rabbids/scripts/activator_event.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/scripts/methods.h"
 
 namespace sharedLib::exec {
@@ -53,6 +54,14 @@ i32 activatorEventHideCrosshair(ai::Model*, const reflx::zd_MethodParams* params
     if (auto* event = eventParam(params))
         event->zd_HideCrosshairSet(view->boolField("m_HideCrosshair").value_or(false));
     return 0;
+}
+
+i32 displayIntroCinematicText(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1001B580 -> 0x1001F700 tail-calls FIRe's vt+0x0C on player 9
+    // (HUD_VIDEO), with this exact event and no arguments. The movie's own
+    // ActionScript controls its text and timing.
+    return rabbids::g_FIRe_FIRe_Interface &&
+           rabbids::g_FIRe_FIRe_Interface->zd_EventCall(9, "displayIntroTextEvent", 0, nullptr);
 }
 
 }  // namespace sharedLib::exec

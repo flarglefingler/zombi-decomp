@@ -66,6 +66,7 @@ i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventHideHUD(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventHideCrosshair(ai::Model*, const reflx::zd_MethodParams*);
+i32 displayIntroCinematicText(ai::Model*, const reflx::zd_MethodParams*);
 }  // namespace exec
 
 }  // namespace sharedLib

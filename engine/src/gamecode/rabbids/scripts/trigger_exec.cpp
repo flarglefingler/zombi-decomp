@@ -37,6 +37,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_ActivatorEventLockPlayer", 0, 0, &exec::activatorEventLockPlayer}, // 0x1001B3D0 -> 0x1001EE00
     {"Exec_ActivatorEventHideHUD", 0, 0, &exec::activatorEventHideHUD},       // 0x1001B310 -> 0x1001EB60
     {"Exec_ActivatorEventHideCrosshair", 0, 0, &exec::activatorEventHideCrosshair}, // 0x1001B2E0 -> 0x1001EAC0
+    {"Exec_DisplayIntroCinematicText", 0, 0, &exec::displayIntroCinematicText}, // 0x1001B580 -> 0x1001F700
 };
 }  // namespace
 

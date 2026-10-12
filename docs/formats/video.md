@@ -76,6 +76,11 @@ with the engine's 0x8C-byte stock (class `0xA423B612`). The stock's first
 word is the line key and `+0x14` is the cue duration; passing the reflected
 trigger itself to that method would leave `Exec_PlayCineDialog` idle. The
 host's engine/gamecode bridge now preserves these two calls separately.
+The intro list's type-22 cue at frame 4072 names
+`Exec_DisplayIntroCinematicText` on `sharedLib::TriggerExec`. Its wrapper
+`0x1001B580` tail-calls `0x1001F700`, which sends FIRe player 9
+(`HUD_VIDEO`) `displayIntroTextEvent` with zero arguments. The registered
+gamecode method now sends that event to the shipped movie's ActionScript.
 The type-1 script cue serializer (`0x839340`) stores a word count, then count
 minus one bytecode words. The 19 Bink lists contain 126 such tracks and 401
 cues. Across all 250 shipped event lists, 1,636 cues have bytecode. The EXE's
