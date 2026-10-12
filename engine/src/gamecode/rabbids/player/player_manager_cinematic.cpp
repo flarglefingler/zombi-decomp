@@ -5,6 +5,7 @@
 #include <algorithm>
 
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/managers/viewport_manager.h"
 #include "rabbids/scripts/activator_event.h"
 
 namespace rabbids {
@@ -47,11 +48,44 @@ void PlayerManager::cinematicRefresh(ActivatorEvent* event) {
     // 0x102898F0 refreshes only the current event. 0x10288AD0 lays out
     // FIRe's players from the current event and the background list.
     if (event && event != cinematicCurrent_) return;
-    bool hide = cinematicCurrent_ && cinematicCurrent_->playing() && cinematicCurrent_->hideHUD();
-    if (!hide)
-        for (const ActivatorEvent* entry : cinematicList_)
-            if (entry && entry->hideHUD()) { hide = true; break; }
-    if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->firePlayersSet(hide ? 0x240u : 0x3F7u);
+    // 0x10288AD0 relayouts the views before it sends FIRe's player mask;
+    // 0x102E0040 reads the same hide-player and hide-NPC queries into display2.
+    if (ViewportManager* views = ViewportManager::instance()) views->layout();
+    if (zd_GameFlow* flow = zd_GameFlow::instance())
+        flow->firePlayersSet(cinematicHidesHUD() ? 0x240u : 0x3F7u);
+}
+
+namespace {
+bool cinematicFlag(const ActivatorEvent* current, const std::vector<ActivatorEvent*>& background,
+                   bool (ActivatorEvent::*flag)() const, bool requirePlaying) {
+    if (current && (!requirePlaying || current->playing()) && (current->*flag)()) return true;
+    for (const ActivatorEvent* event : background)
+        if (event && (event->*flag)()) return true;
+    return false;
+}
+}  // namespace
+
+bool PlayerManager::cinematicLocksInputs() const {
+    // 0x10288D60 alone omits the current event's +0xF5 playing test.
+    return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::lockInputs, false);
+}
+bool PlayerManager::cinematicLocksPlayers() const {
+    return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::lockPlayers, true);
+}
+bool PlayerManager::cinematicHidesPlayers() const {
+    return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hidePlayers, true);
+}
+bool PlayerManager::cinematicLocksNPCs() const {
+    return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::lockNPCs, true);
+}
+bool PlayerManager::cinematicHidesNPCs() const {
+    return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hideNPCs, true);
+}
+bool PlayerManager::cinematicHidesHUD() const {
+    return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hideHUD, true);
+}
+bool PlayerManager::cinematicHidesCrosshair() const {
+    return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hideCrosshair, true);
 }
 
 }  // namespace rabbids

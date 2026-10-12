@@ -257,10 +257,18 @@ from `0x10288E40`. The HUD player mask is `0x240` during a hiding event and
 `rabbids_save::ActivatorEvent {aiRef, done}` record (`0x101BFA80`,
 `0x101BDEC0`, registration `0x101CA380`). The flow's loading-cinematic slot
 now holds the event's gamecode instance and reads its live skip and completion
-flags (`0x1019D830`, `0x1019D710`). The pending cinematic lock, character
-visibility, camera blend and platform display paths still require their
-consumers; the transported sound and video cues alone do not complete the
-front-end and death/rebirth playback.
+flags (`0x1019D830`, `0x1019D710`). The current event's playing byte `+0xF5`
+gates its hide-player (`0x10288CB0`), hide-NPC (`0x10288C60`), hide-HUD
+(`0x10288C10`), hide-crosshair (`0x10288BC0`), lock-player (`0x10288DF0`)
+and lock-NPC (`0x10288DA0`) queries. Its lock-input query `0x10288D60`
+checks `+0x28` without that playing gate. Each query also checks every event
+in the background list without a playing gate. The host now uses these
+queries for the HUD, crosshair, move stick and view display flags instead of
+returning true unconditionally. `0x10288AD0` relayouts the views before it
+changes the FIRe player mask; the host does so when the cinematic refreshes.
+The remaining player/NPC lock consumers, second display-word render filtering,
+cinematic backpack display and normal boot handoff require their traced paths
+before cinematic visibility and playback can be called complete.
 
 `CineEvt_RebirthVIDEO` has a reflected `Test_PlayerRebirth` start trigger with
 `m_Invert=0`. The DLL's `0x1002E9A0` dispatches to `0x10033A30`, which compares

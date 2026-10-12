@@ -319,6 +319,13 @@ public:
     void cinematicRemove(ActivatorEvent* event);
     void cinematicRefresh(ActivatorEvent* event);  // 0x102898F0
     const ActivatorEvent* cinematicCurrent() const { return cinematicCurrent_; }
+    bool cinematicLocksInputs() const;     // 0x10288D60
+    bool cinematicLocksPlayers() const;    // 0x10288DF0
+    bool cinematicHidesPlayers() const;    // 0x10288CB0
+    bool cinematicLocksNPCs() const;       // 0x10288DA0
+    bool cinematicHidesNPCs() const;       // 0x10288C60
+    bool cinematicHidesHUD() const;        // 0x10288C10
+    bool cinematicHidesCrosshair() const;  // 0x10288BC0
 
     PlayableActor* actor() const { return actor_; }
     // The actor's puppet (+0xBC: the first person's, or the third person's swapped in)

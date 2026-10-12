@@ -52,21 +52,19 @@ public:
     // (CineEVT_ELLIPSE.obj), which the game flow's loading screen plays (0x1019D0D0, 0x1019D830)
     const std::vector<u32>& ellipseList() const { return ellipseList_; }
 
-    // What the objects registered with the manager allow (its +0x518, set by 0x10289660, and the
-    // list +0x520 / +0x524, 0x102896C0 / 0x102897D0, both from 0x1014DA20's class): true unless
-    // the +0x518 one (with its +0xF5) or one of the list has the byte set. [I] That class isn't
-    // mirrored: nothing registers, so each is true.
+    // What the player manager's current and background ActivatorEvents allow
+    // (0x10288BC0..0x10288DF0). The current event's +0xF5 playing gate
+    // applies to all these except lockInputs.
     // 0x10288C10: the HUD's gauges (byte +0x2D)
-    bool zd_HudGaugesShown() const { return true; }
+    bool zd_HudGaugesShown() const;
     // 0x10288BC0: the crosshairs (byte +0x2E)
-    bool zd_CrosshairShown() const { return true; }
+    bool zd_CrosshairShown() const;
     // 0x10288D60: the move stick read for the crosshair (byte +0x28, the +0x518 one's without +0xF5)
-    bool zd_StickRead() const { return true; }
+    bool zd_StickRead() const;
     // 0x10288CB0 / 0x10288C60 (bytes +0x2A / +0x2C): the views manager's display modes add the
-    // second display word's 0x10000 / 0x20000 without them (0x102E0040). [I] What they stand for
-    // isn't traced
-    bool zd_Allows2A() const { return true; }
-    bool zd_Allows2C() const { return true; }
+    // second display word's 0x10000 / 0x20000 without them (0x102E0040).
+    bool zd_Allows2A() const;
+    bool zd_Allows2C() const;
 
     // DAT_1038D7B4 +0x44: the AIManager's game manager, null without either
     static GameManager* instance();
