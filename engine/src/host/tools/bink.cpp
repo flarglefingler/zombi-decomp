@@ -172,7 +172,8 @@ void eventHex(const big::Library& lib, std::string_view name, int typeFilter = -
         print(data.subspan(track.metadata, track.metadataSize));
         std::cout << '\n';
         for (size_t j = 0; j < track.cues.size(); ++j) {
-            std::cout << "  cue " << j << " frame " << track.cues[j].frame << " ";
+            std::cout << "  cue " << j << " frame " << track.cues[j].frame
+                      << " flags " << std::hex << track.cues[j].flags << std::dec << " ";
             print(data.subspan(track.cues[j].payload, track.cues[j].payloadSize));
             std::cout << '\n';
         }

@@ -105,6 +105,29 @@ core::Mat4 cameraEuler(core::Vec3 degrees, core::Vec3 position) {
     m.at(2, 3) = position.z;
     return m;
 }
+
+void applyCameraOrder(const res::Resource& file, const EventTrackRef& track,
+                      size_t cueIndex, f32 fraction, obj::GameObject& target) {
+    if (cueIndex >= track.cues.size() || track.cues[cueIndex].flags & 2) return;
+    auto current = eventCameraValue(file, track.cues[cueIndex]);
+    if (!current || current->flags != 0) return;
+    // 0x845900 uses the next order only before the final active key. The
+    // shipped lists end in a type-zero terminal order.
+    if (cueIndex + 2 < track.cues.size()) {
+        if (auto next = eventCameraValue(file, track.cues[cueIndex + 1]);
+            next && next->flags == 0) {
+            const f32 t = std::clamp(fraction, 0.0f, 1.0f);
+            current->position = current->position * (1.0f - t) + next->position * t;
+            current->rotationDegrees = current->rotationDegrees * (1.0f - t) + next->rotationDegrees * t;
+            current->focal = current->focal * (1.0f - t) + next->focal * t;
+        }
+    }
+    // 0x844ED0's base is identity for the shipped zero-flag orders.
+    const core::Mat4 m = cameraEuler(current->rotationDegrees, current->position);
+    target.zd_MatrixSetM44(&m);
+    if (auto* camera = dynamic_cast<cam::Modifier*>(target.modifier(0x34, 0)))
+        camera->focalSet(current->focal);
+}
 }  // namespace
 
 EventModifier::EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file)
@@ -180,30 +203,11 @@ void EventModifier::applyCinaCue(NestedCina& nested, obj::GameObject& target,
         return;
     }
     if (track.type != 12) return;
-    auto current = eventCameraValue(nested.file, track.cues[cueIndex]);
-    if (!current || current->flags != 0) return;
-    // 0x845900 uses the next order only before the final active key. Every
-    // shipped camera CINA ends in a type-zero terminal key.
-    if (cueIndex + 2 < track.cues.size()) {
-        if (auto next = eventCameraValue(nested.file, track.cues[cueIndex + 1]);
-            next && next->flags == 0) {
-            const f32 t = std::clamp(fraction, 0.0f, 1.0f);
-            current->position = current->position * (1.0f - t) + next->position * t;
-            current->rotationDegrees = current->rotationDegrees * (1.0f - t) + next->rotationDegrees * t;
-            current->focal = current->focal * (1.0f - t) + next->focal * t;
-        }
-    }
-    // 0x844ED0 supplies identity when both cue and track omit flag 0x8000;
-    // 0x845900 then writes the absolute position, Euler rotation and focal.
-    const core::Mat4 m = cameraEuler(current->rotationDegrees, current->position);
+    applyCameraOrder(nested.file, track, cueIndex, fraction, target);
     if (std::getenv("ZD_EVE_TRACE") && cueIndex % 30 == 0)
-        LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f focal %.4f prior %.3f %.3f %.3f",
-                 nested.key, trackIndex, cueIndex, current->position.x, current->position.y,
-                 current->position.z, current->focal, target.matrix.at(0, 3),
+        LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f",
+                 nested.key, trackIndex, cueIndex, target.matrix.at(0, 3),
                  target.matrix.at(1, 3), target.matrix.at(2, 3));
-    target.zd_MatrixSetM44(&m);
-    if (auto* camera = dynamic_cast<cam::Modifier*>(target.modifier(0x34, 0)))
-        camera->focalSet(current->focal);
 }
 
 obj::GameObject* EventModifier::targetObject(size_t track) const {
@@ -223,7 +227,13 @@ obj::GameObject* EventModifier::targetObject(size_t track) const {
 void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
     if (!owner()) return;
     const auto& ref = file_->timeline.tracks[track];
-    if (ref.type == 2 || ref.type == 14) {
+    if (ref.type == 12) {
+        // 0x8458A0 selects 0x845900 for the shipped type-1 orders. The
+        // parent event and a nested CINA use the same camera serializer.
+        obj::GameObject* target = targetObject(track);
+        if (target && ref.flags == 0x100)
+            applyCameraOrder(file_->trackList, ref, cue, fraction, *target);
+    } else if (ref.type == 2 || ref.type == 14) {
         // 0x83DD10 places the bound OBJ; 0x83F8B0 converts three degree
         // channels through 0xBB5280/0xBB5C90 before 0x62FA40 sets rotation.
         // Both operate on the same bound object and preserve its other

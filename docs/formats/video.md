@@ -92,6 +92,13 @@ tracks are disabled by `0x770770`. The `video_outro_pose` text case captures
 the bound objects' transforms after one frame. The type-20 snapshot track
 (`0x843DF0`/`0x842CB0`) and the remaining nested CINA orders still need
 their complete runtime and visual checks.
+The same ending has a parent type-12 camera track with flag `0x100`; its two
+flag-`0x1100` alternatives do not run in `0x770770`. Its type-1 order uses
+the same `0x8458A0` → `0x845900` evaluator as the CINA camera tracks, so the
+runtime now applies it to the bound camera before the nested shot starts.
+The `video_outro_pose` change is exactly that camera: at frame 1 its position
+becomes (−215.8424, −127.2400, −20.8536) from track 11's first order, where
+the previous capture kept the `.obj` initial (−187.3324, −52.0429, 9.2962).
 An unknown serialized variant fails rather than scanning for a plausible header.
 `0x795490` handles its timeline and `0x796900` loads and advances the player.
 The host now hands active EVE type-24 frames to the animated texture or the
