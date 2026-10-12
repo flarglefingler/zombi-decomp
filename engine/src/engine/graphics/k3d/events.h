@@ -112,6 +112,17 @@ struct EventTimeline {
     std::vector<EventTrackRef> tracks;
 };
 
+// Type-12 camera order, type 1 (0x845750 -> 0x844160). The shipped CINA
+// camera lists use version 1, interpolation version 2 and linear channels.
+// A type-0 cue is a terminal marker and yields no value.
+struct EventCameraValue {
+    core::Vec3 rotationDegrees;
+    core::Vec3 position;
+    f32 focal = 0;
+    u8 flags = 0;
+};
+std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, const EventCueRef& cue);
+
 // The per-instance transport behind the .eve modifier's +0x38 state array.
 // 0x6FF6B0 starts tracks whose serialized flags include 0x100; EVE_PlayAll
 // (0x772760) and EVE_PlayTrack (0x772920) set bit 0 of the corresponding

@@ -7,6 +7,7 @@
 #include <span>
 
 #include "core/log.h"
+#include "cam/modifier.h"
 #include "obj/object.h"
 #include "obj/game_object.h"
 #include "snd/slib/system.h"
@@ -18,9 +19,45 @@
 
 namespace k3d {
 
+struct EventModifier::NestedCina {
+    u32 key;
+    res::Resource file;
+    EventTimeline timeline;
+    EventTransport transport;
+
+    NestedCina(u32 k, res::Resource source, EventTimeline parsed)
+        : key(k), file(std::move(source)), timeline(std::move(parsed)), transport(timeline) {}
+};
+
+namespace {
+// 0x845900 converts the interpolated degree channels to radians and calls
+// 0xB629A0. The EXE's row axes map directly to Mat4's three local columns.
+core::Mat4 cameraEuler(core::Vec3 degrees, core::Vec3 position) {
+    constexpr f32 toRadians = 0.017453292f;
+    const f32 sx = std::sin(degrees.x * toRadians), cx = std::cos(degrees.x * toRadians);
+    const f32 sy = std::sin(degrees.y * toRadians), cy = std::cos(degrees.y * toRadians);
+    const f32 sz = std::sin(degrees.z * toRadians), cz = std::cos(degrees.z * toRadians);
+    core::Mat4 m;
+    m.at(0, 0) = cy * cz;
+    m.at(1, 0) = cy * sz;
+    m.at(2, 0) = -sy;
+    m.at(0, 1) = sx * sy * cz - cx * sz;
+    m.at(1, 1) = sx * sy * sz + cx * cz;
+    m.at(2, 1) = sx * cy;
+    m.at(0, 2) = cx * sy * cz + sx * sz;
+    m.at(1, 2) = cx * sy * sz - sx * cz;
+    m.at(2, 2) = cx * cy;
+    m.at(0, 3) = position.x;
+    m.at(1, 3) = position.y;
+    m.at(2, 3) = position.z;
+    return m;
+}
+}  // namespace
+
 EventModifier::EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file)
     : obj::Modifier(obj::kComponentEvents, fileKey, objectKey), file_(std::move(file)), transport_(file_->timeline),
-      soundInstances_(transport_.size()), videoPlayers_(transport_.size()), videoCueTimes_(transport_.size()) {}
+      soundInstances_(transport_.size()), videoPlayers_(transport_.size()), videoCueTimes_(transport_.size()),
+      nestedCina_(transport_.size()) {}
 
 EventModifier::~EventModifier() { stopAll(); }
 
@@ -30,13 +67,45 @@ void EventModifier::enterWorld() {
 }
 
 void EventModifier::stopTrack(size_t track) {
-    if (track >= soundInstances_.size() || !owner()) return;
+    if (track >= soundInstances_.size()) return;
+    nestedCina_[track].reset();
+    if (!owner()) return;
     if (snd::System* sound = owner()->world().eventSound(); sound && soundInstances_[track])
         sound->stop(soundInstances_[track]);
     soundInstances_[track] = 0;
     if (videoPlayers_[track]) videoPlayers_[track]->close();
     videoPlayers_[track].reset();
     videoCueTimes_[track] = 0;
+}
+
+void EventModifier::applyCinaCue(NestedCina& nested, obj::GameObject& target,
+                                 size_t trackIndex, size_t cueIndex, f32 fraction) {
+    const EventTrackRef& track = nested.timeline.tracks[trackIndex];
+    if (track.type != 12 || cueIndex >= track.cues.size() ||
+        track.flags != 0x100 || track.cues[cueIndex].flags != 0) return;
+    auto current = eventCameraValue(nested.file, track.cues[cueIndex]);
+    if (!current || current->flags != 0) return;
+    // 0x845900 uses the next order only before the final active key. Every
+    // shipped camera CINA ends in a type-zero terminal key.
+    if (cueIndex + 2 < track.cues.size()) {
+        if (auto next = eventCameraValue(nested.file, track.cues[cueIndex + 1]);
+            next && next->flags == 0) {
+            const f32 t = std::clamp(fraction, 0.0f, 1.0f);
+            current->position = current->position * (1.0f - t) + next->position * t;
+            current->rotationDegrees = current->rotationDegrees * (1.0f - t) + next->rotationDegrees * t;
+            current->focal = current->focal * (1.0f - t) + next->focal * t;
+        }
+    }
+    // 0x844ED0 supplies identity when both cue and track omit flag 0x8000;
+    // 0x845900 then writes the absolute position, Euler rotation and focal.
+    const core::Mat4 m = cameraEuler(current->rotationDegrees, current->position);
+    target.zd_MatrixSetM44(&m);
+    if (auto* camera = dynamic_cast<cam::Modifier*>(target.modifier(0x34, 0)))
+        camera->focalSet(current->focal);
+    if (std::getenv("ZD_EVE_TRACE") && cueIndex % 30 == 0)
+        LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f focal %.4f",
+                 nested.key, trackIndex, cueIndex, current->position.x, current->position.y,
+                 current->position.z, current->focal);
 }
 
 obj::GameObject* EventModifier::targetObject(size_t track) const {
@@ -109,6 +178,49 @@ void EventModifier::applyCue(size_t track, size_t cue, f32) {
         // Type-11 cue's vt+0x38 is 0x61DAC0, an empty function. Its data
         // (0x83A100) is editor/comment metadata, including the rebirth list.
         return;
+    } else if (ref.type == 23) {
+        // 0x83AF50 binds the cue's CINA list to a child event runner, seeks
+        // its start frame, and advances it at the cue's stored rate.
+        if (cue >= ref.cues.size() || ref.cues[cue].payloadSize != 12) return;
+        obj::GameObject* target = targetObject(track);
+        if (!target) {
+            if (std::getenv("ZD_EVE_TRACE") && !(transport_.state(track).flags & 4))
+                LOG_WARN("EVE %08X CINA track %zu cue %zu: target binding %u absent",
+                         fileKey(), track, cue, ref.objectIndex);
+            return;
+        }
+        const auto data = file_->trackList.data();
+        const size_t p = ref.cues[cue].payload;
+        const u32 key = file_->trackList.keyAt(p, core::readU32(data.data() + p));
+        if (std::getenv("ZD_EVE_TRACE") && !(transport_.state(track).flags & 4))
+            LOG_INFO("EVE %08X CINA track %zu cue %zu: %08X (%s)", fileKey(), track, cue,
+                     key, owner()->world().library().nameOf(key).c_str());
+        if (!key) { nestedCina_[track].reset(); return; }
+        if (!nestedCina_[track] || nestedCina_[track]->key != key) {
+            auto bytes = owner()->world().library().read(key);
+            if (!bytes) throw core::LoadError(core::format("EVE: CINA %08X is absent", key));
+            res::Resource resource(std::move(*bytes));
+            resource.expectTag("CINA");
+            auto timeline = parseEventTimeline(resource);
+            if (!timeline) throw core::LoadError(core::format("EVE: CINA %08X serializer failed", key));
+            nestedCina_[track] = std::make_unique<NestedCina>(key, std::move(resource), std::move(*timeline));
+        }
+        NestedCina& nested = *nestedCina_[track];
+        f32 duration = 0;
+        for (const EventTrackRef& child : nested.timeline.tracks)
+            duration = std::max(duration, f32(child.durationFrames) * nested.timeline.frameDelay);
+        if (!(duration > 0)) return;
+        const u32 startFrame = core::readU32(data.data() + p + 4);
+        const f32 speed = core::readF32(data.data() + p + 8);
+        if (!(speed > 0)) return;
+        f32 seconds = std::fmod(f32(startFrame) * nested.timeline.frameDelay +
+                                transport_.state(track).cueTime * speed, duration);
+        if (seconds < 0) seconds += duration;
+        for (size_t child = 0; child < nested.timeline.tracks.size(); ++child)
+            nested.transport.seekTrack(child, seconds);
+        nested.transport.update(0, [this, &nested, target](size_t child, size_t childCue, f32 fraction) {
+            applyCinaCue(nested, *target, child, childCue, fraction);
+        }, {});
     } else if (ref.type == 24) {
         // 0x796900 advances the active clip until the cue changes; 0x796ED0
         // closes it on track stop. Full-screen and texture tracks share this.

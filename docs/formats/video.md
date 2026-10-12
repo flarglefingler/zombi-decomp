@@ -48,8 +48,20 @@ cues (`0x83AE20`/`0x83AF50` → `0x70C570`). CINA is a version-36
 event list with the same `0x70C200` track serializer, not a separate movie
 codec. Its 52 shipped files all decode through the sequential parser. The
 largest referenced shot has 294 camera cues; `0x70C200` reads a `u16` cue
-count and imposes no 256-cue limit. Their camera animation runtime remains
-to be mirrored before the ending can claim complete playback.
+count and imposes no 256-cue limit. Nine of the 52 lists contain a type-12
+camera track (2,423 active orders and nine terminal orders); the other 43
+contain position, rotation and scale tracks (types 2/3/4). All 138 tracks use
+flag `0x100`; all 20,356 cues have zero cue flags. The camera orders are
+version 1, interpolation version 2, and linear type-1 channels, as read by
+`0x845750`/`0x844160`. The runtime now evaluates the nested list clock as
+`0x83AF50` does and applies the camera's position, degree rotation and focal
+via `0x845900`/`0x6FE7E0`/`0xB629A0`. `0x844ED0` supplies the identity base
+matrix for these zero-flag orders. A headless evacuation-world replay reaches
+`Shot3Take 001.PC.cina` at event frame 126 and logs camera keys at its frames
+0, 30 and 60. The 43 position/rotation/scale lists still need their runtime
+handlers (`0x83DD10`, `0x83FBB0`, `0x840630`); the full event's remaining
+track families and activation also remain before an ending can claim complete
+playback.
 An unknown serialized variant fails rather than scanning for a plausible header.
 `0x795490` handles its timeline and `0x796900` loads and advances the player.
 The host now hands active EVE type-24 frames to the animated texture or the
@@ -273,6 +285,9 @@ unknown serialized track instead of finding a later header by pattern.
 `TRE_` reference at data offset `0x12`. The world now loads that component and
 keeps the parsed timeline with its owner. The separate `0x7704E0` loader is for
 class `0x57` (Dominapse Graph), so its node format does not apply to `.eve`.
+`zd_bink --cina-lists-check` checks all 52 shipped CINA lists and the 2,423
+active camera orders against the type-12 serializer; it prints the track and
+cue flag distributions used by the runtime.
 `all_event_components` additionally parses all 250 shipped `.eve`/`.tre` pairs
 through their PC serializers. This reaches type-2/3/4 control points
 (`0x83DAF0`/`0x83F3F0`/`0x840160` → `0x858B80`), type-7/8/9 curves

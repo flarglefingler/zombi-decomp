@@ -249,6 +249,40 @@ std::optional<EventTimeline> parseEventTimeline(const res::Resource& resource) {
     return result;
 }
 
+std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, const EventCueRef& cue) {
+    const auto data = list.data();
+    const size_t p = cue.payload;
+    if (p > data.size() || cue.payloadSize > data.size() - p || cue.payloadSize < 9 ||
+        core::readU16(data.data() + p) != 0xffff || core::readU32(data.data() + p + 2) != 1)
+        return std::nullopt;
+    // 0x845750: type zero has no order payload; the last key of each of the
+    // nine shipped camera CINA tracks is this terminal cue.
+    if (core::readU16(data.data() + p + 6) == 0) return std::nullopt;
+    if (cue.payloadSize != 94 || core::readU16(data.data() + p + 6) != 1 ||
+        core::readU32(data.data() + p + 9) != 0xffffffff ||
+        core::readU32(data.data() + p + 13) != 2 || data[p + 17] != 0)
+        return std::nullopt;
+    EventCameraValue value;
+    value.flags = data[p + 8];
+    // 0x844160 reads each m_Rot*.m_type followed by its value and two
+    // interpolation parameters; 0x6FE7E0 type 1 is the linear channel.
+    f32* angles[] = {&value.rotationDegrees.x, &value.rotationDegrees.y, &value.rotationDegrees.z};
+    for (size_t axis = 0; axis < 3; ++axis) {
+        const size_t at = p + 18 + axis * 16;
+        if (core::readU32(data.data() + at) != 1 ||
+            core::readF32(data.data() + at + 8) != 1.0f ||
+            core::readF32(data.data() + at + 12) != 1.0f) return std::nullopt;
+        *angles[axis] = core::readF32(data.data() + at + 4);
+    }
+    value.position = {core::readF32(data.data() + p + 66), core::readF32(data.data() + p + 70),
+                      core::readF32(data.data() + p + 74)};
+    value.focal = core::readF32(data.data() + p + 78);
+    if (core::readU32(data.data() + p + 82) != 1 ||
+        core::readF32(data.data() + p + 86) != 1.0f ||
+        core::readF32(data.data() + p + 90) != 1.0f) return std::nullopt;
+    return value;
+}
+
 EventTransport::EventTransport(const EventTimeline& timeline) : timeline_(timeline), states_(timeline.tracks.size()) {
     reset();
 }

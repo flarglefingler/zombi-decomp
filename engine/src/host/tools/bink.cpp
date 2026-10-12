@@ -199,6 +199,22 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     std::cout << name << " sound instances " << sound.instanceCount() << '\n';
 }
 
+void eventBindings(const big::Library& lib, std::string_view name) {
+    const u32 key = lib.keyByName(std::string(name) + ".eve");
+    if (!key) throw std::runtime_error("event component not found: " + std::string(name));
+    const auto event = k3d::EventModifier::load(lib, key, 0);
+    for (const auto& binding : event->component().bindings)
+        std::cout << "binding " << binding.id << " type " << binding.type << " "
+                  << lib.nameOf(binding.key) << '\n';
+    for (size_t i = 0; i < event->component().timeline.tracks.size(); ++i) {
+        const auto& track = event->component().timeline.tracks[i];
+        if (track.type == 23 || track.type == 12)
+            std::cout << "track " << i << " type " << unsigned(track.type)
+                      << " object " << track.objectIndex << " flags " << std::hex << track.flags
+                      << std::dec << " cues " << track.cues.size() << '\n';
+    }
+}
+
 void transportCheck(const big::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
@@ -271,17 +287,44 @@ void eventListsCheck(const big::Library& lib) {
 void cinaListsCheck(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t checked = 0;
+    std::map<unsigned, size_t> types;
+    std::map<unsigned, size_t> cueFlags;
+    std::map<unsigned, size_t> trackFlags;
+    std::map<unsigned, size_t> cameraTypes;
     for (const auto& archive : lib.archives()) {
         for (const auto& entry : archive->entries()) {
             if (!seen.insert(entry.key).second || entry.name.size() < 5 ||
                 entry.name.substr(entry.name.size() - 5) != ".cina") continue;
             auto bytes = lib.read(entry.key);
-            if (!bytes || !k3d::parseEventTimeline(res::Resource(std::move(*bytes))))
+            if (!bytes)
                 throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
+            const res::Resource resource(std::move(*bytes));
+            const auto timeline = k3d::parseEventTimeline(resource);
+            if (!timeline) throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
+            for (const auto& track : timeline->tracks) {
+                ++types[track.type];
+                ++trackFlags[track.flags];
+                for (const auto& cue : track.cues) {
+                    ++cueFlags[cue.flags];
+                    if (track.type == 12 && cue.payloadSize >= 2) {
+                        const auto data = resource.data();
+                        const u16 mark = core::readU16(data.data() + cue.payload);
+                        const u16 cameraType = mark == 0xffff && cue.payloadSize >= 8
+                            ? core::readU16(data.data() + cue.payload + 6) : mark;
+                        ++cameraTypes[cameraType];
+                        if (cameraType == 1 && !k3d::eventCameraValue(resource, cue))
+                            throw std::runtime_error(entry.name + ": unsupported camera order");
+                    }
+                }
+            }
             ++checked;
         }
     }
     std::cout << "CINA lists decoded " << checked << '\n';
+    for (const auto& [type, count] : types) std::cout << "  type " << type << " tracks " << count << '\n';
+    for (const auto& [flag, count] : trackFlags) std::cout << "  track flags " << std::hex << flag << std::dec << " tracks " << count << '\n';
+    for (const auto& [flag, count] : cueFlags) std::cout << "  cue flags " << std::hex << flag << std::dec << " cues " << count << '\n';
+    for (const auto& [type, count] : cameraTypes) std::cout << "  camera type " << type << " cues " << count << '\n';
 }
 
 void eventComponentsCheck(const big::Library& lib, bool all) {
@@ -322,7 +365,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 5) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-hex list.tre [type] | --event-play-check event | --transport-check list.tre | --event-lists-check | --cina-lists-check | --event-components-check | --all-event-components-check | --startup-check]\n";
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-hex list.tre [type] | --event-play-check event | --event-bindings event | --transport-check list.tre | --event-lists-check | --cina-lists-check | --event-components-check | --all-event-components-check | --startup-check]\n";
         return 2;
     }
     try {
@@ -349,6 +392,8 @@ int main(int argc, char** argv) {
             eventTypes(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-play-check") {
             eventPlaybackCheck(lib, argv[1], argv[3]);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--event-bindings") {
+            eventBindings(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--transport-check") {
             transportCheck(lib, argv[3]);
         } else if (argc == 4) {

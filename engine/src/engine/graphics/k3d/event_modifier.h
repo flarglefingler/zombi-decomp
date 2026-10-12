@@ -61,6 +61,7 @@ public:
     std::vector<EventVideoFrame> videoFrames() const;
 
 private:
+    struct NestedCina;
     std::shared_ptr<const EventComponent> file_;
     EventTransport transport_;
     EventTransport::ApplyCue applyCue_;
@@ -68,7 +69,9 @@ private:
     std::vector<u32> soundInstances_;
     std::vector<std::unique_ptr<bink::Player>> videoPlayers_;
     std::vector<f32> videoCueTimes_;
+    std::vector<std::unique_ptr<NestedCina>> nestedCina_;
     void applyCue(size_t track, size_t cue, f32 fraction);
+    void applyCinaCue(NestedCina& nested, obj::GameObject& target, size_t track, size_t cue, f32 fraction);
     void stopTrack(size_t track);
     obj::GameObject* targetObject(size_t track) const;
 };
