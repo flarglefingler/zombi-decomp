@@ -43,6 +43,13 @@ that the final cursor matches the data section's end. All 19 shipped
 Bink-referencing lists pass, including the 223-track evacuation sequence.
 The variable type-22 stock and type-21 dialogue metadata use `0x7AC550`'s
 CHUK length; the ending's camera events use `0x845750` / `0x844160`.
+The evacuation ending also selects five `.cina` camera lists from type-23
+cues (`0x83AE20`/`0x83AF50` → `0x70C570`). CINA is a version-36
+event list with the same `0x70C200` track serializer, not a separate movie
+codec. Its 52 shipped files all decode through the sequential parser. The
+largest referenced shot has 294 camera cues; `0x70C200` reads a `u16` cue
+count and imposes no 256-cue limit. Their camera animation runtime remains
+to be mirrored before the ending can claim complete playback.
 An unknown serialized variant fails rather than scanning for a plausible header.
 `0x795490` handles its timeline and `0x796900` loads and advances the player.
 The host now hands active EVE type-24 frames to the animated texture or the

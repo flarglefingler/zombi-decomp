@@ -33,7 +33,7 @@ struct TrackHeader {
 };
 
 std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
-    resource.expectTag("TRE_");
+    if (resource.tag() != "TRE_" && resource.tag() != "CINA") return {};
     if (resource.version() != 0x24) return {};  // the shipped Bink event lists; 0x70C200
     const auto data = resource.data();
     if (data.size() < 12) return {};
@@ -63,7 +63,8 @@ std::vector<TrackHeader> trackHeaders(const res::Resource& resource) {
         const size_t start = pos;
         const u16 count = core::readU16(data.data() + pos + 4);
         const u8 type = data[pos + 6];
-        if (count > 256) return {};
+        // 0x70C200 serializes this as u16_NumEvents with no 256-cue cap;
+        // the evacuation's Shot55 CINA alone has 294 camera cues.
         headers.push_back({start, count, type, {}});
         EventTrackRef& track = headers.back().track;
         track.objectIndex = core::readU32(data.data() + start);

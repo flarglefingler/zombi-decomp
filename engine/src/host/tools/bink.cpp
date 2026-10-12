@@ -122,7 +122,7 @@ void eventTypes(const big::Library& lib, std::string_view name) {
                   << " cues " << count.second << '\n';
 }
 
-void eventHex(const big::Library& lib, std::string_view name) {
+void eventHex(const big::Library& lib, std::string_view name, int typeFilter = -1) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
@@ -133,7 +133,8 @@ void eventHex(const big::Library& lib, std::string_view name) {
     const auto data = resource.data();
     for (size_t i = 0; i < timeline->tracks.size(); ++i) {
         const auto& track = timeline->tracks[i];
-        if (track.type != 21 && track.type != 22) continue;
+        if (typeFilter < 0 ? (track.type != 21 && track.type != 22) :
+                             (track.type != u8(typeFilter))) continue;
         auto print = [](std::span<const u8> bytes) {
             for (u8 b : bytes) std::cout << std::hex << std::setw(2) << std::setfill('0') << unsigned(b);
             std::cout << std::dec;
@@ -267,6 +268,22 @@ void eventListsCheck(const big::Library& lib) {
     if (checked != 19) throw std::runtime_error("expected 19 shipped Bink event lists");
 }
 
+void cinaListsCheck(const big::Library& lib) {
+    std::unordered_set<u32> seen;
+    size_t checked = 0;
+    for (const auto& archive : lib.archives()) {
+        for (const auto& entry : archive->entries()) {
+            if (!seen.insert(entry.key).second || entry.name.size() < 5 ||
+                entry.name.substr(entry.name.size() - 5) != ".cina") continue;
+            auto bytes = lib.read(entry.key);
+            if (!bytes || !k3d::parseEventTimeline(res::Resource(std::move(*bytes))))
+                throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
+            ++checked;
+        }
+    }
+    std::cout << "CINA lists decoded " << checked << '\n';
+}
+
 void eventComponentsCheck(const big::Library& lib, bool all) {
     std::unordered_set<u32> seen;
     size_t checked = 0;
@@ -304,14 +321,16 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 2 || argc > 4) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-hex list.tre | --event-play-check event | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check | --startup-check]\n";
+    if (argc < 2 || argc > 5) {
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-hex list.tre [type] | --event-play-check event | --transport-check list.tre | --event-lists-check | --cina-lists-check | --event-components-check | --all-event-components-check | --startup-check]\n";
         return 2;
     }
     try {
         big::Library lib(argv[1]);
         if (argc == 3 && std::string_view(argv[2]) == "--event-lists-check") {
             eventListsCheck(lib);
+        } else if (argc == 3 && std::string_view(argv[2]) == "--cina-lists-check") {
+            cinaListsCheck(lib);
         } else if (argc == 3 && std::string_view(argv[2]) == "--event-components-check") {
             eventComponentsCheck(lib, false);
         } else if (argc == 3 && std::string_view(argv[2]) == "--all-event-components-check") {
@@ -324,8 +343,8 @@ int main(int argc, char** argv) {
             tracks(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--script-cues") {
             scriptCues(lib, argv[3]);
-        } else if (argc == 4 && std::string_view(argv[2]) == "--event-hex") {
-            eventHex(lib, argv[3]);
+        } else if ((argc == 4 || argc == 5) && std::string_view(argv[2]) == "--event-hex") {
+            eventHex(lib, argv[3], argc == 5 ? std::stoi(argv[4]) : -1);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-types") {
             eventTypes(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-play-check") {
