@@ -120,6 +120,12 @@ struct EventCameraValue {
     core::Vec3 position;
     f32 focal = 0;
     u8 flags = 0;
+    u32 rotationType[3] = {};
+    f32 rotationParam0[3] = {}, rotationParam1[3] = {};
+    u32 focalType = 0;
+    f32 focalParam0 = 0, focalParam1 = 0;
+    u32 translationSplineType = 0;
+    std::vector<core::Vec3> translationControls;
 };
 std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, const EventCueRef& cue);
 

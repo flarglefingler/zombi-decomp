@@ -42,6 +42,9 @@ public:
     // text language (DAT_00DA7658; 0x1A Japanese)
     virtual i32 zd_AudioLanguageGet() = 0;
     virtual i32 zd_TextLanguageGet() = 0;
+    // Host equivalent of the universe's language writes (+0x1104/+0x1100,
+    // 0x101AB1D0); LyN's two global language selectors feed vt+0x10/+0x18.
+    virtual void zd_LanguagesSet(i32 audio, i32 text) = 0;
     // vt+0x20 (0x6E2680): the cursor on the TXT modifier's text file `rank` (0x70BFF0), at its entry of
     // rank 0 (0x6E2950); false without the file
     virtual bool zd_FileGet(zd_MDF* txt, i32 rank, zd_TextCursor* cursor) = 0;

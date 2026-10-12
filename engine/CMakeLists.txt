@@ -499,6 +499,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_interaction.cpp
   src/gamecode/rabbids/managers/ai_manager.cpp
   src/gamecode/rabbids/managers/weather_manager.cpp
+  src/gamecode/rabbids/managers/outgame_manager.cpp
   src/gamecode/rabbids/gpe/interactive_objects_manager.cpp
   src/gamecode/rabbids/gpe/interactive_template.cpp
   src/gamecode/rabbids/gpe/crouch_area.cpp
@@ -529,6 +530,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/universe.cpp
   src/gamecode/rabbids/flow/game_flow.cpp
   src/gamecode/rabbids/flow/game_flow_front.cpp
+  src/gamecode/rabbids/flow/main_menu.cpp
   src/gamecode/rabbids/flow/game_flow_players.cpp
   src/gamecode/rabbids/flow/game_flow_session.cpp
   src/gamecode/rabbids/flow/game_flow_death.cpp

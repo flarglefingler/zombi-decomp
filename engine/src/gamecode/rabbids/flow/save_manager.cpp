@@ -133,21 +133,41 @@ void SaveManager::init() {
     // 0x101BCE60: the two slot names and the operation machine (idle 9).
     requests_.fill(0);
     state_ = 9;
+    bool loadedGlobal = false;
     if (g_savegame_SaveInterface) {
         std::vector<u8> payload;
         if (g_savegame_SaveInterface->zd_Read("ZombiU_global", payload, 8)) {
             try {
                 Node loaded = reflx::decodeNode(payload);
-                if (loaded.hash == reflx::hashName("rabbids_save::Global")) global_ = std::move(loaded);
+                if (loaded.hash == reflx::hashName("rabbids_save::Global")) {
+                    global_ = std::move(loaded);
+                    loadedGlobal = true;
+                }
             } catch (const std::exception& e) {
                 LOG_WARN("save: global file: %s", e.what());
             }
         }
     }
+    if (!loadedGlobal) {
+        // 0x1018E490(-1) establishes the live category defaults before
+        // 0x1018E740 copies them to the new global Options record. The
+        // reflected universe template has zeroes in these fields.
+        optionIntSet("padSensitivity", 50);
+        optionIntSet("mouseSensitivity", 50);
+        optionIntSet("FOV", 60);
+        optionIntSet("brightness", 60);
+        optionIntSet("resolutionW", 1280);
+        optionIntSet("resolutionH", 720);
+        optionIntSet("volume", 100);
+        optionBoolSet("fullscreen", true);
+        optionBoolSet("VSync", true);
+        optionBoolSet("noSubtitles", true);
+    }
     const reflx::View g = viewOf(global_);
     progressionMasks_[0] = g.u32Field("progressionMaskChicken").value_or(0);
     progressionMasks_[1] = g.u32Field("progressionMaskNormal").value_or(0);
     progressionMasks_[2] = g.u32Field("progressionMaskSurvival").value_or(0);
+    optionsApply();
 }
 
 bool SaveManager::busy() const {
@@ -195,6 +215,14 @@ void SaveManager::zd_TestSurvivalSet(bool on) {
     setBool(profile_, "survivorMode", on);
 }
 
+void SaveManager::easyModeSet(bool on) {
+    // 0x101BE870 writes Profile+5. The default profile is copied before
+    // the menu applies this choice (0x101A79A0).
+    if (!hasProfile_) return;
+    casual_ = on;
+    setBool(profile_, "easyMode", on);
+}
+
 bool SaveManager::continueLoad(u32 slot) {
     if (slot >= 2 || !g_savegame_SaveInterface) return false;
     const std::string name = "ZombiU_data_" + std::to_string(slot);
@@ -215,6 +243,39 @@ bool SaveManager::continueLoad(u32 slot) {
     return true;
 }
 
+SaveManager::SlotInfo SaveManager::slotInfo(u32 slot) const {
+    // 0x101BCD90 / 0x101BD250: the PC menu reads the two ProfileInfo
+    // records, with a missing or invalid record treated as an empty slot.
+    SlotInfo out;
+    if (slot >= 2 || !g_savegame_SaveInterface) return out;
+    const std::string name = "ZombiU_info_" + std::to_string(slot);
+    std::vector<u8> payload;
+    if (!g_savegame_SaveInterface->zd_Read(name.c_str(), payload, 2)) return out;
+    try {
+        const Node info = reflx::decodeNode(payload);
+        if (info.hash != reflx::hashName("rabbids_save::ProfileInfo")) return out;
+        const reflx::View v = viewOf(info);
+        out.present = true;
+        out.gameover = v.boolField("gameover").value_or(false);
+        out.dead = v.boolField("dead").value_or(false);
+        out.easyMode = v.boolField("easyMode").value_or(false);
+        out.survivorMode = v.boolField("survivorMode").value_or(false);
+        out.playTime = v.f32Field("playTime").value_or(0);
+        out.deaths = v.u32Field("deaths").value_or(0);
+        out.score = v.u32Field("score").value_or(0);
+        const reflx::View date = v.structField("dateAndTime");
+        out.year = date.i32Field("year").value_or(0);
+        out.month = date.i32Field("month").value_or(0);
+        out.day = date.i32Field("day").value_or(0);
+        out.hour = date.i32Field("hour").value_or(0);
+        out.minute = date.i32Field("min").value_or(0);
+        out.second = date.i32Field("sec").value_or(0);
+    } catch (const std::exception& e) {
+        LOG_WARN("save: %s: %s", name.c_str(), e.what());
+    }
+    return out;
+}
+
 void SaveManager::progressionMaskSet(u32 mode, u32 mask) {
     if (mode < 3) {
         progressionMasks_[mode] = mask;
@@ -225,6 +286,92 @@ void SaveManager::progressionMaskSet(u32 mode, u32 mask) {
 }
 
 void SaveManager::changed() { ++requests_[1]; }
+
+bool SaveManager::optionBool(const char* name, bool fallback) const {
+    return viewOf(global_).structField("options").boolField(name).value_or(fallback);
+}
+
+i32 SaveManager::optionInt(const char* name, i32 fallback) const {
+    const auto options = viewOf(global_).structField("options");
+    if (auto value = options.i32Field(name)) return *value;
+    if (auto value = options.u32Field(name)) return i32(*value);
+    return fallback;
+}
+
+void SaveManager::optionBoolSet(const char* name, bool value) {
+    setBool(objectField(global_, "options", "rabbids_save::Options"), name, value);
+}
+
+void SaveManager::optionIntSet(const char* name, i32 value) {
+    setI32(objectField(global_, "options", "rabbids_save::Options"), name, value);
+}
+
+std::vector<i32> SaveManager::keyBindings() const {
+    // 0x1018E2C0 -> 0x10001C30 copies 0x84 i32 slots from the reflected
+    // Options.keyBindings array into the player manager's current half.
+    const reflx::View options = viewOf(global_).structField("options");
+    if (options.arraySize("keyBindings") != 0x84) return {};
+    std::vector<i32> slots;
+    slots.reserve(0x84);
+    for (size_t i = 0; i < 0x84; ++i) {
+        const auto word = options.keyElement("keyBindings", i);
+        if (!word) return {};
+        slots.push_back(i32(*word));
+    }
+    // Older host saves wrote the reflection default's zero-filled array
+    // without calling the retail table copier. Do not interpret all 132
+    // zeroes as 132 deliberate bindings to Esc (T115).
+    if (std::all_of(slots.begin(), slots.end(), [](i32 v) { return v == 0; })) return {};
+    return slots;
+}
+
+void SaveManager::keyBindingsSet(const std::vector<i32>& slots) {
+    if (slots.size() != 0x84) return;
+    Node& options = objectField(global_, "options", "rabbids_save::Options");
+    Node& a = field(options, "keyBindings", 5, 0x14);
+    a.flags |= 0x10;
+    a.children.clear();
+    a.arrayHeader[8] = 1;
+    a.elementSize = 4;
+    a.elements.resize(slots.size());
+    a.value.resize(slots.size() * 4);
+    for (size_t i = 0; i < slots.size(); ++i) {
+        a.elements[i] = i * 4;
+        const u32 value = u32(slots[i]);
+        for (u32 b = 0; b < 4; ++b) a.value[i * 4 + b] = u8(value >> (b * 8));
+    }
+}
+
+void SaveManager::optionsApply() {
+    // 0x1018E0D0's options block feeds the player's input and view, and the
+    // subtitle check in 0x10298D60. The engine display/audio setting paths
+    // are applied separately by their platform interfaces.
+    if (PlayerManager* pm = PlayerManager::instance()) {
+        pm->options.mouseSensitivity = optionInt("mouseSensitivity", 50);
+        pm->options.padSensitivity = optionInt("padSensitivity", 50);
+        pm->options.fov = optionInt("FOV", 60);
+        pm->options.invertY = optionBool("isInvertedYaxis", false);
+        pm->options.leftHanded = optionBool("isLeftHanded", false);
+        pm->options.controllerIcons = optionInt("PCControllerIconsHelp", 0);
+        pm->options.invertMouse = optionBool("invertMouse", false);
+        if (const auto slots = keyBindings(); !slots.empty()) pm->keyBindingsLoad(slots);
+        else if (const auto defaults = pm->keyBindingsSave(); defaults.size() == 0x84)
+            keyBindingsSet(defaults);
+    }
+    if (Universe* universe = Universe::instance())
+        universe->subtitlesOffSet(optionBool("noSubtitles", true));
+    if (g_TeXTs_DialogSDK_Interface)
+        g_TeXTs_DialogSDK_Interface->zd_LanguagesSet(optionInt("languageAudio", 0),
+                                                      optionInt("languageText", 0));
+    // 0x101A0D00: game-flow update sends volume / 100 to the output voice.
+    if (g_slib_ai) g_slib_ai->zd_OutputVolumeSet(std::clamp(optionInt("volume", 100), 0, 100) * 0.01f);
+    if (g_lynutils_DisplayInterface) {
+        const f32 min = g_lynutils_DisplayInterface->zd_GammaMinGet();
+        const f32 max = g_lynutils_DisplayInterface->zd_GammaMaxGet();
+        g_lynutils_DisplayInterface->zd_GammaSet(
+            min + (max - min) * std::clamp(optionInt("brightness", 60), 0, 100) * 0.01f);
+    }
+}
 
 void SaveManager::snapshot() {
     // 0x101C0020 -> 0x101BFD50: the live player, inventory and world records into the current

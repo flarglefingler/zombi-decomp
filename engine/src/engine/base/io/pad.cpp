@@ -61,6 +61,10 @@ i32 PadInterface::zd_XboxPadIndex() const {
     return zd_PadExists(0) ? 0 : -1;
 }
 
+void PadInterface::zd_MousePosition(core::Vec3* out) const {
+    *out = {current().pointerX, current().pointerY, 0};
+}
+
 bool PadInterface::zd_PadExists(i32 pad) const { return state(current(), pad) != nullptr; }
 
 void PadInterface::zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const {

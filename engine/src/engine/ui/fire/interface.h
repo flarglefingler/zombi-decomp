@@ -44,6 +44,8 @@ public:
     bool movieElementGotoFrameLabel(u32 player, i32 element, const char* label, bool play) override;
     bool isMovieElementValid(u32 player, i32 element) override;
     bool isMovieElementVisible(u32 player, i32 element) override;
+    bool zd_MovieElementSizeGet(u32 player, i32 element, f32* width, f32* height) override;
+    bool zd_MovieElementPosGet(u32 player, i32 element, f32* x, f32* y) override;
     i32 zd_ListenerAdd(FIRe::zd_Listener* listener) override;
     bool zd_ListenerRemove(FIRe::zd_Listener* listener) override;
 

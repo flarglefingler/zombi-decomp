@@ -117,6 +117,7 @@ struct System::SetPlay {
     bool admitted = false;                // 0x5C9030 has accepted this set instance
     u64 startOrder = 0;                   // +0x290 (start time), ordered within one frame
     Millibel userMb = 0;                  // this update's user-insert volume (+0x24)
+    std::array<Millibel, 8> userChannelMb{};  // 0x5CB710 -> 0x5E1B70, mask +8 on a multichannel source
     f32 pitch = 1;                        // this update's pitch factor (+0x28, x the base +0x20 = 1)
     // This update's cutoffs from the user inserts (+0x30 the low-pass, +0x34 the high-pass; the
     // filter insert takes the lowest and the highest with its own, 0x5F52A0)
@@ -857,7 +858,20 @@ f32 System::userSource(const Instance& inst, const UserState& u) const {
 // used by the data seen.
 void System::userApply(SetPlay& sp, const UserState& u) {
     switch (u.in->userTarget()) {
-        case 1: sp.userMb += roundAway(u.y * 100.0f); break;
+        case 1: {
+            const Millibel change = roundAway(u.y * 100.0f);
+            const u32 mask = u.in->insertFlag & 0x1FFu;
+            // 0x5CB710: channel count >= 2 and a nonzero insert mask sends
+            // the gain to 0x5E1B70 once per selected channel. The unmasked
+            // branch adds to the set's common +0x24 instead.
+            if (!sp.tracks.empty() && sp.tracks.front().channels >= 2 && mask) {
+                for (u32 c = 0; c < sp.userChannelMb.size(); ++c)
+                    if (mask & (1u << c)) sp.userChannelMb[c] += change;
+            } else {
+                sp.userMb += change;
+            }
+            break;
+        }
         case 2: sp.pitch *= u.y; break;
         case 0x11: sp.userLowCut = std::min(sp.userLowCut, u32(i64(std::nearbyint(u.y)))); break;
         case 9:
@@ -975,6 +989,7 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
     // +0x24 / +0x28 and the cutoffs +0x30 / +0x34 are rebuilt every update (0x5D5390 resets them to
     // 0, 1, 20 kHz and 50 Hz; the high-pass's 50 counts only in a high-pass mode, so 0 here)
     sp.userMb = 0;
+    sp.userChannelMb.fill(0);
     sp.pitch = 1;
     sp.userLowCut = 20000;
     sp.userHighCut = 0;
@@ -1172,11 +1187,13 @@ void System::applyGains(Instance& inst) {
             }
             const auto pan = !matrixPan ? std::array<PanPair, 8>{} : inst.params.positioned ?
                 positioned : unpositionedPan(panInsert->pan, panInsert->flags, t.channels, sp.panDraws);
-            const Millibel total = clampMb(mb + t.fileVolume);
-            t.level = total;
-            const f32 g = total < config_.emulationThreshold ? 0.0f : mbToLinear(total);
+            const Millibel common = clampMb(mb + t.fileVolume);
+            t.level = kSilence;
             std::vector<f32> matrix(size_t(t.channels) * 2, 0.0f);
             for (u32 c = 0; c < t.channels; c++) {
+                const Millibel channel = clampMb(common + (c < sp.userChannelMb.size() ? sp.userChannelMb[c] : 0));
+                t.level = std::max(t.level, channel);
+                const f32 g = channel < config_.emulationThreshold ? 0.0f : mbToLinear(channel);
                 if (matrixPan && c < pan.size()) {
                     matrix[size_t(c) * 2] = g * pan[c].left;
                     matrix[size_t(c) * 2 + 1] = g * pan[c].right;
@@ -1194,7 +1211,7 @@ void System::applyGains(Instance& inst) {
             mixer_.setFilter(t.voice, f32(lowpass), f32(highpass), config_.filterResonanceFactor);
             t.lowpass = lowpass;
             t.highpass = highpass;
-            mixer_.setReverbSend(t.voice, g * wetSend);
+            mixer_.setReverbSend(t.voice, mbToLinear(t.level) * wetSend);
         }
     }
 }

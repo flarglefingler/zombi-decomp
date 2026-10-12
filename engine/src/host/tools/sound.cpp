@@ -457,6 +457,9 @@ int main(int argc, char** argv) {
                             j < set->fileDescs.size() ? set->fileDescs[j].flags : 0);
         }
         for (const snd::Insert& in : set->inserts) {
+            if (in.isUser())
+                std::printf("  user: source %u target %u flags %08X insertMask %08X curve %08X smooth %.3f\n",
+                            in.userSource(), in.userTarget(), in.flags, in.insertFlag, in.curveKey, in.smooth);
             if (in.type == snd::Insert::kPan) {
                 std::printf("  pan: version %04X flags %08X spread %.3f/%.3f/%.3f/%.3f\n",
                             in.version, in.flags, in.pan.spread[0], in.pan.spread[1],

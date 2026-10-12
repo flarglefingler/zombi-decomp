@@ -371,6 +371,9 @@ void Mixer::render(f32* out, u32 frames) {
     voices_.erase(std::remove_if(voices_.begin(), voices_.end(), [](const auto& v) { return v->done; }),
                   voices_.end());
     reverb_.process(out, reverbSends_.data(), frames);
+    const f32 master = masterGain_.load(std::memory_order_relaxed);
+    if (master != 1.0f)
+        for (size_t i = 0; i < size_t(frames) * 2; ++i) out[i] *= master;
 }
 
 }  // namespace snd

@@ -44,6 +44,7 @@ public:
     zd_GameFlow& gameFlow() { return *gameFlow_; }      // +0x10CC
     LoadingManager& loading() { return *loading_; }     // +0x58
     SaveManager& saves() { return *saves_; }            // +0xA4
+    const SaveManager& saves() const { return *saves_; }
 
     u32 loadingCine() const { return loadingCine_; }    // m_LoadingCine (CineEVT_BK_Loading.obj)
     u32 introCine() const { return introCine_; }        // m_IntroCine (CineEVT_INTRO.obj)

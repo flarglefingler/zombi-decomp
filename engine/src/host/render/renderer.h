@@ -114,6 +114,8 @@ public:
     // (render/metal/fire.mm; docs/formats/fire.md 2.4: the manager's, 0x62A6D0), or none. The
     // players must outlive the renderer's use. Without one the frame is unchanged.
     void setFire(std::vector<fire::Player*> players);
+    // 0x5A02B0/0x5A93D0: the PC's display gamma ramp, after the complete frame.
+    void setDisplayGamma(f32 gamma);
     // The light items the run-time objects' light modifiers have registered (wor::Objects::lightItems,
     // after the objects' changes were flushed): from the next frame on, the view collects them
     // like the scene's lights, after them, with their multipliers and flags as they are (the

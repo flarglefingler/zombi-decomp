@@ -42,13 +42,31 @@ public:
     void newGame(u32 slot);                // 0x101BB750
     bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
     void zd_TestSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up
+    void easyModeSet(bool on);               // 0x101BE870: normal slot's Chicken choice
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
+    struct SlotInfo {
+        bool present = false;
+        bool gameover = false, dead = false, easyMode = false, survivorMode = false;
+        f32 playTime = 0;
+        u32 deaths = 0, score = 0;
+        i32 year = 0, month = 0, day = 0, hour = 0, minute = 0, second = 0;
+    };
+    SlotInfo slotInfo(u32 slot) const;      // 0x101BCD90: ProfileInfo for the front-end slot list
     bool survivorMode() const { return survivorMode_; }  // 0x101BD280
     bool casual() const { return casual_; }              // 0x101BD080
 
     u32 progressionMask(u32 mode) const { return mode < 3 ? progressionMasks_[mode] : 0; }
     void progressionMaskSet(u32 mode, u32 mask);
     void changed();                       // 0x101BCDE0, global counter +0xEBC
+    // The PC options block at universe +0x10D0 is rabbids_save::Global.options.
+    // Keep the reflected tree, including unrecognised fields, through writes.
+    bool optionBool(const char* name, bool fallback) const;
+    i32 optionInt(const char* name, i32 fallback) const;
+    void optionBoolSet(const char* name, bool value);
+    void optionIntSet(const char* name, i32 value);
+    std::vector<i32> keyBindings() const;
+    void keyBindingsSet(const std::vector<i32>& slots);
+    void optionsApply();
     void snapshot();                      // 0x101C0020
     void restore();                       // 0x101BE4F0
     void missionsRestore();               // 0x101BE270, at MissionManager's init after WOR_Reinit

@@ -14,6 +14,7 @@
 #include "obj/game_object.h"
 #include "skl/modifier.h"
 #include "mth/matrix.h"
+#include "mth/trmatrix.h"
 #include "snd/slib/system.h"
 #include "snd/snk/kit_modifier.h"
 #include "bink/player.h"
@@ -186,9 +187,36 @@ void applyCameraOrder(const res::Resource& file, const EventTrackRef& track,
         if (auto next = eventCameraValue(file, track.cues[cueIndex + 1]);
             next && next->flags == 0) {
             const f32 t = std::clamp(fraction, 0.0f, 1.0f);
-            current->position = current->position * (1.0f - t) + next->position * t;
-            current->rotationDegrees = current->rotationDegrees * (1.0f - t) + next->rotationDegrees * t;
-            current->focal = current->focal * (1.0f - t) + next->focal * t;
+            if (current->translationSplineType == 2 && current->translationControls.size() == 2) {
+                // 0x845900 -> 0x858630, type 2: two stored Bezier handles
+                // between this cue and the next camera order.
+                const f32 one = 1.0f - t;
+                current->position = current->position*(one*one*one) +
+                    current->translationControls[0]*(3.0f*t*one*one) +
+                    current->translationControls[1]*(3.0f*t*t*one) + next->position*(t*t*t);
+            } else {
+                current->position = current->position * (1.0f - t) + next->position * t;
+            }
+            // 0x6FE7E0/0x6FE890: the stored channel type, not the track
+            // type, chooses linear, held or cubic interpolation.
+            auto channel = [t](u32 kind, f32 a, f32 b, f32 p0, f32 p1) {
+                if (kind == 2) return a;
+                if (kind == 3) {
+                    const f32 one = 1.0f - t;
+                    return b*t*t*t + p1*3.0f*t*t*one + p0*3.0f*t*one*one + a*one*one*one;
+                }
+                return a*(1.0f-t) + b*t;
+            };
+            f32* angles[] = {&current->rotationDegrees.x, &current->rotationDegrees.y,
+                             &current->rotationDegrees.z};
+            const f32 nextAngles[] = {next->rotationDegrees.x, next->rotationDegrees.y,
+                                      next->rotationDegrees.z};
+            for (size_t axis = 0; axis < 3; ++axis)
+                *angles[axis] = channel(current->rotationType[axis], *angles[axis],
+                                        nextAngles[axis], current->rotationParam0[axis],
+                                        current->rotationParam1[axis]);
+            current->focal = channel(current->focalType, current->focal, next->focal,
+                                     current->focalParam0, current->focalParam1);
         }
     }
     // 0x844ED0's base is identity for the shipped zero-flag orders.
@@ -313,8 +341,59 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         // 0x8458A0 selects 0x845900 for the shipped type-1 orders. The
         // parent event and a nested CINA use the same camera serializer.
         obj::GameObject* target = targetObject(track);
-        if (target && ref.flags == 0x100)
+        if (std::getenv("ZD_EVE_TRACE") && fraction < 0.02f)
+            LOG_INFO("EVE camera %08X track %zu cue %zu target %08X",
+                     file_->trackListKey, track, cue, target ? target->key() : 0);
+        // The camera handler is selected by the track's type-one byte.
+        // 0x200 is the independent looping flag: CineEVT_CAM01($9CD)
+        // carries 0x300 and must still apply its camera keys.
+        if (target && (ref.flags & 0x100))
             applyCameraOrder(file_->trackList, ref, cue, fraction, *target);
+    } else if (ref.type == 20) {
+        // 0x843DF0 -> 0x842CB0: a snapshot follows its referenced source
+        // object for the duration of the cue. m_snapFlags bit 0 offsets the
+        // destination's existing matrix; 4 and 8 then copy the source's
+        // position and rotation. CineEVT_CamsSnap binds CineCAM.obj to the
+        // animated CineCAM_mesh.obj for its looping 76-frame track.
+        obj::GameObject* target = targetObject(track);
+        if (std::getenv("ZD_EVE_TRACE") && fraction < 0.03f)
+            LOG_INFO("EVE snapshot %08X target %08X", fileKey(), target ? target->key() : 0);
+        if (!target || cue >= ref.cues.size()) return;
+        const EventCueRef& key = ref.cues[cue];
+        if (key.payloadSize < 12 || (key.flags & 2)) return;
+        const auto data = file_->trackList.data();
+        const size_t at = key.payload;
+        const u32 stored = core::readU32(data.data() + at);
+        const u32 sourceKey = file_->trackList.keyAt(at, stored);
+        obj::GameObject* source = owner()->world().loadedObject(sourceKey);
+        if (!source) return;
+        // 0x842CB0: cue +4 resolves to a skeleton channel. When present,
+        // 0x635660 finds it and 0x6379F0 supplies its world transform;
+        // 0xFF selects the object's matrix instead. The menu's
+        // CineEVT_CamsSnap names CineCAM_Bone (0x36B0CEC4), whose animated
+        // pose supplies the idle camera sway.
+        const u32 sourceBone = core::readU32(data.data() + at + 4);
+        core::Mat4 from = source->matrix;
+        if (sourceBone != 0xff) {
+            auto* skeleton = dynamic_cast<skl::Modifier*>(source->modifier(skl::kComponent, 0));
+            if (!skeleton || skeleton->skeleton().find(sourceBone) < 0) return;
+            from = mth::mul(skeleton->bone(sourceBone), from);
+        }
+        const u32 flags = core::readU32(data.data() + at + 8);
+        core::Mat4 to = target->matrix;
+        if (flags & 1) {
+            if (key.payloadSize < 12 + 0x90) return;
+            mth::TrMatrix offset;
+            std::memcpy(&offset, data.data() + at + 12, sizeof(offset));
+            // 0x842CB0 calls 0x4E41F0(offset, source) *before* taking the
+            // position and rotation. Applying this offset to the destination
+            // gets overwritten by flags 4/8 and points the menu camera away.
+            from = mth::mul(offset.toMat4(), from);
+        }
+        if (flags & 4) for (int row = 0; row < 3; ++row) to.at(row, 3) = from.at(row, 3);
+        if (flags & 8) for (int col = 0; col < 3; ++col)
+            for (int row = 0; row < 3; ++row) to.at(row, col) = from.at(row, col);
+        if ((flags & 0xc) != 0) target->zd_MatrixSetM44(&to);
     } else if (ref.type == 2 || ref.type == 14) {
         // 0x83DD10 places the bound OBJ; 0x83F8B0 converts three degree
         // channels through 0xBB5280/0xBB5C90 before 0x62FA40 sets rotation.

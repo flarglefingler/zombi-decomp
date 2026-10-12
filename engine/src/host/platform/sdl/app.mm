@@ -7,6 +7,8 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_metal.h>
 
+#include <algorithm>
+
 #import <Metal/Metal.h>
 #import <QuartzCore/QuartzCore.h>
 
@@ -20,6 +22,8 @@ namespace {
 
 id<MTLDevice> gDevice;
 bool gRunning = false;  // run() is in its loop (quit() ends it)
+SDL_Window* gWindow = nullptr;
+CAMetalLayer* gLayer = nullptr;
 
 // The mouse's buttons in Input::mouseButtons (bit 0 left, 1 right, 2 middle, 3 and 4 the side
 // buttons, as the engine's IO counts them)
@@ -107,12 +111,10 @@ private:
             case SDL_EVENT_TEXT_INPUT: handler_.textInput(e.text.text); break;
             case SDL_EVENT_TEXT_EDITING: handler_.textComposition(e.edit.text ? e.edit.text : ""); break;
             case SDL_EVENT_MOUSE_MOTION:
-                // Captured, every move; otherwise the drags (a held left or right button turns the
-                // free camera)
-                if (captured_ || e.motion.state) {
-                    in.rawMouseX += e.motion.xrel;
-                    in.rawMouseY += e.motion.yrel;
-                }
+                // 0x10009A60 uses IO_MouseMove even while the PC menu owns the
+                // cursor, so preserve motion without a held button too.
+                in.rawMouseX += e.motion.xrel;
+                in.rawMouseY += e.motion.yrel;
                 if (e.motion.state & (SDL_BUTTON_LMASK | SDL_BUTTON_RMASK)) {
                     in.mouseDX += e.motion.xrel;
                     in.mouseDY += e.motion.yrel;
@@ -152,6 +154,12 @@ private:
             syncTextInput();
             pads_.read(input_.pads);
             input_.windowActive = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
+            float px = 0, py = 0;
+            SDL_GetMouseState(&px, &py);
+            int ww = 0, wh = 0;
+            SDL_GetWindowSize(window_, &ww, &wh);
+            input_.pointerX = ww > 0 ? px / float(ww) : 0;
+            input_.pointerY = wh > 0 ? py / float(wh) : 0;
             }
             // The frame time: since the last frame, 0 on the first (the app clamps and scales it)
             const Uint64 now = SDL_GetTicksNS();
@@ -219,6 +227,31 @@ Loop* gLiveLoop = nullptr;
 
 namespace platform {
 
+std::vector<std::pair<u32, u32>> displayModes() {
+    std::vector<std::pair<u32, u32>> out;
+    if (!gWindow) return out;
+    int count = 0;
+    const SDL_DisplayMode* const* modes = SDL_GetFullscreenDisplayModes(SDL_GetDisplayForWindow(gWindow), &count);
+    for (int i = 0; modes && i < count; ++i)
+        if (modes[i] && modes[i]->w > 0 && modes[i]->h > 0)
+            out.emplace_back(u32(modes[i]->w), u32(modes[i]->h));
+    std::sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+void displayPresentationSet(u32 width, u32 height, bool fullscreen, bool vsync) {
+    if (!gWindow) return;
+    if (gLayer) gLayer.displaySyncEnabled = vsync ? YES : NO;
+    if (fullscreen) {
+        SDL_SetWindowSize(gWindow, int(width), int(height));
+        SDL_SetWindowFullscreen(gWindow, true);
+    } else {
+        SDL_SetWindowFullscreen(gWindow, false);
+        SDL_SetWindowSize(gWindow, int(width), int(height));
+    }
+}
+
 void* createMetalDevice() {
     gDevice = MTLCreateSystemDefaultDevice();
     return (__bridge void*)gDevice;
@@ -262,6 +295,8 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
     @autoreleasepool {
         id<MTLDevice> mtl = (__bridge id<MTLDevice>)device;
         CAMetalLayer* layer = setUpLayer(view, mtl);
+        gWindow = window;
+        gLayer = layer;
         if (core::perf::enabled()) {
             int pointsW = 0, pointsH = 0, pixelsW = 0, pixelsH = 0;
             SDL_GetWindowSize(window, &pointsW, &pointsH);
@@ -277,6 +312,8 @@ int run(const char* title, u32 width, u32 height, void* device, AppHandler& hand
         gLiveLoop = &loop;
         loop.run();
         gLiveLoop = nullptr;
+        gWindow = nullptr;
+        gLayer = nullptr;
     }  // (the gamepads closed before SDL goes)
     SDL_Metal_DestroyView(view);
     SDL_DestroyWindow(window);

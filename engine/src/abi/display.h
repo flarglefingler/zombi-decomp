@@ -1,6 +1,8 @@
 #pragma once
 
 #include "core/types.h"
+#include <utility>
+#include <vector>
 
 // lynutils::DisplayInterface (the name the DLL asks the registry for, string 0x10319F20; the exe's,
 // registered by 0x607F40 with the constructor 0x609700, vtable 0xC8FAA0): which displays a view
@@ -20,6 +22,19 @@ public:
     virtual void zd_ViewDisplay2Set(u32 view, u32 value, u32 mask) = 0;
     // vt+0x40 (0x6D8F80): its +0x174, on or off
     virtual void zd_ViewDisplayOnSet(u32 view, bool on) = 0;
+    // vt+0x48 (0x6D8DD0): sends WM_CLOSE (0x10) to the main window.
+    virtual void zd_Quit() = 0;
+    // vt+0x20/0x24/0x30 (0x6D84C0/0x6D84A0/0x6D8F50): brightness
+    // maps the menu's 0..100 to a gamma setting in [0.5, 2.0].
+    virtual f32 zd_GammaMinGet() const = 0;
+    virtual f32 zd_GammaMaxGet() const = 0;
+    virtual void zd_GammaSet(f32 gamma) = 0;
+    // vt+0x34 (0x6D8520): PC adapter display modes, enumerated at 0x5A1000.
+    virtual std::vector<std::pair<u32, u32>> zd_DisplayModesGet() const = 0;
+    // [I] Host presentation bridge for 0x101A9BF0's pending resolution,
+    // fullscreen and VSync fields. The original commits them through its
+    // D3D9 display reset; SDL/Metal performs the equivalent window change.
+    virtual void zd_PresentationSet(u32 width, u32 height, bool fullscreen, bool vsync) = 0;
 
 protected:
     ~DisplayInterface() = default;

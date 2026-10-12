@@ -41,6 +41,9 @@ struct Options {
     int padSensitivity = 50;
     int fov = 60;               // degrees, vertical; the menu offers 40..60
     bool invertY = false;
+    bool leftHanded = false;
+    i32 controllerIcons = 0;
+    bool invertMouse = false;
     bool easy = false;          // the Easy difficulty's stamina values
 
     // 0x1018E8F0: 1.5 · 1.235^((S + 50) / 5), integer division
@@ -295,6 +298,13 @@ public:
     // 0x100017C0: the name of the key the action is bound to on the keyboard, in the layout's
     // table (DLL 0x10355200, 128 a layout): "NONE" when unbound, "~TBL~" for a slot without a name
     const char* keyName(i32 action) const;
+    i32 keySlot(i32 action) const;
+    i32 keyDefaultSlot(i32 action) const;
+    const char* keySlotName(i32 slot) const;
+    bool keyRemap(i32 action, i32 slot);  // 0x10001640
+    void keyBindingsLoad(const std::vector<i32>& slots);  // 0x10001C30
+    std::vector<i32> keyBindingsSave() const;  // 0x10001E60
+    i32 keySlotJustPressed() const;  // 0x100013D0
     // 0x10001E90: the keys' names to the movies that show them (setKeyMappingEvent to players 2,
     // 8, 1 and 4, setGuideKeyMappingEvent to 1, setTuteKeyMappingEvent to 4)
     void keyMappingSend() const;
@@ -354,6 +364,7 @@ private:
     // The keyboard's action table (+0x210: per action, the key slot, −1 unbound) and layout
     // (+0x42C), filled once (+0x10B0)
     std::vector<i32> keyTable_;
+    std::vector<i32> defaultKeyTable_;
     i32 keyLayout_ = 0;
     bool keyTableFilled_ = false;
     i32 inputType_ = 1;          // the controller's +0x2C54

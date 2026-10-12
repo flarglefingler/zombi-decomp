@@ -21,8 +21,9 @@ public:
     const char* zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
     u32 zd_EntryUser0Get(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) override;
 
-    i32 zd_AudioLanguageGet() override { return kEnglish; }  // vt+0x10 (0x6E22B0)
-    i32 zd_TextLanguageGet() override { return kEnglish; }   // vt+0x18 (0x6E22C0)
+    i32 zd_AudioLanguageGet() override { return audioLanguage_; }  // vt+0x10 (0x6E22B0)
+    i32 zd_TextLanguageGet() override { return textLanguage_; }    // vt+0x18 (0x6E22C0)
+    void zd_LanguagesSet(i32 audio, i32 text) override { audioLanguage_ = audio; textLanguage_ = text; }
     bool zd_FileGet(zd_MDF* txt, i32 rank, TeXTs::zd_TextCursor* cursor) override;
     u32 zd_FileCountGet(zd_MDF* txt) override;
     bool zd_EntrySelect(TeXTs::zd_TextCursor* cursor, i32 txdRank, i32 sub) override;
@@ -32,8 +33,9 @@ public:
     const zd_SLIB_Sound* zd_LineVoiceGet(u32 line) override;
 
 private:
-    // [I] LyN's language index for English: the lines' first block
-    static constexpr i32 kEnglish = 0;
+    // LyN language IDs are the OLI language block indices (0x6E2430,
+    // 0x6E2380); 0 is English in the shipped PC data.
+    i32 audioLanguage_ = 0, textLanguage_ = 0;
 
     const TextFile* file(u32 key);
     // 0x6E2680 then 0x6E2950: the entry of a TXT modifier's file of that rank with that rank field,

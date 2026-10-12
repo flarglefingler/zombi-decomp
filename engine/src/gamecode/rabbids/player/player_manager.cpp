@@ -499,7 +499,7 @@ bool PlayerManager::menuStick(core::Vec3* out) const {
     // +0x10D1: [I] not mirrored, as for the move stick), z 0
     *out = {};
     if (actionSet_ != 1) return false;
-    if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, 0);
+    if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 1 : 0);
     auto held = [&](u32 a) { return menuHeld_[a - 0x100]; };
     if (held(0x111))
         out->y = 1;
@@ -524,7 +524,8 @@ ControlInput PlayerManager::controlInput() {
     // 0x10004860: the dead-zoned left stick, with W/S and D/A over its axes (W and D win), while
     // the controller's set is the move's group, 0 (0x1000A7B0; in the scope's set 1 the explore
     // reads no move)
-    if (g_io_Interface && actionSet_ == 0) g_io_Interface->zd_PadStick(&c.stick, player_.pad, 0);
+    if (g_io_Interface && actionSet_ == 0)
+        g_io_Interface->zd_PadStick(&c.stick, player_.pad, options.leftHanded ? 1 : 0);
     if (held(action::Forward))
         c.stick.y = 1;
     else if (held(action::Back))
@@ -539,13 +540,14 @@ ControlInput PlayerManager::controlInput() {
     core::Vec3 move;
     g_AIFunctionTable->IO_MouseMove(&move);
     c.mouse = {move.x, move.y};
-    if (!options.invertY) c.mouse.y = c.mouse.y * -1.0f;
+    if (!options.invertMouse) c.mouse.y = c.mouse.y * -1.0f; // 0x10196E70, universe +0x10DC
     const f32 mul = options.mouseMul();
     c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
     c.padSensitivity = options.padSensitivityCoef();
     // 0x10004EA0: group 18's right stick. The actor's rotation controller applies the curves.
     core::Vec3 look;
-    if (g_io_Interface) g_io_Interface->zd_PadStick(&look, player_.pad, 1);
+    if (g_io_Interface) g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
+    if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
     c.padLook = {look.x, look.y};
     return c;
 }

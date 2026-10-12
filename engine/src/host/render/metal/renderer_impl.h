@@ -585,7 +585,9 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> gbufferOpaque, gbufferMask, basicOpaquePass, lighting, shadow, shadowMask;
     id<MTLRenderPipelineState> forwardBasic[5];  // rabbids/basic.metal tech_Forward, by blend mode 1..4
     id<MTLRenderPipelineState> vertexTransparencyPass, vertexNoLightingPass, selfIllumPass;
-    id<MTLRenderPipelineState> scenePass, downscale, bloomBrightpass, bloomBlur, postPass, flarePass;
+    id<MTLRenderPipelineState> scenePass, downscale, bloomBrightpass, bloomBlur, postPass, flarePass, gammaPass;
+    id<MTLTexture> gammaTarget;
+    f32 displayGamma = 1.0f;
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
     id<MTLRenderPipelineState> aaPass, postPassHdr, chromaticPass, fogPass, skyPass;
     id<MTLComputePipelineState> flareVisibilityPass;

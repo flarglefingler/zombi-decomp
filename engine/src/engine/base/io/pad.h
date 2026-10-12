@@ -19,6 +19,7 @@ public:
     bool zd_PadJustPressed(i32 pad, u32 mask) const override;
     bool zd_PadJustReleased(i32 pad, u32 mask) const override;
     bool zd_WindowActive() const override;
+    void zd_MousePosition(core::Vec3* out) const override;
     void zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) override;
 
     void zd_RumbleOutputSet(std::function<void(i32, u16, u16, u32)> output) { rumble_ = std::move(output); }

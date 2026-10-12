@@ -270,9 +270,12 @@ The flow's cinematic loading state sets the views manager's `+0x8C` bit 0
 and relayouts on enter (`0x1019D7B0`); `0x102DF440` then omits the game
 players' cameras. Its exit (`0x1019D7F0`) clears that bit and relayouts,
 restoring the player view. The host now follows both state boundaries.
-The remaining player/NPC lock consumers, second display-word render filtering,
-cinematic backpack display and normal boot handoff require their traced paths
-before cinematic visibility and playback can be called complete.
+The host's render-instance selection now applies both view words from
+`0x47D820`/`0x47F5E0`: the first word is required and the second excludes
+matches. `0x102E0040` places the player/NPC hide bits (`0x10000`/`0x20000`)
+in that second word for a cinematic view. The remaining player/NPC lock
+consumers and cinematic backpack display require their traced paths before
+cinematic visibility and playback can be called complete.
 
 `CineEvt_RebirthVIDEO` has a reflected `Test_PlayerRebirth` start trigger with
 `m_Invert=0`. The DLL's `0x1002E9A0` dispatches to `0x10033A30`, which compares
@@ -347,6 +350,44 @@ black boot target during this phase. `zd_viewer --data <Data> --boot-time 1|16
 user's archive; the `video_boot_*` render cases check repeatability. The host's
 texture-coordinate flip and 16:9 fit are recorded as T114. A PC retail capture
 at a non-16:9 window size would settle the exact fit.
+With no world argument, the live viewer advances this boot controller and then
+starts the DLL's outgame flow: state 7 posts 6 (`0x1019D290`), state 8 requests
+`_kit_outgame.wog` (`0x1019D6B0`), state 9 waits for the loader/save scan
+(`0x1019D2B0`), and state A sends the start screen to FIRe players 8 and 7
+(`0x1019F530`). The PC start prompt is text bank 5, rank `0x9D` (`Press <8>
+to start` in the shipped English data). `0x1019F530` first copies the
+PlayerManager's menu bank through `0x10006150`; the zero at `0x1037B1C4`
+is an unused argument to `0x10010D10`, not a missing owner. The start screen
+then reaches state B on Return (`0x1019F440`/`0x10009A60`). The menu builds
+its settings rows from the DLL's page builders (`0x101ACC50`, `0x101A8BC0`,
+`0x101AAC80`, `0x101A9B00`, `0x101AE4B0`, `0x101AB140`) and sends the
+shipped FIRe events. The controls page's first row is action `0x21`
+(`0x101A9140`); zero made its value undefined. The remap page uses the 20
+action groups from `0x101A8600`, live key names from `0x100017C0` and
+`0x101B0950`'s replacement path. A headless W-to-P remap survives a fresh
+`ZombiU_global` reload. Settings defaults follow `0x1018E490`/`0x1018E740`;
+the host applies input, display, language, subtitles and output volume through
+its interfaces. The host presentation/gamma mapping and old zero-filled
+key-binding compatibility are [I] (T115).
+
+The idle menu motion is in `CineEVT_CamsSnap.tre`, not a procedural sway.
+Its type-20 cue names `CineCAM_mesh.obj` key `0x9CD01A56` and bone
+`CineCAM_Bone` hash `0x36B0CEC4`; that object's two-bone `CineCAM.skn` and
+`Cam_Menu_float_cycl_lgt.PC.trl` supply the animated pose. The EXE's
+`0x842CB0` looks up the bone (`0x635660`), gets its world transform
+(`0x6379F0`), composes the cue's offset with that **source** (`0x4E41F0`),
+then copies position and rotation. Applying the offset to the destination
+instead pointed the camera into black. `video_front_end_idle_camera` records
+four settled frames: the sight vector changes while position stays fixed.
+
+The pre-Return music question remains open for a PC retail check. The
+shipped `SND_Mus_StartScreen($91D).skm` has three items: the menu loop,
+`Mus_Menu_8bit_V3` and credits. The traced start-screen handlers
+`0x1019F530`/`0x1019F440` and waiting state `0x1019D2B0` do not start
+another item; `0x101AEB30` calls `0x101AF840(1)` after Return and starts
+the menu loop. Neither `CineEVT_CAM01($9CD).tre` nor
+`CineEVT_CamsSnap.tre` has a sound track. A distinct pre-Return cue has not
+been established, so none was added.
 
 The FFmpeg 9.0.2 Bink demuxer and `bink`, `binkaudio_rdft`,
 `binkaudio_dct` decoders provide the codec behind the host call layer. CMake pins

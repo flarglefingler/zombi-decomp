@@ -85,10 +85,25 @@ zd_GameFlow::zd_GameFlow() {
     state(kStartScreen, kBootScreens, [this](f32) { startScreenEnter(); },
           [this](f32) { startScreenExit(); }, [this](f32) { startScreenUpdate(); });
     m.transitionAdd(kStartScreen, kMainMenu, 0x19);
-    state(kMainMenu, kOutgame, {}, {}, {});  // [I] 0x1019E270 / 0x1019E290 / 0x1019E0E0
-    // (9 -> 0xE with the action 0x1019D8D0 when 0x1019D150, single player: [I] not mirrored)
-    m.transitionAdd(kMainMenu, kLoadingCine, 9, [] { return false; });
-    m.transitionAdd(kMainMenu, kLoading, 9);
+    state(kMainMenu, kOutgame,
+          [this](f32) { mainMenu_.enter(); },
+          [this](f32) { mainMenu_.exit(); },
+          [this](f32 dt) {
+              mainMenu_.update(dt);
+              // 0x1019E0E0: the child menu's ready state (0x1E), then the
+              // save manager's idle operation machine, commits the selected
+              // WOG and new/continue mode before event 9.
+              if (!mainMenu_.ready()) return;
+              Universe* u = Universe::instance();
+              if (u && u->saves().busy()) return;
+              mode_ = mainMenu_.newGame() ? 0 : (u && u->saves().newCharacter() ? 2 : 1);
+              stateToLoad_ = mainMenu_.stateToLoad();
+              loadFlagD8_ = loadFlagD9_ = false;
+              post(9);
+          });
+    // 0x1019B040: the single-player menu enters the loading child under
+    // its cinematic, selecting the universe's intro or loading event first.
+    m.transitionAdd(kMainMenu, kLoadingCine, 9, {}, [this](f32) { frontEndCineAction(); });
     m.transitionAdd(kMainMenu, kOverlay, 0x12);
     state(kSessionSetUp, kRoot, [this](f32) { sessionSetUpEnter(); }, [this](f32) { sessionSetUpExit(); }, {});
     m.transitionAdd(kSessionSetUp, kOutgameLoad, 0x18);

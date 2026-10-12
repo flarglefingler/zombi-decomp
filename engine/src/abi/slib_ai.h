@@ -50,6 +50,9 @@ public:
     virtual void zd_ListenerObjectSet(u32 listener, zd_OBJ* object) = 0;
     // vt+0x148 (0xC337B0): the object SLib's environment part (+0x181C, its +0x108) listens from
     virtual void zd_EnvironmentListenerSet(zd_OBJ* object) = 0;
+    // [I] Host bridge for the PC mastering-voice call outside slib::ai:
+    // 0x101A0D00 -> 0x10004820 applies the saved volume / 100 each frame.
+    virtual void zd_OutputVolumeSet(f32 linear) = 0;
 
 protected:
     ~ai() = default;

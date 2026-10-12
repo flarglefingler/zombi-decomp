@@ -2,9 +2,11 @@
 // (event 9), and the loading under a cinematic (0xE) with its "press to continue".
 
 #include <cstdio>
+#include <cstdlib>
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/scripts/activator_event.h"
 #include "rabbids/interfaces.h"
@@ -91,6 +93,19 @@ void zd_GameFlow::loadingCineAction() {
     cine_ = {};
     cine_.object = list[index] ? g_ai_EngineInterface->zd_LevelObjectGet(list[index]) : nullptr;
     cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
+}
+
+void zd_GameFlow::frontEndCineAction() {
+    // 0x1019D8D0: the menu's +0xEC is 1 after a new game, 0 after
+    // continue. Universe+0x50 is m_IntroCine, +0x54 m_LoadingCine.
+    const Universe* u = Universe::instance();
+    const u32 key = u ? (mainMenu_.newGame() ? u->introCine() : u->loadingCine()) : 0;
+    cine_ = {};
+    cine_.object = key && g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
+    cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
+    if (std::getenv("ZD_FRONT_TRACE"))
+        std::fprintf(stderr, "front cine key %08X object %p instance %p new %d\n",
+                     key, static_cast<void*>(cine_.object), static_cast<void*>(cine_.instance), int(mainMenu_.newGame()));
 }
 
 void zd_GameFlow::loadingCineEnter() {

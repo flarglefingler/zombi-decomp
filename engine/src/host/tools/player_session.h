@@ -5,6 +5,7 @@
 #include <set>
 #include <optional>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "abi/tools.h"
@@ -208,9 +209,11 @@ public:
     // and no gamecode instance (k3d::Scene::zoneObjects), which startSession takes in after them
     // (wor::Objects::loadLevelZones: the zombies' crawl zones).
     void setLevelObjects(const std::vector<k3d::SceneAiObject>* objects, const std::vector<k3d::SceneAiObject>* placed = nullptr,
-                         const std::vector<k3d::SceneAiObject>* zones = nullptr) {
+                         const std::vector<k3d::SceneAiObject>* zones = nullptr,
+                         const std::vector<k3d::SceneAiObject>* events = nullptr) {
         levelObjects_ = objects;
         levelZones_ = zones;
+        levelEvents_ = events;
         levelPlaced_ = placed;
         objects_.setPlaced(placed);
     }
@@ -365,6 +368,12 @@ public:
     // Null when FireGlobalMng.fir can't be loaded.
     fire::Manager* fire() { return fire_.get(); }
     std::vector<fire::Player*> fireDrawn(i16 display) { return fire_ ? fire_->drawn(display) : std::vector<fire::Player*>{}; }
+    bool quitRequested() const { return displays_.quitRequested(); }
+    void displayModesSet(std::vector<std::pair<u32, u32>> modes) { displays_.zd_ModesSet(std::move(modes)); }
+    bool displayPresentationTake(u32& w, u32& h, bool& fullscreen, bool& vsync) {
+        return displays_.presentationTake(w, h, fullscreen, vsync);
+    }
+    f32 displayGamma() const { return displays_.gamma(); }
     // Tools: every event call the gamecode makes (zd_player --hud)
     void setFireEventLog(fire::Interface::EventLog log) {
         if (fireInterface_) fireInterface_->setEventLog(std::move(log));
@@ -406,6 +415,7 @@ private:
     // wor::Loading's swap: the area change (player_session_level.cpp); false when the state has no
     // world to load
     bool levelSwap(u32 state);
+    void kitLoad();
     // The session's kits (wor::Loading::setKits): of each kit state's worlds, the objects whose AI
     // is a rabbids::SoundBankObject taken into the world once (the voice kit's bank, which then
     // gives the characters manager the survivor's voice: 0x102BDD50), [I] the kits' other objects
@@ -421,10 +431,10 @@ private:
         std::unordered_set<u32> added;
         std::unique_ptr<k3d::Scene> scene;
         std::unique_ptr<cob::World> collision;
-        std::vector<k3d::SceneAiObject> ai, zones;
+        std::vector<k3d::SceneAiObject> ai, zones, events;
         std::vector<k3d::SceneMotionObject> motion;
         std::set<u32> motionRun;
-        size_t aiAt = 0, zoneAt = 0, motionAt = 0, propAt = 0, modifierAt = 0;
+        size_t aiAt = 0, zoneAt = 0, eventAt = 0, motionAt = 0, propAt = 0, modifierAt = 0;
         size_t gone = 0, copies = 0, taken = 0, modifiers = 0;
         u32 steps = 0;
         double maxStepMs = 0;
@@ -468,6 +478,7 @@ private:
     // loads the whole kit worlds; docs/deviations.md T10); how many.
     size_t loadKitObjects(const char* worldName, std::initializer_list<const char*> classes);
     const std::vector<k3d::SceneAiObject>* levelObjects_ = nullptr;
+    const std::vector<k3d::SceneAiObject>* levelEvents_ = nullptr;
     const std::vector<k3d::SceneAiObject>* levelZones_ = nullptr;
     const std::vector<k3d::SceneAiObject>* levelPlaced_ = nullptr;
     std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession

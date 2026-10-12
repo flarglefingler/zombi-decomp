@@ -159,7 +159,14 @@ void PlayerSession::startSession(const core::Mat4* start) {
     // _kit_PC_SoundBank_Male_01, [I] the first of m_CharacterMaleSoundBankWogs, until the game
     // flow's loading names the session's voice kit: kitBanksLoad), whose AI (rabbids::SoundBankObject)
     // gives the characters manager the object whose sound kits the puppet gets (0x102BDD50, 0x102BC930)
-    if (!kitLoaded_) {
+    kitLoad();
+    // zd_player --start, zd_viewer --play-start: the test switch, before the session's frames
+    tools_->zd_PlayerStartSet(start);
+}
+
+void PlayerSession::kitLoad() {
+    if (kitLoaded_) return;
+    const big::Library& library = objects_.library();
         // The kit world _kit_interne's own AI modifier, rabbids::AIManager (the managers' block,
         // which runs the interactive objects' manager before the objects), [I] that world's
         // modifiers alone (its objects: the managers below), then the level state's worlds' own
@@ -313,6 +320,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
             LOG_INFO("player: %zu of the level's %zu objects with a zone and no gamecode instance taken in", n,
                      levelZones_->size());
         }
+        if (levelEvents_) objects_.loadLevelEvents(*levelEvents_);
         // The level's props (setLevelMotion: MOTION bodies that move, no gamecode instance)
         if (!levelBodies_.empty()) {
             const size_t n = objects_.loadLevelBodies(levelBodies_);
@@ -320,9 +328,6 @@ void PlayerSession::startSession(const core::Mat4* start) {
                      levelBodies_.size());
         }
         kitLoaded_ = true;
-    }
-    // zd_player --start, zd_viewer --play-start: the test switch, before the session's frames
-    tools_->zd_PlayerStartSet(start);
 }
 
 void PlayerSession::startFrontEnd() {
@@ -338,6 +343,11 @@ void PlayerSession::startFrontEnd() {
 
 void PlayerSession::frontEndFrame(f32 dt, const io::Input& input) {
     frameRun(dt, input);
+    // The outgame state commits with WOR_Reinit (0x1019D6B0). The host's
+    // individually loaded _kit_interne AIManager would call directStartCheck
+    // during that reinit, bypassing the menu. Take in the session kit only
+    // after the menu commits its choice and before loading the chosen WOG.
+    if (!kitLoaded_ && tools_->zd_FlowStateGet() == 0xE) kitLoad();
 }
 
 void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
@@ -374,6 +384,7 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
 }
 
 PlayerSession::~PlayerSession() {
+    if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor start worlds %zu\n", levelWorlds_.size());
     // The worker reads the library while preparing a level. Finish it before the session tears
     // down the objects that own that library reference.
     if (levelPrep_.valid()) levelPrep_.wait();
@@ -381,7 +392,17 @@ PlayerSession::~PlayerSession() {
     // The objects (and the gamecode's instances on them) go first: their destructors release what
     // they hold of the interfaces declared after them (the paths, the rays); the universe's instance
     // before the library that made it
+    // 0x610FD0 / 0x6014C0: unload the level's objects while the persistent
+    // kit objects still exist. An active ActivatorEvent's destructor runs its
+    // stop triggers (0x1014E330); their target is commonly a kit object.
+    if (!levelWorlds_.empty()) {
+        objects_.worldsDrop(std::unordered_set<u32>(levelWorlds_.begin(), levelWorlds_.end()));
+        if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor dropped\n");
+        objects_.flush();
+        if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor flushed\n");
+    }
     objects_.clear();
+    if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor cleared\n");
     objects_.setUniverse(nullptr);
     universe_.reset();
     snd::nativesSet(nullptr, nullptr);

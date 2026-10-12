@@ -3,6 +3,7 @@
 #include "abi/handles.h"
 #include "core/types.h"
 #include "rabbids/state_machine.h"
+#include "rabbids/flow/main_menu.h"
 
 // The game flow (the universe's +0x10CC, rabbids::Universe; 0x128 bytes made by 0x1019B040, no RTTI
 // or reflection: zd_): the gamecode's hierarchical state machine of the game's states, from the
@@ -129,6 +130,7 @@ private:
     // The loading under a cinematic (rabbids/flow/game_flow_level.cpp)
     bool loadingCineGuard() const;  // 0x1019D0D0 (play's event 9 to 0xE)
     void loadingCineAction();       // 0x1019D830
+    void frontEndCineAction();       // 0x1019D8D0, menu's intro/loading event
     void loadingCineEnter();        // 0x1019D7B0
     void loadingCineExit();         // 0x1019D7F0
     void loadingCineUpdate();       // 0x1019D710
@@ -161,6 +163,7 @@ private:
     };
     zd_LoadingCine cine_;
     bool skipShown_ = false;  // +0x34: the "press to continue" shown
+    MainMenu mainMenu_;  // GF+0xCC, 0x101A16C0's menu state machine
 
     bool loadRequested_ = false;  // +0x00
     bool loaded_ = false;         // +0x01

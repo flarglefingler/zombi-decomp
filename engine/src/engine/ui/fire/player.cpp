@@ -41,6 +41,11 @@ struct Player::Host : as::Host {
     }
     const TextLayout& layout(const TextField& field) override { return player.layout(field); }
     as::Value localize(as::Runtime& rt, as::Args args) override {
+        if (std::getenv("ZD_FIRE_LOCALIZE_TRACE")) {
+            std::fprintf(stderr, "FIRe Localizer.getText");
+            for (const as::Value& a : args) std::fprintf(stderr, " |%s", rt.toString(a).c_str());
+            std::fprintf(stderr, "\n");
+        }
         if (!player.localize_) return as::Value();
         std::vector<std::string> strings;
         for (const as::Value& a : args) strings.push_back(rt.toString(a));

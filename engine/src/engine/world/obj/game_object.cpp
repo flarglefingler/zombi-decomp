@@ -8,6 +8,10 @@
 
 namespace obj {
 
+GameObject::~GameObject() {
+    for (const auto& m : modifiers_) world_.modifierForget(m.get());
+}
+
 Modifier* GameObject::modifier(u32 type, size_t index) const {
     for (const auto& m : modifiers_)
         if (m->type() == type && index-- == 0) return m.get();
@@ -26,6 +30,7 @@ size_t GameObject::modifierCount(u32 type) const {
 
 void GameObject::modifierInsert(size_t at, std::unique_ptr<Modifier> m) {
     m->owner_ = this;
+    world_.modifierTrack(m.get());
     modifiers_.insert(modifiers_.begin() + std::min(at, modifiers_.size()), std::move(m));
 }
 

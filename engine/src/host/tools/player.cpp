@@ -162,6 +162,7 @@
 #include "act/tree/node_blend.h"
 #include "act/tree/node_item.h"
 #include "cob/cob.h"
+#include "cam/view.h"
 #include "tools/motion_listing.h"
 #include "motion/mtn/modifier.h"
 #include "motion/physics_entity.h"
@@ -192,6 +193,11 @@ int main(int argc, char** argv) {
     big::Library lib(argv[1]);
     std::vector<u32> worlds;
     bool frontEndProbe = false;  // trace the retail no-state boot through the flow
+    bool frontEndOptionsProbe = false;
+    bool frontEndRemapProbe = false;
+    bool frontEndIdleProbe = false;
+    bool frontEndMouseProbe = false;
+    u32 frontEndFrames = 300;
     std::string script = "120 W";
     f32 fps = 60;
     int every = 1;
@@ -634,6 +640,21 @@ int main(int argc, char** argv) {
             haveStart = true;
         } else if (a == "--front-end-probe") {
             frontEndProbe = true;
+        } else if (a == "--front-end-options-probe") {
+            frontEndProbe = true;
+            frontEndOptionsProbe = true;
+        } else if (a == "--front-end-remap-probe") {
+            frontEndProbe = true;
+            frontEndRemapProbe = true;
+        } else if (a == "--front-end-idle-probe") {
+            frontEndProbe = true;
+            frontEndIdleProbe = true;
+            frontEndFrames = 440;
+        } else if (a == "--front-end-mouse-probe") {
+            frontEndProbe = true;
+            frontEndMouseProbe = true;
+        } else if (a == "--front-end-frames") {
+            frontEndFrames = std::max(1, std::atoi(value().c_str()));
         } else if (a == "--every") {
             every = std::max(1, std::atoi(value().c_str()));
         } else {
@@ -671,7 +692,8 @@ int main(int argc, char** argv) {
     cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     player.setSectors(&scene.sectors);
-    player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects);
+    player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
+                           &scene.autoEventObjects);
     player.loadNavigation(worlds);
     player.setLevelMotion(lib, scene.motionObjects);
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
@@ -703,17 +725,88 @@ int main(int argc, char** argv) {
     player.fireUseEngineClock(true);
     const f32 dt = 1.0f / fps;
     if (frontEndProbe) {
+        player.setFireEventLog([](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
+            if (name != "displayStartScreenEvent" && name != "displaySoloMultiEvent" &&
+                name != "displaySoloMultiScrollbarEvent" &&
+                name != "displaySaveScreenEvent" && name != "SetMainMenuPopupEvent") return;
+            std::printf("front hud %u %s %s", fp, name.c_str(), sent ? "sent" : "no movie");
+            for (const auto& arg : args) std::printf(" |%s", arg.c_str());
+            std::printf("\n");
+        });
         player.startFrontEnd();
         i32 previous = player.flowState();
         std::printf("front end frame 0 state %#x\n", previous);
-        for (u32 frame = 1; frame <= 300; ++frame) {
+        for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
+            if (std::getenv("ZD_FRONT_TRACE") && frame % 100 == 0)
+                std::fprintf(stderr, "front probe frame %u\n", frame);
             // 0x1019F440: a Return key at the start screen.
-            input.vk[0x0D] = frame == 30;
+            if (frontEndMouseProbe) {
+                input.vk[0x0D] = frame == 30;
+                input.pointerX = .15f;
+                input.pointerY = .40f;
+                input.mouseX = frame == 50 ? 1.f : 0.f;
+                input.mouseButtons = frame == 65 ? 1 : 0;
+            } else if (frontEndRemapProbe) {
+                // PC options -> keyboard -> remap -> replace Move Forward's
+                // default W with P (0x101A8850 / 0x101B0950).
+                input.vk[0x0D] = frame == 30 || frame == 65 || frame == 110 ||
+                                  frame == 160 || frame == 180;
+                input.vk[0x28] = frame == 50 || frame == 80 || frame == 95 ||
+                                  frame == 130 || frame == 145;
+                input.vk[0x50] = frame == 200;
+                input.vk[0x1B] = frame == 215 || frame == 230;
+            } else if (frontEndIdleProbe) {
+                input.vk[0x0D] = frame == 30 || frame == 60;
+            } else if (frontEndOptionsProbe) {
+                input.vk[0x0D] = frame == 30 || frame == 65 || frame == 100;
+                input.vk[0x28] = frame == 50;
+                input.vk[0x27] = frame == 115;
+                input.vk[0x1B] = frame == 130;
+            } else {
+                input.vk[0x0D] = frame == 30 || frame == 60 ||
+                                 (!std::getenv("ZD_FRONT_HOLD") && (frame == 90 || frame == 120));
+            }
             player.frontEndFrame(dt, input);
+            if (frontEndIdleProbe && (frame == 260 || frame == 320 || frame == 380 || frame == 440)) {
+                if (const cam::View* view = cam::view(0))
+                    std::printf("front idle camera frame %u position %.4f %.4f %.4f sight %.4f %.4f %.4f\n",
+                                frame, view->matrix.at(0, 3), view->matrix.at(1, 3), view->matrix.at(2, 3),
+                                view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
+            }
+            if (std::getenv("ZD_FRONT_TRACE") && (frame == 20 || frame == 40 || (frame >= 60 && frame <= 440 && frame % 20 == 0))) {
+                if (const cam::View* view = cam::view(0))
+                    std::fprintf(stderr, "front view frame %u camera %d pos %.3f %.3f %.3f look %.3f %.3f %.3f focal %.3f\n",
+                                 frame, view->hasCamera, view->matrix.at(0, 3), view->matrix.at(1, 3),
+                                 view->matrix.at(2, 3), view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1), view->focal);
+                if (const auto* mesh = player.objects().loadedObject(0x9CD01A56))
+                    std::fprintf(stderr, "front mesh frame %u pos %.3f %.3f %.3f axes %.4f %.4f %.4f\n", frame,
+                                 mesh->matrix.at(0, 3), mesh->matrix.at(1, 3), mesh->matrix.at(2, 3),
+                                 mesh->matrix.at(0, 0), mesh->matrix.at(0, 1), mesh->matrix.at(0, 2));
+                if (auto* mesh = player.objects().loadedObject(0x9CD01A56))
+                    if (auto* pose = dynamic_cast<skl::Modifier*>(mesh->modifier(skl::kComponent, 0))) {
+                        const auto bone = pose->bone(0x36B0CEC4);
+                        std::fprintf(stderr, "front bone frame %u pos %.4f %.4f %.4f axes %.4f %.4f %.4f\n", frame,
+                                     bone.at(0, 3), bone.at(1, 3), bone.at(2, 3),
+                                     bone.at(0, 0), bone.at(0, 1), bone.at(0, 2));
+                    }
+            }
+            if (sound) {
+                for (snd::System::InstanceId id : player.takeStartedSounds())
+                    std::printf("front sound frame %u %s\n", frame, sound->describe(id).c_str());
+                sound->update(dt);
+                std::vector<f32> pcm(u32(std::lround(f32(sound->outputRate()) * dt)) * 2);
+                sound->render(pcm.data(), u32(pcm.size() / 2));
+                if (std::getenv("ZD_FRONT_TRACE") && frame % 20 == 0) {
+                    f32 peak = 0;
+                    for (f32 sample : pcm) peak = std::max(peak, std::abs(sample));
+                    std::fprintf(stderr, "front pcm frame %u peak %.6f\n", frame, peak);
+                }
+            }
             const i32 state = player.flowState();
             if (state != previous) {
-                std::printf("front end frame %u state %#x level %08X\n", frame, state, player.levelState());
+                std::printf("front end frame %u state %#x level %08X fire0 %zu fire1 %zu\n", frame, state,
+                            player.levelState(), player.fireDrawn(0).size(), player.fireDrawn(1).size());
                 previous = state;
             }
         }

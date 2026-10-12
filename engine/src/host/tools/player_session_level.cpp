@@ -151,6 +151,7 @@ bool PlayerSession::levelSwap(u32 state) {
     projectors_.setSectors(&scene->sectors);
     levelObjects_ = &scene->aiObjects;
     levelZones_ = &scene->zoneObjects;
+    levelEvents_ = &scene->autoEventObjects;
     levelPlaced_ = &scene->placedObjects;
 
     // The new worlds' content: their navigation (the world's load, 0x60E2F0), their objects (the
@@ -179,6 +180,7 @@ bool PlayerSession::levelSwap(u32 state) {
         pending.collision = std::move(collision);
         pending.ai = inAdded(pending.scene->aiObjects);
         pending.zones = inAdded(pending.scene->zoneObjects);
+        pending.events = inAdded(pending.scene->autoEventObjects);
         pending.added = std::move(added);
         for (const k3d::SceneMotionObject& m : pending.scene->motionObjects)
             if (pending.added.count(m.worldKey)) pending.motion.push_back(m);
@@ -192,6 +194,7 @@ bool PlayerSession::levelSwap(u32 state) {
     }
     size_t taken = objects_.loadLevel(inAdded(scene->aiObjects));
     taken += objects_.loadLevelZones(inAdded(scene->zoneObjects));
+    taken += objects_.loadLevelEvents(inAdded(scene->autoEventObjects));
     const double objectMs = mark();
     std::vector<k3d::SceneMotionObject> motion;
     for (const k3d::SceneMotionObject& m : scene->motionObjects)
@@ -242,6 +245,10 @@ bool PlayerSession::levelSwapStep() {
             operation = "zone";
             key = p.zones[p.zoneAt].objectKey;
             p.taken += objects_.loadLevelZones({p.zones[p.zoneAt++]});
+        } else if (p.eventAt < p.events.size()) {
+            operation = "event";
+            key = p.events[p.eventAt].objectKey;
+            p.taken += objects_.loadLevelEvents({p.events[p.eventAt++]});
         } else if (p.motionAt < p.motion.size()) {
             operation = "MOTION";
             key = p.motion[p.motionAt].objectKey;

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "abi/io.h"
+#include <utility>
+#include <vector>
 
 // Window + main loop. The implementation (platform/sdl/) is SDL3's window, events and gamepads
 // with a Metal layer from SDL's Metal view; everything above this layer is plain C++.
@@ -26,6 +28,8 @@ struct Input {
     // The mouse's movement since the last frame while it's captured (or dragged), unscaled by
     // the window (x right, y down, like the game's IO_MouseMove).
     f32 rawMouseX = 0, rawMouseY = 0;
+    // Window-relative pointer for the PC menu's io::Interface vt+0xB8.
+    f32 pointerX = 0, pointerY = 0;
     // XInput's four user indices, read every frame by io::PadInterface.
     XInputPad pads[4];
     bool windowActive = true;  // the game's key tests require the display to be the active window
@@ -81,5 +85,10 @@ void quit();
 
 // The live XInput pad's two motors (0x567910). Called from the engine's io::Interface output.
 void rumble(i32 pad, u16 low, u16 high, u32 durationMs);
+
+// The PC display interface's adapter modes and window reset, implemented by
+// the live SDL window. Headless callers receive an empty mode list.
+std::vector<std::pair<u32, u32>> displayModes();
+void displayPresentationSet(u32 width, u32 height, bool fullscreen, bool vsync);
 
 }  // namespace platform

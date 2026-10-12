@@ -95,8 +95,23 @@ void Objects::clear() {
     objects_.clear();
     serialObjects_.clear();
     worldModifiersPending_.clear();
+    for (const auto& m : worldModifiers_) modifierForget(m.get());
     worldModifiers_.clear();
     models_.clear();
+}
+
+void Objects::modifierTrack(const obj::Modifier* modifier) { modifierHandles_.insert(modifier); }
+
+void Objects::modifierForget(const obj::Modifier* modifier) { modifierHandles_.erase(modifier); }
+
+bool Objects::modifierHandleLive(const zd_MDF* handle) const {
+    return handle && modifierHandles_.contains(obj::Modifier::from(const_cast<zd_MDF*>(handle)));
+}
+
+void Objects::setUniverse(obj::Modifier* universe) {
+    if (universe_) modifierForget(universe_);
+    universe_ = universe;
+    if (universe_) modifierTrack(universe_);
 }
 
 std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
@@ -398,6 +413,17 @@ size_t Objects::loadLevelZones(const std::vector<k3d::SceneAiObject>& objects) {
     return n;
 }
 
+size_t Objects::loadLevelEvents(const std::vector<k3d::SceneAiObject>& objects) {
+    size_t n = 0;
+    for (const k3d::SceneAiObject& so : objects) {
+        bool in = false;
+        for (const obj::GameObject* o : level_) in = in || (!o->destroyed && o->key() == so.objectKey);
+        if (!in && takeIn(so)) ++n;
+    }
+    linkLevelHierarchy();
+    return n;
+}
+
 size_t Objects::loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects) {
     size_t n = 0;
     for (const k3d::SceneAiObject& so : objects) {
@@ -652,6 +678,7 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
                 modifier->setId(modifierId(library_, m.key));
                 if (init) modifier->init();
                 else worldModifiersPending_.push_back(modifier.get());
+                modifierTrack(modifier.get());
                 worldModifiers_.push_back(std::move(modifier));
                 n++;
             }
@@ -717,7 +744,11 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
             copiesDropped_++;
         }
     std::erase_if(worldModifiersPending_, [&](const obj::Modifier* m) { return worlds.count(m->objectKey()) != 0; });
-    std::erase_if(worldModifiers_, [&](const std::unique_ptr<obj::Modifier>& m) { return worlds.count(m->objectKey()) != 0; });
+    std::erase_if(worldModifiers_, [&](const std::unique_ptr<obj::Modifier>& m) {
+        if (!worlds.count(m->objectKey())) return false;
+        modifierForget(m.get());
+        return true;
+    });
     return n;
 }
 

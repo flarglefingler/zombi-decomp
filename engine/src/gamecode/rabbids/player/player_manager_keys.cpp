@@ -2,9 +2,12 @@
 // (docs/formats/fire.md 6), the pads' tables the HUD's icons come from (7.1), and the platform
 // the movies draw their buttons for.
 
+#include <algorithm>
 #include <string>
 
 #include "rabbids/interfaces.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/flow/save_manager.h"
 #include "rabbids/player/player_manager.h"
 
 namespace rabbids {
@@ -92,8 +95,10 @@ void PlayerManager::zd_Reset() {
         for (size_t slot = 0; slot < bindings_.size() && slot < 0x80; slot++)
             for (u32 a : bindings_[slot])
                 if (a != 0xFFFFFFFFu && keyIndex(a) < keyTable_.size()) keyTable_[keyIndex(a)] = i32(slot);
+        defaultKeyTable_ = keyTable_;
         keyTableFilled_ = true;  // +0x10B0
     }
+    if (Universe* universe = Universe::instance()) universe->saves().optionsApply();
     keyMappingSend();
 }
 
@@ -104,6 +109,67 @@ const char* PlayerManager::keyName(i32 action) const {
     if (slot < 0) return "NONE";
     const char* name = keyLayout_ == 0 && slot < 128 ? kKeyNames[slot] : nullptr;
     return name ? name : "~TBL~";
+}
+
+i32 PlayerManager::keySlot(i32 action) const {
+    const size_t at = keyIndex(u32(action));
+    return at < keyTable_.size() ? keyTable_[at] : -1;
+}
+
+i32 PlayerManager::keyDefaultSlot(i32 action) const {
+    const size_t at = keyIndex(u32(action));
+    return at < defaultKeyTable_.size() ? defaultKeyTable_[at] : -1;
+}
+
+const char* PlayerManager::keySlotName(i32 slot) const {
+    if (slot < 0) return "NONE";
+    const char* name = keyLayout_ == 0 && slot < 128 ? kKeyNames[slot] : nullptr;
+    return name ? name : "~TBL~";
+}
+
+bool PlayerManager::keyRemap(i32 action, i32 slot) {
+    // 0x10001640 writes the current table's group + 4 and marks +0x429
+    // dirty. The key tests and the name getter read this half. Keep the
+    // slot-to-actions view used by readActions in step with that table.
+    const size_t at = keyIndex(u32(action));
+    if (at >= keyTable_.size() || slot < -1 || slot >= 128) return false;
+    const i32 old = keyTable_[at];
+    keyTable_[at] = slot;
+    if (old >= 0 && old < i32(bindings_.size())) {
+        auto& actions = bindings_[old];
+        actions.erase(std::remove(actions.begin(), actions.end(), u32(action)), actions.end());
+    }
+    if (slot >= 0 && slot < i32(bindings_.size())) {
+        auto& actions = bindings_[slot];
+        if (std::find(actions.begin(), actions.end(), u32(action)) == actions.end())
+            actions.push_back(u32(action));
+    }
+    keyMappingSend();
+    return true;
+}
+
+void PlayerManager::keyBindingsLoad(const std::vector<i32>& slots) {
+    // 0x10001C30 copies 0x84 words from Options.keyBindings and replaces
+    // invalid slots with the original half of the table. Thus a deleted
+    // binding (-1) returns to its default after loading, as in the DLL.
+    if (slots.size() != 0x84 || defaultKeyTable_.size() != 0x84) return;
+    for (size_t i = 0; i < slots.size(); ++i) {
+        const i32 slot = slots[i] < 0 || slots[i] > 128 ? defaultKeyTable_[i] : slots[i];
+        if (slot == keyTable_[i]) continue;
+        const i32 group = i32(i / 0x21), low = i32(i % 0x21);
+        const u32 action = u32((group << 8) | low);
+        if (slot >= 0 && slot < 128) keyRemap(i32(action), slot);
+    }
+    keyMappingSend();
+}
+
+std::vector<i32> PlayerManager::keyBindingsSave() const { return keyTable_; }
+
+i32 PlayerManager::keySlotJustPressed() const {
+    // 0x100013D0 scans the 128 table slots in order, excluding slot zero.
+    for (i32 slot = 1; slot < 128; ++slot)
+        if (zd_KeySlotJustPressed(slot, false)) return slot;
+    return -1;
 }
 
 void PlayerManager::keyMappingSend() const {
@@ -151,7 +217,7 @@ void PlayerManager::initializeEventSend() {
     if (pad < 0) pad = 0;
     const i32 platform = g_io_Interface && g_io_Interface->zd_PadExists(pad) &&
                                  g_io_Interface->zd_PadInUse(pad)
-                             ? 1
+                             ? options.controllerIcons + 1  // 0x101990B0, global +0x10D8
                              : 0;
     if (zd_Player* p = slot(0)) {
         p->pad = pad;

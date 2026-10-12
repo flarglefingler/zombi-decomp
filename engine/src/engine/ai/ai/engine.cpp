@@ -16,6 +16,7 @@ Engine::Engine(wor::Objects& objects, wor::WorldCallbacks& callbacks)
 const AIFunctionTable* Engine::zd_FunctionTableGet() { return &functionTable(); }
 
 Model* Engine::zd_ModelGet(zd_MDF* aiModifier) {
+    if (!objects_.modifierHandleLive(aiModifier)) return nullptr;
     obj::Modifier* m = obj::Modifier::from(aiModifier);
     return m ? m->model() : nullptr;
 }

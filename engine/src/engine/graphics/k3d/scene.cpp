@@ -9,6 +9,7 @@
 
 #include "core/log.h"
 #include "k3d/object_volume.h"
+#include "k3d/event_modifier.h"
 #include "obj/group.h"
 #include "obj/object.h"
 #include "wor/group.h"
@@ -433,6 +434,20 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             placedObject.renderedAtLoad = !((!showHidden || !hideNames.empty()) && !rendered(li));
             if (o.component(obj::kComponentAi)) scene.aiObjects.push_back(placedObject);
             else if (o.component(obj::kComponentZone)) scene.zoneObjects.push_back(placedObject);
+            else if (const res::Ref* eve = o.component(obj::kComponentEvents)) {
+                // 0x6FF6B0 copies track bit 0x100 into its running state at
+                // reset. An EVE needs no AI component to run: the menu's
+                // CineEVT_CamsSnap is one such placed object.
+                try {
+                    auto event = EventModifier::load(lib, eve->key, objectKey);
+                    const auto& tracks = event->component().timeline.tracks;
+                    if (std::any_of(tracks.begin(), tracks.end(), [](const EventTrackRef& t) {
+                            return (t.flags & 0x100) != 0;
+                        })) scene.autoEventObjects.push_back(placedObject);
+                } catch (const std::exception& e) {
+                    LOG_WARN("event object %08X: %s", objectKey, e.what());
+                }
+            }
             scene.placedObjects.push_back(std::move(placedObject));
 
             // Not rendered from load (control flag 0x10 clear, here or up the father chain): its

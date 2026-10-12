@@ -31,6 +31,11 @@ Two things happen at different moments: the **snapshot** (`0x101C0020`) copies t
 | `+0xED0` | `0xF` | `0x101BF5B0` / `0x101BF900` | `rabbids_save::Versus` (`0x101B7AE0`) |
 | `+0xED4` | `0x10` | `0x101BF500` / `0x101BFA60` | a slot's data file [I] |
 
+The front-end slot list calls `0x101BCD90` for each `ProfileInfo`; the host's
+`SaveManager::slotInfo` reads `ZombiU_info_N` through the save interface and
+reflected reader. A missing or invalid STMF record is an empty slot
+(`0x101BD250`). This is separate from restoring `ZombiU_data_N`.
+
 Each operation queues jobs (`SM+0xF0C`, objects with vtables `0x10337690`, `0x103376C0`, `0x103376D0`, `0x10337710`: wait, write, read [I]) that call `savegame::SaveInterface` (DLL global `0x1039A114`: vt+`0x34` an operation on a named file, vt+`0x44` the read buffer, vt+`0x48` its release, vt+`0x4C` the list of saves, vt+`0x50` busy).
 
 ## 3. What a save holds [V]
@@ -42,7 +47,7 @@ The serialised classes (the engine's reflection writer, `reflx::IdentifiableServ
 - **`worlds`**: one `rabbids_save::World` **per map id** (`0x101BCB90`: the current map is `GF+0xA8`; records of `0xD8` bytes at `SM+0xD44`), each a list per class of records keyed by the object's key (`0x101B7600`: the object's vt+`0x60`, a record made on first use): `lootInventories` (`rabbids_save::LootInventory`), `sequencerLDComplete` (`rabbids_save::SequencerLD`: `complete`, `details`; scripts.md 3), `doors` (`rabbids_save::Door`: its state, `unlockedBlockers`), `spawnerTemplates` (`dontRespawn`), `activatorEvents`, `pickableObjects` (`taken`), `ladders` (`unfold`), `C4Walls` (`explosed`), `mountedWeapons` (`ammoRemaining`), `hordes`, `scannerPickables`, `dialogsByMission` (`index`), and the CCTV hubs (`rabbids_save::HUB_CCTV` `scanned`); each record names its object (`rabbids_save::AIModelRef` `ownerKey`).
 - **`missionProgression`**: per mission {`missionId`, `active`, `validated`, `objectives` [{`objectiveId`, `active`, `validated`}]}.
 - the rest: `shortcuts` (`unlockedShortcuts`), `playerManager` (`characters`), `tutorials`, `ressourceDistribution` (`deeLettersUnlocked`…), `HUBStatus` (`scannedHub`), `gamemanual`, `notebook` (the pages found).
-- **`rabbids_save::Global`** (`0x323FBC90`): `version`, `options` (key bindings (165), the PC's resolution, full screen, V-sync, anti-aliasing, field of view, mouse sensitivity and inversion, volume, languages, subtitles, the pad's options…), `globalAchievements`, `survivorHighScore`, `progressionMaskChicken` / `Normal` / `Survival` (the missions completed per difficulty, 5.2 of scripts.md), `uplay`.
+- **`rabbids_save::Global`** (`0x323FBC90`): `version`, `options` (165 serialized key-binding entries, of which `0x10001E60` copies 132 active PC slots; resolution, full screen, V-sync, anti-aliasing, field of view, mouse sensitivity and inversion, volume, languages, subtitles, the pad's options…), `globalAchievements`, `survivorHighScore`, `progressionMaskChicken` / `Normal` / `Survival` (the missions completed per difficulty, 5.2 of scripts.md), `uplay`.
 - **`rabbids_save::Versus`**: the multiplayer scoreboard.
 
 **The inventory in the save**: the player state's `inventoryLayout` is the backpack application's slots one to one ({`type`, `count`, `countMax`}, 10 slots and 6 holsters; [../firearms.md](../firearms.md) 2.3: `AppInventory`'s 30 slots of `0x1C`, the load `0x101F9610` clamping each), `inventoryState.currentItem` the equipped item; the dead survivor's zombie carries an `InventoryContent` (`items` [{`type`, `count`}]); the quest items are separate (`questItemsState`).

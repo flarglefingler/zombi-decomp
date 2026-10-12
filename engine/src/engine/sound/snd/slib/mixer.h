@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <atomic>
 #include <mutex>
 #include <span>
 #include <vector>
@@ -55,6 +56,9 @@ public:
     void setFilter(VoiceId id, f32 lowHz, f32 highHz, f32 oneOverQ);
     void setReverbSend(VoiceId id, f32 gain);
     void setReverb(const ReverbSettings& settings);
+    // Mastering voice's linear output scalar. The retail options feed
+    // volume/100 to this stage (DLL 0x101A0D00 -> 0x10004820).
+    void setMasterGain(f32 gain) { masterGain_.store(gain, std::memory_order_relaxed); }
     // Stops with a short ramp to silence (no click).
     void stop(VoiceId id);
     // A paused voice reads and outputs nothing (its delay waits too) until it's resumed (SLib's
@@ -81,6 +85,7 @@ private:
     Reverb reverb_;
     std::vector<f32> reverbSends_;
     VoiceId nextId_ = 1;
+    std::atomic<f32> masterGain_{1.0f};
 };
 
 }  // namespace snd

@@ -1,14 +1,19 @@
 #include "rabbids/hud/hud_crosshair.h"
 
 #include "rabbids/interfaces.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 
 namespace rabbids {
 
 namespace {
 // [I] The game flags (DAT_10379E8C +0x10CC -> +0x84: bits 6 and 12, the multiplayer's keyboard
-// player) and the universe's +0x10D4 the crosshairs read are taken as clear: there's no game flow
+// player) are taken as clear. The universe's +0x10D4 is read from its saved options.
 constexpr bool kMultiplayerKeyboard = false;
-constexpr bool kUniverseHidesCrosshairs = false;  // DAT_10379E8C +0x10D4
+bool universeHidesCrosshairs() {
+    const Universe* u = Universe::instance();
+    return u && u->saves().optionBool("noCrosshair", false);
+}
 }  // namespace
 
 zd_Viseur::zd_Viseur(const std::string& dpsId, u32 player) : zd_Crosshair(player), dpsId_(dpsId) {}
@@ -45,7 +50,7 @@ void zd_Viseur::update(f32) {
     if (kMultiplayerKeyboard || (bits_ & 4)) fire->movieElementSetScale(player_, element_, scaleX_, scaleY_);
     fire->movieElementSetAlpha(player_, element_, alpha_);
     fire->movieElementGotoFrame(player_, element_, (bits_ & 2) ? frame_ + 400 : frame_, false);
-    fire->movieElementSetVisible(player_, element_, (bits_ & 1) && !kUniverseHidesCrosshairs);
+    fire->movieElementSetVisible(player_, element_, (bits_ & 1) && !universeHidesCrosshairs());
 }
 
 void zd_Viseur::elementCreate() {

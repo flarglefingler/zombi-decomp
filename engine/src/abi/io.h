@@ -34,6 +34,8 @@ public:
     // 0x10001A80 / 0x10001840 / 0x10001960 only test keys and pads when the game's display is
     // the active window. The host supplies that state in place of GetActiveWindow.
     virtual bool zd_WindowActive() const = 0;
+    // vt+0xB8, read by the main menu's 0x10009A60/0x10007F70 hit tests.
+    virtual void zd_MousePosition(core::Vec3* out) const = 0;
     // io::Interface vt+0xBC: pad, motor (0/1), force 0..1, duration in seconds.
     virtual void zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) = 0;
 

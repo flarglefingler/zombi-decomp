@@ -320,6 +320,25 @@ void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& 
 }
 
 FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h) {
+    // 0x5A02B0 builds a 256-entry gamma ramp and sets it on the D3D device
+    // after the frame. [I] Metal has no per-window hardware ramp: render the
+    // entire retail frame (including FIRe) into a temporary target, then map
+    // its final eight-bit colour into the drawable. The developer overlay is
+    // host-only and is drawn after this conversion.
+    MTLRenderPassDescriptor* frameOutput = output;
+    if (std::fabs(displayGamma - 1.0f) > 1e-5f) {
+        if (!gammaTarget || gammaTarget.width != w || gammaTarget.height != h) {
+            MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                                                                                    width:w height:h mipmapped:NO];
+            d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+            d.storageMode = MTLStorageModePrivate;
+            gammaTarget = [device newTextureWithDescriptor:d];
+        }
+        frameOutput = [MTLRenderPassDescriptor renderPassDescriptor];
+        frameOutput.colorAttachments[0].texture = gammaTarget;
+        frameOutput.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        frameOutput.colorAttachments[0].storeAction = MTLStoreActionStore;
+    }
     encodeVideo(cb);
     const auto cpuStart = std::chrono::steady_clock::now();
     if (debug.profile && !profilerStore) {  // switched on while running
@@ -378,13 +397,22 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     depthCull.distance = 0;
     encodeStr(cb, w, h);  // 0x47FD00: STR quads flush before 0x4B8F70's post chain.
     { core::perf::Scope scope(core::perf::PostEncode);
-      encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats); }
-    encodeFullScreenVideo(cb, output, w, h);
-    encodeBootImage(cb, output, w, h);
-    if (debug.collision && ensureCollision()) encodeCollision(cb, output, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
-    if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, output, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
+      encodePost(cb, frameOutput, cam, w, h, vs, fu, vp, refraction, stats); }
+    encodeFullScreenVideo(cb, frameOutput, w, h);
+    encodeBootImage(cb, frameOutput, w, h);
+    if (debug.collision && ensureCollision()) encodeCollision(cb, frameOutput, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
+    if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
     { core::perf::Scope scope(core::perf::FireEncode);
-      if (!firePlayers.empty()) encodeFire(cb, output, w, h); }  // the HUD (fire.mm)
+      if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h); }  // the HUD (fire.mm)
+    if (frameOutput != output) {
+        id<MTLRenderCommandEncoder> e = beginPass(cb, output, "display: gamma ramp");
+        [e setRenderPipelineState:gammaPass];
+        const f32 inverse = 1.0f / displayGamma;
+        [e setFragmentBytes:&inverse length:sizeof(inverse) atIndex:0];
+        [e setFragmentTexture:gammaTarget atIndex:0];
+        [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [e endEncoding];
+    }
     if (overlay) overlay((__bridge void*)cb, (__bridge void*)output.colorAttachments[0].texture, w, h);  // the host's
     if (profiler)
         profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
@@ -1096,6 +1124,7 @@ void Renderer::Impl::pickWithMeshParticles(const Camera& cam, u32 w, u32 h, u32 
 }
 
 void Renderer::setFire(std::vector<fire::Player*> players) { impl_->firePlayers = std::move(players); }
+void Renderer::setDisplayGamma(f32 gamma) { impl_->displayGamma = std::max(0.01f, gamma); }
 void Renderer::setOverlay(Overlay overlay) { impl_->overlay = std::move(overlay); }
 
 void Renderer::advance(f32 dt) { impl_->advance(dt); }

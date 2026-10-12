@@ -205,13 +205,16 @@ std::unique_ptr<fire::Player> makeFirePlayer(const big::Library& library, const 
 render::Camera playerCamera(const tools::PlayerSession& player, u32 display = 0) {
     render::Camera c;
     const cam::View* v = cam::view(display);
-    const core::Mat4& m = display == 0 ? player.viewMatrix() : v->matrix;
+    // A cinematic camera can own TV view 0 even when no playable actor exists
+    // (CineCAM in the outgame world). CAM_ViewMatrixSet receives that camera's
+    // matrix at the views manager's frame end, 0x102E0C10/0x64A4C0.
+    const core::Mat4& m = v && v->hasCamera ? v->matrix : player.viewMatrix();
     c.position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
     c.look = {m.at(0, 1), m.at(1, 1), m.at(2, 1)};
     c.up = {m.at(0, 2), m.at(1, 2), m.at(2, 2)};
     c.yaw = std::atan2(c.look.y, c.look.x);
     c.pitch = std::asin(std::fmax(-1.0f, std::fmin(1.0f, c.look.z)));
-    c.fovY = display == 0 ? player.fovY() : v->focal;
+    c.fovY = v && v->hasCamera ? v->focal : player.fovY();
     return c;
 }
 
@@ -250,11 +253,17 @@ std::vector<fire::Player*> pcPlayerFire(tools::PlayerSession& player, u32 captur
 
 std::vector<k3d::VisualItem> pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
     auto items = player.visualItems();
-    // 0x47D820 / 0x47F5E0 collect only instances whose viewport mask includes the rendered
-    // view's bit. The sniper's activation (0x101D8090) clears bit 0 on the first-person puppet,
-    // while 0x101D6100 sets it on the iron-sight model, for view 0 where its camera is.
-    const u32 bit = 1u << pcPlayerView(captureDisplay);
-    std::erase_if(items, [bit](const k3d::VisualItem& item) { return (item.viewportVisibility & bit) == 0; });
+    // 0x47D820's render-instance test requires the view's first visibility mask and
+    // rejects any bit in its second mask. 0x102E0040 puts 0x10000 (player) and
+    // 0x20000 (NPC) in that second mask for cinematic views. The sniper's
+    // 0x101D8090 clears view 0 on the first-person puppet; 0x101D6100
+    // enables it on the iron-sight model.
+    const cam::View* view = cam::view(pcPlayerView(captureDisplay));
+    const u32 required = view && view->displayFlags ? view->displayFlags : 1u << pcPlayerView(captureDisplay);
+    const u32 excluded = view ? view->displayFlags2 : 0;
+    std::erase_if(items, [required, excluded](const k3d::VisualItem& item) {
+        return (item.viewportVisibility & required) != required || (item.viewportVisibility & excluded) != 0;
+    });
     return items;
 }
 
@@ -310,6 +319,8 @@ io::Input rawInput(const platform::Input& in) {
     r.wheel = i32(std::lround(in.scroll * 120.0f));
     r.mouseX = in.rawMouseX;
     r.mouseY = in.rawMouseY;
+    r.pointerX = in.pointerX;
+    r.pointerY = in.pointerY;
     for (int i = 0; i < 4; i++) r.pads[i] = in.pads[i];
     r.windowActive = in.windowActive;
     return r;
@@ -421,7 +432,37 @@ public:
     }
 
     void update(f32 dt, const platform::Input& in) override {
-        // Enter starts play mode; Esc (escape()) leaves it
+        const bool logos = startup_ && !startup_->done();
+        if (logos) {
+            // 0xBC1F10 / 0x6AF890: the EXE's boot table completes before the
+            // DLL's outgame loader. Its Bink audio uses the shared mixer.
+            startup_->update(dt);
+            if (startup_->frame()) renderer_.setEventVideoFrames({{0, 0, true, startup_->frame()}});
+            else renderer_.setEventVideoFrames({});
+            renderer_.setBootImage(startup_->imageKey(), startup_->imageAlpha());
+        } else if (retailBoot_) {
+            if (!frontEndStarted_) {
+                play_.player->displayModesSet(platform::displayModes());
+                renderer_.setEventVideoFrames({});
+                renderer_.setBootImage(0, 0);
+                play_.player->startFrontEnd();
+                frontEndStarted_ = true;
+            }
+            io::Input input = rawInput(in);
+            if (frontEscapeQueued_) input.vk[0x1B] = true;
+            play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), input);
+            u32 displayW = 0, displayH = 0;
+            bool fullscreen = false, vsync = true;
+            if (play_.player->displayPresentationTake(displayW, displayH, fullscreen, vsync))
+                platform::displayPresentationSet(displayW, displayH, fullscreen, vsync);
+            frontEscapeQueued_ = false;
+            if (play_.player->quitRequested()) platform::quit();
+            frontEndFrameSeen_ = true;
+            playing_ = play_.player->spawned() && play_.player->flowState() == 0x14;
+            camera_ = pcPlayerCamera(*play_.player);
+            if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
+        } else {
+        // Enter starts the inspection session; Esc (escape()) leaves it.
         const bool enter = in.vk[0x0D];
         if (enter && !enterHeld_ && !playing_) startPlay();
         enterHeld_ = enter;
@@ -460,9 +501,10 @@ public:
             updateFreeFly(dt, in);
             if (!hud_) renderer_.setFire({});  // flying is the viewer's, not the game's: no HUD
         }
+        }
         // The run-time objects' lights (the player's torch) as the last frame left them; while
         // flying they stay where the player is
-        if (play_.player) {
+        if (play_.player && !logos) {
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
@@ -493,12 +535,17 @@ public:
     // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
     // The sound world heard (an area change's new one)
     void setSound(snd::SoundWorld* sound) { sound_ = sound; }
+    void setRetailBoot(const big::Library& library, snd::Mixer* mixer) {
+        retailBoot_ = true;
+        startup_ = std::make_unique<bink::Startup>(library, mixer);
+    }
     void setHud(fire::Player* player, bool plays) {
         hud_ = player;
         hudPlays_ = plays;
     }
 
     void render(void* commandBuffer, void* pass, u32 width, u32 height) override {
+        renderer_.setDisplayGamma(play_.player ? play_.player->displayGamma() : 1.0f);
         stats_ = renderer_.encode(commandBuffer, pass, camera_, width, height);
         if (captureLeft_ > 0) captureFrame(commandBuffer, pass, width, height);
     }
@@ -535,6 +582,12 @@ public:
     }
 
     bool escape() override {
+        if (retailBoot_) {
+            // SDL reserves Esc for the app handler; the PC menu reads VK_ESCAPE
+            // through IO_KeyboardKeyJustPressed (0x10007D40).
+            frontEscapeQueued_ = true;
+            return true;
+        }
         if (!playing_) return false;
         // Back to flying, from the player's eye
         playing_ = false;
@@ -551,6 +604,9 @@ public:
     bool playing() const { return playing_; }
 
 private:
+    std::unique_ptr<bink::Startup> startup_;
+    bool retailBoot_ = false, frontEndStarted_ = false, frontEndFrameSeen_ = false;
+    bool frontEscapeQueued_ = false;
     fire::Player* hud_ = nullptr;
     bool hudPlays_ = false;
 
@@ -676,6 +732,7 @@ int main(int argc, char** argv) {
     std::string worLog;
     bool worLogProvided = false;
     std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg, strTest;
+    std::string frontEndScreen;  // --front-end-screen start|main|slots|options|controller with --screenshot
     bool allSlots = false;
     bool listWogs = false;
     std::string listFilter;
@@ -736,6 +793,7 @@ int main(int argc, char** argv) {
             if (i + 1 < argc && argv[i + 1][0] != '-') listFilter = argv[++i];
         }
         else if (a == "--screenshot") screenshot = value();
+        else if (a == "--front-end-screen") frontEndScreen = value();
         else if (a == "--str-test") strTest = value();  // renderer fixture: text through FONTS.mat/FOD
         else if (a == "--display") {
             const std::string v = value();
@@ -920,7 +978,9 @@ int main(int argc, char** argv) {
         bootState = key;
         stateWorlds = wor::worldsToLoad(library, key);  // (slot 0: the session's, whatever --all-slots shows)
     }
-    if (worlds.empty()) {
+    const bool retailBoot = worlds.empty() && wogArg.empty() && mapPart.empty() &&
+                            (screenshot.empty() || !frontEndScreen.empty());
+    if (worlds.empty() && !retailBoot) {
         LOG_ERROR("no worlds given (pass world keys, or --map <path part>)");
         return 2;
     }
@@ -1039,9 +1099,11 @@ int main(int argc, char** argv) {
         playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
         playState.player->setLocalSecond(localSecond);
         playState.player->setSectors(&scene.sectors);
-        playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects);
+        playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
+                                          &scene.autoEventObjects);
         // The level state the boot loaded: --wog's, or [I] a world list's first world
-        playState.player->setLevelState(bootState ? bootState : worlds.front(), bootState ? stateWorlds : worlds);
+        if (!retailBoot)
+            playState.player->setLevelState(bootState ? bootState : worlds.front(), bootState ? stateWorlds : worlds);
         playState.player->loadNavigation(worlds);
         playState.player->setLevelMotion(library, scene.motionObjects);
         playState.player->setLevelWorlds(worlds);
@@ -1067,6 +1129,59 @@ int main(int argc, char** argv) {
                     playState.player.get(), [&camera]() -> render::Camera& { return camera; }, [play] { return play; }, {}});
 
     if (!screenshot.empty()) {
+        if (!frontEndScreen.empty()) {
+            if (!playState.player || (frontEndScreen != "start" && frontEndScreen != "main" &&
+                                      frontEndScreen != "slots" && frontEndScreen != "options" &&
+                                      frontEndScreen != "controller" && frontEndScreen != "controls" &&
+                                      frontEndScreen != "keyboard" && frontEndScreen != "remap" &&
+                                      frontEndScreen != "display" && frontEndScreen != "sound" &&
+                                      frontEndScreen != "language" && frontEndScreen != "credits")) {
+                LOG_ERROR("--front-end-screen needs a menu page and the gamecode");
+                return 2;
+            }
+            tools::PlayerSession& player = *playState.player;
+            player.fireUseEngineClock(true);
+            player.startFrontEnd();
+            const bool category = frontEndScreen != "start" && frontEndScreen != "main" &&
+                                  frontEndScreen != "slots" && frontEndScreen != "options";
+            const i32 categoryRow = frontEndScreen == "controller" ? 0 : frontEndScreen == "controls" ? 1 :
+                                    frontEndScreen == "keyboard" || frontEndScreen == "remap" ? 2 :
+                                    frontEndScreen == "display" ? 3 : frontEndScreen == "sound" ? 4 :
+                                    frontEndScreen == "language" ? 5 : 7;
+            const u32 enterCategory = 80 + 15 * u32(categoryRow);
+            const u32 stop = frontEndScreen == "start" ? 24 :
+                             frontEndScreen == "main" ? 120 :
+                             frontEndScreen == "slots" ? 80 :
+                             frontEndScreen == "options" ? 90 :
+                             frontEndScreen == "remap" ? enterCategory + 75 :
+                             frontEndScreen == "credits" ? enterCategory + 600 : enterCategory + 35;
+            for (u32 frame = 1; frame <= stop; ++frame) {
+                io::Input input;
+                if (frontEndScreen != "start") input.vk[0x0D] = frame == 30;
+                if (frontEndScreen == "slots") input.vk[0x0D] = frame == 60 || frame == 30;
+                if (frontEndScreen == "options" || category) {
+                    input.vk[0x28] = frame == 50;
+                    for (i32 row = 0; row < categoryRow && category; ++row)
+                        if (frame == 80 + 15 * u32(row)) input.vk[0x28] = true;
+                    input.vk[0x0D] = frame == 30 || frame == 65 ||
+                                     (category && frame == enterCategory) ||
+                                     (frontEndScreen == "remap" && frame == enterCategory + 45);
+                    if (frontEndScreen == "remap")
+                        input.vk[0x28] = input.vk[0x28] || frame == enterCategory + 20 ||
+                                         frame == enterCategory + 35;
+                }
+                player.frontEndFrame(1.0f / 60.0f, input);
+                renderer.advance(1.0f / 60.0f);
+                particles.update(1.0f / 60.0f);
+            }
+            renderer.setFire(pcPlayerFire(player));
+            renderer.setDisplayGamma(player.displayGamma());
+            renderer.setObjectPlacements(player.placements());
+            camera = pcPlayerCamera(player);
+            const bool ok = renderer.renderToPng(camera, width, height, screenshot);
+            LOG_INFO("front end %s: %s", frontEndScreen.c_str(), ok ? screenshot.c_str() : "render failed");
+            return ok ? 0 : 1;
+        }
         // Screenshots run the game clocks for a while first (default 10 s), at 30 frames per
         // second, so animated materials and effects are deterministic and running.
         const f32 runFor = startTime >= 0 ? startTime : 10.0f;
@@ -1399,6 +1514,8 @@ int main(int argc, char** argv) {
         });
     Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);
     viewerOf = &viewer;
+    if (retailBoot && playState.player)
+        viewer.setRetailBoot(library, soundSystem ? &soundSystem->mixer() : nullptr);
     viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
     // devconsole: the console's handler around the viewer's
     platform::AppHandler& handler =

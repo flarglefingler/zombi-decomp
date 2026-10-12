@@ -29,6 +29,7 @@ struct ObjectRef {
 class GameObject final : public zd_OBJ {
 public:
     GameObject(wor::Objects& world, u32 key, bool inWorld) : world_(world), key_(key), inWorld_(inWorld) {}
+    ~GameObject();
     GameObject(const GameObject&) = delete;
     GameObject& operator=(const GameObject&) = delete;
 

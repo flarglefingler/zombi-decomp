@@ -98,6 +98,8 @@ public:
     // queries meet them (the zombies' crawl zones: BunnyPuppet's 0x1008DA80). [I] The game's world
     // runs every object of its worlds (docs/deviations.md T22). Returns how many were taken in.
     size_t loadLevelZones(const std::vector<k3d::SceneAiObject>& objects);
+    // Engine EVE objects with a play-on-load track, including those with no AI.
+    size_t loadLevelEvents(const std::vector<k3d::SceneAiObject>& objects);
     // The level's objects whose MOTION component has a body that isn't static and that have no
     // gamecode instance (the props: packages, cones, carts, drums; keyframed shelves), taken in as
     // loadLevel takes its objects: their MOTION modifier makes its entity as it enters the world,
@@ -171,7 +173,7 @@ public:
 
     // The AI universe (the exe's ai::Manager +0x24, ai/universe.h): the world's frame applies it
     // first in the object pass, whatever the pause (0x601010 -> 0x61DDA0 for the main world, +8 & 1)
-    void setUniverse(obj::Modifier* universe) { universe_ = universe; }
+    void setUniverse(obj::Modifier* universe);
 
     // The pause (WOR_PauseApply / WOR_UnPauseApply, wor/natives.h) of level 0 or 1: the world's
     // flags (PTR_DAT_00D32724 +8) 0x1000 / 0x2000, and each object of the world then pausable (not
@@ -259,6 +261,12 @@ public:
     // The world's end: its objects, models and world modifiers destroyed (their modifiers' and
     // gamecode instances' destructors run while the engine's interfaces still exist)
     void clear();
+    // Host lifetime index: a DLL trigger may retain a modifier handle across
+    // an area unload. Its model lookup must return null once that modifier is
+    // deleted (0x102FE8D0 / ai::EngineInterface vt+0x1C).
+    void modifierTrack(const obj::Modifier* modifier);
+    void modifierForget(const obj::Modifier* modifier);
+    bool modifierHandleLive(const zd_MDF* handle) const;
 
 private:
     std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);
@@ -293,6 +301,7 @@ private:
     lyn::UserManager* users_ = nullptr;
     WorldCallbacks* worldCallbacks_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
+    std::unordered_set<const obj::Modifier*> modifierHandles_;
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
     std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
     std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)

@@ -236,6 +236,26 @@ bool Interface::isMovieElementVisible(u32 player, i32 element) {
     return t.object && t.object->visible();
 }
 
+namespace {
+bool elementPair(const Target& t, const char* first, const char* second, f32* a, f32* b) {
+    if (!t.object || !a || !b) return false;
+    as::Value va, vb;
+    if (!as::getDisplayProperty(*t.rt, *t.object, first, va) ||
+        !as::getDisplayProperty(*t.rt, *t.object, second, vb)) return false;
+    *a = f32(t.rt->toNumber(va));
+    *b = f32(t.rt->toNumber(vb));
+    return true;
+}
+}  // namespace
+
+bool Interface::zd_MovieElementSizeGet(u32 player, i32 element, f32* width, f32* height) {
+    return elementPair(target(manager_, player, element), "_width", "_height", width, height);
+}
+
+bool Interface::zd_MovieElementPosGet(u32 player, i32 element, f32* x, f32* y) {
+    return elementPair(target(manager_, player, element), "_x", "_y", x, y);
+}
+
 // 0x6E5490: a registered listener (its +4 not −1) is refused with 2, a full table with 3; else
 // the first free slot (the interface's free list, +0x28 / +0x2C [I: lowest first])
 i32 Interface::zd_ListenerAdd(FIRe::zd_Listener* listener) {

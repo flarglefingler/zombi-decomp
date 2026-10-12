@@ -48,7 +48,8 @@ const char* DialogSdk::zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub
     // then 0x6E2430: the line's string
     const TextFile::Entry* e = entry(txt, txtRank, txdRank, sub);
     const Line* l = e ? line(e->lineKey) : nullptr;
-    return l ? l->languages.front().text.c_str() : nullptr;
+    const size_t language = size_t(zd_TextLanguageGet());
+    return l && language < l->languages.size() ? l->languages[language].text.c_str() : nullptr;
 }
 
 u32 DialogSdk::zd_EntryUser0Get(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) {

@@ -258,28 +258,46 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
     // 0x845750: type zero has no order payload; the last key of each of the
     // nine shipped camera CINA tracks is this terminal cue.
     if (core::readU16(data.data() + p + 6) == 0) return std::nullopt;
-    if (cue.payloadSize != 94 || core::readU16(data.data() + p + 6) != 1 ||
+    if (cue.payloadSize < 94 || core::readU16(data.data() + p + 6) != 1 ||
         core::readU32(data.data() + p + 9) != 0xffffffff ||
         core::readU32(data.data() + p + 13) != 2 || data[p + 17] != 0)
         return std::nullopt;
     EventCameraValue value;
     value.flags = data[p + 8];
     // 0x844160 reads each m_Rot*.m_type followed by its value and two
-    // interpolation parameters; 0x6FE7E0 type 1 is the linear channel.
+    // interpolation parameters. 0x6FE7E0 evaluates type 1 linearly, type
+    // 2 as a hold and type 3 as a cubic (0x6FE890). The outgame menu's
+    // fixed/transition camera orders use types 2 and 3 respectively.
     f32* angles[] = {&value.rotationDegrees.x, &value.rotationDegrees.y, &value.rotationDegrees.z};
     for (size_t axis = 0; axis < 3; ++axis) {
         const size_t at = p + 18 + axis * 16;
-        if (core::readU32(data.data() + at) != 1 ||
-            core::readF32(data.data() + at + 8) != 1.0f ||
-            core::readF32(data.data() + at + 12) != 1.0f) return std::nullopt;
+        value.rotationType[axis] = core::readU32(data.data() + at);
+        if (value.rotationType[axis] < 1 || value.rotationType[axis] > 3) return std::nullopt;
         *angles[axis] = core::readF32(data.data() + at + 4);
+        value.rotationParam0[axis] = core::readF32(data.data() + at + 8);
+        value.rotationParam1[axis] = core::readF32(data.data() + at + 12);
     }
     value.position = {core::readF32(data.data() + p + 66), core::readF32(data.data() + p + 70),
                       core::readF32(data.data() + p + 74)};
     value.focal = core::readF32(data.data() + p + 78);
-    if (core::readU32(data.data() + p + 82) != 1 ||
-        core::readF32(data.data() + p + 86) != 1.0f ||
-        core::readF32(data.data() + p + 90) != 1.0f) return std::nullopt;
+    value.focalType = core::readU32(data.data() + p + 82);
+    if (value.focalType < 1 || value.focalType > 3) return std::nullopt;
+    value.focalParam0 = core::readF32(data.data() + p + 86);
+    value.focalParam1 = core::readF32(data.data() + p + 90);
+    if (cue.flags & 0x20) {
+        // 0x844160 -> 0x858B80: the interpolation point list follows the
+        // fixed 94-byte order. CineEVT_CAM01-02 carries type 2 with two
+        // Vec3 handles for 0x858630's cubic camera path.
+        if (cue.payloadSize < 102) return std::nullopt;
+        value.translationSplineType = core::readU32(data.data() + p + 94);
+        const u32 count = core::readU32(data.data() + p + 98);
+        if (count > 4096 || cue.payloadSize < 102 + size_t(count) * 12) return std::nullopt;
+        value.translationControls.reserve(count);
+        for (u32 i = 0; i < count; ++i) {
+            const u8* q = data.data() + p + 102 + i * 12;
+            value.translationControls.push_back({core::readF32(q), core::readF32(q+4), core::readF32(q+8)});
+        }
+    }
     return value;
 }
 

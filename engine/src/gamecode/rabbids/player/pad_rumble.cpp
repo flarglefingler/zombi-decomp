@@ -2,6 +2,8 @@
 
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
@@ -40,8 +42,10 @@ void PadRumble::send(const Event& e) {
     // the DRC pad's index (io::Interface vt+0x18) is −1, so the Xbox pad's (vt+0x20) with the force
     // × 0.3 (mode 1's RTS branch, the game flags' bit 6 with +0x118: [I] the flags are 0), clamped to
     // [0, 1]; mode 1 for the time it has left (+0x14 − +0x18), the others for 0.1 s; sent through
-    // vt+0xBC unless the game flags' +0x10D2 is set ([I] taken as clear: the options aren't mirrored)
+    // vt+0xBC unless the game flags' +0x10D2 is set (0x102BE490).
     if (!g_io_Interface) return;
+    if (const Universe* u = Universe::instance())
+        if (u->saves().optionBool("noVibration", false)) return;
     const i32 pad = g_io_Interface->zd_XboxPadIndex();
     f32 force = e.descriptor.force * 0.3f;
     if (force < 0.0f) force = 0.0f;
