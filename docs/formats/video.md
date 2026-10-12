@@ -68,6 +68,9 @@ loads each in order through `0x791590`; `0x770770` advances enabled tracks.
 `0x772760` turns every track on, while `0x7725C0` tests the state of one track.
 A complete cinematic player therefore needs the event runtime and its gamecode
 activator (`0x1014DCE0`), not just a call that starts a Bink decoder.
+Type 11 is serialized at `0x83A100` but its vt+`0x38` cue consumer is
+`0x61DAC0`, an empty function. It has no run-time effect; the rebirth list's
+type-11 track needs only its timing advanced.
 The type-22 cue runner (`0x83B340` → `0x700CD0`) deserializes its KUHC
 `ai::Trigger`, binds the target AI modifier and calls its registered method.
 Type 21 takes a different route: `0x841960` resolves the cue's `.oli` line

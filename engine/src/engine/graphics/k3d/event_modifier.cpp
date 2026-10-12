@@ -105,6 +105,10 @@ void EventModifier::applyCue(size_t track, size_t cue, f32) {
         if (soundInstances_[track])
             if (obj::GameObject* target = targetObject(track); target && target != owner())
                 sound->setPosition(soundInstances_[track], target->zd_PosGet());
+    } else if (ref.type == 11) {
+        // Type-11 cue's vt+0x38 is 0x61DAC0, an empty function. Its data
+        // (0x83A100) is editor/comment metadata, including the rebirth list.
+        return;
     } else if (ref.type == 24) {
         // 0x796900 advances the active clip until the cue changes; 0x796ED0
         // closes it on track stop. Full-screen and texture tracks share this.
