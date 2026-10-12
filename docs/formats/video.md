@@ -56,10 +56,23 @@ version 1, interpolation version 2, and linear type-1 channels, as read by
 `0x845750`/`0x844160`. The runtime now evaluates the nested list clock as
 `0x83AF50` does and applies the camera's position, degree rotation and focal
 via `0x845900`/`0x6FE7E0`/`0xB629A0`. `0x844ED0` supplies the identity base
-matrix for these zero-flag orders. A headless evacuation-world replay reaches
+matrix for these zero-flag orders. The position (`0x83DD10`) reads three floats
+per key and linearly interpolates until its terminal key. Quaternion rotation
+(`0x83FBB0`) uses the shortest-arc slerp and normalisation at
+`0xBB5810`/`0xBB5AA0`, then the 3×3 from `0xBB5C90`. The scale order
+(`0x840630`) interpolates all nine matrix entries. With the shipped zero
+cue/list flags, `0x78B970` supplies an identity base for all three;
+`0x62FA40` and `0x62FB10` preserve rotation and scale separately in the
+transform block, composed by `0x4B5C50`/`0xB637A0`. The host evaluates all
+three tracks per nested clock and sends that combined matrix to the bound
+object and its hierarchy children. The 52-list check validates every
+transform payload size and flag. `zd_bink --cina-users Bucket_Fall.PC.cina`
+resolves `CineEvt_seauanim.tre` and its bound bucket object;
+`--cina-play-check CineEvt_seauanim 15` and `34` check the animated object's
+numeric world matrix at two times. The camera and object tracks are separate
+consumers of the same nested transport (`0x83AF50`). A headless evacuation-world replay reaches
 `Shot3Take 001.PC.cina` at event frame 126 and logs camera keys at its frames
-0, 30 and 60. The 43 position/rotation/scale lists still need their runtime
-handlers (`0x83DD10`, `0x83FBB0`, `0x840630`); the full event's remaining
+0, 30 and 60. The full event's remaining
 track families and activation also remain before an ending can claim complete
 playback.
 An unknown serialized variant fails rather than scanning for a plausible header.

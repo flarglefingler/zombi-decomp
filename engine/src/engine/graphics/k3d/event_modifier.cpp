@@ -10,6 +10,7 @@
 #include "cam/modifier.h"
 #include "obj/object.h"
 #include "obj/game_object.h"
+#include "mth/matrix.h"
 #include "snd/slib/system.h"
 #include "bink/player.h"
 #include "scr/evaluator.h"
@@ -24,12 +25,52 @@ struct EventModifier::NestedCina {
     res::Resource file;
     EventTimeline timeline;
     EventTransport transport;
+    core::Vec3 position;
+    core::Mat4 rotation;
+    core::Mat4 scale;
+    bool hasPosition = false;
+    bool hasRotation = false;
+    bool hasScale = false;
 
     NestedCina(u32 k, res::Resource source, EventTimeline parsed)
         : key(k), file(std::move(source)), timeline(std::move(parsed)), transport(timeline) {}
 };
 
 namespace {
+struct Quat { f32 x, y, z, w; };
+
+Quat readQuat(const u8* p) {
+    return {core::readF32(p), core::readF32(p + 4), core::readF32(p + 8), core::readF32(p + 12)};
+}
+
+// 0xBB5810/0xBB5AA0: choose the shortest arc, slerp, then normalize.
+Quat slerp(Quat a, Quat b, f32 t) {
+    f32 d = a.x*b.x + a.y*b.y + a.z*b.z + a.w*b.w;
+    d = std::clamp(d, -1.0f, 1.0f);
+    if (d < 0) { b = {-b.x, -b.y, -b.z, -b.w}; d = -d; }
+    f32 wa = 1 - t, wb = t;
+    if (std::abs(d - 1.0f) > 1e-7f) {
+        const f32 angle = std::acos(d);
+        const f32 invSin = 1.0f / std::sqrt(1.0f - d*d);
+        wa = std::sin((1 - t) * angle) * invSin;
+        wb = std::sin(t * angle) * invSin;
+    }
+    Quat q{a.x*wa + b.x*wb, a.y*wa + b.y*wb, a.z*wa + b.z*wb, a.w*wa + b.w*wb};
+    const f32 length = std::sqrt(q.x*q.x + q.y*q.y + q.z*q.z + q.w*q.w);
+    if (length > 0) { q.x /= length; q.y /= length; q.z /= length; q.w /= length; }
+    return q;
+}
+
+// 0xBB5C90 writes these nine elements to the transform's rotation matrix.
+core::Mat4 quatMatrix(Quat q) {
+    const f32 x = q.x, y = q.y, z = q.z, w = q.w;
+    core::Mat4 m;
+    m.at(0,0) = 1 - 2*(y*y + z*z); m.at(0,1) = 2*(x*y - z*w); m.at(0,2) = 2*(x*z + y*w);
+    m.at(1,0) = 2*(x*y + z*w); m.at(1,1) = 1 - 2*(x*x + z*z); m.at(1,2) = 2*(y*z - x*w);
+    m.at(2,0) = 2*(x*z - y*w); m.at(2,1) = 2*(y*z + x*w); m.at(2,2) = 1 - 2*(x*x + y*y);
+    return m;
+}
+
 // 0x845900 converts the interpolated degree channels to radians and calls
 // 0xB629A0. The EXE's row axes map directly to Mat4's three local columns.
 core::Mat4 cameraEuler(core::Vec3 degrees, core::Vec3 position) {
@@ -81,8 +122,52 @@ void EventModifier::stopTrack(size_t track) {
 void EventModifier::applyCinaCue(NestedCina& nested, obj::GameObject& target,
                                  size_t trackIndex, size_t cueIndex, f32 fraction) {
     const EventTrackRef& track = nested.timeline.tracks[trackIndex];
-    if (track.type != 12 || cueIndex >= track.cues.size() ||
-        track.flags != 0x100 || track.cues[cueIndex].flags != 0) return;
+    if (cueIndex >= track.cues.size() || track.flags != 0x100 ||
+        track.cues[cueIndex].flags != 0) return;
+    if (track.type == 2 || track.type == 3 || track.type == 4) {
+        const EventCueRef& cue = track.cues[cueIndex];
+        const size_t width = track.type == 2 ? 12 : track.type == 3 ? 16 : 36;
+        if (cue.payloadSize != width) return;
+        const auto bytes = nested.file.data();
+        const u8* a = bytes.data() + cue.payload;
+        const u8* b = a;
+        // 0x83E2F0 skips the position track's last, terminal cue. The
+        // quaternion/matrix accessors 0x83FF60/0x8409D0 wrap the final
+        // active cue's next value to cue zero.
+        if (cueIndex + 2 < track.cues.size()) b = bytes.data() + track.cues[cueIndex + 1].payload;
+        else if (track.type != 2 && cueIndex + 1 < track.cues.size())
+            b = bytes.data() + track.cues.front().payload;
+        else if (track.type == 2) return;
+        const f32 t = std::clamp(fraction, 0.0f, 1.0f);
+        if (track.type == 2) {
+            // 0x83DD10: the cue's three floats interpolate linearly. The
+            // owning world's offset is zero for the playable WOG placements
+            // that use these orders (docs/formats/world.md, WOG section).
+            nested.position = {
+                core::readF32(a) * (1-t) + core::readF32(b) * t,
+                core::readF32(a+4) * (1-t) + core::readF32(b+4) * t,
+                core::readF32(a+8) * (1-t) + core::readF32(b+8) * t};
+            nested.hasPosition = true;
+        } else if (track.type == 3) {
+            // 0x83FBB0: quaternion slerp through 0xBB57D0.
+            const Quat qa = readQuat(a), qb = readQuat(b);
+            const Quat q = t < 0.0001f ? qa : t > 0.9999f ? qb : slerp(qa, qb, t);
+            nested.rotation = quatMatrix(q);
+            nested.hasRotation = true;
+        } else {
+            // 0x840630: interpolate every element of the 3x3 scale matrix.
+            f32 v[9];
+            for (int i = 0; i < 9; ++i)
+                v[i] = core::readF32(a + i*4) * (1-t) + core::readF32(b + i*4) * t;
+            nested.scale = core::Mat4::identity();
+            for (int col = 0; col < 3; ++col)
+                for (int row = 0; row < 3; ++row)
+                    nested.scale.at(row,col) = v[col*3 + row];
+            nested.hasScale = true;
+        }
+        return;
+    }
+    if (track.type != 12) return;
     auto current = eventCameraValue(nested.file, track.cues[cueIndex]);
     if (!current || current->flags != 0) return;
     // 0x845900 uses the next order only before the final active key. Every
@@ -99,13 +184,14 @@ void EventModifier::applyCinaCue(NestedCina& nested, obj::GameObject& target,
     // 0x844ED0 supplies identity when both cue and track omit flag 0x8000;
     // 0x845900 then writes the absolute position, Euler rotation and focal.
     const core::Mat4 m = cameraEuler(current->rotationDegrees, current->position);
+    if (std::getenv("ZD_EVE_TRACE") && cueIndex % 30 == 0)
+        LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f focal %.4f prior %.3f %.3f %.3f",
+                 nested.key, trackIndex, cueIndex, current->position.x, current->position.y,
+                 current->position.z, current->focal, target.matrix.at(0, 3),
+                 target.matrix.at(1, 3), target.matrix.at(2, 3));
     target.zd_MatrixSetM44(&m);
     if (auto* camera = dynamic_cast<cam::Modifier*>(target.modifier(0x34, 0)))
         camera->focalSet(current->focal);
-    if (std::getenv("ZD_EVE_TRACE") && cueIndex % 30 == 0)
-        LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f focal %.4f",
-                 nested.key, trackIndex, cueIndex, current->position.x, current->position.y,
-                 current->position.z, current->focal);
 }
 
 obj::GameObject* EventModifier::targetObject(size_t track) const {
@@ -221,6 +307,20 @@ void EventModifier::applyCue(size_t track, size_t cue, f32) {
         nested.transport.update(0, [this, &nested, target](size_t child, size_t childCue, f32 fraction) {
             applyCinaCue(nested, *target, child, childCue, fraction);
         }, {});
+        // 0x62FA40 and 0x62FB10 preserve the transform block's separate
+        // rotation and scale channels. A single composed matrix must be sent
+        // to the host object's live visuals, lights, and hierarchy children.
+        if (nested.hasPosition && nested.hasRotation && nested.hasScale) {
+            core::Mat4 m = mth::mul(nested.rotation, nested.scale);  // 0x4B5C50 -> 0xB637A0
+            m.at(0,3) = nested.position.x;
+            m.at(1,3) = nested.position.y;
+            m.at(2,3) = nested.position.z;
+            if (target->father) {
+                target->hierarchyLocal = m;
+                m = mth::mul(m, target->father->matrix);  // 0x62F7F0/0x62F650/0x62F6D0
+            }
+            target->zd_MatrixSetM44(&m);
+        }
     } else if (ref.type == 24) {
         // 0x796900 advances the active clip until the cue changes; 0x796ED0
         // closes it on track stop. Full-screen and texture tracks share this.

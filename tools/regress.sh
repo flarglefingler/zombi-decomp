@@ -469,6 +469,8 @@ TEXTS=(
   "all_event_components|zd_bink --all-event-components-check"
   "video_intro_transport|zd_bink --transport-check CineEVT_INTRO.tre"
   "video_cctv_event|zd_bink --event-play-check CineEVT_CCTVmonitor_MB_M01_BOB_Intro"
+  "video_cina_bucket15|zd_bink --cina-play-check CineEvt_seauanim 15"
+  "video_cina_bucket34|zd_bink --cina-play-check CineEvt_seauanim 34"
   "fire_check|zd_fire --check"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"

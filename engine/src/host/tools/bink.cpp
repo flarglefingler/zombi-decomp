@@ -199,6 +199,31 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     std::cout << name << " sound instances " << sound.instanceCount() << '\n';
 }
 
+void cinaPlaybackCheck(const big::Library& lib, std::string_view name, int frames) {
+    const u32 key = lib.keyByName(std::string(name) + ".obj");
+    if (!key) throw std::runtime_error("event object not found: " + std::string(name));
+    ai::ClassRegistrator classes;
+    wor::Objects world(lib, classes);
+    obj::GameObject* object = world.load(key);
+    if (!object) throw std::runtime_error("event object failed to load");
+    auto* event = dynamic_cast<k3d::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    if (!event) throw std::runtime_error("event object has no EVE component");
+    for (const auto& binding : event->component().bindings)
+        if (binding.type == 1 && binding.key) world.load(binding.key);
+    event->playAll();
+    for (int frame = 0; frame < frames; ++frame) event->advance(1.0f / 60.0f);
+    for (const auto& binding : event->component().bindings) {
+        obj::GameObject* target = world.loadedObject(binding.key);
+        if (!target) continue;
+        const core::Mat4& m = target->matrix;
+        std::cout << name << " frame " << frames << " " << lib.nameOf(binding.key)
+                  << " position " << std::fixed << std::setprecision(4)
+                  << m.at(0,3) << ' ' << m.at(1,3) << ' ' << m.at(2,3)
+                  << " axes " << m.at(0,0) << ' ' << m.at(1,0) << ' ' << m.at(2,0)
+                  << ' ' << m.at(0,1) << ' ' << m.at(1,1) << ' ' << m.at(2,1) << '\n';
+    }
+}
+
 void eventBindings(const big::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(std::string(name) + ".eve");
     if (!key) throw std::runtime_error("event component not found: " + std::string(name));
@@ -290,6 +315,7 @@ void cinaListsCheck(const big::Library& lib) {
     std::map<unsigned, size_t> types;
     std::map<unsigned, size_t> cueFlags;
     std::map<unsigned, size_t> trackFlags;
+    std::map<unsigned, size_t> listFlags;
     std::map<unsigned, size_t> cameraTypes;
     for (const auto& archive : lib.archives()) {
         for (const auto& entry : archive->entries()) {
@@ -301,11 +327,15 @@ void cinaListsCheck(const big::Library& lib) {
             const res::Resource resource(std::move(*bytes));
             const auto timeline = k3d::parseEventTimeline(resource);
             if (!timeline) throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
+            ++listFlags[timeline->flags];
             for (const auto& track : timeline->tracks) {
                 ++types[track.type];
                 ++trackFlags[track.flags];
                 for (const auto& cue : track.cues) {
                     ++cueFlags[cue.flags];
+                    if (track.type >= 2 && track.type <= 4 &&
+                        cue.payloadSize != (track.type == 2 ? 12u : track.type == 3 ? 16u : 36u))
+                        throw std::runtime_error(entry.name + ": transform cue has unexpected payload");
                     if (track.type == 12 && cue.payloadSize >= 2) {
                         const auto data = resource.data();
                         const u16 mark = core::readU16(data.data() + cue.payload);
@@ -322,9 +352,38 @@ void cinaListsCheck(const big::Library& lib) {
     }
     std::cout << "CINA lists decoded " << checked << '\n';
     for (const auto& [type, count] : types) std::cout << "  type " << type << " tracks " << count << '\n';
+    for (const auto& [flag, count] : listFlags) std::cout << "  list flags " << std::hex << flag << std::dec << " lists " << count << '\n';
     for (const auto& [flag, count] : trackFlags) std::cout << "  track flags " << std::hex << flag << std::dec << " tracks " << count << '\n';
     for (const auto& [flag, count] : cueFlags) std::cout << "  cue flags " << std::hex << flag << std::dec << " cues " << count << '\n';
     for (const auto& [type, count] : cameraTypes) std::cout << "  camera type " << type << " cues " << count << '\n';
+}
+
+void cinaUsers(const big::Library& lib, std::string_view name) {
+    const u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("CINA list not found: " + std::string(name));
+    std::unordered_set<u32> seen;
+    for (const auto& archive : lib.archives())
+        for (const auto& entry : archive->entries()) {
+            if (!seen.insert(entry.key).second || entry.name.size() < 4 ||
+                entry.name.substr(entry.name.size() - 4) != ".tre") continue;
+            auto bytes = lib.read(entry.key);
+            if (!bytes) continue;
+            const res::Resource resource(std::move(*bytes));
+            const auto timeline = k3d::parseEventTimeline(resource);
+            if (!timeline) continue;
+            const auto data = resource.data();
+            for (size_t trackIndex = 0; trackIndex < timeline->tracks.size(); ++trackIndex) {
+                const auto& track = timeline->tracks[trackIndex];
+                if (track.type != 23) continue;
+                for (size_t cueIndex = 0; cueIndex < track.cues.size(); ++cueIndex) {
+                    const auto& cue = track.cues[cueIndex];
+                    if (cue.payloadSize < 4) continue;
+                    if (resource.keyAt(cue.payload, core::readU32(data.data() + cue.payload)) != key) continue;
+                    std::cout << entry.name << " track " << trackIndex << " object " << track.objectIndex
+                              << " cue " << cueIndex << " frame " << cue.frame << '\n';
+                }
+            }
+        }
 }
 
 void eventComponentsCheck(const big::Library& lib, bool all) {
@@ -365,7 +424,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 5) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-hex list.tre [type] | --event-play-check event | --event-bindings event | --transport-check list.tre | --event-lists-check | --cina-lists-check | --event-components-check | --all-event-components-check | --startup-check]\n";
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-hex list.tre [type] | --event-play-check event | --cina-play-check event frames | --event-bindings event | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check]\n";
         return 2;
     }
     try {
@@ -374,6 +433,8 @@ int main(int argc, char** argv) {
             eventListsCheck(lib);
         } else if (argc == 3 && std::string_view(argv[2]) == "--cina-lists-check") {
             cinaListsCheck(lib);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--cina-users") {
+            cinaUsers(lib, argv[3]);
         } else if (argc == 3 && std::string_view(argv[2]) == "--event-components-check") {
             eventComponentsCheck(lib, false);
         } else if (argc == 3 && std::string_view(argv[2]) == "--all-event-components-check") {
@@ -392,6 +453,8 @@ int main(int argc, char** argv) {
             eventTypes(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-play-check") {
             eventPlaybackCheck(lib, argv[1], argv[3]);
+        } else if (argc == 5 && std::string_view(argv[2]) == "--cina-play-check") {
+            cinaPlaybackCheck(lib, argv[3], std::stoi(argv[4]));
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-bindings") {
             eventBindings(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--transport-check") {
