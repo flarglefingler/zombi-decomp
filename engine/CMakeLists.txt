@@ -528,6 +528,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/game_manager_weapons.cpp
   src/gamecode/rabbids/flow/universe.cpp
   src/gamecode/rabbids/flow/game_flow.cpp
+  src/gamecode/rabbids/flow/game_flow_front.cpp
   src/gamecode/rabbids/flow/game_flow_players.cpp
   src/gamecode/rabbids/flow/game_flow_session.cpp
   src/gamecode/rabbids/flow/game_flow_death.cpp

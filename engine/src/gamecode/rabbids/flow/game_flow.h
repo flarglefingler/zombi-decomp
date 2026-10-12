@@ -103,6 +103,9 @@ public:
     static zd_GameFlow* instance();
 
 private:
+    void startScreenEnter();   // 0x1019F530
+    void startScreenExit();    // 0x1019F610
+    void startScreenUpdate();  // 0x1019F440
     // The handlers (rabbids/flow/game_flow_session.cpp)
     void sessionSetUpEnter();   // 0x1019E490
     void sessionSetUpExit();    // 0x1019E4A0

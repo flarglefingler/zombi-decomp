@@ -101,6 +101,7 @@ K3D_TextureProjectorManager* g_Interface = nullptr;
 loading::Interface* g_loading_Interface = nullptr;
 lynutils::DisplayInterface* g_lynutils_DisplayInterface = nullptr;
 savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
+bootEnvironment::Interface* g_bootEnvironment_Interface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
 
@@ -132,6 +133,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_lynutils_DisplayInterface =
         static_cast<lynutils::DisplayInterface*>(registry.zd_InterfaceGet("lynutils::DisplayInterface"));
     g_savegame_SaveInterface = static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
+    g_bootEnvironment_Interface =
+        static_cast<bootEnvironment::Interface*>(registry.zd_InterfaceGet("bootEnvironment::Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     g_reflx_ClassRegistratorInterface->zd_EventTriggerRegister(&ai::zd_EventTriggerRun);
     g_reflx_ClassRegistratorInterface->zd_EventDialogueRegister(&ai::zd_EventDialogueRun);

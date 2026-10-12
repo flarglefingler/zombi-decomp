@@ -2,7 +2,9 @@
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
+#include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
+#include "rabbids/interfaces.h"
 
 namespace rabbids {
 
@@ -39,14 +41,49 @@ zd_GameFlow::zd_GameFlow() {
           [this](f32) { flags_ &= ~kFlagOutgame; },                  // 0x1019E550
           {});
     state(kBootScreens, kOutgame, {}, {}, {});
-    state(kLogos, kBootScreens, {}, {}, {});  // [I] the update 0x1019D290 (event 6 -> 8)
+    state(kLogos, kBootScreens, {}, {}, [this](f32) {
+        // 0x1019D290: the EXE's BootSequence has already finished by the time
+        // the gamecode starts. Bit 0x400 holds this state; otherwise event 6
+        // is posted for the next machine tick.
+        if (!(flags_ & 0x400u)) post(6);
+    });
     m.transitionAdd(kLogos, kOutgameLoad, 6);
-    state(kOutgameLoad, kBootScreens, {}, {}, {});  // [I] 0x1019D6B0 / 0x1019D6A0: _kit_outgame.wog's load
+    state(kOutgameLoad, kBootScreens,
+          [](f32) {
+              // 0x1019D6B0: clear the session-kit list, then request the
+              // universe's m_OutgameWog with mode 1 and WOR_Reinit on commit.
+              if (Universe* u = Universe::instance()) {
+                  u->loading().kitsSet({});
+                  u->loading().request(u->loading().outgameWog(), 1, false);
+              }
+          }, {},
+          [](f32) {
+              // 0x1019D6A0 -> 0x1019F950: only leave after the state is
+              // loaded and the save manager's request machine is idle.
+              if (Universe* u = Universe::instance())
+                  if (u->loading().isLoaded(u->loading().outgameWog()) && !u->saves().busy())
+                      u->gameFlow().post(7);
+          });
     m.transitionAdd(kOutgameLoad, kUserWait, 7);
-    state(kUserWait, kBootScreens, {}, {}, {});  // [I] 0x1019D2F0 / 0x1019D2B0
+    state(kUserWait, kBootScreens,
+          [this](f32) {
+              // 0x1019D2F0: all ten FIRe players off; SaveManager event 6
+              // (the save machine's state handler is still being mirrored).
+              firePlayersOff();
+          }, {},
+          [this](f32) {
+              // 0x1019D2B0: the EXE's bootEnvironment vt+0x38 (0xB95950)
+              // AND SaveManager busy (0x101BD0E0). Only while both are true
+              // does this state continue waiting.
+              const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->zd_SequenceReady();
+              Universe* u = Universe::instance();
+              const bool busy = u && u->saves().busy();
+              if (!(ready && busy)) post(0x19);
+          });
     m.transitionAdd(kUserWait, kMainMenu, 0x19, [] { return false; });  // [I] the guard 0x1019F660 (0x101BD090)
     m.transitionAdd(kUserWait, kStartScreen, 0x19);
-    state(kStartScreen, kBootScreens, {}, {}, {});  // [I] 0x1019F530 / 0x1019F610 / 0x1019F440
+    state(kStartScreen, kBootScreens, [this](f32) { startScreenEnter(); },
+          [this](f32) { startScreenExit(); }, [this](f32) { startScreenUpdate(); });
     m.transitionAdd(kStartScreen, kMainMenu, 0x19);
     state(kMainMenu, kOutgame, {}, {}, {});  // [I] 0x1019E270 / 0x1019E290 / 0x1019E0E0
     // (9 -> 0xE with the action 0x1019D8D0 when 0x1019D150, single player: [I] not mirrored)

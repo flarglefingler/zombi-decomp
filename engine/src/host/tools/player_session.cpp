@@ -75,6 +75,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("loading::Interface", static_cast<loading::Interface*>(&loading_));
     registry_.add("lynutils::DisplayInterface", static_cast<lynutils::DisplayInterface*>(&displays_));
     registry_.add("savegame::SaveInterface", static_cast<savegame::SaveInterface*>(&saves_));
+    registry_.add("bootEnvironment::Interface", static_cast<bootEnvironment::Interface*>(&bootEnvironment_));
     wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     // The texture projectors' manager, registered under the name "Interface" (0x609110)
     registry_.add("Interface", static_cast<K3D_TextureProjectorManager*>(&projectors_));
@@ -322,6 +323,21 @@ void PlayerSession::startSession(const core::Mat4* start) {
     }
     // zd_player --start, zd_viewer --play-start: the test switch, before the session's frames
     tools_->zd_PlayerStartSet(start);
+}
+
+void PlayerSession::startFrontEnd() {
+    // 0x45B830: a retail launch supplies no level state. The universe and
+    // its game flow start, then state 8 asks the loader for m_OutgameWog.
+    if (universe_) return;
+    loading_.setBootState(0);
+    const big::Library& library = objects_.library();
+    universe_ = std::make_unique<ai::Universe>(library, objects_);
+    objects_.setUniverse(&universe_->modifier());
+    universe_->init();
+}
+
+void PlayerSession::frontEndFrame(f32 dt, const io::Input& input) {
+    frameRun(dt, input);
 }
 
 void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {

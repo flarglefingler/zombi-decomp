@@ -16,6 +16,7 @@
 #include "abi/snk_interface.h"
 #include "abi/texts.h"
 #include "abi/texture_projector.h"
+#include "abi/boot_environment.h"
 
 // The engine's interfaces as the gamecode keeps them: rabbids_Library_start (rabbids/library.cpp)
 // asks the registry for each by name and fills these, the DLL's globals (named as
@@ -39,5 +40,6 @@ extern K3D_TextureProjectorManager* g_Interface;                             // 
 extern loading::Interface* g_loading_Interface;                              // 0x1039A0E4
 extern lynutils::DisplayInterface* g_lynutils_DisplayInterface;              // 0x10397C8C
 extern savegame::SaveInterface* g_savegame_SaveInterface;                   // 0x1039A114
+extern bootEnvironment::Interface* g_bootEnvironment_Interface;              // 0x1035C2E0
 
 }  // namespace rabbids

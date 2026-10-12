@@ -191,6 +191,7 @@ int main(int argc, char** argv) {
     }
     big::Library lib(argv[1]);
     std::vector<u32> worlds;
+    bool frontEndProbe = false;  // trace the retail no-state boot through the flow
     std::string script = "120 W";
     f32 fps = 60;
     int every = 1;
@@ -631,6 +632,8 @@ int main(int argc, char** argv) {
                 return 2;
             }
             haveStart = true;
+        } else if (a == "--front-end-probe") {
+            frontEndProbe = true;
         } else if (a == "--every") {
             every = std::max(1, std::atoi(value().c_str()));
         } else {
@@ -699,6 +702,23 @@ int main(int argc, char** argv) {
     // getTimer from the engine's clock, so the movies' tweens repeat (docs/deviations.md T33)
     player.fireUseEngineClock(true);
     const f32 dt = 1.0f / fps;
+    if (frontEndProbe) {
+        player.startFrontEnd();
+        i32 previous = player.flowState();
+        std::printf("front end frame 0 state %#x\n", previous);
+        for (u32 frame = 1; frame <= 300; ++frame) {
+            io::Input input;
+            // 0x1019F440: a Return key at the start screen.
+            input.vk[0x0D] = frame == 30;
+            player.frontEndFrame(dt, input);
+            const i32 state = player.flowState();
+            if (state != previous) {
+                std::printf("front end frame %u state %#x level %08X\n", frame, state, player.levelState());
+                previous = state;
+            }
+        }
+        return 0;
+    }
     u32 hudFrame = 0;  // the frame being run (0: the start)
     if (rumble)
         player.setPadRumbleOutput([&](i32 pad, u16 low, u16 high, u32 ms) {
