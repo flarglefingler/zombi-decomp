@@ -97,6 +97,7 @@ public:
     void firePlayersSet(u32 mask);
     void firePlayersStep();
     bool loadingCineIs(const ActivatorEvent* event) const;
+    void rebirthLoad();  // 0x101A0C70, also called by Exec_StartRebirthLoading (0x10022E70)
 
     // [I] The one flow (the universe's +0x10CC): the gamecode reaches it through the universe
     static zd_GameFlow* instance();
@@ -137,7 +138,6 @@ private:
     // 0x1210000), the playable actor's own (0x100ED727) (2, 0); once in a life. [I] Only the death
     // state's call is mirrored (a grab's kill type, 0x1008001, gives the same infection)
     void deathBookkeeping(i32 kind, bool infected);
-    void rebirthLoad();             // 0x101A0C70
     // 0x1019CA30 (0xC's enter): the session's death bookkeeping and rebirth state cleared, the rule
     // back to 0x6F, the death's trigger list emptied
     void sessionReset();

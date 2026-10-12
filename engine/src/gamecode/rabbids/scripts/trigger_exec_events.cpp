@@ -79,4 +79,11 @@ i32 setGameInPause(ai::Model*, const reflx::zd_MethodParams* params) {
     return 0;
 }
 
+i32 startRebirthLoading(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1001BD90 -> 0x10022E70 calls GameFlow::rebirthLoad at 0x101A0C70
+    // with no stock and returns 1. FailedEvacHd_Death's cue reaches it.
+    if (auto* flow = rabbids::zd_GameFlow::instance()) flow->rebirthLoad();
+    return 1;
+}
+
 }  // namespace sharedLib::exec
