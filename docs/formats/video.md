@@ -107,6 +107,19 @@ The evacuation ending's `Exec_RenderParamActivate` cue calls `0x1001BAF0` →
 class-`0x28` world modifier with `WOR_MDFGetByID`, and passes `m_Active` to
 `MDF_ControlApplySet`. The gamecode trigger now follows this path; no
 render-parameter ID is chosen by the host.
+The same ending and the Bunker injection use `Exec_StartCinematicCamera`
+(`0x1001BCD0` → `0x10022B80`) and `Exec_StopCinematicCamera` (`0x1001BDC0` →
+`0x10022E90`). Their `CinematicCamera` parameter is registered at
+`0x10025820`: `m_CameraObject` (a `CAM_BaseCamera`), `m_TargetViewport`,
+`m_BlendDuration`. Start writes the target to the camera's `+0x24`, sets
+the game player's `+0x84` bit `0x200`, and calls the views manager's
+`0x102E07D0`. Stop clears that bit and, if the same camera still owns the
+slot, calls `0x102E0890`. The manager places it in its screen-camera slot
+before the player's camera (`0x102DF9E0`), and blends from the current view
+with `0x10190A30` when the duration is positive. The three view axes come
+from AI table indices 205/211/200 (`0x64A280`/`0x64AA40`/`0x649ED0`);
+`0x4B5B40` maps the source object's X/Y/Z to the view's horizon/sight/
+banking. These ABI entries and the manager's camera handoff are now mirrored.
 The type-1 script cue serializer (`0x839340`) stores a word count, then count
 minus one bytecode words. The 19 Bink lists contain 126 such tracks and 401
 cues. Across all 250 shipped event lists, 1,636 cues have bytecode. The EXE's

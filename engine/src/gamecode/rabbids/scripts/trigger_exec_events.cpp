@@ -1,10 +1,12 @@
 #include "rabbids/scripts/trigger_exec.h"
 
 #include "rabbids/scripts/activator_event.h"
+#include "rabbids/camera/cam_base_camera.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/viewport_manager.h"
+#include "rabbids/player/player_manager.h"
 #include "rabbids/scripts/methods.h"
 
 namespace sharedLib::exec {
@@ -110,6 +112,41 @@ i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams* params) {
         rabbids::g_AIFunctionTable->MDF_ControlApplySet(
             modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
     return 0;
+}
+
+i32 startCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
+    // 0x1001BCD0 -> 0x10022B80: CinematicCamera (registration 0x10025820)
+    // selects m_CameraObject's CAM_BaseCamera, gives it m_TargetViewport, sets
+    // the game player's +0x84 bit 0x200, then 0x102E07D0 takes that screen.
+    const reflx::View* view = rabbids::methodParams(params);
+    if (!view) return 0;
+    zd_OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
+    auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
+    auto* views = rabbids::ViewportManager::instance();
+    if (!object || !views) return 0;
+    if (auto* pm = rabbids::PlayerManager::instance())
+        if (auto* player = pm->slot(0)) player->cinematicFlags |= 0x200;
+    if (camera) {
+        camera->displayTarget = view->i32Field("m_TargetViewport").value_or(0);
+        views->cinematicCameraStart(camera, view->f32Field("m_BlendDuration").value_or(0));
+    }
+    return 1;
+}
+
+i32 stopCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
+    // 0x1001BDC0 -> 0x10022E90: only the active m_CameraObject is removed
+    // (0x102DF780); then the game's +0x84 bit 0x200 is cleared and
+    // 0x102E0890 restores the player's camera with the requested blend.
+    const reflx::View* view = rabbids::methodParams(params);
+    if (!view) return 0;
+    zd_OBJ* object = rabbids::paramObject(*view, "m_CameraObject");
+    auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
+    auto* views = rabbids::ViewportManager::instance();
+    if (!object || !views) return 0;
+    if (auto* pm = rabbids::PlayerManager::instance())
+        if (auto* player = pm->slot(0)) player->cinematicFlags &= ~0x200u;
+    return camera && views->cinematicCameraStop(
+                         camera, view->f32Field("m_BlendDuration").value_or(0)) ? 1 : 0;
 }
 
 }  // namespace sharedLib::exec

@@ -71,6 +71,8 @@ i32 displayIntroCinematicText(ai::Model*, const reflx::zd_MethodParams*);
 i32 setGameInPause(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022880
 i32 startRebirthLoading(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022E70
 i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams*);  // 0x10021E40
+i32 startCinematicCamera(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022B80
+i32 stopCinematicCamera(ai::Model*, const reflx::zd_MethodParams*);   // 0x10022E90
 }  // namespace exec
 
 }  // namespace sharedLib

@@ -34,6 +34,28 @@ void CAM_ViewPosGet(i64 viewport, core::Vec3* out) {
     *out = v ? core::Vec3{v->matrix.at(0, 3), v->matrix.at(1, 3), v->matrix.at(2, 3)} : core::Vec3{};
 }
 
+void CAM_ViewBankingGet(i64 viewport, core::Vec3* out) {
+    // 0x649ED0: the EXE takes the negative of its view's +0x40 column.
+    // 0x4B5B40 made that column by negating the source object's Z axis.
+    if (!out) return;
+    const View* v = at(viewport);
+    *out = v ? core::Vec3{v->matrix.at(0, 2), v->matrix.at(1, 2), v->matrix.at(2, 2)} : core::Vec3{};
+}
+
+void CAM_ViewHorizonGet(i64 viewport, core::Vec3* out) {
+    // 0x64A280 and 0x4B5B40: viewport +0x30 is the source object's X.
+    if (!out) return;
+    const View* v = at(viewport);
+    *out = v ? core::Vec3{v->matrix.at(0, 0), v->matrix.at(1, 0), v->matrix.at(2, 0)} : core::Vec3{};
+}
+
+void CAM_ViewSightGet(i64 viewport, core::Vec3* out) {
+    // 0x64AA40 and 0x4B5B40: viewport +0x50 is the source object's Y.
+    if (!out) return;
+    const View* v = at(viewport);
+    *out = v ? core::Vec3{v->matrix.at(0, 1), v->matrix.at(1, 1), v->matrix.at(2, 1)} : core::Vec3{};
+}
+
 void CAM_ViewFlagsSet(i64 viewport, i64 set, i64 clear) {
     // 0x64A020 -> 0x6155A0
     if (View* v = at(viewport)) v->flags = (v->flags & ~u32(clear)) | u32(set);

@@ -49,6 +49,9 @@ AIFunctionTable build() {
     t.CAM_ViewFocalSet = cam::CAM_ViewFocalSet;
     t.CAM_ViewMatrixSet = cam::CAM_ViewMatrixSet;
     t.CAM_ViewPosGet = cam::CAM_ViewPosGet;
+    t.CAM_ViewBankingGet = cam::CAM_ViewBankingGet;
+    t.CAM_ViewHorizonGet = cam::CAM_ViewHorizonGet;
+    t.CAM_ViewSightGet = cam::CAM_ViewSightGet;
     t.CAM_ViewRectSet = cam::CAM_ViewRectSet;
     t.K3D_RatioSet = k3d::K3D_RatioSet;
     t.K3D_ClearUncoveredScreenSet = k3d::K3D_ClearUncoveredScreenSet;

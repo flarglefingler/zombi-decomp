@@ -68,6 +68,9 @@ struct zd_Player {
     // experience), 0 past the categories or without the managers
     u32 weaponLevel(u32 category) const;
     i32 state = 0;                              // +0x18
+    // +0x84: bit 0x200 is set while a scripted cinematic camera owns a screen
+    // (0x10022B80) and cleared when that camera is stopped (0x10022E90).
+    u32 cinematicFlags = 0;
     // +0x1C: its slot in the players list (0x102D92C0's index), which its views name (0x102DFF90)
     i32 index = 0;
     // +0x50: the items seen, 0x70 slots of 8 bytes {+0x50 the item, +0x54 seen} by the item's slot

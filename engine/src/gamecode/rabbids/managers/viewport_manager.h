@@ -74,6 +74,12 @@ public:
     // 0x102DF620: the views that have the camera, as 1 << their index
     u32 cameraViews(const CAM_BaseCamera* camera) const;
 
+    // 0x102E07D0 / 0x102E0890: a cinematic camera takes or releases its display target's
+    // screen camera slot; a positive duration starts the view blend on the entering or
+    // returning camera.
+    void cinematicCameraStart(CAM_BaseCamera* camera, f32 blendDuration);
+    bool cinematicCameraStop(CAM_BaseCamera* camera, f32 blendDuration);
+
     // +0x8C: 2 an application is ready (DRCApplication::ready, 0x101CF0B0, which clears 4); 1 the
     // game players' cameras left out of the layout; the display modes test 6
     u32 flags = 0;
@@ -148,8 +154,7 @@ private:
     zd_MDF* volume65_ = nullptr;     // +0x64
     zd_MDF* volume66_ = nullptr;     // +0x68
     std::array<zd_View, 4> views_;   // +0x6C..+0x78 (pointers there)
-    // +0x7C..+0x88: each screen's own camera, ahead of the players' (0x102DFBE0). [I] What sets them
-    // (a cinematic's camera; 0x102E0890 lets one go) isn't mirrored: none
+    // +0x7C..+0x88: each screen's own camera, ahead of the players' (0x102DFBE0).
     std::array<CAM_BaseCamera*, 4> screenCameras_{};
 };
 

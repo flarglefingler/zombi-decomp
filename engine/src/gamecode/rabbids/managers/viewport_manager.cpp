@@ -121,6 +121,54 @@ u32 ViewportManager::cameraKinds(const CAM_BaseCamera* camera) const {
     return kinds;
 }
 
+namespace {
+// 0x102E07D0/0x102E0890 assemble the source frame from CAM_ViewHorizonGet,
+// CAM_ViewSightGet, CAM_ViewBankingGet and CAM_ViewPosGet, in that order.
+core::Mat4 currentViewFrame() {
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    core::Vec3 horizon, sight, banking, position;
+    ai.CAM_ViewHorizonGet(0, &horizon);
+    ai.CAM_ViewSightGet(0, &sight);
+    ai.CAM_ViewBankingGet(0, &banking);
+    ai.CAM_ViewPosGet(0, &position);
+    core::Mat4 frame;
+    const core::Vec3 columns[] = {horizon, sight, banking, position};
+    for (int c = 0; c < 4; c++) {
+        frame.at(0, c) = columns[c].x;
+        frame.at(1, c) = columns[c].y;
+        frame.at(2, c) = columns[c].z;
+    }
+    return frame;
+}
+}  // namespace
+
+void ViewportManager::cinematicCameraStart(CAM_BaseCamera* camera, f32 blendDuration) {
+    // 0x102E07D0: only a changed slot starts a new blend and relayout.
+    if (!camera || camera->displayTarget < 0 || camera->displayTarget >= i32(screenCameras_.size())) return;
+    CAM_BaseCamera*& current = screenCameras_[size_t(camera->displayTarget)];
+    if (current == camera) return;
+    current = camera;
+    if (blendDuration > 0) camera->blendStart(currentViewFrame(), blendDuration, -1, nullptr);
+    layout();
+}
+
+bool ViewportManager::cinematicCameraStop(CAM_BaseCamera* camera, f32 blendDuration) {
+    // 0x102E0890: release only that same camera; blend the returning player's camera
+    // from the final cinematic view if a duration was supplied.
+    if (!camera || camera->displayTarget < 0 || camera->displayTarget >= i32(screenCameras_.size())) return false;
+    CAM_BaseCamera*& current = screenCameras_[size_t(camera->displayTarget)];
+    if (current != camera) return false;
+    current = nullptr;
+    layout();
+    if (blendDuration > 0) {
+        PlayerManager* pm = PlayerManager::instance();
+        zd_Player* player = pm && views_[0].player >= 0 ? pm->player(u32(views_[0].player)) : nullptr;
+        CAM_BaseCamera* returning = player ? player->cameras[0] : nullptr;
+        if (returning) returning->blendStart(currentViewFrame(), blendDuration, -1, nullptr);
+    }
+    return true;
+}
+
 u32 ViewportManager::cameraViews(const CAM_BaseCamera* camera) const {
     // 0x102DF620
     u32 mask = 0;

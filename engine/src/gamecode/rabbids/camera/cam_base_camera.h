@@ -63,6 +63,8 @@ public:
     i32 displayTarget = 0;
     f32 focaleCurrent = 1;  // m_Focale_Current (+0x28)
 
+    friend class ViewportManager;  // 0x102E07D0/0x102E0890 call 0x10190A30's blendStart
+
 protected:
     // vt+0x44 / vt+0x48 (0x10272340 in the base: nothing): the view's hooks, before and after the
     // blend
