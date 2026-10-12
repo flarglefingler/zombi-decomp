@@ -552,6 +552,16 @@ void SaveManager::spawnerWrite(u32 key, bool dontRespawn) {
     if (World* w = currentWorld()) w->spawners[key] = dontRespawn;
 }
 
+void SaveManager::activatorWrite(u32 key, bool done) {
+    if (World* w = currentWorld()) w->activators[key] = done;
+}
+
+bool SaveManager::activatorDone(u32 key) const {
+    if (const World* w = currentWorld())
+        if (auto it = w->activators.find(key); it != w->activators.end()) return it->second;
+    return false;
+}
+
 bool SaveManager::spawnerDontRespawn(u32 key) const {
     if (const World* w = currentWorld())
         if (auto it = w->spawners.find(key); it != w->spawners.end()) return it->second;
@@ -659,6 +669,11 @@ void SaveManager::treeUpdate() {
         Node& spawners = array(n, "spawnerTemplates");
         for (const auto& [key, value] : record.spawners)
             spawners.children.push_back(flagNode("rabbids_save::SpawnerTemplate", key, "dontRespawn", value));
+        // 0x101CA380: rabbids_save::ActivatorEvent is {aiRef, done}; the
+        // list lives at rabbids_save::World+0x48 (0x101CAD00).
+        Node& activators = array(n, "activatorEvents");
+        for (const auto& [key, done] : record.activators)
+            activators.children.push_back(flagNode("rabbids_save::ActivatorEvent", key, "done", done));
         Node& ladders = array(n, "ladders");
         for (const auto& [key, value] : record.ladders)
             ladders.children.push_back(flagNode("rabbids_save::Ladder", key, "unfold", value));
@@ -791,6 +806,11 @@ void SaveManager::treeRead() {
             const reflx::View v = world.element("spawnerTemplates", k);
             if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
                 w.spawners[key] = v.boolField("dontRespawn").value_or(false);
+        }
+        for (size_t k = 0, n = world.arraySize("activatorEvents"); k < n; k++) {
+            const reflx::View v = world.element("activatorEvents", k);
+            if (const u32 key = v.structField("aiRef").u32Field("ownerKey").value_or(0))
+                w.activators[key] = v.boolField("done").value_or(false);
         }
         for (size_t k = 0, n = world.arraySize("ladders"); k < n; k++) {
             const reflx::View v = world.element("ladders", k);

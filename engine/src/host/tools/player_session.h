@@ -176,6 +176,9 @@ public:
     // Inspection: EVE_PlayAll (0x772760) on a placed event object's class-13
     // modifier. The real campaign starts these through ActivatorEvent.
     bool eventPlay(const big::Library& library, const std::string& object);
+    // Inspection: apply a placed rabbids::ActivatorEvent object, letting its
+    // gamecode state machine start the EVE modifier on the next frame.
+    bool eventActivate(const big::Library& library, const std::string& object);
     // The level objects the world runs (the doors), for the renderer
     // (render::Renderer::setObjectPlacements), as they are after the last frame.
     std::vector<k3d::ObjectPlacement> placements() const { return objects_.placements(); }

@@ -660,6 +660,14 @@ bool PlayerSession::eventPlay(const big::Library& library, const std::string& ob
     return true;
 }
 
+bool PlayerSession::eventActivate(const big::Library& library, const std::string& object) {
+    const u32 key = library.keyByName(object + ".obj");
+    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    if (!o || !o->modifier(obj::kComponentEvents, 0)) return false;
+    o->zd_ControlApplySet(true);
+    return true;
+}
+
 const core::Mat4& PlayerSession::viewMatrix() const { return cam::view(0)->matrix; }
 f32 PlayerSession::fovY() const { return cam::view(0)->focal; }
 

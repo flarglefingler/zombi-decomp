@@ -332,6 +332,7 @@ struct Play {
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
     std::vector<std::string> objApply; // world-object apply switches for script activation probes
     std::vector<std::string> events;  // --play-event: EVE_PlayAll inspection, not campaign activation
+    std::vector<std::string> activators;  // --play-activator: live gamecode state machine
 };
 
 // --play-profile: the save's player state the first spawn loads into the inventory (zd_player's
@@ -394,6 +395,9 @@ bool startSession(Play& play, const render::Camera& camera) {
         player.runToPlay(1.0f / 60.0f);
         for (const std::string& event : play.events)
             if (!player.eventPlay(*play.library, event)) LOG_ERROR("--play-event %s: no placed EVE object", event.c_str());
+        for (const std::string& event : play.activators)
+            if (!player.eventActivate(*play.library, event))
+                LOG_ERROR("--play-activator %s: no placed event object", event.c_str());
         if (play.torchFull) player.torchFull();
     } catch (const std::exception& e) {
         LOG_ERROR("play: %s", e.what());
@@ -702,6 +706,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> playObjApply;
     std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
     std::vector<std::string> playEvents;
+    std::vector<std::string> playActivators;
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
     // --local-second N (zd_player's); without it, the clock's second in play, as the game reads it
@@ -780,6 +785,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-zapply") playZapply.push_back(value());
         else if (a == "--play-obj-apply") playObjApply.push_back(value());
         else if (a == "--play-event") playEvents.push_back(value());
+        else if (a == "--play-activator") playActivators.push_back(value());
         else if (a == "--play-matanim") playMatAnim.push_back(value());
         else if (a == "--play-paf") {
             if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
@@ -984,6 +990,7 @@ int main(int argc, char** argv) {
     playState.zapply = playZapply;
     playState.objApply = playObjApply;
     playState.events = playEvents;
+    playState.activators = playActivators;
     if (!playStart.empty()) {
         f32 x = 0, y = 0, z = 0, yaw = 0;
         if (std::sscanf(playStart.c_str(), "%f,%f,%f,%f", &x, &y, &z, &yaw) == 4) {

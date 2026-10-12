@@ -109,7 +109,31 @@ visibility and save completion. The activator's reset (`0x1014E960`) binds its
 class-13 event modifier. Its init (`0x1014E500`) stops the old event and applies
 the skip probability and bypass list. The update (`0x1014E5A0`) ticks the
 machine and switches its object off once the ending flag at `+0xFC` is set.
-The generic gamecode class and its manager side are still being ported.
+The gamecode class now instantiates from the reflected fields registered at
+`0x1014EA50`. Its reset, init, start and update follow `0x1014E960`,
+`0x1014E500`, `0x1014E4A0` and `0x1014E5A0`. The state machine uses the
+DLL's state hierarchy and trigger-list connector (`0x1014DBF0`). It executes
+the start and stop trigger lists around EVE playback and uses track 0 as the
+end guard (`0x1014E0B0`). `0x1014DA20`/`0x1014DAD0` add and remove it from
+the player manager's current or background cinematic list; priority comes
+from `0x10288E40`. The HUD player mask is `0x240` during a hiding event and
+`0x3F7` otherwise (`0x10288AD0`). Completed saved events use the per-world
+`rabbids_save::ActivatorEvent {aiRef, done}` record (`0x101BFA80`,
+`0x101BDEC0`, registration `0x101CA380`). The flow's loading-cinematic slot
+now holds the event's gamecode instance and reads its live skip and completion
+flags (`0x1019D830`, `0x1019D710`). The pending cinematic lock, character
+visibility, camera blend and platform display paths still require their
+consumers; the transported sound and video cues alone do not complete the
+front-end and death/rebirth playback.
+
+All 200 shipped `ActivatorEvent` instances have `m_Start_Fade.m_Way = 0`
+and `m_Stop_Fade.m_Way = 0`. The state machine's fade states therefore cross
+in one tick for the shipped data, matching the zero-way branch of
+`0x1014E160`; a nonzero dynamically created fade remains outside this check.
+The `--play-activator` viewer switch applies a placed event object and lets
+its reflected test list start playback. The Safe House CCTV render through
+that switch is pixel-identical to the direct `--play-event` capture at
+1280×720. The direct event switch remains a dev inspection path.
 
 | Event track | Referenced clip |
 |---|---|

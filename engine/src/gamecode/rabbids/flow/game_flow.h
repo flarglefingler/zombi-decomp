@@ -19,6 +19,8 @@
 // (docs/deviations.md). Fields are named by their offsets in GF.
 namespace rabbids {
 
+class ActivatorEvent;
+
 class zd_GameFlow {
 public:
     // The states (campaign.md 2)
@@ -94,6 +96,7 @@ public:
     void firePlayersOff();
     void firePlayersSet(u32 mask);
     void firePlayersStep();
+    bool loadingCineIs(const ActivatorEvent* event) const;
 
     // [I] The one flow (the universe's +0x10CC): the gamecode reaches it through the universe
     static zd_GameFlow* instance();
@@ -147,14 +150,11 @@ private:
 
     zd_StateMachine machine_;  // +0x40 (the machine) and +0x58 (its context)
 
-    // +0x0C: the loading cinematic's instance (a rabbids::ActivatorEvent), which 0xE's enter starts and
-    // its update reads: its m_UserCanSkip (+0x94) and whether it's over (+0xFC). [I] The class isn't
-    // mirrored (docs/gameplay/flow/plan.md 2, package 10): its object and a stand-in for the two
-    // values (docs/deviations.md T80)
+    // +0x0C: the loading cinematic's ActivatorEvent instance, selected by
+    // 0x1019D830 from the game manager's ellipse list.
     struct zd_LoadingCine {
         zd_OBJ* object = nullptr;
-        bool userCanSkip = false;  // +0x94 m_UserCanSkip
-        bool over = false;         // +0xFC
+        ActivatorEvent* instance = nullptr;
     };
     zd_LoadingCine cine_;
     bool skipShown_ = false;  // +0x34: the "press to continue" shown

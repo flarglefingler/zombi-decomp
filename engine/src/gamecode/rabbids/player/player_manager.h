@@ -24,6 +24,7 @@ class HumanPuppetFPS;
 class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
 class Door;
+class ActivatorEvent;
 struct zd_View;
 
 // Action ids (the key table's values; docs/player.md, PC controls).
@@ -306,6 +307,16 @@ public:
     void doorRemove(Door* d) { std::erase(doors_, d); }
     const std::vector<Door*>& doors() const { return doors_; }
 
+    // 0x10289660/0x102896C0/0x10289730/0x102897D0: cinematic
+    // registration. Kind 0 events share the list; other kinds own the current
+    // cinematic slot, subject to priority (0x10288E40).
+    bool cinematicCanStart(const ActivatorEvent* candidate) const;
+    void cinematicAdd(ActivatorEvent* event);
+    void cinematicSet(ActivatorEvent* event);
+    void cinematicRemove(ActivatorEvent* event);
+    void cinematicRefresh(ActivatorEvent* event);  // 0x102898F0
+    const ActivatorEvent* cinematicCurrent() const { return cinematicCurrent_; }
+
     PlayableActor* actor() const { return actor_; }
     // The actor's puppet (+0xBC: the first person's, or the third person's swapped in)
     HumanPuppet* puppet() const;
@@ -365,6 +376,8 @@ private:
     bool hasInventoryState_ = false;   // (tools: zd_InventoryStateSet)
     zd_InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
+    ActivatorEvent* cinematicCurrent_ = nullptr;  // +0x518
+    std::vector<ActivatorEvent*> cinematicList_;  // +0x520, kind 0
     struct NameEntry {
         reflx::View spawn;
         bool reusable = false, used = false;

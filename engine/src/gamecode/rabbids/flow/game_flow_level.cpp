@@ -5,6 +5,8 @@
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/scripts/activator_event.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/player/player_manager.h"
@@ -87,10 +89,7 @@ void zd_GameFlow::loadingCineAction() {
     const size_t index = list.size() > 1 ? size_t(i32(g_zd_Random.step()) % i32(list.size() - 1)) : 0;
     cine_ = {};
     cine_.object = list[index] ? g_ai_EngineInterface->zd_LevelObjectGet(list[index]) : nullptr;
-    // [I] rabbids::ActivatorEvent isn't mirrored (package 10): its values stand in, m_UserCanSkip the
-    // data's (CineEVT_ELLIPSE's 1, the list's one entry) and never over (no video)
-    cine_.userCanSkip = true;
-    cine_.over = false;
+    cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
 }
 
 void zd_GameFlow::loadingCineEnter() {
@@ -114,7 +113,7 @@ void zd_GameFlow::loadingCineUpdate() {
     // 0x1019D710: once loaded (+1) with a cinematic the player can skip: the skip button shown once,
     // and a press hides it and ends the screen; the cinematic over ends it too (event 0x19)
     bool done = false;
-    if (loaded_ && cine_.userCanSkip) {
+    if (loaded_ && cine_.instance && cine_.instance->userCanSkip()) {
         if (!skipShown_) {
             skipShown_ = true;
             skipButtonShow(true);
@@ -125,7 +124,9 @@ void zd_GameFlow::loadingCineUpdate() {
             done = true;
         }
     }
-    if (cine_.over || done) post(0x19);
+    if ((cine_.instance && cine_.instance->over()) || done) post(0x19);
 }
+
+bool zd_GameFlow::loadingCineIs(const ActivatorEvent* event) const { return event && cine_.instance == event; }
 
 }  // namespace rabbids

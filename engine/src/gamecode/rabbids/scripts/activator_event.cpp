@@ -1,0 +1,223 @@
+#include "rabbids/scripts/activator_event.h"
+
+#include "rabbids/interfaces.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/random.h"
+
+#include <utility>
+
+namespace rabbids {
+
+namespace {
+std::vector<ai::Trigger> triggersRead(const reflx::View& values, const char* field) {
+    std::vector<ai::Trigger> result;
+    for (size_t i = 0, n = values.arraySize(field); i < n; i++)
+        result.emplace_back(values.element(field, i));
+    return result;
+}
+}  // namespace
+
+ActivatorEvent::ActivatorEvent(const reflx::View& values)
+    : startTests_(triggersRead(values, "m_Start_TriggerTest")),
+      startExec_(triggersRead(values, "m_Start_TriggerExec")),
+      stopExec_(triggersRead(values, "m_Stop_TriggerExec")) {
+    // 0x1014EA50 registers the fields at their original offsets.
+    kind_ = values.i32Field("m_Kind").value_or(0);
+    priority_ = values.i32Field("m_Priority").value_or(0);
+    testOperator_ = values.i32Field("m_Start_TriggerTestOperator").value_or(0);
+    skipProba_ = values.i32Field("m_SkipProba").value_or(0);
+    lockInputs_ = values.boolField("m_LockInputs").value_or(false);
+    lockPlayers_ = values.boolField("m_LockPlayers").value_or(false);
+    hidePlayers_ = values.boolField("m_HidePlayers").value_or(false);
+    lockNPCs_ = values.boolField("m_LockNPCs").value_or(false);
+    hideNPCs_ = values.boolField("m_HideNPCs").value_or(false);
+    hideHUD_ = values.boolField("m_HideHUD").value_or(false);
+    hideCrosshair_ = values.boolField("m_HideCrosshair").value_or(false);
+    displayCinematicInterface_ = values.boolField("m_DisplayCinematicInterface").value_or(true);
+    displayBackpackInCine_ = values.boolField("m_DisplayBackpackInCine").value_or(true);
+    reinitAtEnd_ = values.boolField("m_ReinitAtEnd").value_or(false);
+    save_ = values.boolField("m_Save").value_or(false);
+    userCanSkip_ = values.boolField("m_UserCanSkip").value_or(false);
+    const reflx::View bypass = values.structField("m_Skip");
+    for (size_t i = 0, n = bypass.arraySize("m_ToActivate"); i < n; i++)
+        if (auto key = bypass.keyElement("m_ToActivate", i)) skip_.activate.push_back(*key);
+    for (size_t i = 0, n = bypass.arraySize("m_ToDeactivate"); i < n; i++)
+        if (auto key = bypass.keyElement("m_ToDeactivate", i)) skip_.deactivate.push_back(*key);
+    skip_.exec = triggersRead(bypass, "m_ExecTriggers");
+}
+
+ActivatorEvent::~ActivatorEvent() {
+    machine_.reset();
+}
+
+void ActivatorEvent::machineBuild() {
+    // 0x1014DCE0: the states and transitions are the DLL's exact hierarchy.
+    machine_.stateAdd(4, -1);
+    machine_.stateAdd(5, 4);
+    machine_.stateAdd(6, 4, [this](f32) { sessionEnter(); }, [this](f32) { sessionExit(); });
+    machine_.stateAdd(7, 6);
+    machine_.stateAdd(8, 6, [this](f32) { eventEnter(); }, [this](f32) { eventExit(); });
+    machine_.stateAdd(9, 6);
+    machine_.transitionAdd(5, 6, zd_StateMachine::kTick, [this] { return startTest(); });
+    machine_.transitionAdd(6, 5, 6);
+    machine_.transitionAdd(7, 8, zd_StateMachine::kTick);  // start fade guard 0x1014E160
+    machine_.transitionAdd(8, 9, zd_StateMachine::kTick, [this] { return trackFinished(); });
+    machine_.transitionAdd(9, 5, zd_StateMachine::kTick);  // stop fade guard 0x1014E160
+}
+
+void ActivatorEvent::zd_Reset() {
+    // 0x1014E960: make a fresh machine and bind the object's class-13 event.
+    machine_.reset();
+    machine_ = zd_StateMachine{};
+    machineBuild();
+    event_ = object ? g_AIFunctionTable->OBJ_MDFGet(object, 0xD, 0) : nullptr;
+    active_ = playing_ = over_ = false;
+    if (reinitAtEnd_) save_ = false;
+    if (kind_ == 0) {
+        priority_ = 0;
+        lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = hideNPCs_ = false;
+    } else if (kind_ == 2) {
+        lockInputs_ = lockPlayers_ = hidePlayers_ = lockNPCs_ = hideNPCs_ = hideHUD_ =
+            hideCrosshair_ = displayCinematicInterface_ = true;
+    }
+}
+
+void ActivatorEvent::zd_Init() {
+    // 0x1014E500 first stops the old tracks, then can bypass a percentage of
+    // cinematics. The bypass is also the manual-skip path at 0x1014E330.
+    if (event_) g_AIFunctionTable->EVE_StopAll(event_);
+    for (ai::Trigger& t : startTests_) t.bind(modifier);
+    for (ai::Trigger& t : startExec_) t.bind(modifier);
+    for (ai::Trigger& t : stopExec_) t.bind(modifier);
+    for (ai::Trigger& t : skip_.exec) t.bind(modifier);
+    bool skip = false;
+    if (skipProba_ > 0) {
+        const u32 draw = g_zd_Random.step();  // 0x1014E529's DAT_1035C010 step
+        skip = i32((draw % 99) + 1) <= skipProba_;
+    }
+    if (!skip && save_ && object) {
+        if (Universe* universe = Universe::instance())
+            skip = universe->saves().activatorDone(object->zd_SaveKeyGet());  // 0x101BDEC0
+    }
+    if (skip) {
+        over_ = true;
+        bypassRun();
+    }
+}
+
+void ActivatorEvent::zd_Start() {
+    // 0x1014E4A0: the normal path starts the state machine; a finished or
+    // eventless object has its apply control switched off.
+    if (event_ && !over_) machine_.start();
+    else if (object) g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
+}
+
+void ActivatorEvent::zd_Update(f32 dt) {
+    // 0x1014E5A0
+    if (!event_) return;
+    machine_.tick(dt);
+    if (over_) {
+        machine_.reset();
+        if (object) g_AIFunctionTable->OBJ_ControlApplySet(object, 0);
+    }
+}
+
+bool ActivatorEvent::startTest() const {
+    // 0x1014DBF0: an empty list never fires. Connector 0 is OR, 1 AND.
+    if (over_ || startTests_.empty()) return false;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (kind_ != 0 && (!flow || !flow->loadingCineIs(this)))
+        if (const PlayerManager* pm = PlayerManager::instance(); pm && !pm->cinematicCanStart(this))
+            return false;  // 0x10288E40
+    const bool andMode = testOperator_ != 0;
+    bool result = false;
+    for (const ai::Trigger& t : startTests_) {
+        if (!t.hasMethod()) continue;
+        const bool passed = t.run() != 0;
+        if (passed != andMode) return passed;
+        result = andMode;
+    }
+    return result;
+}
+
+bool ActivatorEvent::trackFinished() const {
+    // 0x1014E0B0: track 0 is the cinematic's lifetime sentinel.
+    return !event_ || !g_AIFunctionTable->EVE_IsTrackRunning(event_, 0);
+}
+
+void ActivatorEvent::sessionEnter() {
+    // 0x1014DA20: the player manager's active cinematic registration follows
+    // separately from the EVE transport. The world MDF is the cinematic UI.
+    active_ = true;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (!flow || !flow->loadingCineIs(this)) {
+        if (PlayerManager* pm = PlayerManager::instance()) {
+            if (kind_ == 0) pm->cinematicAdd(this);
+            else pm->cinematicSet(this);
+        }
+    }
+    if (displayCinematicInterface_)
+        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
+            g_AIFunctionTable->MDF_ControlApplySet(m, 1);
+}
+
+void ActivatorEvent::sessionExit() {
+    // 0x1014DAD0
+    if (displayCinematicInterface_)
+        if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
+            g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (!flow || !flow->loadingCineIs(this))
+        if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRemove(this);
+    if (!reinitAtEnd_) over_ = true;
+    if (!reinitAtEnd_ && save_ && object)
+        if (Universe* universe = Universe::instance())
+            universe->saves().activatorWrite(object->zd_SaveKeyGet(), true);  // 0x101BFA80
+    active_ = false;
+}
+
+void ActivatorEvent::eventEnter() {
+    // 0x1014E230
+    playing_ = true;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (kind_ != 0 && (!flow || !flow->loadingCineIs(this)))
+        if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
+    for (const ai::Trigger& t : startExec_)
+        if (t.hasMethod()) t.run();
+    if (event_) g_AIFunctionTable->EVE_PlayAll(event_);
+}
+
+void ActivatorEvent::eventExit() {
+    // 0x1014E330: only a still-running track 0 is a skip.
+    if (event_) {
+        if (userCanSkip_ && g_AIFunctionTable->EVE_IsTrackRunning(event_, 0)) {
+            g_AIFunctionTable->EVE_Skip(event_);  // 0x829D80 is empty on PC
+            bypassRun();
+        }
+        if (reinitAtEnd_) g_AIFunctionTable->EVE_ReinitAll(event_);
+        g_AIFunctionTable->EVE_StopAll(event_);
+    }
+    for (const ai::Trigger& t : stopExec_)
+        if (t.hasMethod()) t.run();
+    playing_ = false;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (kind_ != 0 && (!flow || !flow->loadingCineIs(this)))
+        if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
+}
+
+void ActivatorEvent::bypassRun() {
+    // 0x1024E330, the same bypass record as Sequencer_LD's.
+    for (const auto& [keys, on] : {std::pair{&skip_.activate, true}, std::pair{&skip_.deactivate, false}})
+        for (u32 key : *keys)
+            if (zd_OBJ* target = g_ai_EngineInterface->zd_ObjectGet(key)) {
+                g_AIFunctionTable->OBJ_ControlApplySet(target, on);
+                g_AIFunctionTable->OBJ_ControlRenderSet(target, on);
+            }
+    for (const ai::Trigger& t : skip_.exec)
+        if (t.hasMethod()) t.run();
+}
+
+}  // namespace rabbids

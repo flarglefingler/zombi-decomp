@@ -61,6 +61,7 @@
 #include "rabbids/paf.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/sequencer_ld.h"
+#include "rabbids/scripts/activator_event.h"
 #include "rabbids/scripts/trigger_exec.h"
 #include "rabbids/scripts/trigger_test.h"
 #include "rabbids/vfx/sfx_manager.h"
@@ -232,6 +233,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     // A script class's registration also registers its methods (vt+0x28)
     registerClass<Sequencer_LD>();              // 0x10249500
     Sequencer_LD::methodsRegister();
+    registerClass<ActivatorEvent>();            // 0x1014EA50
     registerClass<sharedLib::TriggerExec>();    // 0x10027890
     sharedLib::TriggerExec::methodsRegister();
     registerClass<sharedLib::TriggerTest>();    // 0x10036F60

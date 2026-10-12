@@ -104,6 +104,8 @@ public:
     std::optional<DoorRecord> doorRead(u32 key) const;           // 0x101BDFA0
     void spawnerWrite(u32 key, bool dontRespawn);
     bool spawnerDontRespawn(u32 key) const;
+    void activatorWrite(u32 key, bool done);                // 0x101BFA80
+    bool activatorDone(u32 key) const;                      // 0x101BDEC0
     void ladderWrite(u32 key, bool unfold);                    // 0x101BFBB0
     bool ladderUnfolded(u32 key) const;                        // 0x101BE130
     void pickupWrite(u32 key, bool taken);                       // 0x101BFCA0
@@ -127,6 +129,7 @@ private:
         std::map<u32, SequencerRecord> sequencers;
         std::map<u32, DoorRecord> doors;
         std::map<u32, bool> spawners;
+        std::map<u32, bool> activators;
         std::map<u32, bool> ladders;
         std::map<u32, bool> pickups;
         std::map<u32, std::vector<LootItem>> loots;
