@@ -165,6 +165,21 @@ startup logos, `LOGO_UBI_ZOMBIU.bik` and `SR_Logo_1080p.PC.bik`, are the only
 shipped Bink clips with embedded audio (stereo 48 kHz, Bink audio DCT). The
 remaining 18 clips have video only: the associated sound is separate game data.
 
+The EXE's boot splash table at `0xD920F0` has two type-1 entries before a
+type-2 five-second image phase and type-4 handoff. The first names key
+`0xD4D00086` (`LOGO_UBI_ZOMBIU.bik`), the second `0x000001C2`
+(`SR_Logo_1080p.PC.bik`); those names resolve in the shipped archives.
+`0xBC1F10` advances the table, calls `0xBC1DD0` to open each video and
+`0xBC1E10` to wait for completion or skip. The DLL flow's logo state 7
+(`0x1019D290`) merely posts event 6 once its `+0x84` bit `0x400` is clear;
+the boot videos therefore belong to the EXE's startup layer.
+The type-2 entry names `LaunchScreen.tex` (`0xCCC00C00`) and lasts five
+seconds. Its image alpha begins at zero, rises by 15 each update to 255,
+and falls by 15 after elapsed time passes four seconds (`0xBC1F10`).
+`bink::Startup` follows those entries and the same Bink player; the
+`zd_bink --startup-check` check reaches Ubisoft, SteelSeries, LaunchImage and
+the type-4 handoff at frames 0, 482, 843 and 1144 at a 60 Hz host clock.
+
 The FFmpeg 9.0.2 Bink demuxer and `bink`, `binkaudio_rdft`,
 `binkaudio_dct` decoders provide the codec behind the host call layer. CMake pins
 the official release and SHA-256 and builds shared libraries under the build

@@ -9,6 +9,7 @@
 #include "big/archive.h"
 #include "ai/class_registrator.h"
 #include "bink/stream.h"
+#include "bink/startup.h"
 #include "k3d/event_modifier.h"
 #include "k3d/events.h"
 #include "obj/game_object.h"
@@ -119,6 +120,31 @@ void eventTypes(const big::Library& lib, std::string_view name) {
     for (const auto& [type, count] : counts)
         std::cout << name << " type " << type << " tracks " << count.first
                   << " cues " << count.second << '\n';
+}
+
+void startupCheck(const big::Library& lib) {
+    bink::Startup startup(lib);
+    auto name = [](bink::Startup::Phase phase) {
+        switch (phase) {
+            case bink::Startup::Phase::Ubisoft: return "Ubisoft";
+            case bink::Startup::Phase::SteelSeries: return "SteelSeries";
+            case bink::Startup::Phase::LaunchImage: return "LaunchImage";
+            case bink::Startup::Phase::Done: return "Done";
+        }
+        return "?";
+    };
+    auto last = startup.phase();
+    std::cout << "startup " << name(last) << '\n';
+    for (int frame = 0; frame < 3600 && !startup.done(); ++frame) {
+        startup.update(1.0 / 60.0);
+        if (startup.phase() != last) {
+            last = startup.phase();
+            std::cout << "startup " << name(last) << " at " << (frame + 1) << " frames";
+            if (startup.imageKey()) std::cout << " texture " << std::hex << startup.imageKey() << std::dec;
+            std::cout << '\n';
+        }
+    }
+    if (!startup.done()) throw std::runtime_error("startup did not reach the handoff");
 }
 
 void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& dataDir,
@@ -252,7 +278,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 4) {
-        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-play-check event | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check]\n";
+        std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-play-check event | --transport-check list.tre | --event-lists-check | --event-components-check | --all-event-components-check | --startup-check]\n";
         return 2;
     }
     try {
@@ -265,6 +291,8 @@ int main(int argc, char** argv) {
             eventComponentsCheck(lib, true);
         } else if (argc == 3 && std::string_view(argv[2]) == "--all-script-cues") {
             allScriptCues(lib);
+        } else if (argc == 3 && std::string_view(argv[2]) == "--startup-check") {
+            startupCheck(lib);
         } else if (argc == 4 && std::string_view(argv[2]) == "--tracks") {
             tracks(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--script-cues") {

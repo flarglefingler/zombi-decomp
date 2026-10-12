@@ -44,6 +44,7 @@ add_library(zd_engine STATIC
   src/engine/data/res/resource.cpp
   src/engine/video/bink/stream.cpp
   src/engine/video/bink/player.cpp
+  src/engine/video/bink/startup.cpp
   src/engine/ai/ai/instance.cpp
   src/engine/ai/ai/reflection_files.cpp
   src/engine/ai/ai/modifier.cpp
