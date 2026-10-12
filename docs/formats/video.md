@@ -84,6 +84,10 @@ The intro list's type-22 cue at frame 4072 names
 `0x1001B580` tail-calls `0x1001F700`, which sends FIRe player 9
 (`HUD_VIDEO`) `displayIntroTextEvent` with zero arguments. The registered
 gamecode method now sends that event to the shipped movie's ActionScript.
+`video_intro_text` captures frame 4200 of the M00 intro event: the full-screen
+`GENERIC.PC.bik` frame and the movie's caption are both present after the
+frame-4072 trigger; the capture is generated from the user's archive at run
+time under `out/regress`.
 The title, Prepper ending, evacuation and failed evacuation lists use
 `Exec_SetGameInPause`: wrapper `0x1001BC10` calls `0x10022880` with
 `PauseParam.m_on` (`0x10026760`). A true value invokes `WOR_PauseApply(0,0,1,0)`;
