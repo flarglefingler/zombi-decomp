@@ -9,6 +9,7 @@
 #include "rabbids/scripts/activator_event.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/viewport_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/random.h"
@@ -93,16 +94,24 @@ void zd_GameFlow::loadingCineAction() {
 }
 
 void zd_GameFlow::loadingCineEnter() {
-    // 0x1019D7B0: the cinematic's object applied (its vt+0x6C(1)); (DAT_10395FE4 +0x8C | 1 and
-    // 0x102DF440: [I] not mirrored); FIRe's players 0x240
+    // 0x1019D7B0: apply the cinematic, omit the game players' cameras from
+    // the viewport layout during this loading screen, then show FIRe's video
+    // players.
     if (cine_.object) g_AIFunctionTable->OBJ_ControlApplySet(cine_.object, 1);
+    if (ViewportManager* views = ViewportManager::instance()) {
+        views->flags |= 1;
+        views->layout();
+    }
     firePlayersSet(0x240);
 }
 
 void zd_GameFlow::loadingCineExit() {
-    // 0x1019D7F0: +0xC cleared; (DAT_10395FE4 +0x8C & ~1, 0x102DF440: [I] not mirrored); the skip
-    // button hidden when it's shown
+    // 0x1019D7F0: restore the player camera layout and hide the skip button.
     cine_ = {};
+    if (ViewportManager* views = ViewportManager::instance()) {
+        views->flags &= ~1u;
+        views->layout();
+    }
     if (skipShown_) {
         skipShown_ = false;
         skipButtonShow(false);

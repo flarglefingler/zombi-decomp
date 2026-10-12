@@ -266,6 +266,10 @@ in the background list without a playing gate. The host now uses these
 queries for the HUD, crosshair, move stick and view display flags instead of
 returning true unconditionally. `0x10288AD0` relayouts the views before it
 changes the FIRe player mask; the host does so when the cinematic refreshes.
+The flow's cinematic loading state sets the views manager's `+0x8C` bit 0
+and relayouts on enter (`0x1019D7B0`); `0x102DF440` then omits the game
+players' cameras. Its exit (`0x1019D7F0`) clears that bit and relayouts,
+restoring the player view. The host now follows both state boundaries.
 The remaining player/NPC lock consumers, second display-word render filtering,
 cinematic backpack display and normal boot handoff require their traced paths
 before cinematic visibility and playback can be called complete.
