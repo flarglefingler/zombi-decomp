@@ -2,6 +2,7 @@
 
 #include "rabbids/scripts/activator_event.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/scripts/methods.h"
 
@@ -62,6 +63,20 @@ i32 displayIntroCinematicText(ai::Model*, const reflx::zd_MethodParams*) {
     // ActionScript controls its text and timing.
     return rabbids::g_FIRe_FIRe_Interface &&
            rabbids::g_FIRe_FIRe_Interface->zd_EventCall(9, "displayIntroTextEvent", 0, nullptr);
+}
+
+i32 setGameInPause(ai::Model*, const reflx::zd_MethodParams* params) {
+    // 0x1001BC10 -> 0x10022880: PauseParam (registration 0x10026760)
+    // contains m_on. Unpause is withheld while GameFlow+0x84 has bit 0x100
+    // (loading), but pause is always applied immediately to world level 0.
+    const reflx::View* view = rabbids::methodParams(params);
+    if (!view) return 0;
+    if (view->boolField("m_on").value_or(false))
+        rabbids::g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+    else if (const rabbids::zd_GameFlow* flow = rabbids::zd_GameFlow::instance();
+             !flow || !(flow->flags() & rabbids::zd_GameFlow::kFlagLoading))
+        rabbids::g_AIFunctionTable->WOR_UnPauseApply(0, 0, 1, 0);
+    return 0;
 }
 
 }  // namespace sharedLib::exec

@@ -81,6 +81,11 @@ The intro list's type-22 cue at frame 4072 names
 `0x1001B580` tail-calls `0x1001F700`, which sends FIRe player 9
 (`HUD_VIDEO`) `displayIntroTextEvent` with zero arguments. The registered
 gamecode method now sends that event to the shipped movie's ActionScript.
+The title, Prepper ending, evacuation and failed evacuation lists use
+`Exec_SetGameInPause`: wrapper `0x1001BC10` calls `0x10022880` with
+`PauseParam.m_on` (`0x10026760`). A true value invokes `WOR_PauseApply(0,0,1,0)`;
+false invokes `WOR_UnPauseApply(0,0,1,0)` only while GameFlow `+0x84` lacks
+the loading bit `0x100`. The shared trigger now follows that guard.
 The type-1 script cue serializer (`0x839340`) stores a word count, then count
 minus one bytecode words. The 19 Bink lists contain 126 such tracks and 401
 cues. Across all 250 shipped event lists, 1,636 cues have bytecode. The EXE's
