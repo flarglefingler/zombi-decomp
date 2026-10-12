@@ -99,4 +99,17 @@ i32 startRebirthLoading(ai::Model*, const reflx::zd_MethodParams*) {
     return 1;
 }
 
+i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams* params) {
+    // 0x1001BAF0 -> 0x10021E40: the reflected {m_Active, m_RdpId}
+    // becomes WOR_MDFGetByID(class 0x28, id) then MDF_ControlApplySet.
+    // The DLL returns 0 even when the modifier is present.
+    const reflx::View* view = rabbids::methodParams(params);
+    if (!view) return 0;
+    const i64 id = view->i32Field("m_RdpId").value_or(-1);
+    if (zd_MDF* modifier = rabbids::g_AIFunctionTable->WOR_MDFGetByID(0x28, id))
+        rabbids::g_AIFunctionTable->MDF_ControlApplySet(
+            modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
+    return 0;
+}
+
 }  // namespace sharedLib::exec

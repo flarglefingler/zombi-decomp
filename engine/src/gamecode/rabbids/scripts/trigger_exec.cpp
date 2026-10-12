@@ -41,6 +41,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_DisplayIntroCinematicText", 0, 0, &exec::displayIntroCinematicText}, // 0x1001B580 -> 0x1001F700
     {"Exec_SetGameInPause", 0, 0, &exec::setGameInPause},               // 0x1001BC10 -> 0x10022880
     {"Exec_StartRebirthLoading", 0, 0, &exec::startRebirthLoading},  // 0x1001BD90 -> 0x10022E70
+    {"Exec_RenderParamActivate", 0, 0, &exec::renderParamActivate},  // 0x1001BAF0 -> 0x10021E40
 };
 }  // namespace
 

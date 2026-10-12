@@ -101,6 +101,12 @@ The Bunker injection list's `Exec_ActivatorEventHidePlayer` cues call
 `0x1001B370` → `0x1001ECB0`: their `m_HidePlayer` writes the event's byte
 `+0x2A` and calls the views layout `0x102DF440`. The cue now updates that
 live event field and relayouts the same views manager.
+The evacuation ending's `Exec_RenderParamActivate` cue calls `0x1001BAF0` →
+`0x10021E40`: it reads `m_Active` and `m_RdpId` (class registration
+`0x10026BE0`), finds that ID's
+class-`0x28` world modifier with `WOR_MDFGetByID`, and passes `m_Active` to
+`MDF_ControlApplySet`. The gamecode trigger now follows this path; no
+render-parameter ID is chosen by the host.
 The type-1 script cue serializer (`0x839340`) stores a word count, then count
 minus one bytecode words. The 19 Bink lists contain 126 such tracks and 401
 cues. Across all 250 shipped event lists, 1,636 cues have bytecode. The EXE's
