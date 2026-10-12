@@ -441,6 +441,35 @@ void eventListsCheck(const big::Library& lib) {
     if (checked != 19) throw std::runtime_error("expected 19 shipped Bink event lists");
 }
 
+void eventPlayAllCheck(const big::Library& lib, const std::filesystem::path& dataDir) {
+    // The EXE's 0x70C200 / 0x770770 timeline path, exercised for every
+    // shipped list that references Bink. The 60-frame pass reaches the
+    // frame-zero sound/video starts and their bound objects.
+    std::unordered_set<u32> seen;
+    size_t checked = 0;
+    for (const auto& archive : lib.archives())
+        for (const auto& entry : archive->entries()) {
+            if (!seen.insert(entry.key).second || entry.name.size() < 4 ||
+                entry.name.substr(entry.name.size() - 4) != ".tre") continue;
+            auto bytes = lib.read(entry.key);
+            if (!bytes) continue;
+            const res::Resource resource(std::move(*bytes));
+            if (resource.tag() != "TRE_") continue;
+            bool hasVideo = false;
+            for (const auto& ref : resource.refs()) {
+                const std::string name = lib.nameOf(ref.key);
+                if (name.size() >= 4 && name.substr(name.size() - 4) == ".bik") {
+                    hasVideo = true;
+                    break;
+                }
+            }
+            if (!hasVideo) continue;
+            eventPlaybackCheck(lib, dataDir, entry.name.substr(0, entry.name.size() - 4));
+            ++checked;
+        }
+    if (checked != 19) throw std::runtime_error("expected 19 shipped Bink event lists");
+}
+
 void cinaListsCheck(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t checked = 0;
@@ -556,13 +585,15 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 5) {
-            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check]\n";
+            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check]\n";
         return 2;
     }
     try {
         big::Library lib(argv[1]);
         if (argc == 3 && std::string_view(argv[2]) == "--event-lists-check") {
             eventListsCheck(lib);
+        } else if (argc == 3 && std::string_view(argv[2]) == "--event-play-all-check") {
+            eventPlayAllCheck(lib, argv[1]);
         } else if (argc == 3 && std::string_view(argv[2]) == "--cina-lists-check") {
             cinaListsCheck(lib);
         } else if (argc == 4 && std::string_view(argv[2]) == "--cina-users") {

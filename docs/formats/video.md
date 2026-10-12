@@ -358,6 +358,13 @@ and reports their total tracks, timed cues, video, sound and script tracks;
 the cue references retain their serialized payload and metadata offsets for
 the event runtime. It fails on a misplaced or
 unknown serialized track instead of finding a later header by pattern.
+`video_event_play_all` also loads each corresponding event object and runs its
+first 60 frames through the timeline, sound and video consumers. It reports
+the active decoded frame's hash and live sound instance count. The shipped
+active track types in those lists are 1, 2, 10, 11, 12, 14, 17 and 21–24;
+type 20 occurs only with the `0x1000` disabled flag. This check covers the
+event transport and resource bindings at the start of all 19 lists; it does
+not establish that later cues or the game-flow trigger reach the event.
 `video_event_components` checks their 19 `.eve` owners: the PC registers class
 `0x0D` as Events at `0x6C9C50`, and all 250 shipped `.eve` files have their
 `TRE_` reference at data offset `0x12`. The world now loads that component and
