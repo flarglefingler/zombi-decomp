@@ -379,6 +379,15 @@ void SaveManager::snapshot() {
     if (!hasProfile_) return;
     if (const PlayerManager* pm = PlayerManager::instance()) {
         if (const PlayableActor* actor = pm->actor()) {
+            // 0x101BFD50 copies the live slot's +0x450, +0x448 and +0x458
+            // into the reflected player state before rebirth replaces it.
+            if (const zd_Player* slot = pm->player(0)) {
+                Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
+                                          "state", "rabbids_save::PlayerState");
+                setU32(state, "kills", slot->kills);
+                setF32(state, "playTime", f32(slot->playTime));
+                setU32(objectField(state, "score", "rabbids_save::PlayerScore"), "currentScore", slot->score);
+            }
             health_ = actor->healthOf(false);
             hasHealth_ = true;
             if (const DRCManager* drc = DRCManager::instance())
@@ -430,7 +439,17 @@ void SaveManager::missionsRestore() {
 void SaveManager::playerApply() {
     if (!hasProfile_ || !hasHealth_) return;
     if (PlayerManager* pm = PlayerManager::instance())
-        if (PlayableActor* actor = pm->actor()) actor->healthSet(health_, false, false);
+        if (PlayableActor* actor = pm->actor()) {
+            actor->healthSet(health_, false, false);
+            // 0x101BE380 restores the saved kills and float play time to the
+            // live slot (double +0x448); the score is its +0x458.
+            const reflx::View state = viewOf(profile_).structField("player").structField("state");
+            if (zd_Player* slot = pm->player(0)) {
+                slot->kills = state.u32Field("kills").value_or(0);
+                slot->playTime = state.f32Field("playTime").value_or(0);
+                slot->score = state.structField("score").u32Field("currentScore").value_or(0);
+            }
+        }
 }
 
 void SaveManager::questCapture() {

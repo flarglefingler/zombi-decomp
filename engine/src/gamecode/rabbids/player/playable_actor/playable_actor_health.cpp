@@ -13,6 +13,7 @@
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
 
 namespace rabbids {
 
@@ -25,7 +26,8 @@ constexpr u32 kFallType = 0x400000;  // the fall's paf type
 void PlayableActor::heartbeat() {
     // 0x100DB340's start: dead, or health / max (0x10255200, 0x10255240) at 0.2 or more: the list
     // stopped when it holds an item (0x1025C080); otherwise, when it holds none, item 34 into it
-    // (vt+0x98). (The player's play time, its +0x448, counts while alive: not mirrored)
+    // (vt+0x98). The player's play time at slot +0x448 counts only while alive.
+    if (player_ && 0.0f < healthOf(false)) player_->playTime += g_AIFunctionTable->TIME_GetDT();
     if (healthOf(false) <= 0.0f || 0.2f <= healthOf(false) * (1.0f / maxHealth())) {
         if (-1 < heartbeat_.item) soundListStop(heartbeat_);
         return;

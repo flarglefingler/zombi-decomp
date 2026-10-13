@@ -126,6 +126,12 @@ struct zd_Player {
     // application without it, 0x102AA510), which the save's player state restores (0x1019A420) and
     // the scripts' ExecDRCUpgrade sets (docs/gameplay/inventory.md 13)
     i32 drcLevel = 0;
+    // 0x10199AC0 initialises these to zero; 0x100DB340 counts +0x448 while the
+    // actor is alive, 0x1025FDE0 / 0x10255510 increment +0x450 on a credited
+    // kill, and 0x1019A8D0 writes +0x458 after a score award.
+    double playTime = 0.0;                   // +0x448
+    u32 kills = 0;                           // +0x450
+    u32 score = 0;                           // +0x458
     // 0x1019A820: the level set, the quest items' Prepper pad (0x208) given that count (0x10211820)
     // and the applications told (0x1019A390: [I] the quest items' 0x10210D90, the scanner's
     // 0x101DCFF0 and the minimap's 0x101EDA10 aren't mirrored)
