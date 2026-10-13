@@ -4,6 +4,8 @@
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/shape_manager.h"
+#include "rabbids/puppet/puppet.h"
 
 namespace rabbids {
 
@@ -28,9 +30,14 @@ void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombie
 
 i32 BunnyActor::playerZombieLootTake() {
     // 0x10097C80: John Doe's bug-out bag (0x214) and every entry of his loot given to the game
-    // player (0x100DC1E0) and taken out of it (0x10178060(0)). (His puppet's body part 8 off,
-    // 0x1027B7F0(8, 0), and DAT_1038EAFC's +0xEC = 0x8F aren't mirrored.) The tools' handover of a
+    // player (0x100DC1E0) and taken out of it (0x10178060(0)). The puppet's class-0x45
+    // Shape_Manager (0x100717C0) hides body part 8 via 0x1027B7F0(8, 0).
+    // (DAT_1038EAFC's +0xEC = 0x8F isn't mirrored.) The tools' handover of a
     // real former survivor's loot (--loot-zombie) takes the same path
+    if (Puppet* body = puppet_ ? puppet_->puppetOfKind(0) : nullptr)
+        if (body->object)
+            if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object))
+                shapes->zd_PartsShow(8, false);
     DRCManager* drc = DRCManager::instance();
     AppInventory* inventory = drc ? drc->inventory() : nullptr;
     if (!inventory) return 0;
