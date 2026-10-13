@@ -22,6 +22,7 @@ public:
 
     void enter();
     void exit();
+    void startScreenMusic();
     void update(f32 dt);
     void pauseEnter();
     void pauseExit();

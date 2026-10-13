@@ -287,6 +287,13 @@ void MainMenu::musicSet(bool on) {
     if (kit) musicInstance_ = g_AIFunctionTable->SND_Play(kit, 0, source, 1);
 }
 
+void MainMenu::startScreenMusic() {
+    // 0x101AEB30: the initial menu page starts the same sound object before
+    // the user presses Start, with the menu music's 0xA9 parameter at zero.
+    if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 0.0f);
+    musicSet(true);  // 0x101AF840(1)
+}
+
 i32 MainMenu::inputCode(f32 dt) {
     // 0x10009A60 -> 0x10007D40 / 0x100079B0. The keyboard branch is
     // first; a held arrow repeats after 0.2 s. The menu's mouse hit-test

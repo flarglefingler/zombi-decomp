@@ -32,6 +32,7 @@ void zd_GameFlow::startScreenEnter() {
     // 0x1019F530 -> 0x101AFF50(0): on PC with no game manager at the
     // outgame state, player mask 0x180 (the two menu displays).
     firePlayersSet(0x180);
+    mainMenu_.startScreenMusic();  // 0x101AEB30, before the first Start press
     if (std::getenv("ZD_FRONT_TRACE")) {
         const PlayerManager* pm = PlayerManager::instance();
         const u32 bank = pm ? pm->localizationMenuBank() : 0;
