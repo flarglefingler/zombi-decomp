@@ -7,7 +7,9 @@
 #include "rabbids/behaviours/bunny/behaviour_generic_action.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_controller.h"
+#include "rabbids/drc/app_inventory.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/drc_manager.h"
 
 namespace rabbids {
 
@@ -63,11 +65,18 @@ void zd_BunnyController::stuckUpdate() {
     };
     switch (stuckStep_) {
     case 0: {
-        // Lying still until something new is perceived (vt+0x24(0x3113)); the fake player zombie
-        // (+0xE79) until the player carries the bat (the inventory's (the managers' +0x5C,
-        // application 0xC) count of item 6, 0x101F6E30: not mirrored, nor is that zombie)
-        if (actor_.fakePlayerZombie()) return;
-        if (fresh(0x3113)) play(9, 1);  // waking
+        // 0x100B6080: the fake former survivor ignores detector stimuli. It wakes as soon as
+        // DRC application 0xC's inventory reports any cricket bat (item 6) through 0x101F6E30.
+        // Other stuck zombies instead wait for a fresh 0x3113 stimulus.
+        bool wake = false;
+        if (actor_.fakePlayerZombie()) {
+            const DRCManager* drc = DRCManager::instance();  // 0x102AABF0(0xC)
+            const AppInventory* inventory = drc ? drc->inventory() : nullptr;
+            wake = inventory && inventory->countOf(6) > 0;
+        } else {
+            wake = fresh(0x3113);
+        }
+        if (wake) play(9, 1);  // waking
         break;
     }
     case 1:

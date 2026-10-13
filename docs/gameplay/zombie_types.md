@@ -531,13 +531,15 @@ A full-body male zombie (`SCREAMER.obj` on the male skeleton `H_M_reg_Skelet`) w
 
 ```
 d = the distance to its living target, −1 without one
-0: ready = A+0xE79 ? the player holds the bat (item 6) : a new stimulus (vt+0x24(0x3113))  → generic 9, step 1
+0: ready = A+0xE79 ? DRC inventory application 0xC reports item 6 count > 0 (0x102AABF0 → 0x101F6E30) : a new stimulus (vt+0x24(0x3113))  → generic 9, step 1
 1: once it ended: the best target taken; generic 10, step 2
 2: 0 <= d < 6 → generic 11, step 3;  no target → generic 8, step 0
 3: d outside [0, 8] → generic 10, step 2
 ```
 
 It never moves, punches or grabs. Its hits (`0x10096850`, mirrored): `0x100020` dead, `0x80043` above level 1, else `0x80030`; no push direction, the reaction played even dead (`0x10260650`). The finishing blow is offered on type 2 (the shutter) in category 0 (`0x1009A930`); types 1 and 3 can't be finished.
+
+The first Safe House's fake former survivor (John Doe) takes the `A+0xE79` branch. The DLL's `0x100B6080` tests the inventory application's count of the cricket bat, regardless of which slot is equipped; it does not wait for a mission-script signal. The host now uses `AppInventory::countOf(6)` for that branch. Before this correction it returned immediately for every fake survivor, so taking the bat could never start generic 9.
 
 The one spawner, `Spawn_Mission_02UnderRideau` (the supermarket, M02): type 2, families 5 and 2, sectors ignored, `Stance` 29 (a lying pose), which the stuck zombie never applies: its scripted phases' state (`0xA`) is never reached [I], so it stays in its walk style's category, where its map's generics are.
 
