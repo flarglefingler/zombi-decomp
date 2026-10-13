@@ -1,8 +1,11 @@
 #include "rabbids/gpe/interactive_bed.h"
 
 #include "rabbids/behaviours/player/behaviour_sleep.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/scripts/activator_event.h"
 
 namespace rabbids {
 
@@ -47,10 +50,14 @@ void InteractiveBed::activate() {
 }
 
 bool InteractiveBed::cineReady() const {
-    // 0x1017C880 waits for the optional cinematic's model. Without a mirrored cinematic,
-    // no cinematic remains pending here.
-    (void)cineToActivate_;
-    return true;
+    // 0x1017C880: the referenced object's class-0x45 rank-0 AI instance is
+    // ready only after its +0xF4 active byte clears. An empty reference is
+    // ready immediately. The bed behaviour must not finish while its wake
+    // cinematic still owns the player.
+    if (!cineToActivate_ || !g_ai_EngineInterface) return true;
+    zd_OBJ* cine = g_ai_EngineInterface->zd_ObjectGet(cineToActivate_);
+    const ActivatorEvent* event = cine ? instanceOf<ActivatorEvent>(cine) : nullptr;
+    return !event || !event->running();
 }
 
 }  // namespace rabbids

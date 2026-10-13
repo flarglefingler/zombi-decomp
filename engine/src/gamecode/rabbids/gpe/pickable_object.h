@@ -1,11 +1,13 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 
 #include "abi/handles.h"
 #include "core/math.h"
 #include "rabbids/entity/entity.h"
 #include "rabbids/gpe/interactive_callback.h"
+#include "rabbids/scripts/trigger.h"
 #include "rabbids/string_struct.h"
 #include "reflx/reflection.h"
 
@@ -81,6 +83,7 @@ private:
     i32 capacityMax_ = 0;      // m_Pickable_CapacityMax (+0x438)
     u32 templateItem_ = 0;     // m_TemplateItem_Reference (+0x450)
     zd_OBJRef* item_ = nullptr;  // +0x4A8
+    std::vector<ai::Trigger> pickedUpExec_;  // +0x49C/0x4A0, m_PickedUpExecTriggers
     // The highlight's layers by .mat entry (10 at most): group 0x33's instances (+0x4B8) and levels
     // (+0x5A8), group 0x34's (+0x508, +0x5D0), the third group's (+0x558, +0x5F8: none found here);
     // −1 none (0x10169030)

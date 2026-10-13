@@ -23,7 +23,7 @@ constexpr i64 kLayerActive = 0x10000001, kLayerCount = 0x10000002;
 
 PickableObject::PickableObject(const reflx::View& values) : Entity(values, kClassName) {
     // 0x10168E60 with the reflected fields (0x1016A100). (m_Pickable_FireFrameItem, m_Pickable_Text,
-    // the heal's ratio and probability, m_Pickable_Offset and m_PickedUpExecTriggers aren't read by
+    // the heal's ratio and probability and m_Pickable_Offset aren't read by
     // what's mirrored)
     Tuning t(values, kClassName);
     callback_ = std::make_unique<InteractiveCallback>(values.structField("m_PickUpCallback"));
@@ -34,6 +34,8 @@ PickableObject::PickableObject(const reflx::View& values) : Entity(values, kClas
     capacityCount_ = values.i32Field("m_Pickable_CapacityCount").value_or(0);
     capacityMax_ = values.i32Field("m_Pickable_CapacityMax").value_or(0);
     templateItem_ = values.keyField("m_TemplateItem_Reference").value_or(0);
+    for (size_t i = 0, n = values.arraySize("m_PickedUpExecTriggers"); i < n; ++i)
+        pickedUpExec_.emplace_back(values.element("m_PickedUpExecTriggers", i));
 }
 
 void PickableObject::zd_Reset() {
@@ -54,6 +56,7 @@ void PickableObject::zd_Init() {
     cb.endsAtUseSet(true);           // +0x308 (cb+0x160)
     cb.activationSet([this] { use(); });                                // +0x340: 0x102F643D -> vt+0xEC
     cb.beginCheckSet([this](zd_Player* p) { return beginCheck(p); });  // +0x330: 0x101697F0
+    for (ai::Trigger& trigger : pickedUpExec_) trigger.bind(modifier);
     // (+0x628..+0x638: the callback's text copied, which nothing mirrored reads)
     item_ = nullptr;  // +0x4A8 released
     // The bat (type 6) with the players list (DAT_103952F4): the visual of the player's reward
@@ -150,8 +153,11 @@ bool PickableObject::use() {
         destroy();
         if (save_ && Universe::instance())
             Universe::instance()->saves().pickupWrite(object->zd_SaveKeyGet(), true);  // 0x101BFCA0
-        // (m_PickedUpExecTriggers: 0x102FE8D0 each; +0x640: the objectives'
-        // 0x102C4D80(type, count): [I] not mirrored)
+        // 0x101698D0 runs each bound m_PickedUpExecTriggers after the item is
+        // added, the pickup destroyed and its taken record written. The
+        // +0x640 objectives notice (0x102C4D80) remains an [I] gap.
+        for (const ai::Trigger& trigger : pickedUpExec_)
+            if (trigger.hasMethod()) trigger.run();
         return true;
     }
     cb.promptShow(false);
