@@ -377,7 +377,10 @@ action groups from `0x101A8600`, live key names from `0x100017C0` and
 `0x101B0950`'s replacement path. A headless W-to-P remap survives a fresh
 `ZombiU_global` reload. Settings defaults follow `0x1018E490`/`0x1018E740`;
 the host applies input, display, language, subtitles and output volume through
-its interfaces. The host presentation/gamma mapping and old zero-filled
+its interfaces. The saved resolution, fullscreen and VSync fields are also
+queued to the SDL/Metal host as soon as the universe reads `ZombiU_global`,
+before the outgame view appears; the display page uses the same interface for
+later changes. The host presentation/gamma mapping and old zero-filled
 key-binding compatibility are [I] (T115).
 
 The idle menu motion is in `CineEVT_CamsSnap.tre`, not a procedural sway.

@@ -96,6 +96,11 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
     if (!tools_) throw core::LoadError("librabbids.dylib: no tools interface");
+    if (fire_) fire_->setLocalizeHandler([this](const std::vector<std::string>& args) -> std::optional<std::string> {
+        if (args.empty()) return std::nullopt;
+        const char* text = tools_->zd_FireLocalize(args.front().c_str());
+        return text ? std::optional<std::string>(text) : std::nullopt;
+    });
     tools_->zd_LocalSecondSet(0);
 }
 

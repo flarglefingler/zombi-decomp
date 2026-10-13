@@ -3,6 +3,7 @@
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/loading_manager.h"
 #include "rabbids/flow/save_manager.h"
+#include "rabbids/interfaces.h"
 
 namespace rabbids {
 
@@ -31,6 +32,14 @@ Universe* Universe::instance() { return g_universe; }
 void Universe::zd_Init() {
     // 0x1018F740
     saves_->init();      // 0x101BCE60
+    // The saved global options are available before the outgame view opens.
+    // The display interface queues the presentation for the host's next frame;
+    // the menu's display page uses the same interface for later changes.
+    if (g_lynutils_DisplayInterface)
+        g_lynutils_DisplayInterface->zd_PresentationSet(
+            u32(saves_->optionInt("resolutionW", 1280)),
+            u32(saves_->optionInt("resolutionH", 720)),
+            saves_->optionBool("fullscreen", true), saves_->optionBool("VSync", true));
     gameFlow_->init();   // 0x101A0870
     // (DAT_1038D7B4 +0x60's +0x424 = 0, +0x41C = -1: [I] that manager isn't loaded here)
 }

@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cstdio>
+#include <cstring>
+#include <cstdlib>
 #include <string>
 
 #include "abi/tools.h"
@@ -42,6 +44,7 @@
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/string_struct.h"
 #include "rabbids/weapons/weapon_entity_hand_to_hand.h"
 #include "rabbids/projectiles/effect_bullet_impact.h"
 #include "rabbids/projectiles/projectile_base.h"
@@ -53,6 +56,24 @@ namespace {
 
 class Tools final : public zd_RabbidsTools {
 public:
+    const char* zd_FireLocalize(const char* reference) override {
+        // 0x1024F640: the PC FireLocalizer uses the players list's +0x1000
+        // text owner and parses a three-number "file entry sub" reference.
+        // 0x10010D10 then selects that TXT file, entry and sub-entry.
+        if (!reference || !*reference || std::strcmp(reference, "blank") == 0) return nullptr;
+        int file = -1, entry = -1, sub = -1;
+        char extra = 0;
+        if (std::sscanf(reference, "%d %d %d %c", &file, &entry, &sub, &extra) != 3) return nullptr;
+        const PlayerManager* pm = PlayerManager::instance();
+        if (!pm || !pm->localizationMenuBank()) return nullptr;
+        zd_OBJ* owner = g_ai_EngineInterface->zd_ObjectGet(pm->localizationMenuBank());
+        if (!owner) return nullptr;
+        thread_local std::string result;
+        result = StringStruct::textOf(owner, file, entry, sub);
+        if (std::getenv("ZD_FIRE_LOCALIZE_TRACE"))
+            std::fprintf(stderr, "FIRe localized %s -> %s\n", reference, result.c_str());
+        return result.empty() ? nullptr : result.c_str();
+    }
     void zd_PlayerStartSet(const core::Mat4* start) override {
         if (PlayerManager* m = PlayerManager::instance()) m->zd_StartOverrideSet(start);
     }

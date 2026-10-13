@@ -490,6 +490,10 @@ public:
     virtual bool zd_PlayerSpawned() = 0;
     virtual zd_PlayerObjects zd_PlayerObjectsGet() = 0;
     virtual zd_SurvivorLook zd_SurvivorLookGet() = 0;
+    // Host FIRe's Localizer callback. 0x1024F640 parses "file entry sub"
+    // against the player manager's +0x1000 menu text owner; the returned
+    // pointer remains valid until the next call on this thread.
+    virtual const char* zd_FireLocalize(const char* reference) = 0;
     // An action held in the last frame, through Mng_Player's keyboard table (docs/player.md, PC
     // controls: 31 is the torch).
     virtual bool zd_ActionHeld(u32 action) = 0;

@@ -38,6 +38,9 @@ void installFireGlobals(Runtime& rt, Object* global) {
     global->define("fire", Value(fire), kDontEnum);
     Object* utils = rt.makeObject();
     fire->define("utils", Value(utils));
+    // HUD_MENU's getText wrapper calls fire.utils.Localizer.getText, the
+    // namespace exported by FIRe's bootstrap (0xAF9170 / 0xB10030).
+    utils->define("Localizer", Value(localizer));
     auto tween = [](Runtime& rt, const Value& thisVal, Args) -> Value {
         rt.error("FireTween (FIRe's native tween, 0xB10610) isn't implemented");
         return thisVal;
