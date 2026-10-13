@@ -578,6 +578,17 @@ ControlInput PlayerManager::controlInput() {
     if (g_io_Interface) g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
     c.padLook = {look.x, look.y};
+    // 0x100EEBC0 / 0x100EFA70 only call their move/look input callbacks when
+    // 0x10288D60 allows input. 0x10196E70 applies the same gate to the mouse.
+    // Keep reading the device each frame, but do not pass those axes to the
+    // playable controller while a cinematic owns the input lock.
+    if (cinematicLocksInputs()) {
+        c.stick = {};
+        c.padLook = {};
+        c.mouse = {};
+        c.run = false;
+        c.uturn = false;
+    }
     return c;
 }
 

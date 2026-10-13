@@ -279,8 +279,13 @@ and `0x10288DA0`'s NPC-allowed result. `0x10253CB0` advances its controller
 and behaviours only when that method returns true. The shipped rebirth event's
 `m_LockNPCs` therefore stops zombie AI and its movement sounds; the host now
 applies this gate. `tools/check_death.py` checks the sound log during rebirth.
-The other player lock consumers and cinematic backpack display require their
-traced paths before cinematic visibility and playback can be called complete.
+The move controller `0x100EEBC0` and look controller `0x100EFA70` call their
+input callbacks only when `0x10288D60` allows input; the mouse reader
+`0x10196E70` applies the same check. The host now passes zero move and look
+axes during that lock while continuing to poll the device. `tools/check_death.py`
+holds forward during the rebirth film and checks that the new survivor stays in
+place. Other action-key consumers and cinematic backpack display still need
+their traced paths before cinematic input and visibility can be called complete.
 
 `CineEvt_RebirthVIDEO` has a reflected `Test_PlayerRebirth` start trigger with
 `m_Invert=0`. The DLL's `0x1002E9A0` dispatches to `0x10033A30`, which compares

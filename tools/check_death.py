@@ -30,8 +30,9 @@ def main():
         result = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
                      "--start", "-11,-14.278,60.92,180",
                      "--give", "WPN_HandGunBrowningMP_Entity,6,9",
-                     "--input", "500 .;2 Enter;75 .", "--every", "60",
-                     "--paf", "0x1008001,1000,2", "--flow", "--hud", "--sound", "--inventory",
+                     "--input", "500 .;2 Enter;100 W;75 .", "--every", "20",
+                     "--paf", "0x1008001,1000,2", "--paf-count", "1",
+                     "--flow", "--hud", "--sound", "--inventory",
                      "--loot-zombie", "9.3")
         assert "flow event 0x15 posted" in result and "flow enter 0x1b" in result
         recap = re.search(r"(?:B)?(\d+) flow death: recap score (\d+) best (\d+) deaths (\d+)", result)
@@ -44,6 +45,14 @@ def main():
         # movement signals must not emit roaming/footstep sounds over the Bink.
         assert not re.search(r"^\s*(?:4[3-9]\d|5[0-1]\d)\s+\S+ sound Zmb_Bsc_",
                              result, re.MULTILINE), "zombie AI kept sounding during rebirth"
+        # 0x100EEBC0 / 0x100EFA70 / 0x10196E70 gate movement and
+        # look reads with 0x10288D60 while the placed Bink event locks input.
+        samples = {int(fields[0]): (float(fields[5]), float(fields[6]))
+                   for line in result.splitlines() if (fields := line.split())
+                   and fields[0].isdigit() and len(fields) > 20 and int(fields[0]) in (560, 600)}
+        assert 560 in samples and 600 in samples, "rebirth input samples missing"
+        assert max(abs(a - b) for a, b in zip(samples[560], samples[600])) < .005, \
+            f"movement input moved the survivor during rebirth: {samples}"
         assert result.count("flow enter 0x14") == 2, "did not wake in the Safe House"
         assert re.search(r"player zombie spawned at -11\.000 -14\.278 60\.91\d, fake 0, loot 1", result)
         assert "player zombie loot handed over" in result
