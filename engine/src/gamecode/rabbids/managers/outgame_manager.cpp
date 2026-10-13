@@ -58,10 +58,15 @@ void OutgameManager::zd_Reset() {
 }
 
 void OutgameManager::zd_Init() {
-    // 0x102EEC20: the STR font material comes from m_Fonts' visual.
-    // STR_MaterialSet is still an engine interface gap; the event and sound
-    // lifetime is independent of it.
-    (void)fonts_;
+    // 0x102EEC20: m_Fonts reference -> first visual -> its material ->
+    // STR_MaterialSet. The engine reads that material's shipped FOD pages.
+    if (!fonts_ || !g_ai_EngineInterface || !g_AIFunctionTable) return;
+    zd_OBJ* fonts = g_ai_EngineInterface->zd_LevelObjectGet(fonts_);
+    zd_MDF* visual = fonts ? g_AIFunctionTable->OBJ_MDFGet(fonts, 3, 0) : nullptr;
+    if (std::getenv("ZD_FRONT_TRACE"))
+        std::fprintf(stderr, "outgame fonts %08X object %p visual %p\n", fonts_, (void*)fonts, (void*)visual);
+    if (zd_MAT* material = visual ? g_AIFunctionTable->VIS_MaterialGet(visual) : nullptr)
+        g_AIFunctionTable->STR_MaterialSet(material);
 }
 
 void OutgameManager::eventStop() {

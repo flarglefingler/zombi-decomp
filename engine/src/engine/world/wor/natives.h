@@ -12,6 +12,7 @@ namespace wor {
 class Objects;
 
 void nativesSet(Objects* world);
+Objects* nativesWorld();
 
 // 1788, 0x6C9820 -> 0x602340: update an actor's sectors and the world's active counts.
 i64 ViD_SectoUpdateApply(const core::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount);

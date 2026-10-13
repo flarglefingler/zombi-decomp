@@ -380,16 +380,29 @@ then copies position and rotation. Applying the offset to the destination
 instead pointed the camera into black. `video_front_end_idle_camera` records
 four settled frames: the sight vector changes while position stays fixed.
 
-The pre-Return music question remains open for a PC retail check. The
-shipped `SND_Mus_StartScreen($91D).skm` has three items: the menu loop,
-`Mus_Menu_8bit_V3` and credits. The traced start-screen handlers
-`0x1019F530`/`0x1019F440` and waiting state `0x1019D2B0` do not start
-another item; `0x101AEB30` calls `0x101AF840(1)` after Return and starts
-the menu loop. Neither `CineEVT_CAM01($9CD).tre` nor
-`CineEVT_CamsSnap.tre` has a sound track. A distinct pre-Return cue has not
-been established, so none was added.
+The shipped `SND_Mus_StartScreen($91D).skm` has three items: the menu
+loop, `Mus_Menu_8bit_V3` and credits. `0x101A16C0` calls `0x101AEB30`
+when the outgame enters; that starts item 0 through `0x101AF840` before
+Return, with parameter `0xA9` initially zero. Return changes the same
+instance's parameter to one. The `video_front_end_start_music` sound probe
+records the loop during the press-start page.
 
-The opening's menu-to-session path now follows `0x101AC6CC` by making the player before the loading state. Selection of either a new or saved profile plays loading-bank item 10 (`0x101A79A0` → `0x10191F50(10)`, shipped `Menu_Butt_Start_Campain.set`). The menu's movement and selection sounds remain in the outgame manager's sound kit (`0x100099F0`). The headless probe logs the menu loop at frame 31, after Return, and the campaign selection cue at frame 160. The pre-Return cue is still unverified.
+The opening's menu-to-session path follows `0x101AC6CC` by making the
+player before the loading state. Selection of either a new or saved
+profile plays loading-bank item 10 (`0x101A79A0` → `0x10191F50(10)`,
+shipped `Menu_Butt_Start_Campain.set`). The menu's movement and selection
+sounds come from the outgame manager's sound kit (`0x100099F0`).
+
+The PC's plus pointer is STR text, not a FIRe movie: `0x10009A60` sends
+`/FFFFFFFF/+` through AI-table entry 1585 (`0x6758F0` → `0x517C30`) at
+the IO mouse position minus `(0.01, 0.04)`, option `0x3727C5AC`, viewport
+zero. `rabbids::OutgameManager::zd_Init` (`0x102EEC20`) obtains the first
+visual of its reflected `m_Fonts` object, takes `VIS_MaterialGet` and calls
+STR_MaterialSet (AI-table entry 1599, `0x6766C0` → `0x517890`). The host
+uses that shipped material's FOD glyph pages; the main-menu capture now
+shows the plus at the fixture's centre. LyN hides the OS cursor over its
+client window (`0x45B590`/`0x45BDB0`), which SDL mirrors. The transient
+string lifetime is [I, T118].
 
 The FFmpeg 9.0.2 Bink demuxer and `bink`, `binkaudio_rdft`,
 `binkaudio_dct` decoders provide the codec behind the host call layer. CMake pins

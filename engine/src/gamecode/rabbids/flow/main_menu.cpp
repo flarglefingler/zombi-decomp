@@ -993,6 +993,15 @@ void MainMenu::slotsUpdate(i32 code) {
 
 void MainMenu::update(f32 dt) {
     if (state_ == kReady) return;
+    // 0x10009A60 displays the menu pointer as STR's "/FFFFFFFF/+" glyph,
+    // offset from io::Interface vt+0xB8's normalized mouse position.
+    if (g_io_Interface && g_AIFunctionTable) {
+        core::Vec3 pointer{};
+        g_io_Interface->zd_MousePosition(&pointer);
+        pointer.x -= 0.01f;
+        pointer.y -= 0.04f;
+        g_AIFunctionTable->STR_DisplayViewport_W(u"/FFFFFFFF/+", &pointer, 0x3727C5AC, 0);
+    }
     if (transitioning_) {
         transitionRemaining_ -= dt;
         if (transitionRemaining_ <= 0.0f) transitionFinish();

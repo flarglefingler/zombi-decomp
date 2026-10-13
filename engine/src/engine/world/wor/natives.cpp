@@ -9,6 +9,7 @@ Objects* g_world = nullptr;  // PTR_DAT_00D32724
 }
 
 void nativesSet(Objects* world) { g_world = world; }
+Objects* nativesWorld() { return g_world; }
 
 i64 ViD_SectoUpdateApply(const core::Vec3* position, i64 max, i64, u32* previous, i64 previousCount) {
     if (!g_world || !position || !previous || max <= 0 || previousCount < 0) return previousCount;

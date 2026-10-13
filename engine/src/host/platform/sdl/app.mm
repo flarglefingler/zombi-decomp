@@ -83,6 +83,7 @@ public:
         [lastFrame_ waitUntilCompleted];
         // Never leave the cursor hidden and detached
         if (captured_) SDL_SetWindowRelativeMouseMode(window_, false);
+        SDL_ShowCursor();
         if (typing_) SDL_StopTextInput(window_);
     }
 
@@ -191,6 +192,12 @@ private:
     // mode: the cursor parked in the window's centre, NSEvent's deltas as before SDL)
     void syncCapture() {
         const bool focus = (SDL_GetWindowFlags(window_) & SDL_WINDOW_INPUT_FOCUS) != 0;
+        // LyN creates its window with no class cursor (0x45B590) and hides
+        // the system pointer over HTCLIENT (WM_SETCURSOR, 0x45BDB0). The
+        // game's own STR glyph supplies the menu/inventory pointer.
+        const bool mouseFocus = (SDL_GetWindowFlags(window_) & SDL_WINDOW_MOUSE_FOCUS) != 0;
+        if (mouseFocus) SDL_HideCursor();
+        else SDL_ShowCursor();
         const bool want = handler_.wantsMouseCapture() && focus;
         if (want == captured_) return;
         SDL_SetWindowRelativeMouseMode(window_, want);

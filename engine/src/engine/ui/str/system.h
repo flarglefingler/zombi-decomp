@@ -29,6 +29,10 @@ class System {
 public:
     i32 display(std::u16string_view text, std::array<f32, 3> position,
                 u32 viewport, u32 option);
+    void displayTransient(std::u16string_view text, std::array<f32, 3> position,
+                          u32 viewport, u32 option);
+    const std::vector<Entry>& transient() const { return transient_; }
+    void consumeTransient() { transient_.clear(); }
     void erase(i32 index);
     bool insert(i32 index, i32 position, std::u16string_view text);
     std::optional<std::u16string_view> string(i32 index) const;
@@ -43,6 +47,7 @@ public:
 private:
     static std::optional<size_t> insertionOffset(std::u16string_view text, i32 position);
     std::deque<Entry> entries_;
+    std::vector<Entry> transient_;
     const void* material_ = nullptr;
     std::vector<std::optional<GlyphSource>> sources_;
 };

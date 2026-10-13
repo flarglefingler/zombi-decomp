@@ -21,11 +21,20 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, u32 w, u32 h) {
     // by their own view and must not leak into this one.
     const auto& entries = str::system().entries();
     const auto& sources = str::system().sources();
-    if (!assets || sources.empty() || entries.empty()) return;
+    const auto& transient = str::system().transient();
+    if (!assets || sources.empty()) {
+        str::system().consumeTransient();
+        return;
+    }
     std::vector<const str::Entry*> selected;
     for (const auto& e : entries)
         if (e.displayed && e.viewport == 0 && !e.threeD) selected.push_back(&e);
-    if (selected.empty()) return;
+    for (const auto& e : transient)
+        if (e.viewport == 0) selected.push_back(&e);
+    if (selected.empty()) {
+        str::system().consumeTransient();
+        return;
+    }
     std::stable_sort(selected.begin(), selected.end(), [](const auto* a, const auto* b) {
         return a->order < b->order;
     });
@@ -59,6 +68,7 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, u32 w, u32 h) {
         }
     }
     [enc endEncoding];
+    str::system().consumeTransient();
 }
 
 }  // namespace render

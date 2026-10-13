@@ -1171,6 +1171,8 @@ int main(int argc, char** argv) {
                              frontEndScreen == "credits" ? enterCategory + 600 : enterCategory + 35;
             for (u32 frame = 1; frame <= stop; ++frame) {
                 io::Input input;
+                input.pointerX = 0.5f;
+                input.pointerY = 0.5f;
                 if (frontEndScreen != "start") input.vk[0x0D] = frame == 30;
                 if (frontEndScreen == "slots") input.vk[0x0D] = frame == 60 || frame == 30;
                 if (frontEndScreen == "options" || category) {

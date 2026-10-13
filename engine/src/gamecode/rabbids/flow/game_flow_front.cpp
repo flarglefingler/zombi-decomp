@@ -77,6 +77,13 @@ void zd_GameFlow::startScreenExit() {
 void zd_GameFlow::startScreenUpdate() {
     // 0x1019F440: the STR version line is a separate draw consumer; the
     // 0x10009A60 input's result 1 or 2 posts event 0x19.
+    if (g_io_Interface && g_AIFunctionTable) {
+        core::Vec3 pointer{};
+        g_io_Interface->zd_MousePosition(&pointer);
+        pointer.x -= 0.01f;
+        pointer.y -= 0.04f;
+        g_AIFunctionTable->STR_DisplayViewport_W(u"/FFFFFFFF/+", &pointer, 0x3727C5AC, 0);
+    }
     if (startPressed()) post(0x19);
 }
 

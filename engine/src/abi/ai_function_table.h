@@ -255,7 +255,11 @@ struct AIFunctionTable {
     void (*SND_InstanceStop)(i64 instance);  // 1528, exe 0x811360: stops the instance (slib::ai vt+0x68; its fade-out inserts run)
     void* zd_unused_1529_1537[9];
     i64 (*SND_Play)(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 1538, exe 0x811E80: plays item `item` of the kit's bank 0 (0x812720; flags bit 1: SLib's play flag 2), the kit its switch owner, following `owner`; the instance
-    void* zd_unused_1539_1604[66];
+    void* zd_unused_1539_1584[46];
+    void (*STR_DisplayViewport_W)(const char16_t* text, const core::Vec3* position, i64 option, i64 viewport);  // 1585, exe 0x6758F0: viewport UTF-16 string, exe 0x6758F0 -> 0x517C30 (menu cursor at DLL 0x10009A60)
+    void* zd_unused_1586_1598[13];
+    void (*STR_MaterialSet)(zd_MAT* material);  // 1599, exe 0x6766C0: select STR font pages from a visual material, exe 0x6766C0 -> 0x517890
+    void* zd_unused_1600_1604[5];
     void (*TBL_SetShape)(zd_MDF* table, i64 shape);  // 1605, exe 0x73AD90: the table's shape (0x69EC70 with shape + 1): its objects copied and linked to their bones; -1 none
     void* zd_unused_1606_1612[7];
     i64 (*TIME_Elapsed)(f32 since, f32 duration);  // 1613, exe 0x6771C0: the game clock is at least `duration` past `since`
@@ -556,6 +560,8 @@ static_assert(offsetof(AIFunctionTable, SND_InstanceParamSet) == 1522 * sizeof(v
 static_assert(offsetof(AIFunctionTable, SND_InstanceRqPlay) == 1525 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceStop) == 1528 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_Play) == 1538 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, STR_DisplayViewport_W) == 1585 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, STR_MaterialSet) == 1599 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_SetShape) == 1605 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Elapsed) == 1613 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));

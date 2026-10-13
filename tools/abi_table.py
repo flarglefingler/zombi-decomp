@@ -26,6 +26,10 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (1585, 'void', 'const char16_t* text, const core::Vec3* position, i64 option, i64 viewport',
+     'viewport UTF-16 string, exe 0x6758F0 -> 0x517C30 (menu cursor at DLL 0x10009A60)', '0x6758F0'),
+    (1599, 'void', 'zd_MAT* material',
+     'select STR font pages from a visual material, exe 0x6766C0 -> 0x517890', '0x6766C0'),
     (451, 'i64', 'zd_MDF* event, i64 track', 'event track running bit, except disabled flag 0x1000 (0x7725C0)', '0x007725c0'),
     (452, 'void', 'zd_MDF* event', 'enable every event track without rewinding (0x772760)', '0x00772760'),
     (453, 'void', 'zd_MDF* event, i64 track', 'enable one event track without rewinding (0x772920)', '0x00772920'),

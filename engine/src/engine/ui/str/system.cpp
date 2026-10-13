@@ -1,6 +1,7 @@
 #include "str/system.h"
 
 #include <algorithm>
+#include <utility>
 
 namespace str {
 namespace {
@@ -46,6 +47,19 @@ i32 System::display(std::u16string_view text, std::array<f32, 3> position,
     item.option = option;
     item.displayed = true;
     return i32(index);
+}
+
+void System::displayTransient(std::u16string_view text, std::array<f32, 3> position,
+                              u32 viewport, u32 option) {
+    // STR_DisplayViewport_W's caller has no returned handle. It is submitted
+    // again each menu frame by 0x10009A60 and consumed by that frame's draw.
+    Entry entry{};
+    entry.text = text;
+    entry.position = position;
+    entry.viewport = viewport;
+    entry.option = option;
+    entry.displayed = true;
+    transient_.push_back(std::move(entry));
 }
 
 void System::erase(i32 index) {

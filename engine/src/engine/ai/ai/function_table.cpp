@@ -19,6 +19,7 @@
 #include "scr/natives.h"
 #include "skl/natives.h"
 #include "snd/natives.h"
+#include "str/natives.h"
 #include "tbl/natives.h"
 #include "vfx/natives.h"
 #include "time/time.h"
@@ -97,6 +98,8 @@ AIFunctionTable build() {
     t.VIS_InstanceColorSet = k3d::VIS_InstanceColorSet;
     t.VIS_InstanceExtraSet = k3d::VIS_InstanceExtraSet;
     t.VIS_MaterialGet = k3d::VIS_MaterialGet;
+    t.STR_DisplayViewport_W = str::STR_DisplayViewport_W;
+    t.STR_MaterialSet = str::STR_MaterialSet;
     t.MAT_SubCountGet = k3d::MAT_SubCountGet;
     t.MATANIM_CreateInstanceAnim = k3d::MATANIM_CreateInstanceAnim;
     t.MATANIM_CreateInstanceAnimSpec = k3d::MATANIM_CreateInstanceAnimSpec;
