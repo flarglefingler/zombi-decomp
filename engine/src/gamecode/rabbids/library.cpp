@@ -37,6 +37,7 @@
 #include "rabbids/gpe/scanner/minimap_objective.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
+#include "rabbids/gpe/interactive_objects.h"
 #include "rabbids/gpe/ladder.h"
 #include "rabbids/gpe/obstacle_low.h"
 #include "rabbids/managers/characters_cycling_manager.h"
@@ -162,6 +163,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     WeatherManager::methodsRegister();
     registerClass<OutgameManager>();            // 0x102EECA0
     registerClass<InteractiveObjectsManager>(); // 0x102B69D0
+    registerClass<InteractiveObjects>();        // 0x101603A0
+    InteractiveObjects::methodsRegister();
     registerClass<CrouchArea>();                // 0x10179DC0
     registerClass<InteractiveBed>();            // 0x1017CCB0
     registerClass<ObstacleLow>();               // 0x1016B360

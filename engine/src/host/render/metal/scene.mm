@@ -288,6 +288,13 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
         }
         auto [it, fresh] = placedObjects.try_emplace(p.objectKey);
         PlacedObject& po = it->second;
+        // 0x63F550 takes a level object's lights out of the visibility manager when
+        // OBJ_ControlRenderSet clears its render bit. The event's SCR render commands
+        // use this for the Safe House generator and other cinematic light changes.
+        if (auto lit = placedStaticLights.find(p.objectKey); lit != placedStaticLights.end())
+            for (size_t index : lit->second)
+                if (index < sceneLightMasks.size())
+                    lightRenderMask[index] = p.lightsVisible ? sceneLightMasks[index] : 0;
         if (fresh) {
             // Its scene draws, in every list (the casters' copies included), and what they hold now
             auto collect = [&](std::vector<DrawItem>& list) {

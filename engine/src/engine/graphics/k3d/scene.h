@@ -248,6 +248,7 @@ struct ObjectPlacement {
     core::Mat4 transform;
     SectorList sectors;
     std::vector<u32> hiddenVisuals;  // the .vii keys of its visuals that don't render
+    bool lightsVisible = true;      // OBJ_ControlRenderSet also unregisters placed light items (0x63F550)
 };
 
 // A particle system (component class 10) placed by its object.

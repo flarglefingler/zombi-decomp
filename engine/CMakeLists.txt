@@ -502,6 +502,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/weather_manager.cpp
   src/gamecode/rabbids/managers/outgame_manager.cpp
   src/gamecode/rabbids/gpe/interactive_objects_manager.cpp
+  src/gamecode/rabbids/gpe/interactive_objects.cpp
   src/gamecode/rabbids/gpe/interactive_template.cpp
   src/gamecode/rabbids/gpe/crouch_area.cpp
   src/gamecode/rabbids/gpe/obstacle_low.cpp

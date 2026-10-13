@@ -119,7 +119,11 @@ Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequenc
 | `rabbids::PickableObject` | 13 | 14 | on pick-up |
 | `AI_Paffable`, `RadarJammer`, `InteractiveBed`, `BunnyActor`, `GFX_LightAnim`, `Ladder`, `Section_LD` | 19 | 25 | |
 
-Every one runs its lists through the same `0x102FE8D0` [V for the sequencer, `DynLoading`, `SynchroLoading` and the death's list; I for the rest]; the owner decides when.
+Every one runs its lists through the same `0x102FE8D0` [V for the sequencer, `DynLoading`, `SynchroLoading`, `InteractiveObjects` and the death's list; I for the rest]; the owner decides when.
+
+`rabbids::InteractiveObjects` (registration `0x101603A0`, vtable `0x10331B60`) now runs the four reflected panels instead of leaving their level objects inert. Reset `0x10160160` chooses the one-shot, timer, on or off panel; `0x1015FB10` tests its prerequisites; `0x1015FF90` runs its execs before retiring a one-shot or swapping a toggle. The prompt is the active panel's `StringStruct` (`0x1015FB80`), and `Test_IsOn` reads the same mode state (`0x1015FF60`). Its interaction point and direction come from `0x1015FDC0` / `0x1015FE80`. The Safe House's `GPE_Generator` one-shot sets custom bit 1, starts `CineEVT_M01_GenOn` and the generator loop. A `zd_player` use at its shipped position prints `ACTIVATE`, advances `SEQ_Walkthrough_Mission_01` from sequence 0 to 1, then retires the prompt. The panel bindings' host timing is recorded in T119.
+
+`CineEVT_M01_LumOff` in `SafeHouse_M01_GenOn_CINE.wor` tests that generator bit as zero. Its `CineEVT_M01_LumOff.tre` has 30 type-1 SCR tracks, most of which clear `OBJ_ControlRenderSet` on bound lights, flares and illuminated geometry (`0x839450` → `0x1903FFFF` / `0x6CD620`). The event did run in the host, but static scene lights ignored that live object render bit. Scene light registration now follows each level object's control through `ObjectPlacement`, matching the visibility-manager change at `0x63F550`; a fixed-camera Safe House render changes when the event turns its targets off. This does not establish that all remaining illumination matches retail; the first-mission lighting still needs a retail comparison.
 
 ## 5. Missions and objectives [V]
 

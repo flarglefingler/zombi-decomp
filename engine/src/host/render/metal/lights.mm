@@ -408,6 +408,8 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
 void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     lights.clear();
     placedOmniLights.clear();
+    placedStaticLights.clear();
+    sceneLightMasks.clear();
     placedOmniMoved = false;
     shadowJobs.clear();
     envLights.clear();
@@ -445,6 +447,9 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         addLight(sl, l, assets);
         if (l.type == k3d::LightType::Omni) placedOmniLights[sl.objectKey].push_back(lights.size() - 1);
     }
+    sceneLightMasks = lightRenderMask;
+    for (size_t i = 0; i < lightObjects.size(); ++i)
+        placedStaticLights[lightObjects[i]].push_back(i);
     lightRadius.resize(lights.size(), 0.0f);
     lightBounds.resize(lights.size());
     lightSectors.resize(lights.size());

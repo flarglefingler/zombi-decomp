@@ -591,6 +591,7 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         p.objectKey = o->key();
         p.transform = o->matrix;
         p.sectors = o->sectors;
+        p.lightsVisible = (o->control & obj::GameObject::kControlRender) != 0;
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (const auto& m : o->modifiers())
@@ -1033,6 +1034,7 @@ void Objects::flush() {
         g.objectKey = o->key();
         g.transform = o->matrix;
         g.sectors = o->sectors;
+        g.lightsVisible = false;
         for (const auto& m : o->modifiers())
             if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn())
                 g.hiddenVisuals.push_back(v->fileKey());

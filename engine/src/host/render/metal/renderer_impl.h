@@ -924,6 +924,9 @@ struct Renderer::Impl {
     // Every shipped door-child light is omni; their .lig values stay fixed as the
     // hierarchy updates the item's position and sectors (0x62F250, 0x63F550).
     std::unordered_map<u32, std::vector<size_t>> placedOmniLights;
+    // The static scene's registered lights still obey their level OBJ's render control.
+    std::unordered_map<u32, std::vector<size_t>> placedStaticLights;
+    std::vector<u32> sceneLightMasks;
     bool placedOmniMoved = false;
     // The scene's lightmaps by .vii (its worlds' .lml entries: a visual instance's +0xC0), which a
     // run-time item drawing a level visual (a posed skin, a material animation) takes as the scene's

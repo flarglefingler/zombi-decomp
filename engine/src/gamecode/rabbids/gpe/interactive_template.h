@@ -41,7 +41,7 @@ public:
     // --- the slots ---
     // +0x54 (0x100F64C0): selected or not by the manager for the player (the user is kept unless it
     // is in use)
-    void select(bool selected, zd_Player* player);
+    virtual void select(bool selected, zd_Player* player);
     // +0x58: the prompt shown or hidden (the HUD's active text)
     virtual void promptShow(bool show) = 0;
     // +0x5C: a secondary display (nothing in the classes here)
