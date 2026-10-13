@@ -3,12 +3,14 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/gpe/interactive_template.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
 
 namespace rabbids {
 
 GameManager::GameManager(const reflx::View& values) {
     weaponsRead(values);
+    ingameMenuSoundBank_ = values.keyField("m_IngameMenuSoundBank").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_EllipseList"); i < n; i++)
         ellipseList_.push_back(values.keyElement("m_EllipseList", i).value_or(0));
 }
@@ -21,6 +23,11 @@ void GameManager::zd_Init() {
     // 0x10289E20
     if (!hud_) hud_ = std::make_unique<zd_Hud>(0, 4);
     if (AIManager* m = AIManager::instance()) m->gameSet(this);
+    // 0x1028A130: m_IngameMenuSoundBank resolves to the kit-bearing object;
+    // its sound helper at +0x470 is reinitialised on every world reset.
+    zd_OBJ* bank = ingameMenuSoundBank_ && g_ai_EngineInterface
+        ? g_ai_EngineInterface->zd_ObjectGet(ingameMenuSoundBank_) : nullptr;
+    ingameMenuSounds_.init(bank);
 }
 
 GameManager* GameManager::instance() {

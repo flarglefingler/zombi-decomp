@@ -328,6 +328,14 @@ void zd_GameFlow::pauseEnter() {
     // menu players 7/8, pause world level 0 and enter the menu's state 0x1F.
     pauseFirePlayers_ = firePlayers_;
     firePlayersSet(0x180);
+    if (GameManager* game = GameManager::instance()) {
+        // 0x101A0290: the one-shot pause sound, then the tracked bed when
+        // no other tracked sound from this bank is still playing.
+        zd_SoundKitPlayer& sounds = game->ingameMenuSounds();
+        sounds.playItem(5, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+        if (!soundListPlaying(sounds.tracked()))
+            sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
+    }
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
     mainMenu_.pauseEnter();
 }
@@ -336,6 +344,7 @@ void zd_GameFlow::pauseExit() {
     // 0x1019EF80 -> 0x101A0370 restores the earlier FIRe mask and
     // unpauses world level 0; 0x101ACFF0 hides the pause movie.
     mainMenu_.pauseExit();
+    if (GameManager* game = GameManager::instance()) game->ingameMenuSounds().trackedStop(); // 0x101A0370
     firePlayersSet(pauseFirePlayers_);
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
 }

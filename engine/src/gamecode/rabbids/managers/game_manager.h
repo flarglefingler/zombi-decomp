@@ -7,6 +7,7 @@
 
 #include "abi/ai_model.h"
 #include "reflx/reflection.h"
+#include "rabbids/sound/sound_kit_player.h"
 
 // rabbids::GameManager (hash 0xE7087972, size 0x550, registration 0x1028A1F0, vtable 0x103484A0;
 // Mng_Game.obj in the kit world _kit_interne): the game's manager, the AIManager's +0x44. Here
@@ -51,6 +52,10 @@ public:
     // +0xE0 m_EllipseList (+0xE4 data, +0xE8 count): the loading cinematics of an area change
     // (CineEVT_ELLIPSE.obj), which the game flow's loading screen plays (0x1019D0D0, 0x1019D830)
     const std::vector<u32>& ellipseList() const { return ellipseList_; }
+
+    // +0x3FC m_IngameMenuSoundBank, whose class-22 kit feeds the pause
+    // transition at 0x101A0290 / 0x101A0370.
+    zd_SoundKitPlayer& ingameMenuSounds() { return ingameMenuSounds_; }
 
     // What the player manager's current and background ActivatorEvents allow
     // (0x10288BC0..0x10288DF0). The current event's +0xF5 playing gate
@@ -104,6 +109,8 @@ private:
     std::unique_ptr<zd_Hud> hud_;  // +0x508
     std::vector<zd_OBJRef*> scannables_;  // +0x4E8
     std::vector<u32> ellipseList_;  // +0xE0 m_EllipseList
+    u32 ingameMenuSoundBank_ = 0;    // +0x3FC m_IngameMenuSoundBank
+    zd_SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
     struct WeaponTweaks {
         std::vector<i32> proficiencyItems;                // +0x00 m_ProficiencyItems: the weapon types
