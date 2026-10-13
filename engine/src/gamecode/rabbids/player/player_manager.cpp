@@ -76,6 +76,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     forceUseNetworkPlayer_ = mng.boolField("m_ForceUseNetworkPlayer").value_or(false);  // +0x44
     actorModel_ = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
     cameraModel_ = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
+    rebirthCinePlayerModel_ = m.key("m_KeyRebirthCinePlayerModel");
     loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
     localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
@@ -131,31 +132,37 @@ void PlayerManager::zd_Start() {
     Universe* universe = Universe::instance();
     if (!universe || universe->loading().loadedMode() != 3) return;
     SaveManager& saves = universe->saves();
-    if (saves.newCharacter()) {
-        // 0x102DD1E0 loads the selected DNA into +0x1058; 0x102D9470 makes its third-person
-        // preview, calls 0x1027B0D0(data, 1) (the picks), 0x10278FD0(kind 2,
-        // newCharacter), and 0x1027B930 copies the resolved look back into +0x1058.
-        // 0x101BFCC0 then saves that full result. A temporary copy of the same shipped
-        // third-person template stands in for the preview's CinePj display object [I].
-        const zd_GameFlow* flow = zd_GameFlow::instance();
-        const Shape_Manager::SpawnData look = survivorSpawnData();
-        if (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer)) {
-            if (zd_OBJ* model = puppetTemplate(2, saves.family(), saves.kind())) {
-                const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-                if (zd_OBJ* preview = ai.OBJ_Duplicate(model)) {
-                    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(preview)) {
-                        shapes->spawnDataSet(look);
-                        shapes->picksMake(look.shape, -1, look.head, look.skinSet, look.skinColor, 0);
-                        shapes->zd_PuppetSetup(nullptr, preview, 2, true);
-                        saves.newCharacterLookSet(shapes->spawnDataGet());
-                        shapes->release();
-                    }
-                    ai.OBJ_DestroyRequest(preview);
+    // 0x102DD1E0 calls 0x102D9470 whenever the placed model is loaded in
+    // single-player, independently of the new-character flag. That flag only
+    // controls the following name/DNA save. In particular the first survivor
+    // needs the cinematic body even though the default profile has it clear.
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    zd_OBJ* cinePlayer = rebirthCinePlayerModel_
+        ? g_ai_EngineInterface->zd_LevelObjectGet(rebirthCinePlayerModel_) : nullptr;
+    if (cinePlayer && cinePlayer != preparedCinePlayer_ &&
+        (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer))) {
+        zd_OBJ* model = puppetTemplate(2, saves.family(), saves.kind());
+        if (model) {
+            const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+            if (zd_OBJ* preview = ai.OBJ_Duplicate(model)) {
+                cinePlayer->zd_MdfCopy(preview, 6, 0, 0);
+                cinePlayer->zd_MdfCopy(preview, 7, 0, 1);
+                cinePlayer->zd_MdfCopy(preview, 0x45, 0, 2);
+                cinePlayer->zd_Reinit();
+                if (Shape_Manager* shapes = instanceOf<Shape_Manager>(cinePlayer)) {
+                    const Shape_Manager::SpawnData look = survivorSpawnData();
+                    shapes->spawnDataSet(look);
+                    shapes->picksMake(look.shape, -1, look.head, look.skinSet, look.skinColor, 0);
+                    shapes->zd_PuppetSetup(nullptr, cinePlayer, 2, saves.newCharacter());
+                    saves.newCharacterLookSet(shapes->spawnDataGet());
+                    shapes->release();
+                    preparedCinePlayer_ = cinePlayer;
                 }
+                ai.OBJ_DestroyRequest(preview);
             }
         }
-        saves.newCharacterClear();  // 0x101BD1A0, 0x101BFCC0
     }
+    if (saves.newCharacter()) saves.newCharacterClear();  // 0x101BD1A0, 0x101BFCC0
 }
 
 PlayerManager* PlayerManager::instance() { return g_instance; }

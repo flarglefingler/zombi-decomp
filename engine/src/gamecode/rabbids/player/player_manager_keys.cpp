@@ -87,6 +87,7 @@ void send(u32 player, const char* event, const std::string& a, const std::string
 
 void PlayerManager::zd_Reset() {
     PadRumble::reset();
+    preparedCinePlayer_ = nullptr;
     // 0x102DDC30: [I] the players' slots, the lists and the rest of the reset aren't mirrored
     keyLayout_ = 0;  // 0x10001C90: [I] the US layout (Windows' GetKeyboardLayoutNameA isn't asked)
     if (!keyTableFilled_) {

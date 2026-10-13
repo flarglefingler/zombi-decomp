@@ -380,6 +380,8 @@ private:
     bool dpadTapWaiting_[2]{};
     bool dpadDoubleActive_[2]{};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
+    u32 rebirthCinePlayerModel_ = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
+    zd_OBJ* preparedCinePlayer_ = nullptr;    // host guard for the extra createPlayer() start call
     u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
     u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)
     zd_SoundKitPlayer loadingSounds_;         // +0x11A4

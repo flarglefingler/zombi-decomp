@@ -263,6 +263,12 @@ void PlayerSession::kitLoad() {
         // (the backpack's kneel; docs/player.md, Camera). The kit world holds it, applied at the
         // origin; here it's taken into the world by its key ([I] as the kits' managers, T10)
         if (!loadKitObject(requireKey(library, "GPE_Camera.obj"))) LOG_WARN("player: no custom camera object");
+        // _kit_PC_character.wor also carries the placed CinePj_Survivor.obj.
+        // 0x102DD1E0 / 0x102D9470 copies the chosen third-person puppet into
+        // this object before the first-survival and rebirth EVE tracks run.
+        // Two files share this name. The manager's field selects the one in
+        // _kit_PC_character.wor (A6D02886), not the bunker doctor's copy.
+        if (!loadKitObject(0xA6D02886)) LOG_WARN("player: no survivor cinematic object");
         // and the quest items' (DRC_AppQuestItems.obj, in _kit_PC_weapons, application 20), which
         // holds the quest items and the backpack (docs/gameplay/inventory.md 9.1)
         if (!loadKitObject(requireKey(library, "DRC_AppQuestItems.obj"))) LOG_WARN("player: no quest items application");
