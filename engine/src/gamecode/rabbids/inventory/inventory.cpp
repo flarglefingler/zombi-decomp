@@ -6,6 +6,7 @@
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/player/player_manager.h"
 #include "rabbids/weapons/weapon_entity.h"
 
 namespace rabbids {
@@ -192,8 +193,13 @@ bool Inventory::fits(i32 type, i32 count) const {
 
 i32 Inventory::itemInstance(i32 type, bool flag) {
     // 0x10249EC0. (With `flag`, the save's 0x101BB530; with the game player, 0x10199D90(type, flag);
-    // 0x208 / 0x209 the game player's 0x1019A280 / 0x1019A820: [I] not mirrored)
+    // 0x209 calls the game player's 0x1019A820(2), and 0x208 calls
+    // 0x1019A280(1), which clamps the existing level plus one to [0, 5].
     (void)flag;
+    if (type == 0x208 || type == 0x209)
+        if (PlayerManager* manager = PlayerManager::instance())
+            if (zd_Player* player = manager->player(0))
+                player->drcLevelSet(type == 0x209 ? 2 : std::clamp(player->drcLevel + 1, 0, 5));
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 free = -1;
     for (size_t i = 0; i < items_.size(); i++) {

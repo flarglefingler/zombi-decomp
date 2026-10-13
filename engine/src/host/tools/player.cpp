@@ -300,6 +300,7 @@ int main(int argc, char** argv) {
     bool flowLog = false;  // --flow: the game flow's states and events
     bool survivorLook = false;
     bool survivorVisuals = false;
+    bool frontEndOpeningProbe = false;
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
@@ -640,6 +641,9 @@ int main(int argc, char** argv) {
             haveStart = true;
         } else if (a == "--front-end-probe") {
             frontEndProbe = true;
+        } else if (a == "--front-end-opening-probe") {
+            frontEndProbe = frontEndOpeningProbe = true;
+            frontEndFrames = 10600;
         } else if (a == "--front-end-options-probe") {
             frontEndProbe = true;
             frontEndOptionsProbe = true;
@@ -736,9 +740,43 @@ int main(int argc, char** argv) {
         });
         player.startFrontEnd();
         i32 previous = player.flowState();
+        bool openingDoorPlaced = false;
+        u32 openingDoorFrame = 0;
+        bool openingPadPlaced = false;
         std::printf("front end frame 0 state %#x\n", previous);
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
+            if (frontEndOpeningProbe && !openingDoorPlaced && player.flowState() == 0x14 &&
+                player.levelState() == 0xADD199BF) {
+                core::Mat4 m = core::Mat4::identity();
+                m.at(0, 0) = -1;
+                m.at(1, 0) = 0;
+                m.at(0, 1) = 0;
+                m.at(1, 1) = -1;
+                m.at(0, 3) = -21.87f;
+                m.at(1, 3) = -37.3f;
+                m.at(2, 3) = -40.1f;
+                player.teleport(m);
+                openingDoorPlaced = true;
+                openingDoorFrame = frame;
+                std::printf("front opening placed frame %u\n", frame);
+            }
+            if (frontEndOpeningProbe && openingDoorPlaced && frame == openingDoorFrame + 30) input.vk[0x45] = true;
+            if (frontEndOpeningProbe && !openingPadPlaced && frame == 9999 &&
+                player.levelState() == 0xADD190F0) {
+                core::Mat4 m = core::Mat4::identity();
+                m.at(0, 0) = 1;
+                m.at(1, 0) = 0;
+                m.at(0, 1) = 0;
+                m.at(1, 1) = 1;
+                m.at(0, 3) = -77.06f;
+                m.at(1, 3) = 6.9f;
+                m.at(2, 3) = 57.92f;
+                player.teleport(m);
+                openingPadPlaced = true;
+                std::printf("front pad placed frame %u\n", frame);
+            }
+            if (frontEndOpeningProbe && openingPadPlaced && frame == 10030) input.vk[0x45] = true;
             if (std::getenv("ZD_FRONT_TRACE") && frame % 100 == 0)
                 std::fprintf(stderr, "front probe frame %u\n", frame);
             // 0x1019F440: a Return key at the start screen.
@@ -767,11 +805,27 @@ int main(int argc, char** argv) {
                                  frame == 128 || frame == 190 || frame == 194;
                 input.vk[0x27] = frame == 210;
                 input.vk[0x1B] = frame == 230 || frame == 285;
+            } else if (frontEndOpeningProbe) {
+                input.vk[0x0D] = frame == 30 || frame == 60 || frame == 120 || frame == 160;
             } else {
                 input.vk[0x0D] = frame == 30 || frame == 60 ||
                                  (!std::getenv("ZD_FRONT_HOLD") && (frame == 120 || frame == 160));
             }
             player.frontEndFrame(dt, input);
+            if (frontEndOpeningProbe && (frame == 9999 || frame == 10031 || frame == 10500)) {
+                const zd_DrcInfo drc = player.drc();
+                const zd_InventoryInfo inv = player.inventory();
+                std::printf("front pad frame %u drc level %d prepper %d inventory %d\n",
+                            frame, drc.level, drc.prepperPad, inv.itemCount);
+                for (i32 i = 0; i < inv.itemCount; ++i)
+                    std::printf("front item %d %d\n", i, inv.items[i].type);
+            }
+            if (frontEndOpeningProbe)
+                for (const zd_FlowEvent& e : player.flowEvents())
+                    if (e.kind == zd_FlowEvent::kMission || e.kind == zd_FlowEvent::kSequence ||
+                        e.kind == zd_FlowEvent::kNote || e.kind == zd_FlowEvent::kDialog)
+                        std::printf("front opening frame %u event %d %d %d %d %s\n", frame,
+                                    e.kind, e.a, e.b, e.c, e.text);
             if (frontEndIdleProbe && (frame == 260 || frame == 320 || frame == 380 || frame == 440)) {
                 if (const cam::View* view = cam::view(0))
                     std::printf("front idle camera frame %u position %.4f %.4f %.4f sight %.4f %.4f %.4f\n",
@@ -812,6 +866,14 @@ int main(int argc, char** argv) {
                 std::printf("front end frame %u state %#x level %08X fire0 %zu fire1 %zu\n", frame, state,
                             player.levelState(), player.fireDrawn(0).size(), player.fireDrawn(1).size());
                 previous = state;
+            }
+        }
+        if (frontEndOpeningProbe) {
+            const zd_DrcInfo drc = player.drc();
+            if (player.levelState() != 0xADD190F0 || drc.level != 2 || !drc.prepperPad) {
+                std::fprintf(stderr, "front opening: M00-to-M01 / Prepper Pad check failed (level %08X, Pad %d/%d)\n",
+                             player.levelState(), drc.level, drc.prepperPad);
+                return 1;
             }
         }
         return 0;
