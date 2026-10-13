@@ -55,7 +55,9 @@ bool InteractiveBed::cineReady() const {
     // ready immediately. The bed behaviour must not finish while its wake
     // cinematic still owns the player.
     if (!cineToActivate_ || !g_ai_EngineInterface) return true;
-    zd_OBJ* cine = g_ai_EngineInterface->zd_ObjectGet(cineToActivate_);
+    // m_CineToActivate is an OBJRef to a placed event. The model returned by
+    // zd_ObjectGet has no live class-0x45 modifier or active byte.
+    zd_OBJ* cine = g_ai_EngineInterface->zd_LevelObjectGet(cineToActivate_);
     const ActivatorEvent* event = cine ? instanceOf<ActivatorEvent>(cine) : nullptr;
     return !event || !event->running();
 }
