@@ -148,7 +148,11 @@ void PlayerManager::zd_Start() {
     const zd_GameFlow* flow = zd_GameFlow::instance();
     zd_OBJ* cinePlayer = rebirthCinePlayerModel_
         ? g_ai_EngineInterface->zd_LevelObjectGet(rebirthCinePlayerModel_) : nullptr;
-    if (cinePlayer && cinePlayer != preparedCinePlayer_ &&
+    // The host's early createPlayer path can prepare this same placed object before
+    // WOR_Reinit. Reinit resets its Shape_Manager, so the pointer alone cannot
+    // say whether 0x102D9470's preview still exists.
+    Shape_Manager* cineShape = cinePlayer ? instanceOf<Shape_Manager>(cinePlayer) : nullptr;
+    if (cinePlayer && (cinePlayer != preparedCinePlayer_ || !cineShape || !cineShape->puppetAssigned()) &&
         (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer))) {
         zd_OBJ* model = puppetTemplate(2, saves.family(), saves.kind());
         if (model) {
@@ -164,7 +168,13 @@ void PlayerManager::zd_Start() {
                     shapes->picksMake(look.shape, -1, look.head, look.skinSet, look.skinColor, 0);
                     shapes->zd_PuppetSetup(nullptr, cinePlayer, 2, saves.newCharacter());
                     saves.newCharacterLookSet(shapes->spawnDataGet());
-                    shapes->release();
+                    // 0x102D9470 retains the copied Neck head and its table
+                    // link. It hides the cinematic head/accessory at entry
+                    // (0x10278EB0(0,0)) and the first matching body part 1
+                    // (0x1027B7F0(1,0)); release() destroys the head and
+                    // cannot be used for this preview.
+                    shapes->zd_PartsShow(1, false);
+                    shapes->zd_PartsControlSet(false, false);
                     preparedCinePlayer_ = cinePlayer;
                 }
                 ai.OBJ_DestroyRequest(preview);

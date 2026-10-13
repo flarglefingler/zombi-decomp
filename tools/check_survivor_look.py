@@ -67,6 +67,18 @@ def visual(rows, frame, label, name):
     return matches[0]
 
 
+def check_first_survival_preview(folder):
+    output = run(folder, "--wog", "M01M02_SafeHouseRoomSASS", "--input", "180 .",
+                 "--every", "60", "--survivor-visuals")
+    rows = visual_rows(output)
+    head = "ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj"
+    preview = [row for row in rows.get(120, {}).get("liveHead", [])
+               if row[0] == head and row[3] == "CinePj_Survivor.obj"]
+    assert len(preview) == 1, "first-survival cinematic lost its retained head/table link"
+    assert not (preview[0][2] & 0x40), "the cinematic head should begin hidden"
+    print("ok  first-survival cinematic retains its head through world reinit and hides it at entry")
+
+
 def check_puppet_lifecycle(folder):
     # Two backpack opens, a fall, rebirth, then the woman's backpack open and close.
     # Serial stability tests that a switch does not rerun TBL_SetShape after +0xF0 clears;
@@ -299,6 +311,10 @@ def main():
         lifecycle = folder / "puppet-lifecycle"
         lifecycle.mkdir()
         check_puppet_lifecycle(lifecycle)
+
+        first_survival = folder / "first-survival"
+        first_survival.mkdir()
+        check_first_survival_preview(first_survival)
 
         no_backpack = folder / "death-no-backpack"
         no_backpack.mkdir()

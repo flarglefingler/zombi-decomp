@@ -113,6 +113,14 @@ The PC game has it: the profile's `survivorMode` (`SM+0xAFE`, `0x101BD280`), `Te
 
 Outside Survival a game ends the same way only in the post-credits M17 (rule 4: death there shows the end video and returns to the menu, [campaign.md](campaign.md) 4) and through `Exec_GameOver` (no data uses it besides what the death already does).
 
+`0x102D9470` leaves the new head linked to `CinePj_Survivor` and hides it with
+`0x10278EB0(0,0)`; it also hides body part 1 with `0x1027B7F0(1,0)`.
+It does not call the manager's release (`0x1027AF40`), which destroys that
+linked head. The host keeps the head and re-prepares the `Shape_Manager` after
+`WOR_Reinit` clears its assignment, even if the object pointer is the same.
+`check_survivor_look.py` verifies one hidden, linked cinematic head at frame
+120. The manager-reset guard is a host lifetime adaptation [I, T120].
+
 ## 6. The survivor's name and profession [V; I where marked]
 
 The player manager (`Mng_Player.obj`, `_kit_fixe`; registration `0x102DE340`): `m_NameDatabase` (`+0x8C`, 29 entries: a body variation name, gender, job, `m_CanBeReUsed`, the spawn data's tables: family, template, shape, head, skin set and colour, body materials and colours, the job's text ids in a `.txd` (88)), `m_cFemaleFirstNameTab` / `m_cMaleFirstNameTab` / `m_cLastNameTab` (100 each), `m_YoungAgeMin` 24 (and the class's defaults for the rest), `m_PlayerProfileDefaultName` "Unnamed Player", `m_KeyRebirthCinePlayerModel` (`CinePj_Survivor.obj`).
