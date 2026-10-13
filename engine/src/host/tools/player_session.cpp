@@ -167,6 +167,13 @@ void PlayerSession::startSession(const core::Mat4* start) {
 void PlayerSession::kitLoad() {
     if (kitLoaded_) return;
     const big::Library& library = objects_.library();
+    // The outgame WOG already took in several persistent kit objects.  The
+    // direct-start tool path has none.  Both paths must hand gamecode the
+    // same single instance for each kit key (0x610FD0 / 0x6311A0).
+    const auto loadKitObject = [this](u32 key) -> obj::GameObject* {
+        if (obj::GameObject* existing = objects_.kitObject(key)) return existing;
+        return objects_.load(key);
+    };
         // The kit world _kit_interne's own AI modifier, rabbids::AIManager (the managers' block,
         // which runs the interactive objects' manager before the objects), [I] that world's
         // modifiers alone (its objects: the managers below), then the level state's worlds' own
@@ -177,105 +184,106 @@ void PlayerSession::kitLoad() {
         for (u32 w : stateWorlds_) objects_.loadWorldModifiers(w, false);
         const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
         const u32 manager = requireKey(library, "Mng_Player.obj");
-        if (!objects_.load(cycling) || !objects_.load(manager)) throw core::LoadError("the kit's managers can't be loaded");
+        if (!loadKitObject(cycling) || !loadKitObject(manager))
+            throw core::LoadError("the kit's managers can't be loaded");
         // The views manager (Mng_Viewport.obj, in _kit_fixe, [I] by name): the views' cameras and
         // displays, which the player's camera slots lay out (0x1019A7C0 -> 0x102DF440)
-        if (!objects_.load(requireKey(library, "Mng_Viewport.obj"))) LOG_WARN("player: no views manager");
+        if (!loadKitObject(requireKey(library, "Mng_Viewport.obj"))) LOG_WARN("player: no views manager");
         const u32 bank = requireKey(library, "PC_SoundBank_Male_01.obj");
-        if (!objects_.load(bank)) LOG_WARN("player: no sound bank object");
+        if (!loadKitObject(bank)) LOG_WARN("player: no sound bank object");
         kitBanks_.insert(bank);
         // The game materials' manager (Mng_GMat.obj, in the kit world _kit_interne, [I] by name),
         // whose ground ray the footsteps and landings read the surface with
-        if (!objects_.load(requireKey(library, "Mng_GMat.obj"))) LOG_WARN("player: no game materials' manager");
+        if (!loadKitObject(requireKey(library, "Mng_GMat.obj"))) LOG_WARN("player: no game materials' manager");
         // The interactive objects' manager (Mng_InteractiveObjects.obj, in _kit_interne, [I] by
         // name), which the crouch areas and obstacles register with at their init: before them
-        if (!objects_.load(requireKey(library, "Mng_InteractiveObjects.obj"))) LOG_WARN("player: no interactive objects' manager");
+        if (!loadKitObject(requireKey(library, "Mng_InteractiveObjects.obj"))) LOG_WARN("player: no interactive objects' manager");
         // _kit_interne's WeatherManager (0x102BB210): the MapOverwriter and sequencers
         // address this instance by the Mng_Weather object key.
-        if (!objects_.load(requireKey(library, "Mng_Weather.obj"))) LOG_WARN("player: no weather manager");
+        if (!loadKitObject(requireKey(library, "Mng_Weather.obj"))) LOG_WARN("player: no weather manager");
         // The sound manager (Mng_Sound.obj, in _kit_interne, [I] by name), which the level's sound
         // field objects (rabbids::SoundAreaForManager) give their fields to at their init
-        if (!objects_.load(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
+        if (!loadKitObject(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
         // The SFX manager (Mng_SFX.obj, in _kit_interne, [I] by name): the impacts' effects on the
         // environment (docs/gameplay/gore.md 6.2)
-        if (!objects_.load(requireKey(library, "Mng_SFX.obj"))) LOG_WARN("player: no SFX manager");
+        if (!loadKitObject(requireKey(library, "Mng_SFX.obj"))) LOG_WARN("player: no SFX manager");
         // The entity manager (Mng_Entity.obj, in _kit_interne, [I] by name), which the doors'
         // and the zombies' spawns go through, and the enemy manager (Mng_Enemy.obj), which the
         // zombies register with: before the level's objects
-        if (!objects_.load(requireKey(library, "Mng_Entity.obj"))) LOG_WARN("player: no entity manager");
-        if (!objects_.load(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
+        if (!loadKitObject(requireKey(library, "Mng_Entity.obj"))) LOG_WARN("player: no entity manager");
+        if (!loadKitObject(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
         // The interest manager (Mng_Interest.obj), the stimuli the zombies perceive
-        if (!objects_.load(requireKey(library, "Mng_Interest.obj"))) LOG_WARN("player: no interest manager");
+        if (!loadKitObject(requireKey(library, "Mng_Interest.obj"))) LOG_WARN("player: no interest manager");
         // The game manager (Mng_Game.obj, in _kit_interne, [I] by name), whose attach makes the
         // HUD, and FIRe's (FireGlobalMng.obj, in _kit_fixe), the movies' fscommand2 listener
-        if (!objects_.load(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");
-        if (!objects_.load(requireKey(library, "FireGlobalMng.obj"))) LOG_WARN("player: no FIRe manager object");
+        if (!loadKitObject(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");
+        if (!loadKitObject(requireKey(library, "FireGlobalMng.obj"))) LOG_WARN("player: no FIRe manager object");
         // The mission manager (Mng_Mission.obj, in _kit_interne, [I] by name), after the game manager
         // whose HUD its reset and init send the recap's reset to
-        if (!objects_.load(requireKey(library, "Mng_Mission.obj"))) LOG_WARN("player: no mission manager");
+        if (!loadKitObject(requireKey(library, "Mng_Mission.obj"))) LOG_WARN("player: no mission manager");
         // The dialogue manager (Mng_Dialog.obj, in _kit_fixe, [I] by name), whose voice the levels'
         // dialogues play (docs/gameplay/flow/dialogues.md)
-        if (!objects_.load(requireKey(library, "Mng_Dialog.obj"))) LOG_WARN("player: no dialogue manager");
+        if (!loadKitObject(requireKey(library, "Mng_Dialog.obj"))) LOG_WARN("player: no dialogue manager");
         // The tutorials' manager (Mng_Tutorial.obj, in _kit_fixe, [I] by name), whose window the scripts
         // show (docs/gameplay/flow/tutorials.md)
-        if (!objects_.load(requireKey(library, "Mng_Tutorial.obj"))) LOG_WARN("player: no tutorial manager");
+        if (!loadKitObject(requireKey(library, "Mng_Tutorial.obj"))) LOG_WARN("player: no tutorial manager");
         // The GamePad's applications' manager (Mng_DRC.obj, in _kit_interne, [I] by name) and the
         // applications the inventory needs, the inventory's (DRC_AppInventory.obj, listed in its
         // m_AvailableApplications; docs/gameplay/inventory.md 2.3, docs/deviations.md T71)
-        if (!objects_.load(requireKey(library, "Mng_DRC.obj"))) LOG_WARN("player: no DRC manager");
-        if (!objects_.load(requireKey(library, "DRC_AppInventory.obj"))) LOG_WARN("player: no inventory application");
+        if (!loadKitObject(requireKey(library, "Mng_DRC.obj"))) LOG_WARN("player: no DRC manager");
+        if (!loadKitObject(requireKey(library, "DRC_AppInventory.obj"))) LOG_WARN("player: no inventory application");
         // and the scanner's (DRC_AppScanner.obj, application 18), whose lists name the loot log's
         // lines (docs/gameplay/inventory.md 8)
-        if (!objects_.load(requireKey(library, "DRC_AppScanner.obj"))) LOG_WARN("player: no scanner application");
+        if (!loadKitObject(requireKey(library, "DRC_AppScanner.obj"))) LOG_WARN("player: no scanner application");
         // Its m_scannerObject, the pad's model in the survivor's hand while scanning (behaviour 0x47),
         // with its children in the kit, the blue light's flares (VFX_BlueLight_Third(_Flare).obj, which
         // the scanner's look shows), and its m_BlueLight_Object (ScannerBlueLight.obj, a blue spot and
         // omni; docs/gameplay/scanner.md 3). [I] The kit world's hierarchy isn't made by the load by name:
         // the flares are put under the pad here, their files' transforms their locals
-        obj::GameObject* pad = objects_.load(requireKey(library, "GPE_DRC.obj"));
+        obj::GameObject* pad = loadKitObject(requireKey(library, "GPE_DRC.obj"));
         if (!pad) LOG_WARN("player: no scanner model");
         scannerPad_ = pad;
         for (const char* name : {"VFX_BlueLight_Third.obj", "VFX_BlueLight_Third_Flare.obj"}) {
-            obj::GameObject* flare = objects_.load(requireKey(library, name));
+            obj::GameObject* flare = loadKitObject(requireKey(library, name));
             if (!flare || !pad) continue;
             flare->zd_FatherSet(pad);
             flare->hierarchyLocal = flare->matrix;
             const core::Mat4 m = mth::mul(flare->hierarchyLocal, pad->matrix);
             flare->zd_MatrixSetM44(&m);
         }
-        if (!objects_.load(requireKey(library, "ScannerBlueLight.obj"))) LOG_WARN("player: no scanner blue light");
+        if (!loadKitObject(requireKey(library, "ScannerBlueLight.obj"))) LOG_WARN("player: no scanner blue light");
         // DRC_AppSniper.obj (33004E28) holds APPAim in mode 1 and its display-1 CAM_BaseCamera;
         // the DRC manager lists it as application 7 (0x102AB360).
-        if (!objects_.load(requireKey(library, "DRC_AppSniper.obj"))) LOG_WARN("player: no sniper application");
+        if (!loadKitObject(requireKey(library, "DRC_AppSniper.obj"))) LOG_WARN("player: no sniper application");
         // Its m_Model_IronSight points to this rendered kit object (0x101D6100 / 0x101D74B0).
-        if (!objects_.load(requireKey(library, "WPN_Crossbow_IronSight_DRC.obj")))
+        if (!loadKitObject(requireKey(library, "WPN_Crossbow_IronSight_DRC.obj")))
             LOG_WARN("player: no sniper iron sight");
         // The player camera's custom camera (CineCAM_mesh's m_CustomCam_Object, GPE_Camera.obj, in
         // _kit_PC_character): its skeleton and action kit the third person's mode 5 views from
         // (the backpack's kneel; docs/player.md, Camera). The kit world holds it, applied at the
         // origin; here it's taken into the world by its key ([I] as the kits' managers, T10)
-        if (!objects_.load(requireKey(library, "GPE_Camera.obj"))) LOG_WARN("player: no custom camera object");
+        if (!loadKitObject(requireKey(library, "GPE_Camera.obj"))) LOG_WARN("player: no custom camera object");
         // and the quest items' (DRC_AppQuestItems.obj, in _kit_PC_weapons, application 20), which
         // holds the quest items and the backpack (docs/gameplay/inventory.md 9.1)
-        if (!objects_.load(requireKey(library, "DRC_AppQuestItems.obj"))) LOG_WARN("player: no quest items application");
+        if (!loadKitObject(requireKey(library, "DRC_AppQuestItems.obj"))) LOG_WARN("player: no quest items application");
         // and the macro map's (DRC_APPMacromap.obj, in _kit_PC_weapons, application 24), whose methods
         // the scripts call (the new area's banner: docs/gameplay/flow/macro_map.md)
-        if (!objects_.load(requireKey(library, "DRC_APPMacromap.obj"))) LOG_WARN("player: no macro map application");
+        if (!loadKitObject(requireKey(library, "DRC_APPMacromap.obj"))) LOG_WARN("player: no macro map application");
         // and the slider's (DRC_AppSlider.obj, in _kit_interne, application 16), whose presence a key
         // card's use needs (docs/gpe/doors.md 11.1)
-        if (!objects_.load(requireKey(library, "DRC_AppSlider.obj"))) LOG_WARN("player: no slider application");
+        if (!loadKitObject(requireKey(library, "DRC_AppSlider.obj"))) LOG_WARN("player: no slider application");
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
-        if (!objects_.load(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
+        if (!loadKitObject(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
         // _kit_interne's first-update dead-survivor spawner (0x10237C10). The host loads
         // individual kit objects here, so it must include this one as well.
-        if (!objects_.load(requireKey(library, "PlayerZombieSpawner.obj")))
+        if (!loadKitObject(requireKey(library, "PlayerZombieSpawner.obj")))
             LOG_WARN("player: no previous-survivor spawner");
         // The script methods' objects (docs/gameplay/flow/scripts.md 2, [I] by name): Triggers.obj (in
         // _kit_fixe) and _kit_interne's Dominapse_TrigTest.obj and Dominapse_TrigExec.obj, whose AI
         // instances (sharedLib::TriggerTest, sharedLib::TriggerExec) the level scripts' triggers name
         for (const char* o : {"Triggers.obj", "Dominapse_TrigTest.obj", "Dominapse_TrigExec.obj"})
-            if (!objects_.load(requireKey(library, o))) LOG_WARN("player: no %s", o);
+            if (!loadKitObject(requireKey(library, o))) LOG_WARN("player: no %s", o);
         // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2): the outfit families' managers, the
         // heads and accessories, the colours' and materials' lists, which register with the
         // characters manager at their init ([I] the managers only, by name: docs/deviations.md T10)

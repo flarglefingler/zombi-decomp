@@ -389,6 +389,8 @@ the menu loop. Neither `CineEVT_CAM01($9CD).tre` nor
 `CineEVT_CamsSnap.tre` has a sound track. A distinct pre-Return cue has not
 been established, so none was added.
 
+The opening's menu-to-session path now follows `0x101AC6CC` by making the player before the loading state. Selection of either a new or saved profile plays loading-bank item 10 (`0x101A79A0` → `0x10191F50(10)`, shipped `Menu_Butt_Start_Campain.set`). The menu's movement and selection sounds remain in the outgame manager's sound kit (`0x100099F0`). The headless probe logs the menu loop at frame 31, after Return, and the campaign selection cue at frame 160. The pre-Return cue is still unverified.
+
 The FFmpeg 9.0.2 Bink demuxer and `bink`, `binkaudio_rdft`,
 `binkaudio_dct` decoders provide the codec behind the host call layer. CMake pins
 the official release and SHA-256 and builds shared libraries under the build

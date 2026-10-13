@@ -8,6 +8,8 @@
 
 #include "cob/cob.h"
 #include "core/log.h"
+#include "abi/ai_model.h"
+#include "ai/modifier.h"
 #include "tools/player_session.h"
 #include "wor/group.h"
 
@@ -88,7 +90,13 @@ bool PlayerSession::levelSwap(u32 state) {
         LOG_ERROR("loading: %08X (%s): no world to load", state, library.nameOf(state).c_str());
         return false;
     }
-    const std::unordered_set<u32> keep(named.begin(), named.end());
+    std::unordered_set<u32> keep(named.begin(), named.end());
+    // MAP_kit is a fixed set of worlds outside the area's streamed slot-0
+    // list. _kit_outgame happens to name _kit_fixe directly; entering M00
+    // must retain its already live managers when that menu world goes away.
+    // 0x613670 keeps worlds from the named group, while MAP_kit is skipped
+    // by this host's slot-0 expansion [I, T10].
+    for (u32 w : wor::kitWorlds(library)) keep.insert(w);
     std::vector<u32> worlds;  // the kept ones in their order, then the new ones
     std::unordered_set<u32> dropped;
     for (u32 w : levelWorlds_) {
@@ -112,6 +120,14 @@ bool PlayerSession::levelSwap(u32 state) {
         return true;
     }
 
+    // The viewport manager retains pointers to outgame cinematic cameras.
+    // Its reset at 0x102E0D30 releases the views and screen-camera slots.
+    // The host's area commit drops those camera objects before its deferred
+    // WOR_Reinit, so release the slots before their owners are destroyed [I].
+    if (!dropped.empty())
+        if (obj::GameObject* viewport = objects_.kitObject(library.keyByName("Mng_Viewport.obj")))
+            for (const auto& modifier : viewport->modifiers())
+                if (ai::Model* model = modifier->model()) model->zd_Reset();
     // The unload (0x610FD0): the dropped worlds' objects and own modifiers, their navigation meshes and
     // MOTION's level statics
     const size_t copies = objects_.copiesDropped();

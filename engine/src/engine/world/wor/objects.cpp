@@ -503,8 +503,11 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
     for (obj::GameObject* o : level_)
         if (o->key() == key && !o->destroyed) return o;
     // An object the world loaded from that file itself (a kit's: Triggers.obj, the managers), not a copy
+    // A destroyed ActivatorEvent can run its stop triggers while flush() is
+    // erasing objects. std::remove_if moves unique_ptrs before their final
+    // destructors run, so this search can see a moved-from (null) slot.
     for (const auto& o : objects_)
-        if (o->key() == key && !o->duplicated && !o->destroyed && !o->zd_appliedByOwner) return o.get();
+        if (o && o->key() == key && !o->duplicated && !o->destroyed && !o->zd_appliedByOwner) return o.get();
     if (placed_) {
         if (auto it = placedIndex_.find(key); it != placedIndex_.end())
             if (obj::GameObject* o = takeIn((*placed_)[it->second])) {

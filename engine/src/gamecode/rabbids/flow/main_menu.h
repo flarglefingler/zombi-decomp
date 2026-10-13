@@ -54,6 +54,8 @@ private:
     i32 mouseCode();
     void select(i32 slot, bool newGame);
     void musicSet(bool on);  // 0x101AF840
+    void transitionQueue(State target, i32 selection, i32 cameraTransition);
+    void transitionFinish();
 
     State state_ = kTop;
     std::vector<Entry> entries_;
@@ -67,6 +69,9 @@ private:
     i32 heldDirection_ = 0;
     i32 remapAwait_ = -1;
     i64 musicInstance_ = -1;  // GF+0xA4
+    State transitionTarget_ = kTop;
+    f32 transitionRemaining_ = 0;
+    bool transitioning_ = false;
     i32 displayWidthBefore_ = 0, displayHeightBefore_ = 0;
     bool displayFullscreenBefore_ = false, displayVsyncBefore_ = false;
 };

@@ -99,6 +99,10 @@ zd_GameFlow::zd_GameFlow() {
               mode_ = mainMenu_.newGame() ? 0 : (u && u->saves().newCharacter() ? 2 : 1);
               stateToLoad_ = mainMenu_.stateToLoad();
               loadFlagD8_ = loadFlagD9_ = false;
+              // The menu's ready-state entry at 0x101AC6CC calls 0x1019CDE0.
+              // Without that player, 0x1019E370 has no slot to spawn and
+              // 0x1019E2A0 never leaves the set-up state.
+              playersMake();
               post(9);
           });
     // 0x1019B040: the single-player menu enters the loading child under

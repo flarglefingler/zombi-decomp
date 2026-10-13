@@ -105,6 +105,10 @@ void MainMenu::listSet(const std::vector<Entry>& entries, i32 selected) {
         g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", u32(argv.size()), argv.data());
     event(8, "displayScrollEvent", {windowStart_ == 0 ? "0" : "1",
                                     windowStart_ + 8 >= i32(entries_.size()) ? "0" : "1"});
+    // 0x101A9BF0 case 4/5 sends 0x10008430(selected action == 2).
+    // HUD_MENU owns the shipped two-zombie brightness illustration.
+    if (state_ == kDisplay)
+        event(8, "displaySoloMultiGammaPicEvent", {entries_[index_].action == 2 ? "1" : "0", "1"});
 }
 
 void MainMenu::topShow() {
@@ -128,12 +132,60 @@ void MainMenu::enter() {
     repeatTime_ = 0;
     heldDirection_ = 0;
     popup_ = false;
+    transitioning_ = false;
     if (Universe* u = Universe::instance()) u->saves().optionsApply();
     // 0x101AE230, SLib vt+0x88(0, 0xA9, 1.0): both volume inserts on
     // Mus_Gen_Menu_Screen_Start_Lp.set read this global parameter.
     if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 1.0f);
     musicSet(true);  // 0x101AEB30 -> 0x101AF840(1)
     topShow();
+}
+
+void MainMenu::transitionQueue(State target, i32 selection, i32 cameraTransition) {
+    // 0x101ADD70 / 0x101ACD40: +0x21C holds the pending state and +0x220
+    // receives 0.7 seconds. 0x101AFAD0 sends the selected row with its
+    // transition flag set before the next state's entry draws its page.
+    transitionTarget_ = target;
+    transitionRemaining_ = 0.7f;
+    transitioning_ = true;
+    std::array<std::string, 21> a{};
+    a[0] = "1";
+    a[1] = std::to_string(selection < 0 ? 0 : selection + 1);
+    a[2] = "1";
+    a[3] = "0";
+    a[4] = "0";
+    a[14] = a[16] = a[18] = "10";
+    std::array<const char*, 21> argv{};
+    for (size_t i = 0; i < a.size(); ++i) argv[i] = a[i].c_str();
+    if (g_FIRe_FIRe_Interface)
+        g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", u32(argv.size()), argv.data());
+    event(7, "displaySoloMultiDRCEvent", {"1", "0"});
+    event(8, "hideMultiplayerElementsEvent", {});
+    event(7, "hideMultiplayerElementsDRCEvent", {});
+    if (OutgameManager* out = OutgameManager::instance())
+        if (cameraTransition >= 0 && out->transition(cameraTransition)) out->sound(5);
+}
+
+void MainMenu::transitionFinish() {
+    transitioning_ = false;
+    state_ = transitionTarget_;
+    index_ = 0;
+    switch (state_) {
+    case kTop: topShow(); break;
+    case kSlots: slotsShow(); break;
+    case kOptions: optionsShow(); break;
+    default:
+        if (state_ == kDisplay)
+            if (Universe* u = Universe::instance()) {
+                const SaveManager& s = u->saves();
+                displayWidthBefore_ = s.optionInt("resolutionW", 1280);
+                displayHeightBefore_ = s.optionInt("resolutionH", 720);
+                displayFullscreenBefore_ = s.optionBool("fullscreen", true);
+                displayVsyncBefore_ = s.optionBool("VSync", true);
+            }
+        optionsPageShow();
+        break;
+    }
 }
 
 void MainMenu::exit() {
@@ -276,17 +328,11 @@ void MainMenu::topUpdate(i32 code) {
         if (OutgameManager* out = OutgameManager::instance()) out->sound(2);
         switch (entries_[index_].action) {
         case 0:
-            if (OutgameManager* out = OutgameManager::instance()) {
-                if (out->transition(0)) out->sound(5);
-            }
-            state_ = kSlots; index_ = 0; slotsShow(); break;
+            transitionQueue(kSlots, index_, 0); break;
         case 3:
-            if (OutgameManager* out = OutgameManager::instance()) {
-                // Root option action is branch 1 of 0x101ADD70, which asks
-                // 0x102EE8D0 for transition 2 (the shipped PC field is empty).
-                if (out->transition(2)) out->sound(5);
-            }
-            state_ = kOptions; index_ = 0; optionsShow(); break;
+            // 0x101ADD70 requests transition 2 even though the PC field is
+            // empty; the selection animation still lasts 0.7 seconds.
+            transitionQueue(kOptions, index_, 2); break;
         case 6:
             popup_ = true;
             popupIndex_ = 1;
@@ -303,6 +349,12 @@ void MainMenu::topUpdate(i32 code) {
 void MainMenu::optionsShow() {
     // 0x101ACC50: the PC options category page. The eighth category is
     // present only when the game player's mode bit 0 is clear.
+    // 0x101A9BF0 returns from the display page through 0x10008740(-1),
+    // which sends the empty scrollbar event to both menu movies. Without
+    // this, the prior brightness percentage remains on the category list.
+    event(8, "displaySoloMultiScrollbarEvent", {""});
+    event(7, "displaySoloMultiScrollbarDRCEvent", {""});
+    event(8, "displaySoloMultiGammaPicEvent", {"0", "1"});
     std::vector<Entry> e;
     for (const std::array<i32, 3> row : {
              std::array<i32, 3>{0x3A, 0, 0x3B}, {0x135, 1, 0x136},
@@ -671,27 +723,14 @@ void MainMenu::optionsUpdate(i32 code) {
         static constexpr State pages[] = {kController, kControls, kKeyboardMouse,
                                           kDisplay, kSound, kTop, kLanguage, kCredits};
         const i32 action = entries_[index_].action;
-        if (action >= 0 && action < i32(std::size(pages))) {
-            state_ = pages[action];
-            index_ = 0;
-            if (state_ == kDisplay)
-                if (Universe* u = Universe::instance()) {
-                    const SaveManager& s = u->saves();
-                    displayWidthBefore_ = s.optionInt("resolutionW", 1280);
-                    displayHeightBefore_ = s.optionInt("resolutionH", 720);
-                    displayFullscreenBefore_ = s.optionBool("fullscreen", true);
-                    displayVsyncBefore_ = s.optionBool("VSync", true);
-                }
-            optionsPageShow();
-        }
+        if (action >= 0 && action < i32(std::size(pages)))
+            transitionQueue(pages[action], index_, -1);
     } else if (code == 3) {
         if (OutgameManager* out = OutgameManager::instance()) {
             out->sound(3);
             if (out->transition(6)) out->sound(5);
         }
-        state_ = kTop;
-        index_ = 0;
-        topShow();
+        transitionQueue(kTop, -1, 6);
     }
 }
 
@@ -734,9 +773,7 @@ void MainMenu::optionsPageUpdate(i32 code) {
                 }
             }
         }
-        state_ = kOptions;
-        index_ = 0;
-        optionsShow();
+        transitionQueue(kOptions, -1, -1);
     } else if (state_ == kKeyboardMouse && index_ == 2 && (code == 1 || code == 2)) {
         // 0x101AAD60 moves to remap state 0x12 on this row's confirm.
         state_ = kRemap;
@@ -832,6 +869,11 @@ void MainMenu::select(i32 slot, bool newGame) {
     }
     newGame_ = newGame;
     selectedSlot_ = slot;
+    // 0x101A79A0 calls 0x10191F50(10) for both a new profile and a
+    // continued one. That wrapper plays item 10 of the player's loading
+    // sound bank, Menu_Butt_Start_Campain.set.
+    if (PlayerManager* players = PlayerManager::instance())
+        players->loadingSounds().playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
     state_ = kReady;  // 0x101A79A0 -> state 0x1E, 0x1019E0E0
 }
 
@@ -869,6 +911,11 @@ void MainMenu::slotsUpdate(i32 code) {
 
 void MainMenu::update(f32 dt) {
     if (state_ == kReady) return;
+    if (transitioning_) {
+        transitionRemaining_ -= dt;
+        if (transitionRemaining_ <= 0.0f) transitionFinish();
+        return;
+    }
     const i32 code = inputCode(dt);
     if (popup_) {
         if (state_ == kDisplay) {

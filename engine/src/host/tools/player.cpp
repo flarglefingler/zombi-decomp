@@ -728,6 +728,7 @@ int main(int argc, char** argv) {
         player.setFireEventLog([](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
             if (name != "displayStartScreenEvent" && name != "displaySoloMultiEvent" &&
                 name != "displaySoloMultiScrollbarEvent" &&
+                name != "displaySoloMultiGammaPicEvent" &&
                 name != "displaySaveScreenEvent" && name != "SetMainMenuPopupEvent") return;
             std::printf("front hud %u %s %s", fp, name.c_str(), sent ? "sent" : "no movie");
             for (const auto& arg : args) std::printf(" |%s", arg.c_str());
@@ -759,13 +760,16 @@ int main(int argc, char** argv) {
             } else if (frontEndIdleProbe) {
                 input.vk[0x0D] = frame == 30 || frame == 60;
             } else if (frontEndOptionsProbe) {
-                input.vk[0x0D] = frame == 30 || frame == 65 || frame == 100;
-                input.vk[0x28] = frame == 50;
-                input.vk[0x27] = frame == 115;
-                input.vk[0x1B] = frame == 130;
+                // The menu's 0.7 s selection transition must finish before
+                // the next page takes input (0x101ADD70, +0x220).
+                input.vk[0x0D] = frame == 30 || frame == 65 || frame == 135;
+                input.vk[0x28] = frame == 50 || frame == 120 || frame == 124 ||
+                                 frame == 128 || frame == 190 || frame == 194;
+                input.vk[0x27] = frame == 210;
+                input.vk[0x1B] = frame == 230 || frame == 285;
             } else {
                 input.vk[0x0D] = frame == 30 || frame == 60 ||
-                                 (!std::getenv("ZD_FRONT_HOLD") && (frame == 90 || frame == 120));
+                                 (!std::getenv("ZD_FRONT_HOLD") && (frame == 120 || frame == 160));
             }
             player.frontEndFrame(dt, input);
             if (frontEndIdleProbe && (frame == 260 || frame == 320 || frame == 380 || frame == 440)) {
