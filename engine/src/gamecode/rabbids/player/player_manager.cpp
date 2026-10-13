@@ -92,6 +92,15 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         // The shipped first three alternate M/F/M; later entries' gender is selected by the
         // data's template table (1 or 3 male, 2 or 4 female) in survivorNext.
     }
+    // 0x102DA810 indexes these three packed UTF-16 tables for the survivor's
+    // display name when CharacterIdInfos has no explicit profile name.
+    auto names = [&](const char* field, std::vector<std::string>& out) {
+        for (size_t i = 0, n = mng.arraySize(field); i < n; ++i)
+            out.push_back(mng.stringElement(field, i).value_or(""));
+    };
+    names("m_cFemaleFirstNameTab", femaleNames_);
+    names("m_cMaleFirstNameTab", maleNames_);
+    names("m_cLastNameTab", lastNames_);
     // The keyboard and mouse table: per key slot, the actions it drives (0x102DDC30)
     const size_t slots = mng.arraySize("m_PadMapping_KeyboardMouse");
     bindings_.resize(slots);
@@ -183,6 +192,19 @@ std::vector<u8> PlayerManager::survivorUsed() const {
 
 void PlayerManager::survivorUsedSet(const std::vector<u8>& used) {
     for (size_t i = 0; i < nameDatabase_.size() && i < used.size(); i++) nameDatabase_[i].used = used[i] != 0;
+}
+
+std::string PlayerManager::survivorName(const reflx::View& dna) const {
+    // 0x102DA810: PlayerDna's explicit name first, then its CharacterIdInfos.
+    if (const auto profile = dna.stringField("profileName"); profile && !profile->empty()) return *profile;
+    const reflx::View identity = dna.structField("idInfos");
+    const bool woman = identity.boolField("m_IsWoman").value_or(false);
+    const auto& first = woman ? femaleNames_ : maleNames_;
+    const u32 fi = identity.u32Field("m_FirstName").value_or(0);
+    const u32 li = identity.u32Field("m_LastName").value_or(0);
+    const std::string a = fi < first.size() ? first[fi] : "Unknown";
+    const std::string b = li < lastNames_.size() ? lastNames_[li] : "Unknown";
+    return a + " " + b;
 }
 
 PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>& used) {

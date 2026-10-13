@@ -47,7 +47,7 @@ Types (the node's first byte after the hash; read together as a u16 they show as
 | `0x28` | an object key |
 | `0x30`, `0x48` | vec3 |
 | `0x31` | a `.crv` key |
-| `0x33`, `0x34` | strings |
+| `0x33`, `0x34` | strings: u32 code-unit count, then bytes or UTF-16LE units (including the terminating zero); packed `0x34` arrays repeat this variable-length record, as in `Mng_Player.reflx`'s name tables |
 | `0x35` | vec4 |
 
 Keys are also in the resource's reference table (flags `0x10000001`, role = the value's byte offset). An instance file can carry hashes its class no longer registers (111 in `PC_Actor.reflx`); they're absent from the `.rflxi` and presumably ignored.

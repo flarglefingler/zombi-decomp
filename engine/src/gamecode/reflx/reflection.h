@@ -3,6 +3,7 @@
 #include <memory>
 #include <array>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -71,6 +72,7 @@ public:
     std::optional<i32> i32Field(std::string_view name) const;
     std::optional<u32> u32Field(std::string_view name) const;
     std::optional<bool> boolField(std::string_view name) const;
+    std::optional<std::string> stringField(std::string_view name) const;
     std::optional<core::Vec3> vec3Field(std::string_view name) const;
     // A key (object or curve), through the file's reference table.
     std::optional<u32> keyField(std::string_view name) const;
@@ -90,6 +92,8 @@ public:
     // One packed element of a value array, as a key (keys) or raw u32.
     std::optional<u32> keyElement(std::string_view name, size_t index) const;
     std::optional<u8> byteElement(std::string_view name, size_t index) const;
+    // The packed variable-length UTF-16 string arrays in Mng_Player.reflx.
+    std::optional<std::string> stringElement(std::string_view name, size_t index) const;
     // One packed element of an array of vectors (12-byte elements).
     std::optional<core::Vec3> vec3Element(std::string_view name, size_t index) const;
     // A node tree held in a byte array field (an ai::Trigger's m_fileBuffer: the same format without

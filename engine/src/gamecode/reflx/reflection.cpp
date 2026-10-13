@@ -20,6 +20,46 @@ u32 hashName(std::string_view name) {
 
 namespace {
 
+std::optional<std::string> stringValue(const std::vector<u8>& bytes, u8 type, size_t p) {
+    if (p + 4 > bytes.size() || (type != 0x33 && type != 0x34)) return std::nullopt;
+    const u32 units = core::readU32(bytes.data() + p);
+    p += 4;
+    const size_t stride = type == 0x34 ? 2 : 1;
+    if (units > (bytes.size() - p) / stride) return std::nullopt;
+    std::string out;
+    for (u32 j = 0; j < units; ++j) {
+        if (type == 0x33) {
+            if (!bytes[p + j]) break;
+            out.push_back(char(bytes[p + j]));
+            continue;
+        }
+        u32 cp = core::readU16(bytes.data() + p + j * 2);
+        if (!cp) break;
+        if (cp >= 0xD800 && cp <= 0xDBFF && j + 1 < units) {
+            const u32 low = core::readU16(bytes.data() + p + (j + 1) * 2);
+            if (low >= 0xDC00 && low <= 0xDFFF) {
+                cp = 0x10000 + ((cp - 0xD800) << 10) + (low - 0xDC00);
+                ++j;
+            }
+        }
+        if (cp < 0x80) out.push_back(char(cp));
+        else if (cp < 0x800) {
+            out.push_back(char(0xC0 | (cp >> 6)));
+            out.push_back(char(0x80 | (cp & 0x3F)));
+        } else if (cp < 0x10000) {
+            out.push_back(char(0xE0 | (cp >> 12)));
+            out.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
+            out.push_back(char(0x80 | (cp & 0x3F)));
+        } else {
+            out.push_back(char(0xF0 | (cp >> 18)));
+            out.push_back(char(0x80 | ((cp >> 12) & 0x3F)));
+            out.push_back(char(0x80 | ((cp >> 6) & 0x3F)));
+            out.push_back(char(0x80 | (cp & 0x3F)));
+        }
+    }
+    return out;
+}
+
 // One node at `pos`; returns the position after it.
 size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
     if (pos + 12 > data.size()) throw core::LoadError("reflection: node past the end");
@@ -167,6 +207,11 @@ std::optional<bool> View::boolField(std::string_view name) const {
     return f.node->value[0] != 0;
 }
 
+std::optional<std::string> View::stringField(std::string_view name) const {
+    const Found f = find(name);
+    return f.node ? stringValue(f.node->value, f.node->type, 0) : std::nullopt;
+}
+
 std::optional<core::Vec3> View::vec3Field(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() < 12) return std::nullopt;
@@ -234,6 +279,26 @@ std::optional<u8> View::byteElement(std::string_view name, size_t index) const {
     const Found f = find(name);
     if (!f.node || f.node->elementSize != 1 || index >= f.node->elements.size()) return std::nullopt;
     return f.file ? f.file->data()[f.node->elements[index]] : f.node->value[index];
+}
+
+std::optional<std::string> View::stringElement(std::string_view name, size_t index) const {
+    const Found f = find(name);
+    if (!f.node || f.node->type != 0x34 || index >= f.node->elements.size()) return std::nullopt;
+    // 0x34's packed array has no fixed element stride: each element is a u32
+    // UTF-16 code-unit count followed by that many units (including the NUL).
+    const std::vector<u8>& bytes = f.node->value;
+    size_t p = 0;
+    for (size_t i = 0; i <= index; ++i) {
+        if (p + 4 > bytes.size()) return std::nullopt;
+        const u32 units = core::readU32(bytes.data() + p);
+        if (units > (bytes.size() - p - 4) / 2) return std::nullopt;
+        if (i != index) {
+            p += 4 + size_t(units) * 2;
+            continue;
+        }
+        return stringValue(bytes, 0x34, p);
+    }
+    return std::nullopt;
 }
 
 std::optional<core::Vec3> View::vec3Element(std::string_view name, size_t index) const {

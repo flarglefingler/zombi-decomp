@@ -2,6 +2,8 @@
 // 0x101A03E0 and 0x101A0C70). The rebirth event starts after the new world
 // loads through its Test_PlayerRebirth trigger (0x1002E9A0 -> 0x10033A30).
 
+#include <algorithm>
+#include <array>
 #include <cstdio>
 
 #include "rabbids/flow/game_flow.h"
@@ -12,6 +14,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/string_struct.h"
 
 namespace rabbids {
 
@@ -74,7 +77,62 @@ void zd_GameFlow::deathEnter() {
     const PlayerManager* players = PlayerManager::instance();
     const PlayableActor* actor = players ? players->actor() : nullptr;
     const u32 by = actor ? actor->killedBy() : 0;
-    deathBookkeeping((by & 0x210000) != 0 ? 2 : 1, (by & 0x1210000) != 0);
+    deathInfected_ = (by & 0x1210000) != 0;
+    if (const Universe* u = Universe::instance()) {
+        deathBestBefore_ = u->saves().deathBestScore();
+        deathName_ = players ? players->survivorName(u->saves().characterDna()) : std::string{};
+    }
+    if (rule_ & 0x40) {
+        if (g_FIRe_FIRe_Interface) {
+            const char* jamming[] = {"1"};
+            g_FIRe_FIRe_Interface->zd_EventCall(7, "displayJammingEvent", 1, jamming);
+        }
+        deathScreen(false);  // 0x1019EB40 calls 0x101A3D30 before the profile replacement.
+    }
+    deathBookkeeping((by & 0x210000) != 0 ? 2 : 1, deathInfected_);
+}
+
+void zd_GameFlow::deathScreen(bool continueShown) {
+    // 0x101A3D30: one nine-string event to FIRe player 8. The first call
+    // hides Continue; 0x1019E870 calls it again after the 3 s wait.
+    if (!g_FIRe_FIRe_Interface) return;
+    const PlayerManager* pm = PlayerManager::instance();
+    const zd_Player* slot = pm ? pm->player(0) : nullptr;
+    const SaveManager* saves = Universe::instance() ? &Universe::instance()->saves() : nullptr;
+    if (!slot || !saves) return;
+    const u32 score = slot->score;
+    const bool survival = saves->survivorMode();
+    const bool record = score > deathBestBefore_;
+    const u32 best = std::max(score, deathBestBefore_);
+    const char* color = !survival && deathInfected_ ? "FF0000" : "FF6600";
+    const u32 bank = pm->localizationMenuBank();
+    zd_OBJ* texts = bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+    auto label = [texts](i32 rank) { return StringStruct::textOf(texts, 5, rank, 0); };
+    auto colored = [color](const std::string& s) {
+        return "<FONT COLOR=\"#" + std::string(color) + "\" >" + s + "</FONT>";
+    };
+    auto numbered = [&colored](const std::string& label, u32 value) {
+        return colored(label) + "   <FONT COLOR=\"#FFFFFF\" >" + std::to_string(value) + "</FONT>";
+    };
+    const i32 kind = survival ? 0 : deathInfected_ ? 1 : 2;
+    const std::string title = colored(label(kind == 0 ? 0x8C : kind == 1 ? 0x8A : 0x8B));
+    std::string subtitle = label(kind == 0 ? 0x93 : kind == 1 ? 0x8D : 0x8E);
+    if (kind != 2) {
+        // 0x102FDC20 formats the localized string with 0x102DA810's name.
+        const size_t format = subtitle.find("%ls");
+        if (format != std::string::npos) subtitle.replace(format, 3, deathName_);
+    }
+    const u32 seconds = u32(slot->playTime);
+    char clock[24];
+    std::snprintf(clock, sizeof(clock), "%02u:%02u:%02u", seconds / 3600, (seconds / 60) % 60, seconds % 60);
+    std::array<std::string, 9> args{
+        "1", title, subtitle, numbered(label(0x90), slot->kills),
+        colored(label(0x8F)) + "   <FONT COLOR=\"#FFFFFF\" >" + clock + "</FONT>",
+        numbered(label(0x91), score), numbered(label(0x92), best),
+        record ? label(0x94) : std::string{}, continueShown ? label(0x95) : std::string{}};
+    std::array<const char*, 9> argv{};
+    for (size_t i = 0; i < argv.size(); ++i) argv[i] = args[i].c_str();
+    g_FIRe_FIRe_Interface->zd_EventCall(8, "displayDeadCampaignScreenEvent", u16(argv.size()), argv.data());
 }
 
 void zd_GameFlow::deathExit() {
@@ -99,6 +157,7 @@ void zd_GameFlow::deathUpdate(f32 dt) {
     if (!(flags_ & 0x4000u)) {
         flags_ |= 0x4000u;
         if (SaveManager* saves = &Universe::instance()->saves()) saves->deathRecap();  // 0x101A3D30
+        deathScreen(true);
     }
     if (!confirmPressed()) return;
     const SaveManager& saves = Universe::instance()->saves();

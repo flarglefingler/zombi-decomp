@@ -3,6 +3,7 @@
 #include "rabbids/managers/shape_manager.h"
 #include <array>
 #include <cmath>
+#include <string>
 #include <vector>
 
 #include "abi/ai_model.h"
@@ -280,6 +281,9 @@ public:
     Survivor survivorNext(i32 current, std::vector<u8>& used);
     std::vector<u8> survivorUsed() const;
     void survivorUsedSet(const std::vector<u8>& used);
+    // 0x102DA810: the profile name, or the gendered first-name and surname
+    // indices from PlayerDna's CharacterIdInfos into Mng_Player's shipped name tables.
+    std::string survivorName(const reflx::View& dna) const;
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
     // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
     // (3.402822e+38 and null without one)
@@ -413,6 +417,7 @@ private:
         bool woman = false;
     };
     std::vector<NameEntry> nameDatabase_;  // +0x8C m_NameDatabase, 29 shipped entries
+    std::vector<std::string> femaleNames_, maleNames_, lastNames_;  // +0x58, +0x68, +0x78
     // +0xA0 m_WogList (rabbids::PlayerManager::WogData, 0xC bytes: m_Family's value +0, m_WogKey +8)
     struct WogData {
         i32 family = 0;

@@ -606,6 +606,20 @@ reflx::View SaveManager::spawnData() const {
     return viewOf(profile_).structField("player").structField("state").structField("character").structField("m_SpawnData");
 }
 
+reflx::View SaveManager::characterDna() const {
+    if (!hasProfile_) return {};
+    return viewOf(profile_).structField("player").structField("state")
+        .structField("character");
+}
+
+u32 SaveManager::deathBestScore() const {
+    // 0x1019EB40 / 0x1019E870: the campaign's profile high score or the
+    // global Survival score, before the recap's max with this life.
+    return survivorMode_ ? viewOf(global_).u32Field("survivorHighScore").value_or(0)
+                         : viewOf(profile_).structField("player").structField("stats")
+                               .u32Field("highScore").value_or(0);
+}
+
 u32 SaveManager::survivorIndex() const {
     // The active PlayerDna's name, read by 0x102D8FB0 when the next name is selected.
     if (!hasProfile_) return 0;

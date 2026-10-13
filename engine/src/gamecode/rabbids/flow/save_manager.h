@@ -101,6 +101,8 @@ public:
     // The player state's DNA's m_SpawnData (rabbids::Entity_ChoosenSpawnData_Extended); invalid
     // without a profile
     reflx::View spawnData() const;
+    reflx::View characterDna() const;
+    u32 deathBestScore() const;
     void familySet(i32 f) { family_ = f; } // 0x101BE890
     i32 kind() const { return kind_; }
     i32 voice() const { return voice_; }

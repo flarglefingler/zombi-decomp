@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 #include "abi/handles.h"
 #include "core/types.h"
 #include "rabbids/state_machine.h"
@@ -144,6 +146,7 @@ private:
     void deathEnter();              // 0x1019EB40
     void deathExit();               // 0x1019EE40
     void deathUpdate(f32 dt);       // 0x1019E870
+    void deathScreen(bool continueShown);  // 0x101A3D30
     // 0x101A03E0(kind, infected): the zombies' kills give (0, 1), the death state (0x1019EB40) the
     // actor's kind (vt+0x158: 2 killed by 0x210000, else 1) and infection (vt+0x154: killed by
     // 0x1210000), the playable actor's own (0x100ED727) (2, 0); once in a life. [I] Only the death
@@ -190,6 +193,9 @@ private:
     i32 mapType_ = 4;             // +0x88
     f32 clock_ = 0;               // +0x94: the flow's clock since the session began
     f32 deathTime_ = 0;           // +0x98: the death screen's timer
+    std::string deathName_;
+    u32 deathBestBefore_ = 0;
+    bool deathInfected_ = false;
     i32 mapId_ = 0;               // +0xA8 (an EnumRef: its value)
     u32 stateToLoad_ = 0;         // +0xB0: the level state to load
     u32 rebirthState_ = 0;        // +0xB4
