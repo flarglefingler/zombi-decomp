@@ -241,7 +241,12 @@ void BunnyActor::deathStart() {
 }
 
 void BunnyActor::zd_Update2(f32 dt) {
-    // 0x10253CB0 (vt+0x130, 0x10095790: [I] taken as true)
+    // 0x10253CB0 calls vt+0x130 before ticking the controller or behaviours.
+    // BunnyActor's 0x10095790 requires the game-active bit (0x10254310 /
+    // 0x10288E70) and 0x10288DA0's NPC-allowed result. The latter returns
+    // false while a playing cinematic has m_LockNPCs set.
+    if (const PlayerManager* pm = PlayerManager::instance(); pm && pm->cinematicLocksNPCs())
+        return;
     if (controller_) controller_->tick(dt);  // vt+4 (0x100B2E20)
     behaviours_.update(dt);                  // 0x1025DE30
 }

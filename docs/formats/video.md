@@ -273,9 +273,14 @@ restoring the player view. The host now follows both state boundaries.
 The host's render-instance selection now applies both view words from
 `0x47D820`/`0x47F5E0`: the first word is required and the second excludes
 matches. `0x102E0040` places the player/NPC hide bits (`0x10000`/`0x20000`)
-in that second word for a cinematic view. The remaining player/NPC lock
-consumers and cinematic backpack display require their traced paths before
-cinematic visibility and playback can be called complete.
+in that second word for a cinematic view. The zombie actor's vt+`0x130`
+(`0x10095790`) requires the game-active test (`0x10254310`/`0x10288E70`)
+and `0x10288DA0`'s NPC-allowed result. `0x10253CB0` advances its controller
+and behaviours only when that method returns true. The shipped rebirth event's
+`m_LockNPCs` therefore stops zombie AI and its movement sounds; the host now
+applies this gate. `tools/check_death.py` checks the sound log during rebirth.
+The other player lock consumers and cinematic backpack display require their
+traced paths before cinematic visibility and playback can be called complete.
 
 `CineEvt_RebirthVIDEO` has a reflected `Test_PlayerRebirth` start trigger with
 `m_Invert=0`. The DLL's `0x1002E9A0` dispatches to `0x10033A30`, which compares

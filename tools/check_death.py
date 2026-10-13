@@ -31,7 +31,7 @@ def main():
                      "--start", "-11,-14.278,60.92,180",
                      "--give", "WPN_HandGunBrowningMP_Entity,6,9",
                      "--input", "500 .;2 Enter;75 .", "--every", "60",
-                     "--paf", "0x1008001,1000,2", "--flow", "--hud", "--inventory",
+                     "--paf", "0x1008001,1000,2", "--flow", "--hud", "--sound", "--inventory",
                      "--loot-zombie", "9.3")
         assert "flow event 0x15 posted" in result and "flow enter 0x1b" in result
         recap = re.search(r"(?:B)?(\d+) flow death: recap score (\d+) best (\d+) deaths (\d+)", result)
@@ -39,6 +39,11 @@ def main():
         assert re.search(r'\b123\s+\S+ hud 8 displayDeadCampaignScreenEvent\("1",', result)
         assert re.search(r'\b304\s+\S+ hud 8 displayDeadCampaignScreenEvent\("1",.*"CONTINUE"\)', result)
         assert "flow level change: ADD190F0, map 1, mode 2" in result
+        # 0x10095790/0x10253CB0 stop a zombie's controller and behaviours
+        # while CineEvt_RebirthVIDEO has m_LockNPCs set. The animation's
+        # movement signals must not emit roaming/footstep sounds over the Bink.
+        assert not re.search(r"^\s*(?:4[3-9]\d|5[0-1]\d)\s+\S+ sound Zmb_Bsc_",
+                             result, re.MULTILINE), "zombie AI kept sounding during rebirth"
         assert result.count("flow enter 0x14") == 2, "did not wake in the Safe House"
         assert re.search(r"player zombie spawned at -11\.000 -14\.278 60\.91\d, fake 0, loot 1", result)
         assert "player zombie loot handed over" in result
