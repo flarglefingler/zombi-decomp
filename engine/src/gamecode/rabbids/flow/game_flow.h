@@ -127,6 +127,12 @@ private:
     void startUpdate();         // 0x1019D310
     void playEnter();           // 0x1019F280
     void playUpdate(f32 dt);    // 0x1019EFF0
+    void pauseEnter();          // 0x1019EF20
+    void pauseExit();           // 0x1019EF80
+    void pauseUpdate(f32 dt);   // 0x1019EEE0
+    void frontEndLoadEnter();   // 0x1019F710
+    void frontEndLoadExit();    // 0x1019F7F0
+    void frontEndLoadUpdate();  // 0x1019D6A0
     // The loading under a cinematic (rabbids/flow/game_flow_level.cpp)
     bool loadingCineGuard() const;  // 0x1019D0D0 (play's event 9 to 0xE)
     void loadingCineAction();       // 0x1019D830
@@ -177,6 +183,7 @@ private:
          displayDirty_ = false, display20_ = false;
     f32 displayTimer_ = -1.0f;    // +0x24
     u32 firePlayers_ = 0;         // +0x2C: FIRe's players on
+    u32 pauseFirePlayers_ = 0;    // +0x30: saved while the pause menu is shown
     bool firePlayersOffPending_ = false;  // +0x35
     u32 firePlayersOffFrames_ = 0;        // +0x38
     u32 flags_ = 0;               // +0x84

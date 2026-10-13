@@ -127,6 +127,7 @@ void MainMenu::topShow() {
 void MainMenu::enter() {
     // 0x101AEB30 -> 0x101AE230: the root and default top child.
     state_ = kTop;
+    pauseContext_ = false;
     index_ = 0;
     inputTime_ = 0;
     repeatTime_ = 0;
@@ -139,6 +140,79 @@ void MainMenu::enter() {
     if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 1.0f);
     musicSet(true);  // 0x101AEB30 -> 0x101AF840(1)
     topShow();
+}
+
+void MainMenu::pauseShow() {
+    // 0x101B03E0: the single-player in-game list, omitting the UbiServices
+    // row when that interface is unavailable on this host.
+    std::vector<Entry> entries;
+    for (const std::array<i32, 3> row : {
+             std::array<i32, 3>{0x55, 5, 0x72}, {0x39, 3, 0x0C}, {0x56, 6, 0x71}})
+        entries.push_back({row[0], row[1], row[2], label(row[0]), label(row[2])});
+    listSet(entries, index_);
+    event(7, "displaySoloMultiDRCEvent", {"1", "0"});
+    event(8, "hideMultiplayerElementsEvent", {});
+    event(7, "hideMultiplayerElementsDRCEvent", {});
+}
+
+void MainMenu::pauseEnter() {
+    // 0x101A46A0 resets the menu machine and dispatches event 0x18;
+    // state 0x1F enters at 0x101ACF90.
+    pauseContext_ = true;
+    state_ = kPause;
+    index_ = 0;
+    popup_ = transitioning_ = false;
+    pauseCommand_ = 0;
+    inputTime_ = repeatTime_ = 0;
+    heldDirection_ = 0;
+    event(8, "displayTitleEvent", {"1"});
+    event(8, "displaySoloMultiScrollbarEvent", {""});
+    event(7, "displaySoloMultiScrollbarDRCEvent", {""});
+    pauseShow();
+}
+
+void MainMenu::pauseExit() {
+    // 0x101ACFF0: all pause/title pages and any confirmation are hidden.
+    event(8, "SetMainMenuPopupEvent", {"0", "", "", "", "0", "0", "1", "0", ""});
+    event(7, "displayPauseScreenEvent", {"0"});
+    event(8, "displaySoloMultiEvent", {"0"});
+    event(7, "displaySoloMultiDRCEvent", {"0"});
+    event(8, "displayTitleEvent", {"0"});
+    pauseContext_ = false;
+    pauseCommand_ = 0;
+}
+
+i32 MainMenu::pauseCommandTake() {
+    const i32 result = pauseCommand_;
+    pauseCommand_ = 0;
+    return result;
+}
+
+void MainMenu::pauseUpdate(i32 code) {
+    // 0x101ACF40 -> 0x101AD0E0: actions 5 resume, 3 options and 6 quit.
+    if (code == 4 || code == 5) {
+        const i32 count = i32(entries_.size());
+        if (count) {
+            index_ = (index_ + (code == 4 ? 1 : count - 1)) % count;
+            listSet(entries_, index_);
+        }
+    } else if (code == 3) {
+        pauseCommand_ = 1;  // 0x101AD5F0 -> event 0x13
+    } else if ((code == 1 || code == 2) && !entries_.empty()) {
+        switch (entries_[index_].action) {
+        case 5: pauseCommand_ = 1; break;
+        case 3: transitionQueue(kOptions, index_, -1); break;
+        case 6:
+            popup_ = true;
+            popupIndex_ = 1;
+            {
+                const std::string title = label(0x104), yes = label(0x53), no = label(0x54);
+                event(8, "SetMainMenuPopupEvent", {"1", title.c_str(), yes.c_str(), no.c_str(),
+                                                   "1", "0", "0", "0", ""});
+            }
+            break;
+        }
+    }
 }
 
 void MainMenu::transitionQueue(State target, i32 selection, i32 cameraTransition) {
@@ -172,6 +246,7 @@ void MainMenu::transitionFinish() {
     index_ = 0;
     switch (state_) {
     case kTop: topShow(); break;
+    case kPause: pauseShow(); break;
     case kSlots: slotsShow(); break;
     case kOptions: optionsShow(); break;
     default:
@@ -265,8 +340,8 @@ i32 MainMenu::mouseCode() {
             const i32 choice = pointer.x >= .5f ? 1 : 0;
             if (choice != popupIndex_) {
                 popupIndex_ = choice;
-                const bool quit = state_ == kTop;
-                const std::string title = label(quit ? 0x105 : 0xAE);
+                const bool quit = state_ == kTop || state_ == kPause;
+                const std::string title = label(state_ == kPause ? 0x104 : (quit ? 0x105 : 0xAE));
                 const std::string first = label(quit ? 0x53 : 0xAB);
                 const std::string second = label(quit ? 0x54 : 0xAC);
                 const std::string selected = std::to_string(popupIndex_);
@@ -277,7 +352,7 @@ i32 MainMenu::mouseCode() {
         }
         return 0;
     }
-    if (state_ != kTop && state_ != kOptions && state_ != kSlots && state_ != kRemap &&
+    if (state_ != kTop && state_ != kPause && state_ != kOptions && state_ != kSlots && state_ != kRemap &&
         state_ != kController && state_ != kControls && state_ != kKeyboardMouse &&
         state_ != kDisplay && state_ != kSound && state_ != kLanguage && state_ != kCredits)
         return 0;
@@ -730,7 +805,7 @@ void MainMenu::optionsUpdate(i32 code) {
             out->sound(3);
             if (out->transition(6)) out->sound(5);
         }
-        transitionQueue(kTop, -1, 6);
+        transitionQueue(pauseContext_ ? kPause : kTop, -1, pauseContext_ ? -1 : 6);
     }
 }
 
@@ -940,8 +1015,8 @@ void MainMenu::update(f32 dt) {
         // 0x101A79A0: the normal slot's two-choice difficulty popup.
         if (code == 6 || code == 7 || code == 4 || code == 5) {
             popupIndex_ = 1 - popupIndex_;
-            const bool quit = state_ == kTop;
-            const std::string title = label(quit ? 0x105 : 0xAE);
+            const bool quit = state_ == kTop || state_ == kPause;
+            const std::string title = label(state_ == kPause ? 0x104 : (quit ? 0x105 : 0xAE));
             const std::string first = label(quit ? 0x53 : 0xAB);
             const std::string second = label(quit ? 0x54 : 0xAC);
             const std::string choice = std::to_string(popupIndex_);
@@ -954,6 +1029,8 @@ void MainMenu::update(f32 dt) {
                 select(0, true);
                 if (popupIndex_ == 0)
                     if (Universe* u = Universe::instance()) u->saves().easyModeSet(true);
+            } else if (state_ == kPause && popupIndex_ == 0) {
+                pauseCommand_ = 2; // 0x101A0760 -> flow event 0x14
             } else if (state_ == kTop && popupIndex_ == 0 && g_lynutils_DisplayInterface) {
                 // 0x101ADD70 -> DisplayInterface vt+0x48 (0x6D8DD0).
                 g_lynutils_DisplayInterface->zd_Quit();
@@ -965,6 +1042,7 @@ void MainMenu::update(f32 dt) {
         return;
     }
     if (state_ == kTop) topUpdate(code);
+    else if (state_ == kPause) pauseUpdate(code);
     else if (state_ == kSlots) slotsUpdate(code);
     else if (state_ == kOptions) optionsUpdate(code);
     else if (state_ == kController || state_ == kControls || state_ == kKeyboardMouse ||

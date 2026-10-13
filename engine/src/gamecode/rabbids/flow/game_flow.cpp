@@ -138,7 +138,8 @@ zd_GameFlow::zd_GameFlow() {
     m.transitionAdd(kPlay, kInGameMenu, 0xF);
     m.transitionAdd(kPlay, kOverlay, 0x12);
     m.transitionAdd(kPlay, kFrontEndLoad, 0x14);  // [I] the action 0x1019F3C0
-    state(kPause, kInSession, {}, {}, {});  // [I] 0x1019EF20 / 0x1019EF80 / 0x1019EEE0
+    state(kPause, kInSession, [this](f32) { pauseEnter(); },
+          [this](f32) { pauseExit(); }, [this](f32 dt) { pauseUpdate(dt); });
     m.transitionAdd(kPause, kPlay, 0x13);
     m.transitionAdd(kPause, kFrontEndLoad, 0x14);
     m.transitionAdd(kPause, kBackpackPause, 0xE);
@@ -164,7 +165,8 @@ zd_GameFlow::zd_GameFlow() {
     state(kCredits, kLifeEnd, {}, {}, {});      // [I] 0x1019E6B0 / 0x1019E7F0 / 0x1019E560 (package 13)
     state(kRoundEnd, kInSession, {}, {}, {});   // [I] 0x1019E500 / 0x1019E4B0
     m.transitionAdd(kRoundEnd, kFrontEndLoad, 0x14);
-    state(kFrontEndLoad, kRoot, {}, {}, {});  // [I] 0x1019F710 / 0x1019F7F0 / 0x1019D6A0 (package 9)
+    state(kFrontEndLoad, kRoot, [this](f32) { frontEndLoadEnter(); },
+          [this](f32) { frontEndLoadExit(); }, [this](f32) { frontEndLoadUpdate(); });
     m.transitionAdd(kFrontEndLoad, kMainMenu, 7);
     state(kStepOut, kRoot, {}, {}, {});
     // The fields (+0x84 0, +0xD4 0, +0xD8 0; +0xCC the main menu, 0x101A16C0: [I] not made here;

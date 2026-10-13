@@ -31,7 +31,7 @@ A hierarchical state machine (the gamecode's, as the zombies' controllers: `0x10
 | `0x12` | 4 | `0x1019D1A0` / `0x1019D1C0` / – | in session |
 | `0x13` | `0x12` | `0x1019D320` / – / `0x1019D310` | the start: each player placed at the level manager's player spawn (the state's `MapOverwriter_PlayerStart`, streaming.md 5), its name copied, a fade-in when continuing or reborn; event `0xC` → `0x14` |
 | `0x14` | `0x12` | `0x1019F280` / – / `0x1019EFF0` | **play** (`GF+0x84` bit 5 set; the HUD's update) |
-| `0x15` | `0x12` | `0x1019EF20` / `0x1019EF80` / `0x1019EEE0` | pause menu [I] |
+| `0x15` | `0x12` | `0x1019EF20` / `0x1019EF80` / `0x1019EEE0` | pause menu: Esc or pad Start from play (`0x1019EFF0`) saves the FIRe mask, shows players 7/8 and pauses the world; the menu state `0x1F` (`0x101ACF90` / `0x101ACFF0` / `0x101ACF40`) lists Resume, Options and Quit (`0x101B03E0`). Resume posts `0x13`; confirmed Quit posts `0x14` and loads `_kit_outgame.wog` through `0x1E`. The cinematic availability gate remains [I] (T117). |
 | `0x16` | `0x12` | `0x1019D010` / `0x1019D060` / `0x1019CFE0` | the backpack / GamePad pause [I] (its exit unpauses the world) |
 | `0x17` | `0x12` | `0x1019CFC0` / `0x1019CFD0` / `0x1019CFA0` | another in-game menu [I] |
 | `0x18` | `0x12` | – / – / `0x1019F890` | [I] |

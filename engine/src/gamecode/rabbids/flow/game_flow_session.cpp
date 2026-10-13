@@ -307,10 +307,70 @@ void zd_GameFlow::playEnter() {
 }
 
 void zd_GameFlow::playUpdate(f32 dt) {
-    // 0x1019EFF0: with the game manager and its HUD, the HUD's update (0x10130020). [I] The rest
-    // isn't mirrored: the main menu's update (0x101B0190), the controller's device (0x10199460), the
-    // pause (0x10288D00, event 0xD: the pause menu)
+    // 0x1019EFF0: the HUD's update, then keyboard action slot 0 or pad
+    // button 0x200 posts event 0xD for the in-session menu.
     if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
+    if (flags_ & kFlagMultiplayer) return;
+    const bool keyboard = zd_KeySlotJustPressed(0, false);
+    bool pad = false;
+    if (g_io_Interface)
+        for (i32 i = 0; i < 4; ++i)
+            pad = pad || (g_io_Interface->zd_PadExists(i) && g_io_Interface->zd_PadInUse(i) &&
+                          g_io_Interface->zd_PadJustPressed(i, 0x200));
+    // [I, T117] The additional 0x10288D00 and 0x101A6C90 gates depend on
+    // GameManager's active cinematic/background list, which is only partly
+    // represented. The normal playable state uses the traced input branch.
+    if (keyboard || pad) post(0xD);
+}
+
+void zd_GameFlow::pauseEnter() {
+    // 0x1019EF20 -> 0x101A0290, 0x101A46A0: save the FIRe mask, show
+    // menu players 7/8, pause world level 0 and enter the menu's state 0x1F.
+    pauseFirePlayers_ = firePlayers_;
+    firePlayersSet(0x180);
+    g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+    mainMenu_.pauseEnter();
+}
+
+void zd_GameFlow::pauseExit() {
+    // 0x1019EF80 -> 0x101A0370 restores the earlier FIRe mask and
+    // unpauses world level 0; 0x101ACFF0 hides the pause movie.
+    mainMenu_.pauseExit();
+    firePlayersSet(pauseFirePlayers_);
+    g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+}
+
+void zd_GameFlow::pauseUpdate(f32 dt) {
+    // 0x1019EEE0 -> 0x101B0230: the menu's own machine still runs while
+    // the world is paused. Its resume/quit paths post 0x13/0x14.
+    mainMenu_.update(dt);
+    switch (mainMenu_.pauseCommandTake()) {
+    case 1: post(0x13); break;
+    case 2: post(0x14); break;
+    default: break;
+    }
+}
+
+void zd_GameFlow::frontEndLoadEnter() {
+    // 0x1019F710: the exit from a played session pauses the world and
+    // requests the outgame WOG; the loaded state's reinit drops the old area.
+    flags_ |= kFlagLoading;
+    g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
+    if (LoadingManager* lm = loadingManager()) lm->request(lm->outgameWog(), 1, false);
+}
+
+void zd_GameFlow::frontEndLoadUpdate() {
+    // 0x1019D6A0 -> 0x1019F950: leave only after the outgame state and
+    // pending profile operations finish.
+    Universe* u = Universe::instance();
+    if (u && u->loading().isLoaded(u->loading().outgameWog()) && !u->saves().busy()) post(7);
+}
+
+void zd_GameFlow::frontEndLoadExit() {
+    // 0x1019F7F0: restore world update and the menu's FIRe players.
+    g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
+    flags_ &= ~kFlagLoading;
+    firePlayersSet(0x180);
 }
 
 }  // namespace rabbids

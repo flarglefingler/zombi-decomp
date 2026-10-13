@@ -432,6 +432,11 @@ public:
     }
 
     void update(f32 dt, const platform::Input& in) override {
+        // The inspector's fly toggle is separate from the PC game's
+        // VK_ESCAPE action (slot 0, 0x100015C0 / 0x1019EFF0).
+        const bool flyKey = in.vk[0xDC];
+        if (flyKey && !flyKeyHeld_ && playing_ && !retailBoot_) flyFromPlayer();
+        flyKeyHeld_ = flyKey;
         const bool logos = startup_ && !startup_->done();
         if (logos) {
             // 0xBC1F10 / 0x6AF890: the EXE's boot table completes before the
@@ -467,7 +472,10 @@ public:
         if (enter && !enterHeld_ && !playing_) startPlay();
         enterHeld_ = enter;
         if (playing_) {
-            play_.player->frame(gameDt(dt, firstPlayFrame_), rawInput(in));
+            io::Input input = rawInput(in);
+            if (frontEscapeQueued_) input.vk[0x1B] = true;
+            frontEscapeQueued_ = false;
+            play_.player->frame(gameDt(dt, firstPlayFrame_), input);
             // The spawn's height, again for a new actor (a rebirth's new actor waits at its template's
             // place, 55 m under the Safe House, until the start places it: not a fall)
             const void* actor = play_.player->playerActor();
@@ -560,7 +568,7 @@ public:
             // (the interactions' prompts are the HUD's, which FIRe draws)
             std::snprintf(status_, sizeof(status_),
                           "%.0f fps · play · %.2f m/s · stamina %.0f%% · feet %.2f,%.2f,%.2f · pitch %.0f° · fov %.1f° · "
-                          "Esc leaves",
+                          "\\ flies · Esc pauses",
                           fps_, std::sqrt(v.x * v.x + v.y * v.y), st.stamina * 100.0f, feet.x, feet.y, feet.z,
                           st.pitch / kDegToRad, camera_.fovY / kDegToRad);
             return status_;
@@ -589,10 +597,9 @@ public:
             return true;
         }
         if (!playing_) return false;
-        // Back to flying, from the player's eye
-        playing_ = false;
-        camera_.look = camera_.up = {};
-        camera_.fovY = freeFovY_;
+        // SDL reserves Escape for the app handler; forward it to the game's
+        // keyboard slot rather than changing the inspector camera mode.
+        frontEscapeQueued_ = true;
         return true;
     }
 
@@ -607,8 +614,15 @@ private:
     std::unique_ptr<bink::Startup> startup_;
     bool retailBoot_ = false, frontEndStarted_ = false, frontEndFrameSeen_ = false;
     bool frontEscapeQueued_ = false;
+    bool flyKeyHeld_ = false;
     fire::Player* hud_ = nullptr;
     bool hudPlays_ = false;
+
+    void flyFromPlayer() {
+        playing_ = false;
+        camera_.look = camera_.up = {};
+        camera_.fovY = freeFovY_;
+    }
 
     void updateFreeFly(f32 dt, const platform::Input& in) {
         if (in.mouseDown) {
@@ -655,7 +669,7 @@ private:
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
             renderer_.prepareVisualItems();
         }
-        LOG_INFO("play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc flies, Enter drops the player at the camera");
+        LOG_INFO("play: W/A/S/D to move, hold Left Shift to run, mouse to look, F torch; Esc pauses, backslash flies, Enter drops the player at the camera");
     }
 
     Play& play_;

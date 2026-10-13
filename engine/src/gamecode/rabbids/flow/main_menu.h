@@ -17,12 +17,15 @@ public:
         kKeyboardMouse = 0x11, kDisplay = 0x13, kSound = 0x14,
         kRemap = 0x12,
         kLanguage = 0x15, kCredits = 0x16, kTop = 0x17,
-        kSlots = 0x1A, kReady = 0x1E
+        kSlots = 0x1A, kReady = 0x1E, kPause = 0x1F
     };
 
     void enter();
     void exit();
     void update(f32 dt);
+    void pauseEnter();
+    void pauseExit();
+    i32 pauseCommandTake();
     bool ready() const { return state_ == kReady; }
     bool newGame() const { return newGame_; }
     u32 stateToLoad() const { return stateToLoad_; }
@@ -36,6 +39,8 @@ private:
     std::string label(i32 rank) const;
     void listSet(const std::vector<Entry>& entries, i32 selected);
     void topShow();
+    void pauseShow();
+    void pauseUpdate(i32 code);
     void slotsShow();
     void optionsShow();
     void optionsPageShow();
@@ -72,6 +77,8 @@ private:
     State transitionTarget_ = kTop;
     f32 transitionRemaining_ = 0;
     bool transitioning_ = false;
+    bool pauseContext_ = false;
+    i32 pauseCommand_ = 0; // 0 none, 1 resume, 2 return to title
     i32 displayWidthBefore_ = 0, displayHeightBefore_ = 0;
     bool displayFullscreenBefore_ = false, displayVsyncBefore_ = false;
 };
