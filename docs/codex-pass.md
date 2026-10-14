@@ -15,7 +15,7 @@ the same systems are listed below. Details: [formats/video.md](formats/video.md)
 
 | Done | Work / implementation commits | Verification and limits |
 | --- | --- | --- |
-| [x] | Bink decoding from archives, YCrCb conversion, audio tracks and EVE playback (`f1f9d3dc` onward). | Decode/hash and event checks exist. Monitor orientation and transitions remain open. |
+| [x] | Bink decoding from archives, YCrCb conversion, audio tracks and EVE playback (`f1f9d3dc` onward). | Decode/hash and event checks exist. Monitor orientation is fixed (CP01); transitions remain open. |
 | [x] | Startup logos, launch image, press-start/menu flow, shipped FIRe menus and settings (`1186656e`, `e2116287`, `cb834f35`). | User confirmed basic menu/settings operation; later UI reports remain below. |
 | [x] | Animated menu camera and idle sway (`cb834f35`). | User confirmed corrected orientation and bob. |
 | [x] | Music begins at press-start (`315a5f3c`); menu selection timing (`90c955c4`). | Implemented; final sound/transition checks remain below. |
@@ -46,7 +46,7 @@ item only after checking the behavior described here.
 | CP06 | Open | **Cursor distortion:** trace draw order versus refraction/chromatic aberration; verify pointer and hover/click targets remain aligned in menus and inventory. |
 | CP07 | Open | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
-| CP09 | Open | **Area door camera softlock:** trace loading cinematic, skip prompt, completion and skip; verify Safe House→Brick Lane reaches controllable play. |
+| CP09 | **In progress — Codex** | **Area door camera softlock:** trace loading cinematic, skip prompt, completion and skip; verify Safe House→Brick Lane reaches controllable play. |
 | CP10 | Open | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
 | CP11 | Open | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
 | CP12 | Open | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
@@ -75,3 +75,7 @@ item only after checking the behavior described here.
   the default frame with the current event frame. Full-screen video/boot renders
   and decoded-frame hashes are unchanged. Logs: `out/regress/`, with the complete
   run in `/tmp/codex-pass-monitor-full.log`. Stop here for this pass.
+
+- **2026-10-13 — CP09 claimed.** Starting commit `99c73f09`. Trace and
+  reproduce the area-loading cinematic, its skip/completion and camera release.
+  Uncommitted CCTV office/DRC work is preserved separately.
