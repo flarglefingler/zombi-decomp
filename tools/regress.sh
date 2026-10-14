@@ -105,6 +105,10 @@ RENDERS=(
   "video_intro_text|ZD_NO_SOUND=1|--wog M00_Nightmare --play --play-event CineEVT_INTRO --play-input 4200~."
   "video_boot_ubisoft||--boot-time 1"
   "video_boot_launch||--boot-time 16"
+  # 2D STR (the PC pointer) flushes after the post chain and FIRe, 0x47F5E0 -> 0x48E550(1,...,0).
+  "ui_cursor_left||--front-end-screen main --front-end-pointer 0.08,0.5"
+  "ui_cursor_centre||--front-end-screen main --front-end-pointer 0.5,0.5"
+  "ui_cursor_right||--front-end-screen main --front-end-pointer 0.92,0.5"
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
   "palace_spitter_body||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -307.6,46.0,6.0,270 --play-input 40~."
   "palace_armored_helmet||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -307.85,78.5,6.0,270 --play-input 216~. --play-zpaf 0x100032,65,6,6,1.5,1.0,3"
@@ -474,6 +478,7 @@ TEXTS=(
   "video_front_end_start_music|zd_player --front-end-probe --front-end-frames 55 --sound"
   "video_front_end_idle_camera|zd_player --front-end-idle-probe"
   "video_front_end_options|zd_player --front-end-options-probe --front-end-frames 160"
+  "ui_cursor_mouse|zd_player --front-end-mouse-probe --front-end-frames 160"
   "video_front_end_remap|zd_player --front-end-remap-probe --front-end-frames 240"
   "video_event_lists|zd_bink --event-lists-check"
   "video_event_play_all|zd_bink --event-play-all-check"

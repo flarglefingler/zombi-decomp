@@ -15,7 +15,7 @@ struct StrGlyphUniform {
 
 }  // namespace
 
-void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, u32 w, u32 h) {
+void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
     // 0x4AA9A0 selects a viewport and sorts its entries by +0x16 order.
     // The main renderer is viewport zero. The other display modes are rendered
     // by their own view and must not leak into this one.
@@ -40,9 +40,12 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, u32 w, u32 h) {
     });
     if (!strPipeline)
         strPipeline = makePipeline(fn("material/str_text", "VS_STR"), fn("material/str_text", "PS_STR"),
-                                   {kHdrFormat}, MTLPixelFormatInvalid, nil, true);
+                                   {MTLPixelFormat(kColorFormat)}, MTLPixelFormatInvalid, nil, true);
+    // 0x4AA9A0(view,1,0) marks 2D descriptors with flag 1; 0x48E0D0
+    // retains it on their batch. 0x48DF00 skips them until the final
+    // 0x47F5E0 flush, after post-processing and FIRe, into the window target.
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
-    pass.colorAttachments[0].texture = hdrRT;
+    pass.colorAttachments[0].texture = output.colorAttachments[0].texture;
     pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
     id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "STR text");

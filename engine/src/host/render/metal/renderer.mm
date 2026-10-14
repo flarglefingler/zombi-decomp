@@ -396,7 +396,6 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     { core::perf::Scope scope(core::perf::SceneEncode);
       fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction); }
     depthCull.distance = 0;
-    encodeStr(cb, w, h);  // 0x47FD00: STR quads flush before 0x4B8F70's post chain.
     { core::perf::Scope scope(core::perf::PostEncode);
       encodePost(cb, frameOutput, cam, w, h, vs, fu, vp, refraction, stats); }
     encodeFullScreenVideo(cb, frameOutput, w, h);
@@ -405,6 +404,10 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
     { core::perf::Scope scope(core::perf::FireEncode);
       if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h); }  // the HUD (fire.mm)
+    // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
+    // the scene, but its batch flag 1 excludes it from 0x47FD00's early flush.
+    // Draw after that function's post/FIRe passes, before the display gamma ramp.
+    encodeStr(cb, frameOutput, w, h);
     if (frameOutput != output) {
         id<MTLRenderCommandEncoder> e = beginPass(cb, output, "display: gamma ramp");
         [e setRenderPipelineState:gammaPass];

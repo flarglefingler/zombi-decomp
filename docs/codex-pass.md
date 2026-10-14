@@ -19,7 +19,7 @@ the same systems are listed below. Details: [formats/video.md](formats/video.md)
 | [x] | Startup logos, launch image, press-start/menu flow, shipped FIRe menus and settings (`1186656e`, `e2116287`, `cb834f35`). | User confirmed basic menu/settings operation; later UI reports remain below. |
 | [x] | Animated menu camera and idle sway (`cb834f35`). | User confirmed corrected orientation and bob. |
 | [x] | Music begins at press-start (`315a5f3c`); menu selection timing (`90c955c4`). | Implemented; final sound/transition checks remain below. |
-| [x] | Shipped cross cursor (`cdb43b01`) and PC row hit regions (`ba99b454`). | Cursor exists; distortion and live hit accuracy remain open. |
+| [x] | Shipped cross cursor (`cdb43b01`) and PC row hit regions (`ba99b454`). | Cursor distortion is fixed (CP06); broader live hit accuracy remains CP14. |
 | [x] | Settings persistence, localization lookup and saved display presentation (`dc180c2e`). | Option/remap probes exist; remaining live settings checks are CP14. |
 | [x] | Esc opens pause; free camera moved to backslash (`e4489039`). Pause cue/mix snapshot (`ace884e7`). | User confirms pause and its cue; background, capture and audio behavior remain open. |
 | [x] | Pickup script triggers and Prepper Pad level (`ac717952`, `4de39103`). | User confirms Pad pickup now works and progresses. |
@@ -43,7 +43,7 @@ item only after checking the behavior described here.
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
 | CP04 | Open | **Pause mouse capture/background:** trace PC presentation; release cursor for navigation, draw the background, restore capture on resume. |
 | CP05 | Open | **Pause/options audio:** verify options and unpause/back cues, snapshots and fades. The user hears an abrupt stop; change only what binary/data evidence establishes. |
-| CP06 | **In progress — Codex** | **Cursor distortion:** trace draw order versus refraction/chromatic aberration; verify pointer and hover/click targets remain aligned in menus and inventory. |
+| CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP07 | Open | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
@@ -103,3 +103,17 @@ item only after checking the behavior described here.
 - **2026-10-13 — CP06 claimed.** Starting commit `523bede5`. Trace STR cursor
   submission and PC draw order; check the pointer against UI hit coordinates.
   Use focused UI renders and relevant text checks for this pass, as requested.
+
+- **2026-10-13 — CP06 fixed.** `0x4AA9A0` queues 2D entries before the
+  scene, but batch flag 1 (`0x48E0D0`) excludes them from the early draw
+  (`0x48DF00`). `0x47F5E0`'s final flush draws them after post and FIRe.
+  The shared Metal 2D STR pass now follows that order. No new `[I]` behavior.
+  Focused regression, as requested: three cursor renders change as expected
+  (left 1,659 / centre 6,846 / right 7,584 pixels above the threshold).
+  Their corrected glyphs all occupy 24×22 bounds and moving the cursor
+  leaves every pixel outside the two glyph rectangles identical. The
+  hover/click probe still opens Options, with 25 identical lines. Backpack
+  render: pixel-identical; backpack text: 113 identical lines. Full suite
+  not run for this pass. Logs: `/tmp/cp06-cursor.log`,
+  `/tmp/cp06-inventory.log`, `out/regress/`. CP14's broader live input
+  checks remain open. Stop here for this pass.

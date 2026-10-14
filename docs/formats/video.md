@@ -454,6 +454,28 @@ shows the plus at the fixture's centre. LyN hides the OS cursor over its
 client window (`0x45B590`/`0x45BDB0`), which SDL mirrors. The transient
 string lifetime is [I, T118].
 
+**Cursor draw order (CP06).** `0x4802C0` queues the 2D text before the
+scene via `0x4AA9A0(view,1,0)`. That call sets batch flag 1;
+`0x48E0D0` stores it, and `0x48DF00` rejects it during the early
+`0x48E550(0,0,0)` flush. After `0x47FD00` has completed post-processing
+(`0x4B8F70`) and FIRe (`0x4C1050`), `0x47F5E0` calls
+`0x48E550(1,...,0)` and draws the 2D batches. The Metal pass now follows
+that order into the window output, before the display gamma ramp. It
+previously drew them into HDR before post, exposing the cursor to bloom,
+refraction and chromatic aberration. This is the shared 2D STR route,
+not a cursor-specific shader exception. [V EXE]
+
+Three `ui_cursor_*` renders put the pointer at normalized X 0.08, 0.5
+and 0.92 with Y 0.5. At 1280×720 the corrected glyph occupies the same
+24×22 bounds at all three positions; moving it changes only those glyph
+rectangles, with a pixel-identical background. The old/new captures differ
+by 1,659 / 6,846 / 7,584 pixels above the suite threshold, respectively:
+the old displaced/colour-split glyph and its post effects disappear and
+the unprocessed glyph replaces them. The mouse hover/click probe still
+opens Options (25 identical lines); the backpack text check (113 lines)
+and render are unchanged. These focused checks do not close CP14's
+remaining live hit-region verification.
+
 The PC menu's mouse row hit test is in `Rabbids.win32.f.dll`
 `0x10007F70`. It asks FIRe for each `dps_mainmenu_itemN` rectangle through
 `0x10006CC0`, uses the row's vertical band (shortened at the previous row's

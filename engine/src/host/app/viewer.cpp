@@ -747,6 +747,7 @@ int main(int argc, char** argv) {
     bool worLogProvided = false;
     std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg, strTest;
     std::string frontEndScreen;  // --front-end-screen start|main|slots|options|controller with --screenshot
+    core::Vec3 frontEndPointer{0.5f, 0.5f, 0};  // normalized pointer for the menu capture fixture
     bool allSlots = false;
     bool listWogs = false;
     std::string listFilter;
@@ -808,6 +809,14 @@ int main(int argc, char** argv) {
         }
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--front-end-screen") frontEndScreen = value();
+        else if (a == "--front-end-pointer") {
+            if (std::sscanf(value().c_str(), "%f,%f", &frontEndPointer.x, &frontEndPointer.y) != 2 ||
+                !(frontEndPointer.x >= 0 && frontEndPointer.x <= 1 &&
+                  frontEndPointer.y >= 0 && frontEndPointer.y <= 1)) {
+                LOG_ERROR("--front-end-pointer needs normalized x,y in [0,1]");
+                return 2;
+            }
+        }
         else if (a == "--str-test") strTest = value();  // renderer fixture: text through FONTS.mat/FOD
         else if (a == "--display") {
             const std::string v = value();
@@ -1171,8 +1180,8 @@ int main(int argc, char** argv) {
                              frontEndScreen == "credits" ? enterCategory + 600 : enterCategory + 35;
             for (u32 frame = 1; frame <= stop; ++frame) {
                 io::Input input;
-                input.pointerX = 0.5f;
-                input.pointerY = 0.5f;
+                input.pointerX = frontEndPointer.x;
+                input.pointerY = frontEndPointer.y;
                 if (frontEndScreen != "start") input.vk[0x0D] = frame == 30;
                 if (frontEndScreen == "slots") input.vk[0x0D] = frame == 60 || frame == 30;
                 if (frontEndScreen == "options" || category) {
