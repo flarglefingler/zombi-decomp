@@ -26,16 +26,54 @@ Variables: `con_open` (1 opens it: `+con_open 1` shows it in an offscreen render
 
 ## The overlay
 
-`dev_overlay 1` draws text at the frame's top left (below the console's window while it's open), in the window's font:
+`dev_overlay` selects a host-only debugging view. It defaults to `0` (off), draws
+plain monospace text over the finished frame, and uses `con_font` for its size.
+Panels clip to the window and sit below the open console.
 
-- the build: `zd_viewer <commit> <its date>`, with `+changes` when tracked files differed from the commit. `build_info.cmake` runs at every build and rewrites `build/devconsole_generated/devconsole/build_info_generated.h` only when that changed, so only `build_info.cpp` recompiles; the console's window shows it at its bottom right too;
+| Mode | Contents |
+| --- | --- |
+| `0` | Off. |
+| `1` | Build only: `ZOMBI <commit> <date>`, with `+changes` for a dirty build. |
+| `2` | The existing player/world status listed below. |
+| `3` | Status, frame-time history, CPU timings when enabled, scene counts, render switches and the last four console warnings/errors. |
+| `4` | Status and projected zombie labels, including through walls. |
+
+Mode 2 retains:
+
+- the build: `ZOMBI <commit> <its date>`, with `+changes` when tracked files differed from the commit. `build_info.cmake` runs at every build and rewrites `build/devconsole_generated/devconsole/build_info_generated.h` only when that changed, so only `build_info.cpp` recompiles; the console's window shows it at its bottom right too;
 - the frame rate and frame time (the live window's, smoothed over about 20 frames; an offscreen render has none);
 - the level state (`--wog`'s, or `--map`'s text);
 - in play, the player's feet, yaw (the sight's, degrees from +X) and pitch; its behaviour (the actor controller's leaf state, as zd_player's table has it, and the running behaviours); its health and maximum and stamina; the weapon in use (its entity's object) with a fire-arm's clip, capacity and reserve. Flying, the free camera's position, yaw and pitch, then the viewer's status line, one part per line (what the window title showed until 2026-10-02, when the window became just "ZOMBI"): the draws, the camera as `--camera` takes it (so a view can be reproduced), the speed, the camera's sector and how many it sees, the sound areas;
 - the zombies: the spawners' living and dead zombies, and the enemy manager's awake ragdolls and their cap (read four times a second: the list holds every spawner);
 - the game time (TIME's clock), and the timescale when it isn't 1.
 
+Mode 3 keeps the latest 240 live frame intervals while selected: average, p95,
+maximum and a graph with a 16.67 ms guide. The graph caps at 100 ms; the numeric
+maximum remains uncapped. These are real, unscaled intervals including waiting
+and vsync, **not GPU timings**. Offscreen captures report no live samples.
+Launch with `ZD_CPU_PROFILE=1` to add the existing profiler's last completed
+frame (update, object pass, MOTION, FIRe, sound mixer, render encoding, drawable
+wait and event pumping). Those scopes overlap and must not be summed. `profile 1`
+still reports GPU pass timings to the console. Scene parts/lights/sound sources
+are loaded inventory counts, not visible draw counts or playing voices. Warnings
+are retained console messages, not necessarily errors in the current area.
+
+Mode 4 samples the existing zombie tools ABI every rendered frame so labels follow the current pose. Labels show
+spawner name, distance, health, brain/behaviour IDs, wanted/node animation actions,
+path outcome/crossing state, actor/puppet apply flags, current target and movement speed. IDs are the raw tools
+values (`-1` means absent where defined by that field). The debug anchor is two
+metres above the puppet's feet; it is not a head-bone query. Labels show through
+walls, reject anchors outside the view, and omit overlaps, with nearest zombies
+first. `dev_entity_distance` defaults to 40 metres (1–500); `dev_entity_limit` to
+12 labels (1–64). Only display values are cached, never live object pointers.
+Mode 4 uses the compact status view rather than the performance panels.
+
 The values come through what the play session already exposes (`zd_PlayerState`, `zd_ZombieState` from the tools' interface, the puppet's matrix, the engine's objects' names and TIME), never the gamecode's internals.
+
+Checks (2026-10-13): the viewer builds; the default-off `ui_pause_cursor`
+regression matches its starting build exactly. Offscreen status/entity captures
+and a live CPU/frame-history capture exercise the host modes with isolated saves.
+This is a developer tool change, with no retail rendering or gameplay edits.
 
 An in-process play area change refreshes the overlay's WOG name and the console's scene, collision and loaded-world references at the loader commit. `nav_show` and `col_show` rebuild their debug geometry from the new play-session navigation and collision; a previous `nav_path` clears because its endpoints belonged to the old world. This follows the session's `0x60E420` scene commit and `0x60E2F0` navigation registration, rather than the initial `--wog` snapshot. The offscreen Palace SAS transition check starts in `M06_PalacetoPalaceSAS1`, crosses its door, and captures `M06_PalaceSASStoPalaceSAS1` with the newly loaded collision at `/tmp/zd-scr-area-overlay.png`.
 
@@ -57,7 +95,7 @@ The Source console's:
 - **exec** looks for its file as given (absolute, or from the working directory), then in the config folder, adding `.cfg` when the name has no extension.
 
 ```
-engine/build/zd_viewer --wog M01M02_SafeHouseRoomSASS --play +dev_overlay 1 +col_show 1
+engine/build/zd_viewer --wog M01M02_SafeHouseRoomSASS --play +dev_overlay 2 +col_show 1
 engine/build/zd_viewer --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 +exec subway.cfg
 ```
 

@@ -17,7 +17,7 @@ namespace devconsole {
 struct DevConsole::Impl {
     explicit Impl(Launch launch)
         : console(std::move(launch)), view(console, !console.launch().offscreen), overlay(console, link) {
-        view.setCorner("zd_viewer " + buildInfo());
+        view.setCorner("ZOMBI " + buildInfo());
     }
 
     // The renderer's overlay (render::Renderer::setOverlay), every frame: the console's window and
@@ -28,7 +28,7 @@ struct DevConsole::Impl {
         const f32 scale = view.pixelScale();
         text.begin(width, height, view.fontPixels(scale));
         const f32 panelBottom = view.draw(text, width, height, scale);
-        if (overlay.on()) overlay.draw(text, panelBottom, scale);
+        if (overlay.on()) overlay.draw(text, width, height, panelBottom, scale);
         text.draw(commandBuffer, texture);
     }
 
