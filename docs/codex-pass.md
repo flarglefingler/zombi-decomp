@@ -58,7 +58,7 @@ item only after checking the behavior described here.
 | CP17 | **Resolved with CP09** | **General EVE reinit (T121):** the traced reset is required for repeated loading movies. The extended Nightmare check proves mission 19 objective 1 validates after the reset wake-up releases the world (frame 713, previously 431), then mission 1 objective 1 activates. The earlier short check mistook a delay for suppression. This closes the reinit portion of T121; its cancel call-site inference stays open. |
 | CP18 | Open — original task | **Remaining packages 9–10:** finish unverified cinematic consumers and end-to-end video routes, Uplay Rewards and credits animation in [roadmap.md](roadmap.md) and the video spec. |
 | CP19 | Open — original task | **One ZOMBI executable:** viewer/play app plus headless mode, separate dev tools, migrated regression/editor commands/docs; identical output required (roadmap item). |
-| CP20 | **Claimed — Claude, 2026-10-14** | **Cinematic camera flag:** `0x10022B80` / `0x10022E90` set and clear GameFlow `+0x84` bit `0x200`; the port wrote an unread player field. |
+| CP20 | **Fixed — Claude, 2026-10-14** | **Cinematic camera flag:** `0x10022B80` / `0x10022E90` set and clear GameFlow `+0x84` bit `0x200`; the port wrote an unread player field. |
 | CP21 | **Claimed — Claude, 2026-10-14** | **Activator outgame gate:** `0x1014DBF0`, `0x1014DA20`, `0x1014DAD0`, `0x1014E230`, `0x1014E330` skip the player manager's cinematic slot while flow bit 2 is set. |
 | CP22 | **Claimed — Claude, 2026-10-14** | **CinePj preview completeness:** `0x102D9470`'s voice kits, `RenderControlChange_CB`, old-position control, the bag level and `+0xF1`; T102 update. |
 | CP23 | **Claimed — Claude, 2026-10-14** | **Survivor look details:** first-person colour override and garment sub-material (`0x1027A0C0`, `0x1027A270`, `0x10279D90`, `0x10279F80`). |
@@ -162,3 +162,12 @@ item only after checking the behavior described here.
   survivor introduction, the floating bug-out bag, the darker heads) and two
   read-only audits. Menus, pause and the pause flag `0x10` stay with the menu
   agent; this pass reaches GameFlow `+0x84` only through its flags accessor.
+
+- **2026-10-14 — CP20 fixed.** `0x10022B80` / `0x10022E90` write
+  `[DAT_10379E8C+0x10CC]+0x84`, the same word as the loading bit read by
+  `0x10022880`. A byte-pattern scan of the DLL for `+0x84` loads followed by a
+  `0x200` test finds only those two writers, so nothing reads the bit. The
+  flag now lives in `zd_GameFlow` (`kFlagCinematicCamera`, set through
+  `flagsSet`); the unread `zd_Player::cinematicFlags` is gone. Text checks
+  `video_front_end*`, `flow_area*`, `survivor_look`, `inventory_rebirth`,
+  `ui_pause*` and `video_event*` are identical.
