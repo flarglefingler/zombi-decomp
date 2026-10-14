@@ -197,6 +197,7 @@ int main(int argc, char** argv) {
     bool frontEndRemapProbe = false;
     bool frontEndIdleProbe = false;
     bool frontEndMouseProbe = false;
+    bool frontEndSkipProbe = false;
     u32 frontEndFrames = 300;
     std::string script = "120 W";
     f32 fps = 60;
@@ -657,6 +658,10 @@ int main(int argc, char** argv) {
         } else if (a == "--front-end-mouse-probe") {
             frontEndProbe = true;
             frontEndMouseProbe = true;
+        } else if (a == "--front-end-skip-probe") {
+            frontEndProbe = true;
+            frontEndSkipProbe = true;
+            frontEndFrames = 600;
         } else if (a == "--front-end-frames") {
             frontEndFrames = std::max(1, std::atoi(value().c_str()));
         } else if (a == "--every") {
@@ -743,6 +748,7 @@ int main(int argc, char** argv) {
         bool openingDoorPlaced = false;
         u32 openingDoorFrame = 0;
         bool openingPadPlaced = false;
+        bool skipVideoBefore = false, skipVideoClosed = false, skipPlayable = false;
         std::printf("front end frame 0 state %#x\n", previous);
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
@@ -807,11 +813,23 @@ int main(int argc, char** argv) {
                 input.vk[0x1B] = frame == 230 || frame == 285;
             } else if (frontEndOpeningProbe) {
                 input.vk[0x0D] = frame == 30 || frame == 60 || frame == 120 || frame == 160;
+            } else if (frontEndSkipProbe) {
+                input.vk[0x0D] = frame == 30 || frame == 60 || frame == 120 || frame == 160 || frame == 300;
             } else {
                 input.vk[0x0D] = frame == 30 || frame == 60 ||
                                  (!std::getenv("ZD_FRONT_HOLD") && (frame == 120 || frame == 160));
             }
             player.frontEndFrame(dt, input);
+            if (frontEndSkipProbe && (frame == 299 || frame == 300 || frame == 400)) {
+                const size_t videos = player.eventVideoFrames().size();
+                const i32 flow = player.flowState();
+                const i32 behaviour = player.state().behaviour;
+                std::printf("front skip frame %u state %#x videos %zu behaviour %#x\n",
+                            frame, flow, videos, behaviour);
+                if (frame == 299) skipVideoBefore = videos == 1 && flow == 0xE;
+                if (frame == 300) skipVideoClosed = videos == 0;
+                if (frame == 400) skipPlayable = videos == 0 && flow == 0x14 && behaviour != 0;
+            }
             if (frontEndOpeningProbe && (frame == 9999 || frame == 10031 || frame == 10500)) {
                 const zd_DrcInfo drc = player.drc();
                 const zd_InventoryInfo inv = player.inventory();
@@ -875,6 +893,10 @@ int main(int argc, char** argv) {
                              player.levelState(), drc.level, drc.prepperPad);
                 return 1;
             }
+        }
+        if (frontEndSkipProbe && !(skipVideoBefore && skipVideoClosed && skipPlayable)) {
+            std::fprintf(stderr, "front skip: video closure or playable-state check failed\n");
+            return 1;
         }
         return 0;
     }

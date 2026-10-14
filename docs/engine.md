@@ -16,7 +16,7 @@ Run it from the repo root: by default it reads the game from `references/app_339
 BootSequence inspection path. It needs only the user's Data folder and captures
 the startup Bink videos or `LaunchScreen.tex` at that time ([formats/video.md](formats/video.md)).
 
-`zd_viewer --front-end-screen main|options|controller|controls|keyboard|remap|display|sound|language|credits --screenshot <out.png>` captures the shipped menu movies over the live outgame camera. `zd_player <Data> --front-end-idle-probe`, `--front-end-options-probe` and `--front-end-remap-probe` exercise its settled camera, an option change and a saved key remap. Set `ZD_SAVE_DIR` to an isolated directory for these probes.
+`zd_viewer --front-end-screen main|options|controller|controls|keyboard|remap|display|sound|language|credits --screenshot <out.png>` captures the shipped menu movies over the live outgame camera. `zd_player <Data> --front-end-idle-probe`, `--front-end-options-probe`, `--front-end-remap-probe` and `--front-end-skip-probe` exercise its settled camera, an option change, a saved key remap and the intro skip. Set `ZD_SAVE_DIR` to an isolated directory for these probes.
 
 In a worktree, `tools/regress.sh` finds the ignored reference Data directory in the checkout that owns the shared Git directory when it is absent locally. `ZD_DATA` still selects a specific Data tree.
 

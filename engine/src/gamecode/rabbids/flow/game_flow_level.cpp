@@ -145,6 +145,11 @@ void zd_GameFlow::loadingCineUpdate() {
         if (skipPressed()) {
             skipShown_ = false;
             skipButtonShow(false);
+            // [I] The PC's player-manager skip path (0x10289910 -> 0x10289730)
+            // dispatches event 6 to the activator; the flow's own
+            // 0x1019D710 only posts 0x19. Our loading cinematic is not in
+            // the player manager's current slot, so deliver that event here.
+            cine_.instance->zd_Cancel();
             done = true;
         }
     }

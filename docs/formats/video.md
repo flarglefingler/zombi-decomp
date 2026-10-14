@@ -270,6 +270,18 @@ The flow's cinematic loading state sets the views manager's `+0x8C` bit 0
 and relayouts on enter (`0x1019D7B0`); `0x102DF440` then omits the game
 players' cameras. Its exit (`0x1019D7F0`) clears that bit and relayouts,
 restoring the player view. The host now follows both state boundaries.
+On intro skip, the flow's key test (`0x1019D710`) posts event `0x19`; the
+PC player-manager skip handler (`0x10289910` → `0x10289730`) dispatches event
+6 to the activator, whose exit (`0x1014E330`) stops every EVE track. The host
+delivers that cancel at the flow's skip test [I: T121]. The EXE separately
+resets retained EVE modifiers on `WOR_Reinit`: object `0x632250` calls the
+class-13 vt+`0x1C` (`0x6DFF10` → `0x6FF5E0` → `0x6FFA40` → `0x6FF6B0`),
+closing a type-24 Bink player via `0x796D50`. The host's general reinit
+path is not ported here: resetting all EVE tracks at the current host stage
+prematurely suppresses Nightmare mission 19 objective 1. `zd_player
+--front-end-skip-probe` checks one
+video immediately before Enter, none in the skip frame, and playable M00
+state `0x14` with no video 100 frames later.
 The host's render-instance selection now applies both view words from
 `0x47D820`/`0x47F5E0`: the first word is required and the second excludes
 matches. `0x102E0040` places the player/NPC hide bits (`0x10000`/`0x20000`)
