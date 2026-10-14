@@ -41,7 +41,7 @@ item only after checking the behavior described here.
 | CP01 | **Fixed — Codex, 2026-10-13** | **Monitor videos upside down:** separate texture/window orientation from `0x4B8060` / `0x4B7F60` → `0x4B7B30`, confirmed by PC cached VS keys `0x0004` / `0x0184`. Playing CCTV and bunker monitor renders corrected; full-screen video unchanged. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP02 | Open | **Safe House starts lit:** fresh New Game through M00→M01; verify initial generator/light state, generator activation, workbench exit and fast-travel door lighting. |
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
-| CP04 | Open | **Pause mouse capture/background:** trace PC presentation; release cursor for navigation, draw the background, restore capture on resume. |
+| CP04 | **In progress — Codex** | **Pause mouse capture/background:** trace PC presentation; release cursor for navigation, draw the background, restore capture on resume. |
 | CP05 | Open | **Pause/options audio:** verify options and unpause/back cues, snapshots and fades. The user hears an abrupt stop; change only what binary/data evidence establishes. |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP07 | Open | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
@@ -117,3 +117,7 @@ item only after checking the behavior described here.
   not run for this pass. Logs: `/tmp/cp06-cursor.log`,
   `/tmp/cp06-inventory.log`, `out/regress/`. CP14's broader live input
   checks remain open. Stop here for this pass.
+
+- **2026-10-13 — CP04 claimed.** Starting commit `91dfa988`. Trace the
+  pause background and pointer capture/release. Keep CP05 audio separate;
+  focused pause/menu renders and input checks for this small pass.
