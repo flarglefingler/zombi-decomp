@@ -282,7 +282,6 @@ void Overlay::drawEntities(TextRenderer& text, u32 width, u32 height, f32 top, f
         const f32 distance = core::length(e.position - cam.position);
         if (distance > entityDistance_ + (wasVisible ? 1.0f : 0.0f)) continue;
         // Host debug bound, not a game bone/visibility test: a 2 m body around the feet.
-        // Keep partially visible bodies labelled even when the point above their head is offscreen.
         const auto centre = view.transformPoint(e.position + core::Vec3{0, 0, 1});
         if (centre.z >= -.05f) continue;
         const f32 cx = width * .5f + focal * centre.x / -centre.z;
@@ -294,8 +293,7 @@ void Overlay::drawEntities(TextRenderer& text, u32 width, u32 height, f32 top, f
         const f32 sx = point.z < -.05f ? width * .5f + focal * point.x / -point.z : cx;
         const f32 sy = point.z < -.05f ? height * .5f - focal * point.y / -point.z : cy;
         if (!std::isfinite(sx) || !std::isfinite(sy)) continue;
-        candidates.push_back({&e, distance, std::clamp(sx, pad, width - pad),
-                              std::clamp(sy, top + pad, height - pad), labelLayout_.priority(e.id)});
+        candidates.push_back({&e, distance, sx, sy, labelLayout_.priority(e.id)});
     }
     std::stable_sort(candidates.begin(), candidates.end(), [](const auto& a, const auto& b) {
         return a.priority != b.priority ? a.priority < b.priority : a.distance < b.distance;
@@ -357,7 +355,7 @@ void Overlay::draw(TextRenderer& text, u32 width, u32 height, f32 top, f32 scale
     const f32 cw = text.charWidth(), lh = text.lineHeight(), pad = std::round(8 * scale);
     if (!on() || width < 4 * pad || height <= top + 2 * pad + lh) return;
     if (cw != lastCharWidth_ || lh != lastLineHeight_) {
-        // Cached widths/offsets use pixels; shrinking must not retain the old larger boxes.
+        // Cached widths use pixels; shrinking must not retain the old larger boxes.
         labelLayout_.clear();
         lastCharWidth_ = cw;
         lastLineHeight_ = lh;

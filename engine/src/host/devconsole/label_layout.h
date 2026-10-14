@@ -1,7 +1,6 @@
 #pragma once
 
 #include <algorithm>
-#include <cmath>
 #include <limits>
 #include <map>
 #include <optional>
@@ -13,8 +12,8 @@ namespace devconsole {
 
 struct LabelBox { f32 x, y, w, h; };
 
-// Host debug labels only. Keep a visible label's priority and offset while following its
-// anchor. Never store the object itself: IDs are opaque values and expire after a frame absent.
+// Host debug labels only. Place directly above the current projected world anchor, never in
+// another screen-space slot. Keep priority/width only; IDs expire after a frame absent.
 class LabelLayout {
 public:
     size_t priority(u64 id) const {
@@ -35,34 +34,22 @@ public:
         if (old != previous_.end()) width = std::max(width, old->second.width);
         width = std::min(width, bounds_.w);
         if (width <= 0 || height <= 0 || height > bounds_.h) return {};
-        auto attempt = [&](f32 dx, f32 dy) -> std::optional<LabelBox> {
-            const LabelBox box{std::clamp(ax + dx, bounds_.x, bounds_.x + bounds_.w - width),
-                               std::clamp(ay + dy, bounds_.y, bounds_.y + bounds_.h - height), width, height};
-            for (const auto& b : occupied_)
-                if (box.x < b.x + b.w + gap_ && box.x + box.w + gap_ > b.x &&
-                    box.y < b.y + b.h + gap_ && box.y + box.h + gap_ > b.y) return {};
-            next_[id] = {box.x - ax, box.y - ay, width, next_.size()};
-            occupied_.push_back(box);
-            return box;
-        };
-        if (old != previous_.end())
-            if (auto box = attempt(old->second.dx, old->second.dy)) return box;
-        if (auto box = attempt(-width * .5f, -height - gap_)) return box;
-        // Search neighbouring slots instead of dropping a label on the first overlap.
-        const int rings = int(std::ceil(std::max(bounds_.w / (width + gap_), bounds_.h / (height + gap_)))) + 1;
-        for (int r = 1; r <= rings; ++r)
-            for (int y = -r; y <= r; ++y)
-                for (int x = -r; x <= r; ++x) {
-                    if (std::abs(x) != r && std::abs(y) != r) continue;
-                    if (auto box = attempt(-width * .5f + x * (width + gap_),
-                                           -height - gap_ + y * (height + gap_))) return box;
-                }
-        return {};
+        const LabelBox box{ax - width * .5f, ay - height - gap_, width, height};
+        // Clamping would slide the label away from its world anchor at screen edges. Hide it
+        // until it fits instead; its bottom centre always remains directly above the anchor.
+        if (box.x < bounds_.x || box.y < bounds_.y ||
+            box.x + box.w > bounds_.x + bounds_.w || box.y + box.h > bounds_.y + bounds_.h) return {};
+        for (const auto& b : occupied_)
+            if (box.x < b.x + b.w + gap_ && box.x + box.w + gap_ > b.x &&
+                box.y < b.y + b.h + gap_ && box.y + box.h + gap_ > b.y) return {};
+        next_[id] = {width, next_.size()};
+        occupied_.push_back(box);
+        return box;
     }
     void end() { previous_ = std::move(next_); }
 
 private:
-    struct Placement { f32 dx, dy, width; size_t order; };
+    struct Placement { f32 width; size_t order; };
     std::map<u64, Placement> previous_, next_;
     std::vector<LabelBox> occupied_;
     LabelBox bounds_{};

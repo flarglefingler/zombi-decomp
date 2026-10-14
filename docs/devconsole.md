@@ -88,11 +88,13 @@ path outcome/crossing state, actor/puppet apply flags, current target and moveme
 values (`-1` means absent where defined by that field). The debug anchor is two
 metres above the puppet's feet; it is not a head-bone query. Labels show through
 walls. A host-only one-metre-radius bound centred one metre above the feet
-keeps partially visible zombies labelled when their head anchor leaves the view.
-Visible labels retain priority and their anchor-relative placement; newly visible
-ones are considered nearest first. Overlaps move into neighbouring free slots,
-without connector lines by default; `dev_entity_lines 1` enables the thin elbow
-lines back to the anchors. Text widths retain their maximum while visible so
+rejects bodies outside the view before laying out their labels.
+Visible labels retain priority; newly visible ones are considered nearest first.
+Each frame places the label directly above its projected world anchor. Overlapping
+labels are omitted, never moved into another screen-space slot. Labels that would
+cross the screen boundary are omitted too, so they cannot slide away from the
+anchor at the edges. No screen-position offset is cached.
+`dev_entity_lines 1` enables thin lines to the anchors (off by default). Text widths retain their maximum while visible so
 changing values do not keep rearranging labels. Every selected panel is reserved
 when placing labels. If no free space remains, excess labels are omitted.
 `dev_entity_distance` defaults to 40 metres (1–500), with a one-metre exit margin
@@ -107,8 +109,10 @@ Checks (2026-10-13): the viewer builds; the default-off `ui_pause_cursor`
 regression matches its starting build exactly. Offscreen status/entity captures
 and a live CPU/frame-history capture exercise the host modes with isolated saves.
 The follow-up overlap fix has a data-free check for coincident targets, stable
-priority/placement after small movements and text changes, edges, window resizing,
-capacity and expiry:
+priority after small movements and text changes, near/far camera projection,
+returning from screen edges, window resizing, capacity and expiry. The 2026-10-14
+anchor correction also checks the same subway zombie from 3.5 m and 8.1 m; the
+default-off pause render remains pixel-identical (0 differing pixels, max 0):
 
 ```
 c++ -std=c++17 -Iengine/src -Iengine/src/host tools/check_overlay_labels.cpp -o /tmp/zd-label-check
