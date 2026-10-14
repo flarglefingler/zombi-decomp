@@ -27,6 +27,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 0: first thing
 
+- [ ] **Codex front-end/opening follow-up pass** (Owner: Codex, claimed 2026-10-13): one issue per completed pass, tracked temporarily in [codex-pass.md](codex-pass.md). First: CP01, upside-down video textures on in-game monitors. Evidence and durable checks remain in the subsystem specs; remove the temporary checklist when all its items are resolved.
+
 - [x] **Preserve the blood puddle** (Owner: Claude). `0x10265610` is mirrored in `rabbids::CharacterVFX` (`gamecode/rabbids/vfx/character_vfx_hits.cpp`, `CharacterVFX::puddle`), called from the update (`0x1026AC20`) after the mouth's timer, as the original does:
   - the trigger `+0x1C0`;
   - the effect `+0x26C`;
