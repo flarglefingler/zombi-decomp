@@ -417,6 +417,15 @@ shows the plus at the fixture's centre. LyN hides the OS cursor over its
 client window (`0x45B590`/`0x45BDB0`), which SDL mirrors. The transient
 string lifetime is [I, T118].
 
+The PC menu's mouse row hit test is in `Rabbids.win32.f.dll`
+`0x10007F70`. It asks FIRe for each `dps_mainmenu_itemN` rectangle through
+`0x10006CC0`, uses the row's vertical band (shortened at the previous row's
+edge if they overlap), and chooses left/right adjustment clicks from the
+rectangle's **right edge** rather than requiring the pointer to be over the
+label. Its return codes are `0xD` for left, `0xC` for right and `1` for a
+plain click; the option pages handle `0xC`/`0xD` as right/left. The headless
+`--front-end-mouse-probe` now enters Options by clicking within a row band.
+
 The FFmpeg 9.0.2 Bink demuxer and `bink`, `binkaudio_rdft`,
 `binkaudio_dct` decoders provide the codec behind the host call layer. CMake pins
 the official release and SHA-256 and builds shared libraries under the build

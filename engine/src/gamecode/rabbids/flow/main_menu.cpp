@@ -364,6 +364,7 @@ i32 MainMenu::mouseCode() {
         state_ != kDisplay && state_ != kSound && state_ != kLanguage && state_ != kCredits)
         return 0;
     const i32 count = state_ == kSlots ? 2 : i32(entries_.size());
+    f32 previousY = 0.0f;
     for (i32 row = 0; row < count && row < 8; ++row) {
         char name[40];
         std::snprintf(name, sizeof name, "dps_mainmenu_item%d", row);
@@ -386,7 +387,13 @@ i32 MainMenu::mouseCode() {
                 lastState = i32(state_);
             }
         }
-        if (pointer.x < x || pointer.x >= x + w || pointer.y < y || pointer.y >= y + h) continue;
+        // 0x10007F70 tests the row's vertical band, extending an overlapping
+        // band only as far as the preceding row. Its horizontal click regions
+        // are based on the row's right edge and extend across the menu, not
+        // just across the width of the label returned by FIRe.
+        if (previousY != 0.0f && y - previousY < h) h = y - previousY;
+        previousY = y;
+        if (pointer.y < y || pointer.y >= y + h) continue;
         const i32 selected = state_ == kSlots ? row : windowStart_ + row;
         if (selected != index_ && (moved || click)) {
             index_ = selected;
@@ -394,7 +401,13 @@ i32 MainMenu::mouseCode() {
             else listSet(entries_, index_);
             if (OutgameManager* out = OutgameManager::instance()) out->sound(0);
         }
-        return click ? 1 : 0;
+        if (!click) return 0;
+        const f32 right = x + w;
+        const bool adjusts = state_ == kController || (state_ == kKeyboardMouse && selected != 2) ||
+                             state_ == kDisplay || state_ == kSound || state_ == kLanguage;
+        if (adjusts && pointer.x >= right - 1.045f && pointer.x < right + 0.03f) return 7;
+        if (adjusts && pointer.x >= right + 0.03f && pointer.x < right + 1.105f) return 6;
+        return 1;
     }
     return 0;
 }
