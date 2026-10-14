@@ -10,7 +10,7 @@ The EXE's Bink call layer sets tracks 0–3 and opens a clip at `0x6AED50`, regi
 its Y, Cr, Cb and optional alpha frame buffers at `0x6AE270`, waits and advances
 frames at `0x6AF890` (full screen) or `0x6AFA10` (animated texture), pauses at
 `0x6AF270`, and closes at `0x6AE040`. The PC's `core/bink.fx` selection is `0x4B62B0`;
-the full screen `core/VideoPlayer.fx` techniques, including the vertically flipped
+the `core/VideoPlayer.fx` techniques, including the vertically flipped
 versions, are loaded at `0x4B6D90`. The YCrCb conversion constants appear in the
 PC shader cache `Cache/fxlist_PC.fxl` and in those PC shader sources.
 
@@ -26,6 +26,28 @@ frame. Six shipped subtype-1 textures name the video on a CCTV screen:
 | `Screen_safehouse04.tex` | `MB_MeetTheHorde_CCTV_tex.PC.bik` |
 | `Screen_safehouse05.tex` | `MB_M02_HackTheBox_CCTV_tex.PC.bik` |
 | `CCTV_Guard.tex` | `ZmbDRC_CCTV_RoomGuard.PC.bik` |
+
+**[V] Video orientation (CP01, 2026-10-13).** `0x4B7F60` draws to the
+window and calls `0x4B7B30(1)`; `0x4B8060` draws to the supplied texture and
+calls `0x4B7B30(0)`. For YCrCb, that selects `tech_YCrCb_To_RGB_flip` and
+`tech_YCrCb_To_RGB`, respectively. The PC cache's file-4 VS keys `0x0184`
+and `0x0004` confirm the difference: normalized input y becomes `1 - 2*y`
+for the window and `2*y - 1` for the texture. The UV equations are otherwise
+the same. `0x4B7B30` normalizes the colour/alpha boxes supplied by
+`0x4DA1A0`; all six shipped subtype-1 TEX files store zero boxes, which
+select the full plane `(0,0,1,1)`.
+
+The Metal renderer formerly used the window orientation for both targets.
+It now selects a separate texture vertex entry with the recovered opposite
+Y direction. This applies to every Bink material texture, including the
+Safe House and bunker monitors, without editing meshes or their UVs.
+Event frames are uploaded when assigned to the texture, so an offscreen
+capture sees the current EVE frame even without another renderer clock tick.
+Previously those captures could keep the default clip's first frame.
+The `video_safehouse_cctv_portrait` render samples the running introduction
+at three seconds; the existing event/activator and bunker screen renders
+cover the other texture paths. Full-screen video/boot renders stay unchanged.
+No new inferred behavior is introduced.
 
 The EXE registers `K3D_VideoPlayer_*` SCR operations in `0x6C2D50` (queue with
 key `0x03F5FFFF`, play `0x0406FFFF`, stop `0x0407FFFF`, pause `0x0408FFFF`, finished

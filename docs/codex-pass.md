@@ -38,7 +38,7 @@ item only after checking the behavior described here.
 
 | ID | Status | Issue / completion check |
 | --- | --- | --- |
-| CP01 | **In progress — Codex** | **Monitor videos upside down:** trace PC frame/texture orientation and material sampling, correct the mismatch, render a playing monitor and retain correct full-screen playback. |
+| CP01 | **Fixed — Codex, 2026-10-13** | **Monitor videos upside down:** separate texture/window orientation from `0x4B8060` / `0x4B7F60` → `0x4B7B30`, confirmed by PC cached VS keys `0x0004` / `0x0184`. Playing CCTV and bunker monitor renders corrected; full-screen video unchanged. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP02 | Open | **Safe House starts lit:** fresh New Game through M00→M01; verify initial generator/light state, generator activation, workbench exit and fast-travel door lighting. |
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
 | CP04 | Open | **Pause mouse capture/background:** trace PC presentation; release cursor for navigation, draw the background, restore capture on resume. |
@@ -63,3 +63,15 @@ item only after checking the behavior described here.
 - **2026-10-13 — CP01 claimed.** Starting commit `ed7c1f30`. Earlier
   uncommitted CCTV office/DRC edits are preserved separately and excluded from
   this texture-orientation fix.
+- **2026-10-13 — CP01 fixed.** The material pass now uses the original's
+  unflipped variant, and captures upload the current event frame when assigned.
+  Added a three-second CCTV portrait render. No material UV edits or new `[I]`
+  behavior. Full suite: 263 text checks match (one incomplete `player_door_bash`
+  result matched on an isolated rerun); 126 of 130 renders match within the
+  existing tolerance. The four expected changes are `material_selfillum_screen`
+  (115,793 pixels over the threshold), `video_safehouse_activator` (425,337),
+  `video_safehouse_cctv` (425,221), and the new portrait case (427,376).
+  The bunker change is texture orientation; the Safe House changes also replace
+  the default frame with the current event frame. Full-screen video/boot renders
+  and decoded-frame hashes are unchanged. Logs: `out/regress/`, with the complete
+  run in `/tmp/codex-pass-monitor-full.log`. Stop here for this pass.

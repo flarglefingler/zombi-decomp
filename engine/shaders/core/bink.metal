@@ -8,12 +8,24 @@ struct VideoVertex {
     float2 uv;
 };
 
-vertex VideoVertex VS_Bink(uint vid [[vertex_id]]) {
+static VideoVertex binkVertex(uint vid, bool fullScreen) {
     constexpr float2 positions[3] = {float2(-1, -1), float2(3, -1), float2(-1, 3)};
     VideoVertex out;
     out.position = float4(positions[vid], 0, 1);
     out.uv = float2((positions[vid].x + 1.0f) * 0.5f, (1.0f - positions[vid].y) * 0.5f);
+    if (!fullScreen) out.uv.y = 1.0f - out.uv.y;
     return out;
+}
+
+vertex VideoVertex VS_Bink(uint vid [[vertex_id]]) {
+    return binkVertex(vid, true);
+}
+
+// 0x4B8060 -> 0x4B7B30(0) selects VideoPlayer's unflipped VS (cache key
+// 0x0004): clip.y = 2*v-1. The full-screen caller 0x4B7F60 passes 1, selecting
+// key 0x0184 with clip.y = 1-2*v. Keep the material target's opposite Y origin.
+vertex VideoVertex VS_BinkTexture(uint vid [[vertex_id]]) {
+    return binkVertex(vid, false);
 }
 
 fragment float4 PS_Bink(VideoVertex in [[stage_in]],

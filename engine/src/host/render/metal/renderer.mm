@@ -227,10 +227,7 @@ void Renderer::Impl::advance(f32 dt) {
     uvClock += dt;
     for (const auto& m : sfxMaterials) updateSfx(*m, dt);
     for (auto& [key, video] : videoTextures) {
-        if (video.eventFrame) {
-            uploadVideoPlanes(video, video.eventFrame);
-            video.dirty = true;
-        } else if (video.player && video.player->update(dt)) {
+        if (!video.eventFrame && video.player && video.player->update(dt)) {
             uploadVideoPlanes(video, video.player->frame());
             video.dirty = true;
         }
@@ -289,9 +286,13 @@ void Renderer::setEventVideoFrames(const std::vector<k3d::EventVideoFrame>& fram
         if (!event.frame || !event.textureKey) continue;
         // 0x796900 replaces the GPU texture the scene material already samples.
         impl_->texture(event.textureKey, *impl_->assets);
-        if (auto it = impl_->videoTextures.find(event.textureKey); it != impl_->videoTextures.end())
+        if (auto it = impl_->videoTextures.find(event.textureKey); it != impl_->videoTextures.end()) {
             it->second.eventFrame = event.frame;
-        else if (std::getenv("ZD_EVE_TRACE")) LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
+            // 0x4DA1A0 supplies the active video to the texture draw (0x4B8060).
+            // Upload when assigned, including a capture with no later clock tick.
+            impl_->uploadVideoPlanes(it->second, event.frame);
+            it->second.dirty = true;
+        } else if (std::getenv("ZD_EVE_TRACE")) LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
     }
 }
 

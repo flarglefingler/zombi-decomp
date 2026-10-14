@@ -646,6 +646,7 @@ struct Renderer::Impl {
     VideoTexture fullScreenVideo;
     std::vector<k3d::EventVideoFrame> eventVideoFrames;
     id<MTLRenderPipelineState> binkPass;
+    id<MTLRenderPipelineState> binkTexturePass;
     u32 bootImageKey = 0;
     f32 bootImageAlpha = 0;
     id<MTLRenderPipelineState> bootImagePass;

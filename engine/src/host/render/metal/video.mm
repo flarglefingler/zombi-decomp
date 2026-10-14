@@ -1,5 +1,5 @@
 // The animated TEX subtype-1 path (0x54E8E0 -> 0x4DA240) supplies Bink planes to
-// the same YCrCb shader selected by 0x4B62B0. The decoded frame remains a normal
+// the YCrCb conversion selected by 0x4B7B30. The decoded frame remains a normal
 // material texture; only its contents change at the Bink frame cadence (0x6AFA10).
 #include "render/metal/renderer_impl.h"
 
@@ -88,8 +88,10 @@ void Renderer::Impl::encodeBootImage(id<MTLCommandBuffer> cb, MTLRenderPassDescr
 void Renderer::Impl::encodeVideo(id<MTLCommandBuffer> cb) {
     for (auto& [key, video] : videoTextures) {
         if (!video.dirty || !video.rgb || !video.planes[0] || !video.planes[1] || !video.planes[2]) continue;
-        if (!binkPass) {
-            binkPass = makePipeline(fn("core/bink", "VS_Bink"), fn("core/bink", "PS_Bink"),
+        if (!binkTexturePass) {
+            // 0x4B8060 renders into the material texture with flip=0; the
+            // full-window caller 0x4B7F60 uses flip=1. Do not share its VS.
+            binkTexturePass = makePipeline(fn("core/bink", "VS_BinkTexture"), fn("core/bink", "PS_Bink"),
                                     {MTLPixelFormatBGRA8Unorm}, MTLPixelFormatInvalid, nil);
         }
         MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -98,7 +100,7 @@ void Renderer::Impl::encodeVideo(id<MTLCommandBuffer> cb) {
         pass.colorAttachments[0].storeAction = MTLStoreActionStore;
         id<MTLRenderCommandEncoder> enc = [cb renderCommandEncoderWithDescriptor:pass];
         enc.label = @"Bink animated texture";
-        [enc setRenderPipelineState:binkPass];
+        [enc setRenderPipelineState:binkTexturePass];
         for (NSUInteger i = 0; i < 4; ++i) [enc setFragmentTexture:video.planes[i] ?: video.planes[0] atIndex:i];
         [enc setFragmentSamplerState:clampSampler atIndex:0];
         u32 hasAlpha = video.planes[3] != nil;

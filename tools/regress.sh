@@ -100,6 +100,7 @@ RENDERS=(
   "material_bus_windows||--wog MBrkLnNur_TopoNIGHT --camera -142.1,314.5,2,90,0"
   "material_selfillum_screen||--wog M05_BunkerHUBtoBunkerRQ --camera -3.2,-20,2.2,90,0"
   "video_safehouse_cctv|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
+  "video_safehouse_cctv_portrait|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 180~. --play-camera -79,1.6,59.5,0,0"
   "video_safehouse_activator|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-activator CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
   "video_intro_text|ZD_NO_SOUND=1|--wog M00_Nightmare --play --play-event CineEVT_INTRO --play-input 4200~."
   "video_boot_ubisoft||--boot-time 1"
