@@ -41,11 +41,11 @@ std::string objectName(const big::Library& library, zd_OBJ* object) {
 
 Overlay::Overlay(Console& console, const ViewerLink& link) : console_(console), link_(link) {
     console.registry().add(bindInt("dev_overlay", &mode_,
-        "0 off; 1 build; 2 player/world; 3 frame times, diagnostics and warnings; 4 zombie labels", 0, 0, 4));
+        "0 off; 1 build; 2 player/world; 3 frame times, diagnostics and warnings; 4 zombie labels; 5 diagnostics + labels", 0, 0, 5));
     console.registry().add(bindFloat("dev_entity_distance", &entityDistance_,
-        "Overlay 4: maximum zombie label distance, in metres (labels show through walls)", 40, 1, 500));
+        "Overlay 4/5: maximum zombie label distance in metres (1 m exit margin)", 40, 1, 500));
     console.registry().add(bindInt("dev_entity_limit", &entityLimit_,
-        "Overlay 4: maximum labels; nearest first, overlapping labels omitted", 12, 1, 64));
+        "Overlay 4/5: maximum labels; visible labels keep priority, new labels nearest first", 12, 1, 64));
 }
 
 void Overlay::frame(f32 dt) {
@@ -54,7 +54,7 @@ void Overlay::frame(f32 dt) {
     const f32 ms = dt * 1000.0f;
     frameMs_ = measured_ ? frameMs_ + (ms - frameMs_) * 0.05f : ms;  // about 20 frames' memory
     measured_ = true;
-    if (mode_ == 3) {
+    if (diagnostics()) {
         frameHistory_[historyNext_] = ms;
         historyNext_ = (historyNext_ + 1) % frameHistory_.size();
         historyCount_ = std::min(historyCount_ + 1, frameHistory_.size());
@@ -135,9 +135,12 @@ std::vector<std::string> Overlay::lines() {
 }
 
 void Overlay::refreshZombies() {
-    if (zombieLevel_ != link_.level || zombieWorlds_ != link_.worlds) zombiesAge_ = 1e9f;
+    if (zombieLevel_ != link_.level || zombieWorlds_ != link_.worlds) {
+        zombiesAge_ = 1e9f;
+        labelLayout_.clear();
+    }
     // Labels must follow the current pose. Other modes only need the aggregate at 4 Hz.
-    if (mode_ != 4 && zombiesAge_ < 0.25f) return;
+    if (!labels() && zombiesAge_ < 0.25f) return;
     zombiesAge_ = 0;
     zombieLevel_ = link_.level;
     zombieWorlds_ = link_.worlds;
@@ -148,8 +151,9 @@ void Overlay::refreshZombies() {
         if (z.status == 0 && z.actor) alive++;
         if (z.status == 1) dead++;
         if (z.actor) awake = z.ragdollsAwake, cap = z.ragdollMax;
-        if (mode_ != 4 || !z.actor || !z.puppet || (z.status != 0 && z.status != 1)) continue;
+        if (!labels() || !z.actor || !z.puppet || (z.status != 0 && z.status != 1)) continue;
         Entity e;
+        e.id = reinterpret_cast<uintptr_t>(z.spawner); // identity only; never dereferenced from the cache
         e.position = z.position;
         e.dead = z.status == 1;
         e.lines[0] = link_.library ? objectName(*link_.library, z.spawner) : "zombie";
@@ -236,45 +240,90 @@ f32 Overlay::drawDiagnostics(TextRenderer& text, f32 x, f32 y, f32 width, f32 bo
     return panel(text, x, y, width, bottom, pad, "warnings/errors", warnings, kWarn);
 }
 
-void Overlay::drawEntities(TextRenderer& text, u32 width, u32 height, f32 top, f32 leftWidth, f32 leftBottom, f32 pad) {
-    if (!link_.camera || !link_.player || !link_.player->sessionStarted()) return;
+void Overlay::drawEntities(TextRenderer& text, u32 width, u32 height, f32 top, f32 pad,
+                           std::vector<LabelBox> obstacles) {
+    if (!link_.camera || !link_.player || !link_.player->sessionStarted()) {
+        labelLayout_.clear();
+        return;
+    }
     const auto& cam = link_.camera();
     if (!(cam.fovY > 0 && cam.fovY < 3.14f)) return;
     const core::Mat4 view = cam.view();
     const f32 focal = height / (2 * std::tan(cam.fovY * .5f));
-    struct Candidate { const Entity* entity; f32 distance; };
+    struct Candidate { const Entity* entity; f32 distance, x, y; size_t priority; };
     std::vector<Candidate> candidates;
     for (const auto& e : entities_) {
+        const bool wasVisible = labelLayout_.visible(e.id);
         const f32 distance = core::length(e.position - cam.position);
-        if (distance <= entityDistance_) candidates.push_back({&e, distance});
+        if (distance > entityDistance_ + (wasVisible ? 1.0f : 0.0f)) continue;
+        // Host debug bound, not a game bone/visibility test: a 2 m body around the feet.
+        // Keep partially visible bodies labelled even when the point above their head is offscreen.
+        const auto centre = view.transformPoint(e.position + core::Vec3{0, 0, 1});
+        if (centre.z >= -.05f) continue;
+        const f32 cx = width * .5f + focal * centre.x / -centre.z;
+        const f32 cy = height * .5f - focal * centre.y / -centre.z;
+        const f32 radius = focal / -centre.z + (wasVisible ? pad : 0.0f);
+        if (!std::isfinite(cx) || !std::isfinite(cy) || cx + radius < 0 || cx - radius > width ||
+            cy + radius < top || cy - radius > height) continue;
+        const auto point = view.transformPoint(e.position + core::Vec3{0, 0, 2});
+        const f32 sx = point.z < -.05f ? width * .5f + focal * point.x / -point.z : cx;
+        const f32 sy = point.z < -.05f ? height * .5f - focal * point.y / -point.z : cy;
+        if (!std::isfinite(sx) || !std::isfinite(sy)) continue;
+        candidates.push_back({&e, distance, std::clamp(sx, pad, width - pad),
+                              std::clamp(sy, top + pad, height - pad), labelLayout_.priority(e.id)});
     }
-    std::stable_sort(candidates.begin(), candidates.end(), [](const auto& a, const auto& b) { return a.distance < b.distance; });
-    struct Box { f32 x, y, w, h; };
-    std::vector<Box> occupied{{pad, top + pad, leftWidth, leftBottom - top - pad}};
-    i32 drawn = 0;
+    std::stable_sort(candidates.begin(), candidates.end(), [](const auto& a, const auto& b) {
+        return a.priority != b.priority ? a.priority < b.priority : a.distance < b.distance;
+    });
+    labelLayout_.begin({pad, top + pad, width - 2 * pad, height - top - 2 * pad}, obstacles, pad);
+    struct Label { LabelBox box; f32 x, y; std::string title; std::vector<std::string> details; bool dead; };
+    std::vector<Label> placed;
     for (const auto& c : candidates) {
-        // Debug anchor two metres above the puppet's feet, not an inferred game bone position.
-        const auto point = view.transformPoint(c.entity->position + core::Vec3{0, 0, 2});
-        if (point.z >= -.05f) continue;
-        const f32 sx = width * .5f + focal * point.x / -point.z;
-        const f32 sy = height * .5f - focal * point.y / -point.z;
-        if (!std::isfinite(sx) || !std::isfinite(sy) || sx < pad || sx > width - pad || sy < top + pad || sy > height - pad) continue;
         std::vector<std::string> details(c.entity->lines.begin() + 1, c.entity->lines.end());
         const std::string title = c.entity->lines[0] + format(" - %.1f m%s", c.distance, c.entity->dead ? " DEAD" : "");
         size_t columns = TextRenderer::columns(title);
         for (const auto& line : details) columns = std::max(columns, TextRenderer::columns(line));
-        const f32 w = std::min(f32(columns) * text.charWidth() + 2 * pad, f32(width) - 2 * pad);
+        const f32 w = f32(columns) * text.charWidth() + 2 * pad;
         const f32 h = c.entity->lines.size() * text.lineHeight() + 2 * pad;
-        if (h > height - top - 2 * pad) return;
-        const Box box{std::clamp(sx - w * .5f, pad, width - pad - w), std::clamp(sy - h, top + pad, height - pad - h), w, h};
-        bool overlaps = false;
-        for (const auto& b : occupied)
-            if (box.x < b.x + b.w + pad && box.x + w + pad > b.x && box.y < b.y + b.h + pad && box.y + h + pad > b.y) overlaps = true;
-        if (overlaps) continue;
-        panel(text, box.x, box.y, w, f32(height) - pad, pad, title, details, c.entity->dead ? kMuted : kText);
-        occupied.push_back(box);
-        if (++drawn >= entityLimit_) break;
+        const auto box = labelLayout_.place(c.entity->id, c.x, c.y, w, h);
+        if (!box) continue;
+        placed.push_back({*box, c.x, c.y, title, std::move(details), c.entity->dead});
+        if (placed.size() >= size_t(entityLimit_)) break;
     }
+    // Draw connector lines before label text, and clip them around the diagnostics panels.
+    auto line = [&](f32 start, f32 end, f32 fixed, bool horizontal) {
+        if (start > end) std::swap(start, end);
+        std::vector<std::pair<f32, f32>> spans{{start, end}};
+        for (const auto& b : obstacles) {
+            const f32 lo = horizontal ? b.y : b.x, hi = lo + (horizontal ? b.h : b.w);
+            if (fixed < lo || fixed > hi) continue;
+            const f32 from = horizontal ? b.x : b.y, to = from + (horizontal ? b.w : b.h);
+            std::vector<std::pair<f32, f32>> clipped;
+            for (const auto& span : spans) {
+                if (span.second <= from || span.first >= to) clipped.push_back(span);
+                else {
+                    if (span.first < from) clipped.push_back({span.first, from});
+                    if (span.second > to) clipped.push_back({to, span.second});
+                }
+            }
+            spans = std::move(clipped);
+        }
+        for (const auto& span : spans)
+            if (span.second > span.first)
+                text.rect(horizontal ? span.first : fixed, horizontal ? fixed : span.first,
+                          horizontal ? span.second - span.first : 1, horizontal ? 1 : span.second - span.first,
+                          {190, 190, 190, 150});
+    };
+    for (const auto& p : placed) obstacles.push_back(p.box);
+    for (const auto& p : placed) {
+        const f32 ex = std::clamp(p.x, p.box.x, p.box.x + p.box.w);
+        const f32 ey = std::clamp(p.y, p.box.y, p.box.y + p.box.h);
+        line(p.x, ex, p.y, true);
+        line(p.y, ey, ex, false);
+    }
+    for (const auto& p : placed)
+        panel(text, p.box.x, p.box.y, p.box.w, f32(height) - pad, pad, p.title, p.details, p.dead ? kMuted : kText);
+    labelLayout_.end();
 }
 
 void Overlay::draw(TextRenderer& text, u32 width, u32 height, f32 top, f32 scale) {
@@ -283,7 +332,7 @@ void Overlay::draw(TextRenderer& text, u32 width, u32 height, f32 top, f32 scale
     auto status = lines();
     const std::string title = status.front();
     status.erase(status.begin());
-    if (mode_ == 3) {
+    if (diagnostics()) {
         status.push_back(format("output: %ux%u px  worlds: %zu", width, height, link_.worlds.size()));
         if (link_.camera) {
             const auto& c = link_.camera();
@@ -307,17 +356,21 @@ void Overlay::draw(TextRenderer& text, u32 width, u32 height, f32 top, f32 scale
     size_t columns = TextRenderer::columns(title);
     for (const auto& line : status) columns = std::max(columns, TextRenderer::columns(line));
     f32 panelWidth = std::min(f32(width) - 2 * pad, f32(std::min(columns, size_t(80))) * cw + 2 * pad);
-    if (mode_ == 3 && width >= 98 * cw + 6 * pad)
+    if (diagnostics() && width >= 98 * cw + 6 * pad)
         panelWidth = std::min(panelWidth, width - 50 * cw - 5 * pad);
     const f32 bottom = height - pad;
     const f32 leftBottom = panel(text, pad, top + pad, panelWidth, bottom, pad, title, status);
-    if (mode_ == 3) {
+    std::vector<LabelBox> obstacles{{pad, top + pad, panelWidth, leftBottom - top - pad}};
+    if (diagnostics()) {
         const bool beside = width - panelWidth - 3 * pad >= 48 * cw;
         const f32 x = beside ? width - std::min(54 * cw + 2 * pad, width - panelWidth - 3 * pad) - pad : pad;
         const f32 w = beside ? width - x - pad : std::min(f32(width) - 2 * pad, 54 * cw + 2 * pad);
-        drawDiagnostics(text, x, beside ? top + pad : leftBottom + pad, w, bottom, pad);
+        const f32 y = beside ? top + pad : leftBottom + pad;
+        const f32 end = drawDiagnostics(text, x, y, w, bottom, pad);
+        obstacles.push_back({x, y, w, std::max(0.0f, end - y)});
     }
-    if (mode_ == 4) drawEntities(text, width, height, top, panelWidth, leftBottom, pad);
+    if (labels()) drawEntities(text, width, height, top, pad, std::move(obstacles));
+    else labelLayout_.clear();
 }
 
 }  // namespace devconsole

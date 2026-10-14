@@ -37,6 +37,7 @@ Panels clip to the window and sit below the open console.
 | `2` | The existing player/world status listed below. |
 | `3` | Status, frame-time history, CPU timings when enabled, scene counts, render switches and the last four console warnings/errors. |
 | `4` | Status and projected zombie labels, including through walls. |
+| `5` | Mode 3 diagnostics and mode 4 labels together. |
 
 Mode 2 retains:
 
@@ -47,7 +48,7 @@ Mode 2 retains:
 - the zombies: the spawners' living and dead zombies, and the enemy manager's awake ragdolls and their cap (read four times a second: the list holds every spawner);
 - the game time (TIME's clock), and the timescale when it isn't 1.
 
-Mode 3 keeps the latest 240 live frame intervals while selected: average, p95,
+Modes 3 and 5 keep the latest 240 live frame intervals while selected: average, p95,
 maximum and a graph with a 16.67 ms guide. The graph caps at 100 ms; the numeric
 maximum remains uncapped. These are real, unscaled intervals including waiting
 and vsync, **not GPU timings**. Offscreen captures report no live samples.
@@ -58,22 +59,41 @@ still reports GPU pass timings to the console. Scene parts/lights/sound sources
 are loaded inventory counts, not visible draw counts or playing voices. Warnings
 are retained console messages, not necessarily errors in the current area.
 
-Mode 4 samples the existing zombie tools ABI every rendered frame so labels follow the current pose. Labels show
+Modes 4 and 5 sample the existing zombie tools ABI every rendered frame so labels follow the current pose. Labels show
 spawner name, distance, health, brain/behaviour IDs, wanted/node animation actions,
 path outcome/crossing state, actor/puppet apply flags, current target and movement speed. IDs are the raw tools
 values (`-1` means absent where defined by that field). The debug anchor is two
 metres above the puppet's feet; it is not a head-bone query. Labels show through
-walls, reject anchors outside the view, and omit overlaps, with nearest zombies
-first. `dev_entity_distance` defaults to 40 metres (1–500); `dev_entity_limit` to
-12 labels (1–64). Only display values are cached, never live object pointers.
-Mode 4 uses the compact status view rather than the performance panels.
+walls. A host-only one-metre-radius bound centred one metre above the feet
+keeps partially visible zombies labelled when their head anchor leaves the view.
+Visible labels retain priority and their anchor-relative placement; newly visible
+ones are considered nearest first. Overlaps move into neighbouring free slots,
+with a thin elbow line back to the anchor. Text widths retain their maximum while
+visible so changing values do not keep rearranging labels. Both diagnostics panels
+are reserved in mode 5. If no free space remains, excess labels are omitted.
+`dev_entity_distance` defaults to 40 metres (1–500), with a one-metre exit margin
+for a visible label; `dev_entity_limit` defaults to 12 (1–64). Only display values
+and opaque identity numbers are cached, never dereferenced object pointers.
+Placement expires when a label leaves the view; area changes clear it too.
+Mode 4 uses compact status; mode 5 also draws the performance panels.
 
 The values come through what the play session already exposes (`zd_PlayerState`, `zd_ZombieState` from the tools' interface, the puppet's matrix, the engine's objects' names and TIME), never the gamecode's internals.
 
 Checks (2026-10-13): the viewer builds; the default-off `ui_pause_cursor`
 regression matches its starting build exactly. Offscreen status/entity captures
 and a live CPU/frame-history capture exercise the host modes with isolated saves.
-This is a developer tool change, with no retail rendering or gameplay edits.
+The follow-up overlap fix has a data-free check for coincident targets, stable
+priority/placement after small movements and text changes, edges, window resizing,
+capacity and expiry:
+
+```
+c++ -std=c++17 -Iengine/src -Iengine/src/host tools/check_overlay_labels.cpp -o /tmp/zd-label-check
+/tmp/zd-label-check
+```
+
+Mode 5 and near-edge zombie captures also pass; the default-off pause capture
+remains pixel-identical. This is a developer tool change, with no retail rendering
+or gameplay edits.
 
 An in-process play area change refreshes the overlay's WOG name and the console's scene, collision and loaded-world references at the loader commit. `nav_show` and `col_show` rebuild their debug geometry from the new play-session navigation and collision; a previous `nav_path` clears because its endpoints belonged to the old world. This follows the session's `0x60E420` scene commit and `0x60E2F0` navigation registration, rather than the initial `--wog` snapshot. The offscreen Palace SAS transition check starts in `M06_PalacetoPalaceSAS1`, crosses its door, and captures `M06_PalaceSASStoPalaceSAS1` with the newly loaded collision at `/tmp/zd-scr-area-overlay.png`.
 
