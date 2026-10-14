@@ -34,6 +34,11 @@ target_link_libraries(zd_reflx PUBLIC zd_core)
 
 # The codec behind the original Bink call layer, built from a pinned, unmodified release.
 include(src/engine/video/bink/ffmpeg.cmake)
+# The demuxer and codecs live beside each build's executables. Imported dylibs
+# do not supply a build rpath to our tool targets on macOS.
+if(APPLE)
+  set(CMAKE_BUILD_RPATH "@executable_path/ffmpeg/lib")
+endif()
 
 # Engine core: data formats and systems, no platform code. Mirrors LyN's modules. The gamecode
 # isn't in it: it reaches the engine through the AI function table and the interfaces in src/abi,

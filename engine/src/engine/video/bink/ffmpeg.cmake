@@ -22,6 +22,9 @@ ExternalProject_Add(zd_ffmpeg
   BUILD_COMMAND make -j8
   INSTALL_COMMAND make install
   BUILD_BYPRODUCTS
+    ${ZD_FFMPEG_PREFIX}/lib/libavformat.dylib
+    ${ZD_FFMPEG_PREFIX}/lib/libavcodec.dylib
+    ${ZD_FFMPEG_PREFIX}/lib/libavutil.dylib
     ${ZD_FFMPEG_PREFIX}/lib/libavformat.63.dylib
     ${ZD_FFMPEG_PREFIX}/lib/libavcodec.63.dylib
     ${ZD_FFMPEG_PREFIX}/lib/libavutil.61.dylib)
