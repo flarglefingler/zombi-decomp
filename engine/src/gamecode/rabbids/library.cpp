@@ -2,6 +2,7 @@
 // keeps (rabbids/interfaces.h).
 
 #include "abi/library.h"
+#include "rabbids/flow/basic_global.h"
 #include "rabbids/flow/loading/dyn_loading.h"
 #include "rabbids/flow/loading/synchro_loading.h"
 #include "rabbids/flow/map_overwriter.h"
@@ -162,6 +163,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<WeatherManager>();            // 0x102BB210
     WeatherManager::methodsRegister();
     registerClass<OutgameManager>();            // 0x102EECA0
+    registerClass<BasicGlobal>();               // 0x1018DB00, class 0x86A54A12
     registerClass<InteractiveObjectsManager>(); // 0x102B69D0
     registerClass<InteractiveObjects>();        // 0x101603A0
     InteractiveObjects::methodsRegister();

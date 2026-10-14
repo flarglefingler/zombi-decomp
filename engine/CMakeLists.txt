@@ -506,6 +506,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/ai_manager.cpp
   src/gamecode/rabbids/managers/weather_manager.cpp
   src/gamecode/rabbids/managers/outgame_manager.cpp
+  src/gamecode/rabbids/flow/basic_global.cpp
   src/gamecode/rabbids/gpe/interactive_objects_manager.cpp
   src/gamecode/rabbids/gpe/interactive_objects.cpp
   src/gamecode/rabbids/gpe/interactive_template.cpp

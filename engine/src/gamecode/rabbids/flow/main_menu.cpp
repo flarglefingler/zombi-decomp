@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdlib>
 
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
@@ -54,6 +55,13 @@ bool held(u32 vk) {
     return g_AIFunctionTable && g_AIFunctionTable->IO_KeyboardKeyPressed(vk);
 }
 
+const char* zd_MenuBackground() {
+    // 0x100065B3..0x1000660E: displaySoloMultiEvent's needBackground
+    // is GF+0x84 bit 0 (in session), not a constant for every PC menu.
+    Universe* u = Universe::instance();
+    return u && (u->gameFlow().flags() & 1u) ? "1" : "0";
+}
+
 }  // namespace
 
 std::string MainMenu::label(i32 rank) const {
@@ -73,7 +81,7 @@ void MainMenu::listSet(const std::vector<Entry>& entries, i32 selected) {
     a[0] = "1";
     a[1] = std::to_string(index_ - windowStart_ + 1);
     a[2] = "0";
-    a[3] = "0";  // needBackground: PC root menu uses movie frame 2
+    a[3] = zd_MenuBackground();
     a[4] = "0";
     a[5] = entries_[index_].description;
     for (i32 j = 0; j < 8; ++j) {
@@ -150,7 +158,7 @@ void MainMenu::pauseShow() {
              std::array<i32, 3>{0x55, 5, 0x72}, {0x39, 3, 0x0C}, {0x56, 6, 0x71}})
         entries.push_back({row[0], row[1], row[2], label(row[0]), label(row[2])});
     listSet(entries, index_);
-    event(7, "displaySoloMultiDRCEvent", {"1", "0"});
+    event(7, "displaySoloMultiDRCEvent", {"1", "1"});  // 0x101B03E0, without the Uplay menu skin
     event(8, "hideMultiplayerElementsEvent", {});
     event(7, "hideMultiplayerElementsDRCEvent", {});
 }
@@ -226,14 +234,16 @@ void MainMenu::transitionQueue(State target, i32 selection, i32 cameraTransition
     a[0] = "1";
     a[1] = std::to_string(selection < 0 ? 0 : selection + 1);
     a[2] = "1";
-    a[3] = "0";
+    // 0x101AFAD0: the same session flag, unless the online menu skin is
+    // unlocked and selected (0x102DC9D0(0), unavailable on this host).
+    a[3] = zd_MenuBackground();
     a[4] = "0";
     a[14] = a[16] = a[18] = "10";
     std::array<const char*, 21> argv{};
     for (size_t i = 0; i < a.size(); ++i) argv[i] = a[i].c_str();
     if (g_FIRe_FIRe_Interface)
         g_FIRe_FIRe_Interface->zd_EventCall(8, "displaySoloMultiEvent", u32(argv.size()), argv.data());
-    event(7, "displaySoloMultiDRCEvent", {"1", "0"});
+    event(7, "displaySoloMultiDRCEvent", {"1", a[3].c_str()});
     event(8, "hideMultiplayerElementsEvent", {});
     event(7, "hideMultiplayerElementsDRCEvent", {});
     if (OutgameManager* out = OutgameManager::instance())
@@ -563,7 +573,7 @@ void MainMenu::controlsShow() {
     // populated with current key names and the menu bank's control strings.
     entries_.clear();
     std::array<std::string, 21> a{};
-    a[0] = "1"; a[1] = "1"; a[2] = "0"; a[3] = "0"; a[4] = "0";
+    a[0] = "1"; a[1] = "1"; a[2] = "0"; a[3] = zd_MenuBackground(); a[4] = "0";
     a[5] = label(0x13A);
     a[14] = "4"; a[15] = label(0x52);
     a[16] = "10"; a[18] = "10";

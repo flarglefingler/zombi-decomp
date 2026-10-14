@@ -223,6 +223,9 @@ void PlayerSession::kitLoad() {
         // HUD, and FIRe's (FireGlobalMng.obj, in _kit_fixe), the movies' fscommand2 listener
         if (!loadKitObject(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");
         if (!loadKitObject(requireKey(library, "FireGlobalMng.obj"))) LOG_WARN("player: no FIRe manager object");
+        // _kit_fixe's BasicGlobal selects its m_Fonts for STR on reset
+        // (0x1018DF00). [I, T10] Direct-start tools load the kit object by name.
+        if (!loadKitObject(requireKey(library, "_global.obj"))) LOG_WARN("player: no basic global object");
         // The mission manager (Mng_Mission.obj, in _kit_interne, [I] by name), after the game manager
         // whose HUD its reset and init send the recap's reset to
         if (!loadKitObject(requireKey(library, "Mng_Mission.obj"))) LOG_WARN("player: no mission manager");

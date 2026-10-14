@@ -41,7 +41,7 @@ item only after checking the behavior described here.
 | CP01 | **Fixed — Codex, 2026-10-13** | **Monitor videos upside down:** separate texture/window orientation from `0x4B8060` / `0x4B7F60` → `0x4B7B30`, confirmed by PC cached VS keys `0x0004` / `0x0184`. Playing CCTV and bunker monitor renders corrected; full-screen video unchanged. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP02 | Open | **Safe House starts lit:** fresh New Game through M00→M01; verify initial generator/light state, generator activation, workbench exit and fast-travel door lighting. |
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
-| CP04 | **In progress — Codex** | **Pause mouse capture/background:** trace PC presentation; release cursor for navigation, draw the background, restore capture on resume. |
+| CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
 | CP05 | Open | **Pause/options audio:** verify options and unpause/back cues, snapshots and fades. The user hears an abrupt stop; change only what binary/data evidence establishes. |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP07 | Open | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
@@ -121,3 +121,16 @@ item only after checking the behavior described here.
 - **2026-10-13 — CP04 claimed.** Starting commit `91dfa988`. Trace the
   pause background and pointer capture/release. Keep CP05 audio separate;
   focused pause/menu renders and input checks for this small pass.
+
+- **2026-10-13 — CP04 fixed.** `0x10006550` and `0x101AFAD0` use the
+  in-session flag for the shipped background. `BasicGlobal`'s font binding
+  (`0x1018DE10` / `0x1018DF00`) was absent, leaving direct-play pause cursors
+  without glyph sources. It now selects its reflected `m_Fonts` material.
+  The host releases relative mouse mode in flow state `0x15`; the user
+  confirmed free pointer movement and the background. Three focused renders
+  cover root, Options and the visible cursor. Root/Options change 903,682 /
+  903,674 pixels against main `91dfa988` (the background plus the cursor).
+  The navigation log differs only in seven background arguments; resume and
+  subsequent walking are unchanged. The title-menu cursor render remains
+  pixel-identical. No new inference; direct kit loading remains T10 and
+  transient strings remain T118. Full suite not run, as requested.

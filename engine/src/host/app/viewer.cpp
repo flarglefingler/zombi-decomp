@@ -604,7 +604,13 @@ public:
     }
 
     // ZD_NO_MOUSE_CAPTURE=1 leaves the cursor alone (the look then needs the mouse held down)
-    bool wantsMouseCapture() override { return playing_ && !std::getenv("ZD_NO_MOUSE_CAPTURE"); }
+    bool wantsMouseCapture() override {
+        // 0x1019EEE0 -> 0x101B0230 runs the menu in flow state 0x15;
+        // 0x10009A60 reads absolute pointer coordinates for its hit tests.
+        // Direct --play retains playing_ while paused, unlike retailBoot_.
+        return playing_ && play_.player && play_.player->flowState() != 0x15 &&
+               !std::getenv("ZD_NO_MOUSE_CAPTURE");
+    }
 
     // devconsole: the view the developer console reads and moves (getpos, setpos, the overlay)
     render::Camera& camera() { return camera_; }

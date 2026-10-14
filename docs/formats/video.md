@@ -454,6 +454,23 @@ shows the plus at the fixture's centre. LyN hides the OS cursor over its
 client window (`0x45B590`/`0x45BDB0`), which SDL mirrors. The transient
 string lifetime is [I, T118].
 
+**Pause presentation (CP04).** `0x100065B3..0x1000660E` supplies
+`displaySoloMultiEvent`'s background argument from GameFlow `+0x84` bit 0
+(in session); `0x101AFAD0` preserves it through menu transitions unless the
+Uplay skin is selected. The shipped movie selects frame 3 for that background.
+The normal pause list's DRC event also requests it (`0x101B03E0`). The host
+releases relative mouse mode in flow state `0x15` and restores it on resume.
+
+Gameplay also initializes STR's material: `_global.obj` holds
+`rabbids::BasicGlobal` (class `0x86A54A12`, vtable `0x10335128`). Its attach
+`0x1018DE10` and reset `0x1018DF00` read `m_Fonts` at `+0x28`, then use
+`OBJ_MDFGet(3,0)` → `VIS_MaterialGet` → `STR_MaterialSet`. Mirroring this
+reset fixes the invisible pause cursor when the OutgameManager was never
+loaded. BasicGlobal's developer-menu helpers remain unported; this addition
+only mirrors its font binding. Direct-start loading of `_global.obj` follows
+the existing kit stand-in (T10). The pause root, Options, centred cursor and
+pause/back/resume navigation have focused regressions. [V DLL/data]
+
 **Cursor draw order (CP06).** `0x4802C0` queues the 2D text before the
 scene via `0x4AA9A0(view,1,0)`. That call sets batch flag 1;
 `0x48E0D0` stores it, and `0x48DF00` rejects it during the early

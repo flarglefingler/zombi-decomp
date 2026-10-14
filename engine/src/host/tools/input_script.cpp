@@ -83,6 +83,13 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
             if (*end) throw core::LoadError(core::format("input script line %d: '%s' isn't a frame count", lineNo, word.c_str()));
             while (words >> word) {
                 if (word == ".") continue;
+                if (word.rfind("pointer=", 0) == 0) {
+                    if (std::sscanf(word.c_str() + 8, "%f,%f", &step.input.pointerX, &step.input.pointerY) != 2 ||
+                        !(step.input.pointerX >= 0 && step.input.pointerX <= 1 &&
+                          step.input.pointerY >= 0 && step.input.pointerY <= 1))
+                        throw core::LoadError(core::format("input script line %d: bad pointer '%s'", lineNo, word.c_str()));
+                    continue;
+                }
                 if (word.rfind("pad:", 0) == 0) {
                     padToken(step.input.pads[0], word.substr(4), lineNo);
                     continue;
