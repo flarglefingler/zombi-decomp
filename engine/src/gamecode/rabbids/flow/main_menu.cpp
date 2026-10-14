@@ -14,6 +14,7 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/outgame_manager.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
 
@@ -53,6 +54,18 @@ bool key(u32 vk) {
 
 bool held(u32 vk) {
     return g_AIFunctionTable && g_AIFunctionTable->IO_KeyboardKeyPressed(vk);
+}
+
+void zd_MenuSound(i32 item) {
+    // 0x100099F0: in-session GF+0x84 bit 0 selects GameManager+0x470;
+    // otherwise OutgameManager+0xB8. Both are untracked plays.
+    Universe* u = Universe::instance();
+    if (u && (u->gameFlow().flags() & 1u)) {
+        if (GameManager* game = GameManager::instance())
+            game->ingameMenuSounds().playItem(item, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+    } else if (OutgameManager* out = OutgameManager::instance()) {
+        out->sound(item);
+    }
 }
 
 const char* zd_MenuBackground() {
@@ -199,14 +212,21 @@ i32 MainMenu::pauseCommandTake() {
 void MainMenu::pauseUpdate(i32 code) {
     // 0x101ACF40 -> 0x101AD0E0: actions 5 resume, 3 options and 6 quit.
     if (code == 4 || code == 5) {
+        zd_MenuSound(0);
         const i32 count = i32(entries_.size());
         if (count) {
             index_ = (index_ + (code == 4 ? 1 : count - 1)) % count;
             listSet(entries_, index_);
         }
     } else if (code == 3) {
+        zd_MenuSound(3);  // 0x101AD0E0 case 3, before 0x101AD5F0
         pauseCommand_ = 1;  // 0x101AD5F0 -> event 0x13
     } else if ((code == 1 || code == 2) && !entries_.empty()) {
+        zd_MenuSound(2);  // 0x101AD0E0 cases 1/2
+        if (code == 2) { // pad Start resumes regardless of the highlighted row
+            pauseCommand_ = 1;
+            return;
+        }
         switch (entries_[index_].action) {
         case 5: pauseCommand_ = 1; break;
         case 3: transitionQueue(kOptions, index_, -1); break;
@@ -357,6 +377,7 @@ i32 MainMenu::mouseCode() {
             const i32 choice = pointer.x >= .5f ? 1 : 0;
             if (choice != popupIndex_) {
                 popupIndex_ = choice;
+                if (state_ == kPause) zd_MenuSound(0);  // 0x101AD0E0 cases 6/7
                 const bool quit = state_ == kTop || state_ == kPause;
                 const std::string title = label(state_ == kPause ? 0x104 : (quit ? 0x105 : 0xAE));
                 const std::string first = label(quit ? 0x53 : 0xAB);
@@ -409,7 +430,7 @@ i32 MainMenu::mouseCode() {
             index_ = selected;
             if (state_ == kSlots) slotsShow();
             else listSet(entries_, index_);
-            if (OutgameManager* out = OutgameManager::instance()) out->sound(0);
+            zd_MenuSound(0);
         }
         if (!click) return 0;
         const f32 right = x + w;
@@ -425,12 +446,12 @@ i32 MainMenu::mouseCode() {
 void MainMenu::topUpdate(i32 code) {
     // 0x101ADD70: confirm dispatches the selected entry's stored action.
     if (code == 4 || code == 5) {
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(0);
+        zd_MenuSound(0);
         const i32 count = i32(entries_.size());
         index_ = (index_ + (code == 4 ? 1 : count - 1)) % count;
         listSet(entries_, index_);
     } else if (code == 1 || code == 2) {
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(2);
+        zd_MenuSound(2);
         switch (entries_[index_].action) {
         case 0:
             transitionQueue(kSlots, index_, 0); break;
@@ -545,25 +566,27 @@ void MainMenu::remapUpdate(i32 code) {
         if (code == 3) { remapAwait_ = -1; remapShow(); return; }
         const i32 slot = pm->keySlotJustPressed();
         if (slot < 1) return;
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(assign(remapAwait_, slot) ? 2 : 3);
+        zd_MenuSound(assign(remapAwait_, slot) ? 2 : 3);
         remapAwait_ = -1;
         remapShow();
         return;
     }
     if (code == 4 || code == 5) {
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(4);
+        zd_MenuSound(4);
         index_ = (index_ + (code == 4 ? 1 : i32(kRemapRows.size()) - 1)) % i32(kRemapRows.size());
         remapShow();
     } else if (code == 1 || code == 2) {
         // 0x101A8850's selected row waits for the first keyboard or mouse
         // edge from 0x100013D0. Esc cancels this wait.
+        zd_MenuSound(4);
         remapAwait_ = index_;
     } else if (code == 0x10) {
         // 0x101A8850 asks 0x100014C0 for the unmodified default binding.
         const i32 slot = pm->keyDefaultSlot(kRemapRows[size_t(index_)].actions[0]);
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(assign(index_, slot) ? 2 : 3);
+        zd_MenuSound(assign(index_, slot) ? 2 : 3);
         remapShow();
     } else if (code == 3) {
+        zd_MenuSound(3);  // 0x101A8850 case 3
         state_ = kKeyboardMouse; index_ = 2; optionsPageShow();
     }
 }
@@ -738,7 +761,7 @@ void MainMenu::optionsAdjust(i32 code) {
     const auto move = [&](const char* name, i32 fallback, i32 low, i32 high) {
         s.optionIntSet(name, std::clamp(s.optionInt(name, fallback) + step, low, high));
     };
-    if (OutgameManager* out = OutgameManager::instance()) out->sound(4);
+    zd_MenuSound(4);
     switch (state_) {
     case kController:
         switch (action) {
@@ -819,23 +842,25 @@ void MainMenu::optionsUpdate(i32 code) {
     // 0x101ACD40: the selected entry's action (0x100063E0) dispatches through
     // 0x101ACEE4; the resulting state is written at GF+0x21C.
     if (code == 4 || code == 5) {
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(0);
+        zd_MenuSound(0);
         const i32 count = i32(entries_.size());
         index_ = (index_ + (code == 4 ? 1 : count - 1)) % count;
         listSet(entries_, index_);
     } else if (code == 1 || code == 2) {
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(2);
+        zd_MenuSound(2);
         static constexpr State pages[] = {kController, kControls, kKeyboardMouse,
                                           kDisplay, kSound, kTop, kLanguage, kCredits};
         const i32 action = entries_[index_].action;
         if (action >= 0 && action < i32(std::size(pages)))
             transitionQueue(pages[action], index_, -1);
     } else if (code == 3) {
-        if (OutgameManager* out = OutgameManager::instance()) {
-            out->sound(3);
-            if (out->transition(6)) out->sound(5);
-        }
-        transitionQueue(pauseContext_ ? kPause : kTop, -1, pauseContext_ ? -1 : 6);
+        zd_MenuSound(3);
+        transitionQueue(pauseContext_ ? kPause : kTop, -1, -1);
+        // 0x101ACE80..0x101ACE9C: the return camera and item 6 only
+        // outside a session. Do not start it twice or play forward item 5.
+        if (!pauseContext_)
+            if (OutgameManager* out = OutgameManager::instance())
+                if (out->transition(7)) zd_MenuSound(6);
     }
 }
 
@@ -843,6 +868,7 @@ void MainMenu::optionsPageUpdate(i32 code) {
     if (state_ == kRemap) { remapUpdate(code); return; }
     if (state_ == kControls || state_ == kCredits) {
         if (code != 3 && !(state_ == kCredits && (code == 1 || code == 2))) return;
+        if (code == 3) zd_MenuSound(3);  // 0x101A93E0 / 0x101A98CD
         if (state_ == kControls)
             event(8, "displayControlsLayoutEvent", {"0", "0", "0", "0", "", "", "", "", ""});
         else {  // 0x101A9AA0
@@ -854,13 +880,13 @@ void MainMenu::optionsPageUpdate(i32 code) {
     }
     if (code == 4 || code == 5) {
         if (entries_.empty()) return;
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(0);
+        zd_MenuSound(0);
         const i32 count = i32(entries_.size());
         index_ = (index_ + (code == 4 ? 1 : count - 1)) % count;
         listSet(entries_, index_);
         optionsValueShow();
     } else if (code == 3) {
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(3);
+        zd_MenuSound(3);
         if (Universe* u = Universe::instance()) u->saves().changed(); // 0x101AAAB0
         if (state_ == kDisplay) {
             // 0x101A9BF0 compares the four pending presentation fields to
@@ -984,19 +1010,18 @@ void MainMenu::select(i32 slot, bool newGame) {
 
 void MainMenu::slotsUpdate(i32 code) {
     if (code == 4 || code == 5) {
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(0);
+        zd_MenuSound(0);
         index_ = 1 - index_;
         slotsShow();
     } else if (code == 3) {
-        if (OutgameManager* out = OutgameManager::instance()) {
-            out->sound(3);
+        zd_MenuSound(3);
+        if (OutgameManager* out = OutgameManager::instance())
             if (out->transition(4)) out->sound(5);
-        }
         state_ = kTop;
         index_ = 0;
         topShow();
     } else if (code == 1 || code == 2) {
-        if (OutgameManager* out = OutgameManager::instance()) out->sound(2);
+        zd_MenuSound(2);
         Universe* u = Universe::instance();
         if (!u) return;
         const auto info = u->saves().slotInfo(u32(index_));
@@ -1036,6 +1061,7 @@ void MainMenu::update(f32 dt) {
             // 0x101A9BF0: the notice dismisses on confirm, back or the
             // movie's two click codes, then leaves the display page.
             if (code == 1 || code == 2 || code == 3 || code == 0xC || code == 0xD) {
+                zd_MenuSound(3);  // 0x101A9BF0, display-change notice dismissal
                 popup_ = false;
                 event(8, "SetMainMenuPopupEvent", {"0", "", "", "", "0", "0", "1", "0", ""});
                 if (Universe* u = Universe::instance()) {
@@ -1054,6 +1080,7 @@ void MainMenu::update(f32 dt) {
         // 0x101A79A0: the normal slot's two-choice difficulty popup.
         if (code == 6 || code == 7 || code == 4 || code == 5) {
             popupIndex_ = 1 - popupIndex_;
+            if (state_ == kPause) zd_MenuSound(0);  // 0x101AD0E0 cases 6/7
             const bool quit = state_ == kTop || state_ == kPause;
             const std::string title = label(state_ == kPause ? 0x104 : (quit ? 0x105 : 0xAE));
             const std::string first = label(quit ? 0x53 : 0xAB);
@@ -1062,6 +1089,7 @@ void MainMenu::update(f32 dt) {
             event(8, "SetMainMenuPopupEvent", {"1", title.c_str(), first.c_str(), second.c_str(),
                                                choice.c_str(), "0", "0", "0", ""});
         } else if (code == 1 || code == 2) {
+            if (state_ == kPause) zd_MenuSound(2);  // 0x101AD0E0
             popup_ = false;
             event(8, "SetMainMenuPopupEvent", {"0", "", "", "", "0", "0", "1", "0", ""});
             if (state_ == kSlots) {

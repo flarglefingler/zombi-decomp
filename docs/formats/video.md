@@ -441,7 +441,8 @@ The opening's menu-to-session path follows `0x101AC6CC` by making the
 player before the loading state. Selection of either a new or saved
 profile plays loading-bank item 10 (`0x101A79A0` → `0x10191F50(10)`,
 shipped `Menu_Butt_Start_Campain.set`). The menu's movement and selection
-sounds come from the outgame manager's sound kit (`0x100099F0`).
+sounds use `0x100099F0`: GameFlow `+0x84` bit 0 selects the game manager's
+in-session bank (`+0x470`); otherwise it selects OutgameManager's kit (`+0xB8`).
 
 The PC's plus pointer is STR text, not a FIRe movie: `0x10009A60` sends
 `/FFFFFFFF/+` through AI-table entry 1585 (`0x6758F0` → `0x517C30`) at
@@ -470,6 +471,27 @@ loaded. BasicGlobal's developer-menu helpers remain unported; this addition
 only mirrors its font binding. Direct-start loading of `_global.obj` follows
 the existing kit stand-in (T10). The pause root, Options, centred cursor and
 pause/back/resume navigation have focused regressions. [V DLL/data]
+
+**Pause/Options cues (CP05).** `0x101AD0E0` calls the shared
+`0x100099F0` router with item 0 on movement, 2 on confirm (including Resume),
+and 3 on Esc/back before `0x101AD5F0` posts the resume event. The quit
+confirmation also uses 0/2; cancelling that popup with Esc is silent.
+`Menu_Pause_InGame.snk` (`C2D04BA1`, kit `C2D04BA2`) maps 0/4 to
+`Menu_Butt_List_Move.set`, 1/2 to `Menu_Butt_List_Select.set`, 3 to
+`Menu_Butt_List_Back.set`, 5 to `Menu_Butt_PressPause.set` and 10 to
+`Pause.smx`. Plays are untracked on bus 24; stopping the tracked pause
+snapshot does not stop the close cue. [V DLL/data]
+
+Options now uses the same router, including adjustments, key remapping and
+Back. Missing call sites were restored for remap selection/exit
+(`0x101A8850`), controls/credits Back (`0x101A93E0`, `0x101A98CD`), and
+display-change notice dismissal (`0x101A9BF0`). Options' return-camera
+branch (`0x101ACE80..0x101ACE9C`) is outgame-only, requests transition 7
+once and plays item 6 on success. The pause sound probe adds exactly eight
+cues with every pre-existing line unchanged; a stereo WAV outside the repo
+contains the move/select/adjust/back and both resume paths. Front-end Options
+and mouse probes are unchanged. This fixes cue routing, not the separate
+report about abrupt world-audio fades, which remains open in CP05.
 
 **Cursor draw order (CP06).** `0x4802C0` queues the 2D text before the
 scene via `0x4AA9A0(view,1,0)`. That call sets batch flag 1;

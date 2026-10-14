@@ -42,7 +42,7 @@ item only after checking the behavior described here.
 | CP02 | Open | **Safe House starts lit:** fresh New Game through M00→M01; verify initial generator/light state, generator activation, workbench exit and fast-travel door lighting. |
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
 | CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
-| CP05 | **In progress — Codex** | **Pause/options audio:** verify options and unpause/back cues, snapshots and fades. The user hears an abrupt stop; change only what binary/data evidence establishes. |
+| CP05 | **Cues fixed — Codex; fades open** | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). Snapshot entry/exit remains wired; the reported abrupt world-audio fade still needs an engine trace. |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP07 | Open | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
@@ -138,3 +138,13 @@ item only after checking the behavior described here.
 - **2026-10-13 — CP05 claimed.** Follow up the user's missing pause/Options
   navigation and close sounds. Trace the shared sound-bank router and cue
   calls; keep any unresolved snapshot/fade behavior explicitly open.
+
+- **2026-10-13 — CP05 cues fixed.** Pause omitted its cue calls, and
+  Options routed only to OutgameManager. Both now use the DLL's session-bit
+  bank choice. Esc resumes with the Back cue; selecting Resume uses Select.
+  The pause/Options sound check adds eight expected cue lines, preserving
+  every previous line; recorded stereo output is `/tmp/cp05-pause-cues.wav`.
+  Front-end Options and mouse probes match their baselines. The three pause
+  renders still show CP04's expected background/cursor changes. No new `[I]`
+  behavior. The world-audio fade report is explicitly still open; no guessed
+  fade or mixer change was made. Focused checks only, as requested.

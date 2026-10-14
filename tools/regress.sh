@@ -483,6 +483,7 @@ TEXTS=(
   "video_front_end_options|zd_player --front-end-options-probe --front-end-frames 160"
   "ui_cursor_mouse|zd_player --front-end-mouse-probe --front-end-frames 160"
   "ui_pause_navigation|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Esc;60~.;1~Esc;30~.;30~W --flow --hud --every 20"
+  "ui_pause_sounds|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Enter;60~.;1~Right;20~.;1~Esc;60~.;1~Esc;60~.;1~Enter;30~.;1~Esc;30~.;1~Esc;30~.;30~W --sound --flow --every 20"
   "video_front_end_remap|zd_player --front-end-remap-probe --front-end-frames 240"
   "video_event_lists|zd_bink --event-lists-check"
   "video_event_play_all|zd_bink --event-play-all-check"
