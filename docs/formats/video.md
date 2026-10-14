@@ -209,7 +209,9 @@ The same ending and the Bunker injection use `Exec_StartCinematicCamera`
 `0x10025820`: `m_CameraObject` (a `CAM_BaseCamera`), `m_TargetViewport`,
 `m_BlendDuration`. Start writes the target to the camera's `+0x24`, sets
 the game flow's `+0x84` bit `0x200` (`[Universe+0x10CC]+0x84`, the word of
-the loading bit `0x100`; no DLL code tests it), and calls the views manager's
+the loading bit `0x100`; `Exec_Dialog_Play` `0x1017A800` and
+`Test_IsDialogFinished` `0x10030CC0` hold dialogues while it is set during
+missions `0x12`/`0x13`), and calls the views manager's
 `0x102E07D0`. Stop clears that bit and, if the same camera still owns the
 slot, calls `0x102E0890`. The manager places it in its screen-camera slot
 before the player's camera (`0x102DF9E0`), and blends from the current view

@@ -165,12 +165,17 @@ item only after checking the behavior described here.
 
 - **2026-10-14 — CP20 fixed.** `0x10022B80` / `0x10022E90` write
   `[DAT_10379E8C+0x10CC]+0x84`, the same word as the loading bit read by
-  `0x10022880`. A byte-pattern scan of the DLL for `+0x84` loads followed by a
-  `0x200` test finds only those two writers, so nothing reads the bit. The
-  flag now lives in `zd_GameFlow` (`kFlagCinematicCamera`, set through
-  `flagsSet`); the unread `zd_Player::cinematicFlags` is gone. Text checks
-  `video_front_end*`, `flow_area*`, `survivor_look`, `inventory_rebirth`,
-  `ui_pause*` and `video_event*` are identical.
+  `0x10022880`. The flag now lives in `zd_GameFlow` (`kFlagCinematicCamera`,
+  set through `flagsSet`); the unread `zd_Player::cinematicFlags` is gone.
+  Text checks `video_front_end*`, `flow_area*`, `survivor_look`,
+  `inventory_rebirth`, `ui_pause*` and `video_event*` are identical.
+  **Correction (same day):** the commit said nothing reads the bit; the scan
+  missed `test dword ptr [reg+0x84], 0x200`. `Exec_Dialog_Play` (`0x1017A800`)
+  and `Test_IsDialogFinished` (`0x10030CC0`) hold dialogues while it is set
+  during missions `0x12`/`0x13`, and the port's
+  `DialogManager::flowHoldsDialogues` already tested GF `0x200`. That gate now
+  works during a script's cinematic camera (the bunker injection, the
+  evacuation ending); no checked path reaches it.
 
 - **2026-10-14 — CP21 fixed.** The start test `0x1014DBF0` (`0x1014DC18`), the
   session's enter/exit `0x1014DA20` / `0x1014DAD0` and the event's enter/exit

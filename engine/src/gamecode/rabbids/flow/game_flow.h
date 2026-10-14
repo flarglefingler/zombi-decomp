@@ -35,8 +35,9 @@ public:
         kRoundEnd = 0x1D, kFrontEndLoad = 0x1E, kStepOut = 0x1F
     };
     // GF+0x84's bits read here. 0x200 is set while a script's cinematic camera holds a screen
-    // (Exec_StartCinematicCamera 0x10022B80) and cleared by its stop (0x10022E90); no DLL code
-    // tests it.
+    // (Exec_StartCinematicCamera 0x10022B80) and cleared by its stop (0x10022E90); Exec_Dialog_Play
+    // (0x1017A800) and Test_IsDialogFinished (0x10030CC0) hold dialogues while it is set during
+    // missions 0x12 / 0x13 (DialogManager::flowHoldsDialogues).
     static constexpr u32 kFlagOutgame = 0x2, kFlagSessionSetUp = 0x4, kFlagInPlay = 0x20, kFlagMultiplayer = 0x40,
                          kFlagLoading = 0x100, kFlagCinematicCamera = 0x200;
 
