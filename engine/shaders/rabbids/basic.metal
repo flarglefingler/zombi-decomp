@@ -88,7 +88,10 @@ vertex GBufferVertexOut GM_vs_Main_Skinning(SkinnedVertexIn in [[stage_in]],
     const float3 position = opGeomPos(in.position, skin);
     const float3 normal = opGeomDirection(in.normal, skin);
     const float4 tangent = float4(opGeomDirection(in.tangent.xyz, skin), in.tangent.w);
-    return gbufferVertex(position, normal, tangent, in.uv0, in.uv1, in.color, draw);
+    // CommonReg.fxh sets VERTEX_HAS_UV2 0 under USE_GEOM0/1, so GM_vs_Main writes
+    // f4_TexCoords01 = f2_TexCoord0.xyxy: a skinned draw's second UV (the RGBAO map with
+    // USE_UV2DETAILS, the lightmap) is its first. The skinned vertex formats carry no second UV.
+    return gbufferVertex(position, normal, tangent, in.uv0, in.uv0, in.color, draw);
 }
 
 // GM_ps_Main's body, after PS_ComputeAlbedo's diffuse. Without USE_UV1_PARAMS the shader uses
@@ -230,7 +233,9 @@ vertex ForwardVertexOut FW_vs_Main_Skinning(SkinnedVertexIn in [[stage_in]],
     const float3 position = opGeomPos(in.position, skin);
     const float3 normal = opGeomDirection(in.normal, skin);
     const float4 tangent = float4(opGeomDirection(in.tangent.xyz, skin), in.tangent.w);
-    return forwardVertex(position, normal, tangent, in.uv0, in.uv1, in.color, frame, draw, lights);
+    // FW_vs_Main's own VERTEX_HAS_UV2 0 branch under USE_GEOM0/1 (basic.fx): the second UV is
+    // the first, as in GM_vs_Main_Skinning.
+    return forwardVertex(position, normal, tangent, in.uv0, in.uv0, in.color, frame, draw, lights);
 }
 
 fragment float4 FW_ps_Main(ForwardVertexOut in [[stage_in]],

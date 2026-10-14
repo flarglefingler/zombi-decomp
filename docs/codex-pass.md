@@ -62,7 +62,7 @@ item only after checking the behavior described here.
 | CP21 | **Fixed — Claude, 2026-10-14** | **Activator outgame gate:** `0x1014DBF0`, `0x1014DA20`, `0x1014DAD0`, `0x1014E230`, `0x1014E330` skip the player manager's cinematic slot while flow bit 2 is set. |
 | CP22 | **Claimed — Claude, 2026-10-14** | **CinePj preview completeness:** `0x102D9470`'s voice kits, `RenderControlChange_CB`, old-position control, the bag level and `+0xF1`; T102 update. |
 | CP23 | **Claimed — Claude, 2026-10-14** | **Survivor look details:** first-person colour override and garment sub-material (`0x1027A0C0`, `0x1027A270`, `0x10279D90`, `0x10279F80`). |
-| CP24 | **Claimed — Claude, 2026-10-14** | **Darker, glossier heads:** survivor 2's and Sondra's heads against their bodies; trace the head material path. |
+| CP24 | **Fixed — Claude, 2026-10-14** | **Darker, glossier heads:** survivor 2's and Sondra's heads against their bodies; trace the head material path. |
 | CP25 | **Claimed — Claude, 2026-10-14** | **Death/rebirth checks in regress.sh:** `check_death.py`, `check_zombie_outfits.py` and cases for the items above. |
 
 ## Pass log
@@ -180,3 +180,18 @@ item only after checking the behavior described here.
   skipped only the loading-cinematic case. One helper now applies the DLL's
   common test. Same text checks as CP20: identical (no shipped front-end path in
   the checks starts a nonzero-kind event outside the loading slot).
+
+- **2026-10-14 — CP24 fixed.** The darker, glossier heads are a renderer bug.
+  The head materials (survivor 2's `05D19E0B`, Sondra's `C5001EC3`) set
+  `USE_UV2DETAILS` (`0x800`), so their AO map is read with the second UV. The
+  skinned heads have no second UV (vertex format `0x487B`); retail
+  `CommonReg.fxh` sets `VERTEX_HAS_UV2 0` under `USE_GEOM0/1` and `basic.fx`
+  copies `f2_TexCoord0.xyxy`. The port's skinned vertex functions forwarded
+  the absent (zero) UV, so the whole head took the AO map's corner (about 0.52
+  instead of the face's 0.81–0.86): ambient/SH about 0.6× retail with specular
+  unchanged. The gamecode path (`0x10278FD0`, `0x10279880`, `0x1027A0C0`,
+  `0x102794E0`) is the same for head and body. `GM_vs_Main_Skinning` and
+  `FW_vs_Main_Skinning` now pass the first UV. Renders (shader-only build,
+  all 138 against the starting build): only `zombie_screamer_cry` (38,269
+  pixels, the Screamer's material has the same flag) and `zombie_stuck_reach`
+  (783) change; every other case is identical.
