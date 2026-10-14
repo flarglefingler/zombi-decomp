@@ -59,7 +59,7 @@ item only after checking the behavior described here.
 | CP18 | Open — original task | **Remaining packages 9–10:** finish unverified cinematic consumers and end-to-end video routes, Uplay Rewards and credits animation in [roadmap.md](roadmap.md) and the video spec. |
 | CP19 | Open — original task | **One ZOMBI executable:** viewer/play app plus headless mode, separate dev tools, migrated regression/editor commands/docs; identical output required (roadmap item). |
 | CP20 | **Fixed — Claude, 2026-10-14** | **Cinematic camera flag:** `0x10022B80` / `0x10022E90` set and clear GameFlow `+0x84` bit `0x200`; the port wrote an unread player field. |
-| CP21 | **Claimed — Claude, 2026-10-14** | **Activator outgame gate:** `0x1014DBF0`, `0x1014DA20`, `0x1014DAD0`, `0x1014E230`, `0x1014E330` skip the player manager's cinematic slot while flow bit 2 is set. |
+| CP21 | **Fixed — Claude, 2026-10-14** | **Activator outgame gate:** `0x1014DBF0`, `0x1014DA20`, `0x1014DAD0`, `0x1014E230`, `0x1014E330` skip the player manager's cinematic slot while flow bit 2 is set. |
 | CP22 | **Claimed — Claude, 2026-10-14** | **CinePj preview completeness:** `0x102D9470`'s voice kits, `RenderControlChange_CB`, old-position control, the bag level and `+0xF1`; T102 update. |
 | CP23 | **Claimed — Claude, 2026-10-14** | **Survivor look details:** first-person colour override and garment sub-material (`0x1027A0C0`, `0x1027A270`, `0x10279D90`, `0x10279F80`). |
 | CP24 | **Claimed — Claude, 2026-10-14** | **Darker, glossier heads:** survivor 2's and Sondra's heads against their bodies; trace the head material path. |
@@ -171,3 +171,12 @@ item only after checking the behavior described here.
   `flagsSet`); the unread `zd_Player::cinematicFlags` is gone. Text checks
   `video_front_end*`, `flow_area*`, `survivor_look`, `inventory_rebirth`,
   `ui_pause*` and `video_event*` are identical.
+
+- **2026-10-14 — CP21 fixed.** The start test `0x1014DBF0` (`0x1014DC18`), the
+  session's enter/exit `0x1014DA20` / `0x1014DAD0` and the event's enter/exit
+  `0x1014E230` / `0x1014E330` reach the player manager's current cinematic only
+  for a nonzero kind that is not the flow's loading cinematic while flow bit 2
+  (outgame) is clear; kind-0 events still join the background list. The port
+  skipped only the loading-cinematic case. One helper now applies the DLL's
+  common test. Same text checks as CP20: identical (no shipped front-end path in
+  the checks starts a nonzero-kind event outside the loading slot).

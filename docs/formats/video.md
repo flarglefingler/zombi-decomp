@@ -275,7 +275,12 @@ DLL's state hierarchy and trigger-list connector (`0x1014DBF0`). It executes
 the start and stop trigger lists around EVE playback and uses track 0 as the
 end guard (`0x1014E0B0`). `0x1014DA20`/`0x1014DAD0` add and remove it from
 the player manager's current or background cinematic list; priority comes
-from `0x10288E40`. The HUD player mask is `0x240` during a hiding event and
+from `0x10288E40`. A kind-0 event joins the background list unless it is the
+flow's loading cinematic (`GF+0xC`). A nonzero kind takes the current slot,
+asks the priority test in `0x1014DBF0` and refreshes the slot at its event's
+enter/exit (`0x1014E230`/`0x1014E330`) only when it is not the loading
+cinematic and the flow's outgame bit 2 (`GF+0x84`) is clear (`0x1014DC18`):
+front-end cinematics never hold the player manager's slot. The HUD player mask is `0x240` during a hiding event and
 `0x3F7` otherwise (`0x10288AD0`). Completed saved events use the per-world
 `rabbids_save::ActivatorEvent {aiRef, done}` record (`0x101BFA80`,
 `0x101BDEC0`, registration `0x101CA380`). The flow's loading-cinematic slot

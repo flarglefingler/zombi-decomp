@@ -57,6 +57,10 @@ private:
     void eventEnter();            // 0x1014E230
     void eventExit();             // 0x1014E330
     void bypassRun();             // 0x1024E330
+    // The player manager's current-cinematic slot is used (kind != 0, not the flow's loading
+    // cinematic, flow bit 2 clear): the common test of 0x1014DBF0 / 0x1014DA20 / 0x1014DAD0 /
+    // 0x1014E230 / 0x1014E330
+    bool zd_PlayerManagerSlot() const;
 
     zd_StateMachine machine_;
     zd_MDF* event_ = nullptr;  // +0xEC, OBJ_MDFGet(class 13, rank 0)
