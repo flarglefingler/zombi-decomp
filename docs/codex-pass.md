@@ -43,7 +43,7 @@ item only after checking the behavior described here.
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
 | CP04 | Open | **Pause mouse capture/background:** trace PC presentation; release cursor for navigation, draw the background, restore capture on resume. |
 | CP05 | Open | **Pause/options audio:** verify options and unpause/back cues, snapshots and fades. The user hears an abrupt stop; change only what binary/data evidence establishes. |
-| CP06 | Open | **Cursor distortion:** trace draw order versus refraction/chromatic aberration; verify pointer and hover/click targets remain aligned in menus and inventory. |
+| CP06 | **In progress — Codex** | **Cursor distortion:** trace draw order versus refraction/chromatic aberration; verify pointer and hover/click targets remain aligned in menus and inventory. |
 | CP07 | Open | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
@@ -99,3 +99,7 @@ item only after checking the behavior described here.
   were rerun, with no incomplete outputs. Logs: `/tmp/cp09-full.log`,
   `/tmp/cp09-texts-final.log`, `/tmp/cp09-final-comparison.log` and
   `out/regress/`. Other checklist items remain open. Stop here for this pass.
+
+- **2026-10-13 — CP06 claimed.** Starting commit `523bede5`. Trace STR cursor
+  submission and PC draw order; check the pointer against UI hit coordinates.
+  Use focused UI renders and relevant text checks for this pass, as requested.
