@@ -26,6 +26,7 @@ struct EventComponent {
     std::vector<EventScriptTrack> scripts;
     struct Binding { u32 id = 0, type = 0, key = 0; };
     std::vector<Binding> bindings;
+    u32 modifierFlags = 5;
 };
 
 // A decoded EVE video cue handed to the render pass in the same frame. The
@@ -46,6 +47,7 @@ public:
     std::unique_ptr<obj::Modifier> copy() const override;
     void apply(f32 dt) override;
     void enterWorld() override;
+    void zd_Reinit() override;
 
     const EventComponent& component() const { return *file_; }
     void playAll() { transport_.playAll(); }

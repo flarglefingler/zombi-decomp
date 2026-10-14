@@ -46,7 +46,7 @@ item only after checking the behavior described here.
 | CP06 | Open | **Cursor distortion:** trace draw order versus refraction/chromatic aberration; verify pointer and hover/click targets remain aligned in menus and inventory. |
 | CP07 | Open | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
-| CP09 | **In progress — Codex** | **Area door camera softlock:** trace loading cinematic, skip prompt, completion and skip; verify Safe House→Brick Lane reaches controllable play. |
+| CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
 | CP10 | Open | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
 | CP11 | Open | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
 | CP12 | Open | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
@@ -54,7 +54,7 @@ item only after checking the behavior described here.
 | CP14 | Open — verify implementation | **Settings/menu details:** retest selection fade before panel change, hit regions, brightness helper text, stale percentage after Back, saved fullscreen at launch and vsync. Split any reproduced failures in this log. |
 | CP15 | Open — verify implementation | **Start/menu audio and prompts:** immediate music, Enter cue, start/continue zombie cue and required prompts. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. |
 | CP16 | Open | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
-| CP17 | Open | **General EVE reinit (T121):** trace reset versus Nightmare mission-trigger ordering. Event-wide reset suppressed mission 19 objective 1 and was removed from the intro fix. |
+| CP17 | **Resolved with CP09** | **General EVE reinit (T121):** the traced reset is required for repeated loading movies. The extended Nightmare check proves mission 19 objective 1 validates after the reset wake-up releases the world (frame 713, previously 431), then mission 1 objective 1 activates. The earlier short check mistook a delay for suppression. This closes the reinit portion of T121; its cancel call-site inference stays open. |
 | CP18 | Open — original task | **Remaining packages 9–10:** finish unverified cinematic consumers and end-to-end video routes, Uplay Rewards and credits animation in [roadmap.md](roadmap.md) and the video spec. |
 | CP19 | Open — original task | **One ZOMBI executable:** viewer/play app plus headless mode, separate dev tools, migrated regression/editor commands/docs; identical output required (roadmap item). |
 
@@ -79,3 +79,23 @@ item only after checking the behavior described here.
 - **2026-10-13 — CP09 claimed.** Starting commit `99c73f09`. Trace and
   reproduce the area-loading cinematic, its skip/completion and camera release.
   Uncommitted CCTV office/DRC work is preserved separately.
+- **2026-10-13 — CP09 fixed; CP17 resolved as its prerequisite.** The
+  persistent kit supplies the live ellipse activator; EVE init restores its
+  serialized apply/render flags and rewinds its tracks. Both doors, both
+  skips, natural completion, replay from zero and the following player/camera
+  movement pass `check_area_cinematic.py`. The extended opening still reaches
+  mission 1. No new `[I]` behavior; the existing T10/T121 limits remain.
+  Full regression: **129 of 131 renders match** within the existing tolerance.
+  `flow_area_cinematic_mid` changes 921,346 pixels because the missing movie
+  and skip prompt now draw; `flow_arrival_supermarket` changes 921,600 because
+  the camera now reaches the destination. **260 of 263 existing text cases
+  match**, and the new three-part cinematic check passes. The expected text
+  changes are `flow_area_subway` and `m02_safehouse` leaving loading and running
+  the destination's placement/streaming/sequences, plus `flow_area_nightmare`
+  deferring objective validation until the reset wake-up releases the world.
+  The first run exposed an existing headless shutdown use-after-free:
+  `PlayerSession` released puppet sounds after its `snd::System` was destroyed.
+  The tool now keeps sound alive through session teardown; all 264 text checks
+  were rerun, with no incomplete outputs. Logs: `/tmp/cp09-full.log`,
+  `/tmp/cp09-texts-final.log`, `/tmp/cp09-final-comparison.log` and
+  `out/regress/`. Other checklist items remain open. Stop here for this pass.

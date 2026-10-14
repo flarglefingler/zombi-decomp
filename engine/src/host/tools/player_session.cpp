@@ -328,6 +328,16 @@ void PlayerSession::kitLoad() {
         // gamecode copies (the footsteps' puffs, the blood, the impacts; [I] docs/deviations.md T42).
         // (A template that can't be read is logged.)
         for (const char* w : {"_kit_VFX_characters.wor", "_kit_VFX_weapons.wor"}) objects_.loadTemplateWorld(requireKey(library, w));
+        // MAP_kit's slot-0 groups include the persistent loading cinematics
+        // (0x611920 / 0x613670). The flow's 0x1019D830 expects a live AI
+        // instance for m_EllipseList, not an unloaded object model. The host
+        // still loads kit classes separately [I, T10]; take every ActivatorEvent
+        // from the actual kit membership, retaining its file's apply flags.
+        for (u32 worldKey : wor::kitWorlds(library)) {
+            const wor::World world = wor::parse(worldKey, res::Resource(readFile(library, worldKey)));
+            for (u32 key : world.objectKeys)
+                if (ai::findComponent(library, key, "rabbids::ActivatorEvent")) loadKitObject(key);
+        }
         // The level's objects the gamecode runs
         if (levelObjects_) {
             const size_t n = objects_.loadLevel(*levelObjects_);

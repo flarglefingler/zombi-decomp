@@ -11,6 +11,7 @@
 #include "anim/track_list.h"
 #include "edge/blend.h"
 #include "obj/object.h"
+#include "obj/modifier_header.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"
 #include "mth/matrix.h"
@@ -233,9 +234,22 @@ EventModifier::EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const E
       nestedCina_(transport_.size()), animationKeys_(transport_.size()), animationLists_(transport_.size()),
       previousAnimationKeys_(transport_.size()), previousAnimationLists_(transport_.size()),
       animationTimes_(transport_.size()),
-      animationSounds_(transport_.size()) {}
+      animationSounds_(transport_.size()) {
+    appliedSet((file_->modifierFlags & 1) != 0);
+    renderedSet((file_->modifierFlags & 4) != 0);
+}
 
 EventModifier::~EventModifier() { stopAll(); }
+
+void EventModifier::zd_Reinit() {
+    // 0x6DFF10 -> 0x6FF5E0 -> 0x6FFA40 / 0x6FF6B0: each retained
+    // event rewinds its cue indices and clocks at WOR_Reinit. In particular,
+    // the next loading cinematic must start at frame zero after a skip.
+    // The base MDF init (0x63EBC0) restores its apply/render bits first.
+    appliedSet((file_->modifierFlags & 1) != 0);
+    renderedSet((file_->modifierFlags & 4) != 0);
+    reinitAll();
+}
 
 void EventModifier::enterWorld() {
     callbacksSet([this](size_t track, size_t cue, f32 fraction) { applyCue(track, cue, fraction); },
@@ -802,7 +816,7 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
     }
     auto file = std::make_shared<EventComponent>(EventComponent{trackListKey, std::move(*timeline), std::move(trackList),
                                                               std::move(sounds), std::move(videos), std::move(scripts),
-                                                              std::move(bindings)});
+                                                              std::move(bindings), obj::readModifierHeader(event).flags});
     return std::make_unique<EventModifier>(key, objectKey, std::move(file));
 }
 

@@ -206,6 +206,7 @@ RENDERS=(
   "zombie_visor_armored||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -300.54,51.6,6.0,90 --play-input 40~. --fov 50 --play-camera -284.9152,25.522,7.45,82.609,0"
   "zombie_hair_band||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -300.54,51.6,6.0,90 --play-input 40~. --fov 55 --play-camera -302.6343,28.8657,7.4,-135,0"
   "zombie_floating_head||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -300.54,51.6,6.0,90 --play-input 40~. --fov 55 --play-camera -296.1289,35.3711,7.4,-135,0"
+  "flow_area_cinematic_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -34.17,-50.4,60.9,270 --play-input 30~.;2~E;148~."
   "flow_arrival_supermarket||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -34.17,-50.4,60.9,270 --play-input 30~.;2~E;240~.;2~Enter;60~."
   # the Palace kitchen's back door opened on the storage room its open streamed in (M06_PalaceSASStoPalace)
   "streaming_palace_room||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -238.97,105.5,3.0,90 --play-input 30~.;2~E;150~."
@@ -405,6 +406,7 @@ TEXTS=(
   "missions_generator|zd_player --wog M01M02_SafeHouseRoomSASS --input 660~. --every 660 --missions --mission activate,1,2,1 --custom-bits GPE_Generator,1,0,4"
   "missions_complete|zd_player --wog M01M02_SafeHouseRoomSASS --input 420~. --every 420 --missions --mission activate,19,1,0.1"
   "flow_area_nightmare|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --input 30~.;2~E;400~. --every 30 --flow --missions --mdf-active 0xADD19835,0x45,1,1,2.5"
+  "flow_area_cinematic|check_area_cinematic.py"
   "flow_area_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -34.17,-50.4,60.9,270 --mission activate,2,1,0.1 --input 30~.;2~E;240~.;2~Enter;60~. --every 30 --flow --missions"
   "streaming_palace_kitchen|zd_player --wog M06_PalacetoPalaceSAS1 --start -238.97,105.5,3.0,90 --input 30~.;40~S;30~.;40~W;2~E;150~. --every 30 --flow --doors"
   "streaming_safehouse_m02|zd_player --wog M01M02_SafeHouseRoomSASS --start -48.5,1.4,57.9,0 --mission activate,2,1,0.1 --mission validate,2,1,0.5 --input 300~. --every 60 --flow --seq --missions --doors"
@@ -526,7 +528,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

@@ -163,6 +163,7 @@
 #include "act/tree/node_item.h"
 #include "cob/cob.h"
 #include "cam/view.h"
+#include "bink/stream.h"
 #include "tools/motion_listing.h"
 #include "motion/mtn/modifier.h"
 #include "motion/physics_entity.h"
@@ -306,6 +307,7 @@ int main(int argc, char** argv) {
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
+    bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
     struct WeatherSet { i32 target = 0; f32 start = 0; };
@@ -377,6 +379,8 @@ int main(int argc, char** argv) {
             dialogLog = true;
         } else if (a == "--scanner") {
             scannerLog = true;
+        } else if (a == "--videos") {
+            videoLog = true;
         } else if (a == "--view") {
             viewLog = true;
         } else if (a == "--weather") {
@@ -699,6 +703,11 @@ int main(int argc, char** argv) {
     k3d::Assets assets(lib);
     const k3d::Scene scene = k3d::buildScene(assets, worlds);
     cob::World collision = cob::buildWorld(lib, scene.collisionObjects);
+    // Keep the borrowed sound interfaces alive through the session's object
+    // teardown: Entity::puppetRelease (0x1025C270) stops sounds through
+    // 0x10274490 / 0x10274FB0 while Objects::flush runs.
+    std::unique_ptr<snd::System> sound;
+    std::unique_ptr<snd::SoundWorld> soundWorld;
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
@@ -706,14 +715,12 @@ int main(int argc, char** argv) {
     player.loadNavigation(worlds);
     player.setLevelMotion(lib, scene.motionObjects);
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
-    std::unique_ptr<snd::System> sound;
     if (withSound) {
         sound = std::make_unique<snd::System>(lib, argv[1], false);
         sound->setPropagationInterfaces(&player.physics(), &player.navigation());
         player.setSound(sound.get());
     }
     // --fields: the level's sound world, whose binds the doors open and close
-    std::unique_ptr<snd::SoundWorld> soundWorld;
     if (fields) {
         soundWorld = std::make_unique<snd::SoundWorld>(*sound, scene);
         player.setSoundWorld(soundWorld.get());
@@ -1149,6 +1156,14 @@ int main(int argc, char** argv) {
                     eye.x, eye.y, eye.z, eye.z - feet.z, std::atan2(s.y, s.x) * 57.29578f, p.pitch, p.stamina,
                     player.fovY() * 57.29578f, p.roll, mv, lat, fwd, mv > 1e-4f ? std::atan2(lat, fwd) * 57.29578f : 0.0f,
                     d.hasGroundReport() ? 1 : 0, p.groundTimer, p.airTime, p.landingTime);
+        if (videoLog) {
+            const auto videos = player.eventVideoFrames();
+            std::printf("%6u videos %zu flow %#x world %08X\n", frame, videos.size(), player.flowState(), player.levelState());
+            for (const auto& video : videos)
+                if (video.frame)
+                    std::printf("%6u video target %08X display %u full %d time %.3f\n", frame,
+                                video.textureKey, video.display, int(video.fullScreen), video.frame->time);
+        }
         if (viewLog) {
             const f32 sx = cam.at(0, 1), sy = cam.at(1, 1), sz = cam.at(2, 1);
             std::printf("%6u view yaw %.3f pitch %.3f\n", frame, std::atan2(sy, sx) * 57.29578f,

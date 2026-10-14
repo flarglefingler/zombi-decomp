@@ -20,6 +20,8 @@ executables resolve them relative to their own directory.
 
 `zd_viewer --front-end-screen main|options|controller|controls|keyboard|remap|display|sound|language|credits --screenshot <out.png>` captures the shipped menu movies over the live outgame camera. `zd_player <Data> --front-end-idle-probe`, `--front-end-options-probe`, `--front-end-remap-probe` and `--front-end-skip-probe` exercise its settled camera, an option change, a saved key remap and the intro skip. Set `ZD_SAVE_DIR` to an isolated directory for these probes.
 
+`zd_player <Data> --videos` adds the active video targets, decoded times, flow state and loaded world to each printed row. `tools/check_area_cinematic.py` checks an area-door round trip, skip, natural completion and camera control with temporary saves. The headless tool keeps its sound system and sound world alive through player-session teardown: the entity's release (`0x1025C270` → `0x10274490` → `0x10274FB0`) stops its sounds. Destroying them first caused intermittent exit crashes and truncated sound-check output.
+
 In a worktree, `tools/regress.sh` finds the ignored reference Data directory in the checkout that owns the shared Git directory when it is absent locally. `ZD_DATA` still selects a specific Data tree.
 
 Save files live in `~/Library/Application Support/zdecomp/saves`; set `ZD_SAVE_DIR` to isolate a test. `zd_player <Data> --continue 0` loads slot 0's saved resume state in a fresh process. `tools/check_saves.py` runs the Safe House bed, file-header, world-record, inventory, continue and HUD checks in a temporary save directory. The file payload compatibility limit is in [gameplay/flow/saves.md](gameplay/flow/saves.md).

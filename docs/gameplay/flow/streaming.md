@@ -52,3 +52,43 @@ An area change goes through the game flow's loading screen (event 9: [campaign.m
 ## 6. In the engine
 
 A `--wog` boot loads the state's slot 0 (zd_viewer's `--all-slots` everything, a viewing aid) and starts the session through the game flow's direct start (packages 1–3). **Area changes** (package 4): `rabbids::SynchroLoading` (`rabbids/flow/loading/`), the game flow's level change and its loading under the cinematic (`rabbids/flow/game_flow_level.cpp`), the session's kits' requests, the door's state tests, and the engine's whole-session swap at the loader's commit (`tools::PlayerSession::levelSwap`: the dropped worlds' objects, own modifiers, navigation and MOTION statics out, the level built again for the kept and new worlds, the new worlds' objects in; the previous copies of the dropped objects destroyed with them; the player kept and placed again: [../../deviations.md](../../deviations.md) T80). zd_player: `--wog M00_Nightmare`, the loading door opened and its `SynchroLoading` switched on (`--mdf-active`, for the title cinematic's stop) loads `M01M02_SafeHouseRoomSASS` and the player starts at its `Player_Start_LD`; `--wog M01M02_SafeHouseSUBtoSafeHouseSAS1`, the exit door opened, loads `M02_SupermarketSAS1` under the ellipse, Enter goes on, the player starts at its start (plan.md 2, package 4). `ShortcutLoading` (the GamePad's map) waits for the DRC's package. **Streaming inside an area** (package 5, [../../gpe/doors.md](../../gpe/doors.md) stage 5): `rabbids::DynLoading` (`rabbids/flow/loading/dyn_loading.cpp`) asks the loading manager for its picked state with `keep`, the loader's commit swaps the new slot-0 worlds in (nothing dropped inside an area; nothing built again when the slot 0 is the same), the doors' gates wait for one of their loading objects' states and close when none is loaded or loading, and the scripts' `Test_IsLoaded`, `Test_IsLoading`, `Exec_Load` and the door's `Exec_OpenDoor`, `Exec_CloseDoor`, `Exec_UnlockAll` run ([../../deviations.md](../../deviations.md) T83). zd_player: in `M06_PalacetoPalaceSAS1`, the player stepping into `AI_DL_PalacetoPalaceSASS`'s zone loads `M06_PalacetoPalaceSASS` (the storage room's 5 worlds); E at the kitchen's back door asks the other loading object first (known bug #38) and the door opens on the room; in `M01M02_SafeHouseRoomSASS`, M02's objective 1 validated switches the room-to-subway loading object on (`LD_MissionObj_SEQ_M02_LATER` 9), the player in its zone loads `M01M02_SafeHouseRoomToSUB` (the subway's 5 worlds, 91 objects), and its sequence unlocks and opens the shutter, which waits for the load (plan.md 2, package 5).
+
+### Area-door cinematic verification (CP09, 2026-10-13)
+
+- **[V] Required loaded object:** `0x1019D830` reads the chosen
+  `GameManager.m_EllipseList` reference, then `OBJ_MDFGet(0x45, 0)` and
+  `ai::EngineInterface` vt+`0x2C` to retain its live instance. The shipped key
+  is `B7D133BA` (`CineEVT_ELLIPSE.obj`), in `Sewers_ELLIPSE_RTC_CINE.wor`,
+  reached through `MAP_kit.wog` → `ELLIPSE_RTC_CINE.wog` at slot 0.
+  Its kind is 2, its start test is `Test_AlwaysTrue`, and `m_UserCanSkip=1`.
+  The host omitted this kit object and got an uninstantiated model: state
+  `0xE` had neither a skip-capable activator nor an end signal. The kit loader
+  now takes in the kit groups' `ActivatorEvent` objects, avoiding duplicates
+  already loaded with outgame. Loading kit classes separately remains **[I], T10**.
+- **[V] Presentation and exit:** `0x1019D7B0` applies the cinematic and sets
+  FIRe mask `0x240`; `0x1019D710` offers the skip only after loading finishes
+  and leaves on skip or `+0xFC`; `0x1019D7F0` restores the player-camera
+  layout. The existing flow now reaches these paths with a live activator.
+  The host's cancel call site remains **[I], T121**.
+- **[V] Reuse:** class-13 init `0x6DFF10` calls base MDF init `0x63EBC0`,
+  then `0x6FF5E0` → `0x6FFA40` → `0x6FF6B0`: restore apply/render flags,
+  reset cue indices/clocks and close the old type-24 video. This missing
+  reinit callback made the return trip resume at 2.867 s. It now starts at
+  zero again (first sampled return frame: 0.133 s).
+- **Checks:** `tools/check_area_cinematic.py` operates both shipped doors,
+  skips each movie, checks the FIRe prompt, checks zero-based replay, and
+  compares camera movement with the player's subsequent walk. A separate
+  run waits for the movie's natural end and walks afterward.
+  `flow_area_cinematic_mid` renders the movie and its skip prompt;
+  `flow_arrival_supermarket` renders the destination. The extended M00 check
+  also confirms mission 19 objective 1 completes and mission 1 objective 1
+  starts after the wake-up: resetting EVE delayed that sequence, it did not
+  suppress it. Bed animation/placement remains CP10.
+- **Regression against `99c73f09`:** 129/131 renders match within tolerance;
+  the two changes are the new loading-movie/skip view and the destination
+  camera after skip. 260/263 existing text cases match, plus the new check
+  passes. `flow_area_subway` and `m02_safehouse` now leave loading and run
+  destination placement/streaming; `flow_area_nightmare` defers its objective
+  validation until the wake-up's world pause ends. The headless tool's sound
+  lifetime was corrected after the first run exposed shutdown crashes, then
+  all 264 text cases were rerun without truncated outputs.

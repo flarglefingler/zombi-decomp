@@ -298,10 +298,13 @@ PC player-manager skip handler (`0x10289910` → `0x10289730`) dispatches event
 delivers that cancel at the flow's skip test [I: T121]. The EXE separately
 resets retained EVE modifiers on `WOR_Reinit`: object `0x632250` calls the
 class-13 vt+`0x1C` (`0x6DFF10` → `0x6FF5E0` → `0x6FFA40` → `0x6FF6B0`),
-closing a type-24 Bink player via `0x796D50`. The host's general reinit
-path is not ported here: resetting all EVE tracks at the current host stage
-prematurely suppresses Nightmare mission 19 objective 1. `zd_player
---front-end-skip-probe` checks one
+closing a type-24 Bink player via `0x796D50`. This reinit is now mirrored,
+including base MDF apply/render flag restoration (`0x63EBC0`), so a second
+area-door movie starts at zero. The earlier short Nightmare check missed the
+later mission validation: with the wake-up event reset, its world pause delays
+`SEQ_Walkthrough_Mission_01` until frame 713 instead of 431. The extended
+`tools/check_area_cinematic.py` check confirms mission 19 objective 1 validates
+and mission 1 objective 1 activates. `zd_player --front-end-skip-probe` checks one
 video immediately before Enter, none in the skip frame, and playable M00
 state `0x14` with no video 100 frames later.
 The host's render-instance selection now applies both view words from
