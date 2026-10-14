@@ -11,6 +11,7 @@
 #include "nav/modifier.h"
 #include "navigation/editor_implementation.h"
 #include "navigation/implementation.h"
+#include "motion/physics_world.h"
 #include "render/renderer.h"
 #include "tools/player_session.h"
 
@@ -55,6 +56,7 @@ bool readPoint(const Args& a, size_t& at, core::Vec3& p) {
 
 RenderCommands::RenderCommands(Console& console, ViewerLink& link) : console_(console), link_(link) {
     if (!link_.renderer) return;
+    if (link_.player) link_.renderer->setDynamicCollision(&link_.player->motion().world(0).library());
     registerVariables();
     registerCommands();
 }
@@ -111,8 +113,8 @@ void RenderCommands::registerVariables() {
     r.add(withEnv(bindBool("profile", &d.profile, "Times every pass on the GPU, a table every 120 frames"), "ZD_PROFILE"));
 
     zd_ConVar col = bindInt("col_show", reinterpret_cast<i32*>(&d.collision),
-                            "Draws the collision objects: 1 depth-tested, 2 through everything (green ground, orange walls, blue "
-                            "crossable, grey inactive)",
+                            "Draws COB and live MOTION shapes: 1 depth-tested, 2 through everything (green ground, orange walls, "
+                            "blue crossable, yellow dynamic, cyan keyframed, grey inactive)",
                             0, 0, 2);
     col.set = [this, &d](const std::string& s) {
         d.collision = u32(std::atoi(s.c_str()));

@@ -1109,6 +1109,7 @@ void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& pr
 void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) { impl_->setObjectPlacements(placements); }
 
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
+void Renderer::setDynamicCollision(const mot::World* world) { impl_->dynamicCollisionWorld = world; }
 void Renderer::setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path) {
     impl_->setNavMesh(meshes, path);
 }

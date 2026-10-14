@@ -27,7 +27,8 @@ Variables: `con_open` (1 opens it: `+con_open 1` shows it in an offscreen render
 ## The overlay
 
 `dev_overlay` selects a host-only debugging view. It defaults to `0` (off), draws
-plain monospace text over the finished frame, and uses `con_font` for its size.
+plain monospace text over the finished frame. `dev_overlay_scale` changes its size
+(default 1, range 0.5–2, relative to 13-point text), independently of `con_font`.
 Panels clip to the window and sit below the open console.
 
 | Mode | Contents |
@@ -39,6 +40,28 @@ Panels clip to the window and sit below the open console.
 | `4` | Status and projected zombie labels, including through walls. |
 | `5` | Mode 3 diagnostics and mode 4 labels together. |
 
+The numbered presets still work. To select only the groups you need, use a
+comma-separated list (case-insensitive; whitespace around names is allowed):
+
+```text
+dev_overlay "info,profiler"
+dev_overlay "profiler,zombinfo"
+dev_overlay_scale 0.75
+```
+
+| Group | Contents |
+| --- | --- |
+| `build` | Build stamp only. |
+| `info` | Build and player/world status (mode 2). |
+| `scene` | Loaded scene counts, camera/FOV, sectors and render switches. |
+| `profiler` | Frame intervals/graph and CPU timings. |
+| `logs` | Last four console warnings/errors. |
+| `zombinfo` | Projected zombie labels. |
+| `all`, `off` | Every group (mode 5), or none (mode 0); used alone. |
+
+Unknown names and empty list entries are rejected without changing the current
+selection. Duplicate groups are harmless. `reset dev_overlay` switches it off.
+
 Mode 2 retains:
 
 - the build: `ZOMBI <commit> <its date>`, with `+changes` when tracked files differed from the commit. `build_info.cmake` runs at every build and rewrites `build/devconsole_generated/devconsole/build_info_generated.h` only when that changed, so only `build_info.cpp` recompiles; the console's window shows it at its bottom right too;
@@ -48,7 +71,7 @@ Mode 2 retains:
 - the zombies: the spawners' living and dead zombies, and the enemy manager's awake ragdolls and their cap (read four times a second: the list holds every spawner);
 - the game time (TIME's clock), and the timescale when it isn't 1.
 
-Modes 3 and 5 keep the latest 240 live frame intervals while selected: average, p95,
+The `profiler` group (modes 3 and 5) keeps the latest 240 live frame intervals while selected: average, p95,
 maximum and a graph with a 16.67 ms guide. The graph caps at 100 ms; the numeric
 maximum remains uncapped. These are real, unscaled intervals including waiting
 and vsync, **not GPU timings**. Offscreen captures report no live samples.
@@ -59,7 +82,7 @@ still reports GPU pass timings to the console. Scene parts/lights/sound sources
 are loaded inventory counts, not visible draw counts or playing voices. Warnings
 are retained console messages, not necessarily errors in the current area.
 
-Modes 4 and 5 sample the existing zombie tools ABI every rendered frame so labels follow the current pose. Labels show
+The `zombinfo` group (modes 4 and 5) samples the existing zombie tools ABI every rendered frame so labels follow the current pose. Labels show
 spawner name, distance, health, brain/behaviour IDs, wanted/node animation actions,
 path outcome/crossing state, actor/puppet apply flags, current target and movement speed. IDs are the raw tools
 values (`-1` means absent where defined by that field). The debug anchor is two
@@ -68,13 +91,14 @@ walls. A host-only one-metre-radius bound centred one metre above the feet
 keeps partially visible zombies labelled when their head anchor leaves the view.
 Visible labels retain priority and their anchor-relative placement; newly visible
 ones are considered nearest first. Overlaps move into neighbouring free slots,
-with a thin elbow line back to the anchor. Text widths retain their maximum while
-visible so changing values do not keep rearranging labels. Both diagnostics panels
-are reserved in mode 5. If no free space remains, excess labels are omitted.
+without connector lines by default; `dev_entity_lines 1` enables the thin elbow
+lines back to the anchors. Text widths retain their maximum while visible so
+changing values do not keep rearranging labels. Every selected panel is reserved
+when placing labels. If no free space remains, excess labels are omitted.
 `dev_entity_distance` defaults to 40 metres (1–500), with a one-metre exit margin
 for a visible label; `dev_entity_limit` defaults to 12 (1–64). Only display values
 and opaque identity numbers are cached, never dereferenced object pointers.
-Placement expires when a label leaves the view; area changes clear it too.
+Placement expires when a label leaves the view; area, group and font-size changes clear it too.
 Mode 4 uses compact status; mode 5 also draws the performance panels.
 
 The values come through what the play session already exposes (`zd_PlayerState`, `zd_ZombieState` from the tools' interface, the puppet's matrix, the engine's objects' names and TIME), never the gamecode's internals.
@@ -95,7 +119,49 @@ Mode 5 and near-edge zombie captures also pass; the default-off pause capture
 remains pixel-identical. This is a developer tool change, with no retail rendering
 or gameplay edits.
 
+Checks (2026-10-14): numeric/group compatibility, invalid selections, scale bounds
+and the existing placement check pass. Captures cover `profiler,zombinfo` at 0.75,
+separate console/overlay fonts, and a live size change with CPU timing. The
+default-off `ui_pause_cursor` still matches exactly (zero pixels changed).
+
+```sh
+c++ -std=c++17 -Iengine/src -Iengine/src/host tools/check_overlay_groups.cpp \
+  engine/src/host/devconsole/registry.cpp -o /tmp/zd-overlay-groups
+/tmp/zd-overlay-groups
+```
+
 An in-process play area change refreshes the overlay's WOG name and the console's scene, collision and loaded-world references at the loader commit. `nav_show` and `col_show` rebuild their debug geometry from the new play-session navigation and collision; a previous `nav_path` clears because its endpoints belonged to the old world. This follows the session's `0x60E420` scene commit and `0x60E2F0` navigation registration, rather than the initial `--wog` snapshot. The offscreen Palace SAS transition check starts in `M06_PalacetoPalaceSAS1`, crosses its door, and captures `M06_PalaceSASStoPalaceSAS1` with the newly loaded collision at `/tmp/zd-scr-area-overlay.png`.
+
+## Collision overlay
+
+`col_show 1` depth-tests against the scene; `col_show 2` draws through walls.
+The COB triangles keep their existing face colors (green ground/ceiling, orange
+walls, blue crossable, grey initially inactive), with the object's current matrix
+read each frame. In addition, live rigid and keyframed bodies from MOTION's main
+world draw in yellow and cyan; disabled bodies or non-collidable shapes are grey.
+This includes props, moving doors and the character/ragdoll bodies registered
+there. It does not invent a shape for the separate DYN movement solver.
+
+Box extents, hull faces and mesh triangles come from the actual physics shape;
+spheres and local-Y capsules are tessellated for display. Shape-local and body
+transforms are composed each enabled frame, so movement, shape changes, rebirth
+and removal do not leave cached shapes behind. No physics state is changed.
+Geometry collection/upload runs only while `col_show` is enabled.
+
+The data-free check covers all five shape types against their physics bounds,
+local/body transforms, moving and disabled bodies, and entity removal:
+
+```sh
+c++ -std=c++20 -Iengine/src -Iengine/src/host -Iengine/src/engine/physics \
+  tools/check_collision_overlay.cpp engine/src/host/render/debug_collision.cpp \
+  engine/build/libzd_engine.a engine/build/libzd_core.a -o /tmp/zd-collision-overlay
+/tmp/zd-collision-overlay
+```
+
+`safehouse_collision_dynamic` captures the subway's live shapes. The existing
+`safehouse_collision` and default-off `ui_pause_cursor` captures remain exactly
+unchanged. Dedicated captures also exercise labels without connector lines and
+separate console/overlay sizes.
 
 ## Syntax
 
@@ -137,7 +203,7 @@ The renderer's switches that it reads every frame are a plain struct, `render::D
 | `log_sectors`, `log_items` | `ZD_LOG_SECTORS`, `ZD_LOG_ITEMS` | the sectors' and the run-time items' logs |
 | `smog_scale` | `ZD_SMOG_SCALE` | the smog's thickness scale |
 | `profile` | `ZD_PROFILE` | the passes' GPU times, a table every 120 frames (the profiler, once made, is kept: frames in flight report to it) |
-| `col_show` | `ZD_SHOW_COLLISION` | the collision objects: 1 depth-tested, 2 through everything (built the first frame they're drawn) |
+| `col_show` | `ZD_SHOW_COLLISION` | COB plus live MOTION shapes: 1 depth-tested, 2 through everything (details below) |
 | `nav_show`, `nav_layer` | `ZD_SHOW_NAVMESH=<layer>` | the navmeshes of the layer (0, the zombies'; the subway also has 6 and 7). `ZD_SHOW_NAVMESH=<layer>` sets both: `nav_show 1` is on, as `col_show 1` is, rather than a layer, since the levels' layers are 0, 6 and 7 and `nav_show 1` would otherwise show nothing. Without the variable the console loads the level state's `.nav` modifiers itself the first time, as the viewer does |
 | `nav_depth` | `ZD_NAVMESH_DEPTH` | 0 draws the navmesh through everything |
 | `no_shafts` | `ZD_NO_SHAFTS` | skips the volumetric light shafts |

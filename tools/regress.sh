@@ -82,6 +82,7 @@ RENDERS=(
   "safehouse_torch||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 10~.~-31,0;20~.;30~F;5~."
   "safehouse_tiles|ZD_DEBUG_VIEW=8|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "safehouse_collision|ZD_SHOW_COLLISION=1|--wog M01M02_SafeHouseRoomSASS --camera -83.7,-5.1,59.5,90,-10"
+  "safehouse_collision_dynamic|ZD_SHOW_COLLISION=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-torch-full --play-start -0.50,6.2,55.5,270 --play-input 30~.;90~W;30~. --play-camera -3,8,58,300,-30"
   "safehouse_play||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 30~W;30~.~20,0"
   "safehouse_card_door_half|ZD_DEBUG_VIEW=3 ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-start -36.5,-15.535,60.941,0 --play-give-item 523,1 --play-input 30~.;2~E;28~. --play-camera -36.5,-18.2,62.3,65,-5"
   "safehouse_vault_arms||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 20~.;128~W;2~W+E;53~."

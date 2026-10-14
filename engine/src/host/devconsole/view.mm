@@ -61,7 +61,7 @@ View::View(Console& console, bool live) : console_(console), live_(live) {
     open.set = [this](const std::string& v) { setOpen(v == "1"); };
     console_.registry().add(open);
     console_.registry().add(bindFloat("con_height", &height_, "The console's share of the frame's height", 0.4f, 0.1f, 1.0f));
-    console_.registry().add(bindFloat("con_font", &font_, "The console's and the overlay's font size, in points", 13, 6, 48));
+    console_.registry().add(bindFloat("con_font", &font_, "The console's font size, in points", 13, 6, 48));
     if (live_) {
         const std::string dir = configDir();
         if (!dir.empty()) input_.useHistoryFile(dir + "/console_history.txt");

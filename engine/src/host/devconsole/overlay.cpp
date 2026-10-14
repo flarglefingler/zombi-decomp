@@ -40,12 +40,29 @@ std::string objectName(const big::Library& library, zd_OBJ* object) {
 }  // namespace
 
 Overlay::Overlay(Console& console, const ViewerLink& link) : console_(console), link_(link) {
-    console.registry().add(bindInt("dev_overlay", &mode_,
-        "0 off; 1 build; 2 player/world; 3 frame times, diagnostics and warnings; 4 zombie labels; 5 diagnostics + labels", 0, 0, 5));
+    auto groups = bindString("dev_overlay", &selection_,
+        "0-5 presets, off/all, or comma-separated build,info,scene,profiler,logs,zombinfo");
+    groups.defaultValue = "0";
+    groups.validate = [](const std::string& value, std::string& error) {
+        if (overlay_group::parse(value)) return true;
+        error = "wants 0-5, off/all, or build,info,scene,profiler,logs,zombinfo (comma-separated)";
+        return false;
+    };
+    groups.set = [this](const std::string& value) {
+        selection_ = value;
+        groups_ = *overlay_group::parse(value); // validated by the registry
+        labelLayout_.clear();
+        zombiesAge_ = 1e9f;
+    };
+    console.registry().add(std::move(groups));
+    console.registry().add(bindFloat("dev_overlay_scale", &scale_,
+        "Overlay size relative to 13-point text; independent of con_font", 1, .5f, 2));
+    console.registry().add(bindBool("dev_entity_lines", &entityLines_,
+        "Draw connector lines from zombie labels to their anchors", false));
     console.registry().add(bindFloat("dev_entity_distance", &entityDistance_,
-        "Overlay 4/5: maximum zombie label distance in metres (1 m exit margin)", 40, 1, 500));
+        "Zombie labels: maximum zombie label distance in metres (1 m exit margin)", 40, 1, 500));
     console.registry().add(bindInt("dev_entity_limit", &entityLimit_,
-        "Overlay 4/5: maximum labels; visible labels keep priority, new labels nearest first", 12, 1, 64));
+        "Zombie labels: maximum labels; visible labels keep priority, new labels nearest first", 12, 1, 64));
 }
 
 void Overlay::frame(f32 dt) {
@@ -54,7 +71,7 @@ void Overlay::frame(f32 dt) {
     const f32 ms = dt * 1000.0f;
     frameMs_ = measured_ ? frameMs_ + (ms - frameMs_) * 0.05f : ms;  // about 20 frames' memory
     measured_ = true;
-    if (diagnostics()) {
+    if (has(overlay_group::profiler)) {
         frameHistory_[historyNext_] = ms;
         historyNext_ = (historyNext_ + 1) % frameHistory_.size();
         historyCount_ = std::min(historyCount_ + 1, frameHistory_.size());
@@ -65,9 +82,8 @@ void Overlay::frame(f32 dt) {
 
 std::vector<std::string> Overlay::lines() {
     std::vector<std::string> out;
-    if (!on()) return out;
-    out.push_back("ZOMBI " + buildInfo());
-    if (mode_ == 1) return out;
+    if (has(overlay_group::build)) out.push_back("ZOMBI " + buildInfo());
+    if (!has(overlay_group::info)) return out;
     out.push_back(measured_ ? format("fps: %.0f  frame: %.2f ms", frameMs_ > 0 ? 1000.0f / frameMs_ : 0.0f, frameMs_)
                             : std::string("fps: --  frame: -- ms"));
     out.push_back("level: " + link_.level);
@@ -124,10 +140,7 @@ std::vector<std::string> Overlay::lines() {
             }
         }
     }
-    if (player && player->sessionStarted()) {
-        refreshZombies();
-        out.push_back(zombieLine_);
-    }
+    if (player && player->sessionStarted()) out.push_back(zombieLine_);
     std::string time = format("time: %.2f s", time_::TIME_Get());
     if (timescale_ && *timescale_ != 1.0f) time += format("  timescale: %g", *timescale_);
     out.push_back(time);
@@ -188,6 +201,15 @@ f32 panel(TextRenderer& text, f32 x, f32 y, f32 width, f32 bottom, f32 pad,
 }  // namespace
 
 f32 Overlay::drawDiagnostics(TextRenderer& text, f32 x, f32 y, f32 width, f32 bottom, f32 pad) {
+    if (has(overlay_group::profiler)) y = drawProfiler(text, x, y, width, bottom, pad);
+    if (has(overlay_group::logs)) {
+        if (has(overlay_group::profiler)) y += pad;
+        y = drawWarnings(text, x, y, width, bottom, pad);
+    }
+    return y;
+}
+
+f32 Overlay::drawProfiler(TextRenderer& text, f32 x, f32 y, f32 width, f32 bottom, f32 pad) {
     const f32 lh = text.lineHeight();
     std::vector<std::string> timing;
     if (historyCount_) {
@@ -230,7 +252,10 @@ f32 Overlay::drawDiagnostics(TextRenderer& text, f32 x, f32 y, f32 width, f32 bo
                 cpu.push_back(format("%-15s: %7.2f", core::perf::names[slot], sample[slot]));
         } else cpu.push_back("samples: 0");
     } else cpu.push_back("profiling: off");
-    y = panel(text, x, y, width, bottom, pad, "CPU (ms, previous frame)", cpu) + pad;
+    return panel(text, x, y, width, bottom, pad, "CPU (ms, previous frame)", cpu);
+}
+
+f32 Overlay::drawWarnings(TextRenderer& text, f32 x, f32 y, f32 width, f32 bottom, f32 pad) {
     std::vector<std::string> warnings;
     for (auto it = console_.lines().rbegin(); it != console_.lines().rend() && warnings.size() < 4; ++it)
         if (it->level == Level::Warn || it->level == Level::Error)
@@ -315,11 +340,13 @@ void Overlay::drawEntities(TextRenderer& text, u32 width, u32 height, f32 top, f
                           {190, 190, 190, 150});
     };
     for (const auto& p : placed) obstacles.push_back(p.box);
-    for (const auto& p : placed) {
-        const f32 ex = std::clamp(p.x, p.box.x, p.box.x + p.box.w);
-        const f32 ey = std::clamp(p.y, p.box.y, p.box.y + p.box.h);
-        line(p.x, ex, p.y, true);
-        line(p.y, ey, ex, false);
+    if (entityLines_) {
+        for (const auto& p : placed) {
+            const f32 ex = std::clamp(p.x, p.box.x, p.box.x + p.box.w);
+            const f32 ey = std::clamp(p.y, p.box.y, p.box.y + p.box.h);
+            line(p.x, ex, p.y, true);
+            line(p.y, ey, ex, false);
+        }
     }
     for (const auto& p : placed)
         panel(text, p.box.x, p.box.y, p.box.w, f32(height) - pad, pad, p.title, p.details, p.dead ? kMuted : kText);
@@ -328,11 +355,20 @@ void Overlay::drawEntities(TextRenderer& text, u32 width, u32 height, f32 top, f
 
 void Overlay::draw(TextRenderer& text, u32 width, u32 height, f32 top, f32 scale) {
     const f32 cw = text.charWidth(), lh = text.lineHeight(), pad = std::round(8 * scale);
-    if (width < 4 * pad || height <= top + 2 * pad + lh) return;
+    if (!on() || width < 4 * pad || height <= top + 2 * pad + lh) return;
+    if (cw != lastCharWidth_ || lh != lastLineHeight_) {
+        // Cached widths/offsets use pixels; shrinking must not retain the old larger boxes.
+        labelLayout_.clear();
+        lastCharWidth_ = cw;
+        lastLineHeight_ = lh;
+    }
+    if ((has(overlay_group::info) || labels()) && link_.player && link_.player->sessionStarted())
+        refreshZombies();
     auto status = lines();
-    const std::string title = status.front();
-    status.erase(status.begin());
-    if (diagnostics()) {
+    const bool showStatus = !status.empty() || has(overlay_group::scene);
+    const std::string title = status.empty() ? "scene" : status.front();
+    if (!status.empty()) status.erase(status.begin());
+    if (has(overlay_group::scene)) {
         status.push_back(format("output: %ux%u px  worlds: %zu", width, height, link_.worlds.size()));
         if (link_.camera) {
             const auto& c = link_.camera();
@@ -359,10 +395,11 @@ void Overlay::draw(TextRenderer& text, u32 width, u32 height, f32 top, f32 scale
     if (diagnostics() && width >= 98 * cw + 6 * pad)
         panelWidth = std::min(panelWidth, width - 50 * cw - 5 * pad);
     const f32 bottom = height - pad;
-    const f32 leftBottom = panel(text, pad, top + pad, panelWidth, bottom, pad, title, status);
-    std::vector<LabelBox> obstacles{{pad, top + pad, panelWidth, leftBottom - top - pad}};
+    const f32 leftBottom = showStatus ? panel(text, pad, top + pad, panelWidth, bottom, pad, title, status) : top;
+    std::vector<LabelBox> obstacles;
+    if (showStatus) obstacles.push_back({pad, top + pad, panelWidth, leftBottom - top - pad});
     if (diagnostics()) {
-        const bool beside = width - panelWidth - 3 * pad >= 48 * cw;
+        const bool beside = showStatus && width - panelWidth - 3 * pad >= 48 * cw;
         const f32 x = beside ? width - std::min(54 * cw + 2 * pad, width - panelWidth - 3 * pad) - pad : pad;
         const f32 w = beside ? width - x - pad : std::min(f32(width) - 2 * pad, 54 * cw + 2 * pad);
         const f32 y = beside ? top + pad : leftBottom + pad;

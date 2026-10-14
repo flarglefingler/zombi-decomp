@@ -3,6 +3,7 @@
 
 #include "cob/cob.h"
 #include "pilot/nav_mesh_manager.h"
+#include "render/debug_collision.h"
 
 namespace render {
 
@@ -144,7 +145,8 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
 // frame: each face tinted green where it's ground for the player (|up · n| ≥ cos 47°, a ceiling
 // too), orange where it's a wall, blue on a COB the player crosses (crossable 0x2), grey on an
 // inactive object; a translucent fill and a wireframe. 1 tests the scene's depth, 2 draws through
-// everything (debug.collision). The meshes are built the first frame they're drawn.
+// everything (debug.collision). COB geometry is cached; its placement and the MOTION shapes
+// are read each enabled frame.
 void Renderer::Impl::setCollision(const cob::World* world) {
     collisionWorld = world;
     collisionMeshes.clear();
@@ -152,10 +154,23 @@ void Renderer::Impl::setCollision(const cob::World* world) {
 }
 
 bool Renderer::Impl::ensureCollision() {
-    if (collisionBuilt) return !collisionMeshes.empty();
+    dynamicCollisionMesh.count = 0;
+    if (dynamicCollisionWorld) {
+        const auto vertices = dynamicCollisionVertices(*dynamicCollisionWorld);
+        if (!vertices.empty()) {
+            // A fresh buffer per submitted frame: the GPU may still be reading the previous one.
+            dynamicCollisionMesh.vertices = [device newBufferWithBytes:vertices.data()
+                                                length:vertices.size() * sizeof(CollisionVertex)
+                                                options:MTLResourceStorageModeShared];
+            dynamicCollisionMesh.count = u32(vertices.size());
+            copyMatrix(core::Mat4::identity(), dynamicCollisionMesh.model);
+        }
+    }
+    auto ready = [&] { return (!collisionMeshes.empty() || dynamicCollisionMesh.count) && makeCollisionPipeline(); };
+    if (collisionBuilt) return ready();
     collisionBuilt = true;
     const cob::World* world = collisionWorld;
-    if (!world) return false;
+    if (!world) return ready();
     struct Vertex {
         f32 position[3];
         u8 color[4];
@@ -187,6 +202,7 @@ bool Renderer::Impl::ensureCollision() {
         }
         if (vertices.empty()) continue;
         CollisionMesh m;
+        m.instanceIndex = &inst - world->instances.data();
         m.vertices = [device newBufferWithBytes:vertices.data() length:vertices.size() * sizeof(Vertex)
                                         options:MTLResourceStorageModeShared];
         m.count = u32(vertices.size());
@@ -198,9 +214,9 @@ bool Renderer::Impl::ensureCollision() {
         collisionMeshes.clear();
         return false;
     }
-    LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles", debug.collision, collisionMeshes.size(),
-             triangles);
-    return !collisionMeshes.empty();
+    LOG_INFO("renderer: ZD_SHOW_COLLISION=%u, %zu collision objects, %zu triangles, %u dynamic triangles", debug.collision,
+             collisionMeshes.size(), triangles, dynamicCollisionMesh.count / 3);
+    return ready();
 }
 
 // The overlays' pipeline (zd/debug/collision.metal): a tinted fill or a wireframe, blended over
@@ -373,16 +389,23 @@ void Renderer::Impl::encodeCollision(id<MTLCommandBuffer> cb, MTLRenderPassDescr
     };
     for (int wire = 0; wire < 2; wire++) {
         [enc setTriangleFillMode:wire ? MTLTriangleFillModeLines : MTLTriangleFillModeFill];
-        for (const CollisionMesh& m : collisionMeshes) {
+        auto draw = [&](const CollisionMesh& m, bool dynamic) {
+            if (!m.count) return;
             Uniforms u{};
-            worldViewProj(m.model, u.modelViewProj);
+            if (!dynamic && collisionWorld && m.instanceIndex < collisionWorld->instances.size()) {
+                f32 model[16];
+                copyMatrix(collisionWorld->instances[m.instanceIndex].matrix.toMat4(), model);
+                worldViewProj(model, u.modelViewProj);
+            } else worldViewProj(m.model, u.modelViewProj);
             u.tint[0] = wire ? 0.0f : 0.22f;
             u.tint[1] = 0.85f;
             [enc setVertexBuffer:m.vertices offset:0 atIndex:0];
             [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:1];
             [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:m.count];
-        }
+        };
+        for (const CollisionMesh& m : collisionMeshes) draw(m, false);
+        draw(dynamicCollisionMesh, true);
     }
     [enc endEncoding];
 }

@@ -47,6 +47,7 @@ std::vector<std::string> Registry::complete(const std::string& prefix) const {
 }
 
 bool checkValue(const zd_ConVar& var, const std::string& in, std::string& out, std::string& error) {
+    if (var.validate && !var.validate(in, error)) return false;
     switch (var.type) {
         case zd_ConVar::Type::Bool: {
             const std::string v = lower(in);

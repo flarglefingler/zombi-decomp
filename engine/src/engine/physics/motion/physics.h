@@ -39,6 +39,7 @@ public:
 
     // 0x645820: world 0 (Main) or 1 (Zde)
     PhysicsWorld& world(u32 index) { return *worlds_[index]; }
+    const PhysicsWorld& world(u32 index) const { return *worlds_[index]; }
     size_t worldCount() const { return worlds_.size(); }
 
     // 0x647E00(1): unless paused (+0x20, +0x21), each world's step (0x7317A0) with stepDt, then

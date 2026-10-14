@@ -7,6 +7,7 @@
 #include "core/math.h"
 #include "devconsole/console.h"
 #include "devconsole/label_layout.h"
+#include "devconsole/overlay_groups.h"
 #include "devconsole/text_renderer.h"
 #include "devconsole/viewer_link.h"
 
@@ -19,7 +20,8 @@ class Overlay {
 public:
     Overlay(Console& console, const ViewerLink& link);
 
-    bool on() const { return mode_ != 0; }
+    bool on() const { return groups_ != 0; }
+    f32 scale() const { return scale_; }
     // Every live frame: the real frame time, for the frame rate
     void frame(f32 dt);
     // The lines as they are now
@@ -30,14 +32,21 @@ public:
     void setTimescale(const f32* timescale) { timescale_ = timescale; }
 
 private:
-    bool diagnostics() const { return mode_ == 3 || mode_ == 5; }
-    bool labels() const { return mode_ >= 4; }
+    bool has(u32 group) const { return (groups_ & group) != 0; }
+    bool diagnostics() const { return has(overlay_group::profiler | overlay_group::logs); }
+    bool labels() const { return has(overlay_group::zombinfo); }
     void refreshZombies();
     f32 drawDiagnostics(TextRenderer& text, f32 x, f32 y, f32 width, f32 bottom, f32 pad);
+    f32 drawProfiler(TextRenderer& text, f32 x, f32 y, f32 width, f32 bottom, f32 pad);
+    f32 drawWarnings(TextRenderer& text, f32 x, f32 y, f32 width, f32 bottom, f32 pad);
     void drawEntities(TextRenderer& text, u32 width, u32 height, f32 top, f32 pad, std::vector<LabelBox> obstacles);
     const Console& console_;
     const ViewerLink& link_;
-    i32 mode_ = 0;
+    std::string selection_ = "0";
+    u32 groups_ = 0;
+    f32 scale_ = 1;
+    f32 lastCharWidth_ = 0, lastLineHeight_ = 0;
+    bool entityLines_ = false;
     i32 entityLimit_ = 12;
     f32 entityDistance_ = 40;
     f32 frameMs_ = 0;      // smoothed

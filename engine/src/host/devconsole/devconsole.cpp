@@ -26,10 +26,18 @@ struct DevConsole::Impl {
         console.pollLog();
         if (!view.visible() && !overlay.on()) return;
         const f32 scale = view.pixelScale();
-        text.begin(width, height, view.fontPixels(scale));
-        const f32 panelBottom = view.draw(text, width, height, scale);
-        if (overlay.on()) overlay.draw(text, width, height, panelBottom, scale);
-        text.draw(commandBuffer, texture);
+        f32 panelBottom = 0;
+        if (view.visible()) {
+            text.begin(width, height, view.fontPixels(scale));
+            panelBottom = view.draw(text, width, height, scale);
+            text.draw(commandBuffer, texture);
+        }
+        if (overlay.on()) {
+            const f32 overlayScale = scale * overlay.scale();
+            overlayText.begin(width, height, 13 * overlayScale);
+            overlay.draw(overlayText, width, height, panelBottom, overlayScale);
+            overlayText.draw(commandBuffer, texture);
+        }
     }
 
     Console console;
@@ -37,6 +45,7 @@ struct DevConsole::Impl {
     View view;
     Overlay overlay;
     TextRenderer text;
+    TextRenderer overlayText;  // separate atlas: overlay size does not change the console's font
     std::unique_ptr<RenderCommands> render;  // (attach: they need the renderer and the session)
     std::unique_ptr<GameCommands> game;
     std::unique_ptr<Handler> handler;

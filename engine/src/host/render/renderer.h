@@ -16,6 +16,9 @@ struct ParticleItem;
 namespace cob {
 class World;
 }
+namespace mot {
+class World;
+}
 namespace fire {
 class Player;
 }
@@ -100,6 +103,8 @@ public:
     // (debug.mm); their meshes are built the first frame they're drawn. The world must outlive the
     // renderer's use.
     void setCollision(const cob::World* world);
+    // Live rigid/keyframed MOTION shapes, read each col_show frame; same lifetime contract.
+    void setDynamicCollision(const mot::World* world);
     // Debugging (DebugSettings::navMesh and navLayer, ZD_SHOW_NAVMESH=<layer>;
     // ZD_NAVMESH_DEPTH=0 draws through everything): the registered navmeshes of that layer drawn
     // over every frame, tinted by their triangles' flags, and `path` (a path's points) in red

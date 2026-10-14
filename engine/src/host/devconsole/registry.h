@@ -32,6 +32,8 @@ struct zd_ConVar {
     f64 min = -1e300, max = 1e300;  // a number's range
     std::function<std::string()> get;
     std::function<void(const std::string&)> set;  // gets a value checked against the type and range
+    // Optional additional constraint; false leaves the current value intact and reports error.
+    std::function<bool(const std::string&, std::string& error)> validate;
 };
 
 using Args = std::vector<std::string>;  // a command's words after its name

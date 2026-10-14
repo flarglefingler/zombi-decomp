@@ -1086,18 +1086,21 @@ struct Renderer::Impl {
     void pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const std::vector<DrawItem>& extra);
     void pickWithMeshParticles(const Camera& cam, u32 w, u32 h, u32 x, u32 y);
 
-    // ZD_SHOW_COLLISION (debug.mm, debug.collision): the COB meshes over the finished frame. 0 off,
-    // 1 depth-tested against the scene, 2 through everything; the meshes built the first frame
-    // they're drawn
+    // ZD_SHOW_COLLISION (debug.mm, debug.collision): COB and live MOTION shapes over the finished
+    // frame. 0 off, 1 depth-tested, 2 through everything. COB geometry is cached; its placement
+    // and the dynamic shapes are read each enabled frame.
     const cob::World* collisionWorld = nullptr;
+    const mot::World* dynamicCollisionWorld = nullptr;
     bool collisionBuilt = false;
     bool ensureCollision();
     struct CollisionMesh {
         id<MTLBuffer> vertices;  // three per triangle, mesh space, with the face's tint
         u32 count = 0;
         f32 model[16];           // the COB object's matrix
+        size_t instanceIndex = 0; // current COB placement; no cached object pointer
     };
     std::vector<CollisionMesh> collisionMeshes;
+    CollisionMesh dynamicCollisionMesh; // rebuilt from live shapes only while col_show is enabled
     id<MTLRenderPipelineState> collisionPipeline;
     id<MTLDepthStencilState> collisionDepthTest, collisionDepthAlways;
     void setCollision(const cob::World* world);
