@@ -159,9 +159,9 @@ void SaveManager::init() {
         optionIntSet("resolutionW", 1280);
         optionIntSet("resolutionH", 720);
         optionIntSet("volume", 100);
-        optionBoolSet("fullscreen", true);
-        optionBoolSet("VSync", true);
+        optionBoolSet("fullscreen", true);  // (category 2 clears +0x1C / +0x1D: antialiasing, VSync)
         optionBoolSet("noSubtitles", true);
+        optionBoolSet("PS4PrepperOnController", true);  // category 3's +7
     }
     // The display and languages the game runs with: the save's command-line block as the launch
     // read it (the live options' +0x53..+0x64)

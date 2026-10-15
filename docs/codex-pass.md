@@ -51,7 +51,7 @@ item only after checking the behavior described here.
 | CP11 | Open | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
 | CP12 | Open | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
 | CP13 | Open — verify implementation | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
-| CP14 | Open — verify implementation — Owner: Claude (2026-10-14) | **Settings/menu details:** retest selection fade before panel change, hit regions, brightness helper text, stale percentage after Back, saved fullscreen at launch and vsync. Split any reproduced failures in this log. |
+| CP14 | **Fixed — Claude, 2026-10-14** (live window check of the launch presentation left) | **Settings/menu details:** the selection's transition before a page change (`+0x21C`/`+0x220`, 0.7 s, `0x101AFAD0`), the rows' hit regions (`0x10006CC0`) and the brightness row's text (rank `0x46`, as `0x101A9B00`) follow the DLL; Back empties the value strip (`0x10008740(-1)`); the display's DEFAULT and a new global's defaults now clear vsync and antialiasing (`0x1018E490` category 2; antialiasing was written as an integer into its bool). The launch's saved fullscreen goes through the universe's presentation (T115). See the log. |
 | CP15 | Open — verify implementation — Owner: Claude (2026-10-14) | **Start/menu audio and prompts:** immediate music, Enter cue, start/continue zombie cue and required prompts. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. |
 | CP16 | Open | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
 | CP17 | **Resolved with CP09** | **General EVE reinit (T121):** the traced reset is required for repeated loading movies. The extended Nightmare check proves mission 19 objective 1 validates after the reset wake-up releases the world (frame 713, previously 431), then mission 1 objective 1 activates. The earlier short check mistook a delay for suppression. This closes the reinit portion of T121; its cancel call-site inference stays open. |
@@ -158,3 +158,11 @@ item only after checking the behavior described here.
   (`0x10009A60` and its readers), one list builder (`0x100060C0` … `0x10006550`) and one popup
   event for every page. Checked with the `ui_menu_*` cases (wrap and clamp, held repeat, hover and
   value strip, scroll clicks, the pointer's flag); details in the commit.
+- **2026-10-14 — CP14.** Retested on the `ui_menu_*` traces: the 0.7 s transition frame before
+  each page change, the row and zone hit regions (`ui_menu_hover_value`), the brightness row's
+  description (rank `0x46`, `0x101A9B00`) and the empty strip on Back (`0x10008740(-1)`, sent
+  before the options list returns) match the DLL. Reproduced and fixed: `0x1018E490`'s display
+  category clears `+0x1C`/`+0x1D` (antialiasing, VSync) while ours set VSync and wrote
+  `antialiasing` as an integer; a new global (`-1`, all six categories) starts with VSync off and
+  `PS4PrepperOnController` on (`ui_menu_display_default`). Not checked: the saved fullscreen in a
+  windowed launch (the presentation call is traced, T115; the host window wasn't run).

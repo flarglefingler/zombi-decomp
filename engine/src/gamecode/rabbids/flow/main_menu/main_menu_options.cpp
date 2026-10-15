@@ -218,14 +218,17 @@ void MainMenu::optionsReset(i32 category) {
         s->optionIntSet("mouseSensitivity", 50);
         s->optionBoolSet("invertMouse", false);
         break;
-    case 2:
+    case 2:  // +4 0, the brightness 60 (0x1018E860), +0x1C / +0x1D 0 (a u16), +0x18 60, +0x28 1, +5 1,
+             // 1280x720 then the display's first mode (lynutils::DisplayInterface vt+0x34), if any
         s->optionBoolSet("noCrosshair", false);
-        s->optionBoolSet("noSubtitles", true);
-        s->optionBoolSet("fullscreen", true);
-        s->optionBoolSet("VSync", true);
-        s->optionIntSet("FOV", 60);
         s->optionIntSet("brightness", 60);
-        s->optionIntSet("antialiasing", 0);
+        s->optionBoolSet("antialiasing", false);
+        s->optionBoolSet("VSync", false);
+        s->optionIntSet("FOV", 60);
+        s->optionBoolSet("fullscreen", true);
+        s->optionBoolSet("noSubtitles", true);
+        s->optionIntSet("resolutionW", 1280);
+        s->optionIntSet("resolutionH", 720);
         if (g_lynutils_DisplayInterface) {
             const auto modes = g_lynutils_DisplayInterface->zd_DisplayModesGet();
             if (!modes.empty()) {
@@ -234,9 +237,11 @@ void MainMenu::optionsReset(i32 category) {
             }
         }
         break;
-    case 3:  // the output (+0x40) 0, the volume (+0x2C) 100 (the music test's restart: not mirrored)
+    case 3:  // the output (+0x40) 0 (slib::ai vt+0x28(0)), the volume (+0x2C) 100 (vt+0x2C(0)), +7 1; (the
+             // output test's restart, +0x44 / +0x48: not mirrored)
         s->optionIntSet("soundOutput", 0);
         s->optionIntSet("volume", 100);
+        s->optionBoolSet("PS4PrepperOnController", true);
         break;
     default:
         return;
