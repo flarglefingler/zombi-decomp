@@ -578,6 +578,8 @@ TEXTS=(
   "props_support_supermarket|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 202.0,183.0,2.2,194 --input 300~. --every 300 --motion-support PHY"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
+  # the Safe House loudspeaker's voices inherit their model set's aux sends: the room's reverb (aux 0) and aux 1
+  "sound_intercom_sends|zd_sound --inspect-set VO_ACT2_M04_WORL_02_PREP_SAF_0006870"
   "sound_room_reverb|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set GPE_Alarm_Warning --source -80,4,59 --source-only --camera -76,4,59 --stop-source-at 3.3 --seconds 4.25 --render /tmp/zdecomp-regress-sound-room-reverb.wav"
   "ambience_area_boundaries|check_area_ambience.py"
   "nursery_followups|check_nursery_followups.py"

@@ -21,18 +21,20 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
     snd::System* sound = event.owner()->world().eventSound();
     if (!sound) return;
     const EventSoundCue& c = it->cues[cue];
+    // The instance follows the track's object (slib::ai vt+0x90 with the track's +8, 0xC32AF0: its
+    // localizer takes the object's position), the event's own object when the track binds none
+    // (0x6FE970): an in-world video's sound plays at its monitor. None resolved: not positioned.
+    obj::GameObject* target = event.targetObject(track);
     if ((event.transport().state(track).flags & 4) == 0 && c.resourceKey) {
         if (instance_) sound->stop(instance_);
         snd::PlayParams params;
-        if (obj::GameObject* target = event.targetObject(track); target && target != event.owner()) {
+        if (target) {
             params.positioned = true;
             params.position = target->zd_PosGet();
         }
         instance_ = sound->play(c.resourceKey, c.slibType, params);
     }
-    if (instance_)
-        if (obj::GameObject* target = event.targetObject(track); target && target != event.owner())
-            sound->setPosition(instance_, target->zd_PosGet());
+    if (instance_ && target) sound->setPosition(instance_, target->zd_PosGet());
 }
 
 void SoundTrack::stop(EventModifier& event) {

@@ -210,7 +210,17 @@ track starts `Cine_00_Intro_SMX.smx`, type 5. The rebirth video likewise starts
 `CineEVT_Mus_Rebirth.set` and `SMX_CINE.smx` at frame zero. `zd_bink --tracks`
 prints these timed cues beside the video cues. The event runtime now plays each
 cue through its SLib type and stops its prior track instance when replaced
-(`0x788130`/`0x790E40`).
+(`0x788130`/`0x790E40`). **Where it plays** (`0x839CD0`): the new instance follows
+the track's object (`slib::ai` vt+`0x90`, `0xC32AF0`, with the object `0x6FE970`
+resolved into the track's `+8`), which is the event's own object when the track
+binds none (object index `0xFFFF`); nothing resolved, it isn't positioned. So an
+in-world video's sound plays at its event object by the monitors: the Safe House
+CCTV events' (track 9, unbound) sets are on bus 11 (GPE) with a distance pan
+(channel modes `0x30000`) and a type-24 low-pass on a distance curve, and the
+clips have no audio of their own (below). The engine had positioned only the
+bound tracks' sounds, so the monitors' played unpanned and unfiltered wherever
+the player stood (since 2026-10-15 every track's; `video_cctv_event` prints
+where each plays).
 
 The Bink lists are not video-only timelines. The intro has five tracks (two
 sound, one video, one `.oli`/dialogue, one stock-effect); its video, voice
