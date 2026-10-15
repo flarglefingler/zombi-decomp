@@ -4,7 +4,6 @@
 
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/bunny/bunny_actor.h"
-#include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/paf.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -110,12 +109,12 @@ void zd_BehaviourPunch::hitWindow() {
         }
     }
     if (!connects) return;
-    // 0x10010780 to the target's first-person puppet's modifier of rank 0: type 0x1008001, the
-    // zombie's sight, the damage, no impulse, the zombie as sender, at its position, weapon −1, a
-    // default part (0x1001D380(0))
-    const Puppet* tp = t->puppet();
-    const Puppet* first = tp;
-    if (const auto* fps = dynamic_cast<const HumanPuppetFPS*>(tp)) first = fps->puppetOfType(0);
+    // 0x10010780 to the modifier of rank 0 of the target's puppet's kind 0 (+0xBC vt+0x94(0): the
+    // puppet itself, a player's third person's while it's swapped in): type 0x1008001, the zombie's
+    // sight, the damage, no impulse, the zombie as sender, at its position, weapon −1, a default
+    // part (0x1001D380(0))
+    Puppet* tp = t->puppet();
+    const Puppet* first = tp ? tp->puppetOfKind(0) : nullptr;
     zd_MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
     const core::Vec3 pos = owner_->object->zd_PosGet();
     zd_PafSend(target, 0x1008001, owner_->object->zd_SightGet(), damage_, 0.0f, owner_, pos, -1, 0, 0, zd_PafBodyPart{},

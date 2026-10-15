@@ -313,6 +313,9 @@ TEXTS=(
   "player_torch_pause|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 30~.;30~F;600~.;1~Esc;300~.;1~Esc;240~. --every 120 --torch --inventory"
   # the backpack's kneel puts the third-person puppet in: the torch at its Head with the third person's offsets, its fill
   "player_torch_third|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --torch-full --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --torch"
+  # the kneel's return after looking down: the third person's puppet is the actor's, so no landing on the way back and the
+  # backpack's end levels the view (vt+0x94(0)'s puppet in either person)
+  "player_kneel_return|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --torch-full --give-item 520,1,30 --give-item 532,1,40 --input 30~.~0,40;170~.;1~Tab;150~.;1~Tab;150~. --every 25 --sound"
   "player_footsteps|zd_player --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --input 10~.;240~W --every 30 --sound"
   "player_aim_footsteps|zd_player --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --give WPN_HandGunBrowningMP_Entity --input 80~.;240~W+RMB --every 20 --sound"
   "player_landing|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.72,-5.064,59.373,91.65 --input 60~. --every 5 --sound"
