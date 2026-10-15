@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "abi/tools.h"
-#include "abi/boot_environment.h"
+#include "bink/boot_environment.h"
 #include "ai/class_registrator.h"
 #include "ai/engine.h"
 #include "ai/interface_registry.h"
@@ -111,7 +111,8 @@ public:
     // state. Its flow requests m_OutgameWog on entering state 8.
     void startFrontEnd();
     void frontEndFrame(f32 dt, const io::Input& input);
-    void bootSequenceReadySet(bool ready) { bootEnvironment_.zd_SequenceReadySet(ready); }
+    // The BootSequence (the retail boot's logos) the gamecode's user wait asks about (0xB95950)
+    void bootSequenceSet(const bink::Startup* startup) { bootEnvironment_.sequenceSet(startup); }
     void runToPlay(f32 dt, const std::function<void(u32)>& onFrame = {});
     // How many frames the start ran
     u32 startFrames() const { return startFrames_; }
@@ -398,7 +399,7 @@ private:
     std::vector<std::unique_ptr<motion::Modifier>> levelMotion_;  // setLevelMotion's
     std::vector<u32> levelMotionWorlds_;  // each one's world
     ai::ClassRegistrator classes_;
-    bootEnvironment::Host bootEnvironment_;
+    bink::BootEnvironment bootEnvironment_;
     lyn::UserManager users_;
     cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
     wor::Objects objects_;

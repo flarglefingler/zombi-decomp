@@ -383,7 +383,7 @@ type-2 five-second image phase and type-4 handoff. The first names key
 `0xBC1F10` advances the table, calls `0xBC1DD0` to open each video and
 `0xBC1E10` to wait for completion or skip. The DLL flow's logo state 7
 (`0x1019D290`) merely posts event 6 once its `+0x84` bit `0x400` is clear;
-the boot videos therefore belong to the EXE's startup layer.
+the boot videos therefore belong to the EXE's startup layer. The DLL's user wait (`0x1019D2B0`) asks `bootEnvironment::Interface` vt+`0x38` (`0xB95950`) whether the sequence is done: true without a sequence player (`+0xC`) or at the type-4 entry (`0xBC1ED0`); the engine's `bink::BootEnvironment` answers from `bink::Startup`, which the viewer's retail boot hands it (none for zd_player).
 The type-2 entry names `LaunchScreen.tex` (`0xCCC00C00`) and lasts five
 seconds. Its image alpha begins at zero, rises by 15 each update to 255,
 and falls by 15 after elapsed time passes four seconds (`0xBC1F10`).

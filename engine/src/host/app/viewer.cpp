@@ -546,6 +546,7 @@ public:
     void setRetailBoot(const big::Library& library, snd::Mixer* mixer) {
         retailBoot_ = true;
         startup_ = std::make_unique<bink::Startup>(library, mixer);
+        play_.player->bootSequenceSet(startup_.get());
     }
     void setHud(fire::Player* player, bool plays) {
         hud_ = player;
