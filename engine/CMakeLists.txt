@@ -53,6 +53,7 @@ add_library(zd_engine STATIC
   src/engine/video/bink/boot_environment.cpp
   src/engine/ai/ai/instance.cpp
   src/engine/ai/ai/reflection_files.cpp
+  src/engine/ai/ai/config.cpp
   src/engine/ai/ai/modifier.cpp
   src/engine/ai/ai/class_registrator.cpp
   src/engine/ai/ai/curves.cpp
@@ -323,6 +324,7 @@ add_library(zd_engine STATIC
   src/engine/ui/fire/font.cpp
   src/engine/ui/fire/manager_file.cpp
   src/engine/ui/fire/manager.cpp
+  src/engine/ui/fire/localizer.cpp
   src/engine/ui/fire/dps_registry.cpp
   src/engine/ui/fire/interface.cpp
   src/engine/ui/fire/display_list/display_object.cpp
@@ -586,6 +588,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/missions/mission_manager.cpp
   src/gamecode/rabbids/missions/mission_display.cpp
   src/gamecode/rabbids/managers/game_manager_items.cpp
+  src/gamecode/rabbids/hud/fire_localizer.cpp
   src/gamecode/rabbids/hud/fire_manager.cpp
   src/gamecode/rabbids/managers/shape_manager.cpp
   src/gamecode/rabbids/player/human_puppet_fps_lower_body.cpp

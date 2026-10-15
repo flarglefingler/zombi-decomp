@@ -18,6 +18,7 @@
 #include "big/archive.h"
 #include "core/math.h"
 #include "fire/interface.h"
+#include "fire/localizer.h"
 #include "fire/manager.h"
 #include "io/input.h"
 #include "io/pad.h"
@@ -474,6 +475,9 @@ private:
     ai::InterfaceRegistry registry_;
     std::unique_ptr<ai::Library> library_;
     zd_RabbidsTools* tools_ = nullptr;
+    // FIRe's localizer (the FIR modifier's) with the gamecode's FireLocalizer: after the library, so
+    // that its instance goes before the library does
+    fire::Localizer fireLocalizer_;
     void frameRun(f32 dt, const io::Input& input);
     // [I] The objects of a kit world whose AI is one of `classes`, loaded into the world (the game
     // loads the whole kit worlds; docs/deviations.md T10); how many.

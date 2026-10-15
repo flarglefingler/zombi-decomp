@@ -33,6 +33,7 @@
 #include "rabbids/managers/enum_skin_set_manager.h"
 #include "rabbids/managers/enum_textile_set_manager.h"
 #include "rabbids/managers/material_association_manager.h"
+#include "rabbids/hud/fire_localizer.h"
 #include "rabbids/hud/fire_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
@@ -212,6 +213,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Effect_Explosion>();          // 0x10042610 (and Effect_Zone, 0x1003DAF0, its base)
     registerClass<GameManager>();               // 0x1028A1F0
     registerClass<FireManager>();               // 0x102F3760
+    registerClass<FireLocalizer>();             // 0x1024FA40
     registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670
     registerClass<GFX_LightAnim>();              // 0x1013D520
     registerClass<SFXManager>();                // 0x1028F060
