@@ -132,6 +132,9 @@ void Renderer::Impl::pick(const Camera& cam, u32 w, u32 h, u32 x, u32 y, const s
                                                         d.uniforms.lmOffset[1], d.uniforms.lmOffset[2])
               : d.uniforms.params[0] > 0 ? core::format(", SH %.2f %.2f %.2f", d.uniforms.sh[0], d.uniforms.sh[1], d.uniforms.sh[2])
                                          : std::string(", ambient only");
+        // its precomputed-light group and the factor this frame scales it by (0x529FF0, 0x5AF630)
+        if (d.uniforms.lmScale[3] > 0 || d.uniforms.params[0] > 0)
+            what += core::format(" (precomputed group %u x%.2f)", unsigned(d.precompGroup), precompFactor(d));
         if (d.cull) what += d.cull == 1 ? ", back faces culled" : ", back faces culled (mirrored)";
         if (d.spotShadow) what += d.spotShadow == 1 ? ", spot shadows: depth batch" : ", spot shadows: material";
         LOG_INFO("  %-22s %-40s %-36s layer %d, zList %u, %s, centre %.1f %.1f %.1f r %.1f%s", all[i].second,

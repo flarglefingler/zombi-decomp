@@ -22,6 +22,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
         v.rimColor[i] = f32((rs.rimColor >> (8 * i)) & 0xFF) / 255.0f;
     }
     v.lightFactor = rs.lightFactor;
+    std::copy(rs.precompGroups, rs.precompGroups + 4, v.precompGroups);
     v.envIntensity = rs.envIntensity;
     v.ao = rs.ao.enabled != 0;
     v.aoContrast = rs.ao.contrast;
@@ -122,6 +123,7 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
         }
         SettingsSource& v = add(rp.params);
         v.volume = true;
+        v.objectKey = rp.objectKey;
         v.worldToLocal = rp.transform.inverse();
         std::copy(rp.params.boxNear, rp.params.boxNear + 3, v.nearBox);
         std::copy(rp.params.boxFar, rp.params.boxFar + 3, v.farBox);
@@ -214,6 +216,7 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
         }
         out.lightFactor = lerp(from.lightFactor, to.lightFactor, b);
         out.envIntensity = lerp(from.envIntensity, to.envIntensity, b);
+        for (int i = 0; i < 4; i++) out.precompGroups[i] = lerp(from.precompGroups[i], to.precompGroups[i], b);
         break;
     case Group::kFog: {  // 0x6AB320: the switch OR'ed until done; values fade from 0 on the side that's off
         out.fog.on = b >= 1.0f ? to.fog.on : (from.fog.on || to.fog.on);
@@ -344,6 +347,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
         std::fill(c.rimColor, c.rimColor + 3, 0.0f);
         std::fill(c.fillColor, c.fillColor + 3, 0.0f);
         c.lightFactor = c.envIntensity = 0;
+        std::fill(c.precompGroups, c.precompGroups + 4, 0.0f);
         for (const Weighted& v : vols) {
             const ViewSettings& s = v.src->settings;
             for (int i = 0; i < 3; i++) {
@@ -353,6 +357,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
             }
             c.lightFactor += v.w * s.lightFactor;
             c.envIntensity += v.w * s.envIntensity;
+            for (int i = 0; i < 4; i++) c.precompGroups[i] += v.w * s.precompGroups[i];  // 0x6A98B0
         }
         break;
     case Group::kFog:  // 0x6AADC0
@@ -565,13 +570,14 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         };
         LOG_INFO("view settings: effects %05X; priorities colours %s, bloom %s, grade %s, noise %s, vignette %s, "
                  "chromatic %s, AA %s, refraction %s (flags %X); bloom threshold %.2f %.2f %.2f %.2f weight %.2f radius %.1f, depth fog %s "
-                 "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f); "
+                 "(bloom x%.2f); saturation %.2f; chromatic %.2f; light factor %.2f, precomputed %.2f %.2f %.2f %.2f; fog %s (density %.0f, max %.2f), colour %.2f %.2f %.2f; smog %s (density %.1f, power %.2f); "
                  "camera %s: clip %.3f..%.0f, object distance %.0f, distance scale %.0f%%",
                  s.effects, info(Group::kColours).c_str(), info(Group::kBloom).c_str(), info(Group::kGrade).c_str(),
                  info(Group::kNoise).c_str(), info(Group::kVignette).c_str(), info(Group::kChromatic).c_str(),
                  info(Group::kAntiAliasing).c_str(), info(Group::kRefraction).c_str(), s.refractionFlags, s.bloomThreshold[0], s.bloomThreshold[1], s.bloomThreshold[2],
                  s.bloomThreshold[3], s.bloomWeight, s.bloomExtra.radius, s.bloomExtra.depthFog ? "on" : "off",
-                 s.bloomExtra.mergeScale, s.saturation, s.chromaticAberration, s.lightFactor, s.fog.on ? "on" : "off",
+                 s.bloomExtra.mergeScale, s.saturation, s.chromaticAberration, s.lightFactor, s.precompGroups[0],
+                 s.precompGroups[1], s.precompGroups[2], s.precompGroups[3], s.fog.on ? "on" : "off",
                  s.fog.density, s.fog.maxFog, s.fog.color[0], s.fog.color[1], s.fog.color[2], s.fog.smog ? "on" : "off",
                  s.fog.smogDensity, s.fog.smogPower, info(Group::kCamera).c_str(), s.camera.near, s.camera.far,
                  s.camera.objectDistance, s.camera.distanceScale);

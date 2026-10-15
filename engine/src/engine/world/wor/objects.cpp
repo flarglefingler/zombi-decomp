@@ -323,6 +323,20 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
+            case rdp::Modifier::kType:
+                // A render-parameter volume (0x7ABCA0): its block, which events set parameters of
+                // (0x83C3F0); not one of the frame's global sources (the volumes' list, 0x747380)
+                try {
+                    auto bytes = library_.read(ref.key);
+                    if (!bytes) throw core::LoadError("not in the archives");
+                    const res::Resource r(std::move(*bytes));
+                    o->modifierAdd(std::make_unique<rdp::Modifier>(ref.key, key, obj::readModifierHeader(r).flags,
+                                                                   wor::parseRenderParams(r).settings, nullptr));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
             default: o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key)); break;
         }
         o->modifiers().back()->setId(modifierId(library_, ref.key));
@@ -701,6 +715,9 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         for (const auto& m : o->modifiers())
             if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()))
                 p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
+            else if (const auto* r = dynamic_cast<const rdp::Modifier*>(m.get()))
+                p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
+                                                     r->settings().precompGroups[2], r->settings().precompGroups[3]};
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (const auto& m : o->modifiers())

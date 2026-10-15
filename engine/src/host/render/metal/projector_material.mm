@@ -95,6 +95,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
     const core::Vec3 axes[3] = {right, up * -1.0f, forward};
     for (int i = 0; i < 3; i++) u.viewI[i][0] = axes[i].x, u.viewI[i][1] = axes[i].y, u.viewI[i][2] = axes[i].z;
     std::copy(d.uniforms.sh, d.uniforms.sh + 16, &u.sh[0][0]);
+    for (int i = 0; i < 16; i++) (&u.sh[0][0])[i] *= precompFactor(d);  // 0x5AF630
     u.features[0] = m.features;
     u.features[1] = d.uniforms.params[0] > 0 ? 1 : 0;  // USE_SH
     u.features[2] = count;                              // USE_PROJ2..4

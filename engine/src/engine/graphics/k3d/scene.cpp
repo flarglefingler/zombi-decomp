@@ -17,7 +17,7 @@
 
 namespace k3d {
 
-bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 out[16]) {
+bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 out[16], u8* group) {
     // 0x4D0570 walks the active clouds in list order. 0xB72310 first tests the point against
     // each cloud's box in the light object's space; 0x4CF790 then looks for a tetrahedron.
     for (const SceneLight& sl : clouds) {
@@ -25,7 +25,10 @@ bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 
         const core::Vec3 q = sl.transform.inverse().transformPoint(p);
         const core::Vec3 h = sl.light->boxHalfSize;
         if (std::fabs(q.x) > h.x || std::fabs(q.y) > h.y || std::fabs(q.z) > h.z) continue;
-        if (sl.light->probeCloud->sample(p, out)) return true;
+        if (sl.light->probeCloud->sample(p, out)) {
+            if (group) *group = sl.light->shGroup;  // 0x4D0570: the block's +0x40
+            return true;
+        }
     }
     return false;
 }
@@ -610,6 +613,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 // instance isn't dynamic (0x5297C0: +0x70 < 3); a dynamic one takes SH (below)
                 if (auto lm = lightmaps.find(visual->key); lm != lightmaps.end() && o.dynamicState < 3) {
                     inst.lightmapKey = lm->second.textureKey;
+                    inst.precompGroup = vi->lightmapGroup;  // 0x529FF0: the .vii's +0x10D
                     if (!hiddenAtLoad) scene.instancesWithLightmap++;
                 }
                 inst.meshKey = visualKey;
@@ -678,7 +682,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             inst.hasSh = true;
             auto mesh = assets.mesh(inst.meshKey);
             core::Vec3 c = inst.transform.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
-            sampleProbeClouds(scene.probeClouds, c, inst.sh);
+            sampleProbeClouds(scene.probeClouds, c, inst.sh, &inst.precompGroup);
         }
 
     if (!positions.empty()) {

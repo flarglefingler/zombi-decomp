@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <memory>
 #include <optional>
 #include <mutex>
@@ -83,6 +84,10 @@ struct DrawInstance {
     bool hasSh = false;    // 0x4D04E0: dynamic and unlightmapped uses SH even when no cloud hits
     u8 dynamicState = 0;   // the object's mu8_DynamicState: 3 or more takes SH (0x529FF0)
     f32 sh[16] = {};       // PS_SHData c0..c3; 0x5AE200 zeros the block before its first hit
+    // The render-parameter settings' precomputed-light group whose factor scales its lightmap or
+    // its SH (0x529FF0 -> the render instance's +0xC0, 0x5AF630): a lightmapped instance's the
+    // .vii's (+0x10D), an SH one's the cloud's of its last hit (the block's +0x40, 0 before one)
+    u8 precompGroup = 0;
     f32 instanceColor[4] = {1, 1, 1, 1};  // f4_ExtraColor (the .vii's instanceColor)
     f32 extraParam[3] = {};               // f3_ExtraParam (the .vii's extra)
     u32 meshKey = 0;
@@ -144,6 +149,7 @@ struct LightItem {
 // coefficients and frame stamp only on a hit; 0x529FF0 leaves them after a miss.
 struct VisualShData {
     f32 coefficients[16] = {};
+    u8 group = 0;            // +0x40: the hit cloud's precomputed-light group (its influence's +0x39)
     u64 frameStamp = 0;
     bool hasHit = false;
 };
@@ -256,6 +262,9 @@ struct ObjectPlacement {
     // light the renderer draws (0x7E8750 -> 0x505220), so a level light the gamecode drives (a
     // rabbids::SynchronizedBlink's) draws with it
     std::vector<std::pair<u32, f32>> lightMultipliers;
+    // Its render-parameter volume's precomputed-light group factors now (rdp::Modifier: the file's,
+    // then what events set, 0x7AA910 params 0x6E..0x71); none without a volume
+    std::optional<std::array<f32, 4>> precompGroups;
 };
 
 // A particle system (component class 10) placed by its object.
@@ -324,8 +333,9 @@ struct Scene {
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys);
 
 // 0x4D0570: try each active point cloud whose oriented influence box contains p; the first
-// cloud with a containing tetrahedron supplies PS_SHData. A miss leaves out unchanged; the
-// caller decides its USE_SH flag independently.
-bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 out[16]);
+// cloud with a containing tetrahedron supplies PS_SHData, and its precomputed-light group `group`
+// (the SH block's +0x40). A miss leaves both unchanged; the caller decides its USE_SH flag
+// independently.
+bool sampleProbeClouds(const std::vector<SceneLight>& clouds, core::Vec3 p, f32 out[16], u8* group = nullptr);
 
 }  // namespace k3d

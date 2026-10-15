@@ -42,7 +42,7 @@ item only after checking the behavior described here.
 | ID | Status | Issue / completion check |
 | --- | --- | --- |
 | CP01 | **Fixed — Codex, 2026-10-13** | **Monitor videos upside down:** separate texture/window orientation from `0x4B8060` / `0x4B7F60` → `0x4B7B30`, confirmed by PC cached VS keys `0x0004` / `0x0184`. Playing CCTV and bunker monitor renders corrected; full-screen video unchanged. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
-| CP02 | **Verified, not reproduced — Claude, 2026-10-15** | **Safe House starts lit:** on main `2e5e421a` the room is dark before the generator on every path (direct start, M00's airlock with synchronous and worker loading, a fresh New Game) and lit after it; the pre-generator view matches the retail reference. The opening probe now goes on to the generator and checks the lights (`front_opening_generator`, `safehouse_generator_off`). See the log; a live report with a view would reopen it. |
+| CP02 | **Fixed — Claude, 2026-10-15** | **Safe House starts lit:** the user's retail screenshots of the arrival show the room pitch dark but for the torch; ours had its lightmaps lit. `CineEVT_M01_LumOff`'s parameter tracks set the room volume's precomputed-light groups 0 and 3 to 0 (`0x83C3F0`, `0x7AA910`, `0x529FF0`, `0x5AF630`): mirrored (T170, `safehouse_arrival_dark`). See the log. |
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
 | CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
 | CP05 | **Cues fixed — Codex; world pause built — Claude (2026-10-15)** (its fade's application site [I], T127) | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). The world's pause now pauses SLib's level 0 as the exe does: the world's sounds fade out over `0xB0D04267` and are held, the menu's cues (`us_Flags` `0x8`) go on, the resume fades them in ([formats/sound.md](formats/sound.md), The world's pause). |
@@ -575,6 +575,20 @@ item only after checking the behavior described here.
   `safehouse_generator_off`; each identical on a second run. "Workbench exit" and the fast-travel door
   weren't named more precisely in the report: the workbench's pickup changes only the Pad's own light,
   and the travel advertising's glows (`VFX_Advertising_Travel`) are among `LumOff`'s targets.
+- **2026-10-15 — CP02 fixed (Claude, polish pass).** The user's retail screenshots of the arrival from
+  the Nightmare (`safehouse_arrival_wake_retail.webp`, `…_workbench_retail.webp`) show the room pitch
+  dark before the generator, the torch's beam the only light; the reference checked before
+  (`safehouse.png`) is of a later state. Reproduced on the New Game path (M00's airlock through the
+  live loop, `--front-end-play`): the room's lightmaps lit. Traced: `CineEVT_M01_LumOff.tre` has two
+  type-7 parameter tracks besides its SCR tracks, on the event's object 0 (`rdp_MSafeHouseRo.obj`),
+  modifier class 40 rank 0, params `0x6E` and `0x71` at 0 (`0x83C3F0` → `0x6FE970` → vt+`0x80`,
+  the RDP's `0x7AA910`: the settings' `+0xB0` and `+0xBC`); those are the precomputed light's factors
+  for lightmap groups 0 and 3 (`0x48A200`), which the view's settings blend with the colours
+  (`0x6AA330`, `0x6A98B0`), which `0x529FF0` hands each render instance by its group (the `.vii`'s
+  `+0x10D`, or its SH cloud's) and `0x5AF630` multiplies its lightmap's scale and offset or SH by.
+  The engine had no parameter tracks, no object RDP modifiers and skipped the four floats. Mirrored
+  (T170); the arrival now renders dark with the torch lighting the room, as the screenshots. New case
+  `safehouse_arrival_dark`; the Safe House renders before the generator go dark.
 - **2026-10-15 — CP08 (Claude, polish pass).** The M00 exit's video is `CineEvt_TITRE` (`REBIRTH_Total.wor`,
   kind 1, locks, hides the HUD), applied by `LD_SEQ_Mission_00` 1 when the airlock door opens; its stop
   switches the door's `SynchroLoading` on, which loads M01 in mode 6 a second later. Its tracks:

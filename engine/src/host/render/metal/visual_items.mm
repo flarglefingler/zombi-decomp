@@ -133,6 +133,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // dynamic one never is, and takes SH below (the strip curtain 4, the carcasses 3: neither
         // has a lightmap)
         id<MTLTexture> lightmap = nil;
+        u8 precompGroup = 0;  // 0x529FF0: the .vii's +0x10D lightmapped, the SH block's +0x40 else
         if (it.dynamicState < 3)
             if (auto f = viiLightmaps.find(it.viiKey); f != viiLightmaps.end())
                 if (auto t = assets->texture(f->second)) {
@@ -141,6 +142,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                         std::copy(t->desc.colorScale, t->desc.colorScale + 3, du.lmScale);
                         std::copy(t->desc.colorOffset, t->desc.colorOffset + 3, du.lmOffset);
                         du.lmScale[3] = 1;
+                        precompGroup = vi.lightmapGroup;
                     }
                 }
         // 0x529FF0 -> 0x4D04E0: a dynamic, unlightmapped instance has USE_SH on either a hit
@@ -153,14 +155,15 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             const core::Vec3 p = skinned ? it.skinPosition : center;
             if (it.shData) {
                 if (!it.shData->hasHit || it.shData->frameStamp != shFrameStamp) {
-                    if (k3d::sampleProbeClouds(probeClouds, p, it.shData->coefficients)) {
+                    if (k3d::sampleProbeClouds(probeClouds, p, it.shData->coefficients, &it.shData->group)) {
                         it.shData->hasHit = true;
                         it.shData->frameStamp = shFrameStamp;
                     }
                 }
                 std::copy(it.shData->coefficients, it.shData->coefficients + 16, du.sh);
+                precompGroup = it.shData->group;
             } else {
-                k3d::sampleProbeClouds(probeClouds, p, du.sh);
+                k3d::sampleProbeClouds(probeClouds, p, du.sh, &precompGroup);
             }
         }
         // The depth range (draw mask 0x100, 0x4D3E70 / 0x497E30): +0xBC = 1 - min(0.05 x f, 0.999),
@@ -255,6 +258,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 logSlow("material", dl.mtaKey, materialStart);
                 DrawItem item{gm, &part, mat, lightmap ? lightmap : white, du, center, radius, it.objectKey, dl.mtaKey, layer};
                 item.matAnim = dl.anim;
+                item.precompGroup = precompGroup;
                 item.zList = vi.zList;
                 item.lightMask = vi.lightMask;
                 item.castsShadow = castsShadow;

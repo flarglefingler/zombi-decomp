@@ -92,6 +92,7 @@ add_library(zd_engine STATIC
   src/engine/animation/eve/tracks/script.cpp
   src/engine/animation/eve/tracks/snapshot.cpp
   src/engine/animation/eve/tracks/sound.cpp
+  src/engine/animation/eve/tracks/parameter.cpp
   src/engine/animation/eve/tracks/transform.cpp
   src/engine/animation/eve/tracks/trigger.cpp
   src/engine/animation/eve/tracks/video.cpp
