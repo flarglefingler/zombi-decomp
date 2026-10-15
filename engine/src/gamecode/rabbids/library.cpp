@@ -89,6 +89,7 @@
 #include "rabbids/projectiles/effect_explosion.h"
 #include "rabbids/projectiles/projectile_sent_from_hand.h"
 #include "rabbids/weapons/weapon_entity.h"
+#include "rabbids/weapons/weapon_entity_disposable.h"
 #include "rabbids/weapons/weapon_entity_hand_to_hand.h"
 #include "rabbids/weapons/weapon_puppet.h"
 
@@ -213,6 +214,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<BunnyActor>();                // 0x1009BF30
     registerClass<BunnyPuppet>();               // 0x1008E5E0
     registerClass<Weapon_Entity>();             // 0x1005AD70
+    registerClass<Weapon_Entity_Disposable>();  // 0x1006B6E0
     registerClass<Weapon_Entity_HandToHand>();  // 0x10068670
     registerClass<Weapon_Puppet>();             // 0x1005F9B0
     registerClass<Projectile_Bullet>();         // 0x1004C250

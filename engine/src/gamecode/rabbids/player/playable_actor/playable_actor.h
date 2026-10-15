@@ -234,6 +234,7 @@ public:
     void takeOut(i32 action, i32 how);
     // 0x100E5E00: the weapon in use armed by the actor and held by the puppet
     void reEquip();
+    void throwableFinished(i32 type, i32 count, bool forced);  // 0x100E5060
     // 0x100E5A40: lowered (49 Weapon_TakeIn, 54 from the aim, 52 Weapon_StandToCrouch in a crouch
     // area) at `speed`
     void lowerWeapon(f32 speed);
@@ -699,6 +700,7 @@ private:
     zd_OBJ* inventoryObject_ = nullptr;  // +0xDAC
     Inventory* inventory_ = nullptr;     // +0xDB0
     bool weaponReEquipped_ = false;  // +0xE0A: the ammunition's display done (0x100E5E00 skips it once)
+    bool throwableReplacing_ = false;  // +0xDFC: don't lower an item already thrown
     bool emptyClip_ = false;         // +0xDEF
     bool aiming_ = false;            // +0xCAD
     f32 invincibility_ = 0;          // +0xE64
