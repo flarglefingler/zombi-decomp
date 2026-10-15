@@ -569,6 +569,51 @@ int vmCheck() {
     if (eventResult.status != scr::EvalResult::Returned || !eventProbe.resurrected ||
         !eventProbe.rotated || !eventProbe.focal)
         throw std::runtime_error("EVE script opcode bridge check failed: " + eventResult.reason);
+    // 0x6CDDC0 returns status 3 when the frame's own object asks for its destruction; 0x6F46C0
+    // hands it up from the procedure and 0x638EC0 ends the tick: neither the procedure's nor
+    // the rule's next words run, nor the rule after it, and the rule restarts from its start.
+    struct DestroyProbe final : scr::NativeHost {
+        u32 destroyed = 0;
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        bool objectDestroyRequest(u32 object) override { destroyed = object; return true; }
+    } destroyProbe;
+    scr::Program destroyProgram;
+    destroyProgram.globals.bufferSize = 8;
+    destroyProgram.globals.initial.assign(8, 0);
+    destroyProgram.libraries.emplace_back();
+    scr::Procedure destroyMe;
+    destroyMe.name = "Destroy";
+    destroyMe.nodes = {
+        0x00190000, 0x12345678, 0x080C0000,           // ultraobj(me)
+        0x19D2FFFF,                                   // OBJ_DestroyRequest: status 3
+        0x0C1E0000, 0, 4, 0x00140000, 9, 0x09F60000,  // global[0] = 9, never reached
+        0x08160000,
+    };
+    destroyProgram.libraries.back().second.procedures.push_back(std::move(destroyMe));
+    destroyProgram.rules.emplace_back();
+    scr::Rule laterRule;
+    laterRule.name = "Later";  // file order 0: runs after "Destroyer" (0x639A40)
+    laterRule.sectionApply = 0xFFFF;
+    laterRule.execution = {0x0C1E0000, 0, 4, 0x00140000, 7, 0x09F60000, 0};
+    scr::Rule destroyer;
+    destroyer.name = "Destroyer";
+    destroyer.sectionApply = 0xFFFF;
+    destroyer.execution = {
+        0x08230000, 0x08220000, 0xFFFFFFFF, 2, 0x74736544, 0x00796F72,  // call "Destroy"
+        0x0C1E0000, 4, 4, 0x00140000, 5, 0x09F60000,                   // global[4] = 5
+        0,
+    };
+    destroyProgram.rules.back().second.rules = {std::move(laterRule), std::move(destroyer)};
+    scr::Runtime destroyRuntime(destroyProgram, &destroyProbe, 0x12345678);
+    const scr::TickResult destroyTick = destroyRuntime.tick(1.0f / 60.0f);
+    u32 laterValue = 0, callerValue = 0;
+    std::memcpy(&laterValue, destroyRuntime.globals().data(), 4);
+    std::memcpy(&callerValue, destroyRuntime.globals().data() + 4, 4);
+    const auto& destroyStates = destroyRuntime.rules().entries();
+    if (!destroyTick.ok() || !destroyTick.aborted() || destroyProbe.destroyed != 0x12345678 ||
+        laterValue || callerValue || destroyStates[1].resumeWord != 0 || !(destroyStates[1].flags & 1u))
+        throw std::runtime_error("SCR OBJ_DestroyRequest status 3 check failed: " +
+                                 destroyTick.evaluation.reason);
     std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23\n");
     return 0;
 }

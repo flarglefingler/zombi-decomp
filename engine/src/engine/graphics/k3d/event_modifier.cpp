@@ -606,8 +606,10 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
                                        words[1] == 0 && words[2] == 0x080C0000;
         const std::span<const u32> body(words.data() + (boundObjectHeader ? 3 : 0),
                                         words.size() - (boundObjectHeader ? 3 : 0));
+        // 0x839450 runs the words until any status; status 3 (the bound object destroyed
+        // itself, 0x6CDDC0) ends the cue's script as a return does.
         const scr::EvalResult result = eval.run(body);
-        if (result.status != scr::EvalResult::Returned)
+        if (result.status != scr::EvalResult::Returned && result.status != scr::EvalResult::Aborted)
             LOG_WARN("EVE %08X track %zu cue %zu: SCR %08X %s", fileKey(), track, cue,
                      result.opcode, result.reason.c_str());
     } else if (ref.type == 10) {

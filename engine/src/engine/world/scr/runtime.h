@@ -19,7 +19,11 @@ namespace scr {
 struct TickResult {
     EvalResult evaluation;
     std::string context;
-    bool ok() const { return evaluation.status == EvalResult::Returned; }
+    // Aborted (status 3) ends the tick early (0x638EC0 returns), not the modifier.
+    bool ok() const {
+        return evaluation.status == EvalResult::Returned || evaluation.status == EvalResult::Aborted;
+    }
+    bool aborted() const { return evaluation.status == EvalResult::Aborted; }
 };
 
 class Runtime final : public TrackControl {

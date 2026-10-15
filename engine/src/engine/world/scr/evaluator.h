@@ -213,8 +213,12 @@ public:
     virtual void changeCurrentTrack(u32 functionKey) = 0;
 };
 
+// The handlers' statuses that end a stream (0x63A5F0 runs handlers until one returns a value
+// 0..6): Returned is 2 (0x6FB360, 0x6FB380), Waiting 1 (0x6FCE50, 0x6FA660) and Aborted 3, the
+// executing object destroyed (0x6CDDC0), on which 0x6F46C0 returns from every procedure and
+// 0x638EC0 ends the frame's tick. Unsupported and Invalid are the host's explicit stops.
 struct EvalResult {
-    enum Status { Returned, Waiting, Unsupported, Invalid } status = Returned;
+    enum Status { Returned, Waiting, Unsupported, Invalid, Aborted } status = Returned;
     size_t nextWord = 0;
     f32 waitSeconds = 0;
     u32 opcode = 0;

@@ -332,6 +332,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pendingCallBase_.reset();
                     if (nested.status == EvalResult::Waiting)
                         return {EvalResult::Waiting, ip, nested.waitSeconds, op, {}};
+                    // 0x6F46C0 returns statuses 3, 4 and 5 to its caller unchanged.
                     if (nested.status != EvalResult::Returned) return nested;
                     ip += 3 + count; break;
                 }
@@ -765,9 +766,12 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         return {EvalResult::Unsupported, ip, 0, op, "SCR object destroy has no world host"};
                     const u32 selected = currentObject_;
                     currentObject_ = baseObject_;
-                    if (!nativeHost_->objectDestroyRequest(selected))
+                    // 0x6CDCF0 does nothing for a null object.
+                    if (selected && !nativeHost_->objectDestroyRequest(selected))
                         return {EvalResult::Unsupported, ip, 0, op, "SCR destroyed object is unresolved"};
-                    if (selected == baseObject_) return {EvalResult::Returned, ip + 1, 0, op, {}};
+                    // 0x6CDDC0 returns status 3 when it destroyed the frame's own object
+                    // (+0x2400C): every procedure returns it (0x6F46C0) and the tick ends.
+                    if (selected == baseObject_) return {EvalResult::Aborted, ip + 1, 0, op, {}};
                     ++ip; break;
                 }
                 case 0x1BEFFFFF: {  // 0x6D0EF0 -> 0x6D0F30: OBJ_Resurrect
