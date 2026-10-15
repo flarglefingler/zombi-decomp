@@ -55,6 +55,8 @@ public:
     // vt+0x1C (0x7506C0): the activation at its object's init: the skeleton, the entity's
     // activation frame, each body on its target (0x740350), then into the world (0x750780)
     void init() override;
+    // vt+0x9C (0x7503F0): apply changes gate each library body and wake sleepers on activation.
+    void zd_ApplyChanged(bool applies, bool flag) override;
 
     PhysicsEntity* entity() const { return entity_.get(); }  // +0x40
     size_t bodyCount() const { return bodies_.size(); }

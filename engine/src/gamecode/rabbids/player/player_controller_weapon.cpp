@@ -418,6 +418,14 @@ void zd_PlayerController::reloadControl(bool drcReload) {
     if (a.weaponUsable()) {
         zd_BehaviourHandle h;
         a.startResumable(h, 0x22);
+    } else if (a.weaponFlags() == 1) {
+        // 0x100F3839 -> 0x100EC270: only "no reserve", disposable types. The
+        // reload request selects a replacement without discarding the current slot.
+        const Weapon_Entity* w = a.weaponInHand();
+        const i32 type = w ? w->weaponType() : -1;
+        if (type == 0x51 || type == 0x52 || type == 0x55 || type == 0x12E || type == 0x12F)
+            if (const DRCManager* drc = DRCManager::instance())
+                if (AppInventory* inv = drc->inventory()) inv->selectFallbackWeapon(false);
     }
 }
 

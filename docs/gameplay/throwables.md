@@ -1,0 +1,104 @@
+# Throwables, fire and explosives
+
+[V] PC DLL, EXE and data verification, 2026-10-15. The five roadmap pieces are separate: item handling and flight; flare; grenade; molotov/fire; explosive props. **Item handling, dry-land flight and the flare are implemented.** Grenade/fire damage and chain reactions still need the later pieces' verification. This does not certify the existing explosion or fire paths.
+
+## 1. Disposable weapons and their hands
+
+All three campaign items use **`rabbids::Weapon_Entity_Disposable`**, hash `23E69C3E`, size `0x6E0`, registration `0x1006B6E0`, constructor `0x1006B690`, vtable `0x10321778`. This class was absent from the registry; treating its resource as a base weapon did not implement its overrides. The inventory's capacity lookup and the developer `--give` path also excluded its class hash.
+
+| Item | Type | Entity object / reflection | First-person puppet object | Projectile object |
+|---|---|---|---|---|
+| Grenade | `0x51` (81) | `5AD04077` / `5AD0407B` | `5AD0407E` | `5AD0298F` |
+| Molotov | `0x52` (82) | `5AD04089` / `5AD0408A` | `5AD04084` | `5AD04026` |
+| Flare | `0x55` (85) | `5AD04475` / `5AD04476` | `5AD04485` (`WPN_FlareGun_PuppetFirst`) | `5AD04492` |
+
+Class defaults: `46D02624`. Each weapon has capacity 1 and `m_SignalAnimation_HaveShootSignal = 1`. The three extra reflected fields are:
+
+- `+0x6C0`, `m_Throwing_Direction_OffsetForAiming`: `(0,0,0.25)` for all three.
+- `+0x6CC`, `m_Throwing_LinearSpeedForVelocity`: grenade/molotov 18.5, flare 19.
+- `+0x6D0`, `m_Throwing_SpeedCoefMul_FromOpeningAngle`: curve `5AD04103` for all three.
+
+The existing weapon-context swap (`0x10059200`, `0x10053960` / `0x10057440`) chooses the supplied first/third-person puppets and the holder's animation kit; no replacement hand poses are authored here.
+
+| DLL body | Mirrored operation |
+|---|---|
+| `0x1006B640` | Base init; create the weapon puppet's idle effects (`0x1005D080`), initially hidden (`0x1005EF30`). |
+| `0x1006B3A0` | Base arming; show idle effects and the main weapon puppet. |
+| `0x1006B300` | Base shot; hide the spent hand-held object and its idle effects. |
+| `0x1006B4C0` | Base ready update; an unlimited clip's rendered puppet shows its idle effects. The versus/network unlimited path remains outside campaign (T18). |
+| `0x1006B530` | Before base shooting-enter, compute the signed angle between aim Y and the owner's puppet banking, about aim X (`0x10300540`). Sample the speed curve at the negative angle in degrees; multiply by linear speed. |
+| `0x1006B3F0` | Weapon vt+`0x124`: normalize the last shot direction plus the world-space direction offset, then multiply by that speed. The base weapon's `0x100538F0` returns zero. |
+
+`Weapon_Puppet::m_VFX_Idle` is an array of `Weapon_ObjectLink`s. `0x1005D080` duplicates a link only when its template exists, its instance does not, and its pivot offset is nonzero; it places the effect at puppet position + offset, parents it, and enables render/apply. `0x1005EF30` toggles visibility. The molotov's first-person link is `580097E1` (`VFX_Fire_Generic_MolotovOnFire`) at `(0,0,0.24)`; grenade and flare have empty lists. The held wick flame is visible in `throwable_molotov_hand`. The molotov/flare aim animation draws the throwing arm back, outside the first-person view; the idle pose shows the held object.
+
+The init also clears weapon byte `+0x692`; the base constructor/reset/init write it, but the DLL instruction scan found no reads. It is not represented by a new host flag.
+
+## 2. Input, release and inventory
+
+The PC controller's existing aim/shoot path (`0x100F1A90`, weapon tests `0x100EC270`) drives these weapons: RMB aims; LMB starts the throw. **Release of the projectile is an animation signal, not release of LMB.** No separate charge mechanic or preview arc was added: the traced controller/behaviour path does not request one. The projectile's trajectory-curve method (`0x1004A430`) is not evidence of a PC HUD arc by itself.
+
+`0x1025E4C0` starts the player's selected throw action (40 for these items); grenade first requests action `0x13`. `0x1025E900` waits for `0x1025BE60` → `0x100F5080`: signal list **1011 (`0x3F3`), id 0**. This signal wait was missing. On it the actor shoots through its normal weapon path, which consumes the inventory count and duplicates the projectile at the weapon's attachment bone (`0x10051F40`). The animation continues after the hand object is hidden.
+
+At the animation's end `0x100E5060(type,count,forced)` replaces a spent item:
+
+1. `0x101F9350(1)` clears its equipped disposable slot.
+2. `0x101FA6B0` searches the bag for another of the same type, and uses it with `forced = false`.
+3. The holster searches (`0x101FA530`, `0x101FA4A0`) return false in campaign: `m_NbHolster` stays zero ([inventory.md](inventory.md) 2.2). Then `0x101FA630` finds the bat, or `0x101FA670` the Browning.
+
+The actor's `+0xDFC` records same-type replacement. `0x100E6890` skips the put-away animation for an empty throwable or this replacement. The interrupted throw's `0x1025E690` uses the forced replacement path and clears the weapon's `+0x5A8`. The base weapon's `0x100502C0`, `0x10052CC0`, `0x10059120` maintain that visibility flag and disable the spent puppet. The controller's no-reserve reload fallback (`0x100F3839` → `0x100EC270`) uses the fallback search without discarding an unspent item.
+
+The existing wheel and quick-slot paths now reach the registered class. Each throwable occupies one capacity-1 stack. Tests give two single-item stacks rather than asking the tool to put two rounds in a capacity-1 weapon. Quick-slot assignment/use remains `0x101FA990` / `0x101F8B30`; `throwable_flare_quickslot` assigns backpack slot 3 to key 1, leaves the backpack, uses key 1, and throws it.
+
+## 3. Flight and contacts
+
+The projectiles are **`Projectile_SentFromHand`**, whose weapon-launch slot is the base **`0x10045260`**. It copies the weapon's vt+`0x124` velocity into projectile `+0x138`; our launch discarded that vector before this fix. The spitter's actor-launch overload remains `0x10045570`.
+
+The existing MOTION path is shared, not replaced by a ballistic stand-in:
+
+- `0x1004A1B0`: set the body's linear velocity, its angular velocity from normalized `(banking * m_AngularVelocity_AxePercentBanking - X) * m_AngularVelocity_Speed`, and exclude the owner's rank-1 ragdoll from collisions.
+- `0x100498B0`: read MOTION contacts, apply the data's linear/angular damping after first contact, update impact/rolling sounds, and trigger the reaction: 0 first contact, 1 fuse timer, 2 squared speed at most 0.15. Gravity, collision response and sleep use the existing MOTION library and shipped `.mtn` data.
+- Grenade data: reaction 1, timer 4 s, linear/angular damping 0.2. `throwable_grenade_repeat` records both flight paths, floor contacts, bounce and sleep, followed by the existing fuse response. Its explosion is not yet certified by this pass.
+
+**The inactive owner capsule [V]:** the first molotov flight probe hit `Casual_Third_H_M_Reg_TEST.obj` immediately after launch. The inactive third-person puppet still had a colliding MOTION body. EXE modifier vt+`0x9C` (`0x7503F0`) propagates apply changes through `0x7403F0` to the existing `0x729D10` active-body gate. That missing callback is now mirrored, including its owner flags, sleeper wake and activation-frame stamp ([../formats/motion.md](../formats/motion.md) 3). No extra owner collision exclusion was added. In `throwable_molotov_flight` the projectile now launches at frame 215, flies freely, and hits the floor at frame 245 rather than hitting the inactive capsule at frame 216.
+
+**Open dependency (T200):** inside `0x100498B0`, flare/molotov types `0x55` / `0x52` hide their idle effect and request destruction if body vt+`0x130` is nonzero. EXE `0x7257B0` returns the body's floating-zone pointer at `+0x98`. Floating-zone membership/buoyancy is not implemented by the engine, so water extinguishing remains absent. This is not a contact-code or crossbow test.
+
+Also pending the subsequent numbered pieces: fire/explosion response, throw statistics (`0x1004B1F0`, indices `0x14`–`0x16`), and the molotov's unsupported non-XMen trail. Existing effects firing in these cases are not proof of their fidelity.
+
+## 4. Checks
+
+Starting code: `c9d3af0422d853fbb0b50f356b61497885caba20`. Build: `engine/build-fire` in the `codex/fire-explosives` worktree. All probes use scratch save/config directories.
+
+Focused existing baselines: `inventory_wheel`, `inventory_wheel_kept`, `zombie_type_spitter`. New text cases: `throwable_grenade_repeat`, `throwable_molotov_flight`, `throwable_flare_quickslot`. New renders: `throwable_grenade_hand`, `throwable_molotov_hand`, `throwable_flare_hand`, `throwable_grenade_release`. Outputs are outside version control, under `out/regress` or `/tmp`.
+
+The former build rejected the disposable class in `--give`; the new cases intentionally cover previously unavailable weapons. Expected changes when these items are present: hand/weapon draws, throw sounds, inventory consumption/switches, moving MOTION projectiles, and their existing impact effects. Results against the starting code:
+
+- `inventory_wheel` and `inventory_wheel_kept`: identical (1,625 and 78 lines).
+- `zombie_type_spitter`: all non-sound lines identical. Contact sound events differ after the apply-state fix (Palace chair and armoured-hat friction/impact); subsequent random sound choices also shift. This is an expected baseline change, not an identical result.
+- All seven new cases ran. Hand renders were inspected; the grenade release shows the airborne object leaving the animated hand. The grenade lands, bounces and sleeps; the second stack is selected after the first throw, then the bat after the second. The flare quick-slot case launches at frame 1,080 and replaces the spent item; the molotov reaches the floor at frame 245.
+- Comparing the new cases before and after the MOTION callback: the three held-item renders are identical; the release render changes 2,363 pixels above tolerance (maximum channel delta 13) with the corrected projectile position/shadow. Flight/contact text, ensuing effect positions and contact sounds change accordingly. These are development comparisons, not pre-existing main baselines.
+
+No solver or collision-response algorithm was changed. After the merge was reverted, the requested [full regression audit](throwables-regression-audit.md) against `94e0469b` ran all 490 cases: 332 existing cases match, 147 differ for the individually documented causes, and 11 are new. The audit also corrected light-copy operation order and the sound helper list argument against `0x1013CCE0` / `0x1013C960`. Still needed live: confirm the hands and throw timing with the PC controls, wheel and quick slots. The later pieces must check the effects and their full lifetimes before this pass can claim them faithful.
+
+## 5. Flare (piece 2)
+
+[V] The flare is not a new effect class. Projectile `5AD04492` rests using reaction 2 (`speed² <= 0.15`, `0x100498B0`), then creates `Effect_Explosion` `5AD04494` / reflection `5AD04497`. `0x10044F30` excludes flare/molotov effects **only in water**, through `0x10044CC0`. The old implementation excluded these types on every impact. MOTION floating-zone membership remains T200; dry-land effects now run.
+
+- Projectile contact stimulus (`0x100498B0` → `0x10295490`): type 16, 1 s, radius 8, priority 0, path radius 0, follows the projectile and retains it as emitter. The base projectile's flight sound (`0x10044970`, kit item 1) stops at impact (`0x10044910`).
+- Effect stimulus: type `0x110`, **10 s**, radius **40**, path radius **22**, priority **5**, no emitter and no following. The existing effect/interest-point path consumes these data, so no special zombie AI rule was added.
+- Zone type 2 lasts **14 s**, deployment speed 1; its damage curves are absent and AoE physics is off. `0x1003F3A0` starts the kit's loop item 5 and close/far item 3/4 (within/outside 9 m).
+- Persistent effect `06D0FB6D` (`VFX_Distress_Flare`) has the shipped particles and `GFX_LightAnim`; offset z 0.2, oriented to the zone. Its light template is `5800970D`, multiplier curve `5800970E`, looping. No colour/near/far curve or `m_FXs` list is present.
+- `0x1003EE70` enables material 0's layer 1 halfway through its duration. At the end `0x1003F220` stops loop audio and particle emitters, and calls the light stop `0x1013C600`. The light fades by multiplying its captured multiplier by **0.75 per update** (`0x1013C390`). The spent flare remains for another **60 s** (`0x1003EDF0`).
+- Shared `GFX_LightAnim`: `0x1013CCE0` positions external lights at effect position minus direction times offset length; it does not subtract offset components. `0x1013BDA0` applies the duration branch before curves. The multiplier/near/far routines (`0x1013C960`, `0x1013CB50`, `0x1013C840`) reset looping clocks without sampling on that frame and stop resampling completed nonloops. Kit item 0 and multiplier parameter `0x6E`, plus item 1 on the multiplier's zero-to-nonzero transition, now follow the DLL. This also restores existing electric-cable sounds; random audio choices downstream can consequently differ.
+
+### Piece 2 checks
+
+Against piece 1 (`d8726359`), `tools/regress.sh --only flare` runs six cases:
+
+- `throwable_flare_hand`: pixel-identical.
+- `throwable_flare_quickslot`: all non-sound lines identical. Sound differences are the newly active GFX light kits, ensuing random audio choices, projectile flight audio and flare ignition/loop.
+- New `flare_burning` and `flare_expired`: inspected at 6 s and 25 s, respectively. The first shows the flare, lit floor and smoke; the second has no flare light or smoke.
+- New `flare_lifetime`: an 80 s run completes. Release frame 215, rest/ignition frame 273; the persistent particle effect stops spawning after its 14 s duration and finishes its remaining particles at frame 1254. Sound logs contain the throw, rolling contacts, close ignition and loop.
+- New `flare_attraction`: the zombie changes from chasing the player to brain state 6, target point `(6.137,-5.165,55.536)` at the resting flare, and returns to player-directed behavior after its 10 s stimulus expires. Its navigation and perception code are unchanged.
+
+Needs retail: compare perceived flare brightness, smoke density and attraction timing with the same dry-land throw. Water extinction remains an engine dependency, not a substitute ray for MOTION bodies. Colour curves and the generic `GFX_LightAnim::m_FXs` branch remain T67; the flare does not use them. Grenade and molotov effects are still the next pieces.
