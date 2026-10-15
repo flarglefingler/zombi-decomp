@@ -77,6 +77,10 @@ RENDERS=(
   # The same heavy rain through the Remington's scope: the DRC rain cone (gameplay/weather.md 3.1),
   # 0.4 m ahead of the scope's camera and scaled 7, as well as the player's cone
   "weather_rain_scope|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-give WPN_Remington770_Entity,5,10 --play-input 900~.;80~RMB+Space"
+  # A wet survivor: the same heavy rain outside, the torch on and the Browning aimed, so the arms'
+  # (VFX_Survivors_Generic_RainHeavy, _SKIN_RainHeavy) and the weapon's
+  # (VFX_Weapons_Generic_Shaders_RainHeavy) wet layers draw (gameplay/weather.md 2)
+  "weather_wet_survivor|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-torch-full --play-start 10,20,0,180 --play-weather 2 --play-give WPN_HandGunBrowningMP_Entity --play-input 900~.;45~RMB"
   # The Front Gates thunder (gameplay/weather.md 6): in its zone, SCR_thunder's Sun_Update renders
   # SUN_Thunder and drives its multiplier along Thunder.crv; the view's sun and its four shadow
   # cascades (render/metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
