@@ -1131,6 +1131,8 @@ int main(int argc, char** argv) {
                     case 4: return core::format("scanner %s (type %#x) state %d", name.c_str(), e.b, e.c);
                     case 5: return core::format("scanner %s hack armed", name.c_str());
                     case 6: return core::format("scanner %s hacked", name.c_str());
+                    case 7: return core::format("scanner %s lit green (%s)", name.c_str(), e.b ? "analysed" : "opening");
+                    case 8: return core::format("zombie %s carries the virucide (%s)", name.c_str(), e.b ? "its policy" : "the roll");
                     default: return "";
                 }
             }

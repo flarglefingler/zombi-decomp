@@ -54,6 +54,10 @@ public:
     s_mission* mission(i32 enumID);
     s_mission* missionAt(u32 index);
     s_objective* objective(i32 mission, i32 objective);
+    // 0x102E6B00: the generic objective (m_genericObjectives, +0x58) of an enum; 0x102E6C50: the first
+    // active mission (+0xBC) with m_HasGenericObjective_GetBackLostMissionItems (+0x26)
+    s_objective* genericObjective(i32 enumID);
+    s_mission* activeWithGenericObjective();
 
     // 0x102E7070: the mission activated (0x102E5FC0: unless validated, active, its banner queued, the
     // objective activated) and put in the active list (0x102E6190) even if it was validated; false

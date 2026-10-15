@@ -101,7 +101,7 @@ When the entity manager places the zombie ([zombies.md](zombies.md) 3.1, the rea
 2. the **tank**'s weak point (`A+0xE94`); the **armored** block (4);
 3. the perception, the omniscience, `m_IgnoreSecto`, `m_KeepCadaver`;
 4. for every zombie: `A+0x480` = `m_JamRadius`, `A+0x478` = `m_RadarJammer_Enabled`, `A+0x47C` = `m_JammerType`; then the **jammer** (8), **explosive** (6), **spitter** (5), **evolved** (3), **super** (`0x100993E0`, 7), **stuck** (`0x10099340`, 10), **screamer** (9) and **doctor** (7) blocks;
-5. the scripted phases, the hanged one's rope, `m_VirucidePolicy` (`A+0xEE4`; 1 sets `A+0xEB0`, 2 clears it), a screamer's spawn's aura (9), `m_Offset`, the link types (`0x100975C0`), the health (vt+`0xE0` = `0x10097500`(`A+0x2C0` × the difficulty's coefficient `0x100967E0`, 0, 1): `m_Health_EasyCoef` 0.5 in Easy, `m_Health_SurvivorCoef` 1.5 in Survivor, else 1).
+5. the scripted phases, the hanged one's rope, `m_VirucidePolicy` (`A+0xEE4`; 1 sets `A+0xEB0`, 2 clears it; 0 leaves it to the auto-injector's roll, `0x10097840`, [scanner.md](scanner.md) 4.1), a screamer's spawn's aura (9), `m_Offset`, the link types (`0x100975C0`), the health (vt+`0xE0` = `0x10097500`(`A+0x2C0` × the difficulty's coefficient `0x100967E0`, 0, 1): `m_Health_EasyCoef` 0.5 in Easy, `m_Health_SurvivorCoef` 1.5 in Survivor, else 1).
 
 The jammer, spitter and screamer blocks each take draws of the gamecode's random table (3, 1 and 1), in that order.
 

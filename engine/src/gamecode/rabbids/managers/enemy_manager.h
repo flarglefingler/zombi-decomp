@@ -70,6 +70,13 @@ public:
     // test, [I] C++'s here) whose object is within `range` of `position` horizontally, into `out`
     // (emptied first)
     void actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const;
+    // 0x10291E90(type, out): `out` emptied (room for 4), then the alive entries' AI instances that are
+    // rabbids::Entities (hash 0x4C7B0298) of that m_type (+0x54: 9 the zombies)
+    void entitiesOfType(i32 type, std::vector<Entity*>& out) const;
+    // 0x10291550 / 0x10291480: the dead's (+0x174) / the cadavers' (+0x184) AI instances that are
+    // rabbids::Actors (hash 0xF3DCCF95) appended to `out`
+    void deadActorsAppend(std::vector<Entity*>& out) const;
+    void cadaverActorsAppend(std::vector<Entity*>& out) const;
     // 0x10291FC0(position, &distance, any): the alive entry's rabbids::Actor nearest to `position`
     // horizontally (with `any`, else only those whose vt+0x10C is false: the zombies' 0x1000B910
     // always is) and its distance; null and FLT_MAX without one
@@ -96,6 +103,8 @@ public:
     i32 threats() const { return threats_; }
     i32 typeCount(i32 type) const { return type >= 0 && type < 32 ? typeCounts_[type] : 0; }  // +0x194
     u32 registrations() const { return registrations_; }  // +0x278
+    // A zombie took the virucide (0x10097840): the registrations counted again from 0
+    void registrationsReset() { registrations_ = 0; }
     // The ragdolls: how many run (+0x298) and the cap (+0x29C, physics::Interface vt+0x10C's
     // RagdollMaxCount, read by the reset 0x10292110), which the puppets' 0x10276530 compare
     u32 ragdolls() const { return ragdolls_; }

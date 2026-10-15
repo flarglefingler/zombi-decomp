@@ -54,6 +54,8 @@ i32 enterScanner(ai::Model*, const reflx::zd_MethodParams*);             // 0x10
 i32 exitScanner(ai::Model*, const reflx::zd_MethodParams*);              // 0x10030BE0
 i32 scanObject(ai::Model*, const reflx::zd_MethodParams*);               // 0x10034140
 i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams*);  // 0x10032A90
+i32 objectIsScannerMarked(ai::Model*, const reflx::zd_MethodParams*);    // 0x10032BD0
+i32 isAutoInjectorIsFull(ai::Model*, const reflx::zd_MethodParams*);     // 0x10030C50
 }  // namespace test
 
 }  // namespace sharedLib

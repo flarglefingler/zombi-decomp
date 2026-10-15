@@ -10,6 +10,7 @@
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/entity/actor.h"
+#include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/puppet.h"
@@ -151,6 +152,26 @@ i32 jammerDeathIsFinished(ai::Model* instance, const reflx::zd_MethodParams*) {
     return s && s->jammerDeathFinished() ? 1 : 0;
 }
 
+i32 jammerHasBeenScanned(ai::Model* instance, const reflx::zd_MethodParams*) {
+    // Test_JammerHasBeenScanned (0x1023C510 -> 0x1023D8B0): spawned (status not −1), its zombie's
+    // object resolving and its zombie (+0x14C) with her scare by the scanner done (+0xCC1, the BOUH's
+    // 0x10262D80)
+    AI_Spawner_Template* s = spawner(instance);
+    if (!s || s->status() == -1 || !s->zombieObject() || !s->zombie()) return 0;
+    return s->zombie()->jammerFinished() ? 1 : 0;
+}
+
+i32 zombieScanState(ai::Model* instance, const reflx::zd_MethodParams* p) {
+    // Test_ZombieScanState (0x1023C5D0 -> 0x1023DAE0) {m_ScanType}: spawned, its zombie's object
+    // resolving, its zombie and the scanner pickable of its zombie's object (0x1001B0F0) in the state
+    // m_ScanType (+0xC8)
+    AI_Spawner_Template* s = spawner(instance);
+    const reflx::View* v = methodParams(p);
+    if (!s || !v || s->status() == -1 || !s->zombieObject() || !s->zombie()) return 0;
+    const ScannerPickable* pickable = instanceOf<ScannerPickable>(s->zombie()->object);
+    return pickable && pickable->state() == v->i32Field("m_ScanType").value_or(0) ? 1 : 0;
+}
+
 i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Exec_ZombieInfoGet (0x1023C4B0 -> 0x1023CE50): the SCR stock only (the trigger's view leaves
     // it alone); always 0. Its +0x14 and +0x28 cleared; with the zombie's object (+0x148 resolving),
@@ -206,6 +227,8 @@ i32 forceScream(ai::Model* instance, const reflx::zd_MethodParams*) {
 // The registration's order (0x1023DEF0), of the mirrored ones
 reflx::zd_Method g_methods[] = {
     {"Test_JammerDeathIsFinsihed", 0, 0, &jammerDeathIsFinished},
+    {"Test_JammerHasBeenScanned", 0, 0, &jammerHasBeenScanned},  // 0x1023C510
+    {"Test_ZombieScanState", 0, 0, &zombieScanState},            // 0x1023C5D0
     {"Test_SpawnerTemplateStatusGet", 0, 0, &statusGet},
     {"Test_ZombieHasTarget", 0, 0, &hasTarget},
     {"Exec_RemoveSpawnedZombie", 0, 0, &removeZombie},

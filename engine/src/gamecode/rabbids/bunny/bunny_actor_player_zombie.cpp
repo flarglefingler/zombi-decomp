@@ -15,6 +15,7 @@ void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombie
     // the fake, the identity's flag): the flag set when the bunny's +0xC98 & +0xC9C and +0xCA0
     // aren't −1, which turns a weapon into its ammunition; [I] those fields aren't mirrored, −1, so
     // the weapons stay (T93)
+    playerZombie_ = true;  // +0xE7A, on both paths
     fakePlayerZombie_ = fake;
     if (fake) {
         stuckSet(true, 1);

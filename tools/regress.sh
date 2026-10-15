@@ -173,6 +173,10 @@ RENDERS=(
   "crossbow_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;80~RMB+Space"
   "remington_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Remington770_Entity,5,10 --play-input 60~.;80~RMB+Space"
   "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
+  # the office zombie that carries the virucide, lit green by the scanner's opening (its Shape_Manager's channels
+  # 0x20 / 0x21); scanner_virucide_off_tv the same without the auto-injector, no carrier
+  "scanner_virucide_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-give-item 507,1,0 --play-input 110~.;40~c"
+  "scanner_virucide_off_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 110~.;40~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
   "scanner_pad_turn_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;40~c;10~c~40,0;60~c"
   # the supermarket Prepper door's red lamp while the scanner hacks it (rabbids::SynchronizedBlink, docs/gameplay/
@@ -583,6 +587,30 @@ TEXTS=(
   # supermarket Prepper door scanned from SAS1, the view turned up onto it (analysed, the hack armed with the
   # Prepper's line, 5 s later hacked and open)
   "scanner_pickup|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --give-item 520,1,30 --input 100~.;10~.~0,10;10~.;40~c;4~c~0,10;106~c;60~. --every 60 --scanner --hud"
+  # two Safe House wood planks half a metre apart (docs/gameplay/scanner.md 4): the first scanned, the view
+  # turned onto the second, which takes the focus once nearer the centre (the scanned one is no longer
+  # favoured once its scan is over); turned during the first's scan, that one keeps the focus until done
+  "scanner_pick_nearest|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;12~.~0,10;10~.;40~c;40~c;10~c~4,1;60~c --every 6000 --scanner"
+  "scanner_pick_during_scan|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;12~.~0,10;10~.;40~c;5~c;10~c~4,1;60~c --every 6000 --scanner"
+  # the Safe House room's zombie, the view on its torso (Spine1 + 0.2 m along its horizon, 0x101D8B20):
+  # focused and detected at level 2 (the pickable's own point, at its feet, isn't the zombie's)
+  "scanner_zombie|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;40~c;45~c~-4,1;60~c --every 6000 --scanner"
+  # the virucide (docs/gameplay/scanner.md 4, zombie_types.md 13): the auto-injector (507) held from the start, the
+  # subway's plain zombies roll it at their spawn (three carriers), the scanner's opening lights them green and,
+  # at level 3, the office zombie's analysis too
+  "scanner_virucide|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;30~. --every 6000 --scanner"
+  # the pad raised and lowered with the sounds: the scanner's loop, and no landing once the actor's first-person
+  # puppet is back (0x100DB340 reads the actor's puppet of kind 0, the third-person one while it's swapped in)
+  "scanner_lowered_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;90~c;90~. --every 6000 --scanner --sound"
+  # the scanner's HUD on an analysed container and zombie (0x101D9960, 0x101DA670, 0x101DA1B0): the subway's
+  # locker ("Rack") at level 3, its contents' line "Key Card"; the virucide carrier "Infected (Virucide Positive)"
+  # with its loot's line
+  "scanner_container_hud|zd_player --wog M01M02_SafeHouseRoomSASS --teleport 0.5,4.318,-20.2,60.932,-90 --drc-level 2,10 --drc-level 3,80 --input 60~.;40~c;30~c~0,10;60~c --every 6000 --scanner --hud"
+  "scanner_virucide_hud|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;30~. --every 6000 --scanner --hud"
+  # the scripts' scanner tests (docs/gameplay/scanner.md 7): M06's lab, the doc's patient (SPW_ZombieAScanner)
+  # analysed at level 3, Test_ZombieScanState (0x1023DAE0, m_ScanType 5) completes SEQ_M06_Retour_Labo's step 7
+  # and validates the mission's objective 6
+  "scanner_script_scan_state|zd_player --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --input 60~.;30~c;20~c~0,4;200~c;30~. --every 6000 --scanner --missions"
   "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)
@@ -627,6 +655,9 @@ TEXTS=(
   "nursery_followups|check_nursery_followups.py"
   "sound_propagation_clear|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -76,8,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-clear.wav"
   "sound_propagation_wall|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -72,4,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-wall.wav"
+  # a sorted sequence's stop (docs/formats/sound.md, Play modes): the Prepper pad's scanner loop stopped at 1.5 s
+  # plays its StartStop set's stop file, HUD_DRC_Scanner_Stop_01, the empty slot's hold left by the mode flag 0x40
+  "sound_sequence_stop|zd_sound --kit HUD_DRC_Scanner.snk --item 1 --seconds 2.5 --stop-at 1.5 --render /tmp/zdecomp-regress-sound-sequence-stop.wav"
   "sound_propagation_door_closed|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
   "sound_propagation_door_open|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
   # The music (docs/formats/sound.md, Music): the Nightmare's escape through flow_nightmare_run's

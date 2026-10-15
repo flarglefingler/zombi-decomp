@@ -187,6 +187,9 @@ public:
     zd_MDF* dyn() const { return dyn_; }            // +0x1F8
     zd_MDF* skeleton() const { return skeleton_; }  // +0x1FC
     zd_MDF* table() const { return table_; }        // +0x200
+    // 0x10273E30: a bone's world matrix (SKL_GlobalGet on the skeleton) when the skeleton has it, else
+    // the object's matrix (its vt+0x3C)
+    void boneMatrixGet(u32 bone, core::Mat4* m) const;
     // An object the DYN doesn't collide with (0x10272350: DYN_UnColAdd, kept in +0x254) / again
     // (0x102724B0)
     void unColAdd(zd_OBJ* o);

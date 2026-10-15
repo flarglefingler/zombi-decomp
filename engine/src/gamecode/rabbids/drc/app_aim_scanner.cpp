@@ -11,7 +11,11 @@
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/entity/entity.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/enemy_manager.h"
+#include "rabbids/managers/shape_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/viewport_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -233,10 +237,29 @@ void APPAim::scannerOpening() {
         if (player_->cameras[1]) player_->cameras[1]->zoom = openingZoom_;
     }
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
-    // After vt+0x98 in the original: the candidates emptied; the zombies' virucide channels
-    // (0x10291E90(9), 0x1027B550(0x20 / 0x21, 1, 0x7F): [I] the virucide isn't mirrored); each of the
+    // After vt+0x98 in the original: the candidates emptied; the zombies alive (the enemy manager's
+    // m_type 9, 0x10291E90), dead (0x10291550) and cadavers (0x10291480) that carry the virucide (their
+    // body puppet's actor, 0x100974D0) lit green: their body's Shape_Manager (0x100717C0) channels
+    // 0x20 (Virucide) and 0x21 (the head's) on in every region (0x1027B550(…, 1, 0x7F)); each of the
     // game manager's pickables that's a pickup with its highlight's third group on (0x10169C50)
     candidates_.clear();
+    if (const EnemyManager* em = EnemyManager::instance()) {
+        std::vector<Entity*> zombies;
+        em->entitiesOfType(9, zombies);
+        em->deadActorsAppend(zombies);
+        em->cadaverActorsAppend(zombies);
+        for (Entity* z : zombies) {
+            Puppet* body = z->puppet() ? z->puppet()->puppetOfKind(0) : nullptr;  // +0xBC vt+0x94(0)
+            Shape_Manager* shapes = body && body->object ? instanceOf<Shape_Manager>(body->object) : nullptr;
+            if (!shapes) continue;
+            const BunnyActor* carrier = dynamic_cast<const BunnyActor*>(body->entity());  // the body's +0xBC
+            if (carrier && carrier->virucide()) {
+                shapes->channelSet(0x20, true, 0x7F);
+                shapes->channelSet(0x21, true, 0x7F);
+                zd_ScannerLog(7, carrier->object, 0);  // (tools)
+            }
+        }
+    }
     if (const GameManager* gm = GameManager::instance())
         for (zd_OBJRef* r : gm->scannables())
             if (zd_OBJ* o = g_AIFunctionTable->SCR_ObjRefResolve(r))
@@ -249,6 +272,20 @@ void APPAim::scannerClosing() {
     // Its mode-3 part
     display(false, 1, nullptr, 1);  // 0x101D9960(0, 1, 0, −1, 1)
     // (the HUD part's +0x14 element hidden: [I] its element isn't made here)
+    // The zombies alive (m_type 9, 0x10291E90; not the dead nor the cadavers, which keep their green)
+    // with their body's Shape_Manager: channels 0x20, 0x1F (Scanner) and 0x21 off
+    if (const EnemyManager* em = EnemyManager::instance()) {
+        std::vector<Entity*> zombies;
+        em->entitiesOfType(9, zombies);
+        for (Entity* z : zombies) {
+            Puppet* body = z->puppet() ? z->puppet()->puppetOfKind(0) : nullptr;
+            if (Shape_Manager* shapes = body && body->object ? instanceOf<Shape_Manager>(body->object) : nullptr) {
+                shapes->channelSet(0x20, false, 0x7F);
+                shapes->channelSet(0x1F, false, 0x7F);
+                shapes->channelSet(0x21, false, 0x7F);
+            }
+        }
+    }
     const GameManager* gm = GameManager::instance();
     if (gm)
         for (zd_OBJRef* r : gm->scannables())

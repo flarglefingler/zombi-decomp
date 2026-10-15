@@ -44,6 +44,11 @@ public:
     void zd_Update(f32 dt) override;
 
     i32 type() const { return type_; }    // m_type (+0x30)
+    // The scanner's HUD writes it (0x101DA670: a container's type by its m_lootType, else its own)
+    void typeSet(i32 type) { type_ = type; }
+    i32 messageLdType() const { return messageLdType_; }  // +0x34 m_messageLdType
+    i32 code() const { return code_; }                    // +0x3C m_Code
+    bool mask(int i) const { return masks_[i]; }           // +0x48..+0x4B m_Mask_1000 .. m_Mask_0001
     i32 state() const { return state_; }  // +0xC8
     // 0x101E0800: the state; with `record`, for a CCTV hub or a blocker (types 0xC, 0xD and
     // 0x101DA430's) in state 0, 2, 4 or 5, the save's scanner record (0x101C0160: [I] not mirrored,
@@ -103,6 +108,10 @@ public:
     // 0x101E0520: the key cards a type-7 lock's item makes a code lock of (the scanner's type 0x16;
     // a failed card's text the hacking device's, the lock's update 0x1016C0C0)
     static bool cardCode(i32 item);
+    // 0x101D5B10: a loot callback's container type (m_lootType) to the scanner's type: 1 → 0x1C, 2 / 9
+    // (a zombie's body, the previous survivor's) → 1, 3 → 8, 4 → 6, 5 → 5, 6 → 0x1D, 7 → 7, 8 → 0x1B,
+    // 10 → 0x21, 11 → 0x39, 12 → 0x55, 13 → 9, else 0
+    static i32 lootScannerType(i32 lootType);
 
 protected:
     // 0x101E08D0 (rabbids/gpe/scanner/scanner_pickable_type.cpp): the type, once (+0xCC)
