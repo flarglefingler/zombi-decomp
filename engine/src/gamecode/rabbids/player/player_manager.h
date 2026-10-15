@@ -375,6 +375,9 @@ public:
     const ActivatorEvent* cinematicCurrent() const { return cinematicCurrent_; }
     bool cinematicLocksInputs() const;     // 0x10288D60
     bool cinematicLocksPlayers() const;    // 0x10288DF0
+    // 0x10288D00: the pause may come: in multiplayer (the flow's bit 0x40) always, else with neither
+    // lock (0x10288DF0, 0x10288D60) and no current event playing (+0x518's +0xF5)
+    bool cinematicAllowsPause() const;
     bool cinematicHidesPlayers() const;    // 0x10288CB0
     bool cinematicLocksNPCs() const;       // 0x10288DA0
     bool cinematicHidesNPCs() const;       // 0x10288C60

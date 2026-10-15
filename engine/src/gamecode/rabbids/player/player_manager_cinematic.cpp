@@ -90,6 +90,12 @@ bool PlayerManager::cinematicLocksInputs() const {
 bool PlayerManager::cinematicLocksPlayers() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::lockPlayers, true);
 }
+bool PlayerManager::cinematicAllowsPause() const {
+    // 0x10288D00
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return true;
+    return !cinematicLocksPlayers() && !cinematicLocksInputs() && !(cinematicCurrent_ && cinematicCurrent_->playing());
+}
 bool PlayerManager::cinematicHidesPlayers() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hidePlayers, true);
 }

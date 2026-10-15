@@ -70,6 +70,7 @@ item only after checking the behavior described here.
 | CP27 | **Fixed — Claude, 2026-10-14** | **Full cinematic input lock (T133):** every action read gated on `0x10288D60`. |
 | CP28 | **Fixed — Claude, 2026-10-14** | **No failing check in a baseline:** `check_zombie_outfits.py` states for the rare families; `check_survivor_look.py`'s Stress step. |
 | CP29 | **Fixed — Claude, 2026-10-14** | **A continue replayed the first-survival opening:** completed sequences were dropped from the saved sequencer records. |
+| CP30 | **Fixed — Claude, 2026-10-14** | **No pause under a cinematic:** the play update's pause path runs only through `0x10288D00`. |
 
 ## Pass log
 
@@ -474,3 +475,13 @@ item only after checking the behavior described here.
   bit `0x8` (sets' `us_Flags`, scene mixes' tag 12). The engine doesn't pause SLib at all (world
   sounds go on under `Pause.smx`), which is the reported difference; building it needs the site
   where the level's fade (`+0x7C`) reaches the voices, not found in the set instance's update.
+
+- **2026-10-14 — CP30 fixed.** The play update (`0x1019EFF0`) reads the
+  pause keys and the focus-loss pause only when the player manager's
+  `0x10288D00` allows it: in multiplayer always, else with no cinematic
+  locking the players (`0x10288DF0`) or the inputs (`0x10288D60`) and none
+  playing (`+0x518`'s `+0xF5`). The port admitted Esc whenever the play state
+  ran (T117, now narrowed to `0x102AA5C0`). Check: a death and confirm, Esc
+  twice under the rebirth film (play frames 702, 803) does nothing; Esc after
+  the wake-up pauses (event `0xD` at 2105). `ui_pause_navigation` and
+  `ui_pause_sounds` are identical with and without the gate.

@@ -309,8 +309,8 @@ void zd_GameFlow::playEnter() {
 void zd_GameFlow::playUpdate(f32 dt) {
     // 0x1019EFF0: the HUD's update (with the game manager's HUD, +0x508), then the menu's overlays
     // (0x101B0190, every play frame); (the player's DRC pointer, 0x10199460, with the player manager's
-    // +0x10C8 / +0x34: not mirrored). Single player: (with the game manager's gate 0x10288D00, T117)
-    // keyboard action slot 0 (0x100015C0) or a pad's Start (0x101A13A0(0x200)), each with the DRC
+    // +0x10C8 / +0x34: not mirrored). Single player, with the player manager's gate 0x10288D00 (no
+    // cinematic locking the players or the inputs, none playing): keyboard action slot 0 (0x100015C0) or a pad's Start (0x101A13A0(0x200)), each with the DRC
     // manager's 0x102AA5C0 (T117); with neither, the pause still comes while the application isn't
     // active (ai::EngineInterface vt+0x7C false: the window lost its focus); the pause (event 0xD) is
     // posted unless the menu shows an overlay (0x101A6C90). (A pad's Start also resets the DRC
@@ -318,6 +318,7 @@ void zd_GameFlow::playUpdate(f32 dt) {
     if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
     mainMenu_.overlayUpdate(dt);
     if (flags_ & kFlagMultiplayer) return;
+    if (const PlayerManager* pm = PlayerManager::instance(); pm && !pm->cinematicAllowsPause()) return;
     const bool keyboard = zd_KeySlotJustPressed(0, false);
     bool pad = false;
     if (g_io_Interface)
