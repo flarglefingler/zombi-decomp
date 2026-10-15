@@ -196,9 +196,12 @@ the zombie's death hook (actor +0x2E0 list, 0x1023D7B0: status 1, and with m_Sav
 | `Exec_WakeUpSleeper` | `0x1023CDF0` | – | its zombie's object's first AI instance woken as a scream wakes a sleeper (`0x100963E0`, the brain's part) |
 | `Exec_Screamer_ForceScream` | `0x1023CD30` | – | its live zombie, a screamer (`+0xCEC`), given the first live player (`0x102DB660`) as its attacker (`+0x410`: the player's actor's object, none for an actor-less one) and the scream forced (`+0xCED`, which the scream's test takes at once, `0x100B29B0`); 1, 0 without a screamer or a player |
 | `Exec_PlayAnimation` | `0x1023CC20` | `m_Anim` | its zombie's object's first AI instance plays the generic action `m_Anim` until it ends: behaviour `0x51` (`0x1023BFD0`: the table's factory, else a generic action of that id, vtable `0x103242A4`) set by `0x10263860(m_Anim, −1, DAT_10389DA0, 0, 1, 0)` (a command as its constructor makes it) and started directly (`0x10253F60`), the handle let go; 1 |
-| `Test_ZombieScanState`, `Test_ZombieHealthRatio`, `Test_JammerHasBeenScanned`, `Test_JammerDeathIsFinsihed`, `Exec_ZombieInfoGet`, `Exec_DoHeadShot`, `BeforeDestroy_CB`, `CB_SpawnedObjDestroyed` | `0x1023DAE0`, `0x1023DA30`, `0x1023D8B0`, `0x1023D870`, `0x1023CE50`, `0x1023CAE0`, `0x1023C330`, `0x1023C360` | | not traced further |
+| `Test_ZombieScanState` | `0x1023DAE0` | `m_ScanType` | spawned, its zombie's object resolving, its zombie (`+0x14C`) there and the scanner pickable of the zombie's object in the state `m_ScanType` ([scanner.md](scanner.md) 7) |
+| `Test_JammerHasBeenScanned` | `0x1023D8B0` | – | the same, with the zombie's scare by the scanner done (`+0xCC1`, [zombie_types.md](zombie_types.md) 12) |
+| `Test_JammerDeathIsFinsihed`, `Exec_ZombieInfoGet` | `0x1023D870`, `0x1023CE50` | | [flow/scripts.md](flow/scripts.md) (the raw-stock methods) |
+| `Test_ZombieHealthRatio`, `Exec_DoHeadShot`, `BeforeDestroy_CB`, `CB_SpawnedObjDestroyed` | `0x1023DA30`, `0x1023CAE0`, `0x1023C330`, `0x1023C360` | | not traced further |
 
-The first seven are mirrored (`rabbids/bunny/ai_spawner_template_methods.cpp`, the game flow's package 6): the opening's scripts use them (the Nightmare's `SEQ_SpawnsEvent_LD` wakes, removes and sets the perception of its waves; M02's and M03's sequences test the statuses and targets). The others aren't registered (T84).
+The first eleven are mirrored (`rabbids/bunny/ai_spawner_template_methods.cpp`; the first seven the game flow's package 6): the opening's scripts use them (the Nightmare's `SEQ_SpawnsEvent_LD` wakes, removes and sets the perception of its waves; M02's and M03's sequences test the statuses and targets; M06's lab the patient's scan). The last four aren't registered (T84).
 
 ### 3.2 The managers [V]
 
