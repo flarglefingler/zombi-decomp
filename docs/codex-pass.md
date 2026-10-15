@@ -47,7 +47,7 @@ item only after checking the behavior described here.
 | CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
 | CP05 | **Cues fixed — Codex; fade traced, not built — Claude (2026-10-14)** | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). Snapshot entry/exit remains wired. The world's pause fade is SLib's level-0 pause (the curves `0xB0D04267` / `0xB0D04268`, the non-exempt instances held at its end): traced in [formats/sound.md](formats/sound.md), The world's pause; not in the engine (where the fade level is applied isn't found yet). |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
-| CP07 | **Fixed — Claude, 2026-10-14** (the windowed viewer not run) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; zd_player no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
+| CP07 | **Fixed — Claude, 2026-10-14** (and the live `--play` window, 2026-10-15) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; zd_player no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
 | CP10 | **Fixed — Claude, 2026-10-14** | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
@@ -485,3 +485,69 @@ item only after checking the behavior described here.
   twice under the rebirth film (play frames 702, 803) does nothing; Esc after
   the wake-up pauses (event `0xD` at 2105). `ui_pause_navigation` and
   `ui_pause_sounds` are identical with and without the gate.
+
+- **2026-10-14 — `flow_nightmare_run` rescheduled (tools).** Since CP10
+  registered `Exec_StartPlayerAction`, reaching the shaft's top (teleport 7,
+  frame 420) starts the scripted action 505 (behaviour `0x23`, frames
+  422–1058; the weapon raise `0x48` to 1155; the fall cinematic's cue, see
+  the next entry: an earlier version of this entry said 504, which is
+  `SEQ_AnimBegin`'s, at the intro's end). Its root motion carries the
+  player down the shaft (feet z 0.7 → −29.75 by frame 560). The case's
+  teleport 8 at frame 480 put the player at the bottom while the action still
+  ran, and he fell through the floor (z −46.4 at 540). The route now waits for
+  the action and goes on from teleport 8 at 20 s; E and the title's stand-in
+  move 12 s later with it. Checked against main's base: every teleport point
+  is the same (0.000 m apart). The sequences, missions and level change are
+  the same; at arrival there are two new lines, the camera bit and the player
+  zombie, which `flow_area_nightmare` also has. M01's first dialogue is reached
+  (900 frames after E, was 700). The exit now runs as in
+  `flow_area_nightmare`: fade 281 frames after E, level change 243 after the
+  switch, where the old schedule had 63 (not traced).
+- **2026-10-15 — CP07 in the live window.** The user's live test (play → pause → QUIT) froze the
+  camera on the game's spot over the menu, and the menu's QUIT did nothing. Reproduced offscreen
+  with the window's own update (`zd_viewer --front-end-play`, new): in `--play` the viewer took its
+  camera only from a live player, keeping the last one after the return to the front end, and only
+  the plain boot's branch honoured the display's quit (`0x6D8DD0`). Both branches now show the views
+  manager's camera when there's no player (the outgame's) and quit on the display's request
+  (`ui_pause_quit_play`). The plain boot's path was already right on the same harness.
+
+- **2026-10-14 — the Nightmare's shaft fall: `Exec_ForcePlayerDyn`.** The fall
+  is `CineEVT_RTC_MNm__M01_Nightmare_Fall` (kind 1, priority 2, m_LockInputs,
+  m_HideHUD, m_HideCrosshair). Its start test is the player's pivot in
+  `LD_entre_teleport`; its start exec is `Exec_ForcePlayerDyn(0)` and its stop
+  exec `Exec_ForcePlayerDyn(1)`. The `.tre`'s trigger cues are:
+  - frame 0: `Exec_Teleporter(Cine_Teleport_in)` (with orientation, zero
+    speed), `Exec_StartPlayerAction(0, 505)` and
+    `Exec_TeleportObjectToPlayerBone(CINEVFX_Falling_Dust)`;
+  - frame 615: `Exec_Teleporter(Cine_Teleport_out)`;
+  - track 0 ends at 619.
+
+  `Exec_ForcePlayerDyn` (`0x1001B6D0` → `0x1001FE40`) wasn't registered, so the
+  player's DYN stayed on under the scripted fall. It is now. It takes player
+  0's puppet (`+0xBC`, vt+`0x94(0)`) and that puppet's steering (vt+`0xD4`,
+  `0x1007EF50`: `+0x304`), then sets control bit 0 (`+0x1AC`) for
+  m_ForceTo 0 and clears it otherwise. Any control bit switches the DYN's
+  apply off and moves the object by the steering's velocity
+  (`0x1027FB50`), as the ladder's bit 2 does. So during the fall only action
+  505's root motion and the two teleports place the player, wherever the fall
+  began. `Exec_TeleportObjectToPlayerBone` (the dust) stays unregistered.
+
+  Check: `check_nightmare_shaft.py` (regress `nightmare_shaft`) runs two
+  approaches with no teleport near the shaft:
+  - the ladder, CROUCH IN, forward into the drop;
+  - from the duct's platform, forward and right.
+
+  Each run has one action from `Cine_Teleport_in` and ends standing at
+  `Cine_Teleport_out` (−2.61, −25.75, −29.40), walking again, with no death.
+  The ladder run then takes the route to the airlock, and E opens it.
+
+  The user's two live outcomes weren't reproduced headlessly. Main's build
+  ends standing at the bottom at 10, 20, 30, 60 and 144 fps, with the DYN on
+  as well.
+  - The door that wouldn't open is the New Game path. There the M00 objects
+    are taken in before the session kit (`_kit_interne`'s AI manager and
+    entity manager, T10): a door's `Entity::zd_Init` (`0x1025CAA0`) finds no
+    entity manager, so it never queues its spawn and never applies, updates
+    or lists itself. `--front-end-opening-probe` shows no doors and no EXIT
+    prompt at the airlock, on main too.
+

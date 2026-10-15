@@ -105,6 +105,10 @@ RENDERS=(
   "material_selfillum_screen||--wog M05_BunkerHUBtoBunkerRQ --camera -3.2,-20,2.2,90,0"
   "video_safehouse_cctv|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
   "video_safehouse_cctv_portrait|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 180~. --play-camera -79,1.6,59.5,0,0"
+  # The parent rotation tracks (0x83FBB0): the bug-out bag cinematic's survivor turned to face John Doe at the shutter,
+  # and the rebirth wake-up's camera (CineCam_Rebirth) turned onto the waking survivor
+  "video_safehouse_bob|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-opening --play-give WPN_HandGunBrowningMP_Entity --play-input 760~."
+  "video_rebirth_wake_camera|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --play-paf 0x1008001,1000,2 --play-paf-count 1 --play-input 500~.;2~Enter;848~."
   "video_safehouse_activator|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-activator CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
   "video_intro_text|ZD_NO_SOUND=1|--wog M00_Nightmare --play --play-opening --play-event CineEVT_INTRO --play-input 4200~."
   "video_boot_ubisoft||--boot-time 1"
@@ -116,6 +120,7 @@ RENDERS=(
   "ui_pause_root||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
   "ui_pause_cursor||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~pointer=0.5,0.5"
   "ui_pause_options||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~."
+  "ui_pause_quit_play||--wog M01M02_SafeHouseRoomSASS --play --front-end-play 800~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~Enter;200~."
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
   "palace_spitter_body||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -307.6,46.0,6.0,270 --play-input 40~."
   "palace_armored_helmet||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -307.85,78.5,6.0,270 --play-input 216~. --play-zpaf 0x100032,65,6,6,1.5,1.0,3"
@@ -425,14 +430,26 @@ TEXTS=(
   "missions_complete|zd_player --wog M01M02_SafeHouseRoomSASS --input 420~. --every 420 --missions --mission activate,19,1,0.1"
   "flow_area_nightmare|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;720~. --every 30 --flow --missions --mdf-active 0xADD19835,0x45,1,1,2.5"
   "flow_area_cinematic|check_area_cinematic.py"
+  "video_loading_async|check_loading_video.py"
   "flow_area_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -34.17,-50.4,60.9,270 --mission activate,2,1,0.1 --input 30~.;2~E;240~.;2~Enter;60~. --every 30 --flow --missions"
   "streaming_palace_kitchen|zd_player --wog M06_PalacetoPalaceSAS1 --start -238.97,105.5,3.0,90 --input 30~.;40~S;30~.;40~W;2~E;150~. --every 30 --flow --doors"
   "streaming_safehouse_m02|zd_player --wog M01M02_SafeHouseRoomSASS --start -48.5,1.4,57.9,0 --mission activate,2,1,0.1 --mission validate,2,1,0.5 --input 300~. --every 60 --flow --seq --missions --doors"
-  # package 6: the Nightmare through its trigger zones in order (its spawners' methods), the airlock, the Safe House
-  "flow_nightmare_run|zd_player --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 8,-0.4,-23.9,-29.4,180 --teleport 9,-3.0,-24.65,-29.8,90 --teleport 10,-0.76,-7.76,-32.16,180 --teleport 11,-17.4,-7.8,-36.7,180 --teleport 12,-22.0,-11.7,-36.7,270 --teleport 13,-21.9,-16.8,-36.7,270 --teleport 14,-22.4,-23.5,-40.1,270 --teleport 15,-22.3,-26.3,-40.1,270 --teleport 16,-22.3,-33.0,-40.1,270 --teleport 17,-21.87,-37.3,-40.1,270 --input 1050~.;2~E;700~. --every 60 --flow --seq --missions --zombies --mdf-active 0xADD19835,0x45,1,1,19.5"
+  # package 6: the Nightmare through its trigger zones in order (its spawners' methods), the airlock, the Safe House.
+  # At teleport 7 (the shaft's top) the fall cinematic starts action 505 (behaviour 0x23, frames 422-1058), which carries
+  # the player down the shaft; the route waits for it and its weapon raise (to 1155), then goes on from teleport 8
+  # at 20 s (the same points, 12 s later; E and the title's stand-in 12 s later too)
+  "flow_nightmare_run|zd_player --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 60 --flow --seq --missions --zombies --mdf-active 0xADD19835,0x45,1,1,31.5"
+  # The shaft entered on foot (two approaches, no teleport near it): the fall cinematic places the player, the airlock opens
+  "nightmare_shaft|check_nightmare_shaft.py"
   # package 6: the Safe House's first dialogues with their voices (the radio's clicks, the scripts waiting on them), and the subtitles
   "dialogs_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 2400~. --every 1200 --seq --missions --dialogs --sound"
   "dialogs_subtitles|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 1200~. --every 1200 --dialogs --sound --subtitles"
+  # The rebirth film's line (CineEvt_RebirthVIDEO's cue at 564: CineTXT_Rebirth's rank 2, a variant group, sub 0)
+  "dialogs_rebirth_film|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;700~. --every 1200 --flow --dialogs"
+  # The mission's reminder once the rebirth's wake-up hands the controls back (0x102E8B50 -> 0x102E72C0)
+  "dialogs_rebirth_reminder|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --mission activate,2,1,0.1 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;1300~. --every 3000 --flow --dialogs --missions"
+  # The death screen taken off the HUD_MENU movie at the death's exit (0x1019EE40 -> 0x101A6A40) and the jamming off
+  "ui_death_screen_exit|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;300~. --every 3000 --flow --hud"
   "horde_m03|zd_player --wog M03M04_SafeHouseRoomSASS --start -74.01,10.3,57.91,0 --mission activate,3,1,0.1 --mission validate,3,1,0.2 --zpaf 0x100032,1000,6,6,16,1,40 --input 3100~. --every 600 --seq --missions"
   # package 6: M01 run through its objectives (the kit, the generator, the CCTV brief looked at, the previous tenant's
   # room, the bat, John Doe killed and looted (the bug-out bag), back to the room)
@@ -566,7 +583,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

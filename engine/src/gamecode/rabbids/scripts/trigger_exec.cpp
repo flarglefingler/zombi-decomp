@@ -35,6 +35,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_MiniMap_Objective_Set_Floor_ID", 0, 0, &exec::miniMapObjectiveSetFloorId},  // 0x1001B9A0
     {"ExecDRCUpgrade", 0, 0, &exec::drcUpgrade},                               // 0x1001B190
     {"Exec_ResetScanState", 0, 0, &exec::resetScanState},                      // 0x1001BB80
+    {"Exec_ForcePlayerDyn", 0, 0, &exec::forcePlayerDyn},                      // 0x1001B6D0
     {"Exec_ActivatorEventLockInputs", 0, 0, &exec::activatorEventLockInputs}, // 0x1001B3A0 -> 0x1001ED60
     {"Exec_ActivatorEventLockPlayer", 0, 0, &exec::activatorEventLockPlayer}, // 0x1001B3D0 -> 0x1001EE00
     {"Exec_ActivatorEventHidePlayer", 0, 0, &exec::activatorEventHidePlayer}, // 0x1001B370 -> 0x1001ECB0

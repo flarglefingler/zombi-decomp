@@ -7,7 +7,9 @@
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
+#include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/score_manager.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/player/human_puppet_fps.h"
@@ -155,6 +157,18 @@ void PlayableActor::deathStart() {
     // (The weapon in use's vt+0x15C: not mirrored.) Last, the HUD's active text sent as it is with
     // `visible` 2 (0x1012EEE0(0, 0); with the game flags' bit 6, 0x1012E530(0, "", −1) first)
     if (zd_Hud* h = zd_GameHud()) h->activeTextSend(0, false);
+}
+
+void PlayableActor::deadUpdate(f32 dt) {
+    // 0x100DDCC0's first part
+    if (!deathDialogPending_) return;
+    deathDialogTimer_ -= dt;
+    if (deathDialogTimer_ > 0.0f) return;
+    deathDialogPending_ = false;
+    // (Universe +0x10CC: the game flow, its +0xA8 the map; 0x68 the Nightmare's)
+    if (const zd_GameFlow* flow = zd_GameFlow::instance(); flow && flow->mapId() == 0x68) return;
+    if (AIManager* m = AIManager::instance())
+        if (ScoreManager* score = m->score()) score->deathDialog();
 }
 
 }  // namespace rabbids

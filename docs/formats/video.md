@@ -111,6 +111,17 @@ consumers of the same nested transport (`0x83AF50`). A headless evacuation-world
 track families and activation also remain before an ending can claim complete
 playback.
 
+A parent event's type-3 quaternion rotation track uses the same `0x83FBB0`
+as CINA: the cue's quaternion slerped toward the key `0x83FF60` picks (none
+when the cue holds, flag `0x10`; the final active cue's next wraps to cue
+zero; Key-to-key transitions below) at the cue's fraction, a disabled cue
+(flag 2) doing nothing, set as the bound object's rotation with its position
+kept (`0x62FA40`; a child's local, `0x62F650`). Until 2026-10-14 the host applied
+it only inside CINA: the bug-out bag cinematic's `CinePj_Survivor` kept its
+previous facing (behind the shutter instead of in front of John Doe), and the
+wake-up's and first survival's `CineCam_Rebirth` never turned (their tracks
+20 and 15, keys at 0, 50, 90, 130 and 194/199).
+
 The parent ending list contains 37 type-2 position and 37 type-14 Euler
 rotation tracks. The type-2 handler is the same `0x83DD10` as CINA. Type 14's
 vtable (`0x83E6E0` → `0xCB0AA0` at +`0x38`) selects `0x83F8B0`: each cue's

@@ -71,6 +71,30 @@ i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
+i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1001B6D0 -> 0x1001FE40 {m_ForceTo}: the SCR stock's word 0, else the trigger's struct
+    // (0x10019DF0); 0 without parameters. Player 0's actor (0x102DB320(0)) with a puppet (+0xBC)
+    // whose vt+0x94(0) gives one: that puppet's steering (vt+0xD4, 0x1007EF50: its +0x304) gets
+    // its control bit 0 (+0x1AC) cleared for a nonzero m_ForceTo, set for 0. Any control bit
+    // switches the DYN's apply off and moves the object by the steering's velocity (0x1027FB50).
+    // 1 when it was written, else 0.
+    i32 forceTo = 0;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        forceTo = i32(stockWord(stock, 0));
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        forceTo = v->i32Field("m_ForceTo").value_or(0);
+    }
+    PlayableActor* actor = playerActor(0);
+    HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
+    // (vt+0x94(0), 0x10072400: kind 0 is the puppet itself)
+    if (!puppet || puppet->puppetOfKind(0) != puppet) return 0;
+    if (forceTo != 0) puppet->steeringControlSet(0, 1);
+    else puppet->steeringControlSet(1, 0);
+    return 1;
+}
+
 i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x1001BD60 -> 0x10022D90 {m_PlayerId, m_SoundId, m_soundBank}: the SCR stock's three words,
     // else the trigger's struct (class 0x3E44E9FC, cached at the trigger's +0x70); 0 without

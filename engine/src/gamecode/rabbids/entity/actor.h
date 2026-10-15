@@ -201,6 +201,9 @@ public:
     virtual i32 deathGeneric() const { return -1; }
     // vt+0x1A8: the death's start (behaviour 2's enter; the player's 0x100DD790)
     virtual void deathStart() {}
+    // vt+0x1AC: the dead update, every frame of the death behaviour (0x10262D80; the player's
+    // 0x100DDCC0). [I] The zombie's isn't mirrored
+    virtual void deadUpdate(f32 dt) { (void)dt; }
     // 0x1019AF50: the death behaviour (2) the update starts once the actor is dead: the table's,
     // else the default (vtable 0x1031A388)
     virtual std::unique_ptr<zd_Behaviour> deathBehaviour();

@@ -202,6 +202,7 @@ int main(int argc, char** argv) {
     bool frontEndOptionsProbe = false;
     bool frontEndRemapProbe = false;
     bool frontEndIdleProbe = false;
+    u32 frontEndViewEvery = 0;  // --front-end-view N: the window's view every N frames
     bool frontEndMouseProbe = false;
     bool frontEndSkipProbe = false;
     std::string frontEndInput;  // --front-end-input: a scripted input (tools/input_script.h) from the boot
@@ -680,6 +681,8 @@ int main(int argc, char** argv) {
             frontEndInput = value();
         } else if (a == "--front-end-frames") {
             frontEndFrames = std::max(1, std::atoi(value().c_str()));
+        } else if (a == "--front-end-view") {
+            frontEndViewEvery = u32(std::max(1, std::atoi(value().c_str())));
         } else if (a == "--every") {
             every = std::max(1, std::atoi(value().c_str()));
         } else {
@@ -898,6 +901,17 @@ int main(int argc, char** argv) {
                         e.kind == zd_FlowEvent::kNote || e.kind == zd_FlowEvent::kDialog)
                         std::printf("front opening frame %u event %d %d %d %d %s\n", frame,
                                     e.kind, e.a, e.b, e.c, e.text);
+            if (frontEndViewEvery && frame % frontEndViewEvery == 0) {
+                // The window's view (cam::windowView) as the views manager left it: whether a camera
+                // owns it, its position and sight
+                const i32 w = cam::windowView();
+                if (const cam::View* view = cam::view(u32(w)))
+                    std::printf("front view frame %u view %d camera %d position %.3f %.3f %.3f sight %.3f %.3f %.3f\n",
+                                frame, w, int(view->hasCamera), view->matrix.at(0, 3), view->matrix.at(1, 3),
+                                view->matrix.at(2, 3), view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
+                else
+                    std::printf("front view frame %u view %d none\n", frame, w);
+            }
             if (frontEndIdleProbe && (frame == 260 || frame == 320 || frame == 380 || frame == 440)) {
                 if (const cam::View* view = cam::view(0))
                     std::printf("front idle camera frame %u position %.4f %.4f %.4f sight %.4f %.4f %.4f\n",
@@ -1179,8 +1193,14 @@ int main(int argc, char** argv) {
     core::Vec3 lastFeet;  // (from the play's start)
     u32 lastFrame = 0;
     auto print = [&](u32 frame) {
-        if (!player.puppetObject()) {  // the session's player gone (back to the front end)
-            std::printf("%6u %7.3f no player\n", frame, frame * dt);
+        if (!player.puppetObject()) {  // the session's player gone (back to the front end): the window's view
+            const cam::View* view = cam::view(u32(cam::windowView()));
+            if (view)
+                std::printf("%6u %7.3f no player, view camera %d %.3f %.3f %.3f sight %.3f %.3f %.3f\n", frame, frame * dt,
+                            int(view->hasCamera), view->matrix.at(0, 3), view->matrix.at(1, 3), view->matrix.at(2, 3),
+                            view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
+            else
+                std::printf("%6u %7.3f no player\n", frame, frame * dt);
             return;
         }
         const zd_PlayerState p = player.state();
