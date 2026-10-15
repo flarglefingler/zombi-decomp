@@ -178,6 +178,7 @@
 #include "mth/matrix.h"
 #include "skl/modifier.h"
 #include "dyn/dyn.h"
+#include "dyn/modifier.h"
 #include "snd/slib/system.h"
 #include "str/system.h"
 #include "snd/world.h"
@@ -192,7 +193,7 @@ int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim] [--fields] [--sound-sources] [--interact] [--reports] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
+                             "[--anim] [--fields] [--sound-sources] [--interact] [--reports] [--player-zombie] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
                              "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
@@ -226,6 +227,7 @@ int main(int argc, char** argv) {
     bool interact = false;
     bool renderParamsLog = false;  // --render-params: each parameter group's block and cross-fade as it changes
     bool reports = false;  // --reports: the puppet DYN's spheres and kept contact reports
+    bool playerZombieRows = false;  // --player-zombie: the previous survivor's zombie (John Doe)
     bool hud = false;
     bool doors = false;
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
@@ -631,6 +633,8 @@ int main(int argc, char** argv) {
             interact = true;
         } else if (a == "--reports") {
             reports = true;
+        } else if (a == "--player-zombie") {
+            playerZombieRows = true;
         } else if (a == "--hud") {
             hud = true;
         } else if (a == "--rumble") {
@@ -1360,6 +1364,22 @@ int main(int argc, char** argv) {
     };
     core::Vec3 lastFeet;  // (from the play's start)
     u32 lastFrame = 0;
+    // --reports: a DYN's spheres (on or off: ZDM flag 2) and the kept reports of its last apply,
+    // oldest first, with the collision object each came from
+    auto dynReports = [&](const dyn::Dyn& d) {
+        std::string zdms;
+        for (size_t i = 0; i < d.zdmCount(); i++) zdms += (d.zdm(i).flags & 2) ? '-' : char('0' + i);
+        std::printf("%6s reports zdm [%s] passes %u%s\n", "", zdms.c_str(), d.lastIterations(),
+                    (d.flags() & dyn::flag::IterationsExhausted) ? " exhausted" : "");
+        for (const dyn::Dyn::Report* r : d.keptReports()) {
+            const auto* inst = static_cast<const cob::Instance*>(r->cob);
+            std::printf("%6s report %s zdm %u %s (%08X) tri %u/%u n %.4f %.4f %.4f at %.4f %.4f %.4f%s\n", "",
+                        (r->flags & dyn::kGround) ? "ground" : "wall", r->zdm, inst ? inst->name.c_str() : "?",
+                        inst ? inst->objectKey : 0, r->element, r->triangle, r->triangleNormal.x, r->triangleNormal.y,
+                        r->triangleNormal.z, r->point.x, r->point.y, r->point.z,
+                        (r->flags & dyn::contact::Embedded) ? " embedded" : "");
+        }
+    };
     auto print = [&](u32 frame) {
         if (!player.puppetObject()) {  // the session's player gone (back to the front end): the window's view
             const cam::View* view = cam::view(u32(cam::windowView()));
@@ -1463,22 +1483,7 @@ int main(int argc, char** argv) {
                         name(p.selectedObject).c_str(), name(p.interactionObject).c_str(), name(p.crouchAreaObject).c_str(),
                         p.behaviours, pk ? pk->tree().nodeCount() : 0, sound ? sound->instanceCount() : 0);
         }
-        if (reports) {
-            // The puppet DYN's spheres (on or off: ZDM flag 2) and the kept reports of its last
-            // apply, oldest first, with the collision object each came from
-            std::string zdms;
-            for (size_t i = 0; i < d.zdmCount(); i++) zdms += (d.zdm(i).flags & 2) ? '-' : char('0' + i);
-            std::printf("%6s reports zdm [%s] passes %u%s\n", "", zdms.c_str(), d.lastIterations(),
-                        (d.flags() & dyn::flag::IterationsExhausted) ? " exhausted" : "");
-            for (const dyn::Dyn::Report* r : d.keptReports()) {
-                const auto* inst = static_cast<const cob::Instance*>(r->cob);
-                std::printf("%6s report %s zdm %u %s (%08X) tri %u/%u n %.4f %.4f %.4f at %.4f %.4f %.4f%s\n", "",
-                            (r->flags & dyn::kGround) ? "ground" : "wall", r->zdm, inst ? inst->name.c_str() : "?",
-                            inst ? inst->objectKey : 0, r->element, r->triangle, r->triangleNormal.x, r->triangleNormal.y,
-                            r->triangleNormal.z, r->point.x, r->point.y, r->point.z,
-                            (r->flags & dyn::contact::Embedded) ? " embedded" : "");
-            }
-        }
+        if (reports) dynReports(d);
         if (breath && sound) {
             // The breath list, the Stamina (10) and MC_State (7) switches (global: owner 0), and the
             // breath instance's voices: level (mB, with the user inserts' part) and wave
@@ -2379,6 +2384,25 @@ int main(int argc, char** argv) {
             if (zombies)
                 for (const zd_ZombieState& z : lastZombies)
                     if (z.status >= 0) zombieRow(frame, z);
+            if (playerZombieRows)
+                for (const zd_ZombieState& z : player.playerZombies()) {
+                    if (!z.actor) continue;
+                    // (the object pass's activity: the sectors it's in and the inactive bit +0x10000, 0x602FE0)
+                    auto where = [&](zd_OBJ* h) {
+                        if (!h) return std::string("-");
+                        const obj::GameObject* g = obj::GameObject::from(h);
+                        std::string w = (g->flags & 0x10000u) ? "inactive [" : "active [";
+                        for (u8 i = 0; i < g->sectors.count; i++) w += core::format("%s%u", i ? " " : "", g->sectors.sector[i]);
+                        return w + "]";
+                    };
+                    std::printf("%6u %7.3f player zombie actor %s applies %d rank %d %s body %s applies %d rank %d %s\n", frame,
+                                frame * dt, objName(z.actor).c_str(), z.actorApplies ? 1 : 0, z.actorRank, where(z.actor).c_str(),
+                                objName(z.puppet).c_str(), z.puppetApplies ? 1 : 0, z.puppetRank, where(z.puppet).c_str());
+                    zombieRow(frame, z);
+                    if (!reports || !z.puppet) continue;
+                    if (auto* m = static_cast<const dyn::Modifier*>(obj::GameObject::from(z.puppet)->modifier(dyn::kComponent, 0)))
+                        dynReports(m->dyn);
+                }
         }
     };
     // The session until play (tools/player_session.h): the logs of its frames at frame 0 (--flow's

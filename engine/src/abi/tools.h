@@ -544,6 +544,9 @@ public:
     // The zombie spawners in the order they were made (their objects loaded), at most `max` into
     // `out`; how many.
     virtual i32 zd_ZombiesGet(zd_ZombieState* out, i32 max) = 0;
+    // The previous survivors' zombies (rabbids::PlayerZombieSpawner's: John Doe in the first game),
+    // the spawner field their spawner's object; how many.
+    virtual i32 zd_PlayerZombiesGet(zd_ZombieState* out, i32 max) = 0;
     // A paf of `type` and `damage` sent to the player (its first-person puppet's rank-0 modifier,
     // from no sender, at its feet, along its sight: what a zombie's would be, without the zombie)
     virtual void zd_PlayerPafSend(u32 type, f32 damage) = 0;

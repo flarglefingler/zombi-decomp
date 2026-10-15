@@ -360,6 +360,11 @@ protected:
     // vt+0x4C (0x10257C80 -> 0x10253CB0): when the AI may think (vt+0x130), the controller's tick,
     // then the behaviour manager
     void zd_Update2(f32 dt) override;
+public:
+    // vt+0x130 (0x10095790): the Entity's game-active bit (0x10254310) and the player manager's
+    // NPC test (0x10288DA0 on DAT_1038D7B4+0x44: no playing cinematic with m_LockNPCs)
+    bool zd_MayThink() const override;
+protected:
     // vt+0x50 (0x10094640): (frozen: nothing) the command resolved into the puppet's target
     // (0x102531D0 -> 0x1025B300); with the first player, the explosive's gas leak and the jammer's
     // torch (every other zombie's clearing its curve); [I] the player's zombie's HUD part (+0xE7A)
