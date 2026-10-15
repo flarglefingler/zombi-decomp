@@ -24,6 +24,8 @@ reflx::zd_Method g_methods[] = {
     {"Exec_StartFade", 0, 0, &exec::startFade},                                // 0x1001BD00
     {"Exec_InventoryAddItem", 0, 0, &exec::inventoryAddItem},                  // 0x1001B850
     {"Exec_SwitchPlayerFlashLightMode", 0, 0, &exec::switchPlayerFlashLightMode},  // 0x1001BDF0
+    {"Exec_StartPlayerAction", 0, 0, &exec::startPlayerAction},                // 0x1001BD30
+    {"Exec_StartPlayersound", 0, 0, &exec::startPlayersound},                  // 0x1001BD60
     {"Exec_ForceItemHasBeenSeen", 0, 0, &exec::forceItemHasBeenSeen},          // 0x1001B6A0
     {"Exec_ActivateMissionObjective", 0, 0, &exec::activateMissionObjective},  // 0x1001B1F0
     {"Exec_ValidateMissionObjective", 0, 0, &exec::validateMissionObjective},  // 0x1001BF40

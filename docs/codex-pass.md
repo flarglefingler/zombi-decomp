@@ -48,7 +48,7 @@ item only after checking the behavior described here.
 | CP07 | Open | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
-| CP10 | **Claimed — Claude, 2026-10-14** | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
+| CP10 | **Fixed — Claude, 2026-10-14** | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
 | CP11 | **Claimed — Claude, 2026-10-14** | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
 | CP12 | **Claimed — Claude, 2026-10-14** | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
 | CP13 | **Claimed — Claude, 2026-10-14** | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
@@ -200,3 +200,20 @@ item only after checking the behavior described here.
   all 138 against the starting build): only `zombie_screamer_cry` (38,269
   pixels, the Screamer's material has the same flag) and `zombie_stuck_reach`
   (783) change; every other case is identical.
+
+- **2026-10-14 — CP10 fixed.** The wake-up after the rebirth film is
+  `CineEVT_RTC_Rebirth` (switched on by the film's frame-633 cue): the
+  cinematic survivor sleeps and wakes under `CineCam_Rebirth`, then at frame
+  270 `Exec_Teleporter(Teleport_PJ_Rebirth)` and `Exec_StartPlayerAction(0,
+  500)`. The action method was unregistered, so the player stayed in the
+  bed. It now starts behaviour `0x23` (`0x1000E040`, vtable `0x1031A89C`):
+  weapon put away, action 500 on the puppet, weapon raised with behaviour
+  `0x48` at its end. In a headless death the feet go from the bed
+  (−83.43, −7.14) to (−83.14, −5.44) and walking resumes when the event
+  unlocks the inputs (wake frame 519). `Exec_StartPlayersound` (`0x10022D90`)
+  is registered for the same list. The survivor was missing from the
+  wake-up because `OBJ_DestroyRequest` deleted placed objects (b518516b).
+  Viewer frames 1250/1470/1620 of the death replay show the second survivor
+  asleep in the bed, the first-person get-up and the standing view.
+  `Exec_MiniMap_VisibilitySet` stays unregistered (the GamePad minimap,
+  `rabbids::MiniMap`, isn't mirrored). Awards (action 500's award 6) [I].

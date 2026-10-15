@@ -789,6 +789,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> playActivators;
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
+    u32 pafCount = 0;       // --play-paf-count N (zd_player's --paf-count; 0: unlimited)
     // --local-second N (zd_player's); without it, the clock's second in play, as the game reads it
     // (the characters manager's reseed, 0x102BD840), and 0 offscreen (--screenshot, --replay), so a
     // render is reproducible
@@ -883,6 +884,9 @@ int main(int argc, char** argv) {
                 LOG_ERROR("--play-paf wants type,damage,period");
                 return 2;
             }
+        }
+        else if (a == "--play-paf-count") {
+            pafCount = u32(std::strtoul(value().c_str(), nullptr, 0));
         }
         else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
@@ -1269,6 +1273,7 @@ int main(int argc, char** argv) {
             std::set<zd_OBJ*> omniscientDone;
             // --play-paf: a paf every period (the first a period in), before the frame
             const size_t pafEvery = pafPeriod > 0.0f ? std::max<size_t>(1, size_t(std::lround(pafPeriod / dt))) : 0;
+            u32 pafSent = 0;  // --play-paf-count
             // --play-zpaf type,damage,weaponType,part,start,period,count: before the frame
             struct ZPaf {
                 u32 type = 0;
@@ -1328,7 +1333,10 @@ int main(int argc, char** argv) {
                             player.teleport(m);
                         }
                     }
-                if (pafEvery && played > 0 && played % pafEvery == 0) player.playerPaf(pafType, pafDamage);
+                if (pafEvery && played > 0 && played % pafEvery == 0 && (!pafCount || pafSent < pafCount)) {
+                    player.playerPaf(pafType, pafDamage);
+                    pafSent++;
+                }
                 for (const ZPaf& z : zpafs)
                     for (i32 k = 0; k < z.count; k++)
                         if (played == size_t(std::lround((z.start + f32(k) * z.period) / dt)))

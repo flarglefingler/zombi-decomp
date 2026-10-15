@@ -21,6 +21,7 @@
 #include "rabbids/behaviours/player/behaviour_ladder.h"
 #include "rabbids/behaviours/player/behaviour_obstacle.h"
 #include "rabbids/behaviours/player/behaviour_paired_player.h"
+#include "rabbids/behaviours/player/behaviour_player_action.h"
 #include "rabbids/behaviours/player/behaviour_slide.h"
 #include "rabbids/behaviours/player/behaviour_run.h"
 #include "rabbids/behaviours/player/behaviour_scanner.h"
@@ -64,7 +65,7 @@ constexpr Entry kEntries[] = {
     {0x1C, 3, 0x01, 0x10, nullptr}, {0x20, 4, 0x41, 0x40, &make<zd_BehaviourShoot>},  // the shot (0x100EB5A0)
     {0x21, 5, 0x01, 0x40, &make<zd_BehaviourShootRelease>},  // a continuous attack's release (0x1000DAA0)
     {0x22, 3, 0x11, 0x10, &make<zd_BehaviourReload>},  // the reload (0x100EB500)
-    {0x23, 5, 0x10, 0x10, nullptr},
+    {0x23, 5, 0x10, 0x10, &make<zd_BehaviourPlayerAction>},  // a scripted action (0x1000E040, Exec_StartPlayerAction)
     {0x25, 4, 0x11, 0x10, &make<zd_BehaviourWeaponSwitch>},  // the weapon switch (0x1000E120)
     {0x26, 3, 0x11, 0x10, &make<zd_BehaviourWeaponCurrent>}, {0x27, 3, 0x11, 0x10, nullptr}, {0x29, 5, 0x11, 0x12, nullptr},  // 0x29: the fall
     {0x2A, 5, 0x01, 0x00, nullptr}, {0x2B, 4, 0x11, 0x90, &make<zd_BehaviourPush>},  // 0x2B: the push (0x100EB6F0)

@@ -1,5 +1,9 @@
-// sharedLib::TriggerExec's execs on the players: the torch's script modes (docs/gameplay/flow/
-// scripts.md 2).
+// sharedLib::TriggerExec's execs on the players: the torch's script modes, a scripted action and
+// a sound on a player (docs/gameplay/flow/scripts.md 2).
+#include <memory>
+
+#include "rabbids/behaviours/behaviour_manager.h"
+#include "rabbids/behaviours/player/behaviour_player_action.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/scripts/methods.h"
@@ -31,6 +35,61 @@ i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams* p) {
             first = player;
     if (!first) return 0;
     first->actor->switchFlashLightMode(type);
+    return 1;
+}
+
+namespace {
+// 0x102DB320: slot `id` (below 4) active with a game player: that player's actor (+0x44)
+PlayableActor* playerActor(u32 id) {
+    PlayerManager* pm = PlayerManager::instance();
+    zd_Player* player = pm && id < 4 ? pm->player(id) : nullptr;
+    return player ? player->actor : nullptr;
+}
+}  // namespace
+
+i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1001BD30 -> 0x10022D20 {m_PlayerId, m_ActionId}: the SCR stock's words 0 and 4, else the
+    // trigger's struct (0x1001A2E0); 0 without parameters. With that player's actor (0x102DB320),
+    // 0x100242E0: behaviour 0x23 from its table (0x1025D300; without the table's slot a bare
+    // object of the same class, vtable 0x1031A89C) with the action at +8, started directly
+    // (0x10253F60). 1 whether or not the player exists.
+    u32 id = 0;
+    i32 action = 0;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        id = stockWord(stock, 0);
+        action = i32(stockWord(stock, 4));
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        id = u32(v->i32Field("m_PlayerId").value_or(0));
+        action = v->i32Field("m_ActionId").value_or(0);
+    }
+    if (PlayableActor* actor = playerActor(id)) {
+        zd_BehaviourHandle h;
+        actor->startDirect(h, std::make_unique<zd_BehaviourPlayerAction>(action));
+    }
+    return 1;
+}
+
+i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1001BD60 -> 0x10022D90 {m_PlayerId, m_SoundId, m_soundBank}: the SCR stock's three words,
+    // else the trigger's struct (class 0x3E44E9FC, cached at the trigger's +0x70); 0 without
+    // parameters. With that player's actor, its puppet (+0xBC) plays the item from that kit
+    // (0x10274F20, Entity::playItem). 1 whether or not the player exists.
+    u32 id = 0;
+    i32 sound = 0, bank = 0;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        id = stockWord(stock, 0);
+        sound = i32(stockWord(stock, 4));
+        bank = i32(stockWord(stock, 8));
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        id = u32(v->i32Field("m_PlayerId").value_or(0));
+        sound = v->i32Field("m_SoundId").value_or(0);
+        bank = v->i32Field("m_soundBank").value_or(0);
+    }
+    if (PlayableActor* actor = playerActor(id)) actor->playItem(sound, bank);
     return 1;
 }
 

@@ -613,6 +613,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/behaviour_paired_action.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_paired_bunny.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_paired_player.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_player_action.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_attacked.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_health.cpp
   src/gamecode/rabbids/bunny/bunny_actor_damage.cpp
