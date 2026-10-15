@@ -82,13 +82,15 @@ RENDERS=(
   "gs_park_ao|ZD_FORCE_AO=0.55|--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
   "gs_park_ao_lyngame|ZD_FORCE_AO=0.55 ZD_AO_LYNGAME=1|--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
   "gs_shadows||--wog MBrkLnGS_TopoNIGHT --camera -138.9,128.5,11.1,200,-18"
-  "safehouse_torch||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 10~.~-31,0;20~.;30~F;5~."
+  # --play-generator: the Safe House room lit, as a save after M01's generator has it (docs/engine.md, Direct
+  # starts), for the cases about what the room's light shows; the arrival's and the generator's own stay dark
+  "safehouse_torch||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-input 10~.~-31,0;20~.;30~F;5~."
   "safehouse_tiles|ZD_DEBUG_VIEW=8|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "safehouse_collision|ZD_SHOW_COLLISION=1|--wog M01M02_SafeHouseRoomSASS --camera -83.7,-5.1,59.5,90,-10"
   "safehouse_collision_dynamic|ZD_SHOW_COLLISION=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-torch-full --play-start -0.50,6.2,55.5,270 --play-input 30~.;90~W;30~. --play-camera -3,8,58,300,-30"
-  "safehouse_play||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 30~W;30~.~20,0"
+  "safehouse_play||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-input 30~W;30~.~20,0"
   "safehouse_card_door_half|ZD_DEBUG_VIEW=3 ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-start -36.5,-15.535,60.941,0 --play-give-item 523,1 --play-input 30~.;2~E;28~. --play-camera -36.5,-18.2,62.3,65,-5"
-  "safehouse_vault_arms||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 20~.;128~W;2~W+E;53~."
+  "safehouse_vault_arms||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-input 20~.;128~W;2~W+E;53~."
   # CP02: before the generator, CineEVT_M01_LumOff (GPE_Generator's custom bits 0) has switched its targets' lights,
   # self-illuminated meshes and flares off and set the room volume's precomputed-light groups 0 and 3 to 0: the
   # lightmaps and the SH black, as the retail screenshots of the arrival (safehouse_arrival_*_retail.webp)
@@ -109,8 +111,8 @@ RENDERS=(
   "ravens_flat_disco_room||--wog M08_RavensFlatSASStoRavensFlat --fov 48.82 --camera 109.0,47.8,16.7,326.5,1.5 --time 0.39"
   "material_bus_windows||--wog MBrkLnNur_TopoNIGHT --camera -142.1,314.5,2,90,0"
   "material_selfillum_screen||--wog M05_BunkerHUBtoBunkerRQ --camera -3.2,-20,2.2,90,0"
-  "video_safehouse_cctv|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
-  "video_safehouse_cctv_portrait|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 180~. --play-camera -79,1.6,59.5,0,0"
+  "video_safehouse_cctv|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
+  "video_safehouse_cctv_portrait|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 180~. --play-camera -79,1.6,59.5,0,0"
   # The parent rotation tracks (0x83FBB0): the bug-out bag cinematic's survivor turned to face John Doe at the shutter,
   # and the rebirth wake-up's camera (CineCam_Rebirth) turned onto the waking survivor
   "video_safehouse_bob|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-opening --play-give WPN_HandGunBrowningMP_Entity --play-input 760~."
@@ -119,7 +121,7 @@ RENDERS=(
   # skins meet there (formats/visual.md, The survivors' necks: the data's seam and the head's AO and specular)
   "survivor_neck_front|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --play-paf 0x1008001,1000,2 --play-paf-count 1 --play-input 500~.;2~Enter;898~. --play-camera -82.85,-6.55,58.85,270,15 --fov 30"
   "survivor_neck_side|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --play-paf 0x1008001,1000,2 --play-paf-count 1 --play-input 500~.;2~Enter;898~. --play-camera -82.85,-7.85,59.05,90,0 --fov 30"
-  "video_safehouse_activator|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-activator CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
+  "video_safehouse_activator|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-activator CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
   "video_intro_text|ZD_NO_SOUND=1|--wog M00_Nightmare --play --play-opening --play-event CineEVT_INTRO --play-input 4200~."
   "video_boot_ubisoft||--boot-time 1"
   "video_boot_launch||--boot-time 16"
@@ -146,13 +148,13 @@ RENDERS=(
   "zombie_jammer_ghost_run||--wog M15_PalacetoPalaceSAS1 --play --play-torch-full --play-start -302.6,103.5,9.5,90 --play-zpaf 0x100,400,1,0,1.0,10,1 --play-input 160~."
   "zombie_jammer_ghost_mid||--wog M15_PalacetoPalaceSAS1 --play --play-torch-full --play-start -302.6,103.5,9.5,90 --play-zpaf 0x100,400,1,0,1.0,10,1 --play-input 140~."
   "zombie_explosive_corpse||--wog M10_TowerBeachtoTowerSAS1 --play --play-torch-full --play-start -206,-110,-20.3,90 --play-zapply LD_SPW_Beach_002 --play-zapply LD_Spawner_Explosif --play-zplace LD_Spawner_Explosif,-202.9,-104.9,-20.5,0 --play-zpaf 0x100,300,1,6,0.5,0.1,1 --play-zpaf 0x100,40,1,0,2.0,1,1 --play-input 480~."
-  "safehouse_commode||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -62.25,9.2,57.924,-90 --play-input 30~.;2~Q;140~.;45~S;30~."
+  "safehouse_commode||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-start -62.25,9.2,57.924,-90 --play-input 30~.;2~Q;140~.;45~S;30~."
   "fire_hud|ZD_FIRE=HUD|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
-  "fire_prompt|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~setKeyMappingEvent~2,E;event~displayActiveTextEvent~1,0,OPEN,,,;frames~5|--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -77.5,11.156,57.922,0 --play-input 30~."
+  "fire_prompt|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~setKeyMappingEvent~2,E;event~displayActiveTextEvent~1,0,OPEN,,,;frames~5|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-start -77.5,11.156,57.922,0 --play-input 30~."
   "safehouse_navmesh|ZD_SHOW_NAVMESH=0 ZD_NAV_PATH=3.992,2.135,56.021:-20,8,61.3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --camera 10,-12,63,140,-30"
   "subway_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3,5,55.5,-70 --play-input 120~."
-  "bat_raised||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-give WPN_BaseballBat_Entity --play-input 60~.;45~RMB"
-  "bat_swing||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;24~RMB"
+  "bat_raised||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-give WPN_BaseballBat_Entity --play-input 60~.;45~RMB"
+  "bat_swing||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;24~RMB"
   "pistol_aimed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
   "pistol_kick||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB;8~RMB"
   "crossbow_flight||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;1~RMB+LMB"
@@ -170,7 +172,7 @@ RENDERS=(
   "inventory_pickup_gone||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~.;40~E;30~."
   # Tab with a backpack (docs/gameplay/inventory.md 9.3, 9.4): the inventory screen over the kneel, the
   # third-person puppet with its bag seen from the custom camera
-  "inventory_backpack_open||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~."
+  "inventory_backpack_open||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~."
   # The direct-start rebirth-loadout fixture uses the first survivor's saved DNA. This is the
   # user's exact subway boot, with FIRe hidden for an unobstructed identity check.
   "survivor_direct_arms|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;45~RMB"
@@ -179,23 +181,23 @@ RENDERS=(
   "survivor_body_far|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-fly-to 3,3.99,6.3,57.1,270 --play-input 200~.;1~Tab;120~."
   # the screen's keys (inventory.md 9.4): D the selection to the pistol, 1 its quick slot (the badge, the item's
   # information); then S to the ammunition and R its drop (the slot empty, the information gone)
-  "inventory_screen_quickslot||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~."
-  "inventory_pointer||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;10~pointer=0.46,0.51"
+  "inventory_screen_quickslot||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~."
+  "inventory_pointer||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;10~pointer=0.46,0.51"
   # dragging (inventory.md 9.4): the ammunition under the pointer at 1.2, the slots it can't go onto at half alpha, the
   # pistol's full; then with 16 slots the scroll bar's thumb dragged to its end (the slots one column along)
-  "inventory_drag_screen||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,20 --play-input 200~.;1~Tab;100~pointer=0.480,0.608;10~LMB~pointer=0.480,0.608;20~LMB~pointer=0.62,0.75"
-  "inventory_scroll_drag||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 533,1 --play-input 200~.;1~Tab;100~pointer=0.42,0.65;5~LMB~pointer=0.42,0.65;10~LMB~pointer=0.60,0.65;10~LMB~pointer=0.80,0.65"
-  "inventory_screen_drop||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;20~."
+  "inventory_drag_screen||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,20 --play-input 200~.;1~Tab;100~pointer=0.480,0.608;10~LMB~pointer=0.480,0.608;20~LMB~pointer=0.62,0.75"
+  "inventory_scroll_drag||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 533,1 --play-input 200~.;1~Tab;100~pointer=0.42,0.65;5~LMB~pointer=0.42,0.65;10~LMB~pointer=0.60,0.65;10~LMB~pointer=0.80,0.65"
+  "inventory_screen_drop||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;20~."
   "loot_screen_badge||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start 4.318,-20.2,60.932,-90 --play-give-item 532,1 --play-input 60~.;6~E;150~."
   "pistol_reloading||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity,3,9 --play-input 60~.;70~R"
   "pistol_slide||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB;1~RMB"
   "pistol_trail||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB"
   "pistol_magazine||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity,3,9 --play-input 60~.;61~R"
   "rifle_bolt||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_LeeEnfield_Entity,5,10 --play-input 80~.;40~RMB;2~RMB+LMB;80~RMB"
-  "hunter_shells||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-give WPN_HunterShotGun_Entity,0,4 --play-input 10~.;2~F;68~.;150~R"
-  "safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -77.5,11.156,57.922,0 --play-input 30~."
-  "pad_safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -77.5,11.156,57.922,0 --play-input 30~pad:on"
-  "safehouse_prompt_push||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -62.25,9.2,57.924,-90 --play-input 60~."
+  "hunter_shells||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-give WPN_HunterShotGun_Entity,0,4 --play-input 10~.;2~F;68~.;150~R"
+  "safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-start -77.5,11.156,57.922,0 --play-input 30~."
+  "pad_safehouse_prompt||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-start -77.5,11.156,57.922,0 --play-input 30~pad:on"
+  "safehouse_prompt_push||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-start -62.25,9.2,57.924,-90 --play-input 60~."
   "safehouse_locked_message||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -44.7,-11.08,57.932,180 --play-input 30~.;2~E;12~."
   "subway_zombie_close||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.284,1.427,55.6,45 --play-input 110~.;10~.~0,3"
   "zombie_death_fall||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.5,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;150~."
@@ -227,13 +229,13 @@ RENDERS=(
   "bat_blood_on_cam||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;98~RMB"
   "bat_blood_on_cam_move||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;40~RMB;35~S+RMB;23~RMB"
   "bat_blood_on_cam_turn||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;40~RMB;25~RMB~60,0;33~RMB"
-  "spit_on_cam_move||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-paf 0x10001,15,1 --play-input 65~.;35~S;20~."
-  "spit_on_cam_turn||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-paf 0x10001,15,1 --play-input 65~.;30~.~60,0;25~."
+  "spit_on_cam_move||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-paf 0x10001,15,1 --play-input 65~.;35~S;20~."
+  "spit_on_cam_turn||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-paf 0x10001,15,1 --play-input 65~.;30~.~60,0;25~."
   "subway_grab||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,5,55.5,-90 --play-input 650~."
   "subway_shove||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity --play-input 30~.;5~LMB;90~.;70~S;20~."
   "subway_zombie_puffs||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 6.5,-1.5,55.5,124 --play-input 115~.;10~.~0,8"
-  "bat_concrete_mark||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -83.7,-4.9,57.93,185 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;40~RMB;20~.~8,-4;20~."
-  "hud_health_hit||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-paf 0x1008001,20,1 --play-input 90~."
+  "bat_concrete_mark||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-start -83.7,-4.9,57.93,185 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;40~RMB;20~.~8,-4;20~."
+  "hud_health_hit||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-paf 0x1008001,20,1 --play-input 90~."
   "subway_vault||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -10.5,-1.5,55.5,0 --play-omniscient Roaming_00 --play-input 590~."
   "subway_door_bash||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -11.0,-14.278,60.92,180 --play-omniscient Roaming_00 --play-input 1979~."
   # the Safe House door's front slot nailed (its planks' second visual rendered, gpe/doors.md 11.1)
@@ -246,8 +248,8 @@ RENDERS=(
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "subway_zombie_putrefaction||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.284,1.427,55.6,45 --play-matanim zombie,0xB,1,1 --play-input 170~.;10~.~0,3"
   "zombie_ladder_mid|ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -38.48,-35.52,65.1,0 --play-zplace Roaming_00,-38.48,-35.52,61.0,0 --play-zevolved Roaming_00 --play-omniscient Roaming_00 --play-input 400~. --play-camera -35,-38,63,144,8"
-  "bat_blood||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-give WPN_BaseballBat_Entity --play-matanim weapon,0xE,1,0.5 --play-input 60~.;150~RMB"
-  "bat_arms_blood||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-give WPN_BaseballBat_Entity --play-matanim arms,0xE,1,0.5 --play-matanim weapon,0xE,1,0.5 --play-input 60~.;150~RMB"
+  "bat_blood||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-give WPN_BaseballBat_Entity --play-matanim weapon,0xE,1,0.5 --play-input 60~.;150~RMB"
+  "bat_arms_blood||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-give WPN_BaseballBat_Entity --play-matanim arms,0xE,1,0.5 --play-matanim weapon,0xE,1,0.5 --play-input 60~.;150~RMB"
   "zombie_hair_explosive||--wog M15_PalacetoPalaceSAS1 --play --play-torch-full --play-input 40~. --fov 50 --play-camera -297.8033,79.754,7.29,-121.416,0"
   "zombie_hair_nurse||--wog M15_PalacetoPalaceSAS1 --play --play-torch-full --play-input 40~. --fov 50 --play-camera -303.5233,108.069,11.03,-5.454,0"
   "zombie_visor_armored||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -300.54,51.6,6.0,90 --play-input 40~. --fov 50 --play-camera -284.9152,25.522,7.45,82.609,0"
