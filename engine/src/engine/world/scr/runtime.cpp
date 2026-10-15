@@ -18,9 +18,15 @@ TickResult failure(std::string context, std::string reason) {
 }
 
 void advanceWait(f32& wait, f32 dt) {
-    // 0x638EC0 decreases a positive timer, increases a negative timer, then clamps at zero.
+    // 0x638EC0's function tracks: a positive timer decreases, a negative one increases, then
+    // either clamps at zero.
     if (wait > 0) wait = std::max(0.0f, wait - dt);
     else if (wait < 0) wait = std::min(0.0f, wait + dt);
+}
+
+void advanceRuleWait(f32& wait, f32 dt) {
+    // 0x638EC0's rules: only a positive timer counts down, clamped at zero; a negative one stays.
+    if (wait > 0) wait = std::max(0.0f, wait - dt);
 }
 
 }  // namespace
@@ -213,7 +219,7 @@ TickResult Runtime::runRules(f32 dt) {
         if (state.rule->group != 0xFFFFu)
             return failure("rule " + state.rule->name, "SCR rule group scheduler is not mirrored");
         state.flags |= 8u;
-        advanceWait(state.wait, dt);
+        advanceRuleWait(state.wait, dt);
         if (state.wait > 0) continue;
         rules_.setCurrent(state.rule);
         Evaluator& evaluator = *ruleEvaluators_[i];
