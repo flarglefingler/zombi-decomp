@@ -269,9 +269,9 @@ void GameObject::stateChange(u32 changes) {
     if ((changes & 4) && !zd_level) volumeUpdate();
 }
 
-void GameObject::viewportVisibilitySet(u32 set, u32 clear) {
+void GameObject::viewportVisibilitySet(u32 value, u32 mask) {
     // 0x632B40
-    for (const auto& m : modifiers_) m->viewportVisibilitySet(set, clear);
+    for (const auto& m : modifiers_) m->viewportVisibilitySet(value, mask);
 }
 
 void GameObject::volumeUpdate() {

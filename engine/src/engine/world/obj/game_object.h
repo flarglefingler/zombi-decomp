@@ -185,9 +185,9 @@ public:
     void stateChange(u32 changes);
     // 0x63DB30's flag 4: `volume` from the components' (vt+0x4C)
     void volumeUpdate();
-    // 0x632B40 (OBJ_SetViewportVisibility): each modifier's vt+0x5C with the viewport bits to set
-    // and to clear
-    void viewportVisibilitySet(u32 set, u32 clear);
+    // 0x632B40 (OBJ_SetViewportVisibility): each modifier's vt+0x5C with the viewport bits' value
+    // and the mask of those it replaces
+    void viewportVisibilitySet(u32 value, u32 mask);
     // 0x632D10: the rendered bit (control 0x40) from the asked one (0x20) and, for a table's shape
     // object (kFlagTableShape), up its owners while they're shape objects: each owner rendered
     // (0x40) and, when it's linked itself, its link's skeleton modifier rendered (+0x58[1]'s +0xC &

@@ -162,7 +162,7 @@ public:
     // --- The views it shows in (+0x230) ---
     // vt+0x150 (Puppet 0x1005EC80; the survivors' 0x100726C0, the weapons' 0x1005ECC0, which hand
     // the complement to their other puppet): +0x230 = (+0x230 & ~mask) | (value & mask), set on the
-    // object's visuals (OBJ_SetViewportVisibility: the mask's bits set, the others cleared). The
+    // object's visuals (OBJ_SetViewportVisibility(+0x230, ~+0x230): their bits become +0x230's). The
     // entities' vt+0xA0 (0x100574D0) reaches it
     virtual void viewportSet(u32 value, u32 mask);
     // vt+0x154 (0x1005E990): +0x230 (0xFFFF from the constructor 0x102708B0)

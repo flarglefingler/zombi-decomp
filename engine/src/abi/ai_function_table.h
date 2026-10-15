@@ -359,7 +359,7 @@ struct AIFunctionTable {
     void* zd_unused_2405_2405[1];
     i64 (*ZDE_OverlapBvPos)(zd_MDF* zde, const core::Vec3* position);  // 2406, exe 0x80A610: the zone is active and the world point is inside it (0x775D90: its body vt+0x94)
     void* zd_unused_2407_2408[2];
-    void (*OBJ_SetViewportVisibility)(zd_OBJ* object, i64 v0, i64 v1);  // 2409, exe 0x6D2F10: each of the object's modifiers' vt+0x5C(v0, v1) (0x632B40): the visual's queues render command 0x45 for its instance (0x756450), most others do nothing (0xBC68D0)
+    void (*OBJ_SetViewportVisibility)(zd_OBJ* object, i64 value, i64 mask);  // 2409, exe 0x6D2F10: each of the object's modifiers' vt+0x5C(value, mask) (0x632B40): the visual's queues render command 0x45 for its instance (0x756450: its bits under the mask replaced by the value's, 0x4C2C00), most others do nothing (0xBC68D0)
     void* zd_unused_2410_2410[1];
     zd_OBJ* (*OBJ_DuplicatePosSet)(zd_OBJ* model, const core::Vec3* position);  // 2411, exe 0x6CE340: OBJ_Duplicate with the model's transform at that position (0x633320 with the block)
     void* zd_unused_2412_2412[1];

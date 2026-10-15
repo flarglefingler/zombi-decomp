@@ -254,10 +254,10 @@ bool Modifier::linkExists(u32 serial) const {
     return false;
 }
 
-void Modifier::viewportVisibilitySet(u32 set, u32 clear) {
+void Modifier::viewportVisibilitySet(u32 value, u32 mask) {
     // 0x69EE80
     for (const Link& l : links_)
-        if (l.object) l.object->viewportVisibilitySet(set, clear);
+        if (l.object) l.object->viewportVisibilitySet(value, mask);
 }
 
 void Modifier::zd_RenderChanged(bool) {

@@ -49,9 +49,9 @@ zd_OBJ* OBJ_HieGetFather(zd_OBJ* object) {
     return object ? GameObject::from(object)->father : nullptr;
 }
 
-void OBJ_SetViewportVisibility(zd_OBJ* object, i64 v0, i64 v1) {
-    // 2409, 0x6D2F10 -> 0x632B40
-    if (object) GameObject::from(object)->viewportVisibilitySet(u32(v0), u32(v1));
+void OBJ_SetViewportVisibility(zd_OBJ* object, i64 value, i64 mask) {
+    // 2409, 0x6D2F10 -> 0x632B40: the bits under the mask take the value's (0x4C2C00's command 0x45)
+    if (object) GameObject::from(object)->viewportVisibilitySet(u32(value), u32(mask));
 }
 
 void OBJ_HieResetFather(zd_OBJ* object) {
