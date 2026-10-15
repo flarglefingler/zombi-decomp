@@ -106,10 +106,15 @@ void setRotation(DisplayObject& d, f64 degrees) {
 // axis-aligned box that size, with Flash's handling of rotated objects
 void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
     if (d.kind() == DisplayObject::Kind::TextField) {
-        // a text field's rectangle (Ruffle's EditText::set_width, MIT): its auto-sized one kept,
-        // then the width or height from its left or top edge, in whole twips
+        // a text field's rectangle (Ruffle's EditText::set_width, MIT): the width or height from its
+        // left or top edge, in whole twips. [I] Its own rectangle, not the auto-sized one: the field
+        // lays its auto-size out about that rectangle at each layout and _x moves its matrix only,
+        // so taking the auto-sized edge (as Ruffle, whose _x takes it back out) moved a right
+        // auto-sized field's rectangle left by its text's width at each such resize: the menu's
+        // "Press" before the start key, one text's width further left at each show
+        // (docs/deviations.md T171)
         TextField& f = static_cast<TextField&>(d);
-        Rect r = rt.host().layout(f).bounds;
+        Rect r = f.bounds();
         const i32 tw = i32(std::clamp(value * 20.0, -2147483648.0, 2147483647.0));
         if (width)
             r.xMax = r.xMin + tw;
