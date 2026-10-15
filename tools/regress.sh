@@ -197,6 +197,9 @@ RENDERS=(
   # the screen's keys (inventory.md 9.4): D the selection to the pistol, 1 its quick slot (the badge, the item's
   # information); then S to the ammunition and R its drop (the slot empty, the information gone)
   "inventory_screen_quickslot||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~."
+  # the key guide (inventory.md 9.4, The key guide): D to the pistol, E Equip and Q Close at the bottom, the carousel's
+  # C and V, the quick slots' helper (Quickslots 1..4) shown for a weapon
+  "inventory_key_guide||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~."
   "inventory_pointer||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;10~pointer=0.46,0.51"
   # dragging (inventory.md 9.4): the ammunition under the pointer at 1.2, the slots it can't go onto at half alpha, the
   # pistol's full; then with 16 slots the scroll bar's thumb dragged to its end (the slots one column along)
@@ -396,6 +399,8 @@ TEXTS=(
   "scope_then_barricade_remove|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --give WPN_Crossbow_Entity,1,9 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;80~RMB+Space;1~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
   # the bar removed: E ("REMOVE BAR"), teleported to POS_AnimeRemoveBarF($DAD)_1, 0x1000038 in the third person,
   # the mashing (application 30, mode 5) filled by E, 0x1000039, the bar hidden and switched off, "OPEN"
+  # the same with a pad (gpe/doors.md 11.1): B the slot's interaction, A the mashing's presses (action 0x103's pad source)
+  "player_barricade_remove_pad|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~pad:on;6~pad:B;150~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;300~pad:on --every 6000 --interact --drc --sound"
   "player_door_bar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --input 60~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 60 --interact --doors --drc --sound"
   # the scope (application 7) closed, then the SUB's door bar removed (mode 5): with the scope's camera out of
   # slot 1 at its close (0x102ACBB0) the bar's mashing shows on views 2 and 3, and the minimap's manager part
@@ -516,6 +521,12 @@ TEXTS=(
   "inventory_script_tests|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 1,5,60 --input 360~. --every 360 --seq"
   "inventory_quest_items|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
   "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
+  # a pad (docs/player.md, The pad): Back (group 4: action 25) opens the backpack, B (group 1: the menus' 0x119) closes it
+  "inventory_pad_close|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~pad:on;1~pad:Back;150~pad:on;1~pad:B;100~pad:on --every 50 --drc"
+  # the X (inventory.md 9.4, The close button): the left button pressed and released on the zone +0x5D0 closes the backpack
+  "inventory_close_button|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.75,0.24;5~LMB~pointer=0.75,0.24;60~pointer=0.75,0.24 --every 50 --drc --mouse"
+  # the carousel (inventory.md 9.4, The carousel): Tab, V twice (12 → 20 → 21), C three times (→ 20 → 12 → 32): the icons and titles
+  "inventory_carousel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~C;60~.;1~C;60~.;1~C;60~. --every 50 --drc --hud"
   "inventory_mouse_hold|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
   # Tab after a loot: the loot's end (282) signals the first person (list 9001) on the third-person puppet, which the
   # swap back leaves off with that signal in its kit; at the backpack's kneel the puppet is the actor's again, its

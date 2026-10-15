@@ -107,10 +107,15 @@ void APPMashing::activeSet(bool on) {
     gauge_ = keyLast_ = touchLast_ = padLast_ = 1.0f;
 }
 
+void APPMashing::iconsUpdate() {
+    // 0x1022F930
+    if (on_) iconsShow(false);
+}
+
 void APPMashing::zd_Update(f32 dt) {
     // 0x1022FB10
     DRCApplication::zd_Update(dt);  // 0x101CF6E0
-    touchInput();                    // vt+0x64
+    iconsUpdate();                   // vt+0x64
     if (!on_) {
         if (wasOn_) wasOn_ = false;  // (0x101FFEF0: nothing)
         return;
@@ -136,11 +141,15 @@ void APPMashing::zd_Update(f32 dt) {
             // the sequence check 0x10288D60 and the set's mask), a key and pad button binding
             // (vtable 0x103194D0, made by 0x10005210): its keyboard source, the key held (vt+0x8,
             // 0x100051B0's key part of 0x10001A80) and changed (vt+0x10, 0x10005AD0: just pressed or
-            // released), E; its pad source, the button held (vt+0x4) and changed (vt+0xC). [I] The
-            // pad's source isn't read: the controller's pad half doesn't feed the menus' set
-            if (in && in->menuPressed(0x103)) {
+            // released), E; its pad source, the button held (vt+0x4, 0x10005160) and changed (vt+0xC,
+            // 0x10005A60), A
+            if (in && in->menuKeyPressed(0x103)) {
                 if (keyLast_ == gauge_) gauge_ = step + gauge_;
                 keyLast_ = gauge_;
+            }
+            if (in && in->menuPadPressed(0x103)) {
+                if (padLast_ == gauge_) gauge_ = step + gauge_;
+                padLast_ = gauge_;
             }
             // The touch's: pressed (+0x33A8's 8) in the area's zone (0x101CEFE0)
             if (in && (in->touchFlags() & 8) && zone_ < 0x80 && in->zonePressed(zone_)) {
@@ -197,7 +206,11 @@ void APPMashing::giveUpInput(f32 dt) {
         result_ = 2;
         closingStart(dt);  // vt+0xA0
     }
-    // (The manager's GamePad close, 0x102ABEA0: its zones aren't made, never)
+    // The close button (the manager's 0x102ABEA0(0, 0): the X, zone +0x5D0, released on it)
+    if (manager_ && manager_->buttonReleased(0, 0)) {
+        result_ = 2;
+        closingStart(dt);  // vt+0xA0
+    }
 }
 
 void APPMashing::closingPhase(f32 dt) {

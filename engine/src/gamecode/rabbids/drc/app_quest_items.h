@@ -30,7 +30,7 @@ public:
 
     // vt+0x10 (0x102122A0): the base's reset, not ready (+0x1A4)
     void zd_Reset() override;
-    // vt+0x1C (0x10211C50): vt+0x64 (the base's touch input while on, 0x101CF600: [I] the screen's),
+    // vt+0x1C (0x10211C50): vt+0x64 (the base's key guide, 0x101CF600),
     // ready once vt+0x80 says so (+0x1A4); then, on, the screen (the selection, the info event:
     // [I] the screens' package)
     void zd_Update(f32 dt) override;

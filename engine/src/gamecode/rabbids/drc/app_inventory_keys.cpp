@@ -7,6 +7,8 @@
 // 0x115..0x118 answer false at vt+0x8 / vt+0x10 (0x100051A0, 0x1006DA10), so each quick slot key's
 // first test never passes and its second (held and changed) is the one that runs. While looting
 // (+0x9C4) the loot side takes from the container and T switches the sides (docs/gameplay/loot.md 4).
+#include <array>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -21,6 +23,7 @@
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
+#include "rabbids/weapons/weapon_stats.h"
 
 namespace rabbids {
 
@@ -54,11 +57,24 @@ bool questItem(i32 t) {
 // The controller's vt+0xA8 (0x10005740): the quick slot's blink, 0.35 s ([0x10319684])
 constexpr f32 kBlink = 0.35f;
 
-// The weapon's description formatted (swprintf with the four statistics' texts): [I] the template's
-// weapon instance (0x10169600) isn't made (docs/deviations.md T71 (3)), so each of its
-// conversions takes an empty text
-std::string formatEmpty(const std::string& format) {
+// The first `n` characters of a UTF-8 text (wcsncpy_s(buffer, 8, text, 7): a statistic's text kept to
+// 7 characters)
+std::string firstCharacters(const std::string& text, size_t n) {
+    size_t at = 0;
+    for (size_t count = 0; at < text.size() && count < n; count++) {
+        at++;
+        while (at < text.size() && (u8(text[at]) & 0xC0) == 0x80) at++;
+    }
+    return text.substr(0, at);
+}
+
+// The weapon's description formatted with its statistics' texts (0x102FDC20: _snwprintf_s into 0x100
+// characters, 0xFF at most): each string conversion (%s, %ls with its flags and width) takes the next
+// text, %% a percent; the texts are the fire power's, the firing speed's, the precision's and the
+// clip capacity's, in that order
+std::string formatStatistics(const std::string& format, const std::array<std::string, 4>& texts) {
     std::string out;
+    size_t next = 0;
     for (size_t i = 0; i < format.size(); i++) {
         if (format[i] != '%') {
             out += format[i];
@@ -69,12 +85,19 @@ std::string formatEmpty(const std::string& format) {
             i++;
             continue;
         }
-        // flags, width, precision and length, then the conversion
         size_t j = i + 1;
-        while (j < format.size() && std::strchr("-+ #0123456789.lhL", format[j])) j++;
+        bool left = false;
+        while (j < format.size() && std::strchr("-+ #0", format[j])) left |= format[j++] == '-';
+        size_t width = 0;
+        while (j < format.size() && std::isdigit(u8(format[j]))) width = width * 10 + size_t(format[j++] - '0');
+        while (j < format.size() && std::strchr("lhL", format[j])) j++;
+        const bool text = j < format.size() && (format[j] == 's' || format[j] == 'S') && next < texts.size();
+        std::string arg = text ? texts[next++] : std::string();
+        if (arg.size() < width) arg = left ? arg + std::string(width - arg.size(), ' ') : std::string(width - arg.size(), ' ') + arg;
+        out += arg;
         i = j;
     }
-    return out;
+    return firstCharacters(out, 0xFF);
 }
 
 }  // namespace
@@ -382,14 +405,17 @@ void AppInventory::itemInfoSend() {
         return;
     }
     // A weapon's (its template's pickup's item instance has a weapon, 0x1024A530 → 0x100D9000 →
-    // 0x10169600 → 0x100D9140): its description formatted with its statistics (0x10054750,
-    // 0x10054950, 0x10054E40, 0x10054630), 4 and 0x4D; another item's 0xB and 0x21
-    bool weapon = false;
-    if (inventory_) inventory_->templatePickable(type, nullptr, nullptr, &weapon, nullptr);
-    if (!weapon)
+    // 0x10169600 → 0x100D9140): its description formatted with its statistics' texts (0x10054750,
+    // 0x10054950, 0x10054E40, 0x10054630, each kept to 7 characters), 4 and 0x4D; another item's
+    // 0xB and 0x21
+    zd_WeaponStats stats;
+    if (!inventory_ || !inventory_->templateWeaponStats(type, &stats)) {
         send(icon, titleText, descriptionText, 0xB, 0x21);
-    else
-        send(icon, titleText, formatEmpty(descriptionText), 4, 0x4D);
+        return;
+    }
+    const std::array<std::string, 4> texts = {firstCharacters(stats.firePowerText(), 7), firstCharacters(stats.firingSpeedText(), 7),
+                                              firstCharacters(stats.precisionText(), 7), firstCharacters(stats.capacityText(), 7)};
+    send(icon, titleText, formatStatistics(descriptionText, texts), 4, 0x4D);
 }
 
 }  // namespace rabbids
