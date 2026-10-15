@@ -439,6 +439,10 @@ struct zd_WeatherInfo {
     bool drcGate = false, drcRendered = false;
     i32 drcActiveLayers = 0;
     f32 drcScale = 0;
+    // The player's active third-person puppet (a scope's, a loot's): its FX items running (bit i)
+    // and the effects each keeps; -1 without one
+    i32 thirdFxRunning = -1;
+    i32 thirdFxKept[3] = {0, 0, 0};
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor
