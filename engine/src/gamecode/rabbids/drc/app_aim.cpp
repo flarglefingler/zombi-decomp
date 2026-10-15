@@ -8,6 +8,7 @@
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/viewport_manager.h"
+#include "rabbids/managers/weather_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
@@ -141,6 +142,10 @@ std::string APPAim::name() const {
 void APPAim::activeSet(bool on) {
     // 0x101DB490: turn the base application on/off, then begin/clear the sniper's scope state.
     DRCApplication::activeSet(on);
+    // Its last call, in every mode: the weather's DRC rain gate (0x102B8A60), the rain around the
+    // slot-1 camera (docs/gameplay/weather.md 3.1); nothing else here touches the weather, so it's
+    // made here, before the modes' returns
+    if (WeatherManager* weather = WeatherManager::instance()) weather->drcGateSet(on);
     scanTime_ = 0.0f;  // +0x3A0
     if (on) {
         // (the kick's time and flag cleared, +0x1DC / +0x1DA)

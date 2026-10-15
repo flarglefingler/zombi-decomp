@@ -432,6 +432,10 @@ struct zd_WeatherInfo {
     u32 cameraRainGroups = 0;
     u32 onLensEmitterMask = 0;
     f32 coneLightAlpha = 0, coneHeavyAlpha = 0;
+    // The DRC cone: its gate (+0x11C), rendered, its active layers and its scale
+    bool drcGate = false, drcRendered = false;
+    i32 drcActiveLayers = 0;
+    f32 drcScale = 0;
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor

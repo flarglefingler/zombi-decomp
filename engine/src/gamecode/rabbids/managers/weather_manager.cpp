@@ -102,11 +102,12 @@ bool WeatherManager::cameraRainRendered() const {
     return o && o->zd_ControlRenderGet();
 }
 
-f32 WeatherManager::coneLightAlpha() const { return evalCurve(coneAlpha_[0], coneValue_, 0.0f); }
-f32 WeatherManager::coneHeavyAlpha() const { return evalCurve(coneAlpha_[1], coneValue_, 0.0f); }
+f32 WeatherManager::coneLightAlpha() const { return coneLight_; }
+f32 WeatherManager::coneHeavyAlpha() const { return coneHeavy_; }
 
-i32 WeatherManager::cameraRainActiveLayers() const {
-    zd_OBJ* o = live(cameraRain_);
+namespace {
+
+i32 activeLayers(zd_OBJ* o) {
     zd_MDF* v = o ? g_AIFunctionTable->OBJ_MDFGet(o, 3, 0) : nullptr;
     zd_MAT* m = v ? g_AIFunctionTable->VIS_MaterialGet(v) : nullptr;
     i32 active = 0;
@@ -117,6 +118,25 @@ i32 WeatherManager::cameraRainActiveLayers() const {
             active += g_AIFunctionTable->MATANIM_GetInt(inst, layer, 0x10000001) != 0;
     }
     return active;
+}
+
+}  // namespace
+
+i32 WeatherManager::cameraRainActiveLayers() const { return activeLayers(live(cameraRain_)); }
+
+bool WeatherManager::drcRainRendered() const {
+    zd_OBJ* o = live(cameraRainDrc_);
+    return o && o->zd_ControlRenderGet();
+}
+
+i32 WeatherManager::drcRainActiveLayers() const { return activeLayers(live(cameraRainDrc_)); }
+
+f32 WeatherManager::drcRainScale() const {
+    zd_OBJ* o = live(cameraRainDrc_);
+    if (!o) return 0.0f;
+    core::Mat4 m;
+    o->zd_MatrixGetM44(&m);
+    return std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0) + m.at(2, 0) * m.at(2, 0));
 }
 
 u32 WeatherManager::cameraRainGroups() const {
@@ -144,12 +164,12 @@ void WeatherManager::zd_Reset() {
     value_ = lightAlpha_ = heavyAlpha_ = 0.0f;
     changed_ = active_ = outside_ = false;
     lensLatch_ = lensLatched_ = zeroed_ = false;
-    insideValue_ = insideGoal_ = coneValue_ = coneGoal_ = 0.0f;
+    insideValue_ = insideGoal_ = coneValue_ = coneGoal_ = coneLight_ = coneHeavy_ = 0.0f;
     onLensEmitterMask_ = 0;
     // (+0x120 cleared; the host releases its path)
     if (shelterPath_) { shelterPath_->zd_Release(); shelterPath_ = nullptr; }
     forceUpdate_ = true;
-    if (zd_OBJ* o = live(cameraRainDrc_)) o->zd_ControlRenderSet(false);
+    drcGateSet(false);
     zd_AreaLoaded();
     deactivate();
 }
@@ -402,7 +422,11 @@ void WeatherManager::coneUpdate(f32 dt) {
     // 0x102B9BE0: the camera cone's value (+0x104) blends to its goal (+0x108) at the kit's in
     // rate under cover, out rate outside, snaps within 0.1 and clamps to 0..2; the cone renders
     // from above 0 and hides at 0, and its first visual's light and heavy layers take the cone
-    // curves (+0x50/+0x58). [I, T106] The DRC cone (+0x68, its gate +0x11C) isn't mirrored yet.
+    // curves (+0x50/+0x58, kept at +0xFC/+0x100). The DRC cone (+0x68) shows with it while its gate
+    // (+0x11C) is on and hides with it whatever the gate; its layers aren't set here (the call
+    // fetches its visual and drops it: they keep what the gate's opening gave, known-bugs #167).
+    zd_OBJ* drc = live(cameraRainDrc_);
+    const bool drcOn = drc && drcGate_;
     zd_OBJ* rain = live(cameraRain_);
     zd_MDF* visual = rain ? g_AIFunctionTable->OBJ_MDFGet(rain, 3, 0) : nullptr;
     if (!visual) return;
@@ -410,10 +434,29 @@ void WeatherManager::coneUpdate(f32 dt) {
     coneValue_ = g_AIFunctionTable->MTH_FloatBlend(coneValue_, coneGoal_, rate * dt);
     if (std::fabs(coneValue_ - coneGoal_) <= 0.1f) coneValue_ = coneGoal_;
     coneValue_ = std::clamp(coneValue_, 0.0f, 2.0f);
-    const f32 light = evalCurve(coneAlpha_[0], coneValue_, 0.0f), heavy = evalCurve(coneAlpha_[1], coneValue_, 0.0f);
-    if (coneValue_ > 0.0f && !g_AIFunctionTable->OBJ_IsRender(rain)) rain->zd_ControlRenderSet(true);
-    if (coneValue_ == 0.0f && g_AIFunctionTable->OBJ_IsRender(rain)) rain->zd_ControlRenderSet(false);
-    visualMaterialSet(visual, light, heavy);
+    coneLight_ = evalCurve(coneAlpha_[0], coneValue_, 0.0f);
+    coneHeavy_ = evalCurve(coneAlpha_[1], coneValue_, 0.0f);
+    if (coneValue_ > 0.0f && !g_AIFunctionTable->OBJ_IsRender(rain)) {
+        rain->zd_ControlRenderSet(true);
+        if (drcOn) drc->zd_ControlRenderSet(true);
+    }
+    if (coneValue_ == 0.0f && g_AIFunctionTable->OBJ_IsRender(rain)) {
+        rain->zd_ControlRenderSet(false);
+        if (drc) drc->zd_ControlRenderSet(false);
+    }
+    visualMaterialSet(visual, coneLight_, coneHeavy_);
+}
+
+void WeatherManager::drcGateSet(bool on) {
+    // 0x102B8A60, at the end of every aim application's activation (APPAim, 0x101DB490: the scope,
+    // the binoculars, the scanner) and off at the reset: the gate (+0x11C), the DRC cone rendered
+    // or not, and when on its first visual's layers at the cone's last alphas (+0xFC/+0x100)
+    drcGate_ = on;
+    zd_OBJ* drc = live(cameraRainDrc_);
+    if (!drc) return;
+    drc->zd_ControlRenderSet(on);
+    if (!on) return;
+    visualMaterialSet(g_AIFunctionTable->OBJ_MDFGet(drc, 3, 0), coneLight_, coneHeavy_);
 }
 
 void WeatherManager::cameraPlace() {
@@ -423,29 +466,52 @@ void WeatherManager::cameraPlace() {
     // velocity x banking by the kit's angle curve at the actor's speed over its maximum (vt+0x6C /
     // vt+0x64) while the actor moves (vt+0x70); its sight its own (vt+0x2C), set again with the
     // banking (vt+0x38). A velocity along the banking leaves it as it is (both tests compare with
-    // 1e-7).
+    // 1e-7). While the DRC gate is on with a camera in slot 1 (+0x3C, an aim application's), the
+    // DRC cone goes to that camera's view plus 0.4 x its sight, scaled 7 (OBJ_ScaleSet), and takes
+    // the cone's banking with that view's sight; without a slot-0 camera, to slot 1's view plus the
+    // actor's sight (0x1019A180), unscaled.
+    zd_OBJ* drc = live(cameraRainDrc_);
+    const bool drcOn = drc && drcGate_;
     zd_OBJ* rain = live(cameraRain_);
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
     if (!rain || !player) return;
     CAM_BaseCamera* camera = player->cameras[0];
     zd_OBJ* view = camera ? camera->viewObject() : nullptr;
+    zd_OBJ* drcView = player->cameras[1] ? player->cameras[1]->viewObject() : nullptr;
     PlayableActor* actor = player->actor;
     if (view) {
         const core::Vec3 pos = view->zd_PosGet();
         rain->zd_PosSet(&pos);
+        if (drcOn && drcView) {
+            const core::Vec3 at = drcView->zd_PosGet() + drcView->zd_SightGet() * 0.4f;
+            drc->zd_PosSet(&at);
+            g_AIFunctionTable->OBJ_ScaleSet(drc, 7.0f, 7.0f, 7.0f);
+        }
     } else {
         // FUN_1019A150: the actor's object's position, or the origin
         const core::Vec3 pos = actor && actor->object ? actor->object->zd_PosGet() : core::Vec3{};
         rain->zd_PosSet(&pos);
+        if (drcOn && drcView) {
+            // FUN_1019A180: the actor's object's sight, or zero
+            const core::Vec3 sight = actor && actor->object ? actor->object->zd_SightGet() : core::Vec3{};
+            const core::Vec3 at = drcView->zd_PosGet() + sight;
+            drc->zd_PosSet(&at);
+        }
     }
     if (!actor || !actor->object) return;
     const core::Vec3 velocity = actor->velocity();  // actor vt+0x70
     const core::Vec3 bank = actor->object->zd_BankingGet();
     const core::Vec3 sight = rain->zd_SightGet();
     auto nonzero = [](core::Vec3 v) { return std::fabs(v.x) > 1e-7f || std::fabs(v.y) > 1e-7f || std::fabs(v.z) > 1e-7f; };
+    auto drcTurn = [&](const core::Vec3& banking) {
+        if (!drcOn || !drcView) return;
+        const core::Vec3 drcSight = drcView->zd_SightGet();
+        drc->zd_BankingSightSet(&banking, &drcSight);
+    };
     if (!nonzero(velocity)) {
         rain->zd_BankingSightSet(&bank, &sight);
+        drcTurn(bank);
         return;
     }
     const HumanPuppet* puppet = actor->puppet();
@@ -460,6 +526,7 @@ void WeatherManager::cameraPlace() {
     const core::Vec3 along = n * core::dot(n, bank), across = bank - along;
     const core::Vec3 turned = along + across * c + core::cross(n, across) * s;
     rain->zd_BankingSightSet(&turned, &sight);
+    drcTurn(turned);
 }
 
 void WeatherManager::onLensUpdate() {

@@ -2364,6 +2364,10 @@ int main(int argc, char** argv) {
                             w.cone, w.inside, w.cameraRainSerial, int(w.cameraRainRendered),
                             w.cameraRainActiveLayers, w.cameraRainGroups, w.coneLightAlpha, w.coneHeavyAlpha,
                             w.onLensEmitterMask);
+                // (the DRC cone's own line while its gate is on or it renders)
+                if (w.drcGate || w.drcRendered)
+                    std::printf("%6u %7.3f weather drc gate %d rendered %d layers %d scale %.3f\n", frame, frame * dt,
+                                int(w.drcGate), int(w.drcRendered), w.drcActiveLayers, w.drcScale);
                 if (zombies)
                     for (const zd_ZombieState& z : player.zombies())
                         if (z.status >= 0 && zombieShown(z))

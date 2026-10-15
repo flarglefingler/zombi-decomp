@@ -27,6 +27,9 @@ public:
     // 0x102B8750 from the loading manager's 0x10284D70 once a streamed load commits: the lists
     // rebuilt and the current state applied again over them
     void zd_AreaLoaded();
+    // 0x102B8A60: the DRC cone's gate, which each aim application's activation sets (0x101DB490)
+    void drcGateSet(bool on);
+    bool drcGate() const { return drcGate_; }  // +0x11C
     i32 state() const { return target_; }      // +0xDC
     f32 value() const { return value_; }        // +0xD4
     bool covered() const { return !outside_; }  // +0xE0 is outside/exposed (0x102B9220)
@@ -38,6 +41,10 @@ public:
     i32 cameraRainActiveLayers() const;
     u32 cameraRainGroups() const;
     u32 onLensEmitterMask() const { return onLensEmitterMask_; }  // tool: last 0x102BA5F0 selection
+    // tool: the DRC cone (+0x68) rendered, its active layers, its X axis's length (its scale)
+    bool drcRainRendered() const;
+    i32 drcRainActiveLayers() const;
+    f32 drcRainScale() const;
     f32 coneLightAlpha() const;
     f32 coneHeavyAlpha() const;
 
@@ -81,6 +88,8 @@ private:
     f32 lightAlpha_ = 0, heavyAlpha_ = 0;  // +0xEC/+0xF0
     f32 insideValue_ = 0, insideGoal_ = 0;  // +0x114, +0x118
     f32 coneValue_ = 0, coneGoal_ = 0;      // +0x104, +0x108
+    f32 coneLight_ = 0, coneHeavy_ = 0;     // +0xFC, +0x100: the cone curves' last alphas
+    bool drcGate_ = false;                  // +0x11C
     zd_OBJRef* cameraRain_ = nullptr;  // +0x60
     zd_OBJRef* cameraRainDrc_ = nullptr;  // +0x68
     zd_OBJRef* onLens_ = nullptr;  // +0x78

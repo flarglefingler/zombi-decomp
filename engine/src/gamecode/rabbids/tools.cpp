@@ -577,6 +577,10 @@ public:
             out.onLensEmitterMask = w->onLensEmitterMask();
             out.coneLightAlpha = w->coneLightAlpha();
             out.coneHeavyAlpha = w->coneHeavyAlpha();
+            out.drcGate = w->drcGate();
+            out.drcRendered = w->drcRainRendered();
+            out.drcActiveLayers = w->drcRainActiveLayers();
+            out.drcScale = w->drcRainScale();
         }
         return out;
     }
