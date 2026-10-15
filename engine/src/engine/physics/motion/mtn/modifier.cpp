@@ -149,8 +149,9 @@ void Modifier::init() {
 }
 
 void Modifier::zd_ApplyChanged(bool applies, bool flag) {
-    // 0x7503F0: flag distinguishes modifier and object changes. Object flag 0x10000
-    // suppresses object-driven changes; modifier-driven changes require the object applied.
+    // 0x7503F0: flag is set by the sector change path (0x632250), clear by the
+    // object apply path (0x630A10). Sector changes require the object applied;
+    // object changes are suppressed by object flag 0x10000.
     const obj::GameObject* o = owner();
     if (o && ((flag && !(o->control & obj::GameObject::kControlApplied)) ||
               (!flag && (o->flags & 0x10000)))) return;

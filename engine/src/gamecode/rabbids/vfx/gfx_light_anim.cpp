@@ -65,7 +65,7 @@ void GFX_LightAnim::zd_Start() {
             if (!tpl) continue;
             const core::Vec3 base = object->zd_PosGet();
             const core::Vec3 pos = base - direction_ * offsetLength;  // 0x1013CCE0
-            zd_OBJ* copy = ai.OBJ_DuplicatePosSet(tpl, &pos);
+            zd_OBJ* copy = ai.OBJ_Duplicate(tpl);
             if (!copy) continue;
             copies_.push_back(ai.OBJ_ObjRefGet(copy));
             ai.OBJ_ControlRenderSet(copy, 1);
@@ -75,6 +75,8 @@ void GFX_LightAnim::zd_Start() {
                 ai.MDF_ControlApplySet(light, 1);
                 lights_.push_back(light);
             }
+            // 0x1013CCE0: duplicate and enable first, then object vt+0x1C sets position.
+            copy->zd_PosSet(&pos);
         }
     }
     if (zd_MDF* light = ai.OBJ_MDFGet(object, 9, 0)) lights_.push_back(light);
@@ -113,7 +115,9 @@ void GFX_LightAnim::zd_Update(f32 dt) {
                 if (std::fabs(lastMultiplier_) <= 0.01f && lastMultiplier_ != value) {
                     lastMultiplier_ = value;
                     sounds_.playItem(1, false, nullptr, 0, false, i64(0xFFFFFFFFu));
-                    sounds_.listParamSet(true, 0x6E, value);
+                    // 0x1013C960 calls 0x10039E60 with its final argument 0:
+                    // the helper's tracked (+0x20) list, not its own (+0xC) list.
+                    sounds_.listParamSet(false, 0x6E, value);
                 }
                 if (std::fabs(value) <= 0.01f && lastMultiplier_ != value) lastMultiplier_ = value;
             } else if (sample) {
