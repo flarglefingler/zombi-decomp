@@ -28,7 +28,10 @@ namespace scr {
 namespace {
 
 // ZOMBI.exe 0x680C20, also the DLL's 0x1000B040. Use the engine's own copy of the hash so the
-// SCR dispatcher does not link to the gamecode reflection implementation.
+// SCR dispatcher does not link to the gamecode reflection implementation. Its width argument is
+// 0x20 from 0x6688B0 (0x668916 PUSH 0x20); per character the 64-bit h·61 (__allmul) is XORed with
+// MOVSX c − 0x20 sign-extended to 64 bits by CDQ (0x680C69..0x680C73), then h = low32(p ^ (p >> 32))
+// with the high word cleared and masked by (1 << 32) − 1.
 u32 methodHash(std::string_view name) {
     u32 hash = 0;
     for (const char c : name) {
