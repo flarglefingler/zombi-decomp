@@ -31,11 +31,18 @@ public:
     // The modifier's apply flag (+0xC & 2, MDF_ControlApplySet) is the instance's (cob::CobFile::
     // mdfFlags), which the DYN's candidates test (0x74F610).
     void appliedSet(bool on) override;
+    // vt+0x9C (0x6B9830, from 0x630A10 when the object's run-time applied bit 0x400 changes): the
+    // COB's sweep-and-prune reference (+0x2C) made or freed. The DYN's pairs also need the object
+    // active (0x7B8F60 → 0x602FE0: 0x400 without 0x20000000), so the linked instance's activity
+    // follows its object's run-time flags: here, at the link and when the modifier's own apply
+    // flag is set. [I] The reference itself isn't modelled (deviations.md #5).
+    void zd_ApplyChanged(bool applies, bool flag) override;
     // vt+0x40 with flag 2 (its object's matrix changed, handed on at the flush, 0x610AE0): the
     // instance's matrix and old matrix are its object's, its world box the mesh's bounds through it.
     void stateChange(u32 flags) override;
 
 private:
+    void activeUpdate();
     Instance* instance_ = nullptr;
 };
 

@@ -208,6 +208,9 @@ struct SceneCollisionObject {
     mth::TrMatrix transform;  // the object's world transform block (its own when it has no father)
     u32 controlFlags = 0;     // mu32_ControlFlags
     bool hasFather = false;   // composed with its father's (the block then comes from the matrix)
+    // The run-time applied bit (0x400) its initialisation leaves it (0x632250: 0x8 from the file's
+    // 0x4; 0x632BA0: 0x400 from 0x8 and its fathers'), whatever the file's own 0x400 says
+    bool applied = false;
 };
 
 // An object with MOTION rigid bodies (component class 68, .mtn), for the rays' surface stand-in

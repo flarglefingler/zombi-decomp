@@ -273,6 +273,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         bool placed = false;
         int rendered = -1;  // -1 not worked out yet
         u32 worldKey = 0;   // the world that listed it (or the group's that carried it)
+        int applied = -1;   // -1 not worked out yet
     };
     std::vector<Loaded> objects;
     std::unordered_map<u32, size_t> byKey;
@@ -365,6 +366,23 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         }
         return l.rendered != 0;
     };
+    // The run-time applied bit 0x400 an object's initialisation gives it: 0x632250 sets 0x8 from
+    // the file's 0x4 (clears it without), then 0x632BA0 sets 0x400 from 0x8 and every father's
+    // 0x400 up its hierarchy (+0x60) and clears it otherwise, whatever the file's own 0x400 says
+    // (22 objects with a COB have 0x400 in their file without 0x4: the subway's fake shutter
+    // GPE_MetalShutterDoor_SafeHouse_FAKE LEF, the second Safe House shutter, the commodes' free
+    // shelves, COL_M15_Bloqueur...). [I] The hierarchy link's own apply flag (+0xC & 2) is taken
+    // as set; the table-shape chain (+0x18 & 0x200) is for run-time objects only
+    std::function<bool(size_t)> applied = [&](size_t i) -> bool {
+        Loaded& l = objects[i];
+        if (l.applied >= 0) return l.applied != 0;
+        l.applied = (l.object.controlFlags & obj::kControlApplyInit) ? 1 : 0;  // set first: a cycle ends here
+        if (l.applied && l.object.fatherKey) {
+            auto it = byKey.find(l.object.fatherKey);
+            if (it != byKey.end() && it->second != i && !applied(it->second)) l.applied = 0;
+        }
+        return l.applied != 0;
+    };
 
     for (size_t li = 0; li < objects.size(); li++) {
         const Loaded& l = objects[li];
@@ -400,6 +418,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 sc.coiKey = coi->key;
                 sc.controlFlags = o.controlFlags;
                 sc.hasFather = l.object.fatherKey && byKey.count(l.object.fatherKey);
+                sc.applied = applied(li);
                 if (sc.hasFather) {
                     sc.transform = mth::TrMatrix::fromMat4(world);
                 } else {

@@ -797,6 +797,7 @@ int main(int argc, char** argv) {
     bool frontEndPlayLogos = false;     // --front-end-play-logos: the BootSequence first, as the window's
     bool frontEndPlayStalls = false;    // --front-end-play-stalls: the frames whose update took over 250 ms
     bool frontEndPlayAsync = false;     // --front-end-play-async: the live window's worker loads (timing varies)
+    bool frontEndPlaySounds = false;    // --front-end-play-sounds: the sounds the gamecode starts
     core::Vec3 frontEndPointer{0.5f, 0.5f, 0};  // normalized pointer for the menu capture fixture
     bool allSlots = false;
     bool listWogs = false;
@@ -867,6 +868,7 @@ int main(int argc, char** argv) {
         else if (a == "--front-end-play-logos") frontEndPlayLogos = true;
         else if (a == "--front-end-play-stalls") frontEndPlayStalls = true;
         else if (a == "--front-end-play-async") frontEndPlayAsync = true;
+        else if (a == "--front-end-play-sounds") frontEndPlaySounds = true;
         else if (a == "--front-end-pointer") {
             if (std::sscanf(value().c_str(), "%f,%f", &frontEndPointer.x, &frontEndPointer.y) != 2 ||
                 !(frontEndPointer.x >= 0 && frontEndPointer.x <= 1 &&
@@ -1654,6 +1656,9 @@ int main(int argc, char** argv) {
                 previousVideos = videos;
             }
             if (frontEndPlayStalls && updateMs > 250.0) std::printf("front-end-play frame %u held %.0f ms\n", frame, updateMs);
+            for (snd::System::InstanceId id : playState.player->takeStartedSounds())
+                if (frontEndPlaySounds && soundSystem)
+                    std::printf("front-end-play frame %u sound %s\n", frame, soundSystem->describe(id).c_str());
             // With the worker's loads the frames keep the wall clock's pace, as the window's do
             if (frontEndPlayAsync && updateMs < f64(dt) * 1000.0)
                 std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(f64(dt) * 1000.0 - updateMs));
@@ -1663,7 +1668,11 @@ int main(int argc, char** argv) {
             }
             const i32 state = playState.player->flowState();
             if (state != previous) {
-                std::printf("front-end-play frame %u state %#x\n", frame, state);
+                if (soundSystem)
+                    std::printf("front-end-play frame %u state %#x (sounds %zu, held by the world's pause %zu)\n", frame,
+                                state, soundSystem->instanceCount(), soundSystem->heldCount());
+                else
+                    std::printf("front-end-play frame %u state %#x\n", frame, state);
                 previous = state;
             }
             // A level state committed (the loader's swap)

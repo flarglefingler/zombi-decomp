@@ -34,7 +34,7 @@ def run(folder, *args):
 
 
 def first(text, pattern):
-    found = re.search(rf"^front-end-play frame (\d+) {pattern}$", text, re.M)
+    found = re.search(rf"^front-end-play frame (\d+) {pattern}(?: \(.*\))?$", text, re.M)
     assert found, f"no '{pattern}'"
     return int(found[1])
 

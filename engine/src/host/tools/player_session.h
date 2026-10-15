@@ -503,6 +503,7 @@ private:
     std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
     bool kitLoaded_ = false, created_ = false;
     bool sessionKitsAsked_ = false;  // the loader's request carried a session's kits (setKits)
+    bool sessionStateAsked_ = false;  // the loader was asked for a session's state (setRequested)
     bool outgameCommitted_ = false;  // the front end's first commit (the outgame's) ran without the kit
     obj::GameObject* scannerPad_ = nullptr;
 };
