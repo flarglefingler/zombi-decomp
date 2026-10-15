@@ -53,8 +53,8 @@ public:
     std::optional<u32> objectControlGet(u32 object) override;
     bool objectControlApplySet(u32 object, bool on) override;
     bool objectControlRenderSet(u32 object, bool on) override;
-    bool objectRotateGlobalZ(u32 object, f32 angle) override;
-    bool objectRotateLocal(u32 object, u32 axis, f32 angle) override;
+    bool objectRotateGlobal(u32 object, std::array<f32, 3> angles) override;
+    bool objectRotateLocal(u32 object, std::array<f32, 3> angles) override;
     bool objectRejoin(u32 object, u32 target, bool orient) override;
     std::optional<f32> objectDistance(u32 object, u32 target) override;
     std::optional<u32> objectDuplicate(u32 object,

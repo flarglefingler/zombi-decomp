@@ -4,7 +4,9 @@
 
 #include "abi/ai_engine_interface.h"
 #include "cam/view.h"
+#include "crt/libm.h"
 #include "dyn/modifier.h"
+#include "k3d/events.h"
 #include "k3d/visual/visual_modifier.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"
@@ -57,6 +59,81 @@ void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to) {
     if (!object || !to) return;
     const core::Mat4 m = GameObject::from(to)->matrix;
     GameObject::from(object)->zd_MatrixSetM44(&m);
+}
+
+namespace {
+
+// 0x6D1500 / 0x6D1A00: the angles times DAT_00DAD3BC while DAT_00DAD3B8 is set (an event
+// modifier applying its tracks, k3d::zd_eventCueScale), else as given
+f32 rotationScale() {
+    const k3d::zd_EventCueScale& scale = k3d::zd_eventCueScale();
+    return scale.applying ? scale.fraction : 1.0f;
+}
+
+// The block both rotate (0x48AD10 copies its +0x40 rotation): a child's local one in its
+// father's space (+0xC's +0x10), else the object's (+0x74). [I] The engine's matrix keeps the
+// axes with their scale, which these rotate: the same for an unscaled or uniformly scaled
+// object (docs/deviations.md T140).
+core::Mat4 rotationBlock(const GameObject& o) { return o.father ? o.hierarchyLocal : o.matrix; }
+
+// 0x62FA40(block, 1, 1), or 0x62F650 for a child's local block, the child then placed in its
+// father's space
+void rotationBlockSet(GameObject& o, core::Mat4 m) {
+    if (o.father) {
+        o.hierarchyLocal = m;
+        m = mth::mul(m, o.father->matrix);
+    }
+    o.zd_MatrixSetM44(&m);
+}
+
+}  // namespace
+
+void OBJ_RotateLocal(zd_OBJ* object, f32 x, f32 y, f32 z) {
+    // 1135, 0x6D1A00: about the object's own X, then Y, then Z axis (its rows, 0x6D7D30,
+    // 0x6D7E60, 0x6D7F90), each only when its angle isn't 0
+    if (!object) return;
+    const f32 scale = rotationScale();
+    x *= scale;
+    y *= scale;
+    z *= scale;
+    GameObject& o = *GameObject::from(object);
+    core::Mat4 m = rotationBlock(o);
+    auto turn = [&m](int a, int b, f32 angle) {  // axis a toward axis b
+        const f32 c = crt::libm_sse2_cosf(angle), s = crt::libm_sse2_sinf(angle);
+        for (int row = 0; row < 3; ++row) {
+            const f32 first = m.at(row, a), second = m.at(row, b);
+            m.at(row, a) = first * c + second * s;
+            m.at(row, b) = second * c - first * s;
+        }
+    };
+    if (x != 0.0f) turn(1, 2, x);   // 0x6D7D30
+    if (y != 0.0f) turn(2, 0, y);   // 0x6D7E60: Z toward X
+    if (z != 0.0f) turn(0, 1, z);   // 0x6D7F90
+    rotationBlockSet(o, m);
+}
+
+void OBJ_RotateGlobal(zd_OBJ* object, f32 x, f32 y, f32 z) {
+    // 1131, 0x6D1500: each axis's components about the space's X, then Y, then Z axis
+    // (0x6D79A0, 0x6D7AD0, 0x6D7C00), each only when its angle isn't 0
+    if (!object) return;
+    const f32 scale = rotationScale();
+    x *= scale;
+    y *= scale;
+    z *= scale;
+    GameObject& o = *GameObject::from(object);
+    core::Mat4 m = rotationBlock(o);
+    auto turn = [&m](int a, int b, f32 angle) {  // component a toward component b
+        const f32 c = crt::libm_sse2_cosf(angle), s = crt::libm_sse2_sinf(angle);
+        for (int axis = 0; axis < 3; ++axis) {
+            const f32 first = m.at(a, axis), second = m.at(b, axis);
+            m.at(a, axis) = first * c - second * s;
+            m.at(b, axis) = first * s + second * c;
+        }
+    };
+    if (x != 0.0f) turn(1, 2, x);  // 0x6D79A0
+    if (y != 0.0f) turn(2, 0, y);  // 0x6D7AD0: z toward x
+    if (z != 0.0f) turn(0, 1, z);  // 0x6D7C00
+    rotationBlockSet(o, m);
 }
 
 i64 OBJ_ApplyRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->applyRank : 0; }

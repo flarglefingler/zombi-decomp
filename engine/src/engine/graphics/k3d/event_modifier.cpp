@@ -717,8 +717,6 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         scr::WorldNativeHost host(owner()->world());
         const scr::Variables empty{};
         scr::Evaluator eval(empty, nullptr, nullptr, &host, owner()->world().scrObjectWord(target));
-        eval.setEventCueFraction(transport_.state(track).cueDuration > 0
-            ? transport_.state(track).cueTime / transport_.state(track).cueDuration : 0);
         const auto& words = it->cues[cue].words;
         // EVE's script runner (0x839450) seeds the current OBJ from the
         // track binding. When the compiled expression starts with a literal
@@ -877,6 +875,12 @@ std::vector<EventVideoFrame> EventModifier::videoFrames() const {
             out.push_back({track.targetKey, track.videoTarget, track.fullScreen, videoPlayers_[i]->frame()});
     }
     return out;
+}
+
+void EventModifier::advance(f32 dt) {
+    zd_eventCueScale().applying = true;   // 0x770770: DAT_00DAD3B8 = 1
+    transport_.update(dt, applyCue_, stopTrack_);
+    zd_eventCueScale().applying = false;  // and 0 at its end
 }
 
 void EventModifier::apply(f32 dt) {

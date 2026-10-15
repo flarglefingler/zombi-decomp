@@ -702,25 +702,26 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pushValue(std::bit_cast<u32>(result));
                     ++ip; break;
                 }
-                case 0x1BC7FFFF: {  // 0x6D1430 -> OBJ_RotateGlobalZ (0x6D1500)
+                case 0x1BC7FFFF: {  // 0x6D1430 -> 0x6D14C0: OBJ_RotateGlobal(0, 0, z), 0x6D1500
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR object rotation has no world host"};
                     const f32 angle = std::bit_cast<f32>(load(pop()));
                     const u32 object = currentObject_;
                     currentObject_ = baseObject_;
-                    if (!nativeHost_->objectRotateGlobalZ(object, angle))
+                    if (!nativeHost_->objectRotateGlobal(object, {0.0f, 0.0f, angle}))
                         return {EvalResult::Unsupported, ip, 0, op, "SCR rotated object is unresolved"};
                     ++ip; break;
                 }
                 case 0x1BC2FFFF:
-                case 0x1BC4FFFF: {  // 0x6D1790/0x6D1930 -> 0x6D1A00: local X/Z
+                case 0x1BC4FFFF: {  // 0x6D1790/0x6D1930 -> 0x6D1820/0x6D19C0 -> 0x6D1A00: local X/Z
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR object rotation has no world host"};
                     const f32 angle = std::bit_cast<f32>(load(pop()));
                     const u32 selected = currentObject_;
                     currentObject_ = baseObject_;
-                    if (!nativeHost_->objectRotateLocal(selected,
-                                                        op == 0x1BC2FFFF ? 0u : 2u, angle))
+                    const std::array<f32, 3> angles = op == 0x1BC2FFFF
+                        ? std::array<f32, 3>{angle, 0.0f, 0.0f} : std::array<f32, 3>{0.0f, 0.0f, angle};
+                    if (!nativeHost_->objectRotateLocal(selected, angles))
                         return {EvalResult::Unsupported, ip, 0, op, "SCR rotated object is unresolved"};
                     ++ip; break;
                 }
@@ -784,17 +785,16 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     ++ip; break;
                 }
                 case 0x1BBCFFFF:
-                case 0x1BC3FFFF: {  // 0x6D1670/0x6D1860 -> 0x6D1A00: local rotation
+                case 0x1BC3FFFF: {  // 0x6D1670 / 0x6D1860 -> 0x6D18F0 -> 0x6D1A00: local rotation
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR object rotation has no world host"};
-                    const f32 z = op == 0x1BBCFFFF ? std::bit_cast<f32>(load(pop())) * eventCueFraction_ : 0.0f;
-                    const f32 y = std::bit_cast<f32>(load(pop())) * eventCueFraction_;
-                    const f32 x = op == 0x1BBCFFFF ? std::bit_cast<f32>(load(pop())) * eventCueFraction_ : 0.0f;
+                    // The event cue's scale (DAT_00DAD3BC) is the native's (obj::OBJ_RotateLocal).
+                    const f32 z = op == 0x1BBCFFFF ? std::bit_cast<f32>(load(pop())) : 0.0f;
+                    const f32 y = std::bit_cast<f32>(load(pop()));
+                    const f32 x = op == 0x1BBCFFFF ? std::bit_cast<f32>(load(pop())) : 0.0f;
                     const u32 selected = currentObject_;
                     currentObject_ = baseObject_;
-                    if ((x != 0.0f && !nativeHost_->objectRotateLocal(selected, 0, x)) ||
-                        (y != 0.0f && !nativeHost_->objectRotateLocal(selected, 1, y)) ||
-                        (z != 0.0f && !nativeHost_->objectRotateLocal(selected, 2, z)))
+                    if (!nativeHost_->objectRotateLocal(selected, {x, y, z}))
                         return {EvalResult::Unsupported, ip, 0, op, "SCR local rotation object is unresolved"};
                     ++ip; break;
                 }

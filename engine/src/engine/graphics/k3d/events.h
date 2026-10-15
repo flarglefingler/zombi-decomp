@@ -136,6 +136,17 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
 std::optional<size_t> eventNextKey(const EventTrackRef& track, size_t cue);
 std::optional<size_t> eventCameraNextKey(const EventTrackRef& track, size_t cue);
 
+// DAT_00DAD3B8 and DAT_00DAD3BC: set while an event modifier applies its tracks (0x770770, and
+// 0x7706F0's), and the fraction of its current cue a track has reached (cue time / cue duration,
+// 0x791060, before the cue's vt+0x38). OBJ_RotateLocal (0x6D1A00), OBJ_RotateGlobal (0x6D1500),
+// OBJ_RotateAroundLocalAxis (0x6D1040) and 0x710CF0 scale their angles by it while it's set, so a
+// track's script turns an object by its step spread over its cue.
+struct zd_EventCueScale {
+    bool applying = false;
+    f32 fraction = 0;
+};
+zd_EventCueScale& zd_eventCueScale();
+
 // The per-instance transport behind the .eve modifier's +0x38 state array.
 // 0x6FF6B0 starts tracks whose serialized flags include 0x100; EVE_PlayAll
 // (0x772760) and EVE_PlayTrack (0x772920) set bit 0 of the corresponding

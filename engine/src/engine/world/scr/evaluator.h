@@ -92,11 +92,12 @@ public:
     virtual bool objectControlRenderSet(u32 object, bool on) {
         (void)object; (void)on; return false;
     }
-    virtual bool objectRotateGlobalZ(u32 object, f32 angle) {
-        (void)object; (void)angle; return false;
+    // OBJ_RotateGlobal (0x6D1500) and OBJ_RotateLocal (0x6D1A00): X, Y, Z in radians
+    virtual bool objectRotateGlobal(u32 object, std::array<f32, 3> angles) {
+        (void)object; (void)angles; return false;
     }
-    virtual bool objectRotateLocal(u32 object, u32 axis, f32 angle) {
-        (void)object; (void)axis; (void)angle; return false;
+    virtual bool objectRotateLocal(u32 object, std::array<f32, 3> angles) {
+        (void)object; (void)angles; return false;
     }
     virtual bool objectRejoin(u32 object, u32 target, bool orient) {
         (void)object; (void)target; (void)orient; return false;
@@ -238,7 +239,6 @@ public:
     std::optional<u32> stackScalar() const;
     void clearExpressionStack();
     void setFrameDt(f32 dt) { frameDt_ = dt; }
-    void setEventCueFraction(f32 fraction) { eventCueFraction_ = fraction; }
 
 private:
     struct Address { u8* bytes = nullptr; size_t size = 0; bool writable = true; };
@@ -274,7 +274,6 @@ private:
     std::unordered_map<u32, WideRef> wideRefs_;
     u32 nextWideRef_ = 0xE0000000u;
     std::vector<Address> stack_;
-    f32 eventCueFraction_ = 1.0f;  // 0x770770 -> 0x791060 -> OBJ_RotateLocal (0x6D1A00)
     // [I, T108] The PC keeps procedure locals in one scratch buffer (0x6F5A90).
     // Preserve each host child frame when a nested call yields to the scheduler.
     struct SuspendedProcedure {

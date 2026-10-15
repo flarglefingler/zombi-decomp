@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -22,6 +23,8 @@
 #include "scr/runtime.h"
 #include "str/system.h"
 #include "str/layout.h"
+#include "obj/natives.h"
+#include "k3d/events.h"
 #include "wor/objects.h"
 #include "wor/world.h"
 
@@ -548,8 +551,8 @@ int vmCheck() {
             resurrected = object == 0x12345678;
             return resurrected;
         }
-        bool objectRotateLocal(u32 object, u32 axis, f32 angle) override {
-            rotated = object == 0x12345678 && axis == 1 && angle == 0.25f;
+        bool objectRotateLocal(u32 object, std::array<f32, 3> angles) override {
+            rotated = object == 0x12345678 && angles == std::array<f32, 3>{0.0f, 0.5f, 0.0f};
             return rotated;
         }
         bool cameraFocalSet(i32 view, f32 value) override {
@@ -558,7 +561,6 @@ int vmCheck() {
         }
     } eventProbe;
     scr::Evaluator eventEvaluator(variables, nullptr, nullptr, &eventProbe);
-    eventEvaluator.setEventCueFraction(0.5f);
     const u32 eventStream[] = {
         0x00190000, 0x12345678, 0x080C0000, 0x1BEFFFFF,
         0x00190000, 0x12345678, 0x080C0000,
@@ -683,6 +685,29 @@ int main(int argc, char** argv) {
         if (previousCount || !world.sectorInactive(firstSector.index))
             throw std::runtime_error("SCR sector did not lower after leaving it");
         if (!world.load(0x60006592u)) throw std::runtime_error("SCR native probe object did not load");
+        {
+            // OBJ_RotateLocal (0x6D1A00) and OBJ_RotateGlobal (0x6D1500) scale their angles by the
+            // event cue's fraction (DAT_00DAD3BC) while an event applies (DAT_00DAD3B8), and not
+            // otherwise: a quarter turn at fraction 0.5 turns by an eighth
+            obj::GameObject* turned = world.loadedObject(0x60006592u);
+            const core::Mat4 before = turned->matrix;
+            auto& scale = k3d::zd_eventCueScale();
+            scale = {true, 0.5f};
+            obj::OBJ_RotateLocal(turned, 0, 0, 1.5707964f);
+            const f32 eventCos = turned->matrix.at(0, 0) * before.at(0, 0) +
+                                 turned->matrix.at(1, 0) * before.at(1, 0) +
+                                 turned->matrix.at(2, 0) * before.at(2, 0);
+            turned->zd_MatrixSetM44(&before);
+            scale = {false, 0.5f};
+            obj::OBJ_RotateGlobal(turned, 0, 0, 1.5707964f);
+            const f32 plainCos = turned->matrix.at(0, 0) * before.at(0, 0) +
+                                 turned->matrix.at(1, 0) * before.at(1, 0) +
+                                 turned->matrix.at(2, 0) * before.at(2, 0);
+            turned->zd_MatrixSetM44(&before);
+            scale = {};
+            if (std::fabs(eventCos - 0.70710678f) > 1e-4f || std::fabs(plainCos) > 1e-4f)
+                throw std::runtime_error("OBJ rotation event cue scale check failed");
+        }
         scr::WorldNativeHost native(world);
         if (!world.load(0x95D00CCFu)) throw std::runtime_error("EFF sniper object did not load");
         const auto effectHandle = native.objectModifierGet(0x95D00CCFu, k3d::kComponentEffect, 0);

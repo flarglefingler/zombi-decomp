@@ -61,7 +61,8 @@ public:
         applyCue_ = std::move(apply);
         stopTrack_ = std::move(stop);
     }
-    void advance(f32 dt) { transport_.update(dt, applyCue_, stopTrack_); }
+    // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (zd_eventCueScale)
+    void advance(f32 dt);
     std::vector<EventVideoFrame> videoFrames() const;
 
 private:

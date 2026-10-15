@@ -301,6 +301,11 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
     return value;
 }
 
+zd_EventCueScale& zd_eventCueScale() {
+    static zd_EventCueScale scale;  // DAT_00DAD3B8, DAT_00DAD3BC
+    return scale;
+}
+
 std::optional<size_t> eventNextKey(const EventTrackRef& track, size_t cue) {
     // 0x83E2F0 (positions) and 0x83FF60 (quaternions)
     if (cue >= track.cues.size() || (track.cues[cue].flags & 0x12)) return std::nullopt;
@@ -400,9 +405,10 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
             state.cueTime += step;
             left -= step;
             const EventCueRef& cue = track.cues[state.cueIndex];
+            const f32 fraction = state.cueDuration > 0 ? state.cueTime / state.cueDuration : 0.0f;
+            zd_eventCueScale().fraction = fraction;  // DAT_00DAD3BC
             if (!(cue.flags & 6) && (!(cue.flags & 8) || !(state.flags & 4))) {
-                if (apply) apply(i, state.cueIndex,
-                                 state.cueDuration > 0 ? state.cueTime / state.cueDuration : 0.0f);
+                if (apply) apply(i, state.cueIndex, fraction);
                 state.flags |= 4;
             }
             if (state.cueTime < state.cueDuration - 0.0001f) break;
