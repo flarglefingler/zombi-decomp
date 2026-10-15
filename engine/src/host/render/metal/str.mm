@@ -1,5 +1,8 @@
 #include "render/metal/renderer_impl.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "str/layout.h"
 #include "str/system.h"
 
@@ -15,26 +18,22 @@ struct StrGlyphUniform {
 
 }  // namespace
 
-void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
+void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h,
+                               u32 viewport, const f32 rect[4]) {
     // 0x4AA9A0 selects a viewport and sorts its entries by +0x16 order.
-    // The main renderer is viewport zero. The other display modes are rendered
-    // by their own view and must not leak into this one.
+    // The main renderer is viewport zero; a later display entry draws its own (the controller's
+    // pointer, 0x10198190, is viewport 3's) in its view's rectangle (Renderer::setDisplays).
     const auto& entries = str::system().entries();
     const auto& sources = str::system().sources();
     const auto& transient = str::system().transient();
-    if (!assets || sources.empty()) {
-        str::system().consumeTransient();
-        return;
-    }
+    // (The transient submissions are consumed after the frame's last display, Renderer's frame)
+    if (!assets || sources.empty()) return;
     std::vector<const str::Entry*> selected;
     for (const auto& e : entries)
-        if (e.displayed && e.viewport == 0 && !e.threeD) selected.push_back(&e);
+        if (e.displayed && e.viewport == viewport && !e.threeD) selected.push_back(&e);
     for (const auto& e : transient)
-        if (e.viewport == 0) selected.push_back(&e);
-    if (selected.empty()) {
-        str::system().consumeTransient();
-        return;
-    }
+        if (e.viewport == viewport) selected.push_back(&e);
+    if (selected.empty()) return;
     std::stable_sort(selected.begin(), selected.end(), [](const auto* a, const auto* b) {
         return a->order < b->order;
     });
@@ -49,6 +48,14 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
     pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
     id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "STR text");
+    // The view's rectangle in pixels (0x48CDA0's edges, as FIRe's): its scissor, and a display pixel
+    // p at the rectangle's left + p x its width / the display's [I: the 2D batch's projection is
+    // taken as FIRe's, 0x4C0800]
+    auto edge = [](f32 r, u32 size) { return u32(std::clamp(std::lrint(f64(size) * r + 0.5), 0l, long(size))); };
+    const u32 left = edge(rect[0], w), top = edge(rect[1], h);
+    const u32 right = std::max(edge(rect[0] + rect[2], w), left), bottom = std::max(edge(rect[1] + rect[3], h), top);
+    const f32 sx = f32(right - left) / f32(w), sy = f32(bottom - top) / f32(h);
+    [enc setScissorRect:(MTLScissorRect){left, top, right - left, bottom - top}];
     [enc setRenderPipelineState:strPipeline];
     [enc setFragmentSamplerState:clampSampler atIndex:0];
     for (const str::Entry* entry : selected) {
@@ -58,7 +65,7 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
             if (!tex || q.width <= 0 || q.height <= 0) continue;
             const f32 alpha = f32((q.color >> 24) & 0xff) / 255.0f;
             StrGlyphUniform g = {
-                {q.x, q.y, q.width, q.height}, {q.u0, q.v0, q.u1, q.v1},
+                {f32(left) + q.x * sx, f32(top) + q.y * sy, q.width * sx, q.height * sy}, {q.u0, q.v0, q.u1, q.v1},
                 {f32((q.color >> 16) & 0xff) / 255.0f * q.colorMul[0],
                  f32((q.color >> 8) & 0xff) / 255.0f * q.colorMul[1],
                  f32(q.color & 0xff) / 255.0f * q.colorMul[2],
@@ -71,7 +78,6 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
         }
     }
     [enc endEncoding];
-    str::system().consumeTransient();
 }
 
 }  // namespace render

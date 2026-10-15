@@ -55,6 +55,8 @@ public:
         zone_[0] = lo;
         zone_[1] = hi;
     }
+    // +0x154 m_RenderParamId (a barricade's or bar's DOF_Barricade, 0x203, the door's init forces)
+    void renderParamIdSet(i32 id) { renderParamId_ = id; }
     // +0x160 (vt+0xE8): the use ends the actor's interaction there, without an animation
     // (StartInteraction's behaviour 0x35 instead of 0x34)
     void endsAtUseSet(bool on) { endsAtUse_ = on; }

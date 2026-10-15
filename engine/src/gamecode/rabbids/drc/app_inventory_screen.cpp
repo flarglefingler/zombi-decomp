@@ -1,8 +1,6 @@
 // rabbids::AppInventory's screen: HUD_COMMANDER (FIRe's player 2), its elements, their places and
-// what they show. docs/gameplay/inventory.md 9.4. On PC the controller's touch is never pressed
-// (0x10196270 runs for the GamePad's device type only), so nothing is ever dragged (+0x854 −1) and
-// the touch zones' tests are false; the looting (+0x9C4) never starts (the containers aren't
-// mirrored): those parts are noted, not mirrored.
+// what they show, the dragged item and the trash among them. docs/gameplay/inventory.md 9.4. The
+// drag and drop itself is app_inventory_drag.cpp's.
 #include <cstdio>
 
 #include "rabbids/drc/app_inventory.h"
@@ -109,7 +107,7 @@ bool AppInventory::screenElementsMake() {
     for (zd_SlotScreen& l : lootScreen_)
         if (l.element) l.element->visibleSet(false);
     dragged_ = -1;
-    // (+0x9AC: the time)
+    dragEndTime_ = g_AIFunctionTable->TIME_Get();  // +0x9AC
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (fire) {
         background_ = fire->zd_MovieElementCreate(kPlayer, "dps_background_inventory");
@@ -127,8 +125,11 @@ bool AppInventory::screenElementsMake() {
     made(scrollbar_, "dps_scrollbar");
     made(bottomTab_, "dps_loot_bottom_tab");
     made(topTab_, "dps_loot_top_tab");
-    // The trash's place and size (vt+0x9C, vt+0x94). [I] The engine's interface has no getters for
-    // them: they stay 0 (only the drag, never on PC, reads them)
+    // The trash's place and size (FIRe vt+0x9C, vt+0x94: its _x, _y, _width, _height; +0x990..+0x99C)
+    if (fire) {
+        fire->zd_MovieElementPosGet(kPlayer, trash_, &trashX_, &trashY_);
+        fire->zd_MovieElementSizeGet(kPlayer, trash_, &trashW_, &trashH_);
+    }
     // (In the versus modes, 0x1010A540: [I] the campaign's)
     frameSet(*scrollbar_, 1);
     // (0x10201320: true)
@@ -152,7 +153,17 @@ void AppInventory::screenLayout(f32 dt) {
     };
     place(slotScreen_.data(), nbSlot_);
     place(lootScreen_.data(), lootCount_);
-    // (Dragging: the dragged item's scale toward 1.2 and its place, +0x81C / +0x820: never on PC)
+    // Dragging: the dragged item's scale toward 1.2 (blended by 8 dt) and its place (+0x81C,
+    // +0x820), the last move's on the GamePad's 854 x 480 within (126, 227)..(731, 332)
+    if (dragged_ != -1) {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        if (ai.MTH_FloatNullEpsilon(dragScale_ - 1.2f) == 0)
+            dragScale_ = ai.MTH_FloatBlend(dragScale_, 1.2f, ai.TIME_GetDT() * 8.0f);
+        const f32 x = lastAt_.x * 854.0f;
+        dragX_ = 731.0f - x < 0.0f ? 731.0f : (0.0f <= x - 126.0f ? x : 126.0f);
+        const f32 y = lastAt_.y * 480.0f;
+        dragY_ = 332.0f - y < 0.0f ? 332.0f : (0.0f <= y - 227.0f ? y : 227.0f);
+    }
 }
 
 void AppInventory::torchCounts(Slot& s, i32* countMode, i32* maxMode) const {
@@ -233,10 +244,11 @@ void AppInventory::screenUpdate(f32 dt) {
         // not drawn)
         e->partsVisibleSet(s.type != -1);
         frameSet(*e, dragged_ == equipped_ && equipped_ != -1 ? 3 : 2);
-        e->positionSet((((ss.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f, ((yOffset_ + ss.y) - 0.00877193f) * 384.0f);
-        e->sizeSet(size, size);
+        // Selected: the selection's slot, or while dragging the slot the touch is held in (0x10196F30;
+        // 0x101254E0's size read, the size set already) (the notice 8 once)
+        const bool held = dragged_ != -1 && controller_->zoneHeld(e->zone());
         bool selected = false;
-        if (i == selection_) {
+        if (held || i == selection_) {
             if (!ss.sounded) {
                 notice(8);  // 0x101CF150
                 ss.sounded = true;
@@ -245,6 +257,8 @@ void AppInventory::screenUpdate(f32 dt) {
         } else {
             ss.sounded = false;
         }
+        e->positionSet((((ss.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f, ((yOffset_ + ss.y) - 0.00877193f) * 384.0f);
+        e->sizeSet(size, size);
         e->selectionSet(selected);
         const i32 countMax = s.countMax;
         if (!countAlwaysShown(s.type) && countMax < 2) {
@@ -267,8 +281,9 @@ void AppInventory::screenUpdate(f32 dt) {
             }
             e->countsSet(count, max, countMode, maxMode);
         }
-        // Nothing dragged: the alpha 1 (flag 0x80)
-        e->alphaSetIfChanged(1.0f);
+        // The alpha (flag 0x80): 1, while dragging the blended one (+0x900) unless the dragged item
+        // goes onto it (0x101F3870)
+        e->alphaSetIfChanged(dragged_ == -1 || goesOnto(draggedItem_.type, s.type) ? 1.0f : alpha_);
         e->update(dt);
     }
     for (i32 i = nbSlot_; i < kSlots; i++) {
@@ -324,10 +339,9 @@ void AppInventory::screenUpdate(f32 dt) {
             e->typeSet(s.type);  // 0x10126350
             e->partsVisibleSet(true);
         }
-        e->positionSet((((l.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f, ((l.y + yOffset_) - 0.00877193f) * 384.0f);
-        e->sizeSet(size, size);
+        const bool held = dragged_ != -1 && controller_->zoneHeld(e->zone());
         bool selected = false;
-        if (i == lootSelection_) {
+        if (held || i == lootSelection_) {
             if (!l.sounded) {
                 notice(8);
                 l.sounded = true;
@@ -336,6 +350,8 @@ void AppInventory::screenUpdate(f32 dt) {
         } else {
             l.sounded = false;
         }
+        e->positionSet((((l.x + 0.32894737f) - xOffset_) - 0.00877193f) * 684.0f, ((l.y + yOffset_) - 0.00877193f) * 384.0f);
+        e->sizeSet(size, size);
         e->selectionSet(selected);  // 0x10126710
         if (!countAlwaysShown(s.type) && s.countMax < 2) {
             e->countShownSet(false);
@@ -360,20 +376,78 @@ void AppInventory::screenUpdate(f32 dt) {
         e->alphaSetIfChanged(dragged_ == -1 ? 1.0f : alpha_);
         e->update(dt);
     }
-    // Nothing dragged: the dragged item's content none, the item hidden
+    // The dragged item (dps_dragNdrop, +0x824): nothing dragged, its content none and hidden; else at
+    // the drag's place (+0x81C, +0x820) less half its scaled size and (3, 1.68) scaled, its scale
+    // (+0x8DC), frame 1 for the equipped slot's (2 else), its type and counts as a slot's (the count
+    // hidden when its entry's maximum is under 2, but for the types 2 and 4), shown from its second
+    // frame (+0x858)
     if (drag_) {
-        drag_->contentFrameSet(-1);
-        hide(*drag_);
+        if (dragged_ == -1) {
+            drag_->contentFrameSet(-1);
+            hide(*drag_);
+        } else {
+            const Slot& from = draggedLoot_ ? loot_[size_t(dragged_)] : slots_[size_t(dragged_)];
+            const f32 s = dragScale_, half = s * dragSize_ * 0.5f;
+            drag_->positionSet((dragX_ - half) - s * 6.0f * 0.5f, (dragY_ - half) - s * 3.368421f * 0.5f);
+            drag_->scaleSet(dragScale_, dragScale_);
+            frameSet(*drag_, (dragged_ != equipped_) + 1);
+            drag_->typeSet(draggedItem_.type);
+            if (from.countMax < 2 && from.type != 4 && from.type != 2) {
+                drag_->countShownSet(false);
+                drag_->countsSet(0, 0, 3, 3);
+            } else {
+                drag_->countShownSet(true);
+                const i32 t = draggedItem_.type;
+                i32 max = draggedItem_.countMax, countMode = 0, maxMode = 0;
+                if (isWeapon(t)) {
+                    if (!draggedLoot_) {
+                        max = ammunition(Inventory::ammunitionTypeOf(t));  // 0x10053670, 0x101F6CD0
+                    } else {
+                        max = 0;
+                        maxMode = 3;
+                    }
+                    countMode = draggedItem_.count < 1 ? 2 : (draggedItem_.countMax == draggedItem_.count ? 1 : 0);
+                } else if (u32(t - 100) < 0xB) {
+                    max = 0;
+                    maxMode = 3;
+                    countMode = draggedItem_.countMax == draggedItem_.count ? 1 : 0;
+                } else if (t == 0x1F7 || t == 0x1F6) {
+                    torchCounts(draggedItem_, &countMode, &maxMode);
+                }
+                drag_->countsSet(draggedItem_.count, max, countMode, maxMode);
+            }
+            if (0 < dragFrames_) drag_->visibleSet(true);
+            dragFrames_++;
+        }
         drag_->update(dt);
     }
-    // The trash: shown only while dragging (+0x920)
+    // The trash (+0x920): shown while on or asked, dragging from another slot than the equipped one
+    // an item that may go (not 0x101F8A80's) for more than 0.2 s (+0x9A4); held in its zone, 1.18 its
+    // size (DAT_1035A028; the notice 0xE as it grows), else its own
+    FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     trashShown_ = false;
-    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->movieElementSetVisible(kPlayer, trash_, false);
+    if ((on_ || asked) && dragged_ != -1 && pressedSlot_ != equipped_) {
+        trashShown_ = !trashRefused(draggedItem_.type) && 0.2f < g_AIFunctionTable->TIME_Get() - dragStartTime_;
+    }
+    if (fire) {
+        fire->movieElementSetVisible(kPlayer, trash_, trashShown_);  // vt+0x74
+        if (trashShown_) {
+            f32 w = trashW_, h = trashH_;
+            if (controller_->zoneHeld(trashZone_)) {
+                f32 nowW = 0, nowH = 0;
+                fire->zd_MovieElementSizeGet(kPlayer, trash_, &nowW, &nowH);  // vt+0x94
+                const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+                if (ai.MTH_FloatNullEpsilon(nowW - trashW_) != 0 && ai.MTH_FloatNullEpsilon(nowH - trashH_) != 0) notice(0xE);
+                w = trashW_ * 1.18f;
+                h = trashH_ * 1.18f;
+            }
+            fire->movieElementSetSize(kPlayer, trash_, w, h);  // vt+0x6C
+        }
+    }
     // The application's backpack element shown while on or asked (+0x92C stays 0)
     if ((on_ || asked) && drc)
         if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->movieElementSetVisible(kPlayer, drc->backpackElement(), true);
     screenBackpackUpdate();  // 0x10200800
-    FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
     if (!fire) return;
     if (!asked && !on_) {
         if (fire->isMovieElementValid(kPlayer, background_)) fire->movieElementSetVisible(kPlayer, background_, false);

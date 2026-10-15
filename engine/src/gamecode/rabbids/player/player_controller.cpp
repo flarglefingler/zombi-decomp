@@ -64,7 +64,8 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
 }
 
 void zd_PlayerController::update(f32 dt, const ControlInput& in) {
-    // 0x100F4380
+    // 0x100F4380: the keyboard input's (DAT_1035C184) recentring first (0x10004500)
+    if (const PlayerManager* pm = PlayerManager::instance()) pm->zd_MouseRecentre();
     in_ = &in;
     machine_.tick(dt);  // 0x10014800
     dpadInventoryUpdate();

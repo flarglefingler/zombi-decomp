@@ -14,8 +14,8 @@
 // count, countMax} (a weapon's count is its clip's rounds), the equipped slot and the current type.
 // docs/gameplay/inventory.md 2.2–6. What's mirrored is the slots' model (the load, the add, the
 // counts, the selection's and the wheel's queries, the shot's and the transfer's counts) and its
-// screen (HUD_COMMANDER's elements, their state, the keys and the use: inventory.md 9.4) without
-// the GamePad's touch (the drag and drop, the touch zones) and the looting.
+// screen (HUD_COMMANDER's elements, their state, the keys, the use, the looting, and the drag and
+// drop by the controller's touch, the PC's mouse: inventory.md 9.4).
 namespace rabbids {
 
 class AI_InteractiveObjectCallback;
@@ -55,9 +55,10 @@ public:
     void zd_Init() override;
     // vt+0x1C (0x101FFB30), which the DRC manager's switch runs: ready once vt+0x80 says so (+0x910);
     // the inventory (+0x90C) from the actor when none; the letter's timer (+0x9FC) counted down to
-    // 0; the screen's layout (0x101FCC40), keys (0x101FA990), the loot list (0x101FD4B0) and state
-    // (0x101F4790). [I] Not the touch's parts (vt+0x64, 0x101FD700, 0x101F39A0: never on PC), the
-    // DRC manager's tutorials' states (+0x6C8 / +0x6D4) or the naked medicine slots (0x101FF6A0)
+    // 0; the screen's layout (0x101FCC40), drag and drop (0x101FD700), keys (0x101FA990), the loot
+    // list (0x101FD4B0), the touch zones (0x101F39A0) and state (0x101F4790). [I] Not the key
+    // guide's prompts (vt+0x64, 0x101FD160), the DRC manager's tutorials' states (+0x6C8 / +0x6D4)
+    // or the naked medicine slots (0x101FF6A0)
     void zd_Update(f32 dt) override;
     // vt+0x80 (0x101F7F80): the base's (0x101CF0B0), the game player's actor with its puppet's
     // first (vt+0x94(0)) and an inventory, the HUD's GamePad part (+0x9E0); the inventory (+0x90C)
@@ -76,6 +77,10 @@ public:
     bool looting() const { return looting_; }
     // +0x878: the slot the screen's selection is on
     i32 selection() const { return selection_; }
+    // +0x854 / +0x85C: the dragged entry (-1 none) and whether it's the loot's; +0x920 the trash shown
+    i32 dragged() const { return dragged_; }
+    bool draggedLoot() const { return draggedLoot_; }
+    bool trashShown() const { return trashShown_; }
 
     // --- The looting (app_inventory_loot.cpp; docs/gameplay/loot.md 4) ---
     // 0x101FA320 with a container (the DRC manager's 0x102AC8C0): the loot's side (+0x9C5), its
@@ -134,6 +139,12 @@ public:
     // 0x101F94C0 (app_inventory_remove.cpp): an item used up taken off: a quest item off the quest
     // items' application, another's slot (from the equipped one forward) emptied
     void itemRemove(i32 type);
+    // 0x101F4450 (app_inventory_remove.cpp): n of a type taken: a quest item from the quest items'
+    // application (0x1FB n of its count, 0x10210A60; another one off its list, 0x10210F00); else from
+    // the slots in use in order, then the holsters (a stack with fewer emptied and the rest taken
+    // from the next; one with enough lessened, emptied at 0); whether all n were taken (a quest item
+    // always says so). (The versus modes' 0x1FB, bit 6: [I] the campaign's)
+    bool take(i32 type, i32 n);
     // 0x101F9E80: the slots in use for a backpack (0x214, 0x215, 0x216: m_NbSlotLittleBackpack,
     // _Medium, _Big), unchanged for another type
     void slotsInUseSet(i32 type);
@@ -247,9 +258,42 @@ private:
     // The i32 at +0x894 + 4 i (the hotkeys, their types and counts, the blink): what the medicine's
     // use writes as hotkeys_[i] (#107); null from +0x8C8 on ([I] the rest of the layout isn't kept)
     i32* hotkeyWord(i32 i);
-    // 0x101F9400: the drag ended (nothing is dragged on PC: [I] its touch times +0x9AC, +0x838,
-    // +0x83C aren't kept)
+    // 0x101F9400: with something dragged, the drag ended: the dragged item cleared, nothing dragged,
+    // the times (+0x9AC, +0x83C), +0x838 cleared
     void dragCancel();
+
+    // --- The drag and drop (app_inventory_drag.cpp; docs/gameplay/inventory.md 9.4): the
+    // controller's touch, the PC's mouse ---
+    // 0x101FD700, each update with a controller: the press on a slot or a loot entry, the drag's
+    // start once held, the drop (onto a slot: moved, swapped or stacked; the trash; elsewhere: its
+    // quick slot cleared; the loot's bag and chest), a press and a release on one slot selecting it,
+    // the scroll bar's thumb dragged
+    void drag();
+    // 0x101F39A0, each update: the screen's touch zones: the slots' and the loot entries' (their bag
+    // items'), the backpack's two (+0x9D4, +0x9D8), the trash's (+0x924) and the whole window's
+    // (+0x82C, once)
+    void touchZones();
+    // 0x101FA930: the drag ended (the dragged item cleared, nothing dragged, +0x838 and the times)
+    void dragEnd();
+    // The drag's start from a slot or a loot entry (0x101FD700's)
+    void dragStart(i32 index, bool loot);
+    // 0x101FD700's release while on: where the dragged item goes; true when a drop ended
+    bool dropAt(bool asked);
+    bool dropElsewhere();            // no slot under it
+    void dropOnSlot(bool asked);     // onto target_
+    void dropInTrash();
+    // 0x101FD700's end, on or asked: the scroll bar (its thumb grabbed and dragged), the offset
+    void scrollDrag(bool ended);
+    // 0x101F3EA0: a stack onto one of its type, or ammunition onto its weapon's slot and entity
+    // (0x10051000), as much as fits
+    void stackOnto(Slot& from, Slot& onto);
+    // 0x101F3870: whether `item` goes onto `onto` (its weapon, or a stack of its type)
+    static bool goesOnto(i32 item, i32 onto);
+    // 0x101F3870's ammunition-to-weapon pairs
+    static bool ammoOnto(i32 ammo, i32 weapon);
+    // 0x101F8A80: what may not go in the trash (the screen's trash test inlines it): a quest item,
+    // the bat, the pistol, a torch, a letter of Dee or a map piece
+    static bool trashRefused(i32 type);
 
     // 0x10200800: the application's backpack element's frame (3 not looting), the backpack type's
     // frame (11 big, 10 medium, 1 else), the tabs updated. [I] The looting part isn't mirrored
@@ -276,6 +320,41 @@ private:
     Slot draggedItem_{};         // +0x810
     f32 dragX_ = 0, dragY_ = 0;  // +0x81C, +0x820
     f32 dragScale_ = 1;          // +0x8DC
+    // The drag and drop's (app_inventory_drag.cpp)
+    u32 screenZone_ = 0x80;      // +0x82C: the whole window's zone
+    u32 trashZone_ = 0x80;       // +0x924
+    u32 bagZoneTop_ = 0x80;      // +0x9D4: the backpack's upper zone
+    u32 bagZoneBottom_ = 0x80;   // +0x9D8: its lower one
+    bool screenZoneMade_ = false;  // +0x96C
+    bool slotZonesMade_ = false;   // +0x96D
+    bool lootZonesMade_ = false;   // +0x9C6
+    f32 dropTime_ = 0;           // +0x830: the last release
+    bool dropEnded_ = false;     // +0x838: a drop ended without a place
+    f32 dropEndTime_ = 0;        // +0x83C
+    f32 dragEndTime_ = 0;        // +0x9AC
+    Slot dragSource_{};          // +0x840, +0x848, +0x84C: the dragged entry as it was
+    bool dragSourceLoot_ = false;  // +0x844
+    i32 dragSourceIndex_ = -1;   // +0x850
+    i32 target_ = -1;            // +0x8CC: the slot released on
+    i32 lootTarget_ = -1;        // +0x8D0: the loot entry released on
+    bool intoBag_ = false;       // +0x8D4: from the loot onto the backpack
+    bool intoHolster_ = false;   // +0x8D5: out of a holster onto the backpack
+    bool intoContainer_ = false; // +0x85D: onto the chest
+    i32 pressedSlot_ = -1;       // +0xEC
+    i32 pressedLoot_ = -1;       // +0xF0
+    core::Vec3 touchAt_{};       // +0xF4: the press's place on the GamePad's screen
+    core::Vec3 dropAt_{};        // +0x100: the release's
+    core::Vec3 lastAt_{};        // +0x10C: the last move's
+    f32 pressTime_ = 0;          // +0x8D8
+    f32 dragStartTime_ = 0;      // +0x9A4
+    bool moved_ = false;         // +0x9B0: moved before a drag
+    bool tapped_ = false;        // +0xA08: a press and a release that selected
+    i32 lastDropped_ = -1;       // +0x9A8
+    bool scrollGrab_[2] = {};    // +0x9A0 the loot's, +0x9A1 the slots'
+    f32 scrollGrabTime_ = 0;     // +0x9B4
+    f32 scrollLootTime_ = 0;     // +0x9B8
+    f32 scrollSpeed_[2] = {};    // +0x9BC, +0x9C0
+    f32 scrollBase_ = 0;         // +0x980
     i32 quickSent_[4] = {-1, -1, -1, -1};  // +0x884: the quick slots last sent
     i32 quickBlink_ = -1;        // +0x8C4: a quick slot's old slot, its icon cleared after the blink
     f32 quickBlinkTimer_ = 0;    // +0x8C8: the blink's time left (the controller's vt+0xA8, 0.35 s)

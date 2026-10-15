@@ -120,6 +120,19 @@ public:
     // (render/metal/fire.mm; docs/formats/fire.md 2.4: the manager's, 0x62A6D0), or none. The
     // players must outlive the renderer's use. Without one the frame is unchanged.
     void setFire(std::vector<fire::Player*> players);
+    // A further display entry the TV shows after view 0's (0x480830 renders the views' entries in
+    // order, 0x63BD40: a CAM view without flag 0x80 nor 0x800 / 0x1000): its rectangle of the window
+    // (CAM_ViewRectSet's x, y, width, height), the FIRe players whose screen is its index (0x628900)
+    // and its index as STR's viewport (0x517C30's +0x15). Its view's own 3D items aren't drawn (the
+    // views manager's mode 1 gives its masks -1, 0x47D820: none passes)
+    struct Display {
+        f32 rect[4] = {0, 0, 1, 1};
+        std::vector<fire::Player*> fire;
+        u32 strViewport = 0;
+    };
+    // The displays drawn over every frame from now on, after view 0's HUD and 2D text, in order
+    // (render/metal/fire.mm, str.mm), or none
+    void setDisplays(std::vector<Display> displays);
     // 0x5A02B0/0x5A93D0: the PC's display gamma ramp, after the complete frame.
     void setDisplayGamma(f32 gamma);
     // The light items the run-time objects' light modifiers have registered (wor::Objects::lightItems,

@@ -4,6 +4,7 @@
 #include <utility>
 
 #include "abi/io.h"
+#include "io/input.h"
 
 namespace io {
 
@@ -20,20 +21,23 @@ public:
     bool zd_PadJustReleased(i32 pad, u32 mask) const override;
     bool zd_WindowActive() const override;
     void zd_MousePosition(core::Vec3* out) const override;
+    bool zd_MouseJustPressed(u32 mask) const override { return IO_MouseButtonJustPressed(i64(mask)) != 0; }
+    bool zd_MouseJustReleased(u32 mask) const override { return IO_MouseButtonJustReleased(i64(mask)) != 0; }
     void zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) override;
+    void zd_CursorCentre() override { cursorCentred_ = true; }
 
     void zd_RumbleOutputSet(std::function<void(i32, u16, u16, u32)> output) { rumble_ = std::move(output); }
-    // Whether the gamecode read the pointer (vt+0xB8) since the last call: its menus use the absolute
-    // pointer (0x10009A60), which a host's mouse capture would hold still
-    bool zd_PointerReadTake() {
-        const bool read = pointerRead_;
-        pointerRead_ = false;
-        return read;
+    // Whether the gamecode put the cursor at the window's centre (zd_CursorCentre) since the last
+    // call: the host's mouse capture for the frames it does
+    bool zd_CursorCentredTake() {
+        const bool centred = cursorCentred_;
+        cursorCentred_ = false;
+        return centred;
     }
 
 private:
     std::function<void(i32, u16, u16, u32)> rumble_;
-    mutable bool pointerRead_ = false;
+    bool cursorCentred_ = false;
 };
 
 }  // namespace io

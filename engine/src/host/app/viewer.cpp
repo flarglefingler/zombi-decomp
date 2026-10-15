@@ -241,17 +241,28 @@ render::Camera pcPlayerCamera(const tools::PlayerSession& player, u32 captureDis
 }
 
 std::vector<fire::Player*> pcPlayerFire(tools::PlayerSession& player, u32 captureDisplay = 0) {
-    if (captureDisplay != 0) return player.fireDrawn(i16(captureDisplay));
-    std::vector<fire::Player*> drawn = player.fireDrawn(0);
-    // HUD_COMMANDER is assigned to display 2 by FireGlobalMng.fir. [I] Drawn over the view while
-    // the inventory's application (12) is open: the views manager doesn't move the views for it on
-    // PC, so how the exe layers the GamePad's display there is the renderer's trace (docs/
-    // deviations.md T81); FIRe draws its screen after the scene (ZOMBI.exe 0x4C1050).
-    if (player.drc().current == 12) {
-        auto commander = player.fireDrawn(2);
-        drawn.insert(drawn.end(), commander.begin(), commander.end());
+    return player.fireDrawn(i16(captureDisplay));
+}
+
+// The display entries the TV shows after view 0's (0x63BD40 over views 1..3: a view without flag
+// 0x80 makes one, a view with 0x800 or 0x1000 renders to the GamePad's 16x16 buffer, which PC never
+// shows), each in its view's rectangle with the FIRe players whose screen is its index (0x628900)
+// and its STR viewport. While the GamePad's screen is on (the game player's +0x26) the views manager
+// gives the minimap's camera view 2, centred at 854/1280 of the window, and view 3, the whole of it:
+// HUD_COMMANDER (FIRe player 2) shows there, and the controller's pointer (STR viewport 3)
+std::vector<render::Renderer::Display> pcPlayerDisplays(tools::PlayerSession& player, u32 captureDisplay = 0) {
+    std::vector<render::Renderer::Display> out;
+    if (captureDisplay != 0) return out;
+    for (u32 v = 1; v < 4; v++) {
+        const cam::View* view = cam::view(v);
+        if (!view || (view->flags & 0x80) || (view->flags & 0x1800)) continue;
+        render::Renderer::Display d;
+        for (int i = 0; i < 4; i++) d.rect[i] = view->rect[i];
+        d.fire = player.fireDrawn(i16(v));
+        d.strViewport = v;
+        out.push_back(std::move(d));
     }
-    return drawn;
+    return out;
 }
 
 std::vector<k3d::VisualItem> pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
@@ -470,7 +481,7 @@ public:
             io::Input input = rawInput(in);
             if (frontEscapeQueued_) input.vk[0x1B] = true;
             play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), input);
-            pointerWanted_ = play_.player->pointerReadTake();
+            cursorHeld_ = play_.player->cursorCentredTake();
             u32 displayW = 0, displayH = 0;
             bool fullscreen = false, vsync = true;
             if (play_.player->displayPresentationTake(displayW, displayH, fullscreen, vsync))
@@ -481,6 +492,7 @@ public:
             playing_ = play_.player->spawned();
             camera_ = pcPlayerCamera(*play_.player);
             if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
+            renderer_.setDisplays(pcPlayerDisplays(*play_.player));
         } else {
         // Enter starts the inspection session; Esc (escape()) leaves it.
         const bool enter = in.vk[0x0D];
@@ -491,7 +503,7 @@ public:
             if (frontEscapeQueued_) input.vk[0x1B] = true;
             frontEscapeQueued_ = false;
             play_.player->frame(gameDt(dt, firstPlayFrame_), input);
-            pointerWanted_ = play_.player->pointerReadTake();
+            cursorHeld_ = play_.player->cursorCentredTake();
             // The display's quit (lynutils::DisplayInterface vt+0x48, 0x6D8DD0: the menu's QUIT, also
             // after a session returned to the front end) ends the window, as in the retail boot
             if (play_.player->quitRequested()) platform::quit();
@@ -529,9 +541,11 @@ public:
             firstPlayFrame_ = false;
             // FIRe's players over the view (the HUD), unless ZD_FIRE draws a movie of its own
             if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
+            renderer_.setDisplays(pcPlayerDisplays(*play_.player));
         } else {
             updateFreeFly(dt, in);
             if (!hud_) renderer_.setFire({});  // flying is the viewer's, not the game's: no HUD
+            renderer_.setDisplays({});
         }
         }
         // The run-time objects' lights (the player's torch) as the last frame left them; while
@@ -639,11 +653,12 @@ public:
 
     // ZD_NO_MOUSE_CAPTURE=1 leaves the cursor alone (the look then needs the mouse held down)
     bool wantsMouseCapture() override {
-        // [I] The exe never captures the mouse (it hides its pointer over the window, 0x45BDB0, and
-        // reads DirectInput's movement); the host holds it for the look while a player plays, except
-        // while the gamecode reads the absolute pointer (io::Interface vt+0xB8: the menus' input,
-        // 0x10009A60, in the pause or the front end), which a capture would hold still
-        return playing_ && play_.player && !pointerWanted_ && !std::getenv("ZD_NO_MOUSE_CAPTURE");
+        // The exe hides its pointer over the window (0x45BDB0) and reads DirectInput's movement; the
+        // DLL holds the system cursor at the window's centre in the frames its player controller
+        // asks for it (0x10004500, while the keyboard input's +0x428 is set: not while a GamePad
+        // application such as the backpack is open, nor while the world is paused). [I] The host
+        // holds the mouse (SDL's relative mode) for those frames (docs/deviations.md T126, T155)
+        return playing_ && play_.player && cursorHeld_ && !std::getenv("ZD_NO_MOUSE_CAPTURE");
     }
 
     // devconsole: the view the developer console reads and moves (getpos, setpos, the overlay)
@@ -655,7 +670,7 @@ private:
     bool retailBoot_ = false, frontEndStarted_ = false, frontEndFrameSeen_ = false;
     bool syncLoading_ = false;
     bool frontEscapeQueued_ = false;
-    bool pointerWanted_ = false;  // the gamecode read the absolute pointer in the last frame
+    bool cursorHeld_ = false;  // the gamecode put the cursor at the window's centre in the last frame
     bool flyKeyHeld_ = false;
     fire::Player* hud_ = nullptr;
     bool hudPlays_ = false;
@@ -1271,6 +1286,7 @@ int main(int argc, char** argv) {
                 particles.update(1.0f / 60.0f);
             }
             renderer.setFire(pcPlayerFire(player));
+            renderer.setDisplays(pcPlayerDisplays(player));
             renderer.setDisplayGamma(player.displayGamma());
             renderer.setObjectPlacements(player.placements());
             renderer.setRenderParams(player.renderParams());
@@ -1451,8 +1467,13 @@ int main(int argc, char** argv) {
                 renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setRenderParams(player.renderParams());
                 renderer.setObjectPlacements(placementsNow);
-                if (std::getenv("ZD_HIDE_GAME_HUD")) renderer.setFire({});  // inspect the third-person puppet and corpse
-                else if (!hud) renderer.setFire(pcPlayerFire(player, captureDisplay));
+                if (std::getenv("ZD_HIDE_GAME_HUD")) {
+                    renderer.setFire({});  // inspect the third-person puppet and corpse
+                    renderer.setDisplays({});
+                } else if (!hud) {
+                    renderer.setFire(pcPlayerFire(player, captureDisplay));
+                    renderer.setDisplays(pcPlayerDisplays(player, captureDisplay));
+                }
             };
             if (playShots > 0) {
                 // Every Nth frame rendered as it's played (out_000.png: the spawn)

@@ -55,7 +55,8 @@ void Door::zombieHit(f32 amount, bool hit) {
     }
     flags_ &= ~kFlagLate;
     damage_ = amount + damage_;
-    // Each lock's damage (0x1016D1D0, the barricades' boards: [I] not mirrored)
+    // Each lock's damage (0x1016D1D0: the barricades' boards)
+    for (DoorBlocker& l : locks_) l.damage(damage_);
 }
 
 void Door::scriptBreak(bool hasTime, f32 timeToBreak) {

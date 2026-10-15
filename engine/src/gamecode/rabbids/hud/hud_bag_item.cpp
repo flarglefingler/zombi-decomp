@@ -3,6 +3,7 @@
 #include <cstdio>
 
 #include "rabbids/interfaces.h"
+#include "rabbids/player/player_manager.h"
 
 namespace rabbids {
 
@@ -225,6 +226,61 @@ i32 zd_HudBagItem::iconRank(i32 type) {
     // 0x218 and 0x25A..0x266: 0x52; 0x267 and above, and the rest below 0x25A: 2
     if (type == 0x218 || (0x25A <= type && type <= 0x266)) return 0x52;
     return 2;
+}
+
+void zd_HudBagItem::positionSet(f32 x, f32 y) {
+    // 0x101264D0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (ai.MTH_FloatNullEpsilon(this->x() - x) != 0 && ai.MTH_FloatNullEpsilon(this->y() - y) != 0) return;
+    positionKeep(x, y);
+    if (zone_ == 0x80 || !zoneController_) return;
+    f32 sx = 0, sy = 0, w = 0, h = 0;
+    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
+        fire->zd_MovieElementScaleGet(player(), element(), &sx, &sy);  // vt+0x98
+        fire->zd_MovieElementSizeGet(player(), element(), &w, &h);     // vt+0x94
+    }
+    constexpr f32 kX = 0.00078125f, kY = 0.0013888889f;  // 1 / 1280, 1 / 720
+    zoneController_->zoneMove(zone_, x * kX, y * kY, w * sx * kX + x * kX, h * sy * kY + y * kY);
+}
+
+void zd_HudBagItem::zoneAdd(PlayerManager* controller) {
+    // 0x10125C30
+    if (controller) zoneController_ = controller;
+    if (!zoneController_) return;
+    constexpr f32 kX = 0.00078125f, kY = 0.0013888889f;
+    const f32 x = (this->x() + 298.0f) * kX, y = (this->y() + 168.0f) * kY;
+    if (zone_ != 0x80) {
+        zoneController_->zoneRemove(zone_);
+        zone_ = 0x80;
+    }
+    zone_ = zoneController_->zoneAdd(x, y, width() * kX + x, height() * kY + y);
+}
+
+void zd_HudBagItem::zoneRemove() {
+    // 0x10125D20
+    if (zone_ != 0x80 && zoneController_) zoneController_->zoneRemove(zone_);
+    zone_ = 0x80;
+}
+
+bool zd_HudBagItem::zonePressed() const {
+    // 0x101F7600 (+0x2A1)
+    return zone_ < 0x80 && zoneController_ && zoneController_->zonePressed(zone_);
+}
+
+void zd_HudBagItem::reset() {
+    // 0x101262A0
+    partFlags_ |= 0xAF;
+    zoneController_ = nullptr;
+    zone_ = 0x80;
+    frameSent_ = -1;
+    type_ = -1;
+    contentFrame_ = 1;
+    countShown_ = -1;
+}
+
+bool zd_HudBagItem::zoneReleased() const {
+    // 0x101F7650 (+0x2A3)
+    return zone_ < 0x80 && zoneController_ && zoneController_->zoneReleased(zone_);
 }
 
 }  // namespace rabbids

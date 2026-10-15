@@ -223,6 +223,12 @@ bool AI_InteractiveObjectCallback::remove(i32 i) {
     return true;
 }
 
+void AI_InteractiveObjectCallback::zd_CountTake(i32 i, i32 n) {
+    // 0x101F9550: +0x570's entry i (its count at +4)
+    Item& e = items_[size_t(i)];
+    e.count = std::max(e.count - n, 0);
+}
+
 i32 AI_InteractiveObjectCallback::putIn(i32 type, i32 count, i32 countMax, bool* placed) {
     // 0x10177100
     *placed = false;

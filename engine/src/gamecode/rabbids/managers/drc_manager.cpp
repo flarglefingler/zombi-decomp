@@ -3,6 +3,7 @@
 #include "rabbids/behaviours/player/behaviour_backpack.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/app_mashing.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/drc_application.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
@@ -29,8 +30,9 @@ void DRCManager::zd_Entry::activeSet(bool on) {
 DRCManager::DRCManager(const reflx::View& values) {
     // 0x102AFF70's m_AvailableApplications (rabbids::DRCManager::s_application, 0x102B0330:
     // m_Object +0, m_Type +8, m_Group +0xC). (m_useDRC +0x30 and m_fullDRC +0x34, 0 in the PC data,
-    // m_DefaultCamera +0x38 and m_DRCTouch_ClickMaxDistance +0x50 aren't read: nothing here uses
-    // them)
+    // and m_DefaultCamera +0x38 aren't read: nothing here uses them.) m_DRCTouch_ClickMaxDistance
+    // (+0x50): the touch's tap (0x1019A060)
+    clickMaxDistance_ = values.f32Field("m_DRCTouch_ClickMaxDistance").value_or(0.0f);
     const size_t n = values.arraySize("m_AvailableApplications");
     for (size_t i = 0; i < n; i++) {
         const reflx::View e = values.element("m_AvailableApplications", i);
@@ -171,7 +173,12 @@ void DRCManager::elementsShow(const DRCApplication* app) {
     } else if (app == at(kAim)) {
         show(7, kMinimap, false);
     }
-    // (The minimap's, 21's (the mission recap) and 16, 26..30 and 32's: [I] not mirrored applications)
+    // The mashing's (30): the minimap's element hidden, dps_mashing_application shown
+    if (app == at(kMashingApplication)) {
+        show(7, kMinimap, false);
+        show(1, kMashing, true);
+    }
+    // (The minimap's, 21's (the mission recap) and 16, 26..29 and 32's: [I] not mirrored applications)
 }
 
 void DRCManager::entryFill(i32 type) {
@@ -246,6 +253,7 @@ bool DRCManager::readyTest() {
     if (!controller_) return false;
     current_ = -1;
     asked_ = 12;
+    pm->zd_MouseHeldSet(true);  // the keyboard input's +0x428 (DAT_1035C184, 0x100044E0(1))
     hudDrc_ = hud->drcPart();
     ready_ = true;
     return true;
@@ -319,6 +327,25 @@ void DRCManager::tenOpen() {
     if (!e.present) return;
     if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = 10;
     e.activeSet(true);  // (+0x16C's vt+0x70(1), with an instance)
+}
+
+void DRCManager::applicationOpen(i32 type) {
+    // 0x102AC4B0
+    if (type < 0 || kTypes <= type) return;
+    if (entries_[size_t(type)].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = type;
+}
+
+void DRCManager::mashingOpen(i32 mode, zd_OBJ* target) {
+    // 0x102ACA00
+    zd_Entry& e = entries_[kMashingApplication];
+    if (!e.present) return;
+    if (auto* m = dynamic_cast<APPMashing*>(e.app)) m->setup(mode, 8, target);  // 0x102304C0
+    if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kMashingApplication;
+}
+
+void DRCManager::mashingClose() {
+    // 0x102ACD50
+    if (entries_[kMashingApplication].present && current_ == kMashingApplication) current_ = -1;
 }
 
 void DRCManager::sniperClose() {

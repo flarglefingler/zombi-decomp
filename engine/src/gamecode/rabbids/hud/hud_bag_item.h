@@ -8,10 +8,11 @@
 // HUD element (the slot's clip) with four parts of its own, the content (the item's icon, a frame
 // per item), the count, the maximum and the selection, which the inventory application's screen
 // keeps for each of its 30 slots (bag_<n>), its 32 loot slots (Loot<n>) and the dragged item
-// (dps_dragNdrop) on HUD_COMMANDER (FIRe's player 2). docs/gameplay/inventory.md 9.4. [I] Its
-// GamePad touch zone (+0x3C, +0x40: the base element's, 0x10197DE0 on a move) isn't mirrored: on
-// PC the controller's touch is never pressed (0x10196270 runs for the GamePad's device type only)
+// (dps_dragNdrop) on HUD_COMMANDER (FIRe's player 2), with its touch zone in the controller (+0x3C,
+// +0x40), which the PC's mouse reaches (docs/gameplay/inventory.md 9.4)
 namespace rabbids {
+
+class PlayerManager;
 
 class zd_HudBagItem final : public zd_HudElement {
 public:
@@ -51,6 +52,26 @@ public:
     // 0x10125D40: the icon rank (the content's frame) of an item type: 2 unknown, 1 none (−1)
     static i32 iconRank(i32 type);
 
+    // vt+0x04 (0x101264D0): the base's position (0x10125500's test and store), and with a zone the
+    // zone moved to its place and its movie element's size x scale (FIRe vt+0x94, vt+0x98) over the
+    // 1280 x 720 window (0x10197DE0)
+    void positionSet(f32 x, f32 y) override;
+    // 0x10125C30: its zone made in the controller (`controller` kept when given, +0x40): the place
+    // (the position + (298, 168)) and the size (+0x20, +0x24) over the 1280 x 720 window, an old
+    // one freed first
+    void zoneAdd(PlayerManager* controller);
+    // 0x10125D20: its zone freed (+0x3C 0x80)
+    void zoneRemove();
+    // 0x101F7600 / 0x101F7650: the touch pressed / released in its zone this frame (none without)
+    bool zonePressed() const;
+    bool zoneReleased() const;
+    // +0x3C: its zone in the controller, 0x80 none
+    u32 zone() const { return zone_; }
+    // 0x101262A0 (the inventory application's reset, 0x101FF8C0): the flags 0xAF to send, no zone
+    // nor controller (+0x3C 0x80, +0x40 0: the zone itself isn't freed), the content's frame 1, the
+    // frame sent and the type -1, the count's shown state -1
+    void reset();
+
 private:
     std::string contentId_, countId_, maxId_, selectionId_;  // +0x58, +0x6C, +0x7C, +0x74
     i32 content_ = -1, count_ = -1, max_ = -1, selection_ = -1;  // +0x44, +0x48, +0x4C, +0x50
@@ -65,6 +86,8 @@ private:
     i32 frameSent_ = -1;    // +0x88
     i32 type_ = -1;         // +0x8C
     u32 partFlags_ = 0xAF;  // +0x90 (the constructor's |= 0xAF on the base's 0)
+    u32 zone_ = 0x80;                         // +0x3C: the controller's zone, 0x80 none
+    PlayerManager* zoneController_ = nullptr; // +0x40
 };
 
 }  // namespace rabbids

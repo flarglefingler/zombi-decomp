@@ -21,6 +21,7 @@
 namespace rabbids {
 
 class AI_InteractiveObjectCallback;
+class CAM_BaseCamera;
 class APPQuestItems;
 class AppInventory;
 class DRCApplication;
@@ -32,7 +33,15 @@ public:
     static constexpr const char* kClassName = "rabbids::DRCManager";
 
     // The types of m_AvailableApplications' entries the inventory reaches
-    enum Application : i32 { kSniper = 7, kMiniMap = 11, kInventory = 12, kAim = 18, kQuestItems = 20, kMacroMap = 24 };
+    enum Application : i32 {
+        kSniper = 7,
+        kMiniMap = 11,
+        kInventory = 12,
+        kAim = 18,
+        kQuestItems = 20,
+        kMacroMap = 24,
+        kMashingApplication = 30
+    };
     static constexpr i32 kTypes = 0x21;
     // +0x6E0's events: set by an application during the frame, seen the next one (the update's end
     // moves 0x800 to 0x200 and 0x1000 to 0x400, clearing the old)
@@ -51,6 +60,11 @@ public:
     void zd_Init() override;
 
     // DAT_1038D7B4 +0x5C, null without either
+    // m_DRCTouch_ClickMaxDistance (+0x50, 0x1019A060): how far a press may move and still be a tap
+    f32 clickMaxDistance() const { return clickMaxDistance_; }
+    // 0x102ABE70: the current application (+0x658) is the sniper's (7) or 0x13 (the table entry's
+    // type): the controller's pointer isn't drawn
+    bool zd_PointerHidden() const { return current_ == 7 || current_ == 0x13; }
     static DRCManager* instance();
     // 0x102AFF70's methods (vt+0x28; rabbids/managers/drc_manager_methods.cpp):
     // Exec_DisplayDRCTutorial (0x102A9E50 -> 0x102AA9C0), Exec_DisplayInteractMessageWithDRC
@@ -101,6 +115,15 @@ public:
     // isn't 0, nothing is current or the current one's group is 0, and its vt+0x70(1)
     void tenOpen();
     void sniperClose();
+    // 0x102AC4B0(type, 1): the type's application current when its group isn't 0, nothing is
+    // current or the current one's group isn't 0
+    void applicationOpen(i32 type);
+    // 0x102ACA00 (a door lock's use: a barricade's mode 4, a bar's 5): with the mashing application
+    // listed (entry 30's +4), its set-up (0x102304C0: the mode, 8 presses, the target) and current
+    // (30) when its group isn't 0, nothing is current or the current one's group isn't 0
+    void mashingOpen(i32 mode, zd_OBJ* target);
+    // 0x102ACD50 (the mashing's closing): with it listed, none current when it's current
+    void mashingClose();
     // --- The scanner (rabbids/managers/drc_manager_scanner.cpp; docs/gameplay/scanner.md 3) ---
     // 0x102ACAF0 (behaviour 0x47's raise, 0x10102830): unless it's current or the pad is jammed
     // (+0x660): current (+0x658 18) when its group isn't 0, nothing is current or the current one's
@@ -280,7 +303,14 @@ private:
     i32 current_ = -1;                          // +0x658
     zd_BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
+    f32 clickMaxDistance_ = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
     bool minimapShown_ = false;                 // the minimap's +0xC4 (minimapActiveSet)
+    // The minimap's +0x1E0: the game player's camera slot 1 its on took over (a reference to that
+    // camera's object, 0x1000B810), given back at its off; none when the slot was empty
+    CAM_BaseCamera* minimapSaved_ = nullptr;
+    // The minimap's own camera (its object's CAM_BaseCamera, DRC_AppMiniMap_0.reflx: m_DisplayTarget
+    // 1, m_cameraContext 2), which its on puts in the game player's slot 1 (0x1001AE70, 0x1019A7C0)
+    CAM_BaseCamera* minimapCamera() const;
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA
     void* hudDrc_ = nullptr;                    // +0x6DC: the HUD's GamePad part

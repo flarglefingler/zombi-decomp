@@ -43,13 +43,26 @@ AppInventory::AppInventory(const reflx::View& values) : DRCApplication(values) {
 void AppInventory::zd_Init() {
     // 0x101FF8C0 (the screen's fields aside): +0x90C 0, +0x8EC −1, nbSlot 30, nbHolster 0, the 30
     // slots and 32 holsters emptied, the hotkeys −1, +0x8F0 / +0x8F4 −1, +0x8F8 1, +0x138 −1, not
-    // naked
+    // naked; the touch's: the zones none without being freed (+0x82C, +0x924, +0x9D4, +0x9D8, and
+    // the slots' and loot entries' bag items' through 0x101262A0), not made (+0x96C, +0x96D), the
+    // scroll bar not grabbed (+0x9A0), the drag's source none (+0x840)
     inventory_ = nullptr;
     equipped_ = -1;
     nbSlot_ = kSlots;
     nbHolster_ = 0;
     for (Slot& s : slots_) s = Slot{};
     for (Slot& s : holsters_) s = Slot{};
+    for (Slot& s : loot_) s = Slot{};  // (+0x490: the holsters' place)
+    for (zd_SlotScreen& ss : slotScreen_) {
+        ss.sounded = false;
+        if (ss.element) ss.element->reset();  // 0x101262A0
+    }
+    for (zd_SlotScreen& ss : lootScreen_) {
+        ss.sounded = false;
+        if (ss.element) ss.element->reset();
+    }
+    draggedItem_ = Slot{};  // (+0x810)
+    if (drag_) drag_->reset();  // (+0x824)
     stack_ = -1;  // (+0x8E8: the constructor's 0x101F2C60, param_1[0x23A])
     currentType_ = -1;
     currentSlot_ = -1;
@@ -63,6 +76,10 @@ void AppInventory::zd_Init() {
         hotkeyCounts_[i] = 0;
     }
     quickBlink_ = -1;                       // (+0x8C4)
+    screenZoneMade_ = slotZonesMade_ = false;  // (+0x96C, +0x96D)
+    trashZone_ = screenZone_ = bagZoneTop_ = bagZoneBottom_ = 0x80;
+    scrollGrab_[0] = scrollGrab_[1] = false;   // (+0x9A0)
+    dragSource_.type = -1;                     // (+0x840)
     scrollRatio_ = lootScrollRatio_ = 0;    // (+0x978, +0x97C)
 }
 
@@ -72,17 +89,19 @@ void AppInventory::zd_Update(f32 dt) {
         ready_ = ready();
         if (!ready_) return;
     }
-    // (vt+0x64, 0x101FD160: the screen's touch input while on: on PC the touch is never pressed)
+    // (vt+0x64, 0x101FD160 while on: the key guide's prompts (0x101CF4D0) and displayQuickslotsEvent:
+    // [I] not mirrored)
     if (!inventory_ && player_ && player_->actor) inventory_ = player_->actor->inventory();
     // (On or asked: the DRC manager's tutorials' states +0x6C8 / +0x6D4 (2 / 4, 0x101EE790): [I]
     // not mirrored)
     screenLayout(dt);  // 0x101FCC40
     if (controller_) {
-        // (0x101FD700: the drag and drop by the touch: never on PC)
+        drag();        // 0x101FD700
         screenKeys();  // 0x101FA990
         if (scrollbar_) scrollbar_->update(g_AIFunctionTable->TIME_GetDT());
     }
-    lootList();  // 0x101FD4B0 (0x101F39A0 after it: the touch zones, never on PC)
+    lootList();    // 0x101FD4B0
+    touchZones();  // 0x101F39A0
     screenUpdate(dt);  // 0x101F4790
     letterTimer_ = std::max(letterTimer_ - dt, 0.0f);
     // (0x101FF6A0: naked, the medicine slots' use: [I] the containers' package, never naked here)

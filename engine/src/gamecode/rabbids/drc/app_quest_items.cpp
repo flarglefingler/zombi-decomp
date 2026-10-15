@@ -145,6 +145,19 @@ bool APPQuestItems::countSet(i32 type, i32 count) {
     return true;
 }
 
+bool APPQuestItems::countTake(i32 type, i32 n) {
+    // 0x10210A60
+    if (n < 1) return false;
+    for (i32 i = 0; i < 0x12; i++) {
+        Entry& e = entries_[size_t(i)];
+        if (e.type != type) continue;
+        if (e.count < n) return false;
+        e.count -= n;
+        return true;
+    }
+    return false;
+}
+
 void APPQuestItems::remove(i32 type) {
     // 0x10210F00
     i32* counter = &taken_;

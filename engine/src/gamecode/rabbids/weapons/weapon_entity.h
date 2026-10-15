@@ -148,6 +148,14 @@ public:
     void zd_ClipSet(i32 n) {
         if (clipCapacity_ != -1) clip_ = n < 0 ? 0 : n < clipCapacity_ ? n : clipCapacity_;
     }
+    // 0x10051000: n rounds into the clip, at most its capacity (nothing for an endless clip; the
+    // unlimited ammunition, [I] off), then the HUD's state (0x10053DB0): the inventory's ammunition
+    // dropped onto the weapon's slot (0x101F3EA0)
+    void roundsAdd(i32 n) {
+        n += clip_;
+        if (clipCapacity_ != -1) clip_ = n < clipCapacity_ ? n : clipCapacity_;
+        hudStateUpdate();
+    }
     // 0x100533B0: the ammunition the HUD shows, the clip (+0x4B4). [I] The unlimited ammunition
     // (DAT_10379DEC +0x40 with the universe's +0x1070: the capacity − 1, at least 1) is off
     i32 ammunition() const { return clip_; }

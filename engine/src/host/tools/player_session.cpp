@@ -26,6 +26,7 @@
 #include "snd/natives.h"
 #include "time/time.h"
 #include "wor/natives.h"
+#include "str/system.h"
 #include "wor/group.h"
 #include "wor/world.h"
 #include "reflx/reflection.h"
@@ -313,9 +314,17 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // and the macro map's (DRC_APPMacromap.obj, in _kit_PC_weapons, application 24), whose methods
         // the scripts call (the new area's banner: docs/gameplay/flow/macro_map.md)
         if (!loadKitObject(requireKey(library, "DRC_APPMacromap.obj"))) LOG_WARN("player: no macro map application");
+        // and the minimap's (DRC_AppMiniMap.obj, application 11), whose CAM_BaseCamera (its second AI,
+        // DRC_AppMiniMap_0.reflx: display target 1, context 2) its on puts in the game player's camera
+        // slot 1 (0x101EBEF0): the views manager's GamePad main view, which shows FIRe's GamePad players
+        // over the TV while the GamePad's screen is on (docs/gameplay/inventory.md 9.4)
+        if (!loadKitObject(requireKey(library, "DRC_AppMiniMap.obj"))) LOG_WARN("player: no minimap application");
         // and the slider's (DRC_AppSlider.obj, in _kit_interne, application 16), whose presence a key
         // card's use needs (docs/gpe/doors.md 11.1)
         if (!loadKitObject(requireKey(library, "DRC_AppSlider.obj"))) LOG_WARN("player: no slider application");
+        // and the mashing's (DRC_AppMashing.obj, application 30), which a barricade's removal opens
+        // (docs/gpe/doors.md 11.1)
+        if (!loadKitObject(requireKey(library, "DRC_AppMashing.obj"))) LOG_WARN("player: no mashing application");
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!loadKitObject(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
@@ -603,6 +612,9 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
 }
 
 void PlayerSession::frameRun(f32 dt, const io::Input& input) {
+    // [I] The unnumbered STR submissions of the last game frame dropped (T118): each lives one frame,
+    // so a frame not rendered (an offscreen run's) leaves none of its pointers behind
+    str::system().consumeTransient();
     time_::frame(dt);
     projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     io::set(input);

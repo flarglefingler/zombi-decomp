@@ -175,6 +175,11 @@ RENDERS=(
   # the screen's keys (inventory.md 9.4): D the selection to the pistol, 1 its quick slot (the badge, the item's
   # information); then S to the ammunition and R its drop (the slot empty, the information gone)
   "inventory_screen_quickslot||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~."
+  "inventory_pointer||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;10~pointer=0.46,0.51"
+  # dragging (inventory.md 9.4): the ammunition under the pointer at 1.2, the slots it can't go onto at half alpha, the
+  # pistol's full; then with 16 slots the scroll bar's thumb dragged to its end (the slots one column along)
+  "inventory_drag_screen||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,20 --play-input 200~.;1~Tab;100~pointer=0.480,0.608;10~LMB~pointer=0.480,0.608;20~LMB~pointer=0.62,0.75"
+  "inventory_scroll_drag||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 533,1 --play-input 200~.;1~Tab;100~pointer=0.42,0.65;5~LMB~pointer=0.42,0.65;10~LMB~pointer=0.60,0.65;10~LMB~pointer=0.80,0.65"
   "inventory_screen_drop||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;20~."
   "loot_screen_badge||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start 4.318,-20.2,60.932,-90 --play-give-item 532,1 --play-input 60~.;6~E;150~."
   "pistol_reloading||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity,3,9 --play-input 60~.;70~R"
@@ -226,6 +231,10 @@ RENDERS=(
   "hud_health_hit||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-paf 0x1008001,20,1 --play-input 90~."
   "subway_vault||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -10.5,-1.5,55.5,0 --play-omniscient Roaming_00 --play-input 590~."
   "subway_door_bash||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -11.0,-14.278,60.92,180 --play-omniscient Roaming_00 --play-input 1979~."
+  # the Safe House door's front slot nailed (its planks' second visual rendered, gpe/doors.md 11.1)
+  "safehouse_barricade_nail||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -44.7,-11.08,57.932,180 --play-give-item 511,1 --play-give-item 519,1 --play-input 60~.;6~Q;60~."
+  # the mashing's screen during a barricade's removal (FIRe's player 1: the bar, TAP, Q Close; the pointer over its area)
+  "safehouse_barricade_mashing||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.6,-11.08,57.932,0 --play-give-item 511,1 --play-input 60~.;6~Q;150~.;2~pointer=0.50,0.47~2,1;1~LMB~pointer=0.514,0.482;3~pointer=0.514,0.482;1~LMB~pointer=0.514,0.482;3~pointer=0.514,0.482;1~LMB~pointer=0.514,0.482;3~pointer=0.514,0.482;1~LMB~pointer=0.514,0.482;3~pointer=0.514,0.482;2~pointer=0.52,0.49~2,1"
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "subway_zombie_putrefaction||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.284,1.427,55.6,45 --play-matanim zombie,0xB,1,1 --play-input 170~.;10~.~0,3"
   "zombie_ladder_mid|ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -38.48,-35.52,65.1,0 --play-zplace Roaming_00,-38.48,-35.52,61.0,0 --play-zevolved Roaming_00 --play-omniscient Roaming_00 --play-input 400~. --play-camera -35,-38,63,144,8"
@@ -329,6 +338,15 @@ TEXTS=(
   "zombie_ladder_evolved|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zevolved Roaming_00 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
   "zombie_ladder_plain|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
   "zombie_door_bash|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11.0,-14.278,60.92,180 --input 2100~. --every 30 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
+  # a barricade (gpe/doors.md 11.1): the Safe House door's front plank slot, Q without the hammer ("Need hammer"), with it
+  # and no plank ("Need planks"), then with a plank: nailed (the plank taken, GPE_Door_BarricadeOn_Gen); the subway's
+  # roamer then bashes its own door nailed on both sides: it bursts 24 s later than zombie_door_bash (2 x m_Overtime)
+  "player_barricade|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1,100 --give-item 519,1,300 --teleport 0.5,-44.7,-11.08,57.932,180 --input 60~.;6~Q;174~.;6~Q;174~.;6~Q;60~. --every 6000 --hud --inventory --sound --interact"
+  # the Safe House door's nailed back slot removed with the hammer: Q, the third-person removal and the GamePad's
+  # mashing (application 30, mode 4), filled by E pressed again and again (retail's, plan.md check 17; clicks in its
+  # area fill it too, the render below); the gauge's top, the wait, the success: the planks off, the door opens
+  "player_barricade_remove|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --interact --drc --sound --hud"
+  "zombie_door_bash_barricaded|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --give-item 511,1 --give-item 519,1 --input 60~.;6~Q;4200~. --every 600 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
   "zombie_crawl_vent|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00"
   "zombie_crawl_shin|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100,150,1,1,3,1,1 --input 900~. --every 30 --melee --gore"
   "zombie_look|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00 --look"
@@ -442,6 +460,15 @@ TEXTS=(
   "inventory_script_tests|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 1,5,60 --input 360~. --every 360 --seq"
   "inventory_quest_items|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
   "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
+  "inventory_mouse_hold|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
+  "inventory_backpack_displays|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 100 --drc --displays"
+  "inventory_touch|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;3~pointer=0.46,0.51;2~LMB~pointer=0.46,0.51;3~LMB~pointer=0.5,0.52~5,1;2~pointer=0.5,0.52;20~pointer=0.5,0.52 --every 100 --mouse"
+  # the drag and drop with the mouse (inventory.md 9.4, *The drag and drop*): the torch to an empty slot, the ammunition
+  # onto the pistol (13/13, 13 left), the pistol onto the bat in hand (refused), a click selecting the pistol and 1 its
+  # quick slot, the pistol dropped below the slots (its quick slot cleared)
+  "inventory_drag|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,20,50 --input 200~.;1~Tab;100~pointer=0.431,0.522;10~LMB~pointer=0.431,0.522;10~LMB~pointer=0.530,0.608;3~pointer=0.530,0.608;20~pointer=0.480,0.608;10~LMB~pointer=0.480,0.608;10~LMB~pointer=0.480,0.522;3~pointer=0.480,0.522;20~pointer=0.480,0.522;10~LMB~pointer=0.480,0.522;10~LMB~pointer=0.431,0.608;3~pointer=0.431,0.608;20~pointer=0.480,0.522;2~LMB~pointer=0.480,0.522;5~pointer=0.480,0.522;2~1~pointer=0.480,0.522;20~pointer=0.480,0.522;10~LMB~pointer=0.480,0.522;10~LMB~pointer=0.5,0.8;3~pointer=0.5,0.8;20~pointer=0.5,0.8 --every 6000 --mouse --inventory"
+  # a locker's key card dragged onto the backpack (the quest items take it, the locker empty)
+  "inventory_drag_loot|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --input 60~.;6~E;150~.;5~pointer=0.431,0.522;10~LMB~pointer=0.431,0.522;10~LMB~pointer=0.30,0.48;2~pointer=0.30,0.48;30~pointer=0.30,0.48 --every 6000 --loot CasierHaut --drc --mouse --inventory"
   "inventory_keys|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;20~.;3~A;20~.;1~1;40~.;3~D;20~.;3~W;20~.;1~2;20~.;1~Tab;100~.;1~2;60~. --every 25 --drc --inventory --hud"
   "inventory_loot_log|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,5,10 --give-item 202,1,20 --give-item 6,1,30 --give-item 101,3,40 --give-item 203,1,50 --input 620~. --every 100 --inventory --hud"
   "loot_badge_door|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --teleport 10,-33.8,-15.535,60.94,180 --input 60~.;6~E;200~.;6~E;100~.;2~Tab;240~.;60~.;6~E;200~. --every 6000 --loot CasierHaut --doors --interact --drc"

@@ -196,6 +196,9 @@ void AppInventory::dragCancel() {
     if (dragged_ == -1) return;
     draggedItem_ = Slot{};
     dragged_ = -1;
+    dragEndTime_ = g_AIFunctionTable->TIME_Get();  // +0x9AC
+    dropEnded_ = false;                            // +0x838
+    dropEndTime_ = g_AIFunctionTable->TIME_Get();  // +0x83C
 }
 
 }  // namespace rabbids

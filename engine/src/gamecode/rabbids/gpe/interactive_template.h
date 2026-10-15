@@ -122,7 +122,11 @@ public:
     bool forced() const { return forced_; }      // +0xBC: never set in the shipped code paths
     bool cancelled() const { return cancelled_; }  // +0xA3
     void cancelledClear() { cancelled_ = false; }
+    void cancelledSet(bool c) { cancelled_ = c; }  // (a barricade's: its use refused, a door's burst)
     bool needToUseThirdPersonView() const { return needThirdPerson_; }  // +0x34
+    void needToUseThirdPersonViewSet(bool on) { needThirdPerson_ = on; }  // (a barricade's begin)
+    // 0x10161350: an object appended to the collision-exclusion objects (+0xC4; a barricade's planks)
+    void exclusionAdd(zd_OBJ* o) { exclusions_.push_back(o); }
     bool canUseInteractiveTemp() const { return canUseTemp_; }           // +0x36
     // +0x48..+0x9C: the camera of a third-person use (behaviour 0x34's enter, 0x100F8520): the
     // default mode (m_CameraModeDefault, with m_CameraActionDefault, m_CameraPivotDefault and its
@@ -149,6 +153,9 @@ public:
     const zd_Camera& camera() const { return camera_; }
     i32 cameraActionDefault() const { return camera_.actionDefault; }
     void cameraActionDefaultSet(i32 a) { camera_.actionDefault = a; }
+    // (a barricade's and a bar's: the door's init and the lock's, 0x101574C0, 0x1016E250)
+    void cameraModeDefaultSet(i32 m) { camera_.modeDefault = m; }  // +0x48
+    void cameraModeSet(i32 m) { camera_.mode = m; }                // +0x6C
     bool needToResetAimOrientation() const { return resetAim_; }  // +0x35
 
 protected:

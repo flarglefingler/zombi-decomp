@@ -37,6 +37,9 @@ public:
     // layout 0 (684 × 384), 1 (854 × 480) or another (1280 × 720); the position set (vt+4) and +0x34
     void positionSetRatio(f32 x, f32 y, i32 layout, bool ratio);
 
+    // 0x101258C0: its size (FIRe vt+0x94, +0x20 / +0x24) and place (vt+0x9C, +0x18 / +0x1C) read
+    // from its movie element
+    void placeRead();
     // 0x10098A80: shown or hidden (flag 1), the visibility to send (flag 2), when FIRe's _visible
     // (the interface's vt+0x90) or the flag differs, or one is to send already
     void visibleSet(bool visible);
@@ -56,6 +59,19 @@ public:
     void alphaSet(f32 a) { alpha_ = a; }
     u32 player() const { return player_; }   // +0x04
     i32 element() const { return element_; } // +0x0C
+    f32 x() const { return x_; }             // +0x18
+    f32 y() const { return y_; }             // +0x1C
+    f32 width() const { return width_; }     // +0x20
+    f32 height() const { return height_; }  // +0x24
+
+protected:
+    // 0x10125500's position kept without its test (the bag item's override, 0x101264D0)
+    void positionKeep(f32 x, f32 y) {
+        flags_ |= 0x40;
+        x_ = x;
+        y_ = y;
+        changed_ = true;
+    }
 
 private:
     u32 player_ = 0;           // +0x04: FIRe's player

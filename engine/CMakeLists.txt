@@ -493,6 +493,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/player_cameras.cpp
   src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
+  src/gamecode/rabbids/player/player_manager_touch.cpp
   src/gamecode/rabbids/managers/characters_cycling_manager.cpp
   src/gamecode/rabbids/sound/sound_bank_object.cpp
   src/gamecode/rabbids/sound/sound_kit_player.cpp
@@ -765,6 +766,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory_methods.cpp
   src/gamecode/rabbids/drc/app_inventory_screen.cpp
   src/gamecode/rabbids/drc/app_inventory_keys.cpp
+  src/gamecode/rabbids/drc/app_inventory_drag.cpp
   src/gamecode/rabbids/drc/app_inventory_use.cpp
   src/gamecode/rabbids/drc/app_aim.cpp
   src/gamecode/rabbids/drc/app_aim_scanner.cpp
@@ -774,6 +776,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_aim_view.cpp
   src/gamecode/rabbids/drc/app_inventory_remove.cpp
   src/gamecode/rabbids/drc/app_slider.cpp
+  src/gamecode/rabbids/drc/app_mashing.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/drc/app_macro_map.cpp
   src/gamecode/rabbids/drc/app_macro_map_methods.cpp

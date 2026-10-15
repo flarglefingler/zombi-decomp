@@ -141,6 +141,8 @@ public:
         damage_ = 0;
         damageBlocked_ = 0;
     }
+    // +0x644 alone (a barricade's nailing clears it, 0x1016D960)
+    void damageSet(f32 d) { damage_ = d; }
 
     // --- The zombies' bash (door_zombies.cpp; the path follower's 0x100A9900) ---
     // 0x101524B0: a zombie's hits on the closed door: on a metal or locked door they only count

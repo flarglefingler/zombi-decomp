@@ -538,6 +538,21 @@ public:
             out.display = p->drcDisplay;
         }
         if (m) out.actionSet = m->actionSet();
+        if (m) out.mouseHeld = m->zd_MouseHeld();
+        if (m) {
+            out.touchFlags = m->touchFlags();
+            out.touchDown = m->touching();
+            out.pointerShown = m->zd_PointerShown();
+            out.touchX = m->zd_TouchPosition().x;
+            out.touchY = m->zd_TouchPosition().y;
+        }
+        if (const AppInventory* inv = d->inventory()) {
+            out.selection = inv->selection();
+            out.dragged = inv->dragged();
+            out.draggedLoot = inv->draggedLoot();
+            out.trashShown = inv->trashShown();
+            for (i32 i = 0; i < 4; i++) out.hotkeys[i] = inv->hotkey(i);
+        }
         const PlayableActor* a = m ? m->actor() : nullptr;
         out.searching = a && a->isRunning(0x43);
         if (const APPQuestItems* q = d->questItems())

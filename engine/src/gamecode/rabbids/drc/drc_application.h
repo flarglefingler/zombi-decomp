@@ -102,6 +102,14 @@ public:
     // vt+0xA8 (0x101CF500): +0xC0
     virtual void zd_FieldC0Set(i32 v) { fieldC0_ = v; }
 
+    // 0x101CF340 / 0x101CF320: where the application writes its result (+0xB8: a door lock's
+    // succeeded, +0x3D5; the mashing's closing writes it) and a second flag (+0xBC: a lock's +0x3E0;
+    // [I] what writes through it isn't traced)
+    void resultPointerSet(bool* p) { resultPointer_ = p; }
+    void closedPointerSet(bool* p) { closedPointer_ = p; }
+    // +0xD0's 1 cleared (a door lock's use, before its application opens)
+    void doneClear() { flags_ &= ~1u; }
+
     // 0x101CF150: the application's notice, its manager's sound helper's (+0x68, the manager's
     // +0x410, set by the readiness) item at the game player's camera
     void notice(i32 item) const;
@@ -145,6 +153,8 @@ protected:
     u32 updates_ = 0;                // +0xCC
     u32 flags_ = 0;                  // +0xD0
     bool sounds_ = false;            // +0x68: the manager's sound helper, set by the readiness
+    bool* resultPointer_ = nullptr;  // +0xB8
+    bool* closedPointer_ = nullptr;  // +0xBC
 };
 
 }  // namespace rabbids
