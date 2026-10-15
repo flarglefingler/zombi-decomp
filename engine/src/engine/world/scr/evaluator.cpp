@@ -98,8 +98,8 @@ std::array<f32, 3> Evaluator::vector(Address a) const {
 
 std::u16string Evaluator::wideString(Address a) const {
     if (a.size >= 4) {
-        const auto ref = wideRefs_.find(load(a));
-        if (ref != wideRefs_.end()) {
+        const auto ref = stringRefs_.find(load(a));
+        if (ref != stringRefs_.end() && (ref->second.wide || ref->second.strIndex)) {
             if (ref->second.strIndex) {
                 if (!nativeHost_) throw std::runtime_error("SCR STR pointer has no world host");
                 const auto text = nativeHost_->textString(*ref->second.strIndex);
@@ -120,13 +120,28 @@ std::u16string Evaluator::wideString(Address a) const {
     throw std::runtime_error("SCR UTF-16 string is unterminated");
 }
 
-u32 Evaluator::widePointer(const u8* bytes, size_t size, std::optional<i32> strIndex) {
-    // 0x700120 places a pointer to the widened UTF-16 literal into a four-byte
-    // temporary. A 32-bit token carries that pointer through popproc's four-byte
-    // copy on this 64-bit host [I, T108]. The referent is not copied.
-    if (nextWideRef_ >= 0xF0000000u) throw std::runtime_error("SCR UTF-16 pointer space exhausted");
-    const u32 token = nextWideRef_++;
-    wideRefs_.emplace(token, WideRef{bytes, size, strIndex});
+std::string_view Evaluator::narrowString(Address a) const {
+    // The address holds a string pointer (0x700120's temporary, or a copy of it): the
+    // consumer reads through it (0x6687B0's **address)
+    const auto ref = stringRefs_.find(load(a));
+    if (ref == stringRefs_.end() || ref->second.wide || ref->second.strIndex)
+        throw std::runtime_error("SCR narrow string pointer is invalid");
+    const auto* end = static_cast<const u8*>(std::memchr(ref->second.bytes, 0, ref->second.size));
+    if (!end) throw std::runtime_error("SCR narrow string is unterminated");
+    return {reinterpret_cast<const char*>(ref->second.bytes), size_t(end - ref->second.bytes)};
+}
+
+u32 Evaluator::stringPointer(const u8* bytes, size_t size, bool wide, std::optional<i32> strIndex) {
+    // 0x700120 places a pointer to the literal's inline bytes (widened to UTF-16 for 0x5F) into
+    // a four-byte temporary. A 32-bit token carries that pointer through four-byte copies
+    // (popproc, affect4) on this 64-bit host [I, T108]; the referent is not copied, and a
+    // literal or STR slot keeps one token as it keeps its address.
+    const auto key = std::make_pair(bytes, strIndex.value_or(-1));
+    if (const auto found = stringTokens_.find(key); found != stringTokens_.end()) return found->second;
+    if (nextStringRef_ >= 0xF0000000u) throw std::runtime_error("SCR string pointer space exhausted");
+    const u32 token = nextStringRef_++;
+    stringRefs_.emplace(token, StringRef{bytes, size, wide, strIndex});
+    stringTokens_.emplace(key, token);
     return token;
 }
 
@@ -193,13 +208,13 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                 case 0x001A0000:
                     require(ip, 2); pushValue(code[ip + 1]); ip += 2; break;
                 case 0x00170000:
-                case 0x005F0000: {  // 0x700120: inline bytes; 0x5F is UTF-16LE (0x6EDD90)
+                case 0x005F0000: {  // 0x700120: a temporary holding a pointer to the inline
+                    // bytes, both literals; 0x5F's are UTF-16LE (0x6EDD90)
                     require(ip, 2);
                     const u32 count = code[ip + 1];
                     require(ip + 2, count);
                     const auto* bytes = reinterpret_cast<const u8*>(code.data() + ip + 2);
-                    if (op == 0x005F0000) pushValue(widePointer(bytes, size_t(count) * 4));
-                    else push({const_cast<u8*>(bytes), size_t(count) * 4, false});
+                    pushValue(stringPointer(bytes, size_t(count) * 4, op == 0x005F0000));
                     ip += 2 + count; break;
                 }
                 case 0x00340000: {  // 0x700060: 0x88-byte wide rule ref, name in first 0x40
@@ -447,7 +462,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const auto value = nativeHost_->textString(index);
                     if (!value)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR STR string handle is invalid"};
-                    pushValue(widePointer(nullptr, 0, index));
+                    pushValue(stringPointer(nullptr, 0, true, index));
                     ++ip; break;
                 }
                 case 0x17C00000: {  // 0x6767A0: STR_Set3D
@@ -1187,13 +1202,8 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR AI native has no world host"};
                     const Address stock = pop();
-                    const Address name = pop();
-                    if (stock.size < 0x8c || !name.bytes || !name.size)
-                        throw std::runtime_error("SCR AI native name or stock is invalid");
-                    const auto end = static_cast<const u8*>(std::memchr(name.bytes, 0, name.size));
-                    if (!end) throw std::runtime_error("SCR AI native name is unterminated");
-                    const std::string_view method(reinterpret_cast<const char*>(name.bytes),
-                                                  size_t(end - name.bytes));
+                    if (stock.size < 0x8c) throw std::runtime_error("SCR AI native stock is invalid");
+                    const std::string_view method = narrowString(pop());  // 0x6687B0: **name
                     const u32 selected = currentObject_;
                     currentObject_ = baseObject_;  // 0x668850 copies the saved context into the current slot
                     pushValue(u32(nativeHost_->callAINative(selected, method,

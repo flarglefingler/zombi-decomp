@@ -234,6 +234,23 @@ int vmCheck() {
                      nativeResult.status, bits, nativeResult.reason.c_str());
         return 1;
     }
+    // 0x700120's narrow literal is a pointer: a four-byte copy of it (affect4 here, popproc in
+    // the LD_ procedures) still names the method
+    nativeProbe.seen = false;
+    scr::Evaluator pointerEvaluator(structVars, nullptr, nullptr, &nativeProbe);
+    const u32 pointerStream[] = {
+        0x0BBA0000, 0, 0x00170000, 2, 0x74736554, 0, 0x09F60000,  // local0 = "Test"
+        0x0BBA0000, 1, 0x1BE80000,            // reset stock
+        0x0BBA0000, 0,                         // the copied pointer
+        0x0BBA0000, 1,                         // stock address
+        0x00190000, 0x60006592, 0x080C0000, // ultraobj
+        0x1C050000,                            // SCR_CallAINativeOperation
+        0,
+    };
+    const scr::EvalResult pointerResult = pointerEvaluator.run(pointerStream);
+    if (pointerResult.status != scr::EvalResult::Returned || !nativeProbe.seen ||
+        pointerEvaluator.stackScalar() != std::optional<u32>(23))
+        throw std::runtime_error("SCR narrow string pointer copy check failed: " + pointerResult.reason);
     struct ModifierProbe final : scr::NativeHost {
         bool found = false, set = false;
         i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }

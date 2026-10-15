@@ -2,6 +2,7 @@
 
 #include <array>
 #include <deque>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -249,7 +250,8 @@ private:
     void pushCopy(Address source, size_t size);
     std::array<f32, 3> vector(Address a) const;
     std::u16string wideString(Address a) const;
-    u32 widePointer(const u8* bytes, size_t size, std::optional<i32> strIndex = {});
+    std::string_view narrowString(Address a) const;
+    u32 stringPointer(const u8* bytes, size_t size, bool wide, std::optional<i32> strIndex = {});
     void storeVector(Address a, std::array<f32, 3> value);
     void push(Address a);
     Address pop();
@@ -269,10 +271,13 @@ private:
     // deque keeps previously pushed addresses stable while later expressions run.
     std::deque<std::array<u32, 3>> temporary_;
     std::deque<std::vector<u8>> bulkTemporary_;
-    struct WideRef { const u8* bytes = nullptr; size_t size = 0;
-                     std::optional<i32> strIndex; };
-    std::unordered_map<u32, WideRef> wideRefs_;
-    u32 nextWideRef_ = 0xE0000000u;
+    // [I, T108] The 32-bit tokens standing for the PC's string pointers: a literal's inline
+    // bytes (one token per literal, as its pointer is) or an STR slot's text
+    struct StringRef { const u8* bytes = nullptr; size_t size = 0; bool wide = false;
+                       std::optional<i32> strIndex; };
+    std::unordered_map<u32, StringRef> stringRefs_;
+    std::map<std::pair<const u8*, i32>, u32> stringTokens_;
+    u32 nextStringRef_ = 0xE0000000u;
     std::vector<Address> stack_;
     // [I, T108] The PC keeps procedure locals in one scratch buffer (0x6F5A90).
     // Preserve each host child frame when a nested call yields to the scheduler.
