@@ -7,8 +7,9 @@
 
 // rabbids::APPMashing (hash 0xE490B307, size 0x128, registration 0x102303B0, constructor 0x1022F1D0,
 // vtable 0x10342598, base rabbids::DRCApplication; DRC_AppMashing.obj, the DRC manager's application
-// 30): the GamePad's mashing: E pressed again and again (or the screen touched in its area) fills a
-// gauge to 50 against its fall, then a short wait and the result; Q or Escape gives up. The DRC
+// 30): the GamePad's mashing: E pressed again and again (or the screen touched in its area: on PC the
+// mouse clicked there) fills a gauge to 50 against its fall, then a short wait and the result; Q or
+// Escape gives up. The DRC
 // manager opens it for a door's barricade (mode 4) or bar (mode 5) with the lock's result flag, and
 // for the doctor's eye (modes 2, 3) and a mode 1 object. docs/gpe/doors.md 11.1. Its screen is on
 // FIRe's player 1: dps_mashing_bar (the gauge's frame), dps_mashing_message, dps_mashing_area and
