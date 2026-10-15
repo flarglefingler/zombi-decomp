@@ -135,6 +135,8 @@ RENDERS=(
   "ui_cursor_left||--front-end-screen main --front-end-pointer 0.08,0.5"
   "ui_cursor_centre||--front-end-screen main --front-end-pointer 0.5,0.5"
   "ui_cursor_right||--front-end-screen main --front-end-pointer 0.92,0.5"
+  # the start screen again after Enter then Esc: "Press" at its first show's place, before the key's box
+  "ui_start_screen_return||--front-end-play 200~.;1~Enter;80~.;1~Esc;120~."
   "ui_pause_root||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
   "ui_pause_cursor||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~pointer=0.5,0.5"
   "ui_pause_options||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~."
