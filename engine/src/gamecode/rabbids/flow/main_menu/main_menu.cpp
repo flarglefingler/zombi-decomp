@@ -225,18 +225,21 @@ void MainMenu::transitionQueue(i32 event, f32 seconds, i32 selection) {
 void MainMenu::musicSet(bool on) {
     // 0x101AF840: SND_Mus_StartScreen($91D).obj (8B0108E4, in _kit_fixe), its sound kit (MDF 0x16).
     // On: unless its instance (+0xA4) still plays, item 0 (item 1 with the online skin, 0x102DC9D0(0),
-    // never here) played with that object as owner. Off: the instance stopped
+    // never here) played following that object, flags 0. Off: the instance stopped, then whatever of
+    // items 0 and 1 still follows the object (SND_Stop)
     if (!g_AIFunctionTable || !g_ai_EngineInterface) return;
     zd_OBJ* source = g_ai_EngineInterface->zd_LevelObjectGet(0x8B0108E4);
     zd_MDF* kit = source ? g_AIFunctionTable->OBJ_MDFGet(source, 0x16, 0) : nullptr;
     if (!kit) return;
     if (on) {
         if (musicInstance_ != -1 && g_AIFunctionTable->SND_InstanceIsPlaying(musicInstance_)) return;
-        musicInstance_ = g_AIFunctionTable->SND_Play(kit, 0, source, 1);
+        musicInstance_ = g_AIFunctionTable->SND_Play(kit, 0, source, 0);
         return;
     }
     if (musicInstance_ != -1) g_AIFunctionTable->SND_InstanceStop(musicInstance_);
     musicInstance_ = -1;
+    g_AIFunctionTable->SND_Stop(kit, 0, source, 0);
+    g_AIFunctionTable->SND_Stop(kit, 1, source, 0);
 }
 
 // --- The start screen (5) and the profile's wait (0x16) ---

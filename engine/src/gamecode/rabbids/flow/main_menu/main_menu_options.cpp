@@ -975,7 +975,8 @@ void MainMenu::creditsExit() {
 
 void MainMenu::creditsMusicSet(bool on) {
     // 0x101AB600: the menu music off (its instance, +0xA4, is the credits' after an on); on: the
-    // kit's item 2 played unless the instance plays; off: the menu music on again
+    // kit's item 2 played unless the instance plays; off: item 2's instances that follow the object
+    // stopped (SND_Stop), the menu music on again
     musicSet(false);
     if (!g_AIFunctionTable || !g_ai_EngineInterface) return;
     zd_OBJ* source = g_ai_EngineInterface->zd_LevelObjectGet(0x8B0108E4);
@@ -986,6 +987,7 @@ void MainMenu::creditsMusicSet(bool on) {
         musicInstance_ = g_AIFunctionTable->SND_Play(kit, 2, source, 0);
         return;
     }
+    g_AIFunctionTable->SND_Stop(kit, 2, source, 0);
     musicSet(true);
 }
 

@@ -255,7 +255,9 @@ struct AIFunctionTable {
     void (*SND_InstanceStop)(i64 instance);  // 1528, exe 0x811360: stops the instance (slib::ai vt+0x68; its fade-out inserts run)
     void* zd_unused_1529_1537[9];
     i64 (*SND_Play)(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 1538, exe 0x811E80: plays item `item` of the kit's bank 0 (0x812720; flags bit 1: SLib's play flag 2), the kit its switch owner, following `owner`; the instance
-    void* zd_unused_1539_1584[46];
+    void* zd_unused_1539_1546[8];
+    void (*SND_Stop)(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 1547, exe 0x812470: the instances of the kit's bank 0 item that follow `owner` (none: those that follow nothing) stopped (0x812880(kit, 0, item, owner) -> slib::ai vt+0x14; their fade-out inserts run); the flags unread. Registered with its name at 0x80CE61
+    void* zd_unused_1548_1584[37];
     void (*STR_DisplayViewport_W)(const char16_t* text, const core::Vec3* position, i64 option, i64 viewport);  // 1585, exe 0x6758F0: viewport UTF-16 string, exe 0x6758F0 -> 0x517C30 (menu cursor at DLL 0x10009A60)
     void* zd_unused_1586_1598[13];
     void (*STR_MaterialSet)(zd_MAT* material);  // 1599, exe 0x6766C0: select STR font pages from a visual material, exe 0x6766C0 -> 0x517890
@@ -560,6 +562,7 @@ static_assert(offsetof(AIFunctionTable, SND_InstanceParamSet) == 1522 * sizeof(v
 static_assert(offsetof(AIFunctionTable, SND_InstanceRqPlay) == 1525 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceStop) == 1528 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_Play) == 1538 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SND_Stop) == 1547 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, STR_DisplayViewport_W) == 1585 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, STR_MaterialSet) == 1599 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_SetShape) == 1605 * sizeof(void*));

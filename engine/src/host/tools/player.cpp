@@ -780,6 +780,8 @@ int main(int argc, char** argv) {
         bool skipVideoBefore = false, skipVideoClosed = false, skipPlayable = false;
         std::printf("front end frame 0 state %#x\n", previous);
         std::array<f32, 3> pointerShown{-1, -1, 0};
+        // --front-end-input with --sound: the started sounds, to log when each ends (a stop's or its own)
+        std::vector<std::pair<snd::System::InstanceId, std::string>> soundsLive;
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
             if (frontEndOpeningProbe && !openingDoorPlaced && player.flowState() == 0x14 &&
@@ -914,9 +916,20 @@ int main(int argc, char** argv) {
                     }
             }
             if (sound) {
-                for (snd::System::InstanceId id : player.takeStartedSounds())
-                    std::printf("front sound frame %u %s\n", frame, sound->describe(id).c_str());
+                for (snd::System::InstanceId id : player.takeStartedSounds()) {
+                    const std::string what = sound->describe(id);
+                    std::printf("front sound frame %u %s\n", frame, what.c_str());
+                    if (verbose) soundsLive.emplace_back(id, what.substr(0, what.find(' ')));
+                }
                 sound->update(dt);
+                for (auto it = soundsLive.begin(); it != soundsLive.end();) {
+                    if (sound->playing(it->first)) {
+                        ++it;
+                        continue;
+                    }
+                    std::printf("front sound frame %u ends %s\n", frame, it->second.c_str());
+                    it = soundsLive.erase(it);
+                }
                 std::vector<f32> pcm(u32(std::lround(f32(sound->outputRate()) * dt)) * 2);
                 sound->render(pcm.data(), u32(pcm.size() / 2));
                 if (std::getenv("ZD_FRONT_TRACE") && frame % 20 == 0) {

@@ -117,6 +117,9 @@ public:
     // to be 0 as play's, else its first file that has a wave, 0x5E4E80); 0 without one
     f32 duration(u32 key, u32 type);
     bool playing(InstanceId id) const;  // SND_InstanceIsPlaying: the instance is still alive
+    // The live instances that play the resource `key` (SLib's instance +8, its id +4: slib::ai vt+0x14
+    // walks its four lists for them)
+    std::vector<InstanceId> instances(u32 key) const;
     Owner owner(InstanceId id) const;   // whose switch values it reads (+0x14C), 0 for none (tools)
     void setPosition(InstanceId id, core::Vec3 position);
     void setVolume(InstanceId id, Millibel volume);
