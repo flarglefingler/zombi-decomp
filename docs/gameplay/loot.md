@@ -118,7 +118,13 @@ marked (`0x101E0720`).
   reference `+0x9C8`, `+0x9C4`, the 32 loot entries emptied), the inventory asked and the open asked.
   Then a body's `0x10099060` and the next dialogue by mission (`0x10178420`), once.
 - **The looting** (the inventory's update, `0x101FD4B0`): the container gone or the player grabbed or
-  punched closes it (`0x102ACC70(0, 0)`); else its entries are copied into `+0x490` with their
+  punched closes it (`0x102ACC70(0, 0)`). That close has no container, so it doesn't start the exit
+  (`0x10177710`): the screen goes, the kneel stays until the attack itself ends the interaction. A
+  grab's paired action (`0x3D`) displaces it; a punch's paf starts the player's third-person hit,
+  behaviour 7 (`0x100E16D0` with a third-person puppet, [melee.md](melee.md) 7.2), whose channels meet
+  the interaction's at the same priority, so the interaction is aborted and its callback's end runs
+  the exit (`loot_body_punched`; with the first-person 8, which we started for every hit, the kneel
+  stayed with no screen and nothing ended it). Else its entries are copied into `+0x490` with their
   maximum (a weapon's clip capacity, another's `m_Pickable_CapacityMax`).
 - **The screen** (`0x101F4790`, the keys `0x101FA990`, `0x10200800`): the loot side first (`+0x9C5`
   set by the start); `setSlotPositionEvent` "1" on the loot side, "2" on the slots' side of a chest,

@@ -4,6 +4,7 @@
 
 #include "rabbids/behaviours/behaviour_death.h"
 #include "rabbids/behaviours/player/behaviour_player_hit_explosion.h"
+#include "rabbids/behaviours/player/behaviour_player_hit_third.h"
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
@@ -75,10 +76,14 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
     // The spitter's puddle's paf (0x10002) while the spit's slime is on the view (+0xF74)
     if (paf.type == 0x10002 && g_AIFunctionTable->SCR_ObjRefResolve(spitScreenFx_)) return;
     if (!(paf.type & 0x200000)) {
-        // No third-person puppet (vt+0x94(2)): 8 (0x100D8740), or 0x57 for 0x8020 / 0x1000, an
-        // explosion's knock-back (0x100D86F0; the table's factory 0x1000DB40 makes the same class)
+        // With a third-person puppet (vt+0x94(2): an interaction's, the backpack's kneel), 7
+        // (0x100D86A0), whose start ends a running interaction; without one, 8 (0x100D8740), or
+        // 0x57 for 0x8020 / 0x1000, an explosion's knock-back (0x100D86F0; the table's factory
+        // 0x1000DB40 makes the same class)
         std::unique_ptr<zd_BehaviourHit> b;
-        if (paf.type != 0x8020 && !(paf.type & 0x1000))
+        if (puppet_ && puppet()->puppetOfKind(2))
+            b = std::make_unique<zd_BehaviourPlayerHitThird>();
+        else if (paf.type != 0x8020 && !(paf.type & 0x1000))
             b = std::make_unique<zd_BehaviourPlayerHit>();
         else
             b = std::make_unique<zd_BehaviourPlayerHitExplosion>();

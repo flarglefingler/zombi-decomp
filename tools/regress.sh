@@ -477,6 +477,10 @@ TEXTS=(
   # signals ignored in the update it takes over in (0x10071CC0, +0x2F4) and its kit run in that pass (0x601010):
   # the kneel's camera stays in the third person (the anim line's cam offset), not back at the eye
   "inventory_backpack_after_loot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --teleport 0.5,4.318,-20.2,60.932,-90 --input 60~.;6~E;150~.;1~Tab;60~.;1~Tab;150~. --every 10 --drc --anim"
+  # the SUB's dead body looted with the roamer placed behind: its punch's prepare takes the puncher slot, which closes the
+  # loot screen (0x101FD4B0 -> 0x102ACC70(0, 0), no exit), and its punch's paf starts the third-person hit, behaviour 7
+  # (0x100E16D0), which aborts the loot's interaction: the kneel ends (34 gone from frame 642), no stuck kneel
+  "loot_body_punched|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -25.2,-12.6,60.95,270 --profile rebirth --give-item 520,1 --give-item 532,1 --zplace Roaming_00,-25.2,-8.5,60.95,270 --input 60~.;6~E;700~. --every 20 --drc --interact --melee"
   "inventory_backpack_displays|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 100 --drc --displays"
   "inventory_touch|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;3~pointer=0.46,0.51;2~LMB~pointer=0.46,0.51;3~LMB~pointer=0.5,0.52~5,1;2~pointer=0.5,0.52;20~pointer=0.5,0.52 --every 100 --mouse"
   # the drag and drop with the mouse (inventory.md 9.4, *The drag and drop*): the torch to an empty slot, the ammunition
