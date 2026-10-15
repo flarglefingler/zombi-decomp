@@ -1160,15 +1160,18 @@ int main(int argc, char** argv) {
         drcLast = line;
         std::printf("%6u %7.3f drc %s\n", frame, frame * dt, line.c_str());
     };
-    // --mouse: a line whenever the keyboard input's mouse hold (+0x428) or the cursor's recentring
-    // (0x10004500 this frame: the host's capture) changes
+    // --mouse: a line whenever the keyboard input's mouse hold (+0x428), the cursor's recentring
+    // (0x10004500 this frame: the host's capture), the controller's touch and pointer, or the
+    // inventory screen's selection, dragged entry, trash and quick slots change
     std::string mouseLast;
     auto mouseCheck = [&](u32 frame) {
         if (!mouseLog) return;
         const zd_DrcInfo d = player.drc();
-        const std::string line = core::format("held %d centred %d touch %X down %d at %.3f %.3f pointer %d", int(d.mouseHeld),
-                                              int(player.cursorCentredTake()), d.touchFlags, int(d.touchDown), d.touchX,
-                                              d.touchY, int(d.pointerShown));
+        const std::string line =
+            core::format("held %d centred %d touch %X down %d at %.3f %.3f pointer %d | sel %d drag %d%s trash %d hk %d %d %d %d",
+                         int(d.mouseHeld), int(player.cursorCentredTake()), d.touchFlags, int(d.touchDown), d.touchX, d.touchY,
+                         int(d.pointerShown), d.selection, d.dragged, d.draggedLoot ? "L" : "", int(d.trashShown), d.hotkeys[0],
+                         d.hotkeys[1], d.hotkeys[2], d.hotkeys[3]);
         if (line == mouseLast) return;
         mouseLast = line;
         std::printf("%6u %7.3f mouse %s\n", frame, frame * dt, line.c_str());

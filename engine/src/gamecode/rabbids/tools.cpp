@@ -546,6 +546,13 @@ public:
             out.touchX = m->zd_TouchPosition().x;
             out.touchY = m->zd_TouchPosition().y;
         }
+        if (const AppInventory* inv = d->inventory()) {
+            out.selection = inv->selection();
+            out.dragged = inv->dragged();
+            out.draggedLoot = inv->draggedLoot();
+            out.trashShown = inv->trashShown();
+            for (i32 i = 0; i < 4; i++) out.hotkeys[i] = inv->hotkey(i);
+        }
         const PlayableActor* a = m ? m->actor() : nullptr;
         out.searching = a && a->isRunning(0x43);
         if (const APPQuestItems* q = d->questItems())

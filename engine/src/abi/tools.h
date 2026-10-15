@@ -404,6 +404,11 @@ struct zd_DrcInfo {
     u32 touchFlags = 0;
     bool touchDown = false, pointerShown = false;
     f32 touchX = 0, touchY = 0;
+    // the inventory application's screen: its selection (+0x878), the dragged entry (+0x854, from
+    // the loot +0x85C), the quick slots (+0x894) and the trash shown (+0x920)
+    i32 selection = -1, dragged = -1;
+    bool draggedLoot = false, trashShown = false;
+    i32 hotkeys[4] = {-1, -1, -1, -1};
     i32 current = -1, level = 0, actionSet = 0;
     u32 events = 0;
     struct Entry {

@@ -758,6 +758,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory_methods.cpp
   src/gamecode/rabbids/drc/app_inventory_screen.cpp
   src/gamecode/rabbids/drc/app_inventory_keys.cpp
+  src/gamecode/rabbids/drc/app_inventory_drag.cpp
   src/gamecode/rabbids/drc/app_inventory_use.cpp
   src/gamecode/rabbids/drc/app_aim.cpp
   src/gamecode/rabbids/drc/app_aim_scanner.cpp

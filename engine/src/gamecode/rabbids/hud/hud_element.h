@@ -56,6 +56,19 @@ public:
     void alphaSet(f32 a) { alpha_ = a; }
     u32 player() const { return player_; }   // +0x04
     i32 element() const { return element_; } // +0x0C
+    f32 x() const { return x_; }             // +0x18
+    f32 y() const { return y_; }             // +0x1C
+    f32 width() const { return width_; }     // +0x20
+    f32 height() const { return height_; }  // +0x24
+
+protected:
+    // 0x10125500's position kept without its test (the bag item's override, 0x101264D0)
+    void positionKeep(f32 x, f32 y) {
+        flags_ |= 0x40;
+        x_ = x;
+        y_ = y;
+        changed_ = true;
+    }
 
 private:
     u32 player_ = 0;           // +0x04: FIRe's player

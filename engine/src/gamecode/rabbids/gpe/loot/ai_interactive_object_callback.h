@@ -74,6 +74,9 @@ public:
     // 0x10178060: entry i out (a body's bolt (0x68) out of its body too, 0x100985A0); false past the
     // entries. [I] The objectives' notice for a hub's container (0x102C4D80) isn't mirrored
     bool remove(i32 i);
+    // 0x101F9550 (the inventory application's stack onto a slot from the loot, 0x101F3EA0, on the
+    // container): entry i's count less n, at least 0 (no bound test, as the DLL)
+    void zd_CountTake(i32 i, i32 n);
     // 0x10177100: the chest's (type 6) put-in from the inventory's slot: ammunition (100..110) tops
     // up the chest's stacks of it below `countMax` first (with a game player's actor that has
     // +0xDB0); what's left a new entry while fewer than 30 are typed. `placed` whether all went in;

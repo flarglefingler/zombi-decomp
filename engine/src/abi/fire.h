@@ -89,6 +89,9 @@ public:
     // vt+0x94/+0x9C (called by 0x10006CC0): the stage-space hit
     // rectangle that the PC menu reads in 0x10006CC0.
     virtual bool zd_MovieElementSizeGet(u32 player, i32 element, f32* width, f32* height) = 0;
+    // vt+0x98 (0x6E4D30 -> 0x70D2F0 -> 0xAB3E30, "movieElementGetScale"): its _xscale and _yscale
+    // over 100 (the inventory's bag items' touch zones, 0x101264D0)
+    virtual bool zd_MovieElementScaleGet(u32 player, i32 element, f32* x, f32* y) = 0;
     virtual bool zd_MovieElementPosGet(u32 player, i32 element, f32* x, f32* y) = 0;
     // vt+0xA0 (0x6E5490): the listener in a free slot (its slot written); 0, or 2 when it's
     // registered already, 3 when the eight slots are taken

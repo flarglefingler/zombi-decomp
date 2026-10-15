@@ -252,6 +252,14 @@ bool Interface::zd_MovieElementSizeGet(u32 player, i32 element, f32* width, f32*
     return elementPair(target(manager_, player, element), "_width", "_height", width, height);
 }
 
+bool Interface::zd_MovieElementScaleGet(u32 player, i32 element, f32* x, f32* y) {
+    // 0x6E4D30 -> 0xAB3E30: properties 2 and 3 (_xscale, _yscale) x 0.01
+    if (!elementPair(target(manager_, player, element), "_xscale", "_yscale", x, y)) return false;
+    *x *= 0.01f;
+    *y *= 0.01f;
+    return true;
+}
+
 bool Interface::zd_MovieElementPosGet(u32 player, i32 element, f32* x, f32* y) {
     return elementPair(target(manager_, player, element), "_x", "_y", x, y);
 }
