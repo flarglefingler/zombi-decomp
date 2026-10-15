@@ -87,13 +87,20 @@ Node& array(Node& parent, const char* name) {
 
 reflx::View viewOf(const Node& n) { return reflx::View({}, &n, {}, nullptr); }
 
+// An array of u8 elements, readable back through the in-memory profile (View::byteElement reads an
+// unparsed node's bytes only with an element size of 1)
+void bytesSet(Node& a, const std::vector<u8>& bytes) {
+    a.elementSize = 1;
+    a.elements.resize(bytes.size());
+    for (size_t i = 0; i < bytes.size(); ++i) a.elements[i] = i;
+    a.value = bytes;
+}
+
 Node sequenceNode(u32 key, const SaveManager::SequencerRecord& r) {
     Node n = makeNode("rabbids_save::SequencerLD", 0x20, 4);
     setU32(objectField(n, "aiRef", "rabbids_save::AIModelRef"), "ownerKey", key);
     setBool(n, "complete", r.complete);
-    Node& details = field(n, "details", 2, 0x14);
-    details.elements.resize(r.details.size());
-    details.value = r.details;
+    bytesSet(field(n, "details", 2, 0x14), r.details);
     return n;
 }
 
@@ -611,8 +618,7 @@ void SaveManager::rebirth(bool useRebirthState) {
                                  "characters", 2, 0x14);
         characters.flags |= 0x10;
         characters.children.clear();
-        characters.elements.resize(usedCharacters_.size());
-        characters.value = usedCharacters_;
+        bytesSet(characters, usedCharacters_);
     }
     treeRead();
     note("rebirth: player state replaced from the universe's template");
@@ -850,8 +856,7 @@ void SaveManager::treeUpdate() {
                                  "characters", 2, 0x14);
         characters.flags |= 0x10;
         characters.children.clear();
-        characters.elements.resize(usedCharacters_.size());
-        characters.value = usedCharacters_;
+        bytesSet(characters, usedCharacters_);
     }
     // 0x101B6F20: QuestItemsState has two QuestItem arrays, lostItems and a backpack item.
     // Retain any loaded lostItems until the dropped-bag class is mirrored.

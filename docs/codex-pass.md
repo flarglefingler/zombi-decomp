@@ -67,6 +67,7 @@ item only after checking the behavior described here.
 | CP26 | **Fixed — Claude, 2026-10-14** | **Direct-start fixture:** tool runs began a new game and played M01's first-survival wake-up, teleporting the Safe House direct starts into the bed; they now begin past the opening as a save made after it would, `--opening` / `--play-opening` keep it. |
 | CP27 | **Claimed — Claude, 2026-10-14** | **Full cinematic input lock (T133):** every action read gated on `0x10288D60`. |
 | CP28 | **Claimed — Claude, 2026-10-14** | **No failing check in a baseline:** `check_zombie_outfits.py` states for the rare families; `check_survivor_look.py`'s Stress step. |
+| CP29 | **Fixed — Claude, 2026-10-14** | **A continue replayed the first-survival opening:** completed sequences were dropped from the saved sequencer records. |
 
 ## Pass log
 
@@ -378,3 +379,18 @@ item only after checking the behavior described here.
   starts at the rebirth's play state: the dead body no longer leaves the
   subway, and the zombies there may sound during the death screen, which
   doesn't pause the world.
+
+- **2026-10-14 — CP29 fixed.** Found while fixing `check_survivor_look.py`:
+  continuing a slot saved at a death in M01 played the rebirth film's
+  wake-up and then the first survivor's wake-up again
+  (`CineEVT_RTC_Rebirth_FirstSurvival`). Two causes, both in the sequencer
+  records. (1) `Sequencer_LD::saveRecord` wrote a sequence's bit only when it
+  was complete *and validated* (`+0x55`); `0x10248D30` tests `m_Save`
+  (`+0x56`) and `m_SequenceComplete` (`+0x54`) alone, so a sequence
+  `0x10248CA0` had restored complete lost its bit at the next save. (2) The
+  save manager's in-memory nodes for byte arrays (`SequencerLD.details`,
+  `PlayerManagerSave.characters`) had no element size, so the reflection
+  view read them back as zeros: the rebirth's `treeRead` after the death's
+  snapshot zeroed every sequence record (and the used-survivor list) before
+  the save was written. A continue now plays only the film and its wake-up;
+  the fall save holds `DAD02311`'s sequences 5, 16 and 17.
