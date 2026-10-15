@@ -65,8 +65,9 @@ public:
         (void)clear;
     }
     // vt+0x9C: its object's apply (run-time control 0x400) changed (0x630A10, for an applied
-    // modifier): a zone's body enters or leaves its world (zde/modifier.h, 0x75CA50). [I] The
-    // others' (the COB's 0x6B9830) aren't mirrored.
+    // modifier): a zone's body enters or leaves its world (zde/modifier.h, 0x75CA50); a COB's
+    // instance follows its object's activity (cob/modifier.h, 0x6B9830). [I] The others' aren't
+    // mirrored.
     virtual void zd_ApplyChanged(bool applies, bool flag) {
         (void)applies;
         (void)flag;

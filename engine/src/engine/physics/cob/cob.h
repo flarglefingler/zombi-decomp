@@ -86,7 +86,7 @@ struct Instance {
     mth::TrMatrix matrix;     // the object's transform (obj+0x74)
     mth::TrMatrix oldMatrix;  // its old transform (0x633B20): the same while nothing moves it
     u32 controlFlags = 0;     // the object's mu32_ControlFlags
-    bool active = true;       // 0x602FE0 (see World)
+    bool active = true;       // 0x602FE0's flags (see World); a run-time object's follow it (cob/modifier.h)
     // Linked to a run-time object's collision modifier (cob/modifier.h): it follows that object
     bool zd_followsObject = false;
     core::Vec3 boxMin, boxMax;  // world box: the bounding volume through the matrix
@@ -104,8 +104,10 @@ public:
 };
 
 // Loads the .coi, meshes and material lists of the scene's collision objects. An object is active
-// when its control flags have 0x400 and not 0x20000000 (0x602FE0; the sector activity it also
-// tests isn't modelled: every sector counts as active).
+// when its run-time control flags have 0x400 and not 0x20000000 (0x602FE0; the sector activity it
+// also tests isn't modelled: every sector counts as active). The run-time 0x400 is the object
+// initialisation's (k3d::SceneCollisionObject::applied: from the file's 0x4, 0x632250 → 0x632BA0),
+// not the file's 0x400, which 22 never-applied objects carry (docs/formats/physics.md 2.4).
 World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionObject>& objects);
 
 // World box of a mesh-space box through a transform.

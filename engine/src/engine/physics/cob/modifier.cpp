@@ -16,12 +16,28 @@ void Modifier::link(Instance* instance) {
     if (instance_) {
         instance_->zd_followsObject = true;
         obj::Modifier::appliedSet((instance_->cob.mdfFlags & 2) != 0);
+        activeUpdate();
     }
 }
 
 void Modifier::appliedSet(bool on) {
     obj::Modifier::appliedSet(on);
     if (instance_) instance_->cob.mdfFlags = on ? (instance_->cob.mdfFlags | 2) : (instance_->cob.mdfFlags & ~2u);
+    activeUpdate();
+}
+
+void Modifier::zd_ApplyChanged(bool applies, bool flag) {
+    // 0x6B9830
+    (void)applies;
+    (void)flag;
+    activeUpdate();
+}
+
+void Modifier::activeUpdate() {
+    // 0x602FE0's flags, the object's run-time ones: the applied bit 0x400, not 0x20000000
+    if (!instance_ || !owner()) return;
+    const u32 control = owner()->control;
+    instance_->active = (control & obj::GameObject::kControlApplied) && !(control & 0x20000000);
 }
 
 void Modifier::stateChange(u32 flags) {

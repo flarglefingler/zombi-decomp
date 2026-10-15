@@ -192,7 +192,7 @@ int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
-                             "[--anim] [--fields] [--sound-sources] [--interact] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
+                             "[--anim] [--fields] [--sound-sources] [--interact] [--reports] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
                              "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
         return 2;
     }
@@ -224,6 +224,7 @@ int main(int argc, char** argv) {
     bool breath = false;
     bool anim = false;
     bool interact = false;
+    bool reports = false;  // --reports: the puppet DYN's spheres and kept contact reports
     bool hud = false;
     bool doors = false;
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
@@ -616,6 +617,8 @@ int main(int argc, char** argv) {
             itemGives.push_back(g);
         } else if (a == "--interact") {
             interact = true;
+        } else if (a == "--reports") {
+            reports = true;
         } else if (a == "--hud") {
             hud = true;
         } else if (a == "--rumble") {
@@ -1294,6 +1297,22 @@ int main(int argc, char** argv) {
             std::printf("%6s interact prompt \"%s\" sel %s cur %s area %s beh [%s] nodes %zu sounds %zu\n", "", p.prompt,
                         name(p.selectedObject).c_str(), name(p.interactionObject).c_str(), name(p.crouchAreaObject).c_str(),
                         p.behaviours, pk ? pk->tree().nodeCount() : 0, sound ? sound->instanceCount() : 0);
+        }
+        if (reports) {
+            // The puppet DYN's spheres (on or off: ZDM flag 2) and the kept reports of its last
+            // apply, oldest first, with the collision object each came from
+            std::string zdms;
+            for (size_t i = 0; i < d.zdmCount(); i++) zdms += (d.zdm(i).flags & 2) ? '-' : char('0' + i);
+            std::printf("%6s reports zdm [%s] passes %u%s\n", "", zdms.c_str(), d.lastIterations(),
+                        (d.flags() & dyn::flag::IterationsExhausted) ? " exhausted" : "");
+            for (const dyn::Dyn::Report* r : d.keptReports()) {
+                const auto* inst = static_cast<const cob::Instance*>(r->cob);
+                std::printf("%6s report %s zdm %u %s (%08X) tri %u/%u n %.4f %.4f %.4f at %.4f %.4f %.4f%s\n", "",
+                            (r->flags & dyn::kGround) ? "ground" : "wall", r->zdm, inst ? inst->name.c_str() : "?",
+                            inst ? inst->objectKey : 0, r->element, r->triangle, r->triangleNormal.x, r->triangleNormal.y,
+                            r->triangleNormal.z, r->point.x, r->point.y, r->point.z,
+                            (r->flags & dyn::contact::Embedded) ? " embedded" : "");
+            }
         }
         if (breath && sound) {
             // The breath list, the Stamina (10) and MC_State (7) switches (global: owner 0), and the
