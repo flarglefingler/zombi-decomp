@@ -225,7 +225,9 @@ struct AIFunctionTable {
     void (*OBJ_RejoinAndOrient)(zd_OBJ* object, zd_OBJ* to);  // 1124, exe 0x6D0C20: the object takes `to`'s transform (0x62F880 with its block)
     i64 (*OBJ_RenderRankGet)(zd_OBJ* object);  // 1125, exe 0x6D0D50: mu8_ApplyAlwaysPrio (+0x25), the render rank
     void (*OBJ_RenderRankSet)(zd_OBJ* object, i64 rank);  // 1126, exe 0x6D0DF0: mu8_ApplyAlwaysPrio (+0x25), the render rank
-    void* zd_unused_1127_1152[26];
+    void* zd_unused_1127_1144[18];
+    void (*OBJ_ScaleSet)(zd_OBJ* object, f32 x, f32 y, f32 z);  // 1145, exe 0x6D2AC0: the object's scale (its script 0x6D2900): with a scale already, or one neither 0 nor 1, the drawn matrix diag(x, y, z) times the rotation, which the rotation sets keep (0x62FB10 -> 0x62FD60; within 1e-4 of 1 the scale goes)
+    void* zd_unused_1146_1152[7];
     void (*OBJ_SightGet)(zd_OBJ* object, core::Vec3* out);  // 1153, exe 0x6D30D0: the transform's sight (+0x50, the block brought up to date first)
     void (*OBJ_SightInitGet)(zd_OBJ* object, core::Vec3* out);  // 1154, exe 0x6D3180: the initial transform's sight (+0x50)
     void* zd_unused_1155_1209[55];
@@ -548,6 +550,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_PosSetCut) == 1121 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_RejoinAndOrient) == 1124 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_RenderRankGet) == 1125 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_RenderRankSet) == 1126 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_ScaleSet) == 1145 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SightGet) == 1153 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SightInitGet) == 1154 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, PAR_SubFX_Geti) == 1210 * sizeof(void*));

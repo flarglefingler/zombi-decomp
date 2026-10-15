@@ -41,11 +41,12 @@ public:
     void zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) override;
     void zd_BankingSightSet(const core::Vec3* banking, const core::Vec3* sight) override;
     // vt+0x24 (0x7107E0), vt+0x2C (0x710970), vt+0x34 (0x710780): the transform block's rotation
-    // rows (+0x40, +0x50, +0x60 of +0x74). [I] The engine's object keeps one matrix, scale
-    // included: its axes stand for the rotation's rows (the same for an unscaled object).
-    core::Vec3 zd_XAxisGet() const override { return {matrix.at(0, 0), matrix.at(1, 0), matrix.at(2, 0)}; }
-    core::Vec3 zd_SightGet() const override { return {matrix.at(0, 1), matrix.at(1, 1), matrix.at(2, 1)}; }
-    core::Vec3 zd_BankingGet() const override { return {matrix.at(0, 2), matrix.at(1, 2), matrix.at(2, 2)}; }
+    // rows (+0x40, +0x50, +0x60 of +0x74), without the scale OBJ_ScaleSet gave. [I] The engine's
+    // object keeps one matrix, a loaded object's scale included: its axes stand for the rotation's
+    // rows (the same for an unscaled object).
+    core::Vec3 zd_XAxisGet() const override { return axis(0); }
+    core::Vec3 zd_SightGet() const override { return axis(1); }
+    core::Vec3 zd_BankingGet() const override { return axis(2); }
     void zd_MatrixGetM44(core::Mat4* out) const override { *out = matrix; }
     // 0x710F00 -> 0x62F880: the matrix, and the change noted for the flush (0x62F3F0: pending
     // flag 2), which hands it to the modifiers before the frame renders (wor::Objects::flush).
@@ -65,6 +66,18 @@ public:
     wor::Objects& world() const { return world_; }
 
     core::Mat4 matrix;  // the world matrix (the transform block at +0x74)
+    // The block's scale (its flag +0x8C bit 1, the scale matrix in its drawn +0x00 times the
+    // rotation rows at +0x40), which OBJ_ScaleSet gives (zd_ScaleSet): `matrix`'s axes are the
+    // rotation's times these while `scaled`. The rotation setters keep it (zd_RotationSet), the
+    // axis getters leave it out.
+    core::Vec3 scale{1.0f, 1.0f, 1.0f};
+    bool scaled = false;
+    // 0x62FA40: the rotation's three axes set, times the scale (the position kept)
+    void zd_RotationSet(const core::Vec3 (&axes)[3]);
+    // 0x6D2AC0: OBJ_ScaleSet's scale
+    void zd_ScaleSet(core::Vec3 s);
+    // The rotation's axis c (0 X, 1 the sight, 2 the banking), without the scale
+    core::Vec3 axis(int c) const;
     // The initial transform's copy (the block's +0x90, kept with control flag 0x80): the matrix it
     // was loaded with (its world matrix for a level object). zd_OBJ_GetInitTransform (0x633B70):
     // the copy with control flag 0x80, else the current matrix. OBJ_PosInitGet / SightInitGet /

@@ -153,6 +153,7 @@ AIFunctionTable build() {
     t.OBJ_Duplicate = obj::OBJ_Duplicate;
     t.OBJ_DuplicatePosSet = obj::OBJ_DuplicatePosSet;
     t.OBJ_BankingSet = obj::OBJ_BankingSet;
+    t.OBJ_ScaleSet = obj::OBJ_ScaleSet;
     t.OBJ_BVCenterGet = obj::OBJ_BVCenterGet;
     t.OBJ_BVView3Dto2DRect = obj::OBJ_BVView3Dto2DRect;
     t.OBJ_OwnerGet = obj::OBJ_OwnerGet;
