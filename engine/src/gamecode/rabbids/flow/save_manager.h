@@ -203,6 +203,10 @@ private:
     std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
     std::vector<MissionManager::SaveMission> missions_;
     QuestState quest_;
+    // +0xD3C, the player's DRC_Level (rabbids_save::Player +0x23C, an i32): the game player's Prepper
+    // pad level (+0x45C), which the snapshot takes (0x101BFD50 -> 0x1019A920) and the actor's set-up
+    // gives back (0x101BE380 -> 0x1019A420). Outside the player state, so a rebirth keeps it
+    i32 drcLevel_ = 0;
     LastZombie lastZombie_;
     std::vector<u8> usedCharacters_;
     u32 lastDeathScore_ = 0;
