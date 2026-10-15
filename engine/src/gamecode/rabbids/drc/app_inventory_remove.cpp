@@ -1,5 +1,5 @@
-// rabbids::AppInventory's removal of an item used up (0x101F94C0): a key card's use (docs/gpe/
-// doors.md 11.1).
+// rabbids::AppInventory's removal of an item used up (0x101F94C0): a key card's use; and the take
+// of n of a type (0x101F4450): a plank nailed on a barricade (docs/gpe/doors.md 11.1).
 #include "rabbids/drc/app_inventory.h"
 
 #include "rabbids/drc/app_quest_items.h"
@@ -38,6 +38,35 @@ void AppInventory::itemRemove(i32 type) {
     s.count = 0;
     s.type = -1;
     s.countMax = 0;
+}
+
+bool AppInventory::take(i32 type, i32 n) {
+    // 0x101F4450
+    if (questItem(type)) {
+        const DRCManager* drc = DRCManager::instance();
+        if (APPQuestItems* q = drc ? drc->questItems() : nullptr) {
+            if (type == 0x1FB) q->countTake(0x1FB, n);  // 0x102AAF70 -> 0x10210A60
+            else q->remove(type);                       // 0x10210F00
+        }
+        return true;
+    }
+    if (type == -1) return false;
+    bool done = false;
+    auto from = [&](Slot& s) {
+        if (done || s.type != type) return;
+        if (s.count < n) {
+            n -= s.count;
+            s = Slot{};
+        } else {
+            s.count -= n;
+            if (s.count <= 0) s = Slot{};
+            n = 0;
+            done = true;
+        }
+    };
+    for (i32 i = 0; i < nbSlot_ && !done; i++) from(slots_[size_t(i)]);
+    for (i32 i = 0; i < nbHolster_ && !done; i++) from(holsters_[size_t(i)]);
+    return done;
 }
 
 }  // namespace rabbids

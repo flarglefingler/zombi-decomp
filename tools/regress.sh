@@ -221,6 +221,8 @@ RENDERS=(
   "hud_health_hit||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-paf 0x1008001,20,1 --play-input 90~."
   "subway_vault||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -10.5,-1.5,55.5,0 --play-omniscient Roaming_00 --play-input 590~."
   "subway_door_bash||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -11.0,-14.278,60.92,180 --play-omniscient Roaming_00 --play-input 1979~."
+  # the Safe House door's front slot nailed (its planks' second visual rendered, gpe/doors.md 11.1)
+  "safehouse_barricade_nail||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -44.7,-11.08,57.932,180 --play-give-item 511,1 --play-give-item 519,1 --play-input 60~.;6~Q;60~."
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "subway_zombie_putrefaction||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.284,1.427,55.6,45 --play-matanim zombie,0xB,1,1 --play-input 170~.;10~.~0,3"
   "zombie_ladder_mid|ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -38.48,-35.52,65.1,0 --play-zplace Roaming_00,-38.48,-35.52,61.0,0 --play-zevolved Roaming_00 --play-omniscient Roaming_00 --play-input 400~. --play-camera -35,-38,63,144,8"
@@ -324,6 +326,11 @@ TEXTS=(
   "zombie_ladder_evolved|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zevolved Roaming_00 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
   "zombie_ladder_plain|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
   "zombie_door_bash|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11.0,-14.278,60.92,180 --input 2100~. --every 30 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
+  # a barricade (gpe/doors.md 11.1): the Safe House door's front plank slot, Q without the hammer ("Need hammer"), with it
+  # and no plank ("Need planks"), then with a plank: nailed (the plank taken, GPE_Door_BarricadeOn_Gen); the subway's
+  # roamer then bashes its own door nailed on both sides: it bursts 24 s later than zombie_door_bash (2 x m_Overtime)
+  "player_barricade|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1,100 --give-item 519,1,300 --teleport 0.5,-44.7,-11.08,57.932,180 --input 60~.;6~Q;174~.;6~Q;174~.;6~Q;60~. --every 6000 --hud --inventory --sound --interact"
+  "zombie_door_bash_barricaded|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --give-item 511,1 --give-item 519,1 --input 60~.;6~Q;4200~. --every 600 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
   "zombie_crawl_vent|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00"
   "zombie_crawl_shin|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100,150,1,1,3,1,1 --input 900~. --every 30 --melee --gore"
   "zombie_look|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00 --look"

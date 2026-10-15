@@ -139,6 +139,12 @@ public:
     // 0x101F94C0 (app_inventory_remove.cpp): an item used up taken off: a quest item off the quest
     // items' application, another's slot (from the equipped one forward) emptied
     void itemRemove(i32 type);
+    // 0x101F4450 (app_inventory_remove.cpp): n of a type taken: a quest item from the quest items'
+    // application (0x1FB n of its count, 0x10210A60; another one off its list, 0x10210F00); else from
+    // the slots in use in order, then the holsters (a stack with fewer emptied and the rest taken
+    // from the next; one with enough lessened, emptied at 0); whether all n were taken (a quest item
+    // always says so). (The versus modes' 0x1FB, bit 6: [I] the campaign's)
+    bool take(i32 type, i32 n);
     // 0x101F9E80: the slots in use for a backpack (0x214, 0x215, 0x216: m_NbSlotLittleBackpack,
     // _Medium, _Big), unchanged for another type
     void slotsInUseSet(i32 type);

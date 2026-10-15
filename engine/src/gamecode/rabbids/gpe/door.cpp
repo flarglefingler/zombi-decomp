@@ -256,8 +256,22 @@ void Door::zd_Init() {
         cb.rangeSet(2.5f);
         cb.globalPositionSet({});
         cb.zoneSet({-0.6f, 0.0f, -0.3f}, {0.6f, 0.0f, 0.5f});
-        // ([I] the locks' callbacks aren't built: their forced values, and a bar's or barricade's
-        // camera reset (+0x174 −1, +0x25C 0x203), have nothing to go to)
+        // The locks' callbacks but the commodes' the same; a bar's or a barricade's with the camera's
+        // default mode 0 also its mode −1 (L+0x174) and DOF_Barricade's render parameter (0x203,
+        // L+0x25C)
+        for (DoorBlocker& l : locks_) {
+            if (l.type() == 5) continue;
+            InteractiveCallback& lc = l.callback();
+            lc.allowedAngleSet(30.0f);
+            lc.rangeSet(2.5f);
+            lc.localPositionSet({0.6f, 0.0f, 1.4f});
+            lc.globalPositionSet({});
+            lc.zoneSet({-0.6f, 0.0f, -0.3f}, {0.6f, 0.0f, 0.5f});
+            if ((l.type() == 6 || l.type() == 4) && lc.camera().modeDefault == 0) {
+                lc.cameraModeSet(-1);
+                lc.renderParamIdSet(0x203);
+            }
+        }
     }
     cb.objectSet(object, modifier);  // +0x298 = +0x20, 0x1015E270
     cb.zd_Reset();                    // vt+0x10 (0x1015E440)
@@ -543,8 +557,8 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
         direction_ = 0.0f > d ? 1.0f : -1.0f;
     } else {
         // No opener: away from a stored position (a zombie's, +0x64C, 0x10050230), which is then
-        // cleared, the barricades' (lock type 4) +0x1AB set and, locked, 0x1016D010 ([I] the
-        // barricades' own part isn't mirrored); while it's null, from player 0 (0x102DB660)
+        // cleared, each barricade (lock type 4) burst while the door's locked (0x10155680,
+        // 0x1016D010) and its use cancelled (cb+0xA3); while it's null, from player 0 (0x102DB660)
         const core::Vec3 zero{};
         if (storedOpener_.x != zero.x || storedOpener_.y != zero.y || storedOpener_.z != zero.z) {
             const core::Vec3 s = object->zd_SightGet();
@@ -552,6 +566,11 @@ void Door::open(zd_Player* opener, bool force, bool sound, i32 direction) {
             const f32 d = (p.y - storedOpener_.y) * s.y + (p.x - storedOpener_.x) * s.x + (p.z - storedOpener_.z) * s.z;
             direction_ = 0.0f <= d ? -1.0f : 1.0f;
             storedOpener_ = zero;
+            for (DoorBlocker& l : locks_) {
+                if (l.type() != 4) continue;
+                if (locked()) l.burst();  // 0x10155680, 0x1016D010
+                l.callback().cancelledSet(true);
+            }
         } else if (zd_Player* p0 = player0()) {
             const core::Vec3 s = object->zd_SightGet();
             const core::Vec3 o = playerPosition(p0);
@@ -741,14 +760,17 @@ void Door::locksOff() {
 }
 
 f32 Door::damageNeeded() const {
-    // 0x10152ED0: the locks' strength (a used barricade's +0x104 with +0x3E1; [I] not set here),
-    // −1 with a lock that's on and isn't a barricade with a strength
+    // 0x10152ED0: the locks' strength: each one in use (+0x3E1) its m_OvertimeApplicationDRC
+    // (+0x104), each active nailed barricade its m_Overtime (+0x100); −1 with an active lock that's
+    // on and isn't a barricade, or a barricade without a strength
     f32 sum = 0;
-    for (const DoorBlocker& l : locks_)
+    for (const DoorBlocker& l : locks_) {
+        sum = (l.used() ? l.overtimeDrc() : 0.0f) + sum;
         if (l.active() && l.on()) {
-            if (l.type() != 4) return -1.0f;
-            // ([I] a barricade's strength, +0x100, isn't read: 0)
+            if (l.type() != 4 || l.overtime() < 0.0f) return -1.0f;
+            sum = l.overtime() + sum;
         }
+    }
     return sum;
 }
 

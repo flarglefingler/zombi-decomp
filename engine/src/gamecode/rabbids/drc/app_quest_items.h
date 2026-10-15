@@ -50,6 +50,9 @@ public:
     // 0x10211820: the count of a type's entry (the first 18) set: 0 takes one off (its count 1,
     // then remove); another count empties it and adds that many; without an entry, the add
     bool countSet(i32 type, i32 count);
+    // 0x10210A60: n of the type's entry (the first 18) taken when it holds that many (setQuestItemEvent,
+    // 0x10211890: [I] the screen's); false without, or for n under 1
+    bool countTake(i32 type, i32 n);
     // 0x10210F00: one of the type taken off its list (the documents' 15..17 or the first ones): the
     // last one gone, the entries after it moved up and the list's count one less (setQuestItemEvent
     // each: [I] the screen's); the save's snapshot (0x101C00E0: [I] none)

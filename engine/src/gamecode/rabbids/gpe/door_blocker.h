@@ -21,7 +21,12 @@
 // 0x1016E060) and the switch once the player's push (behaviour 0x4C) is over. So does the key card
 // (type 7): its callback ("USE KEYCARD") on the door, its activation (0x1016D960: the card taken from
 // the inventory, the reader's sound) and, once the use is over, the switch that opens the door, or
-// "Keycard Required" for 1.5 s. [I] The other types' own interactions (their callbacks, their parts of
+// "Keycard Required" for 1.5 s. So does the barricade's nailing (type 4, off: Q, "NAIL BARRICADE"
+// with the hammer and a plank, else "Need hammer" / "Need planks"; a plank taken, the planks shown,
+// the door's sound 0x1E, every barricade of the door on), its planks' place, the zombies' strength it
+// adds (m_Overtime) and the boards' damage and burst; its removal (on, "REMOVE BARRICADE") goes
+// through the GamePad's mashing application, which isn't mirrored: [I] its prompt isn't offered
+// (docs/deviations.md T158). [I] The other types' own interactions (their callbacks, their parts of
 // the update, texts and trigger lists) aren't: their callbacks are built but never updated, so never
 // registered nor offered (docs/gpe/doors.md 11, stage 4; docs/deviations.md T27).
 namespace rabbids {
@@ -36,18 +41,23 @@ public:
     // 0x1000B810 on +0x3D8 (the door's init): the door's object
     void objectSet(zd_OBJ* door) { door_ = door; }
     // vt+0x10 (0x1016E250): the callback set up on the door's object (its initial frame), its
-    // delegates and text; the run-time flags cleared, the commode's placement asked for (+0x3E4), the
-    // hack not armed (+0x438 −1, +0x43C / +0x43D). [I] A barricade's or bar's visual set-up (types 4,
-    // 6) isn't. m_PrepperHack_trigTest is bound to the door's AI modifier `owner` here (the engine's
-    // load binds a reflected trigger to the modifier being loaded, ai::Trigger)
+    // delegates and text; the run-time flags cleared, the placement asked for (+0x3E4), the hack not
+    // armed (+0x438 −1, +0x43C / +0x43D). A barricade (4): its damage cleared (+0x3FC; +0x3E8..+0x3F4
+    // too, [I] what reads them isn't traced), of its planks' visual modifiers only the second
+    // rendered, m_Visual.m_Position's height 1.5 and its y ±0.02, on: the removal's generic action
+    // (0x1000035) in the third person; its planks out of the callback's collision tests (0x10161350);
+    // its camera's default mode 0 and its mode −1 but 4. A bar (6): the camera's and the exclusion.
+    // m_PrepperHack_trigTest is bound to the door's AI modifier `owner` here (the engine's load binds
+    // a reflected trigger to the modifier being loaded, ai::Trigger)
     void init(zd_MDF* owner);
     // vt+0x48 (0x1016C0C0, the door's update while the player is near): the callback's update, the
-    // commode placed when asked (+0x3E4), and the switch once its use is over; at its end a DRC hack's
-    // wait (hackUpdate). [I] Of the other types' parts only the hack's (stage 4).
+    // commode or the planks placed when asked (+0x3E4), and the switch once its use is over (a
+    // barricade's generic action and third person then set again); at its end a DRC hack's wait
+    // (hackUpdate). [I] Of the other types' parts only the hack's (stage 4).
     void update(f32 dt);
     // 0x1016E060 (the door's late update, 0x10152040): the callback's base, the commode's position
-    // and sight (the door's object's for the others), and its enable: offered (+0x3D4). [I] Only a
-    // commode's.
+    // and sight (the door's object's for the others), and its enable: offered (+0x3D4). [I] A
+    // commode's, a key card's and a barricade's (not while on: T158).
     void lateUpdate();
 
     // 0x1016CFE0: type 0 never; type 5 when enabled and not restored moved (+0x430); the others
@@ -83,6 +93,16 @@ public:
     void hackEnd();
     // m_InventoryItem (+0x58): a card lock's card (type 7)
     i32 inventoryItem() const { return inventoryItem_; }
+    // --- The barricade (type 4) and the zombies (the door's 0x101524B0, 0x10152ED0, 0x10156000) ---
+    f32 overtime() const { return overtime_; }        // +0x100 m_Overtime: a nailed one's strength
+    f32 overtimeDrc() const { return overtimeDrc_; }  // +0x104 m_OvertimeApplicationDRC: while used
+    bool used() const { return used_; }               // +0x3E1: a use to finish
+    // 0x1016D1D0: the door's damage: off, kept as the base (+0x3FC); on, past the base, the boards'
+    // stage (+0x3F8) 1 past a third of m_Overtime, 2 past two thirds, 3 past it (0x1016D2E0)
+    void damage(f32 doorDamage);
+    // 0x1016D010 (a locked door's burst): the planks neither applied nor rendered, the stage 3's
+    // look and dust (0x1016D2E0(3)), off (0x1016DE80(0))
+    void burst();
 
     // 0x1016D5A0: its visual's object (m_Visual.m_Blocker) no longer applied nor rendered
     void visualOff();
@@ -149,6 +169,21 @@ private:
     void failShow();
     // The commode's placement (0x1016C0C0's type 5 part, with +0x3E4)
     void commodePlace();
+    // The planks' placement (0x1016C0C0's type 4 part, with +0x3E4): at the door's position plus
+    // m_Visual.m_Position in the planks' own axes (OBJ_VecLocalToGlobal)
+    void barricadePlace();
+    // 0x1016D660's barricade: off (nailing), with the hammer (0x1FF) and a plank (0x207), else the
+    // refusal; on (removing), with the hammer
+    bool barricadeBegin(zd_Player* player);
+    // 0x1016D660's refusal: AITexts' entry `rank` (the players list's m_LocalizationMenuBank, its
+    // file 7; 0x20 "Need planks", 0x21 "Need hammer") shown 1.5 s to the player (0x1015DF70)
+    void refuse(zd_Player* player, i32 rank);
+    // 0x1016E1F0: the planks' visual modifier (class 3) `index` rendered or not
+    void visualSet(i32 index, bool on);
+    // 0x1016D2E0: the boards' stage: 1 and 2 the third visual, 3 the fourth; the stage's dust
+    // (VFX_Dust_WoodPlank_Step1..3, 7A300179..7B, loaded once) copied at the planks
+    // (OBJ_DuplicatePosSet), applied and rendered
+    void damageShow(i32 stage);
 
     i32 enable_ = 0;            // +0x30 m_IsEnable
     bool on_ = false;           // +0x34 m_IsOn
@@ -161,6 +196,8 @@ private:
     f32 commodeDistance_ = 0;   // +0x60 m_CommodeDistance
     f32 synchroOffset_ = 0;     // +0x64 m_CommodeSynchroOffset
     bool useOneTime_ = false;   // +0xFC m_UseOneTime
+    f32 overtime_ = 0;          // +0x100 m_Overtime
+    f32 overtimeDrc_ = 0;       // +0x104 m_OvertimeApplicationDRC
     // +0x108 m_LockUnlockCallback (its delegates point at this lock: the door's m_Locks isn't
     // resized after its constructor)
     std::unique_ptr<InteractiveCallback> callback_;
@@ -179,6 +216,8 @@ private:
     bool placePending_ = true;  // +0x3E4: the visual placed at the next update
     bool usedOnce_ = false;     // +0x3E5
     bool initialOn_ = false;    // +0x3E6: m_IsOn at init
+    i32 damageStage_ = 0;       // +0x3F8: the boards' stage (not reset by the init)
+    f32 damageBase_ = 0;        // +0x3FC: the door's damage when nailed
     i32 animToPlay_ = 0;        // +0x400: the callback's m_AnimToPlay at init (vt+0xB0)
     core::Vec3 onPosition_;     // +0x418
     core::Vec3 offPosition_;    // +0x424
