@@ -398,6 +398,8 @@ struct zd_InventoryInfo {
 // inventory's events (+0x6E0) and the quest items' entries
 struct zd_DrcInfo {
     bool present = false, ready = false, display = false, backpack = false, prepperPad = false, searching = false;
+    // the keyboard input's mouse hold (+0x428, rabbids::PlayerManager::zd_MouseHeld)
+    bool mouseHeld = false;
     i32 current = -1, level = 0, actionSet = 0;
     u32 events = 0;
     struct Entry {

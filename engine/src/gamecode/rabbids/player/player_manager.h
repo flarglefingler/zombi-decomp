@@ -267,6 +267,16 @@ public:
     // set, vt+0x24: [I] the conditions aren't mirrored)
     i32 actionSet() const { return actionSet_; }
     void actionSetSet(i32 set) { actionSet_ = set; }
+    // The keyboard input's +0x428 (DAT_1035C184's object, which this manager stands in for; its
+    // constructor 0x10001250 leaves it set): the mouse held at the game window's centre. The DRC
+    // manager's readiness sets it (0x102AB000), each GamePad application's on and off flips it
+    // (0x101CF350, all but the minimap, 0x13, the sniper and the scanner): an open backpack lets go
+    bool zd_MouseHeld() const { return mouseHeld_; }           // 0x10001BA0
+    void zd_MouseHeldSet(bool held) { mouseHeld_ = held; }     // 0x100044E0
+    // 0x10004500 (the player controller's update, 0x100F4380): while held and the game's window is
+    // the active one (0x10001BD0's GetActiveWindow test), the cursor put at the window's centre
+    // (GetWindowRect, SetCursorPos: io::Interface::zd_CursorCentre, docs/deviations.md T155)
+    void zd_MouseRecentre() const;
     // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
     // active byte)
     zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
@@ -422,6 +432,7 @@ private:
     std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
     std::array<bool, 0x21> menuHeld_{}, menuChanged_{};  // the keyboard's group 1 (0x100..0x120)
     i32 actionSet_ = 0;  // the controller's +0x250
+    bool mouseHeld_ = true;  // the keyboard input's +0x428 (0x10001250)
     std::array<bool, 28> padGroupHeld_{};
     f32 rightTriggerTime_ = 0;
     bool rightTriggerWasHeld_ = false;

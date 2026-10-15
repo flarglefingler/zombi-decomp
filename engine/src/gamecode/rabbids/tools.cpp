@@ -538,6 +538,7 @@ public:
             out.display = p->drcDisplay;
         }
         if (m) out.actionSet = m->actionSet();
+        if (m) out.mouseHeld = m->zd_MouseHeld();
         const PlayableActor* a = m ? m->actor() : nullptr;
         out.searching = a && a->isRunning(0x43);
         if (const APPQuestItems* q = d->questItems())

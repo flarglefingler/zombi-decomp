@@ -246,6 +246,7 @@ bool DRCManager::readyTest() {
     if (!controller_) return false;
     current_ = -1;
     asked_ = 12;
+    pm->zd_MouseHeldSet(true);  // the keyboard input's +0x428 (DAT_1035C184, 0x100044E0(1))
     hudDrc_ = hud->drcPart();
     ready_ = true;
     return true;

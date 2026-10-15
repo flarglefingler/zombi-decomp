@@ -3,7 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
-//           [--drc-level level,frame] [--scanner] [--view]
+//           [--drc-level level,frame] [--scanner] [--view] [--mouse]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
@@ -299,6 +299,7 @@ int main(int argc, char** argv) {
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
     bool inventoryLog = false;  // --inventory
     bool drcLog = false;        // --drc
+    bool mouseLog = false;      // --mouse
     struct ItemGive {
         i32 type = -1, count = 1;
         u32 frame = 0;
@@ -605,6 +606,8 @@ int main(int argc, char** argv) {
             zombieLootTimes.push_back(std::strtof(value().c_str(), nullptr));
         } else if (a == "--inventory") {
             inventoryLog = true;
+        } else if (a == "--mouse") {
+            mouseLog = true;
         } else if (a == "--drc") {
             drcLog = true;
         } else if (a == "--drc-level") {
@@ -1153,6 +1156,17 @@ int main(int argc, char** argv) {
         if (line == drcLast) return;
         drcLast = line;
         std::printf("%6u %7.3f drc %s\n", frame, frame * dt, line.c_str());
+    };
+    // --mouse: a line whenever the keyboard input's mouse hold (+0x428) or the cursor's recentring
+    // (0x10004500 this frame: the host's capture) changes
+    std::string mouseLast;
+    auto mouseCheck = [&](u32 frame) {
+        if (!mouseLog) return;
+        const zd_DrcInfo d = player.drc();
+        const std::string line = core::format("held %d centred %d", int(d.mouseHeld), int(player.cursorCentredTake()));
+        if (line == mouseLast) return;
+        mouseLast = line;
+        std::printf("%6u %7.3f mouse %s\n", frame, frame * dt, line.c_str());
     };
     // --inventory: a line whenever the inventory changes
     std::string inventoryLast;
@@ -2049,6 +2063,7 @@ int main(int argc, char** argv) {
         if (rows) printFlow(i32(frame));
         inventoryCheck(frame);
         drcCheck(frame);
+        mouseCheck(frame);
         if (!omniscientFilter.empty())
             for (const zd_ZombieState& z : player.zombies()) {
                 if (!z.actor || omniscientDone.count(z.spawner)) continue;

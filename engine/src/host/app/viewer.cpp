@@ -470,7 +470,7 @@ public:
             io::Input input = rawInput(in);
             if (frontEscapeQueued_) input.vk[0x1B] = true;
             play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), input);
-            pointerWanted_ = play_.player->pointerReadTake();
+            cursorHeld_ = play_.player->cursorCentredTake();
             u32 displayW = 0, displayH = 0;
             bool fullscreen = false, vsync = true;
             if (play_.player->displayPresentationTake(displayW, displayH, fullscreen, vsync))
@@ -491,7 +491,7 @@ public:
             if (frontEscapeQueued_) input.vk[0x1B] = true;
             frontEscapeQueued_ = false;
             play_.player->frame(gameDt(dt, firstPlayFrame_), input);
-            pointerWanted_ = play_.player->pointerReadTake();
+            cursorHeld_ = play_.player->cursorCentredTake();
             // The display's quit (lynutils::DisplayInterface vt+0x48, 0x6D8DD0: the menu's QUIT, also
             // after a session returned to the front end) ends the window, as in the retail boot
             if (play_.player->quitRequested()) platform::quit();
@@ -638,11 +638,12 @@ public:
 
     // ZD_NO_MOUSE_CAPTURE=1 leaves the cursor alone (the look then needs the mouse held down)
     bool wantsMouseCapture() override {
-        // [I] The exe never captures the mouse (it hides its pointer over the window, 0x45BDB0, and
-        // reads DirectInput's movement); the host holds it for the look while a player plays, except
-        // while the gamecode reads the absolute pointer (io::Interface vt+0xB8: the menus' input,
-        // 0x10009A60, in the pause or the front end), which a capture would hold still
-        return playing_ && play_.player && !pointerWanted_ && !std::getenv("ZD_NO_MOUSE_CAPTURE");
+        // The exe hides its pointer over the window (0x45BDB0) and reads DirectInput's movement; the
+        // DLL holds the system cursor at the window's centre in the frames its player controller
+        // asks for it (0x10004500, while the keyboard input's +0x428 is set: not while a GamePad
+        // application such as the backpack is open, nor while the world is paused). [I] The host
+        // holds the mouse (SDL's relative mode) for those frames (docs/deviations.md T126, T155)
+        return playing_ && play_.player && cursorHeld_ && !std::getenv("ZD_NO_MOUSE_CAPTURE");
     }
 
     // devconsole: the view the developer console reads and moves (getpos, setpos, the overlay)
@@ -654,7 +655,7 @@ private:
     bool retailBoot_ = false, frontEndStarted_ = false, frontEndFrameSeen_ = false;
     bool syncLoading_ = false;
     bool frontEscapeQueued_ = false;
-    bool pointerWanted_ = false;  // the gamecode read the absolute pointer in the last frame
+    bool cursorHeld_ = false;  // the gamecode put the cursor at the window's centre in the last frame
     bool flyKeyHeld_ = false;
     fire::Player* hud_ = nullptr;
     bool hudPlays_ = false;

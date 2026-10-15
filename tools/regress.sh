@@ -432,6 +432,7 @@ TEXTS=(
   "inventory_script_tests|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 1,5,60 --input 360~. --every 360 --seq"
   "inventory_quest_items|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
   "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
+  "inventory_mouse_hold|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
   "inventory_keys|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;20~.;3~A;20~.;1~1;40~.;3~D;20~.;3~W;20~.;1~2;20~.;1~Tab;100~.;1~2;60~. --every 25 --drc --inventory --hud"
   "inventory_loot_log|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,5,10 --give-item 202,1,20 --give-item 6,1,30 --give-item 101,3,40 --give-item 203,1,50 --input 620~. --every 100 --inventory --hud"
   "loot_badge_door|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --teleport 10,-33.8,-15.535,60.94,180 --input 60~.;6~E;200~.;6~E;100~.;2~Tab;240~.;60~.;6~E;200~. --every 6000 --loot CasierHaut --doors --interact --drc"

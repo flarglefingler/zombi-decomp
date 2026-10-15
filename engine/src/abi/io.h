@@ -38,6 +38,11 @@ public:
     virtual void zd_MousePosition(core::Vec3* out) const = 0;
     // io::Interface vt+0xBC: pad, motor (0/1), force 0..1, duration in seconds.
     virtual void zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) = 0;
+    // [I] Not the exe's interface: the DLL's own Win32 call. While the keyboard input's +0x428 is set
+    // the player controller's update (0x100F4380 -> 0x10004500) puts the system cursor at the centre
+    // of the game's window (GetWindowRect, SetCursorPos) when that window is the active one; the host
+    // holds the mouse for the frames it was asked to (docs/deviations.md T155).
+    virtual void zd_CursorCentre() = 0;
 
 protected:
     ~Interface() = default;

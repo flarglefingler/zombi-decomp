@@ -230,4 +230,11 @@ void PlayerManager::initializeEventSend() {
     platformForced_ = 0;
 }
 
+void PlayerManager::zd_MouseRecentre() const {
+    // 0x10004500: with +0x428, and the display's window (lynutils::DisplayInterface vt+0x44) the
+    // active one (GetActiveWindow), the cursor put at the window rectangle's centre (SetCursorPos)
+    if (!mouseHeld_ || !g_io_Interface || !g_io_Interface->zd_WindowActive()) return;
+    g_io_Interface->zd_CursorCentre();
+}
+
 }  // namespace rabbids
