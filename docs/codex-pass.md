@@ -50,7 +50,7 @@ item only after checking the behavior described here.
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
 | CP10 | **Fixed — Claude, 2026-10-14** | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
 | CP11 | **Fixed — Claude, 2026-10-14** | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
-| CP12 | **Claimed — Claude, 2026-10-14** | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
+| CP12 | **Traced; partly fixed — Claude, 2026-10-14** | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
 | CP13 | **Fixed — Claude, 2026-10-14** | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
 | CP14 | Open — verify implementation | **Settings/menu details:** retest selection fade before panel change, hit regions, brightness helper text, stale percentage after Back, saved fullscreen at launch and vsync. Split any reproduced failures in this log. |
 | CP15 | Open — verify implementation | **Start/menu audio and prompts:** immediate music, Enter cue, start/continue zombie cue and required prompts. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. |
@@ -278,3 +278,29 @@ item only after checking the behavior described here.
   which passes. `check_rebirth_wake.py` checks the sound
   (`HUD_DRC_Mng_Inventory_Out` at the death screen's frame 123). No
   retail capture of the screen was available.
+
+- **2026-10-14 — CP12 traced; partly fixed.** Retail does not hold the
+  sequencer (`0x10251910` → `0x102488C0`), the MissionManager's steps
+  (`0x102E8B50`: only `GF+0x84` `0x20` set, `0x40`/`0x18` clear) or the
+  DialogManager (`0x102992D0`: only bit `0x10`, the pause/menu bit, which no
+  ActivatorEvent or PlayerManager path writes) under the rebirth film, and
+  `SMX_CINE.smx` leaves the dialogue bus 36 alone. The film's own list plays a
+  Prepper line (`Exec_PlayDialog`, frame 565). A headless death replay with
+  `--dialogs --missions` shows the same in the port: under the film only that
+  line (`AI_PREP_DEATH_01_01`, play frame 1073) and a tutorial window, which
+  FIRe's mask `0x240` hides as in retail. What retail holds that the port
+  doesn't: **every player action** (`0x10288D60`, about 200 callers; the port
+  locks only move and look, T133, deferred because the M01 first-survival
+  wake-up locks the inputs for about 590 frames in every Safe House
+  direct-start tool run and about 100 regression cases act in that window:
+  the likely source of things happening under the film when keys are
+  pressed); the zombies' game-active test and steering (`0x10254310`,
+  `0x1027FB50`); the pause key (`0x10288D00`, in
+  `game_flow_session.cpp`, the menu pass's file, T117); the mission reminder's
+  deferral (`0x102E72C0`) and the objective voice (`0x102E60A0`), neither
+  mirrored; `cinematicRefresh`'s minimap (`0x101E85B0`) and skip-prompt
+  reset; the in-session skip (`0x10289910`, `GameManager::update` stub). The
+  film and the wake-ups can't be skipped (`m_UserCanSkip` 0). The world reinit
+  `0x618D10` is now one hook (`scr::zd_WorldReinit`): the STR store reset and
+  the main-actor slots (T134). `flow_area_nightmare` now runs 752 frames and
+  reaches mission 19 objective 1 (frame 713) (CP25).

@@ -242,6 +242,7 @@ add_library(zd_engine STATIC
   src/engine/world/scr/modifier.cpp
   src/engine/world/scr/rule_states.cpp
   src/engine/world/scr/runtime.cpp
+  src/engine/world/scr/world_reinit.cpp
   src/engine/ui/str/font_data.cpp
   src/engine/ui/str/natives.cpp
   src/engine/ui/str/layout.cpp

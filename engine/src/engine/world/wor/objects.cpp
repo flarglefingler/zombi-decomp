@@ -28,6 +28,7 @@
 #include "skl/modifier.h"
 #include "snd/snk/kit_modifier.h"
 #include "scr/modifier.h"
+#include "scr/world_reinit.h"
 #include "wor/world.h"
 #include "wor/world_callbacks.h"
 #include "txt/modifier.h"
@@ -831,6 +832,7 @@ void Objects::worldFrameEnd() {
         // 0x601880(0): the pauses' flags cleared, then the objects re-initialised (0x601CF0(0)), the
         // deferred pauses dropped; every world's modifiers' vt+0x1C, then their vt+0xCC
         reinit_ = false;
+        scr::zd_WorldReinit();  // 0x618D10, with 0x601880's parameter 0, before 0x601CF0
         flags_ &= ~0x3000u;
         // 0x601CF0(0): 0x601B00 queues every object but a table's shape object (+0x18 & 0x200; and
         // those with +0x18 & 4 or 0x80000000, or +0x60, which [I] none has here) for its re-init

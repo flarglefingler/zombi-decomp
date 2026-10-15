@@ -14,6 +14,10 @@ namespace vfx { struct Emitter; }
 
 namespace scr {
 
+// The four SCR_MainActor slots (DAT_00DA7338..0xDA7344) zeroed, as the world's SCR reinit
+// (0x618D10) does
+void mainActorsClear();
+
 // The object and modifier half of ZOMBI.exe 0x6688B0. This accepts the actual SCR stock, not an
 // ai::Trigger reflection view. Unregistered methods return -1 as the PC dispatcher does.
 class WorldNativeHost final : public NativeHost {

@@ -38,8 +38,15 @@ public:
     std::optional<std::u16string_view> string(i32 index) const;
     bool set3D(i32 index, u32 objectSerial, u8 option);
     bool setOrder(i32 index, u8 order);
-    // Returns zero for the same material; otherwise the number of usable font sources.
+    // 0x517890: returns zero for the same material; otherwise the store is reset (0x518BA0) and
+    // the new material's usable font sources counted.
     i32 selectMaterial(const void* material, std::vector<std::optional<GlyphSource>> sources);
+    // 0x518BA0 (the world's SCR reinit 0x618D10, and a material change): every numbered slot
+    // emptied (its 0x44 bytes zeroed, the slot count kept; the 0x34-byte table zeroed), the
+    // material (+0x1C) and its source tables (+0x20, +0x24) dropped. (+0x40 -1, +0x44 0 and
+    // 640, 480 at +0x48/+0x4C have no host field; the per-frame transient strings, T118, are
+    // the host's and stay.)
+    void reset();
     const Entry* entry(i32 index) const;
     const std::deque<Entry>& entries() const { return entries_; }
     const std::vector<std::optional<GlyphSource>>& sources() const { return sources_; }

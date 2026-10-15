@@ -139,8 +139,15 @@ bool System::setOrder(i32 index, u8 order) {
     return true;
 }
 
+void System::reset() {
+    for (Entry& item : entries_) item = {};
+    material_ = nullptr;
+    sources_.clear();
+}
+
 i32 System::selectMaterial(const void* material, std::vector<std::optional<GlyphSource>> sources) {
     if (material_ == material) return 0;
+    reset();
     material_ = material;
     sources_ = std::move(sources);
     return i32(std::count_if(sources_.begin(), sources_.end(),

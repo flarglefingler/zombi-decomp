@@ -322,15 +322,23 @@ in that second word for a cinematic view. The zombie actor's vt+`0x130`
 (`0x10095790`) requires the game-active test (`0x10254310`/`0x10288E70`)
 and `0x10288DA0`'s NPC-allowed result. `0x10253CB0` advances its controller
 and behaviours only when that method returns true. The shipped rebirth event's
-`m_LockNPCs` therefore stops zombie AI and its movement sounds; the host now
-applies this gate. `tools/check_death.py` checks the sound log during rebirth.
+`m_LockNPCs` therefore stops zombie AI and its movement sounds; the host
+applies the NPC half of this gate. The game-active half (`GF+0x84` bit `0x1`
+set and `0x10` clear) and the steering's use of the same method
+(`0x1027FB50`: no wanted speed and the DYN switched off) are not mirrored
+[I]: a locked zombie keeps its last velocity. `tools/check_death.py` checks the sound log during rebirth.
 The move controller `0x100EEBC0` and look controller `0x100EFA70` call their
 input callbacks only when `0x10288D60` allows input; the mouse reader
 `0x10196E70` applies the same check. The host now passes zero move and look
 axes during that lock while continuing to poll the device. `tools/check_death.py`
 holds forward during the rebirth film and checks that the new survivor stays in
-place. Other action-key consumers and cinematic backpack display still need
-their traced paths before cinematic input and visibility can be called complete.
+place. The cinematic backpack display is mirrored ([death.md](../gameplay/flow/death.md)
+5). The other action-key consumers are traced: `0x10288D60` has about 200
+callers, among them the keyboard action reader `0x10006980`, the weapon
+controller `0x100F1A90`, the per-player input sampler `0x10197080` and the
+GamePad applications, so retail takes no action while an event locks the
+inputs (the rebirth film from its session's enter, the wake-ups). The host
+still locks only move, look, run and U-turn [I, T133].
 
 `CineEvt_RebirthVIDEO` has a reflected `Test_PlayerRebirth` start trigger with
 `m_Invert=0`. The DLL's `0x1002E9A0` dispatches to `0x10033A30`, which compares
