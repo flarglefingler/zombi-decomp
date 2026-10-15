@@ -202,21 +202,28 @@ Light parseLight(const res::Resource& resource) {
             readEnv(r, l);
             break;
         case 9: {  // pt_Sun
-            l.sunMaxShadowDist = r.readF32();  // f_MaxShadowDist
-            l.sunCascadeFactor = r.readF32();  // f_CascadeFactor
+            // 0x507600 case 9 (shipped lights are version 35; the older layouts' defaults as there)
+            l.sunMaxShadowDist = r.readF32();  // f_MaxShadowDist (+4)
+            l.sunCascadeFactor = r.readF32();  // f_CascadeFactor (+8)
             if (l.version >= 4) {
-                r.readU8();
-                r.readU8();
+                l.sunFarShadow = r.readU8();                         // +2
+                l.sunCascades = std::min<u8>(r.readU8(), 4);         // +0
+                if (l.version < 0x18) l.sunFarShadow = 0xFF;
             }
-            if (l.version >= 0x13) r.readU8();
-            if (l.version > 0x18) r.readU8();
+            if (l.version >= 0x13) l.sunEveryFrame = std::min<u8>(r.readU8(), 4);  // +1
+            if (l.version > 0x18) l.sunMode = r.readU8();            // +3
             if (l.version >= 5) {
-                readVec3(r);  // t_SunVolumMin
-                readVec3(r);  // t_SunVolumMax
+                l.sunVolumeMin = readVec3(r);  // t_SunVolumMin (+0x10)
+                l.sunVolumeMax = readVec3(r);  // t_SunVolumMax (+0x1C)
             }
-            if (l.version >= 0xC) l.sunThresholdFarCulling = r.readF32();
+            l.sunThresholdFarCulling = 7.0f;
+            if (l.version >= 0xD) l.sunThresholdFarCulling = r.readF32();  // f_ThresholdFarCulling (+0xC)
+            else if (l.version >= 0xC) r.readF32();                       // read, then 7 below version 0xD
             if (l.version >= 0x18) {
-                r.skip(4 * 16);  // f_ShwBiasBaseVP, f_ShwBiasSlopeVP, f_ShwBiasDistVP, f_CascadeVP
+                for (f32& v : l.sunBiasBase) v = r.readF32();      // f_ShwBiasBaseVP (+0x28)
+                for (f32& v : l.sunBiasSlope) v = r.readF32();     // f_ShwBiasSlopeVP (+0x38)
+                for (f32& v : l.sunBiasDist) v = r.readF32();      // f_ShwBiasDistVP (+0x48)
+                for (f32& v : l.sunCascadeSplit) v = r.readF32();  // f_CascadeVP (+0x58)
             } else if (l.version >= 0xF) {
                 throw core::LoadError("old sun light layout not supported");
             }

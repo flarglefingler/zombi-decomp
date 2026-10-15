@@ -1058,7 +1058,9 @@ struct Renderer::Impl {
     const GpuMesh* uploadSkinnedMesh(u32 key, const k3d::RenderMesh& mesh);
     // A run-time item's draw: drawItem, with the blend stream and palette of a skinned one and its
     // depth range over the viewport `w` x `h`.
-    void drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures, u32 w, u32 h);
+    // `y0`: the viewport's top (a sun cascade's place in its atlas)
+    void drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures, u32 w, u32 h,
+                        u32 y0 = 0);
     void encodeGBufferDepth(id<MTLCommandBuffer> cb);
 
     // The texture projectors (texture_projection.mm, the pass 0x4BD490; docs/gameplay/gore.md 6.3):
@@ -1254,10 +1256,83 @@ struct Renderer::Impl {
     // the element's times the instance's) isn't traced; taken as 1.
     struct ShadowUniforms {
         f32 viewProj[16];
-        f32 light[4];  // xyz: the light's position, w: the relative push away from it
+        f32 light[4];    // xyz: the light's position, w: the relative push away from it
+        f32 ortho[4];    // the sun's cascades: xyz the light's direction, w 1 (sun.mm); 0 for spots
+        f32 cameraZ[4];  // the player's camera view-depth row (the ortho bias's view distance)
+        f32 bias[4];     // c9 of the ortho bias: x the least push, w per metre of view depth
+    };
+    // rabbids/SfxMat.metal SfxShadowUniforms: a SplashRabbids caster's constants
+    struct SfxShadowUniforms {
+        f32 viewProj[16], light[4];
+        u32 mode[4];
+        f32 time[4];
+        f32 ortho[4], cameraZ[4], bias[4];
     };
 
     void renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats);
+
+    // The view's sun (sun.mm): a type-9 light, drawn only when it's the view's (0x4AEF60, 0x4B0330),
+    // with its four cascades (0x49DA40) drawn into the sun shadow buffer (0x49C210 type 3: 512 x
+    // 2048) and its shadow mask (0x4AFB60) drawn over the screen. The candidates are the scene's
+    // suns (rendered from load; their objects' placements switch and scale them) and the registered
+    // light items' (a level light a script renders, SUN_Thunder).
+    struct SunCandidate {
+        k3d::SceneLight placed;
+        f32 multiplier = 0;     // LIG +0xB0 now
+        u32 flags = 0;          // LIG +0xA4 now
+        bool visible = true;    // its object shows its lights (a scene sun's, setObjectPlacements)
+    };
+    std::vector<SunCandidate> sceneSuns;  // setLights
+    // sun.mm's SunLightConsts and SunShadowConsts (lighting/deferredLight.metal, include/Shadows.h)
+    struct SunLightConsts {
+        f32 dir[4];
+        f32 color[4];
+        u32 flags[4];
+    };
+    struct SunShadowConsts {
+        f32 toLightSpace[3][4];
+        f32 projScale[2][4];
+        f32 vpOffset[2][4];
+        f32 vpValidMad[4];
+        f32 vpOffset12[4];
+        f32 vpOffset34[4];
+        f32 jittering1[4];
+        f32 jittering2[4];
+        u32 viewports[4];
+    };
+    // A cascade of the sun's shadow buffer (its 0x140-byte record, +0x5C): its view, its ortho
+    // box, its viewport and its caster bias
+    struct SunCascade {
+        core::Mat4 view;            // +0x00: the light's view (rows X, Z, Y, 0x506E10)
+        f32 left = 0, right = 0, bottom = 0, top = 0, zNear = 0, zFar = 0;  // +0xF4.. +0x100, +0xEC, +0xF0
+        f32 texScale[2] = {}, texOffset[2] = {};  // +0x80 / +0x94, +0xB0 / +0xB4: ortho NDC -> atlas
+        f32 projScale[2] = {}, projOffset[2] = {};  // +0x10C / +0x110, +0x114 / +0x118
+        f32 biasBase = 0, biasSlope = 0, biasDist = 0;  // +0xD4, +0xD8, +0xDC
+        f32 sizeThreshold = 0;      // +0x11C: the casters' least view distance (not mirrored)
+        u32 viewportY = 0;          // +0xC4 (x +0xC0 is 0; width and height +0xC8, +0xCC)
+        core::Mat4 viewProj;        // ortho x view, for the casters
+        k3d::SectorView sectors;    // its caster collection (0x4B4150)
+    };
+    struct SunState {
+        bool drawn = false;         // this frame has a view's sun in the deferred list
+        bool shadowed = false;      // ... with its shadow (flag 0x40, 0x4B4950 found a buffer)
+        SunCandidate light;
+        SunLightConsts consts{};
+        SunShadowConsts shadow{};
+        SunCascade cascades[4];
+        u32 cascadeCount = 0;
+        bool update[4] = {};        // +0x6C: the cascades redrawn this frame
+        u32 rotation = 0;           // +0x70: the round-robin of the cascades not redrawn every frame
+        id<MTLTexture> map;         // RenderTargetID_ShadowMap of the sun buffer: 512 x 2048 depth
+        id<MTLTexture> mask;        // RenderTargetID_DS2LightingShadow: the screen's shadow mask
+    } sun;
+    static constexpr u32 kSunShadowWidth = 512, kSunShadowHeight = 2048;  // 0x49C210, type 3
+    id<MTLRenderPipelineState> sunMaskPass;   // lighting/shadowFiltering.metal
+    id<MTLRenderPipelineState> sunClearPass;  // a cascade viewport's depth clear (lighting/shadowMap.metal)
+    void pickSun(const Camera& cam);  // the view's sun this frame (0x505A40)
+    void setupSunShadow(const Camera& cam, f32 aspect);  // 0x49DA40, 0x4B3BF0
+    void renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& cam, FrameStats& stats);  // 0x4B3F30 -> 0x4B3A90
+    void encodeSunShadowMask(id<MTLCommandBuffer> cb, const FrameUniforms& fu, u32 w, u32 h);  // 0x4AFB60
 
     // The far culling of a capture view (0x47E0A0, 0x4A5B70): an object whose box lies entirely
     // beyond min(view +0x358, far - near) x 1.05 along the view axis isn't collected. The main

@@ -16,9 +16,9 @@
 #include "core/perf.h"
 
 // Frame structure, after the game's deferred renderer:
-//   1. shadow maps for shadow-casting spot lights (static scene: rendered once)
+//   1. shadow maps for shadow-casting spot lights (static scene: rendered once) and the view's sun's cascades
 //   2. G-buffer: albedo, normal, precomputed lighting (lightmap, or SH + ambient)
-//   3. lighting: precomputed lighting * albedo + every live omni/spot light (0x4AEF60)
+//   3. lighting: precomputed lighting * albedo + every live omni/spot light and the view's sun (0x4AEF60)
 //   4. forward: alpha-blended materials over the lit scene
 //   5. tone mapping (hdr_Rendering.fx) into the output
 namespace render {
@@ -382,6 +382,13 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
     updateSectors(cam, core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view(), false);
     depthCull.distance = 0;
+    // The view's sun, and its shadow buffer's cascades drawn with the other shadow buffers before
+    // the scene (0x4B3F30; sun.mm). The captures below are views of their own without it.
+    pickSun(cam);
+    if (sun.shadowed) {
+        setupSunShadow(cam, f32(w) / f32(std::max(h, 1u)));
+        renderSunShadowMap(cb, cam, stats);
+    }
     // The environment lights this frame, capturing the cubes they lack (0x4B13C0, at the start of
     // the scene's render 0x47FD00)
     { core::perf::Scope scope(core::perf::EnvCaptures); prepareEnvLights(cb, cam, w, h, vs, stats); }
@@ -763,6 +770,10 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     const bool aoComputed = vs.ao && lynGameProject && !capture;
     if (aoComputed) encodeAmbientOcclusion(cb, cam, fu, w, h);
 
+    // The view's sun's shadow mask, before the light pass reads it (sun.mm)
+    const bool sunDrawn = !capture && sun.drawn;
+    if (sunDrawn && sun.shadowed) encodeSunShadowMask(cb, fu, w, h);
+
     // Lighting
     cullLights(cb, frameLightList, cam, proj, w, h);
     MTLRenderPassDescriptor* lpass = [MTLRenderPassDescriptor renderPassDescriptor];
@@ -781,6 +792,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     [enc setFragmentTexture:shadowMaps atIndex:4];
     [enc setFragmentTexture:lightParamsRT atIndex:5];
     [enc setFragmentTexture:aoComputed ? aoResultRT : white atIndex:6];
+    const SunLightConsts sunConsts = sunDrawn ? sun.consts : SunLightConsts{};
+    [enc setFragmentBytes:&sunConsts length:sizeof(sunConsts) atIndex:5];
+    [enc setFragmentTexture:sunDrawn && sun.shadowed ? sun.mask : white atIndex:7];
     for (u32 i = 0; i < kMaxEnvMaps; i++) {
         [enc setFragmentTexture:!capture && i < frameEnvMaps.size() ? frameEnvMaps[i] : blackCube atIndex:8 + i];
     }

@@ -335,6 +335,10 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     shadow = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB"), nil, {}, kShadowFormat, vd);
     shadowMask = makePipeline(fn("lighting/shadowMap", "vs_Main_ShadowMapDB_Mask"),
                               fn("lighting/shadowMap", "ps_Main_ShadowMapDB_Mask"), {}, kShadowFormat, vd);
+    // The sun's cascades' viewport clear and its screen shadow mask (sun.mm)
+    sunClearPass = makePipeline(fn("lighting/shadowMap", "zd_vs_ClearDepth"), nil, {}, kShadowFormat, nil);
+    sunMaskPass = makePipeline(quad, fn("lighting/shadowFiltering", "ps_Main_SunShadow_FilteringMediumDB"),
+                               {MTLPixelFormatR8Unorm}, noDepth, nil);
     shadowSfxPass = makePipeline(fn("rabbids/SfxMat", "ZOnly_vs_Main"), fn("rabbids/SfxMat", "ZOnly_ps_Main"), {}, kShadowFormat,
                                  vd);
     {

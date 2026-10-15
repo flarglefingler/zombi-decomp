@@ -5,7 +5,8 @@
 //     albedo * precomp + sum over lights of (diffuse attenuation * light colour * albedo)
 // Lights with the "dynamic only" flag skip lightmapped pixels, like the game's
 // EXCLUDE_LIGHTMAPPED_OBJECTS stencil pass. Each pixel only visits the lights that reach its
-// 16x16 tile (zd/lighting/lightCulling.metal), in the same order. Specular is Phong on the reflected view vector,
+// 16x16 tile (zd/lighting/lightCulling.metal), in the same order; the view's sun (sunLight), a
+// full-screen quad, reaches every pixel. Specular is Phong on the reflected view vector,
 // with intensity and power from the G-buffer (UV1 params map).
 
 #include "include/CommonReg.h"
@@ -71,6 +72,36 @@ static float ambientApply(float occlusion, float contrast) {
     return clear * clear * contrast + (1.0 - contrast);
 }
 
+// The view's sun (0x4AEF60 draws a type-9 light only when it's the view's, DAT_00D93F54 +0x2E90,
+// with 0x4B0330): PS_Sun (c0, c1) and how its quad is drawn.
+struct SunLightConsts {
+    float4 dir;    // f4_SunDir: the light's Y axis (render light +0x30), here in world space; w: 1 = drawn
+    float4 color;  // f4_Color: colour x |multiplier| (x the world light factor with flag 8)
+    uint4 flags;   // x: the light's flags (+0xA4); y: 1 = the stencil quad (0x4B0710): only pixels facing it;
+                   // z: 1 = LIGHT_EMIT_SHADOWS (the shadow mask); w: 1 = subtractive (blend 6)
+};
+
+// ps_Main_SunLight2D (tech_SunLight2D; PC cache file 10, technique 3: USE_DIFFUSE, USE_SPECULAR
+// and USE_SELFILLUM by the light's flags, LIGHT_EMIT_SHADOWS with its shadow): N.L diffuse and the
+// reflected view vector's specular, without distance, cone or normal attenuation, times the
+// shadow mask (samp_ShadowAttenuation, the view's RenderTargetID_DS2LightingShadow). With the
+// stencil quad (0x4B0710: no +0x3E0 and the light's view-space z below -0.7071, i.e. the camera
+// looks towards it) only the pixels tech_SunStencil kept (clip(N.-L)) are lit.
+static float3 sunLight(constant SunLightConsts& sun, float3 n, float3 reflected, float3 albedo, float specIntensity,
+                       float specPower, float lightFactor, float shadow) {
+    const float3 l = -sun.dir.xyz;
+    const float nl = dot(n, l);
+    if (sun.flags.y != 0 && nl < 0.0) return 0.0;
+    float3 lightColor = sun.color.rgb;
+    if (sun.flags.x & kLightScaleByWorldFactor) lightColor *= lightFactor;
+    if (sun.flags.z != 0) lightColor *= shadow;
+    float3 result = 0.0;
+    if (!(sun.flags.x & kLightNoDiffuse)) result += saturate(nl) * lightColor * albedo;
+    if (!(sun.flags.x & kLightNoSpecular))
+        result += pow(saturate(dot(l, reflected)), max(specPower, 1e-3)) * lightColor * specIntensity;
+    return sun.flags.w != 0 ? -result : result;
+}
+
 // Every light in one pass: ps_Main_OmniLighting2D and ps_Main_SpotLighting2D (tech_OmniLighting2D,
 // tech_SpotLighting2D) with the spots' shadows (include/Shadows.h), and the environment lights'
 // ps_Main_BoxEnv, ps_Main_SphericEnv and ps_Main_InfiniEnv (envLight), over tech_MulConst's
@@ -79,6 +110,7 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
                                    constant FrameUniforms& frame [[buffer(1)]],
                                    constant GpuLight* lights [[buffer(3)]],
                                    constant uint* tileMasks [[buffer(4)]],  // cs_cull_lights: per tile, a bit per light
+                                   constant SunLightConsts& sun [[buffer(5)]],
                                    texture2d<float> albedoTex [[texture(0)]],
                                    texture2d<float> normalTex [[texture(1)]],
                                    texture2d<float> precompTex [[texture(2)]],
@@ -86,6 +118,7 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
                                    depth2d_array<float> shadowMaps [[texture(4)]],
                                    texture2d<float> lightParamsTex [[texture(5)]],
                                    texture2d<float> occlusionTex [[texture(6)]],  // RenderTargetID_AOResult
+                                   texture2d<float> sunShadowMask [[texture(7)]],  // RenderTargetID_DS2LightingShadow
                                    array<texturecube<float>, kMaxEnvMaps> envMaps [[texture(8)]],
                                    array<texture2d<float>, kMaxSpotMasks> spotMasks [[texture(18)]],
                                    sampler linearSampler [[sampler(0)]],
@@ -184,6 +217,12 @@ fragment float4 ps_Main_Lighting2D(QuadOut in [[stage_in]],
                 color += light.misc.w ? -contribution : contribution;
             }
         }
+    }
+    if (sun.dir.w > 0.0) {  // the view's sun, one of the light list's quads (after the AO apply)
+        const float3 s = sunLight(sun, n, reflected, albedo.rgb, specIntensity, specPower, frame.lighting.x,
+                                  sun.flags.z != 0 ? sunShadowMask.read(px).r : 1.0);
+        if (ambientOcclusion) afterAmbient += s;
+        else color += s;
     }
     if (ambientOcclusion) {
         color = color * ambientApply(occlusionTex.sample(clampSampler, in.uv).r, frame.lighting.w) + afterAmbient;

@@ -330,6 +330,14 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                         }
                 lightRenderMask[index] = p.lightsVisible && bright ? sceneLightMasks[index] : 0;
             }
+        // A scene sun the same way: shown with its object's lights, at its modifier's multiplier
+        // (sun.mm collects it every frame)
+        for (SunCandidate& s : sceneSuns) {
+            if (s.placed.objectKey != p.objectKey) continue;
+            s.visible = p.lightsVisible;
+            for (const auto& [lig, multiplier] : p.lightMultipliers)
+                if (lig == s.placed.ligKey) s.multiplier = multiplier;
+        }
         if (fresh) {
             // Its scene draws, in every list (the casters' copies included), and what they hold now
             auto collect = [&](std::vector<DrawItem>& list) {

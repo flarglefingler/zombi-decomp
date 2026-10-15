@@ -451,10 +451,17 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     shaftMods.clear();
     spotMasks.clear();
     spinningLights.clear();
+    sceneSuns.clear();
     size_t skipped = 0, dark = 0;
     for (const k3d::SceneLight& sl : scene.lights) {
         const k3d::Light& l = *sl.light;
-        // The scene's lights never change, so the collection's test is done once
+        // A sun is collected every frame (sun.mm pickSun), whatever its multiplier at load: the
+        // view takes the one it draws as it collects them (0x505A40)
+        if (l.type == k3d::LightType::Sun) {
+            sceneSuns.push_back({sl, l.multiplier, l.flags, true});
+            continue;
+        }
+        // The other scene lights never change, so the collection's test is done once
         if (!collected(l)) {
             dark++;
             continue;
@@ -465,7 +472,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
             continue;
         }
         if (l.type != k3d::LightType::Omni && l.type != k3d::LightType::Spot) {
-            skipped++;  // box and sun lights aren't drawn yet
+            skipped++;  // box lights aren't drawn yet
             LOG_INFO("renderer: light %s (type %u) not drawn yet", assets.library().nameOf(sl.objectKey).c_str(),
                      unsigned(l.type));
             continue;
@@ -501,7 +508,9 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
 // collection takes a registered item like any light when it passes the same test now, with the
 // multiplier and flags the gamecode left it (the torch's other beam, at 0, isn't collected). A
 // shadowed spot among them moves with its object, so its map is drawn every frame, as the game
-// draws every map. [I] Only omni and spot items are drawn (no run-time object has another kind).
+// draws every map. [I] Only omni and spot items are drawn here (no run-time object has another
+// kind); a sun item (a level sun a script renders: SUN_Thunder) is a candidate for the view's sun
+// (sun.mm pickSun).
 void Renderer::Impl::collectLightItems() {
     const size_t before = lights.size();
     lights.resize(sceneLights.lights);

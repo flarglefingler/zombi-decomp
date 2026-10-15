@@ -366,14 +366,14 @@ void Renderer::Impl::logItemDraw(const DrawItem& d, const char* pass, const Frus
 }
 
 void Renderer::Impl::drawVisualItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures,
-                                    u32 w, u32 h) {
-    if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(w), double(h), 0, double(d.maxZ)}];
+                                    u32 w, u32 h, u32 y0) {
+    if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, double(y0), double(w), double(h), 0, double(d.maxZ)}];
     if (d.palette) {
         [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
         [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
     }
     drawItem(enc, d, stats, bindTextures);
-    if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(w), double(h), 0, 1}];
+    if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, double(y0), double(w), double(h), 0, 1}];
 }
 
 // The G-buffer's depth for its readers when a drawn item had a depth range (zd/core/gbufferDepth.metal).

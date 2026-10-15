@@ -41,3 +41,68 @@ static float spotShadow(constant GpuLight& light, float3 worldPos, float2 pixel,
     if (mask != 0) lit *= spotMasks[mask - 1].sample(maskSampler, uv).r * 2.0;
     return lit;
 }
+
+// PS_SunShadowConsts (c152, filled by 0x4B3BF0 from the sun's shadow buffer, 0x49DA40): the
+// light-space rows, each cascade's scale and offset into the 512 x 2048 atlas (four 512² viewports
+// stacked down it), the viewports' valid-area test and the jitter. f44_ToLightSpace takes the
+// original's view-space position; these rows take the world position the lighting reconstructs
+// (the same product, viewInv x the light's view, done on the CPU).
+struct SunShadowConsts {
+    float4 toLightSpace[3];  // x, y: the light's X and Z axes; z: its Y axis, 0..1 over the depth range
+    float4 projScale[2];     // f4_ProjScale: (sx, sy) of viewports 1, 2 | 3, 4
+    float4 vpOffset[2];      // f4_VPOffset
+    float4 vpValidMad;       // f4_VPValidMad: xy scale, z offset of |uv - centre|; w the value past the last one
+    float4 vpOffset12;       // f4_VPOffset12: -(viewport centre) of 1, 2
+    float4 vpOffset34;
+    float4 jittering1;       // f4_JitteringConst1
+    float4 jittering2;       // f4_JitteringConst2
+    uint4 viewports;         // x: getSunShadowNumViewports() (SUN_SHADOW_2 / 3_VIEWPORTS, else 4)
+};
+
+// ComputeSunLightPos2 / 3 / 4: the first viewport whose valid area holds the point (their test's
+// value > 0), its atlas position (A), and the fade towards the last one's edge (FadeFar).
+// ENABLE_CASCADED_VIEWPORT_FADE isn't in the cached variants, so B and FadeVP aren't used.
+static float2 sunLightPos(constant SunShadowConsts& s, float3 lightPos, thread float& fadeFar) {
+    const float4 p12 = lightPos.xyxy * s.projScale[0] + s.vpOffset[0];
+    const float4 p34 = lightPos.xyxy * s.projScale[1] + s.vpOffset[1];
+    float4 v12 = saturate(abs(p12 + s.vpOffset12) * s.vpValidMad.xyxy + s.vpValidMad.z);
+    float4 v34 = saturate(abs(p34 + s.vpOffset34) * s.vpValidMad.xyxy + s.vpValidMad.z);
+    v12.xy = v12.xz * v12.yw;
+    v34.xy = v34.xz * v34.yw;
+    fadeFar = 1.0;
+    const uint n = s.viewports.x;
+    if (n == 2) {
+        // ComputeSunLightPos2: the second viewport whatever its test
+        return v12.x > 0.0 ? p12.xy : p12.zw;
+    }
+    if (n == 3) {
+        // ComputeSunLightPos3: lightPos3 = (x, y) x f4_ProjScale[1].xy + f4_VPOffset[1].xy
+        if (v12.x > 0.0) return p12.xy;
+        if (v12.y > 0.0) return p12.zw;
+        return p34.xy;
+    }
+    // ComputeSunLightPos4
+    if (v12.x > 0.0) return p12.xy;
+    if (v12.y > 0.0) return p12.zw;
+    if (v34.x > 0.0) return p34.xy;
+    fadeFar = v34.y;
+    return p34.zw;
+}
+
+// f4_ComputeSunLightAmount with filtering medium (ps_Main_SunShadow_FilteringMediumDB, the only
+// sun filter in the PC cache, without SUN_SHADOW_NEW_CASCADES or USE_VSM): f_ShadowFilteringMediumDB's
+// four compared bilinear taps around the point, offset by f_ComputeJitteringLowSun, averaged, then
+// lerp(f4_VPValidMad.w, shadow, FadeFar). The taps sample the whole atlas with the clamp sampler,
+// as the original's sampler state 13 does.
+static float sunShadow(constant SunShadowConsts& s, float3 worldPos, float2 pixel, depth2d<float> map, sampler shadowSampler) {
+    const float4 p = float4(worldPos, 1.0);
+    const float3 lightPos = float3(dot(p, s.toLightSpace[0]), dot(p, s.toLightSpace[1]), dot(p, s.toLightSpace[2]));
+    float fadeFar;
+    const float2 uv = sunLightPos(s, lightPos, fadeFar);
+    const float4 j = fract(pixel.xyxy * 0.5) * s.jittering1.xyxy + s.jittering2;  // f_ComputeJitteringLowSun
+    float lit = map.sample_compare(shadowSampler, uv + j.zw, lightPos.z);
+    lit += map.sample_compare(shadowSampler, uv + j.zy, lightPos.z);
+    lit += map.sample_compare(shadowSampler, uv + j.xw, lightPos.z);
+    lit += map.sample_compare(shadowSampler, uv + j.xy, lightPos.z);
+    return mix(s.vpValidMad.w, lit * 0.25, fadeFar);
+}
