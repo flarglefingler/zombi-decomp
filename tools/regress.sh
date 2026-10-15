@@ -429,10 +429,12 @@ TEXTS=(
   "streaming_palace_kitchen|zd_player --wog M06_PalacetoPalaceSAS1 --start -238.97,105.5,3.0,90 --input 30~.;40~S;30~.;40~W;2~E;150~. --every 30 --flow --doors"
   "streaming_safehouse_m02|zd_player --wog M01M02_SafeHouseRoomSASS --start -48.5,1.4,57.9,0 --mission activate,2,1,0.1 --mission validate,2,1,0.5 --input 300~. --every 60 --flow --seq --missions --doors"
   # package 6: the Nightmare through its trigger zones in order (its spawners' methods), the airlock, the Safe House.
-  # At teleport 7 (the shaft's top) the scripted action 504 starts (behaviour 0x23, frames 422-1058) and carries
+  # At teleport 7 (the shaft's top) the fall cinematic starts action 505 (behaviour 0x23, frames 422-1058), which carries
   # the player down the shaft; the route waits for it and its weapon raise (to 1155), then goes on from teleport 8
   # at 20 s (the same points, 12 s later; E and the title's stand-in 12 s later too)
   "flow_nightmare_run|zd_player --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 60 --flow --seq --missions --zombies --mdf-active 0xADD19835,0x45,1,1,31.5"
+  # The shaft entered on foot (two approaches, no teleport near it): the fall cinematic places the player, the airlock opens
+  "nightmare_shaft|check_nightmare_shaft.py"
   # package 6: the Safe House's first dialogues with their voices (the radio's clicks, the scripts waiting on them), and the subtitles
   "dialogs_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 2400~. --every 1200 --seq --missions --dialogs --sound"
   "dialogs_subtitles|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 1200~. --every 1200 --dialogs --sound --subtitles"
@@ -563,7 +565,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_nightmare_shaft.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

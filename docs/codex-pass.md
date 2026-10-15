@@ -488,8 +488,10 @@ item only after checking the behavior described here.
 
 - **2026-10-14 — `flow_nightmare_run` rescheduled (tools).** Since CP10
   registered `Exec_StartPlayerAction`, reaching the shaft's top (teleport 7,
-  frame 420) starts the scripted action 504 (behaviour `0x23`, frames
-  422–1058; the weapon raise `0x48` to 1155). Its root motion carries the
+  frame 420) starts the scripted action 505 (behaviour `0x23`, frames
+  422–1058; the weapon raise `0x48` to 1155; the fall cinematic's cue, see
+  the next entry: an earlier version of this entry said 504, which is
+  `SEQ_AnimBegin`'s, at the intro's end). Its root motion carries the
   player down the shaft (feet z 0.7 → −29.75 by frame 560). The case's
   teleport 8 at frame 480 put the player at the bottom while the action still
   ran, and he fell through the floor (z −46.4 at 540). The route now waits for
@@ -501,3 +503,44 @@ item only after checking the behavior described here.
   (900 frames after E, was 700). The exit now runs as in
   `flow_area_nightmare`: fade 281 frames after E, level change 243 after the
   switch, where the old schedule had 63 (not traced).
+
+- **2026-10-14 — the Nightmare's shaft fall: `Exec_ForcePlayerDyn`.** The fall
+  is `CineEVT_RTC_MNm__M01_Nightmare_Fall` (kind 1, priority 2, m_LockInputs,
+  m_HideHUD, m_HideCrosshair). Its start test is the player's pivot in
+  `LD_entre_teleport`; its start exec is `Exec_ForcePlayerDyn(0)` and its stop
+  exec `Exec_ForcePlayerDyn(1)`. The `.tre`'s trigger cues are:
+  - frame 0: `Exec_Teleporter(Cine_Teleport_in)` (with orientation, zero
+    speed), `Exec_StartPlayerAction(0, 505)` and
+    `Exec_TeleportObjectToPlayerBone(CINEVFX_Falling_Dust)`;
+  - frame 615: `Exec_Teleporter(Cine_Teleport_out)`;
+  - track 0 ends at 619.
+
+  `Exec_ForcePlayerDyn` (`0x1001B6D0` → `0x1001FE40`) wasn't registered, so the
+  player's DYN stayed on under the scripted fall. It is now. It takes player
+  0's puppet (`+0xBC`, vt+`0x94(0)`) and that puppet's steering (vt+`0xD4`,
+  `0x1007EF50`: `+0x304`), then sets control bit 0 (`+0x1AC`) for
+  m_ForceTo 0 and clears it otherwise. Any control bit switches the DYN's
+  apply off and moves the object by the steering's velocity
+  (`0x1027FB50`), as the ladder's bit 2 does. So during the fall only action
+  505's root motion and the two teleports place the player, wherever the fall
+  began. `Exec_TeleportObjectToPlayerBone` (the dust) stays unregistered.
+
+  Check: `check_nightmare_shaft.py` (regress `nightmare_shaft`) runs two
+  approaches with no teleport near the shaft:
+  - the ladder, CROUCH IN, forward into the drop;
+  - from the duct's platform, forward and right.
+
+  Each run has one action from `Cine_Teleport_in` and ends standing at
+  `Cine_Teleport_out` (−2.61, −25.75, −29.40), walking again, with no death.
+  The ladder run then takes the route to the airlock, and E opens it.
+
+  The user's two live outcomes weren't reproduced headlessly. Main's build
+  ends standing at the bottom at 10, 20, 30, 60 and 144 fps, with the DYN on
+  as well.
+  - The door that wouldn't open is the New Game path. There the M00 objects
+    are taken in before the session kit (`_kit_interne`'s AI manager and
+    entity manager, T10): a door's `Entity::zd_Init` (`0x1025CAA0`) finds no
+    entity manager, so it never queues its spawn and never applies, updates
+    or lists itself. `--front-end-opening-probe` shows no doors and no EXIT
+    prompt at the airlock, on main too.
+
