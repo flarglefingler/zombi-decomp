@@ -72,15 +72,20 @@ zd_GameFlow::zd_GameFlow() {
               firePlayersOff();
           }, {},
           [this](f32) {
-              // 0x1019D2B0: the EXE's bootEnvironment vt+0x38 (0xB95950)
-              // AND SaveManager busy (0x101BD0E0). Only while both are true
-              // does this state continue waiting.
+              // 0x1019D2B0: event 0x19 once the EXE's boot sequence is done (bootEnvironment vt+0x38,
+              // 0xB95950) and the save manager isn't busy (0x101BD0E0)
               const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->zd_SequenceReady();
               Universe* u = Universe::instance();
               const bool busy = u && u->saves().busy();
-              if (!(ready && busy)) post(0x19);
+              if (ready && !busy) post(0x19);
           });
-    m.transitionAdd(kUserWait, kMainMenu, 0x19, [] { return false; });  // [I] the guard 0x1019F660 (0x101BD090)
+    // 0x1019F660 -> 0x101BD090: to the main menu (whose start screen the menu shows, 0x101AEB30) while
+    // the save manager's machine is in its state 6 (entered by this state's event 6, 0x101BCAC0;
+    // docs/deviations.md T123), else to the game flow's own start screen
+    m.transitionAdd(kUserWait, kMainMenu, 0x19, [] {
+        Universe* u = Universe::instance();
+        return u && u->saves().active();
+    });
     m.transitionAdd(kUserWait, kStartScreen, 0x19);
     state(kStartScreen, kBootScreens, [this](f32) { startScreenEnter(); },
           [this](f32) { startScreenExit(); }, [this](f32) { startScreenUpdate(); });

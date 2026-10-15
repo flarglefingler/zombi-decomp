@@ -3,6 +3,9 @@
 
 #include "rabbids/flow/game_flow.h"
 
+#include <string>
+
+#include "rabbids/flow/main_menu/menu_input.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
@@ -14,29 +17,13 @@
 
 namespace rabbids {
 
-namespace {
-bool startPressed() {
-    // 0x1019F440 -> 0x10009A60 with mask 0xFFFF: keyboard branch
-    // 0x10007D40 maps Return (VK 0x0D) to code 1. The pad branch
-    // 0x100079B0 maps A/B or Start to code 1/2/3, all accepted here.
-    if (g_AIFunctionTable && g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x0D)) return true;
-    if (g_io_Interface)
-        for (i32 pad = 0; pad < 4; ++pad)
-            if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) &&
-                (g_io_Interface->zd_PadJustPressed(pad, 1) ||
-                 g_io_Interface->zd_PadJustPressed(pad, 2) ||
-                 g_io_Interface->zd_PadJustPressed(pad, 0x200))) return true;
-    return false;
-}
-}  // namespace
 
 void zd_GameFlow::startScreenEnter() {
     // 0x1019F530 -> 0x101AFF50(0): the menu reset without starting it (on PC with no game manager at
-    // the outgame state, player mask 0x180, the two menu displays)
+    // the outgame state, player mask 0x180, the two menu displays). The boot reaches this state only
+    // when the save manager's machine isn't in its state 6 (0x1019F660); the PC's start screen is
+    // otherwise the menu's own (state 5, 0x101AEB30)
     mainMenu_.reset(false);
-    // The menu's own start screen's music (0x101AEB30: parameter 0xA9 at 0, 0x101AF840(1))
-    if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 0.0f);
-    mainMenu_.musicSet(true);
     if (std::getenv("ZD_FRONT_TRACE")) {
         const PlayerManager* pm = PlayerManager::instance();
         const u32 bank = pm ? pm->localizationMenuBank() : 0;
@@ -79,16 +66,20 @@ void zd_GameFlow::startScreenExit() {
 }
 
 void zd_GameFlow::startScreenUpdate() {
-    // 0x1019F440: the STR version line is a separate draw consumer; the
-    // 0x10009A60 input's result 1 or 2 posts event 0x19.
-    if (g_io_Interface && g_AIFunctionTable) {
-        core::Vec3 pointer{};
-        g_io_Interface->zd_MousePosition(&pointer);
-        pointer.x -= 0.01f;
-        pointer.y -= 0.04f;
-        g_AIFunctionTable->STR_DisplayViewport_W(u"/FFFFFFFF/+", &pointer, 0x3727C5AC, 0);
+    // 0x1019F440: the version line ("/S0.5//jxcyc/Ver. %s" with ai::EngineInterface vt+0x70, at
+    // (0.5, 0.9), option 0x3727C5AC, viewport 0), then the menu input with no rows: a code 1 or 2
+    // posts 0x19. Its timer is a local 0, under the input's 0.05 s, so no code ever comes
+    // (docs/known-bugs.md #130). ("Save disabled (...)" is the debug display's, DAT_10397C88: null.)
+    if (g_AIFunctionTable && g_ai_EngineInterface) {
+        std::u16string line = u"/S0.5//jxcyc/Ver. ";
+        for (const char* c = g_ai_EngineInterface->zd_VersionGet(); c && *c; ++c) line += char16_t(u8(*c));
+        core::Vec3 at{0.5f, 0.9f, 0.0f};
+        g_AIFunctionTable->STR_DisplayViewport_W(line.c_str(), &at, 0x3727C5AC, 0);
     }
-    if (startPressed()) post(0x19);
+    i32 selection = 0;
+    f32 timer = 0.0f;
+    const i32 code = zd_MenuInputRead(&selection, 0, &timer, false, 0xFFFF);
+    if (code == kMenuConfirm || code == kMenuStart) post(0x19);
 }
 
 void zd_GameFlow::mainMenuUpdate(f32 dt) {

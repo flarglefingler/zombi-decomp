@@ -400,12 +400,13 @@ at a non-16:9 window size would settle the exact fit.
 With no world argument, the live viewer advances this boot controller and then
 starts the DLL's outgame flow: state 7 posts 6 (`0x1019D290`), state 8 requests
 `_kit_outgame.wog` (`0x1019D6B0`), state 9 waits for the loader/save scan
-(`0x1019D2B0`), and state A sends the start screen to FIRe players 8 and 7
-(`0x1019F530`). The PC start prompt is text bank 5, rank `0x9D` (`Press <8>
-to start` in the shipped English data). `0x1019F530` first copies the
-PlayerManager's menu bank through `0x10006150`; the zero at `0x1037B1C4`
-is an unused argument to `0x10010D10`, not a missing owner. The start screen
-then reaches state B on Return (`0x1019F440`/`0x10009A60`). The menu builds
+(`0x1019D2B0`) and goes to state B, whose menu shows its own start screen
+(menu state 5, `0x101AEB30`) to FIRe players 8 and 7 (game flow state A,
+`0x1019F530`, is the other branch of state 9's guard, never left on PC:
+known-bugs #130). The PC start prompt is text bank 5, rank `0x9D` (`Press <8>
+to start` in the shipped English data), from the PlayerManager's menu bank
+(`0x10006150`). Return leaves it for the top menu
+([../gameplay/flow/front_end.md](../gameplay/flow/front_end.md)). The menu builds
 its settings rows from the DLL's page builders (`0x101ACC50`, `0x101A8BC0`,
 `0x101AAC80`, `0x101A9B00`, `0x101AE4B0`, `0x101AB140`) and sends the
 shipped FIRe events. The controls page's first row is action `0x21`
