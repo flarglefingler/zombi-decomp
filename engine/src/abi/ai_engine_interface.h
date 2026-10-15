@@ -28,6 +28,11 @@ constexpr u32 kCallbackBeforeDestroyRequested = 0xEFFFF;
 // RenderControlChange_CB on both, 0x102D9470)
 constexpr u32 kCallbackRenderOn = 0x16FFFF;
 constexpr u32 kCallbackRenderOff = 0x17FFFF;
+// The ids an AI modifier runs its callbacks under when its object's apply changes (its vt+0x9C,
+// 0x703080, from 0x630A10 for an applied modifier: 0x14FFFF applied, 0x15FFFF not; the gamecode's
+// ApplyOn_CB / ApplyOff_CB, which 0x1000B280 hooks on the instance's own AI modifier)
+constexpr u32 kCallbackApplyOn = 0x14FFFF;
+constexpr u32 kCallbackApplyOff = 0x15FFFF;
 
 class EngineInterface {
 public:
