@@ -416,7 +416,6 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
 }
 
 PlayerSession::~PlayerSession() {
-    if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor start worlds %zu\n", levelWorlds_.size());
     // The worker reads the library while preparing a level. Finish it before the session tears
     // down the objects that own that library reference.
     if (levelPrep_.valid()) levelPrep_.wait();
@@ -429,12 +428,9 @@ PlayerSession::~PlayerSession() {
     // stop triggers (0x1014E330); their target is commonly a kit object.
     if (!levelWorlds_.empty()) {
         objects_.worldsDrop(std::unordered_set<u32>(levelWorlds_.begin(), levelWorlds_.end()));
-        if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor dropped\n");
         objects_.flush();
-        if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor flushed\n");
     }
     objects_.clear();
-    if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor cleared\n");
     objects_.setUniverse(nullptr);
     universe_.reset();
     snd::nativesSet(nullptr, nullptr);

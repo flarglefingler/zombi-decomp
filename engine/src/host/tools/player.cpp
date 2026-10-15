@@ -816,8 +816,6 @@ int main(int argc, char** argv) {
                 std::printf("front pad placed frame %u\n", frame);
             }
             if (frontEndOpeningProbe && openingPadPlaced && frame == 10030) input.vk[0x45] = true;
-            if (std::getenv("ZD_FRONT_TRACE") && frame % 100 == 0)
-                std::fprintf(stderr, "front probe frame %u\n", frame);
             // 0x1019F440: a Return key at the start screen.
             if (!scripted.empty()) {
                 if (frame <= scripted.size()) input = scripted[frame - 1];
@@ -899,23 +897,6 @@ int main(int argc, char** argv) {
                                 frame, view->matrix.at(0, 3), view->matrix.at(1, 3), view->matrix.at(2, 3),
                                 view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
             }
-            if (std::getenv("ZD_FRONT_TRACE") && (frame == 20 || frame == 40 || (frame >= 60 && frame <= 440 && frame % 20 == 0))) {
-                if (const cam::View* view = cam::view(0))
-                    std::fprintf(stderr, "front view frame %u camera %d pos %.3f %.3f %.3f look %.3f %.3f %.3f focal %.3f\n",
-                                 frame, view->hasCamera, view->matrix.at(0, 3), view->matrix.at(1, 3),
-                                 view->matrix.at(2, 3), view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1), view->focal);
-                if (const auto* mesh = player.objects().loadedObject(0x9CD01A56))
-                    std::fprintf(stderr, "front mesh frame %u pos %.3f %.3f %.3f axes %.4f %.4f %.4f\n", frame,
-                                 mesh->matrix.at(0, 3), mesh->matrix.at(1, 3), mesh->matrix.at(2, 3),
-                                 mesh->matrix.at(0, 0), mesh->matrix.at(0, 1), mesh->matrix.at(0, 2));
-                if (auto* mesh = player.objects().loadedObject(0x9CD01A56))
-                    if (auto* pose = dynamic_cast<skl::Modifier*>(mesh->modifier(skl::kComponent, 0))) {
-                        const auto bone = pose->bone(0x36B0CEC4);
-                        std::fprintf(stderr, "front bone frame %u pos %.4f %.4f %.4f axes %.4f %.4f %.4f\n", frame,
-                                     bone.at(0, 3), bone.at(1, 3), bone.at(2, 3),
-                                     bone.at(0, 0), bone.at(0, 1), bone.at(0, 2));
-                    }
-            }
             if (sound) {
                 for (snd::System::InstanceId id : player.takeStartedSounds()) {
                     const std::string what = sound->describe(id);
@@ -933,11 +914,6 @@ int main(int argc, char** argv) {
                 }
                 std::vector<f32> pcm(u32(std::lround(f32(sound->outputRate()) * dt)) * 2);
                 sound->render(pcm.data(), u32(pcm.size() / 2));
-                if (std::getenv("ZD_FRONT_TRACE") && frame % 20 == 0) {
-                    f32 peak = 0;
-                    for (f32 sample : pcm) peak = std::max(peak, std::abs(sample));
-                    std::fprintf(stderr, "front pcm frame %u peak %.6f\n", frame, peak);
-                }
             }
             if (verbose && player.quitRequested() && !quitShown) {  // the display's quit (vt+0x48)
                 std::printf("front quit frame %u\n", frame);
