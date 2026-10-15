@@ -525,7 +525,8 @@ The torch is **on at the start**, on the low beam: `m_displayFlashLight` is 1 in
 The actor's listener runs it after every object applied (Objects and frame order, 4), so it reads the head joint the puppet's after-apply callback cached this frame (`0x10074AE0` ends with `SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex)` into `+0x6D8`, after the IK): no lag.
 
 ```
-if game flags have bit 3, 4 or 8: return                  // pause / cinematic [I]
+if game flags have bit 3, 4 or 8: return                  // the game flow's +0x84: 0x8, the pause
+                                                          // menu 0x10, a load 0x100
 torch.setVisible(true)
 if !PA+0xECE:                                             // no one-shot override
     off = OffsetPos, rot = OffsetRotations, k = BlendCoef (third person: the *_Third values;
@@ -584,7 +585,10 @@ else:
     (Glitch sound when f crosses 0.01, gated by PA+0xECC, which is only ever written 0: dead)
 active beam: MDF_Setf(spot, 1, base·f); MDF_Setf(fill1st, 1, firstPerson ? base·f : 0);
              MDF_Setf(fill3rd, 1, thirdPerson ? base·f : 0)
-the GamePad's inventory item: FUN_100E2650(round(battery)) (the TV's gauge is the actor's HUD update, 0x100E4220)
+the GamePad's inventory item: FUN_100E2650(round(battery)): the inventory's (application 0xC) slots
+    of the torch on (0x1F7) when one holds it, else off (0x1F6), all get the battery as their count
+    (0x101FA410); a save keeps it and a load gives it back (0x101F9610)
+    (the TV's gauge is the actor's HUD update, 0x100E4220)
 ```
 
 **Curves** are evaluated with `MTH_FloatCurve` (ABI 746); their length comes from `MTH_FloatCurveMaxXGet` (748).
@@ -660,7 +664,7 @@ All of the above but the zombie stimulus (the Glitch sound is dead code, kept as
 
 - **The sounds:** `SetOn` plays item 41 (Off) or 40 (On) through the actor's vt+`0x98` (`PlayableActor::playSound`) into a list of its own, and the puppet plays it with its sound helper (`rabbids::zd_SoundKitPlayer`, How the player plays a sound) on the kits it got from the survivor's sound bank object. The engine's `slib::ai`, `snk::Interface` and `SND_*` natives play them in the sound system (`snd::SlibAi`, `snd::SnkInterface`, `snd/natives.cpp`). `zd_player --torch --sound` prints them: the Off on frame 131 (the tap's release) and the On on frame 221 (the press), both `Gpe_Flashlight_*.set` at −6 dB on bus 11; in the viewer they play live.
 
-Still missing: the GamePad's inventory item (`0x100E2650`), the game flags (pause, cinematics, the sounds' bit 6: read as 0), scripts (`switchFlashLightMode` is there for them), the jammer zombies' curves, and the weapons as shadow casters (no weapons yet; the arms don't cast). The untraced parts are in [deviations.md](deviations.md) T12.
+Since 2026-10-15 the game flags are the game flow's (the pause menu's 0x10 and a load's 0x100 hold the torch: its place and lights stay, the battery stands, the Torch action waits; the versus modes' 0x40 silences `SetOn`), and the battery is the torch's count in the inventory (`0x100E2650`; before, the slot kept its load's count, so a save gave back the battery the survivor started with): `player_torch_pause`. The scripts' modes (`Exec_SwitchPlayerFlashLightMode`) and the radar jammers' curves are wired (`trigger_exec_player.cpp`, `bunny_actor_jammer.cpp`). The untraced parts are in [deviations.md](deviations.md) T12.
 
 ## Sounds
 
