@@ -338,7 +338,8 @@ callers, among them the keyboard action reader `0x10006980`, the weapon
 controller `0x100F1A90`, the per-player input sampler `0x10197080` and the
 GamePad applications, so retail takes no action while an event locks the
 inputs (the rebirth film from its session's enter, the wake-ups). The host
-still locks only move, look, run and U-turn [I, T133].
+gates every action read on it too (CP27): use, attack, reload, the torch and
+the backpack do nothing under the rebirth film or a wake-up.
 
 `CineEvt_RebirthVIDEO` has a reflected `Test_PlayerRebirth` start trigger with
 `m_Invert=0`. The DLL's `0x1002E9A0` dispatches to `0x10033A30`, which compares

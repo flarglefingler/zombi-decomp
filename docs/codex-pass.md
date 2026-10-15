@@ -65,7 +65,7 @@ item only after checking the behavior described here.
 | CP24 | **Fixed — Claude, 2026-10-14** | **Darker, glossier heads:** survivor 2's and Sondra's heads against their bodies; trace the head material path. |
 | CP25 | **Fixed — Claude, 2026-10-14** | **Death/rebirth checks in regress.sh:** `check_death.py`, `check_zombie_outfits.py` and cases for the items above. |
 | CP26 | **Fixed — Claude, 2026-10-14** | **Direct-start fixture:** tool runs began a new game and played M01's first-survival wake-up, teleporting the Safe House direct starts into the bed; they now begin past the opening as a save made after it would, `--opening` / `--play-opening` keep it. |
-| CP27 | **Claimed — Claude, 2026-10-14** | **Full cinematic input lock (T133):** every action read gated on `0x10288D60`. |
+| CP27 | **Fixed — Claude, 2026-10-14** | **Full cinematic input lock (T133):** every action read gated on `0x10288D60`. |
 | CP28 | **Fixed — Claude, 2026-10-14** | **No failing check in a baseline:** `check_zombie_outfits.py` states for the rare families; `check_survivor_look.py`'s Stress step. |
 | CP29 | **Fixed — Claude, 2026-10-14** | **A continue replayed the first-survival opening:** completed sequences were dropped from the saved sequencer records. |
 
@@ -415,3 +415,17 @@ item only after checking the behavior described here.
   the cinematic survivor keeps its own linked copy of the new survivor's
   head (`0x102D9470`, CP22), which the live-head counts now leave out. Both
   checks pass in full.
+
+- **2026-10-14 — CP27 fixed (T133).** The DLL reads a player action through
+  `0x10006980` (or its inline copies, `0x10197080`'s), whose check argument
+  every caller passes as 1 (`0x100F3092`, `0x101615DE`…`0x10161A3F`, the
+  wrapper `0x10007220`); with it the read returns nothing unless
+  `0x10288D60` allows input. The port's action queries (`held`, `pressed`,
+  `released`, `changed`, the set-1 `menuHeld` / `menuChanged` /
+  `menuPressed` and `menuStick`) now all return nothing while a cinematic
+  locks the inputs, so the weapon controller, the interactions, the torch,
+  the scanner and the GamePad applications stop with the move and look.
+  Check: a death and confirm, then F, Tab, LMB and R during the rebirth film
+  and F again after the wake-up: before, the film's F switched the torch off
+  (play frame 660); now the torch stays as it was through the film, and in
+  both runs the F after the wake-up switches it on (frame 1980).

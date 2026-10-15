@@ -221,38 +221,46 @@ public:
     ControlInput controlInput();
     // The actions' states from the last controlInput(): the gameplay's (below 0x100) count only
     // while the controller's action set is 0 (0x1000A7B0: the action's group is the set). [I] The
-    // sets' masks (+0x8 / +0xC per set) aren't mirrored: every action of the set's group counts
-    bool held(u32 action) const { return action < action::kCount && actionSet_ == 0 && held_[action]; }
+    // sets' masks (+0x8 / +0xC per set) aren't mirrored: every action of the set's group counts.
+    // None counts while a cinematic locks the inputs: the action reads (0x10006980 with its check
+    // argument, which every caller passes, and their inline copies such as 0x10197080's) return
+    // nothing unless 0x10288D60 allows input
+    bool held(u32 action) const {
+        return action < action::kCount && actionSet_ == 0 && held_[action] && !cinematicLocksInputs();
+    }
     bool pressed(u32 action) const { return held(action) && !wasHeld_[action]; }
     bool released(u32 action) const {
-        return action < action::kCount && actionSet_ == 0 && !held_[action] && wasHeld_[action];
+        return action < action::kCount && actionSet_ == 0 && !held_[action] && wasHeld_[action] &&
+               !cinematicLocksInputs();
     }
     // The condition's "changed" (its vt+0x20: 0x10001840 | 0x10001960): a key of the action went
     // down or up since the last frame (IO_KeyboardKeyJustPressed / JustReleased,
     // IO_MouseButtonJustPressed / JustReleased), not Tab with a Shift held
-    bool changed(u32 action) const { return action < action::kCount && actionSet_ == 0 && changed_[action]; }
+    bool changed(u32 action) const {
+        return action < action::kCount && actionSet_ == 0 && changed_[action] && !cinematicLocksInputs();
+    }
     // 0x10007220(action, 1) for a menu action (0x100..0x120, the keyboard's group 1: Tab 0x11A, Q
     // 0x119, …): the controller's set is 1 (0x1000A7B0) and its key held and changed (just pressed)
     bool menuPressed(u32 action) const {
         const u32 i = action - 0x100;
-        return i < 0x21 && actionSet_ == 1 && menuHeld_[i] && menuChanged_[i];
+        return i < 0x21 && actionSet_ == 1 && menuHeld_[i] && menuChanged_[i] && !cinematicLocksInputs();
     }
     // A set-1 action's (0x100..0x120) binding held (its vt+0x1C) or changed (vt+0x20) while the
     // controller's set is 1 (0x1000A7B0): the scope's RMB 0x10A, LMB 0x10B, R 0x10C, T 0x10D
     // (0x100F1A90)
     bool menuHeld(u32 action) const {
         const u32 i = action - 0x100;
-        return i < 0x21 && actionSet_ == 1 && menuHeld_[i];
+        return i < 0x21 && actionSet_ == 1 && menuHeld_[i] && !cinematicLocksInputs();
     }
     bool menuChanged(u32 action) const {
         const u32 i = action - 0x100;
-        return i < 0x21 && actionSet_ == 1 && menuChanged_[i];
+        return i < 0x21 && actionSet_ == 1 && menuChanged_[i] && !cinematicLocksInputs();
     }
     // Action 0x110's vector (its binding, the Xbox table's group 17, vt+0x18 0x10004EA0 →
     // 0x10004860) while the controller's set is its group, 1 (0x1000A7B0): the dead-zoned left
     // stick with the menus' keys over it (0x111 up, else 0x112 down; 0x114 right, else 0x113 left:
-    // W / S / D / A). False in another set. ([I] The pad's slot (+4) and the game flow's sequence
-    // check (0x10288D60) pass, as for the move stick.)
+    // W / S / D / A). False in another set, or while a cinematic locks the inputs (0x10288D60).
+    // ([I] The pad's slot (+4) passes, as for the move stick.)
     bool menuStick(core::Vec3* out) const;
     // The controller's action set (+0x250: 0 the gameplay's, 1 the menus', 3 the GamePad
     // applications'), which 0x10196A90 sets (each action's condition told whether its group is the

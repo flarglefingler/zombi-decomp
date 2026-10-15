@@ -643,7 +643,7 @@ bool PlayerManager::menuStick(core::Vec3* out) const {
     // 0x10004EA0 → 0x10004860 in the menus' set: stick 0 (1 with the sticks swapped, [DAT_10379E8C]
     // +0x10D1: [I] not mirrored, as for the move stick), z 0
     *out = {};
-    if (actionSet_ != 1) return false;
+    if (actionSet_ != 1 || cinematicLocksInputs()) return false;
     if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 1 : 0);
     auto held = [&](u32 a) { return menuHeld_[a - 0x100]; };
     if (held(0x111))
