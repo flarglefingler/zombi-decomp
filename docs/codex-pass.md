@@ -42,7 +42,7 @@ item only after checking the behavior described here.
 | CP02 | Open | **Safe House starts lit:** fresh New Game through M00→M01; verify initial generator/light state, generator activation, workbench exit and fast-travel door lighting. |
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
 | CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
-| CP05 | **Cues fixed — Codex; fades open — Owner: Claude (2026-10-14)** | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). Snapshot entry/exit remains wired; the reported abrupt world-audio fade still needs an engine trace. |
+| CP05 | **Cues fixed — Codex; fade traced, not built — Claude (2026-10-14)** | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). Snapshot entry/exit remains wired. The world's pause fade is SLib's level-0 pause (the curves `0xB0D04267` / `0xB0D04268`, the non-exempt instances held at its end): traced in [formats/sound.md](formats/sound.md), The world's pause; not in the engine (where the fade level is applied isn't found yet). |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP07 | **Fixed — Claude, 2026-10-14** (the windowed viewer not run) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; zd_player no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
@@ -183,3 +183,11 @@ item only after checking the behavior described here.
   plays `Mus_Credits` and Back restores the loop. The game flow's own start screen with its
   "Ver. ----" line is unreachable on PC (known-bugs #130). What the original report's “doesn't
   prompt” meant wasn't stated; nothing further is invented for it.
+- **2026-10-14 — CP05's fade traced.** The world's pause (`0x601720`) pauses SLib's level 0
+  (`DAT_00D9CCAC` vt+`0x2C` → `0x5C4070`): default.cfg's `SND_FadeOutCurve[Pauselevel0]`
+  (`0xB0D04267`) fades the non-exempt instances out, then they're held (`0x5C4440`, `0x5C3A00`…);
+  sounds started meanwhile start held (`0x5C3860`); the unpause fades them back in over
+  `SND_FadeInCurve[Pauselevel0]` (`0xB0D04268`, `0x5C4230`). Exempt: the resources whose flags have
+  bit `0x8` (sets' `us_Flags`, scene mixes' tag 12). The engine doesn't pause SLib at all (world
+  sounds go on under `Pause.smx`), which is the reported difference; building it needs the site
+  where the level's fade (`+0x7C`) reaches the voices, not found in the set instance's update.
