@@ -336,28 +336,26 @@ void zd_GameFlow::pauseEnter() {
         if (!soundListPlaying(sounds.tracked()))
             sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
+    pauseQuit_ = false;  // +0x11E
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
-    mainMenu_.pauseEnter();
+    mainMenu_.pauseReset();  // 0x101A46A0
 }
 
 void zd_GameFlow::pauseExit() {
-    // 0x1019EF80 -> 0x101A0370 restores the earlier FIRe mask and
-    // unpauses world level 0; 0x101ACFF0 hides the pause movie.
-    mainMenu_.pauseExit();
-    if (GameManager* game = GameManager::instance()) game->ingameMenuSounds().trackedStop(); // 0x101A0370
+    // 0x1019EF80 -> 0x101A0370 restores the earlier FIRe mask, stops the tracked bed, closes the menu
+    // (0x101B0160: its machine's reset hides the pause list, 0x101ACFF0) unless the pause quits to
+    // the menu (+0x11E), and unpauses world level 0
     firePlayersSet(pauseFirePlayers_);
+    if (GameManager* game = GameManager::instance()) game->ingameMenuSounds().trackedStop();
+    if (!pauseQuit_) mainMenu_.sessionExit();
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
 }
 
 void zd_GameFlow::pauseUpdate(f32 dt) {
-    // 0x1019EEE0 -> 0x101B0230: the menu's own machine still runs while
-    // the world is paused. Its resume/quit paths post 0x13/0x14.
+    // 0x1019EEE0: the menu's update (0x101B0230; its resume posts 0x13, its quit 0x14) and its
+    // overlays (0x101B0190)
     mainMenu_.update(dt);
-    switch (mainMenu_.pauseCommandTake()) {
-    case 1: post(0x13); break;
-    case 2: post(0x14); break;
-    default: break;
-    }
+    mainMenu_.overlayUpdate(dt);
 }
 
 void zd_GameFlow::frontEndLoadEnter() {

@@ -86,25 +86,15 @@ zd_GameFlow::zd_GameFlow() {
           [this](f32) { startScreenExit(); }, [this](f32) { startScreenUpdate(); });
     m.transitionAdd(kStartScreen, kMainMenu, 0x19);
     state(kMainMenu, kOutgame,
-          [this](f32) { mainMenu_.enter(); },
-          [this](f32) { mainMenu_.exit(); },
-          [this](f32 dt) {
-              mainMenu_.update(dt);
-              // 0x1019E0E0: the child menu's ready state (0x1E), then the
-              // save manager's idle operation machine, commits the selected
-              // WOG and new/continue mode before event 9.
-              if (!mainMenu_.ready()) return;
-              Universe* u = Universe::instance();
-              if (u && u->saves().busy()) return;
-              mode_ = mainMenu_.newGame() ? 0 : (u && u->saves().newCharacter() ? 2 : 1);
-              stateToLoad_ = mainMenu_.stateToLoad();
-              loadFlagD8_ = loadFlagD9_ = false;
-              // The menu's ready-state entry at 0x101AC6CC calls 0x1019CDE0.
-              // Without that player, 0x1019E370 has no slot to spawn and
-              // 0x1019E2A0 never leaves the set-up state.
-              playersMake();
-              post(9);
-          });
+          [this](f32) {
+              // 0x1019E270: single player (+0x84 bit 6 cleared), +0x14 cleared, the menu reset and
+              // started (0x101AFF50(1))
+              flags_ &= ~kFlagMultiplayer;
+              lifeEnded_ = false;
+              mainMenu_.reset(true);
+          },
+          [this](f32) { mainMenu_.sessionExit(); },  // 0x1019E290 -> 0x101B0160
+          [this](f32 dt) { mainMenuUpdate(dt); });
     // 0x1019B040: the single-player menu enters the loading child under
     // its cinematic, selecting the universe's intro or loading event first.
     m.transitionAdd(kMainMenu, kLoadingCine, 9, {}, [this](f32) { frontEndCineAction(); });

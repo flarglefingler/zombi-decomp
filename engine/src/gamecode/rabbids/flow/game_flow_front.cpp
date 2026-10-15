@@ -3,6 +3,8 @@
 
 #include "rabbids/flow/game_flow.h"
 
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
@@ -29,10 +31,12 @@ bool startPressed() {
 }  // namespace
 
 void zd_GameFlow::startScreenEnter() {
-    // 0x1019F530 -> 0x101AFF50(0): on PC with no game manager at the
-    // outgame state, player mask 0x180 (the two menu displays).
-    firePlayersSet(0x180);
-    mainMenu_.startScreenMusic();  // 0x101AEB30, before the first Start press
+    // 0x1019F530 -> 0x101AFF50(0): the menu reset without starting it (on PC with no game manager at
+    // the outgame state, player mask 0x180, the two menu displays)
+    mainMenu_.reset(false);
+    // The menu's own start screen's music (0x101AEB30: parameter 0xA9 at 0, 0x101AF840(1))
+    if (g_AIFunctionTable) g_AIFunctionTable->SND_InstanceParamSet(0, 0xA9, 0.0f);
+    mainMenu_.musicSet(true);
     if (std::getenv("ZD_FRONT_TRACE")) {
         const PlayerManager* pm = PlayerManager::instance();
         const u32 bank = pm ? pm->localizationMenuBank() : 0;
@@ -85,6 +89,51 @@ void zd_GameFlow::startScreenUpdate() {
         g_AIFunctionTable->STR_DisplayViewport_W(u"/FFFFFFFF/+", &pointer, 0x3727C5AC, 0);
     }
     if (startPressed()) post(0x19);
+}
+
+void zd_GameFlow::mainMenuUpdate(f32 dt) {
+    // 0x1019E0E0: while no game is chosen (the menu's state 0x1E), the menu's update while the game's
+    // window is active (0x10001BB0), the volume (+0x124) muted while it isn't (0x1018EAE0(0)); once
+    // one is, and the save manager is idle, the load's mode (0 a new game, 1 a continue, 2 a dead
+    // survivor's: 1 + 0x101BD1A0), +0xD8 / +0xD9 cleared, the state and map the menu chose, event 9,
+    // (0x10298CC0, the dialogues' HUD texts: [I] not mirrored), +0xD8 from the menu's +0xB4 (0 here);
+    // then the menu's overlays (0x101B0190)
+    Universe* u = Universe::instance();
+    const bool active = !g_io_Interface || g_io_Interface->zd_WindowActive();
+    const auto volumeRestore = [&] {
+        if (menuVolume_ == -1 || !u) return;
+        u->saves().optionIntSet("volume", menuVolume_);
+        u->saves().optionsApply();
+        menuVolume_ = -1;
+    };
+    if (!mainMenu_.ready()) {
+        if (!active) {
+            if (menuVolume_ == -1 && u) {
+                menuVolume_ = u->saves().optionInt("volume", 100);
+                u->saves().optionIntSet("volume", 0);
+                u->saves().optionsApply();
+            }
+        } else {
+            volumeRestore();
+            mainMenu_.update(dt);
+        }
+    } else {
+        volumeRestore();
+        if (u && !u->saves().busy()) {
+            mode_ = mainMenu_.newGame() ? 0 : (u->saves().newCharacter() ? 2 : 1);
+            loadFlagD8_ = loadFlagD9_ = false;
+            stateToLoad_ = mainMenu_.stateToLoad();
+            mapId_ = mainMenu_.mapToLoad();
+            post(9);
+        }
+    }
+    mainMenu_.overlayUpdate(dt);
+}
+
+void zd_GameFlow::quitToMenu() {
+    // 0x101A0760
+    post(0x14);
+    if (currentIs(kPause)) pauseQuit_ = true;
 }
 
 }  // namespace rabbids

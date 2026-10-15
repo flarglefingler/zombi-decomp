@@ -538,7 +538,11 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/universe.cpp
   src/gamecode/rabbids/flow/game_flow.cpp
   src/gamecode/rabbids/flow/game_flow_front.cpp
-  src/gamecode/rabbids/flow/main_menu.cpp
+  src/gamecode/rabbids/flow/main_menu/main_menu.cpp
+  src/gamecode/rabbids/flow/main_menu/main_menu_options.cpp
+  src/gamecode/rabbids/flow/main_menu/main_menu_slots.cpp
+  src/gamecode/rabbids/flow/main_menu/menu_input.cpp
+  src/gamecode/rabbids/flow/main_menu/menu_list.cpp
   src/gamecode/rabbids/flow/game_flow_players.cpp
   src/gamecode/rabbids/flow/game_flow_session.cpp
   src/gamecode/rabbids/flow/game_flow_death.cpp

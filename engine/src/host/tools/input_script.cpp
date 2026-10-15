@@ -21,7 +21,8 @@ int virtualKey(const std::string& n) {
         int vk;
     } kNames[] = {{"lshift", 0xA0}, {"rshift", 0xA1}, {"shift", 0xA0}, {"lctrl", 0xA2}, {"rctrl", 0xA3},
                   {"lalt", 0xA4},   {"ralt", 0xA5},   {"space", 0x20}, {"tab", 0x09},   {"enter", 0x0D},
-                  {"esc", 0x1B},    {"up", 0x26},     {"down", 0x28},  {"left", 0x25},  {"right", 0x27}};
+                  {"esc", 0x1B},    {"up", 0x26},     {"down", 0x28},  {"left", 0x25},  {"right", 0x27},
+                  {"delete", 0x2E}};
     for (const auto& k : kNames)
         if (name == k.name) return k.vk;
     return 0;

@@ -5,7 +5,7 @@
 #include "abi/handles.h"
 #include "core/types.h"
 #include "rabbids/state_machine.h"
-#include "rabbids/flow/main_menu.h"
+#include "rabbids/flow/main_menu/main_menu.h"
 
 // The game flow (the universe's +0x10CC, rabbids::Universe; 0x128 bytes made by 0x1019B040, no RTTI
 // or reflection: zd_): the gamecode's hierarchical state machine of the game's states, from the
@@ -105,10 +105,20 @@ public:
     // [I] The one flow (the universe's +0x10CC): the gamecode reaches it through the universe
     static zd_GameFlow* instance();
 
+    // +0xCC: the menus (0x101A16C0)
+    MainMenu& mainMenu() { return mainMenu_; }
+    // 0x1019CDE0 (the menu's ready state 0x101AC6C0, the direct start's enter): the local players
+    void playersMake();
+    // 0x101A0760: back to the front end: event 0x14 posted; (in multiplayer the players' reset; in
+    // single player the DRC manager's views (0x102E2950, 0x102E14E0): [I] not mirrored); from the
+    // pause (0x15) +0x11E set, so its exit keeps the menu
+    void quitToMenu();
+
 private:
     void startScreenEnter();   // 0x1019F530
     void startScreenExit();    // 0x1019F610
     void startScreenUpdate();  // 0x1019F440
+    void mainMenuUpdate(f32 dt);  // 0x1019E0E0
     // The handlers (rabbids/flow/game_flow_session.cpp)
     void sessionSetUpEnter();   // 0x1019E490
     void sessionSetUpExit();    // 0x1019E4A0
@@ -155,9 +165,6 @@ private:
     // 0x1019CA30 (0xC's enter): the session's death bookkeeping and rebirth state cleared, the rule
     // back to 0x6F, the death's trigger list emptied
     void sessionReset();
-    // 0x1019CDE0 (the direct start's enter): the local players made (the player manager's
-    // 0x102DC630 with the pad of 0x10196F80(1), single player's type 1)
-    void playersMake();
     // The loading display's flags (+0x18..+0x20, 0x1019DAE0 / 0x1019DB40 / 0x1019DA00), which the
     // update shows on the main menu's movie ([I] not mirrored)
     void displayFlagsSet(bool loading);
@@ -173,6 +180,8 @@ private:
     zd_LoadingCine cine_;
     bool skipShown_ = false;  // +0x34: the "press to continue" shown
     MainMenu mainMenu_;  // GF+0xCC, 0x101A16C0's menu state machine
+    bool pauseQuit_ = false;  // +0x11E: the pause quits to the menu (0x101A0760)
+    i32 menuVolume_ = -1;     // +0x124: the volume kept while the window isn't active (0x1019E0E0)
 
     bool loadRequested_ = false;  // +0x00
     bool loaded_ = false;         // +0x01

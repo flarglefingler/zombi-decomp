@@ -15,7 +15,7 @@
 //   60 .              (nothing held)
 //
 // Keys are joined with '+': letters and digits, LShift, RShift, LCtrl, LAlt, Space, Tab, Enter,
-// Up, Down, Left, Right, the mouse buttons LMB, RMB, MMB, and the wheel's WheelUp and WheelDown (a
+// Esc, Delete, Up, Down, Left, Right, the mouse buttons LMB, RMB, MMB, and the wheel's WheelUp and WheelDown (a
 // notch, 120 of DirectInput's lZ, each frame the step lasts). The mouse numbers are counts per
 // frame (x right, y down, like IO_MouseMove).
 // `pad:` supplies XInput slot 0: A/B/X/Y, Back/Start, LB/RB, LS/RS clicks, Up/Right/Down/Left,

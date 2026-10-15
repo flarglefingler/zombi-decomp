@@ -175,6 +175,7 @@
 #include "skl/modifier.h"
 #include "dyn/dyn.h"
 #include "snd/slib/system.h"
+#include "str/system.h"
 #include "snd/world.h"
 #include "savegame/files.h"
 #include "reflx/reflection.h"
@@ -199,6 +200,7 @@ int main(int argc, char** argv) {
     bool frontEndIdleProbe = false;
     bool frontEndMouseProbe = false;
     bool frontEndSkipProbe = false;
+    std::string frontEndInput;  // --front-end-input: a scripted input (tools/input_script.h) from the boot
     u32 frontEndFrames = 300;
     std::string script = "120 W";
     f32 fps = 60;
@@ -666,6 +668,9 @@ int main(int argc, char** argv) {
             frontEndProbe = true;
             frontEndSkipProbe = true;
             frontEndFrames = 600;
+        } else if (a == "--front-end-input") {
+            frontEndProbe = true;
+            frontEndInput = value();
         } else if (a == "--front-end-frames") {
             frontEndFrames = std::max(1, std::atoi(value().c_str()));
         } else if (a == "--every") {
@@ -741,8 +746,25 @@ int main(int argc, char** argv) {
     player.fireUseEngineClock(true);
     const f32 dt = 1.0f / fps;
     if (frontEndProbe) {
-        player.setFireEventLog([](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
-            if (name != "displayStartScreenEvent" && name != "displaySoloMultiEvent" &&
+        // --front-end-input: the script's steps, one input a frame; it also logs the list's other
+        // events and the menu pointer's draws (the STR glyph 0x10009A60 submits)
+        std::vector<io::Input> scripted;
+        if (!frontEndInput.empty()) {
+            try {
+                for (const tools::InputStep& step : tools::loadInputScript(frontEndInput))
+                    for (u32 i = 0; i < step.frames; ++i) scripted.push_back(step.input);
+            } catch (const std::exception& e) {
+                std::fprintf(stderr, "--front-end-input: %s\n", e.what());
+                return 2;
+            }
+        }
+        const bool verbose = !frontEndInput.empty();
+        player.setFireEventLog([verbose](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
+            const bool extra = verbose && (name == "displayScrollEvent" || name == "displayKeymappingEvent" ||
+                                           name == "displayTitleEvent" || name == "displayCreditsEvent" ||
+                                           name == "displayLoadingScreenEvent" || name == "displayControlsLayoutEvent" ||
+                                           name == "resetSoloMultiEvent");
+            if (!extra && name != "displayStartScreenEvent" && name != "displaySoloMultiEvent" &&
                 name != "displaySoloMultiScrollbarEvent" &&
                 name != "displaySoloMultiGammaPicEvent" &&
                 name != "displaySaveScreenEvent" && name != "SetMainMenuPopupEvent") return;
@@ -757,6 +779,7 @@ int main(int argc, char** argv) {
         bool openingPadPlaced = false;
         bool skipVideoBefore = false, skipVideoClosed = false, skipPlayable = false;
         std::printf("front end frame 0 state %#x\n", previous);
+        std::array<f32, 3> pointerShown{-1, -1, 0};
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
             if (frontEndOpeningProbe && !openingDoorPlaced && player.flowState() == 0x14 &&
@@ -793,7 +816,9 @@ int main(int argc, char** argv) {
             if (std::getenv("ZD_FRONT_TRACE") && frame % 100 == 0)
                 std::fprintf(stderr, "front probe frame %u\n", frame);
             // 0x1019F440: a Return key at the start screen.
-            if (frontEndMouseProbe) {
+            if (!scripted.empty()) {
+                if (frame <= scripted.size()) input = scripted[frame - 1];
+            } else if (frontEndMouseProbe) {
                 input.vk[0x0D] = frame == 30;
                 input.pointerX = .15f;
                 input.pointerY = .40f;
@@ -827,6 +852,20 @@ int main(int argc, char** argv) {
                                  (!std::getenv("ZD_FRONT_HOLD") && (frame == 120 || frame == 160));
             }
             player.frontEndFrame(dt, input);
+            if (verbose) {
+                // The pointer's glyph (0x10009A60's STR_DisplayViewport_W): when it appears, moves or
+                // goes; then the transient strings dropped as a draw would
+                const str::Entry* glyph = nullptr;
+                for (const str::Entry& e : str::system().transient())
+                    if (e.text == u"/FFFFFFFF/+") glyph = &e;
+                const std::array<f32, 3> at = glyph ? glyph->position : std::array<f32, 3>{-1, -1, 0};
+                if (at != pointerShown) {
+                    if (glyph) std::printf("front pointer frame %u at %.3f %.3f\n", frame, at[0], at[1]);
+                    else std::printf("front pointer frame %u hidden\n", frame);
+                    pointerShown = at;
+                }
+                str::system().consumeTransient();
+            }
             if (frontEndSkipProbe && (frame == 299 || frame == 300 || frame == 400)) {
                 const size_t videos = player.eventVideoFrames().size();
                 const i32 flow = player.flowState();

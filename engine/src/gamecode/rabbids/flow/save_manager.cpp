@@ -163,6 +163,14 @@ void SaveManager::init() {
         optionBoolSet("VSync", true);
         optionBoolSet("noSubtitles", true);
     }
+    // The display and languages the game runs with: the save's command-line block as the launch
+    // read it (the live options' +0x53..+0x64)
+    running_.width = optionInt("resolutionW", 1280);
+    running_.height = optionInt("resolutionH", 720);
+    running_.fullscreen = optionBool("fullscreen", true);
+    running_.vsync = optionBool("VSync", false);
+    running_.languageText = optionInt("languageText", 0);
+    running_.languageAudio = optionInt("languageAudio", 0);
     const reflx::View g = viewOf(global_);
     progressionMasks_[0] = g.u32Field("progressionMaskChicken").value_or(0);
     progressionMasks_[1] = g.u32Field("progressionMaskNormal").value_or(0);
@@ -172,6 +180,45 @@ void SaveManager::init() {
 
 bool SaveManager::busy() const {
     return state_ != 9 || (g_savegame_SaveInterface && g_savegame_SaveInterface->zd_Busy());
+}
+
+bool SaveManager::listing() const { return (requests_[2] && active()) || state_ == 0xB; }
+bool SaveManager::erasing() const { return (requests_[3] && active()) || state_ == 0xC; }
+bool SaveManager::loadingProfile() const { return (requests_[5] && active()) || state_ == 0xE; }
+
+void SaveManager::eraseRequest(u32 slot) {
+    if (slot >= 2) return;
+    ++requests_[3];
+    slot_ = slot;
+}
+
+void SaveManager::loadRequest(u32 slot) {
+    if (slot >= 2) return;
+    ++requests_[5];
+    slot_ = slot;
+}
+
+std::vector<i32> SaveManager::optionsSnapshot() const {
+    // 0x1018E1A0's fields (the live block's +0..+5, +0x38, +0x3C, +0x40, +0x4C, +0x50, +0x18, +0x1C,
+    // +0xC, +0x1D, +0x24, +0x20, +0x10, +0x2C, +7, +0x28, +0x34, +0x30, +8, +0x51), by their save names
+    // (0x1018E740's copy, 0x101B52D0's registration)
+    std::vector<i32> v;
+    for (const char* name : {"isInvertedYaxis", "isLeftHanded", "noVibration", "noAimingAssist", "noCrosshair",
+                             "noSubtitles"})
+        v.push_back(optionBool(name, false));
+    for (const char* name : {"padSensitivity", "brightness", "soundOutput"}) v.push_back(optionInt(name, 0));
+    for (const char* name : {"uplayalreadyasked", "uplayaccepted"}) v.push_back(optionBool(name, false));
+    v.push_back(optionInt("FOV", 0));
+    for (const char* name : {"antialiasing", "invertMouse", "VSync"}) v.push_back(optionBool(name, false));
+    for (const char* name : {"resolutionH", "resolutionW", "mouseSensitivity", "volume"}) v.push_back(optionInt(name, 0));
+    for (const char* name : {"PS4PrepperOnController", "fullscreen"}) v.push_back(optionBool(name, false));
+    for (const char* name : {"languageAudio", "languageText", "PCControllerIconsHelp"}) v.push_back(optionInt(name, 0));
+    v.push_back(optionBool("HasEnteredMenuOnce", false));
+    return v;
+}
+
+u32 SaveManager::survivorHighScore() const {
+    return viewOf(global_).u32Field("survivorHighScore").value_or(0);
 }
 
 void SaveManager::newGame(u32 slot) {
@@ -1094,6 +1141,14 @@ void SaveManager::update() {
     if (index < requests_.size() && requests_[index]) --requests_[index];
     if (active == 0xD) {
         if (!writeProfileFiles()) LOG_WARN("save: profile files not written");
+    } else if (active == 0xC && g_savegame_SaveInterface) {
+        // 0x101BEAE0's jobs erase the slot's two files ([I] the host's erase, docs/deviations.md T129)
+        const std::string suffix = std::to_string(slot_);
+        g_savegame_SaveInterface->zd_Erase(("ZombiU_data_" + suffix).c_str());
+        g_savegame_SaveInterface->zd_Erase(("ZombiU_info_" + suffix).c_str());
+    } else if (active == 0xE) {
+        // The profile's read (state 0xE, 0x101BF010), synchronous on the host
+        if (!continueLoad(slot_)) LOG_WARN("save: slot %u's profile not read", slot_);
     } else if (active == 0xA && g_savegame_SaveInterface) {
         const std::vector<u8> data = reflx::encodeNode(global_);
         g_savegame_SaveInterface->zd_Write("ZombiU_global", data.data(), u32(data.size()), 8);
