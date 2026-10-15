@@ -70,6 +70,13 @@ zd_MDF* WOR_MDFGetByID(i64 type, i64 id) {
     return m ? m->handle() : nullptr;
 }
 
+i64 WOR_CountGet() { return g_world ? i64(g_world->worldCount()) : 0; }
+
+zd_MDF* WOR_MDFGetByIndex(i64 world, i64 type, i64 index) {
+    obj::Modifier* m = g_world && world >= 0 ? g_world->worldModifierAt(size_t(world), u32(u16(type)), i32(index)) : nullptr;
+    return m ? m->handle() : nullptr;
+}
+
 i64 WOR_PauseIsActive(i64 level, i64 second) {
     // 0x6B3160: the world's flags +8 & 0x1000 for (0, 0), & 0x2000 for (1, 0), else false
     if (!g_world || second != 0 || (level != 0 && level != 1)) return 0;

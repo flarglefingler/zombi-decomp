@@ -299,6 +299,8 @@ struct ViewSettings {
 // (weighted by where the camera is in its boxes).
 struct SettingsSource {
     ViewSettings settings;
+    u32 key = 0;               // a world modifier's render-parameter file (k3d::RenderParamsManager::Block::key)
+    bool applied = true;       // applied at load (the header's flag 1)
     u8 priority = 0;
     u8 layer = 0;              // volumes stack by layer (+4)
     u32 groups = 0;            // wor::RenderSettings::groups
@@ -798,6 +800,8 @@ struct Renderer::Impl {
     bool shadowsDirty = false;
     RenderOptions options;
     std::vector<SettingsSource> sources;
+    // setRenderParams' view; `updated` false: the static mix of the sources applied at load
+    k3d::RenderParamsManager::View renderParams;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
     u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp

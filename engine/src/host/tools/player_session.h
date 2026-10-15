@@ -24,6 +24,7 @@
 #include "io/pad.h"
 #include "k3d/scene.h"
 #include "k3d/effect_modifier.h"
+#include "k3d/render_params_manager.h"
 #include "k3d/texture_projector_manager.h"
 #include "cam/display_interface.h"
 #include "lyn/user_manager.h"
@@ -216,6 +217,9 @@ public:
     // The texture projectors the gamecode made (the effects' decals; k3d/texture_projector_manager.h),
     // for the renderer (render::Renderer::setTextureProjectors), as they are after the last frame.
     std::vector<k3d::TextureProjector> textureProjectors() const { return projectors_.projectors(); }
+    // The render parameters' view 0 (the TV's) after the last frame's update (k3d/render_params_manager.h):
+    // each parameter group's block and cross-fade, for the renderer (render::Renderer::setRenderParams)
+    const k3d::RenderParamsManager::View& renderParams() const { return renderParams_.view(0); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): startSession loads those
     // whose class the gamecode implements into the world, after the kit's managers
     // (wor::Objects::loadLevel; the crouch areas and obstacles). `placed`: every object the level
@@ -416,6 +420,8 @@ private:
     bootEnvironment::Implementation bootEnvironment_;
     lyn::UserManager users_;
     cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
+    // K3D's render parameters: before the objects, whose worlds' blocks register with it
+    k3d::RenderParamsManager renderParams_;
     wor::Objects objects_;
     wor::Loading loading_;  // loading::Interface
     savegame::Files saves_;  // savegame::SaveInterface, outside the repository

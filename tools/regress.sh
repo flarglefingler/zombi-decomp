@@ -441,6 +441,9 @@ TEXTS=(
   "loot_badge_door|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --teleport 10,-33.8,-15.535,60.94,180 --input 60~.;6~E;200~.;6~E;100~.;2~Tab;240~.;60~.;6~E;200~. --every 6000 --loot CasierHaut --doors --interact --drc"
   # the game flow (docs/gameplay/flow/plan.md 2): the session's start, the level scripts' sequences, the missions and their banners
   "flow_session|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 30~. --every 30 --flow"
+  # The render parameters (docs/formats/postprocess.md, Timed cross-fades): the Nightmare's world blocks (2 s fades)
+  # cross-fading from the defaults as the level starts, the kit's applied ones at once
+  "render_params_nightmare|zd_player --wog M00_Nightmare --opening --input 200~. --every 200 --render-params"
   "flow_seq_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 600~. --every 600 --seq"
   "flow_seq_nightmare_zone|zd_player --wog M00_Nightmare --start 46.32,-18.70,1.0,0 --opening --input 120~. --every 120 --seq"
   "missions_nightmare|zd_player --wog M00_Nightmare --opening --input 720~. --every 720 --missions --hud"

@@ -7,7 +7,7 @@
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
-//           [--weather] [--weather-set STATE,T]
+//           [--weather] [--weather-set STATE,T] [--render-params]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -224,6 +224,7 @@ int main(int argc, char** argv) {
     bool breath = false;
     bool anim = false;
     bool interact = false;
+    bool renderParamsLog = false;  // --render-params: each parameter group's block and cross-fade as it changes
     bool reports = false;  // --reports: the puppet DYN's spheres and kept contact reports
     bool hud = false;
     bool doors = false;
@@ -615,6 +616,8 @@ int main(int argc, char** argv) {
             ItemGive g;
             std::sscanf(value().c_str(), "%d,%d,%u", &g.type, &g.count, &g.frame);
             itemGives.push_back(g);
+        } else if (a == "--render-params") {
+            renderParamsLog = true;
         } else if (a == "--interact") {
             interact = true;
         } else if (a == "--reports") {
@@ -1495,6 +1498,7 @@ int main(int argc, char** argv) {
     bool anxiousPlaying = false;
     std::string anxiousSet;
     std::string lastInteract = "|";  // --interact: the prompt and behaviours last seen
+    k3d::RenderParamsManager::View lastRenderParams;  // --render-params: the view last printed
     // --doors: each door's state, angle and progress as the last frame left them; a line whenever
     // they change (a door moving: every frame), the list itself on the first frame
     std::vector<zd_DoorState> lastDoors;
@@ -2192,6 +2196,20 @@ int main(int argc, char** argv) {
                 anxiousInstance = p.anxiousInstance;
                 anxiousPlaying = aon;
             }
+        }
+        if (renderParamsLog) {
+            // The render parameters' view 0 (k3d/render_params_manager.h): a line for each group whose
+            // block or fade changed
+            const k3d::RenderParamsManager::View& v = player.renderParams();
+            for (u32 g = 0; g < k3d::RenderParamsManager::kGroups; ++g) {
+                const k3d::RenderParamsManager::Fade &f = v.fades[g], &o = lastRenderParams.fades[g];
+                if (f.to == o.to && f.from == o.from && f.start == o.start && f.duration == o.duration) continue;
+                if (!f.to && !f.from) continue;  // (the defaults to themselves: nothing shows)
+                auto name = [&](u32 key) { return key ? lib.nameOf(key) : std::string("defaults"); };
+                std::printf("%6u %7.3f render params group %#x %s -> %s over %.2f s (priority %u)\n", frame, frame * dt,
+                            1u << g, name(f.from).c_str(), name(f.to).c_str(), f.duration, v.priority[g]);
+            }
+            lastRenderParams = v;
         }
         if (interact) {
             // A line whenever the prompt or the behaviours change

@@ -278,9 +278,12 @@ struct AIFunctionTable {
     zd_MAT* (*VIS_MaterialGet)(zd_MDF* visual);  // 1758, exe 0x7DB960: the visual's .mat: the .vii's own (vi +0x94), else its visual's (+0x98 +0x14)
     void* zd_unused_1759_1787[29];
     i64 (*ViD_SectoUpdateApply)(const core::Vec3* position, i64 max, i64 unused, u32* previous, i64 previousCount);  // 1788, exe 0x6C9820: the actor's sector list and the world's active counts (0x602340)
-    void* zd_unused_1789_1811[23];
+    void* zd_unused_1789_1797[9];
+    i64 (*WOR_CountGet)();  // 1798, exe 0x6B25F0: the world table's count (PTR_DAT_00D32724 +0x10)
+    void* zd_unused_1799_1811[13];
     zd_MDF* (*WOR_MDFGetByID)(i64 type, i64 id);  // 1812, exe 0x755970: the worlds' own modifier of that class (u16) and ID, the worlds from the last one (0x6CC350 -> 0x6A2900), null for none
-    void* zd_unused_1813_1814[2];
+    zd_MDF* (*WOR_MDFGetByIndex)(i64 world, i64 type, i64 index);  // 1813, exe 0x755AB0: world `world`'s Nth own modifier of that class (u16), null for none (0x6A2980)
+    void* zd_unused_1814_1814[1];
     void (*WOR_PauseApply)(i64 level, i64 unused, i64 now, i64 flag);  // 1815, exe 0x6B3060: the world's pause of level 0 or 1 (0x601720: its objects out of the pass, the physics stopped), at once when now or flag, else at the end of the world's frame (+0x7608)
     void* zd_unused_1816_1821[6];
     void (*WOR_Reinit)();  // 1822, exe 0x6B3650: the world's reinit at the end of its frame (+0x7600; 0x601880: its own modifiers' vt+0x1C and vt+0xCC)
@@ -574,7 +577,9 @@ static_assert(offsetof(AIFunctionTable, VIS_InstanceColorSet) == 1752 * sizeof(v
 static_assert(offsetof(AIFunctionTable, VIS_InstanceExtraSet) == 1756 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_MaterialGet) == 1758 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ViD_SectoUpdateApply) == 1788 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, WOR_CountGet) == 1798 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_MDFGetByID) == 1812 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, WOR_MDFGetByIndex) == 1813 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_PauseApply) == 1815 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_Reinit) == 1822 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, WOR_UnPauseApply) == 1825 * sizeof(void*));

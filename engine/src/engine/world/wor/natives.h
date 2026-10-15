@@ -32,6 +32,11 @@ i64 WOR_PauseIsActive(i64 level, i64 second);
 // 1812, 0x755970 -> 0x6CC350: the worlds' own modifier of that class (the integer's low 16 bits)
 // and ID, null for none (wor::Objects::worldModifierById)
 zd_MDF* WOR_MDFGetByID(i64 type, i64 id);
+// 1798, 0x6B25F0: the world table's count (PTR_DAT_00D32724 +0x10; wor::Objects::worldCount)
+i64 WOR_CountGet();
+// 1813, 0x755AB0 -> 0x6A2980: world `world`'s Nth own modifier of that class (the integer's low 16
+// bits), null for none (wor::Objects::worldModifierAt)
+zd_MDF* WOR_MDFGetByIndex(i64 world, i64 type, i64 index);
 // 0x6CEFA0 (an OBJ_ native on the world): the world's object of that key (DAT_00DB9258 vt+0x28), null
 // when it has none. [I] The level's objects are the scene's until named (docs/deviations.md T22): one
 // the level placed is taken into the world now (wor::Objects::levelObject without the model)
