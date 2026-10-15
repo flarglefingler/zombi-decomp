@@ -704,6 +704,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/zombi_tunning.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template.cpp
   src/gamecode/rabbids/bunny/bunny_actor_player_zombie.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_virucide.cpp
   src/gamecode/rabbids/bunny/ai_spawner_template_methods.cpp
   src/gamecode/rabbids/bunny/horde/ai_horde.cpp
   src/gamecode/rabbids/bunny/horde/ai_horde_methods.cpp

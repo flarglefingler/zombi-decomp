@@ -192,6 +192,16 @@ core::Mat4 Puppet::matrix() const {
     return m;
 }
 
+void Puppet::boneMatrixGet(u32 bone, core::Mat4* m) const {
+    // 0x10273E30
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (ai.SKL_BoneExists(skeleton_, i64(u64(bone))) != 0) {
+        ai.SKL_GlobalGet(skeleton_, i64(u64(bone)), m);
+        return;
+    }
+    object->zd_MatrixGetM44(m);  // vt+0x3C
+}
+
 core::Vec3 Puppet::sight() const { return column(matrix(), 1); }
 core::Vec3 Puppet::right() const { return column(matrix(), 0); }
 core::Vec3 Puppet::up() const { return column(matrix(), 2); }

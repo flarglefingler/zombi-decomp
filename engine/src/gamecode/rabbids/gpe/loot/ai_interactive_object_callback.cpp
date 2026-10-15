@@ -166,6 +166,13 @@ void AI_InteractiveObjectCallback::savedRead() {
     if (const auto index = saves.dialogRead(key)) dialogIndex_ = i32(*index);  // 0x10178150
 }
 
+void AI_InteractiveObjectCallback::partObjectsGet(std::vector<zd_OBJ*>& out) const {
+    // 0x10177860: room made for them (0x100C6960), then each part's object (its reference m_obj
+    // resolved, null when it's gone)
+    out.reserve(out.size() + parts_.size());
+    for (const Part& part : parts_) out.push_back(part.key ? g_ai_EngineInterface->zd_LevelObjectGet(part.key) : nullptr);
+}
+
 i32 AI_InteractiveObjectCallback::itemTotal() const {
     // 0x10177920
     i32 n = 0;

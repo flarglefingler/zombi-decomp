@@ -265,6 +265,10 @@ private:
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
     bool startTrack(SetPlay& sp, u32 slot, bool withDelay);
     void advanceSequence(SetPlay& sp);
+    // A sorted sequence (mode 5) stopped: its set instance's stop (0x5C85F0 -> 0x5E3E20 / 0x5E3CB0)
+    // and the next file its stop flags give once nothing plays (0x5E3CB0)
+    void stopSortedSequence(SetPlay& sp);
+    bool sortedSequenceStopNext(SetPlay& sp);
     Millibel fade(const Instance& inst, const SetPlay& sp) const;
     f32 userSource(const Instance& inst, const UserState& u) const;
     void userEvent(Instance& inst, SetPlay& sp, UserState& u, int event);

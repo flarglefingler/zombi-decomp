@@ -5,6 +5,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/gpe/door_blocker.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
@@ -83,6 +84,25 @@ i32 itemType(i32 item) {
 
 }  // namespace
 
+i32 ScannerPickable::lootScannerType(i32 lootType) {
+    // 0x101D5B10
+    switch (lootType) {
+        case 1: return 0x1C;
+        case 2: case 9: return kZombie;
+        case 3: return 8;
+        case 4: return 6;
+        case 5: return 5;
+        case 6: return 0x1D;
+        case 7: return 7;
+        case 8: return 0x1B;
+        case 10: return 0x21;
+        case 11: return 0x39;
+        case 12: return 0x55;
+        case 13: return 9;
+        default: return 0;
+    }
+}
+
 bool ScannerPickable::cardCode(i32 item) {
     // 0x101E0520
     switch (item) {
@@ -148,12 +168,14 @@ void ScannerPickable::classify() {
                 default: break;
             }
         }
-    } else {
-        // A loot callback (0x10093150, rabbids::AI_InteractiveObjectCallback, class 0x3788BB4A: its
-        // container type +0x58, 1 → 0x1C, 2 / 9 → 1, 3 → 8, 4 → 6, 5 → 5, 6 → 0x1D, 7 → 7, 8 → 0x1B,
-        // 10 → 0x21, 11 → 0x39, 12 → 0x55, 13 → 9): [I] not an AI instance here (docs/deviations.md
-        // T90). A pickup (0x100D9000): its item's type, 0 for one the table doesn't name
-        if (const PickableObject* p = instanceOf<PickableObject>(object)) type_ = itemType(p->inventoryType());
+    } else if (const AI_InteractiveObjectCallback* l = instanceOf<AI_InteractiveObjectCallback>(object)) {
+        // A loot callback (0x10093150, class 0x3788BB4A): its container type (+0x58, m_lootType) by
+        // 0x101D5B10's table, 0 for one it doesn't name (then 2). A zombie's body (2) and the previous
+        // survivor's (9) make a zombie (1): Zombie_Actor's own m_type is 9
+        type_ = lootScannerType(l->lootType());
+    } else if (const PickableObject* p = instanceOf<PickableObject>(object)) {
+        // A pickup (0x100D9000): its item's type, 0 for one the table doesn't name
+        type_ = itemType(p->inventoryType());
     }
     if (type_ == 0) type_ = kDefault;
     if (type_ == 0x4B) {

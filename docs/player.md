@@ -525,12 +525,16 @@ The torch is **on at the start**, on the low beam: `m_displayFlashLight` is 1 in
 The actor's listener runs it after every object applied (Objects and frame order, 4), so it reads the head joint the puppet's after-apply callback cached this frame (`0x10074AE0` ends with `SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex)` into `+0x6D8`, after the IK): no lag.
 
 ```
-if game flags have bit 3, 4 or 8: return                  // pause / cinematic [I]
+if game flags have bit 3, 4 or 8: return                  // the game flow's +0x84: 0x8, the pause
+                                                          // menu 0x10, a load 0x100
 torch.setVisible(true)
 if !PA+0xECE:                                             // no one-shot override
-    off = OffsetPos, rot = OffsetRotations, k = BlendCoef (third person: the *_Third values)
-    R = the first-person puppet's head joint, world matrix (puppet vt+0x94(0), then vt+0xF4:
-        its +0x6D8, SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex) as 0x10074AE0 / 0x1007A850 left it)
+    off = OffsetPos, rot = OffsetRotations, k = BlendCoef (third person: the *_Third values;
+        0x100E0700: the actor's puppet answers for kind 2, vt+0x94(2))
+    R = the actor's puppet's head, world matrix (vt+0x94(0): the puppet itself, 0x10072400; then
+        vt+0xF4): the first person's CamProp1 (+0x6D8, SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex)
+        as 0x10074AE0 / 0x1007A850 left it), the third person's Head (+0x668, 0x1007EEA0, cached at
+        the end of its object pass)
         (fallbacks: the camera object, FUN_100DF330(4), then the actor's own object)
     pos = R.T + R.X·off.x + R.Y·off.y + R.Z·off.z      // each axis ((Y·off.y + X·off.x) + Z·off.z)
     R rotated about its local Z, X, Y by rot            // 0x10024BE0, 0x10024A40, 0x10024B10
@@ -548,6 +552,7 @@ torch.setMatrix(M)                                        // all seven lights sh
   - Third person: (−0.2, 0.5, 0), (0, 0, −0.1), 20.
 - **Lag:** the position doesn't lag. The rotation lags only above 100 fps (at 144 fps it moves 0.69 of the way per frame).
 - **The joint** is `m_HeadFrame_JointIndex` = `0x9FD413BF`, the bone `CamProp1`: the same bone the camera uses (Camera), X right, Y forward, Z up. So the torch sits 0.15 m left, 0.2 m ahead and 0.1 m below the eye, and follows the head animation like the view.
+- **In third person** (the swap makes the third-person puppet the actor's: the backpack's kneel, a loot, the sniper's scope, the deaths and grabs with an attached camera; The swap, above) the torch follows that puppet's **Head** bone (`0x07C159A2`) with the third person's offsets, 0.5 m along its Y, and its fill is the third-person one (k 1 / 5). The engine had taken the first-person puppet only (a third-person puppet gave no frame, so the torch came from the camera object, and no third-person offsets or fill) until 2026-10-15: `player_torch_third` (the kneel: the torch at the kneeling body's head, aimed at the backpack on the floor, the third-person fill 0.32), `inventory_backpack_open`.
 
 ### Intensity, battery and curves (same function) [V]
 
@@ -580,7 +585,10 @@ else:
     (Glitch sound when f crosses 0.01, gated by PA+0xECC, which is only ever written 0: dead)
 active beam: MDF_Setf(spot, 1, base·f); MDF_Setf(fill1st, 1, firstPerson ? base·f : 0);
              MDF_Setf(fill3rd, 1, thirdPerson ? base·f : 0)
-the GamePad's inventory item: FUN_100E2650(round(battery)) (the TV's gauge is the actor's HUD update, 0x100E4220)
+the GamePad's inventory item: FUN_100E2650(round(battery)): the inventory's (application 0xC) slots
+    of the torch on (0x1F7) when one holds it, else off (0x1F6), all get the battery as their count
+    (0x101FA410); a save keeps it and a load gives it back (0x101F9610)
+    (the TV's gauge is the actor's HUD update, 0x100E4220)
 ```
 
 **Curves** are evaluated with `MTH_FloatCurve` (ABI 746); their length comes from `MTH_FloatCurveMaxXGet` (748).
@@ -656,7 +664,7 @@ All of the above but the zombie stimulus (the Glitch sound is dead code, kept as
 
 - **The sounds:** `SetOn` plays item 41 (Off) or 40 (On) through the actor's vt+`0x98` (`PlayableActor::playSound`) into a list of its own, and the puppet plays it with its sound helper (`rabbids::zd_SoundKitPlayer`, How the player plays a sound) on the kits it got from the survivor's sound bank object. The engine's `slib::ai`, `snk::Interface` and `SND_*` natives play them in the sound system (`snd::SlibAi`, `snd::SnkInterface`, `snd/natives.cpp`). `zd_player --torch --sound` prints them: the Off on frame 131 (the tap's release) and the On on frame 221 (the press), both `Gpe_Flashlight_*.set` at −6 dB on bus 11; in the viewer they play live.
 
-Still missing: the GamePad's inventory item (`0x100E2650`), the game flags (pause, cinematics, the sounds' bit 6: read as 0), scripts (`switchFlashLightMode` is there for them), the jammer zombies' curves, the third-person values (the player has no third-person puppet), and the weapons as shadow casters (no weapons yet; the arms don't cast). The untraced parts are in [deviations.md](deviations.md) T12.
+Since 2026-10-15 the game flags are the game flow's (the pause menu's 0x10 and a load's 0x100 hold the torch: its place and lights stay, the battery stands, the Torch action waits; the versus modes' 0x40 silences `SetOn`), and the battery is the torch's count in the inventory (`0x100E2650`; before, the slot kept its load's count, so a save gave back the battery the survivor started with): `player_torch_pause`. The scripts' modes (`Exec_SwitchPlayerFlashLightMode`) and the radar jammers' curves are wired (`trigger_exec_player.cpp`, `bunny_actor_jammer.cpp`). The untraced parts are in [deviations.md](deviations.md) T12.
 
 ## Sounds
 
@@ -730,7 +738,8 @@ if not in water (puppet+0x28C) or depth (+0x294) <= 0.01:
 elif water type (+0x29C) is 0x12 or 0x13: m = depth <= 0.36 ? 22 : depth <= 0.72 ? 18 : 17
 else: m = 18
 play(item, switch Material (4) = m, kit 0)
-if a wet counter ((DAT_1038d7b4+0x84)+0xDC) > 0: also item 14 (PC_Fs_Male_Walk_WetAdd) [I: rain]
+if the actor is the player (m_type 0x15) and the weather ((DAT_1038d7b4+0x84), its state +0xDC) > 0:
+    also item 14 (PC_Fs_Male_Walk_WetAdd) into +0x18C, followed with +0x1CC   // raining, under cover too
 ```
 
 **The ground ray** is `FUN_102A9050` on the `GMatManager`.
@@ -753,7 +762,7 @@ if a wet counter ((DAT_1038d7b4+0x84)+0xDC) > 0: also item 14 (PC_Fs_Male_Walk_W
   From rest the forced step is lost: the puppet's after-apply of that same frame measures no move yet (its DYN applied last frame's zero speed), so the turning-in-place branch resets tStep (known-bugs.md #30); the first step comes one full delay after the body starts moving.
 - **Crouched breathing:** when moving starts while crouched, voice item 15 (`ONO_CROUCH_BREATH_SRVM2`). It stops when not crouched or when the speed drops to ≤ 1e-4.
 - **Landing** (`FUN_100DB340`, the actor's vt+`0x48`, before the controller):
-  - On the ground is the first-person puppet's (its ground timer, vt+`0x164`): a change from the last frame's (`+0xC68`) starts the air time (`+0xC6C`) on leaving the ground, else it counts (at most 3600 s).
+  - On the ground is the actor's puppet's (vt+`0x94(0)`: the first person's, the third person's while the swap has it in, the kneel, a loot, the scope; its ground timer, vt+`0x164`, `0x10274000` for both): a change from the last frame's (`+0xC68`) starts the air time (`+0xC6C`) on leaving the ground, else it counts (at most 3600 s).
   - On touchdown it casts `GroundRay(pos, down)` from the **actor's** object (pos + 0.5 → pos − 1.0, the puppet ignored); the actor's object follows the puppet after every frame (Objects and frame order, 6), so it's the puppet's position after last frame's move.
   - If the air time is over 0.25 s and `+0xC70` is set:
     1. a separate rumble/shake (`FUN_100E31B0(0xC, 2, −2, 0)`) [I];
@@ -799,7 +808,7 @@ else:       vt+0x98(item, +0xC38, no switch, kit 1)          // not restarted wh
 - **Running** is the puppet's gait (its vt+0x90 `0x100DF6B0` returns the puppet itself, vt+0x1A4 reads `+0x2B0`): the run behaviour sets 1 on entry, the others 0 (Movement). The first frame of a sprint has no breath; the next one starts it.
 - **The run breath** (`ONO_RUN_BREATH_M*.smp` → `ONO_RUN_BREATH_NORM_M1.set` for `PC_Male_Gen_01`): play mode 6 (random sequence) over 6 files, loop region 0..5, forever, so one instance breathes on until the list is stopped. Its user insert reads instance parameter 5 through `Vol_Stamina.crv` (`7F0010D5`): −100 dB at st = 1 (silent as a sprint starts), −18.8 dB at 0.94, −13.6 at 0.88, −8.3 at 0.75, −2.6 at 0.50, −0.7 at 0.25, −0.2 at 0.19, 0 at 0.13 and below (as the engine evaluates it). After a sprint the refill branch keeps it (it still plays), fading as the stamina refills, until the stamina is full and the list is stopped.
 - **The recovery breath** (`ONO_RUN_BREATREC_SRVM*.smp` → `ONO_RUN_BREATREC_NORM_SRVM1.set`): mode 6 over 4 files (STOP and LOOP takes), loop region 0..0 once; no user insert on parameter 5. It replaces the run breath on the frame after the stamina empties, restarts whenever it ends while low, and once the low flag clears plays on while it plays.
-- **Running into a wall** (the running branch): once per contact, when the first-person puppet's DYN (vt+0x94(0), `+0x1F8`) had a wall report in its last apply (`DYN_HasWallReport`), the newest wall report's normal (`DYN_ReportGetV`(dyn, 0, 1, 0)) · its object's sight (vt+0x2C) is below −0.95 and its point (field 3) is more than 0.3 m above its object's position (vt+0x18): voice item 1 (`ONO_RUN_COLLISION_SRVM*.smp`) into a local tracked list (`0x1000D3F0(0, 0)`), and the latch `+0xC50` is set. A running frame without a wall report clears it, and so does the refill branch.
+- **Running into a wall** (the running branch): once per contact, when the actor's puppet's DYN (vt+0x94(0), `+0x1F8`: either person's) had a wall report in its last apply (`DYN_HasWallReport`), the newest wall report's normal (`DYN_ReportGetV`(dyn, 0, 1, 0)) · its object's sight (vt+0x2C) is below −0.95 and its point (field 3) is more than 0.3 m above its object's position (vt+0x18): voice item 1 (`ONO_RUN_COLLISION_SRVM*.smp`) into a local tracked list (`0x1000D3F0(0, 0)`), and the latch `+0xC50` is set. A running frame without a wall report clears it, and so does the refill branch.
 
 **Normal or panic.** Every voice ("ONO") multi-player switches on **MC_State** (variable 7, global): 0 Normal, 1 Stress (the panic sets). The enemy manager (`0x10292D70`, every frame before the objects) sets it on every update: Stress while a registered zombie that is aware (state 1: it has detected a player, perceives a stimulus from an entity, or a last known position) or attacking (state 2: it holds the player's grabber or puncher slot) is within **`ms_StressMusicZombieDistance` (30 m, 3D)** of player 0, else Normal (`m_AggressiveRadius` / `m_NormalRadius` aren't this radius). The same function sets [gameplay/zombies.md](gameplay/zombies.md) 5.9:
 - global 1 (`0x97`): the distance to the nearest such zombie within 2 m of height; when there's none it isn't written for 3 s, then eases toward 100 at k = clamp(0.8·dt) per frame. The Safe House buzz's `VolZmbDist` insert reads it.
@@ -822,9 +831,11 @@ Its multi-player plays the set and the scene mix `Smx_NoMoreLife_HeartBeat.smx`,
 
 **Health** [V]: `+0x1B4` is `rabbids::Actor::m_Health` (registration `0x10256C30`), `+0x2C0` its maximum (not a reflected field). The player's init (`0x100E72C0`) sets the maximum to `m_HealthMax_Story` (**100** in `PC_Actor.reflx`; the class has 200) and the health to it; health 0 is death (behaviour 2). So the heartbeat starts **at 20** (20 × (1 / 100) rounds just under 0.2 in floats: [gameplay/melee.md](gameplay/melee.md) 7.3). What lowers it: a zombie's punch (20 × the difficulty's coefficient), its bite (110), the fall damage, scripts ([gameplay/melee.md](gameplay/melee.md) 7).
 
-**In the engine** (`rabbids/player/playable_actor/playable_actor_health.cpp`): the heartbeat as above, with the actor's health ([gameplay/melee.md](gameplay/melee.md) 7) and the fall damage (`0x100E77D0`: `Collision_GroundPaf.crv` of the fall's height, 0 below 3.75 m; a paf of type `0x400000` sent through `0x10010780` by `0x100DB340` on each frame on the ground, between the landing and the Entity's update, which then resets the fall's reference). The zombies' punches (pafs of type `0x1008001`) and bites (the health set directly, all of it when lethal) lower it since zombies package 9. `zd_player --paf` sends the player pafs to check it (Tools).
+**In the engine** (`rabbids/player/playable_actor/playable_actor_health.cpp`): the heartbeat as above, with the actor's health ([gameplay/melee.md](gameplay/melee.md) 7) and the fall damage (`0x100E77D0`: `Collision_GroundPaf.crv` of the fall's height, 0 below 3.75 m; a paf of type `0x400000` sent through `0x10010780` to the rank-0 modifier of the actor's puppet (vt+`0x94(0)`, either person's) by `0x100DB340` on each frame on the ground, between the landing and the Entity's update, which then resets the fall's reference). The zombies' punches (pafs of type `0x1008001`) and bites (the health set directly, all of it when lethal) lower it since zombies package 9. `zd_player --paf` sends the player pafs to check it (Tools).
 
-**Being attacked** [V] (`rabbids/player/playable_actor/playable_actor_attacked.cpp`; [gameplay/zombies.md](gameplay/zombies.md) 4.4): a zombie that prepares a grab or a punch holds the player's grabber or puncher slot (`+0xE50` / `+0xE54`, object references); another may attack only when the player isn't held (`+0xE4F`), the slots are free or its own, the time since the last grab (`+0xE60`, counted every frame from the init's `m_TimeAfterGrab_Invicibility`, 0.9 s) has passed that invincibility, and the first-person puppet takes pafs (`0x100DCF70`). The prepares open the dodge's window (`0x100E3130`: `+0xE4D`, the HUD's "Avoid" text with icon 4 for device type 1, else 5) and close it (`0x100DF170`); a dodge in it (`+0xE4C`) is taken at the decision (`0x100DF320`). A grab's paired action (`0x3D`) excludes the soft collision's bits 6 while it runs, and its exit after the bites and the throw-offs raises the weapon, releases the grabber, puts **the grab's level** (`+0xE5C`) up one (at most `m_grabBiteParams`' last; GrabBiteParams `0x100E8440`) and the time since the last grab to 0; the update (`0x100DB340`, after the invincibility's countdown) takes the level down one once that time passes the level's `m_timeToReturnToPreviousLevel` while the player may be attacked, and holds the hit screen's time at 10 while the level has `m_displayBloodScreen`. `PC_Actor.reflx` has one level (2 s, no blood screen), so the level stays 0 [V data].
+Until 2026-10-15 these took the first-person puppet only (a cast of vt+`0x94(0)`'s answer): in third person the landing read "in the air", so a return from more than 0.25 s in third person (the kneel, a loot, the scope, a door's bar, a barricade, a hack) played `Land_Concrete`; the pafs' immunity, the fall's damage, the wall's report, the interactions' line of sight and the hand-to-hand weapon's pitch skipped the third person's puppet, and the backpack's end left the view's pitch as the kneel had it (`player_kneel_return`).
+
+**Being attacked** [V] (`rabbids/player/playable_actor/playable_actor_attacked.cpp`; [gameplay/zombies.md](gameplay/zombies.md) 4.4): a zombie that prepares a grab or a punch holds the player's grabber or puncher slot (`+0xE50` / `+0xE54`, object references); another may attack only when the player isn't held (`+0xE4F`), the slots are free or its own, the time since the last grab (`+0xE60`, counted every frame from the init's `m_TimeAfterGrab_Invicibility`, 0.9 s) has passed that invincibility, and the actor's puppet (vt+`0x94(0)`: the first person's, or the third person's while the swap has it in) takes pafs (`0x100DCF70`, `0x10273FC0`). The prepares open the dodge's window (`0x100E3130`: `+0xE4D`, the HUD's "Avoid" text with icon 4 for device type 1, else 5) and close it (`0x100DF170`); a dodge in it (`+0xE4C`) is taken at the decision (`0x100DF320`). A grab's paired action (`0x3D`) excludes the soft collision's bits 6 while it runs, and its exit after the bites and the throw-offs raises the weapon, releases the grabber, puts **the grab's level** (`+0xE5C`) up one (at most `m_grabBiteParams`' last; GrabBiteParams `0x100E8440`) and the time since the last grab to 0; the update (`0x100DB340`, after the invincibility's countdown) takes the level down one once that time passes the level's `m_timeToReturnToPreviousLevel` while the player may be attacked, and holds the hit screen's time at 10 while the level has `m_displayBloodScreen`. `PC_Actor.reflx` has one level (2 s, no blood screen), so the level stays 0 [V data].
 
 ### Safe House resources
 
@@ -947,7 +958,7 @@ User-insert source 2 is the instance's own speed (its position's change per seco
 8. **The `.reflx`-over-`.rflxi` merge.** Inferred from missing fields; the loader isn't traced.
 9. ~~**Mesh-collision materials** (`0x645540`): which `.mat` (the collision object's or the visual's) and how `0x6457C0` maps a triangle to an element.~~ Answered (Footsteps, [formats/motion.md](formats/motion.md) 3.1): the hit body's MOTION component's own `.mat`, by the `.geo` element of the hit triangle (the triangles numbered across the elements, `0x6456A0`; the element's u16 at +4, `0x6457C0`); with the default mask the level art's render meshes (group 7), not the LD surfaces (group 0) [I: the library's mask test]. Left: the library's filter test itself and its hit order.
 10. ~~A switch value without a child.~~ Answered: the switch multi-player starts no child (`0x5DB050`: `0x5EB9F0` returns −1), so a walk or run step on Material 50 NONE (one Safe House floor, `LA_Grd_LoU_DirtBandsTile01_DA`) is silent; the land switch maps 50 to `HOLE_For_SmpSwitch.set`, which has no playable file, so landing is silent too ([formats/sound.md](formats/sound.md), Multi-players).
-11. **Unknowns:** ~~instance parameter 10 set on every puppet sound~~ (the helmet: it muffles the zombie voices' sets to a 1.5 kHz low-pass, [formats/sound.md](formats/sound.md), User inserts); flag `0x10000` on the spots; the wet-add counter.
+11. **Unknowns:** ~~instance parameter 10 set on every puppet sound~~ (the helmet: it muffles the zombie voices' sets to a 1.5 kHz low-pass, [formats/sound.md](formats/sound.md), User inserts); flag `0x10000` on the spots; ~~the wet-add counter~~ (the weather's state, `+0xDC` of the AI manager's `+0x84`: [gameplay/weather.md](gameplay/weather.md) 2).
 12. **Buzz and Glitch:** whether scripts start them; they're dead in the player code.
 13. **The torch's shadow casters:** whether the weapons cast into its map. (The arms don't and the lower body does when shown: Flashlight, Shadow. Its update order is answered: the end of the object pass, no lag; Objects and frame order, 4.)
 

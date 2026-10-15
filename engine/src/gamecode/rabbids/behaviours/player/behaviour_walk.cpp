@@ -26,8 +26,10 @@ i32 zd_BehaviourWalk::update(f32 dt, bool abort) {
     } else if (firstMoveTimer_ <= 0.0f && firstMoveTimer_ != 0.0f) {
         zd_SoundInstanceList list{{0}, 0};  // 0x1000D3F0
         a.playSound(69, list, -1, -1, 0);
-        // (0x10100CC0 writes the puppet's +0x7B8 / +0x7BC when it's the first-person one)
-        if (HumanPuppet* p = a.puppet(); p && p->puppetOfType(1) == p) static_cast<HumanPuppetFPS*>(p)->footstepForce();
+        // (0x10100CC0 writes +0x7B8 / +0x7BC of the actor's puppet's kind 1, vt+0x94(1): the first
+        // person's, when there's one)
+        if (HumanPuppet* p = a.puppet())
+            if (auto* first = dynamic_cast<HumanPuppetFPS*>(p->puppetOfKind(1))) first->footstepForce();
         firstMoveTimer_ = 0.0f;
     }
     // The crouched breath: in a crouch area (vt+0x134), voice item 15 on the frame of the first

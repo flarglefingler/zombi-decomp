@@ -8,6 +8,7 @@
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/viewport_manager.h"
+#include "rabbids/managers/weather_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
@@ -141,6 +142,10 @@ std::string APPAim::name() const {
 void APPAim::activeSet(bool on) {
     // 0x101DB490: turn the base application on/off, then begin/clear the sniper's scope state.
     DRCApplication::activeSet(on);
+    // Its last call, in every mode: the weather's DRC rain gate (0x102B8A60), the rain around the
+    // slot-1 camera (docs/gameplay/weather.md 3.1); nothing else here touches the weather, so it's
+    // made here, before the modes' returns
+    if (WeatherManager* weather = WeatherManager::instance()) weather->drcGateSet(on);
     scanTime_ = 0.0f;  // +0x3A0
     if (on) {
         // (the kick's time and flag cleared, +0x1DC / +0x1DA)
@@ -353,15 +358,21 @@ std::string APPAim::itemName(i32 type, bool matchup) const {
         // 0x101D56A0: the first matchup of the item type, its scanner pickable type's name (0x101DB050
         // without its own matchup)
         for (const Matchup& m : matchups_)
-            if (m.inventoryItemType == type) return entityName(m.scannerPickableType);
+            if (m.inventoryItemType == type) return entityName(m.scannerPickableType, false);
     }
     return "UNKNOWN SCANNED ITEM !!!";
 }
 
-std::string APPAim::entityName(i32 type) const {
-    // 0x101DB050 (its second argument 0)
+std::string APPAim::entityName(i32 type, bool matchup) const {
+    // 0x101DB050: the first entry of the type
     for (const Entry& e : entities_)
         if (e.type == type) return text(0, e.rank);
+    if (matchup) {
+        // 0x101D5E80: the first matchup of the scanner type, its item's name (0x101DACA0 without its
+        // own matchup)
+        i32 item = -1;
+        if (matchupItem(type, &item)) return itemName(item, false);
+    }
     return "UNKNOWN SCANNED ENTITY !!!";
 }
 

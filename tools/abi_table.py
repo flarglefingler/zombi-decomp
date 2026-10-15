@@ -194,7 +194,11 @@ ENTRIES = [
     (1062, 'void', 'zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight',
      "the object's axes from a banking and a sight (0xB63390: Z the banking, Y the sight, X = Y x Z, Y = Z x X), its position kept "
      "(0x62FA40)", None),
-    (1066, 'void', 'zd_OBJ* object, i64 apply', 'the object applies or not (control bit 8)', None),
+    (1145, 'void', 'zd_OBJ* object, f32 x, f32 y, f32 z',
+     "the object's scale (its script 0x6D2900): with a scale already, or one neither 0 nor 1, the drawn matrix "
+     "diag(x, y, z) times the rotation, which the rotation sets keep (0x62FB10 -> 0x62FD60; within 1e-4 of 1 the "
+     "scale goes)", '0x6D2AC0'),
+    (1066,'void', 'zd_OBJ* object, i64 apply', 'the object applies or not (control bit 8)', None),
     (1068, 'void', 'zd_OBJ* object, i64 on', 'the object keeps an old transform (run-time control bit 0x100, 0x62E600)', None),
     (1069, 'void', 'zd_OBJ* object, i64 render', 'the object renders or not (control bit 0x20, 0x63E620)', None),
     (1070, 'void', 'zd_OBJ* object, i64 set, i64 clear',

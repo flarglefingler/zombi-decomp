@@ -7,9 +7,29 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 
 namespace rabbids {
+
+void EnemyManager::zonesRebuild() {
+    // 0x10292A50
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zones_.clear();
+    const i64 n = ai.LST_ObjectNbGet(7, 0) & 0xFF;
+    for (i64 i = 0; i < n; ++i) {
+        zd_OBJ* o = ai.LST_ObjectGet(7, 0, i, 0);
+        zones_.push_back({o ? ai.OBJ_ObjRefGet(o) : nullptr, o ? ai.OBJ_MDFGet(o, 0x13, 0) : nullptr});
+    }
+}
+
+bool EnemyManager::inZone(core::Vec3 position) const {
+    // 0x10291840: the first zone whose object lives, with a zone that holds the position
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    for (const Zone& z : zones_)
+        if (z.ref && ai.SCR_ObjRefResolve(z.ref) && z.zde && ai.ZDE_OverlapBvPos(z.zde, &position) != 0) return true;
+    return false;
+}
 
 void EnemyManager::actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const {
     // 0x10291D10
@@ -23,6 +43,31 @@ void EnemyManager::actorsWithin(core::Vec3 position, f32 range, std::vector<Enti
         const core::Vec3 p = a->object->zd_PosGet();
         if ((position.x - p.x) * (position.x - p.x) + (position.y - p.y) * (position.y - p.y) < r2) out.push_back(a);
     }
+}
+
+void EnemyManager::entitiesOfType(i32 type, std::vector<Entity*>& out) const {
+    // 0x10291E90
+    out.clear();
+    out.reserve(4);
+    for (const Enemy& e : alive_) {
+        if (!e.modifier) continue;
+        auto* en = dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(e.modifier));
+        if (en && en->type() == type) out.push_back(en);
+    }
+}
+
+void EnemyManager::deadActorsAppend(std::vector<Entity*>& out) const {
+    // 0x10291550
+    for (const Enemy& e : dead_)
+        if (e.modifier)
+            if (auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier))) out.push_back(a);
+}
+
+void EnemyManager::cadaverActorsAppend(std::vector<Entity*>& out) const {
+    // 0x10291480
+    for (const Enemy& e : cadavers_)
+        if (e.modifier)
+            if (auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier))) out.push_back(a);
 }
 
 Entity* EnemyManager::nearest(core::Vec3 position, f32* distance, bool) const {
@@ -129,17 +174,19 @@ void EnemyManager::cadaversUpdate() {
 }
 
 void EnemyManager::update(f32 dt) {
-    // 0x10292D70. [I] Not mirrored: the Freaks' preload (+0x23C, +0x294), the zones list (+0x13C:
-    // empty, so nobody is in a zone, +0x310), the many-enemies latch (+0x128: set above 7 alive,
-    // cleared once all are dead; nothing here reads it), the debug texts; the weapon level (switch
-    // 9) is 0: the player's weapon (+0xDE0) isn't read here
+    // 0x10292D70. [I] Not mirrored: the Freaks' preload (+0x23C, +0x294), the many-enemies latch
+    // (+0x128: set above 7 alive, cleared once all are dead; nothing here reads it), the debug texts;
+    // the weapon level (switch 9) is 0: the player's weapon (+0xDE0) isn't read here
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     core::Vec3 pp{};
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* p0 = pm ? pm->slot(0) : nullptr;
     const bool players = p0 && p0->state == 0 && p0->actor;  // 0x102DB610
-    if (players) pp = p0->actor->object->zd_PosGet();
+    if (players) {
+        pp = p0->actor->object->zd_PosGet();
+        p0->actor->underWaterCurtainSet(inZone(pp));  // +0x310 (0x10291840)
+    }
     maxState_ = 0;
     f32 nearest = 100.0f;
     i32 threats = 0;
@@ -154,6 +201,13 @@ void EnemyManager::update(f32 dt) {
         }
         e.position = o->zd_PosGet();
         Actor* m = e.modifier ? dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier)) : nullptr;
+        // Under a water curtain (+0x310, 0x10291840 at the entry's position): tested while alive
+        // (+0x1B4 > 0), or dead while the main puppet (vt+0x94(0)) isn't of category 2 (0x102720B0);
+        // else not
+        if (m) {
+            Puppet* main = m->puppet() ? m->puppet()->puppetOfKind(0) : nullptr;
+            m->underWaterCurtainSet((m->alive() || (main && !main->category(2))) && inZone(e.position));
+        }
         // Alive, or (vt+0x180: [I] false) a jammer whose death isn't handled yet (0x10098320)
         const auto* bunny = dynamic_cast<const BunnyActor*>(m);
         if (m && (m->alive() || (bunny && bunny->jammerAlive()))) {
@@ -214,9 +268,11 @@ EnemyManager::~EnemyManager() {
 
 void EnemyManager::zd_Init() {
     if (AIManager* m = AIManager::instance()) m->enemiesSet(this);
-    // (0x10292110's part, the reset: +0x298 = 0, +0x29C = physics::Interface vt+0x10C)
+    // (0x10292110's part, the reset: +0x298 = 0, +0x29C = physics::Interface vt+0x10C, and its end:
+    // the zones list, 0x10292A50)
     ragdolls_ = 0;
     ragdollMax_ = g_physics_Interface->zd_RagdollMaxCountGet();
+    zonesRebuild();
 }
 
 EnemyManager* EnemyManager::instance() {

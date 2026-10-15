@@ -1,0 +1,60 @@
+// rabbids::BunnyActor's virucide (+0xEB0): which zombies carry it. A plain zombie's spawn rolls it
+// once a player with an inventory holds the auto-injector (0x10097840); a spawner's
+// m_VirucidePolicy forces it (1, the doctor) or rules it out (2). The Prepper pad's scanner lights
+// the carriers green (their Shape_Manager's Virucide channels, rabbids/drc/app_aim_scanner.cpp,
+// rabbids/gpe/scanner/scanner_pickable_result.cpp). docs/gameplay/zombie_types.md 13.
+#include "rabbids/bunny/bunny_actor.h"
+
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/app_quest_items.h"
+#include "rabbids/flow/flow_log.h"
+#include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/enemy_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/random.h"
+
+namespace rabbids {
+
+namespace {
+constexpr i32 kAutoInjector = 0x1FB;  // item 507
+}  // namespace
+
+void BunnyActor::virucideRoll() {
+    // 0x10097840
+#pragma clang fp contract(off)
+    // The players list's local players' actors (0x102DB610(…, 4): a player of state 0 with an actor),
+    // the first of them with an inventory (+0xDB0)
+    PlayerManager* pm = PlayerManager::instance();
+    const PlayableActor* first = nullptr;
+    i32 found = 0;
+    for (u32 i = 0; pm && i < 4; i++) {
+        const zd_Player* p = pm->player(i);
+        if (!p || p->state != 0 || !p->actor) continue;
+        if (found == 0) first = p->actor;
+        found++;
+    }
+    if (found == 0 || !first || !first->inventory()) return;
+    virucideRolled_ = true;  // +0xEE0
+    // Not for a special zombie (0x10054120)
+    if (special()) return;
+    // The DRC manager's inventory (12) and quest items (20) applications (0x102AABF0): the quest
+    // items must hold the auto-injector (0x10210BE0(0x1FB))
+    DRCManager* drc = DRCManager::instance();
+    AppInventory* inventory = drc ? drc->inventory() : nullptr;
+    const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+    if (!quest || !quest->has(kAutoInjector)) return;
+    // The chance: m_StartProbaIfAutoInjectorFull (+0xC8C) while the auto-injector holds a dose (its
+    // count, 0x101F6E30), else m_StartProbaIfAutoInjectorEmpty (+0xC90) + m_StartProbaByZombie
+    // (+0xC94) × the enemy manager's registrations since the last carrier (+0x278)
+    f32 chance = startProbaFull_;
+    EnemyManager* em = EnemyManager::instance();  // 0x1002FC90: the AI manager's +0x54
+    if (!inventory || inventory->countOf(kAutoInjector) == 0)
+        chance = f32(i32(em ? em->registrations() : 0)) * startProbaByZombie_ + startProbaEmpty_;
+    // A carrier when the chance is above the random table's next value; the count starts again
+    virucide_ = g_zd_RandomTable.next() < chance;
+    if (virucide_ && em) em->registrationsReset();
+    if (virucide_) zd_ScannerLog(8, object, 0);  // (tools)
+}
+
+}  // namespace rabbids

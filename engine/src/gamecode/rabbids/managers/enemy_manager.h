@@ -70,6 +70,13 @@ public:
     // test, [I] C++'s here) whose object is within `range` of `position` horizontally, into `out`
     // (emptied first)
     void actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const;
+    // 0x10291E90(type, out): `out` emptied (room for 4), then the alive entries' AI instances that are
+    // rabbids::Entities (hash 0x4C7B0298) of that m_type (+0x54: 9 the zombies)
+    void entitiesOfType(i32 type, std::vector<Entity*>& out) const;
+    // 0x10291550 / 0x10291480: the dead's (+0x174) / the cadavers' (+0x184) AI instances that are
+    // rabbids::Actors (hash 0xF3DCCF95) appended to `out`
+    void deadActorsAppend(std::vector<Entity*>& out) const;
+    void cadaverActorsAppend(std::vector<Entity*>& out) const;
     // 0x10291FC0(position, &distance, any): the alive entry's rabbids::Actor nearest to `position`
     // horizontally (with `any`, else only those whose vt+0x10C is false: the zombies' 0x1000B910
     // always is) and its distance; null and FLT_MAX without one
@@ -77,6 +84,16 @@ public:
 
     // vt+0x4C (0x10292D70)
     void update(f32 dt);
+
+    // 0x10292A50 (the reset 0x10292110's end, and the loading manager's 0x10284D70 once a streamed
+    // load commits): the zones list (+0x13C, count +0x140) made again from LST list 7 (its count &
+    // 0xFF): each object's handle and its zone (OBJ_MDFGet class 19), null without one. The shipped
+    // list-7 objects are the LD_ZDE_FlashUnderwater zones of MBukPaBRQ_Topo_LD and Thames_Mission_Gen
+    // (the water curtains, docs/gameplay/weather.md 2)
+    void zonesRebuild();
+    // 0x10291840: the position in one of the zones of a live object (ZDE_OverlapBvPos), in order
+    bool inZone(core::Vec3 position) const;
+    size_t zoneCount() const { return zones_.size(); }
 
     const std::vector<Enemy>& alive() const { return alive_; }  // +0x164
     i32 maxState() const { return maxState_; }          // +0x274
@@ -86,6 +103,8 @@ public:
     i32 threats() const { return threats_; }
     i32 typeCount(i32 type) const { return type >= 0 && type < 32 ? typeCounts_[type] : 0; }  // +0x194
     u32 registrations() const { return registrations_; }  // +0x278
+    // A zombie took the virucide (0x10097840): the registrations counted again from 0
+    void registrationsReset() { registrations_ = 0; }
     // The ragdolls: how many run (+0x298) and the cap (+0x29C, physics::Interface vt+0x10C's
     // RagdollMaxCount, read by the reset 0x10292110), which the puppets' 0x10276530 compare
     u32 ragdolls() const { return ragdolls_; }
@@ -110,6 +129,11 @@ private:
     // without an actor compares first. [I] Past 32 entries the introsort's partitions aren't
     // mirrored (the insertion sort's order is kept)
     void cadaversSort();
+    struct Zone {
+        zd_OBJRef* ref = nullptr;
+        zd_MDF* zde = nullptr;
+    };
+    std::vector<Zone> zones_;     // +0x13C
     u32 maxCadavers_ = 8;         // +0x30 ms_MaxCadaverCount
     u32 maxNonCheapCadavers_ = 2; // +0x34 ms_MaxNonCheapCadaverCount
     f32 stressDistance_ = 30;   // +0x38 ms_StressMusicZombieDistance

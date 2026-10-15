@@ -1131,6 +1131,8 @@ int main(int argc, char** argv) {
                     case 4: return core::format("scanner %s (type %#x) state %d", name.c_str(), e.b, e.c);
                     case 5: return core::format("scanner %s hack armed", name.c_str());
                     case 6: return core::format("scanner %s hacked", name.c_str());
+                    case 7: return core::format("scanner %s lit green (%s)", name.c_str(), e.b ? "analysed" : "opening");
+                    case 8: return core::format("zombie %s carries the virucide (%s)", name.c_str(), e.b ? "its policy" : "the roll");
                     default: return "";
                 }
             }
@@ -2364,11 +2366,20 @@ int main(int argc, char** argv) {
                             w.cone, w.inside, w.cameraRainSerial, int(w.cameraRainRendered),
                             w.cameraRainActiveLayers, w.cameraRainGroups, w.coneLightAlpha, w.coneHeavyAlpha,
                             w.onLensEmitterMask);
+                // (the DRC cone's own line while its gate is on or it renders)
+                if (w.drcGate || w.drcRendered)
+                    std::printf("%6u %7.3f weather drc gate %d rendered %d layers %d scale %.3f\n", frame, frame * dt,
+                                int(w.drcGate), int(w.drcRendered), w.drcActiveLayers, w.drcScale);
                 if (zombies)
                     for (const zd_ZombieState& z : player.zombies())
-                        if (z.status >= 0 && zombieShown(z))
+                        if (z.status >= 0 && zombieShown(z)) {
                             std::printf("%6u %7.3f zombie %s rain channel %d exposed %d fx %d\n", frame, frame * dt,
                                         objName(z.spawner).c_str(), z.rainChannel, z.rainVisible ? 1 : 0, z.rainFxCount);
+                            // (its own line while it's under a water curtain or has the copies)
+                            if (z.underWaterCurtain || z.curtainOn)
+                                std::printf("%6u %7.3f zombie %s water curtain %d copies %d\n", frame, frame * dt,
+                                            objName(z.spawner).c_str(), z.underWaterCurtain ? 1 : 0, z.curtainFxCount);
+                        }
             }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())

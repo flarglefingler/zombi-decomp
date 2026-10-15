@@ -7,7 +7,7 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/curves.h"
-#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/gpe/interactive_template.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"
@@ -197,8 +197,8 @@ void InteractiveObjectsManager::update(f32) {
                     if (!(hA >= sAng) && !force) continue;
                 }
                 // The line of sight (0x1003C1C0 .. 0x1003C1F0): a ray from P along D in world 0, one
-                // hit, query mask 1, the player's body, the template's exclusions and its own object
-                // ignored; a hit hides it
+                // hit, query mask 1, the player's body (its actor's puppet's kind 0, vt+0x94(0): either
+                // person's), the template's exclusions and its own object ignored; a hit hides it
                 bool visible = true;
                 if (t->lineOfSight()) {
                     physics::Interface& phys = *g_physics_Interface;
@@ -206,7 +206,7 @@ void InteractiveObjectsManager::update(f32) {
                     physics::zd_QueryParams* params = phys.zd_QueryParamsNew();
                     ray->zd_Set(&P, &D);
                     if (HumanPuppet* puppet = actor->puppet())
-                        if (const HumanPuppetFPS* fp = puppet->puppetOfType(0)) params->zd_IgnoreObject(fp->object);
+                        if (const Puppet* first = puppet->puppetOfKind(0)) params->zd_IgnoreObject(first->object);
                     for (i32 i = 0, n = t->ignoredCount(); i < n; i++) params->zd_IgnoreObject(t->ignored(i));
                     params->zd_QueryMaskSet(1, 0);
                     physics::zd_World* world = phys.zd_WorldGet(0);  // 0x1003CAA0

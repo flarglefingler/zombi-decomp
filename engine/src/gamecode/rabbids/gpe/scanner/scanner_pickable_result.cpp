@@ -4,7 +4,11 @@
 #include "rabbids/gpe/door.h"
 #include "rabbids/gpe/door_blocker.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/flow/flow_log.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/shape_manager.h"
+#include "rabbids/puppet/puppet.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/mat_anim_group.h"
 
@@ -30,11 +34,20 @@ bool ScannerPickable::result(zd_OBJ* target) {
     }
     if (!APPAim::blockerType(type)) {
         switch (type) {
-            case kZombie:
-                // A zombie's (0x10140E70) with a virucide (0x100974D0): its Shape_Manager's channels 0x20
-                // and 0x21 on (0x1027B550(0x20 / 0x21, 1, 0x7F)). [I] The virucide isn't mirrored
-                // (docs/deviations.md T90)
+            case kZombie: {
+                // The target's rabbids::Puppet (0x10140E70; the target is the body puppet's object) whose
+                // actor (+0xBC) carries the virucide (0x100974D0): its object's Shape_Manager (0x100717C0)
+                // channels 0x20 and 0x21 on (0x1027B550(…, 1, 0x7F)), the carrier lit green
+                Puppet* body = target ? instanceOf<Puppet>(target) : nullptr;
+                const BunnyActor* carrier = body ? dynamic_cast<const BunnyActor*>(body->entity()) : nullptr;
+                if (carrier && carrier->virucide())
+                    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object)) {
+                        shapes->channelSet(0x20, true, 0x7F);
+                        shapes->channelSet(0x21, true, 0x7F);
+                        zd_ScannerLog(7, carrier->object, 1);  // (tools)
+                    }
                 break;
+            }
             case kLoot:
                 // A loot's (0x101D4860, 0x1017FBF0): [I] the containers aren't mirrored
                 break;

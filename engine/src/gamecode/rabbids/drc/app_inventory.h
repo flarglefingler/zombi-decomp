@@ -146,6 +146,14 @@ public:
     // 0 naked or without it), else over the slots in use and the holsters. ([I] The map pieces'
     // is the macro map's, 0x1021A260, which isn't mirrored: 0)
     i32 countOf(i32 type) const;
+    // 0x101F6B20 for the torch (0x100E2650): the slot of `type` from the equipped one (findSlot)
+    i32 slotFind(i32 type, bool forward) const { return findSlot(type, forward); }
+    // 0x101FA410: every slot (of the 30) holding `type` given `count` (none for −1)
+    void countSet(i32 type, i32 count) {
+        if (type == -1) return;
+        for (Slot& s : slots_)
+            if (s.type == type) s.count = count;
+    }
     // 0x101F94C0 (app_inventory_remove.cpp): an item used up taken off: a quest item off the quest
     // items' application, another's slot (from the equipped one forward) emptied
     void itemRemove(i32 type);

@@ -5,7 +5,7 @@
 // running into a wall; and the anxious voice a chasing zombie asks for. docs/player.md, Stamina and
 // breathing.
 
-#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 
@@ -60,12 +60,12 @@ void PlayableActor::breathe() {
 
 void PlayableActor::runCollision() {
     // 0x100E0D60's running branch: once per contact (+0xC50, cleared on a frame without a wall
-    // report), when the first-person puppet's DYN (vt+0x94(0), +0x1F8) reported a wall in its last
-    // apply that it runs into head-on (the newest wall report's normal · its object's sight,
+    // report), when the actor's puppet's DYN (vt+0x94(0), +0x1F8: either person's) reported a wall
+    // in its last apply that it runs into head-on (the newest wall report's normal · its object's sight,
     // vt+0x2C, below −0.95) at more than 0.3 m above its feet (the report's point, less its
     // object's position, vt+0x18), voice item 1 into a local tracked list (0x1000D3F0(0, 0))
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const HumanPuppetFPS* first = puppet()->puppetOfType(0);
+    const Puppet* first = puppet()->puppetOfKind(0);
     zd_MDF* dyn = first ? first->dyn() : nullptr;
     if (ai.DYN_HasWallReport(dyn) == 0) {
         wallBumped_ = false;

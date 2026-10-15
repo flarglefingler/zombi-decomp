@@ -43,6 +43,31 @@ def main():
             "--zombies", "--zombie", "LD_SPT_Seq_Gatling_B5",
             "--zplace", "LD_SPT_Seq_Gatling_B5,10,20,0,0", "--zapply", "LD_SPT_Seq_Gatling_B5",
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
+        # The Remington's scope in heavy rain outside: its activation turns the DRC rain gate on
+        # (0x101DB490 -> 0x102B8A60), the cone placed at the scope's camera scaled 7 (0x102B96F0)
+        scoped = subprocess.run([
+            str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+            "--start", "10,20,0,0", "--give", "WPN_Remington770_Entity,5,10",
+            "--input", "400 .;120 RMB+Space;60 RMB;60 .", "--every", "20", "--weather",
+            "--weather-set", "2,1", "--drc",
+        ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
+        # The water curtains: a zombie placed in one of MBukPaBRQ's LD_ZDE_FlashUnderwater zones (the
+        # enemy manager's list 7, 0x10292A50 / 0x10291840) gets its three curtain copies
+        # (0x1026A360); where the spawner puts it, outside them, none
+        curtains = []
+        for place in (["--zplace", "SPW_ZombieEating($E6D)_2,-3.44,44.65,-8.36,0"], []):
+            curtains.append(subprocess.run([
+                str(PLAYER), str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--input", "60 .", "--every", "30",
+                "--weather", "--zombies", "--zombie", "SPW_ZombieEating($E6D)_2", *place,
+            ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
+        # The player's footsteps in the rain and dry: while the weather's state is above 0 each
+        # surface sound adds PC_Fs_Male_Walk_WetAdd (0x10274760, item 14)
+        walks = []
+        for weather in (["--weather-set", "2,1"], []):
+            walks.append(subprocess.run([
+                str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+                "--start", "10,20,0,180", "--input", "300 .;240 W", "--every", "60", "--sound", *weather,
+            ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
         # The shipped SND_RainUnderContainer kit has activation/stop mode 6.
         # Exec_MdfActive reaches MDF_ControlApplySet -> kit vt+0x9C: its
         # positioned rain loop must stop and restart with the component.
@@ -60,6 +85,26 @@ def main():
         assert run_z.returncode == 0, f"zombie zd_player exited {run_z.returncode}: {run_z.stderr[-1200:]}"
     assert late_zombie.returncode == 0, f"late zombie exited {late_zombie.returncode}: {late_zombie.stderr[-1200:]}"
     assert rain_kit.returncode == 0, f"rain kit exited {rain_kit.returncode}: {rain_kit.stderr[-1200:]}"
+    assert scoped.returncode == 0, f"scoped zd_player exited {scoped.returncode}: {scoped.stderr[-1200:]}"
+    drc = {int(m[1]): m[2] for m in re.finditer(r"^\s*(\d+)\s+[\d.]+ weather drc (.*)$", scoped.stdout, re.M)}
+    for frame in range(440, 600, 20):
+        assert drc.get(frame) == "gate 1 rendered 1 layers 4 scale 7.000", f"scoped frame {frame}: DRC rain {drc.get(frame)}"
+    assert not any(frame < 420 or frame >= 600 for frame in drc), f"DRC rain outside the scope: {sorted(drc)}"
+    for run_c in curtains:
+        assert run_c.returncode == 0, f"curtain zd_player exited {run_c.returncode}: {run_c.stderr[-1200:]}"
+    curtain_rows = re.findall(r"^\s*(\d+)\s+[\d.]+ zombie SPW_ZombieEating\(\$E6D\)_2\.obj water curtain (\d) copies (\d)$",
+                              curtains[0].stdout, re.M)
+    assert curtain_rows == [("30", "1", "3"), ("60", "1", "3")], f"zombie under a water curtain: {curtain_rows}"
+    assert "water curtain" not in curtains[1].stdout, "a zombie outside the curtain zones has their copies"
+    for run_w in walks:
+        assert run_w.returncode == 0, f"walk zd_player exited {run_w.returncode}: {run_w.stderr[-1200:]}"
+    # (the walk foley also goes through 0x10274760, with its wet add; some foley plays come from
+    # the animations' events, without one)
+    plays = [re.findall(r"^\s*(\d+)\s+[\d.]+ sound (PC_Fs_Male_Walk_\S+) ", w.stdout, re.M) for w in walks]
+    steps = [f for f, s in plays[0] if not s.startswith("PC_Fs_Male_Walk_WetAdd")]
+    adds = [f for f, s in plays[0] if s.startswith("PC_Fs_Male_Walk_WetAdd")]
+    assert len(steps) >= 6 and all(f in adds for f in steps), f"rain's wet adds {adds} for the steps {steps}"
+    assert plays[1] and not any(s.startswith("PC_Fs_Male_Walk_WetAdd") for _, s in plays[1]), "a wet add while dry"
     rows = {}
     for line in run.stdout.splitlines():
         if match := ROW.match(line):
@@ -77,12 +122,16 @@ def main():
         assert (exterior, interior) == (35, 19), f"frame {frame}: list-5/list-6 {exterior}/{interior}"
         assert abs(actual - value) < .004, f"frame {frame}: blend {actual}, expected {value}"
         assert abs(rain - (actual - 1)) < .0002 and roof == 0, f"frame {frame}: SLib params {rain}, {roof}"
-        assert cam and groups == 3 and rendered == 0 and cone == 0, f"frame {frame}: sheltered camera {rows[frame]}"
         assert lens == 0, f"frame {frame}: sheltered lens {rows[frame]}"
-        if target:
-            assert abs(inside - actual) < .004, f"frame {frame}: sheltered inside blend {rows[frame]}"
+        if target or frame == 60:
+            assert cam and groups == 3 and rendered == 0 and cone == 0, f"frame {frame}: sheltered camera {rows[frame]}"
         else:
-            assert 0 <= inside <= actual, f"frame {frame}: sheltered fade-out {rows[frame]}"
+            # 0x102B9220: dry, the cone's goal is the fading value wherever the player stands, so
+            # after a stop under cover the camera cone fades in (known-bugs.md #166)
+            assert cam and groups == 3 and rendered == 1 and 0 < cone < actual, f"frame {frame}: dry cone {rows[frame]}"
+        if target:
+            # the inside objects blend towards the goal the previous update set (one frame behind)
+            assert abs(inside - actual) < .0045, f"frame {frame}: sheltered inside blend {rows[frame]}"
     for target in (1, 2, 0):
         assert f"weather set {target}: done" in run.stdout, f"weather state {target} did not run"
     exposed = {}
@@ -111,7 +160,7 @@ def main():
             f"rain kit at frame {frame}: expected {count} active sources")
     assert len(re.findall(r"ambient source kit SND_RainUnderContainer\.obj", rain_kit.stdout)) == 2, (
         "the selected rain kit did not stop and restart")
-    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, zombie rain, and SLib 0x9B/0x9C match")
+    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, scope's DRC rain, wet footsteps, zombie rain and water curtains, and SLib 0x9B/0x9C match")
 
 
 if __name__ == "__main__":

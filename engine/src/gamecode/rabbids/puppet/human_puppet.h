@@ -139,7 +139,8 @@ public:
     void stopDyn();
 
     // vt+0x94 (0x10072400) as the first-person puppet it gives (this one or its other), none
-    // for another kind's
+    // for another kind's: for kind 1, the first person's. (Kind 0 is the actor's puppet in either
+    // person, the third person's while it's swapped in: puppetOfKind(0).)
     const HumanPuppetFPS* puppetOfType(int kind) const;
     // The steering's control bits (+0x1AC; bit 2 the ladder's: no DYN, the object moved by the
     // velocity), through the steering (vt+0xD4)

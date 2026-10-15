@@ -3,10 +3,13 @@
 #include <cmath>
 
 #include "rabbids/bunny/base_enemy_puppet.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/entity/actor.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/random.h"
+#include "rabbids/vfx/sfx_particule_auto_destroy.h"
 
 namespace rabbids {
 
@@ -37,6 +40,8 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     spitterArm_ = v.keyField("m_Spitter_SFXTemplate_Arm").value_or(0);
     shoulderRain_ = v.keyField("m_ShoulderRain_SFXTemplate").value_or(0);
     headRain_ = v.keyField("m_HeadRain_SFXTemplate").value_or(0);
+    headCurtain_ = v.keyField("m_HeadUnderWaterCurtain_SFXTemplate").value_or(0);
+    shoulderCurtain_ = v.keyField("m_ShoulderUnderWaterCurtain_SFXTemplate").value_or(0);
     canGetHoles_ = v.boolField("m_bCanGetHoles").value_or(false);
     canDismember_ = v.boolField("m_bCanGetDismembered").value_or(true);
     for (size_t i = 0; i < v.arraySize("m_Hit_SFXTemplates"); i++)
@@ -75,8 +80,8 @@ void CharacterVFX::init(Puppet* puppet) {
 
 zd_OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse) {
     // 0x10269EA0: copy the reflected particle template and link it to the
-    // shoulder or head bone. The second shoulder's link offset is a 180° turn
-    // around local Y (0x1000C8C0 followed by sin/cos of pi).
+    // shoulder or head bone. The first-made shoulder's (0xF60647E5) link offset is the identity
+    // (0x1000C8C0 of DAT_1035C090) with its Y and Z rows turned by pi about X: diag(1, -1, -1).
     if (!key || !table_) return nullptr;
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(key);
@@ -88,11 +93,57 @@ zd_OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse)
     link = i32(ai.TBL_LinkCreate(table_, i64(u64(bone)), fx));
     if (reverse && link != -1) {
         core::Mat4 offset = core::Mat4::identity();
-        offset.m[0] = -1.0f;
+        offset.m[5] = -1.0f;
         offset.m[10] = -1.0f;
         ai.TBL_LinkOffsetSet(table_, link, &offset);
     }
     return ref;
+}
+
+zd_OBJRef* CharacterVFX::curtainFxSpawn(u32 key, u32 bone, i32& link, bool reverse) {
+    // 0x1026A360's part for one copy: the template copied (OBJ_Duplicate) and kept (0x1000B810),
+    // applied and rendered, an SFX_ParticuleAutoDestroy's not to be destroyed (0x1003E560 ->
+    // 0x1011FDF0(0, 0)), linked to the bone on the puppet's table (+0x1AC), the first shoulder's
+    // with the identity (0x1000C8C0 of DAT_1035C090) turned by pi about X
+    const auto& ai = *g_AIFunctionTable;
+    zd_OBJ* model = key && table_ ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+    zd_OBJ* fx = model ? ai.OBJ_Duplicate(model) : nullptr;
+    if (!fx) return nullptr;
+    zd_OBJRef* ref = ai.OBJ_ObjRefGet(fx);
+    ai.OBJ_ControlApplySet(fx, 1);
+    ai.OBJ_ControlRenderSet(fx, 1);
+    if (SFX_ParticuleAutoDestroy* sfx = instanceOf<SFX_ParticuleAutoDestroy>(fx)) sfx->canBeDestroyedSet(false, false);
+    link = i32(ai.TBL_LinkCreate(table_, i64(u64(bone)), fx));
+    if (reverse) {
+        core::Mat4 offset = core::Mat4::identity();
+        offset.m[5] = -1.0f;
+        offset.m[10] = -1.0f;
+        ai.TBL_LinkOffsetSet(table_, link, &offset);
+    }
+    return ref;
+}
+
+void CharacterVFX::curtainSpawn() {
+    // 0x1026A360
+    if (shoulderCurtain_ && g_ai_EngineInterface->zd_ObjectGet(shoulderCurtain_)) {
+        if (curtainLinks_[0] == -1) curtainFx_[0] = curtainFxSpawn(shoulderCurtain_, 0xF60647E5u, curtainLinks_[0], true);
+        if (curtainLinks_[1] == -1) curtainFx_[1] = curtainFxSpawn(shoulderCurtain_, 0x2D4660A8u, curtainLinks_[1], false);
+    }
+    if (headCurtain_ && g_ai_EngineInterface->zd_ObjectGet(headCurtain_) && curtainLinks_[2] == -1)
+        curtainFx_[2] = curtainFxSpawn(headCurtain_, 0x07C159A2u, curtainLinks_[2], false);
+    curtainOn_ = true;
+}
+
+void CharacterVFX::curtainClear() {
+    // 0x1026A790, in the copies' order
+    const auto& ai = *g_AIFunctionTable;
+    for (int i = 0; i < 3; ++i) {
+        if (curtainLinks_[i] == -1) continue;
+        if (table_ && ai.TBL_LinkExists(table_, curtainLinks_[i])) ai.TBL_LinkDestroy(table_, curtainLinks_[i]);
+        curtainLinks_[i] = -1;
+        Puppet::effectDestroy(curtainFx_[i]);  // 0x1003E560 -> 0x1011FDF0(1, 1), else OBJ_DestroyRequest
+    }
+    curtainOn_ = false;
 }
 
 void CharacterVFX::rainFxPhase(zd_OBJRef* ref, bool light, bool heavy) {
@@ -330,7 +381,14 @@ void CharacterVFX::update(f32 dt) {
     // (+0x31C's channel 0x17: [I] not mirrored, as the header says)
     rainUpdate(dt);  // 0x1026AF90
     superArms();    // 0x1026AAC0
-    // (0x1026A360 / 0x1026A790 the water curtains: [I] not mirrored, as the header says)
+    // The water curtains: the puppet's actor (+0x358's +0xBC) under one (+0x310) or not
+    const auto* actor = puppet_ ? dynamic_cast<const Actor*>(puppet_->entity()) : nullptr;
+    const bool under = actor && actor->underWaterCurtain();
+    if (!curtainOn_) {
+        if (under) curtainSpawn();  // 0x1026A360
+    } else if (!under) {
+        curtainClear();  // 0x1026A790
+    }
     spitterArms();  // 0x1026A280
 }
 
