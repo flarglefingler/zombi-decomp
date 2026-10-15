@@ -349,8 +349,13 @@ void DRCManager::mashingClose() {
 }
 
 void DRCManager::sniperClose() {
-    // 0x102ACBB0: the sniper entry's present byte at +0x11C gates the exit; current 7 -> -1.
-    if (!entries_[kSniper].present) return;
+    // 0x102ACBB0: with the sniper's entry present (+0x11C), its application closed at once
+    // (+0x118's vt+0xA0(0), 0x101D7EE0: the closing phase, 0x101D74B0, the scope's end and its
+    // camera out of the game player's slot 1), then current 7 -> -1. So the minimap the next switch
+    // turns on finds the slot without the scope's camera and keeps none to give back at its off
+    zd_Entry& e = entries_[kSniper];
+    if (!e.present) return;
+    if (e.app) e.app->closingStart(0.0f);  // (the DLL calls through +0x118 without a test)
     if (current_ == kSniper) current_ = -1;
 }
 
