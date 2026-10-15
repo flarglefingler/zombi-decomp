@@ -51,6 +51,15 @@ def main():
             "--input", "400 .;120 RMB+Space;60 RMB;60 .", "--every", "20", "--weather",
             "--weather-set", "2,1", "--drc",
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
+        # The water curtains: a zombie placed in one of MBukPaBRQ's LD_ZDE_FlashUnderwater zones (the
+        # enemy manager's list 7, 0x10292A50 / 0x10291840) gets its three curtain copies
+        # (0x1026A360); where the spawner puts it, outside them, none
+        curtains = []
+        for place in (["--zplace", "SPW_ZombieEating($E6D)_2,-3.44,44.65,-8.36,0"], []):
+            curtains.append(subprocess.run([
+                str(PLAYER), str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--input", "60 .", "--every", "30",
+                "--weather", "--zombies", "--zombie", "SPW_ZombieEating($E6D)_2", *place,
+            ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
         # The shipped SND_RainUnderContainer kit has activation/stop mode 6.
         # Exec_MdfActive reaches MDF_ControlApplySet -> kit vt+0x9C: its
         # positioned rain loop must stop and restart with the component.
@@ -73,6 +82,12 @@ def main():
     for frame in range(440, 600, 20):
         assert drc.get(frame) == "gate 1 rendered 1 layers 4 scale 7.000", f"scoped frame {frame}: DRC rain {drc.get(frame)}"
     assert not any(frame < 420 or frame >= 600 for frame in drc), f"DRC rain outside the scope: {sorted(drc)}"
+    for run_c in curtains:
+        assert run_c.returncode == 0, f"curtain zd_player exited {run_c.returncode}: {run_c.stderr[-1200:]}"
+    curtain_rows = re.findall(r"^\s*(\d+)\s+[\d.]+ zombie SPW_ZombieEating\(\$E6D\)_2\.obj water curtain (\d) copies (\d)$",
+                              curtains[0].stdout, re.M)
+    assert curtain_rows == [("30", "1", "3"), ("60", "1", "3")], f"zombie under a water curtain: {curtain_rows}"
+    assert "water curtain" not in curtains[1].stdout, "a zombie outside the curtain zones has their copies"
     rows = {}
     for line in run.stdout.splitlines():
         if match := ROW.match(line):
@@ -128,7 +143,7 @@ def main():
             f"rain kit at frame {frame}: expected {count} active sources")
     assert len(re.findall(r"ambient source kit SND_RainUnderContainer\.obj", rain_kit.stdout)) == 2, (
         "the selected rain kit did not stop and restart")
-    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, scope's DRC rain, zombie rain, and SLib 0x9B/0x9C match")
+    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, scope's DRC rain, zombie rain and water curtains, and SLib 0x9B/0x9C match")
 
 
 if __name__ == "__main__":

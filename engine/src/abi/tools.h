@@ -318,6 +318,9 @@ struct zd_ZombieState {
     i32 rainChannel = 0;  // CharacterVFX +0x338
     bool rainVisible = false;  // +0x352 after layer-5 projection
     i32 rainFxCount = 0;  // linked shoulder/head particle copies
+    bool underWaterCurtain = false;  // the actor's +0x310
+    bool curtainOn = false;  // CharacterVFX +0x355
+    i32 curtainFxCount = 0;  // its water curtain copies
     bool finishHimEnabled = false;  // m_finishHimCallback (+0x660) offered
     // A radar jammer (+0x478) and her damage since her last teleport (+0xCBC)
     bool jammer = false;

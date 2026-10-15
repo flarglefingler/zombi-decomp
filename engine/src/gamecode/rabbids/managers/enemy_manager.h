@@ -78,6 +78,16 @@ public:
     // vt+0x4C (0x10292D70)
     void update(f32 dt);
 
+    // 0x10292A50 (the reset 0x10292110's end, and the loading manager's 0x10284D70 once a streamed
+    // load commits): the zones list (+0x13C, count +0x140) made again from LST list 7 (its count &
+    // 0xFF): each object's handle and its zone (OBJ_MDFGet class 19), null without one. The shipped
+    // list-7 objects are the LD_ZDE_FlashUnderwater zones of MBukPaBRQ_Topo_LD and Thames_Mission_Gen
+    // (the water curtains, docs/gameplay/weather.md 2)
+    void zonesRebuild();
+    // 0x10291840: the position in one of the zones of a live object (ZDE_OverlapBvPos), in order
+    bool inZone(core::Vec3 position) const;
+    size_t zoneCount() const { return zones_.size(); }
+
     const std::vector<Enemy>& alive() const { return alive_; }  // +0x164
     i32 maxState() const { return maxState_; }          // +0x274
     f32 calm() const { return calm_; }                  // +0x234
@@ -110,6 +120,11 @@ private:
     // without an actor compares first. [I] Past 32 entries the introsort's partitions aren't
     // mirrored (the insertion sort's order is kept)
     void cadaversSort();
+    struct Zone {
+        zd_OBJRef* ref = nullptr;
+        zd_MDF* zde = nullptr;
+    };
+    std::vector<Zone> zones_;     // +0x13C
     u32 maxCadavers_ = 8;         // +0x30 ms_MaxCadaverCount
     u32 maxNonCheapCadavers_ = 2; // +0x34 ms_MaxNonCheapCadaverCount
     f32 stressDistance_ = 30;   // +0x38 ms_StressMusicZombieDistance

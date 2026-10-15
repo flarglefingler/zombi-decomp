@@ -2370,9 +2370,14 @@ int main(int argc, char** argv) {
                                 int(w.drcGate), int(w.drcRendered), w.drcActiveLayers, w.drcScale);
                 if (zombies)
                     for (const zd_ZombieState& z : player.zombies())
-                        if (z.status >= 0 && zombieShown(z))
+                        if (z.status >= 0 && zombieShown(z)) {
                             std::printf("%6u %7.3f zombie %s rain channel %d exposed %d fx %d\n", frame, frame * dt,
                                         objName(z.spawner).c_str(), z.rainChannel, z.rainVisible ? 1 : 0, z.rainFxCount);
+                            // (its own line while it's under a water curtain or has the copies)
+                            if (z.underWaterCurtain || z.curtainOn)
+                                std::printf("%6u %7.3f zombie %s water curtain %d copies %d\n", frame, frame * dt,
+                                            objName(z.spawner).c_str(), z.underWaterCurtain ? 1 : 0, z.curtainFxCount);
+                        }
             }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())

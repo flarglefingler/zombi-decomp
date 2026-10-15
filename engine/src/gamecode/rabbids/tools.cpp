@@ -768,11 +768,14 @@ public:
             }
             s.hits = a->zd_lastHit().count;
             s.boltLootCount = a->boltLootCount();
+            s.underWaterCurtain = a->underWaterCurtain();
             if (const BaseEnemy_Puppet* body = a->body()) {
                 s.stuckBolts = i32(body->effects().stuckProjectileCount());
                 s.rainChannel = body->effects().rainChannel();
                 s.rainVisible = body->effects().rainVisible();
                 s.rainFxCount = body->effects().rainFxCount();
+                s.curtainOn = body->effects().curtainOn();
+                s.curtainFxCount = body->effects().curtainFxCount();
                 if (zd_OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->zd_PosGet();
             }
             s.lastHitBone = a->zd_lastHit().bone;

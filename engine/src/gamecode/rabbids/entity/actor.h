@@ -66,6 +66,12 @@ public:
     // health at 0 but not dead for good (false for the campaign's zombies, m_UseHeadHealth 0)
     bool reviving() const { return useHeadHealth_ && 0.0f < headHealth_ && revive_; }
     void reviveSet(bool on) { revive_ = on; }  // +0x2C4
+    // +0x310 (0 from the constructor 0x10252AC0 and the reset 0x10256AC0): under a water curtain, in
+    // one of the enemy manager's list-7 zones (its update 0x10292D70, 0x10291840): a zombie's
+    // CharacterVFX copies its curtain effects on it (0x1026AC20), the player's the third-person
+    // puppet's FX item 2 (0x100E5300, [I] not mirrored: docs/deviations.md T191)
+    bool underWaterCurtain() const { return underWaterCurtain_; }
+    void underWaterCurtainSet(bool on) { underWaterCurtain_ = on; }
     // vt+0x114 (0x1006D5A0): dead, the health or the head's at 0 (the player's: 0x100E2810)
     virtual bool dead() const { return healthOf(false) == 0.0f || healthOf(true) == 0.0f; }
 
@@ -319,6 +325,7 @@ private:
     std::vector<zd_Paf> pafs_;                   // +0x34C (count +0x350)
     bool pafFrame_ = false;                      // +0x308: a paf was dispatched this frame
     f32 pafMax_ = 0;                             // +0x30C: its largest damage
+    bool underWaterCurtain_ = false;             // +0x310
     bool pafReceived_ = false;                   // +0x32D
     u32 killedBy_ = 0;                           // +0x358 (vt+0x15C)
     f32 comboTime_ = 0;                          // +0x35C
