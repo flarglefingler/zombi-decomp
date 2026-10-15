@@ -48,7 +48,7 @@ item only after checking the behavior described here.
 | CP05 | **Cues fixed — Codex; world pause built — Claude (2026-10-15)** (its fade's application site [I], T127) | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). The world's pause now pauses SLib's level 0 as the exe does: the world's sounds fade out over `0xB0D04267` and are held, the menu's cues (`us_Flags` `0x8`) go on, the resume fades them in ([formats/sound.md](formats/sound.md), The world's pause). |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP07 | **Fixed — Claude, 2026-10-14** (and the live `--play` window, 2026-10-15) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; zd_player no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
-| CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
+| CP08 | **Black and handoff fixed — Claude, 2026-10-15** (the music and the loading text left: see the log) | **M00 exit video audio/loading:** the title's Bink has no audio track; its event holds the world paused (`Exec_SetGameInPause`, the world's sound held since CP05's world pause), fades to black at its frame 264 (`Exec_StartFade`, now the SFX manager's fade over the render parameters' FadeBlack) and stays black through the airlock's load (the SFX reset's black); M01 fades in over 2 s at its start. The title's audio is the escape music's outro (`rabbids::MusicPlayer`, not built: another agent's); the in-game "Loading" text is the polish pass's item 7. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
 | CP10 | **Fixed — Claude, 2026-10-14** | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
 | CP11 | **Fixed — Claude, 2026-10-14** | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
@@ -575,3 +575,22 @@ item only after checking the behavior described here.
   `safehouse_generator_off`; each identical on a second run. "Workbench exit" and the fast-travel door
   weren't named more precisely in the report: the workbench's pickup changes only the Pad's own light,
   and the travel advertising's glows (`VFX_Advertising_Travel`) are among `LumOff`'s targets.
+- **2026-10-15 — CP08 (Claude, polish pass).** The M00 exit's video is `CineEvt_TITRE` (`REBIRTH_Total.wor`,
+  kind 1, locks, hides the HUD), applied by `LD_SEQ_Mission_00` 1 when the airlock door opens; its stop
+  switches the door's `SynchroLoading` on, which loads M01 in mode 6 a second later. Its tracks:
+  `TITRE_ZombiU.PC.bik` (139 frames at 30 fps, **no audio track**), the `SMX_CINE.smx` snapshot, two
+  trigger tracks (`Exec_SetGameInPause` on at frame 0 and off at 283; `Exec_StartFade` way 2, 0.2 s,
+  black, at 264) and two script tracks. So the world is paused under the title (the world's sounds
+  held: CP05's SLib world pause) and the screen goes black at its end. The black wasn't drawn:
+  `Exec_StartFade` was a note, the engine had no render-parameter world modifiers to switch and no
+  timed cross-fades. Built (`b857693d`: the RDP blocks and the cross-fades; then the SFX manager's
+  fade `0x1028E960`, its reset's black `0x1028E7F0`, the start state's fade in `0x1019D320`, the
+  death exit's `0x1019EE40`, the activators' fades, FadeBlack off at the menu's start screen
+  `0x101AEB30`): the title fades to black over 0.2 s with the `Map_FadeOut_Standard_ 2S` snapshot,
+  stays black through the airlock's load (the SFX reset's black for mode 6), and M01's start
+  fades in over 2 s into the first-survival wake-up (`fade_title_airlock`, zd_player
+  `--render-params`). The title's audio is the escape music: `SND_Music_Escape_Part2_Outro`
+  (`rabbids::MusicPlayer`, started by `Test_PlayerTryToOpen` on the airlock door); no music player
+  is built, so it's silent (handed to another agent). The "Loading" text over the black is the
+  flow update's loading text (`0x101A0D00` → `0x101A4420`, the menu movie's
+  `displayLoadingScreenEvent`), not mirrored yet (polish item 7).

@@ -444,6 +444,9 @@ TEXTS=(
   # The render parameters (docs/formats/postprocess.md, Timed cross-fades): the Nightmare's world blocks (2 s fades)
   # cross-fading from the defaults as the level starts, the kit's applied ones at once
   "render_params_nightmare|zd_player --wog M00_Nightmare --opening --input 200~. --every 200 --render-params"
+  # The SFX manager's fades (docs/formats/postprocess.md, The fades): M00's exit, the title's fade to black (its frame
+  # 264), black through the airlock's load (the reset's), M01's 2 s fade in at its start
+  "fade_title_airlock|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;700~. --every 700 --render-params --flow"
   "flow_seq_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 600~. --every 600 --seq"
   "flow_seq_nightmare_zone|zd_player --wog M00_Nightmare --start 46.32,-18.70,1.0,0 --opening --input 120~. --every 120 --seq"
   "missions_nightmare|zd_player --wog M00_Nightmare --opening --input 720~. --every 720 --missions --hud"

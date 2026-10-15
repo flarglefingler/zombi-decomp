@@ -6,6 +6,7 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/random.h"
+#include "rabbids/vfx/sfx_manager.h"
 #include <utility>
 
 namespace rabbids {
@@ -23,6 +24,8 @@ ActivatorEvent::ActivatorEvent(const reflx::View& values)
     : startTests_(triggersRead(values, "m_Start_TriggerTest")),
       startExec_(triggersRead(values, "m_Start_TriggerExec")),
       stopExec_(triggersRead(values, "m_Stop_TriggerExec")) {
+    startFade_ = FadeParams::read(values.structField("m_Start_Fade"));
+    stopFade_ = FadeParams::read(values.structField("m_Stop_Fade"));
     // 0x1014EA50 registers the fields at their original offsets.
     kind_ = values.i32Field("m_Kind").value_or(0);
     priority_ = values.i32Field("m_Priority").value_or(0);
@@ -79,14 +82,14 @@ void ActivatorEvent::machineBuild() {
     machine_.stateAdd(4, -1);
     machine_.stateAdd(5, 4);
     machine_.stateAdd(6, 4, [this](f32) { sessionEnter(); }, [this](f32) { sessionExit(); });
-    machine_.stateAdd(7, 6);
+    machine_.stateAdd(7, 6, [this](f32) { fadeEnter(startFade_); }, [this](f32) { fadeExit(); });
     machine_.stateAdd(8, 6, [this](f32) { eventEnter(); }, [this](f32) { eventExit(); });
-    machine_.stateAdd(9, 6);
+    machine_.stateAdd(9, 6, [this](f32) { fadeEnter(stopFade_); }, [this](f32) { fadeExit(); });
     machine_.transitionAdd(5, 6, zd_StateMachine::kTick, [this] { return startTest(); });
     machine_.transitionAdd(6, 5, 6);
-    machine_.transitionAdd(7, 8, zd_StateMachine::kTick);  // start fade guard 0x1014E160
+    machine_.transitionAdd(7, 8, zd_StateMachine::kTick, [this] { return fadeGuard(); });
     machine_.transitionAdd(8, 9, zd_StateMachine::kTick, [this] { return trackFinished(); });
-    machine_.transitionAdd(9, 5, zd_StateMachine::kTick);  // stop fade guard 0x1014E160
+    machine_.transitionAdd(9, 5, zd_StateMachine::kTick, [this] { return fadeGuard(); });
 }
 
 void ActivatorEvent::zd_Reset() {
@@ -163,6 +166,27 @@ bool ActivatorEvent::startTest() const {
         result = andMode;
     }
     return result;
+}
+
+void ActivatorEvent::fadeEnter(const FadeParams& f) {
+    // 0x1014E120 / 0x1014E1C0: (an SFX manager is taken whatever the AI manager)
+    if (f.way == 0) return;
+    if (SFXManager* sfx = SFXManager::instance()) sfx->fade(f);
+    fadeRunning_ = &f;
+}
+
+void ActivatorEvent::fadeExit() {
+    // 0x1014E0E0
+    if (!fadeRunning_) return;
+    if (SFXManager* sfx = SFXManager::instance()) sfx->fadeCheck();
+    fadeRunning_ = nullptr;
+}
+
+bool ActivatorEvent::fadeGuard() const {
+    // 0x1014E160 (its body isn't a function Ghidra made: decoded from its bytes)
+    if (!fadeRunning_) return true;
+    const SFXManager* sfx = SFXManager::instance();
+    return !sfx || sfx->fadeOver();
 }
 
 bool ActivatorEvent::trackFinished() const {

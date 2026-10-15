@@ -9,6 +9,7 @@
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/managers/weather_manager.h"
 #include "rabbids/sound/sound_manager.h"
+#include "rabbids/vfx/sfx_manager.h"
 
 namespace rabbids {
 
@@ -33,7 +34,9 @@ void AIManager::zd_Reset() {
 }
 
 void AIManager::zd_Init() {
-    // 0x10284DB0's DRC part
+    // 0x10284DB0: the managers' vt+0x48. [I] Of them, the SFX manager's (+0x4C, 0x1028E7F0: the
+    // fades) and the DRC manager's part; the others' run at their own init
+    if (sfx_) sfx_->reset();
     if (drc_) drc_->appsInit();
 }
 

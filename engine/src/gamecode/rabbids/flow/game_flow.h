@@ -88,6 +88,7 @@ public:
     // Other classes' direct writes to GF+0x84 (the trigger methods' `*flags |= bit` / `&= ~bit`)
     void flagsSet(u32 bits, bool on) { flags_ = on ? (flags_ | bits) : (flags_ & ~bits); }
     i32 mode() const { return mode_; }     // +0xDC: the load's mode (0 a new game, 1 continue, 2 rebirth...)
+    bool loadFlagD8() const { return loadFlagD8_; }  // +0xD8 (a direct start's: no black at the SFX reset)
     u32 rule() const { return rule_; }     // +0xE0: the rebirth rule (0x6F)
     i32 mapId() const { return mapId_; }   // +0xA8: the current map (an EnumRef's value)
     void mapIdSet(i32 id) { mapId_ = id; }

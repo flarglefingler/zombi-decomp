@@ -5,6 +5,7 @@
 #include "abi/ai_model.h"
 #include "rabbids/scripts/trigger.h"
 #include "rabbids/state_machine.h"
+#include "rabbids/vfx/fade_params.h"
 #include "reflx/reflection.h"
 
 namespace rabbids {
@@ -57,6 +58,13 @@ private:
     void sessionExit();           // 0x1014DAD0
     void eventEnter();            // 0x1014E230
     void eventExit();             // 0x1014E330
+    // State 7's and 9's: the start's (m_Start_Fade, +0x5C) or the stop's (m_Stop_Fade, +0x6C) fade
+    // through the SFX manager when it has a way, kept as the one running (+0xF8); their exit
+    // (0x1014E0E0) checks its clock (0x1028EC70) and forgets it; the transitions out of them wait for
+    // it (0x1014E160: none, or its duration passed)
+    void fadeEnter(const FadeParams& f);  // 0x1014E120, 0x1014E1C0
+    void fadeExit();                      // 0x1014E0E0
+    bool fadeGuard() const;               // 0x1014E160
     void bypassRun();             // 0x1024E330
     // The player manager's current-cinematic slot is used (kind != 0, not the flow's loading
     // cinematic, flow bit 2 clear): the common test of 0x1014DBF0 / 0x1014DA20 / 0x1014DAD0 /
@@ -73,6 +81,8 @@ private:
     bool displayCinematicInterface_ = true, displayBackpackInCine_ = true;
     bool reinitAtEnd_ = false, save_ = false, userCanSkip_ = false;
     bool active_ = false, playing_ = false, over_ = false;
+    FadeParams startFade_, stopFade_;      // m_Start_Fade (+0x5C), m_Stop_Fade (+0x6C)
+    const FadeParams* fadeRunning_ = nullptr;  // +0xF8
 };
 
 }  // namespace rabbids
