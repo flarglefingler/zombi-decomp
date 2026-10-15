@@ -852,6 +852,20 @@ void Objects::worldFrameEnd() {
         // newly loaded map. The matrix, sectors and change flags aren't mirrored.
         for (const auto& o : objects_) {
             if (o->destroyed || (o->flags & obj::GameObject::kFlagTableShape) || o->zd_appliedByOwner) continue;
+            // 0x632250: the run-time control flags from the file's again, as at the load: apply (8)
+            // from 4, render (0x20) from 0x10, 0x40000 from 0x20000, 0x1000 and 0x4000000 cleared;
+            // then 0x632BA0 / 0x632D10 (the applied and rendered bits, their modifiers told).
+            // [I, T130] Only for an object OBJ_DestroyRequest switched off (a level's or a kit's,
+            // not a copy): the host runs the objects' first updates before its first reinit, and
+            // restoring every object there turned the doors' and pickups' own choices back.
+            if (o->zd_destroyRequestedOff) {
+                o->zd_destroyRequestedOff = false;
+                u32 c = o->control;
+                c = (c & 0x20000u) ? (c | 0x40000u) : (c & ~0x40000u);
+                o->control = c & ~(0x1000u | 0x4000000u);
+                o->zd_ControlApplySet((c & 4u) != 0);
+                o->zd_ControlRenderSet((c & obj::kControlRenderInit) != 0);
+            }
             o->flags &= ~0x30C000u;
             if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
             if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;

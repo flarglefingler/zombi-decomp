@@ -113,6 +113,9 @@ public:
     // 0x1000000: destroyed by OBJ_DestroyRequest (0x6CDCF0), whose deletion runs its modifiers'
     // callbacks of 0xEFFFF too (0x6311A0)
     static constexpr u32 kControlDestroyRequested = 0x1000000;
+    // [I, T130] Host marker: switched off by OBJ_DestroyRequest without being destroyed (not a
+    // copy), so the world's reinit gives it its file's apply and render again (0x632250)
+    bool zd_destroyRequestedOff = false;
     static constexpr u32 kFlagLights = 0x1000, kFlagVisuals = 0x800;
     // +0x18 & 0x200: a table's shape object (0x6A0760 sets 0x300): it isn't placed in the world's
     // lists or the sectors, and it renders, and shows its lights and visuals, only while its table's
