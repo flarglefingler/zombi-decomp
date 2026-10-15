@@ -1,5 +1,7 @@
 #include "scr/native_host.h"
 
+#include "scr/modifier.h"
+
 #include <cstdlib>
 #include <cmath>
 #include <cstring>
@@ -270,6 +272,12 @@ std::optional<u32> WorldNativeHost::worldModifierGetById(u32 type, i32 id) {
 std::optional<u32> WorldNativeHost::scriptModifierMe() {
     return scriptModifier_ && world_.worldModifierAlive(scriptModifier_)
                ? std::optional<u32>(handle(scriptModifier_)) : std::nullopt;
+}
+
+std::vector<u8>* WorldNativeHost::scriptGlobals(u32 id) {
+    // 0x6F7630's selected modifier read as an SCR modifier: its live variables
+    auto* script = dynamic_cast<scr::Modifier*>(modifier(id));
+    return script ? script->globals() : nullptr;
 }
 
 std::optional<u32> WorldNativeHost::worldScriptModifierGet(u32 script, u32 type, i32 index) {

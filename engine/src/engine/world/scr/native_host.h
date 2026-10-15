@@ -49,6 +49,7 @@ public:
     void setScriptModifier(obj::Modifier* modifier) { scriptModifier_ = modifier; }
     bool sectionInactive(u16 sector) const;
     std::optional<u32> scriptModifierMe() override;
+    std::vector<u8>* scriptGlobals(u32 modifier) override;
     std::optional<u32> worldScriptModifierGet(u32 script, u32 type, i32 index) override;
     std::optional<u32> objectControlGet(u32 object) override;
     bool objectControlApplySet(u32 object, bool on) override;

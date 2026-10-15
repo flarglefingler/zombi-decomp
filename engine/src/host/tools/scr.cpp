@@ -265,6 +265,29 @@ int vmCheck() {
         if (cintResult.status != scr::EvalResult::Returned || cintValue != expected)
             throw std::runtime_error("SCR cint _ftol2 check failed: " + std::to_string(cintValue));
     }
+    // 0x6F7630 reads the variables of the ultramdf-selected SCR modifier, then the selection
+    // returns to the running one (+0x24014)
+    struct GlobalsProbe final : scr::NativeHost {
+        std::vector<u8> other = std::vector<u8>(8, 0);
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        std::optional<u32> scriptModifierMe() override { return 2; }
+        std::vector<u8>* scriptGlobals(u32 modifier) override { return modifier == 4 ? &other : nullptr; }
+    } globalsProbe;
+    scr::Variables ownGlobals;
+    ownGlobals.bufferSize = 8;
+    scr::Evaluator globalsEvaluator(variables, &ownGlobals, nullptr, &globalsProbe);
+    const u32 globalsStream[] = {
+        0x00190000, 4, 0x080D0000,                                 // ultramdf(another SCR)
+        0x0C1E0000, 4, 4, 0x00140000, 0x31, 0x09F60000,             // its global[4] = 0x31
+        0x0C1E0000, 4, 4, 0x00140000, 0x32, 0x09F60000,             // me's global[4] = 0x32
+        0,
+    };
+    const scr::EvalResult globalsResult = globalsEvaluator.run(globalsStream);
+    u32 otherValue = 0, ownValue = 0;
+    std::memcpy(&otherValue, globalsProbe.other.data() + 4, 4);
+    std::memcpy(&ownValue, globalsEvaluator.globals().data() + 4, 4);
+    if (globalsResult.status != scr::EvalResult::Returned || otherValue != 0x31 || ownValue != 0x32)
+        throw std::runtime_error("SCR selected-modifier global check failed: " + globalsResult.reason);
     struct ModifierProbe final : scr::NativeHost {
         bool found = false, set = false;
         i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }

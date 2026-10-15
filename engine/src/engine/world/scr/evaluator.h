@@ -81,6 +81,11 @@ public:
         (void)type; (void)id; return std::nullopt;
     }
     virtual std::optional<u32> scriptModifierMe() { return std::nullopt; }
+    // 0x6F7630/0x6F7970 address the live variables (+0x104) of the selected SCR modifier,
+    // normally the running one; another's for a handle that names one
+    virtual std::vector<u8>* scriptGlobals(u32 modifier) {
+        (void)modifier; return nullptr;
+    }
     virtual std::optional<u32> worldScriptModifierGet(u32 script, u32 type, i32 index) {
         (void)script; (void)type; (void)index; return std::nullopt;
     }
@@ -256,7 +261,12 @@ private:
     void push(Address a);
     Address pop();
     Address variable(u32 index);
-    Address global(u32 position, u32 size);
+    Address global(u32 modifier, u32 position, u32 size);
+    // The SCR frame's "me" modifier (+0x24014): the running SCR modifier (0x639550), none for an
+    // event's script (0x839450). The ultramdf selection (+0x24010) starts there and returns there
+    // after each native that consumes it.
+    u32 me() const;
+    u32 takeModifier();
 
     const Variables* localDefs_;
     const Program* program_;
@@ -296,7 +306,7 @@ private:
     unsigned procedureDepth_ = 0;
     u32 currentObject_ = 0;
     u32 baseObject_ = 0;
-    u32 currentModifier_ = 0;
+    std::optional<u32> currentModifier_;  // ultramdf's selection; none is me()
     std::optional<size_t> metaResumeWord_;
     f32 frameDt_ = 0;
 };
