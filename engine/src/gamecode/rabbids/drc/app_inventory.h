@@ -326,6 +326,12 @@ private:
     std::unique_ptr<zd_HudBagItem> drag_;             // +0x824: dps_dragNdrop
     std::unique_ptr<zd_HudElement> lootType_, backpackType_, scrollbar_, topTab_, bottomTab_;  // +0x948..+0x958
     i32 background_ = -1, trash_ = -1, emptySlotsText_ = -1, lootableText_ = -1, lootableTitle_ = -1;  // +0x914..+0x944
+    // The looting's drop targets (0x10200800): the bag's (+0x95C toward +0x960, 1.2) and the chest's
+    // (+0x964 toward +0x968) pulse while a drag is held over their zones, else back to 1 (the reset's
+    // values; nothing reads them but this), and the notice's latches (+0xA00, +0xA04)
+    f32 bagPulse_ = 1.0f, bagPulseTarget_ = 1.2f, chestPulse_ = 1.0f, chestPulseTarget_ = 1.2f;
+    bool bagDropNoticed_ = false, chestDropNoticed_ = false;
+    i32 oasisEmptySlot_ = 0;  // m_OasisEmptySlot (+0x128): the empty slots' text, the object's file 0
     f32 trashX_ = 0, trashY_ = 0, trashW_ = 0, trashH_ = 0;  // +0x990..+0x99C
     i32 lootCount_ = 0;          // +0x130: the loot entries
     f32 slotSize_ = 0;           // +0x13C (the update's 0.0995)
@@ -416,6 +422,11 @@ private:
     void firstStack(i32 type);
     // 0x101F91E0: the empty slots counted (+0x138)
     void emptyCount();
+    // 0x101F8530: a quest item (the quest items' application holds them, none in a slot)
+    static bool questItem(i32 type);
+    // 0x101F84F0: a letter of Dee (0x218) or a map piece (0x259..0x266), outside the versus modes
+    // (the game flags' bit 6: [I] 0)
+    static bool letterOrMap(i32 type);
     // 0x101F9470: the hotkey holding `slot` cleared
     void hotkeyClear(i32 slot);
     // 0x101F4210 / 0x101F42B0: a stack of `type` with room among the holsters / the slots in use

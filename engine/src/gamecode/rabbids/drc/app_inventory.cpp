@@ -32,6 +32,7 @@ AppInventory::AppInventory(const reflx::View& values) : DRCApplication(values) {
     nbSlotBackpack_[0] = values.i32Field("m_NbSlotLittleBackpack").value_or(0);
     nbSlotBackpack_[1] = values.i32Field("m_NbSlotMediumBackpack").value_or(0);
     nbSlotBackpack_[2] = values.i32Field("m_NbSlotBigBackpack").value_or(0);
+    oasisEmptySlot_ = values.i32Field("m_OasisEmptySlot").value_or(0);  // (+0x128)
     // m_OasisItemInfos (+0x11C): the items' texts for the screen's information (84 in the data)
     for (size_t i = 0, n = values.arraySize("m_OasisItemInfos"); i < n; i++) {
         const reflx::View e = values.element("m_OasisItemInfos", i);
@@ -78,6 +79,9 @@ void AppInventory::zd_Init() {
     quickBlink_ = -1;                       // (+0x8C4)
     screenZoneMade_ = slotZonesMade_ = false;  // (+0x96C, +0x96D)
     trashZone_ = screenZone_ = bagZoneTop_ = bagZoneBottom_ = 0x80;
+    // The drop targets' pulses (+0x95C 1, +0x960 1.2, +0x964 1, +0x968 1.2)
+    bagPulse_ = chestPulse_ = 1.0f;
+    bagPulseTarget_ = chestPulseTarget_ = 1.2f;
     scrollGrab_[0] = scrollGrab_[1] = false;   // (+0x9A0)
     dragSource_.type = -1;                     // (+0x840)
     scrollRatio_ = lootScrollRatio_ = 0;    // (+0x978, +0x97C)
@@ -402,6 +406,23 @@ i32 AppInventory::firstWeaponSlot() const {
     for (i32 i = 0; i < nbSlot_; i++)
         if (weapon(slots_[size_t(i)].type)) return i;
     return -1;
+}
+
+bool AppInventory::questItem(i32 t) {
+    // 0x101F8530
+    switch (t) {
+        case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
+        case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:
+        case 0x206: case 0x208: case 0x209: case 0x20A: case 0x20B: case 0x20C: case 0x20D: case 0x20E:
+        case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213: case 0x214: case 0x215: case 0x216:
+        case 0x217: case 0x218: return true;
+        default: return false;
+    }
+}
+
+bool AppInventory::letterOrMap(i32 t) {
+    // 0x101F84F0
+    return t == 0x218 || (600 < t && t < 0x267);
 }
 
 void AppInventory::emptyCount() {
