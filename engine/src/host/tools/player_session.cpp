@@ -764,6 +764,8 @@ void PlayerSession::openingDone() {
     const big::Library& library = objects_.library();
     tools_->zd_TestSequenceDone(kSafeHouseMap, requireKey(library, "LD_MissionObj_SEQ_M01.obj"), kCineRebirthSequence);
     tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_RTC_SafeHouse_M01_BOB.obj"));
+    if (generatorDone_)
+        tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_M01_GenOn.obj"));
 }
 
 void PlayerSession::setSound(snd::System* system) {

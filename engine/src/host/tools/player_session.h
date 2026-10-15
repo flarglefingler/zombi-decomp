@@ -144,6 +144,13 @@ public:
     // profile again).
     void openingDoneSet() { pendingOpening_ = true; }
     void openingDone();
+    // ... and past M01's generator (zd_player --generator, zd_viewer --play-generator): the record a
+    // save made after it holds for the lighting, CineEVT_M01_GenOn's (m_Save) done. The generator
+    // (rabbids::InteractiveObjects) and CineEVT_M01_LumOff (no m_Save) have none, so the load runs
+    // as a continue's does: GenOn's init takes the bypass (0x1014E500 -> 0x1024E330), switching
+    // CineEVT_M01_GenOnNoBlink on, which lights the room. Set before startSession; openingDone
+    // writes it with the opening's records.
+    void generatorDoneSet() { generatorDone_ = true; }
     bool saveContinueSucceeded() const { return continueOk_; }
     bool bedUse(u32 objectKey) { return tools_->zd_BedUse(objectKey); }
     i32 playerZombieLootTake() { return tools_->zd_PlayerZombieLootTake(); }
@@ -489,6 +496,7 @@ private:
     u32 startFrames_ = 0;
     std::optional<u32> pendingContinue_;
     bool pendingOpening_ = false;  // openingDoneSet
+    bool generatorDone_ = false;   // generatorDoneSet
     bool continueOk_ = false;
     physics::Queries physics_;
     snd::SlibAi slibAi_;

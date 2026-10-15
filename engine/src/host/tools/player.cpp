@@ -1,5 +1,5 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--opening] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
+//           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
@@ -297,6 +297,7 @@ int main(int argc, char** argv) {
     i32 continueSlot = -1;  // --continue: load a saved profile before the first game-flow frame
     bool survival = false;   // --survival: the menu's Survival profile choice
     bool opening = false;    // --opening: the run keeps the M01 opening
+    bool generator = false;  // --generator: the direct start begins past M01's generator too
     struct BedUse { std::string name; f32 start = 0; };
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
@@ -599,6 +600,8 @@ int main(int argc, char** argv) {
             survival = true;
         } else if (a == "--opening") {
             opening = true;
+        } else if (a == "--generator") {
+            generator = true;
         } else if (a == "--bed-use") {
             const std::string spec = value();
             const size_t comma = spec.find(',');
@@ -1247,6 +1250,7 @@ int main(int argc, char** argv) {
     // The direct-start fixture (docs/engine.md, Direct starts)
     const bool pastOpening = !opening && continueSlot < 0;
     if (pastOpening) player.openingDoneSet();
+    if (pastOpening && generator) player.generatorDoneSet();
     if (continueSlot >= 0) player.saveContinueSet(u32(continueSlot));
     player.startSession(start ? &*start : nullptr);
     if (continueSlot >= 0 && player.saveContinueSucceeded()) {

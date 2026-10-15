@@ -11,6 +11,7 @@
 //              [--play-paf type,damage,period]
 //              [--play-continue slot] (load a saved survivor before this session starts)
 //              [--play-opening] (a scripted or --play-start run keeps M01's opening: docs/engine.md)
+//              [--play-generator] (such a run begins past M01's generator too: docs/engine.md)
 //              [--play-drc-level N]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
@@ -356,6 +357,7 @@ struct Play {
     std::optional<u32> continueSlot;  // --play-continue: the save slot read before world init
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     bool opening = false;    // --play-opening: a scripted or --play-start run keeps the M01 opening
+    bool generator = false;  // --play-generator: such a run begins past M01's generator too
     bool scripted = false;   // a --play-input (or ZD_PLAY_INPUT) capture: a test run
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
     std::vector<std::string> objApply; // world-object apply switches for script activation probes
@@ -415,6 +417,7 @@ bool startSession(Play& play, const render::Camera& camera) {
         // level's start keeps it too): docs/engine.md, Direct starts
         const bool pastOpening = (play.haveStart || play.scripted) && !play.opening && !play.continueSlot;
         if (pastOpening) player.openingDoneSet();
+        if (pastOpening && play.generator) player.generatorDoneSet();
         if (play.continueSlot) player.saveContinueSet(*play.continueSlot);
         player.startSession(start ? &*start : nullptr);
         loadProfile(player, *play.library, play.profile);
@@ -846,6 +849,7 @@ int main(int argc, char** argv) {
     std::optional<u32> playContinue;  // --play-continue slot
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
     bool playOpening = false;    // --play-opening: keep the M01 opening with a --play-start
+    bool playGenerator = false;  // --play-generator: a direct start past M01's generator
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
     std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
     std::vector<std::string> playZpaf;   // --play-zpaf (zd_player's --zpaf; any number)
@@ -949,6 +953,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-continue") playContinue = u32(std::max(0, std::atoi(value().c_str())));
         else if (a == "--play-torch-full") playTorchFull = true;
         else if (a == "--play-opening") playOpening = true;
+        else if (a == "--play-generator") playGenerator = true;
         else if (a == "--play-omniscient") playOmniscient = value();
         else if (a == "--play-camera") playCameraArg = value();
         else if (a == "--play-zpaf") playZpaf.push_back(value());
@@ -1184,6 +1189,7 @@ int main(int argc, char** argv) {
     playState.profile = playProfile;
     playState.torchFull = playTorchFull;
     playState.opening = playOpening;
+    playState.generator = playGenerator;
     playState.zplace = playZplace;
     playState.continueSlot = playContinue;
     playState.zevolved = playZevolved;
