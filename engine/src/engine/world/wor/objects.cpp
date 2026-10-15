@@ -721,9 +721,11 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (const auto& m : o->modifiers())
-            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn())
+            if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn()) {
                 if (!v->rendered() || !(o->control & obj::GameObject::kControlRender) || v->zd_DrawnAsItem())
                     p.hiddenVisuals.push_back(v->fileKey());
+                p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
+            }
         out.push_back(std::move(p));
     }
     // 0x62F250 marks the hierarchy's children dirty when a father moves;

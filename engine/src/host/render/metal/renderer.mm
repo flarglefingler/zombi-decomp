@@ -682,7 +682,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         const std::vector<DrawItem>* lists[2] = {&sfxOpaque, &meshSfxOpaque};
         for (const std::vector<DrawItem>* list : lists) {
             for (const DrawItem& d : *list) {
-                if (!lodShown(d) || !sectorVisible(d)) continue;
+                if (!lodShown(d) || !viewShown(d) || !sectorVisible(d)) continue;
                 const SfxMaterial& m = *d.material->sfx;
                 bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d)), d.lightmap, nil);
                 [enc setStencilReferenceValue:d.stencil];
@@ -941,7 +941,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         [enc setFragmentSamplerState:sampler atIndex:0];
         for (const DrawItem& d : skies) {
             if (!lodShown(d)) continue;
-            if (!sectorVisible(d)) continue;  // skies are items of their sectors like the rest
+            if (!viewShown(d) || !sectorVisible(d)) continue;  // skies are items of their sectors like the rest
             const GpuMaterial& m = *d.material;
             SkyUniforms su{};
             std::copy(&m.skyConst[0][0], &m.skyConst[0][0] + 64, &su.c[0][0]);
@@ -1154,6 +1154,10 @@ void Renderer::Impl::pickWithMeshParticles(const Camera& cam, u32 w, u32 h, u32 
 
 void Renderer::setFire(std::vector<fire::Player*> players) { impl_->firePlayers = std::move(players); }
 void Renderer::setDisplays(std::vector<Display> displays) { impl_->displays = std::move(displays); }
+void Renderer::setViewMasks(u32 required, u32 excluded) {
+    impl_->viewRequired = required;
+    impl_->viewExcluded = excluded;
+}
 void Renderer::setDisplayGamma(f32 gamma) { impl_->displayGamma = std::max(0.01f, gamma); }
 void Renderer::setOverlay(Overlay overlay) { impl_->overlay = std::move(overlay); }
 

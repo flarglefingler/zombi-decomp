@@ -90,6 +90,7 @@ public:
     void viewportVisibilitySet(u32 value, u32 mask) override {
         viewportVisibility_ = (viewportVisibility_ & ~mask) | value;
     }
+    u32 viewportVisibility() const { return viewportVisibility_; }
     bool registered() const { return registered_; }
     // A skinned visual (its mesh has a skin: [I] what 0x5255E0(2, 0) tests, which TBL_LinkCreate asks)
     bool skinned() const { return skin_ != nullptr; }

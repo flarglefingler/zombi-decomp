@@ -565,6 +565,10 @@ struct DrawItem {
     u32 viiKey = 0, meshKey = 0, instanceMeshKey = 0;
     bool dynamicSh = false;
     bool hidden = false;
+    // Its render instance's viewport bits (+0x1C: the .vii's viewportVisibilityFlags, then its
+    // object's OBJ_SetViewportVisibility, setObjectPlacements), which a view's collection tests
+    // against the view's masks (0x47D820: viewShown)
+    u32 viewports = 0xFFFF;
     // The settings' precomputed-light group whose factor scales its lightmap's scale and offset or
     // its SH (k3d::DrawInstance::precompGroup; Renderer::Impl::precompFactor)
     u8 precompGroup = 0;
@@ -917,6 +921,20 @@ struct Renderer::Impl {
     std::string sectorStatus, loggedSectors;
 
     bool sectorVisible(const DrawItem& d) const { return sectorVisible(d, sectorView); }
+    // The view being drawn's masks (its display entry's +0x374 / +0x378, the CAM view's displays
+    // +0x16C / +0x170, 0x614B80): a draw is collected when its viewport bits hold every bit of the
+    // first and none of the second (0x47D820). Zero both (no session: every draw)
+    u32 viewRequired = 0, viewExcluded = 0;
+    bool viewShown(const DrawItem& d) const {
+        return (d.viewports & viewRequired) == viewRequired && (d.viewports & viewExcluded) == 0;
+    }
+    // A shadow map's caster: collected from the view being drawn (0x4B4150 runs 0x47DDD0 on the
+    // current view, DAT_00D93DCC, with its masks: viewShown) in a sector the map reaches. [I] Its
+    // second mask's 0x40 for a light whose +0x91 is 2 or 3 (0x4B3F30's ebx, or'ed in for the
+    // collection) isn't
+    bool casterKept(const DrawItem& d, const k3d::SectorView& sectors) const {
+        return viewShown(d) && sectorVisible(d, sectors);
+    }
     bool sectorVisible(const DrawItem& d, const k3d::SectorView& view) const {
         // Tested with the item's world bounds (the mesh box through its matrix, scale included), like
         // the game's box volume test (0xB70D30: the .geo's stored box through the item's matrix); the
@@ -935,6 +953,7 @@ struct Renderer::Impl {
         k3d::SectorList sectors;  // the sectors its draws are in
         u32 sectorList = 0;       // its own entry in sectorLists once its sectors changed (0: none yet)
         std::vector<u32> hidden;  // its hidden visuals
+        std::vector<std::pair<u32, u32>> viewports;  // its visuals' viewport bits, as placed last
     };
     std::unordered_map<u32, PlacedObject> placedObjects;
     // The scene's omni items carried by a placed hierarchy child (door indicators).

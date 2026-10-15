@@ -133,6 +133,11 @@ public:
     // The displays drawn over every frame from now on, after view 0's HUD and 2D text, in order
     // (render/metal/fire.mm, str.mm), or none
     void setDisplays(std::vector<Display> displays);
+    // The main view's masks from the next frame on (its CAM view's displays +0x16C / +0x170, which
+    // its display entry takes, 0x614B80): the level's draws whose viewport bits (the .vii's, then
+    // OBJ_SetViewportVisibility's) hold every bit of `required` and none of `excluded` (0x47D820).
+    // Zero both (the default): every draw
+    void setViewMasks(u32 required, u32 excluded);
     // 0x5A02B0/0x5A93D0: the PC's display gamma ramp, after the complete frame.
     void setDisplayGamma(f32 gamma);
     // The light items the run-time objects' light modifiers have registered (wor::Objects::lightItems,
