@@ -544,6 +544,7 @@ public:
             renderer_.setEffectItems(play_.player->effectItems());
             renderer_.setEventVideoFrames(play_.player->eventVideoFrames());
             renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
+            renderer_.setRenderParams(play_.player->renderParams());  // the settings' sources and fades
             const auto placements = play_.player->placements();
             particles_.placeObjects(placements);
             renderer_.setObjectPlacements(placements);  // the doors and their children
@@ -1268,6 +1269,7 @@ int main(int argc, char** argv) {
             renderer.setFire(pcPlayerFire(player));
             renderer.setDisplayGamma(player.displayGamma());
             renderer.setObjectPlacements(player.placements());
+            renderer.setRenderParams(player.renderParams());
             camera = pcPlayerCamera(player);
             const bool ok = renderer.renderToPng(camera, width, height, screenshot);
             LOG_INFO("front end %s: %s", frontEndScreen.c_str(), ok ? screenshot.c_str() : "render failed");
@@ -1443,6 +1445,7 @@ int main(int argc, char** argv) {
                 renderer.setEffectItems(player.effectItems());
                 renderer.setEventVideoFrames(player.eventVideoFrames());
                 renderer.setTextureProjectors(player.textureProjectors());
+                renderer.setRenderParams(player.renderParams());
                 renderer.setObjectPlacements(placementsNow);
                 if (std::getenv("ZD_HIDE_GAME_HUD")) renderer.setFire({});  // inspect the third-person puppet and corpse
                 else if (!hud) renderer.setFire(pcPlayerFire(player, captureDisplay));

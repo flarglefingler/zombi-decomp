@@ -333,6 +333,8 @@ add_library(zd_engine STATIC
   src/engine/graphics/vfx/natives.cpp
   src/engine/graphics/k3d/texture_projector.cpp
   src/engine/graphics/k3d/texture_projector_manager.cpp
+  src/engine/graphics/k3d/render_params_manager.cpp
+  src/engine/graphics/rdp/modifier.cpp
   src/engine/ui/fire/swf/records.cpp
   src/engine/ui/fire/swf/shape.cpp
   src/engine/ui/fire/swf/morph_shape.cpp

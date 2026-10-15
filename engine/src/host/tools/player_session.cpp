@@ -85,6 +85,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("savegame::SaveInterface", static_cast<savegame::SaveInterface*>(&saves_));
     registry_.add("bootEnvironment::Interface", static_cast<bootEnvironment::Interface*>(&bootEnvironment_));
     wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
+    objects_.setRenderParams(&renderParams_);
     // The texture projectors' manager, registered under the name "Interface" (0x609110)
     registry_.add("Interface", static_cast<K3D_TextureProjectorManager*>(&projectors_));
     // FIRe's manager from the kit world _kit_fixe's FireGlobalMng.obj, whose FIR modifier holds
@@ -194,8 +195,14 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // modifiers alone (its objects: the managers below), then the level state's worlds' own
         // (rabbids::MapOverwriter...), in the state's order; their instances made now, their init
         // after the objects' (worldModifiersInit below)
-        if (objects_.loadWorldModifiers(requireKey(library, "_kit_interne.wor"), false) == 0)
+        const u32 interne = requireKey(library, "_kit_interne.wor");
+        if (objects_.loadWorldModifiers(interne, false) == 0)
             LOG_WARN("player: no AI manager");
+        // The kit worlds' render-parameter blocks (_kit_RDP's FadeBlack, FadeWhite, the cinematics'
+        // border, _kit_PC_character's, _kit_PC_weapons' scopes), worlds of MAP_kit, loaded from the boot
+        // in the exe. [I] Here with the session's kit, their other own modifiers left out (T10)
+        for (u32 w : wor::kitWorlds(library))
+            if (w != interne) objects_.loadWorldModifiers(w, false, true);
         for (u32 w : stateWorlds_) objects_.loadWorldModifiers(w, false);
         const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
         const u32 manager = requireKey(library, "Mng_Player.obj");
@@ -630,6 +637,9 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     { core::perf::Scope scope(core::perf::Queries); physics_.zd_QueriesRun(1); }
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
+    // The view's render parameters (0x607270 -> 0x6A6940, in the render's set-up of view 0) at TIME's
+    // clock (DAT_00D93A58)
+    renderParams_.viewUpdate(0, time_::TIME_Get());
     objects_.flush();
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
     // 0x538420): after the flush, with the frame's dt

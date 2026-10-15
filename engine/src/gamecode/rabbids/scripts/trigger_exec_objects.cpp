@@ -10,6 +10,8 @@
 #include "rabbids/player/player_manager.h"
 #include "rabbids/scripts/methods.h"
 #include "rabbids/scripts/trigger_exec.h"
+#include "rabbids/vfx/fade_params.h"
+#include "rabbids/vfx/sfx_manager.h"
 
 namespace sharedLib {
 
@@ -226,15 +228,24 @@ i32 playSnd(ai::Model* instance, const reflx::zd_MethodParams* p) {
 }
 
 i32 startFade(ai::Model*, const reflx::zd_MethodParams* p) {
-    // 0x10022C70 {m_Way, m_Duration, m_Color, m_SMX_ID}: the SFX manager's fade (0x1028E960 with
-    // {m_Way, m_Color, m_Duration, m_SMX_ID}). [I] The fade isn't mirrored (docs/deviations.md): a note
-    // in the flow's log stands in; 1
-    const reflx::View* v = methodParams(p);
-    if (!v) return 0;
+    // 0x10022C70: the trigger's rabbids::FadeParams (from the SCR stock, 0xA423B612: its word 0 the way,
+    // +0x14 the duration, word 1 the colour), to the SFX manager's fade (the AI manager's +0x4C,
+    // 0x1028E960); 1. (The tools' flow log notes it.)
+    FadeParams f;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        f.way = i32(stockWord(stock, 0));
+        f.duration = stockFloat(stock, 0x14);
+        f.color = i32(stockWord(stock, 4));
+        f.smx = -1;  // [I] +0xC isn't written on this path (the stack's): none taken (T166)
+    } else if (const reflx::View* v = methodParams(p)) {
+        f = FadeParams::read(*v);
+    } else {
+        return 0;
+    }
     zd_FlowEvent e{zd_FlowEvent::kNote};
-    std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f (not mirrored)", v->i32Field("m_Way").value_or(0),
-                  v->f32Field("m_Duration").value_or(0.0f));
+    std::snprintf(e.text, sizeof(e.text), "fade way %d duration %.2f colour %d sound %d", f.way, f.duration, f.color, f.smx);
     zd_FlowLogAdd(e);
+    if (SFXManager* sfx = SFXManager::instance()) sfx->fade(f);
     return 1;
 }
 

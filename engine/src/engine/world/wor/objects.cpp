@@ -25,6 +25,8 @@
 #include "mth/matrix.h"
 #include "obj/modifier_header.h"
 #include "obj/object.h"
+#include "k3d/render_params_manager.h"
+#include "rdp/modifier.h"
 #include "skl/modifier.h"
 #include "snd/snk/kit_modifier.h"
 #include "scr/modifier.h"
@@ -658,8 +660,11 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
     return objects_.back().get();
 }
 
-size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
+size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnly) {
     size_t n = 0;
+    if (std::find(worldOrder_.begin(), worldOrder_.end(), worldKey) == worldOrder_.end()) worldOrder_.push_back(worldKey);
+    // (a world's blocks made once, when a kit world is also one of a state's)
+    const bool renderParamsMade = !renderParamsWorlds_.insert(worldKey).second;
     try {
         auto bytes = library_.read(worldKey);
         if (!bytes) throw core::LoadError("not in the archives");
@@ -673,7 +678,23 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
                 auto file = library_.read(m.key);
                 if (!file) continue;
                 const res::Resource r(std::move(*file));
-                if (r.tag() != "AI" && r.tag() != "SCR") continue;
+                if (r.tag() == "RDP") {
+                    // A render-parameter block (0x7ABCA0): every one, applied or waiting for a script
+                    // (the header's flag 1, read by its constructor's 0x63EBC0)
+                    if (renderParamsMade) continue;
+                    try {
+                        const wor::RenderParams params = wor::parseRenderParams(r);
+                        auto rdp = std::make_unique<rdp::Modifier>(m.key, worldKey, obj::readModifierHeader(r).flags,
+                                                                   params.settings, renderParams_);
+                        rdp->setId(modifierId(library_, m.key));
+                        modifierTrack(rdp.get());
+                        worldModifiers_.push_back(std::move(rdp));
+                    } catch (const std::exception& e) {
+                        LOG_WARN("render parameters %08X (%s): %s", m.key, library_.nameOf(m.key).c_str(), e.what());
+                    }
+                    continue;
+                }
+                if (renderParamsOnly || (r.tag() != "AI" && r.tag() != "SCR")) continue;
                 // [I] Applied at start: the header's flag 1 (the world applies the modifiers with its
                 // run-time flag 2, 0x6A21D0)
                 if (!(obj::readModifierHeader(r).flags & 1)) continue;
@@ -715,6 +736,11 @@ obj::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) 
     return nullptr;
 }
 
+obj::Modifier* Objects::worldModifierAt(size_t world, u32 type, i32 index) const {
+    // WOR_MDFGetByIndex (0x755AB0 -> 0x6A2980): the world's (the table's +0x34 + world * 4) Nth of the type
+    return world < worldOrder_.size() ? worldModifierByIndex(worldOrder_[world], type, index) : nullptr;
+}
+
 obj::Modifier* Objects::worldModifierByGlobalIndex(u32 type, i32 index) const {
     if (index < 0) return nullptr;
     for (const auto& modifier : worldModifiers_)
@@ -754,6 +780,8 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
             copiesDropped_++;
         }
     std::erase_if(worldModifiersPending_, [&](const obj::Modifier* m) { return worlds.count(m->objectKey()) != 0; });
+    std::erase_if(worldOrder_, [&](u32 w) { return worlds.count(w) != 0; });
+    std::erase_if(renderParamsWorlds_, [&](u32 w) { return worlds.count(w) != 0; });
     std::erase_if(worldModifiers_, [&](const std::unique_ptr<obj::Modifier>& m) {
         if (!worlds.count(m->objectKey())) return false;
         modifierForget(m.get());
@@ -971,6 +999,8 @@ void Objects::endFrame() {
 }
 
 void Objects::prepare() {
+    // 0x63B910: K3D's render parameters forget the last frame's sources (0x6A6920)
+    if (renderParams_) renderParams_->globalsClear();
     // 0x63B9C0 -> 0x63D8B0 on each visible object: its modifiers whose flags have 0x2002, vt+0x3C.
     // [I] Every object in the world, every modifier: the visible objects' lists (+0x453C, by
     // sector) and the modifier flags aren't mirrored
@@ -980,8 +1010,11 @@ void Objects::prepare() {
         if (o->zd_appliedByOwner || o->destroyed) continue;
         for (const auto& m : o->modifiers()) m->prepare();
     }
-    // (0x63B910's end: [I] the worlds' own modifiers' 0x6A2270 before it isn't mirrored) the
-    // listeners of event 0x1000000 (0x463950): the views manager's views
+    // Each world's 0x6A2270: its applied own modifiers' vt+0x3C (the render-parameter blocks register,
+    // rdp/modifier.h), [I] the worlds in the order their modifiers were loaded
+    for (const auto& m : worldModifiers_)
+        if (m->applied()) m->prepare();
+    // The listeners of event 0x1000000 (0x463950): the views manager's views
     if (users_) users_->prepareEnd();
 }
 
