@@ -3,7 +3,9 @@
 #include <functional>
 
 #include <algorithm>
+#include <bit>
 #include <cmath>
+#include <limits>
 #include <cstring>
 #include <sstream>
 
@@ -76,6 +78,11 @@ Config parseConfig(const std::string& text) {
         else if (key == "SND_OcclusionInitFreq") c.occlusionInitFreq = std::clamp<u32>(u32(v), 50, 20000);
         else if (key == "SND_FilterResonanceFactor")
             c.filterResonanceFactor = std::clamp(f32(v) * 0.01f, 0.7f, 10.0f);
+        else
+            for (u32 l = 0; l < 3; ++l) {
+                if (key == core::format("SND_FadeInCurve[Pauselevel%u]", l)) c.pauseFadeIn[l] = u32(v);
+                if (key == core::format("SND_FadeOutCurve[Pauselevel%u]", l)) c.pauseFadeOut[l] = u32(v);
+            }
     }
     return c;
 }
@@ -108,6 +115,11 @@ struct System::UserState {
 
 struct System::SetPlay {
     u32 key = 0;
+    // The world pause: the levels whose fade it takes (+4's 4 << l, set by a level's pause, 0x5C4070),
+    // its pause flags (+0x18: 4 << l a level's hold, 0x800 SND_InstancePause; it isn't updated while
+    // any is set, 0x5C24E0) and the levels it's exempt from (its resource's flags +0xA: 0x8 level 0,
+    // 0x10 level 1, as the instance's +4 & 1 / & 0x100000, 0x5D6050)
+    u32 levelBits = 0, pauseFlags = 0, exempt = 0;
     std::shared_ptr<const SoundSet> set;  // null for a bare wave
     Millibel volume = 0;                  // mi_Volume + random (the instance's +0x1C)
     std::array<f32, 16> panDraws{};        // 0x5F2980's two spread draws per source channel
@@ -136,6 +148,7 @@ struct System::SetPlay {
 // A scene-mix instance (0x5DB9C0; update 0x5DBF40, stop 0x5DBED0).
 struct System::Snapshot {
     u32 key = 0;
+    u32 levelBits = 0, pauseFlags = 0, exempt = 0;  // as SetPlay's
     std::shared_ptr<const SceneMix> mix;
     int state = 1;      // +0x150: 1 fading in, 2 on, 3 fading out; 0 ended
     f32 t = 0;          // +0x154
@@ -375,6 +388,7 @@ void System::addSet(Instance& inst, u32 key, int depth) {
         if (in.isUser() && curve(in.curveKey)) sp.users.push_back({&in});  // 0x5CC0D0 needs its curve
     }
     sp.key = key;
+    sp.exempt = ((s->flags & 0x8) ? 4u : 0u) | ((s->flags & 0x10) ? 8u : 0u);  // 0x5D6050, 0x5D63E0
     sp.set = std::move(s);
     inst.sets.push_back(std::move(sp));
 }
@@ -427,6 +441,7 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
             if (!mix) return;
             Snapshot s;
             s.key = key;
+            s.exempt = ((mix->flags & 0x8) ? 4u : 0u) | ((mix->flags & 0x10) ? 8u : 0u);
             s.mix = std::move(mix);
             s.timer = s.mix->time;
             curve(s.mix->fadeInCurve);
@@ -678,6 +693,11 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
         inst->snapshots.empty()) return 0;
     inst->id = nextId_++;
     if (nextId_ == 0) nextId_ = 1;
+    // 0x5C3860: started while a level is paused (+0x68), held at once (0x5D5470), unless exempt
+    if (pausedLevels_) {
+        for (SetPlay& sp : inst->sets) pauseFlagsSet(sp, pausedLevels_);
+        for (Snapshot& s : inst->snapshots) s.pauseFlags |= pausedLevels_ & ~s.exempt;
+    }
     applyGains(*inst);
     const InstanceId id = inst->id;
     instances_.push_back(std::move(inst));
@@ -717,15 +737,171 @@ void System::stop(InstanceId id) {
 }
 
 void System::pause(InstanceId id) {
+    // 0x5D5470(0x800)
     if (Instance* inst = find(id))
-        for (SetPlay& sp : inst->sets)
-            for (Track& t : sp.tracks) mixer_.setPaused(t.voice, true);
+        for (SetPlay& sp : inst->sets) pauseFlagsSet(sp, 0x800);
 }
 
 void System::resume(InstanceId id) {
+    // 0x5D5930(0x800)
     if (Instance* inst = find(id))
-        for (SetPlay& sp : inst->sets)
-            for (Track& t : sp.tracks) mixer_.setPaused(t.voice, false);
+        for (SetPlay& sp : inst->sets) pauseFlagsClear(sp, 0x800);
+}
+
+void System::pauseFlagsSet(SetPlay& sp, u32 mask) {
+    // 0x5D5470: the exempt levels' bits dropped (0x5D63E0's test); the voices held once a flag is set
+    mask &= ~sp.exempt;
+    if (sp.pauseFlags == 0 && mask != 0)
+        for (Track& t : sp.tracks) mixer_.setPaused(t.voice, true);  // vt+0x58
+    sp.pauseFlags |= mask & 0x10000FEFu;
+}
+
+void System::pauseFlagsClear(SetPlay& sp, u32 mask) {
+    // 0x5D5930: the voices go on once no flag is left
+    const u32 before = sp.pauseFlags;
+    sp.pauseFlags &= ~(mask & 0x10000FEFu);
+    if (before != 0 && sp.pauseFlags == 0)
+        for (Track& t : sp.tracks) mixer_.setPaused(t.voice, false);  // vt+0x5C
+}
+
+template <class F>
+void System::eachPausable(F&& f) {
+    // SLib's four instance lists (+0xA4, +0xBBC, +0xAB4, +0x8AC); the instances flagged 0x4000000
+    // ([I] none here) left out
+    for (auto& ip : instances_) {
+        if (ip->ended) continue;
+        for (SetPlay& sp : ip->sets) f(sp.levelBits, sp.pauseFlags, sp.exempt, &sp, nullptr);
+        for (Snapshot& s : ip->snapshots) f(s.levelBits, s.pauseFlags, s.exempt, nullptr, &s);
+    }
+}
+
+void System::worldPause(u32 code) {
+    // 0xC31AA0's cases 0..3
+    switch (code) {
+        case 0: pauseLevel(0); break;
+        case 1: resumeLevel(0); break;
+        case 2: pauseLevel(1); break;
+        case 3: resumeLevel(1); break;
+        default: break;
+    }
+}
+
+void System::pauseLevel(u32 l) {
+    // 0x5C4070: the time on the fade-out curve where it meets the level's current fade (a float's
+    // bits compared as an integer, known-bugs #131), the level fading out, and every instance not
+    // exempt from it taking its fade
+    PauseLevel& L = pauseLevels_[l];
+    L.t = 0;
+    if (const auto c = curve(config_.pauseFadeOut[l])) {
+        auto at = [&](f32 t) { const f32 y = c->evaluate(t) * 100.0f; return i32(y <= 0 ? y - 0.5f : y + 0.5f); };
+        const i32 level = std::bit_cast<i32>(L.level);
+        if (level < at(0))
+            do {
+                L.t += 0.016f;
+                if (c->maxX <= L.t && L.t != c->maxX) break;
+            } while (level < at(L.t));
+    }
+    L.fade = 1;
+    eachPausable([&](u32& levelBits, u32&, u32 exempt, SetPlay*, Snapshot*) {
+        if (!(exempt & (4u << l))) levelBits |= 4u << l;
+    });
+}
+
+void System::resumeLevel(u32 l) {
+    // 0x5C4230: the time on the fade-in curve where it meets the fade, the level fading in, unpaused
+    // (+0x68), and every instance released (0x5D5930)
+    PauseLevel& L = pauseLevels_[l];
+    L.t = 0;
+    if (const auto c = curve(config_.pauseFadeIn[l])) {
+        auto at = [&](f32 t) { const f32 y = c->evaluate(t) * 100.0f; return i32(y <= 0 ? y - 0.5f : y + 0.5f); };
+        const i32 level = std::bit_cast<i32>(L.level);
+        if (at(0) < level)
+            do {
+                L.t += 0.016f;
+                if (c->maxX <= L.t && L.t != c->maxX) break;
+            } while (at(L.t) < level);
+    }
+    L.fade = 2;
+    pausedLevels_ &= ~(4u << l);
+    eachPausable([&](u32&, u32& pauseFlags, u32, SetPlay* sp, Snapshot*) {
+        if (sp) pauseFlagsClear(*sp, 4u << l);
+        else pauseFlags &= ~(4u << l);
+    });
+}
+
+void System::pauseStep(f32 dt) {
+    // 0x5C4440, per level: fading out, the time advances over the fade-out curve; at its end (at once
+    // without one) the level is paused (+0x68) and every instance not exempt held (0x5C3A00...); fading
+    // in, over the fade-in curve, at its end the instances' fade dropped. The level's fade is
+    // round(curve(t) x 100)
+    for (u32 l = 0; l < 3; ++l) {
+        PauseLevel& L = pauseLevels_[l];
+        if (L.fade == 0) continue;
+        auto round100 = [](f32 y) { y *= 100.0f; return f32(i32(y <= 0 ? y - 0.5f : y + 0.5f)); };
+        if (L.fade == 1) {
+            const auto c = curve(config_.pauseFadeOut[l]);
+            L.t += dt;
+            if (!c || c->maxX <= L.t) {
+                L.t = c ? c->maxX : 1.0f;
+                pausedLevels_ |= 4u << l;
+                eachPausable([&](u32&, u32& pauseFlags, u32 exempt, SetPlay* sp, Snapshot*) {
+                    if (sp) pauseFlagsSet(*sp, 4u << l);
+                    else pauseFlags |= (4u << l) & ~exempt;
+                });
+                L.fade = 0;
+            }
+            L.level = c ? round100(c->evaluate(L.t)) : -std::numeric_limits<f32>::quiet_NaN();
+        } else {
+            const auto c = curve(config_.pauseFadeIn[l]);
+            L.t += dt;
+            if (!c || c->maxX <= L.t) {
+                L.t = c ? c->maxX : 0.0f;
+                eachPausable([&](u32& levelBits, u32&, u32, SetPlay*, Snapshot*) { levelBits &= ~(4u << l); });
+                L.fade = 0;
+            }
+            L.level = c ? round100(c->evaluate(L.t)) : 0.0f;
+        }
+    }
+}
+
+void System::worldReinit() {
+    // 0x5C3E60: per level, a fade-in's instances lose its fade, the fades stop and their levels are 0;
+    // the paused levels (+0x68 & 0xE) unpaused and every instance released. (0x5C32E0's stop of every
+    // instance, the rest of 0x5C0D60: [I] not mirrored, T127)
+    for (u32 l = 0; l < 3; ++l) {
+        PauseLevel& L = pauseLevels_[l];
+        if (L.fade == 2) eachPausable([&](u32& levelBits, u32&, u32, SetPlay*, Snapshot*) { levelBits &= ~(4u << l); });
+        L.fade = 0;
+        L.level = 0;
+    }
+    const u32 mask = pausedLevels_ & 0xEu;
+    if (!mask) return;
+    pausedLevels_ &= ~mask;
+    eachPausable([&](u32&, u32& pauseFlags, u32, SetPlay* sp, Snapshot*) {
+        if (sp) pauseFlagsClear(*sp, mask);
+        else pauseFlags &= ~mask;
+    });
+}
+
+size_t System::heldCount() const {
+    size_t n = 0;
+    for (const auto& ip : instances_) {
+        if (ip->ended) continue;
+        bool held = false;
+        for (const SetPlay& sp : ip->sets) held |= (sp.pauseFlags & 0xCu) != 0;
+        for (const Snapshot& s : ip->snapshots) held |= (s.pauseFlags & 0xCu) != 0;
+        n += held;
+    }
+    return n;
+}
+
+Millibel System::pauseFade(u32 levelBits) const {
+    // [I] Where SLib applies a level's fade (+0x7C) to the instances that carry its bit isn't traced
+    // (T127): here added to their volume, as the fades' other curves are
+    i64 mb = 0;
+    for (u32 l = 0; l < 3; ++l)
+        if ((levelBits & (4u << l)) && std::isfinite(pauseLevels_[l].level)) mb += i64(pauseLevels_[l].level);
+    return clampMb(mb);
 }
 
 f32 System::duration(u32 key, u32 type) {
@@ -1106,7 +1282,7 @@ void System::applyGains(Instance& inst) {
         const Insert* panInsert = sp.set ? sp.set->insert(Insert::kPan) : nullptr;
         const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
         const bool is3d = v3 && inst.params.positioned;
-        i64 mb = i64(sp.volume) + inst.params.volume + fade(inst, sp) + clampMb(sp.userMb);
+        i64 mb = i64(sp.volume) + inst.params.volume + fade(inst, sp) + clampMb(sp.userMb) + pauseFade(sp.levelBits);
         if (sp.set) mb += busLevel(sp.set->group);
         f32 wetSend = 0;
         if (sp.set) {
@@ -1234,6 +1410,7 @@ void System::update(f32 dt) {
     for (auto& ip : instances_) {
         if (ip->ended) continue;
         for (Snapshot& s : ip->snapshots) {
+            if (s.pauseFlags) continue;  // held (0x5C24E0 skips it): no update, no contribution
             updateSnapshot(*ip, s, dt);
             if (!s.mix || s.state == 0 || s.weight <= 0) continue;
             // 0x5DFB20 registers each group send with the snapshot's priority. [I] Equal
@@ -1258,7 +1435,7 @@ void System::update(f32 dt) {
     for (const auto& ip : instances_) {
         if (ip->ended) continue;
         for (const Snapshot& s : ip->snapshots) {
-            if (!s.mix || !s.mix->reverb[0].defined || s.state == 0 || s.weight <= 0) continue;
+            if (s.pauseFlags || !s.mix || !s.mix->reverb[0].defined || s.state == 0 || s.weight <= 0) continue;
             const u32 p = s.mix->priority;
             if (room.enabled && p < priority) continue;
             if (!room.enabled || p > priority) {
@@ -1302,6 +1479,16 @@ void System::update(f32 dt) {
     for (auto& ip : instances_) {
         Instance& inst = *ip;
         if (inst.ended) continue;
+        // 0x5C24E0 updates only the instances without pause flags (+0x18): held, an instance whose
+        // live sets and snapshots are all held isn't (one with none left still ends below)
+        const bool anyHeld =
+            std::any_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return sp.pauseFlags != 0 && !sp.finished; }) ||
+            std::any_of(inst.snapshots.begin(), inst.snapshots.end(), [](const Snapshot& s) { return s.pauseFlags != 0 && s.state != 0; });
+        const bool held =
+            anyHeld &&
+            std::all_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return sp.pauseFlags != 0 || sp.finished; }) &&
+            std::all_of(inst.snapshots.begin(), inst.snapshots.end(), [](const Snapshot& s) { return s.pauseFlags != 0 || s.state == 0; });
+        if (held) continue;
         inst.age += dt;
         // 0x5D5CE0 (SLib +0x1830 taken as 1 / frame time).
         if (inst.hasLastPosition && dt > 0) {
@@ -1325,6 +1512,10 @@ void System::update(f32 dt) {
         bool any = false;
         for (SetPlay& sp : inst.sets) {
             if (sp.finished) continue;
+            if (sp.pauseFlags) {  // held
+                any = true;
+                continue;
+            }
             if (sp.groupStopping) {
                 sp.groupStopAge += dt;
                 if (sp.groupStopAge >= sp.groupStopDuration) {
@@ -1385,6 +1576,7 @@ void System::update(f32 dt) {
     }
     instances_.erase(std::remove_if(instances_.begin(), instances_.end(), [](const auto& i) { return i->ended; }),
                      instances_.end());
+    pauseStep(dt);  // 0x5C1EC0's 0x5C4440, after the lists' updates
 }
 
 void System::render(f32* out, u32 frames) {

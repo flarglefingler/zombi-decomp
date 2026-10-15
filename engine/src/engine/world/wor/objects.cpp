@@ -806,8 +806,9 @@ void Objects::pauseApply(i32 level) {
     flags_ |= bit;
     for (const auto& o : objects_)
         if (!(o->control & (level == 0 ? 0x4000u : 0x8000u))) o->flags |= level == 0 ? 0x100000u : 0x200000u;
-    // (the sound system's pause, DAT_00D9CCAC vt+0x2C(level ? 2 : 0, 0, 0), [I] isn't mirrored; the
-    // physics' 0x647610(level ? 2 : 0) is physicsPaused())
+    // the sound system's pause, DAT_00D9CCAC vt+0x2C(level ? 2 : 0, 0, 0); (the physics'
+    // 0x647610(level ? 2 : 0) is physicsPaused())
+    if (soundPause_) soundPause_(level == 0 ? 0u : 2u);
 }
 
 void Objects::unpauseApply(i32 level) {
@@ -816,6 +817,7 @@ void Objects::unpauseApply(i32 level) {
     if (!(flags_ & bit)) return;
     flags_ &= ~bit;
     for (const auto& o : objects_) o->flags &= ~(level == 0 ? 0x100000u : 0x200000u);
+    if (soundPause_) soundPause_(level == 0 ? 1u : 3u);  // DAT_00D9CCAC vt+0x2C(level ? 3 : 1, 0, 0)
 }
 
 void Objects::worldFrameEnd() {
@@ -833,6 +835,7 @@ void Objects::worldFrameEnd() {
         // deferred pauses dropped; every world's modifiers' vt+0x1C, then their vt+0xCC
         reinit_ = false;
         scr::zd_WorldReinit();  // 0x618D10, with 0x601880's parameter 0, before 0x601CF0
+        if (soundReinit_) soundReinit_();  // 0x5C0D60 (parameter 0): the sound system's pauses dropped
         flags_ &= ~0x3000u;
         // 0x601CF0(0): 0x601B00 queues every object but a table's shape object (+0x18 & 0x200; and
         // those with +0x18 & 4 or 0x80000000, or +0x60, which [I] none has here) for its re-init

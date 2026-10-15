@@ -736,6 +736,11 @@ void PlayerSession::setSound(snd::System* system) {
     slibAi_.setSystem(system);
     snk_.setSystem(system);
     objects_.setEventSound(system);
+    // The world's pause reaches the sound system (0x601720 / 0x6021F0 / 0x601880 -> DAT_00D9CCAC)
+    if (system)
+        objects_.setSoundPause([system](u32 code) { system->worldPause(code); }, [system] { system->worldReinit(); });
+    else
+        objects_.setSoundPause({}, {});
 }
 
 std::vector<k3d::LightItem> PlayerSession::lightItems() const { return objects_.lightItems(); }

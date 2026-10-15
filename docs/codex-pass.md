@@ -45,7 +45,7 @@ item only after checking the behavior described here.
 | CP02 | Open | **Safe House starts lit:** fresh New Game through M00→M01; verify initial generator/light state, generator activation, workbench exit and fast-travel door lighting. |
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
 | CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
-| CP05 | **Cues fixed — Codex; fade traced, not built — Claude (2026-10-14)** | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). Snapshot entry/exit remains wired. The world's pause fade is SLib's level-0 pause (the curves `0xB0D04267` / `0xB0D04268`, the non-exempt instances held at its end): traced in [formats/sound.md](formats/sound.md), The world's pause; not in the engine (where the fade level is applied isn't found yet). |
+| CP05 | **Cues fixed — Codex; world pause built — Claude (2026-10-15)** (its fade's application site [I], T127) | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). The world's pause now pauses SLib's level 0 as the exe does: the world's sounds fade out over `0xB0D04267` and are held, the menu's cues (`us_Flags` `0x8`) go on, the resume fades them in ([formats/sound.md](formats/sound.md), The world's pause). |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
 | CP07 | **Fixed — Claude, 2026-10-14** (and the live `--play` window, 2026-10-15) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; zd_player no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
@@ -550,4 +550,10 @@ item only after checking the behavior described here.
     entity manager, so it never queues its spawn and never applies, updates
     or lists itself. `--front-end-opening-probe` shows no doors and no EXIT
     prompt at the airlock, on main too.
-
+- **2026-10-15 — the world pause built (CP05, and the live report's loading sounds).** The user: after
+  New Game and a skipped intro, M00's horde scream had already played (during the video, with the
+  worker's load) and the survivor was silent. The silence was the host's kit taking (a5e8cfa8). The
+  scream: the loading pauses the world, which in the exe holds what the commit starts and the end of
+  loading's reinit releases it (0x601720 -> 0xC31AA0 -> 0x5C4070 / 0x5C3860, 0x601880 -> 0x5C3E60);
+  the engine had no SLib pause. Built (snd::System::worldPause / worldReinit); checked by
+  video_loading_sounds, skip and natural end.
