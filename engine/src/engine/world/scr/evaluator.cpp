@@ -8,6 +8,7 @@
 #include <limits>
 #include <stdexcept>
 
+#include "crt/libm.h"
 #include "mth/random_seed.h"
 #include "mth/float_math.h"
 #include "mth/vec_math.h"
@@ -438,15 +439,23 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     if (op == 0x17CF0000) value = wideString(pop());
                     else {
                         const i32 number = i32(load(pop()));
-                        char buffer[64] = {};
+                        char buffer[256] = {};
                         if (op == 0x17BA0000) std::snprintf(buffer, sizeof(buffer), "%d", number);
                         else if (op == 0x17BB0000) std::snprintf(buffer, sizeof(buffer), "%X", u32(number));
                         else {
+                            // 0x675D70: "%f" for precision -1 (0x675C60 sign-extends it to 64
+                            // bits), else "%.<precision>f" (0x45DC80's L"%%.%df"), formatted
+                            // into 64 wide characters by vswprintf_s. [I] A text that doesn't
+                            // fit, or a precision below -1, fails vswprintf_s; its handler's
+                            // result isn't traced and the engine inserts nothing then.
                             const i32 precision = number;
                             const f32 scalar = std::bit_cast<f32>(load(pop()));
-                            if (precision == -1) std::snprintf(buffer, sizeof(buffer), "%f", double(scalar));
-                            else std::snprintf(buffer, sizeof(buffer), "%.*f",
-                                                    std::clamp(precision, 0, 32), double(scalar));
+                            int written = -1;
+                            if (precision == -1)
+                                written = std::snprintf(buffer, sizeof(buffer), "%f", double(scalar));
+                            else if (precision >= 0)
+                                written = std::snprintf(buffer, sizeof(buffer), "%.*f", precision, double(scalar));
+                            if (written < 0 || written >= 64) buffer[0] = 0;
                         }
                         for (const char* c = buffer; *c; ++c) value.push_back(char16_t(u8(*c)));
                     }
@@ -591,13 +600,9 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     pushValue(std::bit_cast<u32>(mth::randomSeed().floatRange(min, max)));
                     ++ip; break;
                 }
-                case 0x081E0000: {  // 0x6F48E0: SCR cint, x87 float -> integer (0xAA23D6)
+                case 0x081E0000: {  // 0x6F48E0: SCR cint, _ftol2 (0xAA23D6)'s EAX
                     const f32 value = std::bit_cast<f32>(load(pop()));
-                    const double rounded = std::trunc(double(value));
-                    const i32 result = !std::isfinite(rounded) || rounded < -2147483648.0 ||
-                                       rounded >= 2147483648.0
-                                           ? std::numeric_limits<i32>::min() : i32(rounded);
-                    pushValue(u32(result));
+                    pushValue(u32(u64(crt::ftol2(value))));
                     ++ip; break;
                 }
                 case 0x20080000:  // 0x650BD0: MTH_FloatSin

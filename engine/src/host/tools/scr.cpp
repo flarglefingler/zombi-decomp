@@ -6,6 +6,7 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <limits>
 #include <string>
 
 #include "big/archive.h"
@@ -251,6 +252,19 @@ int vmCheck() {
     if (pointerResult.status != scr::EvalResult::Returned || !nativeProbe.seen ||
         pointerEvaluator.stackScalar() != std::optional<u32>(23))
         throw std::runtime_error("SCR narrow string pointer copy check failed: " + pointerResult.reason);
+    // cint (0x6F48E0) keeps _ftol2's low 32 bits: 3e9 -> 3000000000, -2.7 -> -2, NaN -> 0
+    for (const auto& [input, expected] : {std::pair<f32, u32>{3.0e9f, 3000000000u},
+                                          {-2.7f, u32(-2)},
+                                          {std::numeric_limits<f32>::quiet_NaN(), 0u}}) {
+        scr::Evaluator cintEvaluator(variables);
+        const u32 cintStream[] = {0x0BBA0000, 0, 0x00150000, std::bit_cast<u32>(input),
+                                  0x081E0000, 0x09F60000, 0};
+        const scr::EvalResult cintResult = cintEvaluator.run(cintStream);
+        u32 cintValue = 0;
+        std::memcpy(&cintValue, cintEvaluator.locals().data(), 4);
+        if (cintResult.status != scr::EvalResult::Returned || cintValue != expected)
+            throw std::runtime_error("SCR cint _ftol2 check failed: " + std::to_string(cintValue));
+    }
     struct ModifierProbe final : scr::NativeHost {
         bool found = false, set = false;
         i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
