@@ -64,6 +64,11 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
         sessionKitsAsked_ = true;
         kitBanksLoad(kits, count);
     });
+    // A request for another state once one is loaded (the outgame's, at the boot): a session's (the
+    // game flow's loading enter preloads it, 0x1019E040), whose kit the host takes in after that frame
+    loading_.setRequested([this](u32 state) {
+        if (state_ && state != state_) sessionStateAsked_ = true;
+    });
     if (std::getenv("ZD_ASYNC_LOADING")) enableAsyncLoading();  // headless loader check; live viewer enables it directly
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
@@ -389,11 +394,15 @@ void PlayerSession::frontEndFrame(f32 dt, const io::Input& input) {
     frameRun(dt, input);
     // The outgame state commits with WOR_Reinit (0x1019D6B0). The host's
     // individually loaded _kit_interne AIManager would call directStartCheck
-    // during that reinit, bypassing the menu. Take in the session kit only
-    // once the loader has been asked for a session's state with its kits (the
-    // game flow's loading, 0x1019DB90 -> 0x101B2040: the state, then the
-    // character's and voice's kits), before that state commits. [I, T10]
-    if (!kitLoaded_ && sessionKitsAsked_) kitLoad();
+    // during that reinit, bypassing the menu. Take in the session kit once the
+    // loader has been asked for a session's state (the flow's loading enter,
+    // 0x1019E040, in the frame its loading screen starts): before the loading's
+    // update reads the player and characters managers for the session's kits
+    // (0x1019DB90: the character's m_WogList entry, the voice's sound bank kit),
+    // before that state commits and its objects initialise, as in the exe,
+    // where the kit (MAP_kit) is there from the boot. Without the default bank:
+    // the voice kit's comes with the kits' request (kitBanksLoad). [I, T10]
+    if (!kitLoaded_ && sessionStateAsked_) kitLoad(false);
 }
 
 void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
