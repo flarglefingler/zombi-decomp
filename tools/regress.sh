@@ -244,7 +244,7 @@ TEXTS=(
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
-  # status 3, narrow string pointers, cint, selected-modifier globals
+  # status 3, narrow string pointers, cint (the natives on shipped objects: scr_resources)
   "scr_vm|zd_scr --vm-check"
   "scr_frontgates_thunder|check_scr.py"
   # Seven shipped SCR worlds dispatching their rules and natives for 30 seconds
