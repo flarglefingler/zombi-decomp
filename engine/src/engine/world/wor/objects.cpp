@@ -51,7 +51,8 @@ i32 modifierId(const big::Library& library, u32 key) {
 }
 }  // namespace
 
-Objects::Objects(const big::Library& library, const ai::ClassRegistrator& classes) : library_(library), classes_(classes) {}
+Objects::Objects(const big::Library& library, const ai::ClassRegistrator& classes)
+    : library_(library), classes_(classes), curves_(library) {}
 
 Objects::~Objects() {
     // The host sound system can die before this world. Destructing its event

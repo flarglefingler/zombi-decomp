@@ -81,6 +81,7 @@ add_library(zd_engine STATIC
   src/engine/animation/act/magic_box.cpp
   src/engine/animation/ani/modifier.cpp
   src/engine/graphics/cam/view.cpp
+  src/engine/graphics/cam/natives.cpp
   src/engine/graphics/cam/modifier.cpp
   src/engine/graphics/cam/display_interface.cpp
   src/engine/base/io/input.cpp
@@ -97,6 +98,7 @@ add_library(zd_engine STATIC
   src/engine/base/mth/float_math.cpp
   src/engine/base/mth/random_seed.cpp
   src/engine/base/mth/vec_math.cpp
+  src/engine/base/mth/natives.cpp
   src/engine/physics/cob/gmat.cpp
   src/engine/physics/cob/cob.cpp
   src/engine/physics/cob/reaper.cpp
@@ -240,7 +242,8 @@ add_library(zd_engine STATIC
   src/engine/world/scr/format.cpp
   src/engine/world/scr/program.cpp
   src/engine/world/scr/evaluator.cpp
-  src/engine/world/scr/native_host.cpp
+  src/engine/world/scr/environment.cpp
+  src/engine/world/scr/registry.cpp
   src/engine/world/scr/modifier.cpp
   src/engine/world/scr/rule_states.cpp
   src/engine/world/scr/runtime.cpp

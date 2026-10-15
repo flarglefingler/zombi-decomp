@@ -1,6 +1,6 @@
 #include "scr/world_reinit.h"
 
-#include "scr/native_host.h"
+#include "scr/natives.h"
 #include "str/system.h"
 
 namespace scr {

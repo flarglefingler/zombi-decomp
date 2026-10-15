@@ -10,14 +10,12 @@ namespace scr {
 Modifier::Modifier(const big::Library& library, wor::Objects& world,
                    u32 instanceKey, u32 worldKey)
     : obj::Modifier(0, instanceKey, worldKey),
-      program_(Program::load(library, instanceKey)), host_(world) {
-    host_.setScriptModifier(this);
-}
+      program_(Program::load(library, instanceKey)), env_(world, this) {}
 
 void Modifier::init() {
-    if (!runtime_) runtime_ = std::make_unique<Runtime>(program_, &host_);
+    if (!runtime_) runtime_ = std::make_unique<Runtime>(program_, &env_);
     else runtime_->reset();
-    runtime_->setSectionInactive([this](u16 sector) { return host_.sectionInactive(sector); });
+    runtime_->setSectionInactive([this](u16 sector) { return env_.sectionInactive(sector); });
     stopped_ = false;
     lastResult_ = {};
 }

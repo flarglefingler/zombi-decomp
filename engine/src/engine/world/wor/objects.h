@@ -6,6 +6,7 @@
 #include <unordered_set>
 #include <vector>
 
+#include "ai/curves.h"
 #include "big/archive.h"
 #include "k3d/material_anim/material_anim_commands.h"
 #include "k3d/effect_modifier.h"
@@ -250,6 +251,10 @@ public:
     // (curves, material lists) and the particles' emitter definitions.
     k3d::Assets& assets();
     vfx::EmitterDefs& emitterDefs();
+    // The .crv curves the scripts and the gamecode name by key, each loaded once and shared: the
+    // SCR's MTH_FloatCurve natives (which set a curve's marker in it, 0x64F790) and the gamecode's
+    // reflection curves (ai::Engine::zd_CurveGet)
+    ai::Curves& curves() { return curves_; }
     // [I] The seed of the next run-time particle system's emitters (a counter: the game's particles
     // draw the engine's shared LCG, which isn't mirrored; docs/formats/vfx.md)
     u32 zd_ParticleSeed() { return ++particleSeed_; }
@@ -289,6 +294,7 @@ private:
     const big::Library& library_;
     snd::System* eventSound_ = nullptr;
     const ai::ClassRegistrator& classes_;
+    ai::Curves curves_;
     // (before the objects: their render instances take their messages out of it when they go)
     k3d::zd_MatAnimCommands matAnimCommands_;
     cob::World* collision_ = nullptr;

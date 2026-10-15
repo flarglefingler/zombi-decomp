@@ -6,6 +6,8 @@
 // The OBJ_* and MDF_* natives of the AI function table (abi/ai_function_table.h), on game
 // objects (obj/game_object.h) and their modifiers (obj/modifier.h). A null object or modifier
 // does nothing (reads give 0 or null).
+namespace scr { class Registry; }
+
 namespace obj {
 
 void OBJ_ControlApplySet(zd_OBJ* object, i64 apply);              // 0x6CD450
@@ -86,5 +88,9 @@ void MDF_Setf(zd_MDF* modifier, i64 param, i64 index, f32 value);     // 0x7540F
 void MDF_Seti(zd_MDF* modifier, i64 param, i64 index, i64 value);     // 0x7542A0 -> vt+0x7C
 void MDF_Setv(zd_MDF* modifier, i64 param, i64 index, const core::Vec3* value); // 671, 0x7545E0 -> vt+0x84
 i64 MDF_Geti(zd_MDF* modifier, i64 param, i64 index);                 // 657, 0x7531D0 -> vt+0x88
+
+// The OBJ_ and MDF_ natives' stack wrappers, which 0xB7E6E0 registers for the scripts (the ...FFFF
+// words): on ultraobj's object and ultramdf's modifier (scr::Evaluator::takeObject, takeModifier)
+void zd_ScrRegister(scr::Registry& registry);
 
 }  // namespace obj

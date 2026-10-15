@@ -12,195 +12,15 @@
 
 #include "scr/format.h"
 
-// The SCR bytecode's address stack. The world host supplies verified engine natives. Unsupported
-// opcodes stop the affected script explicitly; a script never continues with a guessed value or
-// a dropped action.
+// The SCR bytecode's address stack (0x63A5F0): its keywords and base types here, every other word
+// a native of the registry (scr/registry.h), each module's. An opcode with no traced handler stops
+// the affected script explicitly; a script never continues with a guessed value or a dropped
+// action.
 namespace scr {
 
+class Environment;
+class Registry;
 struct Program;
-
-// 0x6688B0's general gamecode bridge. The VM passes the object selected by ultraobj, the
-// method name and the exact 0x8C-byte stock; the world host resolves loaded AI modifiers.
-class NativeHost {
-public:
-    virtual ~NativeHost() = default;
-    virtual i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) = 0;
-    virtual std::optional<f32> floatCurve(u32 curve, f32 x) {
-        (void)curve; (void)x; return std::nullopt;
-    }
-    virtual std::optional<u32> colorCurve(u32 curve, f32 x) {
-        (void)curve; (void)x; return std::nullopt;
-    }
-    virtual bool floatCurveMarkerSet(u32 curve, f32 marker) {
-        (void)curve; (void)marker; return false;
-    }
-    virtual std::optional<f32> floatCurveBound(u32 curve, u32 opcode) {
-        (void)curve; (void)opcode; return std::nullopt;
-    }
-    virtual std::optional<std::array<f32, 3>> cameraVectorGet(i32 view, u32 opcode) {
-        (void)view; (void)opcode; return std::nullopt;
-    }
-    virtual std::optional<std::array<f32, 3>> cameraProject(i32 view,
-                                                               std::array<f32, 3> position) {
-        (void)view; (void)position; return std::nullopt;
-    }
-    virtual i32 textDisplay(std::u16string_view value, std::array<f32, 3> position,
-                            u32 viewport, u32 option) {
-        (void)value; (void)position; (void)viewport; (void)option; return -1;
-    }
-    virtual void textErase(i32 index) { (void)index; }
-    virtual void textInsert(i32 index, i32 position, std::u16string_view value) {
-        (void)index; (void)position; (void)value;
-    }
-    virtual std::optional<std::u16string_view> textString(i32 index) const {
-        (void)index; return std::nullopt;
-    }
-    virtual void textSet3D(i32 index, u32 object, u8 option) {
-        (void)index; (void)object; (void)option;
-    }
-    virtual void textSetOrder(i32 index, u8 order) { (void)index; (void)order; }
-    virtual std::optional<u32> visualMaterialGet(u32 modifier) {
-        (void)modifier; return std::nullopt;
-    }
-    virtual bool visualInstanceColorSet(u32 modifier, u32 rgba) {
-        (void)modifier; (void)rgba; return false;
-    }
-    virtual std::optional<i32> textMaterialSet(u32 material) {
-        (void)material; return std::nullopt;
-    }
-    // The direct engine-native half of the same SCR registry. Zero is a null modifier;
-    // nonzero even values are host handles for PC modifier pointers. An unknown handle or
-    // unresolved packed reference returns nullopt, so the interpreter can stop explicitly.
-    virtual std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) {
-        (void)object; (void)type; (void)index; return std::nullopt;
-    }
-    virtual std::optional<u32> resolveObjectRef(u32 reference) {
-        (void)reference; return std::nullopt;
-    }
-    virtual std::optional<u32> worldModifierGetById(u32 type, i32 id) {
-        (void)type; (void)id; return std::nullopt;
-    }
-    virtual std::optional<u32> scriptModifierMe() { return std::nullopt; }
-    // 0x6F7630/0x6F7970 address the live variables (+0x104) of the selected SCR modifier,
-    // normally the running one; another's for a handle that names one
-    virtual std::vector<u8>* scriptGlobals(u32 modifier) {
-        (void)modifier; return nullptr;
-    }
-    virtual std::optional<u32> worldScriptModifierGet(u32 script, u32 type, i32 index) {
-        (void)script; (void)type; (void)index; return std::nullopt;
-    }
-    virtual std::optional<u32> objectControlGet(u32 object) {
-        (void)object; return std::nullopt;
-    }
-    virtual bool objectControlApplySet(u32 object, bool on) {
-        (void)object; (void)on; return false;
-    }
-    virtual bool objectControlRenderSet(u32 object, bool on) {
-        (void)object; (void)on; return false;
-    }
-    // OBJ_RotateGlobal (0x6D1500) and OBJ_RotateLocal (0x6D1A00): X, Y, Z in radians
-    virtual bool objectRotateGlobal(u32 object, std::array<f32, 3> angles) {
-        (void)object; (void)angles; return false;
-    }
-    virtual bool objectRotateLocal(u32 object, std::array<f32, 3> angles) {
-        (void)object; (void)angles; return false;
-    }
-    virtual bool objectRejoin(u32 object, u32 target, bool orient) {
-        (void)object; (void)target; (void)orient; return false;
-    }
-    virtual std::optional<f32> objectDistance(u32 object, u32 target) {
-        (void)object; (void)target; return std::nullopt;
-    }
-    virtual std::optional<u32> objectDuplicate(u32 object,
-                                               std::optional<std::array<f32, 3>> position) {
-        (void)object; (void)position; return std::nullopt;
-    }
-    virtual bool objectDestroyRequest(u32 object) {
-        (void)object; return false;
-    }
-    virtual bool objectResurrect(u32 object) {
-        (void)object; return false;
-    }
-    virtual bool cameraFocalSet(i32 view, f32 focal) {
-        (void)view; (void)focal; return false;
-    }
-    virtual bool cameraViewSet(i32 view, u32 modifier) {
-        (void)view; (void)modifier; return false;
-    }
-    virtual std::optional<std::array<f32, 3>> objectVectorGet(u32 object, u32 opcode) {
-        (void)object; (void)opcode; return std::nullopt;
-    }
-    virtual bool objectPosSet(u32 object, std::array<f32, 3> position) {
-        (void)object; (void)position; return false;
-    }
-    virtual bool objectPosSetCut(u32 object, std::array<f32, 3> position) {
-        (void)object; (void)position; return false;
-    }
-    virtual bool objectSightSet(u32 object, std::array<f32, 3> sight,
-                                std::array<f32, 3> banking) {
-        (void)object; (void)sight; (void)banking; return false;
-    }
-    virtual bool objectAxesSet(u32 object, u32 opcode, std::array<f32, 3> first,
-                               std::array<f32, 3> second) {
-        (void)object; (void)opcode; (void)first; (void)second; return false;
-    }
-    virtual std::optional<u32> objectCustomBitsGet(u32 object) {
-        (void)object; return std::nullopt;
-    }
-    virtual bool objectCustomBitsSet(u32 object, u32 set, u32 clear) {
-        (void)object; (void)set; (void)clear; return false;
-    }
-    virtual std::optional<u32> worldPauseIsActive(i32 level) {
-        (void)level; return std::nullopt;
-    }
-    virtual std::optional<u32> resolveModifierRef(u32 reference, u32 selectedObject) {
-        (void)reference; (void)selectedObject; return std::nullopt;
-    }
-    virtual std::optional<u32> soundPlay(u32 modifier, u32 item, u32 owner, u32 flags) {
-        (void)modifier; (void)item; (void)owner; (void)flags; return std::nullopt;
-    }
-    virtual bool modifierApplySet(u32 modifier, bool on) {
-        (void)modifier; (void)on; return false;
-    }
-    virtual bool modifierRenderSet(u32 modifier, bool on) {
-        (void)modifier; (void)on; return false;
-    }
-    virtual bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) {
-        (void)modifier; (void)param; (void)index; (void)value; return false;
-    }
-    virtual bool modifierVectorSet(u32 modifier, i32 param, i32 index,
-                                   std::array<f32, 3> value) {
-        (void)modifier; (void)param; (void)index; (void)value; return false;
-    }
-    virtual std::optional<u32> modifierIntGet(u32 modifier, i32 param, i32 index) {
-        (void)modifier; (void)param; (void)index; return std::nullopt;
-    }
-    virtual bool particleSubFxIntSet(u32 subFx, i32 param, i32 index, i32 value) {
-        (void)subFx; (void)param; (void)index; (void)value; return false;
-    }
-    virtual bool particleResetOldMatrix(u32 modifier) {
-        (void)modifier; return false;
-    }
-    virtual std::optional<u32> mainActorGet(i32 slot) {
-        (void)slot; return std::nullopt;
-    }
-    virtual bool mainActorSet(i32 slot, u32 actor) {
-        (void)slot; (void)actor; return false;
-    }
-    virtual bool modifierIntSet(u32 modifier, i32 param, i32 index, i32 value) {
-        (void)modifier; (void)param; (void)index; (void)value; return false;
-    }
-    virtual std::optional<u32> materialAnimCreate(u32 modifier, i32 sub) {
-        (void)modifier; (void)sub; return std::nullopt;
-    }
-    virtual bool materialAnimFloatSet(u32 instance, i32 level, i32 param, f32 value) {
-        (void)instance; (void)level; (void)param; (void)value; return false;
-    }
-    virtual bool materialAnimFloat4Set(u32 instance, i32 level, i32 param,
-                                       std::array<f32, 4> value) {
-        (void)instance; (void)level; (void)param; (void)value; return false;
-    }
-};
 
 // 0x6EF000 resolves a rule literal's name against the current model on first use, ignoring
 // case. 0x66E900/0x66EAF0/0x66E860 then change that model's rule-state flags.
@@ -234,8 +54,10 @@ struct EvalResult {
 
 class Evaluator {
 public:
+    // environment: the world the natives act on and the frame's "me" (none: the natives that need
+    // it stop the script); baseObject: the frame's own object (+0x2400C)
     explicit Evaluator(const Variables& locals, const Variables* globals = nullptr,
-                       const Program* program = nullptr, NativeHost* nativeHost = nullptr,
+                       const Program* program = nullptr, Environment* environment = nullptr,
                        u32 baseObject = 0, RuleControl* ruleControl = nullptr,
                        std::vector<u8>* sharedGlobals = nullptr, TrackControl* trackControl = nullptr);
     EvalResult run(std::span<const u32> code, size_t firstWord = 0);
@@ -245,13 +67,39 @@ public:
     std::optional<u32> stackScalar() const;
     void clearExpressionStack();
     void setFrameDt(f32 dt) { frameDt_ = dt; }
+    // The natives the words reach: the engine's (scr::natives()), or a check's own
+    void setNatives(const Registry& natives) { natives_ = &natives; }
+
+    // The natives' side (scr/registry.h): the address stack's entries, popped as the handlers
+    // read them, and their results pushed as temporaries
+    struct Address { u8* bytes = nullptr; size_t size = 0; bool writable = true; };
+    Address popAddress() { return pop(); }
+    u32 popWord();
+    f32 popFloat();
+    std::array<f32, 3> popVector();
+    // A string pointer's text: UTF-16 (a 0x5F literal or an STR slot's), or narrow (0x17)
+    std::u16string popWideString();
+    std::string_view popNarrowString();
+    void pushWord(u32 value);
+    void pushFloat(f32 value);
+    void pushVector(std::array<f32, 3> value);
+    // STR_StringGet_W's pointer into an STR slot's text
+    u32 textPointer(i32 strIndex) { return stringPointer(nullptr, 0, true, strIndex); }
+    // ultraobj's selection (+0x24008), which the consuming natives set back to the frame's
+    // object (+0x2400C); ultramdf's (+0x24010), set back to "me" (+0x24014)
+    u32 selectedObject() const { return currentObject_; }
+    u32 takeObject();
+    u32 takeModifier();
+    u32 baseObject() const { return baseObject_; }
+    // TIME_GetDT's: the frame's dt (DAT_00D93A64) the runtime hands the evaluator
+    f32 frameDt() const { return frameDt_; }
+    Environment* environment() const { return environment_; }
+    RuleControl* ruleControl() const { return ruleControl_; }
+    TrackControl* trackControl() const { return trackControl_; }
 
 private:
-    struct Address { u8* bytes = nullptr; size_t size = 0; bool writable = true; };
     u32 load(Address a) const;
     void store(Address a, u32 value);
-    void pushValue(u32 value);
-    void pushVector(std::array<f32, 3> value);
     void pushCopy(Address source, size_t size);
     std::array<f32, 3> vector(Address a) const;
     std::u16string wideString(Address a) const;
@@ -266,11 +114,11 @@ private:
     // event's script (0x839450). The ultramdf selection (+0x24010) starts there and returns there
     // after each native that consumes it.
     u32 me() const;
-    u32 takeModifier();
 
     const Variables* localDefs_;
     const Program* program_;
-    NativeHost* nativeHost_;
+    Environment* environment_;
+    const Registry* natives_;
     RuleControl* ruleControl_;
     TrackControl* trackControl_;
     std::vector<u8> localBytes_;

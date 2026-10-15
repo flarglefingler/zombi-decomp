@@ -4,6 +4,7 @@
 #include <stdexcept>
 
 #include "core/log.h"
+#include "scr/registry.h"
 
 namespace scr {
 namespace {
@@ -30,12 +31,21 @@ void advanceRuleWait(f32& wait, f32 dt) {
 
 }  // namespace
 
-Runtime::Runtime(const Program& program, NativeHost* nativeHost, u32 baseObject)
-    : program_(program), nativeHost_(nativeHost), baseObject_(baseObject),
+Runtime::Runtime(const Program& program, Environment* environment, u32 baseObject,
+                 const Registry* natives)
+    : program_(program), environment_(environment), natives_(natives ? natives : &scr::natives()),
+      baseObject_(baseObject),
       globals_(program.globals.initial), rules_(program) {
     if (globals_.size() != program.globals.bufferSize)
         throw std::invalid_argument("SCR initial model buffer has the wrong size");
     reset();
+}
+
+std::unique_ptr<Evaluator> Runtime::evaluator(const Variables& variables) {
+    auto result = std::make_unique<Evaluator>(variables, &program_.globals, &program_, environment_,
+                                              baseObject_, &rules_, &globals_, this);
+    result->setNatives(*natives_);
+    return result;
 }
 
 const ScriptFunction* Runtime::function(u32 key) const {
@@ -50,9 +60,7 @@ void Runtime::reset() {
     rules_.reset();
     ruleEvaluators_.clear();
     for (const auto& state : rules_.entries())
-        ruleEvaluators_.push_back(std::make_unique<Evaluator>(
-            state.rule->variables, &program_.globals, &program_, nativeHost_, baseObject_,
-            &rules_, &globals_, this));
+        ruleEvaluators_.push_back(evaluator(state.rule->variables));
     for (size_t i = 0; i < tracks_.size(); ++i) {
         Track& track = tracks_[i];
         track.key = i < program_.model.initFunctions.size() ? program_.model.initFunctions[i] : 0;
@@ -62,9 +70,7 @@ void Runtime::reset() {
         if (track.key) {
             const ScriptFunction* script = function(track.key);
             if (!script) throw std::invalid_argument("SCR init track has no linked EFC function");
-            track.evaluator = std::make_unique<Evaluator>(
-                script->variables, &program_.globals, &program_, nativeHost_, baseObject_,
-                &rules_, &globals_, this);
+            track.evaluator = evaluator(script->variables);
         }
     }
     currentTrack_ = tracks_.size();
@@ -121,11 +127,7 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
         const u32 key = track.key;
         const ScriptFunction* script = function(key);
         if (!script) return failure("track", "SCR active function is not linked");
-        if (!track.evaluator) {
-            track.evaluator = std::make_unique<Evaluator>(
-                script->variables, &program_.globals, &program_, nativeHost_, baseObject_,
-                &rules_, &globals_, this);
-        }
+        if (!track.evaluator) track.evaluator = evaluator(script->variables);
         currentTrack_ = slot;
         track.evaluator->setFrameDt(dt);
         EvalResult result = track.evaluator->run(script->nodes, track.resumeWord);

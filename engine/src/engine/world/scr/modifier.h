@@ -3,7 +3,7 @@
 #include <memory>
 
 #include "obj/modifier.h"
-#include "scr/native_host.h"
+#include "scr/environment.h"
 #include "scr/program.h"
 #include "scr/runtime.h"
 
@@ -30,7 +30,7 @@ public:
 
 private:
     Program program_;
-    WorldNativeHost host_;
+    Environment env_;
     std::unique_ptr<Runtime> runtime_;
     TickResult lastResult_;
     bool stopped_ = false;

@@ -6,9 +6,10 @@
 #include "big/archive.h"
 #include "k3d/curve.h"
 
-// The .crv curves the gamecode's reflection data names, each loaded once, for
-// ai::EngineInterface::zd_CurveGet (a stand-in for the engine resolving a .reflx's curve fields
-// when it applies it). The gamecode evaluates them with MTH_FloatCurve (mth/float_curve.h).
+// The .crv curves the gamecode's reflection data and the SCR scripts name, each loaded once (the
+// world's, wor::Objects::curves): for ai::EngineInterface::zd_CurveGet (a stand-in for the engine
+// resolving a .reflx's curve fields when it applies it), which the gamecode evaluates with
+// MTH_FloatCurve (mth/float_curve.h), and for the SCR's curve natives (mth/natives.h).
 namespace ai {
 
 class Curves {

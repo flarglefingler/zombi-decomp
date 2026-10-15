@@ -12,7 +12,7 @@
 namespace ai {
 
 Engine::Engine(wor::Objects& objects, wor::WorldCallbacks& callbacks)
-    : objects_(objects), callbacks_(callbacks), curves_(objects.library()) {}
+    : objects_(objects), callbacks_(callbacks) {}
 
 const AIFunctionTable* Engine::zd_FunctionTableGet() { return &functionTable(); }
 
@@ -44,7 +44,8 @@ bool Engine::zd_ApplicationActive() {
 }
 
 zd_MTH_tt_Curve* Engine::zd_CurveGet(u32 key) {
-    return reinterpret_cast<zd_MTH_tt_Curve*>(const_cast<k3d::Curve*>(curves_.get(key)));
+    // the world's cache, which the SCR's curve natives share
+    return reinterpret_cast<zd_MTH_tt_Curve*>(objects_.curves().getMutable(key));
 }
 
 zd_OBJ* Engine::zd_ObjectGet(u32 key) { return key ? objects_.model(key) : nullptr; }

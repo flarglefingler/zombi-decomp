@@ -21,7 +21,7 @@
 #include "snd/snk/kit_modifier.h"
 #include "bink/player.h"
 #include "scr/evaluator.h"
-#include "scr/native_host.h"
+#include "scr/environment.h"
 #include "wor/objects.h"
 #include "ai/class_registrator.h"
 
@@ -903,15 +903,15 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         animationTimes_[track] = time;
     } else if (ref.type == 1) {
         // 0x839450 dispatches the cue's compiled SCR words with the linked
-        // target from 0x6FE970 as its current object. Keep the shared engine
-        // evaluator and native host: these are the same opcodes as an .efc.
+        // target from 0x6FE970 as its current object, with no "me" modifier: the
+        // same evaluator and natives as an .efc's.
         const auto it = std::find_if(file_->scripts.begin(), file_->scripts.end(),
             [track](const EventScriptTrack& t) { return t.trackIndex == track; });
         obj::GameObject* target = targetObject(track);
         if (it == file_->scripts.end() || cue >= it->cues.size() || !target || it->cues[cue].words.empty()) return;
-        scr::WorldNativeHost host(owner()->world());
+        scr::Environment env(owner()->world());
         const scr::Variables empty{};
-        scr::Evaluator eval(empty, nullptr, nullptr, &host, owner()->world().scrObjectWord(target));
+        scr::Evaluator eval(empty, nullptr, nullptr, &env, owner()->world().scrObjectWord(target));
         const auto& words = it->cues[cue].words;
         // EVE's script runner (0x839450) seeds the current OBJ from the
         // track binding. When the compiled expression starts with a literal

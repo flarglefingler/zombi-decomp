@@ -6,6 +6,8 @@
 // reach SLib through slib::ai (DAT_00DF81FC) and the kits through snk::Interface (DAT_00DAC938):
 // the engine's (snd/slib/slib_ai.h, snd/snk/snk_interface.h), set when they're made. Without them the
 // natives do nothing (no instance, not playing).
+namespace scr { class Registry; }
+
 namespace snd {
 
 class SlibAi;
@@ -21,5 +23,9 @@ i64 SND_InstanceIsPlaying(i64 instance);                          // 0x810400 ->
 void SND_InstanceStop(i64 instance);                              // 0x811360 -> slib::ai vt+0x68
 void SND_InstanceParamSet(i64 instance, i64 id, f32 value);        // 0x8109A0 -> slib::ai vt+0x88
 void SND_Stop(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);    // 0x812470 -> 0x812880 -> slib::ai vt+0x14
+
+// SND_Play's stack wrapper (0x811C80), which the sound kits' component 22 registers for the
+// scripts (0x80CDC0: 0x00010016)
+void zd_ScrRegister(scr::Registry& registry);
 
 }  // namespace snd

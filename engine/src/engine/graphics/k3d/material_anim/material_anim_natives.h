@@ -7,6 +7,8 @@
 // gamecode holds (its address; 0 none). The sets go through the render list (k3d/material_anim/material_anim_commands.h),
 // the gets read at once. Argument types are the DLL's pushes (docs/formats/material.md, Material
 // animation instances).
+namespace scr { class Registry; }
+
 namespace k3d {
 
 // 620 (0x7D5460 -> the modifier's vt+0x58, its render instance -> 0x4D0B30): the instance of the .mat
@@ -45,5 +47,10 @@ void MATANIM_AddProjDesc(i64 inst, i64 level, const zd_TextureProjectorDesc* des
 // 0x10274020) and calls it
 void MATANIM_AddHole(i64 inst, i64 level, i32 owner, const core::Vec3* direction, const core::Vec3* position, f32 size,
                      i64 a, i64 b, i32 c);
+
+// MATANIM_CreateInstanceAnim, MATANIM_SetFloat and MATANIM_SetFloat4's stack wrappers, which the
+// visual component's interface 3 registers for the scripts (0x7D7630: 0x00AB0003, 0x00AE0003,
+// 0x00B00003); an instance is an even handle there (scr::Environment, T108)
+void zd_MatAnimScrRegister(scr::Registry& registry);
 
 }  // namespace k3d
