@@ -74,6 +74,12 @@ RENDERS=(
   # heavy rain and on-lens emitters must change the image without moving it.
   "weather_rain_dry|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 0 --play-input 900~."
   "weather_rain_heavy|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-input 900~."
+  # The Front Gates thunder (gameplay/weather.md 6): in its zone, SCR_thunder's Sun_Update renders
+  # SUN_Thunder and drives its multiplier along Thunder.crv; the view's sun and its four shadow
+  # cascades (render/metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
+  # and are gone once it ends (frame 188).
+  "thunder_strike|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start -26.36,-10.98,2.28,30 --play-obj-apply LD_ZDE_BeginThunder_Random,1 --play-input 156~."
+  "thunder_after|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start -26.36,-10.98,2.28,30 --play-obj-apply LD_ZDE_BeginThunder_Random,1 --play-input 200~."
   "nursery_decals||--wog MBrkLnNur_TopoNIGHT --camera -127,296.2,0.4,314,-3"
   "nursery_water||--wog MBrkLnNur_TopoNIGHT --camera -132.8,266.7,2.0,279,-30"
   "nursery_jammer_light_off|ZD_DEBUG_VIEW=2 ZD_NO_PARTICLES=1 ZD_HIDE_GAME_HUD=1|--wog M12_NurserySAS1toNursery --play --play-start 38.714,178.232,-20.097,176 --play-input 1200~. --play-camera 37.0,178.0,-18.8,176,-4"

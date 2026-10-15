@@ -25,6 +25,7 @@ follows. Several original draws are combined into a Metal draw but retain the pi
 | Original pass or effect | PC evidence | Metal path and audit result |
 |---|---|---|
 | Spot shadow maps and their masks | `shadowMap.fx`, `shadowFiltering.fx`, `0x4B3A90` | `shadowMap.metal`, `Shadows.h` and `shadows.mm`; present, including the projected masks and the light-camera caster traversal. |
+| The sun, its cascades and screen shadow mask | `deferredLight.fx` tech_SunLight2D (4), `shadowFiltering.fx` tech_SunShadow_FilteringMediumDB (1), `shadowMap.fx` (ortho bias), `0x4B0330`, `0x49DA40`, `0x4AFB60` | `deferredLight.metal` `sunLight`, `shadowFiltering.metal`, `shadowMap.metal`, `sun.mm`; present (2026-10-15) without the quarter-size mask pass and the forward `USE_SUN` path (deviations.md T190). |
 | G-buffer, skinned and alpha-tested meshes | `basic.fx` tech_GBuffer (39 VS, 172 PS), `SfxMat.fx` tech_GBuffer (16 VS, 24 PS) | `basic.metal`, `SfxMat.metal`, `gbuffer.mm`; present. The Basic dynamic flag correction is below. |
 | G-buffer decals and projectors | `crackDirt.fx` (40), `textureProjection.fx` (4), `0x4BD490` | `crackDirt.metal`, `textureProjection.metal`; present with the original RGB-only target blends. |
 | Deferred omni, spot and environment lights; precomputed lightmaps and SH | `deferredLight.fx` (83), `precompLighting.fxh`, `0x4AEF60` | `deferredLight.metal`, `precompLighting.h`, `environmentLight.metal`; present. A single tiled draw combines the original per-light quads. |

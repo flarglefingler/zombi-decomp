@@ -217,11 +217,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         }
         if (!shadowSfx.empty()) {
             [enc setRenderPipelineState:shadowSfxPass];
-            struct {
-                f32 viewProj[16], light[4];
-                u32 mode[4];
-                f32 time[4];
-            } su{};
+            SfxShadowUniforms su{};
             std::copy(u.viewProj, u.viewProj + 16, su.viewProj);
             std::copy(u.light, u.light + 4, su.light);
             su.time[0] = globalTime;

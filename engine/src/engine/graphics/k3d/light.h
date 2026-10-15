@@ -115,7 +115,15 @@ struct Light {
     f32 shaft[3] = {};                  // f_ShaftScaleModulator, f_ShaftSpeedModulator, f_ShaftIntensity
     core::Vec3 boxNear, boxFar;         // pt_BoxDir->t_Near / t_Far (also env box lights)
     EnvData env;                        // types 6-8
-    f32 sunMaxShadowDist = 0, sunCascadeFactor = 0, sunThresholdFarCulling = 0;
+    f32 sunMaxShadowDist = 0, sunCascadeFactor = 0, sunThresholdFarCulling = 0;  // pt_Sun +0x4, +0x8, +0xC
+    // The rest of pt_Sun (0x507600): +0 the cascades (at most 4), +1 how many of them are redrawn
+    // every frame (0x49DA40), +2 the shadow past the last cascade x 255, +3 (1: no cascades); the
+    // volume (+0x10, +0x1C) whose half-diagonal sets the cascades' depth range; per cascade the
+    // bias base, slope and distance factors (+0x28, +0x38, +0x48) and the split factors (+0x58)
+    u8 sunCascades = 4, sunEveryFrame = 4, sunFarShadow = 0xFF, sunMode = 0;
+    core::Vec3 sunVolumeMin{-10, -10, -10}, sunVolumeMax{10, 10, 10};
+    f32 sunBiasBase[4] = {1, 1, 1, 1}, sunBiasSlope[4] = {1, 1, 1, 1}, sunBiasDist[4] = {1, 1, 1, 1};
+    f32 sunCascadeSplit[4] = {1, 1, 1, 1};
     f32 type10Params[7] = {};           // type 10: not named yet
 
     // Trailing block (0x514C20): influence volume and, for point clouds, the probes.

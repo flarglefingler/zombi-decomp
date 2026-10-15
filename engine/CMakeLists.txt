@@ -891,6 +891,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/lights.mm
   src/host/render/metal/visual_items.mm
   src/host/render/metal/shadows.mm
+  src/host/render/metal/sun.mm
   src/host/render/metal/gbuffer.mm
   src/host/render/metal/forward.mm
   src/host/render/metal/projector_material.mm

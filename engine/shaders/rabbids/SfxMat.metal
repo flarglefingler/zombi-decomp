@@ -552,6 +552,9 @@ struct SfxShadowUniforms {
     float4 light;   // xyz: the light's position, w: how far casters move away from it, relative
     uint4 mode;     // x: 0 the layer's own shader, 1 tech_ShadowMapDB; y: 1 = alpha test
     float4 time;    // x: the global clock (Trans_VS_Global.f4_Ambient.w), for the noise
+    float4 ortho;   // the sun's cascades: xyz the light's direction, w: 1 = ortho (lighting/shadowMap.metal)
+    float4 cameraZ; // the player's camera view-depth row
+    float4 bias;    // x the least push, w per metre of view depth
 };
 
 struct SfxShadowOut {
@@ -569,7 +572,11 @@ vertex SfxShadowOut ZOnly_vs_Main(VertexIn in [[stage_in]],
     float4 color = u.features.z ? in.color : float4(0.5);
     if (own) geomNoise(u, s.time.x, pos, color);
     float3 world = (u.model * float4(pos, 1.0)).xyz;
-    world += (world - s.light.xyz) * s.light.w;
+    if (s.ortho.w != 0.0) {
+        world += s.ortho.xyz * max(s.bias.x, abs(dot(world, s.cameraZ.xyz) + s.cameraZ.w) * s.bias.w);
+    } else {
+        world += (world - s.light.xyz) * s.light.w;
+    }
     SfxShadowOut out;
     out.position = s.lightViewProj * float4(world, 1.0);
     if (own) {
