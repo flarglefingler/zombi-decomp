@@ -128,6 +128,9 @@ RENDERS=(
   "ui_pause_root||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
   "ui_pause_cursor||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~pointer=0.5,0.5"
   "ui_pause_options||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~."
+  # the M00 exit's airlock load 3 frames into its loading's end: "Loading..." over the black, top right (the menu
+  # movie's title under its empty mask, docs/deviations.md T169)
+  "loading_text_airlock_tv||--wog M00_Nightmare --play --play-start -21.87,-37.3,-40.1,270 --front-end-play 30~.;2~E;564~."
   "ui_pause_quit_play||--wog M01M02_SafeHouseRoomSASS --play --front-end-play 800~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~Enter;200~."
   "palace_door||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -300.54,51.6,6.0,90 --play-input 30~.;2~E;40~S;30~."
   "palace_spitter_body||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -307.6,46.0,6.0,270 --play-input 40~."
