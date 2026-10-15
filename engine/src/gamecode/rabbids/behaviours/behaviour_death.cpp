@@ -38,8 +38,10 @@ void zd_BehaviourDeath::enter(bool) {
     }
 }
 
-i32 zd_BehaviourDeath::update(f32, bool abort) {
-    // 0x10262D80
+i32 zd_BehaviourDeath::update(f32 dt, bool abort) {
+    // 0x10262D80 ((vt+0x184 / +0x1B0 once: [I] not mirrored), then the actor's dead update,
+    // vt+0x1AC)
+    owner_->deadUpdate(dt);
     Puppet* p = owner_->puppet();
     if (p) {
         if (sharedLib::SoftCol* s = p->softColGet()) {

@@ -228,6 +228,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
         if (!loadKitObject(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
         // The interest manager (Mng_Interest.obj), the stimuli the zombies perceive
         if (!loadKitObject(requireKey(library, "Mng_Interest.obj"))) LOG_WARN("player: no interest manager");
+        // The score manager (Mng_Score.obj, in _kit_interne, [I] by name): the AI manager's +0x64,
+        // the Prepper's remark a second after the player's death
+        if (!loadKitObject(requireKey(library, "Mng_Score.obj"))) LOG_WARN("player: no score manager");
         // The game manager (Mng_Game.obj, in _kit_interne, [I] by name), whose attach makes the
         // HUD, and FIRe's (FireGlobalMng.obj, in _kit_fixe), the movies' fscommand2 listener
         if (!loadKitObject(requireKey(library, "Mng_Game.obj"))) LOG_WARN("player: no game manager");

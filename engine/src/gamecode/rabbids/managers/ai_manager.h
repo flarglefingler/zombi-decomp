@@ -20,6 +20,7 @@ class InteractiveObjectsManager;
 class InterestManager;
 class LevelManager;
 class SFXManager;
+class ScoreManager;
 class SoundManager;
 class WeatherManager;
 
@@ -86,6 +87,9 @@ public:
     // +0x5C, set by the manager's attach (its vt+0x0C, 0x102AFD00)
     DRCManager* drc() const { return drc_; }
     void drcSet(DRCManager* m) { drc_ = m; }
+    // +0x64, set by the manager's constructor (0x102A83A0); not in the update
+    ScoreManager* score() const { return score_; }
+    void scoreSet(ScoreManager* m) { score_ = m; }
     // +0x8C, set by the manager's attach (its vt+0x0C, 0x102BD810); not in the update
     CharactersCyclingManager* characters() const { return characters_; }
     void charactersSet(CharactersCyclingManager* m) { characters_ = m; }
@@ -94,6 +98,7 @@ private:
     u32 updates_ = 0;  // +0x34
     CharactersCyclingManager* characters_ = nullptr;  // +0x8C
     DRCManager* drc_ = nullptr;                       // +0x5C
+    ScoreManager* score_ = nullptr;                   // +0x64
     EntityManager* entities_ = nullptr;  // +0x58
     LevelManager* level_ = nullptr;      // +0x3C
     GameManager* game_ = nullptr;        // +0x44
