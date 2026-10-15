@@ -408,6 +408,33 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         if (flags & 8) for (int col = 0; col < 3; ++col)
             for (int row = 0; row < 3; ++row) to.at(row, col) = from.at(row, col);
         if ((flags & 0xc) != 0) target->zd_MatrixSetM44(&to);
+    } else if (ref.type == 3) {
+        // 0x83FBB0, the rotation track: the cue's quaternion (x, y, z, w), slerped toward the next
+        // one's (0x83FF60; the final active cue's next wraps to cue zero) at the cue's fraction
+        // (0xBB57D0; below 0.0001 the cue's own, above 0.9999 the next's), made a matrix
+        // (0x4B0EE0) and set as the bound OBJ's rotation, its position kept (0x62FA40(1, 1); a
+        // child's local one, 0x62F650). A disabled cue (flag 2) does nothing. The owning world's
+        // offset (vt+0x58) is zero for the playable WOG placements, as the position track's.
+        obj::GameObject* target = targetObject(track);
+        if (!target || cue >= ref.cues.size()) return;
+        const EventCueRef& key = ref.cues[cue];
+        if (key.payloadSize != 16 || key.flags & 2) return;
+        const auto bytes = file_->trackList.data();
+        const u8* a = bytes.data() + key.payload;
+        const u8* b = a;
+        if (cue + 2 < ref.cues.size()) b = bytes.data() + ref.cues[cue + 1].payload;
+        else if (cue + 1 < ref.cues.size()) b = bytes.data() + ref.cues.front().payload;
+        const f32 t = std::clamp(fraction, 0.0f, 1.0f);
+        const Quat qa = readQuat(a), qb = readQuat(b);
+        const core::Mat4 rotation = quatMatrix(t < 0.0001f ? qa : t > 0.9999f ? qb : slerp(qa, qb, t));
+        core::Mat4 m = target->father ? target->hierarchyLocal : target->matrix;
+        for (int col = 0; col < 3; ++col)
+            for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);
+        if (target->father) {
+            target->hierarchyLocal = m;
+            m = mth::mul(m, target->father->matrix);
+        }
+        target->zd_MatrixSetM44(&m);
     } else if (ref.type == 2 || ref.type == 14) {
         // 0x83DD10 places the bound OBJ; 0x83F8B0 converts three degree
         // channels through 0xBB5280/0xBB5C90 before 0x62FA40 sets rotation.
