@@ -406,6 +406,8 @@ The guard `0x10153CD0` lets a door with `rabbids::DynLoading` objects (`AI_DL_Sa
 
 Opened and Closed rewrite `m_InitialState` (1 / 2 by direction, 0) and call `0x101BFB20` (`rabbids_save::Door`, the save's "doors" list), so a door stays as the player left it [V calls, I format].
 
+**Turned once** [V]: the reset reads the initial frame from the object as it stands, and the init turns it to an open sight from there (section 4), so the object must stand at its initial transform when they run. The world's reinit makes sure of it: `0x632250` puts every object it initialises back at its initial transform (`0x62F470`: `zd_OBJ_GetInitTransform`, `0x633B70`, the copy at `+0x90` kept with control flag `0x80`) before its modifiers' init (vt+`0x1C`). Without it, a door whose init had opened it (a level's door that starts open, or one the save opens after a load) was opened again from its open sight at the next reinit: the leaf turned 180°, into the wall beside its frame, and its navigation link went with it (the Safe House and the supermarket's navlink warnings, the platform zombie's path to the ladder). `tools/check_door_rebirth.py` opens the Safe House's platform door, takes the subway to M02, dies there and checks the leaf after the rebirth.
+
 ### 11.5 Zombies
 
 A zombie whose path crosses the door's navigation link while the door is closed bashes it ([../gameplay/zombies.md](../gameplay/zombies.md) 6.2: the path follower's `0x100A9900`, `DOOR_LOOP_1` / `_2` / `_END`). Each frame it sets the door's stored position (`+0x64C`) to its own and lands its hits (`0x101524B0`, `rabbids/gpe/door_zombies.cpp`) [V]:

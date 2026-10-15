@@ -656,6 +656,9 @@ int PlayerSession::spawnerPlace(const big::Library& library, const std::string& 
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos) continue;
         z.spawner->zd_PosSet(&pos);
         z.spawner->zd_SightBankingSet(&sight, &banking);
+        // and its initial transform (+0x90), as if the level had placed it there: the session's
+        // first world reinit puts every object back at it (0x632250 -> 0x62F470)
+        obj::GameObject::from(z.spawner)->initMatrix = obj::GameObject::from(z.spawner)->matrix;
         moved++;
     }
     return moved;

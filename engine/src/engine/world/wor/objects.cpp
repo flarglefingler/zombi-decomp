@@ -855,7 +855,8 @@ void Objects::worldFrameEnd() {
         flush();
         // 0x601CF0 -> 0x632250: every retained object's modifiers receive reinit (vt+0x1C),
         // then init (vt+0xCC). This rearms _kit_interne's PlayerZombieSpawner +0x120 for the
-        // newly loaded map. The matrix, sectors and change flags aren't mirrored.
+        // newly loaded map. The initial transform is given back (below); the sectors and the change
+        // flags aren't mirrored.
         for (const auto& o : objects_) {
             if (o->destroyed || (o->flags & obj::GameObject::kFlagTableShape) || o->zd_appliedByOwner) continue;
             // 0x632250: the run-time control flags from the file's again, as at the load: apply (8)
@@ -873,6 +874,14 @@ void Objects::worldFrameEnd() {
                 o->zd_ControlRenderSet((c & obj::kControlRenderInit) != 0);
             }
             o->flags &= ~0x30C000u;
+            // 0x632250 -> 0x62F470: every object back at its initial transform (zd_OBJ_GetInitTransform,
+            // 0x633B70: the copy kept with control flag 0x80; without it the current matrix, nothing
+            // changes), a top-level one's as its world matrix (0x62F880), before its modifiers' init
+            // below. So a door's init reads its initial frame and turns it once: one its first init
+            // had opened (open in the level, or by its saved state after a load) was opened a second
+            // time from there, the leaf turned 180 degrees into the wall (gpe/doors.md 11.4). A
+            // child's (0x62F540, as its local transform) isn't mirrored: its father's set places it
+            if ((o->control & obj::GameObject::kControlInitCopy) && !o->father) o->zd_MatrixSetM44(&o->initMatrix);
             if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
             if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
         }
