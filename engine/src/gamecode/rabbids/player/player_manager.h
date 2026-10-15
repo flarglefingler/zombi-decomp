@@ -300,6 +300,7 @@ public:
     f32 touchTime() const { return touch_.time; }               // +0x3398: since the press
     bool zd_PointerShown() const { return touch_.cursor; }      // +0x33A4
     core::Vec3 zd_TouchPosition() const { return touch_.position; }  // +0x2C68
+    core::Vec3 zd_TouchStart() const { return touch_.start; }        // +0x3374: the press's place
     // 0x10199460: the PC's mouse as the touch, `event` 0 pressed, 1 released, 8 neither (a move);
     // x, y the pointer's window-normalised position (io::Interface vt+0xB8)
     void zd_TouchMouse(f32 x, f32 y, i32 event);

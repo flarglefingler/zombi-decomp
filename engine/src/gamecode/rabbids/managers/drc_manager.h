@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <string>
 #include <vector>
 
 #include "abi/ai_model.h"
@@ -214,6 +215,7 @@ private:
         i32 group = 0;                  // +0x08: m_Group (1: the backpack's group)
         i32 type = -1;                  // +0x14: m_Type
         i32 groupIndex = 0;             // +0x18: a group-1 application's index (12 → 1, 20 → 2, …)
+        std::string icon;               // +0x0C: a group-1 application's carousel icon ("1" the inventory, …)
         bool zd_on = false;             // [I] the on state of an application not mirrored
         bool on() const;
         void activeSet(bool on);
@@ -223,9 +225,10 @@ private:
     void entryFill(i32 type);
     // 0x102AB000: ready (+0x5B8) once player 0 (the players list holding one) has its actor with an
     // inventory, the HUD its GamePad part and the player its controller: its six touch zones made
-    // once (0x10196AF0, each while −1: zones_), the current application none, the asked one 12, the
-    // cursor (0x100044E0(1)). [I] FIRe's dps_call elements and the tutorials' states (+0x6C4..+0x6D4)
-    // aren't mirrored
+    // once (0x10196AF0, each while −1: zones_), FIRe's elements on player 2 (dps_call, shown,
+    // dps_call_txt, dps_call_back, dps_call_back_txt, dps_carousel, dps_fade_screen), the current
+    // application none, the asked one 12, the cursor (0x100044E0(1)). [I] The tutorials' states
+    // (+0x6C4..+0x6D4) aren't mirrored
     bool readyTest();
     // 0x102AE9B0
     void prepperPadUpdate();
@@ -261,12 +264,66 @@ private:
     // start (CanDo(0x43, 1)), made (0x102A9C40: the table's has no factory, so its class) and
     // started directly (0x10253F60) into +0x66C
     void groupOneStart(i32 type);
-    // 0x102AD320's close: a group-1 application current (not the macro map with +0x8B5 / +0x8B6)
-    // and the game player with a controller: the keys 0x119 (Q) or 0x11A (Tab) just pressed in the
-    // menus' set (0x10007220), Escape just pressed (IO_KeyboardKeyJustPressed(0x1B)) or the actor
-    // falling (its fall reference 5 cm or more above its object): close (0x102AA5F0). [I] Its
-    // GamePad parts (the touch's +0x5E8, the screen fade +0x5E0, the carousel) aren't mirrored
-    void closeInput();
+    // --- The carousel (rabbids/managers/drc_manager_carousel.cpp; docs/gameplay/inventory.md 9.4,
+    // The carousel): the group-1 applications' strip at the screen's top (dps_carousel), its title
+    // ("1 - MY RESOURCES") and its switch by C and V or a tap on it ---
+    // 0x102AD320, each update after the switch (and by the switch when it turns an application on):
+    // the carousel's pending frame (+0x5F0); a switch running (+0x5E8): 0x102ADA50 alone. Else the
+    // close: a group-1 application current (not the macro map with +0x8B5 / +0x8B6) and the game
+    // player with a controller: the keys 0x119 (Q, B) or 0x11A (Tab, Back) just pressed in the menus'
+    // set (0x10007220), Escape just pressed (IO_KeyboardKeyJustPressed(0x1B)) or the actor falling
+    // (its fall reference 5 cm or more above its object): close (0x102AA5F0). Then the fade
+    // (dps_fade_screen, +0x5E0 blended to 0 at 5 a second, its frame 1 + the rounded fade, shown
+    // while not 0); the strip back to its middle (+0x5BA: +0x5B4 0, frame 0x33); with a group-1
+    // application current or a request: the slide's end (+0x5E5, +0x5B4: never off 0 on PC), the
+    // strip's frame (+0x5B4 × 50 + 51) and, each update, its icons and title (0x102AC1D0)
+    void carouselUpdate();
+    // 0x102ADA50: a switch's update (+0x5E8: 1 / 2 one or two to the left, −1 / −2 to the right):
+    // its first update skipped (+0x5E4); the fade up to 99 (110 at 10 or 5 a second); the slide
+    // (+0x5B4) to 1.1 (12.5 a second, 5.125 for two), the strip's frame by it, the title changed at
+    // its middle (+0x5EC, +0x5ED); past 1, the current one moved (0x102AC150 / 0x102AC0B0), the
+    // switch over, the icons and title from the new one and the strip's frame 0x33 next (+0x5F0)
+    void carouselSwitch();
+    // 0x102AC690: a switch's start: the seven icons around the asked application (+0x5F4..+0x60C)
+    // for the slide, sent (0x102AC1D0) with the current one's title; +0x5E4 and +0x5E5 set
+    void carouselNeighbours();
+    // 0x102AC1D0: CarouselSetIconEvent on FIRe's player 2: the seven types' icons (their entries'
+    // +0x0C) and the title
+    void carouselIconsSend(const std::array<i32, 7>& types, const std::string& title) const;
+    // "%d - %ls" (0x102FDC20): the type's group index (+0x18) and its application's name (vt+0x68)
+    std::string carouselTitle(i32 type) const;
+    // 0x102AAEC0 / 0x102AAF20: the next / the previous type of group 1 after `type` (around the 33),
+    // −1 none
+    i32 groupOneNext(i32 type) const;
+    i32 groupOnePrevious(i32 type) const;
+    // 0x102AAE80: the present applications of group 1
+    i32 groupOneCount() const;
+    // 0x102AC0B0 / 0x102AC150: with two or more of group 1, the asked application (+0x650) `steps`
+    // of group 1 to the right / to the left; the current one (+0x658) with it when they were the same
+    void carouselRight(i32 steps);
+    void carouselLeft(i32 steps);
+    // 0x102AA860: the strip shown: the inventory current neither looting nor dragging (+0x854 −1),
+    // the macro map without its +0x8B4 / +0x8B5, the quest items or another of group 1; another
+    // application with a request whose asked one is the inventory not looting, or of group 1
+    bool carouselShown() const;
+    // 0x102ABD50: the current one of group 1, but the inventory looting or the macro map with its
+    // +0x8B4 / +0x8B5
+    bool carouselUsable() const;
+    // 0x102ABF90: the sound helper's (+0x410) item at the game player's camera (0x100DF330(4))
+    void soundPlay(i32 item);
+    // 0x102AE350, each update before the switch: the call buttons (dps_call, its alpha +0x614 to 1 at
+    // 15 a second with the applications usable (0x102AA490) and the minimap on or a request, with the
+    // flags' bit 6 or a backpack; else to 0.2, or 0; at (427, 480)), dps_call_back and its text shown
+    // with the minimap off or a request (neither +0x6C2 nor +0x6C1), the strip (dps_carousel) shown
+    // at (427, 0) by carouselShown; the events' last two pairs moved on (as the update's end)
+    void callButtonsUpdate();
+    // 0x102AEA00's carousel part (with the current application of group 1 and its vt+0xA4 false):
+    // a tap on the strip (the touch released this frame on +0x5CC, pressed there, moved less than 0.05,
+    // carouselUsable, no switch nor slide): by its x on the GamePad's screen 0.3..0.38 two to the
+    // left (2), 0.38..0.46 one (1), 0.54..0.62 one to the right (−1), 0.62..0.7 two (−2); else, with a
+    // pad (+4) and the menus' set, C (0x11B) just pressed one to the left, else V (0x11C) one to the
+    // right; a switch's start: the sound 0x11, 0x102AC690, +0x5EC; the strip's +0x5DC cleared
+    void carouselInput();
     // 0x102AE110 (rabbids/managers/drc_manager_methods.cpp): the five GamePad tutorials' states
     // (+0x6C4..+0x6D4): 2 → 3 unless the current application is the aim (18), 3 → 2 when it is, 4 → 1,
     // 5: the TV's tutorial of the slot (0x102AAF90: tutorials 10 to 14) shown by the tutorial manager
@@ -284,6 +341,30 @@ private:
     // 0.285), the applications' two other buttons (buttonReleased 1 and 2)
     enum zd_Zone : u32 { kZoneTop, kZoneStrip, kZoneBottom, kZoneClose, kZoneButton1, kZoneButton2, kZoneCount };
     std::array<u32, kZoneCount> zones_{~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
+    // The carousel's (the reset 0x102AFD30's values)
+    f32 slide_ = 0;                  // +0x5B4: the strip's slide (−1..1, 0 its middle)
+    bool iconsSend_ = true;          // +0x5B9: the icons to send (always, 0x102AD320)
+    bool slideDone_ = false;         // +0x5BA: the strip back to its middle next
+    f32 swipe_ = 0;                  // +0x5C4: the swipe's blend (+0x62C / +0x62D's)
+    bool fadeOn_ = false;            // +0x5DC (never set: the fade falls)
+    f32 fade_ = 0;                   // +0x5E0: dps_fade_screen's frame − 1
+    bool switchSkip_ = false;        // +0x5E4: a switch's first update skipped
+    bool sliding_ = false;           // +0x5E5
+    i32 switching_ = 0;              // +0x5E8: the switch running (±1, ±2), 0 none
+    bool titleNext_ = false;         // +0x5EC
+    bool titleFar_ = false;          // +0x5ED
+    i32 carouselFrame_ = -1;         // +0x5F0: the strip's frame to set, −1 none
+    std::array<i32, 7> neighbours_{};  // +0x5F4..+0x60C: the slide's seven icons
+    f32 callAlpha_ = 1.0f;           // +0x614: dps_call's alpha
+    bool callShown_ = false;         // +0x40C: the call buttons' state (callButtonsUpdate)
+    bool touchClose_ = false;        // +0x628: the touch's pull from the top ([I] not mirrored: never)
+    bool touchOpen_ = false;         // +0x629: the touch's pull from the bottom ([I] not mirrored: never)
+    bool swipeLeft_ = false;         // +0x62C: the swipe's switch to the left (the slide's end)
+    bool swipeRight_ = false;        // +0x62D: to the right
+    // The readiness's elements on FIRe's player 2 (0x102AB000, vt+0x58): dps_call (+0x630, shown),
+    // dps_call_txt (+0x640), dps_call_back (+0x634), dps_call_back_txt (+0x644), dps_carousel (+0x638),
+    // dps_fade_screen (+0x63C)
+    i32 callEl_ = -1, callTxtEl_ = -1, callBackEl_ = -1, callBackTxtEl_ = -1, carouselEl_ = -1, fadeEl_ = -1;
 
     // 0x102AB360's FIRe elements, in the order of their offsets' fields
     enum zd_Element : u32 {
