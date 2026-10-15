@@ -118,6 +118,8 @@ public:
     // How many frames the start ran
     u32 startFrames() const { return startFrames_; }
     void setPadRumbleOutput(std::function<void(i32, u16, u16, u32)> output) { pads_.zd_RumbleOutputSet(std::move(output)); }
+    // The gamecode read the absolute pointer (io::Interface vt+0xB8: a menu) since the last call
+    bool pointerReadTake() { return pads_.zd_PointerReadTake(); }
     // The local time's second the gamecode reads (abi/tools.h): fixed (the default: 0, so a run is
     // reproducible) or -1 for the clock's. Before startSession.
     void setLocalSecond(i32 second) { tools_->zd_LocalSecondSet(second); }

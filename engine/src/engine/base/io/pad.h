@@ -23,9 +23,17 @@ public:
     void zd_PadVibrate(i32 pad, i32 motor, f32 force, f32 duration) override;
 
     void zd_RumbleOutputSet(std::function<void(i32, u16, u16, u32)> output) { rumble_ = std::move(output); }
+    // Whether the gamecode read the pointer (vt+0xB8) since the last call: its menus use the absolute
+    // pointer (0x10009A60), which a host's mouse capture would hold still
+    bool zd_PointerReadTake() {
+        const bool read = pointerRead_;
+        pointerRead_ = false;
+        return read;
+    }
 
 private:
     std::function<void(i32, u16, u16, u32)> rumble_;
+    mutable bool pointerRead_ = false;
 };
 
 }  // namespace io
