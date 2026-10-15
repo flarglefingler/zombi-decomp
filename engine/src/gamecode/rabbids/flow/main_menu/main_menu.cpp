@@ -174,6 +174,15 @@ void MainMenu::close() {
     transitionTime_ = 0;
 }
 
+void MainMenu::hideEverything() {
+    // 0x101A6A40
+    zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
+    zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
+    zd_MenuEvent(8, "hideEverythingEvent", {""});
+    zd_MenuEvent(7, "hideEverythingEvent", {""});
+    popupShown_ = false;
+}
+
 void MainMenu::sessionExit() {
     // 0x101B0160 (the controller deleted: T122)
     close();
