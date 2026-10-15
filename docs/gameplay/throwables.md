@@ -1,6 +1,6 @@
 # Throwables, fire and explosives
 
-[V] PC DLL, EXE and data verification, 2026-10-15. The five roadmap pieces are separate: item handling and flight; flare; grenade; molotov/fire; explosive props. **Item handling and dry-land flight are implemented.** The effects, attraction, damage and chain reactions still need the later pieces' verification. This does not certify the existing explosion or fire paths.
+[V] PC DLL, EXE and data verification, 2026-10-15. The five roadmap pieces are separate: item handling and flight; flare; grenade; molotov/fire; explosive props. **Item handling, dry-land flight and the flare are implemented.** Grenade/fire damage and chain reactions still need the later pieces' verification. This does not certify the existing explosion or fire paths.
 
 ## 1. Disposable weapons and their hands
 
@@ -63,7 +63,7 @@ The existing MOTION path is shared, not replaced by a ballistic stand-in:
 
 **Open dependency (T200):** inside `0x100498B0`, flare/molotov types `0x55` / `0x52` hide their idle effect and request destruction if body vt+`0x130` is nonzero. EXE `0x7257B0` returns the body's floating-zone pointer at `+0x98`. Floating-zone membership/buoyancy is not implemented by the engine, so water extinguishing remains absent. This is not a contact-code or crossbow test.
 
-Also pending the subsequent numbered pieces: impact stimuli (the grenade's list is nonempty), flare attraction/effect lifetime, fire/explosion response, throw statistics (`0x1004B1F0`, indices `0x14`–`0x16`), and the molotov's unsupported non-XMen trail. Existing effects firing in these cases are not proof of their fidelity.
+Also pending the subsequent numbered pieces: fire/explosion response, throw statistics (`0x1004B1F0`, indices `0x14`–`0x16`), and the molotov's unsupported non-XMen trail. Existing effects firing in these cases are not proof of their fidelity.
 
 ## 4. Checks
 
@@ -79,3 +79,26 @@ The former build rejected the disposable class in `--give`; the new cases intent
 - Comparing the new cases before and after the MOTION callback: the three held-item renders are identical; the release render changes 2,363 pixels above tolerance (maximum channel delta 13) with the corrected projectile position/shadow. Flight/contact text, ensuing effect positions and contact sounds change accordingly. These are development comparisons, not pre-existing main baselines.
 
 No solver or collision-response algorithm was changed. The full suite belongs to the merge lead. Still needed live: confirm the hands and throw timing with the PC controls, wheel and quick slots. The later pieces must check the effects and their full lifetimes before this pass can claim them faithful.
+
+## 5. Flare (piece 2)
+
+[V] The flare is not a new effect class. Projectile `5AD04492` rests using reaction 2 (`speed² <= 0.15`, `0x100498B0`), then creates `Effect_Explosion` `5AD04494` / reflection `5AD04497`. `0x10044F30` excludes flare/molotov effects **only in water**, through `0x10044CC0`. The old implementation excluded these types on every impact. MOTION floating-zone membership remains T200; dry-land effects now run.
+
+- Projectile contact stimulus (`0x100498B0` → `0x10295490`): type 16, 1 s, radius 8, priority 0, path radius 0, follows the projectile and retains it as emitter. The base projectile's flight sound (`0x10044970`, kit item 1) stops at impact (`0x10044910`).
+- Effect stimulus: type `0x110`, **10 s**, radius **40**, path radius **22**, priority **5**, no emitter and no following. The existing effect/interest-point path consumes these data, so no special zombie AI rule was added.
+- Zone type 2 lasts **14 s**, deployment speed 1; its damage curves are absent and AoE physics is off. `0x1003F3A0` starts the kit's loop item 5 and close/far item 3/4 (within/outside 9 m).
+- Persistent effect `06D0FB6D` (`VFX_Distress_Flare`) has the shipped particles and `GFX_LightAnim`; offset z 0.2, oriented to the zone. Its light template is `5800970D`, multiplier curve `5800970E`, looping. No colour/near/far curve or `m_FXs` list is present.
+- `0x1003EE70` enables material 0's layer 1 halfway through its duration. At the end `0x1003F220` stops loop audio and particle emitters, and calls the light stop `0x1013C600`. The light fades by multiplying its captured multiplier by **0.75 per update** (`0x1013C390`). The spent flare remains for another **60 s** (`0x1003EDF0`).
+- Shared `GFX_LightAnim`: `0x1013CCE0` positions external lights at effect position minus direction times offset length; it does not subtract offset components. `0x1013BDA0` applies the duration branch before curves. The multiplier/near/far routines (`0x1013C960`, `0x1013CB50`, `0x1013C840`) reset looping clocks without sampling on that frame and stop resampling completed nonloops. Kit item 0 and multiplier parameter `0x6E`, plus item 1 on the multiplier's zero-to-nonzero transition, now follow the DLL. This also restores existing electric-cable sounds; random audio choices downstream can consequently differ.
+
+### Piece 2 checks
+
+Against piece 1 (`d8726359`), `tools/regress.sh --only flare` runs six cases:
+
+- `throwable_flare_hand`: pixel-identical.
+- `throwable_flare_quickslot`: all non-sound lines identical. Sound differences are the newly active GFX light kits, ensuing random audio choices, projectile flight audio and flare ignition/loop.
+- New `flare_burning` and `flare_expired`: inspected at 6 s and 25 s, respectively. The first shows the flare, lit floor and smoke; the second has no flare light or smoke.
+- New `flare_lifetime`: an 80 s run completes. Release frame 215, rest/ignition frame 273; the persistent particle effect stops spawning after its 14 s duration and finishes its remaining particles at frame 1254. Sound logs contain the throw, rolling contacts, close ignition and loop.
+- New `flare_attraction`: the zombie changes from chasing the player to brain state 6, target point `(6.137,-5.165,55.536)` at the resting flare, and returns to player-directed behavior after its 10 s stimulus expires. Its navigation and perception code are unchanged.
+
+Needs retail: compare perceived flare brightness, smoke density and attraction timing with the same dry-land throw. Water extinction remains an engine dependency, not a substitute ray for MOTION bodies. Colour curves and the generic `GFX_LightAnim::m_FXs` branch remain T67; the flare does not use them. Grenade and molotov effects are still the next pieces.

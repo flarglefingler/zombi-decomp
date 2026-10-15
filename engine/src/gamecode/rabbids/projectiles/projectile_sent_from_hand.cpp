@@ -162,11 +162,14 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
             b->zd_LinearDampingSet(linearDamping_);    // vt+0x68
             damped_ = true;
         }
-        if (!stimuli_ && InterestManager::instance()) {
-            // (m_ListStimulus_Impact emitted at the impact: [I] the list isn't read, empty for the
-            // spit)
-            stimuli_ = true;
-        }
+        if (!stimuli_)
+            if (InterestManager* interest = InterestManager::instance()) {
+                // 0x100498B0: once after first contact, following this projectile.
+                for (const zd_ImpactStimulus& s : impactStimuli_)
+                    interest->emit(object->zd_PosGet(), s.timer, s.radius, s.pathRadius, s.priority,
+                                   true, object, u32(s.type), nullptr);
+                stimuli_ = true;
+            }
         core::Vec3 v;
         b->zd_LinearVelocityGet(&v);
         if (soundImpactMinSpeed_ * soundImpactMinSpeed_ < v.x * v.x + v.y * v.y + v.z * v.z &&
