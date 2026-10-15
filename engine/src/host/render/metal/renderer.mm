@@ -1107,6 +1107,7 @@ void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& pr
     impl_->setTextureProjectors(projectors);
 }
 void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) { impl_->setObjectPlacements(placements); }
+void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) { impl_->renderParams = view; }
 
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
 void Renderer::setDynamicCollision(const mot::World* world) { impl_->dynamicCollisionWorld = world; }

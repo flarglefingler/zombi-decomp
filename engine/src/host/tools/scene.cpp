@@ -126,10 +126,12 @@ int main(int argc, char** argv) {
     }
     for (const auto& wm : scene.worldModifiers) {
         const auto& st = wm.params.settings;
-        std::printf("world modifier %s (%s): priority %u, layer %u, groups %08X, effects %05X, ambient %06X, "
-                    "saturation %.2f, noise %.2f, vignette %s (strength %.2f, centre %.2f, width %.2f)\n",
+        std::printf("world modifier %s (%s): priority %u, layer %u, viewports %02X, fades %.2f / %.2f s, groups %08X, "
+                    "effects %05X, ambient %06X, saturation %.2f, noise %.2f, vignette %s (strength %.2f, centre %.2f, "
+                    "width %.2f)\n",
                     assets.library().nameOf(wm.objectKey).c_str(), wm.params.applied ? "applied" : "script-driven",
-                    st.priority, st.layer, st.groups, st.post.effects, st.ambient & 0xFFFFFF, st.post.saturation,
+                    st.priority, st.layer, st.viewports, st.fadeIn, st.fadeOut, st.groups, st.post.effects,
+                    st.ambient & 0xFFFFFF, st.post.saturation,
                     st.post.noise, assets.library().nameOf(st.post.vignetteTexture).c_str(), st.post.vignetteStrength,
                     st.post.vignetteCenter, st.post.vignetteWidth);
     }

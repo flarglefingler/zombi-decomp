@@ -29,6 +29,7 @@ class EmitterDefs;
 struct ParticleItem;
 }
 namespace snd { class System; }
+namespace k3d { class RenderParamsManager; }
 
 // The world's game objects at run time: the models loaded by key (templates the gamecode copies,
 // which the object pass doesn't run) and the objects in the world, which it runs by apply rank
@@ -151,7 +152,14 @@ public:
     // instances made (the kit world _kit_interne's rabbids::AIManager, which runs the gamecode's
     // managers; the mission worlds' rabbids::MapOverwriter) and, with `init`, initialised. The object
     // pass applies them before the objects (0x601010 -> 0x6A21D0). Returns how many it took.
-    size_t loadWorldModifiers(u32 worldKey, bool init = true);
+    // Every render-parameter block in the list is made too (rdp::Modifier: applied or not, by its
+    // header, not counted in the return), registering with the render parameters (setRenderParams);
+    // `renderParamsOnly` takes only those (the kit worlds', whose AI modifiers the tools load their own
+    // way, T10).
+    size_t loadWorldModifiers(u32 worldKey, bool init = true, bool renderParamsOnly = false);
+    // K3D's render parameters (k3d/render_params_manager.h), which the worlds' blocks register with
+    // (rdp::Modifier) in the prepare pass; none: they don't
+    void setRenderParams(k3d::RenderParamsManager* manager) { renderParams_ = manager; }
     // An area change's unload of the worlds (0x610FD0) the new state doesn't name: the level objects
     // taken in from them destroyed (obj::GameObject::zd_worldKey) and their own modifiers destroyed;
     // how many objects. [I] With them the copies they made, and those copies' copies
@@ -174,6 +182,11 @@ public:
     obj::Modifier* worldModifierById(u32 type, i32 id) const;
     obj::Modifier* worldModifierByIndex(u32 worldKey, u32 type, i32 index) const;
     obj::Modifier* worldModifierByGlobalIndex(u32 type, i32 index) const;
+    // WOR_CountGet (0x6B25F0: the world table's count, PTR_DAT_00D32724 +0x10) and WOR_MDFGetByIndex
+    // (0x755AB0 -> 0x6A2980: world `world`'s Nth own modifier of the type). [I] The worlds are those
+    // whose own modifiers were loaded, in that order (the exe's table holds every loaded world)
+    size_t worldCount() const { return worldOrder_.size(); }
+    obj::Modifier* worldModifierAt(size_t world, u32 type, i32 index) const;
     bool worldModifierAlive(const obj::Modifier* modifier) const;
 
     // The AI universe (the exe's ai::Manager +0x24, ai/universe.h): the world's frame applies it
@@ -323,6 +336,9 @@ private:
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
     std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
     std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)
+    std::vector<u32> worldOrder_;  // the worlds whose own modifiers were loaded (worldCount)
+    std::unordered_set<u32> renderParamsWorlds_;  // the worlds whose render-parameter blocks were made
+    k3d::RenderParamsManager* renderParams_ = nullptr;
     obj::Modifier* universe_ = nullptr;
     u32 flags_ = 0;              // PTR_DAT_00D32724 +8: the pauses (0x1000, 0x2000)
 

@@ -5,13 +5,16 @@
 
 #include "abi/ai_model.h"
 #include "core/math.h"
+#include "rabbids/sound/sound_kit_player.h"
+#include "rabbids/vfx/fade_params.h"
 #include "reflx/reflection.h"
 
 // rabbids::SFXManager (hash 0x5CDB4C07, size 0x998, registration 0x1028F060, constructor 0x1028DC20,
 // vtable 0x10348BF8; Mng_SFX.obj in the kit world _kit_interne, the AI manager's +0x4C): the
 // impacts' effects on the environment, by weapon type and game material, and the cap on their
-// decals (docs/gameplay/gore.md 6.2; the [I]s: docs/deviations.md T43). Its update (vt+0x1C, and
-// the AI manager's vt+0x4C) does nothing.
+// decals (docs/gameplay/gore.md 6.2; the [I]s: docs/deviations.md T43); and the screen's fades to and
+// from black or white (fade, docs/formats/postprocess.md, Timed cross-fades). Its update (vt+0x1C,
+// and the AI manager's vt+0x4C) does nothing.
 namespace rabbids {
 
 class SFXManager final : public ai::Model {
@@ -26,9 +29,30 @@ public:
     explicit SFXManager(const reflx::View& values);
     ~SFXManager() override;
 
-    // vt+0x0C (0x1028ED80): the attach, the AI manager's +0x4C; then its vt+0x48 (0x1028E7F0), which
-    // the AI manager's init runs (0x10284DB0): [I] here at the manager's own init, as the others'
+    // vt+0x0C (0x1028ED80): the attach, the AI manager's +0x4C
     void zd_Init() override;
+    // vt+0x48 (0x1028E7F0), which the AI manager's init runs (0x10284DB0, at the boot and every world
+    // reinit): the impacts' count 0, the list emptied, the sound helper on its object (+0x8D8) and the
+    // fades' list (+0x924) untracked, the fade's clock (+0x94C) 0; a load that isn't a continue, a rebirth
+    // or a reload before dying, without the game flow's +0xD8 (a direct start's), goes black at once
+    // (fade {2, 0, black, -1}); the pistol's and the shotgun's tables' empty materials taken from the
+    // generic table's.
+    void reset();
+
+    // 0x1028E960: a fade. Way 0 stops the clock of one still running (+0x94C). Otherwise its
+    // parameters kept (+0x93C..+0x948) and the clock started (TIME_Get); the worlds' render-parameter
+    // blocks of ID 10 (black) or 11 (white), every world's, cross-fade over the duration: way 1 sets
+    // their fade out (MDF_Setf 0x68) and switches them off, way 2 their fade in (0x67; with no duration,
+    // a fade out of 0.5 s too) and on. The sound: an SMX ID other than -1 plays that item of the
+    // manager's kit (Mng_SFX's: 0 Map_FadeOut_Standard_ 2S.smx, 1 Map_FadeIn_Standard_ 2S.smx); with -1, a
+    // timed fade to the colour plays item 0 of its kit of rank 0 (+0x938), and a fade from it stops
+    // that one when it still plays, else plays item 1.
+    void fade(const FadeParams& p);
+    // 0x1028EC70: a fade's clock (+0x94C) still running is stopped (0)
+    void fadeCheck();
+    // rabbids::ActivatorEvent's fade guard (0x1014E160): no fade's clock running (+0x94C not above
+    // 0), or its duration (+0x940) passed (TIME_Elapsed)
+    bool fadeOver() const;
 
     // [I] Through the AI manager's +0x4C; null without one
     static SFXManager* instance();
@@ -69,13 +93,6 @@ private:
     // count reaches m_DecalImpact_MaximumDisplay the oldest is retired (its effect's +0x65) and
     // dropped from the list. The count is never decremented (known-bugs.md #55).
     void cap(zd_OBJRef* ref);
-    // vt+0x48 (0x1028E7F0): the count 0, the list emptied, the sound helper on its object (+0x8D8 for
-    // +0x924, [I] not kept: nothing plays through it here), the pistol's and the shotgun's tables'
-    // empty materials taken from the generic table's. [I] The fade's switch (+0x94C, and 0x1028E960's
-    // fade from the game flags' +0xD8 / +0xDC, the render parameters' modifiers 10 and 11) isn't
-    // mirrored.
-    void reset();
-
     bool destroyAfterMaxDisplay_ = true;  // +0x30
     i32 maximumDisplay_ = 20;             // +0x34
     WeaponSFX generic_;    // +0x38 m_GenericSFX
@@ -91,6 +108,11 @@ private:
     std::vector<Template> templates_;  // +0x8A8 m_SFXTemplates
     i32 count_ = 0;                  // +0x8B8
     std::vector<zd_OBJRef*> list_;   // +0x8BC
+    zd_SoundKitPlayer sounds_;       // +0x8D8
+    zd_SoundInstanceList fadeList_;  // +0x924
+    i64 fadeOutInstance_ = 0;        // +0x938: the timed fade to the colour's sound
+    FadeParams fade_;                // +0x93C
+    f32 fadeStart_ = 0;              // +0x94C: the fade's clock (TIME_Get at its start), 0 none
 };
 
 }  // namespace rabbids
