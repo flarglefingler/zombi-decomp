@@ -49,7 +49,7 @@ item only after checking the behavior described here.
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
 | CP10 | **Fixed — Claude, 2026-10-14** | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
-| CP11 | **Claimed — Claude, 2026-10-14** | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
+| CP11 | **Fixed — Claude, 2026-10-14** | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
 | CP12 | **Claimed — Claude, 2026-10-14** | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
 | CP13 | **Claimed — Claude, 2026-10-14** | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
 | CP14 | Open — verify implementation | **Settings/menu details:** retest selection fade before panel change, hit regions, brightness helper text, stale percentage after Back, saved fullscreen at launch and vsync. Split any reproduced failures in this log. |
@@ -243,3 +243,23 @@ item only after checking the behavior described here.
   Renders: the sleeping survivor in the Safe House direct starts now has its
   head (`zombie_super`, `inventory_pickup_gone`, `scanner_pad_tv`,
   `safehouse_locked_message`).
+
+- **2026-10-14 — CP11 fixed.** The survivor's introduction is
+  `Exec_DisplayRebirthMessage` (`0x1001B5E0` → `0x1001F7A0`), cued `{1, 12.0}`
+  at frame 50 of every wake-up list (after a death, continue, first survival,
+  church, shelters). It was unregistered and the HUD's state-1 branch
+  (`0x10130020` → `0x1012FD00`, `SetRebirthLogEvent` to FIRe player 4) wasn't
+  mirrored. The identity was never drawn either, so every survivor had table
+  entry 0's name, job 0 and age 0: `0x102DA4C0` (first name, last name, job,
+  age from `DAT_1035C010`) now runs at the player manager's start for a new
+  character and `0x101BFCC0` writes it; the age and job getters
+  (`0x102DA650`, `0x102DA720`) are added. `0x101BE380` restores the play
+  time, kills and score always (the health only without a new character), so
+  the reborn survivor's alive time starts from zero instead of the dead one's.
+  `check_rebirth_wake.py`: a headless death sends
+  `SetRebirthLogEvent("Laila STEVENS", …, "33", …, "Design Engineer", …,
+  "00:00:10")` at the wake-up's frame 50; the first survivor's is Oliver
+  SMITH, Student. `subway_grab` now renders the first survivor's
+  introduction. Text cases with `--hud` print the event (frame 41 in the
+  Safe House direct starts). T132: the host reads the save's DNA rather than
+  the game player's `+0x3D0` copy.

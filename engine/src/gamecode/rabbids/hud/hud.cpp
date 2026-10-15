@@ -6,8 +6,11 @@
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/hud/hud_hit_screen.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/hud/string_format.h"
+#include "rabbids/string_struct.h"
 
 namespace rabbids {
 
@@ -112,15 +115,21 @@ void zd_Hud::update(f32 dt) {
     for (LootLine& l : lootLines_) l.element->update(dt);
     hitScreen_->update();  // 0x1012C6D0
     for (auto& e : elements_) e->update(dt);  // vt+0x10
-    // The rebirth message (+0x1C): 1 shows it (0x1012FD00(1)) and counts its time to +0x28, then
-    // 0; 0 sends its frame 45 (dps_rebirth_message) and goes back to −1, where nothing happens.
-    // [I] Nothing here sets 1 (the respawn), so its branch isn't mirrored
-    if (rebirthState_ == 0) {
-        zd_HudElement& m = *elements_[1];
+    // The rebirth message (+0x1C, Exec_DisplayRebirthMessage's): 1 sends it every frame
+    // (0x1012FD00(1)) and counts its time (+0x24, 0 on its first frame) until past its duration
+    // (+0x28), then 0; 0 sends its frame 45 (dps_rebirth_message's OFF) and goes back to −1, where
+    // nothing happens
+    if (rebirthState_ == 1) {
+        rebirthLogSend();
+        rebirthTime_ = rebirthTime_ == -1.0f ? 0.0f : rebirthTime_ + dt;
+        if (rebirthDuration_ <= rebirthTime_ && rebirthTime_ != rebirthDuration_) rebirthState_ = 0;
+    } else if (rebirthState_ == 0) {
+        zd_HudElement& m = *elements_[kRebirthMessage];
         if (m.frame() != 0x2D || !(m.flags() & 4)) {
             m.flagsSet(m.flags() | 0xC);
             m.frameSet(0x2D);
         }
+        rebirthShown_ = false;
         rebirthState_ = -1;
         rebirthTime_ = -1;
     }
@@ -133,6 +142,39 @@ void zd_Hud::update(f32 dt) {
     // The loot log's slide and fade (+0xC4 >= 0); (the info log's, +0xC8, and the GamePad's HUD's
     // updates, +0xD8: not here)
     lootUpdate(dt);
+}
+
+void zd_Hud::rebirthLogSend() {
+    // 0x1012FD00(1)
+    PlayerManager* pm = PlayerManager::instance();
+    const zd_Player* player = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0), slot +0x10C8
+    if (!player || player->state != 0 || !player->actor) return;  // 0x102DB610(.., 4)
+    const Universe* universe = Universe::instance();
+    if (!universe) return;
+    // The slot's DNA copy (+0x3D0, 0x101BE800's from the save's player state)
+    const reflx::View dna = universe->saves().characterDna();
+    const i32 s = i32(player->playTime);  // cvttsd2si of +0x448
+    const std::string time = zd_FormatW(0x10, 0xF, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
+    StringStruct text;
+    text.owner = pm->localizationMenuBank();  // +0x1000
+    text.txtRank = 7;
+    text.subRank = 0;
+    auto label = [&](i32 id) {
+        text.txdRank = id;
+        return text.text();  // 0x10010D10 (L"" without a text)
+    };
+    event(firePlayer_, "SetRebirthLogEvent",
+          {pm->survivorName(dna), label(0x26), PlayerManager::survivorAge(dna), label(0x27), pm->survivorJob(dna),
+           label(0x28), time});
+    if (!rebirthShown_) {
+        zd_HudElement& m = *elements_[kRebirthMessage];
+        m.visibleSet(true);  // 0x10098A80(1)
+        if (m.frame() != 2 || !(m.flags() & 4)) {
+            m.flagsSet(m.flags() | 0xC);
+            m.frameSet(2);
+        }
+        rebirthShown_ = true;
+    }
 }
 
 void zd_Hud::weaponDisplay(u8 shown) {

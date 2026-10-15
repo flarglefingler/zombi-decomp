@@ -437,12 +437,13 @@ void SaveManager::missionsRestore() {
 }
 
 void SaveManager::playerApply() {
-    if (!hasProfile_ || !hasHealth_) return;
+    if (!hasProfile_) return;
     if (PlayerManager* pm = PlayerManager::instance())
         if (PlayableActor* actor = pm->actor()) {
-            actor->healthSet(health_, false, false);
-            // 0x101BE380 restores the saved kills and float play time to the
-            // live slot (double +0x448); the score is its +0x458.
+            // 0x101BE380: the health (+0xB84) only without a new character (+0xB00); the kills,
+            // the float play time (double +0x448) and the score (+0x458) always, so a reborn
+            // survivor starts from the rebirth state's zeros rather than the dead one's.
+            if (!newCharacter_ && hasHealth_) actor->healthSet(health_, false, false);
             const reflx::View state = viewOf(profile_).structField("player").structField("state");
             if (zd_Player* slot = pm->player(0)) {
                 slot->kills = state.u32Field("kills").value_or(0);
@@ -635,6 +636,22 @@ void SaveManager::newCharacterClear() {
     setBool(state, "newCharacter", false);
     newCharacter_ = false;
     note("rebirth: the new character's flag cleared at the player manager's start");
+}
+
+void SaveManager::newCharacterIdentitySet(i32 firstName, i32 lastName, i32 job, i32 age, bool woman) {
+    // 0x101BFCC0
+    if (!hasProfile_ || !newCharacter_) return;
+    Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
+                              "state", "rabbids_save::PlayerState");
+    Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
+    // (profileName, which 0x101BFCC0 empties, is absent from the rebirth state that replaced
+    // the player state: [I] the string isn't written here)
+    Node& ids = objectField(dna, "idInfos", "rabbids::CharacterIdInfos");
+    setU32(ids, "m_FirstName", u32(firstName));
+    setU32(ids, "m_LastName", u32(lastName));
+    setU32(ids, "m_Job", u32(job));
+    setI32(ids, "m_Age", age);
+    setBool(ids, "m_IsWoman", woman);
 }
 
 void SaveManager::newCharacterLookSet(const Shape_Manager::SpawnData& look) {

@@ -20,6 +20,7 @@
 #include "rabbids/weapons/weapon_entity.h"
 #include "rabbids/tuning.h"
 #include "rabbids/scripts/methods.h"
+#include "rabbids/string_struct.h"
 
 namespace rabbids {
 
@@ -78,6 +79,10 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     actorModel_ = m.u("m_KeyPlayableModelObject");  // PC_Actor.obj
     cameraModel_ = m.u("m_KeyCameraModelObject");   // CineCAM_mesh.obj
     rebirthCinePlayerModel_ = m.key("m_KeyRebirthCinePlayerModel");
+    youngAgeMin_ = m.i("m_YoungAgeMin");
+    youngAgeMax_ = m.i("m_YoungAgeMax");
+    oldAgeMin_ = m.i("m_OldAgeMin");
+    oldAgeMax_ = m.i("m_OldAgeMax");
     loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
     localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
@@ -89,7 +94,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
         nameDatabase_.push_back({entry.structField("m_SpawnData"),
                                  entry.boolField("m_CanBeReUsed").value_or(false),
                                  entry.boolField("m_HasBeenUsed").value_or(false),
-                                 false});
+                                 false, entry.stringField("m_cJob").value_or("")});
         // The shipped first three alternate M/F/M; later entries' gender is selected by the
         // data's template table (1 or 3 male, 2 or 4 female) in survivorNext.
     }
@@ -155,7 +160,61 @@ void PlayerManager::zd_Start() {
     if (cinePlayer && (cinePlayer != preparedCinePlayer_ || !cineShape || !cineShape->puppetAssigned()) &&
         (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer)))
         cinePreview(cinePlayer, saves);
-    if (saves.newCharacter()) saves.newCharacterClear();  // 0x101BD1A0, 0x101BFCC0
+    if (saves.newCharacter()) {
+        // 0x101BD1A0: the new survivor's identity (0x102DA4C0, after the preview's picks), then
+        // 0x101BFCC0: the name index, the identity, the spawn data, newCharacter cleared
+        const reflx::View dna = saves.characterDna();
+        const reflx::View ids = dna.structField("idInfos");
+        Identity identity;
+        identity.woman = ids.boolField("m_IsWoman").value_or(false);
+        identity = survivorIdentityDraw(saves.survivorIndex(),
+                                        zd_EnumValue(dna.structField("m_SpawnData"), "m_Template"), identity);
+        saves.newCharacterIdentitySet(identity.firstName, identity.lastName, identity.job, identity.age,
+                                      identity.woman);
+        saves.newCharacterClear();
+    }
+}
+
+PlayerManager::Identity PlayerManager::survivorIdentityDraw(u32 index, i32 templateId, Identity identity) const {
+    // 0x102DA4C0
+    if (templateId == 1 || templateId == 3) identity.woman = false;
+    else if (templateId == 2 || templateId == 4) identity.woman = true;
+    // (a table's size 0 would divide by zero in the DLL; the shipped tables hold 100 names each)
+    auto draw = [](size_t size) -> i32 {
+        const u32 r = g_zd_Random.step();
+        return size ? i32(r % u32(size)) : 0;
+    };
+    identity.firstName = draw((identity.woman ? femaleNames_ : maleNames_).size());
+    identity.lastName = draw(lastNames_.size());
+    const reflx::View tables = index < nameDatabase_.size() ? nameDatabase_[index].spawn : reflx::View{};
+    size_t jobs = tables.arraySize("m_cJobTabIdInTxd");
+    if (!jobs) jobs = tables.arraySize("m_cJobTab");
+    if (jobs) identity.job = draw(jobs);
+    const bool old = tables.i32Field("m_Age").value_or(0) == 1;
+    const i32 lo = old ? oldAgeMin_ : youngAgeMin_, hi = old ? oldAgeMax_ : youngAgeMax_;
+    const u32 r = g_zd_Random.step();
+    const i32 range = hi - lo < 0 ? lo - hi : hi - lo;
+    identity.age = (range ? i32(r % u32(range)) : 0) + lo;
+    return identity;
+}
+
+std::string PlayerManager::survivorAge(const reflx::View& dna) {
+    // 0x102DA650
+    return std::to_string(dna.structField("idInfos").i32Field("m_Age").value_or(0));
+}
+
+std::string PlayerManager::survivorJob(const reflx::View& dna) const {
+    // 0x102DA720
+    const u32 index = dna.u32Field("name").value_or(0);
+    if (index >= nameDatabase_.size()) return "Unknown";
+    const NameEntry& entry = nameDatabase_[index];
+    const u32 job = dna.structField("idInfos").u32Field("m_Job").value_or(0);
+    if (job < entry.spawn.arraySize("m_cJobTabIdInTxd")) {
+        const i32 id = i32(entry.spawn.keyElement("m_cJobTabIdInTxd", job).value_or(0));
+        return StringStruct::textOf(object, 1, id, 0);  // 0x10006150 / 0x10010D10 on +0x1C
+    }
+    if (job < entry.spawn.arraySize("m_cJobTab")) return entry.spawn.stringElement("m_cJobTab", job).value_or("");
+    return entry.job;
 }
 
 zd_OBJ* PlayerManager::zd_CinePlayer() const {

@@ -282,6 +282,23 @@ public:
     // 0x102DA810: the profile name, or the gendered first-name and surname
     // indices from PlayerDna's CharacterIdInfos into Mng_Player's shipped name tables.
     std::string survivorName(const reflx::View& dna) const;
+    // 0x102DA650: CharacterIdInfos' m_Age (the DNA's +0x14) as L"%d"
+    static std::string survivorAge(const reflx::View& dna);
+    // 0x102DA720: the job of the DNA's name database entry (its +0 index, "Unknown" past the
+    // database): m_Job (+0x10) indexes the entry's m_SpawnData.m_cJobTabIdInTxd, whose id is the
+    // entry's text in Mng_Player's own text file 1 (TextGet on its object, +0x1C); else
+    // m_cJobTab's string; else the entry's m_cJob
+    std::string survivorJob(const reflx::View& dna) const;
+    // 0x102DA4C0(entry's spawn tables, resolved spawn data, identity): the new survivor's
+    // CharacterIdInfos: m_IsWoman from the template (1 and 3 a man, 2 and 4 a woman), then one
+    // gamecode generator draw each (DAT_1035C010) for the first name (modulo its gendered table's
+    // size), the last name, the job (modulo m_cJobTabIdInTxd's size, else m_cJobTab's; no draw
+    // with neither) and the age (m_Age 1: m_OldAgeMin..Max, else m_YoungAgeMin..Max)
+    struct Identity {
+        i32 firstName = 0, lastName = 0, job = 0, age = 0;
+        bool woman = false;
+    };
+    Identity survivorIdentityDraw(u32 index, i32 templateId, Identity identity) const;
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
     // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
     // (3.402822e+38 and null without one)
@@ -427,7 +444,10 @@ private:
         reflx::View spawn;
         bool reusable = false, used = false;
         bool woman = false;
+        std::string job;  // +8 m_cJob
     };
+    // +0x48..+0x54: m_YoungAgeMin, m_YoungAgeMax, m_OldAgeMin, m_OldAgeMax
+    i32 youngAgeMin_ = 0, youngAgeMax_ = 0, oldAgeMin_ = 0, oldAgeMax_ = 0;
     std::vector<NameEntry> nameDatabase_;  // +0x8C m_NameDatabase, 29 shipped entries
     std::vector<std::string> femaleNames_, maleNames_, lastNames_;  // +0x58, +0x68, +0x78
     // +0xA0 m_WogList (rabbids::PlayerManager::WogData, 0xC bytes: m_Family's value +0, m_WogKey +8)

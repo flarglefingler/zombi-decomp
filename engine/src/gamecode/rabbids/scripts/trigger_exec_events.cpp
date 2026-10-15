@@ -4,6 +4,8 @@
 #include "rabbids/camera/cam_base_camera.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/hud/hud.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/viewport_manager.h"
 #include "rabbids/scripts/methods.h"
@@ -111,6 +113,26 @@ i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams* params) {
         rabbids::g_AIFunctionTable->MDF_ControlApplySet(
             modifier, view->boolField("m_Active").value_or(false) ? 1 : 0);
     return 0;
+}
+
+i32 displayRebirthMessage(ai::Model*, const reflx::zd_MethodParams* params) {
+    // 0x1001B5E0 -> 0x1001F7A0 {m_Display +0, m_Time +4} (DisplayRebirthParams, registration
+    // 0x10025BC0, decoded by 0x10019C00); from the SCR stock, m_Display the line key's word 0 not
+    // 0 and m_Time its +0x14. With the game manager's HUD (its +0x508): the duration (+0x28) and
+    // the state (+0x1C, 1 or 0) written; 1 in any case but no parameters.
+    bool display = false;
+    f32 time = 0.0f;
+    if (const auto stock = rabbids::methodStock(params); !stock.empty()) {
+        display = rabbids::stockWord(stock, 0) != 0;
+        time = rabbids::stockFloat(stock, 0x14);
+    } else {
+        const reflx::View* view = rabbids::methodParams(params);
+        if (!view) return 0;
+        display = view->boolField("m_Display").value_or(false);
+        time = view->f32Field("m_Time").value_or(0.0f);
+    }
+    if (rabbids::zd_Hud* hud = rabbids::zd_GameHud()) hud->rebirthMessageSet(display, time);
+    return 1;
 }
 
 i32 startCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {

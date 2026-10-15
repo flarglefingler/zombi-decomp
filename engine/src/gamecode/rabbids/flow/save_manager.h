@@ -39,6 +39,9 @@ public:
     void newCharacterLookSet(const Shape_Manager::SpawnData& look);
     // 0x101BFCC0's flag (the player manager's start, 0x102DD1E0): newCharacter cleared
     void newCharacterClear();
+    // 0x101BFCC0's identity: profileName emptied and CharacterIdInfos' m_FirstName, m_LastName,
+    // m_Job, m_Age and m_IsWoman (+0xB0C..+0xB1C) written
+    void newCharacterIdentitySet(i32 firstName, i32 lastName, i32 job, i32 age, bool woman);
     // 0x101BCCE0: the saved quest items' backpack (+0xC00, QuestItemsState +0x30 at +0xBD0) type
     // when its count (+0xC04) isn't 0, else -1
     i32 backpackItem() const { return quest_.backpack.count != 0 ? quest_.backpack.type : -1; }
