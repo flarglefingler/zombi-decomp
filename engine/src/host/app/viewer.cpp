@@ -1627,6 +1627,9 @@ int main(int argc, char** argv) {
             return 2;
         }
         const f32 dt = frontEndPlayDt;
+        // FIRe's getTimer from the engine's clock, as the other offscreen runs, so the movies' tweens
+        // repeat (T33); with the worker's loads (--front-end-play-async) the wall clock's, as the window
+        if (!frontEndPlayAsync) playState.player->fireUseEngineClock(true);
         i32 previous = -1;
         size_t previousVideos = 0;
         u32 previousLevel = playState.player->levelState();
