@@ -31,7 +31,7 @@ The tests and execs of 1 and 2 are **`ai::Trigger`s**: calls, by name hash, to t
 | `rabbids::Sequencer_LD` | 2 | 86 | `Test_SubSeqOver` 82, `Test_SeqOver` 4 |
 | `rabbids::APPMacroMap` | 7 | 77 | the map's current place 32, new-area notices 23, links 11, sewers 7, objective 2, a manhole test, a shelter |
 | `rabbids::AI_Mover` | 2 | 58 | `Exec_Move` 55, `Test_IsOver` 3 |
-| `rabbids::EnemyManager` | 4 | 49 | `EnemiesZombiSeePlayer` 34, `EnemiesZombiLastOneIsDead` 11, `EnemiesZombiGrabPlayer` 3, `Exec_RemoveAllPlayerZombies` 1 |
+| `rabbids::EnemyManager` | 4 | 49 | `EnemiesZombiSeePlayer` 34, `EnemiesZombiLastOneIsDead` 11, `EnemiesZombiGrabPlayer` 3 (mirrored: the music's tests, [../zombies.md](../zombies.md) 5.9), `Exec_RemoveAllPlayerZombies` 1 |
 | `rabbids::TutorialManager` | 1 | 49 | `Exec_DisplayTutorial` |
 | `rabbids::AI_Horde` | 4 | 30 | `Test_WaveThreshold` 19, `Test_HordeAllIsDead` 5, `Exec_OnOffWave` 3, `Exec_KillWave` 3 |
 | `rabbids::WeatherManager` | 4 | 29 | `Test_IsRaining` 12, `Exec_LightWeather` 8, `Exec_HeavyWeather` 5, `Exec_StopWeather` 4 |

@@ -80,6 +80,8 @@ public:
 
     const std::vector<Enemy>& alive() const { return alive_; }  // +0x164
     i32 maxState() const { return maxState_; }          // +0x274
+    f32 calm() const { return calm_; }                  // +0x234
+    i32 trackedState() const { return trackedState_; }  // +0x160
     f32 nearestThreat() const { return eased_; }        // +0x134: global 1's last value
     i32 threats() const { return threats_; }
     i32 typeCount(i32 type) const { return type >= 0 && type < 32 ? typeCounts_[type] : 0; }  // +0x194
