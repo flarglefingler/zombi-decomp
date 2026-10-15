@@ -173,19 +173,23 @@ void OBJ_MdfMergeById(zd_OBJ* object, zd_OBJ* from, i64 type, i64 id) {
 }
 
 void OBJ_DestroyRequest(zd_OBJ* object) {
-    // 0x6CDCF0(object, 1), once (not with +0x18 & 2): its apply off (control 0x8, 0x632BA0); its
-    // modifiers' callbacks of 0xCFFFF (0x630940); control 0x1000000, so that its deletion runs
-    // those of 0xEFFFF too; destroyed (0x632A60); the world drops it at the next flush
-    // (wor::Objects::destroy). [I] The network's event (0xE, DAT_00D9CCAC vt+0x2C), 0x63E620(0,
-    // 0x20) and the non-copies' path (0x632A60 only for a copy, +0x18 & 0x10000200 == 0x10000000:
-    // the others go through that event) aren't mirrored: every object is destroyed here
+    // 0x6CDCF0(object, 1), once (not with +0x18 & 2): its apply off (control 0x8, 0x632BA0), its
+    // render off (0x63E620(0, 0x20)), its modifiers' callbacks of 0xCFFFF (0x630940) and control
+    // 0x1000000, so that its deletion runs those of 0xEFFFF too. Only a copy is destroyed (0x632A60
+    // when +0x18 & 0x10000200 is 0x10000000: OBJ_Duplicate's flag, not a table's shape object);
+    // the world drops it at the next flush (wor::Objects::destroy). Another object (a level's or a
+    // kit's) stays, switched off, until OBJ_Resurrect or the world's reinit (0x632250) switches it
+    // on again: the cinematics' 0x19D2FFFF / 0x1BEFFFFF pairs on CinePj_Survivor. [I] The event
+    // broadcast first (0xE, DAT_00D9CCAC vt+0x2C) isn't mirrored.
     if (!object) return;
     GameObject* o = GameObject::from(object);
     if (o->destroyed) return;
     if (o->control & GameObject::kControlApply) o->zd_ControlApplySet(false);
+    o->zd_ControlRenderSet(false);
     for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackDestroyRequest);
     o->control |= GameObject::kControlDestroyRequested;
-    o->world().destroy(*o);
+    if (o->duplicated && !(o->flags & GameObject::kFlagTableShape)) o->world().destroy(*o);
+    else o->zd_destroyRequestedOff = true;
 }
 
 i64 OBJ_RenderRankGet(zd_OBJ* object) { return object ? GameObject::from(object)->renderRank : 0; }

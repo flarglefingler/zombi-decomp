@@ -266,6 +266,9 @@ struct zd_ZombieState {
     // The rest of the Shape_Manager's picks (its m_SpawnData): the head's skin set and colour, the
     // bodies' materials and colours, the hat shown
     i32 skinSet = 0, skinColor = 0, upBodyMat = 0, upBodyColor = 0, lowBodyMat = 0, lowBodyColor = 0;
+    // The upper and lower bodies' part definitions' sub-materials for the skin (m_SubEnum 0) and
+    // the garment (1), -1 without (0x1027AA10)
+    i32 upSkinSub = -1, upClothSub = -1, lowSkinSub = -1, lowClothSub = -1;
     bool hat = false;
     // The brain (rabbids/bunny/bunny_controller.h): its leaf state, the behaviour its handle holds (−1
     // none) and that one's flags, the target (its object), the point and the stimulus it came from,
@@ -448,6 +451,15 @@ struct zd_SurvivorLook {
     bool corpseBagVisible = false;
     bool corpseTorchVisible = false;
     i32 corpseBagLevel = -1;
+    // The cinematic survivor (the player manager's CinePj_Survivor, 0x102D9470): its head and
+    // accessory, its backpack part (body part 8) and the last size 0x102DCDC0 was asked for
+    zd_OBJ* cine = nullptr;
+    zd_OBJ* cineHead = nullptr;
+    zd_OBJ* cineAccessory = nullptr;
+    zd_OBJ* cineBag = nullptr;
+    bool cineBagVisible = false;
+    i32 cineBagLevel = -1;
+    i32 cineHeadId = 0;
 };
 
 class zd_RabbidsTools {
@@ -466,6 +478,11 @@ public:
     // interactive-object manager.
     virtual bool zd_SaveContinue(u32 slot) = 0;
     virtual void zd_TestSurvivalSet(bool on) = 0;
+    // The new profile with a world record of map `map` marking a sequencer's sequence done, as a
+    // save made after that sequence holds it (rabbids_save::SequencerLD's details)
+    virtual void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) = 0;
+    // ... and an ActivatorEvent with m_Save marked done (rabbids_save::ActivatorEvent)
+    virtual void zd_TestActivatorDone(i32 map, u32 eventKey) = 0;
     virtual bool zd_BedUse(u32 objectKey) = 0;
     // Focused death check: hand the spawned previous survivor's loot to the inventory, as the
     // corpse callback does (John Doe immediately; a real survivor after the GamePad loot UI).

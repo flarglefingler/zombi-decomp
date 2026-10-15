@@ -1,5 +1,5 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
+//           [--start x,y,z,yawDeg] [--opening] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
@@ -88,6 +88,10 @@
 // --survival chooses the new profile's Survival mode before the first set-up (the unmirrored menu's
 // selection). --loot-zombie T invokes the previous-survivor corpse's item handover at T seconds for
 // a focused check without the GamePad loot screen (gameplay/flow/death.md, T88).
+// A run (without --continue) begins past the M01 opening, as a save made after it would
+// (docs/engine.md, Direct starts): the first-survival wake-up doesn't play and John Doe's
+// Browning cinematic is done. --opening keeps the new game's opening (the wake-up and its teleport
+// into the bed) for the runs that test it.
 // --loot NAME prints, when it changes, each loot container (rabbids::AI_InteractiveObjectCallback)
 // whose object's name contains NAME ("-" every one): its position, type, whether its AI modifier
 // applies, its enter and exit callbacks' enable and use, its parts' motion, open, whether the
@@ -287,6 +291,7 @@ int main(int argc, char** argv) {
     std::string profile;    // --profile
     i32 continueSlot = -1;  // --continue: load a saved profile before the first game-flow frame
     bool survival = false;   // --survival: the menu's Survival profile choice
+    bool opening = false;    // --opening: the run keeps the M01 opening
     struct BedUse { std::string name; f32 start = 0; };
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
@@ -582,6 +587,8 @@ int main(int argc, char** argv) {
             continueSlot = std::atoi(value().c_str());
         } else if (a == "--survival") {
             survival = true;
+        } else if (a == "--opening") {
+            opening = true;
         } else if (a == "--bed-use") {
             const std::string spec = value();
             const size_t comma = spec.find(',');
@@ -1084,6 +1091,9 @@ int main(int argc, char** argv) {
             if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
         }
     };
+    // The direct-start fixture (docs/engine.md, Direct starts)
+    const bool pastOpening = !opening && continueSlot < 0;
+    if (pastOpening) player.openingDoneSet();
     if (continueSlot >= 0) player.saveContinueSet(u32(continueSlot));
     player.startSession(start ? &*start : nullptr);
     if (continueSlot >= 0 && player.saveContinueSucceeded()) {
@@ -1097,6 +1107,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     if (survival) player.testSurvivalSet(true);
+    // Again after the profile fixtures, which make the new profile again
+    if (pastOpening) player.openingDone();
     // --zplace: the spawners moved before the session's first frame (a test switch)
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
@@ -1589,6 +1601,20 @@ int main(int argc, char** argv) {
         state("corpse", s.corpse);
         state("corpseHead", s.corpseHead);
         state("corpseAccessory", s.corpseAccessory);
+        if (s.cine) {
+            // The cinematic survivor's modifiers in their order (component classes; a copy the
+            // preview inserted, 0x631CF0's flag 0x10, isn't marked), its head and its backpack
+            const obj::GameObject* c = obj::GameObject::from(s.cine);
+            std::string classes;
+            for (const auto& m : c->modifiers()) classes += core::format("%s%u", classes.empty() ? "" : ",", m->type());
+            std::printf("%6u %7.3f cine %s control %08X modifiers %s head-id %d bag %s visible %d level %d\n", f, f * dt,
+                        objName(s.cine).c_str(), c->control, classes.c_str(), s.cineHeadId,
+                        objName(s.cineBag).c_str(), s.cineBagVisible ? 1 : 0, s.cineBagLevel);
+            state("cine", s.cine);
+            state("cineHead", s.cineHead);
+            state("cineAccessory", s.cineAccessory);
+            state("cineBag", s.cineBag);
+        }
         for (const auto& object : player.objects().all()) {
             const obj::GameObject* o = object.get();
             if (!o->duplicated || o->destroyed) continue;
@@ -1684,14 +1710,16 @@ int main(int argc, char** argv) {
                            lower = visibleMaterial(z.lowerObject, 0),
                            upperCloth = visibleMaterial(z.upperObject, 1), lowerCloth = visibleMaterial(z.lowerObject, 1);
                 std::printf("%6u %7.3f spawner %s outfit %s family %d outfit %d shape %d variant %d head %d skin %d/%d up %d/%d "
-                            "low %d/%d accessory %d hat %d skinDraw %08X/%08X %08X/%08X %08X/%08X clothDraw %08X %08X clothTint %06X %06X parts %s %s\n",
+                            "low %d/%d accessory %d hat %d skinDraw %08X/%08X %08X/%08X %08X/%08X clothDraw %08X %08X clothTint %06X %06X parts %s %s "
+                            "subs %d/%d %d/%d\n",
                             f, f * dt, objName(z.spawner).c_str(), objName(z.puppet).c_str(), z.family, z.outfit, z.shape,
                             z.variant, z.head, z.skinSet, z.skinColor, z.upBodyMat, z.upBodyColor, z.lowBodyMat,
                             z.lowBodyColor, z.accessory, z.hat ? 1 : 0,
                             head.first, head.second, upper.first, upper.second, lower.first, lower.second,
                             upperCloth.first, lowerCloth.first,
                             visibleExtra(z.upperObject), visibleExtra(z.lowerObject),
-                            objName(z.upperObject).c_str(), objName(z.lowerObject).c_str());
+                            objName(z.upperObject).c_str(), objName(z.lowerObject).c_str(), z.upSkinSub, z.upClothSub,
+                            z.lowSkinSub, z.lowClothSub);
             }
             if (z.puppet) {
                 // The body's components in their order (class ids: 69 AI, 15 action kit, 21 DYN, ...)

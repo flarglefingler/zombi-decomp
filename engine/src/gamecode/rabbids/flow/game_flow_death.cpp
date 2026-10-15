@@ -6,6 +6,10 @@
 #include <array>
 #include <cstdio>
 
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/drc_manager.h"
+#include "rabbids/hud/hud.h"
+#include "rabbids/drc/app_inventory.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
@@ -34,6 +38,13 @@ bool confirmPressed() {
     }
     return zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
 }
+
+void inventoryHotkeysReset() {
+    // 0x102AABF0(0xC) -> 0x101F3E20 on the inventory application
+    if (DRCManager* drc = DRCManager::instance())
+        if (auto* inventory = dynamic_cast<AppInventory*>(drc->application(DRCManager::kInventory)))
+            inventory->hotkeysReset();
+}
 }  // namespace
 
 void zd_GameFlow::deathBookkeeping(i32, bool infected) {
@@ -49,6 +60,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         // 0x1019A150; 0x10288EA0 can move a death inside a ProhibitedPlayerZombie zone to that
         // zone's object. The zones' class is not mirrored yet, so keep the measured position [I].
         const core::Vec3 position = actor->object->zd_PosGet();
+        inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
         if (rule_ & 8) saves->lastZombieRecord(mapId_, position, infected);  // 0x101BFE90
         // Rule bits 1, 4 and 5 also drive the GamePad app and map markers [I].
     }
@@ -68,10 +80,14 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
 }
 
 void zd_GameFlow::deathEnter() {
-    // 0x1019EB40: the screen's time resets, the jamming/score panel is sent if bit 6, then
-    // 0x101A03E0. The death doesn't pause the single-player world.
+    // 0x1019EB40: with the game manager's HUD, its active text slots emptied (0x1012DF20); the
+    // screen's time reset; outside multiplayer, with a local player's actor: +0x84's 0x4000
+    // cleared and 0x2000 set unless +0xD8, the jamming/score panel and the DRC manager's sound
+    // item 10 if bit 6, then 0x101A03E0 and the inventory's hotkeys reset (0x101F3E20). The
+    // death doesn't pause the single-player world.
+    if (zd_Hud* hud = zd_GameHud()) hud->activeTextClear();
     deathTime_ = 0.0f;
-    flags_ &= ~0x4000u;
+    flags_ = (flags_ & ~0x6000u) | (loadFlagD8_ ? 0u : 0x2000u);
     if (rule_ & 0x40) note("death: GamePad jamming on");
     // (the kind and the infection from the player's actor: vt+0x158, vt+0x154 on its +0x358)
     const PlayerManager* players = PlayerManager::instance();
@@ -87,9 +103,13 @@ void zd_GameFlow::deathEnter() {
             const char* jamming[] = {"1"};
             g_FIRe_FIRe_Interface->zd_EventCall(7, "displayJammingEvent", 1, jamming);
         }
+        // 0x102ABFE0(10): the DRC manager's sound helper (+0x468) plays its kit's item 10, tracked
+        if (DRCManager* drc = DRCManager::instance())
+            drc->sounds().playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
         deathScreen(false);  // 0x1019EB40 calls 0x101A3D30 before the profile replacement.
     }
     deathBookkeeping((by & 0x210000) != 0 ? 2 : 1, deathInfected_);
+    inventoryHotkeysReset();  // again, whatever the rule
 }
 
 void zd_GameFlow::deathScreen(bool continueShown) {

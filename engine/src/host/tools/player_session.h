@@ -129,6 +129,17 @@ public:
     i32 flowState() const { return tools_->zd_FlowStateGet(); }
     void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
     void testSurvivalSet(bool on) { tools_->zd_TestSurvivalSet(on); }
+    // The direct-start fixture (docs/engine.md, Direct starts): the new profile begins past the M01
+    // opening as a save made after it holds it, LD_MissionObj_SEQ_M01's sequence 16 ('cine
+    // rebirth': Test_AlwaysTrue, then the player start moved and CineEVT_RTC_Rebirth_FirstSurvival
+    // switched on) done in the Safe House map's (1) world record; and past John Doe's handover, the
+    // only way M01 gives the Browning the tools hand out: CineEVT_RTC_SafeHouse_M01_BOB (m_Save,
+    // start test Test_IsItemInInventory item 1) done. openingDoneSet before
+    // startSession applies it where a continue's slot is read, before the level's objects read
+    // their records; openingDone applies it again (after a profile fixture, which makes the new
+    // profile again).
+    void openingDoneSet() { pendingOpening_ = true; }
+    void openingDone();
     bool saveContinueSucceeded() const { return continueOk_; }
     bool bedUse(u32 objectKey) { return tools_->zd_BedUse(objectKey); }
     i32 playerZombieLootTake() { return tools_->zd_PlayerZombieLootTake(); }
@@ -460,6 +471,7 @@ private:
     u64 levelPrepGeneration_ = 0;
     u32 startFrames_ = 0;
     std::optional<u32> pendingContinue_;
+    bool pendingOpening_ = false;  // openingDoneSet
     bool continueOk_ = false;
     physics::Queries physics_;
     snd::SlibAi slibAi_;

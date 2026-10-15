@@ -168,6 +168,7 @@ private:
     i32 id_ = -1;
     bool applied_ = true;
     bool rendered_ = true;
+    bool inserted_ = false;  // +0xC bit 0x10: inserted by zd_OBJ::zd_MdfCopy (0x631CF0)
     GameObject* owner_ = nullptr;
     std::vector<Callback> callbacks_;
 };

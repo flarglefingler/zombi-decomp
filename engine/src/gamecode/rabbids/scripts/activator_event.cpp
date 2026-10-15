@@ -49,7 +49,22 @@ ActivatorEvent::ActivatorEvent(const reflx::View& values)
 }
 
 ActivatorEvent::~ActivatorEvent() {
-    machine_.reset();
+    // 0x1014D890: a kind-0 event that isn't the flow's loading cinematic leaves the player
+    // manager's background list (0x102897D0); the machine's memory is freed (0x10013590,
+    // 0x100135E0) without running its states' exits, so no lock, view or FIRe refresh runs here.
+    // [I] The player manager also forgets the event as its current one: the DLL would keep a
+    // dangling +0x518 until its next reset, the host's object teardown order differs.
+    if (PlayerManager* pm = PlayerManager::instance()) pm->zd_CinematicForget(this);
+}
+
+bool ActivatorEvent::zd_PlayerManagerSlot() const {
+    // The test 0x1014DBF0, the session's enter/exit 0x1014DA20 / 0x1014DAD0 and the event's
+    // enter/exit 0x1014E230 / 0x1014E330 reach the player manager's current cinematic only for
+    // an event of a nonzero kind that isn't the flow's loading cinematic (GF+0xC) while the
+    // flow's outgame bit 2 is clear (GF+0x84 >> 1 & 1, e.g. 0x1014DC18).
+    if (kind_ == 0) return false;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    return !flow || (!flow->loadingCineIs(this) && !(flow->flags() & zd_GameFlow::kFlagOutgame));
 }
 
 void ActivatorEvent::zd_HideHUDSet(bool value) {
@@ -136,8 +151,7 @@ void ActivatorEvent::zd_Update(f32 dt) {
 bool ActivatorEvent::startTest() const {
     // 0x1014DBF0: an empty list never fires. Connector 0 is OR, 1 AND.
     if (over_ || startTests_.empty()) return false;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (kind_ != 0 && (!flow || !flow->loadingCineIs(this)))
+    if (zd_PlayerManagerSlot())
         if (const PlayerManager* pm = PlayerManager::instance(); pm && !pm->cinematicCanStart(this))
             return false;  // 0x10288E40
     const bool andMode = testOperator_ != 0;
@@ -161,10 +175,11 @@ void ActivatorEvent::sessionEnter() {
     // separately from the EVE transport. The world MDF is the cinematic UI.
     active_ = true;
     const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (!flow || !flow->loadingCineIs(this)) {
-        if (PlayerManager* pm = PlayerManager::instance()) {
-            if (kind_ == 0) pm->cinematicAdd(this);
-            else pm->cinematicSet(this);
+    if (PlayerManager* pm = PlayerManager::instance()) {
+        if (kind_ == 0) {
+            if (!flow || !flow->loadingCineIs(this)) pm->cinematicAdd(this);  // 0x102896C0
+        } else if (zd_PlayerManagerSlot()) {
+            pm->cinematicSet(this);  // 0x10289660
         }
     }
     if (displayCinematicInterface_)
@@ -178,8 +193,13 @@ void ActivatorEvent::sessionExit() {
         if (zd_MDF* m = g_AIFunctionTable->WOR_MDFGetByID(0x28, 0x1A5))
             g_AIFunctionTable->MDF_ControlApplySet(m, 0);
     const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (!flow || !flow->loadingCineIs(this))
-        if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRemove(this);
+    if (PlayerManager* pm = PlayerManager::instance()) {
+        if (kind_ == 0) {
+            if (!flow || !flow->loadingCineIs(this)) pm->cinematicRemove(this);  // 0x102897D0
+        } else if (zd_PlayerManagerSlot()) {
+            pm->cinematicRemove(this);  // 0x10289730
+        }
+    }
     if (!reinitAtEnd_) over_ = true;
     if (!reinitAtEnd_ && save_ && object)
         if (Universe* universe = Universe::instance())
@@ -190,8 +210,7 @@ void ActivatorEvent::sessionExit() {
 void ActivatorEvent::eventEnter() {
     // 0x1014E230
     playing_ = true;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (kind_ != 0 && (!flow || !flow->loadingCineIs(this)))
+    if (zd_PlayerManagerSlot())
         if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
     for (const ai::Trigger& t : startExec_)
         if (t.hasMethod()) t.run();
@@ -211,8 +230,7 @@ void ActivatorEvent::eventExit() {
     for (const ai::Trigger& t : stopExec_)
         if (t.hasMethod()) t.run();
     playing_ = false;
-    const zd_GameFlow* flow = zd_GameFlow::instance();
-    if (kind_ != 0 && (!flow || !flow->loadingCineIs(this)))
+    if (zd_PlayerManagerSlot())
         if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicRefresh(this);
 }
 

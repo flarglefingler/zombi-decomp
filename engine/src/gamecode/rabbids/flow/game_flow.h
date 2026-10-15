@@ -34,9 +34,12 @@ public:
         kInGameMenu = 0x17, kState18 = 0x18, kOverlay = 0x19, kLifeEnd = 0x1A, kDeathScreen = 0x1B, kCredits = 0x1C,
         kRoundEnd = 0x1D, kFrontEndLoad = 0x1E, kStepOut = 0x1F
     };
-    // GF+0x84's bits read here
+    // GF+0x84's bits read here. 0x10 is the pause (or in-game menu) bit; 0x200 is set while a
+    // script's cinematic camera holds a screen (Exec_StartCinematicCamera 0x10022B80) and cleared by
+    // its stop (0x10022E90); Exec_Dialog_Play (0x1017A800) and Test_IsDialogFinished (0x10030CC0)
+    // hold dialogues while it is set during missions 0x12 / 0x13 (DialogManager::flowHoldsDialogues).
     static constexpr u32 kFlagOutgame = 0x2, kFlagSessionSetUp = 0x4, kFlagPaused = 0x10, kFlagInPlay = 0x20,
-                         kFlagMultiplayer = 0x40, kFlagLoading = 0x100;
+                         kFlagMultiplayer = 0x40, kFlagLoading = 0x100, kFlagCinematicCamera = 0x200;
 
     // 0x1019B040: the fields, the machine (its states and transitions), the main menu ([I] not
     // mirrored: GF+0xCC stays null)
@@ -82,6 +85,8 @@ public:
     u32 flags() const { return flags_; }   // +0x84
     u32 firePlayers() const { return firePlayers_; }  // +0x2C: FIRe's players on (0x240: 6 and 9, a video's)
     void flagsToggle(u32 bits) { flags_ ^= bits; }
+    // Other classes' direct writes to GF+0x84 (the trigger methods' `*flags |= bit` / `&= ~bit`)
+    void flagsSet(u32 bits, bool on) { flags_ = on ? (flags_ | bits) : (flags_ & ~bits); }
     i32 mode() const { return mode_; }     // +0xDC: the load's mode (0 a new game, 1 continue, 2 rebirth...)
     u32 rule() const { return rule_; }     // +0xE0: the rebirth rule (0x6F)
     i32 mapId() const { return mapId_; }   // +0xA8: the current map (an EnumRef's value)

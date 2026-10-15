@@ -162,6 +162,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
         pendingContinue_.reset();
         if (!continueOk_) throw core::LoadError("save: cannot load continue slot");
     }
+    if (pendingOpening_) openingDone();
     loading_.setBootState(state_);
     // The kit's managers (in _kit_fixe): the characters manager first, which the player manager
     // asks for the puppet's fixed part; then a survivor's sound bank object (the kit world
@@ -705,6 +706,14 @@ bool PlayerSession::inventoryProfile(const big::Library& library, const std::str
     (void)library;
     if (name != "rebirth" && name != "new") return false;
     return tools_->zd_ProfileSelect(name == "rebirth");
+}
+
+void PlayerSession::openingDone() {
+    constexpr i32 kSafeHouseMap = 1;       // the M01/M02 Safe House states' map id
+    constexpr u32 kCineRebirthSequence = 16;
+    const big::Library& library = objects_.library();
+    tools_->zd_TestSequenceDone(kSafeHouseMap, requireKey(library, "LD_MissionObj_SEQ_M01.obj"), kCineRebirthSequence);
+    tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_RTC_SafeHouse_M01_BOB.obj"));
 }
 
 void PlayerSession::setSound(snd::System* system) {

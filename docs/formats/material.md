@@ -74,7 +74,7 @@ The shader-key builder (`0x4FFDC0`) turns these into defines and `PS_MatConst`:
 | `0x8000` | `USE_INSTANCECOLOR2` (instead of the above) |
 | `0x40` | `USE_ALPHATEST`, plus `DXT1_ALPHATEST` for DXT1 diffuse maps |
 | `0x80`, `0x100` | `DO_DIFFUSE_LIGHTING`, `DO_SPECULAR_LIGHTING` (forward pass) |
-| `0x800` | `USE_UV2DETAILS`: the RGBAO map uses the second UV set |
+| `0x800` | `USE_UV2DETAILS`: the RGBAO map uses the second UV set. A skinned draw has none: `CommonReg.fxh` sets `VERTEX_HAS_UV2 0` under `USE_GEOM0/1`, and `basic.fx`'s `GM_vs_Main` / `FW_vs_Main` then write `f4_TexCoords01 = f2_TexCoord0.xyxy`, so the second UV is the first (the survivors' and Sondra's heads, whose skinned vertex format `0x487B` has no second UV) |
 | `0x1000` | `USE_RIM` |
 | `0x2000` | `USE_RIM_VERTEX_NORMAL` |
 | `0x400` | allow `BOX_ENV0/1` (forward pass); without it they are masked out. The loader sets it below version `0x12` (and clears `0x2` below `0xF`), so every version 17 material has it |

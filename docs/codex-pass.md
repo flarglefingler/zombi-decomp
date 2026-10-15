@@ -1,6 +1,9 @@
 # Codex pass: front end and playable opening
 
-Temporary checklist, started 2026-10-13 from main `ed7c1f30`. Owner: Codex; the front end and pause items (CP05's fade, CP07, CP14, CP15) handed to Claude on 2026-10-14 while Codex is offline.
+Temporary checklist, started 2026-10-13 from main `ed7c1f30`. Owner: Codex; handed over to
+Claude on 2026-10-14 while Codex is offline: the death, rebirth and cinematic items to the
+Claude pass (rows marked "Claude"), the front end and pause items (CP05's fade, CP07, CP14,
+CP15) to the menu pass.
 Work one open item at a time: trace, verify, update this file and the permanent
 spec, commit, then report to the user. Follow [roadmap.md](roadmap.md),
 [fidelity.md](fidelity.md) and [conventions.md](conventions.md).
@@ -47,16 +50,27 @@ item only after checking the behavior described here.
 | CP07 | **Fixed — Claude, 2026-10-14** (the windowed viewer not run) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; zd_player no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
-| CP10 | Open | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
-| CP11 | Open | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
-| CP12 | Open | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
-| CP13 | Open — verify implementation | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
+| CP10 | **Fixed — Claude, 2026-10-14** | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
+| CP11 | **Fixed — Claude, 2026-10-14** | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
+| CP12 | **Traced; partly fixed — Claude, 2026-10-14** | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
+| CP13 | **Fixed — Claude, 2026-10-14** | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
 | CP14 | **Fixed — Claude, 2026-10-14** (live window check of the launch presentation left) | **Settings/menu details:** the selection's transition before a page change (`+0x21C`/`+0x220`, 0.7 s, `0x101AFAD0`), the rows' hit regions (`0x10006CC0`) and the brightness row's text (rank `0x46`, as `0x101A9B00`) follow the DLL; Back empties the value strip (`0x10008740(-1)`); the display's DEFAULT and a new global's defaults now clear vsync and antialiasing (`0x1018E490` category 2; antialiasing was written as an integer into its bool). The launch's saved fullscreen goes through the universe's presentation (T115). See the log. |
 | CP15 | **Verified — Claude, 2026-10-14** (the unspecified prompt left as reported) | **Start/menu audio and prompts:** the boot now reaches the menu's own start screen (state 5): its music at once, its "Press <8> to start" prompt (rank `0x9D`), its Enter cue; a slot's start plays the loading bank's item 10 (`0xF` for Chicken); the credits swap the music. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. See the log. |
-| CP16 | Open | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
+| CP16 | **Fixed — Claude, 2026-10-14** | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
 | CP17 | **Resolved with CP09** | **General EVE reinit (T121):** the traced reset is required for repeated loading movies. The extended Nightmare check proves mission 19 objective 1 validates after the reset wake-up releases the world (frame 713, previously 431), then mission 1 objective 1 activates. The earlier short check mistook a delay for suppression. This closes the reinit portion of T121; its cancel call-site inference stays open. |
 | CP18 | Open — original task | **Remaining packages 9–10:** finish unverified cinematic consumers and end-to-end video routes, Uplay Rewards and credits animation in [roadmap.md](roadmap.md) and the video spec. |
 | CP19 | Open — original task | **One ZOMBI executable:** viewer/play app plus headless mode, separate dev tools, migrated regression/editor commands/docs; identical output required (roadmap item). |
+| CP20 | **Fixed — Claude, 2026-10-14** | **Cinematic camera flag:** `0x10022B80` / `0x10022E90` set and clear GameFlow `+0x84` bit `0x200`; the port wrote an unread player field. |
+| CP21 | **Fixed — Claude, 2026-10-14** | **Activator outgame gate:** `0x1014DBF0`, `0x1014DA20`, `0x1014DAD0`, `0x1014E230`, `0x1014E330` skip the player manager's cinematic slot while flow bit 2 is set. |
+| CP22 | **Fixed — Claude, 2026-10-14** | **CinePj preview completeness:** `0x102D9470`'s voice kits, `RenderControlChange_CB`, old-position control, the bag level and `+0xF1`; T102 update. |
+| CP23 | **Fixed — Claude, 2026-10-14** | **Survivor look details:** first-person colour override and garment sub-material (`0x1027A0C0`, `0x1027A270`, `0x10279D90`, `0x10279F80`). |
+| CP24 | **Fixed — Claude, 2026-10-14** | **Darker, glossier heads:** survivor 2's and Sondra's heads against their bodies; trace the head material path. |
+| CP25 | **Fixed — Claude, 2026-10-14** | **Death/rebirth checks in regress.sh:** `check_death.py`, `check_zombie_outfits.py` and cases for the items above. |
+| CP26 | **Fixed — Claude, 2026-10-14** | **Direct-start fixture:** tool runs began a new game and played M01's first-survival wake-up, teleporting the Safe House direct starts into the bed; they now begin past the opening as a save made after it would, `--opening` / `--play-opening` keep it. |
+| CP27 | **Fixed — Claude, 2026-10-14** | **Full cinematic input lock (T133):** every action read gated on `0x10288D60`. |
+| CP28 | **Fixed — Claude, 2026-10-14** | **No failing check in a baseline:** `check_zombie_outfits.py` states for the rare families; `check_survivor_look.py`'s Stress step. |
+| CP29 | **Fixed — Claude, 2026-10-14** | **A continue replayed the first-survival opening:** completed sequences were dropped from the saved sequencer records. |
+| CP30 | **Fixed — Claude, 2026-10-14** | **No pause under a cinematic:** the play update's pause path runs only through `0x10288D00`. |
 
 ## Pass log
 
@@ -149,6 +163,276 @@ item only after checking the behavior described here.
   behavior. The world-audio fade report is explicitly still open; no guessed
   fade or mixer change was made. Focused checks only, as requested.
 
+- **2026-10-14 — Claude pass claimed (CP10–CP13, CP16, CP20–CP25).** Starting
+  commit `b9cc4189`. Death, rebirth and the cinematics around them, from the
+  user's live reports (gameplay under the rebirth video, the missing wake-up and
+  survivor introduction, the floating bug-out bag, the darker heads) and two
+  read-only audits. Menus, pause and the pause flag `0x10` stay with the menu
+  agent; this pass reaches GameFlow `+0x84` only through its flags accessor.
+
+- **2026-10-14 — CP20 fixed.** `0x10022B80` / `0x10022E90` write
+  `[DAT_10379E8C+0x10CC]+0x84`, the same word as the loading bit read by
+  `0x10022880`. The flag now lives in `zd_GameFlow` (`kFlagCinematicCamera`,
+  set through `flagsSet`); the unread `zd_Player::cinematicFlags` is gone.
+  Text checks `video_front_end*`, `flow_area*`, `survivor_look`,
+  `inventory_rebirth`, `ui_pause*` and `video_event*` are identical.
+  **Correction (same day):** the commit said nothing reads the bit; the scan
+  missed `test dword ptr [reg+0x84], 0x200`. `Exec_Dialog_Play` (`0x1017A800`)
+  and `Test_IsDialogFinished` (`0x10030CC0`) hold dialogues while it is set
+  during missions `0x12`/`0x13`, and the port's
+  `DialogManager::flowHoldsDialogues` already tested GF `0x200`. That gate now
+  works during a script's cinematic camera (the bunker injection, the
+  evacuation ending); no checked path reaches it.
+
+- **2026-10-14 — CP21 fixed.** The start test `0x1014DBF0` (`0x1014DC18`), the
+  session's enter/exit `0x1014DA20` / `0x1014DAD0` and the event's enter/exit
+  `0x1014E230` / `0x1014E330` reach the player manager's current cinematic only
+  for a nonzero kind that is not the flow's loading cinematic while flow bit 2
+  (outgame) is clear; kind-0 events still join the background list. The port
+  skipped only the loading-cinematic case. One helper now applies the DLL's
+  common test. Same text checks as CP20: identical (no shipped front-end path in
+  the checks starts a nonzero-kind event outside the loading slot).
+
+- **2026-10-14 — CP24 fixed.** The darker, glossier heads are a renderer bug.
+  The head materials (survivor 2's `05D19E0B`, Sondra's `C5001EC3`) set
+  `USE_UV2DETAILS` (`0x800`), so their AO map is read with the second UV. The
+  skinned heads have no second UV (vertex format `0x487B`); retail
+  `CommonReg.fxh` sets `VERTEX_HAS_UV2 0` under `USE_GEOM0/1` and `basic.fx`
+  copies `f2_TexCoord0.xyxy`. The port's skinned vertex functions forwarded
+  the absent (zero) UV, so the whole head took the AO map's corner (about 0.52
+  instead of the face's 0.81–0.86): ambient/SH about 0.6× retail with specular
+  unchanged. The gamecode path (`0x10278FD0`, `0x10279880`, `0x1027A0C0`,
+  `0x102794E0`) is the same for head and body. `GM_vs_Main_Skinning` and
+  `FW_vs_Main_Skinning` now pass the first UV. Renders (shader-only build,
+  all 138 against the starting build): only `zombie_screamer_cry` (38,269
+  pixels, the Screamer's material has the same flag) and `zombie_stuck_reach`
+  (783) change; every other case is identical.
+
+- **2026-10-14 — CP10 fixed.** The wake-up after the rebirth film is
+  `CineEVT_RTC_Rebirth` (switched on by the film's frame-633 cue): the
+  cinematic survivor sleeps and wakes under `CineCam_Rebirth`, then at frame
+  270 `Exec_Teleporter(Teleport_PJ_Rebirth)` and `Exec_StartPlayerAction(0,
+  500)`. The action method was unregistered, so the player stayed in the
+  bed. It now starts behaviour `0x23` (`0x1000E040`, vtable `0x1031A89C`):
+  weapon put away, action 500 on the puppet, weapon raised with behaviour
+  `0x48` at its end. In a headless death the feet go from the bed
+  (−83.43, −7.14) to (−83.14, −5.44) and walking resumes when the event
+  unlocks the inputs (wake frame 519). `Exec_StartPlayersound` (`0x10022D90`)
+  is registered for the same list. The survivor was missing from the
+  wake-up because `OBJ_DestroyRequest` deleted placed objects (b518516b).
+  Viewer frames 1250/1470/1620 of the death replay show the second survivor
+  asleep in the bed, the first-person get-up and the standing view.
+  `Exec_MiniMap_VisibilitySet` stays unregistered (the GamePad minimap,
+  `rabbids::MiniMap`, isn't mirrored). Awards (action 500's award 6) [I].
+
+- **2026-10-14 — CP16 and CP22 fixed.** The floating bug-out bag: M01's
+  `CineEVT_RTC_SafeHouse_M01_BOB` (start test `Test_IsItemInInventory` item 1)
+  resurrects `CinePj_Survivor` and `CineBackPack_SafeHouse_BOB.obj`, animates
+  the survivor with `MC1_ACT_STD_PickBag` for 278 frames and destroy-requests
+  both. The survivor had been deleted by the first survival's destroy cue
+  (b518516b), so only the bag was left. The preview `0x102D9470` is now
+  complete: the earlier copies removed first (vt+`0xAC`, `0x631100`, the
+  copies `0x631CF0` flags `0x10`), the voice kits (class `0x16` ID 0/1 from
+  the characters manager's sound bank object, `0x102BCE30`) at 3 and 4,
+  `OBJ_ControlOldPosSet(1)`, `RenderControlChange_CB` (`0x102788D0` →
+  `0x1027B090` → `0x10278EB0`) on `0x17FFFF`/`0x16FFFF`, which the AI
+  modifier's vt+`0xA0` (`0x7030C0`) now runs, the saved backpack's size
+  (`0x101BCCE0` → `0x10210B00` → `0x102DCDC0`) and `+0xF1`. The cinematics'
+  refresh (`0x10288AD0`) and the quest items' slot update (`0x10211BA0`) show
+  or hide the survivor's backpack (`m_DisplayBackpackInCine`, `+0x30`). The
+  ActivatorEvent destructor (`0x1014D890`) no longer runs its states' exits,
+  which crashed some shutdowns (T131). T102 now covers only the copy's source.
+  `check_rebirth_wake.py` (new, CP25): the survivor keeps one object across a
+  rebirth, takes classes 6,7,`0x45`,`0x16`,`0x16` and the second survivor's
+  head (10519), and the head follows the body through the wake-up; in the bag
+  cinematic the survivor stands at John Doe's shutter (−43.95, −10.14) and its
+  head moves. Viewer frames 640/740 show the survivor picking up the bag.
+  Renders: the sleeping survivor in the Safe House direct starts now has its
+  head (`zombie_super`, `inventory_pickup_gone`, `scanner_pad_tv`,
+  `safehouse_locked_message`).
+
+- **2026-10-14 — CP11 fixed.** The survivor's introduction is
+  `Exec_DisplayRebirthMessage` (`0x1001B5E0` → `0x1001F7A0`), cued `{1, 12.0}`
+  at frame 50 of every wake-up list (after a death, continue, first survival,
+  church, shelters). It was unregistered and the HUD's state-1 branch
+  (`0x10130020` → `0x1012FD00`, `SetRebirthLogEvent` to FIRe player 4) wasn't
+  mirrored. The identity was never drawn either, so every survivor had table
+  entry 0's name, job 0 and age 0: `0x102DA4C0` (first name, last name, job,
+  age from `DAT_1035C010`) now runs at the player manager's start for a new
+  character and `0x101BFCC0` writes it; the age and job getters
+  (`0x102DA650`, `0x102DA720`) are added. `0x101BE380` restores the play
+  time, kills and score always (the health only without a new character), so
+  the reborn survivor's alive time starts from zero instead of the dead one's.
+  `check_rebirth_wake.py`: a headless death sends
+  `SetRebirthLogEvent("Laila STEVENS", …, "33", …, "Design Engineer", …,
+  "00:00:10")` at the wake-up's frame 50; the first survivor's is Oliver
+  SMITH, Student. `subway_grab` now renders the first survivor's
+  introduction. Text cases with `--hud` print the event (frame 41 in the
+  Safe House direct starts). T132: the host reads the save's DNA rather than
+  the game player's `+0x3D0` copy.
+
+- **2026-10-14 — CP13 fixed.** The death state's enter (`0x1019EB40`) was
+  missing four steps: the HUD's active text slots emptied (`0x1012DF20`), the
+  flow's `+0x84` losing `0x4000` and taking `0x2000` unless `+0xD8`, the DRC
+  manager's sound item 10 with rule bit 6 (`0x102ABFE0(10)`: its `+0x468`
+  helper; the doc called it the score's update) and the inventory's hotkeys
+  reset after the bookkeeping (`0x101F3E20`, which the bookkeeping
+  `0x101A03E0` also calls with rule bit 0; the doc called that "the backpack
+  closed"). The recap's arguments (`0x1019EB40` → `0x101A3D30`: the score
+  against `U+0xC70`, or `U+0x3B4` in Survival, the record flag, the kind from
+  vt+`0x154`, the play time and kills) match the port's; the delay, confirm,
+  rebirth, no-save (`gameover`) and Survival paths are `check_death.py`'s,
+  which passes. `check_rebirth_wake.py` checks the sound
+  (`HUD_DRC_Mng_Inventory_Out` at the death screen's frame 123). No
+  retail capture of the screen was available.
+
+- **2026-10-14 — CP12 traced; partly fixed.** Retail does not hold the
+  sequencer (`0x10251910` → `0x102488C0`), the MissionManager's steps
+  (`0x102E8B50`: only `GF+0x84` `0x20` set, `0x40`/`0x18` clear) or the
+  DialogManager (`0x102992D0`: only bit `0x10`, the pause/menu bit, which no
+  ActivatorEvent or PlayerManager path writes) under the rebirth film, and
+  `SMX_CINE.smx` leaves the dialogue bus 36 alone. The film's own list plays a
+  Prepper line (`Exec_PlayDialog`, frame 565). A headless death replay with
+  `--dialogs --missions` shows the same in the port: under the film only that
+  line (`AI_PREP_DEATH_01_01`, play frame 1073) and a tutorial window, which
+  FIRe's mask `0x240` hides as in retail. What retail holds that the port
+  doesn't: **every player action** (`0x10288D60`, about 200 callers; the port
+  locks only move and look, T133, deferred because the M01 first-survival
+  wake-up locks the inputs for about 590 frames in every Safe House
+  direct-start tool run and about 100 regression cases act in that window:
+  the likely source of things happening under the film when keys are
+  pressed); the zombies' game-active test and steering (`0x10254310`,
+  `0x1027FB50`); the pause key (`0x10288D00`, in
+  `game_flow_session.cpp`, the menu pass's file, T117); the mission reminder's
+  deferral (`0x102E72C0`) and the objective voice (`0x102E60A0`), neither
+  mirrored; `cinematicRefresh`'s minimap (`0x101E85B0`) and skip-prompt
+  reset; the in-session skip (`0x10289910`, `GameManager::update` stub). The
+  film and the wake-ups can't be skipped (`m_UserCanSkip` 0). The world reinit
+  `0x618D10` is now one hook (`scr::zd_WorldReinit`): the STR store reset and
+  the main-actor slots (T134). `flow_area_nightmare` now runs 752 frames and
+  reaches mission 19 objective 1 (frame 713) (CP25).
+
+- **2026-10-14 — CP23 fixed.** `0x10279D90` and `0x10279880` put the garment
+  and the skin on the sub-materials each part definition's `m_SubTab` names
+  (`rabbids::ObjectSubId` {`m_SubEnum`, `m_SubIndex`}, read by `0x1027AA10`):
+  the garment on entry 1's, none without one; the skin on entry 0's, 0
+  without one. The port hard-coded 1 and 0. In the shipped data the male
+  trader zombies' lower bodies give the garment entry 0 (and have no skin
+  entry), so their trousers now take the garment material on sub-material 0
+  (the garment comes first and the first instance stays); most survivors'
+  third-person definitions have no entries, so their picked garment materials
+  aren't applied (the living trader's stained vest in death.md). `0x1027A0C0`
+  gives a first-person upper body whose skin set's head material is 11 (the
+  police survivor) RGBA(0x89, 0x79, 0x75, 0xFF) instead of the skin colour;
+  the five-death run shows his arms at `FF757989` (was `FFCCCCCC`).
+  `0x1027A270`'s kind-1 calls repeat `0x102794E0`'s tint (no change).
+  `0x10279F80` (`MATANIM_DeclareNeededMaterial`, the kept list) isn't
+  mirrored (T20). `--outfits` prints the subs; `check_zombie_outfits.py`
+  expects materials by them and passes its per-outfit checks (its required
+  families list still fails, as on main: `BeefEater_Z_Red`,
+  `ChGen_Cook_Third_Z`, `Z_M_Father_Generic`, `Ch_Gen_Rav_Z_F_Reg_Third`
+  don't spawn in its nine states). Only `Trader_Third_Z_M_Reg_Test`'s lower
+  material changes among the Safe House outfits.
+
+- **2026-10-14 — CP25 fixed.** `tools/regress.sh` runs `death_rebirth`
+  (`check_death.py`), `zombie_outfit_materials` (`check_zombie_outfits.py`) and
+  `rebirth_wake` (`check_rebirth_wake.py`, new) with the build's `zd_player`,
+  `zd_sound` and `zd_dump`; the checks make their own settings folders as
+  well as save folders. `check_rebirth_wake.py` covers the cases asked for:
+  the cinematic camera bit (a flow note at `0x10022B80`/`0x10022E90`, on and
+  off around the wake-up), the bag in a cinematic (the survivor at John Doe's
+  shutter, animating), the CinePj preview's voice kits and head, and the
+  death screen's DRC sound; the first-person colour is CP23's.
+  `flow_area_nightmare` runs 752 frames and now reaches mission 19
+  objective 1 (frame 713). `check_zombie_outfits.py`
+  fails on main as here: four of its twelve required families don't spawn
+  in its nine states (`BeefEater_Z_Red`, `ChGen_Cook_Third_Z`,
+  `Z_M_Father_Generic`, `Ch_Gen_Rav_Z_F_Reg_Third`); its baseline will
+  hold that failure until its world list is revisited.
+  `check_survivor_look.py` also fails on main before its five-death part
+  ("the enemy manager never entered Stress").
+
+- **2026-10-14 — CP26 fixed (the lead's second round).** Since the opening
+  work, every Safe House tool run started a new game, so M01's
+  `LD_MissionObj_SEQ_M01` sequence 16 ('cine rebirth', `Test_AlwaysTrue`)
+  moved the player start and switched `CineEVT_RTC_Rebirth_FirstSurvival` on,
+  whose frame 193 teleported the player into the bed, whatever `--start`
+  said (`pistol_body` fired from the bed). The event has no `m_Save`; the
+  wake-up is decided by that sequence, which a save made after it records
+  (`details` bit 1, `0x101C0190` / `0x10248CA0`; a port bed save after the
+  opening holds sequences 0 and 16 of `DAD02311`). Tool runs now begin with
+  the new profile holding that record for map 1 (and `loadedMapId` 1, under
+  which the objects read their records before `MapOverwriter` publishes the
+  map), plus `CineEVT_RTC_SafeHouse_M01_BOB` done (`m_Save`; the tools hand
+  out the Browning without John Doe, and its start test is that item).
+  `--opening` / `--play-opening` keep the opening: the Nightmare cases,
+  `flow_session`, `flow_seq_safehouse`, the Safe House dialogues,
+  `video_intro_text` and the two runs of `check_rebirth_wake.py`. Results
+  over the 182 zd_player Safe House cases (109 with `--start`): none puts
+  the player in the bed against its script any more (the current base: 119
+  do). Against the pre-Codex baselines (`out/regress/base-20261009`) the
+  feet rows are identical in 81 of the 109 `--start` cases and in all 70
+  other non-opening ones; the 28 that differ have a zombie reaching the
+  player (pushes, grabs, the finishing blows: at most 2.8 m in
+  `zombie_fight`, 7 to 17 cm in the pistol-critical and scope cases), whose
+  AI changed since; the shot/hit/paf line counts match but in 11 of those
+  (one to three lines, `zombie_fight` 86 against 59). `pistol_body` fires
+  its 5 shots from (3.99, 6.47) with the old views; all hit the roamer, its
+  spread draws differing. `check_death.py`'s "zombie sounds over the Bink" window now
+  starts at the rebirth's play state: the dead body no longer leaves the
+  subway, and the zombies there may sound during the death screen, which
+  doesn't pause the world.
+
+- **2026-10-14 — CP29 fixed.** Found while fixing `check_survivor_look.py`:
+  continuing a slot saved at a death in M01 played the rebirth film's
+  wake-up and then the first survivor's wake-up again
+  (`CineEVT_RTC_Rebirth_FirstSurvival`). Two causes, both in the sequencer
+  records. (1) `Sequencer_LD::saveRecord` wrote a sequence's bit only when it
+  was complete *and validated* (`+0x55`); `0x10248D30` tests `m_Save`
+  (`+0x56`) and `m_SequenceComplete` (`+0x54`) alone, so a sequence
+  `0x10248CA0` had restored complete lost its bit at the next save. (2) The
+  save manager's in-memory nodes for byte arrays (`SequencerLD.details`,
+  `PlayerManagerSave.characters`) had no element size, so the reflection
+  view read them back as zeros: the rebirth's `treeRead` after the death's
+  snapshot zeroed every sequence record (and the used-survivor list) before
+  the save was written. A continue now plays only the film and its wake-up;
+  the fall save holds `DAD02311`'s sequences 5, 16 and 17.
+
+- **2026-10-14 — CP28 fixed.** No failing check sits in a baseline.
+  `check_zombie_outfits.py`: a spawner makes its zombie only once the player
+  is near it, so the nine whole-level states no longer reach the rare
+  families. Four runs start next to spawners whose `m_FamilySet` (read from
+  their reflected values) gives them: the Tower's `LD_SPW_Prison_001`
+  (BeefEater only: `BeefEater_Z_Red`), the revisited Palace's
+  `SPW_Zombi_Cuisine_Crawl($AFD)_0/_1` (Cook only), the Tower's
+  `LD_SPW_Sleeper_Grille` (`Ch_Gen_Rav_Z_F_Reg_Third`) and Spitalfields'
+  `CinePNJ_FATHER` (Father only). All twelve required families spawn and
+  the per-outfit checks pass. `check_survivor_look.py`: the slot it
+  continues was saved at a death, so the continue plays the rebirth film
+  and its wake-up (zombies locked, the survivor walked out of the bed)
+  before the chase; the chase step now moves the player before the roamer
+  once the wake-up has put her in the bed and waits for the lock to end
+  (Stress and the selected bank's anxious voice, both survivors). Two other
+  expectations followed the traced behaviour: the infected corpse's part
+  definitions name no garment sub-material (CP23, `cloth 00000000`), and
+  the cinematic survivor keeps its own linked copy of the new survivor's
+  head (`0x102D9470`, CP22), which the live-head counts now leave out. Both
+  checks pass in full.
+
+- **2026-10-14 — CP27 fixed (T133).** The DLL reads a player action through
+  `0x10006980` (or its inline copies, `0x10197080`'s), whose check argument
+  every caller passes as 1 (`0x100F3092`, `0x101615DE`…`0x10161A3F`, the
+  wrapper `0x10007220`); with it the read returns nothing unless
+  `0x10288D60` allows input. The port's action queries (`held`, `pressed`,
+  `released`, `changed`, the set-1 `menuHeld` / `menuChanged` /
+  `menuPressed` and `menuStick`) now all return nothing while a cinematic
+  locks the inputs, so the weapon controller, the interactions, the torch,
+  the scanner and the GamePad applications stop with the move and look.
+  Check: a death and confirm, then F, Tab, LMB and R during the rebirth film
+  and F again after the wake-up: before, the film's F switched the torch off
+  (play frame 660); now the torch stays as it was through the film, and in
+  both runs the F after the wake-up switches it on (frame 1980).
+
 - **2026-10-14 — Claude: CP05's fade, CP07, CP14 and CP15 claimed** from main `b9cc4189`, with the
   menu audit's items (the shared input `0x10009A60`, the user's mouse, value-strip, banner and
   difficulty reports, the pause's flag `0x10`, the options' CREDITS row, the quit popup's pad Start,
@@ -191,3 +475,13 @@ item only after checking the behavior described here.
   bit `0x8` (sets' `us_Flags`, scene mixes' tag 12). The engine doesn't pause SLib at all (world
   sounds go on under `Pause.smx`), which is the reported difference; building it needs the site
   where the level's fade (`+0x7C`) reaches the voices, not found in the set instance's update.
+
+- **2026-10-14 — CP30 fixed.** The play update (`0x1019EFF0`) reads the
+  pause keys and the focus-loss pause only when the player manager's
+  `0x10288D00` allows it: in multiplayer always, else with no cinematic
+  locking the players (`0x10288DF0`) or the inputs (`0x10288D60`) and none
+  playing (`+0x518`'s `+0xF5`). The port admitted Esc whenever the play state
+  ran (T117, now narrowed to `0x102AA5C0`). Check: a death and confirm, Esc
+  twice under the rebirth film (play frames 702, 803) does nothing; Esc after
+  the wake-up pauses (event `0xD` at 2105). `ui_pause_navigation` and
+  `ui_pause_sounds` are identical with and without the gate.

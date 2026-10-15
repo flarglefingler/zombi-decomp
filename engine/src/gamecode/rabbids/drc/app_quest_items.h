@@ -62,6 +62,8 @@ public:
     bool fits() const { return u32(taken_) < 0x12; }
     // 0x10210AD0: the backpack held, 0 little, 1 medium, 2 big; −1 none
     i32 backpack() const;
+    // 0x10210B00: a backpack type's size, 0 little (0x214), 1 medium (0x215), 2 big (0x216); −1
+    static i32 backpackSize(i32 type);
     const Entry& entry(i32 i) const { return entries_[size_t(i)]; }
     i32 savedItemsCount() const { return taken_; }
     i32 savedDocumentsCount() const { return documents_; }
@@ -76,7 +78,7 @@ private:
     // +0x1AC 0
     void entriesClear();
     // 0x10211BA0: the inventory application's slots in use for the backpack (0x101F9E80), the
-    // players list's backpack (0x102DCDC0: [I] not mirrored) and the player's actor's (0x100E35F0)
+    // cinematic survivor's backpack (0x102DCDC0) and the player's actor's (0x100E35F0)
     void slotsApply();
 
     std::array<Entry, kEntries> entries_{};  // +0xDC

@@ -71,6 +71,10 @@ public:
     // The world's callbacks by event (world_callbacks.h), which a destroyed object's AI modifiers
     // leave (null for none).
     void setWorldCallbacks(WorldCallbacks* callbacks) { worldCallbacks_ = callbacks; }
+    // A modifier an object's list dropped (zd_OBJ::zd_MdfCopiesRemove, 0x631100): as an object's
+    // deletion treats its modifiers (a table's links undone and its shape copies destroyed, its
+    // world callbacks and listeners told, its handle forgotten), deleted at the next flush.
+    void modifierRelease(std::unique_ptr<obj::Modifier> modifier);
 
     // A model object, loaded once from its .obj with its components; null (logged once) if it
     // can't be read.
@@ -194,7 +198,8 @@ public:
     // WOR_Reinit (0x6B3650): the world's reinit asked for (+0x7600), done at the frame's end
     void reinitRequest() { reinit_ = true; }
     // The end of the world's frame (0x603290's last steps): the deferred pause (+0x7608) and unpause
-    // (+0x760C), then the reinit (0x601880(0)): the world's flags' pauses cleared (+8 & ~0x3000),
+    // (+0x760C), then the reinit (0x601880(0)): the script module's resets (0x618D10,
+    // scr/world_reinit.h), the world's flags' pauses cleared (+8 & ~0x3000),
     // then every world's own modifiers' vt+0x1C, then their vt+0xCC (0x6A2870, 0x6A3030). [I] The
     // rest of 0x601880 (the objects' reinit, 0x6A2FC0 -> 0x6E9680; the engine's resets) isn't
     // mirrored: the objects keep their load's init (docs/deviations.md)
@@ -302,6 +307,7 @@ private:
     WorldCallbacks* worldCallbacks_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
     std::unordered_set<const obj::Modifier*> modifierHandles_;
+    std::vector<std::unique_ptr<obj::Modifier>> releasedModifiers_;  // modifierRelease's, until the flush
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
     std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
     std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)

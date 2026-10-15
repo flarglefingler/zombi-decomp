@@ -36,8 +36,12 @@ def bound_voice(row):
 
 
 def check_chase_voice(folder, survivor, expected_voice):
-    output = run(folder, "--continue", "0", "--start", "-5.01,8.13,55.5,-20",
-                 "--zombie", "Roaming_00", "--input", "300 .", "--every", "60",
+    # The slot was saved at the death, so the continue plays the rebirth film and the wake-up (the
+    # zombies locked, the survivor walked out of the bed) before the chase: the player is moved
+    # in front of the subway's roamer once the wake-up has put her in the bed (its frame 270, play
+    # frame ~875), and the roamer goes for her when the wake-up's lock ends
+    output = run(folder, "--continue", "0", "--teleport", "15.5,-5.01,8.13,55.5,-20",
+                 "--zombie", "Roaming_00", "--input", "1400 .", "--every", "60",
                  "--survivor-look", "--breath", "--sound")
     current = expect(looks(output), f"survivor {survivor}")
     assert voice(current) == expected_voice, "the active chase used another survivor's bank"
@@ -97,16 +101,21 @@ def check_puppet_lifecycle(folder):
     assert len(upper_serials) == len(head_serials) == 1, "backpack switches rebuilt the man's outfit"
     old_head = visual(rows, 1320, "corpseHead", man_head)
     assert old_head[3] == "Casual_Third_H_M_Reg_TEST.obj", "corpse head lost its table link"
+    # The cinematic survivor keeps its own copy of the new survivor's head linked (0x102D9470:
+    # the preview never releases it); every other live head belongs to a body
     live = rows[1320].get("liveHead", [])
-    assert old_head in live and len(live) == 2 and all(h[3] in (
-        "Casual_Third_H_M_Reg_TEST.obj", "Casual_Third_H_F_Reg.obj") for h in live), (
+    cine = [h for h in live if h[3] == "CinePj_Survivor.obj"]
+    bodies = [h for h in live if h[3] != "CinePj_Survivor.obj"]
+    assert len(cine) == 1 and old_head in bodies and len(bodies) == 2 and all(h[3] in (
+        "Casual_Third_H_M_Reg_TEST.obj", "Casual_Third_H_F_Reg.obj") for h in bodies), (
         "the rebirth left an orphan head or failed to prepare the new survivor's head", live)
 
     woman_head = visual(rows, 1440, "head", "ChGen_Nak_H_F_Reg_Head02_skA_SecondPlayer.obj")
     woman_hair = visual(rows, 1440, "accessory", "ChGen_Nak_H_F_Reg_Hair00_Blonde.obj")
     woman_upper = visual(rows, 1440, "upper", "ChGen_Cas_H_F_Reg_UpBody03.obj")
     assert woman_head[3] == woman_hair[3] == woman_upper[3] == "Casual_Third_H_F_Reg.obj"
-    assert len(rows[1440].get("liveHead", [])) == 2, "the woman has an extra head"
+    assert len([h for h in rows[1440].get("liveHead", []) if h[3] != "CinePj_Survivor.obj"]) == 2, (
+        "the woman has an extra head")
     arms = visual(rows, 1320, "arms", "ChGen_Cas_H_F_Reg_Arms03.obj")
     assert arms[2] & 0x40 and arms[3] == "Casual_First_F_M_Reg.obj", "reborn arms not shown"
     arms_after_bag = visual(rows, 1560, "arms", "ChGen_Cas_H_F_Reg_Arms03.obj")
@@ -183,7 +192,9 @@ def check_same_session_rebirths(folder):
     # human head skins and both upper-garment selections occur in this shipped outfit;
     # check the selected life and its corpse agree instead of fixing one RNG outcome.
     head_material = re.search(r"\bmaterial (05D1905[78])/05D1904E/05D1904E\b", trader)
-    assert head_material and re.search(r"\bcloth (?:00000000|C500227A)/05D19449\b", trader), trader
+    # The human trader's third-person part definitions name no garment sub-material
+    # (m_SubTab, 0x1027AA10), so 0x10279D90 applies no garment material
+    assert head_material and re.search(r"\bcloth 00000000/00000000\b", trader), trader
     bound_voice(trader)
     assert "arms ChGen_Trd_H_M_Reg_Arms" in trader
     # 0x102D9470 resolves the new survivor's skin colour before kind-1 arms
@@ -302,9 +313,11 @@ def main():
         bitten = looks(run(zombie, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
                            "--start", "-11,-14.278,60.92,180", "--paf", "0x1008001,1000,2",
                            "--input", "500 .;2 Enter;75 .", "--every", "1000", "--survivor-look"))
+        # The body's part definitions name no garment sub-material (m_SubTab, 0x1027AA10), so
+        # 0x10279D90 puts no garment material on it (zombies.md 7.7)
         expect(bitten, "survivor 1", "corpse zombie body Casual_Third_Z0_M_Reg_TEST.obj",
                "head ChGen_Nak_H_M_Reg_Head00_skA_FirstPlayer.obj",
-               "material 05D1919D/05D19052", "cloth C5001AAA",
+               "material 05D1919D/05D19052", "cloth 00000000",
                "bag ChCom_H_M_Reg_Accs_BackPack.obj visible 1", "torch - visible 0")
         print("ok  zombie death: saved survivor in the infected body with bag; zombie outfit has no torch mesh")
 

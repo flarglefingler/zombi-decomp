@@ -87,13 +87,20 @@ Node& array(Node& parent, const char* name) {
 
 reflx::View viewOf(const Node& n) { return reflx::View({}, &n, {}, nullptr); }
 
+// An array of u8 elements, readable back through the in-memory profile (View::byteElement reads an
+// unparsed node's bytes only with an element size of 1)
+void bytesSet(Node& a, const std::vector<u8>& bytes) {
+    a.elementSize = 1;
+    a.elements.resize(bytes.size());
+    for (size_t i = 0; i < bytes.size(); ++i) a.elements[i] = i;
+    a.value = bytes;
+}
+
 Node sequenceNode(u32 key, const SaveManager::SequencerRecord& r) {
     Node n = makeNode("rabbids_save::SequencerLD", 0x20, 4);
     setU32(objectField(n, "aiRef", "rabbids_save::AIModelRef"), "ownerKey", key);
     setBool(n, "complete", r.complete);
-    Node& details = field(n, "details", 2, 0x14);
-    details.elements.resize(r.details.size());
-    details.value = r.details;
+    bytesSet(field(n, "details", 2, 0x14), r.details);
     return n;
 }
 
@@ -260,6 +267,22 @@ void SaveManager::zd_TestSurvivalSet(bool on) {
     if (!hasProfile_) newGame(0);
     survivorMode_ = on;
     setBool(profile_, "survivorMode", on);
+}
+
+void SaveManager::zd_TestSequenceDone(i32 map, u32 key, u32 index) {
+    if (!hasProfile_) newGame(0);
+    // A save made in that map names it as the player state's loadedMapId, which the level's objects
+    // read their records under before the state's MapOverwriter publishes the map (currentMap)
+    if (!resumeMapId_) resumeMapId_ = map;
+    SequencerRecord& r = worlds_[map].sequencers[key];
+    if (r.details.size() <= index) r.details.resize(index + 1);
+    r.details[index] |= 1;
+}
+
+void SaveManager::zd_TestActivatorDone(i32 map, u32 key) {
+    if (!hasProfile_) newGame(0);
+    if (!resumeMapId_) resumeMapId_ = map;
+    worlds_[map].activators[key] = true;
 }
 
 void SaveManager::easyModeSet(bool on) {
@@ -484,12 +507,13 @@ void SaveManager::missionsRestore() {
 }
 
 void SaveManager::playerApply() {
-    if (!hasProfile_ || !hasHealth_) return;
+    if (!hasProfile_) return;
     if (PlayerManager* pm = PlayerManager::instance())
         if (PlayableActor* actor = pm->actor()) {
-            actor->healthSet(health_, false, false);
-            // 0x101BE380 restores the saved kills and float play time to the
-            // live slot (double +0x448); the score is its +0x458.
+            // 0x101BE380: the health (+0xB84) only without a new character (+0xB00); the kills,
+            // the float play time (double +0x448) and the score (+0x458) always, so a reborn
+            // survivor starts from the rebirth state's zeros rather than the dead one's.
+            if (!newCharacter_ && hasHealth_) actor->healthSet(health_, false, false);
             const reflx::View state = viewOf(profile_).structField("player").structField("state");
             if (zd_Player* slot = pm->player(0)) {
                 slot->kills = state.u32Field("kills").value_or(0);
@@ -641,8 +665,7 @@ void SaveManager::rebirth(bool useRebirthState) {
                                  "characters", 2, 0x14);
         characters.flags |= 0x10;
         characters.children.clear();
-        characters.elements.resize(usedCharacters_.size());
-        characters.value = usedCharacters_;
+        bytesSet(characters, usedCharacters_);
     }
     treeRead();
     note("rebirth: player state replaced from the universe's template");
@@ -682,6 +705,22 @@ void SaveManager::newCharacterClear() {
     setBool(state, "newCharacter", false);
     newCharacter_ = false;
     note("rebirth: the new character's flag cleared at the player manager's start");
+}
+
+void SaveManager::newCharacterIdentitySet(i32 firstName, i32 lastName, i32 job, i32 age, bool woman) {
+    // 0x101BFCC0
+    if (!hasProfile_ || !newCharacter_) return;
+    Node& state = objectField(objectField(profile_, "player", "rabbids_save::Player"),
+                              "state", "rabbids_save::PlayerState");
+    Node& dna = objectField(state, "character", "rabbids_save::PlayerDna");
+    // (profileName, which 0x101BFCC0 empties, is absent from the rebirth state that replaced
+    // the player state: [I] the string isn't written here)
+    Node& ids = objectField(dna, "idInfos", "rabbids::CharacterIdInfos");
+    setU32(ids, "m_FirstName", u32(firstName));
+    setU32(ids, "m_LastName", u32(lastName));
+    setU32(ids, "m_Job", u32(job));
+    setI32(ids, "m_Age", age);
+    setBool(ids, "m_IsWoman", woman);
 }
 
 void SaveManager::newCharacterLookSet(const Shape_Manager::SpawnData& look) {
@@ -864,8 +903,7 @@ void SaveManager::treeUpdate() {
                                  "characters", 2, 0x14);
         characters.flags |= 0x10;
         characters.children.clear();
-        characters.elements.resize(usedCharacters_.size());
-        characters.value = usedCharacters_;
+        bytesSet(characters, usedCharacters_);
     }
     // 0x101B6F20: QuestItemsState has two QuestItem arrays, lostItems and a backpack item.
     // Retain any loaded lostItems until the dropped-bag class is mirrored.

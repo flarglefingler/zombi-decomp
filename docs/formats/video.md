@@ -208,7 +208,10 @@ The same ending and the Bunker injection use `Exec_StartCinematicCamera`
 `0x10022E90`). Their `CinematicCamera` parameter is registered at
 `0x10025820`: `m_CameraObject` (a `CAM_BaseCamera`), `m_TargetViewport`,
 `m_BlendDuration`. Start writes the target to the camera's `+0x24`, sets
-the game player's `+0x84` bit `0x200`, and calls the views manager's
+the game flow's `+0x84` bit `0x200` (`[Universe+0x10CC]+0x84`, the word of
+the loading bit `0x100`; `Exec_Dialog_Play` `0x1017A800` and
+`Test_IsDialogFinished` `0x10030CC0` hold dialogues while it is set during
+missions `0x12`/`0x13`), and calls the views manager's
 `0x102E07D0`. Stop clears that bit and, if the same camera still owns the
 slot, calls `0x102E0890`. The manager places it in its screen-camera slot
 before the player's camera (`0x102DF9E0`), and blends from the current view
@@ -274,7 +277,12 @@ DLL's state hierarchy and trigger-list connector (`0x1014DBF0`). It executes
 the start and stop trigger lists around EVE playback and uses track 0 as the
 end guard (`0x1014E0B0`). `0x1014DA20`/`0x1014DAD0` add and remove it from
 the player manager's current or background cinematic list; priority comes
-from `0x10288E40`. The HUD player mask is `0x240` during a hiding event and
+from `0x10288E40`. A kind-0 event joins the background list unless it is the
+flow's loading cinematic (`GF+0xC`). A nonzero kind takes the current slot,
+asks the priority test in `0x1014DBF0` and refreshes the slot at its event's
+enter/exit (`0x1014E230`/`0x1014E330`) only when it is not the loading
+cinematic and the flow's outgame bit 2 (`GF+0x84`) is clear (`0x1014DC18`):
+front-end cinematics never hold the player manager's slot. The HUD player mask is `0x240` during a hiding event and
 `0x3F7` otherwise (`0x10288AD0`). Completed saved events use the per-world
 `rabbids_save::ActivatorEvent {aiRef, done}` record (`0x101BFA80`,
 `0x101BDEC0`, registration `0x101CA380`). The flow's loading-cinematic slot
@@ -314,15 +322,24 @@ in that second word for a cinematic view. The zombie actor's vt+`0x130`
 (`0x10095790`) requires the game-active test (`0x10254310`/`0x10288E70`)
 and `0x10288DA0`'s NPC-allowed result. `0x10253CB0` advances its controller
 and behaviours only when that method returns true. The shipped rebirth event's
-`m_LockNPCs` therefore stops zombie AI and its movement sounds; the host now
-applies this gate. `tools/check_death.py` checks the sound log during rebirth.
+`m_LockNPCs` therefore stops zombie AI and its movement sounds; the host
+applies the NPC half of this gate. The game-active half (`GF+0x84` bit `0x1`
+set and `0x10` clear) and the steering's use of the same method
+(`0x1027FB50`: no wanted speed and the DYN switched off) are not mirrored
+[I]: a locked zombie keeps its last velocity. `tools/check_death.py` checks the sound log during rebirth.
 The move controller `0x100EEBC0` and look controller `0x100EFA70` call their
 input callbacks only when `0x10288D60` allows input; the mouse reader
 `0x10196E70` applies the same check. The host now passes zero move and look
 axes during that lock while continuing to poll the device. `tools/check_death.py`
 holds forward during the rebirth film and checks that the new survivor stays in
-place. Other action-key consumers and cinematic backpack display still need
-their traced paths before cinematic input and visibility can be called complete.
+place. The cinematic backpack display is mirrored ([death.md](../gameplay/flow/death.md)
+5). The other action-key consumers are traced: `0x10288D60` has about 200
+callers, among them the keyboard action reader `0x10006980`, the weapon
+controller `0x100F1A90`, the per-player input sampler `0x10197080` and the
+GamePad applications, so retail takes no action while an event locks the
+inputs (the rebirth film from its session's enter, the wake-ups). The host
+gates every action read on it too (CP27): use, attack, reload, the torch and
+the backpack do nothing under the rebirth film or a wake-up.
 
 `CineEvt_RebirthVIDEO` has a reflected `Test_PlayerRebirth` start trigger with
 `m_Invert=0`. The DLL's `0x1002E9A0` dispatches to `0x10033A30`, which compares

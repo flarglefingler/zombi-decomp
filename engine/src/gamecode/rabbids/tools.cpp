@@ -109,6 +109,17 @@ public:
                 shapes->zd_LookGet(&s.skinSet, &s.skinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
             }
         }
+        if (pm) {
+            s.cine = pm->zd_CinePlayer();
+            s.cineBagLevel = pm->zd_CineBackpackLevel();
+            if (const Shape_Manager* shapes = s.cine ? instanceOf<Shape_Manager>(s.cine) : nullptr) {
+                s.cineHead = shapes->headObject();
+                s.cineAccessory = shapes->accessoryObject();
+                s.cineHeadId = shapes->headId();
+                s.cineBag = shapes->partObjectGet(8);
+                s.cineBagVisible = s.cineBag && s.cineBag->zd_ControlRenderGet();
+            }
+        }
         const zd_GameFlow* flow = zd_GameFlow::instance();
         const SaveManager::LastZombie* record = saves && flow ? saves->lastZombieForMap(flow->mapId()) : nullptr;
         if (record) {
@@ -424,6 +435,12 @@ public:
     }
     void zd_TestSurvivalSet(bool on) override {
         if (Universe* universe = Universe::instance()) universe->saves().zd_TestSurvivalSet(on);
+    }
+    void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) override {
+        if (Universe* universe = Universe::instance()) universe->saves().zd_TestSequenceDone(map, sequencerKey, index);
+    }
+    void zd_TestActivatorDone(i32 map, u32 eventKey) override {
+        if (Universe* universe = Universe::instance()) universe->saves().zd_TestActivatorDone(map, eventKey);
     }
     bool zd_BedUse(u32 objectKey) override {
         zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
@@ -779,6 +796,10 @@ public:
                 s.lowerObject = m->partObjectGet(2);
                 m->zd_LookGet(&s.skinSet, &s.skinColor, &s.upBodyMat, &s.upBodyColor, &s.lowBodyMat, &s.lowBodyColor,
                               &s.hat);
+                s.upSkinSub = m->partSubGet(4, 0);
+                s.upClothSub = m->partSubGet(4, 1);
+                s.lowSkinSub = m->partSubGet(2, 0);
+                s.lowClothSub = m->partSubGet(2, 1);
             }
         }
         return n;

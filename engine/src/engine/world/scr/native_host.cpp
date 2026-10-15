@@ -568,6 +568,8 @@ namespace {
 std::array<u32, 4> g_scrMainActors{};
 }
 
+void mainActorsClear() { g_scrMainActors = {}; }
+
 std::optional<u32> WorldNativeHost::mainActorGet(i32 slot) {
     if (slot < 0 || size_t(slot) >= g_scrMainActors.size()) return std::nullopt;
     return g_scrMainActors[size_t(slot)];

@@ -26,6 +26,7 @@ class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
 class Door;
 class ActivatorEvent;
+class SaveManager;
 struct zd_View;
 
 // Action ids (the key table's values; docs/player.md, PC controls).
@@ -72,9 +73,6 @@ struct zd_Player {
     // experience), 0 past the categories or without the managers
     u32 weaponLevel(u32 category) const;
     i32 state = 0;                              // +0x18
-    // +0x84: bit 0x200 is set while a scripted cinematic camera owns a screen
-    // (0x10022B80) and cleared when that camera is stopped (0x10022E90).
-    u32 cinematicFlags = 0;
     // +0x1C: its slot in the players list (0x102D92C0's index), which its views name (0x102DFF90)
     i32 index = 0;
     // +0x50: the items seen, 0x70 slots of 8 bytes {+0x50 the item, +0x54 seen} by the item's slot
@@ -223,38 +221,46 @@ public:
     ControlInput controlInput();
     // The actions' states from the last controlInput(): the gameplay's (below 0x100) count only
     // while the controller's action set is 0 (0x1000A7B0: the action's group is the set). [I] The
-    // sets' masks (+0x8 / +0xC per set) aren't mirrored: every action of the set's group counts
-    bool held(u32 action) const { return action < action::kCount && actionSet_ == 0 && held_[action]; }
+    // sets' masks (+0x8 / +0xC per set) aren't mirrored: every action of the set's group counts.
+    // None counts while a cinematic locks the inputs: the action reads (0x10006980 with its check
+    // argument, which every caller passes, and their inline copies such as 0x10197080's) return
+    // nothing unless 0x10288D60 allows input
+    bool held(u32 action) const {
+        return action < action::kCount && actionSet_ == 0 && held_[action] && !cinematicLocksInputs();
+    }
     bool pressed(u32 action) const { return held(action) && !wasHeld_[action]; }
     bool released(u32 action) const {
-        return action < action::kCount && actionSet_ == 0 && !held_[action] && wasHeld_[action];
+        return action < action::kCount && actionSet_ == 0 && !held_[action] && wasHeld_[action] &&
+               !cinematicLocksInputs();
     }
     // The condition's "changed" (its vt+0x20: 0x10001840 | 0x10001960): a key of the action went
     // down or up since the last frame (IO_KeyboardKeyJustPressed / JustReleased,
     // IO_MouseButtonJustPressed / JustReleased), not Tab with a Shift held
-    bool changed(u32 action) const { return action < action::kCount && actionSet_ == 0 && changed_[action]; }
+    bool changed(u32 action) const {
+        return action < action::kCount && actionSet_ == 0 && changed_[action] && !cinematicLocksInputs();
+    }
     // 0x10007220(action, 1) for a menu action (0x100..0x120, the keyboard's group 1: Tab 0x11A, Q
     // 0x119, …): the controller's set is 1 (0x1000A7B0) and its key held and changed (just pressed)
     bool menuPressed(u32 action) const {
         const u32 i = action - 0x100;
-        return i < 0x21 && actionSet_ == 1 && menuHeld_[i] && menuChanged_[i];
+        return i < 0x21 && actionSet_ == 1 && menuHeld_[i] && menuChanged_[i] && !cinematicLocksInputs();
     }
     // A set-1 action's (0x100..0x120) binding held (its vt+0x1C) or changed (vt+0x20) while the
     // controller's set is 1 (0x1000A7B0): the scope's RMB 0x10A, LMB 0x10B, R 0x10C, T 0x10D
     // (0x100F1A90)
     bool menuHeld(u32 action) const {
         const u32 i = action - 0x100;
-        return i < 0x21 && actionSet_ == 1 && menuHeld_[i];
+        return i < 0x21 && actionSet_ == 1 && menuHeld_[i] && !cinematicLocksInputs();
     }
     bool menuChanged(u32 action) const {
         const u32 i = action - 0x100;
-        return i < 0x21 && actionSet_ == 1 && menuChanged_[i];
+        return i < 0x21 && actionSet_ == 1 && menuChanged_[i] && !cinematicLocksInputs();
     }
     // Action 0x110's vector (its binding, the Xbox table's group 17, vt+0x18 0x10004EA0 →
     // 0x10004860) while the controller's set is its group, 1 (0x1000A7B0): the dead-zoned left
     // stick with the menus' keys over it (0x111 up, else 0x112 down; 0x114 right, else 0x113 left:
-    // W / S / D / A). False in another set. ([I] The pad's slot (+4) and the game flow's sequence
-    // check (0x10288D60) pass, as for the move stick.)
+    // W / S / D / A). False in another set, or while a cinematic locks the inputs (0x10288D60).
+    // ([I] The pad's slot (+4) passes, as for the move stick.)
     bool menuStick(core::Vec3* out) const;
     // The controller's action set (+0x250: 0 the gameplay's, 1 the menus', 3 the GamePad
     // applications'), which 0x10196A90 sets (each action's condition told whether its group is the
@@ -284,6 +290,23 @@ public:
     // 0x102DA810: the profile name, or the gendered first-name and surname
     // indices from PlayerDna's CharacterIdInfos into Mng_Player's shipped name tables.
     std::string survivorName(const reflx::View& dna) const;
+    // 0x102DA650: CharacterIdInfos' m_Age (the DNA's +0x14) as L"%d"
+    static std::string survivorAge(const reflx::View& dna);
+    // 0x102DA720: the job of the DNA's name database entry (its +0 index, "Unknown" past the
+    // database): m_Job (+0x10) indexes the entry's m_SpawnData.m_cJobTabIdInTxd, whose id is the
+    // entry's text in Mng_Player's own text file 1 (TextGet on its object, +0x1C); else
+    // m_cJobTab's string; else the entry's m_cJob
+    std::string survivorJob(const reflx::View& dna) const;
+    // 0x102DA4C0(entry's spawn tables, resolved spawn data, identity): the new survivor's
+    // CharacterIdInfos: m_IsWoman from the template (1 and 3 a man, 2 and 4 a woman), then one
+    // gamecode generator draw each (DAT_1035C010) for the first name (modulo its gendered table's
+    // size), the last name, the job (modulo m_cJobTabIdInTxd's size, else m_cJobTab's; no draw
+    // with neither) and the age (m_Age 1: m_OldAgeMin..Max, else m_YoungAgeMin..Max)
+    struct Identity {
+        i32 firstName = 0, lastName = 0, job = 0, age = 0;
+        bool woman = false;
+    };
+    Identity survivorIdentityDraw(u32 index, i32 templateId, Identity identity) const;
     // 0x102DB110: the player nearest to `pos` (of the active slots whose actor has an object,
     // 0x1019A080), by squared distance, the first of equals; its distance into `distance`
     // (3.402822e+38 and null without one)
@@ -338,9 +361,23 @@ public:
     void cinematicSet(ActivatorEvent* event);
     void cinematicRemove(ActivatorEvent* event);
     void cinematicRefresh(ActivatorEvent* event);  // 0x102898F0
+    // A destroyed event (ActivatorEvent's destructor 0x1014D890): out of the background list
+    // (0x102897D0); [I] the current slot cleared too, without a refresh
+    void zd_CinematicForget(const ActivatorEvent* event);
+    // +0x1024: the placed cinematic survivor (m_KeyRebirthCinePlayerModel, CinePj_Survivor.obj),
+    // null when the level has none
+    zd_OBJ* zd_CinePlayer() const;
+    // 0x102DCDC0: the cinematic survivor's backpack (body part 8) shown at a size (0..2) or
+    // hidden (-1); the cinematics' refresh (0x10288AD0), the backpack's change (0x10211BA0) and
+    // the preview (0x102D9470) call it
+    void cineBackpackShow(i32 level);
+    i32 zd_CineBackpackLevel() const { return cineBackpackLevel_; }  // tools: the last size asked
     const ActivatorEvent* cinematicCurrent() const { return cinematicCurrent_; }
     bool cinematicLocksInputs() const;     // 0x10288D60
     bool cinematicLocksPlayers() const;    // 0x10288DF0
+    // 0x10288D00: the pause may come: in multiplayer (the flow's bit 0x40) always, else with neither
+    // lock (0x10288DF0, 0x10288D60) and no current event playing (+0x518's +0xF5)
+    bool cinematicAllowsPause() const;
     bool cinematicHidesPlayers() const;    // 0x10288CB0
     bool cinematicLocksNPCs() const;       // 0x10288DA0
     bool cinematicHidesNPCs() const;       // 0x10288C60
@@ -363,6 +400,8 @@ public:
     Options options;
 
 private:
+    // 0x102D9470: the cinematic survivor made of the survivor's third-person template
+    void cinePreview(zd_OBJ* cinePlayer, SaveManager& saves);
     void readActions();
     void readPadActions(f32 dt);
 
@@ -391,6 +430,7 @@ private:
     bool dpadDoubleActive_[2]{};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     u32 rebirthCinePlayerModel_ = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
+    i32 cineBackpackLevel_ = -1;              // tools: cineBackpackShow's last size
     zd_OBJ* preparedCinePlayer_ = nullptr;    // host guard for the extra createPlayer() start call
     u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
     u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)
@@ -415,7 +455,10 @@ private:
         reflx::View spawn;
         bool reusable = false, used = false;
         bool woman = false;
+        std::string job;  // +8 m_cJob
     };
+    // +0x48..+0x54: m_YoungAgeMin, m_YoungAgeMax, m_OldAgeMin, m_OldAgeMax
+    i32 youngAgeMin_ = 0, youngAgeMax_ = 0, oldAgeMin_ = 0, oldAgeMax_ = 0;
     std::vector<NameEntry> nameDatabase_;  // +0x8C m_NameDatabase, 29 shipped entries
     std::vector<std::string> femaleNames_, maleNames_, lastNames_;  // +0x58, +0x68, +0x78
     // +0xA0 m_WogList (rabbids::PlayerManager::WogData, 0xC bytes: m_Family's value +0, m_WogKey +8)

@@ -53,6 +53,12 @@ public:
     void activeTextSend(i32 visible, bool keep);
     // 0x1012F9B0: every slot empty
     bool activeTextEmpty() const;
+    // 0x1012DF20 (the death state's enter): the four slots emptied (+0x74..+0x80), then
+    // 0x1012EEE0(0, 1)
+    void activeTextClear() {
+        slots_ = {};
+        activeTextSend(0, true);
+    }
 
     // 0x1012F200: the icon of an action for a device type and press mode, by the group of the
     // type's pad table that holds the action (rabbids::PlayerManager::padGroup); 0 for none
@@ -94,6 +100,14 @@ public:
     // d, e as "%.2d"
     void dpadInventoryDisplay(i32 a, i32 b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h, i32 i);
 
+    // The survivor's introduction (docs/gameplay/flow/death.md 6). Exec_DisplayRebirthMessage
+    // (0x1001B5E0 -> 0x1001F7A0) writes its duration (+0x28) and state (+0x1C: 1 shown, 0 to hide)
+    void rebirthMessageSet(bool display, f32 time) {
+        rebirthDuration_ = time;
+        rebirthState_ = display ? 1 : 0;
+    }
+    i32 zd_RebirthState() const { return rebirthState_; }  // tools
+
     // +0xDD, which the game flow's set-up (0x1019E370) writes from the game player's +0x25
     void zd_DrcHudSet(bool on) { drcHud_ = on; }
     // +0xD8: the GamePad's part (hud_drc.h), which the init makes with +0xDD; null without
@@ -133,8 +147,17 @@ private:
     bool reset_ = false;      // +0x08
     u32 crosshair_ = 0;       // +0x0C: the current crosshair
     bool initDone_ = false;   // +0x10
+    // 0x1012FD00(1), from the update while the state (+0x1C) is 1: with a local player's actor
+    // (0x102DB610), SetRebirthLogEvent to FIRe's player (+4) with the slot's survivor (its DNA,
+    // +0x3D0): the name (0x102DA810), the menus' bank's text 7/0x26, the age (0x102DA650), text
+    // 7/0x27, the job (0x102DA720), text 7/0x28 and the slot's alive time (+0x448, whole seconds as
+    // L"%02d:%02d:%02d"); the first time (+0x20), dps_rebirth_message shown (0x10098A80(1)) and
+    // sent to its frame 2 (flags | 0xC)
+    void rebirthLogSend();
     i32 rebirthState_ = -1;   // +0x1C
-    f32 rebirthTime_ = -1;    // +0x24 (+0x28, its duration: 3)
+    bool rebirthShown_ = false;   // +0x20
+    f32 rebirthTime_ = -1;    // +0x24: the time shown, -1 before the first frame
+    f32 rebirthDuration_ = 3.0f;  // +0x28 (the constructor's 3.0)
     std::array<std::unique_ptr<zd_Crosshair>, 6> crosshairs_;  // +0x30...+0x44
     std::unique_ptr<zd_HudHitScreen> hitScreen_;              // +0x48
     // +0x4C...+0x70: dps_healthBar, dps_rebirth_message, dps_logloot_container,

@@ -61,6 +61,8 @@ i32 resetScanState(ai::Model*, const reflx::zd_MethodParams*);              // 0
 i32 forceItemHasBeenSeen(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001FDC0
 // (rabbids/scripts/trigger_exec_player.cpp)
 i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022F90
+i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams*);           // 0x10022D20
+i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams*);            // 0x10022D90
 // The event-track cinematic controls (0x1001EAC0..0x1001EE00).
 i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams*);
@@ -68,6 +70,7 @@ i32 activatorEventHidePlayer(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventHideHUD(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventHideCrosshair(ai::Model*, const reflx::zd_MethodParams*);
 i32 displayIntroCinematicText(ai::Model*, const reflx::zd_MethodParams*);
+i32 displayRebirthMessage(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001F7A0
 i32 setGameInPause(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022880
 i32 startRebirthLoading(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022E70
 i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams*);  // 0x10021E40

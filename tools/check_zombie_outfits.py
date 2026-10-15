@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 """Compare spawned outfit material instances with the shipped reflection tables.
 
-Runs nine fixed-second level states. Saves and diagnostic output stay outside the repo.
-ZD_PLAYER and ZD_DUMP can select an isolated build.
+Runs nine fixed-second level states, then four placed next to the spawners that make the rarer
+families (a spawner makes its zombie only once the player is near it): the Tower's prison
+(LD_SPW_Prison_001, BeefEater only: the red tunic), the revisited Palace's kitchen
+(SPW_Zombi_Cuisine_Crawl($AFD)_0/_1, Cook only), the Tower's sleeper by the grille
+(LD_SPW_Sleeper_Grille, Casual or RavenOfDee) and Spitalfields' CinePNJ_FATHER (Father only).
+Saves and diagnostic output stay outside the repo. ZD_PLAYER and ZD_DUMP can select an
+isolated build.
 """
 
 from collections import defaultdict
 from pathlib import Path
+import atexit
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 
@@ -16,6 +23,9 @@ from check_saves import DATA, ROOT
 
 
 PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+# The runs' settings folder, never the user's (made fresh for each process)
+CONFIG = Path(tempfile.mkdtemp(prefix="zd-outfits-config-"))
+atexit.register(shutil.rmtree, CONFIG, True)
 DUMP = Path(os.environ.get("ZD_DUMP", ROOT / "engine/build/zd_dump"))
 
 WOGS = {
@@ -29,18 +39,28 @@ WOGS = {
     "spitalfields": "WOG_To_Bin_SpitaFieldsGreen",
     "ravens": "M08_RavensFlatSASStoRavensFlat",
 }
+# name: (level state, the spawners the run starts as a script would, the player's start). The
+# spawners' family sets are m_FamilySet in their reflected values (zombies.md 7.7)
+NEAR = {
+    "tower_prison": ("M10_TowerBeachtoTowerSAS1", "LD_SPW_Prison_001", "-215.7,-36,-26.3,270"),
+    "palace_kitchen": ("M15_PalacetoPalaceSAS1", "SPW_Zombi_Cuisine_Crawl", "-252,99,5.1,90"),
+    "tower_grille": ("M10_TowerBeachtoTowerSAS1", "LD_SPW_Sleeper_Grille", "-269,-45,-22.7,270"),
+    "spitalfields_father": ("WOG_To_Bin_SpitaFieldsGreen", "CinePNJ_FATHER", "-297.9,110,0.2,270"),
+}
 
 OUTFIT = re.compile(
     r"outfit (\S+) family (\d+) .*?skin (\d+)/(\d+) up (\d+)/(\d+) low (\d+)/(\d+) "
     r"accessory \d+ hat \d+ skinDraw ([0-9A-F]{8})/([0-9A-F]{8}) "
     r"([0-9A-F]{8})/([0-9A-F]{8}) ([0-9A-F]{8})/([0-9A-F]{8}) "
     r"clothDraw ([0-9A-F]{8}) ([0-9A-F]{8}) clothTint ([0-9A-F]{6}) ([0-9A-F]{6})"
+    r".*? subs (-?\d+)/(-?\d+) (-?\d+)/(-?\d+)"
 )
 FIELD = re.compile(r"\[(\d+)\]/(\S+)\s+f32 .*? u32 (\d+)")
 
 
 def command(*args, save_dir=None):
     env = os.environ.copy()
+    env.setdefault("ZD_CONFIG_DIR", str(CONFIG))
     if save_dir is not None:
         env["ZD_SAVE_DIR"] = str(save_dir)
     result = subprocess.run(args, cwd=ROOT, env=env, capture_output=True,
@@ -79,8 +99,11 @@ def main():
     valid = unknown = lower_without_skin = cloth = colour_checks = 0
     undefined_colours = set()
     with tempfile.TemporaryDirectory(prefix="zd-zombie-outfits-") as tmp:
-        for name, wog in WOGS.items():
-            output = command(str(PLAYER), str(DATA), "--wog", wog, "--outfits", "--zapply", ".obj",
+        runs = [(name, wog, ".obj", None) for name, wog in WOGS.items()]
+        runs += [(name, *spec) for name, spec in NEAR.items()]
+        for name, wog, spawners, start in runs:
+            where = ["--start", start] if start else []
+            output = command(str(PLAYER), str(DATA), "--wog", wog, *where, "--outfits", "--zapply", spawners,
                              "--input", "100 .", "--every", "1000", save_dir=Path(tmp) / name)
             rows = [OUTFIT.search(line) for line in output.splitlines()]
             rows = [row.groups() for row in rows if row]
@@ -92,31 +115,42 @@ def main():
                 skin, colour, up_id, up_colour, low_id, low_colour = (
                     int(v) for v in (skin, colour, up_id, up_colour, low_id, low_colour))
                 (head_key, head_tint, up_key, up_tint, low_key, low_tint,
-                 up_cloth, low_cloth, up_cloth_tint, low_cloth_tint) = (int(key, 16) for key in draw)
+                 up_cloth, low_cloth, up_cloth_tint, low_cloth_tint) = (int(key, 16) for key in draw[:10])
+                up_skin_sub, up_cloth_sub, low_skin_sub, low_cloth_sub = (int(v) for v in draw[10:])
+                # Each part's drawn materials by sub-material (the tool prints subs 0 and 1). The
+                # part definition's m_SubTab puts the garment on its sub 1 entry (none without,
+                # 0x10279D90) before the skin on its sub 0 entry (0 without, 0x10279880); the first
+                # instance on a sub-material stays (0x4EB170)
+                parts = (("up", {0: up_key, 1: up_cloth}, up_skin_sub, up_cloth_sub, up_id),
+                         ("low", {0: low_key, 1: low_cloth}, low_skin_sub, low_cloth_sub, low_id))
                 if skin in skins:
                     expected = tuple(materials[ident] for ident in skins[skin])
-                    assert (head_key, up_key) == expected[:2], (name, outfit, skin, draw, expected)
+                    assert head_key == expected[0], (name, outfit, skin, draw, expected)
                     tint = colors[colour]
                     assert (head_tint, up_tint, low_tint) == (tint, tint, tint), (name, outfit, skin, colour, draw)
                     colour_checks += 3
-                    if low_key == 0:
-                        # These covered lower meshes do not use material entry 0. The original
-                        # 0x4D0C90 also leaves an unused entry without an instance.
-                        assert outfit.startswith(("Ch_Gen_Armo_Z_", "BeefEater_Z_")), (name, outfit, skin)
-                        lower_without_skin += 1
-                    else:
-                        assert low_key == expected[2], (name, outfit, skin, draw, expected)
+                    for (part, keys, skin_sub, cloth_sub, ident), want in zip(parts, expected[1:]):
+                        sub = 0 if skin_sub == -1 else skin_sub
+                        if ident and cloth_sub == sub:
+                            continue  # the garment's instance holds that sub-material
+                        actual = keys.get(sub)
+                        if part == "low" and actual == 0:
+                            # These covered lower meshes do not use material entry 0. The original
+                            # 0x4D0C90 also leaves an unused entry without an instance.
+                            assert outfit.startswith(("Ch_Gen_Armo_Z_", "BeefEater_Z_")), (name, outfit, skin)
+                            lower_without_skin += 1
+                        elif actual is not None:
+                            assert actual == want, (name, outfit, skin, part, draw, expected)
                     valid += 1
                 elif skin:
                     # 557 is picked by shipped head lists, but has no SkinSet definition.
                     assert skin == 557 and (head_key, up_key, low_key) == (0, 0, 0), (name, outfit, skin)
                     unknown += 1
-                for ident, actual, colour_id, actual_tint in (
-                    (up_id, up_cloth, up_colour, up_cloth_tint),
-                    (low_id, low_cloth, low_colour, low_cloth_tint),
-                ):
-                    if ident:
-                        assert actual == materials[ident], (name, outfit, ident, actual)
+                for (part, keys, skin_sub, cloth_sub, ident), colour_id, actual_tint in zip(
+                        parts, (up_colour, low_colour), (up_cloth_tint, low_cloth_tint)):
+                    if ident and cloth_sub != -1:
+                        actual = keys.get(cloth_sub)
+                        assert actual is None or actual == materials[ident], (name, outfit, part, ident, actual)
                         cloth += 1
                     if colour_id:
                         if colour_id not in colors:
@@ -131,7 +165,8 @@ def main():
                 "BeefEater_Z_Red.obj", "Chav_Third_Z_M_Reg_Test.obj",
                 "ChGen_Cook_Third_Z.obj", "Z_M_Father_Generic.obj",
                 "Ch_Gen_Rav_Z_M_Reg_Third.obj", "Ch_Gen_Rav_Z_F_Reg_Third.obj")
-    assert all(name in seen for name in required), "a representative family did not spawn"
+    missing = [name for name in required if name not in seen]
+    assert not missing, f"representative families did not spawn: {missing}"
     print(f"ok  {valid} defined skin sets match head/upper materials; "
           f"{lower_without_skin} covered lower meshes have no skin entry; "
           f"{cloth} picked garment materials and {colour_checks} tint applications match; "

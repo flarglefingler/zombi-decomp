@@ -10,21 +10,18 @@
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/player/player_manager.h"
 
 namespace rabbids {
 
-namespace {
-
-// 0x10210B00: a backpack's size, 0 little, 1 medium, 2 big; −1 for another type
-i32 backpackSize(i32 type) {
+i32 APPQuestItems::backpackSize(i32 type) {
+    // 0x10210B00
     if (type == 0x214) return 0;
     if (type == 0x215) return 1;
     if (type == 0x216) return 2;
     return -1;
 }
-
-}  // namespace
 
 APPQuestItems::APPQuestItems(const reflx::View& values) : DRCApplication(values) {
     // 0x102105A0: the 0x13 entries {−1, 0} (+0xDC); the screen's elements dps_quest_slot_0..18
@@ -210,17 +207,13 @@ void APPQuestItems::slotsApply() {
     if (DRCManager* drc = DRCManager::instance())
         if (auto* inventory = dynamic_cast<AppInventory*>(drc->application(DRCManager::kInventory)))
             inventory->slotsInUseSet(entries_[kBackpack].type);
-    // (The campaign's: the players list's backpack shown (0x102DCDC0(size): its +0x1024 object's
-    // Shape_Manager part 8 and variant: [I] not mirrored, the menus' character)
-    // Player 0's actor's (0x102DB320(0) → vt+0x12C, 0x100E35F0): its puppet's (vt+0xA8(0)) Shape_Manager
-    // part 8 shown with a backpack ((0x1027B660(8, 0, size): its variant, and the puppet's backpack
-    // object's material animation (vt+0x1B8, MATANIM_SetInt(−1, …) then (size, …)): [I] not mirrored)
+    // Outside multiplayer (the flow's bit 0x40), the cinematic survivor's backpack at the held one's
+    // size (the backpack's entry with a count: 0x10210AD0's test, inline; 0x102DCDC0)
     PlayerManager* pm = PlayerManager::instance();
-    PlayableActor* actor = pm ? pm->actor() : nullptr;
-    HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
-    if (!puppet || !puppet->object) return;
-    const i32 size = backpack();
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(puppet->object)) shapes->zd_PartsShow(8, -1 < size);
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (pm && (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer))) pm->cineBackpackShow(backpack());
+    // Player 0's actor's (0x102DB320(0) -> vt+0x12C, 0x100E35F0)
+    if (PlayableActor* actor = pm ? pm->actor() : nullptr) actor->backpackShow();
 }
 
 }  // namespace rabbids

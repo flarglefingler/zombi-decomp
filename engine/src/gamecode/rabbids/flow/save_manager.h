@@ -61,9 +61,23 @@ public:
     void newCharacterLookSet(const Shape_Manager::SpawnData& look);
     // 0x101BFCC0's flag (the player manager's start, 0x102DD1E0): newCharacter cleared
     void newCharacterClear();
+    // 0x101BFCC0's identity: profileName emptied and CharacterIdInfos' m_FirstName, m_LastName,
+    // m_Job, m_Age and m_IsWoman (+0xB0C..+0xB1C) written
+    void newCharacterIdentitySet(i32 firstName, i32 lastName, i32 job, i32 age, bool woman);
+    // 0x101BCCE0: the saved quest items' backpack (+0xC00, QuestItemsState +0x30 at +0xBD0) type
+    // when its count (+0xC04) isn't 0, else -1
+    i32 backpackItem() const { return quest_.backpack.count != 0 ? quest_.backpack.type : -1; }
     void newGame(u32 slot);                // 0x101BB750
     bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
     void zd_TestSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up
+    // tools: the new profile (0x101BB750 when none yet) with map `map`'s world record of the
+    // sequencer whose save key is `key` holding sequence `index` as done (its `details` byte's bit
+    // 1, as 0x101C0190 writes it and 0x10248CA0 reads it back at the sequencer's init), and that
+    // map as the profile's loadedMapId when it has none
+    void zd_TestSequenceDone(i32 map, u32 key, u32 index);
+    // tools: likewise an ActivatorEvent's record (rabbids_save::ActivatorEvent `done`, 0x101BFA80),
+    // which 0x101BDEC0 reads at the event's init (0x1014E500: the event over and bypassed)
+    void zd_TestActivatorDone(i32 map, u32 key);
     void easyModeSet(bool on);               // 0x101BE870: normal slot's Chicken choice
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
     struct SlotInfo {

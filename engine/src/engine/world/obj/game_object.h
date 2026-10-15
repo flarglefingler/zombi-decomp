@@ -54,6 +54,8 @@ public:
     void zd_ControlRenderSet(bool render) override;
     zd_OBJ* zd_Duplicate(bool flag) override;
     void zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) override;
+    void zd_MdfCopiesRemove() override;
+    bool zd_ControlAppliedGet() const override { return (control & kControlApplied) != 0; }  // 0x710B60
     void zd_Reinit() override;
     u32 zd_SaveKeyGet() const override { return key_; }
     u32 zd_DebugSerialGet() const override { return zd_serial; }
@@ -113,6 +115,9 @@ public:
     // 0x1000000: destroyed by OBJ_DestroyRequest (0x6CDCF0), whose deletion runs its modifiers'
     // callbacks of 0xEFFFF too (0x6311A0)
     static constexpr u32 kControlDestroyRequested = 0x1000000;
+    // [I, T130] Host marker: switched off by OBJ_DestroyRequest without being destroyed (not a
+    // copy), so the world's reinit gives it its file's apply and render again (0x632250)
+    bool zd_destroyRequestedOff = false;
     static constexpr u32 kFlagLights = 0x1000, kFlagVisuals = 0x800;
     // +0x18 & 0x200: a table's shape object (0x6A0760 sets 0x300): it isn't placed in the world's
     // lists or the sectors, and it renders, and shows its lights and visuals, only while its table's

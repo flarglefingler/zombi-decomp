@@ -244,6 +244,7 @@ add_library(zd_engine STATIC
   src/engine/world/scr/modifier.cpp
   src/engine/world/scr/rule_states.cpp
   src/engine/world/scr/runtime.cpp
+  src/engine/world/scr/world_reinit.cpp
   src/engine/ui/str/font_data.cpp
   src/engine/ui/str/natives.cpp
   src/engine/ui/str/layout.cpp
@@ -621,6 +622,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/behaviour_paired_action.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_paired_bunny.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_paired_player.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_player_action.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_attacked.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_health.cpp
   src/gamecode/rabbids/bunny/bunny_actor_damage.cpp

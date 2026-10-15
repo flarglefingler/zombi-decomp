@@ -10,6 +10,7 @@
 //              [--play-weather 0|1|2] (weather script call at play start, for captures)
 //              [--play-paf type,damage,period]
 //              [--play-continue slot] (load a saved survivor before this session starts)
+//              [--play-opening] (a scripted or --play-start run keeps M01's opening: docs/engine.md)
 //              [--play-drc-level N]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
@@ -341,6 +342,8 @@ struct Play {
     std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
     std::optional<u32> continueSlot;  // --play-continue: the save slot read before world init
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
+    bool opening = false;    // --play-opening: a scripted or --play-start run keeps the M01 opening
+    bool scripted = false;   // a --play-input (or ZD_PLAY_INPUT) capture: a test run
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
     std::vector<std::string> objApply; // world-object apply switches for script activation probes
     std::vector<std::string> events;  // --play-event: EVE_PlayAll inspection, not campaign activation
@@ -394,9 +397,15 @@ bool startSession(Play& play, const render::Camera& camera) {
         start = cameraStart(camera);
     }
     try {
+        // A test run (a --play-start, a scripted --play-input) is a direct start past the M01
+        // opening, as zd_player's runs are (--play-opening keeps it; interactive play from the
+        // level's start keeps it too): docs/engine.md, Direct starts
+        const bool pastOpening = (play.haveStart || play.scripted) && !play.opening && !play.continueSlot;
+        if (pastOpening) player.openingDoneSet();
         if (play.continueSlot) player.saveContinueSet(*play.continueSlot);
         player.startSession(start ? &*start : nullptr);
         loadProfile(player, *play.library, play.profile);
+        if (pastOpening) player.openingDone();  // again after the profile fixture's new profile
         applySpawners(player, *play.library, play.zplace, play.zevolved, play.zapply);
         for (const std::string& spec : play.objApply) {
             const size_t comma = spec.rfind(',');
@@ -781,6 +790,7 @@ int main(int argc, char** argv) {
     std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
     std::optional<u32> playContinue;  // --play-continue slot
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
+    bool playOpening = false;    // --play-opening: keep the M01 opening with a --play-start
     std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
     std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
     std::vector<std::string> playZpaf;   // --play-zpaf (zd_player's --zpaf; any number)
@@ -793,6 +803,7 @@ int main(int argc, char** argv) {
     std::vector<std::string> playActivators;
     u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
+    u32 pafCount = 0;       // --play-paf-count N (zd_player's --paf-count; 0: unlimited)
     // --local-second N (zd_player's); without it, the clock's second in play, as the game reads it
     // (the characters manager's reseed, 0x102BD840), and 0 offscreen (--screenshot, --replay), so a
     // render is reproducible
@@ -871,6 +882,7 @@ int main(int argc, char** argv) {
         else if (a == "--play-profile") playProfile = value();
         else if (a == "--play-continue") playContinue = u32(std::max(0, std::atoi(value().c_str())));
         else if (a == "--play-torch-full") playTorchFull = true;
+        else if (a == "--play-opening") playOpening = true;
         else if (a == "--play-omniscient") playOmniscient = value();
         else if (a == "--play-camera") playCameraArg = value();
         else if (a == "--play-zpaf") playZpaf.push_back(value());
@@ -887,6 +899,9 @@ int main(int argc, char** argv) {
                 LOG_ERROR("--play-paf wants type,damage,period");
                 return 2;
             }
+        }
+        else if (a == "--play-paf-count") {
+            pafCount = u32(std::strtoul(value().c_str(), nullptr, 0));
         }
         else if (a == "--local-second") {
             localSecond = std::atoi(value().c_str());
@@ -1102,6 +1117,7 @@ int main(int argc, char** argv) {
     playState.weatherState = playWeather;
     playState.profile = playProfile;
     playState.torchFull = playTorchFull;
+    playState.opening = playOpening;
     playState.zplace = playZplace;
     playState.continueSlot = playContinue;
     playState.zevolved = playZevolved;
@@ -1156,6 +1172,7 @@ int main(int argc, char** argv) {
     }
     if (playInput.empty())
         if (const char* s = std::getenv("ZD_PLAY_INPUT")) playInput = s;
+    playState.scripted = !playInput.empty();
     // devconsole: what the console reads and drives, now the level is loaded
     console.attach({&renderer, &library, &scene, &assets, &collision, worlds,
                     !wogArg.empty() ? wogArg : !mapPart.empty() ? mapPart : std::to_string(worlds.size()) + " worlds",
@@ -1273,6 +1290,7 @@ int main(int argc, char** argv) {
             std::set<zd_OBJ*> omniscientDone;
             // --play-paf: a paf every period (the first a period in), before the frame
             const size_t pafEvery = pafPeriod > 0.0f ? std::max<size_t>(1, size_t(std::lround(pafPeriod / dt))) : 0;
+            u32 pafSent = 0;  // --play-paf-count
             // --play-zpaf type,damage,weaponType,part,start,period,count: before the frame
             struct ZPaf {
                 u32 type = 0;
@@ -1332,7 +1350,10 @@ int main(int argc, char** argv) {
                             player.teleport(m);
                         }
                     }
-                if (pafEvery && played > 0 && played % pafEvery == 0) player.playerPaf(pafType, pafDamage);
+                if (pafEvery && played > 0 && played % pafEvery == 0 && (!pafCount || pafSent < pafCount)) {
+                    player.playerPaf(pafType, pafDamage);
+                    pafSent++;
+                }
                 for (const ZPaf& z : zpafs)
                     for (i32 k = 0; k < z.count; k++)
                         if (played == size_t(std::lround((z.start + f32(k) * z.period) / dt)))

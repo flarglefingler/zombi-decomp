@@ -123,6 +123,9 @@ void Sequencer_LD::bypassRun(const Sequence::Bypass& b) {
 }
 
 void Sequencer_LD::saveRecord() {
+    // 0x101C0190 -> 0x10248D30: the record's complete from +0x40; without it, a details byte per
+    // sequence with bit 1 for one whose m_Save (+0x56) and m_SequenceComplete (+0x54) are set (a
+    // sequence 0x10248CA0 restored complete keeps its bit at the next save)
     if (!saveOnChange_ || !object) return;
     if (Universe* u = Universe::instance()) {
         SaveManager::SequencerRecord r;
@@ -130,7 +133,7 @@ void Sequencer_LD::saveRecord() {
         if (!r.complete) {
             r.details.resize(sequences_.size());
             for (size_t i = 0; i < sequences_.size(); i++)
-                if (sequences_[i].save && sequences_[i].complete && sequences_[i].validated) r.details[i] |= 1;
+                if (sequences_[i].save && sequences_[i].complete) r.details[i] |= 1;
         }
         u->saves().sequencerWrite(object->zd_SaveKeyGet(), r);
     }

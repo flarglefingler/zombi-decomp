@@ -4,7 +4,9 @@
 
 #include <algorithm>
 
+#include "rabbids/drc/app_quest_items.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/viewport_manager.h"
 #include "rabbids/scripts/activator_event.h"
 
@@ -44,6 +46,11 @@ void PlayerManager::cinematicRemove(ActivatorEvent* event) {
     std::erase(cinematicList_, event);
 }
 
+void PlayerManager::zd_CinematicForget(const ActivatorEvent* event) {
+    std::erase(cinematicList_, event);
+    if (cinematicCurrent_ == event) cinematicCurrent_ = nullptr;
+}
+
 void PlayerManager::cinematicRefresh(ActivatorEvent* event) {
     // 0x102898F0 refreshes only the current event. 0x10288AD0 lays out
     // FIRe's players from the current event and the background list.
@@ -51,8 +58,19 @@ void PlayerManager::cinematicRefresh(ActivatorEvent* event) {
     // 0x10288AD0 relayouts the views before it sends FIRe's player mask;
     // 0x102E0040 reads the same hide-player and hide-NPC queries into display2.
     if (ViewportManager* views = ViewportManager::instance()) views->layout();
-    if (zd_GameFlow* flow = zd_GameFlow::instance())
-        flow->firePlayersSet(cinematicHidesHUD() ? 0x240u : 0x3F7u);
+    zd_GameFlow* flow = zd_GameFlow::instance();
+    if (flow) flow->firePlayersSet(cinematicHidesHUD() ? 0x240u : 0x3F7u);
+    // Then, outside multiplayer (the flow's bit 0x40), the cinematic survivor's backpack: hidden
+    // (0x102DCDC0(-1)) while the current event has m_DisplayBackpackInCine (+0x30) clear, else at
+    // the quest items' backpack size (the DRC manager's +0x284, 0x102AAF70 -> 0x10210AD0)
+    if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    if (cinematicCurrent_ && !cinematicCurrent_->displayBackpackInCine()) {
+        cineBackpackShow(-1);
+        return;
+    }
+    const DRCManager* drc = DRCManager::instance();
+    const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+    cineBackpackShow(quest ? quest->backpack() : -1);
 }
 
 namespace {
@@ -71,6 +89,12 @@ bool PlayerManager::cinematicLocksInputs() const {
 }
 bool PlayerManager::cinematicLocksPlayers() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::lockPlayers, true);
+}
+bool PlayerManager::cinematicAllowsPause() const {
+    // 0x10288D00
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return true;
+    return !cinematicLocksPlayers() && !cinematicLocksInputs() && !(cinematicCurrent_ && cinematicCurrent_->playing());
 }
 bool PlayerManager::cinematicHidesPlayers() const {
     return cinematicFlag(cinematicCurrent_, cinematicList_, &ActivatorEvent::hidePlayers, true);

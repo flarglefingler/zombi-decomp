@@ -23,6 +23,12 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aiKey,
 
 std::unique_ptr<obj::Modifier> Modifier::copy() const { return std::make_unique<Modifier>(*this); }
 
+void Modifier::zd_RenderChanged(bool render) {
+    // 0x7030C0
+    stateChange(1);
+    callbacksRun(render ? kCallbackRenderOn : kCallbackRenderOff);
+}
+
 void Modifier::enterWorld() {
     if (owner()) instantiate(owner()->world());
 }
