@@ -52,7 +52,7 @@ item only after checking the behavior described here.
 | CP12 | Open | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
 | CP13 | Open — verify implementation | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
 | CP14 | **Fixed — Claude, 2026-10-14** (live window check of the launch presentation left) | **Settings/menu details:** the selection's transition before a page change (`+0x21C`/`+0x220`, 0.7 s, `0x101AFAD0`), the rows' hit regions (`0x10006CC0`) and the brightness row's text (rank `0x46`, as `0x101A9B00`) follow the DLL; Back empties the value strip (`0x10008740(-1)`); the display's DEFAULT and a new global's defaults now clear vsync and antialiasing (`0x1018E490` category 2; antialiasing was written as an integer into its bool). The launch's saved fullscreen goes through the universe's presentation (T115). See the log. |
-| CP15 | Open — verify implementation — Owner: Claude (2026-10-14) | **Start/menu audio and prompts:** immediate music, Enter cue, start/continue zombie cue and required prompts. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. |
+| CP15 | **Verified — Claude, 2026-10-14** (the unspecified prompt left as reported) | **Start/menu audio and prompts:** the boot now reaches the menu's own start screen (state 5): its music at once, its "Press <8> to start" prompt (rank `0x9D`), its Enter cue; a slot's start plays the loading bank's item 10 (`0xF` for Chicken); the credits swap the music. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. See the log. |
 | CP16 | Open | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
 | CP17 | **Resolved with CP09** | **General EVE reinit (T121):** the traced reset is required for repeated loading movies. The extended Nightmare check proves mission 19 objective 1 validates after the reset wake-up releases the world (frame 713, previously 431), then mission 1 objective 1 activates. The earlier short check mistook a delay for suppression. This closes the reinit portion of T121; its cancel call-site inference stays open. |
 | CP18 | Open — original task | **Remaining packages 9–10:** finish unverified cinematic consumers and end-to-end video routes, Uplay Rewards and credits animation in [roadmap.md](roadmap.md) and the video spec. |
@@ -174,3 +174,12 @@ item only after checking the behavior described here.
   instead of all off; the HUD's reset (`0x1012DAD0`) stays T125. The retail boot's path (start
   screen → CAMPAIGN → new game → skip → Esc → QUIT → Yes → the top list → QUIT → Yes) reaches
   the display's quit (`ui_pause_quit_menu`, frame 733). The viewer's window wasn't run.
+- **2026-10-14 — CP15.** On the traces (`video_front_end_start_music`, `ui_menu_slots_banner`,
+  `ui_menu_credits_music`): the menu's start screen (state 5, `0x101AEB30`) shows "Press <8> to
+  start" (rank `0x9D`) and starts `Mus_Gen_Menu_Screen_Start_Lp` at 6 (`0x101AF840`, item
+  0); Enter plays `Menu_Butt_Start_Game` with the list's select cue at 30 (`0x101AF180`'s cue 1); a
+  new game's confirm plays the loading bank's item 10 (`0xF` for Chicken: `0x10191F50`), heard as
+  `Menu_Butt_Start_Campain` for both, and the music's stop ends it 17 frames later; CREDITS
+  plays `Mus_Credits` and Back restores the loop. The game flow's own start screen with its
+  "Ver. ----" line is unreachable on PC (known-bugs #130). What the original report's “doesn't
+  prompt” meant wasn't stated; nothing further is invented for it.
