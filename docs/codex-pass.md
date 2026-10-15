@@ -66,7 +66,7 @@ item only after checking the behavior described here.
 | CP25 | **Fixed — Claude, 2026-10-14** | **Death/rebirth checks in regress.sh:** `check_death.py`, `check_zombie_outfits.py` and cases for the items above. |
 | CP26 | **Fixed — Claude, 2026-10-14** | **Direct-start fixture:** tool runs began a new game and played M01's first-survival wake-up, teleporting the Safe House direct starts into the bed; they now begin past the opening as a save made after it would, `--opening` / `--play-opening` keep it. |
 | CP27 | **Claimed — Claude, 2026-10-14** | **Full cinematic input lock (T133):** every action read gated on `0x10288D60`. |
-| CP28 | **Claimed — Claude, 2026-10-14** | **No failing check in a baseline:** `check_zombie_outfits.py` states for the rare families; `check_survivor_look.py`'s Stress step. |
+| CP28 | **Fixed — Claude, 2026-10-14** | **No failing check in a baseline:** `check_zombie_outfits.py` states for the rare families; `check_survivor_look.py`'s Stress step. |
 | CP29 | **Fixed — Claude, 2026-10-14** | **A continue replayed the first-survival opening:** completed sequences were dropped from the saved sequencer records. |
 
 ## Pass log
@@ -394,3 +394,24 @@ item only after checking the behavior described here.
   snapshot zeroed every sequence record (and the used-survivor list) before
   the save was written. A continue now plays only the film and its wake-up;
   the fall save holds `DAD02311`'s sequences 5, 16 and 17.
+
+- **2026-10-14 — CP28 fixed.** No failing check sits in a baseline.
+  `check_zombie_outfits.py`: a spawner makes its zombie only once the player
+  is near it, so the nine whole-level states no longer reach the rare
+  families. Four runs start next to spawners whose `m_FamilySet` (read from
+  their reflected values) gives them: the Tower's `LD_SPW_Prison_001`
+  (BeefEater only: `BeefEater_Z_Red`), the revisited Palace's
+  `SPW_Zombi_Cuisine_Crawl($AFD)_0/_1` (Cook only), the Tower's
+  `LD_SPW_Sleeper_Grille` (`Ch_Gen_Rav_Z_F_Reg_Third`) and Spitalfields'
+  `CinePNJ_FATHER` (Father only). All twelve required families spawn and
+  the per-outfit checks pass. `check_survivor_look.py`: the slot it
+  continues was saved at a death, so the continue plays the rebirth film
+  and its wake-up (zombies locked, the survivor walked out of the bed)
+  before the chase; the chase step now moves the player before the roamer
+  once the wake-up has put her in the bed and waits for the lock to end
+  (Stress and the selected bank's anxious voice, both survivors). Two other
+  expectations followed the traced behaviour: the infected corpse's part
+  definitions name no garment sub-material (CP23, `cloth 00000000`), and
+  the cinematic survivor keeps its own linked copy of the new survivor's
+  head (`0x102D9470`, CP22), which the live-head counts now leave out. Both
+  checks pass in full.

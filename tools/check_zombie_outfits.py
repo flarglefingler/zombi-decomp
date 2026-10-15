@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
 """Compare spawned outfit material instances with the shipped reflection tables.
 
-Runs nine fixed-second level states. Saves and diagnostic output stay outside the repo.
-ZD_PLAYER and ZD_DUMP can select an isolated build.
+Runs nine fixed-second level states, then four placed next to the spawners that make the rarer
+families (a spawner makes its zombie only once the player is near it): the Tower's prison
+(LD_SPW_Prison_001, BeefEater only: the red tunic), the revisited Palace's kitchen
+(SPW_Zombi_Cuisine_Crawl($AFD)_0/_1, Cook only), the Tower's sleeper by the grille
+(LD_SPW_Sleeper_Grille, Casual or RavenOfDee) and Spitalfields' CinePNJ_FATHER (Father only).
+Saves and diagnostic output stay outside the repo. ZD_PLAYER and ZD_DUMP can select an
+isolated build.
 """
 
 from collections import defaultdict
@@ -33,6 +38,14 @@ WOGS = {
     "palace_revisit": "M15_PalacetoPalaceSAS1",
     "spitalfields": "WOG_To_Bin_SpitaFieldsGreen",
     "ravens": "M08_RavensFlatSASStoRavensFlat",
+}
+# name: (level state, the spawners the run starts as a script would, the player's start). The
+# spawners' family sets are m_FamilySet in their reflected values (zombies.md 7.7)
+NEAR = {
+    "tower_prison": ("M10_TowerBeachtoTowerSAS1", "LD_SPW_Prison_001", "-215.7,-36,-26.3,270"),
+    "palace_kitchen": ("M15_PalacetoPalaceSAS1", "SPW_Zombi_Cuisine_Crawl", "-252,99,5.1,90"),
+    "tower_grille": ("M10_TowerBeachtoTowerSAS1", "LD_SPW_Sleeper_Grille", "-269,-45,-22.7,270"),
+    "spitalfields_father": ("WOG_To_Bin_SpitaFieldsGreen", "CinePNJ_FATHER", "-297.9,110,0.2,270"),
 }
 
 OUTFIT = re.compile(
@@ -86,8 +99,11 @@ def main():
     valid = unknown = lower_without_skin = cloth = colour_checks = 0
     undefined_colours = set()
     with tempfile.TemporaryDirectory(prefix="zd-zombie-outfits-") as tmp:
-        for name, wog in WOGS.items():
-            output = command(str(PLAYER), str(DATA), "--wog", wog, "--outfits", "--zapply", ".obj",
+        runs = [(name, wog, ".obj", None) for name, wog in WOGS.items()]
+        runs += [(name, *spec) for name, spec in NEAR.items()]
+        for name, wog, spawners, start in runs:
+            where = ["--start", start] if start else []
+            output = command(str(PLAYER), str(DATA), "--wog", wog, *where, "--outfits", "--zapply", spawners,
                              "--input", "100 .", "--every", "1000", save_dir=Path(tmp) / name)
             rows = [OUTFIT.search(line) for line in output.splitlines()]
             rows = [row.groups() for row in rows if row]
