@@ -729,6 +729,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
   src/gamecode/rabbids/entity/actor_detector_perception.cpp
   src/gamecode/rabbids/managers/interest_manager.cpp
+  src/gamecode/rabbids/managers/score_manager.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
   src/gamecode/rabbids/inventory/inventory.cpp
   src/gamecode/rabbids/drc/drc_application.cpp

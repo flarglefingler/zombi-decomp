@@ -35,7 +35,7 @@ struct TextFile {
     std::vector<Entry> entries;
     size_t trailingBytes = 0;  // after the last entry (0 in every shipped file)
 
-    const Entry* byRank(u32 rank) const;
+    const Entry* byRank(u32 rank) const;  // among the entries without attribute 0x2000 (0x70B150)
     const Entry* byId(u32 id) const;
 };
 

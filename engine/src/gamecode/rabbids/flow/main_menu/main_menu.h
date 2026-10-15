@@ -57,6 +57,11 @@ public:
     void reset(bool start);
     // 0x101A6B30: the two movies' players off, the machine stopped, the transition dropped
     void close();
+    // 0x101A6A40 (the death's exit, 0x1019EE40, outside multiplayer): the value strips emptied (8,
+    // 7), the two movies' players marked hidden (+0x214 / +0x218's +0x38: [I] not mirrored, FIRe's
+    // players are the game flow's mask), hideEverythingEvent to both movies (an empty argument), the
+    // popup's flag (+0x234) cleared: the death screen leaves the HUD_MENU movie
+    void hideEverything();
     // 0x101B0160: close, the music off, the menu's controller deleted (the game flow's 0xB exit,
     // and the pause's exit unless it quits to the menu)
     void sessionExit();

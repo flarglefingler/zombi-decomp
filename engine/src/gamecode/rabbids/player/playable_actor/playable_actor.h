@@ -129,6 +129,11 @@ public:
     // (vt+0x1C8). [I] The game flow's part (the HUD, the music, the death camera, the weapon's
     // drop, the respawn) isn't mirrored
     void deathStart() override;
+    // vt+0x1AC (0x100DDCC0), the dead update's first part: the death's one-second timer (+0xCA8,
+    // armed with +0xCAC by the death's HUD part) and, when it runs out outside the Nightmare (the
+    // game flow's map +0xA8 isn't 0x68), the score manager's remark (the AI manager's +0x64,
+    // 0x102A8290). [I] The rest (the multiplayer's views and respawn, game flag bit 6) isn't mirrored
+    void deadUpdate(f32 dt) override;
     // 0x1019AF50: the table's death (behaviour 2)
     std::unique_ptr<zd_Behaviour> deathBehaviour() override;
 
@@ -785,6 +790,8 @@ private:
     // +0xEA8, +0xEAC; [I] +0xDA4, +0xDA9 and +0xE04 are never set before they're read: the
     // allocator's memory, taken as 0)
     f32 hitScreenTimer_ = 0;     // +0xD74
+    f32 deathDialogTimer_ = 0;         // +0xCA8: the dead update's one-second timer
+    bool deathDialogPending_ = false;  // +0xCAC: armed by the death's HUD part (0x100DD790)
     f32 healthShown_ = 0;        // +0xDA0: the health at the bar's last change
     f32 healthBarTimer_ = 0;     // +0xDA4: up for 8 s from a change, fading over the last second
     bool healthBarHeld_ = false; // +0xDA9: held up last frame (the GamePad's, or the health under the low mark)

@@ -430,7 +430,7 @@ private:
     // wor::Loading's swap: the area change (player_session_level.cpp); false when the state has no
     // world to load
     bool levelSwap(u32 state);
-    void kitLoad();
+    void kitLoad(bool defaultBank = true);
     // The session's kits (wor::Loading::setKits): of each kit state's worlds, the objects whose AI
     // is a rabbids::SoundBankObject taken into the world once (the voice kit's bank, which then
     // gives the characters manager the survivor's voice: 0x102BDD50), [I] the kits' other objects
@@ -503,6 +503,7 @@ private:
     std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
     bool kitLoaded_ = false, created_ = false;
     bool sessionKitsAsked_ = false;  // the loader's request carried a session's kits (setKits)
+    bool outgameCommitted_ = false;  // the front end's first commit (the outgame's) ran without the kit
     obj::GameObject* scannerPad_ = nullptr;
 };
 

@@ -22,7 +22,7 @@ public:
     static constexpr const char* kClassName = "rabbids::MissionManager";
 
     // 0x102E5970: the global DAT_1039602C; the values (0x102E9D50: m_missions +0x34,
-    // m_ReminderDialogs +0x44 [I] not read, m_genericObjectives +0x54, m_displayTree +0x64, the
+    // m_ReminderDialogs +0x44, m_genericObjectives +0x54, m_displayTree +0x64, the
     // durations +0x68..+0x7C, m_nextObjectiveActivationDelay +0x80); +0xAC = 1, then 0x102E7340
     explicit MissionManager(const reflx::View& values);
     ~MissionManager() override;
@@ -149,6 +149,21 @@ private:
     void displayUpdate(f32 dt);
 
     std::vector<s_mission> missions_;            // +0x34 m_missions
+    // m_ReminderDialogs (+0x44, rabbids::ReminderDialogByMission): its m_Dialogs (+0x48 data, +0x4C
+    // count), rabbids::ReminderDialogByMission::Entry, 0x14 bytes
+    struct ReminderEntry {
+        i32 mission = 0;    // +0x00 m_FromMission (an EnumRef)
+        i32 objective = 0;  // +0x08 m_FromObjective (an EnumRef)
+        i32 txdRank = -1;   // +0x10 m_Dialog.m_TxdRank (−1: no line)
+    };
+    std::vector<ReminderEntry> reminders_;
+    // 0x102E55C0 (`activeOnly`, its third argument, 1 from the reminder): the last entry whose
+    // mission is active (or, without `activeOnly`, validated) and has no objective or an active one
+    // (or, without `activeOnly`, a validated one); entry 0 without a mission is the default; −1 none
+    i32 reminderPick(bool activeOnly);
+    // 0x102E72C0: the picked entry's line (not −1) from file 0 of this object's text modifier,
+    // sub-entry 0, priority 2 (DialogManager 0x10298830)
+    void reminderPlay();
     std::vector<s_objective> genericObjectives_; // +0x54 m_genericObjectives
     bool displayTree_ = false;                   // +0x64 m_displayTree ([I] the debug display isn't mirrored)
     f32 missionActivationDuration_ = 0;          // +0x68

@@ -169,6 +169,17 @@ bool PlayerSession::levelSwap(u32 state) {
     levelZones_ = &scene->zoneObjects;
     levelEvents_ = &scene->autoEventObjects;
     levelPlaced_ = &scene->placedObjects;
+    // The session's kit (_kit_interne's managers) exists in the exe from the boot, before any level
+    // object initialises: an entity's init (0x1025CAA0) queues its spawn with the entity manager and
+    // without one never enters the world (a door then neither lists, updates nor offers its prompt).
+    // The front end takes the kit in late so that the outgame's commit runs without it [I, T10]; any
+    // later commit (the session's state, which the flow asks for before its kits) takes it in here,
+    // before its objects, as the direct start does (kitLoad: the managers, then the level's objects).
+    if (!kitLoaded_ && (sessionKitsAsked_ || outgameCommitted_)) {
+        stateWorlds_ = load;
+        kitLoad(sessionKitsAsked_);
+    }
+    if (!kitLoaded_) outgameCommitted_ = true;
 
     // The new worlds' content: their navigation (the world's load, 0x60E2F0), their objects (the
     // commit's init of the new objects, 0x60D9F0: 5 ms/frame in the live host), MOTION's statics and props, then
