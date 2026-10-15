@@ -2,9 +2,6 @@
 
 #include "rabbids/interfaces.h"
 
-#include <cstdio>
-#include <cstdlib>
-
 namespace rabbids {
 namespace {
 OutgameManager* g_instance = nullptr;  // DAT_10396B5C
@@ -25,12 +22,6 @@ OutgameManager::OutgameManager(const reflx::View& values) {
         transitions_[i] = values.keyField(names[i]).value_or(0);
     for (size_t i = 0; i < fixedCameras_.size(); ++i)
         fixedCameras_[i] = values.keyElement("m_camfixe", i).value_or(0);
-    if (std::getenv("ZD_FRONT_TRACE")) {
-        for (size_t i = 0; i < fixedCameras_.size(); ++i)
-            std::fprintf(stderr, "outgame fixed%zu %08X\n", i, fixedCameras_[i]);
-        for (size_t i = 0; i < transitions_.size(); ++i)
-            std::fprintf(stderr, "outgame transition%zu %08X\n", i, transitions_[i]);
-    }
 }
 
 OutgameManager::~OutgameManager() {
@@ -43,7 +34,6 @@ OutgameManager::~OutgameManager() {
 }
 
 void OutgameManager::zd_Reset() {
-    if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "outgame reset\n");
     // 0x102EEAC0: stop the current EVE, reinitialise the sound helper and
     // request the first fixed camera on the next update.
     sounds_.init(object);
@@ -63,8 +53,6 @@ void OutgameManager::zd_Init() {
     if (!fonts_ || !g_ai_EngineInterface || !g_AIFunctionTable) return;
     zd_OBJ* fonts = g_ai_EngineInterface->zd_LevelObjectGet(fonts_);
     zd_MDF* visual = fonts ? g_AIFunctionTable->OBJ_MDFGet(fonts, 3, 0) : nullptr;
-    if (std::getenv("ZD_FRONT_TRACE"))
-        std::fprintf(stderr, "outgame fonts %08X object %p visual %p\n", fonts_, (void*)fonts, (void*)visual);
     if (zd_MAT* material = visual ? g_AIFunctionTable->VIS_MaterialGet(visual) : nullptr)
         g_AIFunctionTable->STR_MaterialSet(material);
 }
@@ -93,8 +81,6 @@ void OutgameManager::eventStart(u32 key) {
     currentObject_ = target;
     currentObject_->zd_ControlApplySet(true);
     currentEvent_ = g_AIFunctionTable->OBJ_MDFGet(target, kEvents, 0);
-    if (std::getenv("ZD_FRONT_TRACE"))
-        std::fprintf(stderr, "outgame event %08X object %p event %p\n", key, (void*)target, (void*)currentEvent_);
     if (currentEvent_) g_AIFunctionTable->EVE_PlayAll(currentEvent_);
 }
 
@@ -112,8 +98,6 @@ bool OutgameManager::transition(i32 which) {
 }
 
 void OutgameManager::zd_Update(f32) {
-    if (std::getenv("ZD_FRONT_TRACE") && fixedPending_)
-        std::fprintf(stderr, "outgame fixed pending %d key %08X\n", fixedIndex_, fixedCameras_[size_t(fixedIndex_)]);
     // 0x102EEB80: while the transition's first track runs, keep it. After
     // it ends, stop/reinit and launch the destination's fixed camera EVE.
     if (transitionPending_) {

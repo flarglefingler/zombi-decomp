@@ -155,6 +155,7 @@ struct System::Instance {
         bool stopSent = false;
     };
     InstanceId id = 0;
+    u32 key = 0;  // the resource it plays (+8)
     PlayParams params;
     Propagation::Probe propagation;
     std::vector<SetPlay> sets;
@@ -658,6 +659,7 @@ void System::advanceSequence(SetPlay& sp) {
 
 System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     auto inst = std::make_unique<Instance>();
+    inst->key = key;
     inst->params = params;
     addChild(*inst, key, type, 0);
     for (SetPlay& sp : inst->sets) {
@@ -747,6 +749,13 @@ f32 System::duration(u32 key, u32 type) {
 bool System::playing(InstanceId id) const {
     const Instance* inst = find(id);
     return inst && !inst->ended;
+}
+
+std::vector<System::InstanceId> System::instances(u32 key) const {
+    std::vector<InstanceId> ids;
+    for (const auto& inst : instances_)
+        if (inst->key == key && !inst->ended) ids.push_back(inst->id);
+    return ids;
 }
 
 Owner System::owner(InstanceId id) const {

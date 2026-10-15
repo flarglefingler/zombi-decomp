@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "abi/tools.h"
-#include "abi/boot_environment.h"
+#include "bink/boot_environment.h"
 #include "ai/class_registrator.h"
 #include "ai/engine.h"
 #include "ai/interface_registry.h"
@@ -18,6 +18,7 @@
 #include "big/archive.h"
 #include "core/math.h"
 #include "fire/interface.h"
+#include "fire/localizer.h"
 #include "fire/manager.h"
 #include "io/input.h"
 #include "io/pad.h"
@@ -111,11 +112,14 @@ public:
     // state. Its flow requests m_OutgameWog on entering state 8.
     void startFrontEnd();
     void frontEndFrame(f32 dt, const io::Input& input);
-    void bootSequenceReadySet(bool ready) { bootEnvironment_.zd_SequenceReadySet(ready); }
+    // The BootSequence (the retail boot's logos) the gamecode's user wait asks about (0xB95950)
+    void bootSequenceSet(const bink::Startup* startup) { bootEnvironment_.sequenceSet(startup); }
     void runToPlay(f32 dt, const std::function<void(u32)>& onFrame = {});
     // How many frames the start ran
     u32 startFrames() const { return startFrames_; }
     void setPadRumbleOutput(std::function<void(i32, u16, u16, u32)> output) { pads_.zd_RumbleOutputSet(std::move(output)); }
+    // The gamecode read the absolute pointer (io::Interface vt+0xB8: a menu) since the last call
+    bool pointerReadTake() { return pads_.zd_PointerReadTake(); }
     // The local time's second the gamecode reads (abi/tools.h): fixed (the default: 0, so a run is
     // reproducible) or -1 for the clock's. Before startSession.
     void setLocalSecond(i32 second) { tools_->zd_LocalSecondSet(second); }
@@ -398,7 +402,7 @@ private:
     std::vector<std::unique_ptr<motion::Modifier>> levelMotion_;  // setLevelMotion's
     std::vector<u32> levelMotionWorlds_;  // each one's world
     ai::ClassRegistrator classes_;
-    bootEnvironment::Host bootEnvironment_;
+    bink::BootEnvironment bootEnvironment_;
     lyn::UserManager users_;
     cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
     wor::Objects objects_;
@@ -473,6 +477,9 @@ private:
     ai::InterfaceRegistry registry_;
     std::unique_ptr<ai::Library> library_;
     zd_RabbidsTools* tools_ = nullptr;
+    // FIRe's localizer (the FIR modifier's) with the gamecode's FireLocalizer: after the library, so
+    // that its instance goes before the library does
+    fire::Localizer fireLocalizer_;
     void frameRun(f32 dt, const io::Input& input);
     // [I] The objects of a kit world whose AI is one of `classes`, loaded into the world (the game
     // loads the whole kit worlds; docs/deviations.md T10); how many.
@@ -483,6 +490,7 @@ private:
     const std::vector<k3d::SceneAiObject>* levelPlaced_ = nullptr;
     std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
     bool kitLoaded_ = false, created_ = false;
+    bool sessionKitsAsked_ = false;  // the loader's request carried a session's kits (setKits)
     obj::GameObject* scannerPad_ = nullptr;
 };
 

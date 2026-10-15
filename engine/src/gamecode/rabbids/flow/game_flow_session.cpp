@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <vector>
 
+#include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
@@ -58,11 +59,10 @@ void zd_GameFlow::directStartEnter() {
     firePlayersOff();  // 0x1019F8E0
     // (the save manager's event 6, 0x101BCAC0: [I] its machine isn't made)
     if (SaveManager* sm = saveManager(); sm && !sm->hasProfile()) sm->newGame(0);  // 0x101BCE10, 0x101BB750
-    // The main menu's reset (0x101AFF50(0) on +0xCC; [I] the menu isn't made) switches the players
-    // 0x240 on with the game manager and its HUD's gauges hidden (0x10288C10), else 0x180; then its
-    // close (0x101A6B30: its movies, [I] not mirrored)
-    const GameManager* gm = GameManager::instance();
-    firePlayersSet(gm && !gm->zd_HudGaugesShown() ? 0x240u : 0x180u);
+    // The main menu's reset, not started (0x101AFF50(0) on +0xCC: its players 0x240 or 0x180 on, its
+    // first reset spent, so that a return to the menu opens its top list), then its close (0x101A6B30)
+    mainMenu_.reset(false);
+    mainMenu_.close();
     if (PlayerManager* pm = PlayerManager::instance()) pm->playersRemove();  // 0x102DC5B0
     playersMake();  // 0x1019CDE0
 }
@@ -307,25 +307,31 @@ void zd_GameFlow::playEnter() {
 }
 
 void zd_GameFlow::playUpdate(f32 dt) {
-    // 0x1019EFF0: the HUD's update, then keyboard action slot 0 or pad
-    // button 0x200 posts event 0xD for the in-session menu.
+    // 0x1019EFF0: the HUD's update (with the game manager's HUD, +0x508), then the menu's overlays
+    // (0x101B0190, every play frame); (the player's DRC pointer, 0x10199460, with the player manager's
+    // +0x10C8 / +0x34: not mirrored). Single player: (with the game manager's gate 0x10288D00, T117)
+    // keyboard action slot 0 (0x100015C0) or a pad's Start (0x101A13A0(0x200)), each with the DRC
+    // manager's 0x102AA5C0 (T117); with neither, the pause still comes while the application isn't
+    // active (ai::EngineInterface vt+0x7C false: the window lost its focus); the pause (event 0xD) is
+    // posted unless the menu shows an overlay (0x101A6C90). (A pad's Start also resets the DRC
+    // manager's views, 0x102AF850, and sets +0x120: not mirrored.)
     if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
+    mainMenu_.overlayUpdate(dt);
     if (flags_ & kFlagMultiplayer) return;
     const bool keyboard = zd_KeySlotJustPressed(0, false);
     bool pad = false;
     if (g_io_Interface)
-        for (i32 i = 0; i < 4; ++i)
+        for (i32 i = 0; i < 7; ++i)  // io::Interface vt+0xC: 7 pads
             pad = pad || (g_io_Interface->zd_PadExists(i) && g_io_Interface->zd_PadInUse(i) &&
                           g_io_Interface->zd_PadJustPressed(i, 0x200));
-    // [I, T117] The additional 0x10288D00 and 0x101A6C90 gates depend on
-    // GameManager's active cinematic/background list, which is only partly
-    // represented. The normal playable state uses the traced input branch.
-    if (keyboard || pad) post(0xD);
+    if (!pad && !keyboard && (!g_ai_EngineInterface || g_ai_EngineInterface->zd_ApplicationActive())) return;
+    if (!mainMenu_.overlayShown()) post(0xD);
 }
 
 void zd_GameFlow::pauseEnter() {
-    // 0x1019EF20 -> 0x101A0290, 0x101A46A0: save the FIRe mask, show
-    // menu players 7/8, pause world level 0 and enter the menu's state 0x1F.
+    // 0x1019EF20 -> 0x101A0290, 0x101A46A0: save the FIRe mask, show menu players 7/8, set the pause
+    // flag, pause world level 0 and enter the menu's state 0x1F. (With +0x120, a pad's pause, the
+    // player manager's DRC views: not mirrored.)
     pauseFirePlayers_ = firePlayers_;
     firePlayersSet(0x180);
     if (GameManager* game = GameManager::instance()) {
@@ -336,36 +342,49 @@ void zd_GameFlow::pauseEnter() {
         if (!soundListPlaying(sounds.tracked()))
             sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
+    // 0x101A0290: the pause flag (+0x84 bit 4: DialogManager's update stops, 0x102992D0), the
+    // display texts' dirty flag (+0x1F), +0x11E cleared (+0x8C, +0xF5: not mirrored), the world paused
+    flags_ |= kFlagPaused;
+    displayDirty_ = true;
+    pauseQuit_ = false;  // +0x11E
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
-    mainMenu_.pauseEnter();
+    mainMenu_.pauseReset();  // 0x101A46A0
 }
 
 void zd_GameFlow::pauseExit() {
-    // 0x1019EF80 -> 0x101A0370 restores the earlier FIRe mask and
-    // unpauses world level 0; 0x101ACFF0 hides the pause movie.
-    mainMenu_.pauseExit();
-    if (GameManager* game = GameManager::instance()) game->ingameMenuSounds().trackedStop(); // 0x101A0370
+    // 0x1019EF80 -> 0x101A0370 restores the earlier FIRe mask, clears the pause flag (+0x84 bit 4),
+    // stops the tracked bed, closes the menu (0x101B0160: its machine's reset hides the pause list,
+    // 0x101ACFF0) unless the pause quits to the menu (+0x11E), and unpauses world level 0
     firePlayersSet(pauseFirePlayers_);
+    flags_ &= ~kFlagPaused;
+    displayDirty_ = true;
+    if (GameManager* game = GameManager::instance()) game->ingameMenuSounds().trackedStop();
+    if (!pauseQuit_) mainMenu_.sessionExit();
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
 }
 
 void zd_GameFlow::pauseUpdate(f32 dt) {
-    // 0x1019EEE0 -> 0x101B0230: the menu's own machine still runs while
-    // the world is paused. Its resume/quit paths post 0x13/0x14.
+    // 0x1019EEE0: the menu's update (0x101B0230; its resume posts 0x13, its quit 0x14) and its
+    // overlays (0x101B0190)
     mainMenu_.update(dt);
-    switch (mainMenu_.pauseCommandTake()) {
-    case 1: post(0x13); break;
-    case 2: post(0x14); break;
-    default: break;
-    }
+    mainMenu_.overlayUpdate(dt);
 }
 
 void zd_GameFlow::frontEndLoadEnter() {
-    // 0x1019F710: the exit from a played session pauses the world and
-    // requests the outgame WOG; the loaded state's reinit drops the old area.
+    // 0x1019F710: the loading flag (+0x84 bit 8), the loading texts' flags (+0x18 on, +0x19 off, +0x1B
+    // the change of +0x20, +0x20 on; +0x1F when any changes), the world's pause asked at the frame's
+    // end then at once, the outgame WOG requested (mode 1: the session's area unloaded) and the
+    // dialogues ended (0x10298CC0: their subtitles, voice and cinematic)
     flags_ |= kFlagLoading;
+    displayDirty_ = displayDirty_ || !(display18_ && display20_ && !display19_);
+    display18_ = true;
+    display19_ = false;
+    display1B_ = !display20_;
+    display20_ = true;
+    g_AIFunctionTable->WOR_PauseApply(0, 0, 0, 0);
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
     if (LoadingManager* lm = loadingManager()) lm->request(lm->outgameWog(), 1, false);
+    if (DialogManager* dm = DialogManager::instance()) dm->cineEnd();
 }
 
 void zd_GameFlow::frontEndLoadUpdate() {
@@ -376,10 +395,18 @@ void zd_GameFlow::frontEndLoadUpdate() {
 }
 
 void zd_GameFlow::frontEndLoadExit() {
-    // 0x1019F7F0: restore world update and the menu's FIRe players.
+    // 0x1019F7F0: the loading texts' flags off (+0x18, +0x19, +0x20; +0x1B the change of +0x20), the
+    // menu closed (0x101A6B30), (the game manager's HUD reset, 0x1012DAD0: [I] T125), the world
+    // unpaused, the loading flag cleared and every FIRe player off (0x1019F8E0): the main menu's
+    // reset turns its own on (0x101AFF50)
+    displayDirty_ = displayDirty_ || display18_ || display20_ || display19_;
+    display18_ = display19_ = false;
+    display1B_ = display20_;
+    display20_ = false;
+    mainMenu_.close();
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
     flags_ &= ~kFlagLoading;
-    firePlayersSet(0x180);
+    firePlayersOff();
 }
 
 }  // namespace rabbids

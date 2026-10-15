@@ -36,6 +36,9 @@ public:
     void zd_Reset() override;
     // vt+0x1C (0x102992D0)
     void zd_Update(f32 dt) override;
+    // 0x10298CC0: the subtitles cleared and hidden, the voice stopped, the cinematic's state cleared
+    // (also the game flow's, at its return to the front end, 0x1019F710)
+    void cineEnd();
 
     // 0x10298AC0 (through 0x10298AA0, which needs the TXT modifier): a line of `cursor`'s file played
     // when `priority` is 0 or above the current one's (+0xE4): the entry of `txdRank` (its sub-entry
@@ -92,8 +95,6 @@ private:
     // 0x10298370: a cinematic's line's timers (+0xD4, +0xD8), its end (0x10298CC0) when the shorter is
     // over.
     void cineUpdate(f32 dt);
-    // 0x10298CC0: the subtitles cleared and hidden, the voice stopped, the cinematic's state cleared
-    void cineEnd();
 
     // Reflected (+0x32..+0x48)
     bool subtitlesDisplay_ = true;      // +0x32 m_Subtitles_Display

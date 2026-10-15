@@ -60,7 +60,10 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     objects_.setWorldCallbacks(&callbacks_);
     physics_.setObjects(&objects_);
     loading_.setSwap([this](u32 state) { return levelSwap(state); });  // the loader's commit
-    loading_.setKits([this](const u32* kits, u32 count) { kitBanksLoad(kits, count); });
+    loading_.setKits([this](const u32* kits, u32 count) {
+        sessionKitsAsked_ = true;
+        kitBanksLoad(kits, count);
+    });
     if (std::getenv("ZD_ASYNC_LOADING")) enableAsyncLoading();  // headless loader check; live viewer enables it directly
     registry_.add("ai::EngineInterface", static_cast<ai::EngineInterface*>(&engine_));
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
@@ -96,11 +99,12 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     const auto toolsGet = reinterpret_cast<zd_RabbidsToolsGetFn>(library_->symbol(kRabbidsToolsGet));
     tools_ = toolsGet ? toolsGet() : nullptr;
     if (!tools_) throw core::LoadError("librabbids.dylib: no tools interface");
-    if (fire_) fire_->setLocalizeHandler([this](const std::vector<std::string>& args) -> std::optional<std::string> {
-        if (args.empty()) return std::nullopt;
-        const char* text = tools_->zd_FireLocalize(args.front().c_str());
-        return text ? std::optional<std::string>(text) : std::nullopt;
-    });
+    // The FIR modifier's localizer with the gamecode's FireLocalizer (0x710380), once its classes are
+    // registered
+    if (fire_) {
+        fireLocalizer_.create(classes_, library);
+        fire_->setLocalizeHandler([this](const std::vector<std::string>& args) { return fireLocalizer_.localize(args); });
+    }
     tools_->zd_LocalSecondSet(0);
 }
 
@@ -378,8 +382,10 @@ void PlayerSession::frontEndFrame(f32 dt, const io::Input& input) {
     // The outgame state commits with WOR_Reinit (0x1019D6B0). The host's
     // individually loaded _kit_interne AIManager would call directStartCheck
     // during that reinit, bypassing the menu. Take in the session kit only
-    // after the menu commits its choice and before loading the chosen WOG.
-    if (!kitLoaded_ && tools_->zd_FlowStateGet() == 0xE) kitLoad();
+    // once the loader has been asked for a session's state with its kits (the
+    // game flow's loading, 0x1019DB90 -> 0x101B2040: the state, then the
+    // character's and voice's kits), before that state commits. [I, T10]
+    if (!kitLoaded_ && sessionKitsAsked_) kitLoad();
 }
 
 void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
@@ -416,7 +422,6 @@ void PlayerSession::runToPlay(f32 dt, const std::function<void(u32)>& onFrame) {
 }
 
 PlayerSession::~PlayerSession() {
-    if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor start worlds %zu\n", levelWorlds_.size());
     // The worker reads the library while preparing a level. Finish it before the session tears
     // down the objects that own that library reference.
     if (levelPrep_.valid()) levelPrep_.wait();
@@ -429,12 +434,9 @@ PlayerSession::~PlayerSession() {
     // stop triggers (0x1014E330); their target is commonly a kit object.
     if (!levelWorlds_.empty()) {
         objects_.worldsDrop(std::unordered_set<u32>(levelWorlds_.begin(), levelWorlds_.end()));
-        if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor dropped\n");
         objects_.flush();
-        if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor flushed\n");
     }
     objects_.clear();
-    if (std::getenv("ZD_FRONT_TRACE")) std::fprintf(stderr, "front destructor cleared\n");
     objects_.setUniverse(nullptr);
     universe_.reset();
     snd::nativesSet(nullptr, nullptr);

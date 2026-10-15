@@ -42,6 +42,14 @@ public:
     virtual void zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) = 0;
     // vt+0x58 (0x6DB900 -> 0x6059A0): every world callback of `aiModifier` taken out
     virtual void zd_WorldCallbacksRemove(zd_MDF* aiModifier) = 0;
+    // vt+0x70 (0x6DAB70 -> 0x6DAB80): the build's version text, PTR_DAT_00D32904 ("----" on PC), which
+    // the game flow's start screen prints (0x1019F440)
+    virtual const char* zd_VersionGet() = 0;
+    // vt+0x7C (0x6DB3B0 -> 0x462E70): the application is active: its window the active one
+    // (GetActiveWindow), the platform overlay (DAT_00DA765C vt+0x64) not shown, +8 clear. The play
+    // update pauses while it isn't (0x1019EFF0). [I] The host's window focus stands in for the three
+    // (docs/deviations.md T124)
+    virtual bool zd_ApplicationActive() = 0;
 
     // --- Stand-ins, not in the original's interface ([I], docs/deviations.md) ---
     // In the original the engine applies an object's .reflx to the instance itself and resolves

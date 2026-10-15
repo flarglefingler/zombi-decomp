@@ -21,7 +21,8 @@ int virtualKey(const std::string& n) {
         int vk;
     } kNames[] = {{"lshift", 0xA0}, {"rshift", 0xA1}, {"shift", 0xA0}, {"lctrl", 0xA2}, {"rctrl", 0xA3},
                   {"lalt", 0xA4},   {"ralt", 0xA5},   {"space", 0x20}, {"tab", 0x09},   {"enter", 0x0D},
-                  {"esc", 0x1B},    {"up", 0x26},     {"down", 0x28},  {"left", 0x25},  {"right", 0x27}};
+                  {"esc", 0x1B},    {"up", 0x26},     {"down", 0x28},  {"left", 0x25},  {"right", 0x27},
+                  {"delete", 0x2E}};
     for (const auto& k : kNames)
         if (name == k.name) return k.vk;
     return 0;
@@ -83,6 +84,10 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
             if (*end) throw core::LoadError(core::format("input script line %d: '%s' isn't a frame count", lineNo, word.c_str()));
             while (words >> word) {
                 if (word == ".") continue;
+                if (word == "unfocused") {  // the game's window not the active one
+                    step.input.windowActive = false;
+                    continue;
+                }
                 if (word.rfind("pointer=", 0) == 0) {
                     if (std::sscanf(word.c_str() + 8, "%f,%f", &step.input.pointerX, &step.input.pointerY) != 2 ||
                         !(step.input.pointerX >= 0 && step.input.pointerX <= 1 &&

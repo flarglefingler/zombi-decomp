@@ -175,6 +175,7 @@
 #include "skl/modifier.h"
 #include "dyn/dyn.h"
 #include "snd/slib/system.h"
+#include "str/system.h"
 #include "snd/world.h"
 #include "savegame/files.h"
 #include "reflx/reflection.h"
@@ -199,6 +200,7 @@ int main(int argc, char** argv) {
     bool frontEndIdleProbe = false;
     bool frontEndMouseProbe = false;
     bool frontEndSkipProbe = false;
+    std::string frontEndInput;  // --front-end-input: a scripted input (tools/input_script.h) from the boot
     u32 frontEndFrames = 300;
     std::string script = "120 W";
     f32 fps = 60;
@@ -666,6 +668,9 @@ int main(int argc, char** argv) {
             frontEndProbe = true;
             frontEndSkipProbe = true;
             frontEndFrames = 600;
+        } else if (a == "--front-end-input") {
+            frontEndProbe = true;
+            frontEndInput = value();
         } else if (a == "--front-end-frames") {
             frontEndFrames = std::max(1, std::atoi(value().c_str()));
         } else if (a == "--every") {
@@ -741,8 +746,25 @@ int main(int argc, char** argv) {
     player.fireUseEngineClock(true);
     const f32 dt = 1.0f / fps;
     if (frontEndProbe) {
-        player.setFireEventLog([](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
-            if (name != "displayStartScreenEvent" && name != "displaySoloMultiEvent" &&
+        // --front-end-input: the script's steps, one input a frame; it also logs the list's other
+        // events and the menu pointer's draws (the STR glyph 0x10009A60 submits)
+        std::vector<io::Input> scripted;
+        if (!frontEndInput.empty()) {
+            try {
+                for (const tools::InputStep& step : tools::loadInputScript(frontEndInput))
+                    for (u32 i = 0; i < step.frames; ++i) scripted.push_back(step.input);
+            } catch (const std::exception& e) {
+                std::fprintf(stderr, "--front-end-input: %s\n", e.what());
+                return 2;
+            }
+        }
+        const bool verbose = !frontEndInput.empty();
+        player.setFireEventLog([verbose](u32 fp, const std::string& name, const std::vector<std::string>& args, bool sent) {
+            const bool extra = verbose && (name == "displayScrollEvent" || name == "displayKeymappingEvent" ||
+                                           name == "displayTitleEvent" || name == "displayCreditsEvent" ||
+                                           name == "displayLoadingScreenEvent" || name == "displayControlsLayoutEvent" ||
+                                           name == "resetSoloMultiEvent");
+            if (!extra && name != "displayStartScreenEvent" && name != "displaySoloMultiEvent" &&
                 name != "displaySoloMultiScrollbarEvent" &&
                 name != "displaySoloMultiGammaPicEvent" &&
                 name != "displaySaveScreenEvent" && name != "SetMainMenuPopupEvent") return;
@@ -757,6 +779,10 @@ int main(int argc, char** argv) {
         bool openingPadPlaced = false;
         bool skipVideoBefore = false, skipVideoClosed = false, skipPlayable = false;
         std::printf("front end frame 0 state %#x\n", previous);
+        std::array<f32, 3> pointerShown{-1, -1, 0};
+        // --front-end-input with --sound: the started sounds, to log when each ends (a stop's or its own)
+        std::vector<std::pair<snd::System::InstanceId, std::string>> soundsLive;
+        bool quitShown = false;
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
             if (frontEndOpeningProbe && !openingDoorPlaced && player.flowState() == 0x14 &&
@@ -790,10 +816,10 @@ int main(int argc, char** argv) {
                 std::printf("front pad placed frame %u\n", frame);
             }
             if (frontEndOpeningProbe && openingPadPlaced && frame == 10030) input.vk[0x45] = true;
-            if (std::getenv("ZD_FRONT_TRACE") && frame % 100 == 0)
-                std::fprintf(stderr, "front probe frame %u\n", frame);
             // 0x1019F440: a Return key at the start screen.
-            if (frontEndMouseProbe) {
+            if (!scripted.empty()) {
+                if (frame <= scripted.size()) input = scripted[frame - 1];
+            } else if (frontEndMouseProbe) {
                 input.vk[0x0D] = frame == 30;
                 input.pointerX = .15f;
                 input.pointerY = .40f;
@@ -827,6 +853,20 @@ int main(int argc, char** argv) {
                                  (!std::getenv("ZD_FRONT_HOLD") && (frame == 120 || frame == 160));
             }
             player.frontEndFrame(dt, input);
+            if (verbose) {
+                // The pointer's glyph (0x10009A60's STR_DisplayViewport_W): when it appears, moves or
+                // goes; then the transient strings dropped as a draw would
+                const str::Entry* glyph = nullptr;
+                for (const str::Entry& e : str::system().transient())
+                    if (e.text == u"/FFFFFFFF/+") glyph = &e;
+                const std::array<f32, 3> at = glyph ? glyph->position : std::array<f32, 3>{-1, -1, 0};
+                if (at != pointerShown) {
+                    if (glyph) std::printf("front pointer frame %u at %.3f %.3f\n", frame, at[0], at[1]);
+                    else std::printf("front pointer frame %u hidden\n", frame);
+                    pointerShown = at;
+                }
+                str::system().consumeTransient();
+            }
             if (frontEndSkipProbe && (frame == 299 || frame == 300 || frame == 400)) {
                 const size_t videos = player.eventVideoFrames().size();
                 const i32 flow = player.flowState();
@@ -857,34 +897,27 @@ int main(int argc, char** argv) {
                                 frame, view->matrix.at(0, 3), view->matrix.at(1, 3), view->matrix.at(2, 3),
                                 view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
             }
-            if (std::getenv("ZD_FRONT_TRACE") && (frame == 20 || frame == 40 || (frame >= 60 && frame <= 440 && frame % 20 == 0))) {
-                if (const cam::View* view = cam::view(0))
-                    std::fprintf(stderr, "front view frame %u camera %d pos %.3f %.3f %.3f look %.3f %.3f %.3f focal %.3f\n",
-                                 frame, view->hasCamera, view->matrix.at(0, 3), view->matrix.at(1, 3),
-                                 view->matrix.at(2, 3), view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1), view->focal);
-                if (const auto* mesh = player.objects().loadedObject(0x9CD01A56))
-                    std::fprintf(stderr, "front mesh frame %u pos %.3f %.3f %.3f axes %.4f %.4f %.4f\n", frame,
-                                 mesh->matrix.at(0, 3), mesh->matrix.at(1, 3), mesh->matrix.at(2, 3),
-                                 mesh->matrix.at(0, 0), mesh->matrix.at(0, 1), mesh->matrix.at(0, 2));
-                if (auto* mesh = player.objects().loadedObject(0x9CD01A56))
-                    if (auto* pose = dynamic_cast<skl::Modifier*>(mesh->modifier(skl::kComponent, 0))) {
-                        const auto bone = pose->bone(0x36B0CEC4);
-                        std::fprintf(stderr, "front bone frame %u pos %.4f %.4f %.4f axes %.4f %.4f %.4f\n", frame,
-                                     bone.at(0, 3), bone.at(1, 3), bone.at(2, 3),
-                                     bone.at(0, 0), bone.at(0, 1), bone.at(0, 2));
-                    }
-            }
             if (sound) {
-                for (snd::System::InstanceId id : player.takeStartedSounds())
-                    std::printf("front sound frame %u %s\n", frame, sound->describe(id).c_str());
+                for (snd::System::InstanceId id : player.takeStartedSounds()) {
+                    const std::string what = sound->describe(id);
+                    std::printf("front sound frame %u %s\n", frame, what.c_str());
+                    if (verbose) soundsLive.emplace_back(id, what.substr(0, what.find(' ')));
+                }
                 sound->update(dt);
+                for (auto it = soundsLive.begin(); it != soundsLive.end();) {
+                    if (sound->playing(it->first)) {
+                        ++it;
+                        continue;
+                    }
+                    std::printf("front sound frame %u ends %s\n", frame, it->second.c_str());
+                    it = soundsLive.erase(it);
+                }
                 std::vector<f32> pcm(u32(std::lround(f32(sound->outputRate()) * dt)) * 2);
                 sound->render(pcm.data(), u32(pcm.size() / 2));
-                if (std::getenv("ZD_FRONT_TRACE") && frame % 20 == 0) {
-                    f32 peak = 0;
-                    for (f32 sample : pcm) peak = std::max(peak, std::abs(sample));
-                    std::fprintf(stderr, "front pcm frame %u peak %.6f\n", frame, peak);
-                }
+            }
+            if (verbose && player.quitRequested() && !quitShown) {  // the display's quit (vt+0x48)
+                std::printf("front quit frame %u\n", frame);
+                quitShown = true;
             }
             const i32 state = player.flowState();
             if (state != previous) {
@@ -1134,6 +1167,10 @@ int main(int argc, char** argv) {
     core::Vec3 lastFeet;  // (from the play's start)
     u32 lastFrame = 0;
     auto print = [&](u32 frame) {
+        if (!player.puppetObject()) {  // the session's player gone (back to the front end)
+            std::printf("%6u %7.3f no player\n", frame, frame * dt);
+            return;
+        }
         const zd_PlayerState p = player.state();
         const dyn::Dyn& d = player.puppetDyn();
         const core::Vec3 v = d.speed();

@@ -41,6 +41,16 @@ ReflectionFiles::ReflectionFiles(const big::Library& library, u32 reflxKey, std:
     }
 }
 
+ReflectionFiles::ReflectionFiles(const big::Library& library, std::string_view className) {
+    std::string defaultsName(className);
+    for (size_t p; (p = defaultsName.find("::")) != std::string::npos;) defaultsName.replace(p, 2, "_");
+    defaultsName += ".rflxi";
+    const u32 key = library.keyByName(defaultsName);
+    auto bytes = key ? library.read(key) : std::nullopt;
+    if (!bytes) throw core::LoadError(core::format("reflection: no %s", defaultsName.c_str()));
+    instance_ = std::make_unique<File>(res::Resource(std::move(*bytes)));
+}
+
 ReflectionFiles::~ReflectionFiles() = default;
 
 const reflx::zd_Resource& ReflectionFiles::instance() const { return instance_->view; }

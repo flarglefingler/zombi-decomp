@@ -4,6 +4,7 @@
 #include "ai/modifier.h"
 #include "ai/reflection_files.h"
 #include "core/log.h"
+#include "io/input.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"
 #include "wor/world_callbacks.h"
@@ -34,6 +35,12 @@ void Engine::zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, Modifi
 void Engine::zd_WorldCallbacksRemove(zd_MDF* aiModifier) {
     // 0x6DB900 -> 0x6059A0 on the world
     if (aiModifier) callbacks_.remove(obj::Modifier::from(aiModifier));
+}
+
+bool Engine::zd_ApplicationActive() {
+    // [I] The host's window focus (io::Input::windowActive, the platform's) for the exe's three
+    // conditions (docs/deviations.md T124)
+    return io::current().windowActive;
 }
 
 zd_MTH_tt_Curve* Engine::zd_CurveGet(u32 key) {

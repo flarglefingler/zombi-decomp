@@ -62,6 +62,7 @@ i32 PadInterface::zd_XboxPadIndex() const {
 }
 
 void PadInterface::zd_MousePosition(core::Vec3* out) const {
+    pointerRead_ = true;
     *out = {current().pointerX, current().pointerY, 0};
 }
 

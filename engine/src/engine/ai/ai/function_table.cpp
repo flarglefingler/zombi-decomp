@@ -168,6 +168,7 @@ AIFunctionTable build() {
     t.SND_InstanceStop = snd::SND_InstanceStop;
     t.SND_InstanceRqPlay = snd::SND_InstanceRqPlay;
     t.SND_Play = snd::SND_Play;
+    t.SND_Stop = snd::SND_Stop;
     t.TIME_Get = time_::TIME_Get;
     t.TIME_GetDT = time_::TIME_GetDT;
     t.SKL_OwnerGet = skl::SKL_OwnerGet;

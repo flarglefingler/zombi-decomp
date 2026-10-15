@@ -1,6 +1,6 @@
 # Codex pass: front end and playable opening
 
-Temporary checklist, started 2026-10-13 from main `ed7c1f30`. Owner: Codex.
+Temporary checklist, started 2026-10-13 from main `ed7c1f30`. Owner: Codex; the front end and pause items (CP05's fade, CP07, CP14, CP15) handed to Claude on 2026-10-14 while Codex is offline.
 Work one open item at a time: trace, verify, update this file and the permanent
 spec, commit, then report to the user. Follow [roadmap.md](roadmap.md),
 [fidelity.md](fidelity.md) and [conventions.md](conventions.md).
@@ -42,17 +42,17 @@ item only after checking the behavior described here.
 | CP02 | Open | **Safe House starts lit:** fresh New Game through M00→M01; verify initial generator/light state, generator activation, workbench exit and fast-travel door lighting. |
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
 | CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
-| CP05 | **Cues fixed — Codex; fades open** | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). Snapshot entry/exit remains wired; the reported abrupt world-audio fade still needs an engine trace. |
+| CP05 | **Cues fixed — Codex; fade traced, not built — Claude (2026-10-14)** | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). Snapshot entry/exit remains wired. The world's pause fade is SLib's level-0 pause (the curves `0xB0D04267` / `0xB0D04268`, the non-exempt instances held at its end): traced in [formats/sound.md](formats/sound.md), The world's pause; not in the engine (where the fade level is applied isn't found yet). |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
-| CP07 | Open | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
+| CP07 | **Fixed — Claude, 2026-10-14** (the windowed viewer not run) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; zd_player no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
 | CP10 | Open | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
 | CP11 | Open | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
 | CP12 | Open | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
 | CP13 | Open — verify implementation | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
-| CP14 | Open — verify implementation | **Settings/menu details:** retest selection fade before panel change, hit regions, brightness helper text, stale percentage after Back, saved fullscreen at launch and vsync. Split any reproduced failures in this log. |
-| CP15 | Open — verify implementation | **Start/menu audio and prompts:** immediate music, Enter cue, start/continue zombie cue and required prompts. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. |
+| CP14 | **Fixed — Claude, 2026-10-14** (live window check of the launch presentation left) | **Settings/menu details:** the selection's transition before a page change (`+0x21C`/`+0x220`, 0.7 s, `0x101AFAD0`), the rows' hit regions (`0x10006CC0`) and the brightness row's text (rank `0x46`, as `0x101A9B00`) follow the DLL; Back empties the value strip (`0x10008740(-1)`); the display's DEFAULT and a new global's defaults now clear vsync and antialiasing (`0x1018E490` category 2; antialiasing was written as an integer into its bool). The launch's saved fullscreen goes through the universe's presentation (T115). See the log. |
+| CP15 | **Verified — Claude, 2026-10-14** (the unspecified prompt left as reported) | **Start/menu audio and prompts:** the boot now reaches the menu's own start screen (state 5): its music at once, its "Press <8> to start" prompt (rank `0x9D`), its Enter cue; a slot's start plays the loading bank's item 10 (`0xF` for Chicken); the credits swap the music. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. See the log. |
 | CP16 | Open | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
 | CP17 | **Resolved with CP09** | **General EVE reinit (T121):** the traced reset is required for repeated loading movies. The extended Nightmare check proves mission 19 objective 1 validates after the reset wake-up releases the world (frame 713, previously 431), then mission 1 objective 1 activates. The earlier short check mistook a delay for suppression. This closes the reinit portion of T121; its cancel call-site inference stays open. |
 | CP18 | Open — original task | **Remaining packages 9–10:** finish unverified cinematic consumers and end-to-end video routes, Uplay Rewards and credits animation in [roadmap.md](roadmap.md) and the video spec. |
@@ -148,3 +148,46 @@ item only after checking the behavior described here.
   renders still show CP04's expected background/cursor changes. No new `[I]`
   behavior. The world-audio fade report is explicitly still open; no guessed
   fade or mixer change was made. Focused checks only, as requested.
+
+- **2026-10-14 — Claude: CP05's fade, CP07, CP14 and CP15 claimed** from main `b9cc4189`, with the
+  menu audit's items (the shared input `0x10009A60`, the user's mouse, value-strip, banner and
+  difficulty reports, the pause's flag `0x10`, the options' CREDITS row, the quit popup's pad Start,
+  the start screen, the boot's tools-ABI uses). Spec: [gameplay/flow/front_end.md](gameplay/flow/front_end.md).
+- **2026-10-14 — the menus follow the DLL's machine and input.** `rabbids/flow/main_menu/`: the
+  menu object's two machines (`0x101A16C0`, `0x101A38E0`) with their states' handlers, one input
+  (`0x10009A60` and its readers), one list builder (`0x100060C0` … `0x10006550`) and one popup
+  event for every page. Checked with the `ui_menu_*` cases (wrap and clamp, held repeat, hover and
+  value strip, scroll clicks, the pointer's flag); details in the commit.
+- **2026-10-14 — CP14.** Retested on the `ui_menu_*` traces: the 0.7 s transition frame before
+  each page change, the row and zone hit regions (`ui_menu_hover_value`), the brightness row's
+  description (rank `0x46`, `0x101A9B00`) and the empty strip on Back (`0x10008740(-1)`, sent
+  before the options list returns) match the DLL. Reproduced and fixed: `0x1018E490`'s display
+  category clears `+0x1C`/`+0x1D` (antialiasing, VSync) while ours set VSync and wrote
+  `antialiasing` as an integer; a new global (`-1`, all six categories) starts with VSync off and
+  `PS4PrepperOnController` on (`ui_menu_display_default`). Not checked: the saved fullscreen in a
+  windowed launch (the presentation call is traced, T115; the host window wasn't run).
+- **2026-10-14 — CP07.** Reproduced headlessly: a `--wog` session's pause → QUIT → Yes crashed
+  zd_player (its rows read the gone player's DYN, a tool bug), and after the fix opened the start
+  screen instead of the top list (the direct start, `0x1019CF30`, didn't run the menu's reset that
+  spends its first one). The return's teardown also differed from `0x1019F710` / `0x1019F7F0`: no
+  deferred pause, no dialogue end (`0x10298CC0`), the menu not closed and the menu's players set
+  instead of all off; the HUD's reset (`0x1012DAD0`) stays T125. The retail boot's path (start
+  screen → CAMPAIGN → new game → skip → Esc → QUIT → Yes → the top list → QUIT → Yes) reaches
+  the display's quit (`ui_pause_quit_menu`, frame 733). The viewer's window wasn't run.
+- **2026-10-14 — CP15.** On the traces (`video_front_end_start_music`, `ui_menu_slots_banner`,
+  `ui_menu_credits_music`): the menu's start screen (state 5, `0x101AEB30`) shows "Press <8> to
+  start" (rank `0x9D`) and starts `Mus_Gen_Menu_Screen_Start_Lp` at 6 (`0x101AF840`, item
+  0); Enter plays `Menu_Butt_Start_Game` with the list's select cue at 30 (`0x101AF180`'s cue 1); a
+  new game's confirm plays the loading bank's item 10 (`0xF` for Chicken: `0x10191F50`), heard as
+  `Menu_Butt_Start_Campain` for both, and the music's stop ends it 17 frames later; CREDITS
+  plays `Mus_Credits` and Back restores the loop. The game flow's own start screen with its
+  "Ver. ----" line is unreachable on PC (known-bugs #130). What the original report's “doesn't
+  prompt” meant wasn't stated; nothing further is invented for it.
+- **2026-10-14 — CP05's fade traced.** The world's pause (`0x601720`) pauses SLib's level 0
+  (`DAT_00D9CCAC` vt+`0x2C` → `0x5C4070`): default.cfg's `SND_FadeOutCurve[Pauselevel0]`
+  (`0xB0D04267`) fades the non-exempt instances out, then they're held (`0x5C4440`, `0x5C3A00`…);
+  sounds started meanwhile start held (`0x5C3860`); the unpause fades them back in over
+  `SND_FadeInCurve[Pauselevel0]` (`0xB0D04268`, `0x5C4230`). Exempt: the resources whose flags have
+  bit `0x8` (sets' `us_Flags`, scene mixes' tag 12). The engine doesn't pause SLib at all (world
+  sounds go on under `Pause.smx`), which is the reported difference; building it needs the site
+  where the level's fade (`+0x7C`) reaches the voices, not found in the set instance's update.

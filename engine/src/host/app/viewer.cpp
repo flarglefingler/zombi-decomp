@@ -456,6 +456,7 @@ public:
             io::Input input = rawInput(in);
             if (frontEscapeQueued_) input.vk[0x1B] = true;
             play_.player->frontEndFrame(gameDt(dt, !frontEndFrameSeen_), input);
+            pointerWanted_ = play_.player->pointerReadTake();
             u32 displayW = 0, displayH = 0;
             bool fullscreen = false, vsync = true;
             if (play_.player->displayPresentationTake(displayW, displayH, fullscreen, vsync))
@@ -463,7 +464,7 @@ public:
             frontEscapeQueued_ = false;
             if (play_.player->quitRequested()) platform::quit();
             frontEndFrameSeen_ = true;
-            playing_ = play_.player->spawned() && play_.player->flowState() == 0x14;
+            playing_ = play_.player->spawned();
             camera_ = pcPlayerCamera(*play_.player);
             if (!hud_) renderer_.setFire(pcPlayerFire(*play_.player));
         } else {
@@ -476,6 +477,7 @@ public:
             if (frontEscapeQueued_) input.vk[0x1B] = true;
             frontEscapeQueued_ = false;
             play_.player->frame(gameDt(dt, firstPlayFrame_), input);
+            pointerWanted_ = play_.player->pointerReadTake();
             // The spawn's height, again for a new actor (a rebirth's new actor waits at its template's
             // place, 55 m under the Safe House, until the start places it: not a fall)
             const void* actor = play_.player->playerActor();
@@ -546,6 +548,7 @@ public:
     void setRetailBoot(const big::Library& library, snd::Mixer* mixer) {
         retailBoot_ = true;
         startup_ = std::make_unique<bink::Startup>(library, mixer);
+        play_.player->bootSequenceSet(startup_.get());
     }
     void setHud(fire::Player* player, bool plays) {
         hud_ = player;
@@ -605,11 +608,11 @@ public:
 
     // ZD_NO_MOUSE_CAPTURE=1 leaves the cursor alone (the look then needs the mouse held down)
     bool wantsMouseCapture() override {
-        // 0x1019EEE0 -> 0x101B0230 runs the menu in flow state 0x15;
-        // 0x10009A60 reads absolute pointer coordinates for its hit tests.
-        // Direct --play retains playing_ while paused, unlike retailBoot_.
-        return playing_ && play_.player && play_.player->flowState() != 0x15 &&
-               !std::getenv("ZD_NO_MOUSE_CAPTURE");
+        // [I] The exe never captures the mouse (it hides its pointer over the window, 0x45BDB0, and
+        // reads DirectInput's movement); the host holds it for the look while a player plays, except
+        // while the gamecode reads the absolute pointer (io::Interface vt+0xB8: the menus' input,
+        // 0x10009A60, in the pause or the front end), which a capture would hold still
+        return playing_ && play_.player && !pointerWanted_ && !std::getenv("ZD_NO_MOUSE_CAPTURE");
     }
 
     // devconsole: the view the developer console reads and moves (getpos, setpos, the overlay)
@@ -620,6 +623,7 @@ private:
     std::unique_ptr<bink::Startup> startup_;
     bool retailBoot_ = false, frontEndStarted_ = false, frontEndFrameSeen_ = false;
     bool frontEscapeQueued_ = false;
+    bool pointerWanted_ = false;  // the gamecode read the absolute pointer in the last frame
     bool flyKeyHeld_ = false;
     fire::Player* hud_ = nullptr;
     bool hudPlays_ = false;

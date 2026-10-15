@@ -39,7 +39,7 @@ void Universe::zd_Init() {
         g_lynutils_DisplayInterface->zd_PresentationSet(
             u32(saves_->optionInt("resolutionW", 1280)),
             u32(saves_->optionInt("resolutionH", 720)),
-            saves_->optionBool("fullscreen", true), saves_->optionBool("VSync", true));
+            saves_->optionBool("fullscreen", true), saves_->optionBool("VSync", false));
     gameFlow_->init();   // 0x101A0870
     // (DAT_1038D7B4 +0x60's +0x424 = 0, +0x41C = -1: [I] that manager isn't loaded here)
 }
