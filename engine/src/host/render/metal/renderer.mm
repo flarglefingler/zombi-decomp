@@ -278,11 +278,11 @@ void Renderer::setTrailItems(const std::vector<k3d::TrailItem>& items) { impl_->
 void Renderer::setEffectItems(const std::vector<const k3d::EffectModifier*>& items) { impl_->runtimeEffects = items; }
 void Renderer::setEventVideoFrames(const std::vector<k3d::EventVideoFrame>& frames) {
     impl_->eventVideoFrames = frames;
-    if (std::getenv("ZD_EVE_TRACE")) LOG_INFO("EVE render: %zu video frame(s), %zu video texture(s)", frames.size(), impl_->videoTextures.size());
+    if (core::debugTraces().eve) LOG_INFO("EVE render: %zu video frame(s), %zu video texture(s)", frames.size(), impl_->videoTextures.size());
     for (auto& [key, video] : impl_->videoTextures) video.eventFrame = nullptr;
     if (!impl_->assets) return;
     for (const auto& event : frames) {
-        if (std::getenv("ZD_EVE_TRACE")) LOG_INFO("EVE render: target %08X frame %p full %d", event.textureKey, event.frame, event.fullScreen);
+        if (core::debugTraces().eve) LOG_INFO("EVE render: target %08X frame %p full %d", event.textureKey, event.frame, event.fullScreen);
         if (!event.frame || !event.textureKey) continue;
         // 0x796900 replaces the GPU texture the scene material already samples.
         impl_->texture(event.textureKey, *impl_->assets);
@@ -292,7 +292,7 @@ void Renderer::setEventVideoFrames(const std::vector<k3d::EventVideoFrame>& fram
             // Upload when assigned, including a capture with no later clock tick.
             impl_->uploadVideoPlanes(it->second, event.frame);
             it->second.dirty = true;
-        } else if (std::getenv("ZD_EVE_TRACE")) LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
+        } else if (core::debugTraces().eve) LOG_WARN("EVE render: texture %08X is not an animated TEX", event.textureKey);
     }
 }
 

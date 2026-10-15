@@ -2,7 +2,6 @@
 
 #include "scr/modifier.h"
 
-#include <cstdlib>
 #include <cmath>
 #include <cstring>
 
@@ -128,7 +127,7 @@ obj::GameObject* WorldNativeHost::object(u32 keyOrHandle) {
     // gamecode's raw-stock methods resolve the same words (wor::Objects::scrObject).
     const bool loaded = world_.loadedObject(keyOrHandle) != nullptr;
     obj::GameObject* result = world_.scrObject(keyOrHandle);
-    if (result && !loaded && result->key() == keyOrHandle && std::getenv("ZD_SCR_TRACE"))
+    if (result && !loaded && result->key() == keyOrHandle && core::debugTraces().scr)
         LOG_INFO("SCR take-in %08X %s", keyOrHandle, world_.library().nameOf(keyOrHandle).c_str());
     return result;
 }
@@ -220,7 +219,7 @@ i32 WorldNativeHost::callAINative(u32 object, std::string_view name, std::span<u
     // objects; this host takes a placed object in on demand (T22) before searching class 69.
     obj::GameObject* target = this->object(object);
     const i32 result = target ? callOnObject(*target, world_.classes(), name, stock) : -1;
-    if (std::getenv("ZD_SCR_TRACE")) {
+    if (core::debugTraces().scr) {
         if (name == "Test_ActorPivotInBV") {
             u32 zone = 0;
             if (stock.size() >= 0x2C) std::memcpy(&zone, stock.data() + 0x28, 4);

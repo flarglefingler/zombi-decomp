@@ -39,6 +39,15 @@ void registerEnvVars(Registry& r) {
     r.add(bindEnv("no_sound", "ZD_NO_SOUND", T::Bool, "No sound", kNeedsRestart));
     r.add(bindEnv("dyn_brute", "ZD_DYN_BRUTE", T::Bool, "The DYN tests every triangle instead of walking the octree", kNeedsRestart));
     r.add(bindEnv("fire_trace", "ZD_FIRE_TRACE", T::String, "FIRe's ActionScript trace: 1 the actions, 2 the calls too", kNeedsRestart));
+    // Read once, at their first use (core::debugTraces)
+    r.add(bindEnv("scr_trace", "ZD_SCR_TRACE", T::Bool,
+                  "Logs the SCR modifiers' rule flags, rule control, AI method calls and take-ins", kNeedsRestart));
+    r.add(bindEnv("scr_trace_rule", "ZD_SCR_TRACE_RULE", T::String,
+                  "Logs each run of the SCR rules whose name contains the text", kNeedsRestart));
+    r.add(bindEnv("eve_trace", "ZD_EVE_TRACE", T::Bool,
+                  "Logs the event modifiers' cues, snapshots, sound and script tracks, and their video frames", kNeedsRestart));
+    r.add(bindEnv("fire_localize_trace", "ZD_FIRE_LOCALIZE_TRACE", T::Bool, "Logs FIRe's Localizer.getText calls",
+                  kNeedsRestart));
 }
 
 }  // namespace devconsole

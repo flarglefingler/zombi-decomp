@@ -227,6 +227,9 @@ The renderer's switches that it reads every frame are a plain struct, `render::D
 | `no_sound` [restart] | `ZD_NO_SOUND` | no sound |
 | `dyn_brute` [restart] | `ZD_DYN_BRUTE` | the DYN tests every triangle |
 | `fire_trace` [restart] | `ZD_FIRE_TRACE` | FIRe's ActionScript trace (1, 2) |
+| `scr_trace`, `scr_trace_rule` [restart] | `ZD_SCR_TRACE`, `ZD_SCR_TRACE_RULE` | the SCR modifiers' rule flags, rule control, AI method calls and take-ins; each run of the rules whose name contains the text |
+| `eve_trace` [restart] | `ZD_EVE_TRACE` | the event modifiers' cues, snapshots, sound and script tracks, and the video frames they hand the renderer |
+| `fire_localize_trace` [restart] | `ZD_FIRE_LOCALIZE_TRACE` | FIRe's `Localizer.getText` calls |
 
 ## Commands
 

@@ -4,8 +4,6 @@
 // without parameters it returns 0.
 
 #include <cmath>
-#include <cstdio>
-#include <cstdlib>
 #include <cstring>
 #include <vector>
 
@@ -292,9 +290,6 @@ i32 actorPivotInBV(ai::Model*, const reflx::zd_MethodParams* p) {
                     puppet && puppet->object && zone) {
                     const core::Vec3 pos = puppet->object->zd_PosGet();
                     inside = inZone(zone, pos);
-                    if (std::getenv("ZD_SCR_TRACE"))
-                        std::fprintf(stderr, "SCR player pivot %.2f %.2f %.2f zone %08X loaded %d inside %d\n",
-                                     pos.x, pos.y, pos.z, stockWord(stock, 0x28), 1, inside);
                 }
     return invert ? !inside : inside;
 }

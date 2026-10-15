@@ -1,6 +1,5 @@
 #include "scr/modifier.h"
 
-#include <cstdlib>
 #include <vector>
 #include "big/archive.h"
 #include "core/log.h"
@@ -26,7 +25,7 @@ void Modifier::init() {
 void Modifier::apply(f32 dt) {
     if (!applied() || !runtime_ || stopped_) return;
     std::vector<u32> previous;
-    if (std::getenv("ZD_SCR_TRACE"))
+    if (core::debugTraces().scr)
         for (const auto& state : runtime_->rules().entries()) previous.push_back(state.flags);
     lastResult_ = runtime_->tick(dt);
     if (!previous.empty()) {

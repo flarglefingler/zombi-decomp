@@ -622,7 +622,7 @@ void EventModifier::applyCinaCue(NestedCina& nested, obj::GameObject& target,
     }
     if (track.type != 12) return;
     applyCameraOrder(nested.file, track, cueIndex, fraction, target);
-    if (std::getenv("ZD_EVE_TRACE") && cueIndex % 30 == 0)
+    if (core::debugTraces().eve && cueIndex % 30 == 0)
         LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f",
                  nested.key, trackIndex, cueIndex, target.matrix.at(0, 3),
                  target.matrix.at(1, 3), target.matrix.at(2, 3));
@@ -649,7 +649,7 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         // 0x8458A0 selects 0x845900 for the shipped type-1 orders. The
         // parent event and a nested CINA use the same camera serializer.
         obj::GameObject* target = targetObject(track);
-        if (std::getenv("ZD_EVE_TRACE") && fraction < 0.02f)
+        if (core::debugTraces().eve && fraction < 0.02f)
             LOG_INFO("EVE camera %08X track %zu cue %zu target %08X",
                      file_->trackListKey, track, cue, target ? target->key() : 0);
         // The camera handler is selected by the track's type-one byte.
@@ -663,7 +663,7 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         // CineEVT_CamsSnap binds CineCAM.obj to the animated CineCAM_mesh.obj for its looping
         // 76-frame track.
         obj::GameObject* target = targetObject(track);
-        if (std::getenv("ZD_EVE_TRACE") && fraction < 0.03f)
+        if (core::debugTraces().eve && fraction < 0.03f)
             LOG_INFO("EVE snapshot %08X target %08X", fileKey(), target ? target->key() : 0);
         if (!target || cue >= ref.cues.size() || (ref.cues[cue].flags & 2)) return;
         if (const auto out = snapshot(ref, cue, *target, true)) {
@@ -885,7 +885,7 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
                                                         target->matrix.at(2,col)};
                                 instance = sound->playKitItem(kit->kit(), signal.soundId, params,
                                                               signal.soundBank);
-                                if (std::getenv("ZD_EVE_TRACE"))
+                                if (core::debugTraces().eve)
                                     LOG_INFO("EVE %08X animation sound track %zu item %u bank %u -> %u",
                                              fileKey(), track, signal.soundId, signal.soundBank, instance);
                             }
@@ -960,7 +960,7 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         if (cue >= ref.cues.size() || ref.cues[cue].payloadSize != 12) return;
         obj::GameObject* target = targetObject(track);
         if (!target) {
-            if (std::getenv("ZD_EVE_TRACE") && !(transport_.state(track).flags & 4))
+            if (core::debugTraces().eve && !(transport_.state(track).flags & 4))
                 LOG_WARN("EVE %08X CINA track %zu cue %zu: target binding %u absent",
                          fileKey(), track, cue, ref.objectIndex);
             return;
@@ -968,7 +968,7 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         const auto data = file_->trackList.data();
         const size_t p = ref.cues[cue].payload;
         const u32 key = file_->trackList.keyAt(p, core::readU32(data.data() + p));
-        if (std::getenv("ZD_EVE_TRACE") && !(transport_.state(track).flags & 4))
+        if (core::debugTraces().eve && !(transport_.state(track).flags & 4))
             LOG_INFO("EVE %08X CINA track %zu cue %zu: %08X (%s)", fileKey(), track, cue,
                      key, owner()->world().library().nameOf(key).c_str());
         if (!key) { nestedCina_[track].reset(); return; }
@@ -1057,7 +1057,7 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
                 result = owner()->world().classes().eventDialogueRun(
                     data.data() + pos, size, owner(), lineKey, transport_.state(track).cueDuration);
             }
-            if (std::getenv("ZD_EVE_TRACE"))
+            if (core::debugTraces().eve)
                 LOG_INFO("EVE %08X track %zu cue %zu: %s -> %d", fileKey(), track, cue,
                          ref.type == 22 ? "trigger" : "dialogue", result);
         }

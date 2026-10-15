@@ -2,9 +2,23 @@
 
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <vector>
 
 namespace core {
+
+const DebugTraces& debugTraces() {
+    static const DebugTraces traces = [] {
+        DebugTraces t;
+        t.scr = std::getenv("ZD_SCR_TRACE") != nullptr;
+        if (const char* rule = std::getenv("ZD_SCR_TRACE_RULE")) t.scrRule = rule;
+        t.eve = std::getenv("ZD_EVE_TRACE") != nullptr;
+        t.bink = std::getenv("ZD_BINK_INFO") != nullptr;
+        t.fireLocalize = std::getenv("ZD_FIRE_LOCALIZE_TRACE") != nullptr;
+        return t;
+    }();
+    return traces;
+}
 
 std::string format(const char* fmt, ...) {
     va_list args;

@@ -7,6 +7,7 @@
 #include <unordered_set>
 
 #include "big/archive.h"
+#include "core/log.h"
 #include "ai/class_registrator.h"
 #include "anim/track_list.h"
 #include "bink/stream.h"
@@ -37,7 +38,7 @@ uint64_t check(const big::Library& lib, std::string_view name, int frameNumber) 
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("Bink clip unreadable: " + std::string(name));
     bink::Stream video(std::move(*bytes));
-    if (std::getenv("ZD_BINK_INFO"))
+    if (core::debugTraces().bink)
         std::cerr << name << " audio tracks " << video.audioTrackCount()
                   << " first rate " << video.audioSampleRate()
                   << " channels " << video.audioChannels() << '\n';
