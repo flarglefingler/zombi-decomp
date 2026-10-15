@@ -487,6 +487,9 @@ public:
             frontEscapeQueued_ = false;
             play_.player->frame(gameDt(dt, firstPlayFrame_), input);
             pointerWanted_ = play_.player->pointerReadTake();
+            // The display's quit (lynutils::DisplayInterface vt+0x48, 0x6D8DD0: the menu's QUIT, also
+            // after a session returned to the front end) ends the window, as in the retail boot
+            if (play_.player->quitRequested()) platform::quit();
             // The spawn's height, again for a new actor (a rebirth's new actor waits at its template's
             // place, 55 m under the Safe House, until the start places it: not a fall)
             const void* actor = play_.player->playerActor();
@@ -512,6 +515,11 @@ public:
             } else {
                 spawnActor_ = nullptr;
                 fallWarned_ = false;
+                // No player, but the views manager gave the window's view a camera (the front end after
+                // the pause's QUIT: the outgame's, 0x102E0C10): the window shows it, as the retail
+                // boot's does; without one the last view stays
+                if (const cam::View* v = cam::view(u32(cam::windowView())); v && v->hasCamera)
+                    camera_ = pcPlayerCamera(*play_.player);
             }
             firstPlayFrame_ = false;
             // FIRe's players over the view (the HUD), unless ZD_FIRE draws a movie of its own
@@ -554,11 +562,14 @@ public:
     // ZD_FIRE's player, drawn by the renderer; it advances only with ZD_FIRE_PLAY
     // The sound world heard (an area change's new one)
     void setSound(snd::SoundWorld* sound) { sound_ = sound; }
-    void setRetailBoot(const big::Library& library, snd::Mixer* mixer) {
+    // logos: the BootSequence's videos and image first (off: the front end at once, a test run's)
+    void setRetailBoot(const big::Library& library, snd::Mixer* mixer, bool logos = true) {
         retailBoot_ = true;
-        startup_ = std::make_unique<bink::Startup>(library, mixer);
+        if (logos) startup_ = std::make_unique<bink::Startup>(library, mixer);
         play_.player->bootSequenceSet(startup_.get());
     }
+    // The gamecode asked the display to quit (a test run's end; the window quits through platform)
+    bool quitAsked() const { return play_.player && play_.player->quitRequested(); }
     void setHud(fire::Player* player, bool plays) {
         hud_ = player;
         hudPlays_ = plays;
@@ -766,6 +777,13 @@ int main(int argc, char** argv) {
     bool worLogProvided = false;
     std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg, strTest;
     std::string frontEndScreen;  // --front-end-screen start|main|slots|options|controller with --screenshot
+    // --front-end-play <script> with --screenshot: the live window's retail boot (the Viewer's own
+    // update) offscreen, with a scripted input (tools/input_script.h) one step a frame from the boot
+    // (past the logos), the view rendered at the end; --front-end-play-shots N every Nth frame too
+    std::string frontEndPlay;
+    u32 frontEndPlayShots = 0;
+    f32 frontEndPlayDt = 1.0f / 60.0f;  // --front-end-play-dt: the frames' time (the live loop's varies)
+    bool frontEndPlayLogos = false;     // --front-end-play-logos: the BootSequence first, as the window's
     core::Vec3 frontEndPointer{0.5f, 0.5f, 0};  // normalized pointer for the menu capture fixture
     bool allSlots = false;
     bool listWogs = false;
@@ -830,6 +848,10 @@ int main(int argc, char** argv) {
         }
         else if (a == "--screenshot") screenshot = value();
         else if (a == "--front-end-screen") frontEndScreen = value();
+        else if (a == "--front-end-play") frontEndPlay = value();
+        else if (a == "--front-end-play-shots") frontEndPlayShots = u32(std::max(1, std::atoi(value().c_str())));
+        else if (a == "--front-end-play-dt") frontEndPlayDt = std::max(0.001f, f32(std::atof(value().c_str())));
+        else if (a == "--front-end-play-logos") frontEndPlayLogos = true;
         else if (a == "--front-end-pointer") {
             if (std::sscanf(value().c_str(), "%f,%f", &frontEndPointer.x, &frontEndPointer.y) != 2 ||
                 !(frontEndPointer.x >= 0 && frontEndPointer.x <= 1 &&
@@ -1027,7 +1049,7 @@ int main(int argc, char** argv) {
         stateWorlds = wor::worldsToLoad(library, key);  // (slot 0: the session's, whatever --all-slots shows)
     }
     const bool retailBoot = worlds.empty() && wogArg.empty() && mapPart.empty() &&
-                            (screenshot.empty() || !frontEndScreen.empty());
+                            (screenshot.empty() || !frontEndScreen.empty() || !frontEndPlay.empty());
     if (worlds.empty() && !retailBoot) {
         LOG_ERROR("no worlds given (pass world keys, or --map <path part>)");
         return 2;
@@ -1178,7 +1200,7 @@ int main(int argc, char** argv) {
                     !wogArg.empty() ? wogArg : !mapPart.empty() ? mapPart : std::to_string(worlds.size()) + " worlds",
                     playState.player.get(), [&camera]() -> render::Camera& { return camera; }, [play] { return play; }, {}});
 
-    if (!screenshot.empty()) {
+    if (!screenshot.empty() && frontEndPlay.empty()) {
         if (!frontEndScreen.empty()) {
             if (!playState.player || (frontEndScreen != "start" && frontEndScreen != "main" &&
                                       frontEndScreen != "slots" && frontEndScreen != "options" &&
@@ -1540,8 +1562,10 @@ int main(int argc, char** argv) {
         soundWorld = std::make_unique<snd::SoundWorld>(*soundSystem, scene);
         if (std::getenv("ZD_SND_LIST")) soundWorld->list();
         snd::System* system = soundSystem.get();
-        audio = platform::AudioOutput::open(system->outputRate(), [system](f32* out, u32 n) { system->render(out, n); });
-        if (!audio) LOG_WARN("no audio output: sound is off");
+        if (frontEndPlay.empty()) {  // (--front-end-play pulls the audio itself, below)
+            audio = platform::AudioOutput::open(system->outputRate(), [system](f32* out, u32 n) { system->render(out, n); });
+            if (!audio) LOG_WARN("no audio output: sound is off");
+        }
         // The player's sounds (the torch's On / Off) play in the same system, heard from the camera,
         // and its doors open and close the fields' binds (snf::Interface)
         if (playState.player) {
@@ -1571,7 +1595,61 @@ int main(int argc, char** argv) {
     Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);
     viewerOf = &viewer;
     if (retailBoot && playState.player)
-        viewer.setRetailBoot(library, soundSystem ? &soundSystem->mixer() : nullptr);
+        viewer.setRetailBoot(library, soundSystem ? &soundSystem->mixer() : nullptr, frontEndPlay.empty() || frontEndPlayLogos);
+    if (!frontEndPlay.empty()) {
+        // --front-end-play: the live loop's frames (Viewer::update) at 60 Hz with the script's input,
+        // the audio pulled and dropped; the flow's states and the window's view printed as they change
+        std::vector<io::Input> inputs;
+        try {
+            if (!playState.player) throw core::LoadError("the gamecode library isn't loaded");
+            for (const tools::InputStep& step : tools::loadInputScript(frontEndPlay))
+                for (u32 i = 0; i < step.frames; ++i) inputs.push_back(step.input);
+        } catch (const std::exception& e) {
+            LOG_ERROR("--front-end-play: %s", e.what());
+            return 2;
+        }
+        const f32 dt = frontEndPlayDt;
+        i32 previous = -1;
+        const std::filesystem::path shot(screenshot);
+        for (u32 frame = 1; frame <= inputs.size(); ++frame) {
+            const io::Input& s = inputs[frame - 1];
+            platform::Input in;
+            for (size_t k = 0; k < 256; ++k) in.vk[k] = s.vk[k];
+            in.mouseButtons = s.mouseButtons;
+            in.rawMouseX = s.mouseX;
+            in.rawMouseY = s.mouseY;
+            in.pointerX = s.pointerX;
+            in.pointerY = s.pointerY;
+            in.scroll = f32(s.wheel) / 120.0f;
+            for (int k = 0; k < 4; ++k) in.pads[k] = s.pads[k];
+            in.windowActive = s.windowActive;
+            viewer.update(dt, in);
+            if (soundSystem) {
+                std::vector<f32> pcm(u32(std::lround(f32(soundSystem->outputRate()) * dt)) * 2);
+                soundSystem->render(pcm.data(), u32(pcm.size() / 2));
+            }
+            const i32 state = playState.player->flowState();
+            if (state != previous) {
+                std::printf("front-end-play frame %u state %#x\n", frame, state);
+                previous = state;
+            }
+            if (frontEndPlayShots && frame % frontEndPlayShots == 0) {
+                const render::Camera& c = viewer.camera();
+                std::printf("front-end-play frame %u camera %.3f %.3f %.3f look %.3f %.3f %.3f\n", frame, c.position.x,
+                            c.position.y, c.position.z, c.look.x, c.look.y, c.look.z);
+                const std::string path = (shot.parent_path() / (shot.stem().string() + "_" + std::to_string(frame) +
+                                                                  shot.extension().string())).string();
+                if (!renderer.renderToPng(c, width, height, path)) return 1;
+            }
+            if (viewer.quitAsked()) {
+                std::printf("front-end-play frame %u quit\n", frame);
+                break;
+            }
+        }
+        const bool ok = renderer.renderToPng(viewer.camera(), width, height, screenshot);
+        LOG_INFO("front-end-play: %s", ok ? screenshot.c_str() : "render failed");
+        return ok ? 0 : 1;
+    }
     viewer.setHud(hud.get(), std::getenv("ZD_FIRE_PLAY") != nullptr);
     // devconsole: the console's handler around the viewer's
     platform::AppHandler& handler =
