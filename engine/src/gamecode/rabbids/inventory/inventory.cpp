@@ -8,6 +8,7 @@
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/weapons/weapon_entity.h"
+#include "rabbids/weapons/weapon_stats.h"
 
 namespace rabbids {
 
@@ -98,6 +99,28 @@ bool weaponCapacity(u32 weaponKey, i32* out) {
     return found;
 }
 
+// A weapon model's statistics (zd_WeaponStats over its Weapon_Entity's values); false without one
+bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
+    zd_OBJ* model = weaponKey ? g_ai_EngineInterface->zd_ObjectGet(weaponKey) : nullptr;
+    if (!model) return false;
+    for (i64 i = 0;; i++) {
+        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
+        if (!m) break;
+        const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        if (!c) continue;
+        const std::string_view name(c);
+        if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand") continue;
+        return g_ai_EngineInterface->zd_ModelValuesRead(
+            m,
+            [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+                const reflx::Reflected r(*instance, defaults);
+                *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
+            },
+            out);
+    }
+    return false;
+}
+
 }  // namespace
 
 Inventory::Inventory(const reflx::View& values) {
@@ -152,6 +175,11 @@ bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weap
     if (weapon) *weapon = w;
     if (capacity) *capacity = c;
     return true;
+}
+
+bool Inventory::templateWeaponStats(i32 type, zd_WeaponStats* out) const {
+    const zd_PickableValues v = pickableValues(itemTemplate(type));
+    return v.read && v.templateItem && weaponStats(v.templateItem, out);
 }
 
 bool Inventory::templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) const {

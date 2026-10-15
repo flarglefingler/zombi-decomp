@@ -561,6 +561,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/string_format.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_hud.cpp
   src/gamecode/rabbids/weapons/weapon_entity_crosshair.cpp
+  src/gamecode/rabbids/weapons/weapon_stats.cpp
   src/gamecode/rabbids/managers/game_manager.cpp
   src/gamecode/rabbids/managers/game_manager_scanner.cpp
   src/gamecode/rabbids/managers/game_manager_weapons.cpp
