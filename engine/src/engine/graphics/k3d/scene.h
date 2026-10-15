@@ -9,8 +9,8 @@
 
 #include "big/archive.h"
 #include "core/math.h"
+#include "eve/track_list.h"
 #include "k3d/curve.h"
-#include "k3d/events.h"
 #include "k3d/lensflare.h"
 #include "k3d/light.h"
 #include "k3d/lightmap.h"
@@ -118,7 +118,7 @@ struct SceneLight {
     core::Mat4 transform;   // object transform (rows = axes)
     core::Vec3 position;
     core::Vec3 direction;   // the object's Y axis: where spots and box lights point
-    std::optional<EventSpin> spin;  // its event track turns it (the Ravens Flat disco lights)
+    std::optional<eve::EventSpin> spin;  // its event track turns it (the Ravens Flat disco lights)
     SectorList sectors;     // its object's sectors
 };
 

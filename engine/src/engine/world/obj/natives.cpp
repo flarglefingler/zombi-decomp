@@ -8,7 +8,7 @@
 #include "cam/view.h"
 #include "crt/libm.h"
 #include "dyn/modifier.h"
-#include "k3d/events.h"
+#include "eve/track_list.h"
 #include "k3d/visual/visual_modifier.h"
 #include "mth/matrix.h"
 #include "obj/game_object.h"
@@ -70,9 +70,9 @@ void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to) {
 namespace {
 
 // 0x6D1500 / 0x6D1A00: the angles times DAT_00DAD3BC while DAT_00DAD3B8 is set (an event
-// modifier applying its tracks, k3d::zd_eventCueScale), else as given
+// modifier applying its tracks, eve::zd_eventCueScale), else as given
 f32 rotationScale() {
-    const k3d::zd_EventCueScale& scale = k3d::zd_eventCueScale();
+    const eve::zd_EventCueScale& scale = eve::zd_eventCueScale();
     return scale.applying ? scale.fraction : 1.0f;
 }
 

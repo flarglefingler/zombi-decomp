@@ -1,3 +1,4 @@
+#include <cmath>
 #include <filesystem>
 #include <iomanip>
 #include <iostream>
@@ -12,8 +13,9 @@
 #include "anim/track_list.h"
 #include "bink/stream.h"
 #include "bink/startup.h"
-#include "k3d/event_modifier.h"
-#include "k3d/events.h"
+#include "eve/event_modifier.h"
+#include "eve/track_list.h"
+#include "eve/tracks/snapshot.h"
 #include "obj/game_object.h"
 #include "obj/object.h"
 #include "res/resource.h"
@@ -59,14 +61,14 @@ void tracks(const big::Library& lib, std::string_view name) {
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    const auto scriptTracks = k3d::parseEventScriptTracks(resource);
+    const auto scriptTracks = eve::parseEventScriptTracks(resource);
     for (const auto& track : scriptTracks) {
         size_t bytecode = 0;
         for (const auto& cue : track.cues) bytecode += cue.words.size();
         std::cout << name << " track " << track.trackIndex << " script object " << track.objectIndex
                   << " cues " << track.cues.size() << " words " << bytecode << "\n";
     }
-    const auto soundTracks = k3d::parseEventSoundTracks(resource, lib);
+    const auto soundTracks = eve::parseEventSoundTracks(resource, lib);
     for (const auto& track : soundTracks) {
         std::cout << name << " track " << track.trackIndex << " sound object " << track.objectIndex << "\n";
         for (const auto& cue : track.cues)
@@ -74,7 +76,7 @@ void tracks(const big::Library& lib, std::string_view name) {
                 std::cout << "  frame " << cue.frame << " type " << cue.slibType
                           << " sound " << lib.nameOf(cue.resourceKey) << "\n";
     }
-    const auto videoTracks = k3d::parseEventVideoTracks(resource, lib);
+    const auto videoTracks = eve::parseEventVideoTracks(resource, lib);
     for (const auto& track : videoTracks) {
         std::cout << name << " track " << track.trackIndex << " video object " << track.objectIndex << " full " << track.fullScreen
                   << " target " << lib.nameOf(track.targetKey) << " mode " << track.videoTarget << "\n";
@@ -90,7 +92,7 @@ void scriptCues(const big::Library& lib, std::string_view name) {
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    for (const auto& track : k3d::parseEventScriptTracks(resource)) {
+    for (const auto& track : eve::parseEventScriptTracks(resource)) {
         for (size_t i = 0; i < track.cues.size(); ++i) {
             const auto& cue = track.cues[i];
             if (cue.words.empty()) continue;
@@ -116,7 +118,7 @@ void eventTypes(const big::Library& lib, std::string_view name) {
     if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
-    const auto timeline = k3d::parseEventTimeline(res::Resource(std::move(*bytes)));
+    const auto timeline = eve::parseEventTimeline(res::Resource(std::move(*bytes)));
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     std::map<unsigned, std::pair<u32, u32>> counts;
     for (const auto& track : timeline->tracks) {
@@ -135,7 +137,7 @@ void eventAudit(const big::Library& lib, std::string_view name) {
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    const auto timeline = k3d::parseEventTimeline(resource);
+    const auto timeline = eve::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     std::map<std::pair<unsigned,unsigned>, size_t> trackFlags, cueFlags;
     std::map<std::pair<unsigned,unsigned>, size_t> channelTypes;
@@ -164,7 +166,7 @@ void eventHex(const big::Library& lib, std::string_view name, int typeFilter = -
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    const auto timeline = k3d::parseEventTimeline(resource);
+    const auto timeline = eve::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
     const auto data = resource.data();
     for (size_t i = 0; i < timeline->tracks.size(); ++i) {
@@ -189,6 +191,62 @@ void eventHex(const big::Library& lib, std::string_view name, int typeFilter = -
 
 // The full-screen worker's frames (0x6AF890) at a host clock: 1/60 s steps, one late update of
 // half a second (frames skipped), then 1/60 s steps until the last frame's time ends the clip
+// 0x842CB0 on synthetic keys (no shipped snapshot cue has m_snapFlags 0x10 or 0x20): two keyed
+// cues and the terminal one, their sources scale 2 at the origin and scale 4 turned a quarter about
+// Z at x = 10, ten frames apart. With 0x20 halfway the position, rotation and scale go half way
+// (x 5, 45 degrees, scale 3); without it the second cue's flag 0x10 copies its scale (4), and a cue
+// without 0x10 keeps the bound object's (1).
+void snapshotCheck() {
+    auto source = [](f32 scale, f32 quarterTurns, core::Vec3 position) {
+        const f32 angle = quarterTurns * 1.5707964f;
+        core::Mat4 m;
+        m.at(0, 0) = std::cos(angle) * scale; m.at(1, 0) = std::sin(angle) * scale;
+        m.at(0, 1) = -std::sin(angle) * scale; m.at(1, 1) = std::cos(angle) * scale;
+        m.at(2, 2) = scale;
+        m.at(0, 3) = position.x; m.at(1, 3) = position.y; m.at(2, 3) = position.z;
+        return m;
+    };
+    const core::Mat4 sources[2] = {source(2, 0, {0, 0, 0}), source(4, 1, {10, 0, 0})};
+    std::vector<eve::SnapshotCue> cues(3);
+    cues[0] = {true, 0, 0x4 | 0x8 | 0x10 | 0x20, std::nullopt};
+    cues[1] = {true, 10, 0x4 | 0x8 | 0x10, std::nullopt};
+    cues[2] = {false, 20, 0, std::nullopt};
+    const eve::SnapshotSource resolve = [&](size_t cue) -> std::optional<core::Mat4> {
+        if (cue < 2) return sources[cue];
+        return std::nullopt;
+    };
+    core::Mat4 target;
+    target.at(0, 3) = 5; target.at(1, 3) = 5; target.at(2, 3) = 5;
+    auto describe = [](const std::optional<mth::TrMatrix>& t, f32& scale, f32& degrees, core::Vec3& position) {
+        if (!t) return false;
+        const core::Mat4 m = eve::snapshotMatrix(*t);
+        scale = std::sqrt(m.at(0, 0) * m.at(0, 0) + m.at(1, 0) * m.at(1, 0) + m.at(2, 0) * m.at(2, 0));
+        degrees = std::atan2(m.at(1, 0), m.at(0, 0)) * 57.29578f;
+        position = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+        return true;
+    };
+    f32 halfScale = 0, halfAngle = 0, copyScale = 0, copyAngle = 0, keptScale = 0, keptAngle = 0;
+    core::Vec3 halfAt, copyAt, keptAt;
+    const bool half = describe(eve::snapshotTransform(cues, resolve, 0, target, 0.1f, 0.5f, true),
+                               halfScale, halfAngle, halfAt);
+    const bool copy = describe(eve::snapshotTransform(cues, resolve, 1, target, 0.1f, 0.0f, true),
+                               copyScale, copyAngle, copyAt);
+    cues[1].flags = 0x4 | 0x8;
+    const bool kept = describe(eve::snapshotTransform(cues, resolve, 1, target, 0.1f, 0.0f, true),
+                               keptScale, keptAngle, keptAt);
+    std::cout << std::fixed << std::setprecision(4)
+              << "snapshot between keys: position " << halfAt.x << ' ' << halfAt.y << ' ' << halfAt.z
+              << ", angle " << halfAngle << ", scale " << halfScale << '\n'
+              << "snapshot scale copied: position " << copyAt.x << ' ' << copyAt.y << ' ' << copyAt.z
+              << ", angle " << copyAngle << ", scale " << copyScale << '\n'
+              << "snapshot scale kept: angle " << keptAngle << ", scale " << keptScale << '\n';
+    auto near = [](f32 a, f32 b) { return std::fabs(a - b) < 1e-3f; };
+    if (!half || !near(halfAt.x, 5) || !near(halfAt.y, 0) || !near(halfAngle, 45) || !near(halfScale, 3) ||
+        !copy || !near(copyAt.x, 10) || !near(copyAngle, 90) || !near(copyScale, 4) ||
+        !kept || !near(keptAngle, 90) || !near(keptScale, 1))
+        throw std::runtime_error("EVE snapshot check failed");
+}
+
 void workerCheck(const big::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(name);
     if (!key) throw std::runtime_error("clip not found: " + std::string(name));
@@ -240,7 +298,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     world.setEventSound(&sound);
     obj::GameObject* object = world.load(key);
     if (!object) throw std::runtime_error("event object failed to load");
-    auto* event = dynamic_cast<k3d::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<eve::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
     if (!event) throw std::runtime_error("event object has no EVE component");
     event->playAll();
     for (int frame = 0; frame < 60; ++frame) {
@@ -274,7 +332,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
     if (sound) world.setEventSound(sound.get());
     obj::GameObject* object = world.load(key);
     if (!object) throw std::runtime_error("event object failed to load");
-    auto* event = dynamic_cast<k3d::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<eve::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
     if (!event) throw std::runtime_error("event object has no EVE component");
     for (const auto& binding : event->component().bindings)
         if (binding.type == 1 && binding.key) world.load(binding.key);
@@ -314,7 +372,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
 void eventBindings(const big::Library& lib, std::string_view name) {
     const u32 key = lib.keyByName(std::string(name) + ".eve");
     if (!key) throw std::runtime_error("event component not found: " + std::string(name));
-    const auto event = k3d::EventModifier::load(lib, key, 0);
+    const auto event = eve::EventModifier::load(lib, key, 0);
     for (const auto& binding : event->component().bindings) {
         std::cout << "binding " << binding.id << " type " << binding.type << " "
                   << lib.nameOf(binding.key);
@@ -408,9 +466,9 @@ void transportCheck(const big::Library& lib, std::string_view name) {
     auto bytes = lib.read(key);
     if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
     const res::Resource resource(std::move(*bytes));
-    const auto timeline = k3d::parseEventTimeline(resource);
+    const auto timeline = eve::parseEventTimeline(resource);
     if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
-    k3d::EventTransport transport(*timeline);
+    eve::EventTransport transport(*timeline);
     transport.playAll();
     struct Observation { int first = -1, last = -1, stop = -1; u32 applications = 0; };
     std::vector<Observation> seen(timeline->tracks.size());
@@ -454,12 +512,12 @@ void eventListsCheck(const big::Library& lib) {
                 }
             }
             if (!hasVideo) continue;
-            const auto timeline = k3d::parseEventTimeline(resource);
+            const auto timeline = eve::parseEventTimeline(resource);
             if (!timeline) throw std::runtime_error(entry.name + ": sequential event decoding failed");
-            const auto videos = k3d::parseEventVideoTracks(resource, lib);
+            const auto videos = eve::parseEventVideoTracks(resource, lib);
             if (videos.empty()) throw std::runtime_error(entry.name + ": sequential event decoding failed");
-            const auto sounds = k3d::parseEventSoundTracks(resource, lib);
-            const auto scripts = k3d::parseEventScriptTracks(resource);
+            const auto sounds = eve::parseEventSoundTracks(resource, lib);
+            const auto scripts = eve::parseEventScriptTracks(resource);
             size_t cues = 0;
             for (const auto& track : timeline->tracks) cues += track.cues.size();
             std::cout << entry.name << " tracks " << timeline->tracks.size() << " cues " << cues
@@ -516,7 +574,7 @@ void cinaListsCheck(const big::Library& lib) {
             if (!bytes)
                 throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
             const res::Resource resource(std::move(*bytes));
-            const auto timeline = k3d::parseEventTimeline(resource);
+            const auto timeline = eve::parseEventTimeline(resource);
             if (!timeline) throw std::runtime_error(entry.name + ": sequential CINA decoding failed");
             ++listFlags[timeline->flags];
             for (const auto& track : timeline->tracks) {
@@ -533,7 +591,7 @@ void cinaListsCheck(const big::Library& lib) {
                         const u16 cameraType = mark == 0xffff && cue.payloadSize >= 8
                             ? core::readU16(data.data() + cue.payload + 6) : mark;
                         ++cameraTypes[cameraType];
-                        if (cameraType == 1 && !k3d::eventCameraValue(resource, cue))
+                        if (cameraType == 1 && !eve::eventCameraValue(resource, cue))
                             throw std::runtime_error(entry.name + ": unsupported camera order");
                     }
                 }
@@ -560,7 +618,7 @@ void cinaUsers(const big::Library& lib, std::string_view name) {
             auto bytes = lib.read(entry.key);
             if (!bytes) continue;
             const res::Resource resource(std::move(*bytes));
-            const auto timeline = k3d::parseEventTimeline(resource);
+            const auto timeline = eve::parseEventTimeline(resource);
             if (!timeline) continue;
             const auto data = resource.data();
             for (size_t trackIndex = 0; trackIndex < timeline->tracks.size(); ++trackIndex) {
@@ -600,7 +658,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
                 if (name.size() >= 4 && name.substr(name.size() - 4) == ".bik") hasVideo = true;
             }
             if (!hasVideo && !all) continue;
-            auto modifier = k3d::EventModifier::load(lib, entry.key, 0);
+            auto modifier = eve::EventModifier::load(lib, entry.key, 0);
             std::cout << entry.name << " list " << lib.nameOf(modifier->component().trackListKey)
                       << " tracks " << modifier->component().timeline.tracks.size() << '\n';
             ++checked;
@@ -615,7 +673,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 5) {
-            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --worker-check clip.bik]\n";
+            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";
         return 2;
     }
     try {
@@ -638,6 +696,8 @@ int main(int argc, char** argv) {
             audioAudit(lib);
         } else if (argc == 4 && std::string_view(argv[2]) == "--worker-check") {
             workerCheck(lib, argv[3]);
+        } else if (argc == 3 && std::string_view(argv[2]) == "--snapshot-check") {
+            snapshotCheck();
         } else if (argc == 3 && std::string_view(argv[2]) == "--startup-check") {
             startupCheck(lib);
         } else if (argc == 4 && std::string_view(argv[2]) == "--tracks") {

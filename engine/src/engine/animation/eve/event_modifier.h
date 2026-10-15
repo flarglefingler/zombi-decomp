@@ -1,23 +1,21 @@
 #pragma once
 
 #include <memory>
-#include <optional>
-#include <unordered_map>
-#include <utility>
 #include <vector>
 
 #include "big/archive.h"
-#include "k3d/events.h"
-#include "mth/trmatrix.h"
+#include "eve/track_list.h"
+#include "eve/transport.h"
 #include "obj/modifier.h"
 
-namespace bink { class Player; struct Frame; }
-namespace snd { class System; }
-namespace anim { class TrackList; struct Signal; }
+namespace bink { struct Frame; }
+namespace obj { class GameObject; }
 
 // The PC's class-13 Events component (0x6C9C50). Every shipped .eve has its
 // TRE_ reference at data offset 0x12; the referenced list is loaded by 0x70C570.
-namespace k3d {
+namespace eve {
+
+class EventTrack;
 
 struct EventComponent {
     u32 trackListKey = 0;
@@ -41,6 +39,8 @@ struct EventVideoFrame {
     const bink::Frame* frame = nullptr;
 };
 
+// The event modifier: its list's transport and one track object per track (tracks/track.h),
+// which apply the cues the transport reaches
 class EventModifier final : public obj::Modifier {
 public:
     EventModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const EventComponent> file);
@@ -59,6 +59,7 @@ public:
     bool isTrackRunning(size_t track) const { return transport_.running(track); }
     u32 currentFrameNumber() const;
     EventTransport& transport() { return transport_; }
+    const EventTransport& transport() const { return transport_; }
     void callbacksSet(EventTransport::ApplyCue apply, EventTransport::StopTrack stop) {
         applyCue_ = std::move(apply);
         stopTrack_ = std::move(stop);
@@ -66,32 +67,18 @@ public:
     // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (zd_eventCueScale)
     void advance(f32 dt);
     std::vector<EventVideoFrame> videoFrames() const;
+    // The object a track is bound to (0x6FE970): the event's own for index 0xFFFF or without
+    // bindings; null for a binding that's gone
+    obj::GameObject* targetObject(size_t track) const;
 
 private:
-    struct NestedCina;
     std::shared_ptr<const EventComponent> file_;
     EventTransport transport_;
     EventTransport::ApplyCue applyCue_;
     EventTransport::StopTrack stopTrack_;
-    std::vector<u32> soundInstances_;
-    std::vector<std::unique_ptr<bink::Player>> videoPlayers_;
-    std::vector<f32> videoCueTimes_;
-    std::vector<std::unique_ptr<NestedCina>> nestedCina_;
-    std::vector<u32> animationKeys_;
-    std::vector<std::shared_ptr<const anim::TrackList>> animationLists_;
-    std::vector<u32> previousAnimationKeys_;
-    std::vector<std::shared_ptr<const anim::TrackList>> previousAnimationLists_;
-    std::vector<f32> animationTimes_;
-    std::vector<std::unordered_map<const anim::Signal*, u32>> animationSounds_;
+    std::vector<std::unique_ptr<EventTrack>> tracks_;
     void applyCue(size_t track, size_t cue, f32 fraction);
-    void applyCinaCue(NestedCina& nested, obj::GameObject& target, size_t track, size_t cue, f32 fraction);
     void stopTrack(size_t track);
-    // 0x842CB0: a snapshot track's (type 20) transform for its cue, null when its source or bone
-    // doesn't resolve; `interpolate` is 0x843DF0's flag-0x20 test
-    std::optional<mth::TrMatrix> snapshot(const EventTrackRef& ref, size_t cue, obj::GameObject& target,
-                                          bool interpolate) const;
-    size_t trackOf(const EventTrackRef& ref) const;
-    obj::GameObject* targetObject(size_t track) const;
 };
 
-}  // namespace k3d
+}  // namespace eve

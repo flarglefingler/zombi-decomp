@@ -734,13 +734,13 @@ std::vector<k3d::VisualItem> PlayerSession::visualItems() const { return objects
 std::vector<vfx::ParticleItem> PlayerSession::particleItems() const { return objects_.particleItems(); }
 std::vector<k3d::TrailItem> PlayerSession::trailItems() const { return objects_.trailItems(); }
 std::vector<const k3d::EffectModifier*> PlayerSession::effectItems() const { return objects_.effectItems(); }
-std::vector<k3d::EventVideoFrame> PlayerSession::eventVideoFrames() const { return objects_.eventVideoFrames(); }
+std::vector<eve::EventVideoFrame> PlayerSession::eventVideoFrames() const { return objects_.eventVideoFrames(); }
 
 bool PlayerSession::eventPlay(const big::Library& library, const std::string& object) {
     const u32 key = library.keyByName(object + ".obj");
     obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
     if (!o) return false;
-    auto* event = dynamic_cast<k3d::EventModifier*>(o->modifier(obj::kComponentEvents, 0));
+    auto* event = dynamic_cast<eve::EventModifier*>(o->modifier(obj::kComponentEvents, 0));
     if (!event) return false;
     o->zd_ControlApplySet(true);
     event->playAll();

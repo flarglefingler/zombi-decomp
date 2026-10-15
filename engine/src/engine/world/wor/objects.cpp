@@ -16,7 +16,7 @@
 #include "dyn/modifier.h"
 #include "k3d/light_modifier.h"
 #include "k3d/effect_modifier.h"
-#include "k3d/event_modifier.h"
+#include "eve/event_modifier.h"
 #include "k3d/trail.h"
 #include "k3d/visual/visual_modifier.h"
 #include "lyn/user_manager.h"
@@ -221,7 +221,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                 break;
             case obj::kComponentEvents:
                 try {
-                    o->modifierAdd(k3d::EventModifier::load(library_, ref.key, key));
+                    o->modifierAdd(eve::EventModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -1159,12 +1159,12 @@ std::vector<const k3d::EffectModifier*> Objects::effectItems() const {
     return items;
 }
 
-std::vector<k3d::EventVideoFrame> Objects::eventVideoFrames() const {
-    std::vector<k3d::EventVideoFrame> frames;
+std::vector<eve::EventVideoFrame> Objects::eventVideoFrames() const {
+    std::vector<eve::EventVideoFrame> frames;
     for (const auto& o : objects_) {
         if (o->destroyed) continue;
         for (const auto& m : o->modifiers()) {
-            const auto* event = dynamic_cast<const k3d::EventModifier*>(m.get());
+            const auto* event = dynamic_cast<const eve::EventModifier*>(m.get());
             if (!event) continue;
             auto active = event->videoFrames();
             frames.insert(frames.end(), active.begin(), active.end());

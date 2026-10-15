@@ -9,14 +9,6 @@
 // does with them is the renderer's trace (docs/deviations.md T82).
 namespace k3d {
 
-i64 EVE_IsTrackRunning(zd_MDF* event, i64 track);
-void EVE_PlayAll(zd_MDF* event);
-void EVE_PlayTrack(zd_MDF* event, i64 track);
-void EVE_StopAll(zd_MDF* event);
-void EVE_ReinitAll(zd_MDF* event);
-i64 EVE_GetCurrentFrameNumber(zd_MDF* event);
-void EVE_Skip(zd_MDF* event);
-
 // 603, exe 0x6BE560: the render's ratio (DAT_00D93F68 +4), the AI integer's low word
 void K3D_RatioSet(i64 ratio);
 // 2413, exe 0x6BE350 -> 0x479180: the screen's uncovered part cleared (+0x2E4: on unless both of

@@ -512,6 +512,8 @@ TEXTS=(
   # The full-screen Bink worker (0x6AF890) at a 60 Hz clock: one late update skips frames, the last
   # frame's time ends the clip
   "video_bink_worker|zd_bink --worker-check LOGO_UBI_ZOMBIU.bik"
+  # 0x842CB0 between keys (m_snapFlags 0x20) and copying a scale (0x10), on synthetic keys
+  "video_eve_snapshot|zd_bink --snapshot-check"
   "video_front_end_boot|zd_player --front-end-probe"
   "video_front_end_skip|zd_player --front-end-skip-probe"
   "video_front_end_start_music|zd_player --front-end-probe --front-end-frames 55 --sound"

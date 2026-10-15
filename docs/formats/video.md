@@ -518,7 +518,7 @@ matrices; a channel with one key holds it. Its search for the next keys stops
 once the next position and scale and the **first** rotation key are known
 (known-bugs.md #140), and a bone missing from the source's skeleton leaves the
 result unwritten for `0x843DF0` to set (#141). The 65 shipped snapshot cues use
-flags 4, `0xC` and `0xD` only: neither `0x10` nor `0x20` occurs.
+flags 4, `0xC` and `0xD` only: neither `0x10` nor `0x20` occurs. `zd_bink --snapshot-check` runs both on synthetic keys (`eve::snapshotTransform`): halfway between a scale-2 key at the origin and a scale-4 key turned a quarter at x = 10 the result is at x = 5, turned 45 degrees, scale 3; a cue without `0x20` copies its source's scale with `0x10` and keeps the bound object's without.
 
 The shipped `SND_Mus_StartScreen($91D).skm` has three items: the menu
 loop, `Mus_Menu_8bit_V3` and credits. `0x101A16C0` calls `0x101AEB30`
@@ -662,7 +662,7 @@ file order and calls their `+0x34` advance, generally `0x791060`. That advance
 applies the current cue through `+0x38`, moves at the serialized frame delay,
 loops at flag `0x200`, and calls `+0x54` to stop a completed track. `0x795490`
 seeks by cue and local time without executing passed cues. The last cue is a
-terminal marker. `k3d::EventTransport` keeps this common timing and exposes the
+terminal marker. `eve::EventTransport` keeps this common timing and exposes the
 per-type apply and stop callbacks; its sound, video, dialogue, camera, script,
 and world-action consumers are still being connected. `0x770B90` gives a
 running sound track special synchronization treatment, which must be retained

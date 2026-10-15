@@ -29,7 +29,7 @@
 #include "str/system.h"
 #include "str/layout.h"
 #include "obj/natives.h"
-#include "k3d/events.h"
+#include "eve/track_list.h"
 #include "wor/objects.h"
 #include "wor/world.h"
 
@@ -774,7 +774,7 @@ int main(int argc, char** argv) {
             // otherwise: a quarter turn at fraction 0.5 turns by an eighth
             obj::GameObject* turned = world.loadedObject(0x60006592u);
             const core::Mat4 before = turned->matrix;
-            auto& scale = k3d::zd_eventCueScale();
+            auto& scale = eve::zd_eventCueScale();
             scale = {true, 0.5f};
             obj::OBJ_RotateLocal(turned, 0, 0, 1.5707964f);
             const f32 eventCos = turned->matrix.at(0, 0) * before.at(0, 0) +

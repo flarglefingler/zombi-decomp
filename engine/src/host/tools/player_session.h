@@ -194,7 +194,7 @@ public:
     std::vector<vfx::ParticleItem> particleItems() const;
     std::vector<k3d::TrailItem> trailItems() const;
     std::vector<const k3d::EffectModifier*> effectItems() const;
-    std::vector<k3d::EventVideoFrame> eventVideoFrames() const;
+    std::vector<eve::EventVideoFrame> eventVideoFrames() const;
     // Inspection: EVE_PlayAll (0x772760) on a placed event object's class-13
     // modifier. The real campaign starts these through ActivatorEvent.
     bool eventPlay(const big::Library& library, const std::string& object);
