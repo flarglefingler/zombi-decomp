@@ -129,6 +129,13 @@ struct EventCameraValue {
 };
 std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, const EventCueRef& cue);
 
+// The key a position or rotation cue moves toward over its duration (0x83E2F0, 0x83FF60): none when
+// the cue holds its value (flag 0x10, the cinematics' camera cuts) or is off (2); the next cue unless
+// that one is off; cue zero for the last cue before the terminal one. A camera order picks its next
+// the same way but tests the next's flag 2 at the wrap too (0x845900, eventCameraNextKey).
+std::optional<size_t> eventNextKey(const EventTrackRef& track, size_t cue);
+std::optional<size_t> eventCameraNextKey(const EventTrackRef& track, size_t cue);
+
 // The per-instance transport behind the .eve modifier's +0x38 state array.
 // 0x6FF6B0 starts tracks whose serialized flags include 0x100; EVE_PlayAll
 // (0x772760) and EVE_PlayTrack (0x772920) set bit 0 of the corresponding

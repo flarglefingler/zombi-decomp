@@ -521,6 +521,9 @@ TEXTS=(
   "video_bunker_pose_start|zd_bink --event-pose-check CineEVT_BK_CBukBunker_DocPiqure 8"
   "video_bunker_pose_later|zd_bink --event-pose-check CineEVT_BK_CBukBunker_DocPiqure 100"
   "video_outro_pose_blend|zd_bink --event-pose-check CineEVT_Outro_EvacFinal 575"
+  # The rebirth wake-up's camera holds each of its four shots (cue flag 0x10, 0x83E2F0/0x83FF60)
+  # and cuts at event frames 50, 90 and 130 (60 Hz): sampled on both sides of each cut
+  "video_rebirth_camera_cuts|zd_bink --cina-play-check CineEVT_RTC_Rebirth_FirstSurvival 1,49,51,89,91,129,131,190"
   "fire_check|zd_fire --check"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"

@@ -79,7 +79,8 @@ version 1, interpolation version 2, and linear type-1 channels, as read by
 `0x83AF50` does and applies the camera's position, degree rotation and focal
 via `0x845900`/`0x6FE7E0`/`0xB629A0`. `0x844ED0` supplies the identity base
 matrix for these zero-flag orders. The position (`0x83DD10`) reads three floats
-per key and linearly interpolates until its terminal key. Quaternion rotation
+per key and interpolates toward the key `0x83E2F0` picks (Key-to-key transitions
+below). Quaternion rotation
 (`0x83FBB0`) uses the shortest-arc slerp and normalisation at
 `0xBB5810`/`0xBB5AA0`, then the 3×3 from `0xBB5C90`. The scale order
 (`0x840630`) interpolates all nine matrix entries. With the shipped zero
@@ -123,6 +124,36 @@ The `video_outro_pose` change is exactly that camera: at frame 1 its position
 becomes (−215.8424, −127.2400, −20.8536) from track 11's first order, where
 the previous capture kept the `.obj` initial (−187.3324, −52.0429, 9.2962).
 An unknown serialized variant fails rather than scanning for a plausible header.
+
+**Key-to-key transitions (2026-10-14).** A position or quaternion cue moves toward
+the key its track's accessor picks (`0x83E2F0`, `0x83FF60`; `0x8409D0` for scale):
+none when the cue has flag `0x10` (it holds its value for its whole duration) or
+`2` (off), the next cue unless that one is off, and cue zero's value from the last
+cue before the terminal one. The fraction is the cue time over its duration (flag
+`0x100` eases it through `0x83CD40`); positions take the current value below
+`1e-7` and the next above `0.9999999`, quaternions below `0.0001` and above
+`0.9999` (`0x83FBB0`, slerp `0xBB57D0`). A position cue with flag `0x20` stores a
+spline before its value (type, control count, controls) and follows `0x858630`
+from its value to the next: type 2 is the cubic Bézier `a·(1−t)³ + c0·3t(1−t)² +
+c1·3t²(1−t) + b·t³`, type 1 the quadratic `a·(1−t)² + c0·2t(1−t) + b·t²`. The 202
+shipped spline cues (the rats', the Safe House sleep's, the zombie closet's and
+the nurse's RTCs) are of types 1 and 2 and end with the value the cue before them
+holds. A camera order (`0x845900`) holds when its cue has `0x10` or the next (cue
+zero after the last active one) has `2`. The Euler track (`0x83F8B0`) has no such
+test: it takes the next cue before the last active one, the current values below
+`0.0001` and the next's above `0.9999`, and between them each channel by its kind
+(`0x6FE7E0`: 1 linear, 2 held, 3 the cubic `0x6FE890` with the channel's two
+parameters, five shipped channels). All three transform tracks place their keys in a base (vt+`0x58`,
+`0x78B970`): the bound object's initial transform for track flag `0x400`, the
+event object's for `0x8000` (seven tracks of the shelter RTCs), else the identity
+(a cue's `0x8000`, a bone's or an object's transform, has no shipped use, T141).
+The cinematics' camera cuts are these holds: the rebirth wake-up's
+`CineCam_Rebirth` has a position track (type 2) and a quaternion track (type 3)
+keyed at frames 0, 50, 90 and 130, each key flagged `0x10`, so it holds four shots
+and cuts three times. 297 shipped tracks have hold keys. The parent lists' 24
+type-3 tracks run through the same `0x83FBB0` as CINA's (vtable `0xCA7910`
++`0x38`); the host had applied none of them. The `video_rebirth_camera_cuts` text
+case samples the wake-up's bound objects on both sides of each cut.
 
 The Bunker injection and evacuation lists use type-17 animation tracks.
 `0x841DB0` reads the 17-byte cue, and `0x841F30` evaluates its named `.trl`

@@ -235,9 +235,17 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     std::cout << name << " sound instances " << sound.instanceCount() << '\n';
 }
 
+// Plays an event object from frame 0 at 60 Hz and prints its bound objects at each listed frame
+// ("N" or "N,M,..." ascending).
 void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dataDir,
-                       std::string_view name, int frames,
+                       std::string_view name, std::string_view frameList,
                        bool skeletons = false, bool sounds = false) {
+    std::vector<int> samples;
+    for (size_t at = 0; at <= frameList.size();) {
+        const size_t comma = std::min(frameList.find(',', at), frameList.size());
+        samples.push_back(std::stoi(std::string(frameList.substr(at, comma - at))));
+        at = comma + 1;
+    }
     const u32 key = lib.keyByName(std::string(name) + ".obj");
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
@@ -252,12 +260,14 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
     for (const auto& binding : event->component().bindings)
         if (binding.type == 1 && binding.key) world.load(binding.key);
     event->playAll();
-    for (int frame = 0; frame < frames; ++frame) {
+    int frame = 0;
+    for (const int frames : samples) {
+    for (; frame < frames; ++frame) {
         event->advance(1.0f / 60.0f);
         if (sound) sound->update(1.0f / 60.0f);
     }
     if (sound) std::cout << name << " frame " << frames << " sound instances " << sound->instanceCount() << '\n';
-    if (sounds && !skeletons) return;
+    if (sounds && !skeletons) continue;
     for (const auto& binding : event->component().bindings) {
         obj::GameObject* target = world.loadedObject(binding.key);
         if (!target) continue;
@@ -278,6 +288,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
                       << " root " << owner.at(0,3) << ' ' << owner.at(1,3) << ' ' << owner.at(2,3)
                       << " axes " << owner.at(0,0) << ' ' << owner.at(1,0) << ' ' << owner.at(2,0) << '\n';
         }
+    }
     }
 }
 
@@ -621,11 +632,11 @@ int main(int argc, char** argv) {
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-play-check") {
             eventPlaybackCheck(lib, argv[1], argv[3]);
         } else if (argc == 5 && std::string_view(argv[2]) == "--cina-play-check") {
-            cinaPlaybackCheck(lib, argv[1], argv[3], std::stoi(argv[4]));
+            cinaPlaybackCheck(lib, argv[1], argv[3], argv[4]);
         } else if (argc == 5 && std::string_view(argv[2]) == "--event-pose-check") {
-            cinaPlaybackCheck(lib, argv[1], argv[3], std::stoi(argv[4]), true);
+            cinaPlaybackCheck(lib, argv[1], argv[3], argv[4], true);
         } else if (argc == 5 && std::string_view(argv[2]) == "--event-sound-check") {
-            cinaPlaybackCheck(lib, argv[1], argv[3], std::stoi(argv[4]), false, true);
+            cinaPlaybackCheck(lib, argv[1], argv[3], argv[4], false, true);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-bindings") {
             eventBindings(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--animation-signals") {
