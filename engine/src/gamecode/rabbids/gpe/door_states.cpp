@@ -11,6 +11,7 @@
 #include "rabbids/gpe/door.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/paf.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/class_registration.h"
@@ -192,13 +193,23 @@ void Door::openingUpdate(f32 dt) {
         if (smashing && zone_ && hitEnemies_) {
             // A burst door's hits (+0x65D: set only when the zombies' blows burst it, not by the
             // player's bash) on the human puppets whose body zone is in the door's (0x10049530:
-            // their first rabbids::HumanPuppet, hash 0xFF9082F9), 0x10010780 with the door's
-            // m_damageToPlayerOnZombiSmashing, then +0x65D cleared. [I] Not mirrored yet: the query
-            // runs and the hit isn't sent
+            // their first rabbids::HumanPuppet, hash 0xFF9082F9): a default body part (0x1001D380(0)),
+            // then 0x10010780(the found object's modifier of rank 0, paf 0x8020, the offset from
+            // the door to the puppet, the door's m_damageToPlayerOnZombiSmashing, impulse 0, the
+            // door as sender, the door's position, weapon type -1, 0, 0), +0x65D cleared after each
             ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
             ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
             zd_OBJ* found[8] = {};
-            ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
+            const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
+            for (i64 i = 0; i < n && i < 8; i++) {
+                const HumanPuppet* human = instanceOf<HumanPuppet>(found[i]);
+                if (!human) continue;
+                zd_MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
+                const core::Vec3 h = human->object->zd_PosGet(), d = object->zd_PosGet();
+                const core::Vec3 off{h.x - d.x, h.y - d.y, h.z - d.z};
+                zd_PafSend(target, 0x8020, off, damageToPlayer_, 0.0f, this, d, -1, 0, 0, zd_PafBodyPart{}, nullptr);
+                hitEnemies_ = false;
+            }
         }
         const core::Vec3 turnedY = rotateCW(y, direction_ * step, axis_);  // 0x103016D0
         object->zd_SightBankingSet(&turnedY, &axis_);                        // vt+0x30

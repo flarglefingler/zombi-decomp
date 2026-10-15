@@ -349,6 +349,9 @@ TEXTS=(
   # the bathroom door opened (E) on the roamer while it bashes it: Opening's enter (0x10155140) hits the enemy on the
   # swing side (paf 0x8020, impulse 40, weapon 6): its pushed reaction (0x80025) knocks it back from the door
   "door_push_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --input 2300~.;2~E;200~. --every 60 --zombie Roaming_00 --omniscient Roaming_00 --doors --melee --interact"
+  # the roamer bursts the bathroom door open onto the player standing in its zone: the smash's hits (0x10154A90 with
+  # +0x65D) on the human puppets, paf 0x8020 with m_damageToPlayerOnZombiSmashing (5): 100 -> 95
+  "door_burst_player|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.6,-14.278,60.92,180 --input 2600~. --every 60 --zombie Roaming_00 --omniscient Roaming_00 --doors --melee"
   # a barricade (gpe/doors.md 11.1): the Safe House door's front plank slot, Q without the hammer ("Need hammer"), with it
   # and no plank ("Need planks"), then with a plank: nailed (the plank taken, GPE_Door_BarricadeOn_Gen); the subway's
   # roamer then bashes its own door nailed on both sides: it bursts 24 s later than zombie_door_bash (2 x m_Overtime)
