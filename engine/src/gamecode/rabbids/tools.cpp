@@ -42,6 +42,7 @@
 #include "rabbids/paf.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/player/human_puppet_third/human_puppet_third.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
@@ -581,6 +582,15 @@ public:
             out.drcRendered = w->drcRainRendered();
             out.drcActiveLayers = w->drcRainActiveLayers();
             out.drcScale = w->drcRainScale();
+            const PlayerManager* pm = PlayerManager::instance();
+            const zd_Player* p0 = pm ? pm->player(0) : nullptr;
+            if (const auto* third = p0 && p0->actor ? dynamic_cast<const HumanPuppetThird*>(p0->actor->puppet()) : nullptr) {
+                out.thirdFxRunning = 0;
+                for (i32 i = 0; i < 3; i++) {
+                    if (third->fxItemRunning(i)) out.thirdFxRunning |= 1 << i;
+                    out.thirdFxKept[i] = i32(third->fxItemEffects(i));
+                }
+            }
         }
         return out;
     }

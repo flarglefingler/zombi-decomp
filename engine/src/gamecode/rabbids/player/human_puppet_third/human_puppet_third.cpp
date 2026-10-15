@@ -24,7 +24,7 @@ constexpr i64 kSkeleton = 6, kDyn = 0x15;
 HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
     // 0x1007CF00 (over 0x10071860) and the registration's fields (0x10084230). [I] Of its own
     // fields only what the mirrored parts read: m_CompassRose (+0x548, which nothing of this class
-    // reads), m_RushAction_Start_Coeff, m_AimWeaponTarget and m_FXItemsList's effects aren't kept
+    // reads), m_RushAction_Start_Coeff and m_AimWeaponTarget aren't kept
     weaponFieldsRead(puppet.base("rabbids::Puppet"));
     ragdollFieldRead(puppet.base("rabbids::Puppet"));
     footstepEffectLoad(puppet.base("rabbids::Puppet"));
@@ -49,6 +49,16 @@ HumanPuppetThird::HumanPuppetThird(const reflx::View& puppet) {
     aimingBlendSpeedHead_ = t.f("m_Aiming_BlendSpeed_Head");
     steering_.load(puppet.structField("m_Steering"));
     softCol_.load(puppet.structField("m_SoftCol"));
+    // m_FXItemsList (+0x5F0): its three items' channel (mat) and spawners {obj, bone, autokill}
+    for (size_t i = 0; i < fxItems_.size() && i < puppet.arraySize("m_FXItemsList"); i++) {
+        const reflx::View item = puppet.element("m_FXItemsList", i);
+        fxItems_[i].channel = item.i32Field("mat").value_or(0);
+        for (size_t s = 0; s < item.arraySize("m_EffectSpawners"); s++) {
+            const reflx::View sp = item.element("m_EffectSpawners", s);
+            fxItems_[i].spawners.push_back({sp.keyField("obj").value_or(0), u32(sp.i32Field("bone").value_or(0)),
+                                            sp.boolField("autokill").value_or(false)});
+        }
+    }
     user_.puppet = this;
 }
 

@@ -6,6 +6,7 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
 #include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/player/human_puppet_third/human_puppet_third.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/tuning.h"
@@ -226,8 +227,20 @@ void PlayableActor::zd_Update(f32 dt) {
     // command resolved into the puppet's target. [I] The others aren't mirrored
     setupPuppets();
     headshotBloodUpdate();
+    waterCurtainUpdate();  // 0x100E5300's end
     spitScreenUpdate();  // 0x100E2EE0
     commandResolve();
+}
+
+void PlayableActor::waterCurtainUpdate() {
+    // 0x100E5300's end
+    HumanPuppet* p = puppet();
+    auto* third = p ? dynamic_cast<HumanPuppetThird*>(p->puppetOfKind(2)) : nullptr;
+    if (!third || underWaterCurtain() == third->fxItemRunning(2)) return;
+    if (underWaterCurtain())
+        third->fxItemStart(2);
+    else
+        third->fxItemStop(2);
 }
 
 void PlayableActor::placed() {
