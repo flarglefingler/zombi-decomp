@@ -362,9 +362,22 @@ TEXTS=(
   # mashing (application 30, mode 4), filled by E pressed again and again (retail's, plan.md check 17; clicks in its
   # area fill it too, the render below); the gauge's top, the wait, the success: the planks off, the door opens
   "player_barricade_remove|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --interact --drc --sound --hud"
+  # the same removal with the mouse moved while the mashing lets it go (the pointer's "+" shown): once the mashing
+  # closes the minimap is back and its manager part (0x101CF790, type 0xB) turns the GamePad screen off the next
+  # frame, so views 2 and 3 (and the "+" on view 3) leave the TV with the mouse held again
+  "player_barricade_remove_display|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;6~Q;150~.;3~pointer=0.45,0.5~2,1;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;100~pointer=0.5,0.5~1,1;200~. --every 6000 --drc --displays --mouse"
+  # the crossbow's scope (application 7) closed, then the barricade's removal: the scope's close takes its camera out
+  # of slot 1 at once (0x102ACBB0 -> 0x101D7EE0), so the minimap keeps none to give back and the mashing's views
+  # (2 and 3) show, the removal's front shot on the TV
+  "scope_then_barricade_remove|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --give WPN_Crossbow_Entity,1,9 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;80~RMB+Space;1~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
   # the bar removed: E ("REMOVE BAR"), teleported to POS_AnimeRemoveBarF($DAD)_1, 0x1000038 in the third person,
   # the mashing (application 30, mode 5) filled by E, 0x1000039, the bar hidden and switched off, "OPEN"
   "player_door_bar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --input 60~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 60 --interact --doors --drc --sound"
+  # the scope (application 7) closed, then the SUB's door bar removed (mode 5): with the scope's camera out of
+  # slot 1 at its close (0x102ACBB0) the bar's mashing shows on views 2 and 3, and the minimap's manager part
+  # turns the screen off the frame after the mashing closes
+  "scope_then_door_bar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --give WPN_Crossbow_Entity,1,9 --input 60~.;80~RMB+Space;1~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
+  "scope_remington_then_door_bar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;1~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
   "zombie_door_bash_barricaded|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --give-item 511,1 --give-item 519,1 --input 60~.;6~Q;4200~. --every 600 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
   "zombie_crawl_vent|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00"
   "zombie_crawl_shin|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100,150,1,1,3,1,1 --input 900~. --every 30 --melee --gore"
@@ -480,6 +493,15 @@ TEXTS=(
   "inventory_quest_items|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
   "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
   "inventory_mouse_hold|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
+  # Tab after a loot: the loot's end (282) signals the first person (list 9001) on the third-person puppet, which the
+  # swap back leaves off with that signal in its kit; at the backpack's kneel the puppet is the actor's again, its
+  # signals ignored in the update it takes over in (0x10071CC0, +0x2F4) and its kit run in that pass (0x601010):
+  # the kneel's camera stays in the third person (the anim line's cam offset), not back at the eye
+  "inventory_backpack_after_loot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --teleport 0.5,4.318,-20.2,60.932,-90 --input 60~.;6~E;150~.;1~Tab;60~.;1~Tab;150~. --every 10 --drc --anim"
+  # the SUB's dead body looted with the roamer placed behind: its punch's prepare takes the puncher slot, which closes the
+  # loot screen (0x101FD4B0 -> 0x102ACC70(0, 0), no exit), and its punch's paf starts the third-person hit, behaviour 7
+  # (0x100E16D0), which aborts the loot's interaction: the kneel ends (34 gone from frame 642), no stuck kneel
+  "loot_body_punched|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -25.2,-12.6,60.95,270 --profile rebirth --give-item 520,1 --give-item 532,1 --zplace Roaming_00,-25.2,-8.5,60.95,270 --input 60~.;6~E;700~. --every 20 --drc --interact --melee"
   "inventory_backpack_displays|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 100 --drc --displays"
   "inventory_touch|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;3~pointer=0.46,0.51;2~LMB~pointer=0.46,0.51;3~LMB~pointer=0.5,0.52~5,1;2~pointer=0.5,0.52;20~pointer=0.5,0.52 --every 100 --mouse"
   # the drag and drop with the mouse (inventory.md 9.4, *The drag and drop*): the torch to an empty slot, the ammunition

@@ -162,6 +162,11 @@ public:
     // player 2's +0x674 and player 7's dps_application_minimap shown), so an application's elements
     // (the scanner's, …) go when the minimap comes back
     void minimapActiveSet(bool on);
+    // The minimap's manager part: the base's 0x101CF790, which the switch runs on every present
+    // application's instance, for its type 0xB: while on, its game player's (+0x98, the base's on
+    // takes the game player 0) GamePad screen off (0x1019A8E0(0)). So an application that showed it
+    // (the mashing's, …) leaves it on only until the minimap is back
+    void minimapManagerUpdate();
     // The manager's FIRe elements (0x102AB360's end, vt+0x58 on their players)
     i32 backpackElement() const { return elements_[kBackpack]; }      // +0x698: dps_application_backpack
     i32 allItemsElement() const { return elements_[kAllItems]; }      // +0x674
