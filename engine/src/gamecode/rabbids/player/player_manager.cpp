@@ -514,8 +514,9 @@ bool PlayerManager::createPlayer() {
     player_.controller = this;
     player_.actor = actor;
     actor->setPlayer(&player_);
-    // 0x100E2BD0: the actor's inventory, puppets, and front-kick weapon.
-    actor->inventoryCreate();
+    // 0x100E2BD0: the actor's puppets and front-kick weapon. (Its inventory is made at the
+    // spawn, spawn() below: 0x100E2BD0 is the actor's vt+0x58, which 0x102DC6D0 runs at the
+    // placement, so PA+0xDB0 is 0 until then and the GamePad's applications wait for it.)
     actor->setupPuppets();
     // The no-camera setup above copies an unplaced third-person puppet. Apply
     // its outfit before placement, so 0x63D960 leaves its parts in sector 0.
@@ -572,6 +573,12 @@ void PlayerManager::spawn(const core::Mat4& start) {
     // inventory part, docs/gameplay/inventory.md 3.1) before the placement (0x1025C850). [I] The
     // viewer's teleport spawns again: only the first applies it
     const bool first = !spawned_;
+    // 0x100E2BD0's start: the inventory (+0xDB0) made here, at the spawn, and the save's state
+    // loaded into it in the same call: the quest items' readiness (0x10210C10, which waits for
+    // +0xDB0) can only run after the load, so its backpack's slots in use (0x10211BA0 ->
+    // 0x101F9E80) override the state's nb_slot (a reborn survivor's 10). [I] The puppets and the
+    // front kick are made earlier, at the actor's creation (createPlayer, T71 (6))
+    if (first) actor_->inventoryCreate();
     if (first && hasInventoryState_) actor_->inventoryLoad(inventoryState_);
     if (HumanPuppet* p = actor_->puppet()) p->setMatrix(m);
     // The actor's object there too, the puppet's position and the fall's reference kept

@@ -65,11 +65,15 @@ def main():
         assert re.search(r"player zombie spawned at -11\.000 -14\.278 60\.91\d, fake 0, loot 1", result)
         assert "player zombie loot handed over" in result
         assert re.search(r"inventory .*3:101 9/20", result), "old reserve ammunition not handed over"
-        assert re.search(r"inventory .*0:503 1/99 1:6 -1/-1 2:1 6/13", result), "rebirth loadout absent"
+        # 0x101BB790 -> 0x101BDDF0: the reborn torch's count and maximum 99 (the template's 1 of 1)
+        assert re.search(r"inventory .*0:503 99/99 1:6 -1/-1 2:1 6/13", result), "rebirth loadout absent"
 
         profile = read_save(folder, "ZombiU_data_0", 2)
         read_save(folder, "ZombiU_info_0", 2)
         player = child(profile, "player")
+        torch = child(child(child(player, "state"), "inventoryLayout"), "items").children[0]
+        assert (value(torch, "type"), value(torch, "count"), value(torch, "countMax")) == (503, 99, 99), \
+            "the saved reborn torch isn't full"
         assert character(child(child(player, "state"), "character")) == (12, 2, 19), "next survivor not casual woman"
         assert value(child(child(player, "state"), "character"), "name") == 1
         zombie = child(player, "lastZombie")
@@ -85,7 +89,7 @@ def main():
         continued = run(folder, "--continue", "0", "--input", "30 .", "--flow", "--inventory")
         assert "save: continued slot 0" in continued
         assert "player zombie spawned at -11.000 -14.278" in continued
-        assert "0:503 1/99 1:6 -1/-1 2:1 6/13" in continued
+        assert "0:503 99/99 1:6 -1/-1 2:1 6/13" in continued
         print("ok  fresh-process continue restores the new survivor and the old zombie")
 
         # The Prepper pad's level is the player's DRC_Level, outside the player state that the
@@ -93,16 +97,24 @@ def main():
         # back): a Continue after a death's rebirth keeps it, so Tab and C work for the survivor
         pad = folder / "pad"
         pad.mkdir()
-        run(pad, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "-11,-14.278,60.92,180",
-            "--give-item", "532,1,20", "--give-item", "520,1,20", "--paf", "0x1008001,1000,6",
-            "--paf-count", "1", "--input", "700 .;2 Enter;1500 .", "--every", "300")
+        reborn = run(pad, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "-11,-14.278,60.92,180",
+                     "--give-item", "532,1,20", "--give-item", "520,1,20", "--paf", "0x1008001,1000,6",
+                     "--paf-count", "1", "--input", "700 .;2 Enter;1500 .", "--every", "300", "--inventory")
         assert value(child(read_save(pad, "ZombiU_data_0", 2), "player"), "DRC_Level") == 2, "pad level not saved"
+        # The backpack (quest items, kept through the rebirth) sizes the reborn survivor's slots: the
+        # actor's spawn (0x100E2BD0) makes the Inventory and loads the state's nb_slot 10, and only then
+        # can the quest items' readiness (0x10210C10, waiting on PA+0xDB0) run 0x10211BA0 -> 0x101F9E80
+        rebirth_line = re.findall(r"inventory nb (\d+) .*0:503 99/99 1:6 -1/-1 2:1 6/13", reborn)
+        assert rebirth_line and set(rebirth_line) == {"14"}, f"reborn backpack's slots: {rebirth_line}"
         resumed = run(pad, "--continue", "0", "--input", "1500 .;150 C;100 .;1 Tab;300 .", "--every", "300",
-                      "--drc", "--scanner")
+                      "--drc", "--scanner", "--inventory")
+        assert re.search(r"inventory nb 14 ", resumed) and not re.search(r"inventory nb 10 ", resumed), \
+            "the continued survivor's backpack doesn't give 14 slots"
         assert re.search(r"drc ready 1 current 11 level 2 ", resumed), "pad level not restored by the continue"
         assert "scanner opened" in resumed, "C didn't raise the scanner after the continue"
         assert re.search(r"drc ready 1 current 12 level 2 .* 0x43 1 ", resumed), "Tab didn't open the backpack"
-        print("ok  the pad's level survives the rebirth and a continue: the scanner and the backpack open")
+        print("ok  the pad's level and the backpack's 14 slots survive the rebirth and a continue: "
+              "the scanner and the backpack open")
 
         # 0x102D93A0 destroys the previous actor before each new actor request.
         # A single rebirth can pass while a retained PlayerManager spawn flag
@@ -114,7 +126,7 @@ def main():
                       "--paf", "0x400000,1000,8", "--paf-count", "5",
                       "--input", "700 .;2 Enter;500 .;2 Enter;500 .;2 Enter;400 .;2 Enter;700 .",
                       "--every", "1000", "--inventory")
-        loadouts = re.findall(r"inventory nb 10 .*0:503 1/99 1:6 -1/-1 2:1 6/13", session)
+        loadouts = re.findall(r"inventory nb 10 .*0:503 99/99 1:6 -1/-1 2:1 6/13", session)
         assert len(loadouts) >= 4, f"later rebirths lost the torch, bat or Browning: {len(loadouts)}"
         print("ok  four consecutive rebirths retain the torch, bat and loaded Browning")
 
