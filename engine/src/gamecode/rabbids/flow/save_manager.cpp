@@ -120,6 +120,20 @@ Node flagNode(const char* className, u32 key, const char* name, bool value) {
     return n;
 }
 
+// 0x101BDDF0 (on the save manager, after 0x101BB790's 0x101BAFB0): every item of the player
+// state's inventory layout (+0xB9C, count +0xBA0, 0xC bytes {type, count, countMax}) that is a
+// torch, 0x1F7 (on) or 0x1F6 (off), gets count and countMax 99: a new survivor's torch is full
+void zd_RebirthTorchesFill(Node& state) {
+    Node* items = find(objectField(state, "inventoryLayout", "rabbids_save::InventoryLayout"), "items");
+    if (!items) return;
+    for (Node& item : items->children) {
+        const i32 type = viewOf(item).i32Field("type").value_or(-1);
+        if (type != 0x1F7 && type != 0x1F6) continue;
+        setI32(item, "countMax", 99);
+        setI32(item, "count", 99);
+    }
+}
+
 void note(const char* message) {
     zd_FlowEvent e{zd_FlowEvent::kNote};
     std::snprintf(e.text, sizeof(e.text), "%s", message);
@@ -258,6 +272,9 @@ bool SaveManager::zd_TestProfileSelect(bool rebirth) {
         Node& state = field(player, "state", 0x20);
         state.children = {rebirthState_};
         field(state.children.front(), "character", 0x20).children = {currentDna};
+        // 0x101BB790 runs 0x101BDDF0 right after the state's copy: the fixture's torch is the
+        // reborn survivor's, full (99 of 99), not the template's 1
+        zd_RebirthTorchesFill(state.children.front());
         treeRead();
     }
     return true;
@@ -652,6 +669,7 @@ void SaveManager::rebirth(bool useRebirthState) {
     if (!replacement || !replacement->hash) return;
     field(player, "state", 0x20).children = {*replacement};
     Node& state = objectField(player, "state", "rabbids_save::PlayerState");
+    zd_RebirthTorchesFill(state);  // 0x101BDDF0
     setBool(state, "newCharacter", true);
     if (PlayerManager* pm = PlayerManager::instance()) {
         const PlayerManager::Survivor selected = pm->survivorNext(current, usedCharacters_);

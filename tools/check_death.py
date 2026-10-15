@@ -65,11 +65,15 @@ def main():
         assert re.search(r"player zombie spawned at -11\.000 -14\.278 60\.91\d, fake 0, loot 1", result)
         assert "player zombie loot handed over" in result
         assert re.search(r"inventory .*3:101 9/20", result), "old reserve ammunition not handed over"
-        assert re.search(r"inventory .*0:503 1/99 1:6 -1/-1 2:1 6/13", result), "rebirth loadout absent"
+        # 0x101BB790 -> 0x101BDDF0: the reborn torch's count and maximum 99 (the template's 1 of 1)
+        assert re.search(r"inventory .*0:503 99/99 1:6 -1/-1 2:1 6/13", result), "rebirth loadout absent"
 
         profile = read_save(folder, "ZombiU_data_0", 2)
         read_save(folder, "ZombiU_info_0", 2)
         player = child(profile, "player")
+        torch = child(child(child(player, "state"), "inventoryLayout"), "items").children[0]
+        assert (value(torch, "type"), value(torch, "count"), value(torch, "countMax")) == (503, 99, 99), \
+            "the saved reborn torch isn't full"
         assert character(child(child(player, "state"), "character")) == (12, 2, 19), "next survivor not casual woman"
         assert value(child(child(player, "state"), "character"), "name") == 1
         zombie = child(player, "lastZombie")
@@ -85,7 +89,7 @@ def main():
         continued = run(folder, "--continue", "0", "--input", "30 .", "--flow", "--inventory")
         assert "save: continued slot 0" in continued
         assert "player zombie spawned at -11.000 -14.278" in continued
-        assert "0:503 1/99 1:6 -1/-1 2:1 6/13" in continued
+        assert "0:503 99/99 1:6 -1/-1 2:1 6/13" in continued
         print("ok  fresh-process continue restores the new survivor and the old zombie")
 
         # The Prepper pad's level is the player's DRC_Level, outside the player state that the
@@ -114,7 +118,7 @@ def main():
                       "--paf", "0x400000,1000,8", "--paf-count", "5",
                       "--input", "700 .;2 Enter;500 .;2 Enter;500 .;2 Enter;400 .;2 Enter;700 .",
                       "--every", "1000", "--inventory")
-        loadouts = re.findall(r"inventory nb 10 .*0:503 1/99 1:6 -1/-1 2:1 6/13", session)
+        loadouts = re.findall(r"inventory nb 10 .*0:503 99/99 1:6 -1/-1 2:1 6/13", session)
         assert len(loadouts) >= 4, f"later rebirths lost the torch, bat or Browning: {len(loadouts)}"
         print("ok  four consecutive rebirths retain the torch, bat and loaded Browning")
 
