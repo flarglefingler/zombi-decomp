@@ -89,6 +89,10 @@ RENDERS=(
   "safehouse_play||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 30~W;30~.~20,0"
   "safehouse_card_door_half|ZD_DEBUG_VIEW=3 ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-start -36.5,-15.535,60.941,0 --play-give-item 523,1 --play-input 30~.;2~E;28~. --play-camera -36.5,-18.2,62.3,65,-5"
   "safehouse_vault_arms||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 20~.;128~W;2~W+E;53~."
+  # CP02: before the generator, CineEVT_M01_LumOff (GPE_Generator's custom bits 0) has switched its targets' lights,
+  # self-illuminated meshes and flares off: the retail reference before the survival kit's pickup, the workbench's
+  # tube and the desk lamp lit, the restroom sign and the monitors dark
+  "safehouse_generator_off|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-input 240~. --play-camera -83.7,-5.5,59.5,80,3"
   "palace_ladder_unfold||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -288.54,30.2,3.5,270 --play-input 10~.;1~.~0,300;20~.;2~E;70~."
   "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
   "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontSwampSAS2 --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
@@ -153,6 +157,9 @@ RENDERS=(
   "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
   "scanner_pad_turn_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;40~c;10~c~40,0;60~c"
+  # the supermarket Prepper door's red lamp while the scanner hacks it (rabbids::SynchronizedBlink, docs/gameplay/
+  # scanner.md 5): the camera beside it at the blink's dark end
+  "door_hack_blink_tv||--wog M02_SupermarketSAS1 --play --play-torch-full --play-teleport 0.3,-130.0,61.0,-4.2,90 --play-drc-level 2 --play-input 60~.;40~c;3~c~0,-10;91~c --play-camera -129.5,63.2,-2.1,90,-10"
   "inventory_loot_popup||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 30~.;40~E;20~."
   "inventory_pickup_highlight||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~."
   "inventory_pickup_gone||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~.;40~E;30~."
@@ -204,6 +211,9 @@ RENDERS=(
   # hang from their hooks' keyframed bodies by the joints other objects' files name, 0x7C2DA0)
   "strip_curtain_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-torch-full --play-start 184.663,179.654,2.179,15.4 --play-input 30~.;90~W;5~. --play-camera 183.9,179.45,3.9,15.4,-5"
   "freezer_carcass_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-torch-full --play-start 203.418,187.850,2.180,121.5 --play-input 30~.;90~W;10~. --play-camera 203.9,187.0,4.0,121.5,0"
+  # the freezer's flickering spot (LGT_OMNI_9($E0), a rabbids::SynchronizedBlink's light) at a dip of its
+  # curve: its multiplier 1.15 of the .lig's 1.8 (docs/formats/lighting.md, The light modifier)
+  "freezer_light_flicker||--wog M08_SupermarketEXTtoSupermarketIN --play --play-torch-full --play-start 203.418,187.850,2.180,121.5 --play-input 48~."
   "zombie_finish_blow||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-zpaf 0x100032,95,6,6,3,2.5,3 --play-input 440~.;90~W;5~.;40~LMB;35~."
   "zombie_half_head||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;98~RMB;80~."
   "zombie_head_off||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,5.0,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;130~."
@@ -464,6 +474,12 @@ TEXTS=(
   "loot_badge_door|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --teleport 10,-33.8,-15.535,60.94,180 --input 60~.;6~E;200~.;6~E;100~.;2~Tab;240~.;60~.;6~E;200~. --every 6000 --loot CasierHaut --doors --interact --drc"
   # the game flow (docs/gameplay/flow/plan.md 2): the session's start, the level scripts' sequences, the missions and their banners
   "flow_session|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 30~. --every 30 --flow"
+  # The render parameters (docs/formats/postprocess.md, Timed cross-fades): the Nightmare's world blocks (2 s fades)
+  # cross-fading from the defaults as the level starts, the kit's applied ones at once
+  "render_params_nightmare|zd_player --wog M00_Nightmare --opening --input 200~. --every 200 --render-params"
+  # The SFX manager's fades (docs/formats/postprocess.md, The fades): M00's exit, the title's fade to black (its frame
+  # 264), black through the airlock's load (the reset's), M01's 2 s fade in at its start
+  "fade_title_airlock|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;700~. --every 700 --render-params --flow"
   "flow_seq_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 600~. --every 600 --seq"
   "flow_seq_nightmare_zone|zd_player --wog M00_Nightmare --start 46.32,-18.70,1.0,0 --opening --input 120~. --every 120 --seq"
   "missions_nightmare|zd_player --wog M00_Nightmare --opening --input 720~. --every 720 --missions --hud"
@@ -505,6 +521,8 @@ TEXTS=(
   "scanner_pickup|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --give-item 520,1,30 --input 100~.;10~.~0,10;10~.;40~c;4~c~0,10;106~c;60~. --every 60 --scanner --hud"
   "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
+  # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)
+  "door_hack_blink|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;100~. --every 120 --scanner --seq --sound"
   "pistol_zoom|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;40~. --every 2 --melee --sound"
   "pistol_recoil|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"
   "physics_rays|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"
@@ -545,6 +563,13 @@ TEXTS=(
   "sound_propagation_wall|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -72,4,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-wall.wav"
   "sound_propagation_door_closed|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
   "sound_propagation_door_open|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
+  # The music (docs/formats/sound.md, Music): the Nightmare's escape through flow_nightmare_run's
+  # teleports, the exit door's outro at the E press; the subway's anxiety when the roamer sees the
+  # player (the chill faded out under it), held by the pause menu and back; the death's music, the
+  # recap's, and the rebirth's reinit ending it
+  "sound_music_nightmare_exit|zd_player --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 300 --music"
+  "sound_music_anxiety_pause|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 300~.;1~Esc;240~.;1~Esc;240~. --every 30 --music --flow"
+  "sound_music_death_rebirth|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;700~. --every 120 --flow --music"
   "video_decode|zd_bink"
   # The full-screen Bink worker (0x6AF890) at a 60 Hz clock: one late update skips frames, the last
   # frame's time ends the clip
@@ -553,6 +578,9 @@ TEXTS=(
   "video_eve_snapshot|zd_bink --snapshot-check"
   "video_front_end_boot|zd_player --front-end-probe"
   "video_front_end_skip|zd_player --front-end-skip-probe"
+  # CP02: a fresh New Game through M00's exit to the Safe House, the Prepper Pad taken, then the generator: the
+  # generator's lights off until it runs, on after (the probe exits 1 otherwise)
+  "front_opening_generator|zd_player --front-end-opening-probe"
   "video_front_end_start_music|zd_player --front-end-probe --front-end-frames 55 --sound"
   "video_front_end_idle_camera|zd_player --front-end-idle-probe"
   "video_front_end_options|zd_player --front-end-options-probe --front-end-frames 160"

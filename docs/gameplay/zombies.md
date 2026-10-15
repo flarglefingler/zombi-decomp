@@ -630,7 +630,7 @@ the cadavers: sorted by the nearest player's distance (a cheap one's × 1.1); pa
     it's fully ragdolled); ../formats/motion.md 5.3
 ```
 
-So **Stress needs an aware or attacking zombie within 30 m**; `m_AggressiveRadius` and `m_NormalRadius` aren't the stress radius (4.5). Global 1 isn't written until the first threat or 3 s. The music players and sequencers read the same fields through `EnemiesZombiSeePlayer` (24 objects), `EnemiesZombiGrabPlayer` (3) and `EnemiesZombiLastOneIsDead` (11).
+So **Stress needs an aware or attacking zombie within 30 m**; `m_AggressiveRadius` and `m_NormalRadius` aren't the stress radius (4.5). Global 1 isn't written until the first threat or 3 s. The music players and sequencers read the same fields through `EnemiesZombiSeePlayer` (24 objects), `EnemiesZombiGrabPlayer` (3) and `EnemiesZombiLastOneIsDead` (11), mirrored in `rabbids/managers/enemy_manager_methods.cpp`: `EnemiesZombiSeePlayer` {`m_Inverse`, `m_Delai`} (`0x10290870` → `0x10291A30`) is `+0x274` not 0, inverted `+0x274` 0 with `m_Delai` at most `+0x234` (the time without a threat); `EnemiesZombiGrabPlayer` (`0x10290810` → `0x102919A0`) the same with `+0x274` 2; `EnemiesZombiLastOneIsDead` (`0x10290840` → `0x10291A20`) the followed threat's state `+0x160` 3 ([../formats/sound.md](../formats/sound.md), Music).
 
 **The anxious voice** (`PA+0xCC4`): set by `0x100B2DA0` from the engage decision (4.4) on every frame a chasing zombie is within `m_Stimuli_EnemyAttackFeedbackDistance` (30 m) of the player; the player's vt+`0x48` plays voice item 4 and clears it ([../player.md](../player.md)).
 

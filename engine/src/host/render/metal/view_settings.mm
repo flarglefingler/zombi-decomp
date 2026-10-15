@@ -104,12 +104,15 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
         src.groups = rp.settings.groups;
         return src;
     };
-    // World modifiers (global) in world order, then the object volumes. Only those applied
-    // at start: the rest wait for a script (MDF_ControlApplySet). The worlds' own settings
+    // World modifiers (global) in world order, then the object volumes. The world modifiers a
+    // script switches (MDF_ControlApplySet) are sources too, which the render parameters' view
+    // picks (setRenderParams); the static mix uses those applied at load. The worlds' own settings
     // blocks aren't a source; the base is the engine's defaults.
     for (const k3d::SceneRenderParams& wm : scene.worldModifiers) {
-        if (wm.params.applied) add(wm.params);
-        else scripted++;
+        SettingsSource& src = add(wm.params);
+        src.key = wm.objectKey;
+        src.applied = wm.params.applied;
+        if (!src.applied) scripted++;
     }
     for (const k3d::SceneRenderParams& rp : scene.renderParams) {
         if (!rp.params.hasBox) continue;
@@ -125,7 +128,7 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
         volumes++;
     }
     LOG_INFO("renderer: render settings from %zu world modifiers and %zu volumes (%zu more wait for scripts)",
-             sources.size() - volumes, volumes, scripted);
+             sources.size() - volumes - scripted, volumes, scripted);
 }
 
 // The neutral block (mgr+0x4310, 0x6A8AB0): what an effect fades from or to when one side
@@ -305,7 +308,14 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
         std::copy(to.fullscreenRgba, to.fullscreenRgba + 4, tc);
         if (!(from.effects & 0x8000)) std::copy(tc, tc + 3, fc), fc[3] = 0;
         if (!(to.effects & 0x8000)) std::copy(fc, fc + 3, tc), tc[3] = 0;
-        for (int k = 0; k < 4; k++) out.fullscreenRgba[k] = lerp(fc[k], tc[k], b);
+        // ... packed back into +0x2E8 (0xB60370: each channel x 255 rounded, 1 and over 255, 0 and under 0)
+        out.fullscreenColor = 0;
+        for (int k = 0; k < 4; k++) {
+            out.fullscreenRgba[k] = lerp(fc[k], tc[k], b);
+            const f32 c = out.fullscreenRgba[k];
+            const u32 byte = c >= 1.0f ? 0xFFu : c > 0.0f ? u32(c * 255.0f + 0.5f) & 0xFFu : 0u;
+            out.fullscreenColor |= byte << (8 * k);
+        }
         effect(0x8000);
         break;
     }
@@ -472,18 +482,45 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
             compositePriority = std::max(compositePriority, int(v.src->priority));
     }
 
+    // A world modifier's settings by its render-parameter file (null: the defaults, base)
+    auto worldSource = [&](u32 key) -> const SettingsSource* {
+        if (!key) return nullptr;
+        for (const SettingsSource& src : sources)
+            if (!src.volume && src.key == key) return &src;
+        return nullptr;
+    };
     ViewSettings s = base;
     f32 coverage[32] = {};
     int winnerPriority[32] = {};
     for (u32 group : kGroups) {
         const int g = std::countr_zero(group);
-        const ViewSettings* global = &base;
         int priority = 0;
-        for (const SettingsSource& src : sources) {  // ties go to the later source
-            if (!src.volume && (src.groups & group) && src.priority >= priority) {
-                global = &src.settings;
-                priority = src.priority;
+        // The global winner: with the render parameters' view, the group's block cross-faded from the
+        // one before it (0x6A6940: t = (now - start) / duration, at once for a duration of 0, the
+        // blocks' per-group strengths 1); without, the highest priority applied at load (ties to the
+        // later source)
+        ViewSettings global = base;
+        if (renderParams.updated) {
+            const k3d::RenderParamsManager::Fade& f = renderParams.fades[g];
+            const SettingsSource* from = worldSource(f.from);
+            const SettingsSource* to = worldSource(f.to);
+            const f32 duration = f.duration <= 0.001f ? 0.001f : f.duration;
+            f32 t = std::max((renderParams.now - f.start) / duration, 0.0f);
+            if (t > 1.0f || f.duration == 0.0f) t = 1.0f;
+            // A side without the group fades from or to the neutral values (0x6A6940's +0x4310)
+            const ViewSettings& fs = !from ? base : (from->groups & group) ? from->settings : neutral;
+            const ViewSettings& ts = !to ? base : (to->groups & group) ? to->settings : neutral;
+            blendGroup(group, fs, ts, t, global, neutral);
+            priority = renderParams.priority[g];
+        } else {
+            const ViewSettings* winner = &base;
+            for (const SettingsSource& src : sources) {
+                if (!src.volume && src.applied && (src.groups & group) && src.priority >= priority) {
+                    winner = &src.settings;
+                    priority = src.priority;
+                }
             }
+            global = *winner;
         }
         std::vector<Weighted> vols;
         for (const Weighted& v : active)
@@ -492,10 +529,10 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         if (c > 0 && compositePriority >= priority) {
             ViewSettings composite = neutral;
             compositeGroup(group, vols, composite);
-            blendGroup(group, *global, composite, c, s, neutral);
+            blendGroup(group, global, composite, c, s, neutral);
             winnerPriority[g] = compositePriority;
         } else {
-            blendGroup(group, *global, *global, 1.0f, s, neutral);
+            blendGroup(group, global, global, 1.0f, s, neutral);
             winnerPriority[g] = priority;
             c = 0;
         }
@@ -514,6 +551,14 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         s.aoContrast = f32(std::atof(f));
     }
     if (std::getenv("ZD_LOG_VIEW")) {
+        // The render parameters' groups still cross-fading (setRenderParams)
+        for (u32 g = 0; renderParams.updated && g < k3d::RenderParamsManager::kGroups; ++g) {
+            const k3d::RenderParamsManager::Fade& f = renderParams.fades[g];
+            const f32 t = f.duration > 0 ? (renderParams.now - f.start) / f.duration : 1.0f;
+            if (t < 1.0f)
+                LOG_INFO("view settings: group %#x fading %08X -> %08X, %.2f of %.2f s", 1u << g, f.from, f.to,
+                         renderParams.now - f.start, f.duration);
+        }
         auto info = [&](u32 group) {
             const int g = std::countr_zero(group);
             return core::format("%d%s", winnerPriority[g], coverage[g] > 0 ? core::format(" (volumes %.2f)", coverage[g]).c_str() : "");

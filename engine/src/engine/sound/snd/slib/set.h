@@ -14,8 +14,9 @@
 namespace snd {
 
 // SLib resource types (the factory 0x5C2E10). In sound resources a reference with flags 1
-// carries the type in its role.
-enum class SlibType : u32 { Set = 3, SceneMix = 5, Micro = 6, MultiPlayer = 7, Wave = 10 };
+// carries the type in its role. 4 is SLib_hole (0x5D6440), a silence of a duration: no file has
+// one, SLib makes its own (System::playHole).
+enum class SlibType : u32 { Set = 3, Hole = 4, SceneMix = 5, Micro = 6, MultiPlayer = 7, Wave = 10 };
 
 // Per-file settings (tags 1 and 23): 6 x 4 bytes.
 struct FileDesc {

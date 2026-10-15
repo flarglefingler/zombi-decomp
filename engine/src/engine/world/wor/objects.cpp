@@ -1,6 +1,7 @@
 #include "wor/objects.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <functional>
 
 #include "act/modifier.h"
@@ -25,8 +26,11 @@
 #include "mth/matrix.h"
 #include "obj/modifier_header.h"
 #include "obj/object.h"
+#include "k3d/render_params_manager.h"
+#include "rdp/modifier.h"
 #include "skl/modifier.h"
 #include "snd/snk/kit_modifier.h"
+#include "snd/snl/modifier.h"
 #include "scr/modifier.h"
 #include "scr/world_reinit.h"
 #include "wor/world.h"
@@ -98,6 +102,10 @@ void Objects::clear() {
     changed_.clear();
     level_.clear();
     gone_.clear();
+    levelLoad_ = LevelLoad::None;
+    levelAhead_.clear();
+    levelInits_.clear();
+    levelInitAt_ = 0;
     objects_.clear();
     serialObjects_.clear();
     worldModifiersPending_.clear();
@@ -259,6 +267,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
+            case snd::kComponentMusic:  // SNL (0x819450): Mng_Music.snl
+                try {
+                    o->modifierAdd(snd::SnlModifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
             case txt::kComponent:
                 try {
                     o->modifierAdd(txt::Modifier::load(library_, ref.key, key));
@@ -362,7 +378,7 @@ obj::GameObject* Objects::load(u32 key, const core::Mat4* world) {
 }
 
 obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const core::Mat4* world,
-                                const std::function<void(obj::GameObject&)>& prepare) {
+                                const std::function<void(obj::GameObject&)>& prepare, bool deferInit) {
     if (world) {
         read->matrix = *world;
         read->initMatrix = *world;
@@ -371,14 +387,77 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const cor
     if (world) place(*read);
     obj::GameObject* o = add(std::move(read));
     for (const auto& m : o->modifiers()) m->enterWorld();
-    for (const auto& m : o->modifiers()) m->init();
+    if (deferInit) {
+        o->zd_initPending = true;
+        levelInits_.push_back(o->zd_serial);
+        return o;
+    }
+    initialise(*o);
+    return o;
+}
+
+void Objects::initialise(obj::GameObject& o) {
+    for (const auto& m : o.modifiers()) m->init();
     // 0x632250 calls 0x632D10 to recompute the rendered bit from control +0x20,
     // then queues the initial state flags; 0x610AE0 flushes them through 0x63DB30.
     // The sniper sight's file has +0x40 set while +0x20 is clear: it must start hidden,
     // so OBJ_ControlRenderSet(1) later produces the transition that registers its visual.
-    o->zd_RenderedUpdate();
-    o->stateChange(1);
-    return o;
+    o.zd_RenderedUpdate();
+    o.stateChange(1);
+}
+
+void Objects::levelLoadBegin() {
+    // 0x60EF60: the loaded worlds' objects added (0x60D690 -> 0x60D560, then 0x60D790's list), each
+    // by 0x610030 (the world's list +0x4180, its apply rank's list 0x6108D0), none initialised: the
+    // init walk comes after (0x601880 -> 0x601CF0)
+    levelLoad_ = LevelLoad::Adding;
+    levelInits_.clear();
+    levelInitAt_ = 0;
+}
+
+bool Objects::levelInitStep() {
+    if (levelLoad_ == LevelLoad::None) return false;
+    if (levelLoad_ == LevelLoad::Adding) {
+        // The objects a reference read before their turn and no pass took in enter the world now, in
+        // the scene's order, before the walk. [I] The exe's world adds every object of its worlds at
+        // its own turn (the passes here take in a part of them: docs/deviations.md T22)
+        std::vector<std::pair<size_t, u32>> left;
+        for (const auto& [key, o] : levelAhead_)
+            if (o) left.emplace_back(placedIndex_.count(key) ? placedIndex_.at(key) : SIZE_MAX, key);
+        std::sort(left.begin(), left.end());
+        for (const auto& [index, key] : left)
+            if (index != SIZE_MAX && placed_) takeIn((*placed_)[index]);
+        levelAhead_.clear();
+        linkLevelHierarchy();
+        levelLoad_ = LevelLoad::Initialising;
+    }
+    // 0x601CF0: the list walked in its order (5 ms at a time in the asynchronous load), each object
+    // still waiting initialised (0x601E90); one gone before its turn is skipped
+    while (levelInitAt_ < levelInits_.size()) {
+        obj::GameObject* o = loadedObjectBySerial(levelInits_[levelInitAt_++]);
+        if (o && o->zd_initPending) {
+            levelInit(*o);
+            return true;
+        }
+    }
+    levelLoad_ = LevelLoad::None;
+    levelInits_.clear();
+    levelInitAt_ = 0;
+    return false;
+}
+
+void Objects::levelLoadEnd() {
+    while (levelInitStep()) {}
+}
+
+void Objects::levelInit(obj::GameObject& o) {
+    // 0x601E90: its father first while the father waits (+0xC's object, flag 0x10), then the object:
+    // the flags 0x40000 and 0x80000, its init (0x632250); its placement (0x63E1E0) is made as it
+    // enters the world here (enter)
+    if (o.father && o.father->zd_initPending && !o.father->destroyed) levelInit(*o.father);
+    if (!o.zd_initPending) return;
+    o.zd_initPending = false;
+    initialise(o);
 }
 
 size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
@@ -470,13 +549,35 @@ void Objects::linkLevelHierarchy() {
     }
 }
 
-obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
+obj::GameObject* Objects::readAhead(const k3d::SceneAiObject& so) {
+    // DAT_00DB9258 vt+0x28 (0xB92EE0 -> 0xB88A00): the loader's resource of that key, which the load
+    // step adds to the world at its turn
+    if (auto it = levelAhead_.find(so.objectKey); it != levelAhead_.end()) return it->second.get();
     std::unique_ptr<obj::GameObject> read;
     try {
         read = this->read(so.objectKey, true);
+        read->matrix = so.transform;
+        read->initMatrix = so.transform;
     } catch (const std::exception& e) {
         LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
-        return nullptr;
+    }
+    return levelAhead_.emplace(so.objectKey, std::move(read)).first->second.get();
+}
+
+obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
+    std::unique_ptr<obj::GameObject> read;
+    if (auto it = levelAhead_.find(so.objectKey); it != levelAhead_.end()) {
+        // read before its turn (readAhead); null: it couldn't be read (logged then)
+        read = std::move(it->second);
+        levelAhead_.erase(it);
+        if (!read) return nullptr;
+    } else {
+        try {
+            read = this->read(so.objectKey, true);
+        } catch (const std::exception& e) {
+            LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
+            return nullptr;
+        }
     }
     // Before it enters the world (its instances' reset and init read it): its volume, which
     // places it as the scene did, its COBs linked to the world's instances (the scene's, by its
@@ -495,7 +596,7 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
             }
             if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
         }
-    });
+    }, levelLoad_ == LevelLoad::Adding);
     if (o) level_.push_back(o);
     return o;
 }
@@ -511,11 +612,14 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
     for (const auto& o : objects_)
         if (o && o->key() == key && !o->duplicated && !o->destroyed && !o->zd_appliedByOwner) return o.get();
     if (placed_) {
-        if (auto it = placedIndex_.find(key); it != placedIndex_.end())
+        if (auto it = placedIndex_.find(key); it != placedIndex_.end()) {
+            // During the level load's adds the object isn't added before its turn (levelLoadBegin)
+            if (levelLoad_ == LevelLoad::Adding) return readAhead((*placed_)[it->second]);
             if (obj::GameObject* o = takeIn((*placed_)[it->second])) {
                 linkLevelHierarchy();
                 return o;
             }
+        }
     }
     return model ? this->model(key) : nullptr;
 }
@@ -594,6 +698,9 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         p.transform = o->matrix;
         p.sectors = o->sectors;
         p.lightsVisible = (o->control & obj::GameObject::kControlRender) != 0;
+        for (const auto& m : o->modifiers())
+            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()))
+                p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (const auto& m : o->modifiers())
@@ -658,8 +765,11 @@ obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
     return objects_.back().get();
 }
 
-size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
+size_t Objects::loadWorldModifiers(u32 worldKey, bool init, bool renderParamsOnly) {
     size_t n = 0;
+    if (std::find(worldOrder_.begin(), worldOrder_.end(), worldKey) == worldOrder_.end()) worldOrder_.push_back(worldKey);
+    // (a world's blocks made once, when a kit world is also one of a state's)
+    const bool renderParamsMade = !renderParamsWorlds_.insert(worldKey).second;
     try {
         auto bytes = library_.read(worldKey);
         if (!bytes) throw core::LoadError("not in the archives");
@@ -673,7 +783,23 @@ size_t Objects::loadWorldModifiers(u32 worldKey, bool init) {
                 auto file = library_.read(m.key);
                 if (!file) continue;
                 const res::Resource r(std::move(*file));
-                if (r.tag() != "AI" && r.tag() != "SCR") continue;
+                if (r.tag() == "RDP") {
+                    // A render-parameter block (0x7ABCA0): every one, applied or waiting for a script
+                    // (the header's flag 1, read by its constructor's 0x63EBC0)
+                    if (renderParamsMade) continue;
+                    try {
+                        const wor::RenderParams params = wor::parseRenderParams(r);
+                        auto rdp = std::make_unique<rdp::Modifier>(m.key, worldKey, obj::readModifierHeader(r).flags,
+                                                                   params.settings, renderParams_);
+                        rdp->setId(modifierId(library_, m.key));
+                        modifierTrack(rdp.get());
+                        worldModifiers_.push_back(std::move(rdp));
+                    } catch (const std::exception& e) {
+                        LOG_WARN("render parameters %08X (%s): %s", m.key, library_.nameOf(m.key).c_str(), e.what());
+                    }
+                    continue;
+                }
+                if (renderParamsOnly || (r.tag() != "AI" && r.tag() != "SCR")) continue;
                 // [I] Applied at start: the header's flag 1 (the world applies the modifiers with its
                 // run-time flag 2, 0x6A21D0)
                 if (!(obj::readModifierHeader(r).flags & 1)) continue;
@@ -715,6 +841,11 @@ obj::Modifier* Objects::worldModifierByIndex(u32 worldKey, u32 type, i32 index) 
     return nullptr;
 }
 
+obj::Modifier* Objects::worldModifierAt(size_t world, u32 type, i32 index) const {
+    // WOR_MDFGetByIndex (0x755AB0 -> 0x6A2980): the world's (the table's +0x34 + world * 4) Nth of the type
+    return world < worldOrder_.size() ? worldModifierByIndex(worldOrder_[world], type, index) : nullptr;
+}
+
 obj::Modifier* Objects::worldModifierByGlobalIndex(u32 type, i32 index) const {
     if (index < 0) return nullptr;
     for (const auto& modifier : worldModifiers_)
@@ -754,6 +885,8 @@ size_t Objects::worldsDrop(const std::unordered_set<u32>& worlds) {
             copiesDropped_++;
         }
     std::erase_if(worldModifiersPending_, [&](const obj::Modifier* m) { return worlds.count(m->objectKey()) != 0; });
+    std::erase_if(worldOrder_, [&](u32 w) { return worlds.count(w) != 0; });
+    std::erase_if(renderParamsWorlds_, [&](u32 w) { return worlds.count(w) != 0; });
     std::erase_if(worldModifiers_, [&](const std::unique_ptr<obj::Modifier>& m) {
         if (!worlds.count(m->objectKey())) return false;
         modifierForget(m.get());
@@ -914,6 +1047,9 @@ void Objects::pass(f32 dt) {
     // sleeper whose sector has no active count.
     auto applies = [this](obj::GameObject& o) {
         if (o.zd_appliedByOwner || o.destroyed || (o.flags & 0x300000u)) return false;
+        // [I] Not before its init: the asynchronous load's walk runs in slices between the passes
+        // (docs/deviations.md T22)
+        if (o.zd_initPending) return false;
         bool sectorActive = (o.control & 0x40000u) || !sectors_ || sectors_->empty() ||
                             o.sectors.count == 0 || o.sectors.sector[0] == 0;
         if (!sectorActive) {
@@ -971,6 +1107,8 @@ void Objects::endFrame() {
 }
 
 void Objects::prepare() {
+    // 0x63B910: K3D's render parameters forget the last frame's sources (0x6A6920)
+    if (renderParams_) renderParams_->globalsClear();
     // 0x63B9C0 -> 0x63D8B0 on each visible object: its modifiers whose flags have 0x2002, vt+0x3C.
     // [I] Every object in the world, every modifier: the visible objects' lists (+0x453C, by
     // sector) and the modifier flags aren't mirrored
@@ -980,8 +1118,11 @@ void Objects::prepare() {
         if (o->zd_appliedByOwner || o->destroyed) continue;
         for (const auto& m : o->modifiers()) m->prepare();
     }
-    // (0x63B910's end: [I] the worlds' own modifiers' 0x6A2270 before it isn't mirrored) the
-    // listeners of event 0x1000000 (0x463950): the views manager's views
+    // Each world's 0x6A2270: its applied own modifiers' vt+0x3C (the render-parameter blocks register,
+    // rdp/modifier.h), [I] the worlds in the order their modifiers were loaded
+    for (const auto& m : worldModifiers_)
+        if (m->applied()) m->prepare();
+    // The listeners of event 0x1000000 (0x463950): the views manager's views
     if (users_) users_->prepareEnd();
 }
 

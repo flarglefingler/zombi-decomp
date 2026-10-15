@@ -7,7 +7,7 @@
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
-//           [--weather] [--weather-set STATE,T]
+//           [--weather] [--weather-set STATE,T] [--render-params]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -224,6 +224,7 @@ int main(int argc, char** argv) {
     bool breath = false;
     bool anim = false;
     bool interact = false;
+    bool renderParamsLog = false;  // --render-params: each parameter group's block and cross-fade as it changes
     bool reports = false;  // --reports: the puppet DYN's spheres and kept contact reports
     bool hud = false;
     bool doors = false;
@@ -318,6 +319,7 @@ int main(int argc, char** argv) {
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
+    bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
     bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
@@ -390,6 +392,8 @@ int main(int argc, char** argv) {
             dialogLog = true;
         } else if (a == "--scanner") {
             scannerLog = true;
+        } else if (a == "--music") {
+            musicLog = true;
         } else if (a == "--videos") {
             videoLog = true;
         } else if (a == "--view") {
@@ -621,6 +625,8 @@ int main(int argc, char** argv) {
             ItemGive g;
             std::sscanf(value().c_str(), "%d,%d,%u", &g.type, &g.count, &g.frame);
             itemGives.push_back(g);
+        } else if (a == "--render-params") {
+            renderParamsLog = true;
         } else if (a == "--interact") {
             interact = true;
         } else if (a == "--reports") {
@@ -667,7 +673,7 @@ int main(int argc, char** argv) {
             frontEndProbe = true;
         } else if (a == "--front-end-opening-probe") {
             frontEndProbe = frontEndOpeningProbe = true;
-            frontEndFrames = 10600;
+            frontEndFrames = 11400;
         } else if (a == "--front-end-options-probe") {
             frontEndProbe = true;
             frontEndOptionsProbe = true;
@@ -738,6 +744,10 @@ int main(int argc, char** argv) {
                            &scene.autoEventObjects);
     player.loadNavigation(worlds);
     player.setLevelMotion(lib, scene.motionObjects);
+    // --music alone plays the sounds without printing the gamecode's (their Material column reads a
+    // switch by an owner's address, which a run can reuse)
+    const bool soundStarts = withSound;
+    withSound = withSound || musicLog;
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     if (withSound) {
         sound = std::make_unique<snd::System>(lib, argv[1], false);
@@ -796,6 +806,21 @@ int main(int argc, char** argv) {
         bool openingDoorPlaced = false;
         u32 openingDoorFrame = 0;
         bool openingPadPlaced = false;
+        u32 generatorFrame = 0;
+        // CP02: three of the Safe House's lights the generator's events switch (CineEVT_M01_LumOff
+        // and CineEVT_M01_GenOn's SCR tracks, OBJ_ControlRenderSet on their targets): an omni light,
+        // a self-illuminated mesh and the ceiling's unlit mesh; their render bits as the scene's
+        // light and visual visibility read them (wor::Objects::placements). (Keys: other levels have
+        // objects of the same names.)
+        const std::array<u32, 3> openingLights{0x68063D2D, 0x68063D35, 0x7DD15784};
+        auto openingLightsRendered = [&] {
+            std::array<i32, 3> on{-1, -1, -1};
+            for (const k3d::ObjectPlacement& p : player.objects().placements())
+                for (size_t i = 0; i < openingLights.size(); ++i)
+                    if (p.objectKey == openingLights[i]) on[i] = p.lightsVisible ? 1 : 0;
+            return on;
+        };
+        std::array<i32, 3> lightsBefore{-1, -1, -1}, lightsAfter{-1, -1, -1};
         bool skipVideoBefore = false, skipVideoClosed = false, skipPlayable = false;
         std::printf("front end frame 0 state %#x\n", previous);
         std::array<f32, 3> pointerShown{-1, -1, 0};
@@ -834,7 +859,23 @@ int main(int argc, char** argv) {
                 openingPadPlaced = true;
                 std::printf("front pad placed frame %u\n", frame);
             }
-            if (frontEndOpeningProbe && openingPadPlaced && frame == 10030) input.vk[0x45] = true;
+            // The wake-up's activator locks the actions (0x10288D60) until about frame 10180
+            if (frontEndOpeningProbe && openingPadPlaced && frame == 10200) input.vk[0x45] = true;
+            // The generator (GPE_Generator's panel), once its objective (M01 o2) is active: placed in
+            // front of it 30 frames later, E 30 frames after that
+            if (frontEndOpeningProbe && generatorFrame && frame == generatorFrame) {
+                core::Mat4 m = core::Mat4::identity();
+                m.at(0, 0) = 0;
+                m.at(1, 0) = 1;
+                m.at(0, 1) = -1;
+                m.at(1, 1) = 0;
+                m.at(0, 3) = -94.6f;
+                m.at(1, 3) = -7.3f;
+                m.at(2, 3) = 57.92f;
+                player.teleport(m);
+                std::printf("front generator placed frame %u\n", frame);
+            }
+            if (frontEndOpeningProbe && generatorFrame && frame == generatorFrame + 30) input.vk[0x45] = true;
             // 0x1019F440: a Return key at the start screen.
             if (!scripted.empty()) {
                 if (frame <= scripted.size()) input = scripted[frame - 1];
@@ -896,7 +937,7 @@ int main(int argc, char** argv) {
                 if (frame == 300) skipVideoClosed = videos == 0;
                 if (frame == 400) skipPlayable = videos == 0 && flow == 0x14 && behaviour != 0;
             }
-            if (frontEndOpeningProbe && (frame == 9999 || frame == 10031 || frame == 10500)) {
+            if (frontEndOpeningProbe && (frame == 9999 || frame == 10201 || frame == 10700)) {
                 const zd_DrcInfo drc = player.drc();
                 const zd_InventoryInfo inv = player.inventory();
                 std::printf("front pad frame %u drc level %d prepper %d inventory %d\n",
@@ -905,11 +946,24 @@ int main(int argc, char** argv) {
                     std::printf("front item %d %d\n", i, inv.items[i].type);
             }
             if (frontEndOpeningProbe)
-                for (const zd_FlowEvent& e : player.flowEvents())
+                for (const zd_FlowEvent& e : player.flowEvents()) {
                     if (e.kind == zd_FlowEvent::kMission || e.kind == zd_FlowEvent::kSequence ||
                         e.kind == zd_FlowEvent::kNote || e.kind == zd_FlowEvent::kDialog)
                         std::printf("front opening frame %u event %d %d %d %d %s\n", frame,
                                     e.kind, e.a, e.b, e.c, e.text);
+                    if (e.kind == zd_FlowEvent::kMission && e.a == 1 && e.b == 2 && e.c == 1 && !generatorFrame)
+                        generatorFrame = frame + 30;
+                }
+            if (frontEndOpeningProbe && player.levelState() == 0xADD190F0 &&
+                (frame == 10199 || (generatorFrame && (frame == generatorFrame - 1 || frame == generatorFrame + 600)))) {
+                const std::array<i32, 3> on = openingLightsRendered();
+                std::printf("front lights frame %u", frame);
+                for (size_t i = 0; i < openingLights.size(); ++i)
+                    std::printf(" %s %d", lib.nameOf(openingLights[i]).c_str(), on[i]);
+                std::printf("\n");
+                if (frame == generatorFrame - 1) lightsBefore = on;
+                if (frame == generatorFrame + 600) lightsAfter = on;
+            }
             if (frontEndViewEvery && frame % frontEndViewEvery == 0) {
                 // The window's view (cam::windowView) as the views manager left it: whether a camera
                 // owns it, its position and sight
@@ -961,6 +1015,11 @@ int main(int argc, char** argv) {
             if (player.levelState() != 0xADD190F0 || drc.level != 2 || !drc.prepperPad) {
                 std::fprintf(stderr, "front opening: M00-to-M01 / Prepper Pad check failed (level %08X, Pad %d/%d)\n",
                              player.levelState(), drc.level, drc.prepperPad);
+                return 1;
+            }
+            // Dark until the generator (the lights off, the unlit ceiling shown), lit after it
+            if (lightsBefore != std::array<i32, 3>{0, 0, 1} || lightsAfter != std::array<i32, 3>{1, 1, 0}) {
+                std::fprintf(stderr, "front opening: the Safe House's generator lighting check failed\n");
                 return 1;
             }
         }
@@ -1074,16 +1133,82 @@ int main(int argc, char** argv) {
                 if (e.a < 0) return core::format("seq %s all %s", name.c_str(), e.b ? "complete, rearmed" : "complete");
                 return core::format("seq %s %d complete", name.c_str(), e.a);
             }
+            case zd_FlowEvent::kMusic: {
+                if (!musicLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                switch (e.c) {
+                    case 0: return core::format("music %d priority %d refused", e.a, e.b);
+                    case 1: return core::format("music %d priority %d started", e.a, e.b);
+                    case 2: return core::format("music stop: %d (priority %d) to the silence", e.a, e.b);
+                    case 3: return core::format("music stop refused: %d (priority %d)", e.a, e.b);
+                    case 4: return core::format("music player %s: start tests passed (music %d, delay %.3f s)", name.c_str(), e.a, e.b * 0.001);
+                    case 5: return core::format("music player %s asks for music %d priority %d", name.c_str(), e.a, e.b);
+                    case 6: return core::format("music player %s: stop tests passed (music %d)", name.c_str(), e.a);
+                    default: return "";
+                }
+            }
             default: return "";
         }
     };
+    // --music: the music (Mng_Music.obj's SNL modifier) after the frame's sound update: a line when its
+    // state, its entries or its instances change (each entry by its name, the music id, and its set),
+    // and on the rows each of its sounds' voices (set, bus, level with its fade, snapshot weights)
+    struct MusicSeen {
+        i32 state = -1, current = -2, next = -2;
+        snd::System::InstanceId currSound = 0, nextSound = 0, xtraSound = 0;
+    } musicSeen;
+    auto musicCheck = [&](u32 frame, bool row) {
+        const snd::SnlModifier* m = player.music();
+        if (!m || !sound) return;
+        const snd::SnlLink* link = m->link();
+        auto entry = [&](i32 idx) -> std::string {
+            if (!link || idx < 0 || size_t(idx) >= link->entries.size()) return "-";
+            const snd::SnlLink::Entry& e = link->entries[size_t(idx)];
+            return core::format("%u (%s%s%s)", e.name, e.sound ? lib.nameOf(e.sound).c_str() : "hole",
+                                e.mix ? " + " : "", e.mix ? lib.nameOf(e.mix).c_str() : "");
+        };
+        const MusicSeen now{m->state(), m->currentEntry(), m->nextEntry(), m->currentSound(), m->nextSound(), m->xtraSound()};
+        if (now.state != musicSeen.state || now.current != musicSeen.current || now.next != musicSeen.next ||
+            now.currSound != musicSeen.currSound || now.nextSound != musicSeen.nextSound || now.xtraSound != musicSeen.xtraSound) {
+            std::printf("%6u %7.3f music state %d current %s next %s clock %.3f sounds %u %u stinger %u\n", frame,
+                        frame * dt, now.state, entry(now.current).c_str(), entry(now.next).c_str(), m->clock(),
+                        now.currSound, now.nextSound, now.xtraSound);
+            musicSeen = now;
+        }
+        if (!row) return;
+        for (const auto& [what, id] : {std::pair<const char*, snd::System::InstanceId>{"current", now.currSound},
+                                       {"next", now.nextSound}, {"stinger", now.xtraSound}}) {
+            if (!id) continue;
+            for (const auto& v : sound->voices(id)) {
+                if (v.snapshot)
+                    std::printf("%6u %7.3f music %s snapshot %s weight %.3f\n", frame, frame * dt, what,
+                                lib.nameOf(v.setKey).c_str(), v.weight);
+                else
+                    std::printf("%6u %7.3f music %s voice %s bus %u level %d mB\n", frame, frame * dt, what,
+                                lib.nameOf(v.setKey).c_str(), v.bus, v.level);
+            }
+        }
+    };
     // (the play's frames numbered from 0)
+    // (a music line the previous frame printed too isn't printed again: a persistent player asks for
+    // its music every frame)
+    std::set<std::string> musicLines, musicLinesBefore;
+    auto musicRepeat = [&](const zd_FlowEvent& e, const std::string& t) {
+        if (e.kind != zd_FlowEvent::kMusic) return false;
+        musicLines.insert(t);
+        return musicLinesBefore.count(t) != 0;
+    };
+    auto musicFrameEnd = [&] {
+        musicLinesBefore = std::move(musicLines);
+        musicLines.clear();
+    };
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
-            if (!t.empty()) std::printf("%6d %s\n", frame, t.c_str());
+            if (!t.empty() && !musicRepeat(e, t)) std::printf("%6d %s\n", frame, t.c_str());
         }
+        musicFrameEnd();
     };
     // The level state the boot loaded (a world list: its first world, [I] the boot's .wol)
     player.setLevelState(bootState ? bootState : (worlds.empty() ? 0 : worlds.front()), worlds);
@@ -1108,11 +1233,12 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
-            if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
+            if (!t.empty() && !musicRepeat(e, t)) std::printf("    B%u %s\n", frame, t.c_str());
         }
+        musicFrameEnd();
     };
     // The direct-start fixture (docs/engine.md, Direct starts)
     const bool pastOpening = !opening && continueSlot < 0;
@@ -1485,6 +1611,7 @@ int main(int argc, char** argv) {
     bool anxiousPlaying = false;
     std::string anxiousSet;
     std::string lastInteract = "|";  // --interact: the prompt and behaviours last seen
+    k3d::RenderParamsManager::View lastRenderParams;  // --render-params: the view last printed
     // --doors: each door's state, angle and progress as the last frame left them; a line whenever
     // they change (a door moving: every frame), the list itself on the first frame
     std::vector<zd_DoorState> lastDoors;
@@ -2116,7 +2243,8 @@ int main(int argc, char** argv) {
             // them), then the sound system's update with the listener at the eye
             const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
             for (snd::System::InstanceId id : started)
-                std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
+                if (soundStarts)
+                    std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
                             sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
                             sound->gameParam(11));
             const core::Mat4& cam = player.viewMatrix();
@@ -2140,6 +2268,7 @@ int main(int argc, char** argv) {
                 std::printf("%6u %7.3f sound buses zombie %d zombie-fx %d player-fx %d voice %d voices %zu streams %zu\n",
                             frame, frame * dt, sound->busLevel(16), sound->busLevel(17),
                             sound->busLevel(20), sound->busLevel(36), sound->voiceCount(), sound->streamCount());
+            if (musicLog) musicCheck(frame, rows && frame % u32(std::max(every, 1)) == 0);
             // The frame's audio pulled from the mixer (discarded), which streams and plays the
             // voices, so the instances run their course and end as they would on a device
             mixBuffer.resize(size_t(mixFrames) * 2);
@@ -2184,6 +2313,20 @@ int main(int argc, char** argv) {
                 anxiousInstance = p.anxiousInstance;
                 anxiousPlaying = aon;
             }
+        }
+        if (renderParamsLog) {
+            // The render parameters' view 0 (k3d/render_params_manager.h): a line for each group whose
+            // block or fade changed
+            const k3d::RenderParamsManager::View& v = player.renderParams();
+            for (u32 g = 0; g < k3d::RenderParamsManager::kGroups; ++g) {
+                const k3d::RenderParamsManager::Fade &f = v.fades[g], &o = lastRenderParams.fades[g];
+                if (f.to == o.to && f.from == o.from && f.start == o.start && f.duration == o.duration) continue;
+                if (!f.to && !f.from) continue;  // (the defaults to themselves: nothing shows)
+                auto name = [&](u32 key) { return key ? lib.nameOf(key) : std::string("defaults"); };
+                std::printf("%6u %7.3f render params group %#x %s -> %s over %.2f s (priority %u)\n", frame, frame * dt,
+                            1u << g, name(f.from).c_str(), name(f.to).c_str(), f.duration, v.priority[g]);
+            }
+            lastRenderParams = v;
         }
         if (interact) {
             // A line whenever the prompt or the behaviours change

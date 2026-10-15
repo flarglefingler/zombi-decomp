@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Compare spawned outfit material instances with the shipped reflection tables.
 
-Runs nine fixed-second level states, then four placed next to the spawners that make the rarer
-families (a spawner makes its zombie only once the player is near it): the Tower's prison
+Runs nine fixed-second level states (the Tower at second 4, the others at 0), then four placed
+next to the spawners that make the rarer families (a spawner makes its zombie only once the player is near it): the Tower's prison
 (LD_SPW_Prison_001, BeefEater only: the red tunic), the revisited Palace's kitchen
 (SPW_Zombi_Cuisine_Crawl($AFD)_0/_1, Cook only), the Tower's sleeper by the grille
 (LD_SPW_Sleeper_Grille, Casual or RavenOfDee) and Spitalfields' CinePNJ_FATHER (Father only).
@@ -39,6 +39,12 @@ WOGS = {
     "spitalfields": "WOG_To_Bin_SpitaFieldsGreen",
     "ravens": "M08_RavensFlatSASStoRavensFlat",
 }
+# The clock's second a run's gamecode reads (--local-second: the characters manager's reseed of its
+# random numbers), 0 when not named. The Tower's two RavenOfDee spawners (LD_SPW_Sleeper_Grille,
+# LD_Spawner_Template_01) pick their outfit from the shared random table: at second 0 both pick the
+# female body since the level's objects apply in the load's order (deviations.md T22); second 4
+# gives the male one, the grille's run below keeping the female
+SECONDS = {"tower": 4}
 # name: (level state, the spawners the run starts as a script would, the player's start). The
 # spawners' family sets are m_FamilySet in their reflected values (zombies.md 7.7)
 NEAR = {
@@ -103,6 +109,7 @@ def main():
         runs += [(name, *spec) for name, spec in NEAR.items()]
         for name, wog, spawners, start in runs:
             where = ["--start", start] if start else []
+            where += ["--local-second", str(SECONDS[name])] if name in SECONDS else []
             output = command(str(PLAYER), str(DATA), "--wog", wog, *where, "--outfits", "--zapply", spawners,
                              "--input", "100 .", "--every", "1000", save_dir=Path(tmp) / name)
             rows = [OUTFIT.search(line) for line in output.splitlines()]

@@ -16,9 +16,11 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/music/music_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/string_struct.h"
+#include "rabbids/vfx/sfx_manager.h"
 
 namespace rabbids {
 
@@ -157,10 +159,12 @@ void zd_GameFlow::deathScreen(bool continueShown) {
 
 void zd_GameFlow::deathExit() {
     // 0x1019EE40: (the AI manager's +0x90 vt+0x48: [I] not mirrored) outside multiplayer the menus'
-    // hide (GF+0xCC, 0x101A6A40: the death screen off); a fade except in modes 1, 2 and 4 (the SFX
-    // fade manager: [I] not mirrored); the GamePad's jamming off (displayJammingEvent "0" to FIRe
-    // player 7)
+    // hide (GF+0xCC, 0x101A6A40: the death screen off); except in modes 1, 2 and 4 black at once (the
+    // SFX manager's fade {2, 0, black, ...}: [I] its SMX ID isn't written, the stack's: none taken,
+    // T166); the GamePad's jamming off (displayJammingEvent "0" to FIRe player 7)
     if (!(flags_ & kFlagMultiplayer)) mainMenu_.hideEverything();
+    if (mode_ != 2 && mode_ != 4 && mode_ != 1)
+        if (SFXManager* sfx = SFXManager::instance()) sfx->fade({2, 0.0f, 0, -1});
     if (g_FIRe_FIRe_Interface) {
         const char* jamming[] = {"0"};
         g_FIRe_FIRe_Interface->zd_EventCall(7, "displayJammingEvent", 1, jamming);
@@ -185,6 +189,9 @@ void zd_GameFlow::deathUpdate(f32 dt) {
         flags_ |= 0x4000u;
         if (SaveManager* saves = &Universe::instance()->saves()) saves->deathRecap();  // 0x101A3D30
         deathScreen(true);
+        // 0x1019EA85: the music 2 (Mus_Gen_Screen_Scores_Lp.set with GameOver.smx), priority 5000,
+        // 5000, at the zero vector (0x102BBA80 on the AI manager's +0x88)
+        if (MusicManager* mm = MusicManager::instance()) mm->play(2, 5000, 5000, core::Vec3{});
     }
     if (!confirmPressed()) return;
     const SaveManager& saves = Universe::instance()->saves();

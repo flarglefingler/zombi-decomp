@@ -260,9 +260,15 @@ void MainMenu::startScreenEnter() {
     topEntered_ = false;
     idle_ = 0;
     attract_ = false;
-    // [I] The worlds' type-0x28 modifiers with ID 10 switched off (WOR_CountGet / WOR_MDFGetByIndex,
-    // not in the table here: T124); the profile interface's and 0x101990B0's: not mirrored. Unless
-    // the reset runs it (+0x255) the menu's pad (+0xC8) is -1 (io vt+0x60(1), the controller: T122)
+    // Every world's render-parameter blocks (class 0x28) of ID 10, FadeBlack, switched off
+    // (WOR_CountGet / WOR_MDFGetByIndex). (The profile interface's and 0x101990B0's: not mirrored.)
+    // Unless the reset runs it (+0x255) the menu's pad (+0xC8) is -1 (io vt+0x60(1), the controller: T122)
+    if (g_AIFunctionTable) {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        for (i64 w = 0; w < ai.WOR_CountGet(); ++w)
+            for (i64 i = 0; zd_MDF* m = ai.WOR_MDFGetByIndex(w, 0x28, i); ++i)
+                if (ai.MDF_IDGet(m) == 10) ai.MDF_ControlApplySet(m, 0);
+    }
     // The prompt: the menu bank's rank 0x9D ("Press <8> to start"; '<' becomes '4' when the pad's
     // buttons are swapped, never on PC)
     const std::string prompt = zd_MenuText(0x9D);

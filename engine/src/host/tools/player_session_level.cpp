@@ -198,6 +198,9 @@ bool PlayerSession::levelSwap(u32 state) {
             if (added.count(o.worldKey)) out.push_back(o);
         return out;
     };
+    // The new objects added first, then initialised by the walk (wor::Objects::levelLoadBegin: the
+    // load step 0x60EF60's adds, then 0x601CF0)
+    objects_.levelLoadBegin();
     if (asyncLoading_) {
         PendingSwap pending;
         pending.state = state;
@@ -230,6 +233,7 @@ bool PlayerSession::levelSwap(u32 state) {
     setLevelMotion(library, motion);
     const std::vector<k3d::SceneAiObject> props(levelBodies_.begin() + std::ptrdiff_t(bodies), levelBodies_.end());
     taken += objects_.loadLevelBodies(props);
+    objects_.levelLoadEnd();
     const double motionMs = mark();
     size_t modifiers = 0;
     for (u32 w : load)
@@ -284,6 +288,8 @@ bool PlayerSession::levelSwapStep() {
             operation = "prop";
             key = levelBodies_[p.propAt].objectKey;
             p.taken += objects_.loadLevelBodies({levelBodies_[p.propAt++]});
+        } else if (objects_.levelInitStep()) {
+            operation = "init";  // the walk, an object at a time (0x60E240 -> 0x601CF0(1))
         } else if (p.modifierAt < p.load.size()) {
             operation = "world";
             const u32 w = p.load[p.modifierAt++];

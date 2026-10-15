@@ -22,6 +22,9 @@
 //   --scan-fields               list the shipped sound-field flags
 //   --scan-user N               list the sets whose user inserts read source N (3..18: instance
 //                               parameter N - 3; 0x13..0x32: global parameter N - 0x13)
+//   --music                     the music's description (ZombiU_Musics.sld, snd/snl/link.h): each
+//                               entry's name, sound (its bus, volume, us_Flags, play mode, waves and
+//                               inserts) and mix; the transitions and which entry pairs use each
 //
 // Bank items (the gamecode's SND_Play), without a level:
 //   --kit <key hex | name>       a sound kit (.skm, its first bank) or a bank (.snk)
@@ -51,6 +54,7 @@
 #include "k3d/scene.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
+#include "snd/snl/link.h"
 #include "wor/group.h"
 
 namespace {
@@ -313,6 +317,67 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
     return 0;
 }
 
+// --music: ZombiU_Musics.sld through snd::SnlLink, each entry's sound described from the set
+int listMusic(const big::Library& lib, snd::System& system) {
+    const u32 key = findByName(lib, "ZombiU_Musics", ".sld");
+    const auto bytes = key ? lib.read(key) : std::nullopt;
+    if (!bytes) {
+        std::fprintf(stderr, "no ZombiU_Musics.sld\n");
+        return 2;
+    }
+    const snd::SnlLink link = snd::SnlLink::parse(res::Resource(*bytes));
+    std::printf("music %08X %s: version %u, %zu entries, %zu transitions\n", key, lib.nameOf(key).c_str(), link.version,
+                link.entries.size(), link.transitions.size());
+    auto name = [&](u32 k) { return k ? lib.nameOf(k) : std::string("-"); };
+    for (size_t i = 0; i < link.entries.size(); i++) {
+        const snd::SnlLink::Entry& e = link.entries[i];
+        std::printf("entry %3zu name %3u type %u %s%s%s\n", i, e.name, e.soundType, e.sound ? name(e.sound).c_str() : "(hole)",
+                    e.mix ? " mix " : "", e.mix ? name(e.mix).c_str() : "");
+        const auto set = (e.sound && e.soundType == u32(snd::SlibType::Set)) ? system.set(e.sound) : nullptr;
+        if (!set) continue;
+        std::printf("    bus %u volume %d mB (random %d..%d) flags %04X mode %u files %u", set->group, set->volume,
+                    set->volRandomMin, set->volRandomMax, set->flags, set->playMode, set->fileCount);
+        for (size_t j = 0; j < set->files.size(); j++) {
+            const auto* f = system.waveFormat(set->files[j]);
+            if (!f) continue;
+            std::printf(" | %s %u ch %.2f s%s", name(set->files[j]).c_str(), f->channels,
+                        f->sampleRate ? double(f->frames()) / f->sampleRate : 0.0,
+                        j < set->fileDescs.size() && set->fileDescs[j].loop() ? " loop" : "");
+        }
+        std::printf("\n");
+        for (const snd::Insert& in : set->inserts) {
+            if (in.isUser())
+                std::printf("    user source %u target %u flags %08X mask %X curve %s\n", in.userSource(), in.userTarget(),
+                            in.flags, in.insertFlag, name(in.curveKey).c_str());
+            else if (in.type == snd::Insert::kPan)
+                std::printf("    pan flags %08X channel flags %08X\n", in.flags, in.pan.channelFlags[0]);
+            else if (in.type == snd::Insert::kVolume3d)
+                std::printf("    3d volume\n");
+            else if (in.type == snd::Insert::kFadeIn || in.type == snd::Insert::kFadeOut)
+                std::printf("    fade %s %s %.2f s\n", in.type == snd::Insert::kFadeIn ? "in" : "out", name(in.curveKey).c_str(),
+                            in.duration);
+            else
+                std::printf("    insert %u\n", in.type);
+        }
+    }
+    for (size_t t = 0; t < link.transitions.size(); t++) {
+        const snd::SnlLink::Transition& tr = link.transitions[t];
+        std::printf("transition %2zu users %u mode %u stop %u: out %s scale %g delay %g, in %s scale %g delay %g, back %g/%g, "
+                    "aux %s, stinger %s delay %g\n",
+                    t, tr.userCount, tr.transitionMode, tr.modeStop, name(tr.fadeOutCurve).c_str(), tr.fadeOutScale,
+                    tr.fadeOutDelay, name(tr.fadeInCurve).c_str(), tr.fadeInScale, tr.fadeInDelay, tr.backInDelay,
+                    tr.backOutDelay, name(tr.auxPunchCurve).c_str(), name(tr.xtraSound).c_str(), tr.xtraSoundDelay);
+        if (t == 0) continue;  // the default, every pair without its own
+        std::printf("   ");
+        for (size_t i = 0; i < link.entries.size(); i++)
+            for (size_t j = 0; j < link.entries.size(); j++)
+                if (i != j && link.entries[i].transitionIdx[j] == t)
+                    std::printf(" %u->%u", link.entries[i].name, link.entries[j].name);
+        std::printf("\n");
+    }
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -328,7 +393,7 @@ int main(int argc, char** argv) {
     bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, probeSources = false,
          sourceOnly = false;
     bool source2d = false;
-    bool scanPan = false, probePropagation = false;
+    bool scanPan = false, probePropagation = false, music = false;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
     ItemOptions item;
@@ -369,6 +434,7 @@ int main(int argc, char** argv) {
         else if (a == "--probe-fields") probeFields = true;
         else if (a == "--probe-sources") probeSources = true;
         else if (a == "--source-only") sourceOnly = true;
+        else if (a == "--music") music = true;
         else {
             worlds.push_back(u32(std::strtoul(a.c_str(), nullptr, 16)));
         }
@@ -377,6 +443,7 @@ int main(int argc, char** argv) {
     big::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
+    if (music) return listMusic(lib, system);
     if (scanPan) {
         std::map<u32, u32> insertFlags, channelFlags;
         u32 panSets = 0, stereoSets = 0, printed = 0, randomPrinted = 0, monoPrinted = 0;

@@ -5,6 +5,7 @@
 #include <string>
 
 #include "core/math.h"
+#include "k3d/render_params_manager.h"
 #include "k3d/scene.h"
 #include "k3d/trail.h"
 #include "eve/event_modifier.h"
@@ -168,6 +169,11 @@ public:
     // sectors, and leave out its visuals that don't render. An unchanged object changes nothing;
     // a caster that moved redraws the spot shadow maps.
     void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
+    // The render parameters' view (k3d::RenderParamsManager::View, the session's after its frame): from
+    // the next frame on, each parameter group shows its block, cross-fading from the one before
+    // (docs/formats/postprocess.md, Timed cross-fades). Without it (no session) the world modifiers
+    // applied at load are the sources, as the scene gives them.
+    void setRenderParams(const k3d::RenderParamsManager::View& view);
     // The host's own drawing over the finished frame, after FIRe's (the viewer's developer console,
     // host/devconsole): called at the end of every frame's encode, the offscreen ones' too, with its
     // command buffer (id<MTLCommandBuffer>), the output texture (id<MTLTexture>, kColorFormat) and

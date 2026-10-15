@@ -20,6 +20,7 @@
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/random.h"
+#include "rabbids/vfx/sfx_manager.h"
 
 namespace rabbids {
 
@@ -279,16 +280,19 @@ void zd_GameFlow::startEnter() {
     // DAT_1035C090) offset along its X axis by the player's rank (0x102DC6D0); a player 0 of state 0
     // takes the main menu's profile name (+0xCC +0xF4, [I] no menu); the AI manager's +0x60's +0x290
     // = 1 ([I] not loaded). (The multiplayer's camera and behaviour: not mirrored.) With the SFX
-    // manager, in multiplayer or a load's mode other than 0, a fade in (0x1028E960({1, 0, 2.0, -1}),
-    // [I] the fade isn't mirrored)
+    // manager, in multiplayer or a load's mode other than 0, a fade in from black over 2 s
+    // (0x1028E960({1, 2.0, black, -1}))
     PlayerManager* pm = PlayerManager::instance();
-    if (!pm || !pm->playersReady()) return;
-    const LevelManager* lm = LevelManager::instance();
-    zd_OBJ* spawn = lm ? lm->spawn(0) : nullptr;
-    core::Mat4 m = core::Mat4::identity();
-    if (spawn) spawn->zd_MatrixGetM44(&m);
-    // (rank 0: no offset)
-    pm->playerPlace(0, m);
+    if (pm && pm->playersReady()) {
+        const LevelManager* lm = LevelManager::instance();
+        zd_OBJ* spawn = lm ? lm->spawn(0) : nullptr;
+        core::Mat4 m = core::Mat4::identity();
+        if (spawn) spawn->zd_MatrixGetM44(&m);
+        // (rank 0: no offset)
+        pm->playerPlace(0, m);
+    }
+    if (SFXManager* sfx = SFXManager::instance(); sfx && ((flags_ & kFlagMultiplayer) || mode_ != 0))
+        sfx->fade({1, 2.0f, 0, -1});
 }
 
 void zd_GameFlow::startUpdate() {

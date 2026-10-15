@@ -2,6 +2,8 @@
 // relative to the puppet and the death's flag. docs/player.md, Camera, The modes.
 #include "rabbids/camera/cam_playable_actor_camera.h"
 
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/music/music_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
@@ -203,16 +205,24 @@ void CAM_PlayableActorCamera::thirdPersonEnd() {
 }
 
 void CAM_PlayableActorCamera::deadSet(bool dead) {
-    // 0x10191E10. When it becomes set, unless the game flags' bit 6 ([DAT_10379E8C+0x10CC]+0x84):
-    // the players list's sound helper (+0x11A4, on m_LoadingSoundBank) plays its item 10
-    // (0x1003A180(10, 0, 0, 0, 0, −1, 0)), and the music 0x29 starts at the camera (0x102BBA80 on
-    // the AI manager's +0x88: priority 4000, 4000). With the game flow's +0xA8 at 0x68 only the
-    // music, 0x41. [I] The game flags and +0xA8 are taken as clear; the music isn't mirrored
+    // 0x10191E10. When it becomes set, unless the game flags' bit 6 ([DAT_10379E8C+0x10CC]+0x84,
+    // multiplayer): the players list's sound helper (+0x11A4, on m_LoadingSoundBank) plays its item
+    // 10 (0x1003A180(10, 0, 0, 0, 0, −1, 0)), and the music 0x29 (Mus_Endure_SafeHouse_Outro.set)
+    // is asked for (0x102BBA80 on the AI manager's +0x88: priority 4000, 4000, at the zero vector
+    // DAT_1039A3B0). In the Nightmare (the game flow's map +0xA8 at 0x68) only the music, 0x41
+    // (Mus_Escape_Nightmare_Part2_Outro.set). [I] Without a game flow the flags are taken as clear
     if (dead_ == dead) return;
     dead_ = dead;
     if (!dead_) return;
-    if (PlayerManager* pm = PlayerManager::instance())
+    const zd_GameFlow* gf = zd_GameFlow::instance();
+    if (gf && (gf->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    i32 music = 0x29;
+    if (gf && gf->mapId() == 0x68) {
+        music = 0x41;
+    } else if (PlayerManager* pm = PlayerManager::instance()) {
         pm->loadingSounds().playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+    }
+    if (MusicManager* mm = MusicManager::instance()) mm->play(music, 4000, 4000, core::Vec3{});
 }
 
 }  // namespace rabbids

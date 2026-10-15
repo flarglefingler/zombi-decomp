@@ -357,6 +357,10 @@ struct zd_FlowEvent {
         kScanner = 10,  // the scanner (docs/gameplay/scanner.md): opened (a 1), closed (a 2); object's
                         // rabbids::ScannerPickable focused (a 3, b its type, c its state) or in state c (a 4, b
                         // its type); object's door armed for the Prepper's hack (a 5) or hacked (a 6)
+        kMusic = 11,    // the music (rabbids::MusicManager): music a asked for with priority b (c 0 refused, 1
+                        // started), a stop (c 2 the silence started, 3 refused; a the music playing);
+                        // object's rabbids::MusicPlayer: its start tests passed (c 4, b its delay in ms), it
+                        // asks for music a with priority b (c 5), its stop tests passed (c 6)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;

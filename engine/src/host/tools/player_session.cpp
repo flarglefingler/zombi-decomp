@@ -79,6 +79,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("slib::ai", static_cast<slib::ai*>(&slibAi_));
     registry_.add("snk::Interface", static_cast<snk::Interface*>(&snk_));
     registry_.add("snf::Interface", static_cast<snf::Interface*>(&snf_));
+    registry_.add("snl::Interface", static_cast<snl::Interface*>(&snl_));  // 0x607F40: the music's
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
     registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
     registry_.add("loading::Interface", static_cast<loading::Interface*>(&loading_));
@@ -86,6 +87,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("savegame::SaveInterface", static_cast<savegame::SaveInterface*>(&saves_));
     registry_.add("bootEnvironment::Interface", static_cast<bootEnvironment::Interface*>(&bootEnvironment_));
     wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
+    objects_.setRenderParams(&renderParams_);
     // The texture projectors' manager, registered under the name "Interface" (0x609110)
     registry_.add("Interface", static_cast<K3D_TextureProjectorManager*>(&projectors_));
     // FIRe's manager from the kit world _kit_fixe's FireGlobalMng.obj, whose FIR modifier holds
@@ -195,8 +197,14 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // modifiers alone (its objects: the managers below), then the level state's worlds' own
         // (rabbids::MapOverwriter...), in the state's order; their instances made now, their init
         // after the objects' (worldModifiersInit below)
-        if (objects_.loadWorldModifiers(requireKey(library, "_kit_interne.wor"), false) == 0)
+        const u32 interne = requireKey(library, "_kit_interne.wor");
+        if (objects_.loadWorldModifiers(interne, false) == 0)
             LOG_WARN("player: no AI manager");
+        // The kit worlds' render-parameter blocks (_kit_RDP's FadeBlack, FadeWhite, the cinematics'
+        // border, _kit_PC_character's, _kit_PC_weapons' scopes), worlds of MAP_kit, loaded from the boot
+        // in the exe. [I] Here with the session's kit, their other own modifiers left out (T10)
+        for (u32 w : wor::kitWorlds(library))
+            if (w != interne) objects_.loadWorldModifiers(w, false, true);
         for (u32 w : stateWorlds_) objects_.loadWorldModifiers(w, false);
         const u32 cycling = requireKey(library, "MNG_CharactersCycling.obj");
         const u32 manager = requireKey(library, "Mng_Player.obj");
@@ -224,6 +232,11 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // The sound manager (Mng_Sound.obj, in _kit_interne, [I] by name), which the level's sound
         // field objects (rabbids::SoundAreaForManager) give their fields to at their init
         if (!loadKitObject(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
+        // The music manager (Mng_Music.obj, in _kit_interne, [I] by name), whose SNL modifier is the
+        // music (snd/snl/modifier.h), and the kit's own music player, SND_Music_AllMap.obj (the
+        // silence, music 0 at priority 1, asked for once each world's reinit)
+        if (!loadKitObject(requireKey(library, "Mng_Music.obj"))) LOG_WARN("player: no music manager");
+        if (!loadKitObject(requireKey(library, "SND_Music_AllMap.obj"))) LOG_WARN("player: no kit music player");
         // The SFX manager (Mng_SFX.obj, in _kit_interne, [I] by name): the impacts' effects on the
         // environment (docs/gameplay/gore.md 6.2)
         if (!loadKitObject(requireKey(library, "Mng_SFX.obj"))) LOG_WARN("player: no SFX manager");
@@ -367,7 +380,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
             for (u32 key : world.objectKeys)
                 if (ai::findComponent(library, key, "rabbids::ActivatorEvent")) loadKitObject(key);
         }
-        // The level's objects the gamecode runs
+        // The level's objects the gamecode runs, added first, then initialised by the walk
+        // (wor::Objects::levelLoadBegin: the load step 0x60EF60's adds, then 0x601CF0)
+        objects_.levelLoadBegin();
         if (levelObjects_) {
             const size_t n = objects_.loadLevel(*levelObjects_);
             LOG_INFO("player: %zu of the level's %zu objects with a gamecode instance run", n, levelObjects_->size());
@@ -385,6 +400,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
             LOG_INFO("player: %zu of the level's %zu objects with moving MOTION bodies and no gamecode instance taken in", n,
                      levelBodies_.size());
         }
+        objects_.levelLoadEnd();
         kitLoaded_ = true;
 }
 
@@ -642,6 +658,9 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     { core::perf::Scope scope(core::perf::Queries); physics_.zd_QueriesRun(1); }
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
+    // The view's render parameters (0x607270 -> 0x6A6940, in the render's set-up of view 0) at TIME's
+    // clock (DAT_00D93A58)
+    renderParams_.viewUpdate(0, time_::TIME_Get());
     objects_.flush();
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
     // 0x538420): after the flush, with the frame's dt
@@ -756,6 +775,12 @@ void PlayerSession::setSound(snd::System* system) {
         objects_.setSoundPause([system](u32 code) { system->worldPause(code); }, [system] { system->worldReinit(); });
     else
         objects_.setSoundPause({}, {});
+}
+
+const snd::SnlModifier* PlayerSession::music() const {
+    const u32 key = objects_.library().keyByName("Mng_Music.obj");
+    const obj::GameObject* o = key ? objects_.kitObject(key) : nullptr;
+    return o ? dynamic_cast<const snd::SnlModifier*>(o->modifier(snd::kComponentMusic, 0)) : nullptr;
 }
 
 std::vector<k3d::LightItem> PlayerSession::lightItems() const { return objects_.lightItems(); }

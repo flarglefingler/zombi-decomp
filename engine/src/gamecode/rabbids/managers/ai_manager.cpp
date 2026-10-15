@@ -8,7 +8,9 @@
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/managers/weather_manager.h"
+#include "rabbids/music/music_manager.h"
 #include "rabbids/sound/sound_manager.h"
+#include "rabbids/vfx/sfx_manager.h"
 
 namespace rabbids {
 
@@ -33,7 +35,9 @@ void AIManager::zd_Reset() {
 }
 
 void AIManager::zd_Init() {
-    // 0x10284DB0's DRC part
+    // 0x10284DB0: the managers' vt+0x48. [I] Of them, the SFX manager's (+0x4C, 0x1028E7F0: the
+    // fades) and the DRC manager's part; the others' run at their own init
+    if (sfx_) sfx_->reset();
     if (drc_) drc_->appsInit();
 }
 
@@ -48,6 +52,7 @@ void AIManager::zd_Update(f32 dt) {
     if (drc_) drc_->update(dt);      // +0x5C (0x102ACE00)
     if (interactiveObjects_) interactiveObjects_->update(dt);
     if (weather_) weather_->update(dt);  // +0x84, 0x102B9220
+    if (music_) music_->update(dt);      // +0x88, 0x102BBB50
 }
 
 }  // namespace rabbids

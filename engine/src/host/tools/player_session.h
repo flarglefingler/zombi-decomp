@@ -24,6 +24,7 @@
 #include "io/pad.h"
 #include "k3d/scene.h"
 #include "k3d/effect_modifier.h"
+#include "k3d/render_params_manager.h"
 #include "k3d/texture_projector_manager.h"
 #include "cam/display_interface.h"
 #include "lyn/user_manager.h"
@@ -36,6 +37,8 @@
 #include "snd/slib/slib_ai.h"
 #include "snd/snf/snf_interface.h"
 #include "snd/snk/snk_interface.h"
+#include "snd/snl/modifier.h"
+#include "snd/snl/snl_interface.h"
 #include "txt/dialog_sdk.h"
 #include "vfx/modifier.h"
 #include "wor/loading.h"
@@ -151,6 +154,9 @@ public:
         out.resize(size_t(tools_->zd_FlowEventsGet(out.data(), i32(out.size()))));
         return out;
     }
+    // Tools: the music, _kit_interne's Mng_Music.obj's SNL modifier (snd/snl/modifier.h); null
+    // before the kit is in
+    const snd::SnlModifier* music() const;
 
     // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
     // the Safe House room; docs/player.md, Spawn). Its world matrix, or nullopt.
@@ -217,6 +223,9 @@ public:
     // The texture projectors the gamecode made (the effects' decals; k3d/texture_projector_manager.h),
     // for the renderer (render::Renderer::setTextureProjectors), as they are after the last frame.
     std::vector<k3d::TextureProjector> textureProjectors() const { return projectors_.projectors(); }
+    // The render parameters' view 0 (the TV's) after the last frame's update (k3d/render_params_manager.h):
+    // each parameter group's block and cross-fade, for the renderer (render::Renderer::setRenderParams)
+    const k3d::RenderParamsManager::View& renderParams() const { return renderParams_.view(0); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): startSession loads those
     // whose class the gamecode implements into the world, after the kit's managers
     // (wor::Objects::loadLevel; the crouch areas and obstacles). `placed`: every object the level
@@ -417,6 +426,8 @@ private:
     bootEnvironment::Implementation bootEnvironment_;
     lyn::UserManager users_;
     cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
+    // K3D's render parameters: before the objects, whose worlds' blocks register with it
+    k3d::RenderParamsManager renderParams_;
     wor::Objects objects_;
     wor::Loading loading_;  // loading::Interface
     savegame::Files saves_;  // savegame::SaveInterface, outside the repository
@@ -478,6 +489,7 @@ private:
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;
     snd::SnfInterface snf_;
+    snd::SnlInterface snl_;
     txt::DialogSdk texts_;
     navigation::Implementation navigation_;
     k3d::TextureProjectorManager projectors_;
