@@ -7,8 +7,10 @@ ZD_PLAYER and ZD_DUMP can select an isolated build.
 
 from collections import defaultdict
 from pathlib import Path
+import atexit
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 
@@ -16,6 +18,9 @@ from check_saves import DATA, ROOT
 
 
 PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+# The runs' settings folder, never the user's (made fresh for each process)
+CONFIG = Path(tempfile.mkdtemp(prefix="zd-outfits-config-"))
+atexit.register(shutil.rmtree, CONFIG, True)
 DUMP = Path(os.environ.get("ZD_DUMP", ROOT / "engine/build/zd_dump"))
 
 WOGS = {
@@ -41,6 +46,7 @@ FIELD = re.compile(r"\[(\d+)\]/(\S+)\s+f32 .*? u32 (\d+)")
 
 def command(*args, save_dir=None):
     env = os.environ.copy()
+    env.setdefault("ZD_CONFIG_DIR", str(CONFIG))
     if save_dir is not None:
         env["ZD_SAVE_DIR"] = str(save_dir)
     result = subprocess.run(args, cwd=ROOT, env=env, capture_output=True,
@@ -131,7 +137,8 @@ def main():
                 "BeefEater_Z_Red.obj", "Chav_Third_Z_M_Reg_Test.obj",
                 "ChGen_Cook_Third_Z.obj", "Z_M_Father_Generic.obj",
                 "Ch_Gen_Rav_Z_M_Reg_Third.obj", "Ch_Gen_Rav_Z_F_Reg_Third.obj")
-    assert all(name in seen for name in required), "a representative family did not spawn"
+    missing = [name for name in required if name not in seen]
+    assert not missing, f"representative families did not spawn: {missing}"
     print(f"ok  {valid} defined skin sets match head/upper materials; "
           f"{lower_without_skin} covered lower meshes have no skin entry; "
           f"{cloth} picked garment materials and {colour_checks} tint applications match; "

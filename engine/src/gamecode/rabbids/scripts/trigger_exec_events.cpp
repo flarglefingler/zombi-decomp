@@ -1,8 +1,11 @@
 #include "rabbids/scripts/trigger_exec.h"
 
+#include <cstdio>
+
 #include "rabbids/scripts/activator_event.h"
 #include "rabbids/camera/cam_base_camera.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/managers/game_manager.h"
@@ -13,6 +16,15 @@
 namespace sharedLib::exec {
 
 namespace {
+// Tools only (the flow log, deviations.md #7): the game flow's cinematic camera bit as a script
+// left it
+void cameraBitNote(const rabbids::zd_GameFlow& flow) {
+    zd_FlowEvent e{zd_FlowEvent::kNote};
+    std::snprintf(e.text, sizeof(e.text), "cinematic camera bit %s (flags %X)",
+                  (flow.flags() & rabbids::zd_GameFlow::kFlagCinematicCamera) ? "on" : "off", flow.flags());
+    rabbids::zd_FlowLogAdd(e);
+}
+
 // 0x1001ADD0 looks for the target object's class-0x45 modifier whose
 // model derives from rabbids::ActivatorEvent. The reflected parameter
 // structs all have m_ActivatorEvent at +0 and their bool at +8
@@ -146,8 +158,10 @@ i32 startCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
     auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = rabbids::ViewportManager::instance();
     if (!object || !views) return 0;
-    if (auto* flow = rabbids::zd_GameFlow::instance())
+    if (auto* flow = rabbids::zd_GameFlow::instance()) {
         flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, true);
+        cameraBitNote(*flow);
+    }
     if (camera) {
         camera->displayTarget = view->i32Field("m_TargetViewport").value_or(0);
         views->cinematicCameraStart(camera, view->f32Field("m_BlendDuration").value_or(0));
@@ -165,8 +179,10 @@ i32 stopCinematicCamera(ai::Model*, const reflx::zd_MethodParams* params) {
     auto* camera = object ? rabbids::instanceOf<rabbids::CAM_BaseCamera>(object) : nullptr;
     auto* views = rabbids::ViewportManager::instance();
     if (!object || !views) return 0;
-    if (auto* flow = rabbids::zd_GameFlow::instance())
+    if (auto* flow = rabbids::zd_GameFlow::instance()) {
         flow->flagsSet(rabbids::zd_GameFlow::kFlagCinematicCamera, false);
+        cameraBitNote(*flow);
+    }
     return camera && views->cinematicCameraStop(
                          camera, view->f32Field("m_BlendDuration").value_or(0)) ? 1 : 0;
 }

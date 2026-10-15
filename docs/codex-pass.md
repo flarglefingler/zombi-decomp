@@ -63,7 +63,7 @@ item only after checking the behavior described here.
 | CP22 | **Fixed — Claude, 2026-10-14** | **CinePj preview completeness:** `0x102D9470`'s voice kits, `RenderControlChange_CB`, old-position control, the bag level and `+0xF1`; T102 update. |
 | CP23 | **Claimed — Claude, 2026-10-14** | **Survivor look details:** first-person colour override and garment sub-material (`0x1027A0C0`, `0x1027A270`, `0x10279D90`, `0x10279F80`). |
 | CP24 | **Fixed — Claude, 2026-10-14** | **Darker, glossier heads:** survivor 2's and Sondra's heads against their bodies; trace the head material path. |
-| CP25 | **Claimed — Claude, 2026-10-14** | **Death/rebirth checks in regress.sh:** `check_death.py`, `check_zombie_outfits.py` and cases for the items above. |
+| CP25 | **Fixed — Claude, 2026-10-14** | **Death/rebirth checks in regress.sh:** `check_death.py`, `check_zombie_outfits.py` and cases for the items above. |
 
 ## Pass log
 
@@ -304,3 +304,21 @@ item only after checking the behavior described here.
   `0x618D10` is now one hook (`scr::zd_WorldReinit`): the STR store reset and
   the main-actor slots (T134). `flow_area_nightmare` now runs 752 frames and
   reaches mission 19 objective 1 (frame 713) (CP25).
+
+- **2026-10-14 — CP25 fixed.** `tools/regress.sh` runs `death_rebirth`
+  (`check_death.py`), `zombie_outfit_materials` (`check_zombie_outfits.py`) and
+  `rebirth_wake` (`check_rebirth_wake.py`, new) with the build's `zd_player`,
+  `zd_sound` and `zd_dump`; the checks make their own settings folders as
+  well as save folders. `check_rebirth_wake.py` covers the cases asked for:
+  the cinematic camera bit (a flow note at `0x10022B80`/`0x10022E90`, on and
+  off around the wake-up), the bag in a cinematic (the survivor at John Doe's
+  shutter, animating), the CinePj preview's voice kits and head, and the
+  death screen's DRC sound; the first-person colour is CP23's.
+  `flow_area_nightmare` runs 752 frames and now reaches mission 19
+  objective 1 (frame 713). `check_zombie_outfits.py`
+  fails on main as here: four of its twelve required families don't spawn
+  in its nine states (`BeefEater_Z_Red`, `ChGen_Cook_Third_Z`,
+  `Z_M_Father_Generic`, `Ch_Gen_Rav_Z_F_Reg_Third`); its baseline will
+  hold that failure until its world list is revisited.
+  `check_survivor_look.py` also fails on main before its five-death part
+  ("the enemy manager never entered Stress").

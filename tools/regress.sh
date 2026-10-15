@@ -223,6 +223,13 @@ RENDERS=(
 # name | tool and arguments (the data directory is added after the tool)
 TEXTS=(
   "survivor_look|check_survivor_look.py"
+  # The death screen's recap, the rebirth, the previous survivor's zombie and loot, Survival
+  # (docs/gameplay/flow/death.md); the zombies' outfit materials and tints (zombies.md 7.7)
+  "death_rebirth|check_death.py"
+  "zombie_outfit_materials|check_zombie_outfits.py"
+  # The wake-up after the rebirth film, the cinematic survivor, the survivor's introduction and
+  # the bug-out bag cinematic (death.md 3, 5, 6)
+  "rebirth_wake|check_rebirth_wake.py"
   "door_attachments|check_door_attachments.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
@@ -413,7 +420,7 @@ TEXTS=(
   "missions_nightmare|zd_player --wog M00_Nightmare --input 720~. --every 720 --missions --hud"
   "missions_generator|zd_player --wog M01M02_SafeHouseRoomSASS --input 660~. --every 660 --missions --mission activate,1,2,1 --custom-bits GPE_Generator,1,0,4"
   "missions_complete|zd_player --wog M01M02_SafeHouseRoomSASS --input 420~. --every 420 --missions --mission activate,19,1,0.1"
-  "flow_area_nightmare|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --input 30~.;2~E;400~. --every 30 --flow --missions --mdf-active 0xADD19835,0x45,1,1,2.5"
+  "flow_area_nightmare|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --input 30~.;2~E;720~. --every 30 --flow --missions --mdf-active 0xADD19835,0x45,1,1,2.5"
   "flow_area_cinematic|check_area_cinematic.py"
   "flow_area_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -34.17,-50.4,60.9,270 --mission activate,2,1,0.1 --input 30~.;2~E;240~.;2~Enter;60~. --every 30 --flow --missions"
   "streaming_palace_kitchen|zd_player --wog M06_PalacetoPalaceSAS1 --start -238.97,105.5,3.0,90 --input 30~.;40~S;30~.;40~W;2~E;150~. --every 30 --flow --doors"
@@ -539,12 +546,14 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound
       [[ $sound_bin == /* ]] || sound_bin=$ROOT/$sound_bin
-      ZD_SAVE_DIR=$save_dir ZD_PLAYER=$player_bin ZD_SOUND=$sound_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"
+      local dump_bin=$BIN/zd_dump
+      [[ $dump_bin == /* ]] || dump_bin=$ROOT/$dump_bin
+      ZD_SAVE_DIR=$save_dir ZD_PLAYER=$player_bin ZD_SOUND=$sound_bin ZD_DUMP=$dump_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"
     else
       ZD_SAVE_DIR=$save_dir $BIN/$tool $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
     fi

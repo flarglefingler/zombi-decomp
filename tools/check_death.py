@@ -24,7 +24,9 @@ def character(node):
 
 def main():
     assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and set ZD_PLAYER/ZD_DATA"
-    with tempfile.TemporaryDirectory(prefix="zd-death-check-") as tmp:
+    with tempfile.TemporaryDirectory(prefix="zd-death-check-") as tmp, \
+            tempfile.TemporaryDirectory(prefix="zd-death-config-") as config:
+        os.environ["ZD_CONFIG_DIR"] = config  # never the user's settings
         folder = Path(tmp)
         assert not list(folder.iterdir()), "death fixture must start without a save"
         result = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
