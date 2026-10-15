@@ -31,7 +31,7 @@ The tests and execs of 1 and 2 are **`ai::Trigger`s**: calls, by name hash, to t
 | `rabbids::Sequencer_LD` | 2 | 86 | `Test_SubSeqOver` 82, `Test_SeqOver` 4 |
 | `rabbids::APPMacroMap` | 7 | 77 | the map's current place 32, new-area notices 23, links 11, sewers 7, objective 2, a manhole test, a shelter |
 | `rabbids::AI_Mover` | 2 | 58 | `Exec_Move` 55, `Test_IsOver` 3 |
-| `rabbids::EnemyManager` | 4 | 49 | `EnemiesZombiSeePlayer` 34, `EnemiesZombiLastOneIsDead` 11, `EnemiesZombiGrabPlayer` 3, `Exec_RemoveAllPlayerZombies` 1 |
+| `rabbids::EnemyManager` | 4 | 49 | `EnemiesZombiSeePlayer` 34, `EnemiesZombiLastOneIsDead` 11, `EnemiesZombiGrabPlayer` 3 (mirrored: the music's tests, [../zombies.md](../zombies.md) 5.9), `Exec_RemoveAllPlayerZombies` 1 |
 | `rabbids::TutorialManager` | 1 | 49 | `Exec_DisplayTutorial` |
 | `rabbids::AI_Horde` | 4 | 30 | `Test_WaveThreshold` 19, `Test_HordeAllIsDead` 5, `Exec_OnOffWave` 3, `Exec_KillWave` 3 |
 | `rabbids::WeatherManager` | 4 | 29 | `Test_IsRaining` 12, `Exec_LightWeather` 8, `Exec_HeavyWeather` 5, `Exec_StopWeather` 4 |
@@ -108,7 +108,7 @@ Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequenc
 |---|---|---|---|
 | `rabbids::Door` | 203 | 736 | the locks' `trig_exec_lock` / `_unlock` and the door's own ([../../gpe/doors.md](../../gpe/doors.md), [../../gpe/commodes.md](../../gpe/commodes.md)) |
 | `rabbids::ActivatorEvent` (cinematic events, `CineEVT_*`) | 200 | 260 | `m_Start_TriggerTest` (its start), `m_Start_TriggerExec`, `m_Stop_TriggerExec` (run when it ends: the credits, the main menu, the next sequence), with `m_Start_Fade` / `m_Stop_Fade` |
-| `rabbids::MusicPlayer` | 153 | 260 | its start and stop tests |
+| `rabbids::MusicPlayer` | 153 | 260 | its start and stop tests and its execs (`m_Test1`, `m_Test2`, `m_TestStop1`, `m_TestStop2`, `m_ExecutionTriggers`; [../../formats/sound.md](../../formats/sound.md), Music) |
 | `rabbids::GPE_Destructible_Gen` | 28 | 168 | on destruction |
 | `rabbids::InteractiveObjects` | 38 | 121 | its panels' (`m_Oneshot_Panel`, `m_Timer_Panel`, `m_On_Panel`, `m_Off_Panel`: `m_TriggersNeeded`, `m_Triggers`) |
 | `rabbids::DynLoading` | 92 | 92 | `m_TriggerTest` (streaming.md 3) |

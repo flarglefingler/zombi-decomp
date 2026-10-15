@@ -29,6 +29,7 @@
 #include "rdp/modifier.h"
 #include "skl/modifier.h"
 #include "snd/snk/kit_modifier.h"
+#include "snd/snl/modifier.h"
 #include "scr/modifier.h"
 #include "scr/world_reinit.h"
 #include "wor/world.h"
@@ -256,6 +257,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case snd::kComponentSoundKit:
                 try {
                     o->modifierAdd(snd::KitModifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
+            case snd::kComponentMusic:  // SNL (0x819450): Mng_Music.snl
+                try {
+                    o->modifierAdd(snd::SnlModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));

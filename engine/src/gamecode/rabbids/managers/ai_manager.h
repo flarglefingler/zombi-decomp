@@ -19,6 +19,7 @@ class GameManager;
 class InteractiveObjectsManager;
 class InterestManager;
 class LevelManager;
+class MusicManager;
 class SFXManager;
 class ScoreManager;
 class SoundManager;
@@ -47,8 +48,8 @@ public:
     // enemy, +0x50 interest, 0x1029FF80, +0x40 sound, +0x68 chill, +0x5C DRC, +0x64, +0x6C
     // achievement, +0x78 aiming help, +0x7C interactive objects, +0x80 trap, +0x84 weather, +0x88
     // music, +0x90 rumble, +0x94 message, +0x98 zombi friend (no null checks). [I] Only the entity,
-    // game, SFX (whose update is empty), enemy, interest, sound, DRC and interactive objects'
-    // managers exist here; the slots of the others are empty and skipped.
+    // game, SFX (whose update is empty), enemy, interest, sound, DRC, interactive objects', weather
+    // and music managers exist here; the slots of the others are empty and skipped.
     void zd_Update(f32 dt) override;
     // +0x34: the updates counted so far (the paired actions start on a frame of it: 0x1025EC20,
     // 0x10091A60)
@@ -63,6 +64,9 @@ public:
     void interactiveObjectsSet(InteractiveObjectsManager* m) { interactiveObjects_ = m; }
     WeatherManager* weather() const { return weather_; }  // +0x84
     void weatherSet(WeatherManager* m) { weather_ = m; }
+    // +0x88, set by the manager's attach (its vt+0x0C, 0x102BBBB0) and cleared by its destructor
+    MusicManager* music() const { return music_; }
+    void musicSet(MusicManager* m) { music_ = m; }
 
     // +0x3C, set by the manager's attach (its vt+0x0C, 0x10286CA0); its update isn't mirrored
     LevelManager* level() const { return level_; }
@@ -108,6 +112,7 @@ private:
     SFXManager* sfx_ = nullptr;      // +0x4C
     InteractiveObjectsManager* interactiveObjects_ = nullptr;  // +0x7C
     WeatherManager* weather_ = nullptr;  // +0x84
+    MusicManager* music_ = nullptr;      // +0x88
 };
 
 }  // namespace rabbids

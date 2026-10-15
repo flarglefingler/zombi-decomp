@@ -37,6 +37,8 @@
 #include "snd/slib/slib_ai.h"
 #include "snd/snf/snf_interface.h"
 #include "snd/snk/snk_interface.h"
+#include "snd/snl/modifier.h"
+#include "snd/snl/snl_interface.h"
 #include "txt/dialog_sdk.h"
 #include "vfx/modifier.h"
 #include "wor/loading.h"
@@ -151,6 +153,9 @@ public:
         out.resize(size_t(tools_->zd_FlowEventsGet(out.data(), i32(out.size()))));
         return out;
     }
+    // Tools: the music, _kit_interne's Mng_Music.obj's SNL modifier (snd/snl/modifier.h); null
+    // before the kit is in
+    const snd::SnlModifier* music() const;
 
     // The spawn's place: the object named `name` among the worlds' objects (Player_Start_LD for
     // the Safe House room; docs/player.md, Spawn). Its world matrix, or nullopt.
@@ -483,6 +488,7 @@ private:
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;
     snd::SnfInterface snf_;
+    snd::SnlInterface snl_;
     txt::DialogSdk texts_;
     navigation::Implementation navigation_;
     k3d::TextureProjectorManager projectors_;

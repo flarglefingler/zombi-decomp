@@ -76,6 +76,10 @@ struct PlayParams {
     core::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};  // emitter rotation rows, for box falloff
     Millibel volume = 0;      // an extra volume (the instance's +0x24), e.g. SNF door weights
     Owner owner = 0;          // switch owner (+0x14C)
+    // SLib's play flag 0x20 (0x5C3860): the start request (0x5D5560(1)) isn't run by the play
+    // (0x5D5500) but by the next update's (0x5C24E0), once the instance's start delay is over
+    // (startDelaySet). The music's instances (snd/snl/modifier.h, the SNL's flags 0x22)
+    bool deferred = false;
 };
 
 class System {
@@ -111,7 +115,35 @@ public:
     // the kit's switch values were set with; the position is the kit's object's.
     InstanceId playKitItem(const SoundKit& kit, u32 item, const PlayParams& params, u32 bankIndex = 0);
 
+    // A hole (SLib_hole, type 4; SLib's own, DAT_00D9B79C, made by 0x5C0E40 through SLib
+    // vt+0x18(4)): an instance that plays nothing (0x5DB6E0, vtable 0xC8C750) for `duration`
+    // seconds, its time counted by the frame time (0x5DB840), or until it's stopped with `loop`
+    // (play flag 1: the instance's +0xC). The music's entries without a sound play one
+    // (snd/snl/modifier.h)
+    InstanceId playHole(f32 duration, bool loop, const PlayParams& params = {});
+
     void stop(InstanceId id);  // with the set's fade-out insert when it has one
+    // SLib vt+8 (0x5C1C20: the instance's callback dropped, its vt+0x64, 0x5C72B0 for a set): the
+    // instance destroyed at once, without its fade-out (its voices cut with the mixer's ramp, its
+    // snapshots ended)
+    void destroy(InstanceId id);
+    // 0x5D5820: the instance's start delay (+0xD0 = the clock + seconds); a deferred instance
+    // (PlayParams::deferred) starts at the first update its delay is over at (0x5C24E0). Within
+    // 1e-7 of 0 it's dropped: the start goes ahead at the next update. A started instance isn't
+    // started again. [I] SLib's clock is the wall clock (0x462670, QueryPerformanceCounter); the
+    // updates' dt counts it down here (docs/deviations.md T176)
+    void startDelaySet(InstanceId id, f32 seconds);
+    // The instance's +0x24 for this update: SLib's commit (0x5D5390, each update) adds it to the
+    // volume and clears it, so a caller adds it every frame (the music's fades, SNL::UpdateVolume)
+    void volumeAdd(InstanceId id, Millibel volume);
+    // +0x128: the volume the last update committed (0x5D5390: +0x1C + +0x24) for its first set: the
+    // set's volume with its random part, the user inserts' and the callers' additions (volumeAdd,
+    // PlayParams::volume); 0 for none
+    Millibel committedVolume(InstanceId id) const;
+    // SLib +0x1834: the time between its last two updates (0x5C1EC0), which the music's fades
+    // advance by. [I] SLib's is the wall clock's (QueryPerformanceCounter, 1/60 s on the first
+    // update); here the last update's dt (docs/deviations.md T176)
+    f32 frameTime() const { return dt_; }
     // The world's pause (WOR_PauseApply's 0x601720 / 0x6021F0 -> DAT_00D9CCAC vt+0x2C, 0xC31AA0): code
     // 0 / 2 pauses SLib's level 0 / 1 (0x5C4070: the instances fade out over the level's fade-out
     // curve, then are held, 0x5C4440; those started meanwhile start held, 0x5C3860), 1 / 3 resumes it
@@ -226,6 +258,7 @@ private:
     void addSet(Instance& inst, u32 key, int depth);
     void addChild(Instance& inst, u32 key, u32 type, int depth);
     void startSet(SetPlay& sp);
+    void startInstance(Instance& inst);  // 0x5D5500's start: the sets started, a hole playing
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
     bool startTrack(SetPlay& sp, u32 slot, bool withDelay);
     void advanceSequence(SetPlay& sp);

@@ -16,6 +16,7 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/music/music_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/string_struct.h"
@@ -188,6 +189,9 @@ void zd_GameFlow::deathUpdate(f32 dt) {
         flags_ |= 0x4000u;
         if (SaveManager* saves = &Universe::instance()->saves()) saves->deathRecap();  // 0x101A3D30
         deathScreen(true);
+        // 0x1019EA85: the music 2 (Mus_Gen_Screen_Scores_Lp.set with GameOver.smx), priority 5000,
+        // 5000, at the zero vector (0x102BBA80 on the AI manager's +0x88)
+        if (MusicManager* mm = MusicManager::instance()) mm->play(2, 5000, 5000, core::Vec3{});
     }
     if (!confirmPressed()) return;
     const SaveManager& saves = Universe::instance()->saves();

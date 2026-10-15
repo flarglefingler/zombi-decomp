@@ -1593,6 +1593,15 @@ int main(int argc, char** argv) {
             playState.player->setSoundWorld(soundWorld.get());
         }
     }
+    // The player's objects outlive the sound system (playState is declared first) and the music's
+    // SNL modifier destroys its instances when its object goes (snd/snl/modifier.h): they forget
+    // the system before it's destroyed
+    struct SoundDetach {
+        Play& play;
+        ~SoundDetach() {
+            if (play.player) play.player->setSound(nullptr);
+        }
+    } soundDetach{playState};
     // A loader commit retains sound components in kept worlds and stops those
     // whose objects unload (0x610FD0 -> 0x60EC90 -> 0x6311A0).
     Viewer* viewerOf = nullptr;  // (the viewer below, which hears the sound world)

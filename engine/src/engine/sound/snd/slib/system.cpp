@@ -184,6 +184,18 @@ struct System::Instance {
     f32 stopAge = 0;
     f32 stopDuration = 0;
     bool ended = false;
+    // A deferred play (flag 0x20): its start request (+0x14) waits for an update, and for its delay
+    // (+0xD0, startDelaySet)
+    bool pending = false;
+    f32 startDelay = 0;
+    Millibel frameVolume = 0;  // +0x24 from volumeAdd, this update's
+    Millibel committed = 0;    // +0x128, the last update's commit
+    // A hole (SLib_hole_instance, 0x5DB6E0): +0x200 its duration, +0x204 its time, +0x208 playing
+    // (its start 0x5DB770 sets it, its update 0x5DB840 clears it at the duration without the loop)
+    struct Hole {
+        bool used = false, loop = false, playing = false;
+        f32 duration = 0, t = 0;
+    } hole;
 
     bool snapshotsAlive() const {
         return std::any_of(snapshots.begin(), snapshots.end(), [](const Snapshot& s) { return s.state != 0; });
@@ -672,20 +684,34 @@ void System::advanceSequence(SetPlay& sp) {
     if (!startTrack(sp, next, s.playMode >= 5) && next < s.fileDescs.size()) sp.wait = s.fileDescs[next].blankDuration;
 }
 
+void System::startInstance(Instance& inst) {
+    // The start (0x5D5500 with request 1 -> the instance's vt+4): each set admitted and started
+    // (0x5C7980), a hole playing (0x5DB770)
+    inst.pending = false;
+    for (SetPlay& sp : inst.sets) {
+        if (!admitSet(inst, sp)) { sp.finished = true; continue; }
+        sp.admitted = true;
+        sp.startOrder = nextSetOrder_++;
+        startSet(sp);
+        if (!sp.finished) {
+            updateUsers(inst, sp, 0);  // init (0x5CC160)
+            updateUsers(inst, sp, 4);  // start (sent by 0x5C7980 to the inserts with flag 0x10)
+        }
+    }
+    if (inst.hole.used) inst.hole.playing = true;
+}
+
 System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     auto inst = std::make_unique<Instance>();
     inst->key = key;
     inst->params = params;
     addChild(*inst, key, type, 0);
-    for (SetPlay& sp : inst->sets) {
-        if (!admitSet(*inst, sp)) { sp.finished = true; continue; }
-        sp.admitted = true;
-        sp.startOrder = nextSetOrder_++;
-        startSet(sp);
-        if (!sp.finished) {
-            updateUsers(*inst, sp, 0);  // init (0x5CC160)
-            updateUsers(*inst, sp, 4);  // start (sent by 0x5C7980 to the inserts with flag 0x10)
-        }
+    if (params.deferred) {
+        // Play flag 0x20 (0x5C3860): the start waits for the next update (0x5C24E0)
+        if (inst->sets.empty() && inst->snapshots.empty()) return 0;
+        inst->pending = true;
+    } else {
+        startInstance(*inst);
     }
     // Preserve the flattened child slots: multi-player groups refer to their
     // ranges, including a first child that was refused or ended at start.
@@ -704,6 +730,54 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     return id;
 }
 
+System::InstanceId System::playHole(f32 duration, bool loop, const PlayParams& params) {
+    // 0x5C3860 with SLib's hole (DAT_00D9B79C, +0x10 its duration): the instance 0x5DB6E0 (vtable
+    // 0xC8C750), its +0xC the loop flag; started at once or by the update (play flag 0x20)
+    auto inst = std::make_unique<Instance>();
+    inst->params = params;
+    inst->hole.used = true;
+    inst->hole.loop = loop;
+    inst->hole.duration = duration;
+    if (params.deferred) inst->pending = true;
+    else startInstance(*inst);
+    inst->id = nextId_++;
+    if (nextId_ == 0) nextId_ = 1;
+    const InstanceId id = inst->id;
+    instances_.push_back(std::move(inst));
+    return id;
+}
+
+void System::destroy(InstanceId id) {
+    // SLib vt+8 (0x5C1C20 -> the instance's vt+0x64; a set's 0x5C72B0 releases its tracks at once)
+    Instance* inst = find(id);
+    if (!inst || inst->ended) return;
+    for (SetPlay& sp : inst->sets) {
+        for (Track& t : sp.tracks) mixer_.stop(t.voice);
+        sp.finished = true;
+    }
+    for (Snapshot& s : inst->snapshots) s.state = 0;
+    inst->hole.playing = false;
+    inst->pending = false;
+    inst->ended = true;
+}
+
+void System::startDelaySet(InstanceId id, f32 seconds) {
+    // 0x5D5820: within 1e-7 of 0 the delay (+0xD0) is cleared (and a waiting start requested again,
+    // +0x14 = 1, unless the instance is over: a pending one here); else +0xD0 = the clock + seconds
+    Instance* inst = find(id);
+    if (!inst || inst->ended) return;
+    inst->startDelay = std::fabs(seconds) <= 1e-7f ? 0.0f : seconds;
+}
+
+void System::volumeAdd(InstanceId id, Millibel volume) {
+    if (Instance* inst = find(id)) inst->frameVolume += volume;
+}
+
+Millibel System::committedVolume(InstanceId id) const {
+    const Instance* inst = find(id);
+    return inst ? inst->committed : 0;
+}
+
 System::InstanceId System::playBankItem(u32 bankKey, u32 item, const PlayParams& params) {
     auto b = bank(bankKey);
     if (!b || item >= b->items.size()) return 0;
@@ -720,6 +794,7 @@ void System::stop(InstanceId id) {
     Instance* inst = find(id);
     if (!inst || inst->stopping || inst->ended) return;
     inst->stopping = true;
+    inst->pending = false;  // a deferred one's start request replaced by the stop's (0x5D5560(2))
     for (SetPlay& sp : inst->sets) {
         if (sp.finished) continue;
         updateUsers(*inst, sp, 2);  // stop (0x5CC320)
@@ -1282,7 +1357,7 @@ void System::applyGains(Instance& inst) {
         const Insert* panInsert = sp.set ? sp.set->insert(Insert::kPan) : nullptr;
         const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
         const bool is3d = v3 && inst.params.positioned;
-        i64 mb = i64(sp.volume) + inst.params.volume + fade(inst, sp) + clampMb(sp.userMb) + pauseFade(sp.levelBits);
+        i64 mb = i64(sp.volume) + inst.params.volume + inst.frameVolume + fade(inst, sp) + clampMb(sp.userMb) + pauseFade(sp.levelBits);
         if (sp.set) mb += busLevel(sp.set->group);
         f32 wetSend = 0;
         if (sp.set) {
@@ -1403,12 +1478,27 @@ void System::applyGains(Instance& inst) {
 
 void System::update(f32 dt) {
     dt_ = dt;
+    // 0x5C24E0's start requests: a deferred instance (play flag 0x20) starts on an update after its
+    // play, the first its start delay (+0xD0) is over at; a held one (pause flags) waits
+    for (auto& ip : instances_) {
+        Instance& inst = *ip;
+        if (!inst.pending || inst.ended) continue;
+        const bool held = std::any_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return sp.pauseFlags != 0; }) ||
+                          std::any_of(inst.snapshots.begin(), inst.snapshots.end(), [](const Snapshot& s) { return s.pauseFlags != 0; });
+        if (held) continue;
+        if (inst.startDelay > 1e-7f) {
+            inst.startDelay -= dt;
+            continue;
+        }
+        inst.startDelay = 0;
+        startInstance(inst);
+    }
     // Snapshots first, so every voice this frame hears the buses they set.
     busOffsets_.clear();
     busReverbSends_.clear();
     busLowpasses_.clear();
     for (auto& ip : instances_) {
-        if (ip->ended) continue;
+        if (ip->ended || ip->pending) continue;
         for (Snapshot& s : ip->snapshots) {
             if (s.pauseFlags) continue;  // held (0x5C24E0 skips it): no update, no contribution
             updateSnapshot(*ip, s, dt);
@@ -1479,6 +1569,10 @@ void System::update(f32 dt) {
     for (auto& ip : instances_) {
         Instance& inst = *ip;
         if (inst.ended) continue;
+        if (inst.pending) {  // not started yet (its delay): nothing plays, and its +0x24 isn't kept
+            inst.frameVolume = 0;
+            continue;
+        }
         // 0x5C24E0 updates only the instances without pause flags (+0x18): held, an instance whose
         // live sets and snapshots are all held isn't (one with none left still ends below)
         const bool anyHeld =
@@ -1488,8 +1582,20 @@ void System::update(f32 dt) {
             anyHeld &&
             std::all_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return sp.pauseFlags != 0 || sp.finished; }) &&
             std::all_of(inst.snapshots.begin(), inst.snapshots.end(), [](const Snapshot& s) { return s.pauseFlags != 0 || s.state == 0; });
-        if (held) continue;
+        if (held) {
+            inst.frameVolume = 0;  // [I] SLib doesn't commit a held instance's +0x24 (its callers don't add then)
+            continue;
+        }
         inst.age += dt;
+        if (inst.hole.playing) {
+            // 0x5DB840: the hole's time by the frame time (+0x182C); without the loop flag it's over
+            // at its duration
+            inst.hole.t += dt;
+            if (!inst.hole.loop && inst.hole.duration <= inst.hole.t) {
+                inst.hole.t = inst.hole.duration;
+                inst.hole.playing = false;
+            }
+        }
         // 0x5D5CE0 (SLib +0x1830 taken as 1 / frame time).
         if (inst.hasLastPosition && dt > 0) {
             inst.velocity = (inst.params.position - inst.lastPosition) * (1.0f / dt);
@@ -1568,11 +1674,16 @@ void System::update(f32 dt) {
                 stopSnapshot(inst.snapshots[i]);
         }
         any = std::any_of(inst.sets.begin(), inst.sets.end(), [](const SetPlay& sp) { return !sp.finished; });
-        if (!any && !inst.snapshotsAlive()) {
+        if (!any && !inst.snapshotsAlive() && !inst.hole.playing) {
             inst.ended = true;
             continue;
         }
         applyGains(inst);
+        // 0x5D5390's commit: +0x128 = +0x1C + +0x24, then +0x24 cleared
+        if (!inst.sets.empty())
+            inst.committed = clampMb(i64(inst.sets.front().volume) + inst.params.volume + inst.frameVolume +
+                                     clampMb(inst.sets.front().userMb));
+        inst.frameVolume = 0;
     }
     instances_.erase(std::remove_if(instances_.begin(), instances_.end(), [](const auto& i) { return i->ended; }),
                      instances_.end());

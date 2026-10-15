@@ -14,6 +14,7 @@
 #include "abi/slib_ai.h"
 #include "abi/snf_interface.h"
 #include "abi/snk_interface.h"
+#include "abi/snl_interface.h"
 #include "abi/texts.h"
 #include "abi/texture_projector.h"
 #include "abi/boot_environment.h"
@@ -33,6 +34,7 @@ extern LyNUserManagerInterface* g_LyNUserManagerInterface;                   // 
 extern slib::ai* g_slib_ai;                                                  // 0x1039A0DC
 extern snk::Interface* g_snk_Interface;                                      // 0x1039A11C
 extern snf::Interface* g_snf_Interface;                                      // 0x1039A120
+extern snl::Interface* g_snl_Interface;                                      // 0x1039A124
 extern TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface;                        // (named by tools/ghidra)
 extern navigation::Interface* g_navigation_Interface;                        // 0x1039A0BC
 extern FIRe::FIRe_Interface* g_FIRe_FIRe_Interface;                          // 0x10397C80

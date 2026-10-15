@@ -325,6 +325,9 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/slib_ai.cpp
   src/engine/sound/snd/snk/snk_interface.cpp
   src/engine/sound/snd/snf/snf_interface.cpp
+  src/engine/sound/snd/snl/link.cpp
+  src/engine/sound/snd/snl/modifier.cpp
+  src/engine/sound/snd/snl/snl_interface.cpp
   src/engine/sound/snd/natives.cpp
   src/engine/graphics/vfx/par.cpp
   src/engine/graphics/vfx/pam.cpp
@@ -688,6 +691,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/door_blocker.cpp
   src/gamecode/rabbids/sound/sound_manager.cpp
   src/gamecode/rabbids/sound/sound_area_for_manager.cpp
+  src/gamecode/rabbids/music/music_manager.cpp
+  src/gamecode/rabbids/music/music_player.cpp
   src/gamecode/rabbids/managers/entity_manager.cpp
   src/gamecode/rabbids/managers/enemy_manager.cpp
   src/gamecode/rabbids/managers/enemy_manager_methods.cpp
