@@ -90,9 +90,11 @@ RENDERS=(
   "safehouse_card_door_half|ZD_DEBUG_VIEW=3 ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-start -36.5,-15.535,60.941,0 --play-give-item 523,1 --play-input 30~.;2~E;28~. --play-camera -36.5,-18.2,62.3,65,-5"
   "safehouse_vault_arms||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 20~.;128~W;2~W+E;53~."
   # CP02: before the generator, CineEVT_M01_LumOff (GPE_Generator's custom bits 0) has switched its targets' lights,
-  # self-illuminated meshes and flares off: the retail reference before the survival kit's pickup, the workbench's
-  # tube and the desk lamp lit, the restroom sign and the monitors dark
+  # self-illuminated meshes and flares off and set the room volume's precomputed-light groups 0 and 3 to 0: the
+  # lightmaps and the SH black, as the retail screenshots of the arrival (safehouse_arrival_*_retail.webp)
   "safehouse_generator_off|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-input 240~. --play-camera -83.7,-5.5,59.5,80,3"
+  # the same on the New Game path: M00's airlock, the arrival, a few steps with the torch on the far wall
+  "safehouse_arrival_dark||--wog M00_Nightmare --play --play-start -21.87,-37.3,-40.1,270 --front-end-play 30~.;2~E;1100~.;40~W;150~."
   "palace_ladder_unfold||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -288.54,30.2,3.5,270 --play-input 10~.;1~.~0,300;20~.;2~E;70~."
   "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
   "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontSwampSAS2 --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
@@ -238,6 +240,9 @@ RENDERS=(
   "safehouse_barricade_nail||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -44.7,-11.08,57.932,180 --play-give-item 511,1 --play-give-item 519,1 --play-input 60~.;6~Q;60~."
   # the mashing's screen during a barricade's removal (FIRe's player 1: the bar, TAP, Q Close; the pointer over its area)
   "safehouse_barricade_mashing||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.6,-11.08,57.932,0 --play-give-item 511,1 --play-input 60~.;6~Q;150~.;2~pointer=0.50,0.47~2,1;1~LMB~pointer=0.514,0.482;3~pointer=0.514,0.482;1~LMB~pointer=0.514,0.482;3~pointer=0.514,0.482;1~LMB~pointer=0.514,0.482;3~pointer=0.514,0.482;1~LMB~pointer=0.514,0.482;3~pointer=0.514,0.482;2~pointer=0.52,0.49~2,1"
+  # a bar across the subway's GPE_Door_MetalClassicBlue (lock type 6) with its brackets (type 0), placed by the locks'
+  # update (0x1016C0C0) at the door's position plus m_Visual.m_Position, the door's sight (gpe/doors.md 11.1)
+  "subway_door_bar||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 0.9,14.6,55.46,-90 --play-input 30~."
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "subway_zombie_putrefaction||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.284,1.427,55.6,45 --play-matanim zombie,0xB,1,1 --play-input 170~.;10~.~0,3"
   "zombie_ladder_mid|ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -38.48,-35.52,65.1,0 --play-zplace Roaming_00,-38.48,-35.52,61.0,0 --play-zevolved Roaming_00 --play-omniscient Roaming_00 --play-input 400~. --play-camera -35,-38,63,144,8"
@@ -270,6 +275,8 @@ TEXTS=(
   "door_rebirth|check_door_rebirth.py"
   # M02's shutter to the subway opened by its sequence and slid under (doors.md 8.4)
   "safehouse_shutter_slide|check_shutter_slide.py"
+  # John Doe kept wedged through M01's wake-up (the NPCs' lock stops his steering's DYN, 0x1027FB50)
+  "john_doe_wedged|check_john_doe.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
@@ -341,6 +348,12 @@ TEXTS=(
   "zombie_ladder_evolved|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zevolved Roaming_00 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
   "zombie_ladder_plain|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
   "zombie_door_bash|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11.0,-14.278,60.92,180 --input 2100~. --every 30 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
+  # the bathroom door opened (E) on the roamer while it bashes it: Opening's enter (0x10155140) hits the enemy on the
+  # swing side (paf 0x8020, impulse 40, weapon 6): its pushed reaction (0x80025) knocks it back from the door
+  "door_push_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --input 2300~.;2~E;200~. --every 60 --zombie Roaming_00 --omniscient Roaming_00 --doors --melee --interact"
+  # the roamer bursts the bathroom door open onto the player standing in its zone: the smash's hits (0x10154A90 with
+  # +0x65D) on the human puppets, paf 0x8020 with m_damageToPlayerOnZombiSmashing (5): 100 -> 95
+  "door_burst_player|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.6,-14.278,60.92,180 --input 2600~. --every 60 --zombie Roaming_00 --omniscient Roaming_00 --doors --melee"
   # a barricade (gpe/doors.md 11.1): the Safe House door's front plank slot, Q without the hammer ("Need hammer"), with it
   # and no plank ("Need planks"), then with a plank: nailed (the plank taken, GPE_Door_BarricadeOn_Gen); the subway's
   # roamer then bashes its own door nailed on both sides: it bursts 24 s later than zombie_door_bash (2 x m_Overtime)
@@ -357,6 +370,9 @@ TEXTS=(
   # of slot 1 at once (0x102ACBB0 -> 0x101D7EE0), so the minimap keeps none to give back and the mashing's views
   # (2 and 3) show, the removal's front shot on the TV
   "scope_then_barricade_remove|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --give WPN_Crossbow_Entity,1,9 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;80~RMB+Space;1~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
+  # the bar removed: E ("REMOVE BAR"), teleported to POS_AnimeRemoveBarF($DAD)_1, 0x1000038 in the third person,
+  # the mashing (application 30, mode 5) filled by E, 0x1000039, the bar hidden and switched off, "OPEN"
+  "player_door_bar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --input 60~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 60 --interact --doors --drc --sound"
   "zombie_door_bash_barricaded|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --give-item 511,1 --give-item 519,1 --input 60~.;6~Q;4200~. --every 600 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
   "zombie_crawl_vent|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00"
   "zombie_crawl_shin|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100,150,1,1,3,1,1 --input 900~. --every 30 --melee --gore"
@@ -579,6 +595,8 @@ TEXTS=(
   "props_support_supermarket|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 202.0,183.0,2.2,194 --input 300~. --every 300 --motion-support PHY"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
+  # the Safe House loudspeaker's voices inherit their model set's aux sends: the room's reverb (aux 0) and aux 1
+  "sound_intercom_sends|zd_sound --inspect-set VO_ACT2_M04_WORL_02_PREP_SAF_0006870"
   "sound_room_reverb|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set GPE_Alarm_Warning --source -80,4,59 --source-only --camera -76,4,59 --stop-source-at 3.3 --seconds 4.25 --render /tmp/zdecomp-regress-sound-room-reverb.wav"
   "ambience_area_boundaries|check_area_ambience.py"
   "nursery_followups|check_nursery_followups.py"
@@ -679,7 +697,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

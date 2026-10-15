@@ -78,7 +78,7 @@ The fixed part's DYN (`zd_dump --dyn`): 5 iterations, wall cosine 0.6971 (overwr
    - vt+`0x50` `0x10094640`: the command resolved into the puppet's target (`0x102531D0`), the special types' sounds and flicker.
 3. **The puppet** (rank 31), in its component order:
    - its **AI** (vt+`0x4C` `0x10086180`): the ground timer, the movement step `0x1008DA80` (soft collision, obstacle avoidance, the max speed from the locomotion action, `Steering::update` `0x1027F580`: measure, wobble, Bezier GoTo, clamps), the animation step `0x1008DA20` (the action request `0x10273880`, then the compass rose that picks the locomotion action);
-   - its **action kit** applies; right after it `Callback_AfterAnim_Update` (`0x100859C0` → `0x10086720`) pushes the steering, with the root motion, into the DYN (`0x1027FAF0` → `0x1027FB50`);
+   - its **action kit** applies; right after it `Callback_AfterAnim_Update` (`0x100859C0` → `0x10086720`) pushes the steering, with the root motion, into the DYN (`0x1027FAF0` → `0x1027FB50`; while the actor may not think, vt+`0x130`: a cinematic with `m_LockNPCs`, no speed and the DYN's apply off, [zombie_types.md](zombie_types.md) 10);
    - its **DYN** applies (with this frame's values: the reverse of the player's one-frame lag); right after it `Callback_AfterDyna_Update` (`0x100859F0` → vt+`0x74` = `0x100D0200`) turns the body toward the target's sight.
 4. The spawners (32), the camera (50).
 5. The world's event 1: the actor's `AfterPhysics_CB` (the actor follows the puppet; the puppet's animation signals, 7.5) and the puppet's own `Callback_AfterPhysics_Update` (`0x10085A20` → `0x100867A0`: anti-penetration on the hips, the look-at IK, its visual effects, the water ray). Their relative order isn't traced [I].

@@ -152,6 +152,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             for (int layer : drawnLayers(mtaKey, assets)) {
                 const GpuMaterial* mat = gpuMaterial(mtaKey, layer, assets);
                 DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
+                item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
                 item.hidden = inst.hiddenAtLoad;
                 item.meshKey = meshKey;
@@ -225,6 +226,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             // The part's K3D_material_Refraction layers: the refraction list (pass bit 0x10)
             for (const GpuMaterial* mat : refractionLayers(mtaKey, assets)) {
                 DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
+                item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
                 item.hidden = inst.hiddenAtLoad;
                 item.meshKey = meshKey;
@@ -270,9 +272,24 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& m) {
         d.uniforms.params[0] = 1;
         if (auto mesh = d.instanceMeshKey ? assets->mesh(d.instanceMeshKey) : nullptr) {
             const core::Vec3 c = m.transformPoint((mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f);
-            k3d::sampleProbeClouds(probeClouds, c, d.uniforms.sh);
+            k3d::sampleProbeClouds(probeClouds, c, d.uniforms.sh, &d.precompGroup);
         }
     }
+}
+
+// 0x529FF0: the render instance's +0xC0, the view's settings' factor of its group (0x480D30: the
+// current view's settings, +0xB0 + group x 4)
+f32 Renderer::Impl::precompFactor(const DrawItem& d) const {
+    // [I] A group past 3 would read the settings' next fields (+0xC0 on); none of the game's is (T170)
+    return d.precompGroup < 4 ? precompFactors[d.precompGroup] : 1.0f;
+}
+
+// 0x5AF630: the SH's four vectors (with the instance's flag 4), else the lightmap's scale and
+// offset but their w (flag 2), times the factor; a draw has one or the other
+void Renderer::Impl::scalePrecomp(DrawUniforms& u, f32 factor) {
+    if (factor == 1.0f) return;
+    for (f32& c : u.sh) c *= factor;
+    for (int i = 0; i < 3; i++) u.lmScale[i] *= factor, u.lmOffset[i] *= factor;
 }
 
 void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) {
@@ -293,6 +310,12 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
         // use this for the Safe House generator and other cinematic light changes.
         // Its light modifiers' multipliers (MDF_Setf 1) reach the render side's lights, and the
         // view's collection takes a light only while it's bright enough (0x506EB0)
+        // Its render-parameter modifier's precomputed-light factors, as events set them (MDF_Setf
+        // 0x6E..0x71, rdp::Modifier): its volume's settings
+        if (p.precompGroups)
+            for (SettingsSource& src : sources)
+                if (src.volume && src.objectKey == p.objectKey)
+                    std::copy(p.precompGroups->begin(), p.precompGroups->end(), src.settings.precompGroups);
         if (auto lit = placedStaticLights.find(p.objectKey); lit != placedStaticLights.end())
             for (size_t index : lit->second) {
                 if (index >= sceneLightMasks.size()) continue;

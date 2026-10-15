@@ -94,6 +94,10 @@ struct RenderSettings {
     u32 ambient = 0;      // +0xA0 -> ps_GlobalLighting.f4_Ambient (bytes R, G, B)
     u32 colorA4 = 0;      // +0xA4
     f32 lightFactor = 1;  // +0xAC: multiplies lights flagged LightFlags::kScaleByWorldFactor
+    // +0xB0..+0xBC: the precomputed light's factor per lightmap group (the .vii's +0x10D), 1 by
+    // default (0x48A7A0); the visual's update gives its render instance its group's (0x529FF0, the
+    // instance's +0xC0), which scales its lightmap's scale and offset or its SH (0x5AF630, 0x522550)
+    f32 precompGroups[4] = {1, 1, 1, 1};
     f32 envIntensity = 1; // +0xC0: environment light multiplier (f4_ViewBoxCenter.w, 0x4B1490)
     u32 rimColor = 0xFFFFFFFF;  // +0xC4 -> ps_GlobalLighting.f4_rimColor
     // 0x489B10: ambient occlusion (group 0x8). The third word at +0xD0 is saved but the

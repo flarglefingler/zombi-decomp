@@ -62,6 +62,12 @@ public:
     // vt+0xAC: the actor (itself for the rabbids::Actor classes, 0x100DF6B0), none for the others
     // (0x1005E910)
     virtual Entity* zd_ActorGet() { return nullptr; }
+    // vt+0x130: whether its AI may think this frame. The Entity's (0x10254310, the player's too) is
+    // the game-active bit (0x10288E70: [DAT_10379E8C+0x10CC]+0x84 bit 0 without bit 4) [I] taken as
+    // set, as everywhere else; a zombie's adds the cinematics' NPC lock (BunnyActor, 0x10095790).
+    // Its brain and behaviours wait while it's false (0x10253CB0), and its puppet's steering keeps
+    // it still with its DYN off (0x1027FB50)
+    virtual bool zd_MayThink() const { return true; }
 
     // --- The move command (+0xC0; rabbids/entity/entity_command.h) ---
     // 0x1025B880: a behaviour's command merged into the entity's

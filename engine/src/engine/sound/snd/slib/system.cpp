@@ -1002,6 +1002,12 @@ bool System::playing(InstanceId id) const {
     return inst && !inst->ended;
 }
 
+std::optional<core::Vec3> System::positionOf(InstanceId id) const {
+    const Instance* inst = find(id);
+    if (!inst || !inst->params.positioned) return std::nullopt;
+    return inst->params.position;
+}
+
 std::vector<System::InstanceId> System::instances(u32 key) const {
     std::vector<InstanceId> ids;
     for (const auto& inst : instances_)

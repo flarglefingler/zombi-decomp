@@ -35,6 +35,7 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
     {
         [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
         DrawUniforms u = d.uniforms;
+        scalePrecomp(u, precompFactor(d));  // 0x5AF630
         worldViewProj(u.model, u.modelViewProj);
         u.uvScale[0] = u.uvScale[1] = 1;
         if (bindTextures) {

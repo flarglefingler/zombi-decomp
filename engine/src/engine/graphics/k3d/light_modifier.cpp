@@ -22,6 +22,9 @@ LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const L
     : obj::Modifier(kComponentLight, fileKey, objectKey), file_(std::move(light)), current_(std::make_shared<Light>(*file_)) {
     flags_ = file_->flags;
     multiplier_ = file_->multiplier;
+    // 0x7592F0 -> 0x63EBC0 (vt+0x1C, the object's init 0x632250): the render flag (+0xC & 8) the
+    // header's bit 2
+    renderedSet(fileRendered());
 }
 
 std::unique_ptr<LightModifier> LightModifier::load(const big::Library& library, u32 ligKey, u32 objectKey) {
@@ -67,9 +70,9 @@ void LightModifier::stateChange(u32 changes) {
     if (!o) return;
     if (changes & 2) matrix_ = o->matrix;  // 0x50A4D0: the object's transform block
     if (changes & 1) {
-        // (+0xC & 0x1008) == 8: the modifier's bit 8 is always set (0x63E740 starts it at 0x200F;
-        // the file's flags keep it, 0x6ECC80), so it's the inactive bit that decides
-        const bool show = (o->flags & obj::GameObject::kFlagLights) != 0 && !inactive_;
+        // (+0xC & 0x1008) == 8: the modifier renders (bit 8, the header's bit 2 since the object's
+        // init, 0x63EBC0, or MDF_ControlRenderSet's) and is active
+        const bool show = (o->flags & obj::GameObject::kFlagLights) != 0 && rendered() && !inactive_;
         if (show) {
             // K3D_VisibilityManager vt+0x48(item, the object's sectors +0x3C, their count +0x4C)
             registered_ = true;

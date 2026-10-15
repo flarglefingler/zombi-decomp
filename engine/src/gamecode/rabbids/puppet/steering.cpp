@@ -767,12 +767,19 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
     // The ground snap, once the puppet has been off the ground for its grace time
     if (snapToGround && !onZ_ && !special1 && groundTimer <= 0.0f) snapToGroundApply(object);
     core::Vec3 wanted = dir_ * speed_;
-    // (When the actor may not think, pup +0xBC vt+0xAC -> vt+0x130 false, the wanted speed is 0 and
-    // the DYN's apply is switched off: the zombie's vt+0x130, 0x10095790, is the game's global gates
-    // (0x10288E70, 0x10288DA0), not its life; [I] taken as true, as in BunnyActor::zd_Update2)
-    // The DYN applies unless m_bSteering_ForceNoDYN or a control bit (+0x1AC): then the object
-    // moves by the velocity over TIME's dt itself (its vt+0x1C), without collision or gravity
-    const bool dynOn = !forceNoDyn_ && controlBits == 0;
+    // When the puppet's actor (+0xBC, vt+0xAC) may not think (vt+0x130: a zombie's 0x10095790 is the
+    // game-active bit and the cinematics' NPC lock, the player's 0x10254310 the bit alone), the
+    // wanted speed is 0 and the DYN's apply is switched off: a zombie stays where it stands, without
+    // gravity or collision, while a cinematic locks the NPCs (M01's wake-up keeps John Doe wedged
+    // under the travel agency's iron curtain, docs/gameplay/zombie_types.md 10)
+    bool think = true;
+    if (puppet_ && puppet_->entity())
+        if (const Entity* actor = puppet_->entity()->zd_ActorGet()) think = actor->zd_MayThink();
+    if (!think) wanted = {};
+    // The DYN applies unless m_bSteering_ForceNoDYN or a control bit (+0x1AC) or the actor may not
+    // think: then the object moves by the velocity over TIME's dt itself (its vt+0x1C), without
+    // collision or gravity
+    const bool dynOn = !forceNoDyn_ && controlBits == 0 && think;
     ai.MDF_ControlApplySet(dyn, dynOn ? 1 : 0);
     if (!dynOn) {
         const f32 t = ai.TIME_GetDT();

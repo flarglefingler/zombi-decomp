@@ -21,7 +21,8 @@ void Renderer::Impl::setForwardLights(DrawUniforms& u, const ForwardLights& fl, 
     u.forwardCounts[3] = boxEnv ? fl.env[1] : 0;
 }
 
-SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms& du, const ForwardLights& fl, bool viewFog) const {
+SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms& du, const ForwardLights& fl, bool viewFog,
+                                        f32 precomp) const {
     SfxUniforms u{};
     std::copy(du.model, du.model + 16, u.model);
     worldViewProj(du.model, u.modelViewProj);
@@ -57,6 +58,10 @@ SfxUniforms Renderer::Impl::sfxUniforms(const SfxMaterial& m, const DrawUniforms
         std::copy(du.sh, du.sh + 16, u.sh);
         std::copy(du.lmScale, du.lmScale + 4, u.lmScale);
         std::copy(du.lmOffset, du.lmOffset + 4, u.lmOffset);
+        if (precomp != 1.0f) {  // 0x5AF630
+            for (f32& c : u.sh) c *= precomp;
+            for (int i = 0; i < 3; i++) u.lmScale[i] *= precomp, u.lmOffset[i] *= precomp;
+        }
     }
     u.features[2] = du.features2[0] & 1;  // the mesh has vertex colours
     std::copy(fl.index, fl.index + 12, u.lights);
@@ -212,7 +217,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         if (m.lit && en.item)
             fl = pickForwardLights(en.item->center, en.item->bvRadius > 0 ? en.item->bvRadius : en.item->radius, en.item->lightMask);
         if (m.lit && en.particles) fl = pickForwardLights(en.particles->batch->center, en.particles->gpu->radius, 0xFF);  // the system's mask isn't traced
-        SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog)
+        SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog, precompFactor(*en.item))
                                 : sfxUniforms(m, en.particles->gpu->uniforms, fl, viewFog);
         if (en.item && en.item->matAnim) {
             // A material animation instance's layer: f4_Curves from its own clock (its update,

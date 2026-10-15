@@ -179,6 +179,8 @@ type-3 tracks run through the same `0x83FBB0` as CINA's (vtable `0xCA7910`
 +`0x38`); the host had applied none of them. The `video_rebirth_camera_cuts` text
 case samples the wake-up's bound objects on both sides of each cut.
 
+**Parameter tracks (types 7, 8, 9; `0x83C3F0`, cues `0x83C140`).** A float (7), a colour (8) or a vector (9) set on a modifier of the bound object: the track's `u32_Modifier` (`+0xC`) names it (bit 0 there is one, its component class in bits 17 and up, its rank among the object's modifiers of that class in bits 1–15; `0x6FE970` → `0x6339A0`; track flags `0x20` and `0x40` find it by its ID or among a world's) and `u32_Param1` the parameter, which the modifier's vt+`0x80` (`MDF_Setf`), vt+`0x7C` or vt+`0x84` sets every frame the track runs. A cue holds its value at `+0x24` and two control points at `+0xC` and `+0x18` (in the file: the value, then the controls); the track's value is the cue's while it has flag `0x10`, else it goes to the next cue's (cue zero's after the last before the terminal marker) linearly or, with flag `0x20`, along the cubic Bézier through the cue's two controls (`0x6FE890`); flag `0x100` eases the fraction. 48 shipped tracks, all floats: 44 on the render-parameter class (40), the generators' events setting the Safe House volume's precomputed-light groups 0 and 3 (params `0x6E`, `0x71`: `CineEVT_M01_LumOff` to 0, `CineEVT_M01_GenOn` back to 1 through a flicker, `…GenOnNoBlink` at once; [lighting.md](lighting.md), Precomputed-light groups) and the nursery's and the church's RTCs; three a light's multiplier (class 9, param 1: the Nightmare's fall, the nursery's RTCs); one class 52 (the palace's secret passage, disabled: track flag `0x1000`). `zd_bink --tracks` lists them. Engine: `eve::ParameterTrack` (`eve/tracks/parameter.*`) [I, T170: the float only, not the ID or world lookups, nor the eased fraction].
+
 The Bunker injection and evacuation lists use type-17 animation tracks.
 `0x841DB0` reads the 17-byte cue, and `0x841F30` evaluates its named `.trl`
 at `(startFrame × TRL frameDelay / frequency + cueTime) × frequency` onto the
@@ -208,7 +210,17 @@ track starts `Cine_00_Intro_SMX.smx`, type 5. The rebirth video likewise starts
 `CineEVT_Mus_Rebirth.set` and `SMX_CINE.smx` at frame zero. `zd_bink --tracks`
 prints these timed cues beside the video cues. The event runtime now plays each
 cue through its SLib type and stops its prior track instance when replaced
-(`0x788130`/`0x790E40`).
+(`0x788130`/`0x790E40`). **Where it plays** (`0x839CD0`): the new instance follows
+the track's object (`slib::ai` vt+`0x90`, `0xC32AF0`, with the object `0x6FE970`
+resolved into the track's `+8`), which is the event's own object when the track
+binds none (object index `0xFFFF`); nothing resolved, it isn't positioned. So an
+in-world video's sound plays at its event object by the monitors: the Safe House
+CCTV events' (track 9, unbound) sets are on bus 11 (GPE) with a distance pan
+(channel modes `0x30000`) and a type-24 low-pass on a distance curve, and the
+clips have no audio of their own (below). The engine had positioned only the
+bound tracks' sounds, so the monitors' played unpanned and unfiltered wherever
+the player stood (since 2026-10-15 every track's; `video_cctv_event` prints
+where each plays).
 
 The Bink lists are not video-only timelines. The intro has five tracks (two
 sound, one video, one `.oli`/dialogue, one stock-effect); its video, voice
@@ -378,10 +390,11 @@ in that second word for a cinematic view. The zombie actor's vt+`0x130`
 and `0x10288DA0`'s NPC-allowed result. `0x10253CB0` advances its controller
 and behaviours only when that method returns true. The shipped rebirth event's
 `m_LockNPCs` therefore stops zombie AI and its movement sounds; the host
-applies the NPC half of this gate. The game-active half (`GF+0x84` bit `0x1`
-set and `0x10` clear) and the steering's use of the same method
-(`0x1027FB50`: no wanted speed and the DYN switched off) are not mirrored
-[I]: a locked zombie keeps its last velocity. `tools/check_death.py` checks the sound log during rebirth.
+applies the NPC half of this gate, and since 2026-10-15 the steering's use of
+the same method (`0x1027FB50`: no wanted speed and the DYN switched off), which
+keeps John Doe wedged through M01's wake-up ([../gameplay/zombie_types.md](../gameplay/zombie_types.md) 10).
+The game-active half (`GF+0x84` bit `0x1` set and `0x10` clear) is taken as
+set [I] (deviations.md T151). `tools/check_death.py` checks the sound log during rebirth.
 The move controller `0x100EEBC0` and look controller `0x100EFA70` call their
 input callbacks only when `0x10288D60` allows input; the mouse reader
 `0x10196E70` applies the same check. The host now passes zero move and look

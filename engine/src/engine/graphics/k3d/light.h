@@ -122,6 +122,10 @@ struct Light {
     u32 influenceVersion = 0;
     core::Vec3 boxHalfSize;             // m_boxHalfSize
     std::optional<ProbeCloud> probeCloud;
+    // +0x39 of the point cloud's influence (version 10 on): the precomputed-light group of what it
+    // lights, which a hit gives the render instance's SH block (0x4D0570: its +0x40), whose factor
+    // scales the SH (0x529FF0, 0x5AF630)
+    u8 shGroup = 0;
 
     // The light component's activation test (0x759340 with 0x507140): enabled, and not a
     // baking-only light, except that the probe cloud is always live.

@@ -227,8 +227,10 @@ SoundSet parseSet(const res::Resource& resource) {
                 break;
             }
             case 19: r.skip(4); break;  // u_Tag
-            case 20: {  // aux send (reverb / echo): slot, version, flags, level, curve
-                const u32 slot = r.readU32();
+            case 20: {  // aux send (reverb / echo), 0x5E9E27
+                // u_TagSlotAndVersion: the slot in the low 16 bits (the version above: below 1 the
+                // set's flag 0x40), then the send (0x5F6EA0): version, flags, level, curve
+                const u32 slot = r.readU32() & 0xFFFF;
                 const u32 version = r.readU32();
                 u32 flags = r.readU32();
                 if (version == 0) flags = u32(flags & 2 ? 1 : 0) | u32(flags & 0x20 ? 2 : 0);
@@ -237,10 +239,17 @@ SoundSet parseSet(const res::Resource& resource) {
                 const size_t curveAt = r.pos();
                 const u32 curve = resource.keyAt(curveAt, r.readU32());
                 if (version < 2) r.skip(4);
-                if (slot < s.auxSends.size()) s.auxSends[slot] = {true, flags & ~4u, level, curve};
+                if (slot < s.auxSends.size()) {
+                    s.auxSends[slot] = {true, flags & ~4u, level, curve};
+                    s.auxSendsOwn |= u16(1u << slot);  // +0x188
+                }
                 break;
             }
-            case 21: r.skip(4); break;  // u_TagSlotAndVersion
+            case 21: {  // u_TagSlotAndVersion: no send on the slot, the parent's neither (0x5E9EA4: +0x18A)
+                const u32 slot = r.readU32() & 0xFFFF;
+                if (slot < 16) s.auxSendsRemoved |= u16(1u << slot);
+                break;
+            }
             case 22: s.flags = r.readU16() & 0x3F9C; break;
             case 24: s.category = r.readU32(); break;
             case 25: s.xfade = r.readU32(); break;
@@ -285,6 +294,13 @@ void inheritSet(SoundSet& c, const SoundSet& p) {
     if (from(26)) c.curveKey = p.curveKey;
     for (const Insert& in : p.inserts) {
         if (!c.insert(in.type)) c.inserts.push_back(in);
+    }
+    // The aux sends (+0xD4..+0xE0): a slot without the child's own send takes the parent's copy
+    // unless tag 21 removed it, which leaves none (0x5E9040: 0x5E1130 / 0x5E1050)
+    for (size_t slot = 0; slot < c.auxSends.size(); slot++) {
+        const u16 bit = u16(1u << slot);
+        if (c.auxSendsOwn & bit) continue;
+        c.auxSends[slot] = (c.auxSendsRemoved & bit) ? SoundSet::AuxSend{} : p.auxSends[slot];
     }
 }
 

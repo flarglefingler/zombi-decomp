@@ -702,8 +702,28 @@ public:
             s.timer = sp->timer();
             s.delay = sp->delay();
             s.zombieType = sp->tuning().zombieType;
-            const BunnyActor* a = sp->zombieObject() ? sp->zombie() : nullptr;
-            if (!a) continue;
+            if (const BunnyActor* a = sp->zombieObject() ? sp->zombie() : nullptr) zombieFill(s, a);
+        }
+        return n;
+    }
+
+    i32 zd_PlayerZombiesGet(zd_ZombieState* out, i32 max) override {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        i32 n = 0;
+        for (const PlayerZombieSpawner* sp : PlayerZombieSpawner::zd_All()) {
+            if (n >= max) break;
+            zd_ZombieState& s = out[n++];
+            s = zd_ZombieState{};
+            s.spawner = sp->object;
+            s.applied = ai.OBJ_IsApply(sp->object) != 0;
+            if (const BunnyActor* a = sp->zombie()) zombieFill(s, a);
+        }
+        return n;
+    }
+
+    static void zombieFill(zd_ZombieState& s, const BunnyActor* a) {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        {
             s.actor = a->object;
             s.actorApplies = ai.OBJ_IsApply(a->object) != 0;
             s.actorRank = i32(ai.OBJ_ApplyRankGet(a->object));
@@ -790,7 +810,7 @@ public:
                 s.ragdollFlags = rp->zd_RagdollFlagsGet();
             }
             const Puppet* p = a->puppet();
-            if (!p) continue;
+            if (!p) return;
             s.puppet = p->object;
             s.puppetApplies = ai.OBJ_IsApply(p->object) != 0;
             s.puppetRank = i32(ai.OBJ_ApplyRankGet(p->object));
@@ -819,7 +839,6 @@ public:
                 s.lowClothSub = m->partSubGet(2, 1);
             }
         }
-        return n;
     }
 
     i32 zd_LootsGet(zd_LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) override {

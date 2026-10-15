@@ -816,6 +816,11 @@ int main(int argc, char** argv) {
     bool frontEndPlaySounds = false;    // --front-end-play-sounds: the sounds the gamecode starts
     bool frontEndPlayFire = false;      // --front-end-play-fire: the FIRe events the gamecode sends
     bool frontEndPlayWallDt = false;    // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
+    // --front-end-play-until <text>: after the script, its last step's input again until a line the run
+    // prints (a state, a level, the videos) contains the text, at most --front-end-play-until-frames
+    // more: a check of the worker's loads waits for them, not for a frame count the wall clock decides
+    std::string frontEndPlayUntil;
+    u32 frontEndPlayUntilFrames = 3600;
     core::Vec3 frontEndPointer{0.5f, 0.5f, 0};  // normalized pointer for the menu capture fixture
     bool allSlots = false;
     bool listWogs = false;
@@ -889,6 +894,8 @@ int main(int argc, char** argv) {
         else if (a == "--front-end-play-sounds") frontEndPlaySounds = true;
         else if (a == "--front-end-play-fire") frontEndPlayFire = true;
         else if (a == "--front-end-play-wall-dt") frontEndPlayWallDt = true;
+        else if (a == "--front-end-play-until") frontEndPlayUntil = value();
+        else if (a == "--front-end-play-until-frames") frontEndPlayUntilFrames = u32(std::max(0, std::atoi(value().c_str())));
         else if (a == "--front-end-pointer") {
             if (std::sscanf(value().c_str(), "%f,%f", &frontEndPointer.x, &frontEndPointer.y) != 2 ||
                 !(frontEndPointer.x >= 0 && frontEndPointer.x <= 1 &&
@@ -1659,10 +1666,18 @@ int main(int argc, char** argv) {
             if (!playState.player) throw core::LoadError("the gamecode library isn't loaded");
             for (const tools::InputStep& step : tools::loadInputScript(frontEndPlay))
                 for (u32 i = 0; i < step.frames; ++i) inputs.push_back(step.input);
+            if (inputs.empty()) throw core::LoadError("the script has no frames");
         } catch (const std::exception& e) {
             LOG_ERROR("--front-end-play: %s", e.what());
             return 2;
         }
+        // The run's lines; with --front-end-play-until, whether one has had the text yet
+        bool untilSeen = frontEndPlayUntil.empty();
+        auto say = [&](const std::string& line) {
+            std::printf("%s\n", line.c_str());
+            if (!untilSeen && line.find(frontEndPlayUntil) != std::string::npos) untilSeen = true;
+        };
+        const size_t endFrame = inputs.size() + (frontEndPlayUntil.empty() ? 0 : frontEndPlayUntilFrames);
         f32 dt = frontEndPlayDt;
         auto lastFrame = std::chrono::steady_clock::now();
         // FIRe's getTimer from the engine's clock, as the other offscreen runs, so the movies' tweens
@@ -1681,8 +1696,9 @@ int main(int argc, char** argv) {
                     for (const std::string& x : args) std::printf(" |%s", x.c_str());
                     std::printf("\n");
                 });
-        for (frame = 1; frame <= inputs.size(); ++frame) {
-            const io::Input& s = inputs[frame - 1];
+        for (frame = 1; frame <= endFrame; ++frame) {
+            if (frame > inputs.size() && untilSeen) break;  // the script's over and the line came
+            const io::Input& s = inputs[std::min<size_t>(frame, inputs.size()) - 1];
             platform::Input in;
             for (size_t k = 0; k < 256; ++k) in.vk[k] = s.vk[k];
             in.mouseButtons = s.mouseButtons;
@@ -1706,7 +1722,7 @@ int main(int argc, char** argv) {
             // update held the loop (a synchronous load): what the live window shows as a stall
             const size_t videos = playState.player->eventVideoFrames().size();
             if (videos != previousVideos) {
-                std::printf("front-end-play frame %u videos %zu\n", frame, videos);
+                say(core::format("front-end-play frame %u videos %zu", frame, videos));
                 previousVideos = videos;
             }
             if (frontEndPlayStalls && updateMs > 250.0) std::printf("front-end-play frame %u held %.0f ms\n", frame, updateMs);
@@ -1724,15 +1740,15 @@ int main(int argc, char** argv) {
             const i32 state = playState.player->flowState();
             if (state != previous) {
                 if (soundSystem)
-                    std::printf("front-end-play frame %u state %#x (sounds %zu, held by the world's pause %zu)\n", frame,
-                                state, soundSystem->instanceCount(), soundSystem->heldCount());
+                    say(core::format("front-end-play frame %u state %#x (sounds %zu, held by the world's pause %zu)", frame,
+                                     state, soundSystem->instanceCount(), soundSystem->heldCount()));
                 else
-                    std::printf("front-end-play frame %u state %#x\n", frame, state);
+                    say(core::format("front-end-play frame %u state %#x", frame, state));
                 previous = state;
             }
             // A level state committed (the loader's swap)
             if (const u32 level = playState.player->levelState(); level != previousLevel) {
-                std::printf("front-end-play frame %u level %s\n", frame, library.nameOf(level).c_str());
+                say(core::format("front-end-play frame %u level %s", frame, library.nameOf(level).c_str()));
                 previousLevel = level;
             }
             if (frontEndPlayShots && frame % frontEndPlayShots == 0) {
@@ -1748,6 +1764,9 @@ int main(int argc, char** argv) {
                 break;
             }
         }
+        if (!untilSeen)
+            std::printf("front-end-play: no line with \"%s\" in %u frames after the script\n", frontEndPlayUntil.c_str(),
+                        frontEndPlayUntilFrames);
         const bool ok = renderer.renderToPng(viewer.camera(), width, height, screenshot);
         LOG_INFO("front-end-play: %s", ok ? screenshot.c_str() : "render failed");
         return ok ? 0 : 1;

@@ -89,7 +89,7 @@ void readInfluence(res::Reader& r, Light& l) {
     r.readU32();
     l.boxHalfSize = readVec3(r);            // m_boxHalfSize
     if (l.type == LightType::PointCloud) {
-        if (v > 9) r.readU8();
+        if (v > 9) l.shGroup = r.readU8();  // +0x39
         if (v > 3) l.probeCloud = readProbeCloud(r, v);
     }
     r.readU32();

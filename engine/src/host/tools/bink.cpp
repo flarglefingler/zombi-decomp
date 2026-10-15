@@ -76,6 +76,16 @@ void tracks(const big::Library& lib, std::string_view name) {
                 std::cout << "  frame " << cue.frame << " type " << cue.slibType
                           << " sound " << lib.nameOf(cue.resourceKey) << "\n";
     }
+    // The parameter tracks (types 7, 8, 9: a float, a colour, a vector set on a modifier of the
+    // bound object, 0x83C3F0): their header words as serialized
+    if (const auto timeline = eve::parseEventTimeline(resource))
+        for (size_t i = 0; i < timeline->tracks.size(); ++i) {
+            const eve::EventTrackRef& t = timeline->tracks[i];
+            if (t.type < 7 || t.type > 9) continue;
+            std::cout << name << " track " << i << " parameter type " << unsigned(t.type) << " object " << t.objectIndex
+                      << std::hex << " flags " << t.flags << " channel " << t.channel << " modifier " << t.modifier
+                      << " param1 " << t.param1 << " param2 " << t.param2 << std::dec << "\n";
+        }
     const auto videoTracks = eve::parseEventVideoTracks(resource, lib);
     for (const auto& track : videoTracks) {
         std::cout << name << " track " << track.trackIndex << " video object " << track.objectIndex << " full " << track.fullScreen
@@ -285,7 +295,7 @@ void startupCheck(const big::Library& lib) {
 }
 
 void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& dataDir,
-                        std::string_view name) {
+                        std::string_view name, bool positions = false) {
     const u32 key = lib.keyByName(std::string(name) + ".obj");
     if (!key) throw std::runtime_error("event object not found: " + std::string(name));
     ai::ClassRegistrator classes;
@@ -306,6 +316,21 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
                   << " display " << video.display << " frame " << (video.frame ? video.frame->time : -1.0)
                   << " hash " << std::hex << (video.frame ? frameHash(*video.frame) : 0) << std::dec << '\n';
     std::cout << name << " sound instances " << sound.instanceCount() << '\n';
+    // Where each sound track's sounds play: at the track's object (0x839CD0 -> slib::ai vt+0x90),
+    // the event's own for an unbound track
+    if (positions) {
+        const core::Vec3 at = object->zd_PosGet();
+        std::cout << std::fixed << std::setprecision(2) << name << " object at " << at.x << " " << at.y << " "
+                  << at.z << '\n';
+        for (const eve::EventSoundTrack& track : event->component().sounds)
+            for (const eve::EventSoundCue& cue : track.cues)
+                for (snd::System::InstanceId id : sound.instances(cue.resourceKey)) {
+                    std::cout << name << " track " << track.trackIndex << " sound " << lib.nameOf(cue.resourceKey);
+                    if (const auto p = sound.positionOf(id)) std::cout << " at " << p->x << " " << p->y << " " << p->z << '\n';
+                    else std::cout << " not positioned\n";
+                }
+        std::cout << std::defaultfloat;
+    }
 }
 
 // Plays an event object from frame 0 at 60 Hz and prints its bound objects at each listed frame
@@ -707,7 +732,7 @@ int main(int argc, char** argv) {
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-audit") {
             eventAudit(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-play-check") {
-            eventPlaybackCheck(lib, argv[1], argv[3]);
+            eventPlaybackCheck(lib, argv[1], argv[3], true);
         } else if (argc == 5 && std::string_view(argv[2]) == "--cina-play-check") {
             cinaPlaybackCheck(lib, argv[1], argv[3], argv[4]);
         } else if (argc == 5 && std::string_view(argv[2]) == "--event-pose-check") {
