@@ -14,6 +14,12 @@ f32 MTH_VecNorm(core::Vec3* v) {
     return std::sqrt((x + y) + z);
 }
 
+f32 MTH_VecDistance(core::Vec3* a, core::Vec3* b) {
+#pragma clang fp contract(off)
+    core::Vec3 d{a->x - b->x, a->y - b->y, a->z - b->z};
+    return MTH_VecNorm(&d);
+}
+
 namespace {
 
 // 0x498CB0: every component's magnitude at most eps

@@ -140,6 +140,10 @@ AIFunctionTable build() {
     t.MTH_VecBlendRotate = mth::MTH_VecBlendRotate;
     t.MTH_FloatNullEpsilon = mth::MTH_FloatNullEpsilon;
     t.MTH_FloatBlend = mth::MTH_FloatBlend;
+    t.MTH_FloatMax = mth::MTH_FloatMax;
+    t.MTH_FloatMin = mth::MTH_FloatMin;
+    t.MTH_IntAbs = mth::MTH_IntAbs;
+    t.MTH_VecDistance = mth::MTH_VecDistance;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
     t.TBL_SetShape = tbl::TBL_SetShape;

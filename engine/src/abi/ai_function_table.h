@@ -156,17 +156,25 @@ struct AIFunctionTable {
     f32 (*MTH_FloatCurveMaxXGet)(zd_MTH_tt_Curve* curve);  // 748, exe 0x64F820: the curve's last x
     f32 (*MTH_FloatCurveMaxYGet)(zd_MTH_tt_Curve* curve);  // 749, exe 0x64F8A0: the curve's largest y
     f32 (*MTH_FloatCurveMinXGet)(zd_MTH_tt_Curve* curve);  // 750, exe 0x64F920: the curve's first x
-    void* zd_unused_751_760[10];
+    void* zd_unused_751_756[6];
+    f32 (*MTH_FloatMax)(f32 a, f32 b);  // 757, exe 0x64FF80: b when a − b < 0, else a
+    void* zd_unused_758_758[1];
+    f32 (*MTH_FloatMin)(f32 a, f32 b);  // 759, exe 0x6501F0: b when b − a < 0, else a
+    void* zd_unused_760_760[1];
     i64 (*MTH_FloatNullEpsilon)(f32 value);  // 761, exe 0x6503D0: 1 when |value| <= 0.0001 (0xC94B14), else 0
     void* zd_unused_762_763[2];
     f32 (*MTH_FloatRand)(f32 min, f32 max);  // 764, exe 0x650800: min + (max - min) × the engine's random table's next value (core::randomTable)
-    void* zd_unused_765_781[17];
+    void* zd_unused_765_776[12];
+    i64 (*MTH_IntAbs)(i64 value);  // 777, exe 0x651280: the low half's absolute value (CDQ, XOR, SUB), sign-extended
+    void* zd_unused_778_781[4];
     i64 (*MTH_IntRandSeed)(i64 min, i64 max);  // 782, exe 0x651750: the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)
     void* zd_unused_783_788[6];
     void (*MTH_M44FromRotation)(const core::Vec3* axis, f32 angle, core::Mat4* out);  // 789, exe 0x651CB0: the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)
     void* zd_unused_790_811[22];
     void (*MTH_VecBlendRotate)(const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out);  // 812, exe 0x652DE0: from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length the lerp of theirs
-    void* zd_unused_813_822[10];
+    void* zd_unused_813_813[1];
+    f32 (*MTH_VecDistance)(core::Vec3* a, core::Vec3* b);  // 814, exe 0x652FA0: the distance: a − b's length (single precision, 0x478EA0's (x² + y²) + z², then its square root)
+    void* zd_unused_815_822[8];
     f32 (*MTH_VecNorm)(core::Vec3* v);  // 823, exe 0x653680: the vector's length (0x478EA0: (x² + y²) + z², then its square root)
     void* zd_unused_824_904[81];
     i64 (*NET_GetNodeCount)(zd_MDF* network);  // 905, exe 0x7E1490: node count (+0x38)
@@ -506,11 +514,15 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatCurve) == 746 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxXGet) == 748 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMinXGet) == 750 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_FloatMax) == 757 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_FloatMin) == 759 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatRand) == 764 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_IntAbs) == 777 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntRandSeed) == 782 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecBlendRotate) == 812 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_VecDistance) == 814 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecNorm) == 823 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, NET_GetNodeCount) == 905 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, NET_NodeGetObj) == 917 * sizeof(void*));
