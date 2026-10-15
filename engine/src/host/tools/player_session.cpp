@@ -174,7 +174,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
     tools_->zd_PlayerStartSet(start);
 }
 
-void PlayerSession::kitLoad() {
+void PlayerSession::kitLoad(bool defaultBank) {
     if (kitLoaded_) return;
     const big::Library& library = objects_.library();
     // The outgame WOG already took in several persistent kit objects.  The
@@ -199,9 +199,13 @@ void PlayerSession::kitLoad() {
         // The views manager (Mng_Viewport.obj, in _kit_fixe, [I] by name): the views' cameras and
         // displays, which the player's camera slots lay out (0x1019A7C0 -> 0x102DF440)
         if (!loadKitObject(requireKey(library, "Mng_Viewport.obj"))) LOG_WARN("player: no views manager");
-        const u32 bank = requireKey(library, "PC_SoundBank_Male_01.obj");
-        if (!loadKitObject(bank)) LOG_WARN("player: no sound bank object");
-        kitBanks_.insert(bank);
+        // (Not when a front-end session's commit takes the kit in: the flow names the session's
+        // voice kit right after, kitBanksLoad, and that bank's init is the characters manager's)
+        if (defaultBank) {
+            const u32 bank = requireKey(library, "PC_SoundBank_Male_01.obj");
+            if (!loadKitObject(bank)) LOG_WARN("player: no sound bank object");
+            kitBanks_.insert(bank);
+        }
         // The game materials' manager (Mng_GMat.obj, in the kit world _kit_interne, [I] by name),
         // whose ground ray the footsteps and landings read the surface with
         if (!loadKitObject(requireKey(library, "Mng_GMat.obj"))) LOG_WARN("player: no game materials' manager");
