@@ -592,16 +592,20 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 // bit 2: 0x63EBC0 leaves the modifier's render flag 8 clear, and the object's
                 // placement, 0x63DB30, then clears its draw bits +0x18 0x1000 / 0x800 for its
                 // visual, +0x60): 506 in the game, the barricades' planks, metal shutters, fog
-                // volumes and the like that scripts show (MDF_ControlRenderSet, not mirrored), and
-                // the Safe House's MC_Home_crossablepart over the shop's counter
+                // volumes and the like that scripts and the gamecode show (MDF_ControlRenderSet),
+                // and the Safe House's MC_Home_crossablepart over the shop's counter. Kept apart
+                // as a hidden instance (with ZD_HIDE, nothing), drawn once the engine's world
+                // renders its modifier (the placements' hidden visuals, k3d::ObjectPlacement)
+                bool visualHidden = false;
                 if (!(vi->modifierFlags & 4) && !showHidden) {
                     if (!hiddenAtLoad) scene.hiddenObjects++;
-                    continue;
+                    if (!hideNames.empty()) continue;
+                    visualHidden = true;
                 }
                 DrawInstance inst;
                 inst.objectKey = objectKey;
                 inst.viiKey = visual->key;
-                inst.hiddenAtLoad = hiddenAtLoad;
+                inst.hiddenAtLoad = hiddenAtLoad || visualHidden;
                 // Its lightmap (vi +0xC0), which the render instance takes only when the visual
                 // instance isn't dynamic (0x5297C0: +0x70 < 3); a dynamic one takes SH (below)
                 if (auto lm = lightmaps.find(visual->key); lm != lightmaps.end() && o.dynamicState < 3) {
@@ -652,7 +656,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                         }
                     }
                 }
-                (hiddenAtLoad ? scene.hiddenInstances : scene.instances).push_back(std::move(inst));
+                (inst.hiddenAtLoad ? scene.hiddenInstances : scene.instances).push_back(std::move(inst));
             }
         } catch (const std::exception& e) {
             scene.objectsFailed++;
