@@ -179,7 +179,18 @@ bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weap
 
 bool Inventory::templateWeaponStats(i32 type, zd_WeaponStats* out) const {
     const zd_PickableValues v = pickableValues(itemTemplate(type));
-    return v.read && v.templateItem && weaponStats(v.templateItem, out);
+    if (!v.read || !v.templateItem || !weaponStats(v.templateItem, out)) return false;
+    // The instance's init (0x10059B80) with a game player (0x102DB660): each perk it can have
+    // (0x100545C0) and a weapon type 1..0x16 on as the player's bit says (0x1019A240 -> 0x100543C0)
+    const zd_Player* gp = player_;
+    if (!gp)
+        if (const PlayerManager* pm = PlayerManager::instance()) gp = pm->player(0);
+    if (gp && out->weaponType != 0 && u32(out->weaponType) < 0x17) {
+        zd_WeaponStats::Perk* perks[4] = {&out->firePower, &out->firingSpeed, &out->capacity, &out->precision};
+        for (u32 i = 0; i < 4; i++)
+            if (perks[i]->canHave != 0) perks[i]->onWeapon = gp->perkIs(out->weaponType, i);
+    }
+    return true;
 }
 
 bool Inventory::templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) const {
@@ -220,10 +231,10 @@ bool Inventory::fits(i32 type, i32 count) const {
 }
 
 i32 Inventory::itemInstance(i32 type, bool flag) {
-    // 0x10249EC0. (With `flag`, the save's 0x101BB530; with the game player, 0x10199D90(type, flag);
-    // 0x209 calls the game player's 0x1019A820(2), and 0x208 calls
-    // 0x1019A280(1), which clamps the existing level plus one to [0, 5].
-    (void)flag;
+    // 0x10249EC0. (With `flag`, the save's 0x101BB530: a read, unused.) With the game player (+0x58C)
+    // the item seen (0x10199D90, its notice with `flag`); 0x209 calls the game player's
+    // 0x1019A820(2), and 0x208 calls 0x1019A280(1), which clamps the existing level plus one to [0, 5].
+    if (player_ && type >= 0) player_->itemSeen(type, flag);
     if (type == 0x208 || type == 0x209)
         if (PlayerManager* manager = PlayerManager::instance())
             if (zd_Player* player = manager->player(0))
