@@ -7,6 +7,7 @@ namespace wor {
 void Loading::zd_Request(const u32* keys, u32 count) {
     // 0x6E42D0 -> 0x610F30(keys, count, 1, 1): keys[0] the state, the rest the session's kits
     if (count == 0) return;
+    if (requested_) requested_(keys[0]);
     if (kits_ && count > 1) kits_(keys + 1, count - 1);
     const u32 state = keys[0];
     if (!states_.empty() && states_[0] == state) {

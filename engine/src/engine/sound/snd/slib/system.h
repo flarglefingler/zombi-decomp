@@ -50,6 +50,10 @@ struct Config {
     f32 rolloff = 1.0f;                          // SND_Rolloff (absent: 1)
     u32 occlusionInitFreq = 800;                 // SND_OcclusionInitFreq, clamped to 50..20000
     f32 filterResonanceFactor = 1.0f;            // SND_FilterResonanceFactor, clamped to 0.7..10
+    // SND_FadeInCurve[Pauselevel<l>] / SND_FadeOutCurve[Pauselevel<l>] (0x5D0C70: the config's +0xC..
+    // +0x14 and +0x18..+0x20): the world pause's fades, SLib's +0x50[l] and +0x50[l + 3]
+    u32 pauseFadeIn[3] = {};
+    u32 pauseFadeOut[3] = {};
 };
 Config parseConfig(const std::string& text);
 
@@ -108,6 +112,15 @@ public:
     InstanceId playKitItem(const SoundKit& kit, u32 item, const PlayParams& params, u32 bankIndex = 0);
 
     void stop(InstanceId id);  // with the set's fade-out insert when it has one
+    // The world's pause (WOR_PauseApply's 0x601720 / 0x6021F0 -> DAT_00D9CCAC vt+0x2C, 0xC31AA0): code
+    // 0 / 2 pauses SLib's level 0 / 1 (0x5C4070: the instances fade out over the level's fade-out
+    // curve, then are held, 0x5C4440; those started meanwhile start held, 0x5C3860), 1 / 3 resumes it
+    // (0x5C4230: released, fading in over the fade-in curve). An instance whose resource's flags have
+    // 0x8 (level 0) or 0x10 (level 1) isn't paused (0x5D6050, 0x5D63E0): the menus' cues
+    void worldPause(u32 code);
+    // The world's reinit (0x601880 -> 0x5C0D60 -> 0x5C3E60): the levels' pauses dropped, the held
+    // instances released
+    void worldReinit();
     // SND_InstancePause / Resume (0x5D5470 / 0x5D5930 with flag 0x800): the instance's voices paused
     // and resumed. [I] What else the flag holds (its sequences' delays) isn't traced: they run on
     void pause(InstanceId id);
@@ -171,6 +184,8 @@ public:
     Millibel busOffset(u32 group) const;  // what snapshots add to that group this frame
 
     size_t instanceCount() const { return instances_.size(); }
+    // Tools: the live instances held by the world's pause (a level's flag in their pause flags)
+    size_t heldCount() const;
     size_t voiceCount() const { return mixer_.voiceCount(); }
     size_t streamCount() const { return streamer_.activeStreams(); }
     std::string describe(InstanceId id) const;  // "Amb_SafeHouse_Room_Hall.set -312 mB" for logs
@@ -222,6 +237,16 @@ private:
     void stopSnapshot(Snapshot& s);
     void updateSnapshot(Instance& inst, Snapshot& s, f32 dt);
     void applyGains(Instance& inst);
+    // The world pause's levels (0x5C4070 / 0x5C4230 / 0x5C4440 / 0x5C3E60) and an instance's pause
+    // flags (+0x18: 0x5D5470 sets, 0x5D5930 clears; its voices held while any is set)
+    template <class F>
+    void eachPausable(F&& f);
+    void pauseFlagsSet(SetPlay& sp, u32 mask);
+    void pauseFlagsClear(SetPlay& sp, u32 mask);
+    void pauseLevel(u32 level);
+    void resumeLevel(u32 level);
+    void pauseStep(f32 dt);
+    Millibel pauseFade(u32 levelBits) const;
 
     const big::Library& lib_;
     Config config_;
@@ -241,6 +266,16 @@ private:
     u64 nextSetOrder_ = 1;
     u32 rng_ = 0x2545F491;
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
+    // The world pause: the levels paused (+0x68, 4 << level), and per level its fade (+0x48's bits
+    // 0x10000000 << l fading out, 0x1000000 << l fading in), the time on its curve (+0x70) and its
+    // level (+0x7C, a float: round(curve(t) x 100), mB)
+    u32 pausedLevels_ = 0;
+    struct PauseLevel {
+        int fade = 0;  // 1 fading out, 2 fading in
+        f32 t = 0;
+        f32 level = 0;
+    };
+    PauseLevel pauseLevels_[3];
     f32 gameParams_[32] = {};
     std::vector<SwitchEntry> switches_;
     std::unordered_map<u32, i64> busOffsets_;  // group id -> mB from snapshots, this frame

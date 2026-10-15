@@ -438,6 +438,7 @@ TEXTS=(
   "flow_area_nightmare|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;720~. --every 30 --flow --missions --mdf-active 0xADD19835,0x45,1,1,2.5"
   "flow_area_cinematic|check_area_cinematic.py"
   "video_loading_async|check_loading_video.py"
+  "video_loading_sounds|check_loading_sounds.py"
   "flow_area_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -34.17,-50.4,60.9,270 --mission activate,2,1,0.1 --input 30~.;2~E;240~.;2~Enter;60~. --every 30 --flow --missions"
   "streaming_palace_kitchen|zd_player --wog M06_PalacetoPalaceSAS1 --start -238.97,105.5,3.0,90 --input 30~.;40~S;30~.;40~W;2~E;150~. --every 30 --flow --doors"
   "streaming_safehouse_m02|zd_player --wog M01M02_SafeHouseRoomSASS --start -48.5,1.4,57.9,0 --mission activate,2,1,0.1 --mission validate,2,1,0.5 --input 300~. --every 60 --flow --seq --missions --doors"
@@ -526,11 +527,12 @@ TEXTS=(
   "ui_pause_quit_top|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~Enter;100~. --flow --every 100"
   "ui_pause_quit_start|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~pad:Start;40~.;30~W --flow --hud --every 20"
   "ui_pause_focus|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;30~unfocused;30~. --flow --every 30"
-  "ui_pause_dialog_gate|zd_player --wog M01M02_SafeHouseRoomSASS --input 300~.;1~Esc;600~.;1~Esc;300~. --every 1200 --dialogs --sound --flow"
+  "ui_pause_dialog_gate|zd_player --wog M01M02_SafeHouseRoomSASS --input 300~.;1~Esc;600~.;1~Esc;600~. --every 1500 --dialogs --sound --flow"
   "video_front_end_remap|zd_player --front-end-remap-probe --front-end-frames 240"
   "ui_menu_wrap|zd_player --front-end-input 29~.;1~Enter;40~.;1~Up;10~.;30~Down;20~.;1~Down;20~.~1,0~pointer=0.15,0.4;20~.~pointer=0.15,0.4 --front-end-frames 200"
   "ui_menu_remap_clamp|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;300~Down;20~.;300~Up;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.02;20~. --front-end-frames 1400"
   "ui_menu_slots_banner|zd_player --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Down;20~.;1~Up;20~.;1~Enter;20~.;1~Down;20~.;1~Left;20~.;1~Right;20~.;1~Left;20~.;1~Enter;40~. --front-end-frames 400 --sound"
+  "video_newgame_skip_sound|zd_player --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;150~.;1~Enter;300~W;100~. --front-end-frames 720 --sound"
   "ui_menu_credits_music|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Up;10~.;1~Enter;120~.;1~Esc;120~. --front-end-frames 600 --sound"
   "ui_menu_display_default|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Right;20~.;1~Delete;20~.;1~Esc;80~. --front-end-frames 560"
   "ui_menu_hover_value|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~.~1,1~pointer=0.15,0.30;10~.~pointer=0.15,0.30;1~.~1,1~pointer=0.15,0.35;10~.~pointer=0.15,0.35;1~.~1,1~pointer=0.15,0.40;10~.~pointer=0.15,0.40;1~.~1,1~pointer=0.15,0.45;10~.~pointer=0.15,0.45;1~.~1,1~pointer=0.15,0.50;10~.~pointer=0.15,0.50;1~.~1,1~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.6,0.55;10~.~pointer=0.6,0.55;40~Right~pointer=0.6,0.55 --front-end-frames 500"
@@ -590,7 +592,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

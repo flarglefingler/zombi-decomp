@@ -43,6 +43,8 @@ public:
     // worlds (T10): the host takes in what the gamecode reads of them (the voice kit's sound bank
     // object)
     void setKits(std::function<void(const u32* kits, u32 count)> kits) { kits_ = std::move(kits); }
+    // Every request's state (keys[0]), handed to the host before it's loaded
+    void setRequested(std::function<void(u32 state)> requested) { requested_ = std::move(requested); }
 
     // vt+0xC (0x6E4200): the loaded state committed (+0x407C = 1; here at once)
     void zd_CommitAllow() override;
@@ -60,6 +62,7 @@ private:
     u32 pending_ = 0;  // the state loaded, waiting for the commit (+0x4034)
     std::function<bool(u32)> swap_;
     std::function<void(const u32*, u32)> kits_;
+    std::function<void(u32)> requested_;
     std::function<bool()> commitStep_;
     std::function<bool()> commitPending_;
     std::function<void(u32)> begin_;

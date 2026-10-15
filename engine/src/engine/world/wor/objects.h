@@ -183,10 +183,16 @@ public:
     // flags (PTR_DAT_00D32724 +8) 0x1000 / 0x2000, and each object of the world then pausable (not
     // its run-time control 0x4000 / 0x8000) gets its run-time flag 0x100000 / 0x200000, which keeps
     // it out of the object pass (0x602FE0); the physics' step stops (0x647610: +0x20 / +0x21,
-    // 0x647E00). 0x601720, 0x6021F0. [I] The sound system's pause (DAT_00D9CCAC vt+0x2C: SLib's pause
-    // fades, docs/formats/sound.md, The world's pause) isn't mirrored.
+    // 0x647E00). 0x601720, 0x6021F0. The sound system's pause (DAT_00D9CCAC vt+0x2C: 0 / 2 pause,
+    // 1 / 3 resume its level 0 / 1, docs/formats/sound.md, The world's pause) through setSoundPause.
     void pauseApply(i32 level);
     void unpauseApply(i32 level);
+    // The sound system's pause (DAT_00D9CCAC vt+0x2C's code) and its reset at the world's reinit
+    // (0x601880 -> 0x5C0D60); none without sound
+    void setSoundPause(std::function<void(u32 code)> pause, std::function<void()> reinit) {
+        soundPause_ = std::move(pause);
+        soundReinit_ = std::move(reinit);
+    }
     // The pause and unpause left to the end of the world's frame (+0x7608 / +0x760C): the level + 1,
     // 0 for none
     void pauseDeferredSet(i32 levelPlus1) { pauseDeferred_ = levelPlus1; }
@@ -313,7 +319,9 @@ private:
     std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)
     obj::Modifier* universe_ = nullptr;
     u32 flags_ = 0;              // PTR_DAT_00D32724 +8: the pauses (0x1000, 0x2000)
-    i32 pauseDeferred_ = 0;      // +0x7608: the level + 1
+
+    std::function<void(u32)> soundPause_;
+    std::function<void()> soundReinit_;    i32 pauseDeferred_ = 0;      // +0x7608: the level + 1
     i32 unpauseDeferred_ = 0;    // +0x760C
     bool reinit_ = false;        // +0x7600
     u32 serial_ = 0;             // the last object's obj::GameObject::zd_serial
