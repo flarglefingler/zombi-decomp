@@ -60,6 +60,14 @@ def main():
                 str(PLAYER), str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--input", "60 .", "--every", "30",
                 "--weather", "--zombies", "--zombie", "SPW_ZombieEating($E6D)_2", *place,
             ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
+        # The player's footsteps in the rain and dry: while the weather's state is above 0 each
+        # surface sound adds PC_Fs_Male_Walk_WetAdd (0x10274760, item 14)
+        walks = []
+        for weather in (["--weather-set", "2,1"], []):
+            walks.append(subprocess.run([
+                str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+                "--start", "10,20,0,180", "--input", "300 .;240 W", "--every", "60", "--sound", *weather,
+            ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
         # The shipped SND_RainUnderContainer kit has activation/stop mode 6.
         # Exec_MdfActive reaches MDF_ControlApplySet -> kit vt+0x9C: its
         # positioned rain loop must stop and restart with the component.
@@ -88,6 +96,15 @@ def main():
                               curtains[0].stdout, re.M)
     assert curtain_rows == [("30", "1", "3"), ("60", "1", "3")], f"zombie under a water curtain: {curtain_rows}"
     assert "water curtain" not in curtains[1].stdout, "a zombie outside the curtain zones has their copies"
+    for run_w in walks:
+        assert run_w.returncode == 0, f"walk zd_player exited {run_w.returncode}: {run_w.stderr[-1200:]}"
+    # (the walk foley also goes through 0x10274760, with its wet add; some foley plays come from
+    # the animations' events, without one)
+    plays = [re.findall(r"^\s*(\d+)\s+[\d.]+ sound (PC_Fs_Male_Walk_\S+) ", w.stdout, re.M) for w in walks]
+    steps = [f for f, s in plays[0] if not s.startswith("PC_Fs_Male_Walk_WetAdd")]
+    adds = [f for f, s in plays[0] if s.startswith("PC_Fs_Male_Walk_WetAdd")]
+    assert len(steps) >= 6 and all(f in adds for f in steps), f"rain's wet adds {adds} for the steps {steps}"
+    assert plays[1] and not any(s.startswith("PC_Fs_Male_Walk_WetAdd") for _, s in plays[1]), "a wet add while dry"
     rows = {}
     for line in run.stdout.splitlines():
         if match := ROW.match(line):
@@ -143,7 +160,7 @@ def main():
             f"rain kit at frame {frame}: expected {count} active sources")
     assert len(re.findall(r"ambient source kit SND_RainUnderContainer\.obj", rain_kit.stdout)) == 2, (
         "the selected rain kit did not stop and restart")
-    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, scope's DRC rain, zombie rain and water curtains, and SLib 0x9B/0x9C match")
+    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, scope's DRC rain, wet footsteps, zombie rain and water curtains, and SLib 0x9B/0x9C match")
 
 
 if __name__ == "__main__":

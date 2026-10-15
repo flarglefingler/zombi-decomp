@@ -730,7 +730,8 @@ if not in water (puppet+0x28C) or depth (+0x294) <= 0.01:
 elif water type (+0x29C) is 0x12 or 0x13: m = depth <= 0.36 ? 22 : depth <= 0.72 ? 18 : 17
 else: m = 18
 play(item, switch Material (4) = m, kit 0)
-if a wet counter ((DAT_1038d7b4+0x84)+0xDC) > 0: also item 14 (PC_Fs_Male_Walk_WetAdd) [I: rain]
+if the actor is the player (m_type 0x15) and the weather ((DAT_1038d7b4+0x84), its state +0xDC) > 0:
+    also item 14 (PC_Fs_Male_Walk_WetAdd) into +0x18C, followed with +0x1CC   // raining, under cover too
 ```
 
 **The ground ray** is `FUN_102A9050` on the `GMatManager`.
@@ -947,7 +948,7 @@ User-insert source 2 is the instance's own speed (its position's change per seco
 8. **The `.reflx`-over-`.rflxi` merge.** Inferred from missing fields; the loader isn't traced.
 9. ~~**Mesh-collision materials** (`0x645540`): which `.mat` (the collision object's or the visual's) and how `0x6457C0` maps a triangle to an element.~~ Answered (Footsteps, [formats/motion.md](formats/motion.md) 3.1): the hit body's MOTION component's own `.mat`, by the `.geo` element of the hit triangle (the triangles numbered across the elements, `0x6456A0`; the element's u16 at +4, `0x6457C0`); with the default mask the level art's render meshes (group 7), not the LD surfaces (group 0) [I: the library's mask test]. Left: the library's filter test itself and its hit order.
 10. ~~A switch value without a child.~~ Answered: the switch multi-player starts no child (`0x5DB050`: `0x5EB9F0` returns −1), so a walk or run step on Material 50 NONE (one Safe House floor, `LA_Grd_LoU_DirtBandsTile01_DA`) is silent; the land switch maps 50 to `HOLE_For_SmpSwitch.set`, which has no playable file, so landing is silent too ([formats/sound.md](formats/sound.md), Multi-players).
-11. **Unknowns:** ~~instance parameter 10 set on every puppet sound~~ (the helmet: it muffles the zombie voices' sets to a 1.5 kHz low-pass, [formats/sound.md](formats/sound.md), User inserts); flag `0x10000` on the spots; the wet-add counter.
+11. **Unknowns:** ~~instance parameter 10 set on every puppet sound~~ (the helmet: it muffles the zombie voices' sets to a 1.5 kHz low-pass, [formats/sound.md](formats/sound.md), User inserts); flag `0x10000` on the spots; ~~the wet-add counter~~ (the weather's state, `+0xDC` of the AI manager's `+0x84`: [gameplay/weather.md](gameplay/weather.md) 2).
 12. **Buzz and Glitch:** whether scripts start them; they're dead in the player code.
 13. **The torch's shadow casters:** whether the weapons cast into its map. (The arms don't and the lower body does when shown: Flashlight, Shadow. Its update order is answered: the end of the object pass, no lag; Objects and frame order, 4.)
 
