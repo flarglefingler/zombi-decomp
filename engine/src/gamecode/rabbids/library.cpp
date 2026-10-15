@@ -73,6 +73,7 @@
 #include "rabbids/vfx/sfx_manager.h"
 #include "rabbids/vfx/sfx_particule_auto_destroy.h"
 #include "rabbids/vfx/gfx_light_anim.h"
+#include "rabbids/vfx/synchronized_blink.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/gpe/slide_area.h"
 #include "rabbids/sound/sound_area_for_manager.h"
@@ -218,6 +219,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<FireLocalizer>();             // 0x1024FA40
     registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670
     registerClass<GFX_LightAnim>();              // 0x1013D520
+    registerClass<SynchronizedBlink>();         // 0x1024C1B0
     registerClass<SFXManager>();                // 0x1028F060
     registerClass<Inventory>();                 // 0x1024A8A0
     registerClass<AppInventory>();              // 0x101FFF00, with its methods
