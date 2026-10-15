@@ -78,7 +78,7 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
     impulse_ = attack.physicsImpulse;
     ignored_ = weapon.holderObject();  // (WE+0x4D0's reference, kept)
     launchDir_ = weapon.bulletDir();   // +0x114 = WE+0x5BC
-    // (+0x138 = WE vt+0x124: 0x100538F0, the null vector, not kept)
+    velocity_ = weapon.projectileVelocity();  // +0x138: WE vt+0x124, disposable 0x1006B3F0
     dir_ = launchDir_;                 // +0x120
     // The impact effect: its own, else the weapon's m_Effect_Obj (+0x104)
     if (!effect_) effect_ = weapon.effectTemplate();

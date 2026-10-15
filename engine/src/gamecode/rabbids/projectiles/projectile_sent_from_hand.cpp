@@ -81,8 +81,8 @@ void Projectile_SentFromHand::zd_Init() {
 }
 
 void Projectile_SentFromHand::launchEnter() {
-    // 0x1004B1F0: (the statistics 0x14 / 0x15 / 0x16 for weapon types 0x55 / 0x51 / 0x52: not
-    // this one's)
+    // 0x1004B1F0: [I] statistics 0x14 / 0x15 / 0x16 for weapon types 0x55 / 0x51 / 0x52
+    // remain unmirrored (deviations.md T200).
     machine_.dispatch(6);
 }
 
@@ -137,7 +137,9 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
                 last = k->zd_OtherObjectGet();  // vt+0x28, its reference (0x1000B810)
             }
         }
-        // (weapon types 0x55 / 0x52 on a body's vt+0x130: the crossbow's, not this one's)
+        // [I] 0x100498B0 also extinguishes flare/molotov (0x55/0x52) in a floating
+        // zone: body vt+0x130 = 0x7257B0 returns +0x98. The engine's floating-zone
+        // membership is not implemented (deviations.md T200), so this test is absent.
         boxCentre_ = c;  // +0x328
     }
     if (collReaction_ == 1) {

@@ -84,7 +84,8 @@ bool weaponCapacity(u32 weaponKey, i32* out) {
         const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
         if (!c) continue;
         const std::string_view name(c);
-        if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand") continue;
+        if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand" &&
+            name != "rabbids::Weapon_Entity_Disposable") continue;
         found = g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {

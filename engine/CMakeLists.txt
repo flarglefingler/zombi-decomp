@@ -654,6 +654,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_actor_damage.cpp
   src/gamecode/rabbids/weapons/attack_type.cpp
   src/gamecode/rabbids/weapons/weapon_entity.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_disposable.cpp
   src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand.cpp
   src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand_sweeps.cpp
   src/gamecode/rabbids/weapons/weapon_entity_press_hits.cpp
@@ -666,6 +667,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/projectiles/effect_base.cpp
   src/gamecode/rabbids/projectiles/effect_bullet_impact.cpp
   src/gamecode/rabbids/weapons/weapon_puppet.cpp
+  src/gamecode/rabbids/weapons/weapon_puppet_idle.cpp
   src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_aim.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_shoot.cpp
@@ -770,6 +772,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory_keys.cpp
   src/gamecode/rabbids/drc/app_inventory_drag.cpp
   src/gamecode/rabbids/drc/app_inventory_use.cpp
+  src/gamecode/rabbids/drc/app_inventory_throwables.cpp
   src/gamecode/rabbids/drc/app_aim.cpp
   src/gamecode/rabbids/drc/app_aim_scanner.cpp
   src/gamecode/rabbids/drc/app_aim_scanner_hud.cpp

@@ -134,7 +134,10 @@ public:
     // (+0x570, +0x574, +0x4AC), the crosshair's (+0x5E8, m_Crosshair_Shoot's last x), event 10 at
     // once (9 -> 10 -> 0xB). [I] The aim matrix's copy (FUN_10044650 when +0x514 is the identity)
     // and the network's hide of types 0x12E / 0x12F aren't mirrored.
-    void shoot(i32 index, core::Vec3 pos, core::Vec3 dir);
+    virtual void shoot(i32 index, core::Vec3 pos, core::Vec3 dir);
+    // vt+0x124 (0x100538F0); disposable weapons override this with 0x1006B3F0.
+    virtual core::Vec3 projectileVelocity() const { return {}; }
+    void throwableShownClear() { throwableShown_ = false; }  // +0x5A8, 0x1025E690
     // 0x100508F0: the paf records (+0x580) made from a hits list: for each hit, its environment's
     // (no entity, their distance from the weapon's object) then, its entity resolved (0x1025C190),
     // its body parts' (each at its body's position, 0x1025C0A0)
@@ -316,7 +319,7 @@ protected:
     // The machine's states (0x100514A0)
     void holsteredEnter();              // 6's enter (0x10053C70; its exit 0x10053D30 isn't mirrored)
     void holsteredUpdate(f32 dt);       // 6's update (0x10053B80): the crosshair's
-    void armingEnter();                 // 7's enter (vt+0xFC = 0x10052CC0)
+    virtual void armingEnter();         // 7's enter (vt+0xFC = 0x10052CC0)
     void reloadEnter();                 // 0xE's (0x10056E20, 0x10056C60, 0x10057220)
     void reloadUpdate(f32 dt);
     void reloadExit();
@@ -332,7 +335,7 @@ protected:
     f32 reloadRoundTime() const;        // 0x10056370: when a round goes in, into its cycle
     bool reloadExpert() const;          // the owner's vt+0x210 at the weapon's handling level
     void readyEnter();                  // 9's enter (vt+0xF4 = 0x10053F50)
-    void readyUpdate();                 // 9's update (vt+0xF0 = 0x10053F10)
+    virtual void readyUpdate();         // 9's update (vt+0xF0 = 0x10053F10)
     void disarmingEnter();              // 8's enter (vt+0xF8 = 0x10059120)
     void shotUpdate();                  // 10's update (0x10059050)
     void chargingUpdate(f32 dt);        // 0xB's update (0x10051100)
@@ -482,6 +485,7 @@ protected:
     f32 openingAngleIdleBeforeScope_ = 0;  // +0x5DC
     f32 automaticPrecisionX_ = 0;      // +0x5E0
     core::Vec3 bulletDir_;             // +0x5BC: the last bullet's direction
+    bool throwableShown_ = false;      // +0x5A8, 0x100502C0 / 0x10052CC0 / 0x10059120
     core::Vec3 aimPoint_;              // +0x61C: the aim ray's point
     f32 penetratingPower_ = 0;         // +0x6B8
     zd_Press press_;                   // (tools: the last press, zd_PressesTake)
