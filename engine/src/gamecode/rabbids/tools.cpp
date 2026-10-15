@@ -808,6 +808,10 @@ public:
                 s.lowerObject = m->partObjectGet(2);
                 m->zd_LookGet(&s.skinSet, &s.skinColor, &s.upBodyMat, &s.upBodyColor, &s.lowBodyMat, &s.lowBodyColor,
                               &s.hat);
+                s.upSkinSub = m->partSubGet(4, 0);
+                s.upClothSub = m->partSubGet(4, 1);
+                s.lowSkinSub = m->partSubGet(2, 0);
+                s.lowClothSub = m->partSubGet(2, 1);
             }
         }
         return n;

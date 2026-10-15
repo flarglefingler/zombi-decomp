@@ -183,7 +183,9 @@ def check_same_session_rebirths(folder):
     # human head skins and both upper-garment selections occur in this shipped outfit;
     # check the selected life and its corpse agree instead of fixing one RNG outcome.
     head_material = re.search(r"\bmaterial (05D1905[78])/05D1904E/05D1904E\b", trader)
-    assert head_material and re.search(r"\bcloth (?:00000000|C500227A)/05D19449\b", trader), trader
+    # The human trader's third-person part definitions name no garment sub-material
+    # (m_SubTab, 0x1027AA10), so 0x10279D90 applies no garment material
+    assert head_material and re.search(r"\bcloth 00000000/00000000\b", trader), trader
     bound_voice(trader)
     assert "arms ChGen_Trd_H_M_Reg_Arms" in trader
     # 0x102D9470 resolves the new survivor's skin colour before kind-1 arms

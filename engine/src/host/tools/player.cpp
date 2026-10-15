@@ -1661,14 +1661,16 @@ int main(int argc, char** argv) {
                            lower = visibleMaterial(z.lowerObject, 0),
                            upperCloth = visibleMaterial(z.upperObject, 1), lowerCloth = visibleMaterial(z.lowerObject, 1);
                 std::printf("%6u %7.3f spawner %s outfit %s family %d outfit %d shape %d variant %d head %d skin %d/%d up %d/%d "
-                            "low %d/%d accessory %d hat %d skinDraw %08X/%08X %08X/%08X %08X/%08X clothDraw %08X %08X clothTint %06X %06X parts %s %s\n",
+                            "low %d/%d accessory %d hat %d skinDraw %08X/%08X %08X/%08X %08X/%08X clothDraw %08X %08X clothTint %06X %06X parts %s %s "
+                            "subs %d/%d %d/%d\n",
                             f, f * dt, objName(z.spawner).c_str(), objName(z.puppet).c_str(), z.family, z.outfit, z.shape,
                             z.variant, z.head, z.skinSet, z.skinColor, z.upBodyMat, z.upBodyColor, z.lowBodyMat,
                             z.lowBodyColor, z.accessory, z.hat ? 1 : 0,
                             head.first, head.second, upper.first, upper.second, lower.first, lower.second,
                             upperCloth.first, lowerCloth.first,
                             visibleExtra(z.upperObject), visibleExtra(z.lowerObject),
-                            objName(z.upperObject).c_str(), objName(z.lowerObject).c_str());
+                            objName(z.upperObject).c_str(), objName(z.lowerObject).c_str(), z.upSkinSub, z.upClothSub,
+                            z.lowSkinSub, z.lowClothSub);
             }
             if (z.puppet) {
                 // The body's components in their order (class ids: 69 AI, 15 action kit, 21 DYN, ...)

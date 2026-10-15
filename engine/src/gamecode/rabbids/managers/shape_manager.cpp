@@ -50,7 +50,10 @@ Shape_Manager::Shape_Manager(const reflx::View& values) {
         const Tuning t(d, "rabbids::ObjectDefinition");
         const reflx::View id = d.structField("m_ObjectId");
         const Tuning ti(id, "rabbids::ObjectId");
-        objects_.push_back({t.i("m_BodyPartType"), ti.i("m_Puppet"), ti.i("m_Id"), ti.i("m_Channel"), ti.b("m_DisplayObject")});
+        objects_.push_back({t.i("m_BodyPartType"), ti.i("m_Puppet"), ti.i("m_Id"), ti.i("m_Channel"), ti.b("m_DisplayObject"), {}});
+        for (size_t k = 0, m = d.arraySize("m_SubTab"); k < m; k++) {
+            const Tuning ts(d.element("m_SubTab", k), "rabbids::ObjectSubId");
+            objects_.back().subs.emplace_back(ts.i("m_SubEnum"), ts.i("m_SubIndex"));        }
     }
     // m_ShapesTab (rabbids::ShapeData)
     for (size_t i = 0, n = values.arraySize("m_ShapesTab"); i < n; i++) {
@@ -245,6 +248,16 @@ zd_OBJ* Shape_Manager::partObject(i32 bodyPart) const {
     return o;
 }
 
+i32 Shape_Manager::partSub(i32 bodyPart, i32 subEnum) const {
+    for (const ObjectDefinition& o : objects_)
+        if (o.bodyPartType == bodyPart && o.puppet == puppetType_) {  // 0x1027A9A0
+            for (const auto& [e, index] : o.subs)                         // 0x1027AA10
+                if (e == subEnum) return index;
+            return -1;
+        }
+    return -1;
+}
+
 zd_OBJ* Shape_Manager::torchObjectGet() const {
     // Casual_Third_H_M_Reg_TEST.shp shape 18 and Casual_Third_H_F_Reg.shp shape 19
     // each link ChCom_H_M_Reg_Accs_flashlight_00.obj at Spine2, id 1. The link
@@ -314,10 +327,12 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 };
                 materialColour(spawn_.upBodyMat, spawn_.upBodyColor);    // +0x74, +0x7C
                 materialColour(spawn_.lowBodyMat, spawn_.lowBodyColor);  // +0x84, +0x8C
-                // 0x10279D90 takes the garments' material at sub 1; 0x102794E0 sets their
-                // textile colour through VIS_InstanceExtraSet.
-                materialSet(partObject(4), spawn_.upBodyMat, 1);
-                materialSet(partObject(2), spawn_.lowBodyMat, 1);
+                // 0x10279D90 puts the garments' material on the sub-material their part
+                // definition gives the garment (0x1027AA10(definition, 1)), none without one;
+                // 0x102794E0 sets their textile colour through VIS_InstanceExtraSet. ([I, T20]
+                // 0x10279F80's MATANIM_DeclareNeededMaterial and kept list aren't mirrored.)
+                if (const i32 sub = partSub(4, 1); sub != -1) materialSet(partObject(4), spawn_.upBodyMat, sub);
+                if (const i32 sub = partSub(2, 1); sub != -1) materialSet(partObject(2), spawn_.lowBodyMat, sub);
                 colorSet(partObject(4), spawn_.upBodyColor, true);
                 colorSet(partObject(2), spawn_.lowBodyColor, true);
             }
@@ -326,9 +341,23 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                 const i32 headId = spawn_.head;
                 zd_OBJ* headTemplate = headId != 0 && heads ? heads->objectById(headId) : nullptr;  // 0x102C7850
                 if (kind == 1) {
-                    // 0x10278FD0 -> 0x1027A0C0 colours the first-person skin.
-                    colorSet(partObject(4), spawn_.skinColor, false);
+                    // 0x10278FD0 -> 0x1027A0C0 colours the first-person skin: the lower part with
+                    // the skin colour (+0x6C); the arms (4) with RGBA(0x89, 0x79, 0x75, 0xFF) when
+                    // the skin set's (+0x64, 0x102BD1E0) head material (+8) is 11, the police
+                    // survivor's, whatever the colour, else with the skin colour. (Its
+                    // 0x1027A270 calls with the garment colours (+0x7C on 4, +0x8C on 2) repeat
+                    // 0x102794E0's above.)
+                    const EnumSkinSetManager* sets = ccm ? ccm->skinSets() : nullptr;
+                    const EnumSkinSetManager::SkinSet* set = sets ? sets->find(spawn_.skinSet) : nullptr;
                     colorSet(partObject(2), spawn_.skinColor, false);
+                    zd_OBJ* arms = partObject(4);
+                    // COLOR_SetRGBA (ABI 254, 0x64B130) packs r | g << 8 | b << 16 | a << 24 (the
+                    // table has no COLOR_ entries; colorSet unpacks its colours itself likewise)
+                    constexpr u32 kPoliceArms = 0xFF757989u;
+                    if (zd_MDF* visual = arms && set && set->head == 0xB ? ai.OBJ_MDFGet(arms, 3, 0) : nullptr)
+                        ai.VIS_InstanceColorSet(visual, kPoliceArms);
+                    else
+                        colorSet(arms, spawn_.skinColor, false);
                 } else if (headId != 0 && headTemplate) {
                     // The shape's default head (Neck, id 1) out of sight
                     if (zd_OBJ* def = ai.TBL_ObjGetById(table, kNeck, 1)) ai.OBJ_ControlRenderSet(def, 0);
@@ -343,8 +372,10 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                         const EnumMtaManager* mta = ccm->mtaManager();
                         const i32 colours = mta ? mta->dependancy(set->head) : 0;
                         if (spawn_.skinColor == 0) spawn_.skinColor = ccm->listPick(3, colours);
-                        // 0x10279880 uses material sub 0 for the copied head and the shape's
-                        // upper/lower body parts. 0x1027A0C0 colours all three instances.
+                        // 0x10279880 puts the skin on the sub-material each part definition (the
+                        // head 1, the upper body 4, the lower 2) gives the skin
+                        // (0x1027AA10(definition, 0)), 0 without one. 0x1027A0C0 colours all
+                        // three instances.
                         // 0x10279880 calls 0x102BD320 on each skin material for
                         // kind 0. The shipped association manager maps the saved
                         // survivor's human skin to zombie skin (0x102C89F0).
@@ -352,9 +383,13 @@ void Shape_Manager::zd_PuppetSetup(zd_OBJ* other, zd_OBJ* puppet, i32 kind, bool
                         auto skinMaterial = [&](i32 id) {
                             return kind == 0 && associations ? associations->zombieMaterial(id) : id;
                         };
-                        materialSet(headObject(), skinMaterial(set->head), 0);
-                        materialSet(partObject(4), skinMaterial(set->upBody), 0);
-                        materialSet(partObject(2), skinMaterial(set->lowBody), 0);
+                        auto skinSub = [this](i32 bodyPart) {
+                            const i32 sub = partSub(bodyPart, 0);
+                            return sub == -1 ? 0 : sub;
+                        };
+                        materialSet(headObject(), skinMaterial(set->head), skinSub(1));
+                        materialSet(partObject(4), skinMaterial(set->upBody), skinSub(4));
+                        materialSet(partObject(2), skinMaterial(set->lowBody), skinSub(2));
                         colorSet(headObject(), spawn_.skinColor, false);
                         colorSet(partObject(4), spawn_.skinColor, false);
                         colorSet(partObject(2), spawn_.skinColor, false);

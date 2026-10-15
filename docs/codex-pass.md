@@ -61,7 +61,7 @@ item only after checking the behavior described here.
 | CP20 | **Fixed — Claude, 2026-10-14** | **Cinematic camera flag:** `0x10022B80` / `0x10022E90` set and clear GameFlow `+0x84` bit `0x200`; the port wrote an unread player field. |
 | CP21 | **Fixed — Claude, 2026-10-14** | **Activator outgame gate:** `0x1014DBF0`, `0x1014DA20`, `0x1014DAD0`, `0x1014E230`, `0x1014E330` skip the player manager's cinematic slot while flow bit 2 is set. |
 | CP22 | **Fixed — Claude, 2026-10-14** | **CinePj preview completeness:** `0x102D9470`'s voice kits, `RenderControlChange_CB`, old-position control, the bag level and `+0xF1`; T102 update. |
-| CP23 | **Claimed — Claude, 2026-10-14** | **Survivor look details:** first-person colour override and garment sub-material (`0x1027A0C0`, `0x1027A270`, `0x10279D90`, `0x10279F80`). |
+| CP23 | **Fixed — Claude, 2026-10-14** | **Survivor look details:** first-person colour override and garment sub-material (`0x1027A0C0`, `0x1027A270`, `0x10279D90`, `0x10279F80`). |
 | CP24 | **Fixed — Claude, 2026-10-14** | **Darker, glossier heads:** survivor 2's and Sondra's heads against their bodies; trace the head material path. |
 | CP25 | **Fixed — Claude, 2026-10-14** | **Death/rebirth checks in regress.sh:** `check_death.py`, `check_zombie_outfits.py` and cases for the items above. |
 
@@ -304,6 +304,28 @@ item only after checking the behavior described here.
   `0x618D10` is now one hook (`scr::zd_WorldReinit`): the STR store reset and
   the main-actor slots (T134). `flow_area_nightmare` now runs 752 frames and
   reaches mission 19 objective 1 (frame 713) (CP25).
+
+- **2026-10-14 — CP23 fixed.** `0x10279D90` and `0x10279880` put the garment
+  and the skin on the sub-materials each part definition's `m_SubTab` names
+  (`rabbids::ObjectSubId` {`m_SubEnum`, `m_SubIndex`}, read by `0x1027AA10`):
+  the garment on entry 1's, none without one; the skin on entry 0's, 0
+  without one. The port hard-coded 1 and 0. In the shipped data the male
+  trader zombies' lower bodies give the garment entry 0 (and have no skin
+  entry), so their trousers now take the garment material on sub-material 0
+  (the garment comes first and the first instance stays); most survivors'
+  third-person definitions have no entries, so their picked garment materials
+  aren't applied (the living trader's stained vest in death.md). `0x1027A0C0`
+  gives a first-person upper body whose skin set's head material is 11 (the
+  police survivor) RGBA(0x89, 0x79, 0x75, 0xFF) instead of the skin colour;
+  the five-death run shows his arms at `FF757989` (was `FFCCCCCC`).
+  `0x1027A270`'s kind-1 calls repeat `0x102794E0`'s tint (no change).
+  `0x10279F80` (`MATANIM_DeclareNeededMaterial`, the kept list) isn't
+  mirrored (T20). `--outfits` prints the subs; `check_zombie_outfits.py`
+  expects materials by them and passes its per-outfit checks (its required
+  families list still fails, as on main: `BeefEater_Z_Red`,
+  `ChGen_Cook_Third_Z`, `Z_M_Father_Generic`, `Ch_Gen_Rav_Z_F_Reg_Third`
+  don't spawn in its nine states). Only `Trader_Third_Z_M_Reg_Test`'s lower
+  material changes among the Safe House outfits.
 
 - **2026-10-14 — CP25 fixed.** `tools/regress.sh` runs `death_rebirth`
   (`check_death.py`), `zombie_outfit_materials` (`check_zombie_outfits.py`) and

@@ -40,6 +40,7 @@ OUTFIT = re.compile(
     r"accessory \d+ hat \d+ skinDraw ([0-9A-F]{8})/([0-9A-F]{8}) "
     r"([0-9A-F]{8})/([0-9A-F]{8}) ([0-9A-F]{8})/([0-9A-F]{8}) "
     r"clothDraw ([0-9A-F]{8}) ([0-9A-F]{8}) clothTint ([0-9A-F]{6}) ([0-9A-F]{6})"
+    r".*? subs (-?\d+)/(-?\d+) (-?\d+)/(-?\d+)"
 )
 FIELD = re.compile(r"\[(\d+)\]/(\S+)\s+f32 .*? u32 (\d+)")
 
@@ -98,31 +99,42 @@ def main():
                 skin, colour, up_id, up_colour, low_id, low_colour = (
                     int(v) for v in (skin, colour, up_id, up_colour, low_id, low_colour))
                 (head_key, head_tint, up_key, up_tint, low_key, low_tint,
-                 up_cloth, low_cloth, up_cloth_tint, low_cloth_tint) = (int(key, 16) for key in draw)
+                 up_cloth, low_cloth, up_cloth_tint, low_cloth_tint) = (int(key, 16) for key in draw[:10])
+                up_skin_sub, up_cloth_sub, low_skin_sub, low_cloth_sub = (int(v) for v in draw[10:])
+                # Each part's drawn materials by sub-material (the tool prints subs 0 and 1). The
+                # part definition's m_SubTab puts the garment on its sub 1 entry (none without,
+                # 0x10279D90) before the skin on its sub 0 entry (0 without, 0x10279880); the first
+                # instance on a sub-material stays (0x4EB170)
+                parts = (("up", {0: up_key, 1: up_cloth}, up_skin_sub, up_cloth_sub, up_id),
+                         ("low", {0: low_key, 1: low_cloth}, low_skin_sub, low_cloth_sub, low_id))
                 if skin in skins:
                     expected = tuple(materials[ident] for ident in skins[skin])
-                    assert (head_key, up_key) == expected[:2], (name, outfit, skin, draw, expected)
+                    assert head_key == expected[0], (name, outfit, skin, draw, expected)
                     tint = colors[colour]
                     assert (head_tint, up_tint, low_tint) == (tint, tint, tint), (name, outfit, skin, colour, draw)
                     colour_checks += 3
-                    if low_key == 0:
-                        # These covered lower meshes do not use material entry 0. The original
-                        # 0x4D0C90 also leaves an unused entry without an instance.
-                        assert outfit.startswith(("Ch_Gen_Armo_Z_", "BeefEater_Z_")), (name, outfit, skin)
-                        lower_without_skin += 1
-                    else:
-                        assert low_key == expected[2], (name, outfit, skin, draw, expected)
+                    for (part, keys, skin_sub, cloth_sub, ident), want in zip(parts, expected[1:]):
+                        sub = 0 if skin_sub == -1 else skin_sub
+                        if ident and cloth_sub == sub:
+                            continue  # the garment's instance holds that sub-material
+                        actual = keys.get(sub)
+                        if part == "low" and actual == 0:
+                            # These covered lower meshes do not use material entry 0. The original
+                            # 0x4D0C90 also leaves an unused entry without an instance.
+                            assert outfit.startswith(("Ch_Gen_Armo_Z_", "BeefEater_Z_")), (name, outfit, skin)
+                            lower_without_skin += 1
+                        elif actual is not None:
+                            assert actual == want, (name, outfit, skin, part, draw, expected)
                     valid += 1
                 elif skin:
                     # 557 is picked by shipped head lists, but has no SkinSet definition.
                     assert skin == 557 and (head_key, up_key, low_key) == (0, 0, 0), (name, outfit, skin)
                     unknown += 1
-                for ident, actual, colour_id, actual_tint in (
-                    (up_id, up_cloth, up_colour, up_cloth_tint),
-                    (low_id, low_cloth, low_colour, low_cloth_tint),
-                ):
-                    if ident:
-                        assert actual == materials[ident], (name, outfit, ident, actual)
+                for (part, keys, skin_sub, cloth_sub, ident), colour_id, actual_tint in zip(
+                        parts, (up_colour, low_colour), (up_cloth_tint, low_cloth_tint)):
+                    if ident and cloth_sub != -1:
+                        actual = keys.get(cloth_sub)
+                        assert actual is None or actual == materials[ident], (name, outfit, part, ident, actual)
                         cloth += 1
                     if colour_id:
                         if colour_id not in colors:

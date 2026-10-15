@@ -111,6 +111,8 @@ public:
     static u32 channelBoneGet(i32 channel);
     // 0x1027AE30: the object of body part `bodyPart` on the puppet's table (partObject, below)
     zd_OBJ* partObjectGet(i32 bodyPart) const { return partObject(bodyPart); }
+    // tools: partSub (0x1027AA10 on 0x1027A9A0's definition)
+    i32 partSubGet(i32 bodyPart, i32 subEnum) const { return partSub(bodyPart, subEnum); }
     // The human third-person .shp's flashlight is a separate Spine2/id-1 table object,
     // outside m_Objects. The zombie groups have no such entry (shipped .grp/.shp data).
     zd_OBJ* torchObjectGet() const;
@@ -198,6 +200,9 @@ private:
         i32 id = 0;            // +0x08 m_ObjectId.m_Id: the table link's id
         i32 channel = 0;       // +0x0C m_ObjectId.m_Channel: the bone, 0x1027AB00's index
         bool display = false;  // +0x10 m_ObjectId.m_DisplayObject
+        // +0x14 m_SubTab (rabbids::ObjectSubId, 8 bytes: m_SubEnum +0, m_SubIndex +4): which
+        // sub-material of the part's visual takes the skin (0) and the garment (1)
+        std::vector<std::pair<i32, i32>> subs;
     };
     // rabbids::TextileVariation (0x20 bytes): m_VariationId (+0 its value, +4 its enum key),
     // m_BodyParts (+8), m_MaterialSetId (+0x18) and m_ColorId (+0x1C), which the picks overwrite
@@ -219,6 +224,9 @@ private:
     // 0x1027A9A0: the first of m_Objects whose body part is `bodyPart` and whose puppet kind is the
     // puppet's (+0xB0); 0x1027AE30: its object on the table (0x1027ADC0) unless it's the accessory
     zd_OBJ* partObject(i32 bodyPart) const;
+    // 0x1027A9A0 then 0x1027AA10(definition, subEnum): the m_SubIndex of the first m_SubTab entry
+    // with that m_SubEnum, -1 without one (or without the definition)
+    i32 partSub(i32 bodyPart, i32 subEnum) const;
 
     i32 headsList_ = 0;  // +0x30 m_HeadsListId
     std::vector<ObjectDefinition> objects_;
