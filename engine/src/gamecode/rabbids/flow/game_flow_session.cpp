@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <vector>
 
+#include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
@@ -58,11 +59,10 @@ void zd_GameFlow::directStartEnter() {
     firePlayersOff();  // 0x1019F8E0
     // (the save manager's event 6, 0x101BCAC0: [I] its machine isn't made)
     if (SaveManager* sm = saveManager(); sm && !sm->hasProfile()) sm->newGame(0);  // 0x101BCE10, 0x101BB750
-    // The main menu's reset (0x101AFF50(0) on +0xCC; [I] the menu isn't made) switches the players
-    // 0x240 on with the game manager and its HUD's gauges hidden (0x10288C10), else 0x180; then its
-    // close (0x101A6B30: its movies, [I] not mirrored)
-    const GameManager* gm = GameManager::instance();
-    firePlayersSet(gm && !gm->zd_HudGaugesShown() ? 0x240u : 0x180u);
+    // The main menu's reset, not started (0x101AFF50(0) on +0xCC: its players 0x240 or 0x180 on, its
+    // first reset spent, so that a return to the menu opens its top list), then its close (0x101A6B30)
+    mainMenu_.reset(false);
+    mainMenu_.close();
     if (PlayerManager* pm = PlayerManager::instance()) pm->playersRemove();  // 0x102DC5B0
     playersMake();  // 0x1019CDE0
 }
@@ -371,11 +371,20 @@ void zd_GameFlow::pauseUpdate(f32 dt) {
 }
 
 void zd_GameFlow::frontEndLoadEnter() {
-    // 0x1019F710: the exit from a played session pauses the world and
-    // requests the outgame WOG; the loaded state's reinit drops the old area.
+    // 0x1019F710: the loading flag (+0x84 bit 8), the loading texts' flags (+0x18 on, +0x19 off, +0x1B
+    // the change of +0x20, +0x20 on; +0x1F when any changes), the world's pause asked at the frame's
+    // end then at once, the outgame WOG requested (mode 1: the session's area unloaded) and the
+    // dialogues ended (0x10298CC0: their subtitles, voice and cinematic)
     flags_ |= kFlagLoading;
+    displayDirty_ = displayDirty_ || !(display18_ && display20_ && !display19_);
+    display18_ = true;
+    display19_ = false;
+    display1B_ = !display20_;
+    display20_ = true;
+    g_AIFunctionTable->WOR_PauseApply(0, 0, 0, 0);
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
     if (LoadingManager* lm = loadingManager()) lm->request(lm->outgameWog(), 1, false);
+    if (DialogManager* dm = DialogManager::instance()) dm->cineEnd();
 }
 
 void zd_GameFlow::frontEndLoadUpdate() {
@@ -386,10 +395,18 @@ void zd_GameFlow::frontEndLoadUpdate() {
 }
 
 void zd_GameFlow::frontEndLoadExit() {
-    // 0x1019F7F0: restore world update and the menu's FIRe players.
+    // 0x1019F7F0: the loading texts' flags off (+0x18, +0x19, +0x20; +0x1B the change of +0x20), the
+    // menu closed (0x101A6B30), (the game manager's HUD reset, 0x1012DAD0: [I] T125), the world
+    // unpaused, the loading flag cleared and every FIRe player off (0x1019F8E0): the main menu's
+    // reset turns its own on (0x101AFF50)
+    displayDirty_ = displayDirty_ || display18_ || display20_ || display19_;
+    display18_ = display19_ = false;
+    display1B_ = display20_;
+    display20_ = false;
+    mainMenu_.close();
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
     flags_ &= ~kFlagLoading;
-    firePlayersSet(0x180);
+    firePlayersOff();
 }
 
 }  // namespace rabbids

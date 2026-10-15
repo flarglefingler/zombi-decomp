@@ -485,6 +485,8 @@ TEXTS=(
   "ui_cursor_mouse|zd_player --front-end-mouse-probe --front-end-frames 160"
   "ui_pause_navigation|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Esc;60~.;1~Esc;30~.;30~W --flow --hud --every 20"
   "ui_pause_sounds|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Enter;60~.;1~Right;20~.;1~Esc;60~.;1~Esc;60~.;1~Enter;30~.;1~Esc;30~.;1~Esc;30~.;30~W --sound --flow --every 20"
+  "ui_pause_quit_menu|zd_player --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;150~.;1~Enter;100~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~Enter;150~.;1~Up;20~.;1~Enter;30~.;1~Left;20~.;1~Enter;60~. --front-end-frames 760"
+  "ui_pause_quit_top|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~Enter;100~. --flow --every 100"
   "ui_pause_quit_start|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~pad:Start;40~.;30~W --flow --hud --every 20"
   "ui_pause_focus|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;30~unfocused;30~. --flow --every 30"
   "ui_pause_dialog_gate|zd_player --wog M01M02_SafeHouseRoomSASS --input 300~.;1~Esc;600~.;1~Esc;300~. --every 1200 --dialogs --sound --flow"

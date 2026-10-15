@@ -782,6 +782,7 @@ int main(int argc, char** argv) {
         std::array<f32, 3> pointerShown{-1, -1, 0};
         // --front-end-input with --sound: the started sounds, to log when each ends (a stop's or its own)
         std::vector<std::pair<snd::System::InstanceId, std::string>> soundsLive;
+        bool quitShown = false;
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
             if (frontEndOpeningProbe && !openingDoorPlaced && player.flowState() == 0x14 &&
@@ -937,6 +938,10 @@ int main(int argc, char** argv) {
                     for (f32 sample : pcm) peak = std::max(peak, std::abs(sample));
                     std::fprintf(stderr, "front pcm frame %u peak %.6f\n", frame, peak);
                 }
+            }
+            if (verbose && player.quitRequested() && !quitShown) {  // the display's quit (vt+0x48)
+                std::printf("front quit frame %u\n", frame);
+                quitShown = true;
             }
             const i32 state = player.flowState();
             if (state != previous) {
@@ -1186,6 +1191,10 @@ int main(int argc, char** argv) {
     core::Vec3 lastFeet;  // (from the play's start)
     u32 lastFrame = 0;
     auto print = [&](u32 frame) {
+        if (!player.puppetObject()) {  // the session's player gone (back to the front end)
+            std::printf("%6u %7.3f no player\n", frame, frame * dt);
+            return;
+        }
         const zd_PlayerState p = player.state();
         const dyn::Dyn& d = player.puppetDyn();
         const core::Vec3 v = d.speed();

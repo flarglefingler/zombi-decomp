@@ -44,7 +44,7 @@ item only after checking the behavior described here.
 | CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
 | CP05 | **Cues fixed — Codex; fades open — Owner: Claude (2026-10-14)** | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). Snapshot entry/exit remains wired; the reported abrupt world-audio fade still needs an engine trace. |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
-| CP07 | Open — Owner: Claude (2026-10-14) | **Quit to menu breaks menu/Quit:** trace session teardown/outgame reload; verify play → menu → desktop. |
+| CP07 | **Fixed — Claude, 2026-10-14** (the windowed viewer not run) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; zd_player no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
 | CP08 | Open | **M00 exit video audio/loading:** trace separate sound tracks, world sound gating, black/loading text and M01 handoff. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
 | CP10 | Open | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
@@ -166,3 +166,11 @@ item only after checking the behavior described here.
   `antialiasing` as an integer; a new global (`-1`, all six categories) starts with VSync off and
   `PS4PrepperOnController` on (`ui_menu_display_default`). Not checked: the saved fullscreen in a
   windowed launch (the presentation call is traced, T115; the host window wasn't run).
+- **2026-10-14 — CP07.** Reproduced headlessly: a `--wog` session's pause → QUIT → Yes crashed
+  zd_player (its rows read the gone player's DYN, a tool bug), and after the fix opened the start
+  screen instead of the top list (the direct start, `0x1019CF30`, didn't run the menu's reset that
+  spends its first one). The return's teardown also differed from `0x1019F710` / `0x1019F7F0`: no
+  deferred pause, no dialogue end (`0x10298CC0`), the menu not closed and the menu's players set
+  instead of all off; the HUD's reset (`0x1012DAD0`) stays T125. The retail boot's path (start
+  screen → CAMPAIGN → new game → skip → Esc → QUIT → Yes → the top list → QUIT → Yes) reaches
+  the display's quit (`ui_pause_quit_menu`, frame 733). The viewer's window wasn't run.
