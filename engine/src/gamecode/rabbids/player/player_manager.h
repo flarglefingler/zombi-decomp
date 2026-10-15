@@ -389,6 +389,8 @@ public:
     // changed (+0x2C5C, −1 at first) or is forced (+0x2C60): 0 for the keyboard; a pad's glyph set
     // + 1 while a pad is used
     void initializeEventSend();
+    // +0x2C5C: the platform the movies' buttons were last drawn for (0 the keyboard)
+    i32 platform() const { return lastPlatform_; }
 
     // The doors list (+0x1118, count +0x111C): the doors register on their first update (flag 0x20,
     // 0x10152090) and leave it when destroyed (0x101546C0)

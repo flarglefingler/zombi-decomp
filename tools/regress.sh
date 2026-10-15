@@ -190,6 +190,9 @@ RENDERS=(
   # the screen's keys (inventory.md 9.4): D the selection to the pistol, 1 its quick slot (the badge, the item's
   # information); then S to the ammunition and R its drop (the slot empty, the information gone)
   "inventory_screen_quickslot||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~."
+  # the key guide (inventory.md 9.4, The key guide): D to the pistol, E Equip and Q Close at the bottom, the carousel's
+  # C and V, the quick slots' helper (Quickslots 1..4) shown for a weapon
+  "inventory_key_guide||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~."
   "inventory_pointer||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;10~pointer=0.46,0.51"
   # dragging (inventory.md 9.4): the ammunition under the pointer at 1.2, the slots it can't go onto at half alpha, the
   # pistol's full; then with 16 slots the scroll bar's thumb dragged to its end (the slots one column along)

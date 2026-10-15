@@ -761,12 +761,14 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
   src/gamecode/rabbids/inventory/inventory.cpp
   src/gamecode/rabbids/drc/drc_application.cpp
+  src/gamecode/rabbids/drc/drc_application_icons.cpp
   src/gamecode/rabbids/drc/app_inventory.cpp
   src/gamecode/rabbids/drc/app_inventory_add.cpp
   src/gamecode/rabbids/drc/app_inventory_load.cpp
   src/gamecode/rabbids/drc/app_inventory_loot.cpp
   src/gamecode/rabbids/drc/app_inventory_methods.cpp
   src/gamecode/rabbids/drc/app_inventory_screen.cpp
+  src/gamecode/rabbids/drc/app_inventory_icons.cpp
   src/gamecode/rabbids/drc/app_inventory_keys.cpp
   src/gamecode/rabbids/drc/app_inventory_drag.cpp
   src/gamecode/rabbids/drc/app_inventory_use.cpp

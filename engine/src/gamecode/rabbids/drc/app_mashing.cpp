@@ -107,10 +107,15 @@ void APPMashing::activeSet(bool on) {
     gauge_ = keyLast_ = touchLast_ = padLast_ = 1.0f;
 }
 
+void APPMashing::iconsUpdate() {
+    // 0x1022F930
+    if (on_) iconsShow(false);
+}
+
 void APPMashing::zd_Update(f32 dt) {
     // 0x1022FB10
     DRCApplication::zd_Update(dt);  // 0x101CF6E0
-    touchInput();                    // vt+0x64
+    iconsUpdate();                   // vt+0x64
     if (!on_) {
         if (wasOn_) wasOn_ = false;  // (0x101FFEF0: nothing)
         return;

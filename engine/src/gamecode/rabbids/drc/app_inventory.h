@@ -56,10 +56,20 @@ public:
     // vt+0x1C (0x101FFB30), which the DRC manager's switch runs: ready once vt+0x80 says so (+0x910);
     // the inventory (+0x90C) from the actor when none; the letter's timer (+0x9FC) counted down to
     // 0; the screen's layout (0x101FCC40), drag and drop (0x101FD700), keys (0x101FA990), the loot
-    // list (0x101FD4B0), the touch zones (0x101F39A0) and state (0x101F4790). [I] Not the key
-    // guide's prompts (vt+0x64, 0x101FD160), the DRC manager's tutorials' states (+0x6C8 / +0x6D4)
-    // or the naked medicine slots (0x101FF6A0)
+    // list (0x101FD4B0), the touch zones (0x101F39A0) and state (0x101F4790); first, the key guide
+    // (vt+0x64). [I] Not the DRC manager's tutorials' states (+0x6C8 / +0x6D4) or the naked medicine
+    // slots (0x101FF6A0)
     void zd_Update(f32 dt) override;
+    // vt+0x64 (0x101FD160, app_inventory_icons.cpp), the key guide while on: looting from the
+    // loot's side, slot 0 the take (3) when there's room (an empty slot, a stack of the type below
+    // its maximum, a quest item, a letter or map piece), the quick slots' helper hidden
+    // (displayQuickslotsEvent "0") and slot 1 the side's switch (9); else by the selected slot's
+    // type, slot 0 a medicine's use (6) below full health or a weapon's equip (8), looting a chest
+    // the put (7) when it has room, the helper (shown for a weapon or medicine: the menu bank's file
+    // 5 entry 0xE2 and the quick slots' glyphs 24, 24, 25, 35, 36), slot 2 the drop (5) for a held
+    // item that isn't the bat, the pistol, a torch nor the equipped one, slots 5 and 6
+    // the carousel's keys (11, 12) or looting slot 1 the side's switch (10); slot 3 the close (1)
+    void iconsUpdate() override;
     // vt+0x80 (0x101F7F80): the base's (0x101CF0B0), the game player's actor with its puppet's
     // first (vt+0x94(0)) and an inventory, the HUD's GamePad part (+0x9E0); the inventory (+0x90C)
     // taken; the screen's elements made once (screenElementsMake)

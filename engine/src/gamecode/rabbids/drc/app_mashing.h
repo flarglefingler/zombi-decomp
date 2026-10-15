@@ -38,7 +38,10 @@ public:
     // three hidden, displayMashEvent("0", …), the area's element deleted, its zone freed, no mode
     // (+0xE4), 3 presses
     void activeSet(bool on) override;
-    // vt+0x1C (0x1022FB10): the base's (0x101CF6E0) and its touch input (vt+0x64); off, nothing.
+    // vt+0x64 (0x1022F930): while on, the key guide hidden (0x101CF510(0): displayIconsEvent "0"
+    // and seven empty pairs; the mash's own icons are displayMashEvent's)
+    void iconsUpdate() override;
+    // vt+0x1C (0x1022FB10): the base's (0x101CF6E0) and its key guide (vt+0x64); off, nothing.
     // Unless asked (0x102ABF60): during the wait (+0xF8), past 0.7 s the result 1 (success) and the
     // close (vt+0xA0), the mode 1's object's 0x101B3AB0, mode 2 / 3 an item added (0x217 / 0x1FB);
     // else each source's press (E, action 0x103, in the menus' set; the area's zone pressed) that

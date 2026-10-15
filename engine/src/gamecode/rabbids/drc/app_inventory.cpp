@@ -89,8 +89,7 @@ void AppInventory::zd_Update(f32 dt) {
         ready_ = ready();
         if (!ready_) return;
     }
-    // (vt+0x64, 0x101FD160 while on: the key guide's prompts (0x101CF4D0) and displayQuickslotsEvent:
-    // [I] not mirrored)
+    iconsUpdate();  // vt+0x64 (0x101FD160)
     if (!inventory_ && player_ && player_->actor) inventory_ = player_->actor->inventory();
     // (On or asked: the DRC manager's tutorials' states +0x6C8 / +0x6D4 (2 / 4, 0x101EE790): [I]
     // not mirrored)
