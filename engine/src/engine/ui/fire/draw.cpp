@@ -193,6 +193,19 @@ void submitMasks(Context& ctx) {
     ctx.device.endSubmitMask();
 }
 
+// Whether a mask has anything to draw into the stencil now: a shape, a morph shape or a text field
+// among its children and theirs (visible or not)
+bool maskDraws(const DisplayObject& obj) {
+    switch (obj.kind()) {
+        case DisplayObject::Kind::MovieClip:
+            for (const auto& [depth, child] : static_cast<const MovieClip&>(obj).children())
+                if (maskDraws(*child)) return true;
+            return false;
+        default:
+            return true;
+    }
+}
+
 void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const ColorTransform& cx, BlendMode blend) {
     std::vector<u16> clipDepths;  // this clip's masks in force (0xB0B7C0)
     auto popMask = [&]() {
@@ -205,6 +218,10 @@ void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const Co
         if (child->clipDepth()) {
             // a mask: its triangles mask the siblings up to its clip depth; not drawn itself
             if (ctx.submittingMask) continue;  // [I] masks inside a mask aren't drawn
+            // [I] A mask with nothing in it masks nothing: its siblings draw as if it weren't
+            // there. Only HUD_MENU's loading title has one (#251, its frame only stop()), and the
+            // retail game shows that title (docs/deviations.md T169)
+            if (!maskDraws(*child)) continue;
             clipDepths.push_back(child->clipDepth());
             ctx.masks.push_back({child.get(), m});
             submitMasks(ctx);

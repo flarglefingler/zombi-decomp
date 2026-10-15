@@ -88,6 +88,14 @@ public:
     // and parameter 0xA9 at 0 before the music starts
     void musicSet(bool on);  // 0x101AF840
 
+    // The loading and saving screens (main_menu_loading.cpp), which the game flow's update shows
+    // (0x101A0D00). 0x101A4420: the loading screen with `text`, `full` the flow's loading states'
+    // (the TV's view off behind it); 0x101A48B0: the saving screen (`paused`: the flow's pause flag);
+    // 0x101A6BC0: both hidden
+    void loadingScreenShow(bool full, const std::string& text);
+    void savingScreenShow(bool paused, const std::string& text);
+    void loadingScreensHide();
+
     // The input's view of the menu (0x10009A60 and its readers)
     bool zd_CursorShown() const { return cursorShown_; }        // +0xCC (0x101A6CE0)
     void zd_CursorShownSet(bool on) { cursorShown_ = on; }      // 0x101AFED0

@@ -5,6 +5,8 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/string_struct.h"
 
 namespace rabbids {
 
@@ -194,8 +196,55 @@ void zd_GameFlow::update(f32 dt) {
     clock_ += dt;
     machine_.tick(dt);
     firePlayersStep();  // (+0x35, +0x38)
-    // (the loading and saving texts on the main menu's movie (+0x15..+0x24, +0xCC: the menu isn't
-    // made here) and the online overlay's check 0x101A10E0: [I] not mirrored)
+    // [I] The GamePad movies' text set-ups (0x101A0A40 while +0x15..+0x17 aren't all set:
+    // initMenuDRCTextEvent, initHUDCommanderTextEvent, initDRCApplicationTextEvent) aren't mirrored
+    displayUpdate(dt);
+    // (the online overlay's check 0x101A10E0: [I] not mirrored)
+}
+
+namespace {
+// The menus' bank's file 7 (the player manager's m_LocalizationMenuBank, 0x10006150 -> 0x1004EF70 ->
+// 0x10010D10): 0x33 the loading text, 0x2B the saving text, 0x2A the debug pages'
+std::string menuBankText(i32 rank) {
+    const PlayerManager* pm = PlayerManager::instance();
+    const u32 bank = pm ? pm->localizationMenuBank() : 0;
+    return StringStruct::textOf(bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 7,
+                                rank, 0);
+}
+}  // namespace
+
+void zd_GameFlow::displayUpdate(f32 dt) {
+    // 0x101A0D00 from +0x1F (the main menu, +0xCC, is always made here)
+    if (!displayDirty_) return;
+    bool shown = false;
+    if (displayTimer_ != -1.0f) displayTimer_ += dt;
+    const bool paused = (flags_ & kFlagPaused) != 0;
+    if (!display1A_) {
+        // Not saving: once the saving screen has had its time, the loading screen while a load runs
+        // (+0x18: the loading states'; +0x19: a door waiting for its room) outside the pause, the full
+        // screen in the loading states (+0x20); else both screens hidden
+        const Universe* u = Universe::instance();
+        if (u && u->minimumSavingDisplayDuration() <= displayTimer_) displayTimer_ = -1.0f;
+        if (displayTimer_ == -1.0f) {
+            if (display1C_) {
+                mainMenu_.loadingScreenShow(false, menuBankText(0x2A));  // the debug pages (0x101A1450)
+            } else if ((display18_ || display19_) && !paused) {
+                mainMenu_.loadingScreenShow(display20_, menuBankText(0x33));
+            } else if (display1D_ && display1E_ && !paused) {
+                // [I] The special doors' text (rank 0x32 with their +0x28, 0x101A1470 / 0x101A1500): the
+                // special doors aren't mirrored, so their flags stay clear
+                shown = true;
+            } else {
+                mainMenu_.loadingScreensHide();
+            }
+            display1B_ = false;
+        }
+    } else if (!display1B_) {
+        // Saving (+0x1A, 0x101A14B0): the saving screen once
+        mainMenu_.savingScreenShow(paused, menuBankText(0x2B));
+        display1B_ = true;
+    }
+    displayDirty_ = displayTimer_ != -1.0f || shown;
 }
 
 void zd_GameFlow::directStartCheck() {

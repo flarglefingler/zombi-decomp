@@ -68,7 +68,7 @@ public:
     // +0x14: a life has ended (the death's bookkeeping, 0x101A03E0)
     bool lifeEnded() const { return lifeEnded_; }
     // 0x101A1490: the loading text's flag (+0x19; +0x1F set when it changes), which a door waiting for
-    // its room's load sets (0x10155500, 0x101555D0). [I] Kept, not shown (the main menu's movie)
+    // its room's load sets (0x10155500, 0x101555D0); the update shows it (displayUpdate)
     void loadingTextSet(bool on) {
         displayDirty_ = displayDirty_ || display19_ != on;
         display19_ = on;
@@ -173,8 +173,12 @@ private:
     // back to 0x6F, the death's trigger list emptied
     void sessionReset();
     // The loading display's flags (+0x18..+0x20, 0x1019DAE0 / 0x1019DB40 / 0x1019DA00), which the
-    // update shows on the main menu's movie ([I] not mirrored)
+    // update shows on the main menu's movie (displayUpdate)
     void displayFlagsSet(bool loading);
+    // 0x101A0D00's texts: when one of their flags changed (+0x1F), the loading, saving or debug
+    // pages' screen through the main menu (0x101A4420, 0x101A48B0, 0x101A6BC0), the saving one held
+    // for the universe's m_MinimumSavingDisplayDuration (+0x24)
+    void displayUpdate(f32 dt);
 
     zd_StateMachine machine_;  // +0x40 (the machine) and +0x58 (its context)
 
