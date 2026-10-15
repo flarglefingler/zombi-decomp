@@ -1,5 +1,5 @@
 // zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
+//           [--start x,y,z,yawDeg] [--opening] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
@@ -88,6 +88,10 @@
 // --survival chooses the new profile's Survival mode before the first set-up (the unmirrored menu's
 // selection). --loot-zombie T invokes the previous-survivor corpse's item handover at T seconds for
 // a focused check without the GamePad loot screen (gameplay/flow/death.md, T88).
+// A run (without --continue) begins past the M01 opening, as a save made after it would
+// (docs/engine.md, Direct starts): the first-survival wake-up doesn't play and John Doe's
+// Browning cinematic is done. --opening keeps the new game's opening (the wake-up and its teleport
+// into the bed) for the runs that test it.
 // --loot NAME prints, when it changes, each loot container (rabbids::AI_InteractiveObjectCallback)
 // whose object's name contains NAME ("-" every one): its position, type, whether its AI modifier
 // applies, its enter and exit callbacks' enable and use, its parts' motion, open, whether the
@@ -285,6 +289,7 @@ int main(int argc, char** argv) {
     std::string profile;    // --profile
     i32 continueSlot = -1;  // --continue: load a saved profile before the first game-flow frame
     bool survival = false;   // --survival: the menu's Survival profile choice
+    bool opening = false;    // --opening: the run keeps the M01 opening
     struct BedUse { std::string name; f32 start = 0; };
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
@@ -580,6 +585,8 @@ int main(int argc, char** argv) {
             continueSlot = std::atoi(value().c_str());
         } else if (a == "--survival") {
             survival = true;
+        } else if (a == "--opening") {
+            opening = true;
         } else if (a == "--bed-use") {
             const std::string spec = value();
             const size_t comma = spec.find(',');
@@ -1051,6 +1058,9 @@ int main(int argc, char** argv) {
             if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
         }
     };
+    // The direct-start fixture (docs/engine.md, Direct starts)
+    const bool pastOpening = !opening && continueSlot < 0;
+    if (pastOpening) player.openingDoneSet();
     if (continueSlot >= 0) player.saveContinueSet(u32(continueSlot));
     player.startSession(start ? &*start : nullptr);
     if (continueSlot >= 0 && player.saveContinueSucceeded()) {
@@ -1064,6 +1074,8 @@ int main(int argc, char** argv) {
         return 2;
     }
     if (survival) player.testSurvivalSet(true);
+    // Again after the profile fixtures, which make the new profile again
+    if (pastOpening) player.openingDone();
     // --zplace: the spawners moved before the session's first frame (a test switch)
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,

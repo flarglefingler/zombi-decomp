@@ -42,7 +42,8 @@ def main():
         (folder / "config").mkdir()
         death = folder / "death"
         death.mkdir()
-        out = run(death, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "-11,-14.278,60.92,180",
+        # --opening: the first survivor's own wake-up and introduction run as in a new game
+        out = run(death, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "-11,-14.278,60.92,180", "--opening",
                   "--paf", "0x1008001,1000,2", "--paf-count", "1", "--input", "500 .;2 Enter;1300 .",
                   "--every", "10", "--flow", "--hud", "--sound", "--survivor-visuals")
         assert "flow level change: ADD190F0, map 1, mode 2" in out, "no rebirth load"
@@ -98,7 +99,9 @@ def main():
 
         bag = folder / "bag"
         bag.mkdir()
-        out = run(bag, "--wog", "M01M02_SafeHouseRoomSASS", "--profile", "rebirth", "--input", "800 .",
+        # --opening: the Browning of the rebirth loadout starts John Doe's bag cinematic, which the
+        # tools' direct-start fixture otherwise holds as done
+        out = run(bag, "--wog", "M01M02_SafeHouseRoomSASS", "--profile", "rebirth", "--opening", "--input", "800 .",
                   "--every", "20", "--survivor-visuals")
         body = [(f, c, x, y) for f, s, c, x, y, z in visuals(out, "cine") if 600 <= f <= 760]
         assert body and all(c & 0x20 for f, c, x, y in body), "bag cinematic without the survivor"

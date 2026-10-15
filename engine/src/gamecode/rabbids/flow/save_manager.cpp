@@ -215,6 +215,22 @@ void SaveManager::zd_TestSurvivalSet(bool on) {
     setBool(profile_, "survivorMode", on);
 }
 
+void SaveManager::zd_TestSequenceDone(i32 map, u32 key, u32 index) {
+    if (!hasProfile_) newGame(0);
+    // A save made in that map names it as the player state's loadedMapId, which the level's objects
+    // read their records under before the state's MapOverwriter publishes the map (currentMap)
+    if (!resumeMapId_) resumeMapId_ = map;
+    SequencerRecord& r = worlds_[map].sequencers[key];
+    if (r.details.size() <= index) r.details.resize(index + 1);
+    r.details[index] |= 1;
+}
+
+void SaveManager::zd_TestActivatorDone(i32 map, u32 key) {
+    if (!hasProfile_) newGame(0);
+    if (!resumeMapId_) resumeMapId_ = map;
+    worlds_[map].activators[key] = true;
+}
+
 void SaveManager::easyModeSet(bool on) {
     // 0x101BE870 writes Profile+5. The default profile is copied before
     // the menu applies this choice (0x101A79A0).

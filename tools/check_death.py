@@ -44,9 +44,15 @@ def main():
         assert "flow level change: ADD190F0, map 1, mode 2" in result
         # 0x10095790/0x10253CB0 stop a zombie's controller and behaviours
         # while CineEvt_RebirthVIDEO has m_LockNPCs set. The animation's
-        # movement signals must not emit roaming/footstep sounds over the Bink.
-        assert not re.search(r"^\s*(?:4[3-9]\d|5[0-1]\d)\s+\S+ sound Zmb_Bsc_",
-                             result, re.MULTILINE), "zombie AI kept sounding during rebirth"
+        # movement signals must not emit roaming/footstep sounds over the Bink,
+        # which plays from the rebirth's play state to the run's end. (The
+        # death screen before it doesn't pause the world: the zombies near the
+        # body may sound then.)
+        change = re.search(r"^\s*(\d+) flow level change: ADD190F0", result, re.MULTILINE)
+        film = next(int(m[1]) for m in re.finditer(r"^\s*(\d+) flow enter 0x14", result, re.MULTILINE)
+                    if int(m[1]) > int(change[1]))
+        assert not any(int(m[1]) >= film for m in re.finditer(r"^\s*(\d+)\s+\S+ sound Zmb_Bsc_", result,
+                                                               re.MULTILINE)), "zombie AI kept sounding during rebirth"
         # 0x100EEBC0 / 0x100EFA70 / 0x10196E70 gate movement and
         # look reads with 0x10288D60 while the placed Bink event locks input.
         samples = {int(fields[0]): (float(fields[5]), float(fields[6]))

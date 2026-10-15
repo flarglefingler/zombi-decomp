@@ -48,6 +48,14 @@ public:
     void newGame(u32 slot);                // 0x101BB750
     bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
     void zd_TestSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up
+    // tools: the new profile (0x101BB750 when none yet) with map `map`'s world record of the
+    // sequencer whose save key is `key` holding sequence `index` as done (its `details` byte's bit
+    // 1, as 0x101C0190 writes it and 0x10248CA0 reads it back at the sequencer's init), and that
+    // map as the profile's loadedMapId when it has none
+    void zd_TestSequenceDone(i32 map, u32 key, u32 index);
+    // tools: likewise an ActivatorEvent's record (rabbids_save::ActivatorEvent `done`, 0x101BFA80),
+    // which 0x101BDEC0 reads at the event's init (0x1014E500: the event over and bypassed)
+    void zd_TestActivatorDone(i32 map, u32 key);
     void easyModeSet(bool on);               // 0x101BE870: normal slot's Chicken choice
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
     struct SlotInfo {

@@ -62,6 +62,9 @@ echo "ok    include boundary"
 # each case overwrites only its own files, so --update --only NAME refreshes one baseline
 
 # name | environment | zd_viewer arguments (--screenshot and --size are added)
+# Scripted (--play-input) and --play-start runs, like every zd_player run, begin past the M01
+# opening, as a save made after it would (docs/engine.md, Direct starts); the cases that test the
+# opening itself pass --play-opening / --opening.
 RENDERS=(
   "safehouse_map||--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "buckingham||--map /Buckingham_Palace/MAP_Topo/ --camera -310,79,7,78,0"
@@ -103,7 +106,7 @@ RENDERS=(
   "video_safehouse_cctv|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
   "video_safehouse_cctv_portrait|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-event CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 180~. --play-camera -79,1.6,59.5,0,0"
   "video_safehouse_activator|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-activator CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
-  "video_intro_text|ZD_NO_SOUND=1|--wog M00_Nightmare --play --play-event CineEVT_INTRO --play-input 4200~."
+  "video_intro_text|ZD_NO_SOUND=1|--wog M00_Nightmare --play --play-opening --play-event CineEVT_INTRO --play-input 4200~."
   "video_boot_ubisoft||--boot-time 1"
   "video_boot_launch||--boot-time 16"
   # 2D STR (the PC pointer) flushes after the post chain and FIRe, 0x47F5E0 -> 0x48E550(1,...,0).
@@ -414,22 +417,22 @@ TEXTS=(
   "inventory_loot_log|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,5,10 --give-item 202,1,20 --give-item 6,1,30 --give-item 101,3,40 --give-item 203,1,50 --input 620~. --every 100 --inventory --hud"
   "loot_badge_door|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --teleport 10,-33.8,-15.535,60.94,180 --input 60~.;6~E;200~.;6~E;100~.;2~Tab;240~.;60~.;6~E;200~. --every 6000 --loot CasierHaut --doors --interact --drc"
   # the game flow (docs/gameplay/flow/plan.md 2): the session's start, the level scripts' sequences, the missions and their banners
-  "flow_session|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~. --every 30 --flow"
-  "flow_seq_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --input 600~. --every 600 --seq"
-  "flow_seq_nightmare_zone|zd_player --wog M00_Nightmare --start 46.32,-18.70,1.0,0 --input 120~. --every 120 --seq"
-  "missions_nightmare|zd_player --wog M00_Nightmare --input 720~. --every 720 --missions --hud"
+  "flow_session|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 30~. --every 30 --flow"
+  "flow_seq_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 600~. --every 600 --seq"
+  "flow_seq_nightmare_zone|zd_player --wog M00_Nightmare --start 46.32,-18.70,1.0,0 --opening --input 120~. --every 120 --seq"
+  "missions_nightmare|zd_player --wog M00_Nightmare --opening --input 720~. --every 720 --missions --hud"
   "missions_generator|zd_player --wog M01M02_SafeHouseRoomSASS --input 660~. --every 660 --missions --mission activate,1,2,1 --custom-bits GPE_Generator,1,0,4"
   "missions_complete|zd_player --wog M01M02_SafeHouseRoomSASS --input 420~. --every 420 --missions --mission activate,19,1,0.1"
-  "flow_area_nightmare|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --input 30~.;2~E;720~. --every 30 --flow --missions --mdf-active 0xADD19835,0x45,1,1,2.5"
+  "flow_area_nightmare|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;720~. --every 30 --flow --missions --mdf-active 0xADD19835,0x45,1,1,2.5"
   "flow_area_cinematic|check_area_cinematic.py"
   "flow_area_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -34.17,-50.4,60.9,270 --mission activate,2,1,0.1 --input 30~.;2~E;240~.;2~Enter;60~. --every 30 --flow --missions"
   "streaming_palace_kitchen|zd_player --wog M06_PalacetoPalaceSAS1 --start -238.97,105.5,3.0,90 --input 30~.;40~S;30~.;40~W;2~E;150~. --every 30 --flow --doors"
   "streaming_safehouse_m02|zd_player --wog M01M02_SafeHouseRoomSASS --start -48.5,1.4,57.9,0 --mission activate,2,1,0.1 --mission validate,2,1,0.5 --input 300~. --every 60 --flow --seq --missions --doors"
   # package 6: the Nightmare through its trigger zones in order (its spawners' methods), the airlock, the Safe House
-  "flow_nightmare_run|zd_player --wog M00_Nightmare --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 8,-0.4,-23.9,-29.4,180 --teleport 9,-3.0,-24.65,-29.8,90 --teleport 10,-0.76,-7.76,-32.16,180 --teleport 11,-17.4,-7.8,-36.7,180 --teleport 12,-22.0,-11.7,-36.7,270 --teleport 13,-21.9,-16.8,-36.7,270 --teleport 14,-22.4,-23.5,-40.1,270 --teleport 15,-22.3,-26.3,-40.1,270 --teleport 16,-22.3,-33.0,-40.1,270 --teleport 17,-21.87,-37.3,-40.1,270 --input 1050~.;2~E;700~. --every 60 --flow --seq --missions --zombies --mdf-active 0xADD19835,0x45,1,1,19.5"
+  "flow_nightmare_run|zd_player --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 8,-0.4,-23.9,-29.4,180 --teleport 9,-3.0,-24.65,-29.8,90 --teleport 10,-0.76,-7.76,-32.16,180 --teleport 11,-17.4,-7.8,-36.7,180 --teleport 12,-22.0,-11.7,-36.7,270 --teleport 13,-21.9,-16.8,-36.7,270 --teleport 14,-22.4,-23.5,-40.1,270 --teleport 15,-22.3,-26.3,-40.1,270 --teleport 16,-22.3,-33.0,-40.1,270 --teleport 17,-21.87,-37.3,-40.1,270 --input 1050~.;2~E;700~. --every 60 --flow --seq --missions --zombies --mdf-active 0xADD19835,0x45,1,1,19.5"
   # package 6: the Safe House's first dialogues with their voices (the radio's clicks, the scripts waiting on them), and the subtitles
-  "dialogs_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --input 2400~. --every 1200 --seq --missions --dialogs --sound"
-  "dialogs_subtitles|zd_player --wog M01M02_SafeHouseRoomSASS --input 1200~. --every 1200 --dialogs --sound --subtitles"
+  "dialogs_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 2400~. --every 1200 --seq --missions --dialogs --sound"
+  "dialogs_subtitles|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 1200~. --every 1200 --dialogs --sound --subtitles"
   "horde_m03|zd_player --wog M03M04_SafeHouseRoomSASS --start -74.01,10.3,57.91,0 --mission activate,3,1,0.1 --mission validate,3,1,0.2 --zpaf 0x100032,1000,6,6,16,1,40 --input 3100~. --every 600 --seq --missions"
   # package 6: M01 run through its objectives (the kit, the generator, the CCTV brief looked at, the previous tenant's
   # room, the bat, John Doe killed and looted (the bug-out bag), back to the room)

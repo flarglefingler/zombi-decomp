@@ -64,6 +64,9 @@ item only after checking the behavior described here.
 | CP23 | **Fixed — Claude, 2026-10-14** | **Survivor look details:** first-person colour override and garment sub-material (`0x1027A0C0`, `0x1027A270`, `0x10279D90`, `0x10279F80`). |
 | CP24 | **Fixed — Claude, 2026-10-14** | **Darker, glossier heads:** survivor 2's and Sondra's heads against their bodies; trace the head material path. |
 | CP25 | **Fixed — Claude, 2026-10-14** | **Death/rebirth checks in regress.sh:** `check_death.py`, `check_zombie_outfits.py` and cases for the items above. |
+| CP26 | **Fixed — Claude, 2026-10-14** | **Direct-start fixture:** tool runs began a new game and played M01's first-survival wake-up, teleporting the Safe House direct starts into the bed; they now begin past the opening as a save made after it would, `--opening` / `--play-opening` keep it. |
+| CP27 | **Claimed — Claude, 2026-10-14** | **Full cinematic input lock (T133):** every action read gated on `0x10288D60`. |
+| CP28 | **Claimed — Claude, 2026-10-14** | **No failing check in a baseline:** `check_zombie_outfits.py` states for the rare families; `check_survivor_look.py`'s Stress step. |
 
 ## Pass log
 
@@ -344,3 +347,34 @@ item only after checking the behavior described here.
   hold that failure until its world list is revisited.
   `check_survivor_look.py` also fails on main before its five-death part
   ("the enemy manager never entered Stress").
+
+- **2026-10-14 — CP26 fixed (the lead's second round).** Since the opening
+  work, every Safe House tool run started a new game, so M01's
+  `LD_MissionObj_SEQ_M01` sequence 16 ('cine rebirth', `Test_AlwaysTrue`)
+  moved the player start and switched `CineEVT_RTC_Rebirth_FirstSurvival` on,
+  whose frame 193 teleported the player into the bed, whatever `--start`
+  said (`pistol_body` fired from the bed). The event has no `m_Save`; the
+  wake-up is decided by that sequence, which a save made after it records
+  (`details` bit 1, `0x101C0190` / `0x10248CA0`; a port bed save after the
+  opening holds sequences 0 and 16 of `DAD02311`). Tool runs now begin with
+  the new profile holding that record for map 1 (and `loadedMapId` 1, under
+  which the objects read their records before `MapOverwriter` publishes the
+  map), plus `CineEVT_RTC_SafeHouse_M01_BOB` done (`m_Save`; the tools hand
+  out the Browning without John Doe, and its start test is that item).
+  `--opening` / `--play-opening` keep the opening: the Nightmare cases,
+  `flow_session`, `flow_seq_safehouse`, the Safe House dialogues,
+  `video_intro_text` and the two runs of `check_rebirth_wake.py`. Results
+  over the 182 zd_player Safe House cases (109 with `--start`): none puts
+  the player in the bed against its script any more (the current base: 119
+  do). Against the pre-Codex baselines (`out/regress/base-20261009`) the
+  feet rows are identical in 81 of the 109 `--start` cases and in all 70
+  other non-opening ones; the 28 that differ have a zombie reaching the
+  player (pushes, grabs, the finishing blows: at most 2.8 m in
+  `zombie_fight`, 7 to 17 cm in the pistol-critical and scope cases), whose
+  AI changed since; the shot/hit/paf line counts match but in 11 of those
+  (one to three lines, `zombie_fight` 86 against 59). `pistol_body` fires
+  its 5 shots from (3.99, 6.47) with the old views; all hit the roamer, its
+  spread draws differing. `check_death.py`'s "zombie sounds over the Bink" window now
+  starts at the rebirth's play state: the dead body no longer leaves the
+  subway, and the zombies there may sound during the death screen, which
+  doesn't pause the world.

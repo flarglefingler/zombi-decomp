@@ -478,6 +478,11 @@ public:
     // interactive-object manager.
     virtual bool zd_SaveContinue(u32 slot) = 0;
     virtual void zd_TestSurvivalSet(bool on) = 0;
+    // The new profile with a world record of map `map` marking a sequencer's sequence done, as a
+    // save made after that sequence holds it (rabbids_save::SequencerLD's details)
+    virtual void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) = 0;
+    // ... and an ActivatorEvent with m_Save marked done (rabbids_save::ActivatorEvent)
+    virtual void zd_TestActivatorDone(i32 map, u32 eventKey) = 0;
     virtual bool zd_BedUse(u32 objectKey) = 0;
     // Focused death check: hand the spawned previous survivor's loot to the inventory, as the
     // corpse callback does (John Doe immediately; a real survivor after the GamePad loot UI).

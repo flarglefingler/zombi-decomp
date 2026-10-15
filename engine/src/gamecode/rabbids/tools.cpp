@@ -454,6 +454,12 @@ public:
     void zd_TestSurvivalSet(bool on) override {
         if (Universe* universe = Universe::instance()) universe->saves().zd_TestSurvivalSet(on);
     }
+    void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) override {
+        if (Universe* universe = Universe::instance()) universe->saves().zd_TestSequenceDone(map, sequencerKey, index);
+    }
+    void zd_TestActivatorDone(i32 map, u32 eventKey) override {
+        if (Universe* universe = Universe::instance()) universe->saves().zd_TestActivatorDone(map, eventKey);
+    }
     bool zd_BedUse(u32 objectKey) override {
         zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
         InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;
