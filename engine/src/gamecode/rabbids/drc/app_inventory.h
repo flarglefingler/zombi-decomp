@@ -137,6 +137,14 @@ public:
     // 0x101F9E80: the slots in use for a backpack (0x214, 0x215, 0x216: m_NbSlotLittleBackpack,
     // _Medium, _Big), unchanged for another type
     void slotsInUseSet(i32 type);
+    // 0x101F3E20 (the death's bookkeeping with rule bit 0, then the death state's enter): the four
+    // hotkeys, their types (-1) and counts (0)
+    void hotkeysReset() {
+        for (int i = 0; i < 4; i++) {
+            hotkeys_[i] = hotkeyTypes_[i] = -1;
+            hotkeyCounts_[i] = 0;
+        }
+    }
     // 0x101F7030: the current type's slot's count (that slot found again when it no longer holds the
     // type, 0x101F6B20), −1 without
     i32 currentCount();

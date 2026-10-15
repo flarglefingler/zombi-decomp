@@ -53,6 +53,12 @@ public:
     void activeTextSend(i32 visible, bool keep);
     // 0x1012F9B0: every slot empty
     bool activeTextEmpty() const;
+    // 0x1012DF20 (the death state's enter): the four slots emptied (+0x74..+0x80), then
+    // 0x1012EEE0(0, 1)
+    void activeTextClear() {
+        slots_ = {};
+        activeTextSend(0, true);
+    }
 
     // 0x1012F200: the icon of an action for a device type and press mode, by the group of the
     // type's pad table that holds the action (rabbids::PlayerManager::padGroup); 0 for none

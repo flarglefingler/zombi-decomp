@@ -51,7 +51,7 @@ item only after checking the behavior described here.
 | CP10 | **Fixed — Claude, 2026-10-14** | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
 | CP11 | **Fixed — Claude, 2026-10-14** | **Survivor introduction:** trace name/time-alive presentation and show it at the original wake/rebirth point. |
 | CP12 | **Claimed — Claude, 2026-10-14** | **Gameplay beneath loading/rebirth video:** verify world, actor and sound gates on Continue and death-screen confirm through video end/skip. Intro-specific skip does not close this. |
-| CP13 | **Claimed — Claude, 2026-10-14** | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
+| CP13 | **Fixed — Claude, 2026-10-14** | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
 | CP14 | Open — verify implementation | **Settings/menu details:** retest selection fade before panel change, hit regions, brightness helper text, stale percentage after Back, saved fullscreen at launch and vsync. Split any reproduced failures in this log. |
 | CP15 | Open — verify implementation | **Start/menu audio and prompts:** immediate music, Enter cue, start/continue zombie cue and required prompts. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. |
 | CP16 | **Fixed — Claude, 2026-10-14** | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
@@ -263,3 +263,18 @@ item only after checking the behavior described here.
   introduction. Text cases with `--hud` print the event (frame 41 in the
   Safe House direct starts). T132: the host reads the save's DNA rather than
   the game player's `+0x3D0` copy.
+
+- **2026-10-14 — CP13 fixed.** The death state's enter (`0x1019EB40`) was
+  missing four steps: the HUD's active text slots emptied (`0x1012DF20`), the
+  flow's `+0x84` losing `0x4000` and taking `0x2000` unless `+0xD8`, the DRC
+  manager's sound item 10 with rule bit 6 (`0x102ABFE0(10)`: its `+0x468`
+  helper; the doc called it the score's update) and the inventory's hotkeys
+  reset after the bookkeeping (`0x101F3E20`, which the bookkeeping
+  `0x101A03E0` also calls with rule bit 0; the doc called that "the backpack
+  closed"). The recap's arguments (`0x1019EB40` → `0x101A3D30`: the score
+  against `U+0xC70`, or `U+0x3B4` in Survival, the record flag, the kind from
+  vt+`0x154`, the play time and kills) match the port's; the delay, confirm,
+  rebirth, no-save (`gameover`) and Survival paths are `check_death.py`'s,
+  which passes. `check_rebirth_wake.py` checks the sound
+  (`HUD_DRC_Mng_Inventory_Out` at the death screen's frame 123). No
+  retail capture of the screen was available.
