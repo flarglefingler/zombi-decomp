@@ -206,6 +206,9 @@ RENDERS=(
   # hang from their hooks' keyframed bodies by the joints other objects' files name, 0x7C2DA0)
   "strip_curtain_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-torch-full --play-start 184.663,179.654,2.179,15.4 --play-input 30~.;90~W;5~. --play-camera 183.9,179.45,3.9,15.4,-5"
   "freezer_carcass_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-torch-full --play-start 203.418,187.850,2.180,121.5 --play-input 30~.;90~W;10~. --play-camera 203.9,187.0,4.0,121.5,0"
+  # the freezer's flickering spot (LGT_OMNI_9($E0), a rabbids::SynchronizedBlink's light) at a dip of its
+  # curve: its multiplier 1.15 of the .lig's 1.8 (docs/formats/lighting.md, The light modifier)
+  "freezer_light_flicker||--wog M08_SupermarketEXTtoSupermarketIN --play --play-torch-full --play-start 203.418,187.850,2.180,121.5 --play-input 48~."
   "zombie_finish_blow||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-zpaf 0x100032,95,6,6,3,2.5,3 --play-input 440~.;90~W;5~.;40~LMB;35~."
   "zombie_half_head||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;98~RMB;80~."
   "zombie_head_off||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,5.0,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;130~."

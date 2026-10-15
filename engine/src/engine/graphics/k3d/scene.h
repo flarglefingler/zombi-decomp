@@ -252,6 +252,10 @@ struct ObjectPlacement {
     SectorList sectors;
     std::vector<u32> hiddenVisuals;  // the .vii keys of its visuals that don't render
     bool lightsVisible = true;      // OBJ_ControlRenderSet also unregisters placed light items (0x63F550)
+    // Its light modifiers' multipliers now, by .lig key: MDF_Setf 1 queues the multiplier to the
+    // light the renderer draws (0x7E8750 -> 0x505220), so a level light the gamecode drives (a
+    // rabbids::SynchronizedBlink's) draws with it
+    std::vector<std::pair<u32, f32>> lightMultipliers;
 };
 
 // A particle system (component class 10) placed by its object.
