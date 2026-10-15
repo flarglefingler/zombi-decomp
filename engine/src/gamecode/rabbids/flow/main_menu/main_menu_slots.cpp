@@ -80,7 +80,9 @@ void MainMenu::slotsShow(bool force) {
     a[0] = "1";
     a[1] = "0";                                      // 0x102DC9D0(0): the online skin
     a[2] = std::to_string(selection_ + 1);
-    a[3] = "";
+    // The banner under the logo: the selected slot's mode (0x10008830: rank 0xA1 + (selection != 0),
+    // "In NORMAL mode, ..." / "In SURVIVAL mode, ...")
+    a[3] = zd_MenuText(selection_ != 0 ? 0xA2 : 0xA1);
     a[4] = std::to_string(mode(s0));
     a[5] = std::to_string(mode(s1));
     a[6] = playtime(s0);
@@ -134,7 +136,7 @@ void MainMenu::slotChosen(i32 slot, bool newGame, bool easy) {
         s->loadRequest(u32(slot));
     }
     if (PlayerManager* players = PlayerManager::instance())
-        players->loadingSounds().playItem(10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+        players->loadingSounds().playItem(easy ? 0xF : 10, false, nullptr, 0, false, i64(0xFFFFFFFFu));
     zd_MenuEvent(8, "resetSoloMultiEvent", {});
     zd_MenuEvent(8, "displaySoloMultiScrollbarEvent", {"0"});
     zd_MenuEvent(7, "displaySoloMultiScrollbarDRCEvent", {"0"});
@@ -278,7 +280,10 @@ void MainMenu::slotsUpdate() {
         if (popup_) {
             zd_MenuPopupShow(zd_MenuText(0x1A), zd_MenuText(0x53), zd_MenuText(0x54), popupChoice_ ? 1 : 0, false);
         } else if (difficultyPopup_) {
-            zd_MenuPopupShow(zd_MenuText(0xAE), zd_MenuText(0xAB), zd_MenuText(0xAC), popupChoice_ ? 1 : 0, false);
+            // The popup's text describes the difficulty chosen: 0x122 Chicken's ("Chicken: for newbie
+            // survivors."), 0xAE Standard's ("Standard: survival as it should be.")
+            zd_MenuPopupShow(zd_MenuText(popupChoice_ ? 0xAE : 0x122), zd_MenuText(0xAB), zd_MenuText(0xAC),
+                             popupChoice_ ? 1 : 0, false);
         } else {
             zd_MenuPopupShow(zd_MenuText(finishedTitle_), zd_MenuText(0x53), zd_MenuText(0x54), popupChoice_ ? 1 : 0,
                              false);

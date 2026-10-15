@@ -488,6 +488,7 @@ TEXTS=(
   "video_front_end_remap|zd_player --front-end-remap-probe --front-end-frames 240"
   "ui_menu_wrap|zd_player --front-end-input 29~.;1~Enter;40~.;1~Up;10~.;30~Down;20~.;1~Down;20~.~1,0~pointer=0.15,0.4;20~.~pointer=0.15,0.4 --front-end-frames 200"
   "ui_menu_remap_clamp|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;300~Down;20~.;300~Up;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.02;20~. --front-end-frames 1400"
+  "ui_menu_slots_banner|zd_player --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Down;20~.;1~Up;20~.;1~Enter;20~.;1~Down;20~.;1~Left;20~.;1~Right;20~.;1~Left;20~.;1~Enter;40~. --front-end-frames 400 --sound"
   "ui_menu_hover_value|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~.~1,1~pointer=0.15,0.30;10~.~pointer=0.15,0.30;1~.~1,1~pointer=0.15,0.35;10~.~pointer=0.15,0.35;1~.~1,1~pointer=0.15,0.40;10~.~pointer=0.15,0.40;1~.~1,1~pointer=0.15,0.45;10~.~pointer=0.15,0.45;1~.~1,1~pointer=0.15,0.50;10~.~pointer=0.15,0.50;1~.~1,1~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.6,0.55;10~.~pointer=0.6,0.55;40~Right~pointer=0.6,0.55 --front-end-frames 500"
   "video_event_lists|zd_bink --event-lists-check"
   "video_event_play_all|zd_bink --event-play-all-check"
