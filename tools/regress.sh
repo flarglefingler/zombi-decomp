@@ -468,6 +468,11 @@ TEXTS=(
   "inventory_quest_items|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
   "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
   "inventory_mouse_hold|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
+  # Tab after a loot: the loot's end (282) signals the first person (list 9001) on the third-person puppet, which the
+  # swap back leaves off with that signal in its kit; at the backpack's kneel the puppet is the actor's again, its
+  # signals ignored in the update it takes over in (0x10071CC0, +0x2F4) and its kit run in that pass (0x601010):
+  # the kneel's camera stays in the third person (the anim line's cam offset), not back at the eye
+  "inventory_backpack_after_loot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --teleport 0.5,4.318,-20.2,60.932,-90 --input 60~.;6~E;150~.;1~Tab;60~.;1~Tab;150~. --every 10 --drc --anim"
   "inventory_backpack_displays|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 100 --drc --displays"
   "inventory_touch|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;3~pointer=0.46,0.51;2~LMB~pointer=0.46,0.51;3~LMB~pointer=0.5,0.52~5,1;2~pointer=0.5,0.52;20~pointer=0.5,0.52 --every 100 --mouse"
   # the drag and drop with the mouse (inventory.md 9.4, *The drag and drop*): the torch to an empty slot, the ammunition

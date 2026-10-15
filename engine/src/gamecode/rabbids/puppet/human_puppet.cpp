@@ -4,6 +4,7 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -121,7 +122,8 @@ void HumanPuppet::targetSet(const SteeringTarget& t) {
 }
 
 bool HumanPuppet::signalNow(i64 list) const {
-    // 0x10071CC0
+    // 0x10071CC0: not in the update it took over in (+0x2F4), nor without a kit (+0xE4)
+    if (const AIManager* m = AIManager::instance(); m && takenOver_ == m->updates()) return false;
     if (!actions_.kit()) return false;
     return g_AIFunctionTable->ACT_CurNumSignalsGet(actions_.kit(), list) > 0;
 }
@@ -222,7 +224,7 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     stopAction(actions_.action());        // vt+0x12C(+0xE8)
     actionTakeOver(*old);                 // 0x10272E80
     old->actionsCancel();                 // vt+0x130 (0x10072300)
-    // (+0x2F4 = the AI manager's +0x34: [I] what reads it, signalNow's first test, is taken as passing)
+    if (const AIManager* m = AIManager::instance()) takenOver_ = m->updates();  // +0x2F4 = DAT_1038D7B4 +0x34
 }
 
 void HumanPuppet::setMatrix(const core::Mat4& m) {

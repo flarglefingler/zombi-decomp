@@ -71,14 +71,18 @@ public:
     // its uncollidables forgotten (0x102725E0); the steering (0x1027E610) and its control bits' low
     // byte; the category (vt+0x120); its action stopped (vt+0x12C) and `old`'s taken over
     // (0x10272E80); `old`'s action cancelled (vt+0x130); +0x2F4 the AI manager's update count
+    // (DAT_1038D7B4 +0x34), which keeps the signals its kit last crossed out of signalNow for the
+    // rest of that update
     void stateFrom(Puppet& old) override;
     // vt+0x110 (0x10072770): the target kept (+0x68, 0x15 words); with an other puppet, a copy of
     // it moved by the other's offset from this one's object (vt+0x18 each) handed to it
     void targetSet(const SteeringTarget& t) override;
 
     // vt+0x64 (0x10071CC0): the current action's animations crossed signals of `list` this frame
-    // (ACT_CurNumSignalsGet > 0). [I] Its first test, the puppet's +0x2F4 against the AI manager's
-    // +0x34, is taken as passing (neither is traced)
+    // (ACT_CurNumSignalsGet > 0); none in the AI manager's update that this puppet took over in
+    // (+0x2F4 == DAT_1038D7B4 +0x34: stateFrom's stamp). A puppet that was off kept the signals
+    // its kit had when it was switched off (a loot's end's 9001, the camera's way back to the first
+    // person), which its first update with the new action hasn't run yet
     bool signalNow(i64 list) const override;
 
     // vt+0x1B8 (0x10072380), vt+0x1BC (0x10072450), vt+0x1C0 (0x100723E0): the backpack's, the
@@ -167,6 +171,7 @@ protected:
     bool syringeShown_ = false;     // +0x2EC (0x10072040)
     bool f2ED_ = false;             // +0x2ED
     i32 syringeLink_ = -1;          // +0x2F0: the syringe's table link
+    u32 takenOver_ = 0xFFFFFFFFu;   // +0x2F4: the AI manager's update count at stateFrom (−1 at first)
     i32 hammerLink_ = -1;           // +0x2F8: the hammer's table link (the third person's)
     // 0x102722D0(+0x2F8): the hammer's link undone when the table has it (TBL_LinkExists,
     // TBL_LinkDestroy), −1
