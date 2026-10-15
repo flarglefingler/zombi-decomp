@@ -4,6 +4,8 @@
 
 // The VIS_* natives of the AI function table (abi/ai_function_table.h), on a visual modifier
 // (k3d/visual/visual_modifier.h). A handle that isn't a visual modifier does nothing.
+namespace scr { class Registry; }
+
 namespace k3d {
 
 // 1693 (0x7DA740 -> 0x4C2E50): the instance's draw mask (vi +0x18) |= set, &= ~clear
@@ -16,5 +18,9 @@ zd_MAT* VIS_MaterialGet(zd_MDF* visual);
 
 // 649 (0x7D7620): how many entries the .mat has (its +0xA)
 i64 MAT_SubCountGet(zd_MAT* mat);
+
+// VIS_MaterialGet and VIS_InstanceColorSet's stack wrappers, which the visual component's
+// interface 3 registers for the scripts (0x7D7630: 0x000D0003, 0x00290003)
+void zd_VisScrRegister(scr::Registry& registry);
 
 }  // namespace k3d

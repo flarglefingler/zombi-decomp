@@ -7,7 +7,7 @@
 #include "core/math.h"
 #include "k3d/scene.h"
 #include "k3d/trail.h"
-#include "k3d/event_modifier.h"
+#include "eve/event_modifier.h"
 
 namespace vfx {
 class ParticleWorld;
@@ -141,7 +141,7 @@ public:
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
     void setTrailItems(const std::vector<k3d::TrailItem>& items);
     void setEffectItems(const std::vector<const k3d::EffectModifier*>& items);
-    void setEventVideoFrames(const std::vector<k3d::EventVideoFrame>& frames);
+    void setEventVideoFrames(const std::vector<eve::EventVideoFrame>& frames);
     // The EXE's type-2 BootSequence entry (0xBC1F10): LaunchScreen.tex over
     // black with its per-draw alpha, after the two full-screen logo videos.
     void setBootImage(u32 textureKey, f32 alpha);

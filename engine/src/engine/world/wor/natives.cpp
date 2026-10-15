@@ -1,5 +1,9 @@
 #include "wor/natives.h"
 
+#include "obj/modifier.h"
+#include "scr/environment.h"
+#include "scr/evaluator.h"
+#include "scr/registry.h"
 #include "wor/objects.h"
 
 namespace wor {
@@ -70,6 +74,40 @@ i64 WOR_PauseIsActive(i64 level, i64 second) {
     // 0x6B3160: the world's flags +8 & 0x1000 for (0, 0), & 0x2000 for (1, 0), else false
     if (!g_world || second != 0 || (level != 0 && level != 1)) return 0;
     return g_world->paused(i32(level)) ? 1 : 0;
+}
+
+void zd_ScrRegister(scr::Registry& r) {
+    r.add(0x3AB7FFFF, [](scr::Evaluator& e) {  // 0x7555B0 -> 0x755780 -> 0x6A2980: WOR_GetMdfWorScript
+        scr::Environment* env = e.environment();
+        if (!env) return scr::NativeResult::stop("SCR world modifier has no host");
+        const i32 index = i32(e.popWord());
+        const u32 type = e.popWord() & 0xFFFFu;
+        // 0x755780 checks bit 0x40 on its selected SCR world modifier, then 0x6A2980 indexes
+        // that modifier's own world by type and ordinal
+        const u32 script = e.takeModifier();
+        obj::Modifier* source = env->modifier(script);
+        if (!source || source != env->scriptModifier())
+            return scr::NativeResult::stop("SCR world modifier source is unresolved");
+        e.pushWord(env->handle(env->world().worldModifierByIndex(source->objectKey(), type, index)));
+        return scr::NativeResult{};
+    });
+    r.add(0x3AABFFFF, [](scr::Evaluator& e) {  // 0x755890 -> 0x6CC350: WOR_MDFGetByID(type, id)
+        scr::Environment* env = e.environment();
+        if (!env) return scr::NativeResult::stop("SCR WOR_MDFGetByID has no world host");
+        const i32 id = i32(e.popWord());
+        const u32 type = e.popWord() & 0xFFFFu;
+        // the last matching world's own modifier
+        e.pushWord(env->handle(env->world().worldModifierById(type, id)));
+        return scr::NativeResult{};
+    });
+    r.add(0x2777FFFF, [](scr::Evaluator& e) {  // 0x6B30C0 -> 0x6B3160: WOR_PauseIsActive(level)
+        scr::Environment* env = e.environment();
+        if (!env) return scr::NativeResult::stop("SCR world pause has no host");
+        const i32 level = i32(e.popWord());
+        // only levels 0 and 1 read the world's pause bits
+        e.pushWord((level == 0 || level == 1) && env->world().paused(level) ? 1u : 0u);
+        return scr::NativeResult{};
+    });
 }
 
 }  // namespace wor

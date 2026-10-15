@@ -644,7 +644,7 @@ struct Renderer::Impl {
     };
     std::unordered_map<u32, VideoTexture> videoTextures;
     VideoTexture fullScreenVideo;
-    std::vector<k3d::EventVideoFrame> eventVideoFrames;
+    std::vector<eve::EventVideoFrame> eventVideoFrames;
     id<MTLRenderPipelineState> binkPass;
     id<MTLRenderPipelineState> binkTexturePass;
     u32 bootImageKey = 0;
@@ -782,13 +782,13 @@ struct Renderer::Impl {
         u64 casterSignature = 0;  // which casters that keeps; a change redraws the map
     };
     std::vector<ShadowJob> shadowJobs;
-    // Lights an event track turns (k3d/events.h, the Ravens Flat disco lights): their axes at load
+    // Lights an event track turns (eve/track_list.h, the Ravens Flat disco lights): their axes at load
     // and how many loops of the track have been applied.
     struct SpinningLight {
         u32 light = 0;          // in lights
         i32 shadow = -1;        // its ShadowJob
         core::Vec3 axes[3];     // the object's X, Y and Z axes at load
-        k3d::EventSpin spin;
+        eve::EventSpin spin;
         f32 bigAlpha = 0, farRadius = 0;
         i64 loops = -1;
     };

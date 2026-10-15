@@ -1,6 +1,11 @@
 #include "snd/natives.h"
 
 #include "snd/slib/slib_ai.h"
+#include "obj/game_object.h"
+#include "obj/modifier.h"
+#include "scr/environment.h"
+#include "scr/evaluator.h"
+#include "scr/registry.h"
 #include "snd/snk/snk_interface.h"
 
 namespace snd {
@@ -48,6 +53,25 @@ void SND_Stop(zd_MDF* kit, i64 item, zd_OBJ* owner, i64) {
     if (!g_ai || !g_snk || !kit) return;
     const zd_SNK_Bank* bank = g_snk->zd_KitBankGet(kit, 0);
     if (const zd_SLIB_Sound* sound = g_ai->zd_BankItemGet(bank, u32(item))) g_ai->zd_Stop(sound, owner);
+}
+
+void zd_ScrRegister(scr::Registry& r) {
+    // 0x80CDC0 registers 0x10000 + sound component 22 as SND_Play: its script wrapper 0x811C80
+    // pops the item, the owner and the flags and calls the native 0x811E80 on the selected kit
+    r.add(0x00010016, [](scr::Evaluator& e) {
+        scr::Environment* env = e.environment();
+        if (!env) return scr::NativeResult::stop("SCR sound has no world host");
+        const u32 flags = e.popWord();
+        const u32 owner = e.popWord();
+        const u32 item = e.popWord();
+        const u32 kit = e.takeModifier();
+        obj::Modifier* selected = env->modifier(kit);
+        if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
+        obj::GameObject* source = owner ? env->object(owner) : nullptr;
+        if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
+        e.pushWord(u32(SND_Play(selected ? selected->handle() : nullptr, item, source, flags)));
+        return scr::NativeResult{};
+    });
 }
 
 }  // namespace snd

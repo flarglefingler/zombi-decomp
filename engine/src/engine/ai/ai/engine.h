@@ -1,7 +1,6 @@
 #pragma once
 
 #include "abi/ai_engine_interface.h"
-#include "ai/curves.h"
 
 namespace wor {
 class Objects;
@@ -37,7 +36,6 @@ public:
 private:
     wor::Objects& objects_;
     wor::WorldCallbacks& callbacks_;
-    Curves curves_;
 };
 
 }  // namespace ai

@@ -1,5 +1,8 @@
 #pragma once
 
+#include <optional>
+#include <string>
+
 #include "core/types.h"
 
 namespace core {
@@ -7,6 +10,21 @@ namespace core {
 enum class LogLevel { Info, Warn, Error };
 
 void log(LogLevel level, const char* fmt, ...) __attribute__((format(printf, 2, 3)));
+
+// The debug traces' switches (docs/engine.md, Debug environment variables), each read once from
+// its environment variable at the first ask, so the frame's hot paths test a flag: ZD_SCR_TRACE
+// (SCR rule flags and rule control, AI method calls, object take-ins), ZD_SCR_TRACE_RULE (each
+// run of the rules whose name contains its text), ZD_EVE_TRACE (event tracks and the video frames
+// they hand the renderer), ZD_BINK_INFO (zd_bink's clip details) and ZD_FIRE_LOCALIZE_TRACE
+// (FIRe's Localizer calls).
+struct DebugTraces {
+    bool scr = false;
+    std::optional<std::string> scrRule;
+    bool eve = false;
+    bool bink = false;
+    bool fireLocalize = false;
+};
+const DebugTraces& debugTraces();
 
 }  // namespace core
 

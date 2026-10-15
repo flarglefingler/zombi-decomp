@@ -64,8 +64,9 @@ def main() -> None:
                             frames=7800, buses=True, trace=False, heavy_rain=True)
     for rule in ("Start_Thunder", "Sun_Thunder", "Sun_Update", "Display_Lighting"):
         assert re.search(rf"SCR 5F10C6AF rule {rule} flags", inside_rules), rule
-    assert re.search(r"zone 5F10BCE3 loaded 1 inside 1", inside_rules), "trigger zone was never entered"
-    assert not re.search(r"zone 5F10BCE3 loaded 1 inside 1", outside_rules), "outside position entered trigger"
+    # the engine's SCR AI trace: Test_ActorPivotInBV's zone (stock +0x28) and result
+    assert re.search(r"Test_ActorPivotInBV zone 5F10BCE3 -> 1", inside_rules), "trigger zone was never entered"
+    assert not re.search(r"Test_ActorPivotInBV zone 5F10BCE3 -> 1", outside_rules), "outside position entered trigger"
     with_zone = [(int(frame), name) for frame, name in THUNDER.findall(inside)]
     without_zone = [(int(frame), name) for frame, name in THUNDER.findall(outside)]
     assert with_zone and with_zone[0][0] == 153, f"triggered thunder timing: {with_zone}"

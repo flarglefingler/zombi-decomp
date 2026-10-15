@@ -1,6 +1,5 @@
 #include "scr/rule_states.h"
 
-#include <cstdlib>
 #include <stdexcept>
 
 #include "core/log.h"
@@ -57,7 +56,7 @@ RuleStates::State* RuleStates::find(std::string_view name) {
 void RuleStates::pause(std::string_view name) {
     // 0x66E900 sets paused and clears active only on the first pause transition.
     State* state = find(name);
-    if (std::getenv("ZD_SCR_TRACE")) LOG_INFO("SCR rule %s pause %.*s found %d flags %X",
+    if (core::debugTraces().scr) LOG_INFO("SCR rule %s pause %.*s found %d flags %X",
                                                current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>",
                                                int(name.size()), name.data(), state != nullptr,
                                                state ? state->flags : 0);
@@ -68,7 +67,7 @@ void RuleStates::pause(std::string_view name) {
 void RuleStates::unpause(std::string_view name) {
     // 0x66EAF0 clears paused but leaves the other runtime bits intact.
     State* state = find(name);
-    if (std::getenv("ZD_SCR_TRACE")) LOG_INFO("SCR rule %s unpause %.*s found %d flags %X",
+    if (core::debugTraces().scr) LOG_INFO("SCR rule %s unpause %.*s found %d flags %X",
                                                current_ < entries_.size() ? entries_[current_].rule->name.c_str() : "<track>",
                                                int(name.size()), name.data(), state != nullptr,
                                                state ? state->flags : 0);

@@ -25,7 +25,7 @@ std::span<const u8> methodStock(const reflx::zd_MethodParams* p) {
 
 std::span<u8> methodStockOut(const reflx::zd_MethodParams* p) {
     // [I] zd_MethodParams keeps the PC's const view of a trigger's struct; 0x6688B0's stock is
-    // the caller's writable SCR storage (scr::WorldNativeHost passes it from a mutable span).
+    // the caller's writable SCR storage (the engine's SCR_CallAINativeOperation passes it from a mutable span).
     const auto stock = methodStock(p);
     return {const_cast<u8*>(stock.data()), stock.size()};
 }

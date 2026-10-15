@@ -48,9 +48,10 @@ add_library(zd_engine STATIC
   src/engine/data/big/archive.cpp
   src/engine/data/res/resource.cpp
   src/engine/video/bink/stream.cpp
+  src/engine/video/bink/binkw32.cpp
   src/engine/video/bink/player.cpp
-  src/engine/video/bink/startup.cpp
-  src/engine/video/bink/boot_environment.cpp
+  src/engine/base/boot_environment/boot_sequence.cpp
+  src/engine/base/boot_environment/implementation.cpp
   src/engine/ai/ai/instance.cpp
   src/engine/ai/ai/reflection_files.cpp
   src/engine/ai/ai/config.cpp
@@ -80,7 +81,22 @@ add_library(zd_engine STATIC
   src/engine/animation/act/cur_signals.cpp
   src/engine/animation/act/magic_box.cpp
   src/engine/animation/ani/modifier.cpp
+  src/engine/animation/eve/track_list.cpp
+  src/engine/animation/eve/transport.cpp
+  src/engine/animation/eve/event_modifier.cpp
+  src/engine/animation/eve/natives.cpp
+  src/engine/animation/eve/tracks/track.cpp
+  src/engine/animation/eve/tracks/animation.cpp
+  src/engine/animation/eve/tracks/camera_order.cpp
+  src/engine/animation/eve/tracks/cina.cpp
+  src/engine/animation/eve/tracks/script.cpp
+  src/engine/animation/eve/tracks/snapshot.cpp
+  src/engine/animation/eve/tracks/sound.cpp
+  src/engine/animation/eve/tracks/transform.cpp
+  src/engine/animation/eve/tracks/trigger.cpp
+  src/engine/animation/eve/tracks/video.cpp
   src/engine/graphics/cam/view.cpp
+  src/engine/graphics/cam/natives.cpp
   src/engine/graphics/cam/modifier.cpp
   src/engine/graphics/cam/display_interface.cpp
   src/engine/base/io/input.cpp
@@ -97,6 +113,8 @@ add_library(zd_engine STATIC
   src/engine/base/mth/float_math.cpp
   src/engine/base/mth/random_seed.cpp
   src/engine/base/mth/vec_math.cpp
+  src/engine/base/mth/natives.cpp
+  src/engine/base/mth/quaternion.cpp
   src/engine/physics/cob/gmat.cpp
   src/engine/physics/cob/cob.cpp
   src/engine/physics/cob/reaper.cpp
@@ -240,7 +258,8 @@ add_library(zd_engine STATIC
   src/engine/world/scr/format.cpp
   src/engine/world/scr/program.cpp
   src/engine/world/scr/evaluator.cpp
-  src/engine/world/scr/native_host.cpp
+  src/engine/world/scr/environment.cpp
+  src/engine/world/scr/registry.cpp
   src/engine/world/scr/modifier.cpp
   src/engine/world/scr/rule_states.cpp
   src/engine/world/scr/runtime.cpp
@@ -267,8 +286,6 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/visual/visual.cpp
   src/engine/graphics/k3d/curve.cpp
   src/engine/graphics/k3d/natives.cpp
-  src/engine/graphics/k3d/events.cpp
-  src/engine/graphics/k3d/event_modifier.cpp
   src/engine/graphics/k3d/lensflare.cpp
   src/engine/graphics/k3d/light.cpp
   src/engine/graphics/k3d/light_modifier.cpp

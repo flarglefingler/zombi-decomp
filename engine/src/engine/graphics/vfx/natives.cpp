@@ -2,6 +2,9 @@
 
 #include "obj/modifier.h"
 #include "vfx/modifier.h"
+#include "scr/environment.h"
+#include "scr/evaluator.h"
+#include "scr/registry.h"
 
 namespace vfx {
 
@@ -86,6 +89,36 @@ void PAR_SubFX_Seti(i64 subFx, i64 param, i64 index, i64 value) {
 i64 PAR_SubFX_Geti(i64 subFx, i64 param, i64 index) {
     const Emitter* e = emitterOf(subFx);
     return e ? subFxGeti(*e, u32(param), index) : 0;
+}
+
+void zd_ScrRegister(scr::Registry& r) {
+    r.add(0x0064000A, [](scr::Evaluator& e) {  // 0x7EE6F0 -> 0x7EE810: PAR_SubFX_Seti(subFx, param, index, value)
+        scr::Environment* env = e.environment();
+        if (!env) return scr::NativeResult::stop("SCR PAR_SubFX_Seti has no world host");
+        const i32 value = i32(e.popWord());
+        const i32 index = i32(e.popWord());
+        const i32 param = i32(e.popWord());
+        const u32 token = e.popWord();
+        if (!token) return scr::NativeResult{};  // 0x7EE810: a null sub-FX does nothing
+        // MDF_Geti's token: its emitter, while its PAR modifier still has it
+        const auto subFx = env->subFx(token);
+        auto* par = subFx ? dynamic_cast<Modifier*>(env->modifier(subFx->modifier)) : nullptr;
+        if (par && par->system())
+            for (Emitter& emitter : par->system()->emitters)
+                if (&emitter == subFx->emitter) {
+                    subFxSeti(emitter, u32(param), index, value);  // 0x84A950
+                    return scr::NativeResult{};
+                }
+        return scr::NativeResult::stop("SCR PAR sub-FX handle is unresolved");
+    });
+    r.add(0x0010000A, [](scr::Evaluator& e) {  // 0x7EDD30 -> 0x7EDE40: PAR_ResetOldMatrix
+        scr::Environment* env = e.environment();
+        if (!env) return scr::NativeResult::stop("SCR PAR_ResetOldMatrix has no world host");
+        auto* par = dynamic_cast<Modifier*>(env->modifier(e.takeModifier()));
+        if (!par) return scr::NativeResult::stop("SCR PAR modifier is unresolved");
+        par->resetOldMatrix();
+        return scr::NativeResult{};
+    });
 }
 
 }  // namespace vfx

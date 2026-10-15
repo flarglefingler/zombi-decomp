@@ -94,7 +94,7 @@
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "vfx/particles.h"
-#include "bink/startup.h"
+#include "boot_environment/boot_sequence.h"
 
 namespace {
 
@@ -570,7 +570,7 @@ public:
     // logos: the BootSequence's videos and image first (off: the front end at once, a test run's)
     void setRetailBoot(const big::Library& library, snd::Mixer* mixer, bool logos = true) {
         retailBoot_ = true;
-        if (logos) startup_ = std::make_unique<bink::Startup>(library, mixer);
+        if (logos) startup_ = std::make_unique<bootEnvironment::BootSequence>(library, mixer);
         play_.player->bootSequenceSet(startup_.get());
         // The level states load on the loader's worker while the frames go on (the exe's loading
         // thread: a request's status stays "loading" until it's loaded, 0x101B2540, so the flow's
@@ -650,7 +650,7 @@ public:
     bool playing() const { return playing_; }
 
 private:
-    std::unique_ptr<bink::Startup> startup_;
+    std::unique_ptr<bootEnvironment::BootSequence> startup_;
     bool retailBoot_ = false, frontEndStarted_ = false, frontEndFrameSeen_ = false;
     bool syncLoading_ = false;
     bool frontEscapeQueued_ = false;
@@ -1034,7 +1034,7 @@ int main(int argc, char** argv) {
         void* bootDevice = platform::createMetalDevice();
         render::Renderer bootRenderer(bootDevice, (executableDir() / "shaders").string());
         bootRenderer.setScene(bootScene, bootAssets);
-        bink::Startup startup(library);
+        bootEnvironment::BootSequence startup(library);
         constexpr f32 tick = 1.0f / 60.0f;
         for (f32 at = 0; at < bootTime && !startup.done(); at += tick)
             startup.update(std::min(tick, bootTime - at));
@@ -1043,7 +1043,7 @@ int main(int argc, char** argv) {
         bootRenderer.setBootImage(startup.imageKey(), startup.imageAlpha());
         render::Camera bootCamera;
         const bool ok = bootRenderer.renderToPng(bootCamera, width, height, screenshot);
-        LOG_INFO("BootSequence phase %u, %.2f seconds: %s", u32(startup.phase()), bootTime, ok ? screenshot.c_str() : "render failed");
+        LOG_INFO("BootSequence entry %zu, %.2f seconds: %s", startup.entry(), bootTime, ok ? screenshot.c_str() : "render failed");
         return ok ? 0 : 1;
     }
     u32 bootState = 0;               // the level state the boot loaded (the loader's current state)

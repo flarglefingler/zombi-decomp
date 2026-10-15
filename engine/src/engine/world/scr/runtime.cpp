@@ -1,10 +1,10 @@
 #include "scr/runtime.h"
 
 #include <algorithm>
-#include <cstdlib>
 #include <stdexcept>
 
 #include "core/log.h"
+#include "scr/registry.h"
 
 namespace scr {
 namespace {
@@ -18,19 +18,34 @@ TickResult failure(std::string context, std::string reason) {
 }
 
 void advanceWait(f32& wait, f32 dt) {
-    // 0x638EC0 decreases a positive timer, increases a negative timer, then clamps at zero.
+    // 0x638EC0's function tracks: a positive timer decreases, a negative one increases, then
+    // either clamps at zero.
     if (wait > 0) wait = std::max(0.0f, wait - dt);
     else if (wait < 0) wait = std::min(0.0f, wait + dt);
 }
 
+void advanceRuleWait(f32& wait, f32 dt) {
+    // 0x638EC0's rules: only a positive timer counts down, clamped at zero; a negative one stays.
+    if (wait > 0) wait = std::max(0.0f, wait - dt);
+}
+
 }  // namespace
 
-Runtime::Runtime(const Program& program, NativeHost* nativeHost, u32 baseObject)
-    : program_(program), nativeHost_(nativeHost), baseObject_(baseObject),
+Runtime::Runtime(const Program& program, Environment* environment, u32 baseObject,
+                 const Registry* natives)
+    : program_(program), environment_(environment), natives_(natives ? natives : &scr::natives()),
+      baseObject_(baseObject),
       globals_(program.globals.initial), rules_(program) {
     if (globals_.size() != program.globals.bufferSize)
         throw std::invalid_argument("SCR initial model buffer has the wrong size");
     reset();
+}
+
+std::unique_ptr<Evaluator> Runtime::evaluator(const Variables& variables) {
+    auto result = std::make_unique<Evaluator>(variables, &program_.globals, &program_, environment_,
+                                              baseObject_, &rules_, &globals_, this);
+    result->setNatives(*natives_);
+    return result;
 }
 
 const ScriptFunction* Runtime::function(u32 key) const {
@@ -45,9 +60,7 @@ void Runtime::reset() {
     rules_.reset();
     ruleEvaluators_.clear();
     for (const auto& state : rules_.entries())
-        ruleEvaluators_.push_back(std::make_unique<Evaluator>(
-            state.rule->variables, &program_.globals, &program_, nativeHost_, baseObject_,
-            &rules_, &globals_, this));
+        ruleEvaluators_.push_back(evaluator(state.rule->variables));
     for (size_t i = 0; i < tracks_.size(); ++i) {
         Track& track = tracks_[i];
         track.key = i < program_.model.initFunctions.size() ? program_.model.initFunctions[i] : 0;
@@ -57,9 +70,7 @@ void Runtime::reset() {
         if (track.key) {
             const ScriptFunction* script = function(track.key);
             if (!script) throw std::invalid_argument("SCR init track has no linked EFC function");
-            track.evaluator = std::make_unique<Evaluator>(
-                script->variables, &program_.globals, &program_, nativeHost_, baseObject_,
-                &rules_, &globals_, this);
+            track.evaluator = evaluator(script->variables);
         }
     }
     currentTrack_ = tracks_.size();
@@ -116,11 +127,7 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
         const u32 key = track.key;
         const ScriptFunction* script = function(key);
         if (!script) return failure("track", "SCR active function is not linked");
-        if (!track.evaluator) {
-            track.evaluator = std::make_unique<Evaluator>(
-                script->variables, &program_.globals, &program_, nativeHost_, baseObject_,
-                &rules_, &globals_, this);
-        }
+        if (!track.evaluator) track.evaluator = evaluator(script->variables);
         currentTrack_ = slot;
         track.evaluator->setFrameDt(dt);
         EvalResult result = track.evaluator->run(script->nodes, track.resumeWord);
@@ -213,17 +220,18 @@ TickResult Runtime::runRules(f32 dt) {
         if (state.rule->group != 0xFFFFu)
             return failure("rule " + state.rule->name, "SCR rule group scheduler is not mirrored");
         state.flags |= 8u;
-        advanceWait(state.wait, dt);
+        advanceRuleWait(state.wait, dt);
         if (state.wait > 0) continue;
         rules_.setCurrent(state.rule);
         Evaluator& evaluator = *ruleEvaluators_[i];
         evaluator.setFrameDt(dt);
-        const char* traceRule = std::getenv("ZD_SCR_TRACE_RULE");
-        if (traceRule && state.rule->name.find(traceRule) != std::string::npos)
+        const auto& traceRule = core::debugTraces().scrRule;
+        const bool traced = traceRule && state.rule->name.find(*traceRule) != std::string::npos;
+        if (traced)
             LOG_INFO("SCR run %s flags %X wait %.3f pc %zu", state.rule->name.c_str(),
                      state.flags, state.wait, state.resumeWord);
         EvalResult result = evaluator.run(state.rule->execution, state.resumeWord);
-        if (traceRule && state.rule->name.find(traceRule) != std::string::npos)
+        if (traced)
             LOG_INFO("SCR result %s status %u next %zu wait %.3f opcode %08X flags %X",
                      state.rule->name.c_str(), unsigned(result.status), result.nextWord,
                      result.waitSeconds, result.opcode, state.flags);

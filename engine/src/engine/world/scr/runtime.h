@@ -28,7 +28,9 @@ struct TickResult {
 
 class Runtime final : public TrackControl {
 public:
-    Runtime(const Program& program, NativeHost* nativeHost, u32 baseObject = 0);
+    // natives: the engine's (scr::natives()) without a check's own
+    Runtime(const Program& program, Environment* environment, u32 baseObject = 0,
+            const Registry* natives = nullptr);
     void reset();
     void reinitWorld();
     TickResult tick(f32 dt);
@@ -51,13 +53,15 @@ private:
     };
 
     const ScriptFunction* function(u32 key) const;
+    std::unique_ptr<Evaluator> evaluator(const Variables& variables);
     TickResult runTrack(size_t slot, f32 dt);
     TickResult runRules(f32 dt);
     TickResult gate(size_t index, std::span<const u32> code, const char* phase, bool& value);
     static bool empty(std::span<const u32> code);
 
     const Program& program_;
-    NativeHost* nativeHost_;
+    Environment* environment_;
+    const Registry* natives_;
     u32 baseObject_;
     std::vector<u8> globals_;
     RuleStates rules_;

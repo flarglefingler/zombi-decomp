@@ -5,6 +5,7 @@
 #include "dyn/natives.h"
 #include "io/input.h"
 #include "k3d/material_anim/material_anim_natives.h"
+#include "eve/natives.h"
 #include "k3d/natives.h"
 #include "k3d/light_modifier.h"
 #include "k3d/visual/natives.h"
@@ -57,13 +58,13 @@ AIFunctionTable build() {
     t.K3D_RatioSet = k3d::K3D_RatioSet;
     t.K3D_ClearUncoveredScreenSet = k3d::K3D_ClearUncoveredScreenSet;
     t.K3D_LodOffsetSet = k3d::K3D_LodOffsetSet;
-    t.EVE_IsTrackRunning = k3d::EVE_IsTrackRunning;
-    t.EVE_PlayAll = k3d::EVE_PlayAll;
-    t.EVE_PlayTrack = k3d::EVE_PlayTrack;
-    t.EVE_StopAll = k3d::EVE_StopAll;
-    t.EVE_ReinitAll = k3d::EVE_ReinitAll;
-    t.EVE_GetCurrentFrameNumber = k3d::EVE_GetCurrentFrameNumber;
-    t.EVE_Skip = k3d::EVE_Skip;
+    t.EVE_IsTrackRunning = eve::EVE_IsTrackRunning;
+    t.EVE_PlayAll = eve::EVE_PlayAll;
+    t.EVE_PlayTrack = eve::EVE_PlayTrack;
+    t.EVE_StopAll = eve::EVE_StopAll;
+    t.EVE_ReinitAll = eve::EVE_ReinitAll;
+    t.EVE_GetCurrentFrameNumber = eve::EVE_GetCurrentFrameNumber;
+    t.EVE_Skip = eve::EVE_Skip;
     t.DYN_FlagsSet = dyn::DYN_FlagsSet;
     t.DYN_FrictionGet = dyn::DYN_FrictionGet;
     t.DYN_FrictionModel_MinSpeedSet = dyn::DYN_FrictionModel_MinSpeedSet;

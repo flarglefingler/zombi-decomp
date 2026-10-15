@@ -1,0 +1,161 @@
+#include "eve/tracks/cina.h"
+
+#include <algorithm>
+#include <cmath>
+
+#include "core/log.h"
+#include "eve/event_modifier.h"
+#include "eve/tracks/camera_order.h"
+#include "eve/tracks/transform.h"
+#include "eve/transport.h"
+#include "mth/matrix.h"
+#include "mth/quaternion.h"
+#include "obj/game_object.h"
+#include "wor/objects.h"
+
+namespace eve {
+
+struct CinaTrack::Nested {
+    u32 key;
+    res::Resource file;
+    EventTimeline timeline;
+    EventTransport transport;
+    core::Vec3 position;
+    core::Mat4 rotation;
+    core::Mat4 scale;
+    bool hasPosition = false;
+    bool hasRotation = false;
+    bool hasScale = false;
+
+    Nested(u32 k, res::Resource source, EventTimeline parsed)
+        : key(k), file(std::move(source)), timeline(std::move(parsed)), transport(timeline) {}
+};
+
+CinaTrack::CinaTrack() = default;
+CinaTrack::~CinaTrack() = default;
+
+void CinaTrack::stop(EventModifier& event) {
+    (void)event;
+    nested_.reset();
+}
+
+void CinaTrack::applyChild(Nested& nested, obj::GameObject& target, size_t trackIndex, size_t cueIndex,
+                           f32 fraction) {
+    const EventTrackRef& track = nested.timeline.tracks[trackIndex];
+    // An off cue (2) does nothing (0x83DD10, 0x83FBB0, 0x845900); a held one (0x10) applies
+    // its own value
+    if (cueIndex >= track.cues.size() || track.flags != 0x100 ||
+        (track.cues[cueIndex].flags & 2)) return;
+    if (track.type == 2 || track.type == 3 || track.type == 4) {
+        const EventCueRef& cue = track.cues[cueIndex];
+        const size_t width = track.type == 2 ? 12 : track.type == 3 ? 16 : 36;
+        if (cue.payloadSize != width) return;
+        if (track.type == 2 && cueIndex + 1 >= track.cues.size()) return;  // 0x83DD10: not the terminal
+        const auto bytes = nested.file.data();
+        const u8* a = bytes.data() + cue.payload;
+        const u8* b = a;
+        // 0x83E2F0 / 0x83FF60 / 0x8409D0: toward the next key, or cue zero's from the last
+        // active cue, unless this cue holds or the next is off (eventNextKey)
+        const auto next = eventNextKey(track, cueIndex);
+        if (next) b = bytes.data() + track.cues[*next].payload;
+        const f32 t = std::clamp(fraction, 0.0f, 1.0f);
+        if (track.type == 2) {
+            // 0x83DD10: the cue's three floats interpolate linearly. The
+            // owning world's offset is zero for the playable WOG placements
+            // that use these orders (docs/formats/world.md, WOG section).
+            nested.position = {
+                core::readF32(a) * (1-t) + core::readF32(b) * t,
+                core::readF32(a+4) * (1-t) + core::readF32(b+4) * t,
+                core::readF32(a+8) * (1-t) + core::readF32(b+8) * t};
+            nested.hasPosition = true;
+        } else if (track.type == 3) {
+            // 0x83FBB0: quaternion slerp through 0xBB57D0.
+            const mth::Quat qa = quatAt(a), qb = quatAt(b);
+            const mth::Quat q = t < 0.0001f ? qa : t > 0.9999f ? qb : mth::slerp(qa, qb, t);
+            nested.rotation = mth::quatMatrix(q);
+            nested.hasRotation = true;
+        } else {
+            // 0x840630: interpolate every element of the 3x3 scale matrix.
+            f32 v[9];
+            for (int i = 0; i < 9; ++i)
+                v[i] = core::readF32(a + i*4) * (1-t) + core::readF32(b + i*4) * t;
+            nested.scale = core::Mat4::identity();
+            for (int col = 0; col < 3; ++col)
+                for (int row = 0; row < 3; ++row)
+                    nested.scale.at(row,col) = v[col*3 + row];
+            nested.hasScale = true;
+        }
+        return;
+    }
+    if (track.type != 12) return;
+    cameraOrderApply(nested.file, track, cueIndex, fraction, target);
+    if (core::debugTraces().eve && cueIndex % 30 == 0)
+        LOG_INFO("EVE CINA %08X camera track %zu cue %zu pos %.3f %.3f %.3f",
+                 nested.key, trackIndex, cueIndex, target.matrix.at(0, 3),
+                 target.matrix.at(1, 3), target.matrix.at(2, 3));
+}
+
+void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fraction) {
+    (void)fraction;
+    // 0x83AF50 binds the cue's CINA list to a child event runner, seeks
+    // its start frame, and advances it at the cue's stored rate.
+    const EventComponent& file = event.component();
+    const EventTrackRef& ref = file.timeline.tracks[track];
+    if (cue >= ref.cues.size() || ref.cues[cue].payloadSize != 12) return;
+    obj::GameObject* target = event.targetObject(track);
+    const EventTransport::TrackState& state = event.transport().state(track);
+    if (!target) {
+        if (core::debugTraces().eve && !(state.flags & 4))
+            LOG_WARN("EVE %08X CINA track %zu cue %zu: target binding %u absent",
+                     event.fileKey(), track, cue, ref.objectIndex);
+        return;
+    }
+    wor::Objects& world = event.owner()->world();
+    const auto data = file.trackList.data();
+    const size_t p = ref.cues[cue].payload;
+    const u32 key = file.trackList.keyAt(p, core::readU32(data.data() + p));
+    if (core::debugTraces().eve && !(state.flags & 4))
+        LOG_INFO("EVE %08X CINA track %zu cue %zu: %08X (%s)", event.fileKey(), track, cue,
+                 key, world.library().nameOf(key).c_str());
+    if (!key) { nested_.reset(); return; }
+    if (!nested_ || nested_->key != key) {
+        auto bytes = world.library().read(key);
+        if (!bytes) throw core::LoadError(core::format("EVE: CINA %08X is absent", key));
+        res::Resource resource(std::move(*bytes));
+        resource.expectTag("CINA");
+        auto timeline = parseEventTimeline(resource);
+        if (!timeline) throw core::LoadError(core::format("EVE: CINA %08X serializer failed", key));
+        nested_ = std::make_unique<Nested>(key, std::move(resource), std::move(*timeline));
+    }
+    Nested& nested = *nested_;
+    f32 duration = 0;
+    for (const EventTrackRef& child : nested.timeline.tracks)
+        duration = std::max(duration, f32(child.durationFrames) * nested.timeline.frameDelay);
+    if (!(duration > 0)) return;
+    const u32 startFrame = core::readU32(data.data() + p + 4);
+    const f32 speed = core::readF32(data.data() + p + 8);
+    if (!(speed > 0)) return;
+    f32 seconds = std::fmod(f32(startFrame) * nested.timeline.frameDelay + state.cueTime * speed, duration);
+    if (seconds < 0) seconds += duration;
+    for (size_t child = 0; child < nested.timeline.tracks.size(); ++child)
+        nested.transport.seekTrack(child, seconds);
+    nested.transport.update(0, [this, &nested, target](size_t child, size_t childCue, f32 childFraction) {
+        applyChild(nested, *target, child, childCue, childFraction);
+    }, {});
+    // 0x62FA40 and 0x62FB10 preserve the transform block's separate
+    // rotation and scale channels. A single composed matrix must be sent
+    // to the host object's live visuals, lights, and hierarchy children.
+    if (nested.hasPosition && nested.hasRotation && nested.hasScale) {
+        core::Mat4 m = mth::mul(nested.rotation, nested.scale);  // 0x4B5C50 -> 0xB637A0
+        m.at(0,3) = nested.position.x;
+        m.at(1,3) = nested.position.y;
+        m.at(2,3) = nested.position.z;
+        if (target->father) {
+            target->hierarchyLocal = m;
+            m = mth::mul(m, target->father->matrix);  // 0x62F7F0/0x62F650/0x62F6D0
+        }
+        target->zd_MatrixSetM44(&m);
+    }
+}
+
+}  // namespace eve

@@ -18,18 +18,69 @@
 #include "k3d/visual/visual_modifier.h"
 #include "scr/format.h"
 #include "scr/evaluator.h"
-#include "scr/native_host.h"
+#include "obj/game_object.h"
+#include "scr/environment.h"
+#include "scr/modifier.h"
+#include "scr/natives.h"
+#include "scr/registry.h"
 #include "scr/program.h"
 #include "scr/rule_states.h"
 #include "scr/runtime.h"
 #include "str/system.h"
 #include "str/layout.h"
 #include "obj/natives.h"
-#include "k3d/events.h"
+#include "eve/track_list.h"
 #include "wor/objects.h"
 #include "wor/world.h"
 
 namespace {
+
+// A literal float, vector, or narrow string's words in a compiled stream
+std::vector<u32> floatWords(f32 value) { return {0x00150000, std::bit_cast<u32>(value)}; }
+
+std::vector<u32> vectorWords(f32 x, f32 y, f32 z) {
+    return {0x00150000, std::bit_cast<u32>(x), 0x00150000, std::bit_cast<u32>(y),
+            0x00150000, std::bit_cast<u32>(z), 0x08200000};
+}
+
+std::vector<u32> stringWords(std::string_view text) {
+    std::vector<u32> words = {0x00170000, u32(text.size() / 4 + 1)};
+    for (size_t at = 0; at <= text.size(); at += 4) {
+        u32 packed = 0;
+        for (size_t i = 0; i < 4 && at + i < text.size(); ++i) packed |= u32(u8(text[at + i])) << (i * 8);
+        words.push_back(packed);
+    }
+    return words;
+}
+
+// Runs words with the engine's natives on a world (the frame's object `base`): the status and
+// the scalar or vector left on the stack
+struct WorldRun {
+    scr::EvalResult result;
+    std::optional<u32> value;
+    std::array<f32, 3> vector{};
+};
+
+WorldRun runOnWorld(scr::Environment& env, std::vector<std::vector<u32>> parts, u32 base = 0,
+                    std::span<const u8> stock = {}) {
+    // local 0: a vector the stream may assign; local 1: a 140-byte stock
+    scr::Variables locals;
+    locals.bufferSize = 12 + 140;
+    locals.initial.assign(locals.bufferSize, 0);
+    std::copy(stock.begin(), stock.end(), locals.initial.begin() + 12);
+    locals.entries.resize(2);
+    locals.entries[0].size = 12;
+    locals.entries[1].index = 1;
+    locals.entries[1].position = 12;
+    locals.entries[1].size = 140;
+    scr::Evaluator vm(locals, nullptr, nullptr, &env, base);
+    std::vector<u32> code;
+    for (const auto& part : parts) code.insert(code.end(), part.begin(), part.end());
+    code.push_back(0);
+    WorldRun run{vm.run(code), vm.stackScalar()};
+    std::memcpy(run.vector.data(), vm.locals().data(), 12);
+    return run;
+}
 
 int vmCheck() {
     scr::Variables variables;
@@ -209,15 +260,24 @@ int vmCheck() {
                      stockResult.status, stockResult.reason.c_str());
         return 1;
     }
-    struct NativeProbe final : scr::NativeHost {
+    // The checks' probes over the engine's natives (scr::natives()): each pops its arguments as
+    // the native does, to see what the evaluator hands it (ultraobj's and ultramdf's selections,
+    // a string pointer's text) and the status it returns; --check runs the engine's on a world
+    struct NativeProbe {
         bool seen = false;
-        i32 callAINative(u32 object, std::string_view name, std::span<u8> stock) override {
-            seen = object == 0x60006592 && name == "Test" && stock.size() == 140 &&
-                   std::all_of(stock.begin(), stock.end(), [](u8 byte) { return byte == 0; });
-            return seen ? 23 : -1;
-        }
     } nativeProbe;
-    scr::Evaluator nativeEvaluator(structVars, nullptr, nullptr, &nativeProbe);
+    scr::Registry aiProbe = scr::natives();
+    aiProbe.add(0x1C050000, [&](scr::Evaluator& e) {  // SCR_CallAINativeOperation
+        const scr::Evaluator::Address stock = e.popAddress();
+        const std::string_view name = e.popNarrowString();
+        const u32 object = e.takeObject();
+        nativeProbe.seen = object == 0x60006592 && name == "Test" && stock.size >= 140 &&
+                           std::all_of(stock.bytes, stock.bytes + 140, [](u8 byte) { return byte == 0; });
+        e.pushWord(nativeProbe.seen ? 23u : u32(-1));
+        return scr::NativeResult{};
+    });
+    scr::Evaluator nativeEvaluator(structVars);
+    nativeEvaluator.setNatives(aiProbe);
     const u32 nativeStream[] = {
         0x0BBA0000, 0,                         // destination
         0x0BBA0000, 1, 0x1BE80000,            // reset stock
@@ -238,7 +298,8 @@ int vmCheck() {
     // 0x700120's narrow literal is a pointer: a four-byte copy of it (affect4 here, popproc in
     // the LD_ procedures) still names the method
     nativeProbe.seen = false;
-    scr::Evaluator pointerEvaluator(structVars, nullptr, nullptr, &nativeProbe);
+    scr::Evaluator pointerEvaluator(structVars);
+    pointerEvaluator.setNatives(aiProbe);
     const u32 pointerStream[] = {
         0x0BBA0000, 0, 0x00170000, 2, 0x74736554, 0, 0x09F60000,  // local0 = "Test"
         0x0BBA0000, 1, 0x1BE80000,            // reset stock
@@ -265,42 +326,26 @@ int vmCheck() {
         if (cintResult.status != scr::EvalResult::Returned || cintValue != expected)
             throw std::runtime_error("SCR cint _ftol2 check failed: " + std::to_string(cintValue));
     }
-    // 0x6F7630 reads the variables of the ultramdf-selected SCR modifier, then the selection
-    // returns to the running one (+0x24014)
-    struct GlobalsProbe final : scr::NativeHost {
-        std::vector<u8> other = std::vector<u8>(8, 0);
-        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
-        std::optional<u32> scriptModifierMe() override { return 2; }
-        std::vector<u8>* scriptGlobals(u32 modifier) override { return modifier == 4 ? &other : nullptr; }
-    } globalsProbe;
-    scr::Variables ownGlobals;
-    ownGlobals.bufferSize = 8;
-    scr::Evaluator globalsEvaluator(variables, &ownGlobals, nullptr, &globalsProbe);
-    const u32 globalsStream[] = {
-        0x00190000, 4, 0x080D0000,                                 // ultramdf(another SCR)
-        0x0C1E0000, 4, 4, 0x00140000, 0x31, 0x09F60000,             // its global[4] = 0x31
-        0x0C1E0000, 4, 4, 0x00140000, 0x32, 0x09F60000,             // me's global[4] = 0x32
-        0,
-    };
-    const scr::EvalResult globalsResult = globalsEvaluator.run(globalsStream);
-    u32 otherValue = 0, ownValue = 0;
-    std::memcpy(&otherValue, globalsProbe.other.data() + 4, 4);
-    std::memcpy(&ownValue, globalsEvaluator.globals().data() + 4, 4);
-    if (globalsResult.status != scr::EvalResult::Returned || otherValue != 0x31 || ownValue != 0x32)
-        throw std::runtime_error("SCR selected-modifier global check failed: " + globalsResult.reason);
-    struct ModifierProbe final : scr::NativeHost {
+    struct ModifierProbe {
         bool found = false, set = false;
-        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
-        std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override {
-            found = object == 0x12345678 && type == 3 && index == 0;
-            return found ? std::optional<u32>(2) : std::nullopt;
-        }
-        bool modifierFloatSet(u32 modifier, i32 param, i32 index, f32 value) override {
-            set = modifier == 2 && param == 4 && index == 1 && value == 0.25f;
-            return set;
-        }
     } modifierProbe;
-    scr::Evaluator modifierEvaluator(variables, nullptr, nullptr, &modifierProbe);
+    scr::Registry modifierNatives = scr::natives();
+    modifierNatives.add(0x3AADFFFF, [&](scr::Evaluator& e) {  // OBJ_MDFGet(type, index)
+        const i32 index = i32(e.popWord());
+        const u32 type = e.popWord();
+        modifierProbe.found = e.takeObject() == 0x12345678 && type == 3 && index == 0;
+        e.pushWord(modifierProbe.found ? 2 : 0);
+        return scr::NativeResult{};
+    });
+    modifierNatives.add(0x3A9EFFFF, [&](scr::Evaluator& e) {  // MDF_Setf(param, index, value)
+        const f32 value = e.popFloat();
+        const i32 index = i32(e.popWord());
+        const i32 param = i32(e.popWord());
+        modifierProbe.set = e.takeModifier() == 2 && param == 4 && index == 1 && value == 0.25f;
+        return scr::NativeResult{};
+    });
+    scr::Evaluator modifierEvaluator(variables);
+    modifierEvaluator.setNatives(modifierNatives);
     const u32 modifierStream[] = {
         0x00140000, 3, 0x00140000, 0,
         0x00190000, 0x12345678, 0x080C0000, 0x3AADFFFF,
@@ -311,41 +356,20 @@ int vmCheck() {
     if (modifierResult.status != scr::EvalResult::Returned || !modifierProbe.found || !modifierProbe.set)
         throw std::runtime_error("SCR modifier native stack/selection check failed: " +
                                  modifierResult.reason);
-    struct PackedModifierProbe final : scr::NativeHost {
-        bool resolved = false, applied = false;
-        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
-        std::optional<u32> resolveModifierRef(u32 reference, u32 selectedObject) override {
-            resolved = reference == (1u | (18u << 1) | (2u << 17)) &&
-                       selectedObject == 0x12345678;
-            return resolved ? std::optional<u32>(4) : std::nullopt;
-        }
-        bool modifierApplySet(u32 modifier, bool on) override {
-            applied = modifier == 4 && on;
-            return applied;
-        }
-    } packedProbe;
-    scr::Evaluator packedEvaluator(variables, nullptr, nullptr, &packedProbe);
-    const u32 packedStream[] = {
-        0x00190000, 0x12345678, 0x080C0000, // selected object
-        0x00140000, 1u | (18u << 1) | (2u << 17), 0x080D0000,
-        0x00140000, 1, 0x3A9AFFFF, 0,
-    };
-    const scr::EvalResult packedResult = packedEvaluator.run(packedStream);
-    if (packedResult.status != scr::EvalResult::Returned || !packedProbe.resolved ||
-        !packedProbe.applied)
-        throw std::runtime_error("SCR packed modifier reference check failed: " +
-                                 packedResult.reason);
-    struct VectorSetterProbe final : scr::NativeHost {
+    struct VectorSetterProbe {
         bool set = false;
-        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
-        bool modifierVectorSet(u32 modifier, i32 param, i32 index,
-                               std::array<f32, 3> value) override {
-            set = modifier == 0 && param == 100 && index == 0 &&
-                  value == std::array<f32, 3>{1, 2, 3};
-            return set;
-        }
     } vectorSetterProbe;
-    scr::Evaluator vectorSetterEvaluator(variables, nullptr, nullptr, &vectorSetterProbe);
+    scr::Registry vectorSetterNatives = scr::natives();
+    vectorSetterNatives.add(0x3AA0FFFF, [&](scr::Evaluator& e) {  // MDF_Setv(param, index, vector)
+        const std::array<f32, 3> value = e.popVector();
+        const i32 index = i32(e.popWord());
+        const i32 param = i32(e.popWord());
+        vectorSetterProbe.set = e.takeModifier() == 0 && param == 100 && index == 0 &&
+                                value == std::array<f32, 3>{1, 2, 3};
+        return scr::NativeResult{};
+    });
+    scr::Evaluator vectorSetterEvaluator(variables);
+    vectorSetterEvaluator.setNatives(vectorSetterNatives);
     const u32 vectorSetterStream[] = {
         0x00140000, 100, 0x00140000, 0,
         0x00150000, std::bit_cast<u32>(1.0f),
@@ -357,23 +381,29 @@ int vmCheck() {
     if (vectorSetterResult.status != scr::EvalResult::Returned || !vectorSetterProbe.set)
         throw std::runtime_error("SCR MDF_Setv argument check failed: " +
                                  vectorSetterResult.reason);
-    struct ParticleProbe final : scr::NativeHost {
+    struct ParticleProbe {
         bool emitterSet = false, reset = false;
-        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
-        bool particleSubFxIntSet(u32 subFx, i32 param, i32 index, i32 value) override {
-            emitterSet = subFx == 0x2468 && param == 0x3A && index == 0x3A && value == 1;
-            return emitterSet;
-        }
-        bool particleResetOldMatrix(u32 modifier) override {
-            reset = modifier == 2;
-            return reset;
-        }
-        std::optional<u32> objectModifierGet(u32 object, u32 type, i32 index) override {
-            return object == 0x12345678 && type == 10 && index == 0 ? std::optional<u32>(2)
-                                                               : std::nullopt;
-        }
     } particleProbe;
-    scr::Evaluator particleEvaluator(variables, nullptr, nullptr, &particleProbe);
+    scr::Registry particleNatives = scr::natives();
+    particleNatives.add(0x0064000A, [&](scr::Evaluator& e) {  // PAR_SubFX_Seti(subFx, param, index, value)
+        const i32 value = i32(e.popWord());
+        const i32 index = i32(e.popWord());
+        const i32 param = i32(e.popWord());
+        particleProbe.emitterSet = e.popWord() == 0x2468 && param == 0x3A && index == 0x3A && value == 1;
+        return scr::NativeResult{};
+    });
+    particleNatives.add(0x0010000A, [&](scr::Evaluator& e) {  // PAR_ResetOldMatrix
+        particleProbe.reset = e.takeModifier() == 2;
+        return scr::NativeResult{};
+    });
+    particleNatives.add(0x3AADFFFF, [&](scr::Evaluator& e) {  // OBJ_MDFGet(type, index)
+        const i32 index = i32(e.popWord());
+        const u32 type = e.popWord();
+        e.pushWord(e.takeObject() == 0x12345678 && type == 10 && index == 0 ? 2 : 0);
+        return scr::NativeResult{};
+    });
+    scr::Evaluator particleEvaluator(variables);
+    particleEvaluator.setNatives(particleNatives);
     const u32 particleStream[] = {
         0x00140000, 0x2468, 0x00140000, 0x3A, 0x00140000, 0x3A,
         0x00140000, 1, 0x0064000A,
@@ -386,19 +416,8 @@ int vmCheck() {
         !particleProbe.reset)
         throw std::runtime_error("SCR PAR native stack/selection check failed: " +
                                  particleResult.reason);
-    struct ActorProbe final : scr::NativeHost {
-        u32 actor = 0;
-        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
-        std::optional<u32> mainActorGet(i32 slot) override {
-            return slot == 0 ? std::optional<u32>(actor) : std::nullopt;
-        }
-        bool mainActorSet(i32 slot, u32 value) override {
-            if (slot != 0) return false;
-            actor = value;
-            return true;
-        }
-    } actorProbe;
-    scr::Evaluator actorEvaluator(variables, nullptr, nullptr, &actorProbe);
+    // SCR_MainActorSet / Get on the engine's slots (DAT_00DA7338), which need no world
+    scr::Evaluator actorEvaluator(variables);
     const u32 actorStream[] = {
         0x00140000, 0, 0x00140000, 0x2468, 0x1BC50000,
         0x0BBA0000, 0, 0x00140000, 0, 0x1BC70000, 0x09F60000, 0,
@@ -406,8 +425,8 @@ int vmCheck() {
     const scr::EvalResult actorResult = actorEvaluator.run(actorStream);
     u32 actorValue = 0;
     std::memcpy(&actorValue, actorEvaluator.locals().data(), 4);
-    if (actorResult.status != scr::EvalResult::Returned || actorValue != 0x2468 ||
-        actorProbe.actor != 0x2468)
+    scr::mainActorsClear();
+    if (actorResult.status != scr::EvalResult::Returned || actorValue != 0x2468)
         throw std::runtime_error("SCR main actor native stack check failed: " +
                                  actorResult.reason);
     scr::Variables copyVars;
@@ -598,23 +617,26 @@ int vmCheck() {
     strings.erase(first);
     if (strings.display(u"again", {0, 0, 0}, 0, 0) != first)
         throw std::runtime_error("SCR STR deleted handle was not reused");
-    struct EventProbe final : scr::NativeHost {
+    struct EventProbe {
         bool resurrected = false, rotated = false, focal = false;
-        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
-        bool objectResurrect(u32 object) override {
-            resurrected = object == 0x12345678;
-            return resurrected;
-        }
-        bool objectRotateLocal(u32 object, std::array<f32, 3> angles) override {
-            rotated = object == 0x12345678 && angles == std::array<f32, 3>{0.0f, 0.5f, 0.0f};
-            return rotated;
-        }
-        bool cameraFocalSet(i32 view, f32 value) override {
-            focal = view == 0 && value == 0.6f;
-            return focal;
-        }
     } eventProbe;
-    scr::Evaluator eventEvaluator(variables, nullptr, nullptr, &eventProbe);
+    scr::Registry eventNatives = scr::natives();
+    eventNatives.add(0x1BEFFFFF, [&](scr::Evaluator& e) {  // OBJ_Resurrect
+        eventProbe.resurrected = e.takeObject() == 0x12345678;
+        return scr::NativeResult{};
+    });
+    eventNatives.add(0x1BC3FFFF, [&](scr::Evaluator& e) {  // OBJ_RotateLocalY(angle)
+        const f32 y = e.popFloat();
+        eventProbe.rotated = e.takeObject() == 0x12345678 && y == 0.5f;
+        return scr::NativeResult{};
+    });
+    eventNatives.add(0x1C850000, [&](scr::Evaluator& e) {  // CAM_ViewFocalSet(view, focal)
+        const f32 value = e.popFloat();
+        eventProbe.focal = e.popWord() == 0 && value == 0.6f;
+        return scr::NativeResult{};
+    });
+    scr::Evaluator eventEvaluator(variables);
+    eventEvaluator.setNatives(eventNatives);
     const u32 eventStream[] = {
         0x00190000, 0x12345678, 0x080C0000, 0x1BEFFFFF,
         0x00190000, 0x12345678, 0x080C0000,
@@ -628,11 +650,17 @@ int vmCheck() {
     // 0x6CDDC0 returns status 3 when the frame's own object asks for its destruction; 0x6F46C0
     // hands it up from the procedure and 0x638EC0 ends the tick: neither the procedure's nor
     // the rule's next words run, nor the rule after it, and the rule restarts from its start.
-    struct DestroyProbe final : scr::NativeHost {
+    // (The probe returns status 3 for the frame's own object as OBJ_DestroyRequest does; --check
+    // runs the engine's on a world object.)
+    struct DestroyProbe {
         u32 destroyed = 0;
-        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
-        bool objectDestroyRequest(u32 object) override { destroyed = object; return true; }
     } destroyProbe;
+    scr::Registry destroyNatives = scr::natives();
+    destroyNatives.add(0x19D2FFFF, [&](scr::Evaluator& e) {  // OBJ_DestroyRequest
+        destroyProbe.destroyed = e.takeObject();
+        return destroyProbe.destroyed == e.baseObject() ? scr::NativeResult{scr::NativeResult::Aborted, {}}
+                                                        : scr::NativeResult{};
+    });
     scr::Program destroyProgram;
     destroyProgram.globals.bufferSize = 8;
     destroyProgram.globals.initial.assign(8, 0);
@@ -660,7 +688,7 @@ int vmCheck() {
         0,
     };
     destroyProgram.rules.back().second.rules = {std::move(laterRule), std::move(destroyer)};
-    scr::Runtime destroyRuntime(destroyProgram, &destroyProbe, 0x12345678);
+    scr::Runtime destroyRuntime(destroyProgram, nullptr, 0x12345678, &destroyNatives);
     const scr::TickResult destroyTick = destroyRuntime.tick(1.0f / 60.0f);
     u32 laterValue = 0, callerValue = 0;
     std::memcpy(&laterValue, destroyRuntime.globals().data(), 4);
@@ -670,7 +698,7 @@ int vmCheck() {
         laterValue || callerValue || destroyStates[1].resumeWord != 0 || !(destroyStates[1].flags & 1u))
         throw std::runtime_error("SCR OBJ_DestroyRequest status 3 check failed: " +
                                  destroyTick.evaluation.reason);
-    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23, string pointer copy=23, cint=3000000000/-2/0, selected globals=0x31/0x32, own destroy=status 3\n");
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23, string pointer copy=23, cint=3000000000/-2/0, own destroy=status 3\n");
     return 0;
 }
 
@@ -746,7 +774,7 @@ int main(int argc, char** argv) {
             // otherwise: a quarter turn at fraction 0.5 turns by an eighth
             obj::GameObject* turned = world.loadedObject(0x60006592u);
             const core::Mat4 before = turned->matrix;
-            auto& scale = k3d::zd_eventCueScale();
+            auto& scale = eve::zd_eventCueScale();
             scale = {true, 0.5f};
             obj::OBJ_RotateLocal(turned, 0, 0, 1.5707964f);
             const f32 eventCos = turned->matrix.at(0, 0) * before.at(0, 0) +
@@ -763,64 +791,119 @@ int main(int argc, char** argv) {
             if (std::fabs(eventCos - 0.70710678f) > 1e-4f || std::fabs(plainCos) > 1e-4f)
                 throw std::runtime_error("OBJ rotation event cue scale check failed");
         }
-        scr::WorldNativeHost native(world);
+        // The engine's natives through the evaluator, on the world's objects (scr::Environment's
+        // 32-bit words for the PC's pointers, T108)
+        scr::Environment env(world);
+        auto word = [](u32 value) { return std::vector<u32>{0x00140000, value}; };
+        auto object = [](u32 value) { return std::vector<u32>{0x00190000, value, 0x080C0000}; };
+        auto modifier = [](u32 value) { return std::vector<u32>{0x00140000, value, 0x080D0000}; };
         if (!world.load(0x95D00CCFu)) throw std::runtime_error("EFF sniper object did not load");
-        const auto effectHandle = native.objectModifierGet(0x95D00CCFu, k3d::kComponentEffect, 0);
+        // OBJ_MDFGet(type, index) on ultraobj's object, then MDF_Setv(param, index, vector) on
+        // ultramdf's modifier: the shipped Snipe_Update's calls
+        const auto effectHandle = runOnWorld(env, {word(k3d::kComponentEffect), word(0), object(0x95D00CCFu),
+                                                   {0x3AADFFFF}}).value;
         auto* effectObject = world.loadedObject(0x95D00CCFu);
         k3d::EffectModifier* effect = nullptr;
         if (effectObject)
             for (const auto& part : effectObject->modifiers())
                 if (part->type() == k3d::kComponentEffect)
                     effect = dynamic_cast<k3d::EffectModifier*>(part.get());
-        if (!effectHandle || !*effectHandle || !effect ||
-            !native.modifierVectorSet(*effectHandle, 101, 0, {7, 8, 9}) ||
-            effect->effect().vectors[1].x != 7 ||
-            !native.modifierVectorSet(*effectHandle, 150, 0, {4, 5, 6}) ||
+        auto setv = [&](u32 param, std::array<f32, 3> v) {
+            return runOnWorld(env, {modifier(*effectHandle), word(param), word(0), vectorWords(v[0], v[1], v[2]),
+                                    {0x3AA0FFFF}}).result.status == scr::EvalResult::Returned;
+        };
+        if (!effectHandle || !*effectHandle || !effect || !setv(101, {7, 8, 9}) ||
+            effect->effect().vectors[1].x != 7 || !setv(150, {4, 5, 6}) ||
             effect->effect().basis[0].z != 6)
             throw std::runtime_error("EFF sniper world modifier command failed");
+        // SCR_CallAINativeOperation: the object's class-69 method by name, with the raw stock
         std::array<u8, 0x8c> stock{};
         const u32 marker = 0x12345678u;
         std::memcpy(stock.data(), &marker, 4);
-        if (native.callAINative(0x60006592u, "Test_ActorPivotInBV", stock) != 23 ||
-            native.callAINative(0x60006592u, "MissingMethod", stock) != -1 ||
-            native.callAINative(0x12345678u, "Test_ActorPivotInBV", stock) != -1)
+        auto callAI = [&](u32 target, std::string_view name) {
+            const WorldRun run = runOnWorld(env, {stringWords(name), {0x0BBA0000, 1}, object(target),
+                                                  {0x1C050000}}, 0, stock);
+            return run.result.status == scr::EvalResult::Returned && run.value ? i32(*run.value) : -3;
+        };
+        if (callAI(0x60006592u, "Test_ActorPivotInBV") != 23 || callAI(0x60006592u, "MissingMethod") != -1 ||
+            callAI(0x12345678u, "Test_ActorPivotInBV") != -1)
             throw std::runtime_error("SCR native world dispatch check failed");
-        const auto modifierHandle = native.objectModifierGet(0x60006592u, ai::kComponent, 0);
-        if (!modifierHandle || !*modifierHandle || (*modifierHandle & 1u) ||
-            !native.modifierApplySet(*modifierHandle, false) ||
-            !native.modifierRenderSet(*modifierHandle, true))
-            throw std::runtime_error("SCR 32-bit modifier handle check failed");
+        // MDF_ControlApplySet / RenderSet on a handle, and on ultramdf's packed reference to the
+        // selected object's first AI modifier (0x66E140: type 69 << 17, ordinal 0, bit 0)
+        const auto modifierHandle = runOnWorld(env, {word(ai::kComponent), word(0), object(0x60006592u),
+                                                     {0x3AADFFFF}}).value;
+        auto control = [&](std::vector<u32> selection, u32 native, bool on) {
+            return runOnWorld(env, {selection, word(on ? 1 : 0), {native}}).result.status == scr::EvalResult::Returned;
+        };
         obj::GameObject* probeObject = world.loadedObject(0x60006592u);
         if (!probeObject) throw std::runtime_error("SCR native probe object vanished");
+        zd_MDF* aiModifier = obj::OBJ_MDFGet(probeObject, ai::kComponent, 0);
+        if (!modifierHandle || !*modifierHandle || (*modifierHandle & 1u) || !aiModifier ||
+            !control(modifier(*modifierHandle), 0x3A9AFFFF, false) || obj::MDF_IsApply(aiModifier) ||
+            !control(modifier(*modifierHandle), 0x3A9BFFFF, true))
+            throw std::runtime_error("SCR 32-bit modifier handle check failed");
+        std::vector<u32> packed = object(0x60006592u);
+        const std::vector<u32> packedModifier = modifier(1u | (0u << 1) | (ai::kComponent << 17));
+        packed.insert(packed.end(), packedModifier.begin(), packedModifier.end());
+        if (!control(packed, 0x3A9AFFFF, true) || !obj::MDF_IsApply(aiModifier))
+            throw std::runtime_error("SCR packed modifier reference check failed");
+        // SCR_ObjRefResolve: a live object's serial to its SCR word
         const u32 serial = probeObject->zd_DebugSerialGet();
-        const auto objectHandle = native.resolveObjectRef(serial);
-        if (!objectHandle || !*objectHandle ||
-            native.callAINative(*objectHandle, "Test_ActorPivotInBV", stock) != 23)
+        const auto objectHandle = runOnWorld(env, {word(serial), {0x222E0000}}).value;
+        if (!objectHandle || !*objectHandle || callAI(*objectHandle, "Test_ActorPivotInBV") != 23)
             throw std::runtime_error("SCR live object reference did not select its AI object");
-        const auto duplicate = native.objectDuplicate(0x60006592u, std::array<f32, 3>{1, 2, 3});
-        const auto copyPosition = duplicate ? native.objectVectorGet(*duplicate, 0x189CFFFF)
-                                            : std::nullopt;
-        if (!copyPosition || *copyPosition != std::array<f32, 3>{1, 2, 3} ||
-            !native.objectDestroyRequest(*duplicate))
+        // OBJ_DuplicatePosSet, OBJ_PosGet, and OBJ_DestroyRequest on the frame's own object, which
+        // returns status 3 (0x6CDDC0)
+        const auto duplicate = runOnWorld(env, {object(0x60006592u), vectorWords(1, 2, 3), {0x1C23FFFF}}).value;
+        const WorldRun copyPosition = duplicate
+            ? runOnWorld(env, {{0x0BBA0000, 0}, object(*duplicate), {0x189CFFFF, 0x0AF80000}}) : WorldRun{};
+        if (!duplicate || !*duplicate || copyPosition.vector != std::array<f32, 3>{1, 2, 3} ||
+            runOnWorld(env, {object(*duplicate), {0x19D2FFFF}}, *duplicate).result.status != scr::EvalResult::Aborted)
             throw std::runtime_error("SCR object duplication and destruction failed");
+        // 0x6F7630 reads the variables of the SCR modifier ultramdf selected, then the selection
+        // returns to the running one's (+0x24014): two of the Front Gates' instance on the sniper
+        // object, the first running
+        for (int i = 0; i < 2; ++i) {
+            effectObject->modifierAdd(std::make_unique<scr::Modifier>(library, world, 0x5F10C6AFu, 0u));
+            effectObject->modifiers().back()->init();
+        }
+        auto* own = dynamic_cast<scr::Modifier*>(effectObject->modifiers()[effectObject->modifiers().size() - 2].get());
+        auto* other = dynamic_cast<scr::Modifier*>(effectObject->modifiers().back().get());
+        scr::Environment ownEnv(world, own);
+        const scr::Variables noLocals;
+        scr::Evaluator globalsVm(noLocals, &own->program().globals, &own->program(), &ownEnv, 0, nullptr,
+                                 own->globals());
+        const std::vector<u32> globalsStream = {
+            0x00140000, ownEnv.handle(other), 0x080D0000,                // ultramdf(the other SCR)
+            0x0C1E0000, 4, 4, 0x00140000, 0x31, 0x09F60000,               // its global[4] = 0x31
+            0x0C1E0000, 4, 4, 0x00140000, 0x32, 0x09F60000,               // own global[4] = 0x32
+            0,
+        };
+        const scr::EvalResult globalsResult = globalsVm.run(globalsStream);
+        u32 otherValue = 0, ownValue = 0;
+        std::memcpy(&otherValue, other->globals()->data() + 4, 4);
+        std::memcpy(&ownValue, own->globals()->data() + 4, 4);
+        if (globalsResult.status != scr::EvalResult::Returned || otherValue != 0x31 || ownValue != 0x32)
+            throw std::runtime_error("SCR selected-modifier global check failed: " + globalsResult.reason);
         world.destroy(*probeObject);
-        if (native.modifierApplySet(*modifierHandle, true))
+        if (control(modifier(*modifierHandle), 0x3A9AFFFF, true))
             throw std::runtime_error("SCR destroyed modifier handle remained valid");
-        if (native.callAINative(*objectHandle, "Test_ActorPivotInBV", stock) != -1 ||
-            native.resolveObjectRef(serial) != 0)
+        if (callAI(*objectHandle, "Test_ActorPivotInBV") != -1 ||
+            runOnWorld(env, {word(serial), {0x222E0000}}).value != std::optional<u32>(0))
             throw std::runtime_error("SCR destroyed object reference remained valid");
         // Front Gates' shipped init (0x5F10C6B6) takes CloudSkyFoggy's visual
         // modifier and calls MATANIM_CreateInstanceAnim(sub 0). Exercise the
         // same asset and host handle rather than a fabricated animation.
         if (!world.load(0x7DD06AA3u))
             throw std::runtime_error("Front Gates SCR visual did not load");
-        const auto visualHandle = native.objectModifierGet(0x7DD06AA3u, 3, 0);
+        const auto visualHandle = runOnWorld(env, {word(3), word(0), object(0x7DD06AA3u), {0x3AADFFFF}}).value;
         if (!visualHandle || !*visualHandle)
             throw std::runtime_error("Front Gates SCR visual modifier missing");
-        const auto animation = native.materialAnimCreate(*visualHandle, 0);
+        const auto animation = runOnWorld(env, {modifier(*visualHandle), word(0), {0x00AB0003}}).value;
         if (!animation || !*animation || (*animation & 1u) ||
-            !native.materialAnimFloat4Set(*animation, 0, 0x80015,
-                                          {0.2f, 0.3f, 0.4f, 0.5f}))
+            runOnWorld(env, {word(*animation), word(0), word(0x80015), floatWords(0.2f), floatWords(0.3f),
+                             floatWords(0.4f), floatWords(0.5f), {0x00B00003}}).result.status !=
+                scr::EvalResult::Returned)
             throw std::runtime_error("Front Gates SCR material animation handle failed");
         world.matAnimCommands().run();
         obj::GameObject* cloud = world.loadedObject(0x7DD06AA3u);
@@ -861,7 +944,7 @@ int main(int argc, char** argv) {
             textCode.push_back(packed);
         }
         textCode.insert(textCode.end(), {0x09F70000, 140, 0});
-        scr::Evaluator textVm(textCaller, nullptr, &textProgram, &native);
+        scr::Evaluator textVm(textCaller, nullptr, &textProgram, &env);
         const scr::EvalResult textResult = textVm.run(textCode);
         if (textResult.status != scr::EvalResult::Returned)
             throw std::runtime_error("shipped LD_Text_Create stopped at word " +
@@ -964,7 +1047,7 @@ int main(int argc, char** argv) {
                                         void changeCurrentTrack(u32) override {}
                                     } trackProbe;
                                     scr::Evaluator trace(script.variables, &program.globals, &program,
-                                                         &native, 0, &traceRules, nullptr, &trackProbe);
+                                                         &env, 0, &traceRules, nullptr, &trackProbe);
                                     scr::EvalResult step = trace.run(script.nodes);
                                     if (step.status != scr::EvalResult::Waiting)
                                         throw std::runtime_error("Front Gates SCR init did not wait");
@@ -996,25 +1079,31 @@ int main(int argc, char** argv) {
                                     boundKey("c_lighting_curve") != 0x06D10275u ||
                                     boundKey("c_door_rotate") != 0x5F10C1F9u)
                                     throw std::runtime_error("Front Gates SCR instance globals not bound");
-                                struct Probe final : scr::NativeHost {
+                                // A probe of the AI method: the procedure's stock, name and object
+                                struct Probe {
                                     bool seen = false;
-                                    i32 callAINative(u32 object, std::string_view name,
-                                                     std::span<u8> stock) override {
-                                        u32 first = 0, pivot = 0;
-                                        if (stock.size() == 140) {
-                                            std::memcpy(&first, stock.data(), 4);
-                                            std::memcpy(&pivot, stock.data() + 0x28, 4);
-                                        }
-                                        seen = object == 0x60006592 && name == "Test_ActorPivotInBV" &&
-                                               first == 0 && pivot == 0x12345678;
-                                        return seen ? 1 : -1;
-                                    }
                                 } probe;
+                                scr::Registry probeNatives = scr::natives();
+                                probeNatives.add(0x1C050000, [&](scr::Evaluator& e) {
+                                    const scr::Evaluator::Address stock = e.popAddress();
+                                    const std::string_view name = e.popNarrowString();
+                                    const u32 object = e.takeObject();
+                                    u32 first = 0, pivot = 0;
+                                    if (stock.size >= 140) {
+                                        std::memcpy(&first, stock.bytes, 4);
+                                        std::memcpy(&pivot, stock.bytes + 0x28, 4);
+                                    }
+                                    probe.seen = object == 0x60006592 && name == "Test_ActorPivotInBV" &&
+                                                 first == 0 && pivot == 0x12345678;
+                                    e.pushWord(probe.seen ? 1u : u32(-1));
+                                    return scr::NativeResult{};
+                                });
                                 scr::Variables caller;
                                 caller.bufferSize = 4;
                                 caller.entries.push_back(scr::Variable{});
                                 caller.entries.back().size = 4;
-                                scr::Evaluator vm(caller, &program.globals, &program, &probe);
+                                scr::Evaluator vm(caller, &program.globals, &program);
+                                vm.setNatives(probeNatives);
                                 const std::string name = "LD_Test_ActorPivotInBV";
                                 std::vector<u32> code = {
                                     0x0BBA0000, 0, 0x08230000,
@@ -1035,13 +1124,16 @@ int main(int argc, char** argv) {
                                     throw std::runtime_error("shipped LD_Test_ActorPivotInBV call failed: " +
                                                              result.reason);
                                 scr::RuleStates rules(program);
-                                struct ZoneProbe final : scr::NativeHost {
-                                    i32 callAINative(u32 object, std::string_view name,
-                                                     std::span<u8> stock) override {
-                                        return object == 0x5F10BCE3 && name == "Test_ActorPivotInBV" &&
-                                               stock.size() == 0x8c ? 1 : -1;
-                                    }
-                                } zone;
+                                // The zone test's method answering "inside" for the shipped zone
+                                scr::Registry zone = scr::natives();
+                                zone.add(0x1C050000, [](scr::Evaluator& e) {
+                                    const scr::Evaluator::Address stock = e.popAddress();
+                                    const std::string_view name = e.popNarrowString();
+                                    const u32 object = e.takeObject();
+                                    e.pushWord(object == 0x5F10BCE3 && name == "Test_ActorPivotInBV" &&
+                                               stock.size >= 0x8c ? 1u : u32(-1));
+                                    return scr::NativeResult{};
+                                });
                                 const scr::Rule* start = program.rule("start_thunder");
                                 const scr::Rule* sun = program.rule("SUN_THUNDER");
                                 if (!start || !sun)
@@ -1055,7 +1147,8 @@ int main(int argc, char** argv) {
                                     throw std::runtime_error("shipped rule initial flags mismatch");
                                 rules.setCurrent(start);
                                 scr::Evaluator startVm(start->variables, &program.globals,
-                                                       &program, &zone, 0, &rules);
+                                                       &program, nullptr, 0, &rules);
+                                startVm.setNatives(zone);
                                 const scr::EvalResult startResult = startVm.run(start->execution);
                                 if (startResult.status != scr::EvalResult::Returned ||
                                     flagsFor(sun) != 0 || flagsFor(start) != 2)
@@ -1066,7 +1159,7 @@ int main(int argc, char** argv) {
                                     throw std::runtime_error("SCR rule-state reset failed");
                                 // Run the two shipped rules through the frame scheduler, with
                                 // the real rule bytecode and linked library method. The other
-                                // Front Gates rules and its init track need world native hosts.
+                                // Front Gates rules and its init track need the world.
                                 scr::Program subset = program;
                                 subset.model.initFunctions.clear();
                                 subset.rules.clear();
@@ -1074,7 +1167,7 @@ int main(int argc, char** argv) {
                                 selected.rules.push_back(*start);
                                 selected.rules.push_back(*sun);
                                 subset.rules.emplace_back(0, std::move(selected));
-                                scr::Runtime runtime(subset, &zone);
+                                scr::Runtime runtime(subset, nullptr, 0, &zone);
                                 const scr::TickResult frame = runtime.tick(1.0f / 60.0f);
                                 const auto& states = runtime.rules().entries();
                                 if (!frame.ok() || states.size() != 2 || (states[0].flags & 3u) != 2 ||

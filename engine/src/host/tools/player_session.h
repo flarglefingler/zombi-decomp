@@ -9,7 +9,7 @@
 #include <vector>
 
 #include "abi/tools.h"
-#include "bink/boot_environment.h"
+#include "boot_environment/implementation.h"
 #include "ai/class_registrator.h"
 #include "ai/engine.h"
 #include "ai/interface_registry.h"
@@ -113,7 +113,7 @@ public:
     void startFrontEnd();
     void frontEndFrame(f32 dt, const io::Input& input);
     // The BootSequence (the retail boot's logos) the gamecode's user wait asks about (0xB95950)
-    void bootSequenceSet(const bink::Startup* startup) { bootEnvironment_.sequenceSet(startup); }
+    void bootSequenceSet(const bootEnvironment::BootSequence* sequence) { bootEnvironment_.sequenceSet(sequence); }
     void runToPlay(f32 dt, const std::function<void(u32)>& onFrame = {});
     // How many frames the start ran
     u32 startFrames() const { return startFrames_; }
@@ -194,7 +194,7 @@ public:
     std::vector<vfx::ParticleItem> particleItems() const;
     std::vector<k3d::TrailItem> trailItems() const;
     std::vector<const k3d::EffectModifier*> effectItems() const;
-    std::vector<k3d::EventVideoFrame> eventVideoFrames() const;
+    std::vector<eve::EventVideoFrame> eventVideoFrames() const;
     // Inspection: EVE_PlayAll (0x772760) on a placed event object's class-13
     // modifier. The real campaign starts these through ActivatorEvent.
     bool eventPlay(const big::Library& library, const std::string& object);
@@ -413,7 +413,7 @@ private:
     std::vector<std::unique_ptr<motion::Modifier>> levelMotion_;  // setLevelMotion's
     std::vector<u32> levelMotionWorlds_;  // each one's world
     ai::ClassRegistrator classes_;
-    bink::BootEnvironment bootEnvironment_;
+    bootEnvironment::Implementation bootEnvironment_;
     lyn::UserManager users_;
     cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
     wor::Objects objects_;
