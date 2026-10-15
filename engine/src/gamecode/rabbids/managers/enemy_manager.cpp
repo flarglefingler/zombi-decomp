@@ -25,6 +25,31 @@ void EnemyManager::actorsWithin(core::Vec3 position, f32 range, std::vector<Enti
     }
 }
 
+void EnemyManager::entitiesOfType(i32 type, std::vector<Entity*>& out) const {
+    // 0x10291E90
+    out.clear();
+    out.reserve(4);
+    for (const Enemy& e : alive_) {
+        if (!e.modifier) continue;
+        auto* en = dynamic_cast<Entity*>(g_ai_EngineInterface->zd_ModelGet(e.modifier));
+        if (en && en->type() == type) out.push_back(en);
+    }
+}
+
+void EnemyManager::deadActorsAppend(std::vector<Entity*>& out) const {
+    // 0x10291550
+    for (const Enemy& e : dead_)
+        if (e.modifier)
+            if (auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier))) out.push_back(a);
+}
+
+void EnemyManager::cadaverActorsAppend(std::vector<Entity*>& out) const {
+    // 0x10291480
+    for (const Enemy& e : cadavers_)
+        if (e.modifier)
+            if (auto* a = dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier))) out.push_back(a);
+}
+
 Entity* EnemyManager::nearest(core::Vec3 position, f32* distance, bool) const {
     // 0x10291FC0 (vt+0x10C: the registered zombies' 0x1000B910 is false, so `any` changes nothing)
 #pragma clang fp contract(off)

@@ -170,6 +170,10 @@ RENDERS=(
   "crossbow_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;80~RMB+Space"
   "remington_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Remington770_Entity,5,10 --play-input 60~.;80~RMB+Space"
   "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
+  # the office zombie that carries the virucide, lit green by the scanner's opening (its Shape_Manager's channels
+  # 0x20 / 0x21); scanner_virucide_off_tv the same without the auto-injector, no carrier
+  "scanner_virucide_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-give-item 507,1,0 --play-input 110~.;40~c"
+  "scanner_virucide_off_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 110~.;40~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
   "scanner_pad_turn_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;40~c;10~c~40,0;60~c"
   # the supermarket Prepper door's red lamp while the scanner hacks it (rabbids::SynchronizedBlink, docs/gameplay/
@@ -581,6 +585,10 @@ TEXTS=(
   # the Safe House room's zombie, the view on its torso (Spine1 + 0.2 m along its horizon, 0x101D8B20):
   # focused and detected at level 2 (the pickable's own point, at its feet, isn't the zombie's)
   "scanner_zombie|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;40~c;45~c~-4,1;60~c --every 6000 --scanner"
+  # the virucide (docs/gameplay/scanner.md 4, zombie_types.md 13): the auto-injector (507) held from the start, the
+  # subway's plain zombies roll it at their spawn (three carriers), the scanner's opening lights them green and,
+  # at level 3, the office zombie's analysis too
+  "scanner_virucide|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;30~. --every 6000 --scanner"
   "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)

@@ -163,6 +163,14 @@ public:
     // +0xE7A: a previous survivor's zombie (0x102373B0 sets it, real or fake), which the scanner
     // names and tags as such (0x101DA670, 0x101D5BD0, 0x101DAB00)
     bool playerZombie() const { return playerZombie_; }
+    // The virucide (bunny_actor_virucide.cpp): 0x100974D0, it carries it (+0xEB0)
+    bool virucide() const { return virucide_; }
+    // 0x10097840: once a local player's actor has an inventory (then +0xEE0 set), a plain zombie
+    // (not 0x10054120's special) carries it when the quest items hold the auto-injector (0x1FB) and
+    // the random table's next value is below m_StartProbaIfAutoInjectorFull while the auto-injector
+    // holds a dose, else m_StartProbaIfAutoInjectorEmpty + m_StartProbaByZombie × the enemy manager's
+    // registrations since the last carrier (+0x278, reset by a carrier)
+    void virucideRoll();
     // 0x102373B0 / 0x10178170: the previous survivor's inventory on the loot callback.
     struct PlayerZombieLootItem { i32 type = -1, count = 0; };
     void playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items);
@@ -568,6 +576,12 @@ private:
     bool stuck_ = false;             // +0xE78
     bool fakePlayerZombie_ = false;  // +0xE79
     bool playerZombie_ = false;      // +0xE7A
+    bool virucide_ = false;          // +0xEB0
+    bool virucideRolled_ = false;    // +0xEE0: 0x10097840 found the player (or the policy isn't 0)
+    i32 virucidePolicy_ = 0;         // +0xEE4: the tuning's m_VirucidePolicy (0x100994A0)
+    f32 startProbaFull_ = 0;         // +0xC8C m_StartProbaIfAutoInjectorFull
+    f32 startProbaEmpty_ = 0;        // +0xC90 m_StartProbaIfAutoInjectorEmpty
+    f32 startProbaByZombie_ = 0;     // +0xC94 m_StartProbaByZombie
     i32 weakPoint_ = 0;              // +0xE94: the tank's weak point (no tank in the data)
     bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
     f32 percentLife_[2] = {};    // +0xC08 m_Melee_HitCombo_PercentLife
