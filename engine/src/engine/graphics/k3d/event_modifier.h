@@ -1,12 +1,14 @@
 #pragma once
 
 #include <memory>
+#include <optional>
 #include <unordered_map>
 #include <utility>
 #include <vector>
 
 #include "big/archive.h"
 #include "k3d/events.h"
+#include "mth/trmatrix.h"
 #include "obj/modifier.h"
 
 namespace bink { class Player; struct Frame; }
@@ -84,6 +86,11 @@ private:
     void applyCue(size_t track, size_t cue, f32 fraction);
     void applyCinaCue(NestedCina& nested, obj::GameObject& target, size_t track, size_t cue, f32 fraction);
     void stopTrack(size_t track);
+    // 0x842CB0: a snapshot track's (type 20) transform for its cue, null when its source or bone
+    // doesn't resolve; `interpolate` is 0x843DF0's flag-0x20 test
+    std::optional<mth::TrMatrix> snapshot(const EventTrackRef& ref, size_t cue, obj::GameObject& target,
+                                          bool interpolate) const;
+    size_t trackOf(const EventTrackRef& ref) const;
     obj::GameObject* targetObject(size_t track) const;
 };
 

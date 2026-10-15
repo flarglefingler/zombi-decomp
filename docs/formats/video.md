@@ -113,7 +113,7 @@ track/cue flag and channel-kind distributions; the ending has one running
 type-12 camera track, three running type-23 nested tracks, and its 0x1100
 tracks are disabled by `0x770770`. The `video_outro_pose` text case captures
 the bound objects' transforms after one frame. The type-20 snapshot track
-(`0x843DF0`/`0x842CB0`) remains to be implemented; all three in the Bink
+(`0x843DF0`/`0x842CB0`, Snapshots below) is implemented; all three in the Bink
 event lists have flag `0x1100`, so `0x770770` skips them. The nested CINA
 position/rotation/scale orders now run; their visual comparison remains open.
 The same ending has a parent type-12 camera track with flag `0x100`; its two
@@ -478,6 +478,24 @@ Its type-20 cue names `CineCAM_mesh.obj` key `0x9CD01A56` and bone
 then copies position and rotation. Applying the offset to the destination
 instead pointed the camera into black. `video_front_end_idle_camera` records
 four settled frames: the sight vector changes while position stays fixed.
+
+**Snapshots.** A type-20 cue holds its source object's key, a bone hash (`0xFF`
+for the object itself) and `m_snapFlags`, then with flag 1 a 0x90-byte offset
+transform. `0x843DF0` runs `0x842CB0` for the bound object and sets its
+transform from the result (`0x62F880`). Without flag `0x20`, `0x842CB0` copies
+the bound object's transform block, then flag 4 takes the source's position,
+8 its rotation (`0x4B5EF0`, keeping the bound object's scale) and `0x10` its
+scale (`0x4B5C50`'s scale matrix through `0x62FD60`, which drops a scale within
+`0.0001` of the identity). With `0x20` on the current cue it interpolates per
+channel: the keys are the cues from the current one on that carry the
+channel's flag (the first such, then the next after the current cue), each
+sampled by the same snapshot; position is linear, rotation a slerp of the keys'
+quaternions (`0xBB53F0`, `0xBB5810`), scale a clamped linear blend of the scale
+matrices; a channel with one key holds it. Its search for the next keys stops
+once the next position and scale and the **first** rotation key are known
+(known-bugs.md #140), and a bone missing from the source's skeleton leaves the
+result unwritten for `0x843DF0` to set (#141). The 65 shipped snapshot cues use
+flags 4, `0xC` and `0xD` only: neither `0x10` nor `0x20` occurs.
 
 The shipped `SND_Mus_StartScreen($91D).skm` has three items: the menu
 loop, `Mus_Menu_8bit_V3` and credits. `0x101A16C0` calls `0x101AEB30`

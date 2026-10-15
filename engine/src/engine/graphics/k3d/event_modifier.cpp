@@ -1,6 +1,7 @@
 #include "k3d/event_modifier.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -345,6 +346,232 @@ void EventModifier::stopTrack(size_t track) {
     videoCueTimes_[track] = 0;
 }
 
+namespace {
+
+// 0x842CB0 works on transform blocks (mth::TrMatrix: the axes with their scale, and without). The
+// engine keeps an object's axes with their scale: unscaled (fromMat4's test) they're both blocks
+// as they are, scaled fromMat4's normalised rotation block is the second. [I] The exe's block
+// keeps its scale flag rather than detecting it.
+mth::TrMatrix snapshotBlock(const core::Mat4& m) {
+    mth::TrMatrix t = mth::TrMatrix::fromMat4(m);
+    if (!t.scaled())
+        for (int i = 0; i < 3; ++i)
+            for (int c = 0; c < 3; ++c) t.m[4 * i + c] = t.r[4 * i + c] = m.at(c, i);
+    return t;
+}
+
+core::Mat4 snapshotMatrix(const mth::TrMatrix& t) { return t.toMat4(); }
+
+using Rows = std::array<f32, 9>;  // a 3x3 by rows (row i = m[3i..3i+2])
+
+// 0x4B0D20 / 0x4B0EE0's 3x3: out[i][j] = (a[i][0]·b[0][j] + a[i][1]·b[1][j]) + a[i][2]·b[2][j]
+Rows mul3(const Rows& a, const f32* b, size_t stride) {
+    Rows out{};
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+            out[size_t(3 * i + j)] = (a[size_t(3 * i)] * b[j] + a[size_t(3 * i + 1)] * b[stride + j]) +
+                                     a[size_t(3 * i + 2)] * b[2 * stride + j];
+    return out;
+}
+
+// 0x4B5C50: the block's scale (0xB637A0: s[i][j] = (m_i·r_j), each dot (x + y) + z), the
+// identity unscaled (0x4791A0)
+Rows scaleMatrix(const mth::TrMatrix& t) {
+    if (!t.scaled()) return {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    Rows s{};
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+            s[size_t(3 * i + j)] = (t.m[4 * i] * t.r[4 * j] + t.m[4 * i + 1] * t.r[4 * j + 1]) +
+                                   t.m[4 * i + 2] * t.r[4 * j + 2];
+    return s;
+}
+
+// 0x4B5EF0: the rotation set, a scaled block keeping its scale (its axes the scale times the
+// new rotation, 0x4B0EE0)
+void rotationSet(mth::TrMatrix& t, const Rows& rotation) {
+    const Rows scale = scaleMatrix(t);
+    for (int i = 0; i < 3; ++i)
+        for (int c = 0; c < 3; ++c) t.r[4 * i + c] = rotation[size_t(3 * i + c)];
+    const Rows axes = t.scaled() ? mul3(scale, t.r, 4) : rotation;
+    for (int i = 0; i < 3; ++i)
+        for (int c = 0; c < 3; ++c) t.m[4 * i + c] = axes[size_t(3 * i + c)];
+}
+
+// 0x62FD60: a scale within 0.0001 of the identity drops the block's (0x62FD20), any other makes
+// its axes the scale times its rotation (0x4B0D20) and sets its flag
+void scaleSet(mth::TrMatrix& t, const Rows& s) {
+    auto near = [](f32 v, f32 to) { return std::fabs(v - to) < 0.0001f; };
+    if (near(s[0], 1) && near(s[4], 1) && near(s[8], 1) && near(s[1], 0) && near(s[2], 0) &&
+        near(s[3], 0) && near(s[5], 0) && near(s[6], 0) && near(s[7], 0)) {
+        mth::dropScale(t);
+        return;
+    }
+    const Rows axes = mul3(s, t.r, 4);
+    for (int i = 0; i < 3; ++i)
+        for (int c = 0; c < 3; ++c) t.m[4 * i + c] = axes[size_t(3 * i + c)];
+    t.flags |= 1;
+}
+
+Rows rotationRows(const mth::TrMatrix& t) {
+    return {t.r[0], t.r[1], t.r[2], t.r[4], t.r[5], t.r[6], t.r[8], t.r[9], t.r[10]};
+}
+
+Rows quatRows(Quat q) {
+    const core::Mat4 m = quatMatrix(q);  // 0xBB5C90
+    return {m.at(0, 0), m.at(1, 0), m.at(2, 0), m.at(0, 1), m.at(1, 1), m.at(2, 1),
+            m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+}
+
+Quat rowsQuat(const Rows& r) {  // 0xBB53F0
+    core::Mat4 m;
+    for (int i = 0; i < 3; ++i)
+        for (int c = 0; c < 3; ++c) m.at(c, i) = r[size_t(3 * i + c)];
+    return matrixQuat(m);
+}
+
+}  // namespace
+
+std::optional<mth::TrMatrix> EventModifier::snapshot(const EventTrackRef& ref, size_t cue,
+                                                     obj::GameObject& target, bool interpolate) const {
+    // 0x842CB0(cue, interpolate = the cue's snap flag 0x20, passed as param_7). The cue's source
+    // object (+8, OBJRef) and, unless 0xFF, its bone (+0xC, 0x635660 in the class-6 skeleton)
+    // must resolve, or it returns without writing. [I] 0x843DF0 then sets the bound object's
+    // transform from its uninitialised block (docs/known-bugs.md #141); the engine leaves it.
+    const auto data = file_->trackList.data();
+    const EventCueRef& key = ref.cues[cue];
+    if (key.payloadSize < 12) return std::nullopt;
+    const size_t at = key.payload;
+    obj::GameObject* source = owner()->world().loadedObject(
+        file_->trackList.keyAt(at, core::readU32(data.data() + at)));
+    if (!source) return std::nullopt;
+    const u32 sourceBone = core::readU32(data.data() + at + 4);
+    skl::Modifier* skeleton = nullptr;
+    if (sourceBone != 0xff) {
+        skeleton = dynamic_cast<skl::Modifier*>(source->modifier(skl::kComponent, 0));
+        if (!skeleton || skeleton->skeleton().find(sourceBone) < 0) return std::nullopt;
+    }
+    const u32 flags = core::readU32(data.data() + at + 8);
+    if (!(interpolate && (flags & 0x20))) {
+        // The source's transform, or its bone's world transform (0x6379F0 -> 0xB64820); the
+        // menu's CineEVT_CamsSnap names CineCAM_Bone (0x36B0CEC4), whose animated pose
+        // supplies the idle camera sway.
+        core::Mat4 from = source->matrix;
+        if (skeleton) from = mth::mul(skeleton->bone(sourceBone), from);
+        if (flags & 1) {
+            // 0x4E41F0(the cue's offset, source) before the position and rotation are taken
+            if (key.payloadSize < 12 + 0x90) return std::nullopt;
+            mth::TrMatrix offset;
+            std::memcpy(&offset, data.data() + at + 12, sizeof(offset));
+            from = mth::mul(offset.toMat4(), from);
+        }
+        const mth::TrMatrix src = snapshotBlock(from);
+        mth::TrMatrix out = snapshotBlock(target.matrix);  // 0x48F550 of the bound object's block
+        if (flags & 4) out.t = src.t;                      // the position
+        if (flags & 8) rotationSet(out, rotationRows(src));  // the rotation (0x4B5EF0)
+        if (flags & 0x10) scaleSet(out, scaleMatrix(src));   // the scale (0x4B5C50, 0x62FD60)
+        return out;
+    }
+    // Flag 0x20: between keys. The keys are the cues from this one on that carry each channel
+    // (4 position, 8 rotation, 0x10 scale): the first such at or after it (`from`), then the
+    // first after it (`to`), each sampled by the same snapshot without interpolation at its own
+    // cue. Times are cue frames × the list's frame delay; now is this cue's start plus its time.
+    constexpr f32 none = 3.402822e+38f;
+    const f32 delay = file_->timeline.frameDelay;
+    const f32 now = f32(key.frame) * delay + transport_.state(trackOf(ref)).cueTime;
+    f32 posFrom = none, rotFrom = none, scaleFrom = none, posTo = none, rotTo = none, scaleTo = none;
+    core::Vec3 posA, posB;
+    Quat rotA{}, rotB{};
+    Rows scaleA{}, scaleB{};
+    // The snapshot buffer the sampled keys share (local_23c): a key that reuses another's
+    // time reads the buffer as the last sample left it.
+    mth::TrMatrix buffer = snapshotBlock(target.matrix);
+    auto sample = [&](size_t c) {
+        if (auto s = snapshot(ref, c, target, false)) buffer = *s;
+    };
+    const size_t last = ref.cues.size() - 1;  // vt+0x4C - 1: the terminal cue
+    for (size_t c = cue; c < last && (posFrom == none || rotFrom == none || scaleFrom == none); ++c) {
+        const EventCueRef& k = ref.cues[c];
+        if (k.payloadSize < 12) break;
+        const u32 f = core::readU32(data.data() + k.payload + 8);
+        bool sampled = false;
+        const f32 time = f32(k.frame) * delay;
+        if (posFrom == none && (f & 4)) {
+            posFrom = time;
+            if (!sampled) { sample(c); sampled = true; }
+            posA = buffer.t;
+        }
+        if (rotFrom == none && (f & 8)) {
+            rotFrom = time;
+            if (!sampled) { sample(c); sampled = true; }
+            rotA = rowsQuat(rotationRows(buffer));
+        }
+        if (scaleFrom == none && (f & 0x10)) {
+            scaleFrom = time;
+            if (!sampled) { sample(c); sampled = true; }
+            scaleA = scaleMatrix(buffer);
+        }
+    }
+    // The original's loop ends once the next position and scale and the first rotation
+    // (not the next one) are found (docs/known-bugs.md #140)
+    for (size_t c = cue + 1; c < last && !(posTo != none && rotFrom != none && scaleTo != none); ++c) {
+        const EventCueRef& k = ref.cues[c];
+        if (k.payloadSize < 12) break;
+        const u32 f = core::readU32(data.data() + k.payload + 8);
+        bool sampled = false;
+        const f32 time = f32(k.frame) * delay;
+        if (posTo == none && (f & 4)) {
+            posTo = time;
+            if (!sampled && posTo != posFrom) { sample(c); sampled = true; }
+            posB = buffer.t;
+        }
+        if (rotTo == none && (f & 8)) {
+            rotTo = time;
+            if (!sampled && rotTo != rotFrom) { sample(c); sampled = true; }
+            rotB = rowsQuat(rotationRows(buffer));
+        }
+        if (scaleTo == none && (f & 0x10)) {
+            scaleTo = time;
+            if (!sampled && scaleTo != scaleFrom) { sample(c); sampled = true; }
+            scaleB = scaleMatrix(buffer);
+        }
+    }
+    mth::TrMatrix out = snapshotBlock(target.matrix);
+    if (posFrom != none) {
+        if (posTo == none || posTo == posFrom) {
+            out.t = posA;
+        } else {
+            // a·(1 − u) then + b·u (0x4BC970)
+            const f32 u = (now - posFrom) / (posTo - posFrom);
+            const f32 w = 1.0f - u;
+            out.t = {posA.x * w + posB.x * u, posA.y * w + posB.y * u, posA.z * w + posB.z * u};
+        }
+    }
+    if (rotFrom != none) {
+        if (rotTo == none || rotTo == rotFrom) {
+            rotationSet(out, quatRows(rotA));  // 0xBB5C90, 0x4B5EF0
+        } else {
+            const f32 u = (now - rotFrom) / (rotTo - rotFrom);
+            rotationSet(out, quatRows(slerp(rotA, rotB, u)));  // 0xBB5810, 0x7BEAD0
+        }
+    }
+    if (scaleFrom != none) {
+        if (scaleTo == none || scaleTo == scaleFrom) {
+            scaleSet(out, scaleA);
+        } else {
+            f32 u = (now - scaleFrom) / (scaleTo - scaleFrom);
+            u = u - 0.0f < 0.0f ? 0.0f : 1.0f - u < 0.0f ? 1.0f : u;
+            Rows s{};
+            for (size_t i = 0; i < 9; ++i) s[i] = (scaleB[i] - scaleA[i]) * u + scaleA[i];
+            scaleSet(out, s);
+        }
+    }
+    return out;
+}
+
+size_t EventModifier::trackOf(const EventTrackRef& ref) const {
+    return size_t(&ref - file_->timeline.tracks.data());
+}
+
 void EventModifier::applyCinaCue(NestedCina& nested, obj::GameObject& target,
                                  size_t trackIndex, size_t cueIndex, f32 fraction) {
     const EventTrackRef& track = nested.timeline.tracks[trackIndex];
@@ -431,50 +658,18 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         if (target && (ref.flags & 0x100))
             applyCameraOrder(file_->trackList, ref, cue, fraction, *target);
     } else if (ref.type == 20) {
-        // 0x843DF0 -> 0x842CB0: a snapshot follows its referenced source
-        // object for the duration of the cue. m_snapFlags bit 0 offsets the
-        // destination's existing matrix; 4 and 8 then copy the source's
-        // position and rotation. CineEVT_CamsSnap binds CineCAM.obj to the
-        // animated CineCAM_mesh.obj for its looping 76-frame track.
+        // 0x843DF0 -> 0x842CB0: a snapshot follows its referenced source object for the
+        // duration of the cue, and 0x62F880 sets the result as the bound object's transform.
+        // CineEVT_CamsSnap binds CineCAM.obj to the animated CineCAM_mesh.obj for its looping
+        // 76-frame track.
         obj::GameObject* target = targetObject(track);
         if (std::getenv("ZD_EVE_TRACE") && fraction < 0.03f)
             LOG_INFO("EVE snapshot %08X target %08X", fileKey(), target ? target->key() : 0);
-        if (!target || cue >= ref.cues.size()) return;
-        const EventCueRef& key = ref.cues[cue];
-        if (key.payloadSize < 12 || (key.flags & 2)) return;
-        const auto data = file_->trackList.data();
-        const size_t at = key.payload;
-        const u32 stored = core::readU32(data.data() + at);
-        const u32 sourceKey = file_->trackList.keyAt(at, stored);
-        obj::GameObject* source = owner()->world().loadedObject(sourceKey);
-        if (!source) return;
-        // 0x842CB0: cue +4 resolves to a skeleton channel. When present,
-        // 0x635660 finds it and 0x6379F0 supplies its world transform;
-        // 0xFF selects the object's matrix instead. The menu's
-        // CineEVT_CamsSnap names CineCAM_Bone (0x36B0CEC4), whose animated
-        // pose supplies the idle camera sway.
-        const u32 sourceBone = core::readU32(data.data() + at + 4);
-        core::Mat4 from = source->matrix;
-        if (sourceBone != 0xff) {
-            auto* skeleton = dynamic_cast<skl::Modifier*>(source->modifier(skl::kComponent, 0));
-            if (!skeleton || skeleton->skeleton().find(sourceBone) < 0) return;
-            from = mth::mul(skeleton->bone(sourceBone), from);
+        if (!target || cue >= ref.cues.size() || (ref.cues[cue].flags & 2)) return;
+        if (const auto out = snapshot(ref, cue, *target, true)) {
+            const core::Mat4 m = snapshotMatrix(*out);
+            target->zd_MatrixSetM44(&m);
         }
-        const u32 flags = core::readU32(data.data() + at + 8);
-        core::Mat4 to = target->matrix;
-        if (flags & 1) {
-            if (key.payloadSize < 12 + 0x90) return;
-            mth::TrMatrix offset;
-            std::memcpy(&offset, data.data() + at + 12, sizeof(offset));
-            // 0x842CB0 calls 0x4E41F0(offset, source) *before* taking the
-            // position and rotation. Applying this offset to the destination
-            // gets overwritten by flags 4/8 and points the menu camera away.
-            from = mth::mul(offset.toMat4(), from);
-        }
-        if (flags & 4) for (int row = 0; row < 3; ++row) to.at(row, 3) = from.at(row, 3);
-        if (flags & 8) for (int col = 0; col < 3; ++col)
-            for (int row = 0; row < 3; ++row) to.at(row, col) = from.at(row, col);
-        if ((flags & 0xc) != 0) target->zd_MatrixSetM44(&to);
     } else if (ref.type == 2 || ref.type == 3 || ref.type == 14) {
         // 0x83DD10 places the bound OBJ; 0x83FBB0 turns it to a quaternion key (slerped through
         // 0xBB57D0); 0x83F8B0 converts three degree channels through 0xBB5280/0xBB5C90. The
