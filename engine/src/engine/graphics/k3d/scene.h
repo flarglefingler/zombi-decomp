@@ -328,6 +328,7 @@ struct Scene {
     size_t lightmapLists = 0;
     size_t instancesWithLightmap = 0;
     size_t bakeOnlyLights = 0;  // not live at runtime (Light::live)
+    size_t unrenderedLights = 0;  // their modifier doesn't render (the .lig header's bit 2): not registered
 };
 
 Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys);

@@ -533,11 +533,19 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             }
 
             // Every light component (0x63DB30 hands each component the object's state, and each
-            // light registers its own item): some objects carry two, such as the Safe House's
-            // objective placeholders (a green and a red spot)
+            // light registers its own item): some objects carry two. A light registers only while
+            // its modifier renders (0x63F550: +0xC & 8), which the object's init takes from its
+            // .lig header's bit 2 (vt+0x1C, 0x7592F0 -> 0x63EBC0): the Safe House's objective
+            // placeholders (a green and a red spot each) don't, nor 10 more live lights; the
+            // engine's world registers them when MDF_ControlRenderSet renders them
+            // (k3d/light_modifier.h)
             for (const res::Ref* lig : o.components(obj::kComponentLight)) {
                 if (hiddenAtLoad) break;
                 auto light = assets.light(lig->key);
+                if (light && !(light->header.flags & 4)) {
+                    scene.unrenderedLights++;
+                    continue;
+                }
                 if (light && !light->live()) scene.bakeOnlyLights++;
                 if (light && light->live()) {
                     SceneLight sl;

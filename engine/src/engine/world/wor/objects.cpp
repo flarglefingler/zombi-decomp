@@ -1379,11 +1379,14 @@ std::vector<k3d::LightItem> Objects::lightItems() const {
     for (const auto& o : objects_) {
         // Lights rendered from load are already in the scene's static light list. A level
         // light hidden at load is absent from that list, but OBJ_ControlRenderSet can register
-        // its modifier later (0x630B40 -> 0x63DB30 -> 0x759340). Take that registered item
+        // its modifier later (0x630B40 -> 0x63DB30 -> 0x759340), as MDF_ControlRenderSet can a
+        // light whose file doesn't render (0x752BE0 -> 0x6375C0). Take that registered item
         // through the same live visibility path as a duplicated object's light.
-        if (o->zd_level && (o->control & obj::kControlRenderInit)) continue;
+        const bool sceneLights = o->zd_level && (o->control & obj::kControlRenderInit);
         for (const auto& m : o->modifiers())
-            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()); l && l->registered()) items.push_back(l->item());
+            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get());
+                l && l->registered() && !(sceneLights && l->fileRendered()))
+                items.push_back(l->item());
     }
     return items;
 }

@@ -60,7 +60,7 @@ The opening is playable after 1–8 (with 9 for a real start; until then `--wog`
 3. The menu's new game / continue / difficulty pages (`0x101A16C0`, `0x101A79A0`) and the Survival start; the test of `gameover`.
 4. SCR mission paths beyond the verified Front Gates and stationary-world checks (package 12, T107–T109).
 5. `rabbids::ActivatorEvent` and the cinematics (package 10): Bink on PC, the RTC worlds.
-6. The objective placeholders' lights (scripts.md 5.3).
+6. (Answered 2026-10-15: the objective placeholders' lights don't render, scripts.md 5.3.)
 7. The new survivor's name, age and job draw (death.md 6).
 8. The bypass replay's details (`0x10248610`, `0x1024E330`, `0x1014D960`; scripts.md 3).
 9. The save payload's exact stream (saves.md 4; retail check 7).
