@@ -10,7 +10,6 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/shape_manager.h"
-#include "rabbids/managers/viewport_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/human_puppet.h"
@@ -137,21 +136,22 @@ u32 WeatherManager::cameraRainGroups() const {
 void WeatherManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
 
 void WeatherManager::zd_Reset() {
-    // 0x102B85C0: the weather returns dry at world reinit. The next MapOverwriter init may
-    // choose light or heavy for its world.
+    // 0x102B85C0: the weather returns dry at world reinit, forced to update once (+0xE3); the
+    // next MapOverwriter init may choose light or heavy for its world. The DRC camera gate goes
+    // off (0x102B8A60(0): its rain hidden), the lists are rebuilt as after a load (0x102B8750) and
+    // the visuals stop (0x102B8F00).
     target_ = previous_ = 0;
     value_ = lightAlpha_ = heavyAlpha_ = 0.0f;
     changed_ = active_ = outside_ = false;
-    insideValue_ = 0.0f;
-    coneValue_ = 0.0f;
+    lensLatch_ = lensLatched_ = zeroed_ = false;
+    insideValue_ = insideGoal_ = coneValue_ = coneGoal_ = 0.0f;
     onLensEmitterMask_ = 0;
+    // (+0x120 cleared; the host releases its path)
     if (shelterPath_) { shelterPath_->zd_Release(); shelterPath_ = nullptr; }
-    forceUpdate_ = true;  // +0xE3 = 1 in 0x102B85C0; first dry material pass
-    listsRebuild();
+    forceUpdate_ = true;
+    if (zd_OBJ* o = live(cameraRainDrc_)) o->zd_ControlRenderSet(false);
+    zd_AreaLoaded();
     deactivate();
-    for (zd_OBJRef* ref : {cameraRain_, cameraRainDrc_, onLens_})
-        if (zd_OBJ* o = live(ref)) o->zd_ControlRenderSet(false);
-    soundParamsUpdate();
 }
 
 void WeatherManager::zd_Init() {
@@ -164,6 +164,9 @@ void WeatherManager::zd_Init() {
         cameraRainDrc_ = g_AIFunctionTable->OBJ_ObjRefGet(o);
     if (zd_OBJ* o = onLensKey_ ? g_ai_EngineInterface->zd_LevelObjectGet(onLensKey_) : nullptr)
         onLens_ = g_AIFunctionTable->OBJ_ObjRefGet(o);
+    // [I, T106] The kit's camera objects render from load (control 0x10); the manager's first,
+    // forced update hides the cone (0x102B9BE0 at 0) and keeps the lens rendered. The host hides
+    // them as it materialises them, so a view whose AI doesn't update leaves them out.
     for (zd_OBJRef* ref : {cameraRain_, cameraRainDrc_, onLens_})
         if (zd_OBJ* o = live(ref)) o->zd_ControlRenderSet(false);
 }
@@ -180,19 +183,46 @@ void WeatherManager::listsRebuild() {
     }
 }
 
+void WeatherManager::zd_AreaLoaded() {
+    // 0x102B8750 (from 0x10284D70 after a streamed load, and from the reset): the lists rebuilt,
+    // the weather stopped over them (0x102B8F00, 0x102BACF0, 0x102BAB30) and, when it was
+    // raining, started again at the same state (+0xE5 cleared, 0x102B8BB0 while inactive) with
+    // nothing as the previous one
+    listsRebuild();
+    const i32 was = target_;
+    previous_ = was;
+    target_ = 0;
+    changed_ = true;
+    deactivate();
+    particlesSet();
+    broadcast();
+    if (!was) return;
+    changed_ = true;
+    zeroed_ = false;
+    previous_ = target_;
+    target_ = was == 1 ? 1 : 2;
+    if (!active_) {
+        active_ = true;
+        activate();
+    }
+    particlesSet();
+    broadcast();
+}
+
 void WeatherManager::activate() {
-    // 0x102B8BB0: the list-5 and list-6 visuals apply/render while rain is active.
+    // 0x102B8BB0: the list-5 visuals apply and render, unless the object has a class-86 splash
+    // modifier, and its particle systems select their light or heavy emitters (0x102B8E00); the
+    // list-6 visuals apply and render.
     for (size_t list = 0; list < lists_.size(); ++list)
         for (zd_OBJRef* r : lists_[list]) {
             zd_OBJ* o = live(r);
             if (!o) continue;
             const bool splash = list == 0 && g_AIFunctionTable->OBJ_MDFGet(o, 0x56, 0) != nullptr;
             forModifiers(o, [&](zd_MDF* m, i64 type) {
-                if (type == 3) {
-                    if (!splash) {
-                        g_AIFunctionTable->MDF_ControlApplySet(m, 1);
-                        g_AIFunctionTable->MDF_ControlRenderSet(m, 1);
-                    }
+                if (list == 0 && type == 10) particlesSelect(m);
+                if (type == 3 && !splash) {
+                    g_AIFunctionTable->MDF_ControlApplySet(m, 1);
+                    g_AIFunctionTable->MDF_ControlRenderSet(m, 1);
                 }
             });
         }
@@ -200,58 +230,78 @@ void WeatherManager::activate() {
 }
 
 void WeatherManager::deactivate() {
-    // 0x102B8F00: ordinary visual cards stop; custom bit 0x20 keeps a list-5
-    // visual on (the surface spawner). The list-6 visuals always stop.
+    // 0x102B8F00: +0xE2 cleared; the list-5 particle systems stop every emitter, and their visuals
+    // stop unless the object has a class-86 splash modifier or custom bit 0x20 (the surface
+    // spawner); the list-6 visuals always stop.
+    active_ = false;
     for (size_t list = 0; list < lists_.size(); ++list)
         for (zd_OBJRef* r : lists_[list]) {
             zd_OBJ* o = live(r);
             if (!o) continue;
             const bool splash = list == 0 && g_AIFunctionTable->OBJ_MDFGet(o, 0x56, 0) != nullptr;
             forModifiers(o, [&](zd_MDF* m, i64 type) {
-                if (type == 3 && !splash && (list == 1 || !(g_AIFunctionTable->OBJ_CustomBitsGet(o) & 0x20))) {
-                    g_AIFunctionTable->MDF_ControlApplySet(m, 0);
-                    g_AIFunctionTable->MDF_ControlRenderSet(m, 0);
-                }
-                if (type == 10) {
+                if (type == 10 && list == 0) {
                     const i64 n = g_AIFunctionTable->MDF_Geti(m, 0x32, 0);
                     for (i64 i = 0; i < n; ++i)
                         g_AIFunctionTable->MDF_Seti(m, 0x3A, i, 0);
                 }
+                if (type == 3 && !splash && (list == 1 || !(g_AIFunctionTable->OBJ_CustomBitsGet(o) & 0x20))) {
+                    g_AIFunctionTable->MDF_ControlApplySet(m, 0);
+                    g_AIFunctionTable->MDF_ControlRenderSet(m, 0);
+                }
             });
         }
-    active_ = false;
+}
+
+void WeatherManager::particlesSelect(zd_MDF* par) {
+    // 0x102B8E00: emitter ID 1 (PAR_SubFX_Geti key 0x3F, 0x84A030 -> +8) emits in light rain,
+    // ID 2 in heavy rain; the others are left alone.
+    const auto& ai = *g_AIFunctionTable;
+    const i64 n = ai.MDF_Geti(par, 0x32, 0);
+    for (i64 i = 0; i < n; ++i) {
+        const i64 sub = ai.MDF_Geti(par, 0x33, i);
+        const i64 id = ai.PAR_SubFX_Geti(sub, 0x3F, 0);
+        if (id == 1) ai.PAR_SubFX_Seti(sub, 0x3A, 0, target_ == 1 ? 1 : 0);
+        else if (id == 2) ai.PAR_SubFX_Seti(sub, 0x3A, 0, target_ == 2 ? 1 : 0);
+    }
 }
 
 void WeatherManager::particlesSet() {
-    // 0x102BACF0: sub-FX 1 belongs to light and 2 to heavy rain. 0x84A030
-    // key 0x3F returns the emitter's ID from +8.
+    // 0x102BACF0, at each state change: every emitter of the list-5 particle systems off when dry,
+    // only ID 1 in light rain, every ID but 1 in heavy rain.
     for (zd_OBJRef* r : lists_[0])
         forModifiers(live(r), [&](zd_MDF* m, i64 type) {
             if (type != 10) return;
             const i64 n = g_AIFunctionTable->MDF_Geti(m, 0x32, 0);
             for (i64 i = 0; i < n; ++i) {
                 const i64 sub = g_AIFunctionTable->MDF_Geti(m, 0x33, i);
-                if (!sub) continue;
-                const i64 id = g_AIFunctionTable->PAR_SubFX_Geti(sub, 0x3F, 0);
-                g_AIFunctionTable->PAR_SubFX_Seti(sub, 0x3A, 0, (target_ == id) ? 1 : 0);
+                bool on = false;
+                if (target_ == 1) on = g_AIFunctionTable->PAR_SubFX_Geti(sub, 0x3F, 0) == 1;
+                else if (target_ != 0) on = g_AIFunctionTable->PAR_SubFX_Geti(sub, 0x3F, 0) != 1;
+                g_AIFunctionTable->PAR_SubFX_Seti(sub, 0x3A, 0, on ? 1 : 0);
             }
         });
 }
 
 void WeatherManager::stateSet(i32 target) {
+    // Light and heavy (0x102B84C0 / 0x102B8470; the MapOverwriter's 0x102B8700 / 0x102B8570):
+    // the old state kept, changed, +0xE5 cleared, the visuals started while inactive. Stop
+    // (0x102B8510 / 0x102B91D0): the visuals stopped at once. Then 0x102BACF0 and 0x102BAB30.
     target = std::clamp(target, 0, 2);
     previous_ = target_;
     target_ = target;
     changed_ = true;
-    if (target_ && !active_) activate();
-    if (!target_) deactivate();
-    particlesSet();
-    // 0x102BAB30 reaches EnemyManager 0x10292900 before the player puppets.
-    if (EnemyManager* enemies = EnemyManager::instance()) {
-        if (previous_) enemies->weatherChannelSet(previous_, false);
-        if (target_) enemies->weatherChannelSet(target_, true);
+    if (target_) {
+        zeroed_ = false;
+        if (!active_) {
+            active_ = true;
+            activate();
+        }
+    } else {
+        deactivate();
     }
-    playerChannelsUpdate();  // 0x102BAB30
+    particlesSet();
+    broadcast();
 }
 
 void WeatherManager::shelterUpdate() {
@@ -261,8 +311,7 @@ void WeatherManager::shelterUpdate() {
     // the DLL's 0.05 horizontally and 1.5 vertically.
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
-    const ViewportManager* vm = ViewportManager::instance();
-    if (!player || !player->actor || !vm || !vm->views()[0].camera) return;
+    if (!player || !player->actor) return;
     outside_ = false;
     if (!shelterPath_ && g_navigation_Interface) shelterPath_ = g_navigation_Interface->zd_PathNew();
     if (shelterPath_) {
@@ -278,161 +327,248 @@ void WeatherManager::shelterUpdate() {
     }
 }
 
-void WeatherManager::playerChannelsUpdate() {
-    // 0x102BAB30 / 0x102B9220: clear the previous state's wet channel, then
-    // enable the target state's one only when the player is on the outdoor mesh.
+namespace {
+
+// The actor's puppet (+0xBC) and the main one it hands out (vt+0x94(0): itself in the campaign),
+// whose object's Shape_Manager (0x100717C0) takes the rain channels
+HumanPuppet* mainPuppet(PlayableActor* actor) {
+    HumanPuppet* p = actor ? actor->puppet() : nullptr;
+    return p ? dynamic_cast<HumanPuppet*>(p->puppetOfKind(0)) : nullptr;
+}
+
+Shape_Manager* mainShapes(PlayableActor* actor) {
+    HumanPuppet* p = mainPuppet(actor);
+    return p && p->object ? instanceOf<Shape_Manager>(p->object) : nullptr;
+}
+
+}  // namespace
+
+void WeatherManager::broadcast() {
+    // 0x102BAB30: the enemy manager's channel switch (0x10292900) for the old state's channel,
+    // off, and the new one's, on; then each active player (0x102DB610) whose main puppet's object
+    // has a Shape_Manager: the old channel off, and the held weapon dry (0x100E1EC0(0, 0)) when
+    // dry, else the new channel and the weapon wet as the player stands outside (+0xE0).
+    // [I] The rain effects of a third-person main puppet (0x102B7E50 -> 0x1007E9E0 /
+    // 0x1007E8C0: HumanPuppetThird's FX item 1) aren't mirrored (T191); the campaign's main
+    // puppet is the first-person one, which has none.
+    const i32 prev = previous_ == 1 || previous_ == 2 ? previous_ : 0;
+    const i32 next = target_ == 1 || target_ == 2 ? target_ : 0;
+    if (EnemyManager* enemies = EnemyManager::instance()) {
+        if (prev) enemies->weatherChannelSet(prev, false);
+        if (next) enemies->weatherChannelSet(next, true);
+    }
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
-    if (!actor) return;
-    actor->weatherWeaponSet(outside_, target_);  // 0x102B9220 -> 0x100E1EC0
-    for (int i = 0; i < 2; ++i) {
-        zd_OBJ* puppet = actor->puppetContextObject(i);
-        Shape_Manager* shape = puppet ? instanceOf<Shape_Manager>(puppet) : nullptr;
-        if (!shape) continue;
-        if (previous_) shape->channelSet(previous_, false, 0x7F);
-        if (target_) shape->channelSet(target_, outside_, 0x7F);
+    Shape_Manager* shapes = mainShapes(actor);
+    if (!shapes) return;
+    if (prev) shapes->channelSet(prev, false, 0x7F);
+    if (!next) {
+        actor->weatherWeaponSet(false, 0);
+        return;
     }
+    shapes->channelSet(next, outside_, 0x7F);
+    actor->weatherWeaponSet(outside_, next);
+}
+
+void WeatherManager::playersExposure(bool exposed, i32 channel) {
+    // 0x102B9220 while it rains, each active player with a main puppet: under cover the held
+    // weapon dry (0x100E1EC0(0, 0)) and the channel off; outside the weapon wet
+    // (0x100E1EC0(1, channel)) and the channel on (0x1027B550 on its Shape_Manager). [I] A
+    // third-person main puppet's FX item 1 (0x1007EAB0(1) / 0x1007E9E0(1), 0x1007E8C0) isn't
+    // mirrored (broadcast).
+    const PlayerManager* pm = PlayerManager::instance();
+    const zd_Player* player = pm ? pm->player(0) : nullptr;
+    PlayableActor* actor = player ? player->actor : nullptr;
+    if (!mainPuppet(actor) || !channel) return;
+    actor->weatherWeaponSet(exposed, exposed ? channel : 0);
+    if (Shape_Manager* shapes = mainShapes(actor)) shapes->channelSet(channel, exposed, 0x7F);
 }
 
 void WeatherManager::insideMaterialsUpdate(f32 dt) {
-    // 0x102B9F80 / 0x102B9220: inside-view objects fade opposite the exposed
-    // cone. The kit supplies separate in/out rates, and the same two .mta curves.
-    const f32 goal = target_ && !outside_ ? value_ : 0.0f;
+    // 0x102B9F80: the inside-view objects' value (+0x114) blends to its goal (+0x118) at the
+    // kit's in rate under cover, out rate outside, snaps within 0.1, clamps to 0..2, and drives
+    // the list-6 objects' light and heavy layers through the same two .mta curves.
     const f32 rate = outside_ ? insideBlendOut_ : insideBlendIn_;
-    insideValue_ = std::clamp(g_AIFunctionTable->MTH_FloatBlend(insideValue_, goal, rate * dt), 0.0f, 2.0f);
-    if (std::fabs(insideValue_ - goal) <= 0.1f) insideValue_ = goal;
+    insideValue_ = g_AIFunctionTable->MTH_FloatBlend(insideValue_, insideGoal_, rate * dt);
+    if (std::fabs(insideValue_ - insideGoal_) <= 0.1f) insideValue_ = insideGoal_;
+    insideValue_ = std::clamp(insideValue_, 0.0f, 2.0f);
     const f32 light = evalCurve(insideAlpha_[0], insideValue_, 0.0f);
     const f32 heavy = evalCurve(insideAlpha_[1], insideValue_, 0.0f);
     for (zd_OBJRef* r : lists_[1]) materialSet(live(r), light, heavy);
 }
 
-void WeatherManager::cameraUpdate(f32 dt) {
-    // 0x102B96F0: camera rain takes the active player's camera position, but
-    // its axes come from the actor, not from the camera. Motion tilts the
-    // actor's banking about banking x velocity by the kit's angle curve.
-    const ViewportManager* vm = ViewportManager::instance();
-    CAM_BaseCamera* camera = vm ? vm->views()[0].camera : nullptr;
-    zd_OBJ* view = camera ? camera->viewObject() : nullptr;
+void WeatherManager::coneUpdate(f32 dt) {
+    // 0x102B9BE0: the camera cone's value (+0x104) blends to its goal (+0x108) at the kit's in
+    // rate under cover, out rate outside, snaps within 0.1 and clamps to 0..2; the cone renders
+    // from above 0 and hides at 0, and its first visual's light and heavy layers take the cone
+    // curves (+0x50/+0x58). [I, T106] The DRC cone (+0x68, its gate +0x11C) isn't mirrored yet.
     zd_OBJ* rain = live(cameraRain_);
-    if (!view || !rain) return;
-    const core::Vec3 pos = view->zd_PosGet();
-    rain->zd_PosSet(&pos);
+    zd_MDF* visual = rain ? g_AIFunctionTable->OBJ_MDFGet(rain, 3, 0) : nullptr;
+    if (!visual) return;
+    const f32 rate = outside_ ? coneBlendOut_ : coneBlendIn_;
+    coneValue_ = g_AIFunctionTable->MTH_FloatBlend(coneValue_, coneGoal_, rate * dt);
+    if (std::fabs(coneValue_ - coneGoal_) <= 0.1f) coneValue_ = coneGoal_;
+    coneValue_ = std::clamp(coneValue_, 0.0f, 2.0f);
+    const f32 light = evalCurve(coneAlpha_[0], coneValue_, 0.0f), heavy = evalCurve(coneAlpha_[1], coneValue_, 0.0f);
+    if (coneValue_ > 0.0f && !g_AIFunctionTable->OBJ_IsRender(rain)) rain->zd_ControlRenderSet(true);
+    if (coneValue_ == 0.0f && g_AIFunctionTable->OBJ_IsRender(rain)) rain->zd_ControlRenderSet(false);
+    visualMaterialSet(visual, light, heavy);
+}
+
+void WeatherManager::cameraPlace() {
+    // 0x102B96F0, with an active player (0x102DBCF0(0)): the cone at the view of the player's camera
+    // slot 0 (+0x38: vt+0x54's object, vt+0x18), the player's own camera even while an application's
+    // (slot 1) holds the TV's view; its banking the actor's object's (vt+0x34), turned about
+    // velocity x banking by the kit's angle curve at the actor's speed over its maximum (vt+0x6C /
+    // vt+0x64) while the actor moves (vt+0x70); its sight its own (vt+0x2C), set again with the
+    // banking (vt+0x38). A velocity along the banking leaves it as it is (both tests compare with
+    // 1e-7).
+    zd_OBJ* rain = live(cameraRain_);
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
-    const PlayableActor* actor = player ? player->actor : nullptr;
-    if (actor && actor->object) {
-        core::Vec3 bank = actor->object->zd_BankingGet();
-        const core::Vec3 sight = actor->object->zd_SightGet();
-        const core::Vec3 velocity = actor->velocity();  // actor vt+0x70
-        const core::Vec3 axis = core::cross(bank, velocity);
-        if (core::length(velocity) > 1e-7f && core::length(axis) > 1e-7f) {
-            const HumanPuppet* puppet = actor->puppet();
-            const f32 max = puppet ? puppet->maxSpeed() : 0.0f;  // vt+0x64 -> puppet +0xA4
-            const f32 speed = puppet ? puppet->animationSpeed() : 0.0f;  // vt+0x6C -> +0xAC
-            const f32 angle = evalCurve(cameraAngle_, max != 0.0f ? speed / max : 0.0f, 0.0f)
-                            * 0.017453292f;
-            const core::Vec3 n = core::normalize(axis);
-            const f32 c = std::cos(angle), s = std::sin(angle);
-            bank = bank * c + core::cross(n, bank) * s + n * (core::dot(n, bank) * (1.0f - c));
-        }
-        rain->zd_BankingSightSet(&bank, &sight);  // actor +0x44's object, vt+0x38
+    if (!rain || !player) return;
+    CAM_BaseCamera* camera = player->cameras[0];
+    zd_OBJ* view = camera ? camera->viewObject() : nullptr;
+    PlayableActor* actor = player->actor;
+    if (view) {
+        const core::Vec3 pos = view->zd_PosGet();
+        rain->zd_PosSet(&pos);
+    } else {
+        // FUN_1019A150: the actor's object's position, or the origin
+        const core::Vec3 pos = actor && actor->object ? actor->object->zd_PosGet() : core::Vec3{};
+        rain->zd_PosSet(&pos);
     }
-    // 0x102B9220 sets +0x108 to the weather value only on the exposed layer;
-    // 0x102B9BE0 blends +0x104 and drives its two material groups.
-    const f32 goal = outside_ ? value_ : 0.0f;
-    const f32 rate = outside_ ? coneBlendOut_ : coneBlendIn_;
-    coneValue_ = std::clamp(g_AIFunctionTable->MTH_FloatBlend(coneValue_, goal, rate * dt), 0.0f, 2.0f);
-    if (std::fabs(coneValue_ - goal) <= 0.1f) coneValue_ = goal;
-    rain->zd_ControlRenderSet(coneValue_ > 0.0f);
-    materialSet(rain, evalCurve(coneAlpha_[0], coneValue_, 0.0f),
-                evalCurve(coneAlpha_[1], coneValue_, 0.0f));
+    if (!actor || !actor->object) return;
+    const core::Vec3 velocity = actor->velocity();  // actor vt+0x70
+    const core::Vec3 bank = actor->object->zd_BankingGet();
+    const core::Vec3 sight = rain->zd_SightGet();
+    auto nonzero = [](core::Vec3 v) { return std::fabs(v.x) > 1e-7f || std::fabs(v.y) > 1e-7f || std::fabs(v.z) > 1e-7f; };
+    if (!nonzero(velocity)) {
+        rain->zd_BankingSightSet(&bank, &sight);
+        return;
+    }
+    const HumanPuppet* puppet = actor->puppet();
+    const f32 max = puppet ? puppet->maxSpeed() : 0.0f;          // vt+0x64 -> puppet +0xA4
+    const f32 speed = puppet ? puppet->animationSpeed() : 0.0f;  // vt+0x6C -> puppet +0xAC
+    const f32 angle = evalCurve(cameraAngle_, speed / max, 0.0f) * 0.017453292f;
+    const core::Vec3 axis = core::cross(velocity, bank);
+    if (!nonzero(axis)) return;
+    // 0x10301500: the banking turned about the axis by the angle (right-handed)
+    const core::Vec3 n = core::normalize(axis);
+    const f32 c = std::cos(angle), s = std::sin(angle);
+    const core::Vec3 along = n * core::dot(n, bank), across = bank - along;
+    const core::Vec3 turned = along + across * c + core::cross(n, across) * s;
+    rain->zd_BankingSightSet(&turned, &sight);
 }
 
 void WeatherManager::onLensUpdate() {
-    // 0x102BA5F0: the six .par sub-FX IDs are (light: look/run/other,
-    // heavy: look/run/other). The signed angle uses the actor's sight, the
-    // puppet's look and its object's X axis (vt+0xF8 -> OBJ vt+0x24).
+    // 0x102BA5F0, with the lens object's particle systems and an active player's actor: the lens
+    // 0.15 m along the puppet's look (vt+0xFC) from its cached head position (actor vt+0x5C ->
+    // puppet vt+0xF0: the head frame's translation), turned to the look and its up (vt+0x100),
+    // parented to the view of the actor's player's camera slot 0 (+0x328's +0x38, vt+0x54) and
+    // rendered. Its six emitters (MDF_Geti 0x34 by ID, 0x75A0A0)
+    // are (light: look/run/other, heavy: look/run/other); outside, the rain's run (behaviour 0x2D)
+    // or the signed angle (0x10300540) between the main puppet's sight and the look, about the
+    // puppet's X axis (vt+0xF8 -> OBJ vt+0x24), against m_OnLens_Angle picks one, under cover none.
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* lens = live(onLens_);
-    const ViewportManager* vm = ViewportManager::instance();
-    CAM_BaseCamera* camera = vm ? vm->views()[0].camera : nullptr;
-    zd_OBJ* view = camera ? camera->viewObject() : nullptr;
+    const i64 count = lens ? ai.OBJ_MdfCountGetByType(lens, 10) : 0;
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
-    HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
-    if (!lens || !view || !actor || !puppet || !puppet->object) return;
-
-    const core::Vec3 look = puppet->look();
-    const core::Vec3 up = puppet->lookUp();
-    const core::Vec3 p = view->zd_PosGet();
-    const core::Vec3 at = p + look * 0.15f;
+    if (!lens || count <= 0 || !actor || !actor->object) return;
+    HumanPuppet* puppet = actor->puppet();
+    const core::Vec3 look = puppet ? puppet->look() : actor->object->zd_SightGet();
+    core::Vec3 eye;
+    if (puppet) {
+        const core::Mat4& h = puppet->headFrameCached();
+        eye = {h.at(0, 3), h.at(1, 3), h.at(2, 3)};
+    } else {
+        eye = actor->object->zd_PosGet();
+    }
+    const core::Vec3 at = eye + look * 0.15f;
     lens->zd_PosSet(&at);
+    const core::Vec3 up = puppet ? puppet->lookUp() : actor->object->zd_BankingGet();
     lens->zd_SightBankingSet(&look, &up);
-    if (ai.OBJ_HieGetFather(lens) != view) ai.OBJ_HieSetFather(lens, view);
+    CAM_BaseCamera* camera = actor->player() ? actor->player()->cameras[0] : nullptr;
+    if (zd_OBJ* view = camera ? camera->viewObject() : nullptr) ai.OBJ_HieSetFather(lens, view);
     if (!ai.OBJ_IsRender(lens)) lens->zd_ControlRenderSet(true);
 
     i32 id = 0;
-    if (outside_ && target_) {
-        const core::Vec3 sight = actor->object->zd_SightGet();
+    Puppet* main = puppet ? puppet->puppetOfKind(0) : nullptr;
+    if (main && outside_ && main->object) {
+        const core::Vec3 sight = main->object->zd_SightGet();
         const core::Vec3 right = puppet->object->zd_XAxisGet();
-        const f32 d = std::clamp(core::dot(core::normalize(sight), core::normalize(look)), -1.0f, 1.0f);
+        // 0x10300540: acos of the clamped normalised dot (0 for a zero vector), negative when
+        // the X axis and sight x look point apart
+        const f32 len2 = core::dot(sight, sight) * core::dot(look, look);
+        const f32 d = std::clamp(len2 > 0.0f ? core::dot(sight, look) / std::sqrt(len2) : 0.0f, -1.0f, 1.0f);
         f32 angle = std::acos(d);
         if (core::dot(right, core::cross(sight, look)) < 0.0f) angle = -angle;
-        id = (target_ - 1) * 3 + (actor->isRunning(0x2D) ? 2 :
-             angle <= onLensAngle_ * 0.017453292f ? 1 : 3);
+        const bool running = actor->isRunning(0x2D);
+        const bool ahead = angle <= onLensAngle_ * 0.017453292f;
+        if (target_ == 1 || target_ == 2) {
+            id = (target_ - 1) * 3 + (running ? 2 : ahead ? 1 : 3);
+            if (!running) {
+                if (ahead && lensLatch_) lensLatch_ = false, lensLatched_ = true;  // +0xE4 -> +0xE6
+                if (!ahead) lensLatch_ = true;
+            }
+        }
     }
     onLensEmitterMask_ = 0;
-    const i64 count = ai.OBJ_MdfCountGetByType(lens, 10);
     for (i64 rank = 0; rank < count; ++rank) {
         zd_MDF* par = ai.OBJ_MDFGet(lens, 10, rank);
-        if (!par) continue;
-        // 0x102BA5F0 asks MDF_Geti(0x34, ID), not the PAR slot index; the
-        // engine's 0x75A0A0 finds the first matching emitter by its +8 ID.
+        if (!par || !main) continue;
         for (i64 emitter = 1; emitter <= 6; ++emitter) {
             const i64 sub = ai.MDF_Geti(par, 0x34, emitter);
-            if (sub) {
-                ai.PAR_SubFX_Seti(sub, 0x3A, 0, emitter == id ? 1 : 0);
-                if (ai.PAR_SubFX_Geti(sub, 0xD, 0)) onLensEmitterMask_ |= 1u << emitter;
+            if (!sub) continue;
+            ai.PAR_SubFX_Seti(sub, 0x3A, 0, emitter == id ? 1 : 0);
+            if (ai.PAR_SubFX_Geti(sub, 0xD, 0)) onLensEmitterMask_ |= 1u << emitter;
+        }
+    }
+}
+
+void WeatherManager::visualMaterialSet(zd_MDF* visual, f32 light, f32 heavy) {
+    // 0x102BA240 on each of a visual's material instances: a level whose material-animation custom
+    // bits have 1 (light) is switched off at a light value of at most 1e-7, on above it while the
+    // target is below 2 (left alone in heavy rain), and takes the value as its opacity
+    // (MATANIM_SetFloat 0x10006) unless its class is K3D_material_Refraction; bit 2 (heavy) the
+    // same with the heavy value, switched on while the target is above 1.
+    const auto& ai = *g_AIFunctionTable;
+    zd_MAT* material = visual ? ai.VIS_MaterialGet(visual) : nullptr;
+    if (!material) return;
+    const i64 subs = ai.MAT_SubCountGet(material);
+    for (i64 sub = 0; sub < subs; ++sub) {
+        const i64 inst = ai.MATANIM_CreateInstanceAnim(visual, sub);
+        if (!inst) continue;
+        const i64 levels = ai.MATANIM_GetInt(inst, 0, 0x10000002);
+        for (i64 level = 0; level < levels; ++level) {
+            if (ai.MATANIM_CustomBitsGet(visual, sub, level) & 1) {
+                if (!(std::fabs(light) > 1e-7f)) ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 0);
+                else if (target_ < 2) ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 1);
+                if (!ai.MATANIM_TestType(inst, level, "K3D_material_Refraction"))
+                    ai.MATANIM_SetFloat(inst, level, 0x10006, light);
+            }
+            if (ai.MATANIM_CustomBitsGet(visual, sub, level) & 2) {
+                if (!(std::fabs(heavy) > 1e-7f)) ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 0);
+                else if (target_ > 1) ai.MATANIM_SetInt(inst, i32(level), 0x10000001, 1);
+                if (!ai.MATANIM_TestType(inst, level, "K3D_material_Refraction"))
+                    ai.MATANIM_SetFloat(inst, level, 0x10006, heavy);
             }
         }
     }
 }
 
 void WeatherManager::materialSet(zd_OBJ* object, f32 light, f32 heavy) {
-    // 0x102BA240: the instance's group bit 1/2 selects the rain layer; Refraction
-    // has no opacity write. The level's .mta values come from the shipped curves.
-    const auto& ai = *g_AIFunctionTable;
+    // 0x102BA420 / 0x102B9F80: each of an object's visuals (class 3)
     forModifiers(object, [&](zd_MDF* m, i64 type) {
-        if (type != 3) return;
-        zd_MAT* material = ai.VIS_MaterialGet(m);
-        if (!material) return;
-        const i64 subs = ai.MAT_SubCountGet(material);
-        for (i64 sub = 0; sub < subs; ++sub) {
-            const i64 inst = ai.MATANIM_CreateInstanceAnim(m, sub);
-            if (!inst) continue;
-            const i64 levels = ai.MATANIM_GetInt(inst, 0, 0x10000002);
-            for (i64 level = 0; level < levels; ++level) {
-                const i64 group = ai.MATANIM_CustomBitsGet(m, sub, level);
-                if (group & 1) {
-                    if (std::fabs(light) < 1e-7f || target_ < 2)
-                        ai.MATANIM_SetInt(inst, i32(level), 0x10000001, std::fabs(light) >= 1e-7f ? 1 : 0);
-                    if (!ai.MATANIM_TestType(inst, level, "K3D_material_Refraction"))
-                        ai.MATANIM_SetFloat(inst, level, 0x10006, light);
-                }
-                if (group & 2) {
-                    if (std::fabs(heavy) < 1e-7f || target_ > 1)
-                        ai.MATANIM_SetInt(inst, i32(level), 0x10000001, std::fabs(heavy) >= 1e-7f ? 1 : 0);
-                    if (!ai.MATANIM_TestType(inst, level, "K3D_material_Refraction"))
-                        ai.MATANIM_SetFloat(inst, level, 0x10006, heavy);
-                }
-            }
-        }
+        if (type == 3) visualMaterialSet(m, light, heavy);
     });
 }
 
 void WeatherManager::materialsUpdate() {
+    // 0x102BA420: the list-5 objects' layers at the object curves' alphas (+0xEC, +0xF0)
     for (zd_OBJRef* r : lists_[0]) materialSet(live(r), lightAlpha_, heavyAlpha_);
 }
 
@@ -496,13 +632,30 @@ void WeatherManager::update(f32 dt) {
     }
     if (value_ == goal) changed_ = false;
     shelterUpdate();
-    // 0x102B9220 reapplies the player's outdoor state every update, including
-    // after a Shape_Manager has built its channel map in this same frame.
-    if (target_) playerChannelsUpdate();
-    insideMaterialsUpdate(dt);
-    cameraUpdate(dt);
-    onLensUpdate();
     soundParamsUpdate();
+    // The cone and the inside objects blend towards the goals the last update left them
+    if (coneValue_ != coneGoal_ || forceUpdate_) coneUpdate(dt);
+    if (insideValue_ != insideGoal_ || forceUpdate_) insideMaterialsUpdate(dt);
+    if (target_ < 1) {
+        coneGoal_ = value_;  // dry: the cone follows the fading value, wherever the player is
+    } else {
+        const i32 channel = target_ == 1 || target_ == 2 ? target_ : 0;
+        if (!outside_) {
+            insideGoal_ = value_;
+            coneGoal_ = 0.0f;
+        } else {
+            coneGoal_ = value_;
+            insideGoal_ = 0.0f;
+        }
+        playersExposure(outside_, channel);
+    }
+    cameraPlace();
+    onLensUpdate();
+    // The dry fade's end stops the visuals once (+0xE5)
+    if (target_ == 0 && value_ == 0.0f && !zeroed_) {
+        zeroed_ = true;
+        deactivate();
+    }
     forceUpdate_ = false;  // end of 0x102B9220
 }
 

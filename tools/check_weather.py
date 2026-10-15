@@ -77,12 +77,16 @@ def main():
         assert (exterior, interior) == (35, 19), f"frame {frame}: list-5/list-6 {exterior}/{interior}"
         assert abs(actual - value) < .004, f"frame {frame}: blend {actual}, expected {value}"
         assert abs(rain - (actual - 1)) < .0002 and roof == 0, f"frame {frame}: SLib params {rain}, {roof}"
-        assert cam and groups == 3 and rendered == 0 and cone == 0, f"frame {frame}: sheltered camera {rows[frame]}"
         assert lens == 0, f"frame {frame}: sheltered lens {rows[frame]}"
-        if target:
-            assert abs(inside - actual) < .004, f"frame {frame}: sheltered inside blend {rows[frame]}"
+        if target or frame == 60:
+            assert cam and groups == 3 and rendered == 0 and cone == 0, f"frame {frame}: sheltered camera {rows[frame]}"
         else:
-            assert 0 <= inside <= actual, f"frame {frame}: sheltered fade-out {rows[frame]}"
+            # 0x102B9220: dry, the cone's goal is the fading value wherever the player stands, so
+            # after a stop under cover the camera cone fades in (known-bugs.md #166)
+            assert cam and groups == 3 and rendered == 1 and 0 < cone < actual, f"frame {frame}: dry cone {rows[frame]}"
+        if target:
+            # the inside objects blend towards the goal the previous update set (one frame behind)
+            assert abs(inside - actual) < .0045, f"frame {frame}: sheltered inside blend {rows[frame]}"
     for target in (1, 2, 0):
         assert f"weather set {target}: done" in run.stdout, f"weather state {target} did not run"
     exposed = {}

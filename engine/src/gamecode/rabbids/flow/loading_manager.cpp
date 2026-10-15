@@ -2,6 +2,7 @@
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/weather_manager.h"
 
 namespace rabbids {
 
@@ -172,7 +173,9 @@ void LoadingManager::step(bool hold) {
                 g_AIFunctionTable->WOR_Reinit();
                 return;
             }
-            // 0x10284D70: three managers' (0x102B8750, 0x10292A50, 0x102BFD80) [I] not mirrored
+            // 0x10284D70: the weather's lists rebuilt over the new area and its state applied again
+            // (0x102B8750); [I] the enemy manager's list 7 (0x10292A50) and 0x102BFD80 not mirrored (T191)
+            if (WeatherManager* weather = WeatherManager::instance()) weather->zd_AreaLoaded();
         }
     }
 }

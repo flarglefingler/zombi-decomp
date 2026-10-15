@@ -75,8 +75,8 @@ void CharacterVFX::init(Puppet* puppet) {
 
 zd_OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse) {
     // 0x10269EA0: copy the reflected particle template and link it to the
-    // shoulder or head bone. The second shoulder's link offset is a 180° turn
-    // around local Y (0x1000C8C0 followed by sin/cos of pi).
+    // shoulder or head bone. The first-made shoulder's (0xF60647E5) link offset is the identity
+    // (0x1000C8C0 of DAT_1035C090) with its Y and Z rows turned by pi about X: diag(1, -1, -1).
     if (!key || !table_) return nullptr;
     const auto& ai = *g_AIFunctionTable;
     zd_OBJ* model = g_ai_EngineInterface->zd_ObjectGet(key);
@@ -88,7 +88,7 @@ zd_OBJRef* CharacterVFX::rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse)
     link = i32(ai.TBL_LinkCreate(table_, i64(u64(bone)), fx));
     if (reverse && link != -1) {
         core::Mat4 offset = core::Mat4::identity();
-        offset.m[0] = -1.0f;
+        offset.m[5] = -1.0f;
         offset.m[10] = -1.0f;
         ai.TBL_LinkOffsetSet(table_, link, &offset);
     }
