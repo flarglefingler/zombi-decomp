@@ -157,6 +157,9 @@ RENDERS=(
   "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
   "scanner_pad_turn_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;40~c;10~c~40,0;60~c"
+  # the supermarket Prepper door's red lamp while the scanner hacks it (rabbids::SynchronizedBlink, docs/gameplay/
+  # scanner.md 5): the camera beside it at the blink's dark end
+  "door_hack_blink_tv||--wog M02_SupermarketSAS1 --play --play-torch-full --play-teleport 0.3,-130.0,61.0,-4.2,90 --play-drc-level 2 --play-input 60~.;40~c;3~c~0,-10;91~c --play-camera -129.5,63.2,-2.1,90,-10"
   "inventory_loot_popup||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 30~.;40~E;20~."
   "inventory_pickup_highlight||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~."
   "inventory_pickup_gone||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-profile rebirth --play-input 20~.~0,10;10~.;40~E;30~."
@@ -203,6 +206,9 @@ RENDERS=(
   # hang from their hooks' keyframed bodies by the joints other objects' files name, 0x7C2DA0)
   "strip_curtain_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-torch-full --play-start 184.663,179.654,2.179,15.4 --play-input 30~.;90~W;5~. --play-camera 183.9,179.45,3.9,15.4,-5"
   "freezer_carcass_swing||--wog M08_SupermarketEXTtoSupermarketIN --play --play-torch-full --play-start 203.418,187.850,2.180,121.5 --play-input 30~.;90~W;10~. --play-camera 203.9,187.0,4.0,121.5,0"
+  # the freezer's flickering spot (LGT_OMNI_9($E0), a rabbids::SynchronizedBlink's light) at a dip of its
+  # curve: its multiplier 1.15 of the .lig's 1.8 (docs/formats/lighting.md, The light modifier)
+  "freezer_light_flicker||--wog M08_SupermarketEXTtoSupermarketIN --play --play-torch-full --play-start 203.418,187.850,2.180,121.5 --play-input 48~."
   "zombie_finish_blow||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-zpaf 0x100032,95,6,6,3,2.5,3 --play-input 440~.;90~W;5~.;40~LMB;35~."
   "zombie_half_head||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;98~RMB;80~."
   "zombie_head_off||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,5.0,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;130~."
@@ -488,6 +494,8 @@ TEXTS=(
   "scanner_pickup|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --give-item 520,1,30 --input 100~.;10~.~0,10;10~.;40~c;4~c~0,10;106~c;60~. --every 60 --scanner --hud"
   "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
+  # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)
+  "door_hack_blink|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;100~. --every 120 --scanner --seq --sound"
   "pistol_zoom|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;40~. --every 2 --melee --sound"
   "pistol_recoil|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"
   "physics_rays|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"

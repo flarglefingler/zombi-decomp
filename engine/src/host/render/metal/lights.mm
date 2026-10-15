@@ -280,6 +280,28 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
     return fl;
 }
 
+// A scene light's multiplier changed by its level object's light modifier (MDF_Setf 1, 0x7E8750 ->
+// 0x505220: the render side's +0xB0): its colour (makeLight's |multiplier|), its subtractive bit
+// and its shaft's colour follow. The view's collection tests it again (setObjectPlacements). [I] A
+// light too dark at load isn't in the list, and an environment light keeps its colour (T167).
+void Renderer::Impl::staticLightMultiplierSet(size_t index, f32 multiplier) {
+    LightSource& src = lightSources[index];
+    if (src.multiplier == multiplier) return;
+    src.multiplier = multiplier;
+    GpuLight& g = lights[index];
+    if (g.misc[0] != u32(k3d::LightType::Omni) && g.misc[0] != u32(k3d::LightType::Spot)) return;
+    const f32 intensity = std::fabs(multiplier);
+    g.color[0] = src.rgb.x * intensity;
+    g.color[1] = src.rgb.y * intensity;
+    g.color[2] = src.rgb.z * intensity;
+    g.misc[3] = multiplier < 0 ? 1 : 0;
+    if (g.misc[2] > 0 && g.misc[2] <= shadowJobs.size()) {
+        ShadowJob& s = shadowJobs[g.misc[2] - 1];
+        if (s.shaft >= 0)
+            for (int i = 0; i < 4; i++) s.shaftColor[i] = s.shaftPerMultiplier[i] * intensity;
+    }
+}
+
 // Whether the view's collection takes a light (0x4A93C0 -> 0x505630): with render mask 0x4000
 // for the deferred list or 0x8000 for the forward list, and only when it's bright enough, the
 // colour's luminance x |multiplier| >= 1/255 (0x506EB0). A light driven to 0 costs nothing, not
@@ -300,6 +322,8 @@ void Renderer::Impl::recordLight(const k3d::SceneLight& sl, const k3d::Light& l)
     lightSectors.back() = sl.sectors;
     lightObjects.resize(lights.size(), 0);
     lightObjects.back() = sl.objectKey;
+    lightSources.resize(lights.size());
+    lightSources.back() = {sl.ligKey, l.rgb(), l.multiplier};
     lightBounds.resize(lights.size());
     if (l.type == k3d::LightType::Spot) {
         lightBounds.back() = coneBounds(sl.position, sl.direction, l.farRadius, l.bigAlpha);
@@ -370,6 +394,7 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
             ShadowJob& s = shadowJobs.back();
             s.shaftColor[0] = c.x * k, s.shaftColor[1] = c.y * k, s.shaftColor[2] = c.z * k;
             s.shaftColor[3] = f32(l.color >> 24) / 255.0f * k;
+            for (int i = 0; i < 4; i++) s.shaftPerMultiplier[i] = s.shaftColor[i] / std::fabs(l.multiplier);
             s.shaft = i32(shaftJobs.size());
             j.misc[0] = u32(shadowJobs.size() - 1);
             // The shape texture (+0xD4, samp_Attenuation) picks the variant without NO_SHAPE,
@@ -420,6 +445,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     lightBounds.clear();
     lightSectors.clear();
     lightObjects.clear();
+    lightSources.clear();
     shaftJobs.clear();
     shaftShapes.clear();
     shaftMods.clear();
@@ -485,6 +511,7 @@ void Renderer::Impl::collectLightItems() {
     lightBounds.resize(sceneLights.lights);
     lightSectors.resize(sceneLights.lights);
     lightObjects.resize(sceneLights.lights);
+    lightSources.resize(sceneLights.lights);
     shadowJobs.resize(sceneLights.shadowJobs);
     spotMasks.resize(sceneLights.spotMasks);
     shaftJobs.resize(sceneLights.shaftJobs);

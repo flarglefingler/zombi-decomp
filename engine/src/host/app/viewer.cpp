@@ -799,6 +799,8 @@ int main(int argc, char** argv) {
     bool frontEndPlayStalls = false;    // --front-end-play-stalls: the frames whose update took over 250 ms
     bool frontEndPlayAsync = false;     // --front-end-play-async: the live window's worker loads (timing varies)
     bool frontEndPlaySounds = false;    // --front-end-play-sounds: the sounds the gamecode starts
+    bool frontEndPlayFire = false;      // --front-end-play-fire: the FIRe events the gamecode sends
+    bool frontEndPlayWallDt = false;    // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
     core::Vec3 frontEndPointer{0.5f, 0.5f, 0};  // normalized pointer for the menu capture fixture
     bool allSlots = false;
     bool listWogs = false;
@@ -870,6 +872,8 @@ int main(int argc, char** argv) {
         else if (a == "--front-end-play-stalls") frontEndPlayStalls = true;
         else if (a == "--front-end-play-async") frontEndPlayAsync = true;
         else if (a == "--front-end-play-sounds") frontEndPlaySounds = true;
+        else if (a == "--front-end-play-fire") frontEndPlayFire = true;
+        else if (a == "--front-end-play-wall-dt") frontEndPlayWallDt = true;
         else if (a == "--front-end-pointer") {
             if (std::sscanf(value().c_str(), "%f,%f", &frontEndPointer.x, &frontEndPointer.y) != 2 ||
                 !(frontEndPointer.x >= 0 && frontEndPointer.x <= 1 &&
@@ -1638,7 +1642,8 @@ int main(int argc, char** argv) {
             LOG_ERROR("--front-end-play: %s", e.what());
             return 2;
         }
-        const f32 dt = frontEndPlayDt;
+        f32 dt = frontEndPlayDt;
+        auto lastFrame = std::chrono::steady_clock::now();
         // FIRe's getTimer from the engine's clock, as the other offscreen runs, so the movies' tweens
         // repeat (T33); with the worker's loads (--front-end-play-async) the wall clock's, as the window
         if (!frontEndPlayAsync) playState.player->fireUseEngineClock(true);
@@ -1647,7 +1652,15 @@ int main(int argc, char** argv) {
         u32 previousLevel = playState.player->levelState();
         std::setvbuf(stdout, nullptr, _IOLBF, 0);  // (its lines in order with the logs')
         const std::filesystem::path shot(screenshot);
-        for (u32 frame = 1; frame <= inputs.size(); ++frame) {
+        u32 frame = 0;
+        if (frontEndPlayFire)
+            playState.player->setFireEventLog(
+                [&frame](u32 player, const std::string& name, const std::vector<std::string>& args, bool sent) {
+                    std::printf("front-end-play frame %u fire %u %s%s", frame, player, name.c_str(), sent ? "" : " (no movie)");
+                    for (const std::string& x : args) std::printf(" |%s", x.c_str());
+                    std::printf("\n");
+                });
+        for (frame = 1; frame <= inputs.size(); ++frame) {
             const io::Input& s = inputs[frame - 1];
             platform::Input in;
             for (size_t k = 0; k < 256; ++k) in.vk[k] = s.vk[k];
@@ -1660,6 +1673,11 @@ int main(int argc, char** argv) {
             for (int k = 0; k < 4; ++k) in.pads[k] = s.pads[k];
             in.windowActive = s.windowActive;
             const auto updateStart = std::chrono::steady_clock::now();
+            if (frontEndPlayWallDt) {  // (the window's: the time since the last frame, 0 on the first)
+                const auto now = std::chrono::steady_clock::now();
+                dt = frame == 1 ? 0.0f : f32(std::chrono::duration<double>(now - lastFrame).count());
+                lastFrame = now;
+            }
             viewer.update(dt, in);
             const double updateMs =
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - updateStart).count();
@@ -1675,8 +1693,9 @@ int main(int argc, char** argv) {
                 if (frontEndPlaySounds && soundSystem)
                     std::printf("front-end-play frame %u sound %s\n", frame, soundSystem->describe(id).c_str());
             // With the worker's loads the frames keep the wall clock's pace, as the window's do
-            if (frontEndPlayAsync && updateMs < f64(dt) * 1000.0)
-                std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(f64(dt) * 1000.0 - updateMs));
+            // (paced at --front-end-play-dt's time, which the wall clock's frame times then follow)
+            if (frontEndPlayAsync && updateMs < f64(frontEndPlayDt) * 1000.0)
+                std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(f64(frontEndPlayDt) * 1000.0 - updateMs));
             if (soundSystem) {
                 std::vector<f32> pcm(u32(std::lround(f32(soundSystem->outputRate()) * dt)) * 2);
                 soundSystem->render(pcm.data(), u32(pcm.size() / 2));

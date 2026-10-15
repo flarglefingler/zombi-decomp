@@ -777,6 +777,7 @@ struct Renderer::Impl {
         bool redraw = false;     // the resolution changed since the map was drawn
         f32 fade = 1;            // +0x98
         f32 shaftColor[4] = {};  // the shaft's f4_Color before the fade
+        f32 shaftPerMultiplier[4] = {};  // the same for a multiplier of 1 (a scene light's changes)
         f32 zNear = 0, zFar = 0; // the camera's clip planes (far / 100, far)
         // The sectors the caster collection reaches (0x4B4150): traversed from this map's
         // light camera with its frustum, every frame (updateShadowCasters)
@@ -932,6 +933,15 @@ struct Renderer::Impl {
     // The static scene's registered lights still obey their level OBJ's render control.
     std::unordered_map<u32, std::vector<size_t>> placedStaticLights;
     std::vector<u32> sceneLightMasks;
+    // Per light: its .lig, its colour and the multiplier it's drawn with (the .lig's for a scene
+    // light until its level object's light modifier changes it: setObjectPlacements, scene.mm)
+    struct LightSource {
+        u32 ligKey = 0;
+        core::Vec3 rgb;
+        f32 multiplier = 0;
+    };
+    std::vector<LightSource> lightSources;
+    void staticLightMultiplierSet(size_t index, f32 multiplier);
     bool placedOmniMoved = false;
     // The scene's lightmaps by .vii (its worlds' .lml entries: a visual instance's +0xC0), which a
     // run-time item drawing a level visual (a posed skin, a material animation) takes as the scene's

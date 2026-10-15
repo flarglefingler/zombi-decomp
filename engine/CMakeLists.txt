@@ -461,6 +461,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/library.cpp
   src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
   src/gamecode/rabbids/vfx/gfx_light_anim.cpp
+  src/gamecode/rabbids/vfx/synchronized_blink.cpp
   src/gamecode/rabbids/vfx/sfx_manager.cpp
   src/gamecode/rabbids/puppet/puppet_effects.cpp
   src/gamecode/rabbids/vfx/character_vfx.cpp

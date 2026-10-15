@@ -605,6 +605,9 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         p.transform = o->matrix;
         p.sectors = o->sectors;
         p.lightsVisible = (o->control & obj::GameObject::kControlRender) != 0;
+        for (const auto& m : o->modifiers())
+            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()))
+                p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (const auto& m : o->modifiers())
