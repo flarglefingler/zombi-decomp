@@ -23,6 +23,10 @@ Weapon_Puppet::Weapon_Puppet(const reflx::View& values) {
     cartridgeDelay_ = t.f("m_Cartridge_DelayBeforeEjecting");
     ejectRight_ = t.key("VFX_Ejection_Right_Shotgun");
     ejectLeft_ = t.key("VFX_Ejection_Left_Shotgun");
+    for (size_t i = 0; i < values.arraySize("m_VFX_Idle"); i++) {
+        Tuning link(values.element("m_VFX_Idle", i), "rabbids::Weapon_ObjectLink");
+        idleEffects_.push_back({link.key("m_Object_Template"), link.v("m_offset_fromPivot"), nullptr});
+    }
 }
 
 void Weapon_Puppet::zd_Init() {

@@ -6,6 +6,7 @@
 
 #include "core/log.h"
 #include "core/random.h"
+#include "mot/body.h"
 #include "motion/mtn/effector.h"
 #include "motion/game_materials.h"
 #include "motion/geometry.h"
@@ -145,6 +146,24 @@ void Modifier::init() {
     entity_->activationFrame = Physics::instance() ? Physics::instance()->frame() : 0;
     for (auto& b : bodies_) b->resetToTarget();  // 0x740350
     addToWorld();
+}
+
+void Modifier::zd_ApplyChanged(bool applies, bool flag) {
+    // 0x7503F0: flag distinguishes modifier and object changes. Object flag 0x10000
+    // suppresses object-driven changes; modifier-driven changes require the object applied.
+    const obj::GameObject* o = owner();
+    if (o && ((flag && !(o->control & obj::GameObject::kControlApplied)) ||
+              (!flag && (o->flags & 0x10000)))) return;
+    for (auto& body : bodies_) {
+        PhysicsBody* b = body->wrapper();
+        if (!b) continue;
+        b->setApplied(applies);  // 0x7403F0 -> 0x729D10
+        if (b->library().enabled() && !b->isStatic() && b->asleep()) {
+            b->setLinearVelocity({}, true);
+            b->setAngularVelocity({}, true);
+        }
+    }
+    if (applies && entity_ && Physics::instance()) entity_->activationFrame = Physics::instance()->frame();
 }
 
 void Modifier::addToWorld() {
