@@ -61,6 +61,10 @@ public:
     bool rainVisible() const { return rainVisible_; }
     i32 rainFxCount() const { return (rainShoulder_[0] != nullptr) + (rainShoulder_[1] != nullptr) +
                                      (rainHead_ != nullptr); }
+    // The water curtains' copies on (+0x355) and how many there are (tools)
+    bool curtainOn() const { return curtainOn_; }
+    i32 curtainFxCount() const { return (curtainFx_[0] != nullptr) + (curtainFx_[1] != nullptr) +
+                                        (curtainFx_[2] != nullptr); }
     void explodingDeath(f32 time);
     void deathShaderUpdate(f32 dt);
     f32 timeJamDeathShader() const { return timeJamDeathShader_; }  // +0x168 (the puppet's +0x73C)
@@ -85,10 +89,13 @@ public:
     // aren't mirrored.
     void clear(bool start);
     // 0x1026AC20 (the puppet's after-physics callback 0x100867A0): the cut bones shrunk (0x10266F00),
-    // the blood mouth's timer (0x10265540), the puddle (0x10265610: never armed, known-bugs.md #52).
-    // [I] The holes' queue (0x10268100: empty, m_bCanGetHoles 0), the decay's end (0x102661A0: the
-    // decay behaviour isn't mirrored), the burning arms, the rain and the water curtains' parts
-    // aren't mirrored; the super zombie's and the spitter's arms are (0x1026AAC0, 0x1026A280).
+    // the blood mouth's timer (0x10265540), the puddle (0x10265610: never armed, known-bugs.md #52),
+    // the rain's exposure (0x1026AF90), the super zombie's and the spitter's arms (0x1026AAC0,
+    // 0x1026A280) and the water curtains: while the puppet's actor is under one (its +0x310, which
+    // the enemy manager's update sets) the three copies are made (0x1026A360), once it isn't they
+    // go (0x1026A790). [I] The holes' queue (0x10268100: empty, m_bCanGetHoles 0), the decay's end
+    // (0x102661A0: the decay behaviour isn't mirrored, nor its start's curtain clear, 0x10265D90),
+    // the burning arms and +0x318's object (0x10269DF0) aren't mirrored.
     void update(f32 dt);
 
     // 0x10267A00: a hit's effects at `pos` along `dir` (the paf's): every m_Hit_SFXTemplates entry
@@ -173,6 +180,15 @@ private:
     void rainFxClear();
     void rainFxPhase(zd_OBJRef* ref, bool light, bool heavy);
     zd_OBJRef* rainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
+    // 0x1026A360: the water curtain's copies made where missing: m_ShoulderUnderWaterCurtain's on
+    // the two shoulders (F60647E5 with the link offset diag(1, -1, -1), 2D4660A8), m_HeadUnderWater-
+    // Curtain's on the head (07C159A2); each applied, rendered, an SFX_ParticuleAutoDestroy's not
+    // to be destroyed (0x1011FDF0(0, 0)); +0x355 set
+    void curtainSpawn();
+    zd_OBJRef* curtainFxSpawn(u32 key, u32 bone, i32& link, bool reverse);
+    // 0x1026A790: each copy's link destroyed while it exists, the copy let go (an SFX_Particule-
+    // AutoDestroy's stopped and left to die, 0x1011FDF0(1, 1), else destroyed); +0x355 cleared
+    void curtainClear();
     // A hook for the tools (zd_player --melee's effects) on the puppet: what isn't mirrored
     void hook(const char* what);
 
@@ -209,6 +225,8 @@ private:
     u32 boneHead_ = 0;           // +0x28: m_BoneId_Head
     u32 shoulderRain_ = 0;       // +0x140: m_ShoulderRain_SFXTemplate
     u32 headRain_ = 0;           // +0x148: m_HeadRain_SFXTemplate
+    u32 headCurtain_ = 0;        // +0x184: m_HeadUnderWaterCurtain_SFXTemplate
+    u32 shoulderCurtain_ = 0;    // +0x18C: m_ShoulderUnderWaterCurtain_SFXTemplate
     bool canGetHoles_ = false;   // +0x2C: m_bCanGetHoles
     bool canDismember_ = true;   // +0x2D: m_bCanGetDismembered (the constructor's 1)
     std::vector<HitEntry> hits_;  // +0x30: m_Hit_SFXTemplates
@@ -264,6 +282,11 @@ private:
     zd_OBJRef* rainShoulder_[2] = {};     // +0x278, +0x280
     zd_OBJRef* rainHead_ = nullptr;       // +0x288
     i32 rainLinks_[3] = {-1, -1, -1};     // +0x27C, +0x284, +0x28C
+    // The water curtain's copies (+0x2F0 / +0x2F4 the shoulders', +0x2F8 the head's) and their
+    // links (+0x2FC / +0x300 / +0x304), +0x355 while they're made
+    zd_OBJRef* curtainFx_[3] = {};
+    i32 curtainLinks_[3] = {-1, -1, -1};
+    bool curtainOn_ = false;
 };
 
 }  // namespace rabbids
