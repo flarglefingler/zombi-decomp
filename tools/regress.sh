@@ -440,6 +440,8 @@ TEXTS=(
   "dialogs_subtitles|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 1200~. --every 1200 --dialogs --sound --subtitles"
   # The rebirth film's line (CineEvt_RebirthVIDEO's cue at 564: CineTXT_Rebirth's rank 2, a variant group, sub 0)
   "dialogs_rebirth_film|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;700~. --every 1200 --flow --dialogs"
+  # The mission's reminder once the rebirth's wake-up hands the controls back (0x102E8B50 -> 0x102E72C0)
+  "dialogs_rebirth_reminder|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --mission activate,2,1,0.1 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;1300~. --every 3000 --flow --dialogs --missions"
   "horde_m03|zd_player --wog M03M04_SafeHouseRoomSASS --start -74.01,10.3,57.91,0 --mission activate,3,1,0.1 --mission validate,3,1,0.2 --zpaf 0x100032,1000,6,6,16,1,40 --input 3100~. --every 600 --seq --missions"
   # package 6: M01 run through its objectives (the kit, the generator, the CCTV brief looked at, the previous tenant's
   # room, the bat, John Doe killed and looted (the bug-out bag), back to the room)

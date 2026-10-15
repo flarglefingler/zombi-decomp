@@ -8,6 +8,8 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/dialog/dialog_manager.h"
+#include "rabbids/flow/key_by_mission.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
@@ -32,6 +34,15 @@ MissionManager::MissionManager(const reflx::View& values) {
     showMissions_ = true;
     recapReset();
     for (size_t i = 0, n = values.arraySize("m_missions"); i < n; i++) missions_.emplace_back(values.element("m_missions", i));
+    const reflx::View reminder = values.structField("m_ReminderDialogs");
+    for (size_t i = 0, n = reminder.arraySize("m_Dialogs"); i < n; i++) {
+        const reflx::View e = reminder.element("m_Dialogs", i);
+        ReminderEntry r;
+        r.mission = zd_EnumValue(e, "m_FromMission");
+        r.objective = zd_EnumValue(e, "m_FromObjective");
+        r.txdRank = e.structField("m_Dialog").i32Field("m_TxdRank").value_or(-1);
+        reminders_.push_back(r);
+    }
     for (size_t i = 0, n = values.arraySize("m_genericObjectives"); i < n; i++)
         genericObjectives_.emplace_back(values.element("m_genericObjectives", i));
     displayTree_ = values.boolField("m_displayTree").value_or(false);
@@ -431,12 +442,16 @@ void MissionManager::zd_Update(f32 dt) {
     if ((flags & 0x40u) || !(flags & 0x20u) || (flags & 0x18u)) return;
     if (!reminderDone_) {
         if (u32(flow->mode() - 1) < 2u) {
-            // (the game manager's 0x10288DF0 and 0x10288D60: [I] true, as its other tests: nothing
-            // registers with it)
-            if (++reminderFrames_ >= 15) {
-                // 0x102E72C0: the mission's reminder (m_ReminderDialogs, "mission reminder list") through
-                // the dialogue manager: [I] not mirrored
-                reminderDone_ = true;
+            // Fifteen frames in a row with no cinematic locking the players (0x10288DF0) or the
+            // inputs (0x10288D60): the controls handed back, the reminder (0x102E72C0)
+            const PlayerManager* pm = PlayerManager::instance();
+            if (!pm || (!pm->cinematicLocksPlayers() && !pm->cinematicLocksInputs())) {
+                if (++reminderFrames_ >= 15) {
+                    reminderPlay();
+                    reminderDone_ = true;
+                }
+            } else {
+                reminderFrames_ = 0;
             }
         } else {
             reminderDone_ = true;
@@ -457,6 +472,35 @@ void MissionManager::zd_Update(f32 dt) {
     }
     // (+0x64 m_displayTree: the debug display 0x102E61F0, [I] not mirrored)
     displayUpdate(dt);
+}
+
+i32 MissionManager::reminderPick(bool activeOnly) {
+    // 0x102E55C0 (the manager's DAT_1039602C: this one)
+    i32 picked = -1;
+    for (size_t i = 0; i < reminders_.size(); i++) {
+        const ReminderEntry& e = reminders_[i];
+        if (i == 0 && e.mission == 0) {
+            picked = 0;
+            continue;
+        }
+        s_mission* m = mission(e.mission);
+        if (!m) continue;
+        if (!(m->active || (!activeOnly && m->validated))) continue;
+        if (e.objective == 0) {
+            picked = i32(i);
+            continue;
+        }
+        const s_objective* o = m->objective(e.objective);
+        if (o && (o->active || (!activeOnly && o->validated))) picked = i32(i);
+    }
+    return picked;
+}
+
+void MissionManager::reminderPlay() {
+    // 0x102E72C0 ("mission reminder list")
+    const i32 i = reminderPick(true);
+    if (i == -1 || reminders_[size_t(i)].txdRank == -1) return;
+    if (DialogManager* dm = DialogManager::instance()) dm->ownerPlay(object, 0, false, reminders_[size_t(i)].txdRank, 0, 2);
 }
 
 }  // namespace rabbids
