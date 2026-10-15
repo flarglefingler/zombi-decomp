@@ -26,6 +26,7 @@
 #include "snd/natives.h"
 #include "time/time.h"
 #include "wor/natives.h"
+#include "str/system.h"
 #include "wor/group.h"
 #include "wor/world.h"
 #include "reflx/reflection.h"
@@ -592,6 +593,9 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
 }
 
 void PlayerSession::frameRun(f32 dt, const io::Input& input) {
+    // [I] The unnumbered STR submissions of the last game frame dropped (T118): each lives one frame,
+    // so a frame not rendered (an offscreen run's) leaves none of its pointers behind
+    str::system().consumeTransient();
     time_::frame(dt);
     projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     io::set(input);

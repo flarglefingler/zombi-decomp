@@ -308,8 +308,8 @@ void zd_GameFlow::playEnter() {
 
 void zd_GameFlow::playUpdate(f32 dt) {
     // 0x1019EFF0: the HUD's update (with the game manager's HUD, +0x508), then the menu's overlays
-    // (0x101B0190, every play frame); (the player's DRC pointer, 0x10199460, with the player manager's
-    // +0x10C8 / +0x34: not mirrored). Single player, with the player manager's gate 0x10288D00 (no
+    // (0x101B0190, every play frame); the mouse as game player 0's controller's touch
+    // (0x10199460, below). Single player, with the player manager's gate 0x10288D00 (no
     // cinematic locking the players or the inputs, none playing): keyboard action slot 0 (0x100015C0) or a pad's Start (0x101A13A0(0x200)), each with the DRC
     // manager's 0x102AA5C0 (T117); with neither, the pause still comes while the application isn't
     // active (ai::EngineInterface vt+0x7C false: the window lost its focus); the pause (event 0xD) is
@@ -317,6 +317,16 @@ void zd_GameFlow::playUpdate(f32 dt) {
     // manager's views, 0x102AF850, and sets +0x120: not mirrored.)
     if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
     mainMenu_.overlayUpdate(dt);
+    // Game player 0's controller (the players list's +0x10C8, its +0x34) given the mouse as the
+    // touch (0x10199460): the pointer's position (io::Interface vt+0xB8), the left button just
+    // pressed (vt+0xB0(1): 0), else just released (vt+0xB4(1): 1), else 8
+    if (PlayerManager* pm = PlayerManager::instance(); pm && g_io_Interface)
+        if (zd_Player* p = pm->player(0); p && p->controller) {
+            core::Vec3 at{};
+            g_io_Interface->zd_MousePosition(&at);
+            const i32 event = g_io_Interface->zd_MouseJustPressed(1) ? 0 : g_io_Interface->zd_MouseJustReleased(1) ? 1 : 8;
+            p->controller->zd_TouchMouse(at.x, at.y, event);
+        }
     if (flags_ & kFlagMultiplayer) return;
     if (const PlayerManager* pm = PlayerManager::instance(); pm && !pm->cinematicAllowsPause()) return;
     const bool keyboard = zd_KeySlotJustPressed(0, false);

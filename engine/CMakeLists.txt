@@ -487,6 +487,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/player_cameras.cpp
   src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
+  src/gamecode/rabbids/player/player_manager_touch.cpp
   src/gamecode/rabbids/managers/characters_cycling_manager.cpp
   src/gamecode/rabbids/sound/sound_bank_object.cpp
   src/gamecode/rabbids/sound/sound_kit_player.cpp

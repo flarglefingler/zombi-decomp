@@ -400,6 +400,10 @@ struct zd_DrcInfo {
     bool present = false, ready = false, display = false, backpack = false, prepperPad = false, searching = false;
     // the keyboard input's mouse hold (+0x428, rabbids::PlayerManager::zd_MouseHeld)
     bool mouseHeld = false;
+    // the controller's touch (+0x33A8 flags, +0x29, +0x2C68) and its pointer shown (+0x33A4)
+    u32 touchFlags = 0;
+    bool touchDown = false, pointerShown = false;
+    f32 touchX = 0, touchY = 0;
     i32 current = -1, level = 0, actionSet = 0;
     u32 events = 0;
     struct Entry {

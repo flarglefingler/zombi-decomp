@@ -277,6 +277,39 @@ public:
     // the active one (0x10001BD0's GetActiveWindow test), the cursor put at the window's centre
     // (GetWindowRect, SetCursorPos: io::Interface::zd_CursorCentre, docs/deviations.md T155)
     void zd_MouseRecentre() const;
+
+    // --- the controller's touch (player_manager_touch.cpp; docs/gameplay/inventory.md 9.4): the
+    // GamePad's on the Wii U, on PC the mouse's left button through the game flow (0x1019EFF0 ->
+    // 0x10199460). Its flags (+0x33A8): the raw events 0x200 a press (with 0x400 held), 0x800 a
+    // release, 0x100 a tap, 0x1000 / 0x20000 / 0x400 a move while pressed, 0x2000 a hover, which the
+    // update (0x10197FE0) turns into the frame's: 8 pressed, 0x10 held, 0x20 released, 4 a tap,
+    // 0x40 moved, 0x80 hovered, 0x10000 touching; 0x40 also a press that went past 0.05
+    static constexpr u32 kZones = 0x80;  // the zones (+0x254, 0x54 bytes each); 0x80 none
+    u32 touchFlags() const { return touch_.flags; }
+    bool touching() const { return touch_.down; }               // +0x29
+    f32 touchTime() const { return touch_.time; }               // +0x3398: since the press
+    bool zd_PointerShown() const { return touch_.cursor; }      // +0x33A4
+    core::Vec3 zd_TouchPosition() const { return touch_.position; }  // +0x2C68
+    // 0x10199460: the PC's mouse as the touch, `event` 0 pressed, 1 released, 8 neither (a move);
+    // x, y the pointer's window-normalised position (io::Interface vt+0xB8)
+    void zd_TouchMouse(f32 x, f32 y, i32 event);
+    // 0x10196AF0: a rectangle zone (x0, y0)-(x1, y1) in the window, its index (0xFFFF all taken)
+    u32 zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1);
+    void zoneRemove(u32 zone);         // 0x10196BE0
+    // 0x10197DE0: a zone's rectangle and centre moved (no free test)
+    void zoneMove(u32 zone, f32 x0, f32 y0, f32 x1, f32 y1);
+    // The zone's state this frame (0x10199200), false for a free one or while a cinematic locks the
+    // inputs (the game manager's 0x10288D60): the touch pressed in it (+0x2A1, 0x101CEFE0), held
+    // (+0x2A2, 0x10196F30), released (+0x2A3, 0x101D3560)
+    bool zonePressed(u32 zone) const;
+    bool zoneHeld(u32 zone) const;
+    bool zoneReleased(u32 zone) const;
+    // 0x10196D20 / 0x10196D90 / 0x10196E00: the touch's position (+0x2C68), its press's (+0x3374)
+    // and its last move's (+0x3380) on the GamePad's screen (the views manager's main view: less its
+    // origin +0x44 / +0x48, over its scale +0x38)
+    core::Vec3 touchScreen() const;
+    core::Vec3 touchScreenStart() const;
+    core::Vec3 touchScreenLast() const;
     // Player slot i (0..3), null when empty: single player has slot 0 (0x102DBCF0: its +0x10C4
     // active byte)
     zd_Player* slot(int i) { return i == 0 && actor_ ? &player_ : nullptr; }
@@ -433,6 +466,33 @@ private:
     std::array<bool, 0x21> menuHeld_{}, menuChanged_{};  // the keyboard's group 1 (0x100..0x120)
     i32 actionSet_ = 0;  // the controller's +0x250
     bool mouseHeld_ = true;  // the keyboard input's +0x428 (0x10001250)
+    // The touch (+0x2C68..+0x33A8, +0x29) and its zones (+0x254)
+    struct zd_TouchZone {
+        u32 shape = 0;                // +0x254: 0 a rectangle (1 a circle, 2 a quad: none made on PC)
+        core::Vec3 centre{};          // +0x258
+        f32 x0 = 0, y0 = 0, x1 = 0, y1 = 0;  // +0x270..+0x27C
+        // +0x2A0..+0x2A7: touching, pressed, held, released, tapped, moved, free, +0x40000's
+        bool touching = false, pressed = false, held = false, released = false, tapped = false, moved = false;
+        bool free = true, flag18 = false;
+    };
+    struct zd_Touch {
+        core::Vec3 position{};  // +0x2C68
+        core::Vec3 start{};     // +0x3374
+        core::Vec3 last{};      // +0x3380
+        core::Vec3 delta{};     // +0x338C
+        f32 time = 0;           // +0x3398
+        f32 tapTime = 0;        // +0x33A0
+        bool cursor = false;    // +0x33A4: the pointer shown since a hover or a move
+        u32 flags = 0;          // +0x33A8
+        bool down = false;      // +0x29
+        std::array<zd_TouchZone, kZones> zones{};
+    } touch_;
+    // 0x10197FE0's touch part: the raw events turned into the frame's (none in the GamePad
+    // applications' set 3), the pointer (vt+0x90: 0x101991C0 -> 0x10198190), the zones (0x10199200)
+    void touchUpdate(f32 dt);
+    void pointerUpdate(f32 dt);      // 0x10198190
+    void zonesUpdate();              // 0x10199200
+    bool pointerInputUsed() const;   // 0x10197080: a menu key, the stick or the pad's pointer used
     std::array<bool, 28> padGroupHeld_{};
     f32 rightTriggerTime_ = 0;
     bool rightTriggerWasHeld_ = false;

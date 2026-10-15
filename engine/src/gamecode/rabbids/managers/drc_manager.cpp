@@ -29,8 +29,9 @@ void DRCManager::zd_Entry::activeSet(bool on) {
 DRCManager::DRCManager(const reflx::View& values) {
     // 0x102AFF70's m_AvailableApplications (rabbids::DRCManager::s_application, 0x102B0330:
     // m_Object +0, m_Type +8, m_Group +0xC). (m_useDRC +0x30 and m_fullDRC +0x34, 0 in the PC data,
-    // m_DefaultCamera +0x38 and m_DRCTouch_ClickMaxDistance +0x50 aren't read: nothing here uses
-    // them)
+    // and m_DefaultCamera +0x38 aren't read: nothing here uses them.) m_DRCTouch_ClickMaxDistance
+    // (+0x50): the touch's tap (0x1019A060)
+    clickMaxDistance_ = values.f32Field("m_DRCTouch_ClickMaxDistance").value_or(0.0f);
     const size_t n = values.arraySize("m_AvailableApplications");
     for (size_t i = 0; i < n; i++) {
         const reflx::View e = values.element("m_AvailableApplications", i);

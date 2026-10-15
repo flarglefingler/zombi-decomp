@@ -85,6 +85,10 @@ public:
     u32 flags = 0;
 
     const std::array<zd_View, 4>& views() const { return views_; }
+    // The GamePad's main view's scale (+0x38) and origin (+0x44, +0x48), which the touch's positions
+    // on the GamePad's screen read (0x10196D20)
+    f32 mainScale() const { return mainScale_; }
+    f32 mainOrigin(int axis) const { return mainOrigin_[axis & 1]; }
 
 private:
     // The user manager's listener (+0x30, vtable 0x1034EB50), on event 0x1000000

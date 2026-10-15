@@ -539,6 +539,13 @@ public:
         }
         if (m) out.actionSet = m->actionSet();
         if (m) out.mouseHeld = m->zd_MouseHeld();
+        if (m) {
+            out.touchFlags = m->touchFlags();
+            out.touchDown = m->touching();
+            out.pointerShown = m->zd_PointerShown();
+            out.touchX = m->zd_TouchPosition().x;
+            out.touchY = m->zd_TouchPosition().y;
+        }
         const PlayableActor* a = m ? m->actor() : nullptr;
         out.searching = a && a->isRunning(0x43);
         if (const APPQuestItems* q = d->questItems())

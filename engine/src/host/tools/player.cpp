@@ -1166,7 +1166,9 @@ int main(int argc, char** argv) {
     auto mouseCheck = [&](u32 frame) {
         if (!mouseLog) return;
         const zd_DrcInfo d = player.drc();
-        const std::string line = core::format("held %d centred %d", int(d.mouseHeld), int(player.cursorCentredTake()));
+        const std::string line = core::format("held %d centred %d touch %X down %d at %.3f %.3f pointer %d", int(d.mouseHeld),
+                                              int(player.cursorCentredTake()), d.touchFlags, int(d.touchDown), d.touchX,
+                                              d.touchY, int(d.pointerShown));
         if (line == mouseLast) return;
         mouseLast = line;
         std::printf("%6u %7.3f mouse %s\n", frame, frame * dt, line.c_str());

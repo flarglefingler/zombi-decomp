@@ -672,6 +672,9 @@ ControlInput PlayerManager::controlInput() {
     // The controller's update (vt+0x3C, 0x10197FE0) first: the platform to the movies
     initializeEventSend();
     readActions();
+    // its touch: the frame's events, the pointer and the zones (player_manager_touch.cpp) [I: after
+    // the actions' read here, where the pad pointer's bindings are this frame's]
+    touchUpdate(g_AIFunctionTable->TIME_GetDT());
     ControlInput c;
     // 0x10004860: the dead-zoned left stick, with W/S and D/A over its axes (W and D win), while
     // the controller's set is the move's group, 0 (0x1000A7B0; in the scope's set 1 the explore

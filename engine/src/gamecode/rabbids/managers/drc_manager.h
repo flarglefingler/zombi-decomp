@@ -52,6 +52,11 @@ public:
     void zd_Init() override;
 
     // DAT_1038D7B4 +0x5C, null without either
+    // m_DRCTouch_ClickMaxDistance (+0x50, 0x1019A060): how far a press may move and still be a tap
+    f32 clickMaxDistance() const { return clickMaxDistance_; }
+    // 0x102ABE70: the current application (+0x658) is the sniper's (7) or 0x13 (the table entry's
+    // type): the controller's pointer isn't drawn
+    bool zd_PointerHidden() const { return current_ == 7 || current_ == 0x13; }
     static DRCManager* instance();
     // 0x102AFF70's methods (vt+0x28; rabbids/managers/drc_manager_methods.cpp):
     // Exec_DisplayDRCTutorial (0x102A9E50 -> 0x102AA9C0), Exec_DisplayInteractMessageWithDRC
@@ -281,6 +286,7 @@ private:
     i32 current_ = -1;                          // +0x658
     zd_BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
+    f32 clickMaxDistance_ = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
     bool minimapShown_ = false;                 // the minimap's +0xC4 (minimapActiveSet)
     // The minimap's +0x1E0: the game player's camera slot 1 its on took over (a reference to that
     // camera's object, 0x1000B810), given back at its off; none when the slot was empty
