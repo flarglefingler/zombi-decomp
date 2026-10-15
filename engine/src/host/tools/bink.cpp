@@ -12,7 +12,7 @@
 #include "ai/class_registrator.h"
 #include "anim/track_list.h"
 #include "bink/stream.h"
-#include "bink/startup.h"
+#include "boot_environment/boot_sequence.h"
 #include "eve/event_modifier.h"
 #include "eve/track_list.h"
 #include "eve/tracks/snapshot.h"
@@ -254,7 +254,7 @@ void workerCheck(const big::Library& lib, std::string_view name) {
     std::cout << name << " update 0 frame " << player.frameNumber() << " willLoop " << player.willLoop() << '\n';
     for (int update = 1; update <= 100000 && !player.finished(); ++update) {
         const bool changed = player.update(update == 30 ? 0.5 : 1.0 / 60.0);
-        if (update <= 3 || update >= 29 && update <= 31 || player.finished())
+        if (update <= 3 || (update >= 29 && update <= 31) || player.finished())
             std::cout << name << " update " << update << " frame " << player.frameNumber()
                       << " changed " << changed << " skipped " << player.skipped()
                       << " time " << std::fixed << std::setprecision(4) << player.time()
@@ -264,22 +264,18 @@ void workerCheck(const big::Library& lib, std::string_view name) {
 }
 
 void startupCheck(const big::Library& lib) {
-    bink::Startup startup(lib);
-    auto name = [](bink::Startup::Phase phase) {
-        switch (phase) {
-            case bink::Startup::Phase::Ubisoft: return "Ubisoft";
-            case bink::Startup::Phase::SteelSeries: return "SteelSeries";
-            case bink::Startup::Phase::LaunchImage: return "LaunchImage";
-            case bink::Startup::Phase::Done: return "Done";
-        }
-        return "?";
+    bootEnvironment::BootSequence startup(lib);
+    // 0xD920F0's entries by what they show
+    auto name = [](size_t entry) {
+        constexpr const char* names[] = {"", "Ubisoft", "SteelSeries", "LaunchImage", "Done"};
+        return entry < std::size(names) ? names[entry] : "?";
     };
-    auto last = startup.phase();
+    auto last = startup.entry();
     std::cout << "startup " << name(last) << '\n';
     for (int frame = 0; frame < 3600 && !startup.done(); ++frame) {
         startup.update(1.0 / 60.0);
-        if (startup.phase() != last) {
-            last = startup.phase();
+        if (startup.entry() != last) {
+            last = startup.entry();
             std::cout << "startup " << name(last) << " at " << (frame + 1) << " frames";
             if (startup.imageKey()) std::cout << " texture " << std::hex << startup.imageKey() << std::dec;
             std::cout << '\n';

@@ -18,8 +18,9 @@ flags' bit `0x40` (`+0x2C`, given to `0x6AD7F0`/`0x6ADD70`) and `BinkDoFrame`; w
 time, and then ends at the last frame (`FrameNum == Frames`) or calls
 `BinkNextFrame` for the next pass. `0x40` only lets Bink read on past the last
 frame: the full-screen worker still ends there. `bink::Player::update` runs those
-passes for the host clock's time, frames due by their stream timestamps and the
-last one ending at the clip's duration; `zd_bink --worker-check` (case
+passes for the host clock's time over the same calls (`bink/binkw32.h`, on the host's
+decoder: frames due by their stream timestamps, the last one ending at the clip's
+duration, `FrameNum == Frames` once the decoder has reached the end); `zd_bink --worker-check` (case
 `video_bink_worker`) plays the Ubisoft logo at 60 Hz with one half-second update,
 printing the frame number, the frames skipped and the finish. The PC's `core/bink.fx` selection is `0x4B62B0`;
 the `core/VideoPlayer.fx` techniques, including the vertically flipped
@@ -454,11 +455,14 @@ type-2 five-second image phase and type-4 handoff. The first names key
 `0xBC1F10` advances the table, calls `0xBC1DD0` to open each video and
 `0xBC1E10` to wait for completion or skip. The DLL flow's logo state 7
 (`0x1019D290`) merely posts event 6 once its `+0x84` bit `0x400` is clear;
-the boot videos therefore belong to the EXE's startup layer. The DLL's user wait (`0x1019D2B0`) asks `bootEnvironment::Interface` vt+`0x38` (`0xB95950`) whether the sequence is done: true without a sequence player (`+0xC`) or at the type-4 entry (`0xBC1ED0`); the engine's `bink::BootEnvironment` answers from `bink::Startup`, which the viewer's retail boot hands it (none for zd_player).
+the boot videos therefore belong to the EXE's startup layer. The DLL's user wait (`0x1019D2B0`) asks `bootEnvironment::Interface` vt+`0x38` (`0xB95950`) whether the sequence is done: true without a sequence player (`+0xC`) or at the type-4 entry (`0xBC1ED0`); the engine's `bootEnvironment::Implementation` (named by the exe's string at `0xD11028`) answers from its `BootSequence` (the exe's name, given by `0xBC1B20`), which the viewer's retail boot hands it (none for zd_player).
 The type-2 entry names `LaunchScreen.tex` (`0xCCC00C00`) and lasts five
 seconds. Its image alpha begins at zero, rises by 15 each update to 255,
 and falls by 15 after elapsed time passes four seconds (`0xBC1F10`).
-`bink::Startup` follows those entries and the same Bink player; the
+`bootEnvironment::BootSequence` reads the same table (`kTable`: each entry's type, key and
+duration, `-1` for the videos, which end with their clip) and follows it as `0xBC1F10`
+does, an entry with a duration ending strictly after it (`0xBC1E10`), with the same Bink
+player; the
 `zd_bink --startup-check` check reaches Ubisoft, SteelSeries, LaunchImage and
 the type-4 handoff at frames 0, 482, 843 and 1144 at a 60 Hz host clock.
 The image alpha now changes by 15 on the EXE's 33 ms draw cadence, independent
