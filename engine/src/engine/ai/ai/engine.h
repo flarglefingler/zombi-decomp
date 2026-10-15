@@ -23,6 +23,7 @@ public:
     void zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) override;
     void zd_WorldCallbacksRemove(zd_MDF* aiModifier) override;
     const char* zd_VersionGet() override { return "----"; }  // 0x6DAB80: PTR_DAT_00D32904 -> 0xC77D54
+    bool zd_ApplicationActive() override;  // 0x6DB3B0 -> 0x462E70
     zd_MTH_tt_Curve* zd_CurveGet(u32 key) override;
     zd_OBJ* zd_ObjectGet(u32 key) override;
     zd_OBJ* zd_ObjectGetByName(const char* name) override;

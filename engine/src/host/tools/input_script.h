@@ -20,6 +20,7 @@
 // frame (x right, y down, like IO_MouseMove).
 // `pad:` supplies XInput slot 0: A/B/X/Y, Back/Start, LB/RB, LS/RS clicks, Up/Right/Down/Left,
 // LT/RT=0..255, LX/LY/RX/RY=-32768..32767. `pad:on` connects without an active control.
+// `unfocused`: the game's window isn't the active one for the step (io::Input::windowActive).
 namespace tools {
 
 struct InputStep {

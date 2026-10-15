@@ -307,25 +307,31 @@ void zd_GameFlow::playEnter() {
 }
 
 void zd_GameFlow::playUpdate(f32 dt) {
-    // 0x1019EFF0: the HUD's update, then keyboard action slot 0 or pad
-    // button 0x200 posts event 0xD for the in-session menu.
+    // 0x1019EFF0: the HUD's update (with the game manager's HUD, +0x508), then the menu's overlays
+    // (0x101B0190, every play frame); (the player's DRC pointer, 0x10199460, with the player manager's
+    // +0x10C8 / +0x34: not mirrored). Single player: (with the game manager's gate 0x10288D00, T117)
+    // keyboard action slot 0 (0x100015C0) or a pad's Start (0x101A13A0(0x200)), each with the DRC
+    // manager's 0x102AA5C0 (T117); with neither, the pause still comes while the application isn't
+    // active (ai::EngineInterface vt+0x7C false: the window lost its focus); the pause (event 0xD) is
+    // posted unless the menu shows an overlay (0x101A6C90). (A pad's Start also resets the DRC
+    // manager's views, 0x102AF850, and sets +0x120: not mirrored.)
     if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
+    mainMenu_.overlayUpdate(dt);
     if (flags_ & kFlagMultiplayer) return;
     const bool keyboard = zd_KeySlotJustPressed(0, false);
     bool pad = false;
     if (g_io_Interface)
-        for (i32 i = 0; i < 4; ++i)
+        for (i32 i = 0; i < 7; ++i)  // io::Interface vt+0xC: 7 pads
             pad = pad || (g_io_Interface->zd_PadExists(i) && g_io_Interface->zd_PadInUse(i) &&
                           g_io_Interface->zd_PadJustPressed(i, 0x200));
-    // [I, T117] The additional 0x10288D00 and 0x101A6C90 gates depend on
-    // GameManager's active cinematic/background list, which is only partly
-    // represented. The normal playable state uses the traced input branch.
-    if (keyboard || pad) post(0xD);
+    if (!pad && !keyboard && (!g_ai_EngineInterface || g_ai_EngineInterface->zd_ApplicationActive())) return;
+    if (!mainMenu_.overlayShown()) post(0xD);
 }
 
 void zd_GameFlow::pauseEnter() {
-    // 0x1019EF20 -> 0x101A0290, 0x101A46A0: save the FIRe mask, show
-    // menu players 7/8, pause world level 0 and enter the menu's state 0x1F.
+    // 0x1019EF20 -> 0x101A0290, 0x101A46A0: save the FIRe mask, show menu players 7/8, set the pause
+    // flag, pause world level 0 and enter the menu's state 0x1F. (With +0x120, a pad's pause, the
+    // player manager's DRC views: not mirrored.)
     pauseFirePlayers_ = firePlayers_;
     firePlayersSet(0x180);
     if (GameManager* game = GameManager::instance()) {
@@ -336,16 +342,22 @@ void zd_GameFlow::pauseEnter() {
         if (!soundListPlaying(sounds.tracked()))
             sounds.playItem(10, true, nullptr, 0, false, i64(0xFFFFFFFFu));
     }
+    // 0x101A0290: the pause flag (+0x84 bit 4: DialogManager's update stops, 0x102992D0), the
+    // display texts' dirty flag (+0x1F), +0x11E cleared (+0x8C, +0xF5: not mirrored), the world paused
+    flags_ |= kFlagPaused;
+    displayDirty_ = true;
     pauseQuit_ = false;  // +0x11E
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
     mainMenu_.pauseReset();  // 0x101A46A0
 }
 
 void zd_GameFlow::pauseExit() {
-    // 0x1019EF80 -> 0x101A0370 restores the earlier FIRe mask, stops the tracked bed, closes the menu
-    // (0x101B0160: its machine's reset hides the pause list, 0x101ACFF0) unless the pause quits to
-    // the menu (+0x11E), and unpauses world level 0
+    // 0x1019EF80 -> 0x101A0370 restores the earlier FIRe mask, clears the pause flag (+0x84 bit 4),
+    // stops the tracked bed, closes the menu (0x101B0160: its machine's reset hides the pause list,
+    // 0x101ACFF0) unless the pause quits to the menu (+0x11E), and unpauses world level 0
     firePlayersSet(pauseFirePlayers_);
+    flags_ &= ~kFlagPaused;
+    displayDirty_ = true;
     if (GameManager* game = GameManager::instance()) game->ingameMenuSounds().trackedStop();
     if (!pauseQuit_) mainMenu_.sessionExit();
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);

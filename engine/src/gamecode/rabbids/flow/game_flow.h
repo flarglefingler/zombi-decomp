@@ -35,8 +35,8 @@ public:
         kRoundEnd = 0x1D, kFrontEndLoad = 0x1E, kStepOut = 0x1F
     };
     // GF+0x84's bits read here
-    static constexpr u32 kFlagOutgame = 0x2, kFlagSessionSetUp = 0x4, kFlagInPlay = 0x20, kFlagMultiplayer = 0x40,
-                         kFlagLoading = 0x100;
+    static constexpr u32 kFlagOutgame = 0x2, kFlagSessionSetUp = 0x4, kFlagPaused = 0x10, kFlagInPlay = 0x20,
+                         kFlagMultiplayer = 0x40, kFlagLoading = 0x100;
 
     // 0x1019B040: the fields, the machine (its states and transitions), the main menu ([I] not
     // mirrored: GF+0xCC stays null)

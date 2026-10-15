@@ -84,6 +84,10 @@ std::vector<InputStep> parseInputScript(const std::string& text) {
             if (*end) throw core::LoadError(core::format("input script line %d: '%s' isn't a frame count", lineNo, word.c_str()));
             while (words >> word) {
                 if (word == ".") continue;
+                if (word == "unfocused") {  // the game's window not the active one
+                    step.input.windowActive = false;
+                    continue;
+                }
                 if (word.rfind("pointer=", 0) == 0) {
                     if (std::sscanf(word.c_str() + 8, "%f,%f", &step.input.pointerX, &step.input.pointerY) != 2 ||
                         !(step.input.pointerX >= 0 && step.input.pointerX <= 1 &&
