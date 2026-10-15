@@ -606,3 +606,10 @@ item only after checking the behavior described here.
   out over about 15 frames and the top menu is clean (`ui_pause_quit_play`; `zd_fire --run HUD_MENU`
   with both events in one frame ends with nothing drawn). Nothing changed; a live screenshot would
   reopen it.
+- **2026-10-15 — the loading text (Claude, polish item 7).** The game flow's update now sends its
+  loading, saving and debug pages' screens to the menu movie (`0x101A0D00`'s text part, `0x101A4420`,
+  `0x101A48B0`, `0x101A6BC0`): the M00 exit's airlock load gets `displayLoadingScreenEvent(1, 0,
+  "Loading...", 0)` at its loading's end and the full-screen variant 1.5 s later, then the hide once
+  the set-up starts (zd_viewer `--front-end-play-fire`). The movie's title sits under an empty mask
+  sprite, which the engine's FIRe draws as hiding it, so it isn't seen yet; that and the full screen's
+  view switch are deviation T168. The fades around the load were CP08's.

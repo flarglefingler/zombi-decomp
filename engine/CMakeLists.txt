@@ -563,6 +563,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/game_flow.cpp
   src/gamecode/rabbids/flow/game_flow_front.cpp
   src/gamecode/rabbids/flow/main_menu/main_menu.cpp
+  src/gamecode/rabbids/flow/main_menu/main_menu_loading.cpp
   src/gamecode/rabbids/flow/main_menu/main_menu_options.cpp
   src/gamecode/rabbids/flow/main_menu/main_menu_slots.cpp
   src/gamecode/rabbids/flow/main_menu/menu_input.cpp

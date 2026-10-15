@@ -352,9 +352,7 @@ void MainMenu::profileWaitUpdate() {
         const u32 bank = pm ? pm->localizationMenuBank() : 0;
         const std::string text = StringStruct::textOf(
             bank && g_ai_EngineInterface ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr, 7, 0x33, 0);
-        // 0x101A4420(0, text): single player's four strings, then the saving screen hidden
-        zd_MenuEvent(8, "displayLoadingScreenEvent", {"1", "0", text.c_str(), "0"});
-        zd_MenuEvent(9, "displaySavingScreenEvent", {"0"});
+        loadingScreenShow(false, text);  // 0x101A4420(0, text)
     }
 }
 
