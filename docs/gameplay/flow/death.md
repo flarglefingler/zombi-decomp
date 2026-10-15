@@ -120,7 +120,14 @@ the copies `0x631CF0` flags `0x10`), copies the third-person template's
 skeleton (6), table (7) and `Shape_Manager` (`0x45`) to positions 0–2, and the
 characters manager's sound bank object's sound kits of ID 0 and 1 (class
 `0x16`, `0x102BCE30`) to 3 and 4, so the cinematic survivor speaks with the
-survivor's voice; then `OBJ_ControlOldPosSet(1)` and vt+`0xB0`. It hooks
+survivor's voice; then `OBJ_ControlOldPosSet(1)` and vt+`0xB0` (`0x710CD0`: the object
+initialised, `0x6306C0` then `0x632560` → `0x632250`, which among the rest puts it back in sector 0
+and queues its change flags, so the flush places it again). The outfit set up next copies its
+body parts from it (`0x6A0760`), each with the object's sectors (`0x63D960`), and a table's shape
+object is never placed again (`0x63E1E0` skips `+0x18 & 0x200`): the parts stay in sector 0 and
+are seen from anywhere. Without that reset, a survivor the bag cinematic had left at the shutter
+(sector 6) took sector 6 into her parts, and the wake-up in the bed (sector 2) showed her head
+only (`tools/check_rebirth_wake.py`). It hooks
 `RenderControlChange_CB` (`0x102788D0` → `0x1027B090`) on its own AI modifier
 for `0x17FFFF` and `0x16FFFF`, which the AI modifier runs when the object's
 rendered state changes (vt+`0xA0`, `0x7030C0`): the linked head and accessory

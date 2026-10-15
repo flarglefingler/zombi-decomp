@@ -363,6 +363,17 @@ void GameObject::zd_MdfCopiesRemove() {
 }
 
 void GameObject::zd_Reinit() {
+    // vt+0xB0 (0x710CD0): 0x6306C0 lists the object for its initialisation (0x630470: +0x18 | 0x10,
+    // on the world's +0x41C8 list), then 0x632560 initialises the listed objects (0x632250, which
+    // the flag 0x10 lets through): its sectors back to sector 0 (0x6323DD: +0x3C zeroed, +0x4C =
+    // 1) and every change flag but 0x80 queued, so the flush places it again (0x63E1E0), then its
+    // modifiers' init (vt+0x1C). A table's shape objects copied from it before that flush (an
+    // outfit set up right after, 0x6A0760 -> 0x63D960) take sector 0 and keep it: the rebirth's
+    // cinematic survivor, set up after the bag cinematic placed her elsewhere, shows her body in
+    // the bed. [I] The rest of 0x632250 (the run-time control flags from the file's, the initial
+    // transform, 0x62F470, and the father's initialisation) isn't mirrored here
+    sectors = k3d::SectorList{};
+    world_.changed(*this, kInitChanges);
     for (const auto& m : modifiers_) m->init();
 }
 

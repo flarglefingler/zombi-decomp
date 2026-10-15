@@ -1653,6 +1653,8 @@ int main(int argc, char** argv) {
             state("cineHead", s.cineHead);
             state("cineAccessory", s.cineAccessory);
             state("cineBag", s.cineBag);
+            state("cineUpper", s.cineUpper);
+            state("cineLower", s.cineLower);
         }
         for (const auto& object : player.objects().all()) {
             const obj::GameObject* o = object.get();
