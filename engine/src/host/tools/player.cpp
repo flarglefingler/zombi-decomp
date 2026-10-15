@@ -661,7 +661,7 @@ int main(int argc, char** argv) {
             frontEndProbe = true;
         } else if (a == "--front-end-opening-probe") {
             frontEndProbe = frontEndOpeningProbe = true;
-            frontEndFrames = 10600;
+            frontEndFrames = 11400;
         } else if (a == "--front-end-options-probe") {
             frontEndProbe = true;
             frontEndOptionsProbe = true;
@@ -790,6 +790,21 @@ int main(int argc, char** argv) {
         bool openingDoorPlaced = false;
         u32 openingDoorFrame = 0;
         bool openingPadPlaced = false;
+        u32 generatorFrame = 0;
+        // CP02: three of the Safe House's lights the generator's events switch (CineEVT_M01_LumOff
+        // and CineEVT_M01_GenOn's SCR tracks, OBJ_ControlRenderSet on their targets): an omni light,
+        // a self-illuminated mesh and the ceiling's unlit mesh; their render bits as the scene's
+        // light and visual visibility read them (wor::Objects::placements). (Keys: other levels have
+        // objects of the same names.)
+        const std::array<u32, 3> openingLights{0x68063D2D, 0x68063D35, 0x7DD15784};
+        auto openingLightsRendered = [&] {
+            std::array<i32, 3> on{-1, -1, -1};
+            for (const k3d::ObjectPlacement& p : player.objects().placements())
+                for (size_t i = 0; i < openingLights.size(); ++i)
+                    if (p.objectKey == openingLights[i]) on[i] = p.lightsVisible ? 1 : 0;
+            return on;
+        };
+        std::array<i32, 3> lightsBefore{-1, -1, -1}, lightsAfter{-1, -1, -1};
         bool skipVideoBefore = false, skipVideoClosed = false, skipPlayable = false;
         std::printf("front end frame 0 state %#x\n", previous);
         std::array<f32, 3> pointerShown{-1, -1, 0};
@@ -828,7 +843,23 @@ int main(int argc, char** argv) {
                 openingPadPlaced = true;
                 std::printf("front pad placed frame %u\n", frame);
             }
-            if (frontEndOpeningProbe && openingPadPlaced && frame == 10030) input.vk[0x45] = true;
+            // The wake-up's activator locks the actions (0x10288D60) until about frame 10180
+            if (frontEndOpeningProbe && openingPadPlaced && frame == 10200) input.vk[0x45] = true;
+            // The generator (GPE_Generator's panel), once its objective (M01 o2) is active: placed in
+            // front of it 30 frames later, E 30 frames after that
+            if (frontEndOpeningProbe && generatorFrame && frame == generatorFrame) {
+                core::Mat4 m = core::Mat4::identity();
+                m.at(0, 0) = 0;
+                m.at(1, 0) = 1;
+                m.at(0, 1) = -1;
+                m.at(1, 1) = 0;
+                m.at(0, 3) = -94.6f;
+                m.at(1, 3) = -7.3f;
+                m.at(2, 3) = 57.92f;
+                player.teleport(m);
+                std::printf("front generator placed frame %u\n", frame);
+            }
+            if (frontEndOpeningProbe && generatorFrame && frame == generatorFrame + 30) input.vk[0x45] = true;
             // 0x1019F440: a Return key at the start screen.
             if (!scripted.empty()) {
                 if (frame <= scripted.size()) input = scripted[frame - 1];
@@ -890,7 +921,7 @@ int main(int argc, char** argv) {
                 if (frame == 300) skipVideoClosed = videos == 0;
                 if (frame == 400) skipPlayable = videos == 0 && flow == 0x14 && behaviour != 0;
             }
-            if (frontEndOpeningProbe && (frame == 9999 || frame == 10031 || frame == 10500)) {
+            if (frontEndOpeningProbe && (frame == 9999 || frame == 10201 || frame == 10700)) {
                 const zd_DrcInfo drc = player.drc();
                 const zd_InventoryInfo inv = player.inventory();
                 std::printf("front pad frame %u drc level %d prepper %d inventory %d\n",
@@ -899,11 +930,24 @@ int main(int argc, char** argv) {
                     std::printf("front item %d %d\n", i, inv.items[i].type);
             }
             if (frontEndOpeningProbe)
-                for (const zd_FlowEvent& e : player.flowEvents())
+                for (const zd_FlowEvent& e : player.flowEvents()) {
                     if (e.kind == zd_FlowEvent::kMission || e.kind == zd_FlowEvent::kSequence ||
                         e.kind == zd_FlowEvent::kNote || e.kind == zd_FlowEvent::kDialog)
                         std::printf("front opening frame %u event %d %d %d %d %s\n", frame,
                                     e.kind, e.a, e.b, e.c, e.text);
+                    if (e.kind == zd_FlowEvent::kMission && e.a == 1 && e.b == 2 && e.c == 1 && !generatorFrame)
+                        generatorFrame = frame + 30;
+                }
+            if (frontEndOpeningProbe && player.levelState() == 0xADD190F0 &&
+                (frame == 10199 || (generatorFrame && (frame == generatorFrame - 1 || frame == generatorFrame + 600)))) {
+                const std::array<i32, 3> on = openingLightsRendered();
+                std::printf("front lights frame %u", frame);
+                for (size_t i = 0; i < openingLights.size(); ++i)
+                    std::printf(" %s %d", lib.nameOf(openingLights[i]).c_str(), on[i]);
+                std::printf("\n");
+                if (frame == generatorFrame - 1) lightsBefore = on;
+                if (frame == generatorFrame + 600) lightsAfter = on;
+            }
             if (frontEndViewEvery && frame % frontEndViewEvery == 0) {
                 // The window's view (cam::windowView) as the views manager left it: whether a camera
                 // owns it, its position and sight
@@ -955,6 +999,11 @@ int main(int argc, char** argv) {
             if (player.levelState() != 0xADD190F0 || drc.level != 2 || !drc.prepperPad) {
                 std::fprintf(stderr, "front opening: M00-to-M01 / Prepper Pad check failed (level %08X, Pad %d/%d)\n",
                              player.levelState(), drc.level, drc.prepperPad);
+                return 1;
+            }
+            // Dark until the generator (the lights off, the unlit ceiling shown), lit after it
+            if (lightsBefore != std::array<i32, 3>{0, 0, 1} || lightsAfter != std::array<i32, 3>{1, 1, 0}) {
+                std::fprintf(stderr, "front opening: the Safe House's generator lighting check failed\n");
                 return 1;
             }
         }

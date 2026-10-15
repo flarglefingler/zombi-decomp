@@ -89,6 +89,10 @@ RENDERS=(
   "safehouse_play||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 30~W;30~.~20,0"
   "safehouse_card_door_half|ZD_DEBUG_VIEW=3 ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-start -36.5,-15.535,60.941,0 --play-give-item 523,1 --play-input 30~.;2~E;28~. --play-camera -36.5,-18.2,62.3,65,-5"
   "safehouse_vault_arms||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 20~.;128~W;2~W+E;53~."
+  # CP02: before the generator, CineEVT_M01_LumOff (GPE_Generator's custom bits 0) has switched its targets' lights,
+  # self-illuminated meshes and flares off: the retail reference before the survival kit's pickup, the workbench's
+  # tube and the desk lamp lit, the restroom sign and the monitors dark
+  "safehouse_generator_off|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-input 240~. --play-camera -83.7,-5.5,59.5,80,3"
   "palace_ladder_unfold||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -288.54,30.2,3.5,270 --play-input 10~.;1~.~0,300;20~.;2~E;70~."
   "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
   "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontSwampSAS2 --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
@@ -526,6 +530,9 @@ TEXTS=(
   "video_eve_snapshot|zd_bink --snapshot-check"
   "video_front_end_boot|zd_player --front-end-probe"
   "video_front_end_skip|zd_player --front-end-skip-probe"
+  # CP02: a fresh New Game through M00's exit to the Safe House, the Prepper Pad taken, then the generator: the
+  # generator's lights off until it runs, on after (the probe exits 1 otherwise)
+  "front_opening_generator|zd_player --front-end-opening-probe"
   "video_front_end_start_music|zd_player --front-end-probe --front-end-frames 55 --sound"
   "video_front_end_idle_camera|zd_player --front-end-idle-probe"
   "video_front_end_options|zd_player --front-end-options-probe --front-end-frames 160"

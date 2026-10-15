@@ -42,7 +42,7 @@ item only after checking the behavior described here.
 | ID | Status | Issue / completion check |
 | --- | --- | --- |
 | CP01 | **Fixed — Codex, 2026-10-13** | **Monitor videos upside down:** separate texture/window orientation from `0x4B8060` / `0x4B7F60` → `0x4B7B30`, confirmed by PC cached VS keys `0x0004` / `0x0184`. Playing CCTV and bunker monitor renders corrected; full-screen video unchanged. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
-| CP02 | Open | **Safe House starts lit:** fresh New Game through M00→M01; verify initial generator/light state, generator activation, workbench exit and fast-travel door lighting. |
+| CP02 | **Verified, not reproduced — Claude, 2026-10-15** | **Safe House starts lit:** on main `2e5e421a` the room is dark before the generator on every path (direct start, M00's airlock with synchronous and worker loading, a fresh New Game) and lit after it; the pre-generator view matches the retail reference. The opening probe now goes on to the generator and checks the lights (`front_opening_generator`, `safehouse_generator_off`). See the log; a live report with a view would reopen it. |
 | CP03 | Open | **John Doe missing/misplaced:** trace initialization, placed transform, animation and activation; verify he stays wedged in the shutter, wakes for the bat and is hittable. |
 | CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
 | CP05 | **Cues fixed — Codex; world pause built — Claude (2026-10-15)** (its fade's application site [I], T127) | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). The world's pause now pauses SLib's level 0 as the exe does: the world's sounds fade out over `0xB0D04267` and are held, the menu's cues (`us_Flags` `0x8`) go on, the resume fades them in ([formats/sound.md](formats/sound.md), The world's pause). |
@@ -557,3 +557,21 @@ item only after checking the behavior described here.
   loading's reinit releases it (0x601720 -> 0xC31AA0 -> 0x5C4070 / 0x5C3860, 0x601880 -> 0x5C3E60);
   the engine had no SLib pause. Built (snd::System::worldPause / worldReinit); checked by
   video_loading_sounds, skip and natural end.
+- **2026-10-15 — CP02 checked (Claude, polish pass).** Starting commit `2e5e421a`. The darkness is
+  data: `CineEVT_M01_LumOff` (`SafeHouse_M01_GenOn_CINE.wor`, kind 0, not saved) starts while
+  `GPE_Generator`'s custom bits are 0 and its SCR tracks clear `OBJ_ControlRenderSet` on its
+  targets (lights, neons, flares); `CineEVT_M01_GenOn` turns them back on after the generator. A render-control trace
+  (zd_player) showed the same targets switched off on the direct start, M00's airlock (`--opening`)
+  and the fresh New Game (`--front-end-opening-probe`), nothing switching them back before the
+  generator, the Pad's pickup switching only `LD_OMNI_PrepperPAD` off, and the generator turning them
+  on; the viewer's live loop through M00's airlock (synchronous and `--front-end-play-async`) renders
+  the room as the direct start does. A view at the retail
+  reference's place before the survival kit (`references/reference-photos/safehouse.png`) matches it;
+  without `LumOff` (`--play-obj-apply CineEVT_M01_LumOff,0`) the restroom sign, the monitors and the
+  workbench's light show. Not reproduced, so nothing mirrored. The opening probe had gone stale: the
+  wake-up's input lock (`0x10288D60`, CP27) runs to about frame 10180, so its Pad press at 10030 did
+  nothing; it presses at 10200 now, then uses the generator once its objective is active and checks
+  the lights before and 600 frames after. New cases `front_opening_generator`,
+  `safehouse_generator_off`; each identical on a second run. "Workbench exit" and the fast-travel door
+  weren't named more precisely in the report: the workbench's pickup changes only the Pad's own light,
+  and the travel advertising's glows (`VFX_Advertising_Travel`) are among `LumOff`'s targets.
