@@ -152,8 +152,6 @@ public:
     bool enabled() const { return flags & 1; }
     // 0x752160: the inserted flag (0x800), then 0x729D10
     void setInserted(bool on);
-    // 0x7403F0: the modifier/object apply gate (flag 2), separate from enable and insertion.
-    void setApplied(bool on);
     // 0x729D10
     void updateActive();
     void setFlag4(bool on);                  // vt+0xE4 (0x79BA40): the .mtn body flag 0x2 [open]

@@ -313,11 +313,6 @@ f32 Weapon_Entity::footkickSpeed(f32 ratio, f32 strain) const {
 void Weapon_Entity::zd_Update1(f32 dt) {
     // 0x100502C0
     entityUpdate(dt);  // 0x1025B790
-    if (weaponType_ == 0x51 || weaponType_ == 0x52 || weaponType_ == 0x55 || weaponType_ == 0x12F) {
-        // 0x100502C0: an interrupted, spent throwable's puppet is disabled.
-        if (!throwableShown_ && puppet_ && clipEmpty()) puppet_->controlSet(false, false);
-        else throwableShown_ = true;
-    }
     // (+0x604, the entity under the crosshair, released)
     crosshairCheck(dt);
 }
@@ -349,7 +344,6 @@ void Weapon_Entity::armingEnter() {
     // docs/gameplay/inventory.md 4.1). Type 0xF, last: its puppet's shells made (0x1005DA00(2)),
     // +0x380 set and +0x374 too unless the clip is full (0x1005D3E0), all hidden (0x1005E5E0(0))
     puppetsSetup();
-    throwableShown_ = true;  // 0x10052CC0
     autoRefireArmed_ = false;
     continuousInstance_ = -1;  // (+0x660 / +0x664, the binds' instances: never played here, [I] the binds)
     continuousSoundStarted_ = false;
@@ -394,7 +388,6 @@ void Weapon_Entity::readyUpdate() {
 }
 
 void Weapon_Entity::disarmingEnter() {
-    throwableShown_ = false;  // 0x10059120
     // vt+0xF8 = 0x10059120: the HUD's crosshair (crosshairDisarmed); (+0x5A8, the type 0x52's part:
     // [I] not mirrored) hidden and not applied (vt+0x54 with 0, 0); type 0xF: its puppet's shells
     // destroyed (0x1005DA00(3)); event 6 queued

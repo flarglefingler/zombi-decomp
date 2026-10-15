@@ -168,13 +168,6 @@ RENDERS=(
   "bat_swing||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;24~RMB"
   "pistol_aimed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
   "pistol_kick||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB;8~RMB"
-  # Disposable weapons: inventory equip, the kit's hand poses, and the animation-signal release.
-  "throwable_grenade_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;120~.;45~RMB"
-  "throwable_molotov_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 82,1 --play-input 60~.;1~WheelDown;120~."
-  "throwable_flare_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;120~."
-  "throwable_grenade_release||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;20~."
-  "flare_burning|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;162~. --play-camera -83.7,-5.0,59.5,90,-25"
-  "flare_expired|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;1302~. --play-camera -83.7,-5.0,59.5,90,-25"
   "crossbow_flight||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;1~RMB+LMB"
   "crossbow_stuck_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;15~RMB"
   "crossbow_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;80~RMB+Space"
@@ -319,6 +312,10 @@ TEXTS=(
   "player_turn|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.~10,0;30~W~10,0;30~.~0,100 --every 10"
   "player_torch|zd_player --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~.;30~F;60~.;10~F;90~.;5~F;30~.~20,0 --every 5 --torch --sound"
   "player_torch_battery|zd_player --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 250 --torch"
+  # the pause menu holds the torch (the game flow's +0x84 bit 0x10) and the inventory's torch counts the battery
+  "player_torch_pause|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 30~.;30~F;600~.;1~Esc;300~.;1~Esc;240~. --every 120 --torch --inventory"
+  # the backpack's kneel puts the third-person puppet in: the torch at its Head with the third person's offsets, its fill
+  "player_torch_third|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --torch-full --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --torch"
   "player_footsteps|zd_player --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --input 10~.;240~W --every 30 --sound"
   "player_aim_footsteps|zd_player --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --give WPN_HandGunBrowningMP_Entity --input 80~.;240~W+RMB --every 20 --sound"
   "player_landing|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.72,-5.064,59.373,91.65 --input 60~. --every 5 --sound"
@@ -502,13 +499,6 @@ TEXTS=(
   "pistol_reload_none|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;60~R;30~. --every 30 --melee"
   "inventory_rebirth|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~. --every 20 --melee --inventory --torch"
   "inventory_give|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15 --give-item 1,8,30 --give-item 101,9,90 --give-item 6,1,120 --input 180~. --every 30 --melee --inventory"
-  # Two single-item stacks: signal launches, bounce/rest, next grenade, then the bat.
-  "throwable_grenade_repeat|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 81,1 --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;140~.;45~RMB;2~RMB+LMB;300~. --every 10 --inventory --melee --motion Projectile_ --sound"
-  "throwable_molotov_flight|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;160~. --every 5 --inventory --melee --motion Projectile_ --sound"
-  # Backpack slot 3 -> quick slot 1; the inventory's selection timer needs time between moves.
-  "throwable_flare_quickslot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1 --give-item 532,1 --give-item 85,1 --input 200~.;1~Tab;100~.;1~D;420~.;1~S;20~.;1~1;20~.;1~Tab;150~.;1~1;100~.;45~RMB;2~RMB+LMB;160~. --every 10 --inventory --melee --motion Projectile_ --sound"
-  "flare_lifetime|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;4600~. --every 120 --melee --sound --gore"
-  "flare_attraction|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;730~. --every 30 --melee --sound --zombie Roaming_00"
   "inventory_wheel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 60~.;1~WheelDown;100~.;45~RMB;2~RMB+LMB;30~RMB;2~RMB+LMB;30~RMB;20~.;1~WheelUp;80~.;1~WheelDown;100~. --every 10 --melee --inventory --hud"
   "inventory_wheel_kept|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 40~.;1~WheelDown;80~. --every 10 --melee --inventory"
   "inventory_pickup|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --profile rebirth --input 30~.;40~E;560~. --every 30 --interact --inventory --hud"

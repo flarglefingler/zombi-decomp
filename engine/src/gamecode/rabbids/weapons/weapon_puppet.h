@@ -1,7 +1,5 @@
 #pragma once
 
-#include <vector>
-
 #include "rabbids/puppet/puppet.h"
 
 // rabbids::Weapon_Puppet (hash 0x2EFD4EEB, size 0x398, registration 0x1005F9B0, constructor
@@ -14,8 +12,8 @@
 // visual draws with that skeleton (the fire-arms' slide, magazine, bolt). Mirrored: its init,
 // its kind, its update's action request, and the double-barrelled shotgun's four shells for its
 // special reload (weapon_puppet_cartridges.cpp); not its component parts (charger, cosmetic), the
-// slave puppet or the alternate visual. Muzzle flashes, cartridge effects and idle effects
-// are mirrored too. docs/gameplay/melee.md 2.3, firearms.md 6.7, 10.4, throwables.md.
+// other guns' cartridges (m_Cartridge_*), the muzzle flash and idle effects, the slave puppet (the
+// third-person one) or the alternate visual. docs/gameplay/melee.md 2.3, firearms.md 6.7, 10.4.
 namespace rabbids {
 
 class Weapon_Puppet final : public Puppet {
@@ -95,8 +93,6 @@ public:
     // (the fired ones hidden, the left and the right as +0x374 / +0x380, both cleared), 2 the shells
     // made where they're missing, 3 destroyed
     void cartridges(i32 mode);
-    void idleEffectsCreate();     // 0x1005D080: m_VFX_Idle's offset objects
-    void idleEffectsShow(bool on);  // 0x1005EF30
     // 0x1005D9A0: the four shells are there
     bool cartridgesMade() const;
     // 0x1005D370: the right shell (+0x378) rendered with `right`, the left one (+0x36C) with `left`
@@ -118,12 +114,6 @@ public:
     bool zd_RightShown() const { return rightShown_; }
 
 private:
-    struct zd_IdleEffect {
-        u32 objectTemplate = 0;
-        core::Vec3 offset{};
-        zd_OBJRef* instance = nullptr;
-    };
-    std::vector<zd_IdleEffect> idleEffects_;  // +0x320, Weapon_ObjectLink array (0x28 each)
     zd_OBJ* otherObject_ = nullptr;  // +0x358
     Weapon_Puppet* other_ = nullptr;  // +0x35C
     i32 attachType_ = -1;          // +0x330
