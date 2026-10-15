@@ -83,8 +83,10 @@ public:
     // vt+0xA0 (0x710C30 -> 0x631CF0): inserts a copy of `from`'s modifier of that class and ID
     // (its header's mu16_ID, found by 0x633930) into this object's list at position `at`.
     virtual void zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) = 0;
-    // vt+0xB0 (0x710CD0: 0x6306C0, 0x632560): after modifiers were added [I: what the two calls
-    // do isn't traced]; here, the new AI modifiers' instances are initialised (ai::Model::zd_Init).
+    // vt+0xB0 (0x710CD0: 0x6306C0 lists the object for its initialisation, 0x632560 runs it,
+    // 0x632250): after modifiers were added; the object back in sector 0, its change flags queued,
+    // its modifiers initialised (the new AI modifiers' instances, ai::Model::zd_Init).
+    // obj::GameObject::zd_Reinit says what of 0x632250 is mirrored.
     virtual void zd_Reinit() = 0;
     // vt+0x60: the stable owner key used by rabbids_save::AIModelRef (0x101B7600).
     virtual u32 zd_SaveKeyGet() const = 0;

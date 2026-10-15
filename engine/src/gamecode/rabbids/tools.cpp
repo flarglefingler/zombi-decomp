@@ -117,6 +117,8 @@ public:
                 s.cineAccessory = shapes->accessoryObject();
                 s.cineHeadId = shapes->headId();
                 s.cineBag = shapes->partObjectGet(8);
+                s.cineUpper = shapes->partObjectGet(4);
+                s.cineLower = shapes->partObjectGet(2);
                 s.cineBagVisible = s.cineBag && s.cineBag->zd_ControlRenderGet();
             }
         }

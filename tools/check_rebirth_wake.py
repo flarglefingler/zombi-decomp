@@ -11,7 +11,8 @@ Safe House room, then the M01 bug-out bag cinematic with the rebirth loadout. Ch
   - the get-up (Exec_StartPlayerAction 500, behaviour 0x23) walking the survivor out of the bed;
   - the survivor's introduction (Exec_DisplayRebirthMessage -> SetRebirthLogEvent) with the new
     survivor's name, job and an alive time that starts again from zero;
-  - the bag cinematic's survivor resurrected at John Doe's shutter and animated.
+  - the bag cinematic's survivor resurrected at John Doe's shutter and animated;
+  - after it, a death and the rebirth: the reborn survivor's body parts in sector 0 at the wake-up.
 Uses the installed game Data and temporary save/config folders; nothing enters the repo.
 """
 
@@ -100,15 +101,30 @@ def main():
         bag = folder / "bag"
         bag.mkdir()
         # --opening: the Browning of the rebirth loadout starts John Doe's bag cinematic, which the
-        # tools' direct-start fixture otherwise holds as done
-        out = run(bag, "--wog", "M01M02_SafeHouseRoomSASS", "--profile", "rebirth", "--opening", "--input", "800 .",
-                  "--every", "20", "--survivor-visuals")
+        # tools' direct-start fixture otherwise holds as done; then a death at 15 s and the rebirth
+        out = run(bag, "--wog", "M01M02_SafeHouseRoomSASS", "--profile", "rebirth", "--opening",
+                  "--paf", "0x1008001,1000,15", "--paf-count", "1", "--input", "1400 .;2 Enter;1300 .",
+                  "--every", "20", "--flow", "--survivor-visuals")
         body = [(f, c, x, y) for f, s, c, x, y, z in visuals(out, "cine") if 600 <= f <= 760]
         assert body and all(c & 0x20 for f, c, x, y in body), "bag cinematic without the survivor"
         assert all(abs(x + 43.95) < .1 and abs(y + 10.14) < .1 for f, c, x, y in body), body[:2]
         heads = [(x, y, z) for f, s, c, x, y, z in visuals(out, "cineHead") if 600 <= f <= 760]
         assert len(set(heads)) > 2, "the bag cinematic's survivor doesn't animate"
         print("ok  bug-out bag cinematic: the survivor is shown at the shutter and animates")
+
+        # The rebirth's preview is set up on the survivor the bag cinematic left at the shutter: its
+        # vt+0xB0 (0x710CD0 -> 0x632250) puts her back in sector 0 before the outfit's parts copy
+        # her sectors (0x6A0760 -> 0x63D960), so her body shows in the bed with her head
+        bits = [(int(m[1]), m[2]) for m in re.finditer(r"^\s*(\d+) flow cinematic camera bit (on|off)", out, re.M)]
+        wake = [b for b in bits if b[0] > 1400]
+        assert wake[:2] and wake[0][1] == "on" and wake[1][1] == "off", f"no wake-up after the bag: {bits}"
+        sectors = [(int(m[1]), m[2], m[3]) for m in re.finditer(
+            r"^\s*(\d+)\s+\S+ visual (cine|cineUpper|cineLower) \S+ serial \d+ control \S+ at \S+ owner \S+ sectors (\S+)",
+            out, re.M) if wake[0][0] + 20 <= int(m[1]) <= wake[1][0]]
+        bed = {s for f, label, s in sectors if label == "cine"}
+        parts = {s for f, label, s in sectors if label != "cine"}
+        assert bed and parts == {"0"}, f"the reborn survivor's body parts in sectors {parts} (her object in {bed})"
+        print(f"ok  wake-up after the bag cinematic: her body parts in sector 0 (her object in {sorted(bed)})")
 
 
 if __name__ == "__main__":

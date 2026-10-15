@@ -109,6 +109,10 @@ RENDERS=(
   # and the rebirth wake-up's camera (CineCam_Rebirth) turned onto the waking survivor
   "video_safehouse_bob|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-opening --play-give WPN_HandGunBrowningMP_Entity --play-input 760~."
   "video_rebirth_wake_camera|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --play-paf 0x1008001,1000,2 --play-paf-count 1 --play-input 500~.;2~Enter;848~."
+  # The reborn survivor's neck as she sits up in the bed, from the front and from behind: the head's and the body's
+  # skins meet there (formats/visual.md, The survivors' necks: the data's seam and the head's AO and specular)
+  "survivor_neck_front|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --play-paf 0x1008001,1000,2 --play-paf-count 1 --play-input 500~.;2~Enter;898~. --play-camera -82.85,-6.55,58.85,270,15 --fov 30"
+  "survivor_neck_side|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --play-paf 0x1008001,1000,2 --play-paf-count 1 --play-input 500~.;2~Enter;898~. --play-camera -82.85,-7.85,59.05,90,0 --fov 30"
   "video_safehouse_activator|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-activator CineEVT_CCTVmonitor_MB_M01_BOB_Intro --play-input 60~. --play-camera -79,1.6,59.5,0,0"
   "video_intro_text|ZD_NO_SOUND=1|--wog M00_Nightmare --play --play-opening --play-event CineEVT_INTRO --play-input 4200~."
   "video_boot_ubisoft||--boot-time 1"
@@ -239,6 +243,9 @@ TEXTS=(
   # the bug-out bag cinematic (death.md 3, 5, 6)
   "rebirth_wake|check_rebirth_wake.py"
   "door_attachments|check_door_attachments.py"
+  # An opened Safe House door after the subway exit to M02, a death there and the rebirth: open once, not
+  # twice (the world reinit's initial transform, docs/gpe/doors.md 11.4)
+  "door_rebirth|check_door_rebirth.py"
   # M02's shutter to the subway opened by its sequence and slid under (doors.md 8.4)
   "safehouse_shutter_slide|check_shutter_slide.py"
   "weather_phase|check_weather.py"
@@ -594,7 +601,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

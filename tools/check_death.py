@@ -88,6 +88,22 @@ def main():
         assert "0:503 1/99 1:6 -1/-1 2:1 6/13" in continued
         print("ok  fresh-process continue restores the new survivor and the old zombie")
 
+        # The Prepper pad's level is the player's DRC_Level, outside the player state that the
+        # rebirth replaces (0x101BFD50 -> 0x1019A920 saves it, 0x101BE380 -> 0x1019A420 gives it
+        # back): a Continue after a death's rebirth keeps it, so Tab and C work for the survivor
+        pad = folder / "pad"
+        pad.mkdir()
+        run(pad, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "-11,-14.278,60.92,180",
+            "--give-item", "532,1,20", "--give-item", "520,1,20", "--paf", "0x1008001,1000,6",
+            "--paf-count", "1", "--input", "700 .;2 Enter;1500 .", "--every", "300")
+        assert value(child(read_save(pad, "ZombiU_data_0", 2), "player"), "DRC_Level") == 2, "pad level not saved"
+        resumed = run(pad, "--continue", "0", "--input", "1500 .;150 C;100 .;1 Tab;300 .", "--every", "300",
+                      "--drc", "--scanner")
+        assert re.search(r"drc ready 1 current 11 level 2 ", resumed), "pad level not restored by the continue"
+        assert "scanner opened" in resumed, "C didn't raise the scanner after the continue"
+        assert re.search(r"drc ready 1 current 12 level 2 .* 0x43 1 ", resumed), "Tab didn't open the backpack"
+        print("ok  the pad's level survives the rebirth and a continue: the scanner and the backpack open")
+
         # 0x102D93A0 destroys the previous actor before each new actor request.
         # A single rebirth can pass while a retained PlayerManager spawn flag
         # skips Inventory::load on later survivors in the same process.

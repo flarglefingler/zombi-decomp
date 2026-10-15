@@ -122,7 +122,7 @@ struct zd_Player {
     // [I] what the value is). No saves: 0
     u32 characterWoman = 0;
     // +0x45C: the Prepper pad's level (0..5; 0 until the pad is given: the DRC manager opens no
-    // application without it, 0x102AA510), which the save's player state restores (0x1019A420) and
+    // application without it, 0x102AA510), which the save's player DRC_Level restores (0x1019A420) and
     // the scripts' ExecDRCUpgrade sets (docs/gameplay/inventory.md 13)
     i32 drcLevel = 0;
     // 0x10199AC0 initialises these to zero; 0x100DB340 counts +0x448 while the

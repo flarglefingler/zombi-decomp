@@ -100,9 +100,12 @@ zd_GameFlow::zd_GameFlow() {
           },
           [this](f32) { mainMenu_.sessionExit(); },  // 0x1019E290 -> 0x101B0160
           [this](f32 dt) { mainMenuUpdate(dt); });
-    // 0x1019B040: the single-player menu enters the loading child under
-    // its cinematic, selecting the universe's intro or loading event first.
-    m.transitionAdd(kMainMenu, kLoadingCine, 9, {}, [this](f32) { frontEndCineAction(); });
+    // 0x1019B040: the single-player menu enters the loading child under its cinematic when
+    // 0x1019D150 lets it, selecting the universe's intro or loading event first; else the
+    // loading itself (0xB to 0xD on 9, no guard and no action)
+    m.transitionAdd(kMainMenu, kLoadingCine, 9, [this] { return frontEndCineGuard(); },
+                    [this](f32) { frontEndCineAction(); });
+    m.transitionAdd(kMainMenu, kLoading, 9);
     m.transitionAdd(kMainMenu, kOverlay, 0x12);
     state(kSessionSetUp, kRoot, [this](f32) { sessionSetUpEnter(); }, [this](f32) { sessionSetUpExit(); }, {});
     m.transitionAdd(kSessionSetUp, kOutgameLoad, 0x18);

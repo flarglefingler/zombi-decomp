@@ -5,6 +5,7 @@
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/scripts/activator_event.h"
@@ -92,6 +93,19 @@ void zd_GameFlow::loadingCineAction() {
     cine_ = {};
     cine_.object = list[index] ? g_ai_EngineInterface->zd_LevelObjectGet(list[index]) : nullptr;
     cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
+}
+
+bool zd_GameFlow::frontEndCineGuard() const {
+    // 0x1019D150: not in multiplayer (+0x84 bit 6), not the menu's +0xB4, and a new game (the
+    // menu's +0xEC) or a save without a new character (the save manager's +0xB00, 0x101BD1A0). So
+    // a Continue from a save made at a death (the rebirth's state, a new character) loads with no
+    // loading cinematic: the rebirth's film is the first video. (+0xB4 is set only by the
+    // developers' level list, 0x101AC930 -> 0x101AFEE0; the menu's reset, 0x101AFF50, clears it:
+    // [I] always 0 here)
+    if (flags_ & kFlagMultiplayer) return false;
+    if (mainMenu_.newGame()) return true;
+    const Universe* u = Universe::instance();
+    return !(u && u->saves().newCharacter());
 }
 
 void zd_GameFlow::frontEndCineAction() {

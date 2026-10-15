@@ -484,6 +484,10 @@ void SaveManager::snapshot() {
                 }
         }
     }
+    // 0x101BFD50's end, with the game player whether or not it has an actor: the pad's level
+    // (0x1019A920 into +0xD3C)
+    if (const PlayerManager* pm = PlayerManager::instance())
+        if (const zd_Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
     if (const MissionManager* mm = MissionManager::instance()) missions_ = mm->saveCapture();
     questCapture();
     treeUpdate();
@@ -519,6 +523,9 @@ void SaveManager::playerApply() {
                 slot->kills = state.u32Field("kills").value_or(0);
                 slot->playTime = state.f32Field("playTime").value_or(0);
                 slot->score = state.structField("score").u32Field("currentScore").value_or(0);
+                // 0x1019A420: the pad's level as saved, stored directly (not 0x1019A820, so the
+                // quest items' pad keeps its own count)
+                slot->drcLevel = drcLevel_;
             }
         }
 }
@@ -922,6 +929,7 @@ void SaveManager::treeUpdate() {
     Node& backpack = objectField(quest, "backPackItem", "rabbids_save::QuestItem");
     setI32(backpack, "type", quest_.backpack.type);
     setI32(backpack, "count", quest_.backpack.count);
+    setI32(player, "DRC_Level", drcLevel_);  // 0x101C4160's field at +0x23C (type 5)
     Node& worlds = array(profile_, "worlds");
     for (const auto& [mapId, record] : worlds_) {
         Node n = worldNodes_.contains(mapId) ? worldNodes_.at(mapId)
@@ -1031,6 +1039,7 @@ void SaveManager::treeRead() {
         const reflx::View item = zombieItems.element("items", i);
         lastZombie_.inventory.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
     }
+    drcLevel_ = p.structField("player").i32Field("DRC_Level").value_or(0);
     const reflx::View quest = p.structField("player").structField("questItemsState");
     auto readQuestArray = [&](const char* name, std::vector<QuestItem>& out) {
         out.clear();

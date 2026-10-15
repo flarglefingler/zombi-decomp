@@ -153,6 +153,7 @@ private:
     // The loading under a cinematic (rabbids/flow/game_flow_level.cpp)
     bool loadingCineGuard() const;  // 0x1019D0D0 (play's event 9 to 0xE)
     void loadingCineAction();       // 0x1019D830
+    bool frontEndCineGuard() const;  // 0x1019D150 (the menu's event 9 to 0xE)
     void frontEndCineAction();       // 0x1019D8D0, menu's intro/loading event
     void loadingCineEnter();        // 0x1019D7B0
     void loadingCineExit();         // 0x1019D7F0

@@ -457,6 +457,8 @@ struct zd_SurvivorLook {
     zd_OBJ* cineHead = nullptr;
     zd_OBJ* cineAccessory = nullptr;
     zd_OBJ* cineBag = nullptr;
+    zd_OBJ* cineUpper = nullptr;  // its body parts 4 and 2 (the upper and lower body)
+    zd_OBJ* cineLower = nullptr;
     bool cineBagVisible = false;
     i32 cineBagLevel = -1;
     i32 cineHeadId = 0;
