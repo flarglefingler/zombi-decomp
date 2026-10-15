@@ -488,6 +488,7 @@ private:
     const std::vector<k3d::SceneAiObject>* levelPlaced_ = nullptr;
     std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
     bool kitLoaded_ = false, created_ = false;
+    bool sessionKitsAsked_ = false;  // the loader's request carried a session's kits (setKits)
     obj::GameObject* scannerPad_ = nullptr;
 };
 
