@@ -533,8 +533,13 @@ void MainMenu::pauseUpdate() {
     };
     switch (code) {
     case kMenuStart:
-        // Pad Start resumes from the list
-        if (inSession() && !popup_) {
+        // Pad Start resumes, from the list or its popup (which it closes, whichever button is on)
+        if (inSession()) {
+            if (popup_) {
+                zd_MenuPopupHide(false);
+                popupShown_ = false;
+                selection_ = pauseSelection_;
+            }
             zd_MenuSound(2);
             resume();
             break;

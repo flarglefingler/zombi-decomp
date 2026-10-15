@@ -485,6 +485,7 @@ TEXTS=(
   "ui_cursor_mouse|zd_player --front-end-mouse-probe --front-end-frames 160"
   "ui_pause_navigation|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Esc;60~.;1~Esc;30~.;30~W --flow --hud --every 20"
   "ui_pause_sounds|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Enter;60~.;1~Right;20~.;1~Esc;60~.;1~Esc;60~.;1~Enter;30~.;1~Esc;30~.;1~Esc;30~.;30~W --sound --flow --every 20"
+  "ui_pause_quit_start|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~pad:Start;40~.;30~W --flow --hud --every 20"
   "video_front_end_remap|zd_player --front-end-remap-probe --front-end-frames 240"
   "ui_menu_wrap|zd_player --front-end-input 29~.;1~Enter;40~.;1~Up;10~.;30~Down;20~.;1~Down;20~.~1,0~pointer=0.15,0.4;20~.~pointer=0.15,0.4 --front-end-frames 200"
   "ui_menu_remap_clamp|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;300~Down;20~.;300~Up;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.02;20~. --front-end-frames 1400"
