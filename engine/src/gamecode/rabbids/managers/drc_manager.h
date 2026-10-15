@@ -33,7 +33,15 @@ public:
     static constexpr const char* kClassName = "rabbids::DRCManager";
 
     // The types of m_AvailableApplications' entries the inventory reaches
-    enum Application : i32 { kSniper = 7, kMiniMap = 11, kInventory = 12, kAim = 18, kQuestItems = 20, kMacroMap = 24 };
+    enum Application : i32 {
+        kSniper = 7,
+        kMiniMap = 11,
+        kInventory = 12,
+        kAim = 18,
+        kQuestItems = 20,
+        kMacroMap = 24,
+        kMashingApplication = 30
+    };
     static constexpr i32 kTypes = 0x21;
     // +0x6E0's events: set by an application during the frame, seen the next one (the update's end
     // moves 0x800 to 0x200 and 0x1000 to 0x400, clearing the old)
@@ -107,6 +115,15 @@ public:
     // isn't 0, nothing is current or the current one's group is 0, and its vt+0x70(1)
     void tenOpen();
     void sniperClose();
+    // 0x102AC4B0(type, 1): the type's application current when its group isn't 0, nothing is
+    // current or the current one's group isn't 0
+    void applicationOpen(i32 type);
+    // 0x102ACA00 (a door lock's use: a barricade's mode 4, a bar's 5): with the mashing application
+    // listed (entry 30's +4), its set-up (0x102304C0: the mode, 8 presses, the target) and current
+    // (30) when its group isn't 0, nothing is current or the current one's group isn't 0
+    void mashingOpen(i32 mode, zd_OBJ* target);
+    // 0x102ACD50 (the mashing's closing): with it listed, none current when it's current
+    void mashingClose();
     // --- The scanner (rabbids/managers/drc_manager_scanner.cpp; docs/gameplay/scanner.md 3) ---
     // 0x102ACAF0 (behaviour 0x47's raise, 0x10102830): unless it's current or the pad is jammed
     // (+0x660): current (+0x658 18) when its group isn't 0, nothing is current or the current one's

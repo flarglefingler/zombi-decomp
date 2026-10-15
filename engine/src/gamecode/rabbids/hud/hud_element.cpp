@@ -51,6 +51,14 @@ void zd_HudElement::visibleSet(bool visible) {
     if (shown != visible || (flags_ & 2) || bool(flags_ & 1) != visible) flags_ = (flags_ & ~1u) | (visible ? 1u : 0u) | 2u;
 }
 
+void zd_HudElement::placeRead() {
+    // 0x101258C0
+    FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
+    if (!fire) return;
+    fire->zd_MovieElementSizeGet(player_, element_, &width_, &height_);  // vt+0x94
+    fire->zd_MovieElementPosGet(player_, element_, &x_, &y_);            // vt+0x9C
+}
+
 void zd_HudElement::alphaSetIfChanged(f32 alpha) {
     // 0x100E2420
     if (g_AIFunctionTable->MTH_FloatNullEpsilon(alpha_ - alpha) != 0) return;

@@ -24,9 +24,9 @@
 // "Keycard Required" for 1.5 s. So does the barricade's nailing (type 4, off: Q, "NAIL BARRICADE"
 // with the hammer and a plank, else "Need hammer" / "Need planks"; a plank taken, the planks shown,
 // the door's sound 0x1E, every barricade of the door on), its planks' place, the zombies' strength it
-// adds (m_Overtime) and the boards' damage and burst; its removal (on, "REMOVE BARRICADE") goes
-// through the GamePad's mashing application, which isn't mirrored: [I] its prompt isn't offered
-// (docs/deviations.md T158). [I] The other types' own interactions (their callbacks, their parts of
+// adds (m_Overtime) and the boards' damage and burst; and its removal (on, "REMOVE BARRICADE": the
+// third-person removal through the GamePad's mashing application, rabbids::APPMashing, mode 4;
+// succeeded, every barricade off). [I] The other types' own interactions (their callbacks, their parts of
 // the update, texts and trigger lists) aren't: their callbacks are built but never updated, so never
 // registered nor offered (docs/gpe/doors.md 11, stage 4; docs/deviations.md T27).
 namespace rabbids {
@@ -57,7 +57,7 @@ public:
     void update(f32 dt);
     // 0x1016E060 (the door's late update, 0x10152040): the callback's base, the commode's position
     // and sight (the door's object's for the others), and its enable: offered (+0x3D4). [I] A
-    // commode's, a key card's and a barricade's (not while on: T158).
+    // commode's, a key card's and a barricade's.
     void lateUpdate();
 
     // 0x1016CFE0: type 0 never; type 5 when enabled and not restored moved (+0x430); the others
@@ -212,6 +212,7 @@ private:
     bool succeeded_ = false;    // +0x3D5: the last use succeeded
     bool used_ = false;         // +0x3E1: a use to finish (the switch once the callback isn't in use)
     bool f3E2_ = false;         // +0x3E2: the use's GamePad step done (types 3, 4, 6, 9's)
+    bool appClosed_ = false;    // +0x3E0: the GamePad application's second flag (its +0xBC)
     bool f3E3_ = false;         // +0x3E3
     bool placePending_ = true;  // +0x3E4: the visual placed at the next update
     bool usedOnce_ = false;     // +0x3E5

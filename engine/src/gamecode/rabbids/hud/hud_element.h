@@ -37,6 +37,9 @@ public:
     // layout 0 (684 × 384), 1 (854 × 480) or another (1280 × 720); the position set (vt+4) and +0x34
     void positionSetRatio(f32 x, f32 y, i32 layout, bool ratio);
 
+    // 0x101258C0: its size (FIRe vt+0x94, +0x20 / +0x24) and place (vt+0x9C, +0x18 / +0x1C) read
+    // from its movie element
+    void placeRead();
     // 0x10098A80: shown or hidden (flag 1), the visibility to send (flag 2), when FIRe's _visible
     // (the interface's vt+0x90) or the flag differs, or one is to send already
     void visibleSet(bool visible);

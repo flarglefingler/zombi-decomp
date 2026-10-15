@@ -3,6 +3,7 @@
 #include "rabbids/behaviours/player/behaviour_backpack.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/app_mashing.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/drc_application.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
@@ -172,7 +173,12 @@ void DRCManager::elementsShow(const DRCApplication* app) {
     } else if (app == at(kAim)) {
         show(7, kMinimap, false);
     }
-    // (The minimap's, 21's (the mission recap) and 16, 26..30 and 32's: [I] not mirrored applications)
+    // The mashing's (30): the minimap's element hidden, dps_mashing_application shown
+    if (app == at(kMashingApplication)) {
+        show(7, kMinimap, false);
+        show(1, kMashing, true);
+    }
+    // (The minimap's, 21's (the mission recap) and 16, 26..29 and 32's: [I] not mirrored applications)
 }
 
 void DRCManager::entryFill(i32 type) {
@@ -321,6 +327,25 @@ void DRCManager::tenOpen() {
     if (!e.present) return;
     if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = 10;
     e.activeSet(true);  // (+0x16C's vt+0x70(1), with an instance)
+}
+
+void DRCManager::applicationOpen(i32 type) {
+    // 0x102AC4B0
+    if (type < 0 || kTypes <= type) return;
+    if (entries_[size_t(type)].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = type;
+}
+
+void DRCManager::mashingOpen(i32 mode, zd_OBJ* target) {
+    // 0x102ACA00
+    zd_Entry& e = entries_[kMashingApplication];
+    if (!e.present) return;
+    if (auto* m = dynamic_cast<APPMashing*>(e.app)) m->setup(mode, 8, target);  // 0x102304C0
+    if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kMashingApplication;
+}
+
+void DRCManager::mashingClose() {
+    // 0x102ACD50
+    if (entries_[kMashingApplication].present && current_ == kMashingApplication) current_ = -1;
 }
 
 void DRCManager::sniperClose() {

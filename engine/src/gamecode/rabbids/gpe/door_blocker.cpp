@@ -345,15 +345,28 @@ void DoorBlocker::update(f32 dt) {
             if (lockType_ == 5) commodePlace();  // (a key card has no visual to place)
             else if (lockType_ == 4) barricadePlace();
         }
-        // (+0x3E0, a GamePad application's: never set by these types.) The GamePad's application the
-        // use went through (0x102AABF0): 0xE (DRC_AppDoorInteraction, which the table's init never
-        // fills), else the type's: 0x1E for a barricade (APPMashing: [I] not mirrored, none), 0x10
-        // for the others, AppSlider. (Its step while it's done, +0xD0 bit 0, with a use and +0x3E3,
-        // latches +0x3E2 and, for a barricade being removed, plays the removal's end: never here)
+        // The GamePad application's second flag (+0x3E0): cleared (with the callback's +0xAC, [I]
+        // not kept). The GamePad's application the use went through (0x102AABF0): 0xE
+        // (DRC_AppDoorInteraction, which the table's init never fills), else the type's: 0x1E for a
+        // barricade (APPMashing), 0x10 for the others (AppSlider)
+        if (appClosed_) appClosed_ = false;
         DRCManager* drc = DRCManager::instance();
         const i32 appType = lockType_ == 4 ? 0x1E : 0x10;
         const DRCApplication* app = drc ? drc->applicationAt(0xE) : nullptr;
         if (!app && drc) app = drc->applicationAt(appType);
+        // Its step once it's done (+0xD0's 1), with a use (+0x3E1) through it (+0x3E3), once
+        // (+0x3E2): a barricade being removed plays the removal's end (0x1000036 succeeded, else
+        // 0x1000037) with only its planks' second visual rendered
+        if (app && app->done() && used_ && f3E3_ && !f3E2_) {
+            if (lockType_ == 4 && on_) {
+                callback_->genericActionSet(succeeded_ ? 0x1000036 : 0x1000037);
+                visualSet(0, false);
+                visualSet(1, true);
+                visualSet(2, false);
+                visualSet(3, false);
+            }
+            f3E2_ = true;
+        }
         if (!callback_->inUse() && used_) {  // 0x10161CB0: +0xA0
             // The switch with that application, or for a barricade or a commode (and the bar, hack
             // and card lock, types 6, 10, 8)
@@ -430,11 +443,20 @@ void DoorBlocker::activation() {
             succeeded_ = false;
             f3E3_ = false;
         } else {
-            // Removing: the mashing application (0x102AC4B0(0x1E, 1), its result and done flags
-            // +0xB8 / +0xBC, its +0xD0 bit 0 cleared, 0x102ACA00(4, the door)): [I] not mirrored,
-            // never offered (T158)
+            // Removing: the mashing application asked (0x102AC4B0(0x1E, 1)), its result into the
+            // lock's succeeded (+0xB8 = +0x3D5, 0x101CF340), not done (+0xD0's 1), its second flag
+            // the lock's +0x3E0 (+0xBC, 0x101CF320), opened in mode 4 on the door (0x102ACA00)
             f3E3_ = true;
             succeeded_ = false;
+            if (DRCManager* m = DRCManager::instance()) {
+                m->applicationOpen(DRCManager::kMashingApplication);
+                if (DRCApplication* app = m->applicationAt(DRCManager::kMashingApplication)) {
+                    app->resultPointerSet(&succeeded_);
+                    app->doneClear();
+                    app->closedPointerSet(&appClosed_);
+                }
+                m->mashingOpen(4, door_);
+            }
         }
         break;
     }
@@ -540,9 +562,7 @@ void DoorBlocker::lateUpdate() {
         o = door_;
     if (!o) return;
     callback_->baseSet(o->zd_PosGet(), o->zd_SightGet());  // +0x330 (cb+0x228), +0x324 (cb+0x21C)
-    // +0x1A9 (cb+0xA1). ([I] A nailed barricade's removal isn't offered: its mashing application
-    // isn't mirrored, T158)
-    callback_->enable(offered_ && !(lockType_ == 10 && hackArmed_ && !hackDone_) && !(lockType_ == 4 && on_));
+    callback_->enable(offered_ && !(lockType_ == 10 && hackArmed_ && !hackDone_));  // +0x1A9 (cb+0xA1)
 }
 
 void DoorBlocker::hackArm() {

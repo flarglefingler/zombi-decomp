@@ -309,6 +309,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // and the slider's (DRC_AppSlider.obj, in _kit_interne, application 16), whose presence a key
         // card's use needs (docs/gpe/doors.md 11.1)
         if (!loadKitObject(requireKey(library, "DRC_AppSlider.obj"))) LOG_WARN("player: no slider application");
+        // and the mashing's (DRC_AppMashing.obj, application 30), which a barricade's removal opens
+        // (docs/gpe/doors.md 11.1)
+        if (!loadKitObject(requireKey(library, "DRC_AppMashing.obj"))) LOG_WARN("player: no mashing application");
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!loadKitObject(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
