@@ -5,8 +5,12 @@
 namespace txt {
 
 const TextFile::Entry* TextFile::byRank(u32 rank) const {
+    // 0x709750 walks the file's rank list (+0x18), which the load's last step (0x708EB0 ->
+    // 0x70B150) fills with the entries whose attribute lacks 0x2000: a variant group's items carry
+    // 0x2000 (and the group's rank plus one), so a rank finds the group, not an item of the one
+    // before it
     for (const Entry& e : entries)
-        if (e.rank == rank) return &e;
+        if (!(e.attribute & 0x2000) && e.rank == rank) return &e;
     return nullptr;
 }
 
