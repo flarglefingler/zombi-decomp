@@ -378,10 +378,11 @@ in that second word for a cinematic view. The zombie actor's vt+`0x130`
 and `0x10288DA0`'s NPC-allowed result. `0x10253CB0` advances its controller
 and behaviours only when that method returns true. The shipped rebirth event's
 `m_LockNPCs` therefore stops zombie AI and its movement sounds; the host
-applies the NPC half of this gate. The game-active half (`GF+0x84` bit `0x1`
-set and `0x10` clear) and the steering's use of the same method
-(`0x1027FB50`: no wanted speed and the DYN switched off) are not mirrored
-[I]: a locked zombie keeps its last velocity. `tools/check_death.py` checks the sound log during rebirth.
+applies the NPC half of this gate, and since 2026-10-15 the steering's use of
+the same method (`0x1027FB50`: no wanted speed and the DYN switched off), which
+keeps John Doe wedged through M01's wake-up ([../gameplay/zombie_types.md](../gameplay/zombie_types.md) 10).
+The game-active half (`GF+0x84` bit `0x1` set and `0x10` clear) is taken as
+set [I] (deviations.md T151). `tools/check_death.py` checks the sound log during rebirth.
 The move controller `0x100EEBC0` and look controller `0x100EFA70` call their
 input callbacks only when `0x10288D60` allows input; the mouse reader
 `0x10196E70` applies the same check. The host now passes zero move and look

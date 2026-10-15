@@ -26,7 +26,9 @@
 // the door's sound 0x1E, every barricade of the door on), its planks' place, the zombies' strength it
 // adds (m_Overtime) and the boards' damage and burst; and its removal (on, "REMOVE BARRICADE": the
 // third-person removal through the GamePad's mashing application, rabbids::APPMashing, mode 4;
-// succeeded, every barricade off). [I] The other types' own interactions (their callbacks, their parts of
+// succeeded, every barricade off). So does a bar (type 6: "REMOVE BAR" from its side, the mashing in
+// mode 5, the bar hidden and switched off) and the placement of a bar's and its brackets' (type 0)
+// visuals. [I] The other types' own interactions (their callbacks, their parts of
 // the update, texts and trigger lists) aren't: their callbacks are built but never updated, so never
 // registered nor offered (docs/gpe/doors.md 11, stage 4; docs/deviations.md T27).
 namespace rabbids {
@@ -165,13 +167,17 @@ private:
     // never offered
     void activation();
     // 0x1016C0C0's failure (0x1016CC78): m_Text_FailUnlock shown 1.5 s to the user (the callback's
-    // user, else the activation's for the while), the door's sound 10
-    void failShow();
+    // user, else the activation's for the while), the door's sound 10 unless `sound` is off (a bar's)
+    void failShow(bool sound);
     // The commode's placement (0x1016C0C0's type 5 part, with +0x3E4)
     void commodePlace();
     // The planks' placement (0x1016C0C0's type 4 part, with +0x3E4): at the door's position plus
     // m_Visual.m_Position in the planks' own axes (OBJ_VecLocalToGlobal)
     void barricadePlace();
+    // A bar's or an attachment's placement (0x1016C0C0's branch for the types but 4 and 5 with a
+    // visual, +0x3E4): at the door's position plus m_Visual.m_Position in its axes, with the door's
+    // sight and banking
+    void visualPlace();
     // 0x1016D660's barricade: off (nailing), with the hammer (0x1FF) and a plank (0x207), else the
     // refusal; on (removing), with the hammer
     bool barricadeBegin(zd_Player* player);

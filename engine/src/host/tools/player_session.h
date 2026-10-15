@@ -300,6 +300,11 @@ public:
         out.resize(size_t(tools_->zd_ZombiesGet(out.data(), i32(out.size()))));
         return out;
     }
+    std::vector<zd_ZombieState> playerZombies() const {
+        std::vector<zd_ZombieState> out(16);
+        out.resize(size_t(tools_->zd_PlayerZombiesGet(out.data(), i32(out.size()))));
+        return out;
+    }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
     // zd_player --paf: a paf sent to the player (abi/tools.h)
     void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
