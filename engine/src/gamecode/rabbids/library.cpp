@@ -75,6 +75,8 @@
 #include "rabbids/vfx/gfx_light_anim.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/gpe/slide_area.h"
+#include "rabbids/music/music_manager.h"
+#include "rabbids/music/music_player.h"
 #include "rabbids/sound/sound_area_for_manager.h"
 #include "rabbids/sound/sound_bank_object.h"
 #include "rabbids/sound/sound_manager.h"
@@ -99,6 +101,7 @@ LyNUserManagerInterface* g_LyNUserManagerInterface = nullptr;
 slib::ai* g_slib_ai = nullptr;
 snk::Interface* g_snk_Interface = nullptr;
 snf::Interface* g_snf_Interface = nullptr;
+snl::Interface* g_snl_Interface = nullptr;
 TeXTs::DialogSDK* g_TeXTs_DialogSDK_Interface = nullptr;
 navigation::Interface* g_navigation_Interface = nullptr;
 FIRe::FIRe_Interface* g_FIRe_FIRe_Interface = nullptr;
@@ -128,6 +131,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_slib_ai = static_cast<slib::ai*>(registry.zd_InterfaceGet("slib::ai"));
     g_snk_Interface = static_cast<snk::Interface*>(registry.zd_InterfaceGet("snk::Interface"));
     g_snf_Interface = static_cast<snf::Interface*>(registry.zd_InterfaceGet("snf::Interface"));
+    g_snl_Interface = static_cast<snl::Interface*>(registry.zd_InterfaceGet("snl::Interface"));  // 0x1000C5FC
     g_TeXTs_DialogSDK_Interface = static_cast<TeXTs::DialogSDK*>(registry.zd_InterfaceGet("TeXTs::DialogSDK"));
     // 0x1000C584
     g_navigation_Interface = static_cast<navigation::Interface*>(registry.zd_InterfaceGet("navigation::Interface"));
@@ -185,6 +189,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     MiniMap_Objective::methodsRegister();
     registerClass<SoundManager>();              // 0x102A5BC0
     registerClass<SoundAreaForManager>();       // 0x102A6020
+    registerClass<MusicManager>();              // 0x102BBC10
+    registerClass<MusicPlayer>();               // 0x10250790
     registerClass<EnumObjectManager>();         // 0x102C7B80
     registerClass<EnumListEnumManager>();       // 0x102C6AA0
     registerClass<EnumMtaManager>();            // (0x102C71B0)

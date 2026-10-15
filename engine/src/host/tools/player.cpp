@@ -316,6 +316,7 @@ int main(int argc, char** argv) {
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
+    bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
     bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
@@ -388,6 +389,8 @@ int main(int argc, char** argv) {
             dialogLog = true;
         } else if (a == "--scanner") {
             scannerLog = true;
+        } else if (a == "--music") {
+            musicLog = true;
         } else if (a == "--videos") {
             videoLog = true;
         } else if (a == "--view") {
@@ -732,6 +735,10 @@ int main(int argc, char** argv) {
                            &scene.autoEventObjects);
     player.loadNavigation(worlds);
     player.setLevelMotion(lib, scene.motionObjects);
+    // --music alone plays the sounds without printing the gamecode's (their Material column reads a
+    // switch by an owner's address, which a run can reuse)
+    const bool soundStarts = withSound;
+    withSound = withSound || musicLog;
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     if (withSound) {
         sound = std::make_unique<snd::System>(lib, argv[1], false);
@@ -1068,16 +1075,82 @@ int main(int argc, char** argv) {
                 if (e.a < 0) return core::format("seq %s all %s", name.c_str(), e.b ? "complete, rearmed" : "complete");
                 return core::format("seq %s %d complete", name.c_str(), e.a);
             }
+            case zd_FlowEvent::kMusic: {
+                if (!musicLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                switch (e.c) {
+                    case 0: return core::format("music %d priority %d refused", e.a, e.b);
+                    case 1: return core::format("music %d priority %d started", e.a, e.b);
+                    case 2: return core::format("music stop: %d (priority %d) to the silence", e.a, e.b);
+                    case 3: return core::format("music stop refused: %d (priority %d)", e.a, e.b);
+                    case 4: return core::format("music player %s: start tests passed (music %d, delay %.3f s)", name.c_str(), e.a, e.b * 0.001);
+                    case 5: return core::format("music player %s asks for music %d priority %d", name.c_str(), e.a, e.b);
+                    case 6: return core::format("music player %s: stop tests passed (music %d)", name.c_str(), e.a);
+                    default: return "";
+                }
+            }
             default: return "";
         }
     };
+    // --music: the music (Mng_Music.obj's SNL modifier) after the frame's sound update: a line when its
+    // state, its entries or its instances change (each entry by its name, the music id, and its set),
+    // and on the rows each of its sounds' voices (set, bus, level with its fade, snapshot weights)
+    struct MusicSeen {
+        i32 state = -1, current = -2, next = -2;
+        snd::System::InstanceId currSound = 0, nextSound = 0, xtraSound = 0;
+    } musicSeen;
+    auto musicCheck = [&](u32 frame, bool row) {
+        const snd::SnlModifier* m = player.music();
+        if (!m || !sound) return;
+        const snd::SnlLink* link = m->link();
+        auto entry = [&](i32 idx) -> std::string {
+            if (!link || idx < 0 || size_t(idx) >= link->entries.size()) return "-";
+            const snd::SnlLink::Entry& e = link->entries[size_t(idx)];
+            return core::format("%u (%s%s%s)", e.name, e.sound ? lib.nameOf(e.sound).c_str() : "hole",
+                                e.mix ? " + " : "", e.mix ? lib.nameOf(e.mix).c_str() : "");
+        };
+        const MusicSeen now{m->state(), m->currentEntry(), m->nextEntry(), m->currentSound(), m->nextSound(), m->xtraSound()};
+        if (now.state != musicSeen.state || now.current != musicSeen.current || now.next != musicSeen.next ||
+            now.currSound != musicSeen.currSound || now.nextSound != musicSeen.nextSound || now.xtraSound != musicSeen.xtraSound) {
+            std::printf("%6u %7.3f music state %d current %s next %s clock %.3f sounds %u %u stinger %u\n", frame,
+                        frame * dt, now.state, entry(now.current).c_str(), entry(now.next).c_str(), m->clock(),
+                        now.currSound, now.nextSound, now.xtraSound);
+            musicSeen = now;
+        }
+        if (!row) return;
+        for (const auto& [what, id] : {std::pair<const char*, snd::System::InstanceId>{"current", now.currSound},
+                                       {"next", now.nextSound}, {"stinger", now.xtraSound}}) {
+            if (!id) continue;
+            for (const auto& v : sound->voices(id)) {
+                if (v.snapshot)
+                    std::printf("%6u %7.3f music %s snapshot %s weight %.3f\n", frame, frame * dt, what,
+                                lib.nameOf(v.setKey).c_str(), v.weight);
+                else
+                    std::printf("%6u %7.3f music %s voice %s bus %u level %d mB\n", frame, frame * dt, what,
+                                lib.nameOf(v.setKey).c_str(), v.bus, v.level);
+            }
+        }
+    };
     // (the play's frames numbered from 0)
+    // (a music line the previous frame printed too isn't printed again: a persistent player asks for
+    // its music every frame)
+    std::set<std::string> musicLines, musicLinesBefore;
+    auto musicRepeat = [&](const zd_FlowEvent& e, const std::string& t) {
+        if (e.kind != zd_FlowEvent::kMusic) return false;
+        musicLines.insert(t);
+        return musicLinesBefore.count(t) != 0;
+    };
+    auto musicFrameEnd = [&] {
+        musicLinesBefore = std::move(musicLines);
+        musicLines.clear();
+    };
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
-            if (!t.empty()) std::printf("%6d %s\n", frame, t.c_str());
+            if (!t.empty() && !musicRepeat(e, t)) std::printf("%6d %s\n", frame, t.c_str());
         }
+        musicFrameEnd();
     };
     // The level state the boot loaded (a world list: its first world, [I] the boot's .wol)
     player.setLevelState(bootState ? bootState : (worlds.empty() ? 0 : worlds.front()), worlds);
@@ -1102,11 +1175,12 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
-            if (!t.empty()) std::printf("    B%u %s\n", frame, t.c_str());
+            if (!t.empty() && !musicRepeat(e, t)) std::printf("    B%u %s\n", frame, t.c_str());
         }
+        musicFrameEnd();
     };
     // The direct-start fixture (docs/engine.md, Direct starts)
     const bool pastOpening = !opening && continueSlot < 0;
@@ -2075,7 +2149,8 @@ int main(int argc, char** argv) {
             // them), then the sound system's update with the listener at the eye
             const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
             for (snd::System::InstanceId id : started)
-                std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
+                if (soundStarts)
+                    std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
                             sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
                             sound->gameParam(11));
             const core::Mat4& cam = player.viewMatrix();
@@ -2099,6 +2174,7 @@ int main(int argc, char** argv) {
                 std::printf("%6u %7.3f sound buses zombie %d zombie-fx %d player-fx %d voice %d voices %zu streams %zu\n",
                             frame, frame * dt, sound->busLevel(16), sound->busLevel(17),
                             sound->busLevel(20), sound->busLevel(36), sound->voiceCount(), sound->streamCount());
+            if (musicLog) musicCheck(frame, rows && frame % u32(std::max(every, 1)) == 0);
             // The frame's audio pulled from the mixer (discarded), which streams and plays the
             // voices, so the instances run their course and end as they would on a device
             mixBuffer.resize(size_t(mixFrames) * 2);

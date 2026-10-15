@@ -8,6 +8,7 @@
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/managers/weather_manager.h"
+#include "rabbids/music/music_manager.h"
 #include "rabbids/sound/sound_manager.h"
 
 namespace rabbids {
@@ -48,6 +49,7 @@ void AIManager::zd_Update(f32 dt) {
     if (drc_) drc_->update(dt);      // +0x5C (0x102ACE00)
     if (interactiveObjects_) interactiveObjects_->update(dt);
     if (weather_) weather_->update(dt);  // +0x84, 0x102B9220
+    if (music_) music_->update(dt);      // +0x88, 0x102BBB50
 }
 
 }  // namespace rabbids

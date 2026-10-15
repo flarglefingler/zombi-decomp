@@ -108,7 +108,7 @@ Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequenc
 |---|---|---|---|
 | `rabbids::Door` | 203 | 736 | the locks' `trig_exec_lock` / `_unlock` and the door's own ([../../gpe/doors.md](../../gpe/doors.md), [../../gpe/commodes.md](../../gpe/commodes.md)) |
 | `rabbids::ActivatorEvent` (cinematic events, `CineEVT_*`) | 200 | 260 | `m_Start_TriggerTest` (its start), `m_Start_TriggerExec`, `m_Stop_TriggerExec` (run when it ends: the credits, the main menu, the next sequence), with `m_Start_Fade` / `m_Stop_Fade` |
-| `rabbids::MusicPlayer` | 153 | 260 | its start and stop tests |
+| `rabbids::MusicPlayer` | 153 | 260 | its start and stop tests and its execs (`m_Test1`, `m_Test2`, `m_TestStop1`, `m_TestStop2`, `m_ExecutionTriggers`; [../../formats/sound.md](../../formats/sound.md), Music) |
 | `rabbids::GPE_Destructible_Gen` | 28 | 168 | on destruction |
 | `rabbids::InteractiveObjects` | 38 | 121 | its panels' (`m_Oneshot_Panel`, `m_Timer_Panel`, `m_On_Panel`, `m_Off_Panel`: `m_TriggersNeeded`, `m_Triggers`) |
 | `rabbids::DynLoading` | 92 | 92 | `m_TriggerTest` (streaming.md 3) |

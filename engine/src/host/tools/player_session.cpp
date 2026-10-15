@@ -224,6 +224,11 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // The sound manager (Mng_Sound.obj, in _kit_interne, [I] by name), which the level's sound
         // field objects (rabbids::SoundAreaForManager) give their fields to at their init
         if (!loadKitObject(requireKey(library, "Mng_Sound.obj"))) LOG_WARN("player: no sound manager");
+        // The music manager (Mng_Music.obj, in _kit_interne, [I] by name), whose SNL modifier is the
+        // music (snd/snl/modifier.h), and the kit's own music player, SND_Music_AllMap.obj (the
+        // silence, music 0 at priority 1, asked for once each world's reinit)
+        if (!loadKitObject(requireKey(library, "Mng_Music.obj"))) LOG_WARN("player: no music manager");
+        if (!loadKitObject(requireKey(library, "SND_Music_AllMap.obj"))) LOG_WARN("player: no kit music player");
         // The SFX manager (Mng_SFX.obj, in _kit_interne, [I] by name): the impacts' effects on the
         // environment (docs/gameplay/gore.md 6.2)
         if (!loadKitObject(requireKey(library, "Mng_SFX.obj"))) LOG_WARN("player: no SFX manager");
@@ -745,6 +750,12 @@ void PlayerSession::setSound(snd::System* system) {
         objects_.setSoundPause([system](u32 code) { system->worldPause(code); }, [system] { system->worldReinit(); });
     else
         objects_.setSoundPause({}, {});
+}
+
+const snd::SnlModifier* PlayerSession::music() const {
+    const u32 key = objects_.library().keyByName("Mng_Music.obj");
+    const obj::GameObject* o = key ? objects_.kitObject(key) : nullptr;
+    return o ? dynamic_cast<const snd::SnlModifier*>(o->modifier(snd::kComponentMusic, 0)) : nullptr;
 }
 
 std::vector<k3d::LightItem> PlayerSession::lightItems() const { return objects_.lightItems(); }
