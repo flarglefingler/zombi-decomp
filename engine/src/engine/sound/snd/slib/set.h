@@ -123,7 +123,9 @@ struct SoundSet {
     std::vector<u32> files;           // by slot: the referenced key (0x5E9560), usually a .son
     std::vector<u32> fileTypes;       // SLib type of each file reference
     std::vector<Insert> inserts;
-    std::array<AuxSend, 4> auxSends;  // tag 20, slots 0..3 (0x5F6EA0)
+    std::array<AuxSend, 4> auxSends;  // tag 20, slots 0..3 (0x5F6EA0; +0xD4)
+    u16 auxSendsOwn = 0;      // +0x188: the slots tag 20 gave a send (the parent's not inherited there)
+    u16 auxSendsRemoved = 0;  // +0x18A: the slots tag 21 names (none, nor the parent's)
 
     bool has(u32 tag) const { return (overrideMask >> tag) & 1; }
     const Insert* insert(u16 type) const;
@@ -136,7 +138,8 @@ struct SoundSet {
 SoundSet parseSet(const res::Resource& resource);  // throws core::LoadError
 
 // Fills the fields `child` doesn't override from its (already resolved) parent (0x5E9040).
-// Inserts: the parent's inserts of types the child doesn't have are added.
+// Inserts: the parent's inserts of types the child doesn't have are added. Aux sends: a slot the
+// child neither sends on nor removes takes the parent's send.
 void inheritSet(SoundSet& child, const SoundSet& parent);
 
 }  // namespace snd
