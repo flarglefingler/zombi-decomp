@@ -36,6 +36,7 @@
 #include "snd/slib/slib_ai.h"
 #include "snd/snf/snf_interface.h"
 #include "snd/snk/snk_interface.h"
+#include "snd/snl/snl_interface.h"
 #include "txt/dialog_sdk.h"
 #include "vfx/modifier.h"
 #include "wor/loading.h"
@@ -477,6 +478,7 @@ private:
     snd::SlibAi slibAi_;
     snd::SnkInterface snk_;
     snd::SnfInterface snf_;
+    snd::SnlInterface snl_;
     txt::DialogSdk texts_;
     navigation::Implementation navigation_;
     k3d::TextureProjectorManager projectors_;

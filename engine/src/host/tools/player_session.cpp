@@ -78,6 +78,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("slib::ai", static_cast<slib::ai*>(&slibAi_));
     registry_.add("snk::Interface", static_cast<snk::Interface*>(&snk_));
     registry_.add("snf::Interface", static_cast<snf::Interface*>(&snf_));
+    registry_.add("snl::Interface", static_cast<snl::Interface*>(&snl_));  // 0x607F40: the music's
     registry_.add("TeXTs::DialogSDK", static_cast<TeXTs::DialogSDK*>(&texts_));
     registry_.add("navigation::Interface", static_cast<navigation::Interface*>(&navigation_));
     registry_.add("loading::Interface", static_cast<loading::Interface*>(&loading_));
