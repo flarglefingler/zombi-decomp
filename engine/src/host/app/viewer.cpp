@@ -49,6 +49,8 @@
 #include <mach-o/dyld.h>
 
 #include <algorithm>
+#include <chrono>
+#include <thread>
 #include <cctype>
 #include <cstdlib>
 
@@ -434,9 +436,12 @@ bool startSession(Play& play, const render::Camera& camera) {
 
 class Viewer : public platform::AppHandler {
 public:
+    // syncLoading: the level states load in the frame that commits them (a test run's, repeatable)
+    // instead of on the loader's worker as the live window's do
     Viewer(render::Renderer& renderer, vfx::ParticleWorld& particles, render::Camera camera, snd::SoundWorld* sound,
-           Play& play, bool startPlaying)
-        : play_(play), freeFovY_(camera.fovY), renderer_(renderer), particles_(particles), camera_(camera), sound_(sound) {
+           Play& play, bool startPlaying, bool syncLoading = false)
+        : play_(play), freeFovY_(camera.fovY), renderer_(renderer), particles_(particles), camera_(camera), sound_(sound),
+          syncLoading_(syncLoading) {
         if (startPlaying) startPlay();
     }
 
@@ -567,6 +572,11 @@ public:
         retailBoot_ = true;
         if (logos) startup_ = std::make_unique<bink::Startup>(library, mixer);
         play_.player->bootSequenceSet(startup_.get());
+        // The level states load on the loader's worker while the frames go on (the exe's loading
+        // thread: a request's status stays "loading" until it's loaded, 0x101B2540, so the flow's
+        // loading screens, the intro and loading cinematics started with the load at 0x1019E040 /
+        // 0x1019D7B0, play meanwhile), as --play's do (T80)
+        if (!syncLoading_) play_.player->enableAsyncLoading();
     }
     // The gamecode asked the display to quit (a test run's end; the window quits through platform)
     bool quitAsked() const { return play_.player && play_.player->quitRequested(); }
@@ -642,6 +652,7 @@ public:
 private:
     std::unique_ptr<bink::Startup> startup_;
     bool retailBoot_ = false, frontEndStarted_ = false, frontEndFrameSeen_ = false;
+    bool syncLoading_ = false;
     bool frontEscapeQueued_ = false;
     bool pointerWanted_ = false;  // the gamecode read the absolute pointer in the last frame
     bool flyKeyHeld_ = false;
@@ -678,7 +689,7 @@ private:
             return;
         }
         play_.player->setPadRumbleOutput(platform::rumble);
-        play_.player->enableAsyncLoading();
+        if (!syncLoading_) play_.player->enableAsyncLoading();
         // The first time: the session (the level's start, or the camera); after that, Enter drops the
         // player where the free camera is (to get past closed doors until they open; Esc then Enter
         // without moving puts it back where it was)
@@ -784,6 +795,8 @@ int main(int argc, char** argv) {
     u32 frontEndPlayShots = 0;
     f32 frontEndPlayDt = 1.0f / 60.0f;  // --front-end-play-dt: the frames' time (the live loop's varies)
     bool frontEndPlayLogos = false;     // --front-end-play-logos: the BootSequence first, as the window's
+    bool frontEndPlayStalls = false;    // --front-end-play-stalls: the frames whose update took over 250 ms
+    bool frontEndPlayAsync = false;     // --front-end-play-async: the live window's worker loads (timing varies)
     core::Vec3 frontEndPointer{0.5f, 0.5f, 0};  // normalized pointer for the menu capture fixture
     bool allSlots = false;
     bool listWogs = false;
@@ -852,6 +865,8 @@ int main(int argc, char** argv) {
         else if (a == "--front-end-play-shots") frontEndPlayShots = u32(std::max(1, std::atoi(value().c_str())));
         else if (a == "--front-end-play-dt") frontEndPlayDt = std::max(0.001f, f32(std::atof(value().c_str())));
         else if (a == "--front-end-play-logos") frontEndPlayLogos = true;
+        else if (a == "--front-end-play-stalls") frontEndPlayStalls = true;
+        else if (a == "--front-end-play-async") frontEndPlayAsync = true;
         else if (a == "--front-end-pointer") {
             if (std::sscanf(value().c_str(), "%f,%f", &frontEndPointer.x, &frontEndPointer.y) != 2 ||
                 !(frontEndPointer.x >= 0 && frontEndPointer.x <= 1 &&
@@ -1185,7 +1200,7 @@ int main(int argc, char** argv) {
             particles = vfx::ParticleWorld(s, assets);
             renderer.setParticles(&particles, assets);
         });
-        if (!std::getenv("ZD_NO_SCENE_PREWARM") && (screenshot.empty() || std::getenv("ZD_ASYNC_LOADING")))
+        if (!std::getenv("ZD_NO_SCENE_PREWARM") && (screenshot.empty() || std::getenv("ZD_ASYNC_LOADING") || frontEndPlayAsync))
             playState.player->setLevelPrepared([&](const k3d::Scene& s, u64 generation) {
                 return renderer.prepareSceneResources(s, assets, generation);
             });
@@ -1592,7 +1607,8 @@ int main(int argc, char** argv) {
                 if (viewerOf) viewerOf->setSound(soundWorld.get());
             }
         });
-    Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play);
+    Viewer viewer(renderer, particles, camera, soundWorld.get(), playState, play,
+                  !frontEndPlay.empty() && !frontEndPlayAsync);
     viewerOf = &viewer;
     if (retailBoot && playState.player)
         viewer.setRetailBoot(library, soundSystem ? &soundSystem->mixer() : nullptr, frontEndPlay.empty() || frontEndPlayLogos);
@@ -1610,6 +1626,9 @@ int main(int argc, char** argv) {
         }
         const f32 dt = frontEndPlayDt;
         i32 previous = -1;
+        size_t previousVideos = 0;
+        u32 previousLevel = playState.player->levelState();
+        std::setvbuf(stdout, nullptr, _IOLBF, 0);  // (its lines in order with the logs')
         const std::filesystem::path shot(screenshot);
         for (u32 frame = 1; frame <= inputs.size(); ++frame) {
             const io::Input& s = inputs[frame - 1];
@@ -1623,7 +1642,21 @@ int main(int argc, char** argv) {
             in.scroll = f32(s.wheel) / 120.0f;
             for (int k = 0; k < 4; ++k) in.pads[k] = s.pads[k];
             in.windowActive = s.windowActive;
+            const auto updateStart = std::chrono::steady_clock::now();
             viewer.update(dt, in);
+            const double updateMs =
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - updateStart).count();
+            // The event videos (the loading screens' Bink) as they appear and go, and the frames whose
+            // update held the loop (a synchronous load): what the live window shows as a stall
+            const size_t videos = playState.player->eventVideoFrames().size();
+            if (videos != previousVideos) {
+                std::printf("front-end-play frame %u videos %zu\n", frame, videos);
+                previousVideos = videos;
+            }
+            if (frontEndPlayStalls && updateMs > 250.0) std::printf("front-end-play frame %u held %.0f ms\n", frame, updateMs);
+            // With the worker's loads the frames keep the wall clock's pace, as the window's do
+            if (frontEndPlayAsync && updateMs < f64(dt) * 1000.0)
+                std::this_thread::sleep_for(std::chrono::duration<double, std::milli>(f64(dt) * 1000.0 - updateMs));
             if (soundSystem) {
                 std::vector<f32> pcm(u32(std::lround(f32(soundSystem->outputRate()) * dt)) * 2);
                 soundSystem->render(pcm.data(), u32(pcm.size() / 2));
@@ -1632,6 +1665,11 @@ int main(int argc, char** argv) {
             if (state != previous) {
                 std::printf("front-end-play frame %u state %#x\n", frame, state);
                 previous = state;
+            }
+            // A level state committed (the loader's swap)
+            if (const u32 level = playState.player->levelState(); level != previousLevel) {
+                std::printf("front-end-play frame %u level %s\n", frame, library.nameOf(level).c_str());
+                previousLevel = level;
             }
             if (frontEndPlayShots && frame % frontEndPlayShots == 0) {
                 const render::Camera& c = viewer.camera();
