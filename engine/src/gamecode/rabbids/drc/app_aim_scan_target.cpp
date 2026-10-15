@@ -74,14 +74,17 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     // 0x101D8B20
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    zd_OBJ* focusObj = focus_.object();
+    // The three references it resolves first, in this order: the one being scanned (+0x328), the focus
+    // (+0x370) and the decreasing one (+0x330, only released). The one being scanned is the one the test
+    // favours (its range and circle with their hysteresis, no sight ray, the focus kept), not the focus
     zd_OBJ* scanningObj = scanning_.object();
+    zd_OBJ* focusObj = focus_.object();
     zd_OBJ* obj = c.object();
     if (!obj) return false;
     // Rendered, or its custom bit 2
     if (ai.OBJ_IsRender(obj) == 0 && (ai.OBJ_CustomBitsGet(obj) & 2) == 0) return false;
     f32 range = distanceDetection_;
-    if (focusObj && focusObj == obj) range = distanceHysteresis_ + range;
+    if (scanningObj && scanningObj == obj) range = distanceHysteresis_ + range;
     f32 range2 = range * range;
     ScannerPickable* p = c.pickable;
     const i32 type = p ? p->type() : 0;
@@ -101,16 +104,16 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     // Its scan's duration (+0x288)
     progressDuration_ = scanDuration(p);
     // On screen: its distance from the centre; within the validation circle (+0x14C, + its hysteresis
-    // for the focus), unless another is focused
+    // for the one being scanned), unless another is being scanned
     core::Vec3 s;
     ai.CAM_View3Dto2D(0, &pos, &s);
     const f32 sy = s.y - 0.5f, sx = s.x - 0.5f;
     const bool behind = s.z < 0.0f;
     const f32 screen = std::sqrt(sy * sy + sx * sx);
     f32 radius = validation2D_;
-    if (focusObj && focusObj == obj) radius = validation2DHysteresis_ + radius;
+    if (scanningObj && scanningObj == obj) radius = validation2DHysteresis_ + radius;
     bool circle = false;
-    if (screen < radius) circle = !focusObj || focusObj == obj;
+    if (screen < radius) circle = !scanningObj || scanningObj == obj;
     // In reach: within the range (an objective's: outside its circle's radius − 1 for icon 1, else always)
     const core::Vec3 d{pos.x - player.x, pos.y - player.y, pos.z - player.z};
     const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
@@ -125,7 +128,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         }
     }
     if (behind) return false;
-    if (type != ScannerPickable::kMiniMapObjective && !(focusObj && focusObj == obj)) {
+    if (type != ScannerPickable::kMiniMapObjective && !(scanningObj && scanningObj == obj)) {
         // In sight: a ray of up to 10 hits from the camera to the point, its object, its group's
         // members (OBJ_MDFGet class 4), its m_excludedObjects and the player's other puppets left out;
         // every hit's game material one to look through (the game materials' manager's m_LookThrough,
@@ -195,17 +198,23 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     tag.update(dt);  // vt+0x10
     if (!circle) return false;
     if (0.0f < s2.x && s2.x < 1.0f && 0.0f < s2.y && s2.y < 1.0f) (*inCircle)++;
-    // The focus: the one already focused (its distance 0), the one being scanned, or one nearer the
-    // centre than the focus so far (+0x38C)
+    // The focus (0x101D978A): while one is being scanned, that one at the distance 0 (the others aren't
+    // in the circle then), else one nearer the centre than the best so far (+0x38C); while none is, the
+    // focus again at its own distance, else one nearer the centre than the best so far. So once a scan
+    // is over, a pickable nearer the centre than the focus takes it
     f32 best = screen;
     bool choose = false;
-    if (focusObj && focusObj == obj) {
-        best = 0.0f;
+    if (scanningObj) {
+        if (scanningObj == obj) {
+            best = 0.0f;
+            choose = true;
+        } else {
+            choose = screen < bestScreen_;
+        }
+    } else if (focusObj && focusObj == obj) {
         choose = true;
-    } else if (!focusObj && scanningObj && scanningObj == obj) {
-        choose = true;
-    } else if (screen < bestScreen_) {
-        choose = true;
+    } else {
+        choose = screen < bestScreen_;
     }
     if (choose) {
         bestScreen_ = best;
