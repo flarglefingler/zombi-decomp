@@ -72,39 +72,34 @@ zd_GameFlow::zd_GameFlow() {
               firePlayersOff();
           }, {},
           [this](f32) {
-              // 0x1019D2B0: the EXE's bootEnvironment vt+0x38 (0xB95950)
-              // AND SaveManager busy (0x101BD0E0). Only while both are true
-              // does this state continue waiting.
+              // 0x1019D2B0: event 0x19 once the EXE's boot sequence is done (bootEnvironment vt+0x38,
+              // 0xB95950) and the save manager isn't busy (0x101BD0E0)
               const bool ready = !g_bootEnvironment_Interface || g_bootEnvironment_Interface->zd_SequenceReady();
               Universe* u = Universe::instance();
               const bool busy = u && u->saves().busy();
-              if (!(ready && busy)) post(0x19);
+              if (ready && !busy) post(0x19);
           });
-    m.transitionAdd(kUserWait, kMainMenu, 0x19, [] { return false; });  // [I] the guard 0x1019F660 (0x101BD090)
+    // 0x1019F660 -> 0x101BD090: to the main menu (whose start screen the menu shows, 0x101AEB30) while
+    // the save manager's machine is in its state 6 (entered by this state's event 6, 0x101BCAC0;
+    // docs/deviations.md T123), else to the game flow's own start screen
+    m.transitionAdd(kUserWait, kMainMenu, 0x19, [] {
+        Universe* u = Universe::instance();
+        return u && u->saves().active();
+    });
     m.transitionAdd(kUserWait, kStartScreen, 0x19);
     state(kStartScreen, kBootScreens, [this](f32) { startScreenEnter(); },
           [this](f32) { startScreenExit(); }, [this](f32) { startScreenUpdate(); });
     m.transitionAdd(kStartScreen, kMainMenu, 0x19);
     state(kMainMenu, kOutgame,
-          [this](f32) { mainMenu_.enter(); },
-          [this](f32) { mainMenu_.exit(); },
-          [this](f32 dt) {
-              mainMenu_.update(dt);
-              // 0x1019E0E0: the child menu's ready state (0x1E), then the
-              // save manager's idle operation machine, commits the selected
-              // WOG and new/continue mode before event 9.
-              if (!mainMenu_.ready()) return;
-              Universe* u = Universe::instance();
-              if (u && u->saves().busy()) return;
-              mode_ = mainMenu_.newGame() ? 0 : (u && u->saves().newCharacter() ? 2 : 1);
-              stateToLoad_ = mainMenu_.stateToLoad();
-              loadFlagD8_ = loadFlagD9_ = false;
-              // The menu's ready-state entry at 0x101AC6CC calls 0x1019CDE0.
-              // Without that player, 0x1019E370 has no slot to spawn and
-              // 0x1019E2A0 never leaves the set-up state.
-              playersMake();
-              post(9);
-          });
+          [this](f32) {
+              // 0x1019E270: single player (+0x84 bit 6 cleared), +0x14 cleared, the menu reset and
+              // started (0x101AFF50(1))
+              flags_ &= ~kFlagMultiplayer;
+              lifeEnded_ = false;
+              mainMenu_.reset(true);
+          },
+          [this](f32) { mainMenu_.sessionExit(); },  // 0x1019E290 -> 0x101B0160
+          [this](f32 dt) { mainMenuUpdate(dt); });
     // 0x1019B040: the single-player menu enters the loading child under
     // its cinematic, selecting the universe's intro or loading event first.
     m.transitionAdd(kMainMenu, kLoadingCine, 9, {}, [this](f32) { frontEndCineAction(); });

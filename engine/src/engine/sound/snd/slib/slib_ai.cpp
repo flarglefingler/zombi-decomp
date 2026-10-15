@@ -101,6 +101,20 @@ i32 SlibAi::zd_SwitchVariableGet(const zd_SLIB_Sound* sound) const {
     return mp ? i32(mp->variable) : -1;
 }
 
+void SlibAi::zd_Stop(const zd_SLIB_Sound* sound, zd_OBJ* owner) {
+    // 0xC32280: the live instances that play the sound and follow `owner` (an instance this
+    // interface made follow an object, following_; else none) asked to stop
+    const auto* item = reinterpret_cast<const Bank::Item*>(sound);
+    if (!system_ || !item) return;
+    const obj::GameObject* wanted = owner ? obj::GameObject::from(owner) : nullptr;
+    for (const System::InstanceId id : system_->instances(item->key)) {
+        const obj::GameObject* follows = nullptr;
+        for (const auto& [f, ref] : following_)
+            if (f == id) follows = obj::GameObject::resolve(ref);
+        if (follows == wanted) system_->stop(id);
+    }
+}
+
 i64 SlibAi::state(i32 instance) const { return system_ && system_->playing(System::InstanceId(instance)) ? 1 : 0; }
 
 void SlibAi::stop(i32 instance) {

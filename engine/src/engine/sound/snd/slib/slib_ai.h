@@ -20,6 +20,7 @@ public:
     System* system() const { return system_; }
 
     // --- slib::ai ---
+    void zd_Stop(const zd_SLIB_Sound* sound, zd_OBJ* owner) override;                     // 0xC32280
     f32 zd_SoundDurationGet(const zd_SLIB_Sound* sound) override;                        // 0xC323A0
     void zd_SwitchSet(zd_MDF* owner, i32 variable, i32 value) override;                  // 0xC32510
     i32 zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) override;          // 0xC33040

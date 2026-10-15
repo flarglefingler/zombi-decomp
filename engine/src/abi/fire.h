@@ -25,6 +25,18 @@ protected:
     ~zd_Listener() = default;
 };
 
+// The gamecode's text localizer FIRe's Localizer.getText reaches (0xB10030 -> the player's host
+// +0x510, 0xC398C0 -> the FIR modifier's localizer 0x7103D0 -> 0x7101B0 -> 0x708280: its AI
+// instance's vt+0x3C, then this one's vt+4): rabbids::FireLocalizer's +0x30 (vtable 0x1034534C).
+class Localizer {
+public:
+    // vt+4 (0x1024F640): the text of a reference ("5 264 0"), null for none; valid until the next call
+    virtual const char* zd_Localize(const char* reference) = 0;
+
+protected:
+    ~Localizer() = default;
+};
+
 class FIRe_Interface {
 public:
     // vt+0x0C (0x6E5540 -> 0x6E5580 -> the player's movie 0xAB2A80): the event call, the event's

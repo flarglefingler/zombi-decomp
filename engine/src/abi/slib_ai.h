@@ -12,6 +12,10 @@ namespace slib {
 
 class ai {
 public:
+    // vt+0x14 (0xC32280): every instance of SLib's four lists that plays the sound (its +8's id) and
+    // follows `owner` (its localizer an object's, +0x8C == 1: +0x84; else none) asked to stop
+    // (0x5D5560(2): the fade-out inserts run)
+    virtual void zd_Stop(const zd_SLIB_Sound* sound, zd_OBJ* owner) = 0;
     // vt+0x34 (0xC323A0): a sound's duration (s): its wave's (the sound's vt+0x14: a .set in play mode 7
     // its audio language's file, 0x5E4E80, else its first file that has one) frames (+0x64) over its rate
     // (+0x30); 0 without one

@@ -17,6 +17,7 @@ public:
     bool zd_Write(const char* name, const u8* payload, u32 size, u32 version) override;
     bool zd_Read(const char* name, std::vector<u8>& payload, u32 version) override;
     bool zd_Exists(const char* name) const override;
+    bool zd_Erase(const char* name) override;
     bool zd_Busy() const override { return false; }  // synchronous host jobs
     const std::filesystem::path& directory() const { return directory_; }
 

@@ -250,6 +250,10 @@ ENTRIES = [
     (1538, 'i64', 'zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags',
      "plays item `item` of the kit's bank 0 (0x812720; flags bit 1: SLib's play flag 2), the kit its switch owner, "
      "following `owner`; the instance", None),
+    (1547, 'void', 'zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags',
+     "the instances of the kit's bank 0 item that follow `owner` (none: those that follow nothing) stopped "
+     "(0x812880(kit, 0, item, owner) -> slib::ai vt+0x14; their fade-out inserts run); the flags unread. Registered "
+     "with its name at 0x80CE61", '0x812470'),
     (1605, 'void', 'zd_MDF* table, i64 shape',
      "the table's shape (0x69EC70 with shape + 1): its objects copied and linked to their bones; -1 none", None),
     (1613, 'i64', 'f32 since, f32 duration', 'the game clock is at least `duration` past `since`', None),

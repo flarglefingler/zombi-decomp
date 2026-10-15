@@ -183,8 +183,8 @@ public:
     // flags (PTR_DAT_00D32724 +8) 0x1000 / 0x2000, and each object of the world then pausable (not
     // its run-time control 0x4000 / 0x8000) gets its run-time flag 0x100000 / 0x200000, which keeps
     // it out of the object pass (0x602FE0); the physics' step stops (0x647610: +0x20 / +0x21,
-    // 0x647E00). 0x601720, 0x6021F0. [I] The sound system's pause (DAT_00D9CCAC vt+0x2C) isn't
-    // mirrored.
+    // 0x647E00). 0x601720, 0x6021F0. [I] The sound system's pause (DAT_00D9CCAC vt+0x2C: SLib's pause
+    // fades, docs/formats/sound.md, The world's pause) isn't mirrored.
     void pauseApply(i32 level);
     void unpauseApply(i32 level);
     // The pause and unpause left to the end of the world's frame (+0x7608 / +0x760C): the level + 1,

@@ -20,5 +20,6 @@ i64 SND_InstanceRqPlay(zd_MDF* kit, i64 item);
 i64 SND_InstanceIsPlaying(i64 instance);                          // 0x810400 -> slib::ai vt+0x74
 void SND_InstanceStop(i64 instance);                              // 0x811360 -> slib::ai vt+0x68
 void SND_InstanceParamSet(i64 instance, i64 id, f32 value);        // 0x8109A0 -> slib::ai vt+0x88
+void SND_Stop(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);    // 0x812470 -> 0x812880 -> slib::ai vt+0x14
 
 }  // namespace snd

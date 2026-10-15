@@ -29,6 +29,28 @@ public:
     void init();                          // 0x101BCE60
     void update();                        // 0x101C0280
     bool busy() const;                     // 0x101BD0E0
+    // The machine as the menus read it. [I] Its states 5..7 (the start, GF state 9's event 6, the
+    // profiles' first listing) aren't mirrored: from init it's in state 6's subtree, idle 9, with the
+    // slots listed (docs/deviations.md T123)
+    bool active() const { return true; }   // 0x101BD090: state 6 or under (the game flow's 0x1019F660)
+    bool listed() const { return true; }   // +0xF27 (universe +0xFCB): the slots listed (0x101AAB30)
+    bool listing() const;                  // 0x101BD1B0: a listing asked (+0xEC0) or running (0xB)
+    bool erasing() const;                  // 0x101BD0A0: an erase asked (+0xEC4) or running (0xC)
+    bool loadingProfile() const;           // 0x101BD160: a profile's read asked (+0xECC) or running (0xE)
+    void listRequest() { ++requests_[2]; } // 0x101BDDD0
+    void eraseRequest(u32 slot);           // 0x101BCAD0: the slot's files erased by state 0xC
+    void loadRequest(u32 slot);            // 0x101BD290: the slot's profile read by state 0xE
+    // The display and languages the game runs with: the live options' +0x53..+0x64 (universe
+    // +0x1123..+0x1134), the save's command-line block (+0x08..+0x1C) as the launch read it
+    struct Running {
+        i32 width = 1280, height = 720;
+        bool fullscreen = true, vsync = false;
+        i32 languageText = 0, languageAudio = 0;
+    };
+    const Running& running() const { return running_; }
+    // The live options as 0x1018E1A0 compares them (the menu's snapshot, 0x101AAA30)
+    std::vector<i32> optionsSnapshot() const;
+    u32 survivorHighScore() const;         // Global +0x310 (universe +0x3B4)
     bool hasProfile() const { return hasProfile_; }  // 0x101BCE10
     bool continued() const { return continued_; }
     bool continuedRebirth() const { return continued_ && newCharacter_; }
@@ -190,6 +212,7 @@ private:
     i32 resumeMapId_ = 0;
     std::array<u32, 8> requests_{};       // +0xEB8..+0xED4, in machine priority order
     i32 state_ = 9;                       // +0xE88's idle state
+    Running running_;
     u32 slot_ = 0;                        // +0xEB4
     u32 progressionMasks_[3] = {};       // +0x314..+0x31C
     i32 family_ = 0, kind_ = 0, shape_ = -1, voice_ = -1;

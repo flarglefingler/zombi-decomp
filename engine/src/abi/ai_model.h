@@ -2,6 +2,10 @@
 
 #include "abi/handles.h"
 
+namespace FIRe {
+class Localizer;
+}
+
 // ai::Model (the DLL's name for it, string 0x10319CB0): the base of every gamecode class an
 // object's AI modifier instantiates (rabbids::AIRoot and everything under it). The engine's AI
 // modifier creates the instance through the class registrator (abi/reflx.h), fills in the
@@ -26,6 +30,9 @@ public:
     // vt+0x1C (0x10251910, rabbids::AIRoot's): the frame's update with TIME's dt; it calls
     // vt+0x48, +0x4C and +0x50 with it.
     virtual void zd_Update(f32 dt) {}
+    // vt+0x3C: the instance's FIRe localizer (abi/fire.h), which the FIRe localizer's lookup asks its AI
+    // instance for (0x708280); rabbids::FireLocalizer's (0x1024F4C0) is its +0x30, the others' none
+    virtual FIRe::Localizer* zd_FireLocalizerGet() { return nullptr; }
 
     // Set by the engine before zd_Init: the object (+0x1C in the original) and this instance's
     // AI modifier on it (+0x20).

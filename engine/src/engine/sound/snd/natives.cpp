@@ -41,4 +41,13 @@ void SND_InstanceParamSet(i64 instance, i64 id, f32 value) {
     if (g_ai) g_ai->zd_InstanceParamSet(i32(instance), u32(id), value);
 }
 
+void SND_Stop(zd_MDF* kit, i64 item, zd_OBJ* owner, i64) {
+    // 0x812470 -> 0x812880(kit, 0, item, owner): the kit's bank 0 (snk::Interface vt+0x10), its item
+    // (slib::ai vt+0xEC), and that sound's instances following the owner stopped (vt+0x14); the
+    // flags unread (the native returns 0)
+    if (!g_ai || !g_snk || !kit) return;
+    const zd_SNK_Bank* bank = g_snk->zd_KitBankGet(kit, 0);
+    if (const zd_SLIB_Sound* sound = g_ai->zd_BankItemGet(bank, u32(item))) g_ai->zd_Stop(sound, owner);
+}
+
 }  // namespace snd

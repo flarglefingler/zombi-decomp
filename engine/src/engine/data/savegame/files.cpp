@@ -88,4 +88,12 @@ bool Files::zd_Exists(const char* name) const {
     return !file.empty() && std::filesystem::exists(file);
 }
 
+bool Files::zd_Erase(const char* name) {
+    const auto file = path(name);
+    if (file.empty()) return false;
+    std::error_code ec;
+    std::filesystem::remove(file, ec);
+    return !ec && !std::filesystem::exists(file);
+}
+
 }  // namespace savegame

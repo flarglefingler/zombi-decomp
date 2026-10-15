@@ -50,8 +50,10 @@ add_library(zd_engine STATIC
   src/engine/video/bink/stream.cpp
   src/engine/video/bink/player.cpp
   src/engine/video/bink/startup.cpp
+  src/engine/video/bink/boot_environment.cpp
   src/engine/ai/ai/instance.cpp
   src/engine/ai/ai/reflection_files.cpp
+  src/engine/ai/ai/config.cpp
   src/engine/ai/ai/modifier.cpp
   src/engine/ai/ai/class_registrator.cpp
   src/engine/ai/ai/curves.cpp
@@ -323,6 +325,7 @@ add_library(zd_engine STATIC
   src/engine/ui/fire/font.cpp
   src/engine/ui/fire/manager_file.cpp
   src/engine/ui/fire/manager.cpp
+  src/engine/ui/fire/localizer.cpp
   src/engine/ui/fire/dps_registry.cpp
   src/engine/ui/fire/interface.cpp
   src/engine/ui/fire/display_list/display_object.cpp
@@ -539,7 +542,11 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/universe.cpp
   src/gamecode/rabbids/flow/game_flow.cpp
   src/gamecode/rabbids/flow/game_flow_front.cpp
-  src/gamecode/rabbids/flow/main_menu.cpp
+  src/gamecode/rabbids/flow/main_menu/main_menu.cpp
+  src/gamecode/rabbids/flow/main_menu/main_menu_options.cpp
+  src/gamecode/rabbids/flow/main_menu/main_menu_slots.cpp
+  src/gamecode/rabbids/flow/main_menu/menu_input.cpp
+  src/gamecode/rabbids/flow/main_menu/menu_list.cpp
   src/gamecode/rabbids/flow/game_flow_players.cpp
   src/gamecode/rabbids/flow/game_flow_session.cpp
   src/gamecode/rabbids/flow/game_flow_death.cpp
@@ -582,6 +589,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/missions/mission_manager.cpp
   src/gamecode/rabbids/missions/mission_display.cpp
   src/gamecode/rabbids/managers/game_manager_items.cpp
+  src/gamecode/rabbids/hud/fire_localizer.cpp
   src/gamecode/rabbids/hud/fire_manager.cpp
   src/gamecode/rabbids/managers/shape_manager.cpp
   src/gamecode/rabbids/player/human_puppet_fps_lower_body.cpp

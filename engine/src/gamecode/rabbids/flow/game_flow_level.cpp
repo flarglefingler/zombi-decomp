@@ -2,7 +2,6 @@
 // (event 9), and the loading under a cinematic (0xE) with its "press to continue".
 
 #include <cstdio>
-#include <cstdlib>
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
@@ -103,9 +102,6 @@ void zd_GameFlow::frontEndCineAction() {
     cine_ = {};
     cine_.object = key && g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr;
     cine_.instance = cine_.object ? instanceOf<ActivatorEvent>(cine_.object) : nullptr;
-    if (std::getenv("ZD_FRONT_TRACE"))
-        std::fprintf(stderr, "front cine key %08X object %p instance %p new %d\n",
-                     key, static_cast<void*>(cine_.object), static_cast<void*>(cine_.instance), int(mainMenu_.newGame()));
 }
 
 void zd_GameFlow::loadingCineEnter() {
