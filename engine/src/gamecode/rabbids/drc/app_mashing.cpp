@@ -141,11 +141,15 @@ void APPMashing::zd_Update(f32 dt) {
             // the sequence check 0x10288D60 and the set's mask), a key and pad button binding
             // (vtable 0x103194D0, made by 0x10005210): its keyboard source, the key held (vt+0x8,
             // 0x100051B0's key part of 0x10001A80) and changed (vt+0x10, 0x10005AD0: just pressed or
-            // released), E; its pad source, the button held (vt+0x4) and changed (vt+0xC). [I] The
-            // pad's source isn't read: the controller's pad half doesn't feed the menus' set
-            if (in && in->menuPressed(0x103)) {
+            // released), E; its pad source, the button held (vt+0x4, 0x10005160) and changed (vt+0xC,
+            // 0x10005A60), A
+            if (in && in->menuKeyPressed(0x103)) {
                 if (keyLast_ == gauge_) gauge_ = step + gauge_;
                 keyLast_ = gauge_;
+            }
+            if (in && in->menuPadPressed(0x103)) {
+                if (padLast_ == gauge_) gauge_ = step + gauge_;
+                padLast_ = gauge_;
             }
             // The touch's: pressed (+0x33A8's 8) in the area's zone (0x101CEFE0)
             if (in && (in->touchFlags() & 8) && zone_ < 0x80 && in->zonePressed(zone_)) {

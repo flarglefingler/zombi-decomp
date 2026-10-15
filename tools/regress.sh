@@ -385,6 +385,8 @@ TEXTS=(
   "scope_then_barricade_remove|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --give WPN_Crossbow_Entity,1,9 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;80~RMB+Space;1~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
   # the bar removed: E ("REMOVE BAR"), teleported to POS_AnimeRemoveBarF($DAD)_1, 0x1000038 in the third person,
   # the mashing (application 30, mode 5) filled by E, 0x1000039, the bar hidden and switched off, "OPEN"
+  # the same with a pad (gpe/doors.md 11.1): B the slot's interaction, A the mashing's presses (action 0x103's pad source)
+  "player_barricade_remove_pad|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~pad:on;6~pad:B;150~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;300~pad:on --every 6000 --interact --drc --sound"
   "player_door_bar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --input 60~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 60 --interact --doors --drc --sound"
   # the scope (application 7) closed, then the SUB's door bar removed (mode 5): with the scope's camera out of
   # slot 1 at its close (0x102ACBB0) the bar's mashing shows on views 2 and 3, and the minimap's manager part

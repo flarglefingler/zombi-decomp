@@ -101,8 +101,8 @@ void PlayerManager::readPadActions(f32 dt) {
             // X 0x101, Y 0x106, LB / RB 0x11B / 0x11C, ...) take the group's binding into the same
             // condition as their keys (0x10005210; read by 0x10007220 in the menus' set)
             if (action - 0x100 < 0x21) {
-                if (down) menuHeld_[action - 0x100] = true;
-                if (changed) menuChanged_[action - 0x100] = true;
+                if (down) menuHeld_[action - 0x100] = menuPadHeld_[action - 0x100] = true;
+                if (changed) menuChanged_[action - 0x100] = menuPadChanged_[action - 0x100] = true;
             }
             if (action >= action::kCount) continue;
             if (down) held_[action] = true;
