@@ -304,6 +304,9 @@ public:
     bool zonePressed(u32 zone) const;
     bool zoneHeld(u32 zone) const;
     bool zoneReleased(u32 zone) const;
+    // 0x10196CC0: the touch's press (+0x3374) strictly inside the zone's rectangle (its index unchecked:
+    // [I] an invalid one reads none here)
+    bool zoneStartInside(u32 zone) const;
     // 0x10196D20 / 0x10196D90 / 0x10196E00: the touch's position (+0x2C68), its press's (+0x3374)
     // and its last move's (+0x3380) on the GamePad's screen (the views manager's main view: less its
     // origin +0x44 / +0x48, over its scale +0x38)

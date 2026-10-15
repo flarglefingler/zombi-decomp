@@ -70,8 +70,8 @@ public:
 
 private:
     // 0x1022F950: Q (action 0x119 in the menus' set, held and changed) or Escape
-    // (IO_KeyboardKeyJustPressed(0x1B)): given up (+0xE8 2) and the close (vt+0xA0). ([I] The
-    // manager's GamePad close zone, 0x102ABEA0, isn't made: never)
+    // (IO_KeyboardKeyJustPressed(0x1B)), then the close button (the manager's 0x102ABEA0(0, 0): the
+    // X released on): each given up (+0xE8 2) and the close (vt+0xA0)
     void giveUpInput(f32 dt);
     // displayMashEvent on FIRe's player 1 with "1" (on) or "0" (off)
     void displayMashEvent(bool on);

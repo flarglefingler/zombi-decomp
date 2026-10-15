@@ -202,7 +202,11 @@ void APPMashing::giveUpInput(f32 dt) {
         result_ = 2;
         closingStart(dt);  // vt+0xA0
     }
-    // (The manager's GamePad close, 0x102ABEA0: its zones aren't made, never)
+    // The close button (the manager's 0x102ABEA0(0, 0): the X, zone +0x5D0, released on it)
+    if (manager_ && manager_->buttonReleased(0, 0)) {
+        result_ = 2;
+        closingStart(dt);  // vt+0xA0
+    }
 }
 
 void APPMashing::closingPhase(f32 dt) {

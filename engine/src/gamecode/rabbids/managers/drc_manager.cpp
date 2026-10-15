@@ -58,6 +58,7 @@ void DRCManager::zd_Reset() {
     current_ = -1;
     close_ = open_ = false;
     groupOneOff_ = false;
+    zones_.fill(~0u);  // (+0x5C8..+0x5D8, +0x610: −1, the controller's zones not freed)
     for (zd_Entry& e : entries_) {
         e.app = nullptr;
         e.present = false;
@@ -251,6 +252,17 @@ bool DRCManager::readyTest() {
     if (!hud || !hud->drcPart()) return false;
     controller_ = player_->controller;
     if (!controller_) return false;
+    // The touch zones, each made while it's none (0x10196AF0 on the controller)
+    static constexpr f32 kRects[kZoneCount][4] = {
+        {0.4f, 0.0f, 0.6f, 0.2f},        // +0x5C8
+        {0.3f, 0.18f, 0.7f, 0.27f},      // +0x5CC
+        {0.4f, 0.85f, 0.6f, 1.0f},       // +0x610
+        {0.738f, 0.217f, 0.765f, 0.261f},  // +0x5D0
+        {0.635f, 0.307f, 0.661f, 0.351f},  // +0x5D4
+        {0.769f, 0.239f, 0.795f, 0.285f},  // +0x5D8
+    };
+    for (u32 z = 0; z < kZoneCount; z++)
+        if (zones_[z] == ~0u) zones_[z] = controller_->zoneAdd(kRects[z][0], kRects[z][1], kRects[z][2], kRects[z][3]);
     current_ = -1;
     asked_ = 12;
     pm->zd_MouseHeldSet(true);  // the keyboard input's +0x428 (DAT_1035C184, 0x100044E0(1))
@@ -441,7 +453,7 @@ void DRCManager::switchUpdate(f32 dt) {
         e.app->zd_Update(dt);      // vt+0x1C
     }
     if (next != -1) current_ = next;  // (then 0x102AD320, the carousel's: [I])
-    // (The close by the GamePad's touch, +0x62A and 0x101FA320(0): [I] the GamePad's)
+    closeButtonInput();
 }
 
 void DRCManager::groupOneStart(i32 type) {

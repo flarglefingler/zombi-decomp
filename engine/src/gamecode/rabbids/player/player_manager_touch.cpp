@@ -131,6 +131,13 @@ bool PlayerManager::zoneReleased(u32 zone) const {
     return touch_.zones[zone].released;
 }
 
+bool PlayerManager::zoneStartInside(u32 zone) const {
+    // 0x10196CC0
+    if (zone >= kZones) return false;
+    const zd_TouchZone& z = touch_.zones[zone];
+    return z.x0 < touch_.start.x && touch_.start.x < z.x1 && z.y0 < touch_.start.y && touch_.start.y < z.y1;
+}
+
 namespace {
 core::Vec3 onScreen(const core::Vec3& p) {
     // 0x10196D20's: (p - the views manager's main view origin +0x44 / +0x48) / its scale +0x38

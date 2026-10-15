@@ -144,6 +144,11 @@ public:
     bool groupOneOff() const { return groupOneOff_; }
     // 0x102ABD30: the current application is of group 1
     bool currentGroupOne() const;
+    // 0x102ABEA0 (rabbids/managers/drc_manager_touch.cpp): the current application of group `group`
+    // and the touch released this frame (+0x33A8's 0x20) on a button's zone, released there and
+    // pressed there (0x101D3560, 0x10196CC0): `which` 1 the zone +0x5D4, 2 +0x5D8, else the close
+    // button's +0x5D0 (the mashing's give-up, 0x1022F950, asks 0, 0)
+    bool buttonReleased(i32 group, i32 which) const;
     // 0x102ABDD0: the inventory shown: the current application the inventory, not looting (+0x9C4);
     // or a request to open or close (+0x62B, +0x62A) with the asked one the inventory; or the current
     // one of group 1; or a request with the asked one of group 1
@@ -217,9 +222,10 @@ private:
     // 0x102AA660: the table's entry of a type from the first listed object of it
     void entryFill(i32 type);
     // 0x102AB000: ready (+0x5B8) once player 0 (the players list holding one) has its actor with an
-    // inventory, the HUD its GamePad part and the player its controller: the current application
-    // none, the asked one 12. [I] Its touch zones (0x10196AF0), FIRe's dps_call elements, the
-    // cursor (0x100044E0) and the tutorials' states (+0x6C4..+0x6D4) aren't mirrored
+    // inventory, the HUD its GamePad part and the player its controller: its six touch zones made
+    // once (0x10196AF0, each while −1: zones_), the current application none, the asked one 12, the
+    // cursor (0x100044E0(1)). [I] FIRe's dps_call elements and the tutorials' states (+0x6C4..+0x6D4)
+    // aren't mirrored
     bool readyTest();
     // 0x102AE9B0
     void prepperPadUpdate();
@@ -240,9 +246,15 @@ private:
     // 0x102AD010: with no current application, the minimap on and current; the present
     // applications other than the current one switched off (vt+0x70(0); +0x6C0 whether that one was
     // of group 1), the current one on (vt+0x70(1); of group 1 and +0x6C0 clear: groupOneStart); every
-    // present one's manager part (0x101CF790) and update (vt+0x1C). [I] The switch to the macro
-    // map (+0x6C1) and the GamePad's close of the screen by the touch aren't mirrored
+    // present one's manager part (0x101CF790) and update (vt+0x1C); last the close button
+    // (closeButtonInput). [I] The switch to the macro map (+0x6C1) isn't mirrored
     void switchUpdate(f32 dt);
+    // 0x102AD010's end (rabbids/managers/drc_manager_touch.cpp): a group-1 application current, the
+    // touch released this frame (+0x33A8's 0x20) on the close button's zone (+0x5D0: released there,
+    // 0x101D3560, and pressed there, 0x10196CC0), the inputs not locked: the close asked (+0x62A),
+    // the inventory's looting ended (0x101FA320(0)), the game player's GamePad screen off
+    // (0x1019A8E0(0)). (The macro map's own close, 0x10214850 / 0x10217C20 and +0x8B4: [I] T89)
+    void closeButtonInput();
     // 0x102AC4F0: the sound 9 of its kit (+0x410) at the game player's camera (0x100DF330(4)'s
     // object); unless the macro map with +0x6C1, the player's behaviour 0x43: when it runs and its
     // handle (+0x66C) holds it, its vt+0x20 and 0x10105E30 ([I] not mirrored); else, when it may
@@ -264,6 +276,14 @@ private:
     // the game player's controller with a pad, the game manager's 0x10288D60 ([I] true): unless the
     // scope (action 5) is held, Tab (action 25) held and changed asks to open (+0x62B)
     void tabInput();
+
+    // The readiness's touch zones (0x102AB000; window-normalised rectangles, −1 until made: the
+    // reset's): +0x5C8 the top's pull (0.4, 0, 0.6, 0.2), +0x5CC the carousel's strip (0.3, 0.18, 0.7,
+    // 0.27), +0x610 the bottom's call (0.4, 0.85, 0.6, 1), +0x5D0 the close button, the X (0.738,
+    // 0.217, 0.765, 0.261), +0x5D4 (0.635, 0.307, 0.661, 0.351) and +0x5D8 (0.769, 0.239, 0.795,
+    // 0.285), the applications' two other buttons (buttonReleased 1 and 2)
+    enum zd_Zone : u32 { kZoneTop, kZoneStrip, kZoneBottom, kZoneClose, kZoneButton1, kZoneButton2, kZoneCount };
+    std::array<u32, kZoneCount> zones_{~0u, ~0u, ~0u, ~0u, ~0u, ~0u};
 
     // 0x102AB360's FIRe elements, in the order of their offsets' fields
     enum zd_Element : u32 {

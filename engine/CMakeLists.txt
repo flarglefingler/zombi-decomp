@@ -787,6 +787,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/drc_manager.cpp
   src/gamecode/rabbids/managers/drc_manager_methods.cpp
   src/gamecode/rabbids/managers/drc_manager_minimap.cpp
+  src/gamecode/rabbids/managers/drc_manager_touch.cpp
   src/gamecode/rabbids/managers/drc_manager_scanner.cpp
   src/gamecode/rabbids/gpe/cctv_office.cpp
   src/gamecode/rabbids/gpe/scanner/scanner_pickable.cpp
