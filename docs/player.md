@@ -528,9 +528,12 @@ The actor's listener runs it after every object applied (Objects and frame order
 if game flags have bit 3, 4 or 8: return                  // pause / cinematic [I]
 torch.setVisible(true)
 if !PA+0xECE:                                             // no one-shot override
-    off = OffsetPos, rot = OffsetRotations, k = BlendCoef (third person: the *_Third values)
-    R = the first-person puppet's head joint, world matrix (puppet vt+0x94(0), then vt+0xF4:
-        its +0x6D8, SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex) as 0x10074AE0 / 0x1007A850 left it)
+    off = OffsetPos, rot = OffsetRotations, k = BlendCoef (third person: the *_Third values;
+        0x100E0700: the actor's puppet answers for kind 2, vt+0x94(2))
+    R = the actor's puppet's head, world matrix (vt+0x94(0): the puppet itself, 0x10072400; then
+        vt+0xF4): the first person's CamProp1 (+0x6D8, SKL_GlobalGet(skeleton, m_HeadFrame_JointIndex)
+        as 0x10074AE0 / 0x1007A850 left it), the third person's Head (+0x668, 0x1007EEA0, cached at
+        the end of its object pass)
         (fallbacks: the camera object, FUN_100DF330(4), then the actor's own object)
     pos = R.T + R.X·off.x + R.Y·off.y + R.Z·off.z      // each axis ((Y·off.y + X·off.x) + Z·off.z)
     R rotated about its local Z, X, Y by rot            // 0x10024BE0, 0x10024A40, 0x10024B10
@@ -548,6 +551,7 @@ torch.setMatrix(M)                                        // all seven lights sh
   - Third person: (−0.2, 0.5, 0), (0, 0, −0.1), 20.
 - **Lag:** the position doesn't lag. The rotation lags only above 100 fps (at 144 fps it moves 0.69 of the way per frame).
 - **The joint** is `m_HeadFrame_JointIndex` = `0x9FD413BF`, the bone `CamProp1`: the same bone the camera uses (Camera), X right, Y forward, Z up. So the torch sits 0.15 m left, 0.2 m ahead and 0.1 m below the eye, and follows the head animation like the view.
+- **In third person** (the swap makes the third-person puppet the actor's: the backpack's kneel, a loot, the sniper's scope, the deaths and grabs with an attached camera; The swap, above) the torch follows that puppet's **Head** bone (`0x07C159A2`) with the third person's offsets, 0.5 m along its Y, and its fill is the third-person one (k 1 / 5). The engine had taken the first-person puppet only (a third-person puppet gave no frame, so the torch came from the camera object, and no third-person offsets or fill) until 2026-10-15: `player_torch_third` (the kneel: the torch at the kneeling body's head, aimed at the backpack on the floor, the third-person fill 0.32), `inventory_backpack_open`.
 
 ### Intensity, battery and curves (same function) [V]
 
@@ -656,7 +660,7 @@ All of the above but the zombie stimulus (the Glitch sound is dead code, kept as
 
 - **The sounds:** `SetOn` plays item 41 (Off) or 40 (On) through the actor's vt+`0x98` (`PlayableActor::playSound`) into a list of its own, and the puppet plays it with its sound helper (`rabbids::zd_SoundKitPlayer`, How the player plays a sound) on the kits it got from the survivor's sound bank object. The engine's `slib::ai`, `snk::Interface` and `SND_*` natives play them in the sound system (`snd::SlibAi`, `snd::SnkInterface`, `snd/natives.cpp`). `zd_player --torch --sound` prints them: the Off on frame 131 (the tap's release) and the On on frame 221 (the press), both `Gpe_Flashlight_*.set` at −6 dB on bus 11; in the viewer they play live.
 
-Still missing: the GamePad's inventory item (`0x100E2650`), the game flags (pause, cinematics, the sounds' bit 6: read as 0), scripts (`switchFlashLightMode` is there for them), the jammer zombies' curves, the third-person values (the player has no third-person puppet), and the weapons as shadow casters (no weapons yet; the arms don't cast). The untraced parts are in [deviations.md](deviations.md) T12.
+Still missing: the GamePad's inventory item (`0x100E2650`), the game flags (pause, cinematics, the sounds' bit 6: read as 0), scripts (`switchFlashLightMode` is there for them), the jammer zombies' curves, and the weapons as shadow casters (no weapons yet; the arms don't cast). The untraced parts are in [deviations.md](deviations.md) T12.
 
 ## Sounds
 

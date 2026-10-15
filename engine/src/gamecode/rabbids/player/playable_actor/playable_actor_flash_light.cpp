@@ -85,16 +85,21 @@ void PlayableActor::flashLightSetOn(bool on, bool drain) {
 }
 
 bool PlayableActor::thirdPerson() const {
-    // 0x100E0700: the puppet has a third-person puppet (vt+0x94(2))
-    return puppet_ && puppet()->puppetOfType(2) != nullptr;
+    // 0x100E0700: the actor's puppet answers for kind 2 (vt+0x94(2), 0x10072400): it's the
+    // third-person one (the swap made it the actor's: the backpack's kneel, a loot, the attached
+    // camera's deaths and grabs), or its other is
+    return puppet_ && puppet()->puppetOfKind(2) != nullptr;
 }
 
 core::Mat4 PlayableActor::flashLightFrame() const {
-    // The frame the torch follows: the first-person puppet's head joint as its after-apply cached
-    // it (vt+0x94(0), then vt+0xF4: +0x6D8); without a puppet the camera object's matrix
-    // (FUN_100DF330(4) -> vt+0x54 -> vt+0x3C) [I: taken as the actor's camera], else the actor's.
+    // The frame the torch follows: the actor's puppet's (vt+0x94(0): the puppet itself) head as
+    // its frame cached it (vt+0xF4): the first person's CamProp1 (+0x6D8, after-apply), the third
+    // person's Head (+0x668, 0x1007EEA0, the object pass's end); without a puppet the camera
+    // object's matrix (FUN_100DF330(4) -> vt+0x54 -> vt+0x3C) [I: taken as the actor's camera],
+    // else the actor's.
     core::Mat4 m;
-    if (puppet_ && puppet()->puppetOfType(0)) return puppet()->puppetOfType(0)->headFrameCached();
+    if (puppet_)
+        if (const auto* p = dynamic_cast<const HumanPuppet*>(puppet()->puppetOfKind(0))) return p->headFrameCached();
     if (camera_ && camera_->object)
         camera_->object->zd_MatrixGetM44(&m);
     else

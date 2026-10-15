@@ -309,6 +309,8 @@ TEXTS=(
   "player_turn|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.~10,0;30~W~10,0;30~.~0,100 --every 10"
   "player_torch|zd_player --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~.;30~F;60~.;10~F;90~.;5~F;30~.~20,0 --every 5 --torch --sound"
   "player_torch_battery|zd_player --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 250 --torch"
+  # the backpack's kneel puts the third-person puppet in: the torch at its Head with the third person's offsets, its fill
+  "player_torch_third|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --torch-full --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --torch"
   "player_footsteps|zd_player --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --input 10~.;240~W --every 30 --sound"
   "player_aim_footsteps|zd_player --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --give WPN_HandGunBrowningMP_Entity --input 80~.;240~W+RMB --every 20 --sound"
   "player_landing|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.72,-5.064,59.373,91.65 --input 60~. --every 5 --sound"
