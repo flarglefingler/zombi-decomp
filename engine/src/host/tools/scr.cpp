@@ -670,7 +670,7 @@ int vmCheck() {
         laterValue || callerValue || destroyStates[1].resumeWord != 0 || !(destroyStates[1].flags & 1u))
         throw std::runtime_error("SCR OBJ_DestroyRequest status 3 check failed: " +
                                  destroyTick.evaluation.reason);
-    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23\n");
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23, string pointer copy=23, cint=3000000000/-2/0, selected globals=0x31/0x32, own destroy=status 3\n");
     return 0;
 }
 
@@ -678,8 +678,9 @@ int vmCheck() {
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--vm-check") return vmCheck();
+    if (argc == 3 && std::string(argv[2]) == "--vm-check") return vmCheck();  // the Data dir unused
     if (argc != 3 || std::string(argv[2]) != "--check") {
-        std::fprintf(stderr, "usage: zd_scr <Data dir> --check\n");
+        std::fprintf(stderr, "usage: zd_scr [<Data dir>] --vm-check | zd_scr <Data dir> --check\n");
         return 2;
     }
     try {
