@@ -3,12 +3,15 @@
 
 #include <cmath>
 
+#include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/curves.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/paf.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/class_registration.h"
@@ -133,15 +136,29 @@ void Door::openingEnter() {
     if (openingType_ == 0 && zone_) {
         // The objects whose body zone (class 0x13, ID 13) overlaps the door's zone; those that are
         // enemies (0x101512F0: their first rabbids::BaseEnemy_Puppet, hash 0xCC47DB34) on the side
-        // the leaf swings into ((enemy − door) · −direction · sight > 0) are hit: 0x1001D380(0), then
-        // 0x10010780(their modifier of rank 0, paf 0x8020, the door's offset, 0, strength 40, the
-        // door, their position 1.2 m up, kind 6). [I] No enemy class exists here: the player's puppet
-        // is found and isn't one, so nothing is hit (docs/gpe/doors.md 11.5, stage 6)
+        // the leaf swings into ((enemy - door) . -direction * sight > 0) are hit: a default body part
+        // (0x1001D380(0)), then 0x10010780(the found object's modifier of rank 0, paf 0x8020, the
+        // offset from the door to the enemy's puppet, damage 0, impulse 40, the door as sender, the
+        // puppet's position 1.2 m up, weapon type 6, 0, 0): the zombie's pushed reaction (0x80025,
+        // BunnyActor's 0x10096850), as the player's shove
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
         ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
         zd_OBJ* found[8] = {};
-        ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
+        const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
+        for (i64 i = 0; i < n && i < 8; i++) {
+            const BaseEnemy_Puppet* enemy = instanceOf<BaseEnemy_Puppet>(found[i]);
+            if (!enemy) continue;
+            const core::Vec3 y = object->zd_SightGet();  // vt+0x2C
+            const f32 k = -direction_;
+            const core::Vec3 swing{y.x * k, y.y * k, y.z * k};
+            const core::Vec3 e = enemy->object->zd_PosGet(), d = object->zd_PosGet();
+            const core::Vec3 off{e.x - d.x, e.y - d.y, e.z - d.z};
+            if (!(0.0f < off.x * swing.x + off.y * swing.y + off.z * swing.z)) continue;
+            zd_MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
+            const core::Vec3 at{e.x, e.y, e.z + 1.2f};
+            zd_PafSend(target, 0x8020, off, 0.0f, 40.0f, this, at, 6, 0, 0, zd_PafBodyPart{}, nullptr);
+        }
     }
     progress_ = 0;
 }
@@ -176,13 +193,23 @@ void Door::openingUpdate(f32 dt) {
         if (smashing && zone_ && hitEnemies_) {
             // A burst door's hits (+0x65D: set only when the zombies' blows burst it, not by the
             // player's bash) on the human puppets whose body zone is in the door's (0x10049530:
-            // their first rabbids::HumanPuppet, hash 0xFF9082F9), 0x10010780 with the door's
-            // m_damageToPlayerOnZombiSmashing, then +0x65D cleared. [I] Unreachable without
-            // zombies (stage 6): the hit (0x10010780, health) isn't mirrored
+            // their first rabbids::HumanPuppet, hash 0xFF9082F9): a default body part (0x1001D380(0)),
+            // then 0x10010780(the found object's modifier of rank 0, paf 0x8020, the offset from
+            // the door to the puppet, the door's m_damageToPlayerOnZombiSmashing, impulse 0, the
+            // door as sender, the door's position, weapon type -1, 0, 0), +0x65D cleared after each
             ai.SCR_AddFilter(0x10001, 0x13, 0, 0, 0);
             ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
             zd_OBJ* found[8] = {};
-            ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
+            const i64 n = ai.ZDE_OverlapSnPBvBvGetAllObj(zone_, found, 8);
+            for (i64 i = 0; i < n && i < 8; i++) {
+                const HumanPuppet* human = instanceOf<HumanPuppet>(found[i]);
+                if (!human) continue;
+                zd_MDF* target = ai.OBJ_MdfByRankGet(found[i], 0);
+                const core::Vec3 h = human->object->zd_PosGet(), d = object->zd_PosGet();
+                const core::Vec3 off{h.x - d.x, h.y - d.y, h.z - d.z};
+                zd_PafSend(target, 0x8020, off, damageToPlayer_, 0.0f, this, d, -1, 0, 0, zd_PafBodyPart{}, nullptr);
+                hitEnemies_ = false;
+            }
         }
         const core::Vec3 turnedY = rotateCW(y, direction_ * step, axis_);  // 0x103016D0
         object->zd_SightBankingSet(&turnedY, &axis_);                        // vt+0x30
