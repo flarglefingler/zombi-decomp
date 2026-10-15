@@ -1,6 +1,7 @@
 #include "wor/objects.h"
 
 #include <algorithm>
+#include <cstdint>
 #include <functional>
 
 #include "act/modifier.h"
@@ -101,6 +102,10 @@ void Objects::clear() {
     changed_.clear();
     level_.clear();
     gone_.clear();
+    levelLoad_ = LevelLoad::None;
+    levelAhead_.clear();
+    levelInits_.clear();
+    levelInitAt_ = 0;
     objects_.clear();
     serialObjects_.clear();
     worldModifiersPending_.clear();
@@ -373,7 +378,7 @@ obj::GameObject* Objects::load(u32 key, const core::Mat4* world) {
 }
 
 obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const core::Mat4* world,
-                                const std::function<void(obj::GameObject&)>& prepare) {
+                                const std::function<void(obj::GameObject&)>& prepare, bool deferInit) {
     if (world) {
         read->matrix = *world;
         read->initMatrix = *world;
@@ -382,14 +387,77 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const cor
     if (world) place(*read);
     obj::GameObject* o = add(std::move(read));
     for (const auto& m : o->modifiers()) m->enterWorld();
-    for (const auto& m : o->modifiers()) m->init();
+    if (deferInit) {
+        o->zd_initPending = true;
+        levelInits_.push_back(o->zd_serial);
+        return o;
+    }
+    initialise(*o);
+    return o;
+}
+
+void Objects::initialise(obj::GameObject& o) {
+    for (const auto& m : o.modifiers()) m->init();
     // 0x632250 calls 0x632D10 to recompute the rendered bit from control +0x20,
     // then queues the initial state flags; 0x610AE0 flushes them through 0x63DB30.
     // The sniper sight's file has +0x40 set while +0x20 is clear: it must start hidden,
     // so OBJ_ControlRenderSet(1) later produces the transition that registers its visual.
-    o->zd_RenderedUpdate();
-    o->stateChange(1);
-    return o;
+    o.zd_RenderedUpdate();
+    o.stateChange(1);
+}
+
+void Objects::levelLoadBegin() {
+    // 0x60EF60: the loaded worlds' objects added (0x60D690 -> 0x60D560, then 0x60D790's list), each
+    // by 0x610030 (the world's list +0x4180, its apply rank's list 0x6108D0), none initialised: the
+    // init walk comes after (0x601880 -> 0x601CF0)
+    levelLoad_ = LevelLoad::Adding;
+    levelInits_.clear();
+    levelInitAt_ = 0;
+}
+
+bool Objects::levelInitStep() {
+    if (levelLoad_ == LevelLoad::None) return false;
+    if (levelLoad_ == LevelLoad::Adding) {
+        // The objects a reference read before their turn and no pass took in enter the world now, in
+        // the scene's order, before the walk. [I] The exe's world adds every object of its worlds at
+        // its own turn (the passes here take in a part of them: docs/deviations.md T22)
+        std::vector<std::pair<size_t, u32>> left;
+        for (const auto& [key, o] : levelAhead_)
+            if (o) left.emplace_back(placedIndex_.count(key) ? placedIndex_.at(key) : SIZE_MAX, key);
+        std::sort(left.begin(), left.end());
+        for (const auto& [index, key] : left)
+            if (index != SIZE_MAX && placed_) takeIn((*placed_)[index]);
+        levelAhead_.clear();
+        linkLevelHierarchy();
+        levelLoad_ = LevelLoad::Initialising;
+    }
+    // 0x601CF0: the list walked in its order (5 ms at a time in the asynchronous load), each object
+    // still waiting initialised (0x601E90); one gone before its turn is skipped
+    while (levelInitAt_ < levelInits_.size()) {
+        obj::GameObject* o = loadedObjectBySerial(levelInits_[levelInitAt_++]);
+        if (o && o->zd_initPending) {
+            levelInit(*o);
+            return true;
+        }
+    }
+    levelLoad_ = LevelLoad::None;
+    levelInits_.clear();
+    levelInitAt_ = 0;
+    return false;
+}
+
+void Objects::levelLoadEnd() {
+    while (levelInitStep()) {}
+}
+
+void Objects::levelInit(obj::GameObject& o) {
+    // 0x601E90: its father first while the father waits (+0xC's object, flag 0x10), then the object:
+    // the flags 0x40000 and 0x80000, its init (0x632250); its placement (0x63E1E0) is made as it
+    // enters the world here (enter)
+    if (o.father && o.father->zd_initPending && !o.father->destroyed) levelInit(*o.father);
+    if (!o.zd_initPending) return;
+    o.zd_initPending = false;
+    initialise(o);
 }
 
 size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
@@ -481,13 +549,35 @@ void Objects::linkLevelHierarchy() {
     }
 }
 
-obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
+obj::GameObject* Objects::readAhead(const k3d::SceneAiObject& so) {
+    // DAT_00DB9258 vt+0x28 (0xB92EE0 -> 0xB88A00): the loader's resource of that key, which the load
+    // step adds to the world at its turn
+    if (auto it = levelAhead_.find(so.objectKey); it != levelAhead_.end()) return it->second.get();
     std::unique_ptr<obj::GameObject> read;
     try {
         read = this->read(so.objectKey, true);
+        read->matrix = so.transform;
+        read->initMatrix = so.transform;
     } catch (const std::exception& e) {
         LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
-        return nullptr;
+    }
+    return levelAhead_.emplace(so.objectKey, std::move(read)).first->second.get();
+}
+
+obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
+    std::unique_ptr<obj::GameObject> read;
+    if (auto it = levelAhead_.find(so.objectKey); it != levelAhead_.end()) {
+        // read before its turn (readAhead); null: it couldn't be read (logged then)
+        read = std::move(it->second);
+        levelAhead_.erase(it);
+        if (!read) return nullptr;
+    } else {
+        try {
+            read = this->read(so.objectKey, true);
+        } catch (const std::exception& e) {
+            LOG_WARN("object %08X (%s): %s", so.objectKey, library_.nameOf(so.objectKey).c_str(), e.what());
+            return nullptr;
+        }
     }
     // Before it enters the world (its instances' reset and init read it): its volume, which
     // places it as the scene did, its COBs linked to the world's instances (the scene's, by its
@@ -506,7 +596,7 @@ obj::GameObject* Objects::takeIn(const k3d::SceneAiObject& so) {
             }
             if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get())) v->zd_SceneDrawnSet();
         }
-    });
+    }, levelLoad_ == LevelLoad::Adding);
     if (o) level_.push_back(o);
     return o;
 }
@@ -522,11 +612,14 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
     for (const auto& o : objects_)
         if (o && o->key() == key && !o->duplicated && !o->destroyed && !o->zd_appliedByOwner) return o.get();
     if (placed_) {
-        if (auto it = placedIndex_.find(key); it != placedIndex_.end())
+        if (auto it = placedIndex_.find(key); it != placedIndex_.end()) {
+            // During the level load's adds the object isn't added before its turn (levelLoadBegin)
+            if (levelLoad_ == LevelLoad::Adding) return readAhead((*placed_)[it->second]);
             if (obj::GameObject* o = takeIn((*placed_)[it->second])) {
                 linkLevelHierarchy();
                 return o;
             }
+        }
     }
     return model ? this->model(key) : nullptr;
 }
@@ -951,6 +1044,9 @@ void Objects::pass(f32 dt) {
     // sleeper whose sector has no active count.
     auto applies = [this](obj::GameObject& o) {
         if (o.zd_appliedByOwner || o.destroyed || (o.flags & 0x300000u)) return false;
+        // [I] Not before its init: the asynchronous load's walk runs in slices between the passes
+        // (docs/deviations.md T22)
+        if (o.zd_initPending) return false;
         bool sectorActive = (o.control & 0x40000u) || !sectors_ || sectors_->empty() ||
                             o.sectors.count == 0 || o.sectors.sector[0] == 0;
         if (!sectorActive) {
