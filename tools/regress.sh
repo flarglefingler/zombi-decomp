@@ -505,6 +505,8 @@ TEXTS=(
   "inventory_script_tests|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 1,5,60 --input 360~. --every 360 --seq"
   "inventory_quest_items|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
   "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
+  # a pad (docs/player.md, The pad): Back (group 4: action 25) opens the backpack, B (group 1: the menus' 0x119) closes it
+  "inventory_pad_close|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~pad:on;1~pad:Back;150~pad:on;1~pad:B;100~pad:on --every 50 --drc"
   "inventory_mouse_hold|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
   # Tab after a loot: the loot's end (282) signals the first person (list 9001) on the third-person puppet, which the
   # swap back leaves off with that signal in its kit; at the backpack's kneel the puppet is the actor's again, its
