@@ -636,6 +636,9 @@ TEXTS=(
   "nursery_followups|check_nursery_followups.py"
   "sound_propagation_clear|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -76,8,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-clear.wav"
   "sound_propagation_wall|zd_sound --wog M01M02_SafeHouseRoomSASS --source-set Wea_Imp_Bullet_Dirt --source -72,4,59 --source-only --camera -76,4,59 --seconds 2 --probe-propagation --render /tmp/zdecomp-regress-sound-propagation-wall.wav"
+  # a sorted sequence's stop (docs/formats/sound.md, Play modes): the Prepper pad's scanner loop stopped at 1.5 s
+  # plays its StartStop set's stop file, HUD_DRC_Scanner_Stop_01, the empty slot's hold left by the mode flag 0x40
+  "sound_sequence_stop|zd_sound --kit HUD_DRC_Scanner.snk --item 1 --seconds 2.5 --stop-at 1.5 --render /tmp/zdecomp-regress-sound-sequence-stop.wav"
   "sound_propagation_door_closed|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
   "sound_propagation_door_open|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
   # The music (docs/formats/sound.md, Music): the Nightmare's escape through flow_nightmare_run's

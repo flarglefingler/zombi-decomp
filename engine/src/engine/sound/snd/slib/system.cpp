@@ -139,6 +139,10 @@ struct System::SetPlay {
     i32 loopsDone = 0;
     u32 played = 0;
     f32 wait = 0;                         // sequences: blank time before the next slot
+    // A sorted sequence's (mode 5) part (0x5E3C50): +0x29C, 1 the files before the loop region, 2 in
+    // it, 3 after it (0 without a loop count); and its stop (the set instance's state 3, +0x10)
+    u16 seqState = 0;
+    bool seqStopping = false;
     bool finished = false;
     bool groupStopping = false;           // the enclosing all-children multi-player stopped it
     f32 groupStopAge = 0;
@@ -646,6 +650,9 @@ void System::startSet(SetPlay& sp) {
                 } else {
                     sp.slot = 0;
                 }
+                // 0x5E3C50 (mode 5): the state, 1 or 2 with a loop count (2 when the loop region
+                // starts at the first file)
+                sp.seqState = s.loopCount != 0 ? (s.loopBegin == 0 ? 2 : 1) : 0;
                 if (!startTrack(sp, sp.slot, s.playMode >= 5) && sp.slot < s.fileDescs.size()) {
                     sp.wait = s.fileDescs[sp.slot].blankDuration;
                 }
@@ -678,6 +685,12 @@ void System::advanceSequence(SetPlay& sp) {
         if (next >= s.fileCount) {
             sp.finished = true;
             return;
+        }
+        // 0x5E3E60's states (a sorted sequence's stop reads them): in the loop region once a file
+        // at or past its start plays, after it once past its end
+        if (s.loopCount != 0) {
+            if (sp.seqState == 1 && s.loopBegin <= next) sp.seqState = 2;
+            if (sp.seqState == 2 && s.loopEnd < next) sp.seqState = 3;
         }
     }
     sp.slot = next;
@@ -797,18 +810,78 @@ void System::stop(InstanceId id) {
     inst->pending = false;  // a deferred one's start request replaced by the stop's (0x5D5560(2))
     for (SetPlay& sp : inst->sets) {
         if (sp.finished) continue;
+        // The set instance's stop (0x5C85F0) by its play mode: a sorted sequence goes on to the
+        // file its stop flags give (0x5E3E20 / 0x5E3CB0); the others' files are stopped
+        if (sp.sequence && sp.set && sp.set->playMode == 5) stopSortedSequence(sp);
         updateUsers(*inst, sp, 2);  // stop (0x5CC320)
         if (!sp.set) continue;
         if (const Insert* fo = sp.set->insert(Insert::kFadeOut)) inst->stopDuration = std::max(inst->stopDuration, fo->duration);
     }
     for (Snapshot& s : inst->snapshots) stopSnapshot(s);
     if (inst->stopDuration <= 0) {
+        bool alive = false;
         for (SetPlay& sp : inst->sets) {
+            if (sp.seqStopping && !sp.finished) {  // its outro plays on
+                alive = true;
+                continue;
+            }
             for (Track& t : sp.tracks) mixer_.stop(t.voice);
             sp.finished = true;
         }
-        if (!inst->snapshotsAlive()) inst->ended = true;
+        if (!alive && !inst->snapshotsAlive()) inst->ended = true;
     }
+}
+
+void System::stopSortedSequence(SetPlay& sp) {
+    // 0x5C85F0's mode 5: the set instance's state 3; with the mode flag 0x100 the file playing ends
+    // first (0x5E3CB0 acts once nothing plays), else it's stopped at once and released (0x5E3E20:
+    // its vt+8), then the next file (0x5E3CB0)
+    sp.seqStopping = true;
+    if (!(sp.set->modeFlags & 0x100)) {
+        for (Track& t : sp.tracks) mixer_.stop(t.voice);
+        sp.tracks.clear();
+        sp.wait = 0;
+    }
+    bool playing = false;
+    for (const Track& t : sp.tracks) playing |= mixer_.playing(t.voice);
+    if (!playing && sp.wait <= 0 && !sortedSequenceStopNext(sp)) sp.finished = true;
+}
+
+bool System::sortedSequenceStopNext(SetPlay& sp) {
+    // 0x5E3CB0: the next file of a stopped sorted sequence by its state and its mode flags (+0x2C):
+    // before the loop region 0x10 goes on there, else 0x20 jumps to the region's start (then in it),
+    // else 0x40 to the file after it; in the region 0x10 / 0x20 go on to its end, else 0x40 past it;
+    // after it 0x10 / 0x40 go on to the last file. None: the set is over
+    const SoundSet& s = *sp.set;
+    const u32 prev = sp.slot;
+    i64 next = -1;
+    if (sp.seqState == 1) {
+        if ((s.modeFlags & 0x10) && prev + 1 < s.loopBegin) next = prev + 1;
+        if (next == -1 && (s.modeFlags & 0x20)) {
+            next = s.loopBegin;
+            sp.seqState = 2;
+        }
+        if (next == -1 && (s.modeFlags & 0x40)) {
+            next = i64(s.loopEnd) + 1;
+            sp.seqState = 3;
+            if (s.fileCount <= u32(next)) next = -1;
+        }
+    } else if (sp.seqState == 2) {
+        if ((s.modeFlags & 0x30) && prev + 1 <= s.loopEnd) next = prev + 1;
+        if (next == -1 && (s.modeFlags & 0x40)) {
+            next = i64(s.loopEnd) + 1;
+            sp.seqState = 3;
+            if (s.fileCount <= u32(next)) next = -1;
+        }
+    } else if (sp.seqState == 3 && (s.modeFlags & 0x50) && prev + 1 < s.fileCount) {
+        next = prev + 1;
+    }
+    if (next == -1) return false;
+    // 0x5CA2F0 and its start (0x5C77D0): the file (an empty slot a blank of its length), its delay
+    sp.slot = u32(next);
+    sp.tracks.clear();
+    if (!startTrack(sp, sp.slot, true) && sp.slot < s.fileDescs.size()) sp.wait = s.fileDescs[sp.slot].blankDuration;
+    return true;
 }
 
 void System::pause(InstanceId id) {
@@ -1616,6 +1689,9 @@ void System::update(f32 dt) {
             inst.stopAge += dt;
             if (inst.stopAge >= inst.stopDuration) {
                 for (SetPlay& sp : inst.sets) {
+                    // A sorted sequence's outro plays to its end without a fade-out; with one it ends
+                    // with the fade (the insert's end, 0x5F4D00 -> 0x5C7900)
+                    if (sp.seqStopping && inst.stopDuration <= 0) continue;
                     for (Track& t : sp.tracks) mixer_.stop(t.voice);
                     sp.finished = true;
                 }
@@ -1638,7 +1714,14 @@ void System::update(f32 dt) {
             }
             bool playing = false;
             for (const Track& t : sp.tracks) playing |= mixer_.playing(t.voice);
-            if (!playing) {
+            if (!playing && sp.seqStopping) {
+                // A stopped sorted sequence: its file over (0x5E3E60 in state 3 -> 0x5E3CB0)
+                if (sp.wait > 0) {
+                    sp.wait -= dt;
+                } else if (!sortedSequenceStopNext(sp)) {
+                    sp.finished = true;
+                }
+            } else if (!playing) {
                 if (sp.sequence && !inst.stopping && !sp.groupStopping) {
                     if (sp.wait > 0) {
                         sp.wait -= dt;
