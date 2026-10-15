@@ -594,3 +594,15 @@ item only after checking the behavior described here.
   is built, so it's silent (handed to another agent). The "Loading" text over the black is the
   flow update's loading text (`0x101A0D00` → `0x101A4420`, the menu movie's
   `displayLoadingScreenEvent`), not mirrored yet (polish item 7).
+- **2026-10-15 — the menu's start screen label after Pause → Quit (Claude, polish pass): not
+  reproduced.** Seen earlier in a menu agent's own harness run (`--play`, worker loading), before the
+  harness moved to the engine clock and the session kit came at the loading's request. On main
+  `aa7697c4`: `zd_viewer --wog M01M02_SafeHouseRoomSASS --play --front-end-play` (Esc, QUIT, Yes),
+  synchronous and `--front-end-play-async`, with the window's wall-clock frame times
+  (`--front-end-play-wall-dt`), a render every frame and the pointer over the start screen's button.
+  Every run sends `displayStartScreenEvent` show then hide in the same frame (`--front-end-play-fire`);
+  that is the DLL's own order (the menu's reset `0x101AFF50` starts its machine, whose start screen
+  `0x101AEB30` always sends the show, then dispatches 6, which hides it). "Press [ENTER] to start" fades
+  out over about 15 frames and the top menu is clean (`ui_pause_quit_play`; `zd_fire --run HUD_MENU`
+  with both events in one frame ends with nothing drawn). Nothing changed; a live screenshot would
+  reopen it.
