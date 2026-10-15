@@ -90,9 +90,11 @@ RENDERS=(
   "safehouse_card_door_half|ZD_DEBUG_VIEW=3 ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-start -36.5,-15.535,60.941,0 --play-give-item 523,1 --play-input 30~.;2~E;28~. --play-camera -36.5,-18.2,62.3,65,-5"
   "safehouse_vault_arms||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-input 20~.;128~W;2~W+E;53~."
   # CP02: before the generator, CineEVT_M01_LumOff (GPE_Generator's custom bits 0) has switched its targets' lights,
-  # self-illuminated meshes and flares off: the retail reference before the survival kit's pickup, the workbench's
-  # tube and the desk lamp lit, the restroom sign and the monitors dark
+  # self-illuminated meshes and flares off and set the room volume's precomputed-light groups 0 and 3 to 0: the
+  # lightmaps and the SH black, as the retail screenshots of the arrival (safehouse_arrival_*_retail.webp)
   "safehouse_generator_off|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-input 240~. --play-camera -83.7,-5.5,59.5,80,3"
+  # the same on the New Game path: M00's airlock, the arrival, a few steps with the torch on the far wall
+  "safehouse_arrival_dark||--wog M00_Nightmare --play --play-start -21.87,-37.3,-40.1,270 --front-end-play 30~.;2~E;1100~.;40~W;150~."
   "palace_ladder_unfold||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -288.54,30.2,3.5,270 --play-input 10~.;1~.~0,300;20~.;2~E;70~."
   "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
   "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontSwampSAS2 --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"

@@ -148,7 +148,12 @@ RenderSettings readSettings(res::Reader& r) {
     s.lightFactor = r.readF32();
     s.envIntensity = r.readF32();
     s.rimColor = r.readU32();
-    if (s.version > 0x14) r.skip(16);  // four floats at +0xB0, clamped to 1 below version 0x17
+    // +0xB0..+0xBC (version 0x15 on), above 1 taken as 1 below version 0x17 (0x48A459)
+    if (s.version > 0x14)
+        for (f32& g : s.precompGroups) {
+            g = r.readF32();
+            if (s.version < 0x17 && g > 1.0f) g = 1.0f;
+        }
 
     // 0x489B10: version, switch and contrast. The view ignores the last word.
     r.readU32();

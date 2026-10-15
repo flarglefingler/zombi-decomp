@@ -76,6 +76,16 @@ void tracks(const big::Library& lib, std::string_view name) {
                 std::cout << "  frame " << cue.frame << " type " << cue.slibType
                           << " sound " << lib.nameOf(cue.resourceKey) << "\n";
     }
+    // The parameter tracks (types 7, 8, 9: a float, a colour, a vector set on a modifier of the
+    // bound object, 0x83C3F0): their header words as serialized
+    if (const auto timeline = eve::parseEventTimeline(resource))
+        for (size_t i = 0; i < timeline->tracks.size(); ++i) {
+            const eve::EventTrackRef& t = timeline->tracks[i];
+            if (t.type < 7 || t.type > 9) continue;
+            std::cout << name << " track " << i << " parameter type " << unsigned(t.type) << " object " << t.objectIndex
+                      << std::hex << " flags " << t.flags << " channel " << t.channel << " modifier " << t.modifier
+                      << " param1 " << t.param1 << " param2 " << t.param2 << std::dec << "\n";
+        }
     const auto videoTracks = eve::parseEventVideoTracks(resource, lib);
     for (const auto& track : videoTracks) {
         std::cout << name << " track " << track.trackIndex << " video object " << track.objectIndex << " full " << track.fullScreen

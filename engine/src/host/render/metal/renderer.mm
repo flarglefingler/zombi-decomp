@@ -354,6 +354,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     { core::perf::Scope scope(core::perf::RenderTargets); ensureTargets(w, h); }
     collectLightItems();  // the run-time objects' lights, after the scene's
     const ViewSettings vs = settingsAt(cam.position);
+    std::copy(vs.precompGroups, vs.precompGroups + 4, precompFactors);  // 0x529FF0's, this view's
     // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
     // settings' camera block +0xDC) for their depth range
     { core::perf::Scope scope(core::perf::VisualCollect); collectVisualItems(vs.camera.dc); }
@@ -676,7 +677,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             for (const DrawItem& d : *list) {
                 if (!lodShown(d) || !sectorVisible(d)) continue;
                 const SfxMaterial& m = *d.material->sfx;
-                bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false), d.lightmap, nil);
+                bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d)), d.lightmap, nil);
                 [enc setStencilReferenceValue:d.stencil];
                 drawIndexed(enc, d, stats);
             }
@@ -694,7 +695,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             if (!visible(frustum, d)) continue;
             [enc setRenderPipelineState:d.palette ? sfxGBufferSkinned : sfxGBuffer];
             const SfxMaterial& m = *d.material->sfx;
-            SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false);
+            SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d));
             if (d.matAnim) {  // an instance's values (k3d/material_anim/material_anim.h)
                 std::copy(d.matAnim->curves, d.matAnim->curves + 4, u.curves);
                 u.color[3] = d.matAnim->colorAlpha;

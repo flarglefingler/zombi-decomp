@@ -30,9 +30,14 @@ public:
     // 0x759340: with change flag 1 the light is active when it's enabled (flag 1) and live
     // (0x507140: not baking-only, +0x91 != 1), or the probe cloud (modifier flag 0x1000 when not);
     // then 0x63F550: flag 2 gives the item its object's matrix (0x50A4D0), flag 1 registers it in
-    // the object's sectors when the object shows its lights (+0x18 & 0x1000) and the modifier is
-    // active ((+0xC & 0x1008) == 8), or takes it out.
+    // the object's sectors when the object shows its lights (+0x18 & 0x1000) and the modifier
+    // renders and is active ((+0xC & 0x1008) == 8), or takes it out.
     void stateChange(u32 flags) override;
+    // vt+0xA0 (0x6375C0): MDF_ControlRenderSet changed the render flag: vt+0x40 with flag 1
+    void zd_RenderChanged(bool) override { stateChange(1); }
+    // The .lig header's bit 2, which the object's init makes the modifier's render flag (vt+0x1C,
+    // 0x7592F0 -> 0x63EBC0: +0xC bit 8): the scene's lights are the ones that render from it
+    bool fileRendered() const { return (file_->header.flags & 4) != 0; }
     void enterWorld() override;
     // vt+0x4C (0x7671E0): +0x90, the light item's volume (its +0x60: 0x506800, k3d::lightVolume)
     std::optional<ObjectVolume> zd_Volume() const override;

@@ -89,10 +89,13 @@ int main(int argc, char** argv) {
         if (l.light->flags & k3d::LightFlags::kCastShadows) shadowed++;
     }
     for (const auto& inst : scene.instances) withSh += inst.hasSh;
+    // the probe clouds with their precomputed-light groups (the influence's +0x39)
+    std::string clouds = scene.probeClouds.empty() ? "no" : "yes, groups";
+    for (const auto& c : scene.probeClouds) clouds += core::format(" %u", unsigned(c.light->shGroup));
     std::printf("lights %zu (omni %zu, spot %zu, box %zu, env %zu, area %zu), casting shadows %zu, bake-only %zu; "
                 "probe cloud %s, instances with SH %zu\n",
                 scene.lights.size(), byType[0], byType[4], byType[5], byType[6] + byType[7] + byType[8], byType[14],
-                shadowed, scene.bakeOnlyLights, scene.probeClouds.empty() ? "no" : "yes", withSh);
+                shadowed, scene.bakeOnlyLights, clouds.c_str(), withSh);
     if (std::getenv("ZD_LIST_LIGHTS")) {
         for (const auto& l : scene.lights) {
             const k3d::Light& L = *l.light;

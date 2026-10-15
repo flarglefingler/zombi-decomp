@@ -9,10 +9,10 @@ namespace bink { struct Frame; }
 // An event's tracks: one object per track of its list, of the class its type names (the factory
 // 0x791590), each applying the cue the transport reaches (vt+0x38) and cleaning up when the track
 // stops (vt+0x54). The types: 1 SCR words (script.h), 2 / 3 / 14 a position, a quaternion or Euler
-// angles (transform.h), 10 a sound (sound.h), 11 a comment (nothing: 0x61DAC0), 12 a camera order
-// (camera_order.h), 17 an animation with its signals (animation.h), 20 a snapshot (snapshot.h),
-// 21 / 22 a dialogue or a trigger (trigger.h), 23 a nested CINA (cina.h), 24 a Bink video
-// (video.h). Any other type the list's parser reads does nothing here.
+// angles (transform.h), 7 / 8 / 9 a parameter of a modifier (parameter.h), 10 a sound (sound.h),
+// 11 a comment (nothing: 0x61DAC0), 12 a camera order (camera_order.h), 17 an animation with its
+// signals (animation.h), 20 a snapshot (snapshot.h), 21 / 22 a dialogue or a trigger (trigger.h),
+// 23 a nested CINA (cina.h), 24 a Bink video (video.h). Any other type the list's parser reads does nothing here.
 namespace eve {
 
 class EventModifier;

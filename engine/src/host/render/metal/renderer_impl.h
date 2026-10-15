@@ -237,6 +237,7 @@ struct ViewSettings {
     f32 fillColor[3] = {};                 // +0x9C: what the background shows (FillHole, 0x4BCA80)
     f32 rimColor[3] = {1, 1, 1};
     f32 lightFactor = 1;
+    f32 precompGroups[4] = {1, 1, 1, 1};   // +0xB0..+0xBC: the precomputed light's factor per group
     f32 envIntensity = 1;
     bool ao = false;                       // group 0x8, settings +0xC8
     f32 aoContrast = 0.55f;                // settings +0xCC
@@ -305,6 +306,7 @@ struct SettingsSource {
     u8 layer = 0;              // volumes stack by layer (+4)
     u32 groups = 0;            // wor::RenderSettings::groups
     bool volume = false;
+    u32 objectKey = 0;         // volumes: the object whose render-parameter modifier it is (setObjectPlacements)
     core::Mat4 worldToLocal;   // volumes: the object's inverse transform (the boxes are in its scaled space)
     f32 nearBox[3] = {}, farBox[3] = {};
 };
@@ -563,6 +565,9 @@ struct DrawItem {
     u32 viiKey = 0, meshKey = 0, instanceMeshKey = 0;
     bool dynamicSh = false;
     bool hidden = false;
+    // The settings' precomputed-light group whose factor scales its lightmap's scale and offset or
+    // its SH (k3d::DrawInstance::precompGroup; Renderer::Impl::precompFactor)
+    u8 precompGroup = 0;
 };
 
 inline void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
@@ -806,6 +811,12 @@ struct Renderer::Impl {
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
     u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp
+    // The view's precomputed-light factors this frame (its settings' +0xB0..+0xBC, 0x480D30), which
+    // the visual's update gives each render instance by its group (0x529FF0, the instance's +0xC0)
+    // and its constants scale the lightmap's scale and offset or the SH by (0x5AF630)
+    f32 precompFactors[4] = {1, 1, 1, 1};
+    f32 precompFactor(const DrawItem& d) const;
+    static void scalePrecomp(DrawUniforms& u, f32 factor);
     // ZD_PROFILE (debug.profile): made the first time it's on and kept, since the frames in flight
     // report to it; `profiler` is it while it's on, null otherwise
     std::unique_ptr<GpuProfiler> profilerStore;
@@ -1172,7 +1183,9 @@ struct Renderer::Impl {
     void ensureTargets(u32 w, u32 h);
     static bool litForward(const DrawItem& d);
     static void setForwardLights(DrawUniforms& u, const ForwardLights& fl, bool boxEnv);
-    SfxUniforms sfxUniforms(const SfxMaterial& m, const DrawUniforms& du, const ForwardLights& fl, bool viewFog) const;
+    // `precomp`: the draw's precomputed-light factor (precompFactor)
+    SfxUniforms sfxUniforms(const SfxMaterial& m, const DrawUniforms& du, const ForwardLights& fl, bool viewFog,
+                            f32 precomp = 1) const;
     void bindSfx(id<MTLRenderCommandEncoder> enc, const SfxMaterial& m, const SfxUniforms& u, id<MTLTexture> lightmap,
                  id<MTLTexture> copy);
     id<MTLTexture> forwardEnvMap(u32 lightPlusOne) const;

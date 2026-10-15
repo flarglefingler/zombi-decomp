@@ -323,6 +323,20 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
                 }
                 break;
+            case rdp::Modifier::kType:
+                // A render-parameter volume (0x7ABCA0): its block, which events set parameters of
+                // (0x83C3F0); not one of the frame's global sources (the volumes' list, 0x747380)
+                try {
+                    auto bytes = library_.read(ref.key);
+                    if (!bytes) throw core::LoadError("not in the archives");
+                    const res::Resource r(std::move(*bytes));
+                    o->modifierAdd(std::make_unique<rdp::Modifier>(ref.key, key, obj::readModifierHeader(r).flags,
+                                                                   wor::parseRenderParams(r).settings, nullptr));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
             default: o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key)); break;
         }
         o->modifiers().back()->setId(modifierId(library_, ref.key));
@@ -701,6 +715,9 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         for (const auto& m : o->modifiers())
             if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()))
                 p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
+            else if (const auto* r = dynamic_cast<const rdp::Modifier*>(m.get()))
+                p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
+                                                     r->settings().precompGroups[2], r->settings().precompGroups[3]};
         // A visual whose modifier doesn't render, or whose object isn't asked to render (control
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (const auto& m : o->modifiers())
@@ -1362,11 +1379,14 @@ std::vector<k3d::LightItem> Objects::lightItems() const {
     for (const auto& o : objects_) {
         // Lights rendered from load are already in the scene's static light list. A level
         // light hidden at load is absent from that list, but OBJ_ControlRenderSet can register
-        // its modifier later (0x630B40 -> 0x63DB30 -> 0x759340). Take that registered item
+        // its modifier later (0x630B40 -> 0x63DB30 -> 0x759340), as MDF_ControlRenderSet can a
+        // light whose file doesn't render (0x752BE0 -> 0x6375C0). Take that registered item
         // through the same live visibility path as a duplicated object's light.
-        if (o->zd_level && (o->control & obj::kControlRenderInit)) continue;
+        const bool sceneLights = o->zd_level && (o->control & obj::kControlRenderInit);
         for (const auto& m : o->modifiers())
-            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()); l && l->registered()) items.push_back(l->item());
+            if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get());
+                l && l->registered() && !(sceneLights && l->fileRendered()))
+                items.push_back(l->item());
     }
     return items;
 }
