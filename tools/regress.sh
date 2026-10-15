@@ -578,6 +578,9 @@ TEXTS=(
   # favoured once its scan is over); turned during the first's scan, that one keeps the focus until done
   "scanner_pick_nearest|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;12~.~0,10;10~.;40~c;40~c;10~c~4,1;60~c --every 6000 --scanner"
   "scanner_pick_during_scan|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;12~.~0,10;10~.;40~c;5~c;10~c~4,1;60~c --every 6000 --scanner"
+  # the Safe House room's zombie, the view on its torso (Spine1 + 0.2 m along its horizon, 0x101D8B20):
+  # focused and detected at level 2 (the pickable's own point, at its feet, isn't the zombie's)
+  "scanner_zombie|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;40~c;45~c~-4,1;60~c --every 6000 --scanner"
   "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)

@@ -160,6 +160,9 @@ public:
     bool stuck() const { return stuck_; }
     i32 stuckType() const { return stuckType_; }
     bool fakePlayerZombie() const { return fakePlayerZombie_; }
+    // +0xE7A: a previous survivor's zombie (0x102373B0 sets it, real or fake), which the scanner
+    // names and tags as such (0x101DA670, 0x101D5BD0, 0x101DAB00)
+    bool playerZombie() const { return playerZombie_; }
     // 0x102373B0 / 0x10178170: the previous survivor's inventory on the loot callback.
     struct PlayerZombieLootItem { i32 type = -1, count = 0; };
     void playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items);
@@ -564,6 +567,7 @@ private:
     i32 stuckType_ = 0;              // +0xE74
     bool stuck_ = false;             // +0xE78
     bool fakePlayerZombie_ = false;  // +0xE79
+    bool playerZombie_ = false;      // +0xE7A
     i32 weakPoint_ = 0;              // +0xE94: the tank's weak point (no tank in the data)
     bool hitReceived_ = false;   // +0xEA8 (vt+0x120)
     f32 percentLife_[2] = {};    // +0xC08 m_Melee_HitCombo_PercentLife

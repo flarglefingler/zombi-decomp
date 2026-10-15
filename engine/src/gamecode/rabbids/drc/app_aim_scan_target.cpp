@@ -1,10 +1,13 @@
 // rabbids::APPAim's test of a scanner candidate (0x101D8B20) and its tag (0x101D5BD0;
 // docs/gameplay/scanner.md 4).
 #include <cmath>
+#include <vector>
 
 #include "abi/physics.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
@@ -17,6 +20,8 @@
 namespace rabbids {
 
 namespace {
+
+constexpr u32 kSpine1 = 0x8F39FA4E;
 
 // 0x101DA4B0: the containers' types (the loot callbacks')
 bool containerType(i32 t) {
@@ -53,7 +58,15 @@ i32 tagFrame(zd_OBJ* object, const ScannerPickable* p) {
         if (containerType(t)) return 5;
         if (itemType(t)) return 3;
         switch (t) {
-            case ScannerPickable::kZombie: return 4;  // ([I] the virucide's 7 and the loot's 6: not mirrored)
+            case ScannerPickable::kZombie: {
+                // The object's puppet's actor (0x10140E70, +0xBC): a previous survivor's zombie (+0xE7A)
+                // 7; with something in its loot callback (+0xE5C's vt+0x58) 6; else 4
+                const Puppet* zp = instanceOf<Puppet>(object);
+                const BunnyActor* a = zp ? dynamic_cast<const BunnyActor*>(zp->entity()) : nullptr;
+                if (a && a->playerZombie()) return 7;
+                if (!a || !a->loot() || a->loot()->entryCount() < 1) return 4;
+                return 6;
+            }
             case ScannerPickable::kLoot: return 0xB;  // ([I] the loot's 0x1017F750: 0xD)
             case ScannerPickable::kCctvHub: return 8;
             case ScannerPickable::kCctvHubAnalysed: return 9;
@@ -95,12 +108,25 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         objective = instanceOf<MiniMap_Objective>(obj);  // 0x1001AFB0
         if (objective && ai.OBJ_IsApply(objective->object) == 0) return false;
     }
-    // Its point: 0x101E0000 toward the player (a destructible's own, 0x1004EA90 / 0x10181990: [I] not
-    // mirrored; a zombie's, with its rabbids::BunnyActor (0x10140E70), its puppet's bone 0x8F39FA4E +
-    // 0.2 along its horizon, 0x10273E30: [I] the point too, docs/deviations.md T90); m_minDistance with
-    // m_overrideMinDistance. (A loot callback's excluded objects, 0x10093150 / 0x10177860: [I] none)
-    core::Vec3 pos = p ? p->point(false, player) : obj->zd_PosGet();
-    if (p && p->overrideMinDistance()) range2 = p->minDistance() * p->minDistance();
+    // Its point. A zombie's (type 1; the candidate's object is its puppet's, whose rabbids::Puppet
+    // 0x10140E70 finds): the puppet's Spine1 (bone 0x8F39FA4E) world matrix (0x10273E30) moved 0.2 m
+    // along its horizon (MTH_M44TranslationGet, MTH_M44HorizonGet), at the torso. The others':
+    // 0x101E0000 toward the player (a destructible's own, 0x1004EA90 / 0x10181990: [I] the class isn't
+    // mirrored, docs/deviations.md T90), m_minDistance with m_overrideMinDistance, and a loot callback's
+    // animated parts out of the sight ray (0x10093150, 0x10177860)
+    core::Vec3 pos;
+    std::vector<zd_OBJ*> lootParts;
+    Puppet* zombiePuppet = instanceOf<Puppet>(obj);
+    const bool zombie = zombiePuppet && p && type == ScannerPickable::kZombie;  // (+0xE)
+    if (!zombie) {
+        pos = p ? p->point(false, player) : obj->zd_PosGet();
+        if (p && p->overrideMinDistance()) range2 = p->minDistance() * p->minDistance();
+        if (const AI_InteractiveObjectCallback* l = instanceOf<AI_InteractiveObjectCallback>(obj)) l->partObjectsGet(lootParts);
+    } else {
+        core::Mat4 m;
+        zombiePuppet->boneMatrixGet(kSpine1, &m);
+        pos = {m.m[12] + m.m[0] * 0.2f, m.m[13] + m.m[1] * 0.2f, m.m[14] + m.m[2] * 0.2f};
+    }
     // Its scan's duration (+0x288)
     progressDuration_ = scanDuration(p);
     // On screen: its distance from the centre; within the validation circle (+0x14C, + its hysteresis
@@ -141,6 +167,9 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
         q->zd_IgnoreObject(obj);
         // (Its group's members, OBJ_MDFGet class 4 with GRP_ObjGetCount / GRP_ObjGetByRank (526 / 525),
         // those not dying: [I] the group natives aren't implemented, docs/deviations.md T90)
+        // (the loot callback's parts, then m_excludedObjects)
+        for (zd_OBJ* e : lootParts)
+            if (e) q->zd_IgnoreObject(e);
         if (p)
             for (u32 key : p->excludedObjects())
                 if (zd_OBJ* e = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr) q->zd_IgnoreObject(e);

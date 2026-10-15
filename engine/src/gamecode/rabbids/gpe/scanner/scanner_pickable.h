@@ -103,6 +103,10 @@ public:
     // 0x101E0520: the key cards a type-7 lock's item makes a code lock of (the scanner's type 0x16;
     // a failed card's text the hacking device's, the lock's update 0x1016C0C0)
     static bool cardCode(i32 item);
+    // 0x101D5B10: a loot callback's container type (m_lootType) to the scanner's type: 1 → 0x1C, 2 / 9
+    // (a zombie's body, the previous survivor's) → 1, 3 → 8, 4 → 6, 5 → 5, 6 → 0x1D, 7 → 7, 8 → 0x1B,
+    // 10 → 0x21, 11 → 0x39, 12 → 0x55, 13 → 9, else 0
+    static i32 lootScannerType(i32 lootType);
 
 protected:
     // 0x101E08D0 (rabbids/gpe/scanner/scanner_pickable_type.cpp): the type, once (+0xCC)
