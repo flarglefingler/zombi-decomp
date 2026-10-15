@@ -173,11 +173,6 @@ public:
     // previous gun's backward (wrapping, skipping the duplicate throwable stacks); −1 none
     i32 nextMelee() const;
     i32 previousGun() const;
-    // 0x101F9350 / 0x101FA6B0 / 0x101FA530 / 0x101FA4A0 / 0x101FA630 / 0x101FA670:
-    // discard the spent throwable, select another of its type or the ordered fallback.
-    // Returns true only when another of the same type was selected.
-    bool replaceSpentThrowable(i32 type, bool forced);
-    void selectFallbackWeapon(bool forced);  // 0x100F3839 and 0x100E5060's ordered searches
     // 0x101F6910: the first weapon slot (the holsters' + 30 first), −1 none
     i32 firstWeaponSlot() const;
 

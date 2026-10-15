@@ -14,7 +14,6 @@
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/tuning.h"
 #include "rabbids/vfx/sfx_particule_auto_destroy.h"
-#include "rabbids/vfx/gfx_light_anim.h"
 
 namespace rabbids {
 
@@ -246,7 +245,7 @@ void Effect_Explosion::state8Enter() {
     if (sfxCopy_) {
         const core::Vec3 d = projectorDir(sfxCopy_);
         if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(sfxCopy_)) fx->directionSet(d);
-        if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(sfxCopy_)) light->directionSet(d);  // 0x1003E4C0
+        // (a rabbids::GFX_LightAnim's +0x104 = d, 0x1003E4C0: [I] not mirrored, the class isn't)
     }
     if (zone_) zoneCurrent_ = ai.ZDE_SizeGet(zone_);  // +0x240
     deployTime_ = 0.0f;                              // +0x250
@@ -286,10 +285,7 @@ void Effect_Explosion::state8Enter() {
             ai.OBJ_ControlRenderSet(copy, 1);
             const core::Vec3 dir = projectorDir(copy);
             if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(copy)) fx->directionSet(dir);
-            if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(copy)) {
-                light->directionSet(dir);
-                light->durationSet(persistant_.duration);  // 0x1003F3A0
-            }
+            // (a rabbids::GFX_LightAnim's +0x104 and +0x1AC: [I] not mirrored, the class isn't)
             copies_.push_back(copy);
         }
     }
@@ -334,14 +330,8 @@ void Effect_Explosion::state8Update(f32 dt) {
             if (zone_) g_AIFunctionTable->ZDE_SizeSet(zone_, &size);
         }
         if (persistant_.current < persistant_.duration) {
-            if (!matAnim_ && weaponType_ == 0x55 && persistant_.duration * 0.5f <= persistant_.current) {
-                // 0x1003EE70: enable layer 1 on material 0 once halfway through the flare's life.
-                matAnim_ = true;
-                const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-                if (zd_MDF* visual = ai.OBJ_MDFGet(object, 3, 0))
-                    if (i64 instance = ai.MATANIM_CreateInstanceAnim(visual, 0))
-                        ai.MATANIM_SetInt(instance, 1, 0x10000001, 1);
-            }
+            // (weapon type 0x55's material animation at half the duration: [I] not mirrored, no
+            // such weapon)
             pafPass();
             return;
         }
@@ -364,7 +354,7 @@ void Effect_Explosion::state9Enter() {
             const i64 n = ai.MDF_Geti(par, 0x32, 0);
             for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);
         }
-        if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(copy)) light->stop();  // 0x1013C600
+        // (a rabbids::GFX_LightAnim's 0x1013C600: [I] not mirrored, the class isn't)
     }
     copies_.clear();
 }

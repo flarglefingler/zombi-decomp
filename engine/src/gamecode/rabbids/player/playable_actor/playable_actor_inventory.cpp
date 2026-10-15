@@ -133,8 +133,7 @@ bool PlayableActor::zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve) {
         const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
         if (!c) continue;
         const std::string_view name(c);
-        if (name != Weapon_Entity::kClassName && name != "rabbids::Weapon_Entity_HandToHand" &&
-            name != "rabbids::Weapon_Entity_Disposable") continue;
+        if (name != Weapon_Entity::kClassName && name != "rabbids::Weapon_Entity_HandToHand") continue;
         g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {

@@ -81,8 +81,8 @@ void Projectile_SentFromHand::zd_Init() {
 }
 
 void Projectile_SentFromHand::launchEnter() {
-    // 0x1004B1F0: [I] statistics 0x14 / 0x15 / 0x16 for weapon types 0x55 / 0x51 / 0x52
-    // remain unmirrored (deviations.md T200).
+    // 0x1004B1F0: (the statistics 0x14 / 0x15 / 0x16 for weapon types 0x55 / 0x51 / 0x52: not
+    // this one's)
     machine_.dispatch(6);
 }
 
@@ -137,9 +137,7 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
                 last = k->zd_OtherObjectGet();  // vt+0x28, its reference (0x1000B810)
             }
         }
-        // [I] 0x100498B0 also extinguishes flare/molotov (0x55/0x52) in a floating
-        // zone: body vt+0x130 = 0x7257B0 returns +0x98. The engine's floating-zone
-        // membership is not implemented (deviations.md T200), so this test is absent.
+        // (weapon types 0x55 / 0x52 on a body's vt+0x130: the crossbow's, not this one's)
         boxCentre_ = c;  // +0x328
     }
     if (collReaction_ == 1) {
@@ -162,14 +160,11 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
             b->zd_LinearDampingSet(linearDamping_);    // vt+0x68
             damped_ = true;
         }
-        if (!stimuli_)
-            if (InterestManager* interest = InterestManager::instance()) {
-                // 0x100498B0: once after first contact, following this projectile.
-                for (const zd_ImpactStimulus& s : impactStimuli_)
-                    interest->emit(object->zd_PosGet(), s.timer, s.radius, s.pathRadius, s.priority,
-                                   true, object, u32(s.type), nullptr);
-                stimuli_ = true;
-            }
+        if (!stimuli_ && InterestManager::instance()) {
+            // (m_ListStimulus_Impact emitted at the impact: [I] the list isn't read, empty for the
+            // spit)
+            stimuli_ = true;
+        }
         core::Vec3 v;
         b->zd_LinearVelocityGet(&v);
         if (soundImpactMinSpeed_ * soundImpactMinSpeed_ < v.x * v.x + v.y * v.y + v.z * v.z &&
