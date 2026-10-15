@@ -71,6 +71,10 @@ public:
     // The world's callbacks by event (world_callbacks.h), which a destroyed object's AI modifiers
     // leave (null for none).
     void setWorldCallbacks(WorldCallbacks* callbacks) { worldCallbacks_ = callbacks; }
+    // A modifier an object's list dropped (zd_OBJ::zd_MdfCopiesRemove, 0x631100): as an object's
+    // deletion treats its modifiers (a table's links undone and its shape copies destroyed, its
+    // world callbacks and listeners told, its handle forgotten), deleted at the next flush.
+    void modifierRelease(std::unique_ptr<obj::Modifier> modifier);
 
     // A model object, loaded once from its .obj with its components; null (logged once) if it
     // can't be read.
@@ -302,6 +306,7 @@ private:
     WorldCallbacks* worldCallbacks_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
     std::unordered_set<const obj::Modifier*> modifierHandles_;
+    std::vector<std::unique_ptr<obj::Modifier>> releasedModifiers_;  // modifierRelease's, until the flush
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
     std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
     std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)

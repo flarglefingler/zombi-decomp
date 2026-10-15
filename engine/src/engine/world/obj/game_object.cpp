@@ -341,8 +341,25 @@ void GameObject::zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) {
     if (!src || at < 0) return;
     std::unique_ptr<Modifier> m = src->copy();
     Modifier* added = m.get();
+    added->inserted_ = true;  // +0xC | 0x10
     modifierInsert(size_t(at), std::move(m));
     if (inWorld_) added->enterWorld();
+}
+
+void GameObject::zd_MdfCopiesRemove() {
+    // 0x631100: each modifier with flag 0x10 taken out of the list (0xB75280) and deleted (its
+    // vt+0x10(1)), then 0x632030 when one went. The world releases it (wor::Objects::
+    // modifierRelease): a table's shape copies destroyed, its world callbacks and listeners told,
+    // its memory kept until the next flush deletes the shapes that still name it.
+    for (size_t i = 0; i < modifiers_.size();) {
+        if (!modifiers_[i]->inserted_) {
+            ++i;
+            continue;
+        }
+        std::unique_ptr<Modifier> m = std::move(modifiers_[i]);
+        modifiers_.erase(modifiers_.begin() + i64(i));
+        world_.modifierRelease(std::move(m));
+    }
 }
 
 void GameObject::zd_Reinit() {

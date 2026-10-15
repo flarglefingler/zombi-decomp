@@ -54,13 +54,13 @@ item only after checking the behavior described here.
 | CP13 | **Claimed — Claude, 2026-10-14** | **Death screen:** check recap delay, numbers, confirmation, rebirth and no-save/Survival paths against DLL/data; capture actual presentation. |
 | CP14 | Open — verify implementation | **Settings/menu details:** retest selection fade before panel change, hit regions, brightness helper text, stale percentage after Back, saved fullscreen at launch and vsync. Split any reproduced failures in this log. |
 | CP15 | Open — verify implementation | **Start/menu audio and prompts:** immediate music, Enter cue, start/continue zombie cue and required prompts. Original report ended at “Menu also doesn't prompt”; exact missing prompt was unspecified. |
-| CP16 | **Claimed — Claude, 2026-10-14** | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
+| CP16 | **Fixed — Claude, 2026-10-14** | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
 | CP17 | **Resolved with CP09** | **General EVE reinit (T121):** the traced reset is required for repeated loading movies. The extended Nightmare check proves mission 19 objective 1 validates after the reset wake-up releases the world (frame 713, previously 431), then mission 1 objective 1 activates. The earlier short check mistook a delay for suppression. This closes the reinit portion of T121; its cancel call-site inference stays open. |
 | CP18 | Open — original task | **Remaining packages 9–10:** finish unverified cinematic consumers and end-to-end video routes, Uplay Rewards and credits animation in [roadmap.md](roadmap.md) and the video spec. |
 | CP19 | Open — original task | **One ZOMBI executable:** viewer/play app plus headless mode, separate dev tools, migrated regression/editor commands/docs; identical output required (roadmap item). |
 | CP20 | **Fixed — Claude, 2026-10-14** | **Cinematic camera flag:** `0x10022B80` / `0x10022E90` set and clear GameFlow `+0x84` bit `0x200`; the port wrote an unread player field. |
 | CP21 | **Fixed — Claude, 2026-10-14** | **Activator outgame gate:** `0x1014DBF0`, `0x1014DA20`, `0x1014DAD0`, `0x1014E230`, `0x1014E330` skip the player manager's cinematic slot while flow bit 2 is set. |
-| CP22 | **Claimed — Claude, 2026-10-14** | **CinePj preview completeness:** `0x102D9470`'s voice kits, `RenderControlChange_CB`, old-position control, the bag level and `+0xF1`; T102 update. |
+| CP22 | **Fixed — Claude, 2026-10-14** | **CinePj preview completeness:** `0x102D9470`'s voice kits, `RenderControlChange_CB`, old-position control, the bag level and `+0xF1`; T102 update. |
 | CP23 | **Claimed — Claude, 2026-10-14** | **Survivor look details:** first-person colour override and garment sub-material (`0x1027A0C0`, `0x1027A270`, `0x10279D90`, `0x10279F80`). |
 | CP24 | **Fixed — Claude, 2026-10-14** | **Darker, glossier heads:** survivor 2's and Sondra's heads against their bodies; trace the head material path. |
 | CP25 | **Claimed — Claude, 2026-10-14** | **Death/rebirth checks in regress.sh:** `check_death.py`, `check_zombie_outfits.py` and cases for the items above. |
@@ -217,3 +217,29 @@ item only after checking the behavior described here.
   asleep in the bed, the first-person get-up and the standing view.
   `Exec_MiniMap_VisibilitySet` stays unregistered (the GamePad minimap,
   `rabbids::MiniMap`, isn't mirrored). Awards (action 500's award 6) [I].
+
+- **2026-10-14 — CP16 and CP22 fixed.** The floating bug-out bag: M01's
+  `CineEVT_RTC_SafeHouse_M01_BOB` (start test `Test_IsItemInInventory` item 1)
+  resurrects `CinePj_Survivor` and `CineBackPack_SafeHouse_BOB.obj`, animates
+  the survivor with `MC1_ACT_STD_PickBag` for 278 frames and destroy-requests
+  both. The survivor had been deleted by the first survival's destroy cue
+  (b518516b), so only the bag was left. The preview `0x102D9470` is now
+  complete: the earlier copies removed first (vt+`0xAC`, `0x631100`, the
+  copies `0x631CF0` flags `0x10`), the voice kits (class `0x16` ID 0/1 from
+  the characters manager's sound bank object, `0x102BCE30`) at 3 and 4,
+  `OBJ_ControlOldPosSet(1)`, `RenderControlChange_CB` (`0x102788D0` →
+  `0x1027B090` → `0x10278EB0`) on `0x17FFFF`/`0x16FFFF`, which the AI
+  modifier's vt+`0xA0` (`0x7030C0`) now runs, the saved backpack's size
+  (`0x101BCCE0` → `0x10210B00` → `0x102DCDC0`) and `+0xF1`. The cinematics'
+  refresh (`0x10288AD0`) and the quest items' slot update (`0x10211BA0`) show
+  or hide the survivor's backpack (`m_DisplayBackpackInCine`, `+0x30`). The
+  ActivatorEvent destructor (`0x1014D890`) no longer runs its states' exits,
+  which crashed some shutdowns (T131). T102 now covers only the copy's source.
+  `check_rebirth_wake.py` (new, CP25): the survivor keeps one object across a
+  rebirth, takes classes 6,7,`0x45`,`0x16`,`0x16` and the second survivor's
+  head (10519), and the head follows the body through the wake-up; in the bag
+  cinematic the survivor stands at John Doe's shutter (−43.95, −10.14) and its
+  head moves. Viewer frames 640/740 show the survivor picking up the bag.
+  Renders: the sleeping survivor in the Safe House direct starts now has its
+  head (`zombie_super`, `inventory_pickup_gone`, `scanner_pad_tv`,
+  `safehouse_locked_message`).

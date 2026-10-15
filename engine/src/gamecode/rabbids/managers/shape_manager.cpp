@@ -207,6 +207,14 @@ void Shape_Manager::release() {
     if (zd_OBJ* o = accessory_ ? ai.SCR_ObjRefResolve(accessory_) : nullptr) ai.OBJ_DestroyRequest(o);
 }
 
+void Shape_Manager::renderControlChanged(ai::Model* model) {
+    // 0x102788D0 -> 0x1027B090: the object's (+0x1C) vt+0x70 (its render bit 0x20) and vt+0x68 (its
+    // applied bit 0x400), then 0x10278EB0(applied, render)
+    auto* self = dynamic_cast<Shape_Manager*>(model);
+    if (!self || !self->object) return;
+    self->zd_PartsControlSet(self->object->zd_ControlAppliedGet(), self->object->zd_ControlRenderGet());
+}
+
 void Shape_Manager::zd_PartsControlSet(bool apply, bool render) {
     // 0x10278EB0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

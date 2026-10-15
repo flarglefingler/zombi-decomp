@@ -28,6 +28,7 @@ public:
     i32 priority() const { return priority_; }  // +0x34
     bool hideHUD() const { return hideHUD_; }  // +0x2D
     bool hideCrosshair() const { return hideCrosshair_; }  // +0x2E
+    bool displayBackpackInCine() const { return displayBackpackInCine_; }  // +0x30
     bool lockInputs() const { return lockInputs_; }  // +0x28
     bool lockPlayers() const { return lockPlayers_; }  // +0x29
     bool hidePlayers() const { return hidePlayers_; }  // +0x2A

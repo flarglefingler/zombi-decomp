@@ -49,7 +49,12 @@ ActivatorEvent::ActivatorEvent(const reflx::View& values)
 }
 
 ActivatorEvent::~ActivatorEvent() {
-    machine_.reset();
+    // 0x1014D890: a kind-0 event that isn't the flow's loading cinematic leaves the player
+    // manager's background list (0x102897D0); the machine's memory is freed (0x10013590,
+    // 0x100135E0) without running its states' exits, so no lock, view or FIRe refresh runs here.
+    // [I] The player manager also forgets the event as its current one: the DLL would keep a
+    // dangling +0x518 until its next reset, the host's object teardown order differs.
+    if (PlayerManager* pm = PlayerManager::instance()) pm->zd_CinematicForget(this);
 }
 
 bool ActivatorEvent::zd_PlayerManagerSlot() const {

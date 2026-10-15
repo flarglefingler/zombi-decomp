@@ -23,6 +23,11 @@ constexpr u32 kCallbackBeforeDestroy = 0xDFFFF;
 // rabbids::Entity's BeforeDestroy_CB (0x1025CE00 hooks it on its AI modifier)
 constexpr u32 kCallbackDestroyRequest = 0xCFFFF;
 constexpr u32 kCallbackBeforeDestroyRequested = 0xEFFFF;
+// The ids an AI modifier runs its callbacks under when its object's rendered state changes (its
+// vt+0xA0, 0x7030C0: 0x16FFFF rendered, 0x17FFFF not; the CinePj preview's Shape_Manager hooks
+// RenderControlChange_CB on both, 0x102D9470)
+constexpr u32 kCallbackRenderOn = 0x16FFFF;
+constexpr u32 kCallbackRenderOff = 0x17FFFF;
 
 class EngineInterface {
 public:

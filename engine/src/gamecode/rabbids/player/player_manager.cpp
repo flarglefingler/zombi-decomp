@@ -13,6 +13,7 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/random.h"
+#include "rabbids/drc/app_quest_items.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/inventory/inventory.h"
@@ -146,42 +147,88 @@ void PlayerManager::zd_Start() {
     // controls the following name/DNA save. In particular the first survivor
     // needs the cinematic body even though the default profile has it clear.
     const zd_GameFlow* flow = zd_GameFlow::instance();
-    zd_OBJ* cinePlayer = rebirthCinePlayerModel_
-        ? g_ai_EngineInterface->zd_LevelObjectGet(rebirthCinePlayerModel_) : nullptr;
+    zd_OBJ* cinePlayer = zd_CinePlayer();
     // The host's early createPlayer path can prepare this same placed object before
     // WOR_Reinit. Reinit resets its Shape_Manager, so the pointer alone cannot
-    // say whether 0x102D9470's preview still exists.
+    // say whether 0x102D9470's preview still exists [I, T120].
     Shape_Manager* cineShape = cinePlayer ? instanceOf<Shape_Manager>(cinePlayer) : nullptr;
     if (cinePlayer && (cinePlayer != preparedCinePlayer_ || !cineShape || !cineShape->puppetAssigned()) &&
-        (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer))) {
-        zd_OBJ* model = puppetTemplate(2, saves.family(), saves.kind());
-        if (model) {
-            const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-            if (zd_OBJ* preview = ai.OBJ_Duplicate(model)) {
-                cinePlayer->zd_MdfCopy(preview, 6, 0, 0);
-                cinePlayer->zd_MdfCopy(preview, 7, 0, 1);
-                cinePlayer->zd_MdfCopy(preview, 0x45, 0, 2);
-                cinePlayer->zd_Reinit();
-                if (Shape_Manager* shapes = instanceOf<Shape_Manager>(cinePlayer)) {
-                    const Shape_Manager::SpawnData look = survivorSpawnData();
-                    shapes->spawnDataSet(look);
-                    shapes->picksMake(look.shape, -1, look.head, look.skinSet, look.skinColor, 0);
-                    shapes->zd_PuppetSetup(nullptr, cinePlayer, 2, saves.newCharacter());
-                    saves.newCharacterLookSet(shapes->spawnDataGet());
-                    // 0x102D9470 retains the copied Neck head and its table
-                    // link. It hides the cinematic head/accessory at entry
-                    // (0x10278EB0(0,0)) and the first matching body part 1
-                    // (0x1027B7F0(1,0)); release() destroys the head and
-                    // cannot be used for this preview.
-                    shapes->zd_PartsShow(1, false);
-                    shapes->zd_PartsControlSet(false, false);
-                    preparedCinePlayer_ = cinePlayer;
-                }
-                ai.OBJ_DestroyRequest(preview);
-            }
-        }
-    }
+        (!flow || !(flow->flags() & zd_GameFlow::kFlagMultiplayer)))
+        cinePreview(cinePlayer, saves);
     if (saves.newCharacter()) saves.newCharacterClear();  // 0x101BD1A0, 0x101BFCC0
+}
+
+zd_OBJ* PlayerManager::zd_CinePlayer() const {
+    // +0x1024 (m_KeyRebirthCinePlayerModel): the placed CinePj_Survivor.obj of _kit_PC_character
+    return rebirthCinePlayerModel_ ? g_ai_EngineInterface->zd_LevelObjectGet(rebirthCinePlayerModel_) : nullptr;
+}
+
+void PlayerManager::cinePreview(zd_OBJ* cinePlayer, SaveManager& saves) {
+    // 0x102D9470. The name database entry's +0xE4 key (a third-person object of its own) is 0 in
+    // all 29 shipped entries, so the template is always the outfit manager's (0x102BD420(family + 2,
+    // template, shape)).
+    zd_OBJ* model = puppetTemplate(2, saves.family(), saves.kind());
+    if (!model) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    // [I, T102] The modifiers are copied from a duplicate of the template, which is then
+    // destroyed; the DLL copies them from the template itself.
+    zd_OBJ* preview = ai.OBJ_Duplicate(model);
+    if (!preview) return;
+    // vt+0xAC: the copies a previous preview inserted go first, then the skeleton, the table and
+    // the Shape_Manager at 0, 1 and 2 (vt+0xA0)
+    cinePlayer->zd_MdfCopiesRemove();
+    cinePlayer->zd_MdfCopy(preview, 6, 0, 0);
+    cinePlayer->zd_MdfCopy(preview, 7, 0, 1);
+    cinePlayer->zd_MdfCopy(preview, 0x45, 0, 2);
+    // The survivor's voice: the characters manager's sound bank object's (0x102BCE30: its +0xF4's
+    // object) sound kits of ID 0 and 1 at 3 and 4
+    if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance())
+        if (const ai::Model* bank = ccm->soundBankObject(); bank && bank->object) {
+            cinePlayer->zd_MdfCopy(bank->object, 0x16, 0, 3);
+            cinePlayer->zd_MdfCopy(bank->object, 0x16, 1, 4);
+        }
+    ai.OBJ_ControlOldPosSet(cinePlayer, 1);
+    cinePlayer->zd_Reinit();  // vt+0xB0
+    Shape_Manager* shapes = instanceOf<Shape_Manager>(cinePlayer);  // 0x100717C0
+    if (shapes) {
+        // RenderControlChange_CB (0x102788D0) hooked on its own AI modifier for 0x17FFFF and
+        // 0x16FFFF (0x1000B280): the head and accessory follow the object's apply and render
+        if (shapes->modifier) {
+            g_ai_EngineInterface->zd_CallbackAdd(shapes->modifier, ai::kCallbackRenderOff, shapes->modifier,
+                                                &Shape_Manager::renderControlChanged);
+            g_ai_EngineInterface->zd_CallbackAdd(shapes->modifier, ai::kCallbackRenderOn, shapes->modifier,
+                                                &Shape_Manager::renderControlChanged);
+        }
+        // 0x1026E7C0 / 0x1027B0D0(data, 1): the DNA's spawn data and its picks; 0x10278FD0(0,
+        // object, 2, newCharacter); 0x1027B930 copies the resolved fields back
+        const Shape_Manager::SpawnData look = survivorSpawnData();
+        shapes->spawnDataSet(look);
+        shapes->picksMake(look.shape, -1, look.head, look.skinSet, look.skinColor, 0);
+        shapes->zd_PuppetSetup(nullptr, cinePlayer, 2, saves.newCharacter());
+        saves.newCharacterLookSet(shapes->spawnDataGet());
+        // Body part 1 hidden (0x1027B7F0(1, 0)); the saved backpack's size shown
+        // (0x101BCCE0 -> 0x10210B00 -> 0x102DCDC0); the head and accessory neither applied nor
+        // rendered (0x10278EB0(0, 0)): the copied Neck head and its table link stay (release()
+        // would destroy them); +0xF1 set, so no channel call is queued or rain switched on
+        shapes->zd_PartsShow(1, false);
+        cineBackpackShow(APPQuestItems::backpackSize(saves.backpackItem()));
+        shapes->zd_PartsControlSet(false, false);
+        shapes->zd_NoChannelsSet();
+        preparedCinePlayer_ = cinePlayer;
+    }
+    ai.OBJ_DestroyRequest(preview);
+}
+
+void PlayerManager::cineBackpackShow(i32 level) {
+    // 0x102DCDC0: with the cinematic survivor (+0x1024) and its Shape_Manager (0x100717C0), body
+    // part 8 shown for a size of 0 or more (0x1027B7F0(8, level >= 0)) and its material level
+    // that size (0x1027B660(8, 0, level))
+    cineBackpackLevel_ = level;
+    zd_OBJ* cine = zd_CinePlayer();
+    Shape_Manager* shapes = cine ? instanceOf<Shape_Manager>(cine) : nullptr;
+    if (!shapes) return;
+    shapes->zd_PartsShow(8, -1 < level);
+    if (-1 < level) shapes->zd_PartMaterialLevelSet(8, 0, level);
 }
 
 PlayerManager* PlayerManager::instance() { return g_instance; }

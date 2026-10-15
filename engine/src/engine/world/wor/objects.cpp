@@ -986,6 +986,15 @@ void Objects::destroy(obj::GameObject& o) {
     changed_.erase(std::remove(changed_.begin(), changed_.end(), &o), changed_.end());
 }
 
+void Objects::modifierRelease(std::unique_ptr<obj::Modifier> m) {
+    if (!m) return;
+    if (auto* t = dynamic_cast<tbl::Modifier*>(m.get())) t->zd_Teardown();
+    if (worldCallbacks_) worldCallbacks_->remove(m.get());
+    if (users_) users_->modifierDestroyed(m->handle());
+    modifierForget(m.get());
+    releasedModifiers_.push_back(std::move(m));
+}
+
 void Objects::changed(obj::GameObject& o, u32 flags) {
     // 0x62F3F0: queued when it had no change pending (0x60CEB0)
     if (o.pendingChanges == 0) changed_.push_back(&o);
@@ -1064,6 +1073,8 @@ void Objects::flush() {
         serialObjects_.erase(o->zd_serial);
         return true;
     }), objects_.end());
+    // The released modifiers' shape copies are gone now: nothing names them any more
+    releasedModifiers_.clear();
 }
 
 void Objects::place(obj::GameObject& o, bool changes) const {

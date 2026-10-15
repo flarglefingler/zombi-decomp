@@ -1552,6 +1552,20 @@ int main(int argc, char** argv) {
         state("corpse", s.corpse);
         state("corpseHead", s.corpseHead);
         state("corpseAccessory", s.corpseAccessory);
+        if (s.cine) {
+            // The cinematic survivor's modifiers in their order (component classes; a copy the
+            // preview inserted, 0x631CF0's flag 0x10, isn't marked), its head and its backpack
+            const obj::GameObject* c = obj::GameObject::from(s.cine);
+            std::string classes;
+            for (const auto& m : c->modifiers()) classes += core::format("%s%u", classes.empty() ? "" : ",", m->type());
+            std::printf("%6u %7.3f cine %s control %08X modifiers %s head-id %d bag %s visible %d level %d\n", f, f * dt,
+                        objName(s.cine).c_str(), c->control, classes.c_str(), s.cineHeadId,
+                        objName(s.cineBag).c_str(), s.cineBagVisible ? 1 : 0, s.cineBagLevel);
+            state("cine", s.cine);
+            state("cineHead", s.cineHead);
+            state("cineAccessory", s.cineAccessory);
+            state("cineBag", s.cineBag);
+        }
         for (const auto& object : player.objects().all()) {
             const obj::GameObject* o = object.get();
             if (!o->duplicated || o->destroyed) continue;

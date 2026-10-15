@@ -448,6 +448,15 @@ struct zd_SurvivorLook {
     bool corpseBagVisible = false;
     bool corpseTorchVisible = false;
     i32 corpseBagLevel = -1;
+    // The cinematic survivor (the player manager's CinePj_Survivor, 0x102D9470): its head and
+    // accessory, its backpack part (body part 8) and the last size 0x102DCDC0 was asked for
+    zd_OBJ* cine = nullptr;
+    zd_OBJ* cineHead = nullptr;
+    zd_OBJ* cineAccessory = nullptr;
+    zd_OBJ* cineBag = nullptr;
+    bool cineBagVisible = false;
+    i32 cineBagLevel = -1;
+    i32 cineHeadId = 0;
 };
 
 class zd_RabbidsTools {

@@ -39,6 +39,9 @@ public:
     void newCharacterLookSet(const Shape_Manager::SpawnData& look);
     // 0x101BFCC0's flag (the player manager's start, 0x102DD1E0): newCharacter cleared
     void newCharacterClear();
+    // 0x101BCCE0: the saved quest items' backpack (+0xC00, QuestItemsState +0x30 at +0xBD0) type
+    // when its count (+0xC04) isn't 0, else -1
+    i32 backpackItem() const { return quest_.backpack.count != 0 ? quest_.backpack.type : -1; }
     void newGame(u32 slot);                // 0x101BB750
     bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
     void zd_TestSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up

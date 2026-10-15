@@ -54,6 +54,8 @@ public:
     void zd_ControlRenderSet(bool render) override;
     zd_OBJ* zd_Duplicate(bool flag) override;
     void zd_MdfCopy(zd_OBJ* from, i32 type, i32 id, i32 at) override;
+    void zd_MdfCopiesRemove() override;
+    bool zd_ControlAppliedGet() const override { return (control & kControlApplied) != 0; }  // 0x710B60
     void zd_Reinit() override;
     u32 zd_SaveKeyGet() const override { return key_; }
     u32 zd_DebugSerialGet() const override { return zd_serial; }

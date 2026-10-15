@@ -184,6 +184,11 @@ public:
     // 0x10278EB0 (the survivors' puppets' vt+0x84, 0x10071BF0): the head's and the accessory's
     // objects (+0xC0, +0xE4) applied and rendered with the puppet, or not
     void zd_PartsControlSet(bool apply, bool render);
+    // 0x102D9470 sets +0xF1 on the cinematic survivor's manager: no channel call queued, no rain
+    void zd_NoChannelsSet() { noChannels_ = true; }
+    // RenderControlChange_CB (0x102788D0 -> 0x1027B090, registered by 0x1027D410): its object's
+    // applied (vt+0x68) and render (vt+0x70) bits given to the head and accessory (0x10278EB0)
+    static void renderControlChanged(ai::Model* model);
 
 private:
     // rabbids::ObjectDefinition, 0x24 bytes in m_Objects (+0x38: data +0x3C, count +0x40)
@@ -251,7 +256,7 @@ private:
         bool on = false;
     };
     std::vector<QueuedChannelSet> queued_;
-    bool noChannels_ = false;  // +0xF1: [I] only ever cleared (0x10278A61, the reset 0x1027C7F0)
+    bool noChannels_ = false;  // +0xF1: cleared by the reset (0x1027C7F0), set by 0x102D9470
     void channelAdd(zd_OBJ* object, zd_MDF* visual, i64 inst, i64 sub, i64 level, i32 region, i32 group);  // 0x10279720
 };
 

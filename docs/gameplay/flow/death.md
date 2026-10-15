@@ -114,13 +114,42 @@ The PC game has it: the profile's `survivorMode` (`SM+0xAFE`, `0x101BD280`), `Te
 
 Outside Survival a game ends the same way only in the post-credits M17 (rule 4: death there shows the end video and returns to the menu, [campaign.md](campaign.md) 4) and through `Exec_GameOver` (no data uses it besides what the death already does).
 
-`0x102D9470` leaves the new head linked to `CinePj_Survivor` and hides it with
-`0x10278EB0(0,0)`; it also hides body part 1 with `0x1027B7F0(1,0)`.
-It does not call the manager's release (`0x1027AF40`), which destroys that
-linked head. The host keeps the head and re-prepares the `Shape_Manager` after
-`WOR_Reinit` clears its assignment, even if the object pointer is the same.
-`check_survivor_look.py` verifies one hidden, linked cinematic head at frame
-120. The manager-reset guard is a host lifetime adaptation [I, T120].
+`0x102D9470` builds the cinematic survivor on the placed `CinePj_Survivor`: it
+first removes the modifiers an earlier preview inserted (vt+`0xAC`, `0x631100`:
+the copies `0x631CF0` flags `0x10`), copies the third-person template's
+skeleton (6), table (7) and `Shape_Manager` (`0x45`) to positions 0–2, and the
+characters manager's sound bank object's sound kits of ID 0 and 1 (class
+`0x16`, `0x102BCE30`) to 3 and 4, so the cinematic survivor speaks with the
+survivor's voice; then `OBJ_ControlOldPosSet(1)` and vt+`0xB0`. It hooks
+`RenderControlChange_CB` (`0x102788D0` → `0x1027B090`) on its own AI modifier
+for `0x17FFFF` and `0x16FFFF`, which the AI modifier runs when the object's
+rendered state changes (vt+`0xA0`, `0x7030C0`): the linked head and accessory
+take the object's applied and render bits (`0x10278EB0`), so the head follows
+the cinematics' resurrect and destroy cues. The look comes from the DNA
+(`0x1026E7C0`, `0x1027B0D0(data, 1)`, `0x10278FD0(0, object, 2, newCharacter)`,
+`0x1027B930`), body part 1 is hidden (`0x1027B7F0(1,0)`), the backpack is shown
+at the saved quest items' backpack size (`0x101BCCE0` → `0x10210B00` →
+`0x102DCDC0`), the head hidden (`0x10278EB0(0,0)`) and `+0xF1` set (no channel
+call queued, no rain). It does not call the manager's release (`0x1027AF40`),
+which destroys that linked head. The host keeps the head and re-prepares the
+`Shape_Manager` after `WOR_Reinit` clears its assignment, even if the object
+pointer is the same. `check_survivor_look.py` verifies one hidden, linked
+cinematic head at frame 120. The manager-reset guard is a host lifetime
+adaptation [I, T120].
+
+**The bag in cinematics (the bug-out bag).** `0x10288AD0`, every cinematic
+refresh, ends outside multiplayer with the cinematic survivor's backpack
+(`0x102DCDC0`): hidden (−1) while the current event has
+`m_DisplayBackpackInCine` (`+0x30`) clear, else at the quest items' backpack
+size (the DRC manager's `+0x284`, `0x10210AD0`). The quest items' slot update
+(`0x10211BA0`) does the same when the held backpack changes, then the player's
+own (`0x100E35F0`). M01's `CineEVT_RTC_SafeHouse_M01_BOB` (start test
+`Test_IsItemInInventory` item 1, the Browning John Doe hands over) resurrects
+`CinePj_Survivor` and `CineBackPack_SafeHouse_BOB.obj` at frame 0, animates the
+survivor with `MC1_ACT_STD_PickBag.PC.trl` for 278 frames under
+`CineCAM_RTC_SafeHouse_M01_BOB`'s camera track, then destroy-requests both.
+With the cinematic survivor deleted by the first survival's frame 199 (above),
+only the bag object was left: the reported floating bag.
 
 ## 6. The survivor's name and profession [V; I where marked]
 

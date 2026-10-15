@@ -26,6 +26,7 @@ class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
 class Door;
 class ActivatorEvent;
+class SaveManager;
 struct zd_View;
 
 // Action ids (the key table's values; docs/player.md, PC controls).
@@ -335,6 +336,17 @@ public:
     void cinematicSet(ActivatorEvent* event);
     void cinematicRemove(ActivatorEvent* event);
     void cinematicRefresh(ActivatorEvent* event);  // 0x102898F0
+    // A destroyed event (ActivatorEvent's destructor 0x1014D890): out of the background list
+    // (0x102897D0); [I] the current slot cleared too, without a refresh
+    void zd_CinematicForget(const ActivatorEvent* event);
+    // +0x1024: the placed cinematic survivor (m_KeyRebirthCinePlayerModel, CinePj_Survivor.obj),
+    // null when the level has none
+    zd_OBJ* zd_CinePlayer() const;
+    // 0x102DCDC0: the cinematic survivor's backpack (body part 8) shown at a size (0..2) or
+    // hidden (-1); the cinematics' refresh (0x10288AD0), the backpack's change (0x10211BA0) and
+    // the preview (0x102D9470) call it
+    void cineBackpackShow(i32 level);
+    i32 zd_CineBackpackLevel() const { return cineBackpackLevel_; }  // tools: the last size asked
     const ActivatorEvent* cinematicCurrent() const { return cinematicCurrent_; }
     bool cinematicLocksInputs() const;     // 0x10288D60
     bool cinematicLocksPlayers() const;    // 0x10288DF0
@@ -360,6 +372,8 @@ public:
     Options options;
 
 private:
+    // 0x102D9470: the cinematic survivor made of the survivor's third-person template
+    void cinePreview(zd_OBJ* cinePlayer, SaveManager& saves);
     void readActions();
     void readPadActions(f32 dt);
 
@@ -388,6 +402,7 @@ private:
     bool dpadDoubleActive_[2]{};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     u32 rebirthCinePlayerModel_ = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
+    i32 cineBackpackLevel_ = -1;              // tools: cineBackpackShow's last size
     zd_OBJ* preparedCinePlayer_ = nullptr;    // host guard for the extra createPlayer() start call
     u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
     u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)

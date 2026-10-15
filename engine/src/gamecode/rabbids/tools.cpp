@@ -127,6 +127,17 @@ public:
                 shapes->zd_LookGet(&s.skinSet, &s.skinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
             }
         }
+        if (pm) {
+            s.cine = pm->zd_CinePlayer();
+            s.cineBagLevel = pm->zd_CineBackpackLevel();
+            if (const Shape_Manager* shapes = s.cine ? instanceOf<Shape_Manager>(s.cine) : nullptr) {
+                s.cineHead = shapes->headObject();
+                s.cineAccessory = shapes->accessoryObject();
+                s.cineHeadId = shapes->headId();
+                s.cineBag = shapes->partObjectGet(8);
+                s.cineBagVisible = s.cineBag && s.cineBag->zd_ControlRenderGet();
+            }
+        }
         const zd_GameFlow* flow = zd_GameFlow::instance();
         const SaveManager::LastZombie* record = saves && flow ? saves->lastZombieForMap(flow->mapId()) : nullptr;
         if (record) {
