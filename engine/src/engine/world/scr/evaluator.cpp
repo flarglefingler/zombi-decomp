@@ -216,6 +216,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
     size_t ip = firstWord;
     try {
         for (size_t steps = 0; ip < code.size(); ++steps) {
+            // [I, T143] The host's guard against a runaway stream; 0x63A5F0 has none.
             if (steps >= 100000) return {EvalResult::Invalid, ip, 0, code[ip], "SCR instruction limit"};
             const u32 op = code[ip];
             switch (op) {
@@ -310,6 +311,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         suspendedProcedures_.back().depth == procedureDepth_ + 1;
                     if (!program_ || (!pendingCallBase_ && !resuming))
                         throw std::runtime_error("SCR procedure call has no program or inprocstack");
+                    // [I, T143] The host's depth guard; 0x6F5A90 nests in its scratch buffer unchecked.
                     if (procedureDepth_ >= 64) throw std::runtime_error("SCR procedure depth exceeds 64");
                     std::string name;
                     for (u32 word = 0; word < count; ++word) {
@@ -389,6 +391,7 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                     const u32 modifier = takeModifier();
                     const u32 item = load(pop());
                     const u32 bytes = code[ip + 2], count = code[ip + 3];
+                    // [I, T143] 0x6F7970 doesn't check the index or the shape.
                     if (!count || bytes % count || item >= count)
                         throw std::runtime_error("SCR global array index or shape invalid");
                     const u32 stride = bytes / count;
@@ -1214,14 +1217,14 @@ EvalResult Evaluator::run(std::span<const u32> code, size_t firstWord) {
                         return {EvalResult::Unsupported, ip, 0, op, "SCR material animation handle is unresolved"};
                     ++ip; break;
                 }
-                case 0x1C050000: {  // 0x668850 -> 0x6688B0: general AI native call
+                case 0x1C050000: {  // 0x6687B0 -> 0x6688B0: general AI native call
                     if (!nativeHost_)
                         return {EvalResult::Unsupported, ip, 0, op, "SCR AI native has no world host"};
                     const Address stock = pop();
                     if (stock.size < 0x8c) throw std::runtime_error("SCR AI native stock is invalid");
                     const std::string_view method = narrowString(pop());  // 0x6687B0: **name
                     const u32 selected = currentObject_;
-                    currentObject_ = baseObject_;  // 0x668850 copies the saved context into the current slot
+                    currentObject_ = baseObject_;  // 0x6687B0 copies the saved context into the current slot
                     pushValue(u32(nativeHost_->callAINative(selected, method,
                                                                {stock.bytes, 0x8c})));
                     ++ip; break;

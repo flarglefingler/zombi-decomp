@@ -1034,6 +1034,8 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         // in its metadata, after 0x463890 delivers the OLI dialogue cue.
         // Both stocks use 0x7AC550's KUHC framing. The DLL registered the
         // same ai::Trigger executor with the class registry at library start.
+        // [I, T113] The engine/gamecode crossing is a registered callback with a fresh trigger per
+        // cue, and the dialogue stock is rebuilt with only its line key and duration.
         const auto data = file_->trackList.data();
         size_t pos = 0, size = 0;
         if (ref.type == 22 && cue < ref.cues.size()) {
@@ -1126,6 +1128,8 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
     if (data.size() < 0x1e) throw core::LoadError("EVE: short binding header");
     const u32 flags = core::readU32(data.data() + 0x16);
     if (flags & ~7u) throw core::LoadError("EVE: unknown binding header flags");
+    // [I, T112] The optional prefixes' sizes are fitted to the 250 shipped files; their own
+    // serializer isn't traced.
     const size_t countOffset = 0x1a + ((flags & 1) ? 44 : 0) + ((flags & 2) ? 88 : 0) + ((flags & 4) ? 176 : 0);
     if (countOffset + 4 > data.size()) throw core::LoadError("EVE: short binding count");
     const u32 count = core::readU32(data.data() + countOffset);

@@ -41,7 +41,8 @@ void Startup::update(double dt) {
         return;
     }
     // 0xBC1F10, type-2 entry: the alpha changes by 15 on each draw followed
-    // by Sleep(0x21). Keep that cadence independent of the host's display rate.
+    // by Sleep(0x21). Keep that cadence independent of the host's display rate. [I, T114] The
+    // image's UV orientation and its fit outside 16:9 are the renderer's (render/metal/video.mm).
     // The EXE switches to -15 after elapsed time exceeds 5 - 1.
     if (phaseTime_ > 4.0) alphaStep_ = -15;
     imageStepTime_ += dt;

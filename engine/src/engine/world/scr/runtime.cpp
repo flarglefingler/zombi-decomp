@@ -102,13 +102,16 @@ bool Runtime::empty(std::span<const u32> code) {
     return code.empty() || (code.size() == 1 && code[0] == 0);
 }
 
+// [I] 0x638EC0 also finishes a track's replaced function (old slot +0x98, PC +0xC0, wait +0xD4,
+// the frame's mode +0x2C 2 for it, 1 or 4 for the new one) when that function has flag bit 4
+// (+0x4A). Every shipped .efc's flags are 0, so the exit phase isn't modelled.
 TickResult Runtime::runTrack(size_t slot, f32 dt) {
     Track& track = tracks_[slot];
     if (!track.key) return success();
     advanceWait(track.wait, dt);
     if (track.wait > 0) return success();
     // 0x638EC0 retries slot switches in the same frame (status 5). A corrupt script cannot
-    // spin the host forever: report the loop rather than changing the output silently.
+    // spin the host forever: report the loop rather than changing the output silently [I, T143].
     for (unsigned changes = 0; changes < 16 && track.key; ++changes) {
         const u32 key = track.key;
         const ScriptFunction* script = function(key);
