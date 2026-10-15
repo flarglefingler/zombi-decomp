@@ -114,7 +114,8 @@ void MainMenu::optionsEnter() {
 }
 
 void MainMenu::optionsShow() {
-    // 0x101ACC50: the eight categories
+    // 0x101ACC50: the eight categories, CREDITS only outside a session (GF+0x84 bit 0 clear: not in
+    // the pause's options)
     zd_MenuList list;
     list.add(0x3A, 0, 0x3B);   // CONTROLLER OPTIONS
     list.add(0x135, 1, 0x136); // CONTROLS
@@ -123,7 +124,7 @@ void MainMenu::optionsShow() {
     list.add(0xF5, 4, 0xFE);   // SOUND OPTIONS
     list.add(0x3E, 6, 0x3F);   // LANGUAGE OPTIONS
     list.add(0x6D, 5, 0x6E);   // UPLAY REWARDS
-    list.add(0x40, 7, 0x41);   // CREDITS
+    if (!inSession()) list.add(0x40, 7, 0x41);  // CREDITS
     list.show(selection_, 0, false, true);
 }
 
