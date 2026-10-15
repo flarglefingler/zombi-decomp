@@ -88,6 +88,9 @@ public:
     // unload drops it with (wor::Objects::worldsDrop; the exe's objects belong to their world's lists)
     u32 zd_worldKey = 0;
     bool zd_unloaded = false;  // destroyed with its world (its scene draws went with the scene)
+    // Added by the level's load and waiting for its turn of the init walk (wor::Objects::levelInitStep;
+    // the exe's object flag 0x10 until 0x601E90 inits it); not applied until then [I]
+    bool zd_initPending = false;
     // [I] The world's order of the objects it took in (wor::Objects::add, from 1), and the one being
     // applied in the object pass when this one came in (0 none: the universe, the worlds' modifiers,
     // the callbacks, a load), which an area change's unload follows to the copies a dropped object

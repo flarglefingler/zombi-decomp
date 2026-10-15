@@ -371,7 +371,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
             for (u32 key : world.objectKeys)
                 if (ai::findComponent(library, key, "rabbids::ActivatorEvent")) loadKitObject(key);
         }
-        // The level's objects the gamecode runs
+        // The level's objects the gamecode runs, added first, then initialised by the walk
+        // (wor::Objects::levelLoadBegin: the load step 0x60EF60's adds, then 0x601CF0)
+        objects_.levelLoadBegin();
         if (levelObjects_) {
             const size_t n = objects_.loadLevel(*levelObjects_);
             LOG_INFO("player: %zu of the level's %zu objects with a gamecode instance run", n, levelObjects_->size());
@@ -389,6 +391,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
             LOG_INFO("player: %zu of the level's %zu objects with moving MOTION bodies and no gamecode instance taken in", n,
                      levelBodies_.size());
         }
+        objects_.levelLoadEnd();
         kitLoaded_ = true;
 }
 

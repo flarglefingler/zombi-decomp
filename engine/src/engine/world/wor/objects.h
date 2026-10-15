@@ -113,6 +113,18 @@ public:
     // world runs every object of its worlds (docs/deviations.md T22, T51 (1)). Returns how many
     // were taken in.
     size_t loadLevelBodies(const std::vector<k3d::SceneAiObject>& objects);
+    // The level's load as the exe's load step makes it (0x60EF60): the objects the loadLevel*
+    // passes take in between levelLoadBegin and the walk are added to the world, in the passes'
+    // order, without their init (0x60D560 -> 0x610030: the world's list and its apply rank's),
+    // then the init walk initialises them in that order (0x601CF0 -> 0x601E90: an object's father
+    // first, then its init 0x632250). A reference made during the adds (DAT_00DB9258 vt+0x28, the
+    // loader's resource) adds nothing: levelObject hands back the object read, which enters the
+    // world at its pass's turn, or, when no pass takes it, as the walk starts. levelInitStep starts
+    // the walk at its first call and initialises one object; false once none is left, which ends
+    // the load (the asynchronous commit's 5 ms slices); levelLoadEnd runs the walk to its end.
+    void levelLoadBegin();
+    bool levelInitStep();
+    void levelLoadEnd();
     // Every object the level placed (k3d::Scene::placedObjects), which levelObject takes in from.
     void setPlaced(const std::vector<k3d::SceneAiObject>* placed);
     // The level's object of that key as the world runs it: one already taken in (or loaded from that
@@ -121,7 +133,9 @@ public:
     // placed it, its COBs and visuals the scene's, which follow it); the model (model()) when the
     // level didn't place it. [I] The game's world runs every object of its worlds and an object
     // reference names the world's object; here the world takes a level object in when the gamecode
-    // names it (a lock's commode, which its door moves; docs/deviations.md T22).
+    // names it (a lock's commode, which its door moves; docs/deviations.md T22). During the level
+    // load's adds, a placed object not added yet is read and handed back without entering the
+    // world (levelLoadBegin).
     obj::GameObject* levelObject(u32 key, bool model = true);
     // An object already in this world, without levelObject's on-demand placement/load.
     obj::GameObject* loadedObject(u32 key) const;
@@ -301,12 +315,21 @@ private:
     std::unique_ptr<obj::GameObject> read(u32 key, bool inWorld);
     // An object read into the world: at `world` (else its file's matrix), `prepare` run on it, placed,
     // added, its modifiers entering the world and initialised.
+    // `deferInit`: added for the level load's init walk instead (levelLoadBegin).
     obj::GameObject* enter(std::unique_ptr<obj::GameObject> o, const core::Mat4* world,
-                           const std::function<void(obj::GameObject&)>& prepare = {});
-    // A level object taken into the world (loadLevel, levelObject): read, at its scene transform and
-    // volume, its COBs linked to the COB world's instances, its visuals the scene's draws; null
-    // (logged) if it can't be read.
+                           const std::function<void(obj::GameObject&)>& prepare = {}, bool deferInit = false);
+    // The object's init (0x632250's part here): its modifiers', its rendered bit, its first changes.
+    void initialise(obj::GameObject& o);
+    // A level object taken into the world (loadLevel, levelObject): read (or the one levelObject
+    // read before its turn), at its scene transform and volume, its COBs linked to the COB world's
+    // instances, its visuals the scene's draws; during the level load's adds, its init left for the
+    // walk; null (logged) if it can't be read.
     obj::GameObject* takeIn(const k3d::SceneAiObject& so);
+    // A placed object named during the level load's adds: read, at its scene transform, not in the
+    // world (null, logged once, if it can't be read).
+    obj::GameObject* readAhead(const k3d::SceneAiObject& so);
+    // 0x601E90's order: an object's father (still waiting) first, then the object.
+    void levelInit(obj::GameObject& o);
     // 0x63E1E0; `changes`: from the flush, which hands the modifiers 0x101 when the sectors changed.
     void place(obj::GameObject& o, bool changes = false) const;
 
@@ -328,6 +351,13 @@ private:
     std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once
     std::vector<size_t> placedChildren_;  // only hierarchy members need their scene matrix updated
     void linkLevelHierarchy();
+    // The level load (levelLoadBegin): its adds, then its init walk
+    enum class LevelLoad { None, Adding, Initialising };
+    LevelLoad levelLoad_ = LevelLoad::None;
+    // The placed objects levelObject read during the adds, until they enter the world (null: unreadable)
+    std::unordered_map<u32, std::unique_ptr<obj::GameObject>> levelAhead_;
+    std::vector<u32> levelInits_;  // the walk: the added objects' serials, in their order
+    size_t levelInitAt_ = 0;
     lyn::UserManager* users_ = nullptr;
     WorldCallbacks* worldCallbacks_ = nullptr;
     std::unordered_map<u32, std::unique_ptr<obj::GameObject>> models_;  // null: failed
