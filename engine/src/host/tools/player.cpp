@@ -3,7 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
-//           [--drc-level level,frame] [--scanner] [--view] [--mouse]
+//           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
@@ -300,6 +300,7 @@ int main(int argc, char** argv) {
     bool inventoryLog = false;  // --inventory
     bool drcLog = false;        // --drc
     bool mouseLog = false;      // --mouse
+    bool displaysLog = false;   // --displays
     struct ItemGive {
         i32 type = -1, count = 1;
         u32 frame = 0;
@@ -608,6 +609,8 @@ int main(int argc, char** argv) {
             inventoryLog = true;
         } else if (a == "--mouse") {
             mouseLog = true;
+        } else if (a == "--displays") {
+            displaysLog = true;
         } else if (a == "--drc") {
             drcLog = true;
         } else if (a == "--drc-level") {
@@ -1167,6 +1170,23 @@ int main(int argc, char** argv) {
         if (line == mouseLast) return;
         mouseLast = line;
         std::printf("%6u %7.3f mouse %s\n", frame, frame * dt, line.c_str());
+    };
+    // --displays: a line whenever the views the TV shows change (0x63BD40: a view without flag 0x80
+    // makes a display entry, one with 0x800 or 0x1000 renders to the GamePad's buffer): each shown
+    // view's index, rectangle and whether it has a camera
+    std::string displaysLast;
+    auto displaysCheck = [&](u32 frame) {
+        if (!displaysLog) return;
+        std::string line;
+        for (u32 v = 0; v < 4; v++) {
+            const cam::View* view = cam::view(v);
+            if (!view || (view->flags & 0x80) || (view->flags & 0x1800)) continue;
+            line += core::format(" %u (%.4f %.4f %.4f %.4f) camera %d", v, view->rect[0], view->rect[1], view->rect[2],
+                                 view->rect[3], int(view->hasCamera));
+        }
+        if (line == displaysLast) return;
+        displaysLast = line;
+        std::printf("%6u %7.3f displays%s\n", frame, frame * dt, line.c_str());
     };
     // --inventory: a line whenever the inventory changes
     std::string inventoryLast;
@@ -2064,6 +2084,7 @@ int main(int argc, char** argv) {
         inventoryCheck(frame);
         drcCheck(frame);
         mouseCheck(frame);
+        displaysCheck(frame);
         if (!omniscientFilter.empty())
             for (const zd_ZombieState& z : player.zombies()) {
                 if (!z.actor || omniscientDone.count(z.spawner)) continue;

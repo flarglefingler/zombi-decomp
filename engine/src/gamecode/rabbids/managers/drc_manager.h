@@ -21,6 +21,7 @@
 namespace rabbids {
 
 class AI_InteractiveObjectCallback;
+class CAM_BaseCamera;
 class APPQuestItems;
 class AppInventory;
 class DRCApplication;
@@ -281,6 +282,12 @@ private:
     zd_BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
     bool minimapShown_ = false;                 // the minimap's +0xC4 (minimapActiveSet)
+    // The minimap's +0x1E0: the game player's camera slot 1 its on took over (a reference to that
+    // camera's object, 0x1000B810), given back at its off; none when the slot was empty
+    CAM_BaseCamera* minimapSaved_ = nullptr;
+    // The minimap's own camera (its object's CAM_BaseCamera, DRC_AppMiniMap_0.reflx: m_DisplayTarget
+    // 1, m_cameraContext 2), which its on puts in the game player's slot 1 (0x1001AE70, 0x1019A7C0)
+    CAM_BaseCamera* minimapCamera() const;
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA
     void* hudDrc_ = nullptr;                    // +0x6DC: the HUD's GamePad part

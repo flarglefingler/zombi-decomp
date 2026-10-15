@@ -2,6 +2,7 @@
 // encodeScene) and the offscreen renders. Renderer::Impl is declared in renderer_impl.h, and its
 // other parts are in the files next to this one, by subsystem.
 #include "render/metal/renderer_impl.h"
+#include "str/system.h"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
@@ -403,11 +404,18 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     if (debug.collision && ensureCollision()) encodeCollision(cb, frameOutput, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
     { core::perf::Scope scope(core::perf::FireEncode);
-      if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h); }  // the HUD (fire.mm)
+      if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h, firePlayers, kFullRect); }  // the HUD (fire.mm)
     // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
     // the scene, but its batch flag 1 excludes it from 0x47FD00's early flush.
     // Draw after that function's post/FIRe passes, before the display gamma ramp.
     encodeStr(cb, frameOutput, w, h);
+    // The later display entries the TV shows, each in its rectangle: its FIRe players, then its STR
+    // viewport's 2D text (the same order as view 0's: 0x47FD00's FIRe, then 0x47F5E0's 2D batch)
+    for (const Renderer::Display& d : displays) {
+        if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect);
+        encodeStr(cb, frameOutput, w, h, d.strViewport, d.rect);
+    }
+    str::system().consumeTransient();  // the frame's transient STR submissions drawn (T118)
     if (frameOutput != output) {
         id<MTLRenderCommandEncoder> e = beginPass(cb, output, "display: gamma ramp");
         [e setRenderPipelineState:gammaPass];
@@ -1129,6 +1137,7 @@ void Renderer::Impl::pickWithMeshParticles(const Camera& cam, u32 w, u32 h, u32 
 }
 
 void Renderer::setFire(std::vector<fire::Player*> players) { impl_->firePlayers = std::move(players); }
+void Renderer::setDisplays(std::vector<Display> displays) { impl_->displays = std::move(displays); }
 void Renderer::setDisplayGamma(f32 gamma) { impl_->displayGamma = std::max(0.01f, gamma); }
 void Renderer::setOverlay(Overlay overlay) { impl_->overlay = std::move(overlay); }
 

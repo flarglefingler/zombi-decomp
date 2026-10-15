@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <utility>
@@ -171,11 +172,21 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
     return pipelines_[key] = p;
 }
 
-void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, fire::Player& player) {
+void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, fire::Player& player,
+                      const f32 rect[4]) {
     cb_ = cb;
     target_ = target;
     width_ = w;
     height_ = h;
+    // The view's rectangle in pixels (0x48CDA0: each edge size x r + 0.5 rounded to the nearest, ties to
+    // even, as the x87 store does: 0 for 0, kept in the target)
+    auto edge = [](f32 r, u32 size) { return u32(std::clamp(std::lrint(f64(size) * r + 0.5), 0l, long(size))); };
+    const u32 left = edge(rect[0], w), top = edge(rect[1], h);
+    const u32 right = edge(rect[0] + rect[2], w), bottom = edge(rect[1] + rect[3], h);
+    rect_[0] = left;
+    rect_[1] = top;
+    rect_[2] = right > left ? right - left : 0;
+    rect_[3] = bottom > top ? bottom - top : 0;
     smoothAll_ = (player.flags() & 4) != 0;
     if (!stencil_ || stencil_.width != w || stencil_.height != h) {
         MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatStencil8 width:w
@@ -260,13 +271,19 @@ void FirePass::flush() {
         p.stencilAttachment.storeAction = MTLStoreActionStore;
         enc = [cb_ renderCommandEncoderWithDescriptor:p];
         enc.label = @"fire";
+        // the view's rectangle: K3D keeps the viewport the whole target and scissors to it (0x4772B0)
+        [enc setScissorRect:(MTLScissorRect){rect_[0], rect_[1], rect_[2], rect_[3]}];
         [enc setCullMode:MTLCullModeNone];                                // CULLMODE NONE (0x4AB820)
         [enc setBlendColorRed:1 green:127.0f / 255 blue:0 alpha:1];      // D3DRS_BLENDFACTOR 0xFFFF7F00
     };
     begin(true);
     // the display's pixels to clip space: an orthographic projection of the display (0xB63A40;
-    // its half-pixel offset is D3D9's pixel centres, none on Metal)
-    const f32 kx = 2.0f / width_, ky = -2.0f / height_;
+    // its half-pixel offset is D3D9's pixel centres, none on Metal) into the view's rectangle
+    // (0x4C0800 from the display entry's rectangle: a display pixel p at the rectangle's left + p x
+    // its width / the display's; the display stays the target's size, 0x4C1620)
+    const f32 sx = f32(rect_[2]) / f32(width_), sy = f32(rect_[3]) / f32(height_);
+    const f32 kx = 2.0f * sx / width_, ky = -2.0f * sy / height_;
+    const f32 bx = 2.0f * f32(rect_[0]) / width_ - 1.0f, by = 1.0f - 2.0f * f32(rect_[1]) / height_;
     for (const Command& c : commands_) {
         if (c.clearStencil) begin(true);
         const fire::DrawState& s = c.state;
@@ -277,7 +294,7 @@ void FirePass::flush() {
         if (!tex) continue;  // [I] a texture that didn't load: the draw is skipped
         FireConst k{};
         const fire::Matrix& m = s.matrix;
-        affine4x4(kx * m.a, ky * m.b, kx * m.c, ky * m.d, kx * m.tx - 1.0f, ky * m.ty + 1.0f, k.wvp);
+        affine4x4(kx * m.a, ky * m.b, kx * m.c, ky * m.d, kx * m.tx + bx, ky * m.ty + by, k.wvp);
         const fire::Matrix& u = s.uvMatrix;
         affine4x4(u.a, u.b, u.c, u.d, u.tx, u.ty, k.uv);
         for (int i = 0; i < 4; i++) {
@@ -302,11 +319,12 @@ void FirePass::flush() {
 // The players over the finished frame, one display each in order: after the post chain and the
 // debug overlays, into its output, as the exe draws its HUD players after 0x4B8BE0's post chain
 // and the cinematic bars (0x47FD00 -> 0x4C1050 -> 0x62A6D0)
-void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
+void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h,
+                                const std::vector<fire::Player*>& players, const f32 rect[4]) {
     if (!firePass)
         firePass = std::make_unique<FirePass>(device, shaderLibrary("material/G0/basic_Rendering"),
                                               [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; });
-    for (fire::Player* p : firePlayers) firePass->encode(cb, output.colorAttachments[0].texture, w, h, *p);
+    for (fire::Player* p : players) firePass->encode(cb, output.colorAttachments[0].texture, w, h, *p, rect);
 }
 
 }  // namespace render

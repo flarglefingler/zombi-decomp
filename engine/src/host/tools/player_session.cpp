@@ -300,6 +300,11 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // and the macro map's (DRC_APPMacromap.obj, in _kit_PC_weapons, application 24), whose methods
         // the scripts call (the new area's banner: docs/gameplay/flow/macro_map.md)
         if (!loadKitObject(requireKey(library, "DRC_APPMacromap.obj"))) LOG_WARN("player: no macro map application");
+        // and the minimap's (DRC_AppMiniMap.obj, application 11), whose CAM_BaseCamera (its second AI,
+        // DRC_AppMiniMap_0.reflx: display target 1, context 2) its on puts in the game player's camera
+        // slot 1 (0x101EBEF0): the views manager's GamePad main view, which shows FIRe's GamePad players
+        // over the TV while the GamePad's screen is on (docs/gameplay/inventory.md 9.4)
+        if (!loadKitObject(requireKey(library, "DRC_AppMiniMap.obj"))) LOG_WARN("player: no minimap application");
         // and the slider's (DRC_AppSlider.obj, in _kit_interne, application 16), whose presence a key
         // card's use needs (docs/gpe/doors.md 11.1)
         if (!loadKitObject(requireKey(library, "DRC_AppSlider.obj"))) LOG_WARN("player: no slider application");
