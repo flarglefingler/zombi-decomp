@@ -485,3 +485,19 @@ item only after checking the behavior described here.
   twice under the rebirth film (play frames 702, 803) does nothing; Esc after
   the wake-up pauses (event `0xD` at 2105). `ui_pause_navigation` and
   `ui_pause_sounds` are identical with and without the gate.
+
+- **2026-10-14 — `flow_nightmare_run` rescheduled (tools).** Since CP10
+  registered `Exec_StartPlayerAction`, reaching the shaft's top (teleport 7,
+  frame 420) starts the scripted action 504 (behaviour `0x23`, frames
+  422–1058; the weapon raise `0x48` to 1155). Its root motion carries the
+  player down the shaft (feet z 0.7 → −29.75 by frame 560). The case's
+  teleport 8 at frame 480 put the player at the bottom while the action still
+  ran, and he fell through the floor (z −46.4 at 540). The route now waits for
+  the action and goes on from teleport 8 at 20 s; E and the title's stand-in
+  move 12 s later with it. Checked against main's base: every teleport point
+  is the same (0.000 m apart). The sequences, missions and level change are
+  the same; at arrival there are two new lines, the camera bit and the player
+  zombie, which `flow_area_nightmare` also has. M01's first dialogue is reached
+  (900 frames after E, was 700). The exit now runs as in
+  `flow_area_nightmare`: fade 281 frames after E, level change 243 after the
+  switch, where the old schedule had 63 (not traced).
