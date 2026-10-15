@@ -241,7 +241,12 @@ TEXTS=(
   "door_attachments|check_door_attachments.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
+  # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
+  # status 3, narrow string pointers, cint, selected-modifier globals
+  "scr_vm|zd_scr --vm-check"
   "scr_frontgates_thunder|check_scr.py"
+  # Seven shipped SCR worlds dispatching their rules and natives for 30 seconds
+  "scr_worlds|check_scr_worlds.py"
   "pad_move|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~pad:on;120~pad:ly=32767 --every 10"
   "pad_look|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;60~pad:rx=32767;30~pad:on --every 10"
   "pad_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;300~pad:ly=32767~pad:ls;120~pad:ly=32767 --every 30"
@@ -504,6 +509,9 @@ TEXTS=(
   "sound_propagation_door_closed|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
   "sound_propagation_door_open|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
   "video_decode|zd_bink"
+  # The full-screen Bink worker (0x6AF890) at a 60 Hz clock: one late update skips frames, the last
+  # frame's time ends the clip
+  "video_bink_worker|zd_bink --worker-check LOGO_UBI_ZOMBIU.bik"
   "video_front_end_boot|zd_player --front-end-probe"
   "video_front_end_skip|zd_player --front-end-skip-probe"
   "video_front_end_start_music|zd_player --front-end-probe --front-end-frames 55 --sound"
@@ -538,6 +546,9 @@ TEXTS=(
   "video_bunker_pose_start|zd_bink --event-pose-check CineEVT_BK_CBukBunker_DocPiqure 8"
   "video_bunker_pose_later|zd_bink --event-pose-check CineEVT_BK_CBukBunker_DocPiqure 100"
   "video_outro_pose_blend|zd_bink --event-pose-check CineEVT_Outro_EvacFinal 575"
+  # The rebirth wake-up's camera holds each of its four shots (cue flag 0x10, 0x83E2F0/0x83FF60)
+  # and cuts at event frames 50, 90 and 130 (60 Hz): sampled on both sides of each cut
+  "video_rebirth_camera_cuts|zd_bink --cina-play-check CineEVT_RTC_Rebirth_FirstSurvival 1,49,51,89,91,129,131,190"
   "fire_check|zd_fire --check"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
@@ -577,7 +588,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

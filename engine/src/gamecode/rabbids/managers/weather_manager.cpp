@@ -464,16 +464,30 @@ void WeatherManager::soundParamsUpdate() {
 }
 
 void WeatherManager::update(f32 dt) {
-    // 0x102B9220: transition in the interval where the current value lies,
-    // snap within 0.1, then evaluate the kit's own light/heavy curves.
+    // 0x102B9220: every update moves the value toward the target by dt over the transition
+    // time of the interval it's in (rising: light up to 1, heavy above, 1 above 2; otherwise
+    // falling, even at the target: light below 1, heavy from 1, 1 below 0), clamps it to 0..2
+    // and puts it on the target within 0.1, then evaluates the kit's own light/heavy curves.
     const f32 goal = f32(target_);
-    if (value_ != goal) {
-        const f32 time = value_ > 1.0f ? heavyTime_ : lightTime_;
-        const f32 step = time > 0.0f ? dt / time : std::fabs(goal - value_);
-        value_ += value_ < goal ? step : -step;
-        value_ = std::clamp(value_, 0.0f, 2.0f);
-        if (std::fabs(value_ - goal) <= 0.1f) value_ = goal;
+    f32 time = 1.0f;
+    if (value_ < goal) {
+        if (1.0f < value_) {
+            if (value_ <= 2.0f) time = heavyTime_;
+        } else {
+            time = lightTime_;
+        }
+        value_ = dt / time + value_;
+    } else {
+        if (value_ < 1.0f) {
+            if (0.0f <= value_) time = lightTime_;
+        } else {
+            time = heavyTime_;
+        }
+        value_ = value_ - dt / time;
     }
+    if (value_ < 0.0f) value_ = 0.0f;
+    if (2.0f - value_ < 0.0f) value_ = 2.0f;
+    if (std::fabs(value_ - goal) <= 0.1f) value_ = goal;
     lightAlpha_ = evalCurve(objectAlpha_[0], value_, 0.0f);
     heavyAlpha_ = evalCurve(objectAlpha_[1], value_, 0.0f);
     if (changed_ || forceUpdate_) {

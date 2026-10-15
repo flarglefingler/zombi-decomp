@@ -1,6 +1,7 @@
 #include "k3d/event_modifier.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -142,9 +143,74 @@ void animationBlend(std::vector<core::Mat4>& locals, std::vector<core::Mat4>& ow
     }
 }
 
+// A position cue's value (0x83E3B0); with cue flag 0x20 its spline (the cue's vt+0x10 for
+// 0x858630) comes first: its type, its control points' count and the points. [V data] The 202
+// shipped spline cues (the rats', the Safe House sleep's, the zombie closet's) are of types 1 and 2
+// and end with the value the cue before them holds.
+struct PositionKey {
+    core::Vec3 value;
+    u32 spline = 0;
+    std::vector<core::Vec3> controls;
+};
+
+std::optional<PositionKey> positionKey(std::span<const u8> data, const EventCueRef& cue) {
+    if (cue.payload > data.size() || cue.payloadSize > data.size() - cue.payload) return std::nullopt;
+    const u8* p = data.data() + cue.payload;
+    PositionKey key;
+    size_t at = 0;
+    if (cue.flags & 0x20) {
+        if (cue.payloadSize < 20) return std::nullopt;
+        key.spline = core::readU32(p);
+        const u32 count = core::readU32(p + 4);
+        if (count > 64 || cue.payloadSize != 8 + size_t(count) * 12 + 12) return std::nullopt;
+        for (u32 i = 0; i < count; ++i)
+            key.controls.push_back({core::readF32(p + 8 + i * 12), core::readF32(p + 12 + i * 12),
+                                    core::readF32(p + 16 + i * 12)});
+        at = 8 + size_t(count) * 12;
+    } else if (cue.payloadSize != 12) {
+        return std::nullopt;
+    }
+    key.value = {core::readF32(p + at), core::readF32(p + at + 4), core::readF32(p + at + 8)};
+    return key;
+}
+
+// 0x858630: type 2, a·(1−t)³ + c0·3t(1−t)² + c1·3t²(1−t) + b·t³; type 1, a·(1−t)² + c0·2t(1−t)
+// + b·t² (each term added by 0x47EBF0). [I] Type 3 (0x8584A0) has no shipped position cue; it,
+// and a spline short of its points, keep the cue's value.
+core::Vec3 positionSpline(const PositionKey& from, core::Vec3 to, f32 t) {
+    const f32 one = 1.0f - t;
+    auto add = [](core::Vec3 out, core::Vec3 v, f32 s) {
+        return core::Vec3{out.x + v.x * s, out.y + v.y * s, out.z + v.z * s};
+    };
+    if (from.spline == 2 && from.controls.size() >= 2) {
+        const f32 w = one * one * one;
+        core::Vec3 out{from.value.x * w, from.value.y * w, from.value.z * w};
+        out = add(out, from.controls[0], t * 3.0f * one * one);
+        out = add(out, from.controls[1], t * 3.0f * t * one);
+        return add(out, to, t * t * t);
+    }
+    if (from.spline == 1 && !from.controls.empty()) {
+        const f32 w = one * one;
+        core::Vec3 out{from.value.x * w, from.value.y * w, from.value.z * w};
+        out = add(out, from.controls[0], t * 2.0f * one);
+        return add(out, to, t * t);
+    }
+    return from.value;
+}
+
+// 0x4B0EE0(rotation, base's unscaled rotation block): a key's rotation in its base's space
+// (0x83FBB0, 0x83F8B0); no base is the identity
+core::Mat4 baseRotation(const core::Mat4& rotation, const core::Mat4* base) {
+    if (!base) return rotation;
+    const mth::TrMatrix block = mth::TrMatrix::fromMat4(*base);
+    core::Mat4 r;
+    for (int axis = 0; axis < 3; ++axis)
+        for (int c = 0; c < 3; ++c) r.at(c, axis) = block.r[4 * axis + c];
+    return mth::mul(rotation, r);
+}
+
 // 0xBB5280: three Euler degree channels become a quaternion before the
-// rotation setter. The shipped parent EVE lists use only kind 1 (linear)
-// and kind 2 (hold) for these channels (0x6FE7E0).
+// rotation setter.
 Quat eulerQuaternion(core::Vec3 degrees) {
     constexpr f32 halfRadians = 0.017453292f * 0.5f;
     const f32 sx = std::sin(degrees.x * halfRadians), cx = std::cos(degrees.x * halfRadians);
@@ -179,13 +245,15 @@ core::Mat4 cameraEuler(core::Vec3 degrees, core::Vec3 position) {
 
 void applyCameraOrder(const res::Resource& file, const EventTrackRef& track,
                       size_t cueIndex, f32 fraction, obj::GameObject& target) {
-    if (cueIndex >= track.cues.size() || track.cues[cueIndex].flags & 2) return;
+    // 0x845900: neither an off cue (2) nor the terminal one
+    if (cueIndex + 1 >= track.cues.size() || track.cues[cueIndex].flags & 2) return;
     auto current = eventCameraValue(file, track.cues[cueIndex]);
     if (!current || current->flags != 0) return;
-    // 0x845900 uses the next order only before the final active key. The
-    // shipped lists end in a type-zero terminal order.
-    if (cueIndex + 2 < track.cues.size()) {
-        if (auto next = eventCameraValue(file, track.cues[cueIndex + 1]);
+    // It moves toward the next order (cue zero after the last active one) unless this cue
+    // holds (0x10: a cut) or that one is off (eventCameraNextKey). The shipped lists end in a
+    // type-zero terminal order at their last key's frame, so the wrap takes no time there.
+    if (const auto nextKey = eventCameraNextKey(track, cueIndex)) {
+        if (auto next = eventCameraValue(file, track.cues[*nextKey]);
             next && next->flags == 0) {
             const f32 t = std::clamp(fraction, 0.0f, 1.0f);
             if (current->translationSplineType == 2 && current->translationControls.size() == 2) {
@@ -278,25 +346,251 @@ void EventModifier::stopTrack(size_t track) {
     videoCueTimes_[track] = 0;
 }
 
+namespace {
+
+// 0x842CB0 works on transform blocks (mth::TrMatrix: the axes with their scale, and without). The
+// engine keeps an object's axes with their scale: unscaled (fromMat4's test) they're both blocks
+// as they are, scaled fromMat4's normalised rotation block is the second. [I] The exe's block
+// keeps its scale flag rather than detecting it.
+mth::TrMatrix snapshotBlock(const core::Mat4& m) {
+    mth::TrMatrix t = mth::TrMatrix::fromMat4(m);
+    if (!t.scaled())
+        for (int i = 0; i < 3; ++i)
+            for (int c = 0; c < 3; ++c) t.m[4 * i + c] = t.r[4 * i + c] = m.at(c, i);
+    return t;
+}
+
+core::Mat4 snapshotMatrix(const mth::TrMatrix& t) { return t.toMat4(); }
+
+using Rows = std::array<f32, 9>;  // a 3x3 by rows (row i = m[3i..3i+2])
+
+// 0x4B0D20 / 0x4B0EE0's 3x3: out[i][j] = (a[i][0]·b[0][j] + a[i][1]·b[1][j]) + a[i][2]·b[2][j]
+Rows mul3(const Rows& a, const f32* b, size_t stride) {
+    Rows out{};
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+            out[size_t(3 * i + j)] = (a[size_t(3 * i)] * b[j] + a[size_t(3 * i + 1)] * b[stride + j]) +
+                                     a[size_t(3 * i + 2)] * b[2 * stride + j];
+    return out;
+}
+
+// 0x4B5C50: the block's scale (0xB637A0: s[i][j] = (m_i·r_j), each dot (x + y) + z), the
+// identity unscaled (0x4791A0)
+Rows scaleMatrix(const mth::TrMatrix& t) {
+    if (!t.scaled()) return {1, 0, 0, 0, 1, 0, 0, 0, 1};
+    Rows s{};
+    for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+            s[size_t(3 * i + j)] = (t.m[4 * i] * t.r[4 * j] + t.m[4 * i + 1] * t.r[4 * j + 1]) +
+                                   t.m[4 * i + 2] * t.r[4 * j + 2];
+    return s;
+}
+
+// 0x4B5EF0: the rotation set, a scaled block keeping its scale (its axes the scale times the
+// new rotation, 0x4B0EE0)
+void rotationSet(mth::TrMatrix& t, const Rows& rotation) {
+    const Rows scale = scaleMatrix(t);
+    for (int i = 0; i < 3; ++i)
+        for (int c = 0; c < 3; ++c) t.r[4 * i + c] = rotation[size_t(3 * i + c)];
+    const Rows axes = t.scaled() ? mul3(scale, t.r, 4) : rotation;
+    for (int i = 0; i < 3; ++i)
+        for (int c = 0; c < 3; ++c) t.m[4 * i + c] = axes[size_t(3 * i + c)];
+}
+
+// 0x62FD60: a scale within 0.0001 of the identity drops the block's (0x62FD20), any other makes
+// its axes the scale times its rotation (0x4B0D20) and sets its flag
+void scaleSet(mth::TrMatrix& t, const Rows& s) {
+    auto near = [](f32 v, f32 to) { return std::fabs(v - to) < 0.0001f; };
+    if (near(s[0], 1) && near(s[4], 1) && near(s[8], 1) && near(s[1], 0) && near(s[2], 0) &&
+        near(s[3], 0) && near(s[5], 0) && near(s[6], 0) && near(s[7], 0)) {
+        mth::dropScale(t);
+        return;
+    }
+    const Rows axes = mul3(s, t.r, 4);
+    for (int i = 0; i < 3; ++i)
+        for (int c = 0; c < 3; ++c) t.m[4 * i + c] = axes[size_t(3 * i + c)];
+    t.flags |= 1;
+}
+
+Rows rotationRows(const mth::TrMatrix& t) {
+    return {t.r[0], t.r[1], t.r[2], t.r[4], t.r[5], t.r[6], t.r[8], t.r[9], t.r[10]};
+}
+
+Rows quatRows(Quat q) {
+    const core::Mat4 m = quatMatrix(q);  // 0xBB5C90
+    return {m.at(0, 0), m.at(1, 0), m.at(2, 0), m.at(0, 1), m.at(1, 1), m.at(2, 1),
+            m.at(0, 2), m.at(1, 2), m.at(2, 2)};
+}
+
+Quat rowsQuat(const Rows& r) {  // 0xBB53F0
+    core::Mat4 m;
+    for (int i = 0; i < 3; ++i)
+        for (int c = 0; c < 3; ++c) m.at(c, i) = r[size_t(3 * i + c)];
+    return matrixQuat(m);
+}
+
+}  // namespace
+
+std::optional<mth::TrMatrix> EventModifier::snapshot(const EventTrackRef& ref, size_t cue,
+                                                     obj::GameObject& target, bool interpolate) const {
+    // 0x842CB0(cue, interpolate = the cue's snap flag 0x20, passed as param_7). The cue's source
+    // object (+8, OBJRef) and, unless 0xFF, its bone (+0xC, 0x635660 in the class-6 skeleton)
+    // must resolve, or it returns without writing. [I] 0x843DF0 then sets the bound object's
+    // transform from its uninitialised block (docs/known-bugs.md #141); the engine leaves it.
+    const auto data = file_->trackList.data();
+    const EventCueRef& key = ref.cues[cue];
+    if (key.payloadSize < 12) return std::nullopt;
+    const size_t at = key.payload;
+    obj::GameObject* source = owner()->world().loadedObject(
+        file_->trackList.keyAt(at, core::readU32(data.data() + at)));
+    if (!source) return std::nullopt;
+    const u32 sourceBone = core::readU32(data.data() + at + 4);
+    skl::Modifier* skeleton = nullptr;
+    if (sourceBone != 0xff) {
+        skeleton = dynamic_cast<skl::Modifier*>(source->modifier(skl::kComponent, 0));
+        if (!skeleton || skeleton->skeleton().find(sourceBone) < 0) return std::nullopt;
+    }
+    const u32 flags = core::readU32(data.data() + at + 8);
+    if (!(interpolate && (flags & 0x20))) {
+        // The source's transform, or its bone's world transform (0x6379F0 -> 0xB64820); the
+        // menu's CineEVT_CamsSnap names CineCAM_Bone (0x36B0CEC4), whose animated pose
+        // supplies the idle camera sway.
+        core::Mat4 from = source->matrix;
+        if (skeleton) from = mth::mul(skeleton->bone(sourceBone), from);
+        if (flags & 1) {
+            // 0x4E41F0(the cue's offset, source) before the position and rotation are taken
+            if (key.payloadSize < 12 + 0x90) return std::nullopt;
+            mth::TrMatrix offset;
+            std::memcpy(&offset, data.data() + at + 12, sizeof(offset));
+            from = mth::mul(offset.toMat4(), from);
+        }
+        const mth::TrMatrix src = snapshotBlock(from);
+        mth::TrMatrix out = snapshotBlock(target.matrix);  // 0x48F550 of the bound object's block
+        if (flags & 4) out.t = src.t;                      // the position
+        if (flags & 8) rotationSet(out, rotationRows(src));  // the rotation (0x4B5EF0)
+        if (flags & 0x10) scaleSet(out, scaleMatrix(src));   // the scale (0x4B5C50, 0x62FD60)
+        return out;
+    }
+    // Flag 0x20: between keys. The keys are the cues from this one on that carry each channel
+    // (4 position, 8 rotation, 0x10 scale): the first such at or after it (`from`), then the
+    // first after it (`to`), each sampled by the same snapshot without interpolation at its own
+    // cue. Times are cue frames × the list's frame delay; now is this cue's start plus its time.
+    constexpr f32 none = 3.402822e+38f;
+    const f32 delay = file_->timeline.frameDelay;
+    const f32 now = f32(key.frame) * delay + transport_.state(trackOf(ref)).cueTime;
+    f32 posFrom = none, rotFrom = none, scaleFrom = none, posTo = none, rotTo = none, scaleTo = none;
+    core::Vec3 posA, posB;
+    Quat rotA{}, rotB{};
+    Rows scaleA{}, scaleB{};
+    // The snapshot buffer the sampled keys share (local_23c): a key that reuses another's
+    // time reads the buffer as the last sample left it.
+    mth::TrMatrix buffer = snapshotBlock(target.matrix);
+    auto sample = [&](size_t c) {
+        if (auto s = snapshot(ref, c, target, false)) buffer = *s;
+    };
+    const size_t last = ref.cues.size() - 1;  // vt+0x4C - 1: the terminal cue
+    for (size_t c = cue; c < last && (posFrom == none || rotFrom == none || scaleFrom == none); ++c) {
+        const EventCueRef& k = ref.cues[c];
+        if (k.payloadSize < 12) break;
+        const u32 f = core::readU32(data.data() + k.payload + 8);
+        bool sampled = false;
+        const f32 time = f32(k.frame) * delay;
+        if (posFrom == none && (f & 4)) {
+            posFrom = time;
+            if (!sampled) { sample(c); sampled = true; }
+            posA = buffer.t;
+        }
+        if (rotFrom == none && (f & 8)) {
+            rotFrom = time;
+            if (!sampled) { sample(c); sampled = true; }
+            rotA = rowsQuat(rotationRows(buffer));
+        }
+        if (scaleFrom == none && (f & 0x10)) {
+            scaleFrom = time;
+            if (!sampled) { sample(c); sampled = true; }
+            scaleA = scaleMatrix(buffer);
+        }
+    }
+    // The original's loop ends once the next position and scale and the first rotation
+    // (not the next one) are found (docs/known-bugs.md #140)
+    for (size_t c = cue + 1; c < last && !(posTo != none && rotFrom != none && scaleTo != none); ++c) {
+        const EventCueRef& k = ref.cues[c];
+        if (k.payloadSize < 12) break;
+        const u32 f = core::readU32(data.data() + k.payload + 8);
+        bool sampled = false;
+        const f32 time = f32(k.frame) * delay;
+        if (posTo == none && (f & 4)) {
+            posTo = time;
+            if (!sampled && posTo != posFrom) { sample(c); sampled = true; }
+            posB = buffer.t;
+        }
+        if (rotTo == none && (f & 8)) {
+            rotTo = time;
+            if (!sampled && rotTo != rotFrom) { sample(c); sampled = true; }
+            rotB = rowsQuat(rotationRows(buffer));
+        }
+        if (scaleTo == none && (f & 0x10)) {
+            scaleTo = time;
+            if (!sampled && scaleTo != scaleFrom) { sample(c); sampled = true; }
+            scaleB = scaleMatrix(buffer);
+        }
+    }
+    mth::TrMatrix out = snapshotBlock(target.matrix);
+    if (posFrom != none) {
+        if (posTo == none || posTo == posFrom) {
+            out.t = posA;
+        } else {
+            // a·(1 − u) then + b·u (0x4BC970)
+            const f32 u = (now - posFrom) / (posTo - posFrom);
+            const f32 w = 1.0f - u;
+            out.t = {posA.x * w + posB.x * u, posA.y * w + posB.y * u, posA.z * w + posB.z * u};
+        }
+    }
+    if (rotFrom != none) {
+        if (rotTo == none || rotTo == rotFrom) {
+            rotationSet(out, quatRows(rotA));  // 0xBB5C90, 0x4B5EF0
+        } else {
+            const f32 u = (now - rotFrom) / (rotTo - rotFrom);
+            rotationSet(out, quatRows(slerp(rotA, rotB, u)));  // 0xBB5810, 0x7BEAD0
+        }
+    }
+    if (scaleFrom != none) {
+        if (scaleTo == none || scaleTo == scaleFrom) {
+            scaleSet(out, scaleA);
+        } else {
+            f32 u = (now - scaleFrom) / (scaleTo - scaleFrom);
+            u = u - 0.0f < 0.0f ? 0.0f : 1.0f - u < 0.0f ? 1.0f : u;
+            Rows s{};
+            for (size_t i = 0; i < 9; ++i) s[i] = (scaleB[i] - scaleA[i]) * u + scaleA[i];
+            scaleSet(out, s);
+        }
+    }
+    return out;
+}
+
+size_t EventModifier::trackOf(const EventTrackRef& ref) const {
+    return size_t(&ref - file_->timeline.tracks.data());
+}
+
 void EventModifier::applyCinaCue(NestedCina& nested, obj::GameObject& target,
                                  size_t trackIndex, size_t cueIndex, f32 fraction) {
     const EventTrackRef& track = nested.timeline.tracks[trackIndex];
+    // An off cue (2) does nothing (0x83DD10, 0x83FBB0, 0x845900); a held one (0x10) applies
+    // its own value
     if (cueIndex >= track.cues.size() || track.flags != 0x100 ||
-        track.cues[cueIndex].flags != 0) return;
+        (track.cues[cueIndex].flags & 2)) return;
     if (track.type == 2 || track.type == 3 || track.type == 4) {
         const EventCueRef& cue = track.cues[cueIndex];
         const size_t width = track.type == 2 ? 12 : track.type == 3 ? 16 : 36;
         if (cue.payloadSize != width) return;
+        if (track.type == 2 && cueIndex + 1 >= track.cues.size()) return;  // 0x83DD10: not the terminal
         const auto bytes = nested.file.data();
         const u8* a = bytes.data() + cue.payload;
         const u8* b = a;
-        // 0x83E2F0 skips the position track's last, terminal cue. The
-        // quaternion/matrix accessors 0x83FF60/0x8409D0 wrap the final
-        // active cue's next value to cue zero.
-        if (cueIndex + 2 < track.cues.size()) b = bytes.data() + track.cues[cueIndex + 1].payload;
-        else if (track.type != 2 && cueIndex + 1 < track.cues.size())
-            b = bytes.data() + track.cues.front().payload;
-        else if (track.type == 2) return;
+        // 0x83E2F0 / 0x83FF60 / 0x8409D0: toward the next key, or cue zero's from the last
+        // active cue, unless this cue holds or the next is off (eventNextKey)
+        const auto next = eventNextKey(track, cueIndex);
+        if (next) b = bytes.data() + track.cues[*next].payload;
         const f32 t = std::clamp(fraction, 0.0f, 1.0f);
         if (track.type == 2) {
             // 0x83DD10: the cue's three floats interpolate linearly. The
@@ -364,112 +658,109 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         if (target && (ref.flags & 0x100))
             applyCameraOrder(file_->trackList, ref, cue, fraction, *target);
     } else if (ref.type == 20) {
-        // 0x843DF0 -> 0x842CB0: a snapshot follows its referenced source
-        // object for the duration of the cue. m_snapFlags bit 0 offsets the
-        // destination's existing matrix; 4 and 8 then copy the source's
-        // position and rotation. CineEVT_CamsSnap binds CineCAM.obj to the
-        // animated CineCAM_mesh.obj for its looping 76-frame track.
+        // 0x843DF0 -> 0x842CB0: a snapshot follows its referenced source object for the
+        // duration of the cue, and 0x62F880 sets the result as the bound object's transform.
+        // CineEVT_CamsSnap binds CineCAM.obj to the animated CineCAM_mesh.obj for its looping
+        // 76-frame track.
         obj::GameObject* target = targetObject(track);
         if (std::getenv("ZD_EVE_TRACE") && fraction < 0.03f)
             LOG_INFO("EVE snapshot %08X target %08X", fileKey(), target ? target->key() : 0);
-        if (!target || cue >= ref.cues.size()) return;
-        const EventCueRef& key = ref.cues[cue];
-        if (key.payloadSize < 12 || (key.flags & 2)) return;
-        const auto data = file_->trackList.data();
-        const size_t at = key.payload;
-        const u32 stored = core::readU32(data.data() + at);
-        const u32 sourceKey = file_->trackList.keyAt(at, stored);
-        obj::GameObject* source = owner()->world().loadedObject(sourceKey);
-        if (!source) return;
-        // 0x842CB0: cue +4 resolves to a skeleton channel. When present,
-        // 0x635660 finds it and 0x6379F0 supplies its world transform;
-        // 0xFF selects the object's matrix instead. The menu's
-        // CineEVT_CamsSnap names CineCAM_Bone (0x36B0CEC4), whose animated
-        // pose supplies the idle camera sway.
-        const u32 sourceBone = core::readU32(data.data() + at + 4);
-        core::Mat4 from = source->matrix;
-        if (sourceBone != 0xff) {
-            auto* skeleton = dynamic_cast<skl::Modifier*>(source->modifier(skl::kComponent, 0));
-            if (!skeleton || skeleton->skeleton().find(sourceBone) < 0) return;
-            from = mth::mul(skeleton->bone(sourceBone), from);
+        if (!target || cue >= ref.cues.size() || (ref.cues[cue].flags & 2)) return;
+        if (const auto out = snapshot(ref, cue, *target, true)) {
+            const core::Mat4 m = snapshotMatrix(*out);
+            target->zd_MatrixSetM44(&m);
         }
-        const u32 flags = core::readU32(data.data() + at + 8);
-        core::Mat4 to = target->matrix;
-        if (flags & 1) {
-            if (key.payloadSize < 12 + 0x90) return;
-            mth::TrMatrix offset;
-            std::memcpy(&offset, data.data() + at + 12, sizeof(offset));
-            // 0x842CB0 calls 0x4E41F0(offset, source) *before* taking the
-            // position and rotation. Applying this offset to the destination
-            // gets overwritten by flags 4/8 and points the menu camera away.
-            from = mth::mul(offset.toMat4(), from);
-        }
-        if (flags & 4) for (int row = 0; row < 3; ++row) to.at(row, 3) = from.at(row, 3);
-        if (flags & 8) for (int col = 0; col < 3; ++col)
-            for (int row = 0; row < 3; ++row) to.at(row, col) = from.at(row, col);
-        if ((flags & 0xc) != 0) target->zd_MatrixSetM44(&to);
-    } else if (ref.type == 3) {
-        // 0x83FBB0, the rotation track: the cue's quaternion (x, y, z, w), slerped toward the next
-        // one's (0x83FF60; the final active cue's next wraps to cue zero) at the cue's fraction
-        // (0xBB57D0; below 0.0001 the cue's own, above 0.9999 the next's), made a matrix
-        // (0x4B0EE0) and set as the bound OBJ's rotation, its position kept (0x62FA40(1, 1); a
-        // child's local one, 0x62F650). A disabled cue (flag 2) does nothing. The owning world's
-        // offset (vt+0x58) is zero for the playable WOG placements, as the position track's.
+    } else if (ref.type == 2 || ref.type == 3 || ref.type == 14) {
+        // 0x83DD10 places the bound OBJ; 0x83FBB0 turns it to a quaternion key (slerped through
+        // 0xBB57D0); 0x83F8B0 converts three degree channels through 0xBB5280/0xBB5C90. The
+        // rotations' 0x62FA40 sets the rotation, and all three preserve the object's other
+        // transform channels.
         obj::GameObject* target = targetObject(track);
         if (!target || cue >= ref.cues.size()) return;
         const EventCueRef& key = ref.cues[cue];
-        if (key.payloadSize != 16 || key.flags & 2) return;
         const auto bytes = file_->trackList.data();
-        const u8* a = bytes.data() + key.payload;
-        const u8* b = a;
-        if (cue + 2 < ref.cues.size()) b = bytes.data() + ref.cues[cue + 1].payload;
-        else if (cue + 1 < ref.cues.size()) b = bytes.data() + ref.cues.front().payload;
-        const f32 t = std::clamp(fraction, 0.0f, 1.0f);
-        const Quat qa = readQuat(a), qb = readQuat(b);
-        const core::Mat4 rotation = quatMatrix(t < 0.0001f ? qa : t > 0.9999f ? qb : slerp(qa, qb, t));
-        core::Mat4 m = target->father ? target->hierarchyLocal : target->matrix;
-        for (int col = 0; col < 3; ++col)
-            for (int row = 0; row < 3; ++row) m.at(row, col) = rotation.at(row, col);
-        if (target->father) {
-            target->hierarchyLocal = m;
-            m = mth::mul(m, target->father->matrix);
+        if (key.flags & 2) return;
+        if (ref.type == 2) {
+            if (cue + 1 >= ref.cues.size() || !positionKey(bytes, key)) return;  // 0x83DD10: not the terminal
+        } else if (key.payloadSize != (ref.type == 3 ? 16u : 48u)) {
+            return;
         }
-        target->zd_MatrixSetM44(&m);
-    } else if (ref.type == 2 || ref.type == 14) {
-        // 0x83DD10 places the bound OBJ; 0x83F8B0 converts three degree
-        // channels through 0xBB5280/0xBB5C90 before 0x62FA40 sets rotation.
-        // Both operate on the same bound object and preserve its other
-        // transform channels. Shipped active cues have no 0x20 spline data.
-        obj::GameObject* target = targetObject(track);
-        if (!target || cue >= ref.cues.size()) return;
-        const EventCueRef& key = ref.cues[cue];
-        const size_t width = ref.type == 2 ? 12 : 48;
-        if (key.payloadSize != width || key.flags & 2) return;
-        const auto bytes = file_->trackList.data();
         const u8* a = bytes.data() + key.payload;
         const u8* b = a;
-        if (cue + 2 < ref.cues.size()) b = bytes.data() + ref.cues[cue + 1].payload;
+        // The position and quaternion tracks move toward eventNextKey's key (0x83E2F0,
+        // 0x83FF60): none when this cue holds (flag 0x10, a camera cut) or the next is off,
+        // cue zero's from the last active cue. The Euler track (0x83F8B0) takes the next cue
+        // before the last active one, whatever their flags; its channels' types hold.
+        std::optional<size_t> next;
+        if (ref.type == 14) {
+            if (cue + 2 < ref.cues.size()) next = cue + 1;
+        } else {
+            next = eventNextKey(ref, cue);
+        }
+        if (next) b = bytes.data() + ref.cues[*next].payload;
         const f32 t = std::clamp(fraction, 0.0f, 1.0f);
+        // The keys' base (vt+0x58, 0x78B970, the three tracks'): the bound object's initial
+        // transform for track flag 0x400, the event object's for 0x8000 (the shipped shelter
+        // RTCs' tracks), else the identity. [I] A cue's flag 0x8000 (a bone's or an object's
+        // current transform) has no shipped use and isn't mirrored.
+        const core::Mat4* base = (ref.flags & 0x400) ? &target->initTransform()
+                               : (ref.flags & 0x8000) ? &owner()->initTransform() : nullptr;
         core::Mat4 m = target->father ? target->hierarchyLocal : target->matrix;
         if (ref.type == 2) {
-            // The position track's 0x83E2F0 suppresses interpolation when
-            // the next cue is disabled (flag 2); its current value still
-            // applies. No shipped active parent cue has spline flag 0x20.
-            const bool interpolate = b != a && !(ref.cues[cue + 1].flags & 2);
-            for (int axis = 0; axis < 3; ++axis)
-                m.at(axis, 3) = core::readF32(a + axis*4) * (interpolate ? 1-t : 1.0f)
-                              + (interpolate ? core::readF32(b + axis*4) * t : 0.0f);
+            // 0x83DD10: the current value below 1e-7 of the cue, the next above 0.9999999,
+            // else a·(1 − t) + b·t, or with flag 0x20 the cue's spline from a to b (0x858630)
+            const PositionKey from = *positionKey(bytes, key);
+            const std::optional<PositionKey> to = next ? positionKey(bytes, ref.cues[*next]) : std::nullopt;
+            const bool interpolate = to.has_value() && t >= 1e-7f;
+            core::Vec3 p = from.value;
+            if (interpolate && t > 0.9999999f) {
+                p = to->value;
+            } else if (interpolate && (key.flags & 0x20)) {
+                p = positionSpline(from, to->value, t);
+            } else if (interpolate) {
+                const f32 w = 1 - t;
+                p = {from.value.x * w + to->value.x * t, from.value.y * w + to->value.y * t,
+                     from.value.z * w + to->value.z * t};
+            }
+            if (base) p = mth::mulPoint(mth::TrMatrix::fromMat4(*base), p);  // 0x479230, 0x498AD0
+            m.at(0, 3) = p.x;
+            m.at(1, 3) = p.y;
+            m.at(2, 3) = p.z;
+        } else if (ref.type == 3) {
+            // 0x83FBB0: q(a) below 0.0001 of the cue, q(b) above 0.9999, else their slerp
+            const Quat qa = readQuat(a);
+            const Quat q = !next || t < 0.0001f ? qa : t > 0.9999f ? readQuat(b) : slerp(qa, readQuat(b), t);
+            const core::Mat4 rotation = baseRotation(quatMatrix(q), base);
+            for (int col = 0; col < 3; ++col)
+                for (int row = 0; row < 3; ++row) m.at(row,col) = rotation.at(row,col);
         } else {
+            // 0x83F8B0: the current values below 0.0001 of the cue, the next's above 0.9999,
+            // else each channel by its kind (0x6FE7E0): 1 linear, 2 held, 3 the cubic 0x6FE890
+            // with the channel's two parameters, any other 0. [I] 0x6FE890 sums in x87
+            // precision; here in float.
             f32 angle[3];
             for (int axis = 0; axis < 3; ++axis) {
                 const u8* ca = a + axis*16;
                 const u8* cb = b + axis*16;
                 const u32 kind = core::readU32(ca);
-                if (kind != 1 && kind != 2) return;
                 const f32 va = core::readF32(ca + 4);
-                angle[axis] = kind == 1 && b != a ? va*(1-t) + core::readF32(cb + 4)*t : va;
+                if (!next || t < 0.0001f) {
+                    angle[axis] = va;
+                } else if (t > 0.9999f) {
+                    angle[axis] = core::readF32(cb + 4);
+                } else if (kind == 1) {
+                    angle[axis] = va*(1-t) + core::readF32(cb + 4)*t;
+                } else if (kind == 2) {
+                    angle[axis] = va;
+                } else if (kind == 3) {
+                    const f32 vb = core::readF32(cb + 4), p0 = core::readF32(ca + 8),
+                              p1 = core::readF32(ca + 12), one = 1.0f - t;
+                    angle[axis] = vb*t*t*t + p1*3.0f*t*t*one + p0*3.0f*t*one*one + one*va*one*one;
+                } else {
+                    angle[axis] = 0;
+                }
             }
-            const core::Mat4 rotation = quatMatrix(eulerQuaternion({angle[0], angle[1], angle[2]}));
+            const core::Mat4 rotation = baseRotation(quatMatrix(eulerQuaternion({angle[0], angle[1], angle[2]})), base);
             for (int col = 0; col < 3; ++col)
                 for (int row = 0; row < 3; ++row) m.at(row,col) = rotation.at(row,col);
         }
@@ -621,8 +912,6 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         scr::WorldNativeHost host(owner()->world());
         const scr::Variables empty{};
         scr::Evaluator eval(empty, nullptr, nullptr, &host, owner()->world().scrObjectWord(target));
-        eval.setEventCueFraction(transport_.state(track).cueDuration > 0
-            ? transport_.state(track).cueTime / transport_.state(track).cueDuration : 0);
         const auto& words = it->cues[cue].words;
         // EVE's script runner (0x839450) seeds the current OBJ from the
         // track binding. When the compiled expression starts with a literal
@@ -633,8 +922,10 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
                                        words[1] == 0 && words[2] == 0x080C0000;
         const std::span<const u32> body(words.data() + (boundObjectHeader ? 3 : 0),
                                         words.size() - (boundObjectHeader ? 3 : 0));
+        // 0x839450 runs the words until any status; status 3 (the bound object destroyed
+        // itself, 0x6CDDC0) ends the cue's script as a return does.
         const scr::EvalResult result = eval.run(body);
-        if (result.status != scr::EvalResult::Returned)
+        if (result.status != scr::EvalResult::Returned && result.status != scr::EvalResult::Aborted)
             LOG_WARN("EVE %08X track %zu cue %zu: SCR %08X %s", fileKey(), track, cue,
                      result.opcode, result.reason.c_str());
     } else if (ref.type == 10) {
@@ -743,6 +1034,8 @@ void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
         // in its metadata, after 0x463890 delivers the OLI dialogue cue.
         // Both stocks use 0x7AC550's KUHC framing. The DLL registered the
         // same ai::Trigger executor with the class registry at library start.
+        // [I, T113] The engine/gamecode crossing is a registered callback with a fresh trigger per
+        // cue, and the dialogue stock is rebuilt with only its line key and duration.
         const auto data = file_->trackList.data();
         size_t pos = 0, size = 0;
         if (ref.type == 22 && cue < ref.cues.size()) {
@@ -779,6 +1072,12 @@ std::vector<EventVideoFrame> EventModifier::videoFrames() const {
             out.push_back({track.targetKey, track.videoTarget, track.fullScreen, videoPlayers_[i]->frame()});
     }
     return out;
+}
+
+void EventModifier::advance(f32 dt) {
+    zd_eventCueScale().applying = true;   // 0x770770: DAT_00DAD3B8 = 1
+    transport_.update(dt, applyCue_, stopTrack_);
+    zd_eventCueScale().applying = false;  // and 0 at its end
 }
 
 void EventModifier::apply(f32 dt) {
@@ -829,6 +1128,8 @@ std::unique_ptr<EventModifier> EventModifier::load(const big::Library& library, 
     if (data.size() < 0x1e) throw core::LoadError("EVE: short binding header");
     const u32 flags = core::readU32(data.data() + 0x16);
     if (flags & ~7u) throw core::LoadError("EVE: unknown binding header flags");
+    // [I, T112] The optional prefixes' sizes are fitted to the 250 shipped files; their own
+    // serializer isn't traced.
     const size_t countOffset = 0x1a + ((flags & 1) ? 44 : 0) + ((flags & 2) ? 88 : 0) + ((flags & 4) ? 176 : 0);
     if (countOffset + 4 > data.size()) throw core::LoadError("EVE: short binding count");
     const u32 count = core::readU32(data.data() + countOffset);

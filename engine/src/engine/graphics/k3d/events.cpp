@@ -301,6 +301,28 @@ std::optional<EventCameraValue> eventCameraValue(const res::Resource& list, cons
     return value;
 }
 
+zd_EventCueScale& zd_eventCueScale() {
+    static zd_EventCueScale scale;  // DAT_00DAD3B8, DAT_00DAD3BC
+    return scale;
+}
+
+std::optional<size_t> eventNextKey(const EventTrackRef& track, size_t cue) {
+    // 0x83E2F0 (positions) and 0x83FF60 (quaternions)
+    if (cue >= track.cues.size() || (track.cues[cue].flags & 0x12)) return std::nullopt;
+    if (cue + 2 >= track.cues.size()) return 0;
+    if (track.cues[cue + 1].flags & 2) return std::nullopt;
+    return cue + 1;
+}
+
+std::optional<size_t> eventCameraNextKey(const EventTrackRef& track, size_t cue) {
+    // 0x845900: index + 1 before the last active cue, else 0; held when this cue has 0x10 or
+    // that one 2
+    if (cue >= track.cues.size()) return std::nullopt;
+    const size_t next = cue + 2 < track.cues.size() ? cue + 1 : 0;
+    if ((track.cues[cue].flags & 0x10) || (track.cues[next].flags & 2)) return std::nullopt;
+    return next;
+}
+
 EventTransport::EventTransport(const EventTimeline& timeline) : timeline_(timeline), states_(timeline.tracks.size()) {
     reset();
 }
@@ -383,9 +405,10 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
             state.cueTime += step;
             left -= step;
             const EventCueRef& cue = track.cues[state.cueIndex];
+            const f32 fraction = state.cueDuration > 0 ? state.cueTime / state.cueDuration : 0.0f;
+            zd_eventCueScale().fraction = fraction;  // DAT_00DAD3BC
             if (!(cue.flags & 6) && (!(cue.flags & 8) || !(state.flags & 4))) {
-                if (apply) apply(i, state.cueIndex,
-                                 state.cueDuration > 0 ? state.cueTime / state.cueDuration : 0.0f);
+                if (apply) apply(i, state.cueIndex, fraction);
                 state.flags |= 4;
             }
             if (state.cueTime < state.cueDuration - 0.0001f) break;

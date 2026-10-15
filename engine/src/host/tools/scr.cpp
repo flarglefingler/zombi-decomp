@@ -2,9 +2,11 @@
 #include <algorithm>
 #include <array>
 #include <bit>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <limits>
 #include <string>
 
 #include "big/archive.h"
@@ -22,6 +24,8 @@
 #include "scr/runtime.h"
 #include "str/system.h"
 #include "str/layout.h"
+#include "obj/natives.h"
+#include "k3d/events.h"
 #include "wor/objects.h"
 #include "wor/world.h"
 
@@ -231,6 +235,59 @@ int vmCheck() {
                      nativeResult.status, bits, nativeResult.reason.c_str());
         return 1;
     }
+    // 0x700120's narrow literal is a pointer: a four-byte copy of it (affect4 here, popproc in
+    // the LD_ procedures) still names the method
+    nativeProbe.seen = false;
+    scr::Evaluator pointerEvaluator(structVars, nullptr, nullptr, &nativeProbe);
+    const u32 pointerStream[] = {
+        0x0BBA0000, 0, 0x00170000, 2, 0x74736554, 0, 0x09F60000,  // local0 = "Test"
+        0x0BBA0000, 1, 0x1BE80000,            // reset stock
+        0x0BBA0000, 0,                         // the copied pointer
+        0x0BBA0000, 1,                         // stock address
+        0x00190000, 0x60006592, 0x080C0000, // ultraobj
+        0x1C050000,                            // SCR_CallAINativeOperation
+        0,
+    };
+    const scr::EvalResult pointerResult = pointerEvaluator.run(pointerStream);
+    if (pointerResult.status != scr::EvalResult::Returned || !nativeProbe.seen ||
+        pointerEvaluator.stackScalar() != std::optional<u32>(23))
+        throw std::runtime_error("SCR narrow string pointer copy check failed: " + pointerResult.reason);
+    // cint (0x6F48E0) keeps _ftol2's low 32 bits: 3e9 -> 3000000000, -2.7 -> -2, NaN -> 0
+    for (const auto& [input, expected] : {std::pair<f32, u32>{3.0e9f, 3000000000u},
+                                          {-2.7f, u32(-2)},
+                                          {std::numeric_limits<f32>::quiet_NaN(), 0u}}) {
+        scr::Evaluator cintEvaluator(variables);
+        const u32 cintStream[] = {0x0BBA0000, 0, 0x00150000, std::bit_cast<u32>(input),
+                                  0x081E0000, 0x09F60000, 0};
+        const scr::EvalResult cintResult = cintEvaluator.run(cintStream);
+        u32 cintValue = 0;
+        std::memcpy(&cintValue, cintEvaluator.locals().data(), 4);
+        if (cintResult.status != scr::EvalResult::Returned || cintValue != expected)
+            throw std::runtime_error("SCR cint _ftol2 check failed: " + std::to_string(cintValue));
+    }
+    // 0x6F7630 reads the variables of the ultramdf-selected SCR modifier, then the selection
+    // returns to the running one (+0x24014)
+    struct GlobalsProbe final : scr::NativeHost {
+        std::vector<u8> other = std::vector<u8>(8, 0);
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        std::optional<u32> scriptModifierMe() override { return 2; }
+        std::vector<u8>* scriptGlobals(u32 modifier) override { return modifier == 4 ? &other : nullptr; }
+    } globalsProbe;
+    scr::Variables ownGlobals;
+    ownGlobals.bufferSize = 8;
+    scr::Evaluator globalsEvaluator(variables, &ownGlobals, nullptr, &globalsProbe);
+    const u32 globalsStream[] = {
+        0x00190000, 4, 0x080D0000,                                 // ultramdf(another SCR)
+        0x0C1E0000, 4, 4, 0x00140000, 0x31, 0x09F60000,             // its global[4] = 0x31
+        0x0C1E0000, 4, 4, 0x00140000, 0x32, 0x09F60000,             // me's global[4] = 0x32
+        0,
+    };
+    const scr::EvalResult globalsResult = globalsEvaluator.run(globalsStream);
+    u32 otherValue = 0, ownValue = 0;
+    std::memcpy(&otherValue, globalsProbe.other.data() + 4, 4);
+    std::memcpy(&ownValue, globalsEvaluator.globals().data() + 4, 4);
+    if (globalsResult.status != scr::EvalResult::Returned || otherValue != 0x31 || ownValue != 0x32)
+        throw std::runtime_error("SCR selected-modifier global check failed: " + globalsResult.reason);
     struct ModifierProbe final : scr::NativeHost {
         bool found = false, set = false;
         i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
@@ -548,8 +605,8 @@ int vmCheck() {
             resurrected = object == 0x12345678;
             return resurrected;
         }
-        bool objectRotateLocal(u32 object, u32 axis, f32 angle) override {
-            rotated = object == 0x12345678 && axis == 1 && angle == 0.25f;
+        bool objectRotateLocal(u32 object, std::array<f32, 3> angles) override {
+            rotated = object == 0x12345678 && angles == std::array<f32, 3>{0.0f, 0.5f, 0.0f};
             return rotated;
         }
         bool cameraFocalSet(i32 view, f32 value) override {
@@ -558,7 +615,6 @@ int vmCheck() {
         }
     } eventProbe;
     scr::Evaluator eventEvaluator(variables, nullptr, nullptr, &eventProbe);
-    eventEvaluator.setEventCueFraction(0.5f);
     const u32 eventStream[] = {
         0x00190000, 0x12345678, 0x080C0000, 0x1BEFFFFF,
         0x00190000, 0x12345678, 0x080C0000,
@@ -569,7 +625,52 @@ int vmCheck() {
     if (eventResult.status != scr::EvalResult::Returned || !eventProbe.resurrected ||
         !eventProbe.rotated || !eventProbe.focal)
         throw std::runtime_error("EVE script opcode bridge check failed: " + eventResult.reason);
-    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23\n");
+    // 0x6CDDC0 returns status 3 when the frame's own object asks for its destruction; 0x6F46C0
+    // hands it up from the procedure and 0x638EC0 ends the tick: neither the procedure's nor
+    // the rule's next words run, nor the rule after it, and the rule restarts from its start.
+    struct DestroyProbe final : scr::NativeHost {
+        u32 destroyed = 0;
+        i32 callAINative(u32, std::string_view, std::span<u8>) override { return -1; }
+        bool objectDestroyRequest(u32 object) override { destroyed = object; return true; }
+    } destroyProbe;
+    scr::Program destroyProgram;
+    destroyProgram.globals.bufferSize = 8;
+    destroyProgram.globals.initial.assign(8, 0);
+    destroyProgram.libraries.emplace_back();
+    scr::Procedure destroyMe;
+    destroyMe.name = "Destroy";
+    destroyMe.nodes = {
+        0x00190000, 0x12345678, 0x080C0000,           // ultraobj(me)
+        0x19D2FFFF,                                   // OBJ_DestroyRequest: status 3
+        0x0C1E0000, 0, 4, 0x00140000, 9, 0x09F60000,  // global[0] = 9, never reached
+        0x08160000,
+    };
+    destroyProgram.libraries.back().second.procedures.push_back(std::move(destroyMe));
+    destroyProgram.rules.emplace_back();
+    scr::Rule laterRule;
+    laterRule.name = "Later";  // file order 0: runs after "Destroyer" (0x639A40)
+    laterRule.sectionApply = 0xFFFF;
+    laterRule.execution = {0x0C1E0000, 0, 4, 0x00140000, 7, 0x09F60000, 0};
+    scr::Rule destroyer;
+    destroyer.name = "Destroyer";
+    destroyer.sectionApply = 0xFFFF;
+    destroyer.execution = {
+        0x08230000, 0x08220000, 0xFFFFFFFF, 2, 0x74736544, 0x00796F72,  // call "Destroy"
+        0x0C1E0000, 4, 4, 0x00140000, 5, 0x09F60000,                   // global[4] = 5
+        0,
+    };
+    destroyProgram.rules.back().second.rules = {std::move(laterRule), std::move(destroyer)};
+    scr::Runtime destroyRuntime(destroyProgram, &destroyProbe, 0x12345678);
+    const scr::TickResult destroyTick = destroyRuntime.tick(1.0f / 60.0f);
+    u32 laterValue = 0, callerValue = 0;
+    std::memcpy(&laterValue, destroyRuntime.globals().data(), 4);
+    std::memcpy(&callerValue, destroyRuntime.globals().data() + 4, 4);
+    const auto& destroyStates = destroyRuntime.rules().entries();
+    if (!destroyTick.ok() || !destroyTick.aborted() || destroyProbe.destroyed != 0x12345678 ||
+        laterValue || callerValue || destroyStates[1].resumeWord != 0 || !(destroyStates[1].flags & 1u))
+        throw std::runtime_error("SCR OBJ_DestroyRequest status 3 check failed: " +
+                                 destroyTick.evaluation.reason);
+    std::printf("SCR VM scalar/wait/branch/vector/global/field/copy/switch/call/native check: 1.25, 0.5 s, 2, 3/6/9, array[3]=7, field=7, copy=140, switch=9, cast=-3, constructed=2/4/6, call=42, return=17, byref=31, wait-return=77/83, native=23, string pointer copy=23, cint=3000000000/-2/0, selected globals=0x31/0x32, own destroy=status 3\n");
     return 0;
 }
 
@@ -577,8 +678,9 @@ int vmCheck() {
 
 int main(int argc, char** argv) {
     if (argc == 2 && std::string(argv[1]) == "--vm-check") return vmCheck();
+    if (argc == 3 && std::string(argv[2]) == "--vm-check") return vmCheck();  // the Data dir unused
     if (argc != 3 || std::string(argv[2]) != "--check") {
-        std::fprintf(stderr, "usage: zd_scr <Data dir> --check\n");
+        std::fprintf(stderr, "usage: zd_scr [<Data dir>] --vm-check | zd_scr <Data dir> --check\n");
         return 2;
     }
     try {
@@ -638,6 +740,29 @@ int main(int argc, char** argv) {
         if (previousCount || !world.sectorInactive(firstSector.index))
             throw std::runtime_error("SCR sector did not lower after leaving it");
         if (!world.load(0x60006592u)) throw std::runtime_error("SCR native probe object did not load");
+        {
+            // OBJ_RotateLocal (0x6D1A00) and OBJ_RotateGlobal (0x6D1500) scale their angles by the
+            // event cue's fraction (DAT_00DAD3BC) while an event applies (DAT_00DAD3B8), and not
+            // otherwise: a quarter turn at fraction 0.5 turns by an eighth
+            obj::GameObject* turned = world.loadedObject(0x60006592u);
+            const core::Mat4 before = turned->matrix;
+            auto& scale = k3d::zd_eventCueScale();
+            scale = {true, 0.5f};
+            obj::OBJ_RotateLocal(turned, 0, 0, 1.5707964f);
+            const f32 eventCos = turned->matrix.at(0, 0) * before.at(0, 0) +
+                                 turned->matrix.at(1, 0) * before.at(1, 0) +
+                                 turned->matrix.at(2, 0) * before.at(2, 0);
+            turned->zd_MatrixSetM44(&before);
+            scale = {false, 0.5f};
+            obj::OBJ_RotateGlobal(turned, 0, 0, 1.5707964f);
+            const f32 plainCos = turned->matrix.at(0, 0) * before.at(0, 0) +
+                                 turned->matrix.at(1, 0) * before.at(1, 0) +
+                                 turned->matrix.at(2, 0) * before.at(2, 0);
+            turned->zd_MatrixSetM44(&before);
+            scale = {};
+            if (std::fabs(eventCos - 0.70710678f) > 1e-4f || std::fabs(plainCos) > 1e-4f)
+                throw std::runtime_error("OBJ rotation event cue scale check failed");
+        }
         scr::WorldNativeHost native(world);
         if (!world.load(0x95D00CCFu)) throw std::runtime_error("EFF sniper object did not load");
         const auto effectHandle = native.objectModifierGet(0x95D00CCFu, k3d::kComponentEffect, 0);

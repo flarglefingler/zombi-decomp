@@ -2,6 +2,7 @@
 
 #include <array>
 #include <deque>
+#include <map>
 #include <optional>
 #include <span>
 #include <string>
@@ -80,6 +81,11 @@ public:
         (void)type; (void)id; return std::nullopt;
     }
     virtual std::optional<u32> scriptModifierMe() { return std::nullopt; }
+    // 0x6F7630/0x6F7970 address the live variables (+0x104) of the selected SCR modifier,
+    // normally the running one; another's for a handle that names one
+    virtual std::vector<u8>* scriptGlobals(u32 modifier) {
+        (void)modifier; return nullptr;
+    }
     virtual std::optional<u32> worldScriptModifierGet(u32 script, u32 type, i32 index) {
         (void)script; (void)type; (void)index; return std::nullopt;
     }
@@ -92,11 +98,12 @@ public:
     virtual bool objectControlRenderSet(u32 object, bool on) {
         (void)object; (void)on; return false;
     }
-    virtual bool objectRotateGlobalZ(u32 object, f32 angle) {
-        (void)object; (void)angle; return false;
+    // OBJ_RotateGlobal (0x6D1500) and OBJ_RotateLocal (0x6D1A00): X, Y, Z in radians
+    virtual bool objectRotateGlobal(u32 object, std::array<f32, 3> angles) {
+        (void)object; (void)angles; return false;
     }
-    virtual bool objectRotateLocal(u32 object, u32 axis, f32 angle) {
-        (void)object; (void)axis; (void)angle; return false;
+    virtual bool objectRotateLocal(u32 object, std::array<f32, 3> angles) {
+        (void)object; (void)angles; return false;
     }
     virtual bool objectRejoin(u32 object, u32 target, bool orient) {
         (void)object; (void)target; (void)orient; return false;
@@ -213,8 +220,12 @@ public:
     virtual void changeCurrentTrack(u32 functionKey) = 0;
 };
 
+// The handlers' statuses that end a stream (0x63A5F0 runs handlers until one returns a value
+// 0..6): Returned is 2 (0x6FB360, 0x6FB380), Waiting 1 (0x6FCE50, 0x6FA660) and Aborted 3, the
+// executing object destroyed (0x6CDDC0), on which 0x6F46C0 returns from every procedure and
+// 0x638EC0 ends the frame's tick. Unsupported and Invalid are the host's explicit stops.
 struct EvalResult {
-    enum Status { Returned, Waiting, Unsupported, Invalid } status = Returned;
+    enum Status { Returned, Waiting, Unsupported, Invalid, Aborted } status = Returned;
     size_t nextWord = 0;
     f32 waitSeconds = 0;
     u32 opcode = 0;
@@ -234,7 +245,6 @@ public:
     std::optional<u32> stackScalar() const;
     void clearExpressionStack();
     void setFrameDt(f32 dt) { frameDt_ = dt; }
-    void setEventCueFraction(f32 fraction) { eventCueFraction_ = fraction; }
 
 private:
     struct Address { u8* bytes = nullptr; size_t size = 0; bool writable = true; };
@@ -245,12 +255,18 @@ private:
     void pushCopy(Address source, size_t size);
     std::array<f32, 3> vector(Address a) const;
     std::u16string wideString(Address a) const;
-    u32 widePointer(const u8* bytes, size_t size, std::optional<i32> strIndex = {});
+    std::string_view narrowString(Address a) const;
+    u32 stringPointer(const u8* bytes, size_t size, bool wide, std::optional<i32> strIndex = {});
     void storeVector(Address a, std::array<f32, 3> value);
     void push(Address a);
     Address pop();
     Address variable(u32 index);
-    Address global(u32 position, u32 size);
+    Address global(u32 modifier, u32 position, u32 size);
+    // The SCR frame's "me" modifier (+0x24014): the running SCR modifier (0x639550), none for an
+    // event's script (0x839450). The ultramdf selection (+0x24010) starts there and returns there
+    // after each native that consumes it.
+    u32 me() const;
+    u32 takeModifier();
 
     const Variables* localDefs_;
     const Program* program_;
@@ -265,12 +281,14 @@ private:
     // deque keeps previously pushed addresses stable while later expressions run.
     std::deque<std::array<u32, 3>> temporary_;
     std::deque<std::vector<u8>> bulkTemporary_;
-    struct WideRef { const u8* bytes = nullptr; size_t size = 0;
-                     std::optional<i32> strIndex; };
-    std::unordered_map<u32, WideRef> wideRefs_;
-    u32 nextWideRef_ = 0xE0000000u;
+    // [I, T108] The 32-bit tokens standing for the PC's string pointers: a literal's inline
+    // bytes (one token per literal, as its pointer is) or an STR slot's text
+    struct StringRef { const u8* bytes = nullptr; size_t size = 0; bool wide = false;
+                       std::optional<i32> strIndex; };
+    std::unordered_map<u32, StringRef> stringRefs_;
+    std::map<std::pair<const u8*, i32>, u32> stringTokens_;
+    u32 nextStringRef_ = 0xE0000000u;
     std::vector<Address> stack_;
-    f32 eventCueFraction_ = 1.0f;  // 0x770770 -> 0x791060 -> OBJ_RotateLocal (0x6D1A00)
     // [I, T108] The PC keeps procedure locals in one scratch buffer (0x6F5A90).
     // Preserve each host child frame when a nested call yields to the scheduler.
     struct SuspendedProcedure {
@@ -288,7 +306,7 @@ private:
     unsigned procedureDepth_ = 0;
     u32 currentObject_ = 0;
     u32 baseObject_ = 0;
-    u32 currentModifier_ = 0;
+    std::optional<u32> currentModifier_;  // ultramdf's selection; none is me()
     std::optional<size_t> metaResumeWord_;
     f32 frameDt_ = 0;
 };

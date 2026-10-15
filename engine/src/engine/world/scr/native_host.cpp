@@ -1,5 +1,7 @@
 #include "scr/native_host.h"
 
+#include "scr/modifier.h"
+
 #include <cstdlib>
 #include <cmath>
 #include <cstring>
@@ -26,7 +28,10 @@ namespace scr {
 namespace {
 
 // ZOMBI.exe 0x680C20, also the DLL's 0x1000B040. Use the engine's own copy of the hash so the
-// SCR dispatcher does not link to the gamecode reflection implementation.
+// SCR dispatcher does not link to the gamecode reflection implementation. Its width argument is
+// 0x20 from 0x6688B0 (0x668916 PUSH 0x20); per character the 64-bit h·61 (__allmul) is XORed with
+// MOVSX c − 0x20 sign-extended to 64 bits by CDQ (0x680C69..0x680C73), then h = low32(p ^ (p >> 32))
+// with the high word cleared and masked by (1 << 32) − 1.
 u32 methodHash(std::string_view name) {
     u32 hash = 0;
     for (const char c : name) {
@@ -272,6 +277,12 @@ std::optional<u32> WorldNativeHost::scriptModifierMe() {
                ? std::optional<u32>(handle(scriptModifier_)) : std::nullopt;
 }
 
+std::vector<u8>* WorldNativeHost::scriptGlobals(u32 id) {
+    // 0x6F7630's selected modifier read as an SCR modifier: its live variables
+    auto* script = dynamic_cast<scr::Modifier*>(modifier(id));
+    return script ? script->globals() : nullptr;
+}
+
 std::optional<u32> WorldNativeHost::worldScriptModifierGet(u32 script, u32 type, i32 index) {
     // 0x755780 checks bit 0x40 on its selected SCR world modifier, then
     // 0x6A2980 indexes that modifier's owning world by type and ordinal.
@@ -299,46 +310,17 @@ bool WorldNativeHost::objectControlRenderSet(u32 object, bool on) {
     return true;
 }
 
-bool WorldNativeHost::objectRotateGlobalZ(u32 object, f32 angle) {
+bool WorldNativeHost::objectRotateGlobal(u32 object, std::array<f32, 3> angles) {
     obj::GameObject* target = this->object(object);
     if (!target) return false;
-    // 0x6D1430 -> 0x6D14C0 -> 0x6D1500 -> 0x6D7C00 rotates the world X/Y
-    // coordinates of each basis vector; it leaves translation unchanged.
-    const f32 c = std::cos(angle), s = std::sin(angle);
-    core::Mat4 matrix = target->matrix;
-    for (int axis = 0; axis < 3; ++axis) {
-        const f32 x = matrix.at(0, axis), y = matrix.at(1, axis);
-        matrix.at(0, axis) = x * c - y * s;
-        matrix.at(1, axis) = x * s + y * c;
-    }
-    target->zd_MatrixSetM44(&matrix);
+    obj::OBJ_RotateGlobal(target, angles[0], angles[1], angles[2]);  // 0x6D1500
     return true;
 }
 
-bool WorldNativeHost::objectRotateLocal(u32 selected, u32 axis, f32 angle) {
+bool WorldNativeHost::objectRotateLocal(u32 selected, std::array<f32, 3> angles) {
     obj::GameObject* target = object(selected);
-    if (!target || axis > 2) return false;
-    // 0x6D1790/0x6D1930 -> 0x6D1A00 applies the rotation to the object's
-    // local basis. 0x6D7D30 mixes Y/Z for X, 0x6D7E60 X/Z for Y,
-    // and 0x6D7F90 X/Y for Z.
-    core::Mat4 matrix = target->matrix;
-    const f32 c = std::cos(angle), s = std::sin(angle);
-    if (axis == 1) {
-        for (int row = 0; row < 3; ++row) {
-            const f32 first = matrix.at(row, 0), second = matrix.at(row, 2);
-            matrix.at(row, 0) = first * c - second * s;
-            matrix.at(row, 2) = second * c + first * s;
-        }
-        target->zd_MatrixSetM44(&matrix);
-        return true;
-    }
-    const int a = axis == 0 ? 1 : 0, b = axis == 0 ? 2 : 1;
-    for (int row = 0; row < 3; ++row) {
-        const f32 first = matrix.at(row, a), second = matrix.at(row, b);
-        matrix.at(row, a) = first * c + second * s;
-        matrix.at(row, b) = second * c - first * s;
-    }
-    target->zd_MatrixSetM44(&matrix);
+    if (!target) return false;
+    obj::OBJ_RotateLocal(target, angles[0], angles[1], angles[2]);  // 0x6D1A00
     return true;
 }
 

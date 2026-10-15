@@ -24,6 +24,8 @@ public:
 
     const Program& program() const { return program_; }
     const Runtime* runtime() const { return runtime_.get(); }
+    // Its live variables (+0x104), null before init
+    std::vector<u8>* globals() { return runtime_ ? &runtime_->globalsMutable() : nullptr; }
     const TickResult& lastResult() const { return lastResult_; }
 
 private:

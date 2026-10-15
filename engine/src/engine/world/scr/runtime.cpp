@@ -11,6 +11,8 @@ namespace {
 
 TickResult success() { return {{EvalResult::Returned, 0, 0, 0, {}}, {}}; }
 
+TickResult aborted() { return {{EvalResult::Aborted, 0, 0, 0, {}}, {}}; }
+
 TickResult failure(std::string context, std::string reason) {
     return {{EvalResult::Unsupported, 0, 0, 0, std::move(reason)}, std::move(context)};
 }
@@ -100,13 +102,16 @@ bool Runtime::empty(std::span<const u32> code) {
     return code.empty() || (code.size() == 1 && code[0] == 0);
 }
 
+// [I] 0x638EC0 also finishes a track's replaced function (old slot +0x98, PC +0xC0, wait +0xD4,
+// the frame's mode +0x2C 2 for it, 1 or 4 for the new one) when that function has flag bit 4
+// (+0x4A). Every shipped .efc's flags are 0, so the exit phase isn't modelled.
 TickResult Runtime::runTrack(size_t slot, f32 dt) {
     Track& track = tracks_[slot];
     if (!track.key) return success();
     advanceWait(track.wait, dt);
     if (track.wait > 0) return success();
     // 0x638EC0 retries slot switches in the same frame (status 5). A corrupt script cannot
-    // spin the host forever: report the loop rather than changing the output silently.
+    // spin the host forever: report the loop rather than changing the output silently [I, T143].
     for (unsigned changes = 0; changes < 16 && track.key; ++changes) {
         const u32 key = track.key;
         const ScriptFunction* script = function(key);
@@ -126,6 +131,7 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
             track.wait = 0;
             track.resumeWord = 0;
             track.evaluator.reset();
+            if (result.status == EvalResult::Aborted) return aborted();
             continue;
         }
         if (result.status == EvalResult::Waiting) {
@@ -135,6 +141,8 @@ TickResult Runtime::runTrack(size_t slot, f32 dt) {
             track.resumeWord = 0;
             track.evaluator->clearExpressionStack();
         }
+        // 0x638EC0 returns at status 3: the other tracks and the rules wait for the next frame.
+        if (result.status == EvalResult::Aborted) return aborted();
         return success();
     }
     if (!track.key) { track.evaluator.reset(); return success(); }
@@ -146,6 +154,12 @@ TickResult Runtime::gate(size_t index, std::span<const u32> code, const char* ph
     Evaluator& evaluator = *ruleEvaluators_[index];
     evaluator.clearExpressionStack();
     EvalResult result = evaluator.run(code);
+    // 0x639690 pops a gate's value whatever its status. Every shipped gate is empty, so a
+    // status-3 gate stops the modifier explicitly rather than reading an unknown value.
+    if (result.status == EvalResult::Aborted) {
+        result.status = EvalResult::Unsupported;
+        result.reason = "SCR gate ended with status 3";
+    }
     if (result.status != EvalResult::Returned)
         return {std::move(result), std::string("rule ") + rules_.entries()[index].rule->name + " " + phase};
     const auto scalar = evaluator.stackScalar();
@@ -222,6 +236,8 @@ TickResult Runtime::runRules(f32 dt) {
             state.resumeWord = 0;
             evaluator.clearExpressionStack();
         }
+        // 0x638EC0 returns at status 3, before the remaining rules and 0x6784A0.
+        if (result.status == EvalResult::Aborted) return aborted();
     }
     return success();
 }
@@ -230,7 +246,7 @@ TickResult Runtime::tick(f32 dt) {
     if (dt < 0) return failure("frame", "SCR frame delta is negative");
     for (size_t i = 0; i < tracks_.size(); ++i) {
         TickResult result = runTrack(i, dt);
-        if (!result.ok()) return result;
+        if (!result.ok() || result.aborted()) return result;
     }
     return runRules(dt);
 }

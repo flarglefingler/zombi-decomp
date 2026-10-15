@@ -8,8 +8,20 @@ game video belongs in this repository.
 
 The EXE's Bink call layer sets tracks 0–3 and opens a clip at `0x6AED50`, registers
 its Y, Cr, Cb and optional alpha frame buffers at `0x6AE270`, waits and advances
-frames at `0x6AF890` (full screen) or `0x6AFA10` (animated texture), pauses at
-`0x6AF270`, and closes at `0x6AE040`. The PC's `core/bink.fx` selection is `0x4B62B0`;
+frames at `0x6AF890` or `0x6AFA10` (with asynchronous decoding), pauses at
+`0x6AF270`, and closes at `0x6AE040`. Its "BinkLyN" thread (`0x6AF4A0`) runs a
+worker until it returns 0: `0x6AF890`, or `0x6AFA10` for a player with an
+asynchronous decode slot (`+0x44` not −1). Each `0x6AF890` pass calls `BinkSetWillLoop` with the play
+flags' bit `0x40` (`+0x2C`, given to `0x6AD7F0`/`0x6ADD70`) and `BinkDoFrame`; while
+`BinkShouldSkip` says it's late it skips the frame (`BinkNextFrame`,
+`BinkDoFrame`); it shows the frame, sleeps in `BinkWait` until the next frame's
+time, and then ends at the last frame (`FrameNum == Frames`) or calls
+`BinkNextFrame` for the next pass. `0x40` only lets Bink read on past the last
+frame: the full-screen worker still ends there. `bink::Player::update` runs those
+passes for the host clock's time, frames due by their stream timestamps and the
+last one ending at the clip's duration; `zd_bink --worker-check` (case
+`video_bink_worker`) plays the Ubisoft logo at 60 Hz with one half-second update,
+printing the frame number, the frames skipped and the finish. The PC's `core/bink.fx` selection is `0x4B62B0`;
 the `core/VideoPlayer.fx` techniques, including the vertically flipped
 versions, are loaded at `0x4B6D90`. The YCrCb conversion constants appear in the
 PC shader cache `Cache/fxlist_PC.fxl` and in those PC shader sources.
@@ -79,7 +91,8 @@ version 1, interpolation version 2, and linear type-1 channels, as read by
 `0x83AF50` does and applies the camera's position, degree rotation and focal
 via `0x845900`/`0x6FE7E0`/`0xB629A0`. `0x844ED0` supplies the identity base
 matrix for these zero-flag orders. The position (`0x83DD10`) reads three floats
-per key and linearly interpolates until its terminal key. Quaternion rotation
+per key and interpolates toward the key `0x83E2F0` picks (Key-to-key transitions
+below). Quaternion rotation
 (`0x83FBB0`) uses the shortest-arc slerp and normalisation at
 `0xBB5810`/`0xBB5AA0`, then the 3×3 from `0xBB5C90`. The scale order
 (`0x840630`) interpolates all nine matrix entries. With the shipped zero
@@ -99,10 +112,11 @@ track families and activation also remain before an ending can claim complete
 playback.
 
 A parent event's type-3 quaternion rotation track uses the same `0x83FBB0`
-as CINA: the cue's quaternion slerped toward the next (the final active cue's
-next wraps to cue zero) at the cue's fraction, a disabled cue (flag 2) doing
-nothing, set as the bound object's rotation with its position kept
-(`0x62FA40`; a child's local, `0x62F650`). Until 2026-10-14 the host applied
+as CINA: the cue's quaternion slerped toward the key `0x83FF60` picks (none
+when the cue holds, flag `0x10`; the final active cue's next wraps to cue
+zero; Key-to-key transitions below) at the cue's fraction, a disabled cue
+(flag 2) doing nothing, set as the bound object's rotation with its position
+kept (`0x62FA40`; a child's local, `0x62F650`). Until 2026-10-14 the host applied
 it only inside CINA: the bug-out bag cinematic's `CinePj_Survivor` kept its
 previous facing (behind the shutter instead of in front of John Doe), and the
 wake-up's and first survival's `CineCam_Rebirth` never turned (their tracks
@@ -122,7 +136,7 @@ track/cue flag and channel-kind distributions; the ending has one running
 type-12 camera track, three running type-23 nested tracks, and its 0x1100
 tracks are disabled by `0x770770`. The `video_outro_pose` text case captures
 the bound objects' transforms after one frame. The type-20 snapshot track
-(`0x843DF0`/`0x842CB0`) remains to be implemented; all three in the Bink
+(`0x843DF0`/`0x842CB0`, Snapshots below) is implemented; all three in the Bink
 event lists have flag `0x1100`, so `0x770770` skips them. The nested CINA
 position/rotation/scale orders now run; their visual comparison remains open.
 The same ending has a parent type-12 camera track with flag `0x100`; its two
@@ -133,6 +147,36 @@ The `video_outro_pose` change is exactly that camera: at frame 1 its position
 becomes (−215.8424, −127.2400, −20.8536) from track 11's first order, where
 the previous capture kept the `.obj` initial (−187.3324, −52.0429, 9.2962).
 An unknown serialized variant fails rather than scanning for a plausible header.
+
+**Key-to-key transitions (2026-10-14).** A position or quaternion cue moves toward
+the key its track's accessor picks (`0x83E2F0`, `0x83FF60`; `0x8409D0` for scale):
+none when the cue has flag `0x10` (it holds its value for its whole duration) or
+`2` (off), the next cue unless that one is off, and cue zero's value from the last
+cue before the terminal one. The fraction is the cue time over its duration (flag
+`0x100` eases it through `0x83CD40`); positions take the current value below
+`1e-7` and the next above `0.9999999`, quaternions below `0.0001` and above
+`0.9999` (`0x83FBB0`, slerp `0xBB57D0`). A position cue with flag `0x20` stores a
+spline before its value (type, control count, controls) and follows `0x858630`
+from its value to the next: type 2 is the cubic Bézier `a·(1−t)³ + c0·3t(1−t)² +
+c1·3t²(1−t) + b·t³`, type 1 the quadratic `a·(1−t)² + c0·2t(1−t) + b·t²`. The 202
+shipped spline cues (the rats', the Safe House sleep's, the zombie closet's and
+the nurse's RTCs) are of types 1 and 2 and end with the value the cue before them
+holds. A camera order (`0x845900`) holds when its cue has `0x10` or the next (cue
+zero after the last active one) has `2`. The Euler track (`0x83F8B0`) has no such
+test: it takes the next cue before the last active one, the current values below
+`0.0001` and the next's above `0.9999`, and between them each channel by its kind
+(`0x6FE7E0`: 1 linear, 2 held, 3 the cubic `0x6FE890` with the channel's two
+parameters, five shipped channels). All three transform tracks place their keys in a base (vt+`0x58`,
+`0x78B970`): the bound object's initial transform for track flag `0x400`, the
+event object's for `0x8000` (seven tracks of the shelter RTCs), else the identity
+(a cue's `0x8000`, a bone's or an object's transform, has no shipped use, T141).
+The cinematics' camera cuts are these holds: the rebirth wake-up's
+`CineCam_Rebirth` has a position track (type 2) and a quaternion track (type 3)
+keyed at frames 0, 50, 90 and 130, each key flagged `0x10`, so it holds four shots
+and cuts three times. 297 shipped tracks have hold keys. The parent lists' 24
+type-3 tracks run through the same `0x83FBB0` as CINA's (vtable `0xCA7910`
++`0x38`); the host had applied none of them. The `video_rebirth_camera_cuts` text
+case samples the wake-up's bound objects on both sides of each cut.
 
 The Bunker injection and evacuation lists use type-17 animation tracks.
 `0x841DB0` reads the 17-byte cue, and `0x841F30` evaluates its named `.trl`
@@ -457,6 +501,24 @@ Its type-20 cue names `CineCAM_mesh.obj` key `0x9CD01A56` and bone
 then copies position and rotation. Applying the offset to the destination
 instead pointed the camera into black. `video_front_end_idle_camera` records
 four settled frames: the sight vector changes while position stays fixed.
+
+**Snapshots.** A type-20 cue holds its source object's key, a bone hash (`0xFF`
+for the object itself) and `m_snapFlags`, then with flag 1 a 0x90-byte offset
+transform. `0x843DF0` runs `0x842CB0` for the bound object and sets its
+transform from the result (`0x62F880`). Without flag `0x20`, `0x842CB0` copies
+the bound object's transform block, then flag 4 takes the source's position,
+8 its rotation (`0x4B5EF0`, keeping the bound object's scale) and `0x10` its
+scale (`0x4B5C50`'s scale matrix through `0x62FD60`, which drops a scale within
+`0.0001` of the identity). With `0x20` on the current cue it interpolates per
+channel: the keys are the cues from the current one on that carry the
+channel's flag (the first such, then the next after the current cue), each
+sampled by the same snapshot; position is linear, rotation a slerp of the keys'
+quaternions (`0xBB53F0`, `0xBB5810`), scale a clamped linear blend of the scale
+matrices; a channel with one key holds it. Its search for the next keys stops
+once the next position and scale and the **first** rotation key are known
+(known-bugs.md #140), and a bone missing from the source's skeleton leaves the
+result unwritten for `0x843DF0` to set (#141). The 65 shipped snapshot cues use
+flags 4, `0xC` and `0xD` only: neither `0x10` nor `0x20` occurs.
 
 The shipped `SND_Mus_StartScreen($91D).skm` has three items: the menu
 loop, `Mus_Menu_8bit_V3` and credits. `0x101A16C0` calls `0x101AEB30`

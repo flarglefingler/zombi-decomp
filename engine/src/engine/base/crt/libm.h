@@ -24,4 +24,10 @@ f32 libm_sse2_acosf(f32 x);
 // __libm_sse2_atan2 (thunk 0xAA229E), in double as the CRT's: the joints' angles (0x916D50)
 f64 libm_sse2_atan2(f64 y, f64 x);
 
+// _ftol2 (0xAA23D6), the float-to-integer conversion the compiler calls for a cast: FISTP to 64
+// bits in the default round-to-nearest, adjusted by one toward zero, so the 64-bit truncation;
+// NaN, the infinities and |x| ≥ 2^63 give FISTP's integer indefinite 0x8000000000000000. The
+// callers keep EAX, the low 32 bits.
+i64 ftol2(f32 x);
+
 }  // namespace crt

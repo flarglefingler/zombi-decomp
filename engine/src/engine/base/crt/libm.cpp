@@ -7,6 +7,12 @@
 // nearbyint, fmod): no system libm call, so the results don't depend on the platform's.
 namespace crt {
 
+i64 ftol2(f32 x) {
+    // 0xAA23D6
+    if (!(std::fabs(x) < 9.2233720368547758e18f)) return std::numeric_limits<i64>::min();
+    return i64(std::trunc(f64(x)));
+}
+
 namespace {
 
 constexpr f64 kLn2Hi = 6.93147180369123816490e-01;  // the high bits of ln 2 (a multiple of it by an

@@ -73,6 +73,12 @@ void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father);
 zd_OBJ* OBJ_HieGetFather(zd_OBJ* object);
 void OBJ_HieResetFather(zd_OBJ* object);
 void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to);
+// The rotations in radians, X then Y then Z, each skipped at 0, scaled while an event modifier
+// applies its tracks (k3d::zd_eventCueScale): about the object's own axes (1135, 0x6D1A00; the
+// SCR's OBJ_RotateLocalX/Y/Z 0x6D1820/0x6D18F0/0x6D19C0 give one angle), or the axes of its space,
+// the world's or its father's (1131, 0x6D1500; OBJ_RotateGlobalZ 0x6D14C0)
+void OBJ_RotateLocal(zd_OBJ* object, f32 x, f32 y, f32 z);
+void OBJ_RotateGlobal(zd_OBJ* object, f32 x, f32 y, f32 z);
 
 // A modifier's parameters: the key the modifier's class answers is param | index << 16.
 f32 MDF_Getf(zd_MDF* modifier, i64 param, i64 index);                 // 0x753020 -> vt+0x8C
