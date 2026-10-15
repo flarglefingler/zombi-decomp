@@ -163,6 +163,7 @@ public:
     // +0xE7A: a previous survivor's zombie (0x102373B0 sets it, real or fake), which the scanner
     // names and tags as such (0x101DA670, 0x101D5BD0, 0x101DAB00)
     bool playerZombie() const { return playerZombie_; }
+    bool deadStance() const { return deadStance_; }  // +0xE8A
     // The virucide (bunny_actor_virucide.cpp): 0x100974D0, it carries it (+0xEB0)
     bool virucide() const { return virucide_; }
     // 0x10097840: once a local player's actor has an inventory (then +0xEE0 set), a plain zombie

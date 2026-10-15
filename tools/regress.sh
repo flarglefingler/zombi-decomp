@@ -592,6 +592,11 @@ TEXTS=(
   # the pad raised and lowered with the sounds: the scanner's loop, and no landing once the actor's first-person
   # puppet is back (0x100DB340 reads the actor's puppet of kind 0, the third-person one while it's swapped in)
   "scanner_lowered_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;90~c;90~. --every 6000 --scanner --sound"
+  # the scanner's HUD on an analysed container and zombie (0x101D9960, 0x101DA670, 0x101DA1B0): the subway's
+  # locker ("Rack") at level 3, its contents' line "Key Card"; the virucide carrier "Infected (Virucide Positive)"
+  # with its loot's line
+  "scanner_container_hud|zd_player --wog M01M02_SafeHouseRoomSASS --teleport 0.5,4.318,-20.2,60.932,-90 --drc-level 2,10 --drc-level 3,80 --input 60~.;40~c;30~c~0,10;60~c --every 6000 --scanner --hud"
+  "scanner_virucide_hud|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;30~. --every 6000 --scanner --hud"
   "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)

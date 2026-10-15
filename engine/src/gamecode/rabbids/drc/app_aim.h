@@ -47,9 +47,12 @@ public:
     // m_matchupScannerInventory entry pairs it with (0x101D56A0) and that one's name (0x101DB050);
     // else "UNKNOWN SCANNED ITEM !!!"
     std::string itemName(i32 type, bool matchup) const;
-    // 0x101DB050 (without its own matchup): a scanner pickable type's name, its m_scannedEntities
-    // entry's rank in the text bank; else "UNKNOWN SCANNED ENTITY !!!"
-    std::string entityName(i32 type) const;
+    // 0x101DB050: a scanner pickable type's name, its m_scannedEntities entry's rank in the text bank;
+    // else, when asked, the item its m_matchupScannerInventory entry pairs it with (0x101D5E80) and
+    // that one's name (0x101DACA0 without its matchup); else "UNKNOWN SCANNED ENTITY !!!"
+    std::string entityName(i32 type, bool matchup = false) const;
+    // 0x101D56F0: an inventory item's line icon on the scanner's HUD
+    static i32 itemIcon(i32 item);
     // 0x101DB0E0: an entry of the menus' text bank (the players list's m_LocalizationMenuBank: file
     // `bank`, entry `rank`, sub-entry 0)
     static std::string text(i32 bank, i32 rank);
@@ -170,6 +173,18 @@ private:
     void textsLoad();
     // 0x101DAB00 -> 0x101D5F30: the HUD's icon of a target (its type and variant)
     i32 iconOf(const Target& t, i32 count);
+    // 0x101DA670 (rabbids/drc/app_aim_scanner_hud.cpp): a target's name, details, contents' count and
+    // line icon (a zombie's and a container's contents: their `index`th entry, −1 the first five)
+    void targetInfo(const Target& t, std::string* name, std::string* details, i32* count, i32 index, i32* lineIcon);
+    // 0x101DA1B0: a known zombie's or container's contents on the info lines
+    void contentsShow(const Target& t, i32 count);
+    // 0x101D5E80: the inventory item a scanner type's matchup names; 0x101DA610: a blocker's
+    // m_scannedBlockers entry (its unblocker and help text's rank)
+    bool matchupItem(i32 type, i32* item) const;
+    bool blockerHelp(i32 type, i32* unblocker, i32* helpRank) const;
+    // 0x101DAD30: a message's code line (DAT_1037FD68, kept between calls)
+    std::string messageCode(const ScannerPickable& p);
+    std::string messageCode_;
 
     i32 currentType_ = 0;             // +0xD8: 1 sniper, 2 binocular, 3 scanner
     // 0x101D8090 (the activation's, the opening's and each shown frame's; the sniper's, and the

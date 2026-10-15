@@ -44,6 +44,11 @@ public:
     void zd_Update(f32 dt) override;
 
     i32 type() const { return type_; }    // m_type (+0x30)
+    // The scanner's HUD writes it (0x101DA670: a container's type by its m_lootType, else its own)
+    void typeSet(i32 type) { type_ = type; }
+    i32 messageLdType() const { return messageLdType_; }  // +0x34 m_messageLdType
+    i32 code() const { return code_; }                    // +0x3C m_Code
+    bool mask(int i) const { return masks_[i]; }           // +0x48..+0x4B m_Mask_1000 .. m_Mask_0001
     i32 state() const { return state_; }  // +0xC8
     // 0x101E0800: the state; with `record`, for a CCTV hub or a blocker (types 0xC, 0xD and
     // 0x101DA430's) in state 0, 2, 4 or 5, the save's scanner record (0x101C0160: [I] not mirrored,

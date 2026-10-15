@@ -353,15 +353,21 @@ std::string APPAim::itemName(i32 type, bool matchup) const {
         // 0x101D56A0: the first matchup of the item type, its scanner pickable type's name (0x101DB050
         // without its own matchup)
         for (const Matchup& m : matchups_)
-            if (m.inventoryItemType == type) return entityName(m.scannerPickableType);
+            if (m.inventoryItemType == type) return entityName(m.scannerPickableType, false);
     }
     return "UNKNOWN SCANNED ITEM !!!";
 }
 
-std::string APPAim::entityName(i32 type) const {
-    // 0x101DB050 (its second argument 0)
+std::string APPAim::entityName(i32 type, bool matchup) const {
+    // 0x101DB050: the first entry of the type
     for (const Entry& e : entities_)
         if (e.type == type) return text(0, e.rank);
+    if (matchup) {
+        // 0x101D5E80: the first matchup of the scanner type, its item's name (0x101DACA0 without its
+        // own matchup)
+        i32 item = -1;
+        if (matchupItem(type, &item)) return itemName(item, false);
+    }
     return "UNKNOWN SCANNED ENTITY !!!";
 }
 
