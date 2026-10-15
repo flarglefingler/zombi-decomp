@@ -186,6 +186,24 @@ void eventHex(const big::Library& lib, std::string_view name, int typeFilter = -
     }
 }
 
+// The full-screen worker's frames (0x6AF890) at a host clock: 1/60 s steps, one late update of
+// half a second (frames skipped), then 1/60 s steps until the last frame's time ends the clip
+void workerCheck(const big::Library& lib, std::string_view name) {
+    const u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("clip not found: " + std::string(name));
+    bink::Player player(lib, key, nullptr, 0x40);
+    std::cout << name << " update 0 frame " << player.frameNumber() << " willLoop " << player.willLoop() << '\n';
+    for (int update = 1; update <= 100000 && !player.finished(); ++update) {
+        const bool changed = player.update(update == 30 ? 0.5 : 1.0 / 60.0);
+        if (update <= 3 || update >= 29 && update <= 31 || player.finished())
+            std::cout << name << " update " << update << " frame " << player.frameNumber()
+                      << " changed " << changed << " skipped " << player.skipped()
+                      << " time " << std::fixed << std::setprecision(4) << player.time()
+                      << std::defaultfloat << (player.finished() ? " finished" : "") << '\n';
+    }
+    if (!player.finished()) throw std::runtime_error("clip did not finish");
+}
+
 void startupCheck(const big::Library& lib) {
     bink::Startup startup(lib);
     auto name = [](bink::Startup::Phase phase) {
@@ -596,7 +614,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 5) {
-            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check]\n";
+            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --worker-check clip.bik]\n";
         return 2;
     }
     try {
@@ -617,6 +635,8 @@ int main(int argc, char** argv) {
             allScriptCues(lib);
         } else if (argc == 3 && std::string_view(argv[2]) == "--audio-audit") {
             audioAudit(lib);
+        } else if (argc == 4 && std::string_view(argv[2]) == "--worker-check") {
+            workerCheck(lib, argv[3]);
         } else if (argc == 3 && std::string_view(argv[2]) == "--startup-check") {
             startupCheck(lib);
         } else if (argc == 4 && std::string_view(argv[2]) == "--tracks") {

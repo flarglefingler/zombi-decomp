@@ -487,6 +487,9 @@ TEXTS=(
   "sound_propagation_door_closed|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
   "sound_propagation_door_open|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
   "video_decode|zd_bink"
+  # The full-screen Bink worker (0x6AF890) at a 60 Hz clock: one late update skips frames, the last
+  # frame's time ends the clip
+  "video_bink_worker|zd_bink --worker-check LOGO_UBI_ZOMBIU.bik"
   "video_front_end_boot|zd_player --front-end-probe"
   "video_front_end_skip|zd_player --front-end-skip-probe"
   "video_front_end_start_music|zd_player --front-end-probe --front-end-frames 55 --sound"

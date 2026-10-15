@@ -8,8 +8,20 @@ game video belongs in this repository.
 
 The EXE's Bink call layer sets tracks 0–3 and opens a clip at `0x6AED50`, registers
 its Y, Cr, Cb and optional alpha frame buffers at `0x6AE270`, waits and advances
-frames at `0x6AF890` (full screen) or `0x6AFA10` (animated texture), pauses at
-`0x6AF270`, and closes at `0x6AE040`. The PC's `core/bink.fx` selection is `0x4B62B0`;
+frames at `0x6AF890` or `0x6AFA10` (with asynchronous decoding), pauses at
+`0x6AF270`, and closes at `0x6AE040`. Its "BinkLyN" thread (`0x6AF4A0`) runs a
+worker until it returns 0: `0x6AF890`, or `0x6AFA10` for a player with an
+asynchronous decode slot (`+0x44` not −1). Each `0x6AF890` pass calls `BinkSetWillLoop` with the play
+flags' bit `0x40` (`+0x2C`, given to `0x6AD7F0`/`0x6ADD70`) and `BinkDoFrame`; while
+`BinkShouldSkip` says it's late it skips the frame (`BinkNextFrame`,
+`BinkDoFrame`); it shows the frame, sleeps in `BinkWait` until the next frame's
+time, and then ends at the last frame (`FrameNum == Frames`) or calls
+`BinkNextFrame` for the next pass. `0x40` only lets Bink read on past the last
+frame: the full-screen worker still ends there. `bink::Player::update` runs those
+passes for the host clock's time, frames due by their stream timestamps and the
+last one ending at the clip's duration; `zd_bink --worker-check` (case
+`video_bink_worker`) plays the Ubisoft logo at 60 Hz with one half-second update,
+printing the frame number, the frames skipped and the finish. The PC's `core/bink.fx` selection is `0x4B62B0`;
 the `core/VideoPlayer.fx` techniques, including the vertically flipped
 versions, are loaded at `0x4B6D90`. The YCrCb conversion constants appear in the
 PC shader cache `Cache/fxlist_PC.fxl` and in those PC shader sources.
