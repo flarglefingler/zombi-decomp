@@ -54,4 +54,13 @@ void DRCManager::minimapActiveSet(bool on) {
     if (CAM_BaseCamera* own = minimapCamera()) player_->cameraSet(1, own);
 }
 
+void DRCManager::minimapManagerUpdate() {
+    // 0x101CF790 on the minimap's instance (+0x188, from the switch's loop over the present entries):
+    // on (+0xA4), its type 0xB takes the first branch whatever the group-one and VIP tests, and with
+    // its game player (+0x98: the base's on (0x101CF350) took the game player 0 there, the manager's
+    // +0x5BC) the GamePad screen off (0x101CF87D: 0x1019A8E0(0)). (Its +0xCC and +0xA8 count only.)
+    if (!entries_[kMiniMap].on() || !player_) return;
+    player_->drcDisplaySet(false);
+}
+
 }  // namespace rabbids

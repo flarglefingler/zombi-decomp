@@ -423,8 +423,15 @@ void DRCManager::switchUpdate(f32 dt) {
             if (e.group == 1 && !groupOneOff_) groupOneStart(i);
         }
     }
-    for (zd_Entry& e : entries_) {
-        if (!e.present || !e.app) continue;
+    for (i32 i = 0; i < kTypes; i++) {
+        zd_Entry& e = entries_[size_t(i)];
+        if (!e.present) continue;
+        if (!e.app) {
+            // An application not mirrored: of 0x101CF790 the minimap's part. [I] Its vt+0x1C and
+            // the other stand-ins' (the sniper's, 7; 10) parts aren't run (docs/deviations.md T77)
+            if (i == kMiniMap) minimapManagerUpdate();
+            continue;
+        }
         e.app->managerUpdate(dt);  // 0x101CF790
         e.app->zd_Update(dt);      // vt+0x1C
     }

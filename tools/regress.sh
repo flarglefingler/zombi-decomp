@@ -349,6 +349,10 @@ TEXTS=(
   # mashing (application 30, mode 4), filled by E pressed again and again (retail's, plan.md check 17; clicks in its
   # area fill it too, the render below); the gauge's top, the wait, the success: the planks off, the door opens
   "player_barricade_remove|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --interact --drc --sound --hud"
+  # the same removal with the mouse moved while the mashing lets it go (the pointer's "+" shown): once the mashing
+  # closes the minimap is back and its manager part (0x101CF790, type 0xB) turns the GamePad screen off the next
+  # frame, so views 2 and 3 (and the "+" on view 3) leave the TV with the mouse held again
+  "player_barricade_remove_display|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;6~Q;150~.;3~pointer=0.45,0.5~2,1;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;100~pointer=0.5,0.5~1,1;200~. --every 6000 --drc --displays --mouse"
   "zombie_door_bash_barricaded|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --give-item 511,1 --give-item 519,1 --input 60~.;6~Q;4200~. --every 600 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
   "zombie_crawl_vent|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00"
   "zombie_crawl_shin|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100,150,1,1,3,1,1 --input 900~. --every 30 --melee --gore"
