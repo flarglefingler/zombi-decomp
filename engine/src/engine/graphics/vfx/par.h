@@ -38,6 +38,10 @@ struct ParticleElement {
 };
 
 struct ParticleSystemDef {
+    // The modifier header's mu32_Flags (+0xC): bit 0 the file's apply, bit 2 its render, which the
+    // modifier's init takes (0x759960 -> 0x63EBC0). 741 of the 763 files have both; the 17 explosive
+    // barrels' BarrelOnFire systems and VFX_Camera_Water_OnLens neither, four render without apply
+    u32 modifierFlags = 0;
     std::vector<ParticleElement> elements;  // empty sub-system slots are dropped
     u32 slotCount = 0;          // the sub-system slots, empty ones included (the modifier's +0x198)
     u8 zList = 0;               // u8_ZList (3..7)

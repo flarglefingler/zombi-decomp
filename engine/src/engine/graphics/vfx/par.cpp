@@ -11,11 +11,12 @@ ParticleSystemDef parseParticleSystem(const res::Resource& resource) {
     res::Reader r(resource.data());
     if (r.readU32() != 0xC0DEC0DE) throw core::LoadError("particle system without 0xC0DEC0DE header");
     r.readU16();  // mu16_MDF_Version
-    r.readU32();  // mu32_Flags
+    const u32 modifierFlags = r.readU32();  // mu32_Flags
     r.readU16();  // u16Type (10)
     r.readU16();  // mu16_ID
     r.readU32();  // reference slot
     ParticleSystemDef def;
+    def.modifierFlags = modifierFlags;
     const u32 count = r.readU32();
     if (count > 128) throw core::LoadError(core::format("%u sub-systems", count));
     def.slotCount = count;
