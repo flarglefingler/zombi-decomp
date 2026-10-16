@@ -317,6 +317,8 @@ void Renderer::Impl::recordLight(const k3d::SceneLight& sl, const k3d::Light& l)
     lightRenderMask.resize(lights.size(), 0);
     lightMaskOf.resize(lights.size(), 0);
     lightSectors.resize(lights.size());
+    lightViewports.resize(lights.size(), kItemViewports);
+    lightViewports.back() = l.viewportVisibility;  // 0x505910: +0x1C = +0x88
     lightRenderMask.back() = l.editableRenderMask;
     lightMaskOf.back() = l.lightMask;
     lightSectors.back() = sl.sectors;
@@ -444,6 +446,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     lightMaskOf.clear();
     lightBounds.clear();
     lightSectors.clear();
+    lightViewports.clear();
     lightObjects.clear();
     lightSources.clear();
     shaftJobs.clear();
@@ -486,6 +489,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     lightRadius.resize(lights.size(), 0.0f);
     lightBounds.resize(lights.size());
     lightSectors.resize(lights.size());
+    lightViewports.resize(lights.size(), kItemViewports);
     if (!lights.empty()) {
         lightBuffer = [device newBufferWithBytes:lights.data()
                                           length:lights.size() * sizeof(GpuLight)
@@ -519,6 +523,7 @@ void Renderer::Impl::collectLightItems() {
     lightMaskOf.resize(sceneLights.lights);
     lightBounds.resize(sceneLights.lights);
     lightSectors.resize(sceneLights.lights);
+    lightViewports.resize(sceneLights.lights);
     lightObjects.resize(sceneLights.lights);
     lightSources.resize(sceneLights.lights);
     shadowJobs.resize(sceneLights.shadowJobs);

@@ -1170,8 +1170,11 @@ void Objects::prepare() {
 }
 
 obj::ObjectRef* Objects::refMake(obj::GameObject& o) {
+    // A reference made for an object already destroyed (OBJ_ObjRefGet in a gamecode instance's
+    // destructor at the flush: the DLL's lists' removals take one, 0x10006150) resolves to null like
+    // those destroy() cleared, since the object is freed at the flush
     refs_.push_back(std::make_unique<obj::ObjectRef>());
-    refs_.back()->object = &o;
+    refs_.back()->object = o.destroyed ? nullptr : &o;
     return refs_.back().get();
 }
 

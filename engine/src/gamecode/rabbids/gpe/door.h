@@ -90,6 +90,9 @@ public:
     DoorBlocker* commode();
     // 0x100A7580: open (flag 4) or not shown (m_displayVisual 0)
     bool openOrHidden() const { return (flags_ & kFlagOpen) != 0 || !displayVisual_; }
+    // 0x10155D00 (the minimap's doors, 0x101E91D0): its place's minimap floor (kept, +0x6AC / +0x6B0,
+    // until the players list's floors change) has its plan visible (mb_Visible)
+    bool minimapFloorShown();
     // Exec_OpenDoor's body (0x10153B50): the open (0x10156000) by the player of that slot (none when
     // the slot isn't active), forced or not, with its sound, in that direction
     void scriptOpen(i32 playerId, bool force, i32 direction);
@@ -326,6 +329,8 @@ private:
     i32 state_ = kInit;             // +0x69C
     bool fastClose_ = false;        // +0x6A5
     u32 triedToOpen_ = 0;           // +0x6A8
+    i32 minimapFloorsFrame_ = -1;   // +0x6AC: the players list's floors' frame its floor was found at
+    i32 minimapFloor_ = -1;         // +0x6B0: its minimap floor's index (−1 none)
     zd_UnstickReport zd_unstick_;   // (tools)
 };
 

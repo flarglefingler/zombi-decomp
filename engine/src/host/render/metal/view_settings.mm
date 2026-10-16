@@ -102,6 +102,7 @@ void Renderer::Impl::setViewSettings(const k3d::Scene& scene, k3d::Assets& asset
         src.settings = resolveSettings(rp.settings, assets);
         src.priority = rp.settings.priority;
         src.layer = rp.settings.layer;
+        src.viewports = rp.settings.viewports;
         src.groups = rp.settings.groups;
         return src;
     };
@@ -486,6 +487,25 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         if (v.src->groups & (Group::kColours | 0x4 | Group::kBloom | Group::kGrade))
             compositePriority = std::max(compositePriority, int(v.src->priority));
     }
+    // The views the composite shows in (0x6AC490, group bit 0): from its reset 0xFF (0x48A7A0); with
+    // a volume claiming the group, its groups take bit 0 and each of them with a share and a layer
+    // above the composite's +4 (0 through the group: that branch never raises it) gives its viewports
+    // byte, so the last in the stacked order. The view's update (0x6A6940) leaves a block out of every
+    // group when that byte lacks the view's bit: the F1 volumes' composite never reaches the minimap's
+    // picture in picture (view 1)
+    bool compositeSeen = true;
+    {
+        std::vector<Weighted> vols0;
+        for (const Weighted& v : active)
+            if (v.src->groups & 1) vols0.push_back(v);
+        if (!vols0.empty()) {
+            layerWeights(vols0);
+            u8 viewports = 0xFF;
+            for (const Weighted& v : vols0)
+                if (0 < v.src->layer && 0.0f < v.w) viewports = v.src->viewports;
+            compositeSeen = (viewports >> (viewIndex & 7)) & 1;
+        }
+    }
 
     // A world modifier's settings by its render-parameter file (null: the defaults, base)
     auto worldSource = [&](u32 key) -> const SettingsSource* {
@@ -529,7 +549,7 @@ ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
         }
         std::vector<Weighted> vols;
         for (const Weighted& v : active)
-            if (v.src->groups & group) vols.push_back(v);
+            if (compositeSeen && (v.src->groups & group)) vols.push_back(v);
         f32 c = vols.empty() ? 0.0f : layerWeights(vols);
         if (c > 0 && compositePriority >= priority) {
             ViewSettings composite = neutral;

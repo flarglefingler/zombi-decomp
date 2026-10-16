@@ -521,6 +521,9 @@ public:
     // +0x1194: the floors or what's on them changed, which the minimap's floor events read
     bool minimapFloorsChanged() const { return floorsChanged_; }
     void minimapFloorsChangedSet(bool on) { floorsChanged_ = on; }
+    // +0x11A0: the AI manager's frame of the floors' last change (−1 without it), which a door's kept
+    // floor is checked against (0x10155D00)
+    u32 minimapFloorsFrame() const { return floorsFrame_; }
     // 0x102DBD20 (each live player's, from the update 0x102DD4E0): after the first second (+0x1110),
     // the player's floor: another ghost than the current (+0x1188) one is current (+0x118C its
     // index, +0x1190 its floor); of the same floor, it shown as its mb_Visible says, else that

@@ -142,6 +142,7 @@ id<MTLBuffer> Renderer::Impl::buildGpuSprites(const Camera& cam, std::vector<k3d
         for (const auto& packPtr : group->packs) {
             k3d::SpritePack& pack = *packPtr;
             if (pack.count() == 0) continue;
+            if (!viewSees(pack.viewportMask())) continue;  // the pack item's viewport bits (0x47D820)
             // The item's volume is the pack's box, its sectors those the box overlaps (0x4EBE80)
             const core::Vec3 lo = pack.boxMin(), hi = pack.boxMax();
             const core::Vec3 center = (lo + hi) * 0.5f;

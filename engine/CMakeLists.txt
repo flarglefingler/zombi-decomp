@@ -824,6 +824,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/minimap/minimap.cpp
   src/gamecode/rabbids/drc/minimap/minimap_camera.cpp
   src/gamecode/rabbids/drc/minimap/minimap_dangers.cpp
+  src/gamecode/rabbids/drc/minimap/minimap_doors.cpp
   src/gamecode/rabbids/drc/minimap/minimap_exits.cpp
   src/gamecode/rabbids/drc/minimap/minimap_floors.cpp
   src/gamecode/rabbids/drc/minimap/minimap_icons.cpp

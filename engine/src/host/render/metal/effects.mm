@@ -140,7 +140,8 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
     // eased or drawn (its volume isn't traced: its position is tested)
     std::vector<u8> seen(flares.size(), 1);
     for (size_t fi = 0; fi < flares.size() && fi < flareSectors.size(); fi++)
-        seen[fi] = sectorView.accepts(flareSectors[fi], flares[fi].position, 0.0f);
+        seen[fi] = (!flares[fi].flare || viewSees(flares[fi].flare->viewports)) &&
+                   sectorView.accepts(flareSectors[fi], flares[fi].position, 0.0f);
 
     // The occlusion query (0xC13AC0, tech_LensFlare_OcclQuery): each flare's box drawn
     // against the scene's depth; any pixel passing makes the flare visible.
