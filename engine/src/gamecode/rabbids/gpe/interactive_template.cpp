@@ -102,8 +102,12 @@ void InteractiveTemplate::refresh(zd_Player* player) {
 }
 
 bool InteractiveTemplate::canInteract(zd_Player* player) {
-    // 0x10161400 (the first-person puppet's deep water, FUN_10273F60: never, no water)
-    const bool deep = false;
+    // 0x10161400: the player's actor's puppet of kind 0 (+0xBC vt+0x94(0)) in deep water
+    // (0x10273F60), read first
+    bool deep = false;
+    if (player && player->actor)
+        if (Puppet* p = player->actor->puppet() ? player->actor->puppet()->puppetOfKind(0) : nullptr)
+            deep = p->zd_InDeepWater();
     if (!alive(player)) return false;
     PlayableActor& actor = *player->actor;
     if (actor.currentInteraction() == this) return false;

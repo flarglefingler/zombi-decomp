@@ -218,14 +218,16 @@ void BunnyPuppet::callbackAfterDyna(ai::Model* puppet) {
 void BunnyPuppet::callbackAfterPhysics(ai::Model* puppet) {
     // 0x10085A20 -> 0x100867A0: the look-at (0x100CF1F0, with TIME's dt), the hung zombie's rope
     // (+0xA68 / +0xA6C), the head's and the spine's matrices cached (+0x96C, +0x9AC: the eye, the
-    // actor's vt+0x5C), then the effects' update (0x1026AC20). [I] Its anti-penetration
-    // (0x1008CD50, before the look-at) and the water ray (0x102754D0) aren't mirrored.
+    // actor's vt+0x5C), the effects' update (0x1026AC20), then the water ray last (0x102754D0, at
+    // 0x100869B1; docs/gameplay/water.md 3). [I] Its anti-penetration (0x1008CD50, before the
+    // look-at) isn't mirrored.
     BunnyPuppet& p = *static_cast<BunnyPuppet*>(puppet);
     const f32 dt = g_AIFunctionTable->TIME_GetDT();
     p.lookAtUpdate(dt);
     if (p.rope_ && p.ropeSkeleton_) p.ropeFollow();
     p.headMatricesCache();
     p.effects_.update(dt);
+    p.waterRay();
 }
 
 void BunnyPuppet::ropeSet(zd_OBJ* rope) {

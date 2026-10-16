@@ -215,6 +215,9 @@ RENDERS=(
   # The direct-start rebirth-loadout fixture uses the first survivor's saved DNA. This is the
   # user's exact subway boot, with FIRe hidden for an unobstructed identity check.
   "survivor_direct_arms|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;45~RMB"
+  # The third survivor, the policeman, after two deaths: his first-person arms take RGBA(0x89, 0x79, 0x75), his skin
+  # set's head material being 11 (0x1027A0C0), unlit
+  "survivor_arms_police|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --local-second 37 --play-paf 0x400000,1000,8 --play-paf-count 2 --play-input 700~.;2~Enter;500~.;2~Enter;1300~.;45~RMB"
   "survivor_direct_body|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~. --play-camera -31.5,-50.57,63.3,180,-7"
   "survivor_body_spawn|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~."
   "survivor_body_far|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-fly-to 3,3.99,6.3,57.1,270 --play-input 200~.;1~Tab;120~."
@@ -252,6 +255,14 @@ RENDERS=(
   # A zombie killed in the front swamp's water: the floating zone's splash as its ragdoll's hips
   # enter (3.55 s), at 3.9 s (docs/gameplay/water.md 2)
   "water_corpse_splash|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontSwamptoFrontGates --play --play-start -126,-28,-5,270 --play-zplace Template(\$95D)_7,-124,-36,-7.6,90 --play-zpaf 0x100032,400,6,6,2,1,1 --play-input 235~. --play-camera -123.5,-31.5,-5.6,265,-25"
+  # The player in 1.2 m of swamp water at 4 s: the bag held over the head (behaviour 0x58), its
+  # ripple; and a BRQ water curtain's water on the lens at 1.33 s (docs/gameplay/water.md 4)
+  "water_player_bag|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontSwamptoFrontGates --play --play-torch-full --play-start -126,-28,-5,270 --play-input 240~."
+  "water_lens|ZD_HIDE_GAME_HUD=1|--wog MBukPaBRQ_TopoDAYNIGHT --play --play-torch-full --play-start -3.44,44.65,-7.5,0 --play-input 80~."
+  # The same zombie's blood under the water (VFX_Zombies_BloodUnderWater, made at its death at
+  # 2.02 s): the red puddle around the floating body at 10 s, gone at 20 s (docs/gameplay/water.md 5)
+  "water_corpse_blood|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontSwamptoFrontGates --play --play-start -126,-28,-5,270 --play-zplace Template(\$95D)_7,-124,-36,-7.6,90 --play-zpaf 0x100032,400,6,6,2,1,1 --play-input 600~. --play-camera -123.9,-33.0,-4.9,268,-35"
+  "water_corpse_blood_after|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontSwamptoFrontGates --play --play-start -126,-28,-5,270 --play-zplace Template(\$95D)_7,-124,-36,-7.6,90 --play-zpaf 0x100032,400,6,6,2,1,1 --play-input 1200~. --play-camera -123.9,-33.0,-4.9,268,-35"
   # the hanged man with his rope on his neck (the rope's object and bottom bone follow the neck after
   # the physics, 0x100867A0), at 5 s: fully ragdolled since the 0x3E (3.08 s), his object follows
   # the hips with the gravity off (0x1027FB50's +0x282)
@@ -309,6 +320,9 @@ RENDERS=(
 # name | tool and arguments (the data directory is added after the tool)
 TEXTS=(
   "survivor_look|check_survivor_look.py"
+  # The first-person arms' skin colour from the DNA for survivors 1 to 9 (0x1027A0C0), the soldier's
+  # arms included (known-bugs.md #135)
+  "survivor_arms|check_survivor_arms.py"
   # The death screen's recap, the rebirth, the previous survivor's zombie and loot, Survival
   # (docs/gameplay/flow/death.md); the zombies' outfit materials and tints (zombies.md 7.7)
   "death_rebirth|check_death.py"
@@ -699,6 +713,16 @@ TEXTS=(
   # entry, the splash's sound, the corpse floating up)
   "water_prop_float|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 300~. --every 30 --motion Water"
   "water_corpse_float|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 600~. --every 30 --motion Trader_Third --zplace Template(\$95D)_7,-124,-36,-7.6,90 --zpaf 0x100032,400,6,6,2,1,1 --sound"
+  # The characters' water (docs/gameplay/water.md 3-5): the player falls into 1.2 m of swamp water
+  # (the splash, the ripple, the deep entry, behaviour 0x58 and the bag over the head) and wades
+  # out east (the deep exit, the water footsteps by depth, the bag put back); a zombie wading
+  # after it (its ripple, its hands' splashes, the water walk's speed); a BRQ water curtain's
+  # water on the lens; a zombie killed in the swamp (its living ripple replaced by the blood under
+  # the water at its death, held while it floats)
+  "water_player_deep|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,0 --input 240~.;300~W --every 15 --water --sound"
+  "water_zombie_wade|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 400~. --every 30 --water --zombie Template(\$95D)_7 --zplace Template(\$95D)_7,-124,-36,-7.6,90 --gore"
+  "water_lens_curtain|zd_player --wog MBukPaBRQ_TopoDAYNIGHT --start -3.44,44.65,-7.5,0 --input 240~. --every 20 --water"
+  "water_corpse_blood_fx|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 1200~. --every 300 --water --zombie Template(\$95D)_7 --zplace Template(\$95D)_7,-124,-36,-7.6,90 --zpaf 0x100032,400,6,6,2,1,1 --gore"
   "motion_chain|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain --frames 300"
   "motion_chain_powered|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain powered --frames 150"
   # the level's props (MOTION package 6): at rest from the start, pushed by the player's zone
@@ -823,7 +847,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

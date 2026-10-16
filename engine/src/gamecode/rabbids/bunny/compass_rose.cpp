@@ -27,8 +27,8 @@ void CompassRose::update(bool command, i32 speedCategory) {
     // 0x1026CD60
     if (!command) return;
     const i32 current = puppet_->actions().generic();  // +0x21C
-    // (the water test, 0x10273F60: [I] the puppet is never in water, T17 (3))
-    const i32 g = genericFor(speedCategory, puppet_->categoryCurrent(), false);
+    // In deep water (0x10273F60: deeper than 1.2 m; docs/gameplay/water.md 5): the water moves
+    const i32 g = genericFor(speedCategory, puppet_->categoryCurrent(), puppet_->zd_InDeepWater());
     if (g == -1 || g == current) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.ACT_CurIsBlending(kit_) == 0) puppet_->playGenericAction(g, true, true, 0);  // vt+0x140

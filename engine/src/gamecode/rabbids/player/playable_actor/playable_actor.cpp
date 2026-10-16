@@ -109,6 +109,11 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     // The close headshot's blood (playable_actor_blood.cpp)
     headshotBloodScreen_ = t.key("m_Headshot_BloodScreen");                // +0xB60
     spitterScreen_ = t.key("m_SpitterScreen");                             // +0xB44
+    // The water on the lens (playable_actor_water_screen.cpp)
+    waterOnScreen_ = t.key("m_Water_OnScreen");      // +0xB4C
+    waterFadeIn_ = t.f("m_Water_FadeInTime");        // +0xB54
+    waterDuration_ = t.f("m_Water_DurationTime");    // +0xB58
+    waterFadeOut_ = t.f("m_Water_FadeOutTime");      // +0xB5C
     headshotProjectionDistance_ = t.f("m_Headshot_ProjectionDistance");    // +0xB68
     // The view tweaks (rabbids::ViewTweakData, 0x48 bytes, registration 0x100EB1E0): index 0's
     // ladder curves (the other profiles fall back to it, 0x100F4220 / 0x100F42D0)
@@ -231,20 +236,9 @@ void PlayableActor::zd_Update(f32 dt) {
     shakeUpdate();
     setupPuppets();
     headshotBloodUpdate();
-    waterCurtainUpdate();  // 0x100E5300's end
+    waterScreenUpdate(dt);  // 0x100E5300 (the water on the lens, then the water curtain)
     spitScreenUpdate();  // 0x100E2EE0
     commandResolve();
-}
-
-void PlayableActor::waterCurtainUpdate() {
-    // 0x100E5300's end
-    HumanPuppet* p = puppet();
-    auto* third = p ? dynamic_cast<HumanPuppetThird*>(p->puppetOfKind(2)) : nullptr;
-    if (!third || underWaterCurtain() == third->fxItemRunning(2)) return;
-    if (underWaterCurtain())
-        third->fxItemStart(2);
-    else
-        third->fxItemStop(2);
 }
 
 void PlayableActor::placed() {

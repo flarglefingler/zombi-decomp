@@ -132,8 +132,8 @@ public:
 
 private:
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
-    // 0x2000 (the object pass's end). [I] What it does (0x1007B520's like: the water ray) isn't
-    // mirrored.
+    // 0x2000 (the object pass's end), vt+0x40 = 0x101FFEF0, an empty return (a zombie's water ray
+    // runs after the physics instead, 0x100867A0)
     struct User final : zd_LyNUser {
         void zd_ObjectPassEnd() override {}
     };
@@ -143,8 +143,8 @@ private:
     // Callback_AfterDyna_Update (0x100859F0 -> 0x10086760): vt+0x74 (0x100D0200)
     static void callbackAfterDyna(ai::Model* puppet);
     // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the look-at, the hung zombie's rope
-    // kept on its neck, the head's matrices, the effects' update. [I] Its anti-penetration and
-    // water ray aren't mirrored.
+    // kept on its neck, the head's matrices, the effects' update, the water ray (0x102754D0). [I]
+    // Its anti-penetration isn't mirrored.
     static void callbackAfterPhysics(ai::Model* puppet);
     // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root
     // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the

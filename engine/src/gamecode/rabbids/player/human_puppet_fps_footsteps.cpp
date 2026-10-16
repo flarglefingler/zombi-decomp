@@ -137,8 +137,7 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     // Puppet 0x10274760
     i32 m;
     const f32 depth = waterDepth();  // +0x294 (+0x28C: in water)
-    const bool inWater = false;      // (no water yet: +0x28C is 0)
-    if (!inWater || depth <= 0.01f) {
+    if (!inWater() || depth <= 0.01f) {
         // The GMatManager's ray from 0.3 m up, straight down (it starts at 0.8 m and ends 0.7 m
         // below the feet), the puppet's own bodies ignored; no surface (0 Generique, or no hit)
         // keeps the last one
@@ -148,9 +147,16 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         const GMatManager* gmat = GMatManager::instance();
         m = gmat ? i32(gmat->groundRay(start, dir, object, &hitObject, &pos)) : 0;
         if (m < 1) m = lastMaterial_;
+    } else if (u32(waterMaterial() - 0x12) < 2) {
+        // In water (no ray: `pos` stays the foot's or the object's): for the water types 0x12 /
+        // 0x13 (+0x29C) by the depth, Water_Shallow (22) to 0.36 m, Water_Medium (18) to 0.72,
+        // Water_Deep (17) deeper
+        if (depth <= 0.72f)
+            m = depth <= 0.36f ? 0x16 : 0x12;
+        else
+            m = 0x11;
     } else {
-        // (in water: 22, 18 or 17 by the depth for the water types 0x12 / 0x13, else 18; +0x29C)
-        m = 18;
+        m = 0x12;  // another (the mud, 20): Water_Medium
     }
     if (item != -1) {
         lastMaterial_ = m;
