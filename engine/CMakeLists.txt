@@ -906,6 +906,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/projector_material.mm
   src/host/render/metal/particles.mm
   src/host/render/metal/trails.mm
+  src/host/render/metal/gpu_sprites.mm
   src/host/render/metal/texture_projection.mm
   src/host/render/metal/effects.mm
   src/host/render/metal/ambient_occlusion.mm
