@@ -325,6 +325,9 @@ TEXTS=(
   # The resources manager's save (loot.md 8): a bed save's deal restored by a continue in the supermarket
   # and handed out there; a known Magnum held nowhere dealt as a lost weapon to area 1 at a death
   "ressources_save|check_ressources.py"
+  # The mission items a death loses (death.md 4.1): kept in a lost record at the death, saved, their bag laid there
+  # after the rebirth with the generic objective added, taken back: the record found, the objective done
+  "inventory_lost_items|check_lost_items.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
@@ -824,7 +827,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

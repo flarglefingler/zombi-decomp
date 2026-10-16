@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "core/math.h"
 #include "rabbids/drc/drc_application.h"
 #include "reflx/reflection.h"
 
@@ -36,16 +37,33 @@ public:
     void zd_Update(f32 dt) override;
     // vt+0x80 (0x10210C10): the base's (0x101CF0B0), the game player's actor with an inventory
     // (PA+0xDB0) and the HUD's GamePad part (the game manager's HUD +0xD8, kept at +0xD8); then the
-    // entries emptied (0x102110E0(1)), the save's quest items (0x101BE550: [I] none, no save), the
-    // dropped items' bags (0x102119D0: [I] the save's), the slots in use (slotsApply, 0x10211BA0)
+    // entries emptied (0x102110E0(1)), the save's quest items (0x101BE550 -> restore), the lost
+    // mission items' bags of the map (lostBagsSpawn), the slots in use (slotsApply, 0x10211BA0)
     bool ready() override;
+
+    // 0x102111E0 (through the save manager's 0x101BE550): the entries emptied (0x102110E0(0)), the
+    // save's items and mission items placed (0x10211230: a document 0x1F9.. in 15..17 while fewer than
+    // three, another in its type's entry of the first 18 or the next one; type −1 skipped), the
+    // backpack's entry when its type isn't −1
+    void restore();
+    // 0x10210D20(position, keep), the death's (0x101A03E0, rule bit 0; `keep` its bit 5): the save's
+    // mission items lost (0x101BD2C0: kept as a record at `position` with `keep`); when they were, the
+    // three mission items' entries (+0x174: 15..17) emptied of their type and the macro map's lost
+    // items' place marked (0x10215910(1))
+    void missionItemsLost(core::Vec3 position, bool keep);
+    // 0x102119D0, outside multiplayer (GF+0x84 bit 6): each record of the current map (0x101BB610)
+    // as a bag (0x204): the player's actor's throw (vt+0x12C, 0x100DECD0) from 1 m above its position
+    // along (0, 0, −0.75), count 1, its maximum the record's id; each item into the bag's loot
+    // container (0x10093150, vt+0x54(type, 1))
+    void lostBagsSpawn();
 
     // 0x10210870: the item added (once ready, +0x1A4): a backpack (0x214 little, 0x215 medium,
     // 0x216 big) only when bigger than the one held (0x10210AD0 < 0x10210B00), as the backpack's
     // entry {type, 1}, then the slots in use (slotsApply) and initQuestItemEvent (0x10211450: [I]
-    // the screen's), returning false; 0x209 nothing; 0x204 the save's (0x101BCB10: [I] not
-    // mirrored, false); any other into its entry (0x102109A0) and the save's snapshot (0x101C00E0:
-    // [I] none)
+    // the screen's), returning false; 0x209 nothing; a bag (0x204, `count` its pickup's maximum: the
+    // record's id) the lost record found (0x101BCB10): the entries restored (0x101BE550), the macro
+    // map's mark cleared (0x10215910(0)), the generic objective 1 done (0x102E68E0(1)), true; any
+    // other into its entry (0x102109A0) and the save's snapshot (0x101C00E0)
     bool add(i32 type, i32 count);
     // 0x10211820: the count of a type's entry (the first 18) set: 0 takes one off (its count 1,
     // then remove); another count empties it and adds that many; without an entry, the add
@@ -77,6 +95,9 @@ private:
     // of the type, or the next one, +0x1A8), the count added, setQuestItemEvent (0x10211890: [I]
     // the screen's)
     bool entryAdd(i32 type, i32 count);
+    // 0x10211230's body: a saved item placed as entryAdd places it (a document past the third
+    // skipped), setQuestItemEvent ([I] the screen's)
+    void savedAdd(i32 type, i32 count);
     // 0x102110E0: the entries emptied (setQuestItemEvent each: [I] the screen's), +0x1A8 and
     // +0x1AC 0
     void entriesClear();

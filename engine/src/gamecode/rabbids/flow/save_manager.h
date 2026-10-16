@@ -20,8 +20,19 @@ namespace rabbids {
 class SaveManager {
 public:
     struct QuestItem { i32 type = -1, count = 0; };
+    // A death's lost mission items (rabbids_save::QuestItemLost, hash 0x4C23AD8F, registration
+    // 0x101B6E10, 0x28 bytes: items +0, world +0x10, position +0x18, id +0x24, a u32)
+    struct QuestItemLost {
+        std::vector<QuestItem> items;
+        i32 world = 0;  // the map (a data::EnumRef's value)
+        core::Vec3 position{};
+        u32 id = 0;
+    };
+    // rabbids_save::QuestItemsState (0x629142CE, registration 0x101B6F20, the save manager's +0xBD0):
+    // items +0, missionItems +0x10, lostItems +0x20, backPackItem +0x30
     struct QuestState {
         std::vector<QuestItem> items, missionItems;
+        std::vector<QuestItemLost> lostItems;
         QuestItem backpack;
     };
     explicit SaveManager(const reflx::View& values);
@@ -109,6 +120,18 @@ public:
     void playerApply();                   // the player made at set-up after restore
     void questCapture();                  // 0x101C00E0 -> 0x10211320
     const QuestState& questState() const { return quest_; }  // 0x101BE550 -> 0x102111E0
+    // 0x101BD2C0(position, keep), the death's (APPQuestItems 0x10210D20): with a map (GF+0xA8) and
+    // mission items (+0xBE0, the first's type not −1): with `keep`, a record of them at `position` in
+    // the map, its id the last record's + 1 (0 for the first), appended (0x101C1F50); the mission items
+    // emptied; true. False otherwise
+    bool missionItemsLose(core::Vec3 position, bool keep);
+    // 0x101BB610: the records of map `map` (none for map 0)
+    std::vector<QuestItemLost> lostItemsOfMap(i32 map) const;
+    // 0x101BCB10: the record `id`: its items after the mission items (0x101B8B10), the record out
+    // (0x101C0DD0); false without one
+    bool lostItemsFound(u32 id);
+    // 0x101BCE00: any record (+0xBF8)
+    bool hasLostItems() const { return !quest_.lostItems.empty(); }
     void requestProfileSave();            // 0x101BE7D0, counter +0xEC8
     void resumeSet(u32 wog, i32 mapId);   // 0x101BFC20, the bed's resume state
     void sleepComplete(class PlayableActor& actor, u32 resumeWog); // 0x100F5150

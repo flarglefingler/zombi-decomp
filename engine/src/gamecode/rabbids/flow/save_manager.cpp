@@ -606,6 +606,52 @@ void SaveManager::questCapture() {
     quest_.backpack = {backpack.type, backpack.count};
 }
 
+bool SaveManager::missionItemsLose(core::Vec3 position, bool keep) {
+    // 0x101BD2C0
+    const Universe* u = Universe::instance();
+    const i32 map = u ? const_cast<Universe*>(u)->gameFlow().mapId() : 0;
+    if (!map || quest_.missionItems.empty() || quest_.missionItems.front().type == -1) return false;
+    if (keep) {
+        QuestItemLost r;
+        r.id = quest_.lostItems.empty() ? 0 : quest_.lostItems.back().id + 1;
+        r.world = map;
+        r.position = position;
+        r.items = quest_.missionItems;  // 0x10199CB0
+        char text[96];
+        std::snprintf(text, sizeof text, "save: %zu mission items lost, record %u at %.3f %.3f %.3f in map %d",
+                      r.items.size(), r.id, r.position.x, r.position.y, r.position.z, map);
+        note(text);
+        quest_.lostItems.push_back(std::move(r));
+    } else {
+        note("save: mission items lost");
+    }
+    quest_.missionItems.clear();
+    return true;
+}
+
+std::vector<SaveManager::QuestItemLost> SaveManager::lostItemsOfMap(i32 map) const {
+    // 0x101BB610: the out list emptied first; every record of the map, in order
+    std::vector<QuestItemLost> out;
+    if (!map) return out;
+    for (const QuestItemLost& r : quest_.lostItems)
+        if (r.world == map) out.push_back(r);
+    return out;
+}
+
+bool SaveManager::lostItemsFound(u32 id) {
+    // 0x101BCB10
+    for (auto it = quest_.lostItems.begin(); it != quest_.lostItems.end(); ++it) {
+        if (it->id != id) continue;
+        char text[96];
+        std::snprintf(text, sizeof text, "save: lost record %u found, %zu mission items back", id, it->items.size());
+        note(text);
+        quest_.missionItems.insert(quest_.missionItems.end(), it->items.begin(), it->items.end());
+        quest_.lostItems.erase(it);
+        return true;
+    }
+    return false;
+}
+
 void SaveManager::requestProfileSave() {
     if (hasProfile_) ++requests_[4];  // 0x101BE7D0, +0xEC8
 }
@@ -1016,8 +1062,8 @@ void SaveManager::treeUpdate() {
         characters.children.clear();
         bytesSet(characters, usedCharacters_);
     }
-    // 0x101B6F20: QuestItemsState has two QuestItem arrays, lostItems and a backpack item.
-    // Retain any loaded lostItems until the dropped-bag class is mirrored.
+    // 0x101B6F20: QuestItemsState's items, missionItems (QuestItem arrays), lostItems (QuestItemLost)
+    // and backPackItem
     Node& quest = objectField(player, "questItemsState", "rabbids_save::QuestItemsState");
     auto putQuestArray = [&](const char* name, const std::vector<QuestItem>& values) {
         Node& a = array(quest, name);
@@ -1030,6 +1076,23 @@ void SaveManager::treeUpdate() {
     };
     putQuestArray("items", quest_.items);
     putQuestArray("missionItems", quest_.missionItems);
+    // rabbids_save::QuestItemLost (0x101B6E10): items (QuestItems), world (data::EnumRef), position
+    // (a vec3), id (a u32)
+    Node& lost = array(quest, "lostItems");
+    for (const QuestItemLost& r : quest_.lostItems) {
+        Node n = makeNode("rabbids_save::QuestItemLost", 0x20, 4);
+        Node& items = array(n, "items");
+        for (const QuestItem& item : r.items) {
+            Node e = makeNode("rabbids_save::QuestItem", 0x20, 4);
+            setI32(e, "type", item.type);
+            setI32(e, "count", item.count);
+            items.children.push_back(std::move(e));
+        }
+        setI32(objectField(n, "world", "data::EnumRef"), "m_value", r.world);
+        setVec3(n, "position", r.position);
+        setU32(n, "id", r.id);
+        lost.children.push_back(std::move(n));
+    }
     Node& backpack = objectField(quest, "backPackItem", "rabbids_save::QuestItem");
     setI32(backpack, "type", quest_.backpack.type);
     setI32(backpack, "count", quest_.backpack.count);
@@ -1190,6 +1253,19 @@ void SaveManager::treeRead() {
     };
     readQuestArray("items", quest_.items);
     readQuestArray("missionItems", quest_.missionItems);
+    quest_.lostItems.clear();
+    for (size_t i = 0, n = quest.arraySize("lostItems"); i < n; i++) {
+        const reflx::View l = quest.element("lostItems", i);
+        QuestItemLost r;
+        for (size_t k = 0, kn = l.arraySize("items"); k < kn; k++) {
+            const reflx::View q = l.element("items", k);
+            r.items.push_back({q.i32Field("type").value_or(-1), q.i32Field("count").value_or(0)});
+        }
+        r.world = l.structField("world").i32Field("m_value").value_or(0);
+        r.position = l.vec3Field("position").value_or(core::Vec3{});
+        r.id = l.u32Field("id").value_or(0);
+        quest_.lostItems.push_back(std::move(r));
+    }
     const reflx::View backpack = quest.structField("backPackItem");
     quest_.backpack = {backpack.i32Field("type").value_or(-1), backpack.i32Field("count").value_or(0)};
     worlds_.clear();

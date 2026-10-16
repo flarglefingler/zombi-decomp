@@ -10,6 +10,7 @@
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/app_quest_items.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
@@ -66,6 +67,10 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
         if (rule_ & 8) saves->lastZombieRecord(mapId_, position, infected);  // 0x101BFE90
         // Rule bits 1, 4 and 5 also drive the GamePad app and map markers [I].
+        // The quest items' application (0x102AAF70): the mission items lost at the death's position,
+        // kept as a bag with rule bit 5 (0x10210D20)
+        if (const DRCManager* drc = DRCManager::instance())
+            if (APPQuestItems* q = drc->questItems()) q->missionItemsLost(position, ((rule_ >> 5) & 1) != 0);
         // The resources dealt again, the CCTV log 4 s later for 2 s, after the rebirth's map
         // (0x102C3140(4, 2, 1) on the AI manager's +0x9C, unchecked in the DLL)
         if (RessourcesManager* m = RessourcesManager::instance()) m->death(4.0f, 2.0f, true);
