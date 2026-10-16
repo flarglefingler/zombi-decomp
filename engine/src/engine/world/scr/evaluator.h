@@ -90,6 +90,9 @@ public:
     u32 selectedObject() const { return currentObject_; }
     u32 takeObject();
     u32 takeModifier();
+    // ultramdf's selection set before the words run: an event's script cue with the modifier
+    // header selects its track's linked modifier (0x839450: +0x24010 from the track state's +0xC)
+    void selectModifier(u32 handle) { currentModifier_ = handle; }
     u32 baseObject() const { return baseObject_; }
     // TIME_GetDT's: the frame's dt (DAT_00D93A64) the runtime hands the evaluator
     f32 frameDt() const { return frameDt_; }

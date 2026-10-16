@@ -568,9 +568,33 @@ void Objects::setPlaced(const std::vector<k3d::SceneAiObject>* placed) {
 void Objects::linkLevelHierarchy() {
     if (!placed_) return;
     std::unordered_map<u32, obj::GameObject*> live;
-    live.reserve(level_.size());
-    for (obj::GameObject* o : level_)
-        if (!o->destroyed) live.emplace(o->key(), o);
+    auto liveRead = [&] {
+        live.clear();
+        live.reserve(level_.size());
+        for (obj::GameObject* o : level_)
+            if (!o->destroyed) live.emplace(o->key(), o);
+    };
+    liveRead();
+    // A child the world runs hangs from its father (0x62ED80 -> 0x62F1D0), which the exe's world
+    // holds like every object of its worlds: a placed father the engine's world hasn't taken in (a
+    // waypoint, the shelters' CineWP_LinkCam under their sleep cameras) is taken in with its child,
+    // read ahead while the level's objects are being added. [I] The engine takes the level's objects
+    // in when something needs them (docs/deviations.md T22)
+    for (bool more = true; more;) {
+        more = false;
+        for (size_t index : placedChildren_) {
+            const k3d::SceneAiObject& placed = (*placed_)[index];
+            if (!live.count(placed.objectKey) || live.count(placed.fatherKey)) continue;
+            const auto f = placedIndex_.find(placed.fatherKey);
+            if (f == placedIndex_.end()) continue;
+            if (levelLoad_ == LevelLoad::Adding) {
+                readAhead((*placed_)[f->second]);
+            } else if (takeIn((*placed_)[f->second])) {
+                more = true;
+            }
+        }
+        if (more) liveRead();
+    }
     for (size_t index : placedChildren_) {
         const k3d::SceneAiObject& placed = (*placed_)[index];
         const auto child = live.find(placed.objectKey);

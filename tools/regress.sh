@@ -118,6 +118,13 @@ RENDERS=(
   # the same view past the generator: LumOff's flares (Lensflare01, Lensflare_spot_buckfront, the neons') registered
   # again with their objects' render bit (k3d::LensFlareModifier, 0x76D550 -> 0x63F550), as GenOn leaves them
   "safehouse_flares_lit|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-input 240~. --play-camera -83.7,-5.5,59.5,80,3"
+  # The Front Gates shelter's bed (gameplay/flow/saves.md 1.1): the sleep's camera from the shelters' CINA in its
+  # CineWP_LinkCam's space (0x845900: a child's local position and rotation), the survivor on the mattress from
+  # above; the cinematic's black (BuckFG_ShelterSleep_RTC_CINE.rdp, which track 16 applies as its linked modifier,
+  # 0x839450 / 0x6FE970) over the cut to the first person; the get-up fading in
+  "bed_sleep_camera||--wog M04M05_FrontGatesSASshelter --play --play-profile rebirth --play-teleport 2,16.0,22.4,-0.09,90 --play-input 240~.;2~E;400~."
+  "bed_sleep_black||--wog M04M05_FrontGatesSASshelter --play --play-profile rebirth --play-teleport 2,16.0,22.4,-0.09,90 --play-input 240~.;2~E;520~."
+  "bed_sleep_fade_in||--wog M04M05_FrontGatesSASshelter --play --play-profile rebirth --play-teleport 2,16.0,22.4,-0.09,90 --play-input 240~.;2~E;720~."
   # the same on the New Game path: M00's airlock, the arrival, a few steps with the torch on the far wall
   "safehouse_arrival_dark||--wog M00_Nightmare --play --play-start -21.87,-37.3,-40.1,270 --front-end-play 30~.;2~E;1100~.;40~W;150~."
   "palace_ladder_unfold||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -288.54,30.2,3.5,270 --play-input 10~.;1~.~0,300;20~.;2~E;70~."

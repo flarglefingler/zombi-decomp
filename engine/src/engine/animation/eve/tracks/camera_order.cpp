@@ -6,6 +6,7 @@
 #include "cam/modifier.h"
 #include "core/log.h"
 #include "eve/event_modifier.h"
+#include "mth/matrix.h"
 #include "obj/game_object.h"
 
 namespace eve {
@@ -91,7 +92,16 @@ void cameraOrderApply(const res::Resource& file, const EventTrackRef& track,
         }
     }
     // 0x844ED0's base is identity for the shipped zero-flag orders.
-    const core::Mat4 m = cameraEuler(current->rotationDegrees, current->position);
+    core::Mat4 m = cameraEuler(current->rotationDegrees, current->position);
+    // A camera in a hierarchy (the object's +0xC) takes the order as its local position and
+    // rotation (0x62F7F0, 0x62F650), in its father's space: the shelters' sleep cameras
+    // (CineCam_BuckFG_Sleep, …) hang from their CineWP_LinkCam at the bed, and their CINA
+    // (Shelter_SleepDownFloor_cam, shared by the three shelters) is keyed in that space. Without
+    // one, the world's (zd_OBJ_SetPosition, 0x62FA40)
+    if (target.father) {
+        target.hierarchyLocal = m;
+        m = mth::mul(m, target.father->matrix);
+    }
     target.zd_MatrixSetM44(&m);
     if (auto* camera = dynamic_cast<cam::Modifier*>(target.modifier(0x34, 0)))
         camera->focalSet(current->focal);
