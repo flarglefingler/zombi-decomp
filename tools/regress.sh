@@ -678,6 +678,10 @@ TEXTS=(
   "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
   # a pad (docs/player.md, The pad): Back (group 4: action 25) opens the backpack, B (group 1: the menus' 0x119) closes it
   "inventory_pad_close|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~pad:on;1~pad:Back;150~pad:on;1~pad:B;100~pad:on --every 50 --drc"
+  # the pad's double presses (groups 23 / 24, 0x10005B80 read before its update, docs/gameplay/inventory.md 9.4):
+  # in the screen D-pad left makes the pistol quick slot 1 ("24"), left again a frame later quick slot 3
+  # ("35"); in the game left twice takes quick slot 3's pistol out (action 13 the frame after action 11's)
+  "inventory_pad_quickslots|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;3~D;20~.;4~pad:on;3~pad:left;5~pad:on;3~pad:left;30~pad:on;1~Tab;100~.;4~pad:on;3~pad:left;5~pad:on;3~pad:left;100~pad:on --every 6000 --drc --inventory --hud"
   # the X (inventory.md 9.4, The close button): the left button pressed and released on the zone +0x5D0 closes the backpack
   "inventory_close_button|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.75,0.24;5~LMB~pointer=0.75,0.24;60~pointer=0.75,0.24 --every 50 --drc --mouse"
   # the carousel (inventory.md 9.4, The carousel): Tab, V twice (12 → 20 → 21), C three times (→ 20 → 12 → 32): the icons and titles

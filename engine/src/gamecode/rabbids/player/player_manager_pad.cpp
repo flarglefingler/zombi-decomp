@@ -17,13 +17,11 @@ void PlayerManager::readPadActions(f32 dt) {
         padGroupHeld_.fill(false);
         rightTriggerTime_ = 0;
         rightTriggerWasHeld_ = false;
-        for (int i = 0; i < 2; i++) dpadTapTime_[i] = 0, dpadTapWaiting_[i] = dpadDoubleActive_[i] = false;
+        doublePressUpdate(dt);  // (the update reads io without the window's test)
         return;
     }
 
     const auto button = [&](u32 mask) { return io->zd_PadHeld(pad, mask); };
-    const auto justPressed = [&](u32 mask) { return io->zd_PadJustPressed(pad, mask); };
-    const auto justReleased = [&](u32 mask) { return io->zd_PadJustReleased(pad, mask); };
     const bool rt = button(0x80);
     bool shortRT = false, longRT = false;
     // 0x10005CC0 / 0x10005C30: group 20 emits a short RT pulse on release at <= 0.5 s;
@@ -39,24 +37,20 @@ void PlayerManager::readPadActions(f32 dt) {
     }
     rightTriggerWasHeld_ = rt;
 
-    // 0x10005B80 / 0x10004DB0: groups 23 and 24 are a second D-pad press within 0.5 s,
-    // held until its release. Their first press remains groups 9/11's holster 2/1.
-    for (int i = 0; i < 2; i++) {
-        const u32 mask = i == 0 ? 0x2000 : 0x8000;
-        if (justPressed(mask)) {
-            if (dpadTapWaiting_[i] && dpadTapTime_[i] < 0.5f) {
-                dpadDoubleActive_[i] = true;
-                dpadTapWaiting_[i] = false;
-                dpadTapTime_[i] = 0;
-            } else {
-                dpadTapWaiting_[i] = true;
-                dpadTapTime_[i] = 0;
-            }
-        } else if (dpadTapWaiting_[i]) {
-            dpadTapTime_[i] += dt;
-            if (dpadTapTime_[i] >= 0.5f) dpadTapWaiting_[i] = false, dpadTapTime_[i] = 0;
-        }
-        if (justReleased(mask)) dpadDoubleActive_[i] = false;
+    // Groups 23 and 24, the double presses: read as their update left them (0x10004DB0 held: the
+    // button held while pressed twice; 0x100057F0 changed: the button just pressed at that update
+    // and pressed twice; a release isn't a change), before this frame's update. The DLL's readers
+    // of their actions are the inventory's (13, 14, 0x117, 0x118 in 0x101FA990), which the DRC
+    // manager runs from the AI manager before the actor's controller updates the bindings, so they
+    // see the second press a frame after the single press's own (11, 12, 0x115, 0x116: groups 11
+    // and 9, read live) and the hotkeys' first-wins loop reaches quick slot 3 / 4 then. The engine's
+    // applications read the actions of the last controlInput, the buttons too (docs/deviations.md
+    // T265), so the double press read before its update keeps that frame between them
+    std::array<bool, 2> doubleHeld{}, doubleChanged{};
+    for (size_t i = 0; i < 2; i++) {
+        const zd_DoublePress& d = dpadDouble_[i];
+        doubleHeld[i] = button(d.mask) && d.active;
+        doubleChanged[i] = d.justPressed && d.active;
     }
 
     core::Vec3 left{}, right{};
@@ -88,13 +82,14 @@ void PlayerManager::readPadActions(f32 dt) {
             case 20: down = shortRT; break;                         // tap RT, <= 0.5 s
             case 21: down = longRT; break;                          // long RT
             case 22: down = rt || button(0x800); break;             // 0x10004B80's two alternatives
-            case 23: down = button(0x2000) && dpadDoubleActive_[0]; break;
-            case 24: down = button(0x8000) && dpadDoubleActive_[1]; break;
+            case 23: down = doubleHeld[0]; break;
+            case 24: down = doubleHeld[1]; break;
             case 25: down = button(0x40) && button(0x1000); break; // LT + up
             case 26: down = button(0x40) && button(0x4000); break; // LT + down
             case 27: break;                                        // mask 0
         }
-        const bool changed = down != padGroupHeld_[group];
+        bool changed = down != padGroupHeld_[group];
+        if (group == 23 || group == 24) changed = doubleChanged[group - 23];  // (0x100057F0)
         padGroupHeld_[group] = down;
         for (u32 action : padXbox360_[group]) {
             // The menus' actions (0x100..0x120: B 0x119 and Back 0x11A the screens' close, A 0x103,
@@ -107,6 +102,34 @@ void PlayerManager::readPadActions(f32 dt) {
             if (action >= action::kCount) continue;
             if (down) held_[action] = true;
             if (changed) changed_[action] = true;
+        }
+    }
+    // The bindings' updates at the controller's update's end (0x10197FE0: each one's vt+0x2C)
+    doublePressUpdate(dt);
+}
+
+void PlayerManager::doublePressUpdate(f32 dt) {
+    // 0x10005B80 for groups 23 and 24 (io::Interface +0xA4 just pressed, +0xA8 just released; the
+    // window's test is the reads', not the update's)
+    io::Interface* io = g_io_Interface;
+    if (!io) return;
+    for (zd_DoublePress& d : dpadDouble_) {
+        d.justPressed = io->zd_PadJustPressed(player_.pad, d.mask);
+        if (d.active) {
+            if (io->zd_PadJustReleased(player_.pad, d.mask)) d.waiting = d.active = false;
+            continue;
+        }
+        if (!d.waiting) {
+            if (d.justPressed) d.waiting = true;
+            continue;
+        }
+        d.timer += dt;  // (TIME_GetDT)
+        if (d.window < d.timer) {
+            d.timer = 0;
+            d.waiting = false;
+        } else if (d.justPressed) {
+            d.timer = 0;
+            d.active = true;
         }
     }
 }

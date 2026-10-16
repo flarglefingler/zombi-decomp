@@ -621,6 +621,8 @@ private:
     void cinePreview(zd_OBJ* cinePlayer, SaveManager& saves);
     void readActions();
     void readPadActions(f32 dt);
+    // The double presses' updates (0x10005B80), after their reads (player_manager_pad.cpp)
+    void doublePressUpdate(f32 dt);
 
     std::vector<std::vector<u32>> bindings_;  // per key slot, the actions it drives
     // The pads' tables: per button group, the actions it drives (m_PadMapping_Xbox360Pad +0x8B0,
@@ -675,9 +677,18 @@ private:
     std::array<bool, 28> padGroupHeld_{};
     f32 rightTriggerTime_ = 0;
     bool rightTriggerWasHeld_ = false;
-    f32 dpadTapTime_[2]{};  // group 23 right / 24 left: time since the first tap
-    bool dpadTapWaiting_[2]{};
-    bool dpadDoubleActive_[2]{};
+    // Groups 23 (right twice) and 24 (left twice): the double press's binding (0x10004AC0, vtable
+    // 0x103195F0, 0x1C bytes; its button part at +4 with the mask at +8), its state as its update
+    // (vt+0x2C, 0x10005B80, at the controller's update's end) leaves it
+    struct zd_DoublePress {
+        u32 mask = 0;              // +0x08: 0x2000 right, 0x8000 left
+        f32 window = 0.5f;         // +0x10 (0x10005210: 0x3F000000)
+        f32 timer = 0;             // +0x14: since the first press
+        bool waiting = false;      // +0x18: a first press, the second awaited
+        bool active = false;       // +0x19: pressed twice, until released
+        bool justPressed = false;  // +0x1A: the mask just pressed at the last update
+    };
+    std::array<zd_DoublePress, 2> dpadDouble_{{{0x2000}, {0x8000}}};
     u32 actorModel_ = 0, cameraModel_ = 0;    // m_KeyPlayableModelObject, m_KeyCameraModelObject
     u32 rebirthCinePlayerModel_ = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
     i32 cineBackpackLevel_ = -1;              // tools: cineBackpackShow's last size
