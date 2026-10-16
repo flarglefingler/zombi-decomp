@@ -29,7 +29,7 @@ Each add takes a reference to the object and compares the objects the references
 - **the reveal's blink** (`m_crvMiniMapRevealBlink`, `MiniMapRevealBlink.crv`, `+0xFF8`): a floor shown with the blink (`0x102DC050(floor, 1)`, `+0x1198` 0, `+0x119C`) waits for the scanner (application 18) to be off, then renders the kept visible ghosts while the curve at its time rounds to non-zero, to the curve's end;
 - **a CCTV hub's analysis** (the scanner's result for 0xD, `0x101DFB80`: with the players list, nothing before its first second, then the hub off its objectives) makes its related ghosts visible (`0x101E04B0`) and shows the current floor again with the blink, unless the analysis is the save's (`+0xE7`), the floors changed (`+0x1194`). A 0x4D's analysis raises the game player's Prepper pad level to 4.
 
-**`rabbids::MiniMap_Danger`** (hash `0x452DC1DA`, `0x40` bytes, registration `0x101F0CA0`, vtable `0x1033C478`): a danger's circle (the gas tanks' prefabs, `GPE_GazTank_Danger.reflx`: `m_RadiusComputationType` 2, `m_CircleRadius` 3). Its reset (`0x101F0C60`) the icon's state 3 (`+0x3C`), not gone (`+0x38`); its start (`0x101F0BA0`) lists it and, with `m_RadiusComputationType` 0, takes its zone's radius when it's a sphere (`ZDE_TypeGet` 0, `ZDE_SizeGet`). A destructible (unmirrored) alerts it (`0x101F0EA0`: state 7), retires it (`0x101F0EC0`) or sets its radius from its explosion's curve (`0x101F0ED0`).
+**`rabbids::MiniMap_Danger`** (hash `0x452DC1DA`, `0x40` bytes, registration `0x101F0CA0`, vtable `0x1033C478`): a danger's circle (the gas tanks' prefabs, `GPE_GazTank_Danger.reflx`: `m_RadiusComputationType` 2, `m_CircleRadius` 3). Its reset (`0x101F0C60`) the icon's state 3 (`+0x3C`), not gone (`+0x38`); its start (`0x101F0BA0`) lists it and, with `m_RadiusComputationType` 0, takes its zone's radius when it's a sphere (`ZDE_TypeGet` 0, `ZDE_SizeGet`). A `rabbids::GPE_Destructible_Gen` (the barrels and tanks, [throwables.md](throwables.md) 11) applies it while hit, alerts it at each accepted hit (`0x101F0EA0`: state 7) with its radius from its damage effect's player curve (`0x101F0ED0`), and retires it once out of health (`0x101F0EC0`): `tank_leak` lists the subway's tank at its first hit and drops it at its explosion.
 
 **`rabbids::MiniMap_AreaText`** (hash `0x3E429644`, `0x50` bytes, registration `0x101F1EA0`, vtable `0x1033C5C8`): an exit's name (`LD_MiniMap_AreaText_BrickLaneMarkets` and the like). Reflected `m_MacroMapLink` (`+0x30`), `m_AreaText` (`+0x34`: a name the minimap's `m_AreaTextNameToOasis` turns into a text), `m_TextAlign` (`+0x38`: 0 left, 1 right, else centre), `m_CCTV_Hub` (`+0x3C`), `m_Use_Specific_MiniMap_Floor` / `m_Specific_MiniMap_Floor_ID` (`+0x44`, `+0x48`), `mb_Visible` (`+0x4C`). Shown (`0x101F1B50`): with `mb_Visible`; else its macro map link open (the macro map's links, `+0x6B8 + 8 × link`; past 9 closed) and its hub analysed (true without either).
 
@@ -121,11 +121,11 @@ The game manager's list (`+0x4D8`, `0x1C` bytes: the object, the kind, −1, a t
 | a CCTV camera (0xC), hub (0xD) | 8, 0xA |
 | the messages 0x4B / 0x4D, 0x4C, 0x4E | 0x12, 0x13, 0x18 |
 | a container, an item | 4, 0xC |
-| a destructible (0x50), others | 0x19, 0xD |
+| an animal (0x50, `rabbids::GPE_Raven`), others | 0x19, 0xD |
 
 **A CCTV camera's analysis** (`0x101DFB80`): with the scanner's `m_Display_CCTV_Camera_Arrow` and its hub not analysed, a marker 9 of the camera pointing at its hub (or `m_FakeCCTVCameraHub`), with their floors; then, its hub's cameras all known, the hub's objective on the minimap (`0x101DF500`). The hub's analysis takes the cameras' markers of it out (`0x10289280`).
 
-**Out of the list**: a door opening (`0x10155140`), a pickup used (`0x10169B50`), a zombie's puppet's end (`0x10085E60`), a container closed emptied (`0x101E0720`: its pickable retired, a zombie's marker out); the destructibles' (unmirrored).
+**Out of the list**: a door opening (`0x10155140`), a pickup used (`0x10169B50`), a zombie's puppet's end (`0x10085E60`), a container closed emptied (`0x101E0720`: its pickable retired, a zombie's marker out); the animals' (`rabbids::GPE_Raven`, `0x101813D0`, `0x10181440`, `0x10181620`, `0x10183C90`: the class isn't mirrored).
 
 ## 6. The scripts [V]
 
