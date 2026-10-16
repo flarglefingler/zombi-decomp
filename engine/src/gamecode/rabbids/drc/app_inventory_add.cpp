@@ -7,6 +7,7 @@
 
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/inventory/inventory.h"
@@ -57,11 +58,21 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
     // clamped) unless a map piece (docs/gameplay/inventory.md 8)
     if (!mapPiece && type != 0x218)
         if (zd_Hud* hud = zd_GameHud()) hud->lootAdd(std::string(), quest ? 4 : 2, type, count);
-    // A map piece, not naked: the macro map's (0x102AAF10 → 0x1021A0E0 / 0x10219560) and the sound
-    // 0x1C (0x102E1280): [I] the macro map isn't mirrored; one of 0x260..0x266 (0x101F84C0) also
-    // goes to the quest items' application
+    // A letter of Dee or a piece of the Queen's letters, not naked: its notebook page acquired (the
+    // DRC manager's +0x310, 0x102AAF10: the notebook; 0x1021A0E0, 0x10219560; docs/gameplay/notebook.md)
+    // and the AI director's notice 0x1C (0x102E1280: [I] not mirrored); one of 0x260..0x266
+    // (0x101F84C0) also goes to the quest items' application
     bool questPath = quest;
-    if (mapPiece && !naked_ && u32(type - 0x260) < 7) questPath = true;
+    if (mapPiece && !naked_) {
+        const DRCManager* drc = DRCManager::instance();
+        if (auto* notebook = drc ? dynamic_cast<APPNotebook*>(drc->applicationAt(25)) : nullptr) {
+            i32 page = 0;
+            u32 key = 0;
+            APPNotebook::pageOfItem(type, &page, &key);
+            notebook->pageAcquire(page, key);
+        }
+        if (u32(type - 0x260) < 7) questPath = true;
+    }
     i32 placed = count;  // (what's returned: the count, as clamped, unless the slots say otherwise)
     if (!questPath) {
         if (!mapPiece) {

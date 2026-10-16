@@ -816,6 +816,18 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_slider.cpp
   src/gamecode/rabbids/drc/app_mashing.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
+  src/gamecode/rabbids/drc/app_character_id.cpp
+  src/gamecode/rabbids/drc/app_weapon_level.cpp
+  src/gamecode/rabbids/drc/app_quest_items_screen.cpp
+  src/gamecode/rabbids/drc/mission_recap/mission_recap.cpp
+  src/gamecode/rabbids/drc/mission_recap/mission_recap_list.cpp
+  src/gamecode/rabbids/drc/mission_recap/mission_recap_update.cpp
+  src/gamecode/rabbids/drc/notebook/app_notebook.cpp
+  src/gamecode/rabbids/drc/notebook/app_notebook_screen.cpp
+  src/gamecode/rabbids/drc/notebook/app_notebook_update.cpp
+  src/gamecode/rabbids/drc/game_manual/app_game_manual.cpp
+  src/gamecode/rabbids/drc/game_manual/app_game_manual_screen.cpp
+  src/gamecode/rabbids/drc/game_manual/app_game_manual_update.cpp
   src/gamecode/rabbids/drc/macro_map/app_macro_map.cpp
   src/gamecode/rabbids/drc/macro_map/app_macro_map_life.cpp
   src/gamecode/rabbids/drc/macro_map/app_macro_map_screen.cpp

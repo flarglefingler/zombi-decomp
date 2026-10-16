@@ -357,6 +357,24 @@ TEXTS=(
   # The mission items a death loses (death.md 4.1): kept in a lost record at the death, saved, their bag laid there
   # after the rebirth with the generic objective added, taken back: the record found, the objective done
   "inventory_lost_items|check_lost_items.py"
+  # The notebook (docs/gameplay/notebook.md): a newspaper picked up (its page 14 and loot log line), the bed's
+  # save holding it, the save continued and the notebook opened on it: the summary, the page turned, its popup
+  "notebook_newspaper|check_notebook.py"
+  # The game manual (docs/gameplay/game_manual.md): its book's 32 pages and summary, a section opened, a
+  # page turned, R back to the summary, the last section opened
+  "game_manual_book|check_game_manual.py"
+  # The identity card (docs/gameplay/character_id.md): after a death and the next survivor, the card's
+  # identity as the rebirth log's, survivor 2, and the time survived counting
+  "character_id_card|check_character_id.py"
+  # The mission recap (docs/gameplay/mission_recap.md): a bed save continued with GET PREPARED active, its item,
+  # its objectives' lines and its description
+  "mission_recap_missions|check_mission_recap.py"
+  # The weapon skills (docs/gameplay/weapon_level.md): the bed save's xp, the handguns given 4 kills and the
+  # save continued with the Browning: the HUD's notices and the six categories' lines
+  "weapon_level_skills|check_weapon_level.py"
+  # The quest items' screen (docs/gameplay/quest_items.md): the readiness's line and emptied slots, the pad's
+  # and a mission item's entries, the selection moved and the selected item's information
+  "quest_items_screen|check_quest_items.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
@@ -896,7 +914,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_mines.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_mines.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

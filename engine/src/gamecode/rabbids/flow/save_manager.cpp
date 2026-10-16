@@ -12,6 +12,8 @@
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/drc/game_manual/app_game_manual.h"
+#include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
@@ -501,6 +503,19 @@ void SaveManager::snapshot() {
                                           "state", "rabbids_save::PlayerState");
                 setU32(state, "kills", slot->kills);
                 setF32(state, "playTime", f32(slot->playTime));
+                // 0x1019AA90 (into +0xBB0): the six handling categories' kills as the state's xp
+                // (rabbids_save::PlayerXP +0xB0: weaponsXP, packed u32s, 0x101C36F0)
+                Node& weaponsXp = field(objectField(state, "xp", "rabbids_save::PlayerXP"), "weaponsXP", 6, 0x14);
+                weaponsXp.flags |= 0x10;
+                weaponsXp.arrayHeader[8] = 1;
+                weaponsXp.children.clear();
+                weaponsXp.elementSize = 4;
+                weaponsXp.elements.clear();
+                weaponsXp.value.clear();
+                for (size_t i = 0; i < slot->weaponXp.size(); i++) {
+                    weaponsXp.elements.push_back(i * 4);
+                    for (u32 b = 0; b < 4; b++) weaponsXp.value.push_back(u8(u32(slot->weaponXp[i]) >> (8 * b)));
+                }
                 setU32(objectField(state, "score", "rabbids_save::PlayerScore"), "currentScore", slot->score);
                 // 0x1019A5C0 (into +0xC08): the items seen and the weapons' perks as the player's
                 // weaponProgression (rabbids_save::WeaponProgression +0x108: weapons, each a
@@ -610,6 +625,13 @@ void SaveManager::playerApply() {
                 }
                 slot->weaponProgressionRestore(states);
                 slot->kills = state.u32Field("kills").value_or(0);
+                // 0x1019AA30 (+0xBB0): the six categories' kills 0, then the saved ones (six at most)
+                slot->weaponXp.fill(0);
+                const reflx::View xp = state.structField("xp");
+                for (size_t i = 0, n = xp.arraySize("weaponsXP"); i < n && i < 6; i++)
+                    slot->weaponXp[i] = i32(xp.keyElement("weaponsXP", i).value_or(0));
+                // +0x454: the profile's stats.deaths (+0xBC4)
+                slot->deaths = viewOf(profile_).structField("player").structField("stats").u32Field("deaths").value_or(0);
                 slot->playTime = state.f32Field("playTime").value_or(0);
                 slot->score = state.structField("score").u32Field("currentScore").value_or(0);
                 // 0x1019A420: the pad's level as saved, stored directly (not 0x1019A820, so the
@@ -841,6 +863,11 @@ u32 SaveManager::deathBestScore() const {
                                .u32Field("highScore").value_or(0);
 }
 
+u32 SaveManager::profileHighScore() const {
+    if (!hasProfile_) return 0;
+    return viewOf(profile_).structField("player").structField("stats").u32Field("highScore").value_or(0);
+}
+
 u32 SaveManager::survivorIndex() const {
     // The active PlayerDna's name, read by 0x102D8FB0 when the next name is selected.
     if (!hasProfile_) return 0;
@@ -1040,6 +1067,36 @@ bool SaveManager::hubScanned(u32 key) const {
     return it != w->second.end() && it->second;
 }
 
+void SaveManager::notebookCapture(const APPNotebook* app) {
+    // 0x101BFC80: with the notebook, its lists' acquired pages into +0xE04 (0x1021A540)
+    if (!app) return;
+    const auto lists = app->capture();
+    for (size_t l = 0; l < lists.size(); l++) notebook_[l] = lists[l];
+}
+
+void SaveManager::notebookRestore(APPNotebook* app) const {
+    // 0x101BE2F0: with the notebook, its pages of +0xE04's acquired (0x1021A420)
+    if (!app) return;
+    std::array<std::vector<std::pair<i32, u32>>, APPNotebook::kLists> lists;
+    for (size_t l = 0; l < lists.size(); l++) lists[l] = notebook_[l];
+    app->restore(lists);
+}
+
+void SaveManager::gameManualCapture(const APPGameManual* app) {
+    // 0x101BFB40: with the manual, its lists' acquired pages into +0xDB4 (0x102345B0)
+    if (!app) return;
+    const auto lists = app->capture();
+    for (size_t l = 0; l < lists.size(); l++) gameManual_[l] = lists[l];
+}
+
+void SaveManager::gameManualRestore(APPGameManual* app) const {
+    // 0x101BE080: with the manual, its pages of +0xDB4's acquired (0x102344D0)
+    if (!app) return;
+    APPGameManual::Saved lists;
+    for (size_t l = 0; l < lists.size(); l++) lists[l] = gameManual_[l];
+    app->restore(lists);
+}
+
 void SaveManager::ressourcesCapture() {
     // 0x101C0100: with the resources manager, its lists into +0xD90 (0x102C5C90: emptied first)
     const RessourcesManager* m = RessourcesManager::instance();
@@ -1138,6 +1195,38 @@ void SaveManager::treeUpdate() {
     setI32(backpack, "type", quest_.backpack.type);
     setI32(backpack, "count", quest_.backpack.count);
     setI32(player, "DRC_Level", drcLevel_);  // 0x101C4160's field at +0x23C (type 5)
+    // Profile +0x2BC (0x101C6930): rabbids_save::GameManual's five lists of rabbids_save::PageGameManual
+    // (0x101C6E50: m_PageId, a data::EnumRef, +0; m_Pageacquired, a bool, +8)
+    static constexpr const char* kGameManualLists[5] = {"m_controlList", "m_survivalRulesList", "m_prepperPadList",
+                                                        "m_backpackList", "m_safehouseList"};
+    Node& gameManual = objectField(profile_, "gamemanual", "rabbids_save::GameManual");
+    for (size_t l = 0; l < 5; l++) {
+        Node& list = array(gameManual, kGameManualLists[l]);
+        for (const auto& page : gameManual_[l]) {
+            Node n = makeNode("rabbids_save::PageGameManual", 0x20, 4);
+            Node& id = objectField(n, "m_PageId", "data::EnumRef");
+            setI32(id, "m_value", page.first);
+            setU32(id, "m_enumKey", page.second);
+            setBool(n, "m_Pageacquired", true);
+            list.children.push_back(std::move(n));
+        }
+    }
+    // Profile +0x30C (0x101C6C00): rabbids_save::Notebook's six lists of rabbids_save::PageNotebook
+    // (0x101C6F00: m_PageId, a data::EnumRef, +0; m_Pageacquired, a bool, +8)
+    static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
+                                                      "m_prophecyNotesList", "m_survivorNotesList", "m_variousItemsList"};
+    Node& notebook = objectField(profile_, "notebook", "rabbids_save::Notebook");
+    for (size_t l = 0; l < 6; l++) {
+        Node& list = array(notebook, kNotebookLists[l]);
+        for (const auto& page : notebook_[l]) {
+            Node n = makeNode("rabbids_save::PageNotebook", 0x20, 4);
+            Node& id = objectField(n, "m_PageId", "data::EnumRef");
+            setI32(id, "m_value", page.first);
+            setU32(id, "m_enumKey", page.second);
+            setBool(n, "m_Pageacquired", true);
+            list.children.push_back(std::move(n));
+        }
+    }
     // rabbids_save::MacromapState (0x101B6AF0): the macro map's record (+0xCC8), every field a u32
     Node& macromap = objectField(player, "macromapState", "rabbids_save::MacromapState");
     u32sSet(macromap, "visibleLevelParts", macromap_.visibleLevelParts);
@@ -1291,6 +1380,26 @@ void SaveManager::treeRead() {
         lastZombie_.inventory.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
     }
     drcLevel_ = p.structField("player").i32Field("DRC_Level").value_or(0);
+    static constexpr const char* kGameManualLists[5] = {"m_controlList", "m_survivalRulesList", "m_prepperPadList",
+                                                        "m_backpackList", "m_safehouseList"};
+    const reflx::View gameManual = p.structField("gamemanual");
+    for (size_t l = 0; l < 5; l++) {
+        gameManual_[l].clear();
+        for (size_t i = 0, n = gameManual.arraySize(kGameManualLists[l]); i < n; i++) {
+            const reflx::View id = gameManual.element(kGameManualLists[l], i).structField("m_PageId");
+            gameManual_[l].push_back({id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)});
+        }
+    }
+    static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
+                                                      "m_prophecyNotesList", "m_survivorNotesList", "m_variousItemsList"};
+    const reflx::View notebook = p.structField("notebook");
+    for (size_t l = 0; l < 6; l++) {
+        notebook_[l].clear();
+        for (size_t i = 0, n = notebook.arraySize(kNotebookLists[l]); i < n; i++) {
+            const reflx::View id = notebook.element(kNotebookLists[l], i).structField("m_PageId");
+            notebook_[l].push_back({id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)});
+        }
+    }
     const reflx::View macromap = p.structField("player").structField("macromapState");
     auto readU32s = [&macromap](const char* name, std::vector<u32>& out) {
         out.clear();
