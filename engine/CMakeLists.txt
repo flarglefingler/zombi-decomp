@@ -830,6 +830,9 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/drc/app_character_id.cpp
   src/gamecode/rabbids/drc/app_weapon_level.cpp
+  src/gamecode/rabbids/drc/workbench/app_workbench.cpp
+  src/gamecode/rabbids/drc/workbench/app_workbench_perks.cpp
+  src/gamecode/rabbids/drc/workbench/app_workbench_carousel.cpp
   src/gamecode/rabbids/drc/app_quest_items_screen.cpp
   src/gamecode/rabbids/drc/mission_recap/mission_recap.cpp
   src/gamecode/rabbids/drc/mission_recap/mission_recap_list.cpp
@@ -882,6 +885,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/destructible.cpp
   src/gamecode/rabbids/gpe/mine_trap.cpp
   src/gamecode/rabbids/gpe/interactive_bed.cpp
+  src/gamecode/rabbids/gpe/workbench.cpp
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback.cpp
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_parts.cpp
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_use.cpp

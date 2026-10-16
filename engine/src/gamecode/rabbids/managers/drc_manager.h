@@ -43,6 +43,7 @@ public:
         kAim = 18,
         kQuestItems = 20,
         kMacroMap = 24,
+        kWorkbenchApplication = 26,
         kMashingApplication = 30
     };
     static constexpr i32 kTypes = 0x21;
@@ -156,6 +157,16 @@ public:
     void mashingOpen(i32 mode, zd_OBJ* target);
     // 0x102ACD50 (the mashing's closing): with it listed, none current when it's current
     void mashingClose();
+    // 0x102ACB50 (a workbench's activation, 0x1017E960): with the workbench application's entry
+    // present (+0x330), it current (26) when its group isn't 0, nothing is current or the current
+    // one's group isn't 0; it given the quest items' application (its +0xE8 = +0x284) and turned on
+    // (vt+0x70(1))
+    void workbenchOpen();
+    // 0x102ACDE0 (a workbench's end, 0x1017E930): with it present, none current when it's current
+    void workbenchClose();
+    // +0x684 / +0x688: dps_workbench and dps_back_workbench on FIRe's player 1; +0x630 dps_call (player 2's)
+    i32 workbenchElement() const { return elements_[kWorkbench]; }
+    i32 callElement() const { return callEl_; }
     // --- The scanner (rabbids/managers/drc_manager_scanner.cpp; docs/gameplay/scanner.md 3) ---
     // 0x102ACAF0 (behaviour 0x47's raise, 0x10102830): unless it's current or the pad is jammed
     // (+0x660): current (+0x658 18) when its group isn't 0, nothing is current or the current one's

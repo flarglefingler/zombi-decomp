@@ -247,6 +247,9 @@ public:
     f32 firingAnimationSpeed() const { return attackPrimary_.firingAnimationSpeed; }
     // The primary attack's damage (+0x1D4), the perks' pass's
     f32 damage() const { return attackPrimary_.damageNormal; }
+    // The opening angles (+0x5D0 idle, +0x5D4 moving; tools)
+    f32 openingAngleIdle() const { return openingAngleIdle_; }
+    f32 openingAngleMove() const { return openingAngleMove_; }
 
     // --- Values ---
     // 0x10053510: an item or weapon type's ammunition item (the guns' rounds, the melee weapons and

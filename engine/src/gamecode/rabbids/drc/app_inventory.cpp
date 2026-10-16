@@ -11,6 +11,7 @@
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
@@ -206,6 +207,29 @@ i32 AppInventory::weaponRounds(i32 type) const {
     for (i32 i = 0; i < nbHolster_; i++)
         if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
     return n;
+}
+
+bool AppInventory::holds(i32 type) const {
+    // 0x101F7B80
+    if (type == -1) return false;
+    for (i32 i = 0; i < nbSlot_; i++)
+        if (slots_[size_t(i)].type == type) return true;
+    for (i32 i = 0; i < nbHolster_; i++)
+        if (holsters_[size_t(i)].type == type) return true;
+    return false;
+}
+
+void AppInventory::capacityRefresh(i32 type) {
+    // 0x101FF700: the template's pickup's weapon's capacity ([I] its instance isn't made: read off
+    // the model with the game player's perks, Inventory::templatePickable, T71 (3))
+    i32 capacity = -1;
+    bool weapon = false;
+    if (!inventory_ || !inventory_->templatePickable(type, nullptr, nullptr, &weapon, &capacity) || !weapon) return;
+    if (capacity < 0) return;
+    for (i32 i = 0; i < nbSlot_; i++)
+        if (slots_[size_t(i)].type == type) slots_[size_t(i)].countMax = capacity;
+    for (i32 i = 0; i < nbHolster_; i++)
+        if (holsters_[size_t(i)].type == type) holsters_[size_t(i)].countMax = capacity;
 }
 
 i32 AppInventory::countOf(i32 type) const {

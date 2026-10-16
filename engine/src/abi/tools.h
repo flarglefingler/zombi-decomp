@@ -485,6 +485,33 @@ struct zd_PlayerScore {
     i32 xp[6] = {};
 };
 
+// The workbench (docs/gameplay/workbench.md; zd_player --workbench NAME): the bench object's
+// rabbids::GPE_Workbench (on +0x2A1, +0x2A0, its callback's prompt shown), the GamePad's workbench
+// application (26: on, the close asked +0x17A, the current weapon +0xF4, the selected kit +0x1F8, the
+// popup +0x190 and its choice +0x194, the strip's weapon +0x318; each listed weapon's type and its fire
+// power's, firing speed's, precision's and capacity's states; each kit's index, icon, count, type and
+// availability), and the weapon in hand: its type, its six perks' bits (bit i the perk i on), its
+// damage (+0x1D4), timer (+0x1B0), opening angles (+0x5D0, +0x5D4), capacity (+0x4B0) and clip (+0x4B4)
+struct zd_WorkbenchInfo {
+    bool bench = false, benchOn = false, benchEnded = false, prompt = false;
+    bool present = false, on = false, closeAsked = false, popup = false;
+    i32 current = 0, kitSelected = 0, popupChoice = 0, carousel = 0;
+    i32 weapons = 0;
+    struct Weapon {
+        i32 type = -1;
+        i32 states[4] = {};
+    } weapon[13];
+    i32 kits = 0;
+    struct Kit {
+        i32 index = 0, icon = 0, count = 0, type = 0;
+        bool available = false;
+    } kit[4];
+    i32 handType = -1;
+    u32 handPerks = 0;
+    f32 handDamage = 0, handTimer = 0, handAngleIdle = 0, handAngleMove = 0;
+    i32 handCapacity = 0, handClip = 0;
+};
+
 // The GamePad's macro map (rabbids::APPMacroMap, the DRC manager's application 24): its travel
 // (+0x8B4), quick view (+0x8B5), travel chosen (+0x8B6), popup (+0x8AC) and its choice (+0x19C),
 // current place (+0x7B0), selection (+0x8BC), destination (+0x1444), scroll (+0x75C, +0x760), the
@@ -753,6 +780,8 @@ public:
     virtual zd_DrcInfo zd_DrcGet() = 0;
     virtual zd_PlayerScore zd_PlayerScoreGet() = 0;
     virtual zd_MacroMapInfo zd_MacroMapGet() = 0;
+    // The workbench's state (zd_WorkbenchInfo) with the bench of that level object (0: none)
+    virtual zd_WorkbenchInfo zd_WorkbenchGet(u32 benchKey) = 0;
     // A shortcut (the game manager's m_ShortcutMap item of that m_ShortcutId) discovered as a manhole's
     // unlock discovers it (0x101B38D0): zd_player --shortcut, a test switch standing in for the save's
     // shortcuts. False without the game manager

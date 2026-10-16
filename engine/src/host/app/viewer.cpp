@@ -12,7 +12,7 @@
 //              [--play-continue slot] (load a saved survivor before this session starts)
 //              [--play-opening] (a scripted or --play-start run keeps M01's opening: docs/engine.md)
 //              [--play-generator] (such a run begins past M01's generator too: docs/engine.md)
-//              [--play-drc-level N] [--play-shortcut ID]
+//              [--play-drc-level N] [--play-shortcut ID] [--play-mission ACTION,M,O]
 //              [--play-zpaf type,damage,weaponType,part,start,period,count]
 //              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
 //              [--play-obj-apply name,0|1] (an object's apply control before the first frame)
@@ -32,7 +32,9 @@
 //   animation channel switched on the nearest zombie or the weapon in use: test switches,
 //   docs/deviations.md 7; --play-drc-level: zd_player's --drc-level, the Prepper pad's level set at
 //   play, a test switch for the scanner without the kit's script; --play-shortcut (any number):
-//   zd_player's --shortcut, a manhole's shortcut discovered at play)
+//   zd_player's --shortcut, a manhole's shortcut discovered at play; --play-mission (any number):
+//   zd_player's --mission at play, before the items are given: a mission or objective activated,
+//   validated, silenced or reset as a script's mission exec does)
 //   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
 //                                   worlds of one given by its exact name; docs/levels.md)
 //
@@ -51,6 +53,7 @@
 #include <mach-o/dyld.h>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <thread>
 #include <cctype>
@@ -369,6 +372,7 @@ struct Play {
     std::vector<std::pair<i32, i32>> giveItems;  // --play-give-item: items given at the first spawn
     i32 drcLevel = -1;       // --play-drc-level: the Prepper pad's level set at play (zd_player's --drc-level)
     std::vector<i32> shortcuts;  // --play-shortcut: shortcuts discovered at play (zd_player's --shortcut)
+    std::vector<std::array<i32, 3>> missions;  // --play-mission: {action, mission, objective} (zd_player's --mission)
     i32 weatherState = -1;   // --play-weather: Exec_Stop/Light/HeavyWeather at play start
     std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
     std::optional<u32> continueSlot;  // --play-continue: the save slot read before world init
@@ -458,6 +462,8 @@ bool startSession(Play& play, const render::Camera& camera) {
         return false;
     }
     giveWeapon(player, *play.library, play.give);
+    for (const auto& m : play.missions)
+        if (!player.missionAct(m[0], m[1], m[2])) LOG_ERROR("--play-mission %d,%d,%d: refused", m[0], m[1], m[2]);
     for (const auto& [type, count] : play.giveItems)
         if (!player.inventoryItemGive(type, count)) LOG_ERROR("--play-give-item %d,%d: refused", type, count);
     if (0 <= play.drcLevel && !player.drcLevelSet(play.drcLevel)) LOG_ERROR("--play-drc-level: no game player");
@@ -870,6 +876,7 @@ int main(int argc, char** argv) {
     std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (zd_player's --give-item)
     i32 playDrcLevel = -1;  // --play-drc-level N (zd_player's --drc-level)
     std::vector<i32> playShortcuts;  // --play-shortcut ID (zd_player's --shortcut)
+    std::vector<std::array<i32, 3>> playMissions;  // --play-mission ACTION,M,O (zd_player's --mission)
     i32 playWeather = -1;   // --play-weather 0|1|2: weather script call at play start
     std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
     std::optional<u32> playContinue;  // --play-continue slot
@@ -977,6 +984,16 @@ int main(int argc, char** argv) {
         }
         else if (a == "--play-drc-level") playDrcLevel = std::atoi(value().c_str());
         else if (a == "--play-shortcut") playShortcuts.push_back(std::atoi(value().c_str()));
+        else if (a == "--play-mission") {
+            static const char* const kActions[] = {"activate", "validate", "silence", "osilence", "reset"};
+            char action[16] = {};
+            std::array<i32, 3> m{-1, 0, 0};
+            if (std::sscanf(value().c_str(), "%15[a-z],%d,%d", action, &m[1], &m[2]) == 3)
+                for (i32 k = 0; k < 5; k++)
+                    if (std::string(action) == kActions[k]) m[0] = k;
+            if (m[0] < 0) LOG_ERROR("--play-mission needs ACTION,M,O (activate, validate, silence, osilence or reset)");
+            else playMissions.push_back(m);
+        }
         else if (a == "--play-profile") playProfile = value();
         else if (a == "--play-continue") playContinue = u32(std::max(0, std::atoi(value().c_str())));
         else if (a == "--play-torch-full") playTorchFull = true;
@@ -1214,6 +1231,7 @@ int main(int argc, char** argv) {
     playState.giveItems = playGiveItems;
     playState.drcLevel = playDrcLevel;
     playState.shortcuts = playShortcuts;
+    playState.missions = playMissions;
     playState.weatherState = playWeather;
     playState.profile = playProfile;
     playState.torchFull = playTorchFull;

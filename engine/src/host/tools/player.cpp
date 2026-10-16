@@ -4,6 +4,7 @@
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
+//           [--workbench NAME]
 //           [--splashes]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
@@ -115,6 +116,13 @@
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
 // count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
 // before that frame (0 by default) as a script's Exec_InventoryAddItem does (abi/tools.h).
+// --workbench NAME prints the workbench whenever its state changes (docs/gameplay/workbench.md): the
+// bench object NAME's rabbids::GPE_Workbench (on, its use ended, its prompt offered), the GamePad's
+// workbench application (on, the close asked, the current weapon, the selected kit, the popup and its
+// choice, the strip's weapon; each weapon as type:states, the fire power's, firing speed's,
+// precision's and capacity's, 1 available, 2 can't, 3 on, 4 being fitted; each kit as
+// index:type count available), and the weapon in hand (its type, its perks' bits, its damage, timer,
+// opening angles, capacity and clip).
 // --macro-map prints the GamePad's macro map (application 24) whenever its state changes: travel,
 // quick view, travel chosen, the popup and its choice, the current place, the selection, the
 // destination, the levels' visited, sewer and shelter flags (a bit each), the shelter and the scroll
@@ -349,6 +357,7 @@ int main(int argc, char** argv) {
     std::vector<ItemGive> drcLevels;  // --drc-level level,frame (the type the level)
     std::vector<ItemGive> shortcuts;  // --shortcut id,frame (the type the shortcut's id)
     bool macroMapLog = false;         // --macro-map
+    std::string workbenchName;        // --workbench
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     u32 bootState = 0;     // the level state the boot loads (--wog's), the loader's current state
@@ -711,6 +720,8 @@ int main(int argc, char** argv) {
             shortcuts.push_back(g);
         } else if (a == "--macro-map") {
             macroMapLog = true;
+        } else if (a == "--workbench") {
+            workbenchName = value();
         } else if (a == "--give-item") {
             ItemGive g;
             std::sscanf(value().c_str(), "%d,%d,%u", &g.type, &g.count, &g.frame);
@@ -1465,6 +1476,30 @@ int main(int argc, char** argv) {
         if (line == macroMapLast) return;
         macroMapLast = line;
         std::printf("%6u %7.3f macro map %s\n", frame, frame * dt, line.c_str());
+    };
+    // --workbench: a line whenever the workbench's state changes
+    std::string workbenchLast;
+    const u32 workbenchKey = workbenchName.empty() ? 0 : lib.keyByName(workbenchName + ".obj");
+    auto workbenchCheck = [&](u32 frame) {
+        if (workbenchName.empty()) return;
+        const zd_WorkbenchInfo w = player.workbench(workbenchKey);
+        std::string line = core::format("bench %d on %d ended %d prompt %d | app %d on %d close %d cur %d kit %d popup %d "
+                                        "choice %d strip %d | weapons",
+                                        int(w.bench), int(w.benchOn), int(w.benchEnded), int(w.prompt), int(w.present),
+                                        int(w.on), int(w.closeAsked), w.current, w.kitSelected, int(w.popup), w.popupChoice,
+                                        w.carousel);
+        for (i32 i = 0; i < w.weapons; i++)
+            line += core::format(" %d:%d%d%d%d", w.weapon[i].type, w.weapon[i].states[0], w.weapon[i].states[1],
+                                 w.weapon[i].states[2], w.weapon[i].states[3]);
+        line += " | kits";
+        for (i32 i = 0; i < w.kits; i++)
+            line += core::format(" %d:%X %d %d", w.kit[i].index, w.kit[i].type, w.kit[i].count, int(w.kit[i].available));
+        line += core::format(" | hand %d perks %02X damage %.1f timer %.3f angles %.2f %.2f capacity %d clip %d", w.handType,
+                             w.handPerks, w.handDamage, w.handTimer, w.handAngleIdle, w.handAngleMove, w.handCapacity,
+                             w.handClip);
+        if (line == workbenchLast) return;
+        workbenchLast = line;
+        std::printf("%6u %7.3f workbench %s\n", frame, frame * dt, line.c_str());
     };
     // --mouse: a line whenever the keyboard input's mouse hold (+0x428), the cursor's recentring
     // (0x10004500 this frame: the host's capture), the controller's touch and pointer, or the
@@ -2486,6 +2521,7 @@ int main(int argc, char** argv) {
         drcCheck(frame);
         scoreCheck(frame);
         macroMapCheck(frame);
+        workbenchCheck(frame);
         mouseCheck(frame);
         displaysCheck(frame);
         firePlayersCheck(frame);
