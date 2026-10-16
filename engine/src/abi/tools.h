@@ -141,6 +141,7 @@ struct zd_BulletInfo {
     core::Vec3 dir;            // the flight's direction
     f32 speed = 0, life = 0;
     i32 order = 0;             // the record's order
+    core::Vec3 velocity;       // a weapon launch's velocity (+0x138: a thrown item's; zero for the guns)
 };
 
 // A paf as it was sent (docs/gameplay/melee.md 5.2), for zd_player's lines.

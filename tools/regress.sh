@@ -187,8 +187,8 @@ RENDERS=(
   "throwable_flare_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;120~."
   "throwable_grenade_release||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;20~."
   "grenade_blast||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 7,-7,55.5,90 --play-zplace Roaming_00,3.99,5,55.5,270 --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;40~.;120~S;112~. --play-camera 3.99,1,57.5,270,-15"
-  "flare_burning|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;162~. --play-camera -83.7,-5.0,59.5,90,-25"
-  "flare_expired|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;1302~. --play-camera -83.7,-5.0,59.5,90,-25"
+  "flare_burning|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;162~. --play-camera -84.2,4.5,59.5,90,-25"
+  "flare_expired|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;1302~. --play-camera -84.2,4.5,59.5,90,-25"
   "crossbow_flight||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;1~RMB+LMB"
   "crossbow_stuck_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;15~RMB"
   "crossbow_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;80~RMB+Space"
@@ -595,6 +595,20 @@ TEXTS=(
   # Two single-item stacks: signal launches, bounce/rest, next grenade, then the bat.
   "throwable_grenade_repeat|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 81,1 --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;140~.;45~RMB;2~RMB+LMB;300~. --every 10 --inventory --melee --motion Projectile_ --sound"
   "throwable_molotov_flight|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;160~. --every 5 --inventory --melee --motion Projectile_ --sound"
+  # The launch: 19 x the opening-angle curve at the view's pitch (0x1006B530: the owner's puppet's
+  # sight, vt+0x2C), flown by MOTION's gravity (0,0,-20): a level flare lands ~13 m out.
+  "throwable_flare_range|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,-12,55.5,90 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;80~. --every 5 --melee --motion Projectile_"
+  # Three flares thrown level, 20 degrees up and 20 down: the curve's three speeds.
+  "throwable_pitch_velocity|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --give-item 85,1 --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;100~.;10~.~0,-11;45~RMB;2~RMB+LMB;100~.;20~.~0,11;45~RMB;2~RMB+LMB;100~. --every 1000 --melee"
+  # Sprint held while aiming: no run while the aim is wanted (0x100ED280), so all three flares
+  # leave the hand and are replaced, then the bat comes out (throwables.md 8).
+  "throwable_sprint_aim|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --give-item 85,1 --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~W+LShift+RMB;2~W+LShift+RMB+LMB;100~W+LShift+RMB;2~W+LShift+RMB+LMB;100~W+LShift+RMB;2~W+LShift+RMB+LMB;120~W+LShift+RMB;90~. --every 10 --melee --inventory"
+  # The last flare with no other stack, bat or Browning (the new profile): the spent item stays
+  # in use, empty hands and the RELOAD prompt, as 0x100E5060 leaves it (known-bugs.md #201).
+  "throwable_last_no_fallback|zd_player --wog M01M02_SafeHouseRoomSASS --profile new --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;200~. --every 30 --melee --inventory --hud"
+  # At 7 fps the throw's ratio steps 0.2857 -> 0.4286 over the flare's 0.3-0.4 release window:
+  # no projectile, the flare kept (known-bugs.md #203, the original's frame order).
+  "throwable_release_low_fps|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --fps 7 --give-item 85,1 --input 7~.;1~WheelDown;14~.;7~RMB;1~RMB+LMB;21~RMB;14~. --every 1 --melee"
   # Backpack slot 3 -> quick slot 1; the inventory's selection timer needs time between moves.
   "throwable_flare_quickslot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1 --give-item 532,1 --give-item 85,1 --input 200~.;1~Tab;100~.;1~D;420~.;1~S;20~.;1~1;20~.;1~Tab;150~.;1~1;100~.;45~RMB;2~RMB+LMB;160~. --every 10 --inventory --melee --motion Projectile_ --sound"
   "grenade_damage|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;450~. --every 20 --melee --sound --gore --motion Projectile_ --zombie Roaming_00"

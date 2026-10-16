@@ -26,7 +26,7 @@ The existing weapon-context swap (`0x10059200`, `0x10053960` / `0x10057440`) cho
 | `0x1006B3A0` | Base arming; show idle effects and the main weapon puppet. |
 | `0x1006B300` | Base shot; hide the spent hand-held object and its idle effects. |
 | `0x1006B4C0` | Base ready update; an unlimited clip's rendered puppet shows its idle effects. The versus/network unlimited path remains outside campaign (T18). |
-| `0x1006B530` | Before base shooting-enter, compute the signed angle between aim Y and the owner's puppet banking, about aim X (`0x10300540`). Sample the speed curve at the negative angle in degrees; multiply by linear speed. |
+| `0x1006B530` | Before base shooting-enter, compute the signed angle between aim Y (the view's sight) and the **sight** (vt+`0x2C`) of the owner's puppet's object, about aim X (`0x10300540`): the view's pitch. Sample the speed curve at the negative angle in degrees (up positive); multiply by linear speed (section 8). |
 | `0x1006B3F0` | Weapon vt+`0x124`: normalize the last shot direction plus the world-space direction offset, then multiply by that speed. The base weapon's `0x100538F0` returns zero. |
 
 `Weapon_Puppet::m_VFX_Idle` is an array of `Weapon_ObjectLink`s. `0x1005D080` duplicates a link only when its template exists, its instance does not, and its pivot offset is nonzero; it places the effect at puppet position + offset, parents it, and enables render/apply. `0x1005EF30` toggles visibility. The molotov's first-person link is `580097E1` (`VFX_Fire_Generic_MolotovOnFire`) at `(0,0,0.24)`; grenade and flare have empty lists. The held wick flame is visible in `throwable_molotov_hand`. The molotov/flare aim animation draws the throwing arm back, outside the first-person view; the idle pose shows the held object.
@@ -308,3 +308,92 @@ Checks for this integration are limited to the requested six groups at `-j 2`;
 results and individual differences follow in the regression audit. Water
 extinguishing is the next fire piece, using `zd_FloatingZoneGet`; barrels and
 gas tanks remain excluded.
+
+## 8. Holding and throwing: the live report (2026-10-16)
+
+[V] The user's live report on main: the throw "far too weak", the item stuck in the hand or the arm
+snapping back without a throw, and a spent item left in an empty hand with the RELOAD prompt.
+Headless runs of the throw paths (wheel and quick slot; repeated, moving, sprinting, right after the
+take-out, last of a stack, cancelled by the wheel or a run), a randomised sweep of those inputs, and
+the DLL gave three causes in our code and three original behaviours.
+
+**The launch speed** (cause 1, fixed). `0x1006B530` reads the owner's puppet object's vt+`0x2C`
+(`0x1006B5A1`), its **sight**; our mirror read vt+`0x34`, the banking. The angle from the view's
+sight to the banking is 90° at a level aim, so every throw sampled the curve at −90° (clamped to its
+−60° end, 0.31) and left at 5.7 m/s instead of 18.9. The curve `5AD04103`
+(`crv_Throwing_DisposableWeapon_CoefSpeedFromOpeningAngle.crv`) spans −60°..60° to 0..2: 0.31 at
+−60°, 1.02 level, 0.9 at 60°. Measured launches (`bullet velocity`, `|v|` = linear speed × curve):
+
+| Throw | Pitch | Curve | Speed |
+|---|---|---|---|
+| Flare (19), level | 0° | 1.0225 | 19.4278 m/s |
+| Flare, up | +21.5° | 1.2675 | 24.0816 m/s |
+| Flare, down | −21.5° | 0.6903 | 13.1158 m/s |
+| Grenade / molotov (18.5), level | 0° | 1.0212 | 18.8915 m/s |
+| Grenade, before the fix | any | 0.31 (−60°) | 5.7 m/s |
+
+The direction is the normalised shot direction plus `(0, 0, 0.25)` (`0x1006B3F0`, now in its operand
+order), about 14° over the view. MOTION's gravity is (0, 0, −20) (`0x731710`, [../formats/motion.md](../formats/motion.md)):
+from 1.75 m over the floor a level flare's flight lasts 0.69 s and lands 13.1 m out; in
+`throwable_flare_range` it lands 13.0–13.5 m out (frames 255–257). A launch from beside a wall can
+touch it at once and get the data's after-contact damping (the subway's start 7,−7 in the grenade
+cases): the shipped contact path, not a launch fault.
+
+**The run while aiming** (cause 2, fixed). The explore update gives the run event only when the aim
+isn't wanted (`0x100ED280` → `0x100DC4B0`, `0x100ED48F`); our mirror took the aim as absent. With the
+run key held, the run (`0x2D`, priority 3) aborted the aim (`0x32`, equal priority), whose stop takes
+channel `0x40` out of the behaviours' mask (`0x100DC1F0(0)` → `0x1025DE10`), and that kills the
+throw (`0x20`): before the release the arm snapped back with the item kept, and while the run held
+no aim could start, so LMB did nothing. `throwable_sprint_aim` throws three flares with W, Left Shift
+and RMB held: all three leave at 19.4278 m/s, each replaced, then the bat.
+
+**The disarming's +0x5A8** (cause 3, fixed). `0x10059120` sets it (`0x1005918C`), as the arming does;
+our mirror cleared it. Only the interrupted throw's `0x1025E690` clears it, which hides a spent
+puppet through the update's test (`0x100502C0`).
+
+**Original behaviours, reproduced** ([../known-bugs.md](../known-bugs.md)):
+
+- #201: with no other stack, holster, bat or Browning, the replacement (`0x100E5060`) selects nothing:
+  the spent item stays in use, the hands empty, the RELOAD prompt shown (`throwable_last_no_fallback`,
+  the new profile).
+- #202: before its release a throw is unprotected; whatever displaces the aim (the wheel, the run once
+  RMB is let go) kills it through the mask. After the release the forced replacement runs.
+- #203: the release signal is a 0.1 s window (the grenade's 0.267 s) read before the animation
+  advances; one step over it drops it (`throwable_release_low_fps`: at 7 fps no launch).
+
+A press during the replacement's take-out is consumed by an empty-clip shot: the press computes
+action 41 from the spent weapon before the switch's enter (the aim's restart kills it once, it
+resumes with 41, which the throwing kits lack, and ends). This follows the traced order; the next
+press throws.
+
+The tools' `bullet velocity` line prints a weapon launch's `+0x138` when it isn't zero (the thrown
+items'; the guns' and the spitter's lines are unchanged).
+
+### Checks
+
+Build `engine/build-throw` (RelWithDebInfo), against the main checkout's baselines, which an
+unmodified build of the same commit reproduces exactly (all eight existing `throwable_` cases).
+Only the requested groups ran (`--only throwable_`, `flare_`, `mine_`, `inventory_wheel`, `-j 2`):
+
+- `throwable_flare_hand`, `_grenade_hand`, `_molotov_hand`: identical (0 pixels). The held items and
+  hands are unchanged.
+- `throwable_grenade_release`: 5,966 pixels over tolerance (maximum 36): at the capture frame the
+  grenade, at 18.9 m/s, has already left the view that the 5.7 m/s one was still crossing. The hand
+  pose is unchanged.
+- `throwable_grenade_repeat`, `_molotov_flight`, `_flare_quickslot`: identical up to each launch,
+  then the new `bullet velocity` line (18.8915, 18.9165, 19.4278 m/s) and the flights differ. The
+  replacements, the next item and the bat follow as before.
+- New: `throwable_flare_range` (13.0–13.5 m), `throwable_pitch_velocity` (the table above),
+  `throwable_sprint_aim` (3 launches; the unmodified build launches none), `throwable_last_no_fallback`
+  (#201; the stuck state identical to the unmodified build's, only the flight differs),
+  `throwable_release_low_fps` (#203; identical to the unmodified build's).
+- `flare_burning`, `flare_expired`: the flare now rests at the room's far end by the dishwasher
+  (about (−84.2, 7.9)), so both cameras moved there (`--play-camera -84.2,4.5,59.5,90,-25`, from
+  −83.7,−5.0); inspected: at 6 s the flare, its lit floor and smoke; at 25 s neither.
+- `flare_attraction`: the zombie still turns to brain state 6, its target point now the flare's rest
+  at (6.104, −1.202, 55.530). `flare_lifetime`: identical up to the launch.
+- `mine_` (8 cases), `inventory_wheel`, `inventory_wheel_kept`: identical.
+
+Not run here (outside the requested groups) and expected to change with the launch speed: the
+`grenade_` cases (in `grenade_damage`'s fixture the zombie still dies, 252.96 damage) and any fire
+or molotov case that throws.
