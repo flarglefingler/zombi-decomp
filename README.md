@@ -45,7 +45,7 @@ With no arguments the viewer boots like the game: the logos, the start screen an
 - SDL3, the gamepad and rumble.
 
 **In progress:**
-- the rest of the level scripts' methods, mission by mission (the M00–M02 opening plays through);
+- the rest of the level scripts' methods, mission by mission (the Nightmare and mission 1 play from start to finish, horde included; mission 2 has begun);
 - the Prepper pad's remaining scanner and mission integrations.
 
 **Not started:**
