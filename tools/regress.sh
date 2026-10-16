@@ -194,9 +194,11 @@ RENDERS=(
   "crossbow_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;80~RMB+Space"
   "remington_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Remington770_Entity,5,10 --play-input 60~.;80~RMB+Space"
   "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
-  # the office zombie that carries the virucide, lit green by the scanner's opening (its Shape_Manager's channels
-  # 0x20 / 0x21); scanner_virucide_off_tv the same without the auto-injector, no carrier
-  "scanner_virucide_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-give-item 507,1,0 --play-input 110~.;40~c"
+  # a virucide carrier lit green by the scanner's opening (its Shape_Manager's channels 0x20 / 0x21): M06's lab
+  # patient, SPW_ZombieAScanner, a carrier by its spawner's m_VirucidePolicy 1, so whatever the random table gives
+  # (a plain zombie's roll is the table's: docs/gameplay/scanner.md 8); scanner_virucide_off_tv the subway's office
+  # zombie with no auto-injector held, without which no roll makes a carrier: none lit
+  "scanner_virucide_tv||--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-torch-full --play-teleport 0.5,-42.4,-42.3,0.1,254 --play-drc-level 2,10 --play-input 60~.;30~c;20~c~0,4"
   "scanner_virucide_off_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 110~.;40~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
   # the minimap's picture in picture (docs/gameplay/minimap.md 7): the Safe House's floor plan under the
@@ -696,18 +698,20 @@ TEXTS=(
   # the Safe House room's zombie, the view on its torso (Spine1 + 0.2 m along its horizon, 0x101D8B20):
   # focused and detected at level 2 (the pickable's own point, at its feet, isn't the zombie's)
   "scanner_zombie|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;40~c;45~c~-4,1;60~c --every 6000 --scanner"
-  # the virucide (docs/gameplay/scanner.md 4, zombie_types.md 13): the auto-injector (507) held from the start, the
-  # subway's plain zombies roll it at their spawn (three carriers), the scanner's opening lights them green and,
-  # at level 3, the office zombie's analysis too
-  "scanner_virucide|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;30~. --every 6000 --scanner"
+  # the virucide (docs/gameplay/scanner.md 4.1, 8, zombie_types.md 13): the auto-injector (507) held from the start,
+  # empty as M06's pickup gives it (m_Pickable_CapacityCount 0), so the subway's zombies roll it at their spawn at
+  # 0.4 + 0.05 x the registrations since the last carrier: the first roll counts ten (0.9) and a fourth without a
+  # carrier would be past 1, so carriers whatever the random table gives; the scanner's opening lights them green
+  # and, at level 3, the office zombie's analysis too when its own roll made it one
+  "scanner_virucide|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,0,0 --input 110~.;100~c;30~. --every 6000 --scanner"
   # the pad raised and lowered with the sounds: the scanner's loop, and no landing once the actor's first-person
   # puppet is back (0x100DB340 reads the actor's puppet of kind 0, the third-person one while it's swapped in)
   "scanner_lowered_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;90~c;90~. --every 6000 --scanner --sound"
   # the scanner's HUD on an analysed container and zombie (0x101D9960, 0x101DA670, 0x101DA1B0): the subway's
-  # locker ("Rack") at level 3, its contents' line "Key Card"; the virucide carrier "Infected (Virucide Positive)"
-  # with its loot's line
+  # locker ("Rack") at level 3, its contents' line "Key Card"; a virucide carrier, M06's lab patient (its spawner's
+  # policy), "Infected (Virucide Positive)" with its loot's line "Empty"
   "scanner_container_hud|zd_player --wog M01M02_SafeHouseRoomSASS --teleport 0.5,4.318,-20.2,60.932,-90 --drc-level 2,10 --drc-level 3,80 --input 60~.;40~c;30~c~0,10;60~c --every 6000 --scanner --hud"
-  "scanner_virucide_hud|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;30~. --every 6000 --scanner --hud"
+  "scanner_virucide_hud|zd_player --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --input 60~.;30~c;20~c~0,4;60~c;30~. --every 6000 --scanner --hud"
   # the scripts' scanner tests (docs/gameplay/scanner.md 7): M06's lab, the doc's patient (SPW_ZombieAScanner)
   # analysed at level 3, Test_ZombieScanState (0x1023DAE0, m_ScanType 5) completes SEQ_M06_Retour_Labo's step 7
   # and validates the mission's objective 6
