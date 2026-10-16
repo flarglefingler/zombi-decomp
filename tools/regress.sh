@@ -304,7 +304,7 @@ RENDERS=(
   "bat_blood_on_cam_turn||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;40~RMB;25~RMB~60,0;33~RMB"
   "spit_on_cam_move||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-paf 0x10001,15,1 --play-input 65~.;35~S;20~."
   "spit_on_cam_turn||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-paf 0x10001,15,1 --play-input 65~.;30~.~60,0;25~."
-  "subway_grab||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,5,55.5,-90 --play-input 650~."
+  "subway_grab||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,5,55.5,-90 --play-input 540~."
   "subway_shove||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity --play-input 30~.;5~LMB;90~.;70~S;20~."
   "subway_zombie_puffs||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 6.5,-1.5,55.5,124 --play-input 115~.;10~.~0,8"
   "bat_concrete_mark||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-start -83.7,-4.9,57.93,185 --play-give WPN_BaseballBat_Entity --play-input 60~.;40~RMB;2~RMB+LMB;40~RMB;20~.~8,-4;20~."
