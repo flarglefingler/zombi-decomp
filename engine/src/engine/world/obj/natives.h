@@ -54,6 +54,11 @@ zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position);
 // 1055 (0x6CCB90 -> 0x631930): the centre of the object's bounding volume (its components'). [I]
 // The engine keeps a volume only for the level's objects (GameObject::volume): zero for another
 void OBJ_BVCenterGet(zd_OBJ* object, core::Vec3* out);
+// 1057 / 1058 (0x6CCD80 / 0x6CCE10 -> 0x631930's +0x18 / +0xC): the corners of the object's
+// bounding box, its own axes from its position. [I] As OBJ_BVCenterGet: zero for an object without
+// a volume here
+void OBJ_BVMaxGet(zd_OBJ* object, core::Vec3* out);
+void OBJ_BVMinGet(zd_OBJ* object, core::Vec3* out);
 // 1059, 0x6CCF80: the object's bounding box (0x631930: its modifiers' boxes, vt+0xB4, merged; ±0.2
 // without one) through its matrix into viewport `viewport`'s view (0x615560, 0x48AEA0: cam::
 // View3Dto2DRect); 1 when a corner is on screen, 0 without an object. [I] The box is the object's

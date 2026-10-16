@@ -26,6 +26,11 @@ class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
 class Door;
 class ActivatorEvent;
+class MiniMap_Objective;
+class MiniMap_Danger;
+class MiniMap_AreaText;
+class NavGeometryGhost;
+struct zd_SonarActor;
 class SaveManager;
 struct zd_View;
 
@@ -99,9 +104,11 @@ struct zd_Player {
     // layout, 0x102DF440)
     bool drcDisplay = false;
     void drcDisplaySet(bool on);
-    // +0x27 (0x1019A380): the views manager gives the GamePad's picture in picture (view 1) display
-    // mode 5 with it and the game manager's HUD gauges (0x102DFBE0). [I] What sets it isn't traced
-    bool zd_Flag27 = false;
+    // +0x27 (0x1019A380): the minimap shown, which the views manager gives the GamePad's picture in
+    // picture (view 1) display mode 5 with the game manager's HUD gauges (0x102DFBE0); the minimap's
+    // update sets it (0x1019A900: on a change, the views manager's layout, 0x102DF440)
+    bool minimapShown = false;
+    void minimapShownSet(bool on);
     i32 pad = 0;                                // +0x2C
     i32 type = 0;                               // +0x30: 4 the GamePad (the HUD's isDRC)
     PlayerManager* controller = nullptr;        // +0x34: [I] the manager's input stands in for the controller
@@ -150,6 +157,11 @@ public:
     // (0x10001C90), then the keys' names sent to FIRe's movies (0x10001E90)
     void zd_Reset() override;
     void zd_Init() override;
+    // vt+0x1C (0x102DD4E0): each live slot's game player (+0x10C4, +0x10C8): its controller's
+    // vt+0x9C(dt, 0) ([I] the controller is controlInput here, which the actor's explore runs), then
+    // the minimap's part (0x102DBD20: minimapUpdate). [I] The online part (UbiServices' sign-in,
+    // +0x1050..+0x1055) isn't mirrored
+    void zd_Update(f32 dt) override;
     // vt+0x18 (0x102DD1E0), the first apply after each load: with the loaded state's mode 3 (the
     // universe's +0x8C, the loading manager's +0x34) and a new character in the save (0x101BD1A0,
     // +0xB00), its DNA from the name database (0x1007EE30, 0x102DA4C0) into the save's player state
@@ -396,6 +408,86 @@ public:
     void doorRemove(Door* d) { std::erase(doors_, d); }
     const std::vector<Door*>& doors() const { return doors_; }
 
+    // --- The minimap's lists (player_manager_minimap.cpp; docs/gameplay/minimap.md 2) ---
+    // An objective's, a danger's and an area text's entry: the object's reference and its instance
+    // (the objectives' 0xC bytes have a third word, 0)
+    template <class T>
+    struct zd_MinimapEntry {
+        zd_OBJRef* object = nullptr;
+        T* instance = nullptr;
+    };
+    // A floor of the minimap (+0x116C, 0x14 bytes): a rabbids::NavGeometryGhost's
+    struct zd_MinimapFloor {
+        zd_OBJRef* ghost = nullptr;         // +0x00: the ghost's object
+        i32 layer = 0;                      // +0x04: its m_pathFindLayer
+        i32 floor = 0;                      // +0x08: its m_FloorID
+        zd_OBJRef* hub = nullptr;           // +0x0C: its m_CCTV_Hub's object
+        NavGeometryGhost* instance = nullptr;  // +0x10
+    };
+    // 0x101E0630 / 0x101E11E0: an objective on the minimap's list (+0x1124, data +0x1128) unless
+    // its object's there, and out of it (MiniMap_Objective's start and ApplyOn_CB / ApplyOff_CB)
+    void minimapObjectiveAdd(zd_OBJ* object, MiniMap_Objective* objective);
+    void minimapObjectiveRemove(zd_OBJ* object);
+    const std::vector<zd_MinimapEntry<MiniMap_Objective>>& minimapObjectives() const { return objectives_; }
+    // 0x101F09F0 / 0x101F0AD0: a danger (+0x1134, data +0x1138)
+    void minimapDangerAdd(zd_OBJ* object, MiniMap_Danger* danger);
+    void minimapDangerRemove(zd_OBJ* object);
+    const std::vector<zd_MinimapEntry<MiniMap_Danger>>& minimapDangers() const { return dangers_; }
+    // 0x101F1BD0 / 0x101F1CD0: an area text (+0x1144, data +0x1148)
+    void minimapAreaTextAdd(zd_OBJ* object, MiniMap_AreaText* text);
+    void minimapAreaTextRemove(zd_OBJ* object);
+    const std::vector<zd_MinimapEntry<MiniMap_AreaText>>& minimapAreaTexts() const { return areaTexts_; }
+    // 0x101F0F60 / 0x101F1150: a sonar entry (+0x1154, data +0x1158) unless one of the same object
+    // is there; out of it, the first of the same object
+    void sonarActorAdd(zd_SonarActor* actor);
+    void sonarActorRemove(const zd_SonarActor* actor);
+    const std::vector<zd_SonarActor*>& sonarActors() const { return sonarActors_; }
+    // 0x102DC3B0: a ghost's floor (+0x1168, data +0x116C), unless one of its floor and hub is there
+    // (0x102DACF0), before the first of a higher floor; the floors changed (+0x1194), at the AI
+    // manager's frame (+0x11A0, its +0x34)
+    void minimapGhostAdd(zd_OBJ* object, NavGeometryGhost* ghost);
+    // 0x102DCAD0: the ghost's floor out, the ghost out of the shown ones (+0x117C) and the current
+    // (+0x1188) when it's that one; the floors changed
+    void minimapGhostRemove(zd_OBJ* object);
+    const std::vector<zd_MinimapFloor>& minimapFloors() const { return floors_; }
+    // 0x102DAE30: the floor of a point, its index in the floors (0 for none, false): the first
+    // whose ghost's volume holds it, its zone's (ZDE_OverlapBvPos) when its object has a zone and
+    // no BV modifier (0x35), else its box (OBJ_BVMinGet / Max, around its position, strictly);
+    // only the floors of the hub `hub` with one
+    bool minimapFloorOf(const core::Vec3& point, u32* index, zd_OBJ* hub = nullptr) const;
+    // 0x102DA990 / 0x102DA900: the lowest and the highest floor ID (666 / −666 without one; with a
+    // hub, its floors')
+    i32 minimapFloorMin(zd_OBJ* hub = nullptr) const;
+    i32 minimapFloorMax(zd_OBJ* hub = nullptr) const;
+    // 0x102DAA20: how many floor IDs (at least 1)
+    i32 minimapFloorCount(zd_OBJ* hub = nullptr) const;
+    // 0x102DAB00: the IDs' range, |max − min| + 1 (1 without floors)
+    i32 minimapFloorRange(zd_OBJ* hub = nullptr) const;
+    // 0x102D9040: a floor ID's rank among the IDs from the lowest (0 for one that isn't there)
+    i32 minimapFloorRank(i32 floor) const;
+    // 0x102DABC0: the floor IDs, each once, then 666 up to six
+    std::vector<i32> minimapFloorList() const;
+    // 0x102DC050: the shown ghosts hidden (0x102DC140), then every ghost of the floor that's
+    // visible (its mb_Visible) shown (its object's vt+0x74(1)) and kept (+0x117C); `blink`: the
+    // reveal's blink from its start (+0x1198 0, +0x119C)
+    u32 minimapFloorShow(i32 floor, bool blink);
+    // 0x102DC030 (a CCTV hub's analysis, 0x101E04B0): the current floor (+0x1190) shown again,
+    // with the blink or not
+    void minimapFloorReveal(bool blink) { minimapFloorShow(minimapFloor_, blink); }
+    // +0x1194: the floors or what's on them changed, which the minimap's floor events read
+    bool minimapFloorsChanged() const { return floorsChanged_; }
+    void minimapFloorsChangedSet(bool on) { floorsChanged_ = on; }
+    // 0x102DBD20 (each live player's, from the update 0x102DD4E0): after the first second (+0x1110),
+    // the player's floor: another ghost than the current (+0x1188) one is current (+0x118C its
+    // index, +0x1190 its floor); of the same floor, it shown as its mb_Visible says, else that
+    // floor's shown (0x102DC050(floor, 0)) and, unless the new ghost is hidden, kept with the shown
+    // ones. Then, with m_crvMiniMapRevealBlink (+0xFF8): the reveal's blink: its start (+0x119C)
+    // waits for the scanner (application 18) to be off, then (+0x119D) the shown visible ghosts
+    // rendered while the curve at the blink's time (+0x1198) rounds to non-zero, to its end
+    void minimapUpdate(f32 dt);
+    // +0x1110: the time since the start, which a CCTV hub's analysis waits on (above 1)
+    f32 minimapTime() const { return minimapTime_; }
+
     // 0x10289660/0x102896C0/0x10289730/0x102897D0: cinematic
     // registration. Kind 0 events share the list; other kinds own the current
     // cinematic slot, subject to priority (0x10288E40).
@@ -520,6 +612,23 @@ private:
     bool hasInventoryState_ = false;   // (tools: zd_InventoryStateSet)
     zd_InventoryLayout inventoryState_;
     std::vector<Door*> doors_;  // +0x1118
+    // The minimap's lists (player_manager_minimap.cpp)
+    f32 minimapTime_ = 0;                                      // +0x1110
+    std::vector<zd_MinimapEntry<MiniMap_Objective>> objectives_;  // +0x1124
+    std::vector<zd_MinimapEntry<MiniMap_Danger>> dangers_;        // +0x1134
+    std::vector<zd_MinimapEntry<MiniMap_AreaText>> areaTexts_;    // +0x1144
+    std::vector<zd_SonarActor*> sonarActors_;                     // +0x1154
+    std::vector<zd_MinimapFloor> floors_;                         // +0x1168
+    std::vector<zd_OBJRef*> shownGhosts_;                         // +0x1178
+    zd_OBJRef* currentGhost_ = nullptr;                           // +0x1188
+    u32 minimapFloorIndex_ = 0;                                   // +0x118C
+    i32 minimapFloor_ = 0;                                        // +0x1190
+    bool floorsChanged_ = false;                                  // +0x1194
+    f32 revealTime_ = 0;                                          // +0x1198
+    bool revealWaiting_ = false;                                  // +0x119C
+    bool revealBlinking_ = false;                                 // +0x119D
+    u32 floorsFrame_ = 0;                                         // +0x11A0
+    u32 revealBlinkCurve_ = 0;                                    // m_crvMiniMapRevealBlink (+0xFF8)
     ActivatorEvent* cinematicCurrent_ = nullptr;  // +0x518
     std::vector<ActivatorEvent*> cinematicList_;  // +0x520, kind 0
     struct NameEntry {

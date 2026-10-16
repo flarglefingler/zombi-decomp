@@ -361,6 +361,10 @@ struct zd_FlowEvent {
                         // started), a stop (c 2 the silence started, 3 refused; a the music playing);
                         // object's rabbids::MusicPlayer: its start tests passed (c 4, b its delay in ms), it
                         // asks for music a with priority b (c 5), its stop tests passed (c 6)
+        kMinimap = 12,  // the minimap (docs/gameplay/minimap.md): object's floor added (a 1, b its ID) or out (a 2);
+                        // the player's floor now object's (a 3, b its ID, c its index); object rendered (a 4, b 1)
+                        // or not (b 0); object on a list (a 5, b the list: 0 objectives, 1 dangers, 2 area
+                        // texts, 3 sonar, c 1 on, 0 off)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;

@@ -160,7 +160,9 @@ struct AIFunctionTable {
     i64 (*MTH_FloatNullEpsilon)(f32 value);  // 761, exe 0x6503D0: 1 when |value| <= 0.0001 (0xC94B14), else 0
     void* zd_unused_762_763[2];
     f32 (*MTH_FloatRand)(f32 min, f32 max);  // 764, exe 0x650800: min + (max - min) × the engine's random table's next value (core::randomTable)
-    void* zd_unused_765_781[17];
+    void* zd_unused_765_777[13];
+    i64 (*MTH_IntMax)(i64 a, i64 b);  // 778, exe 0x651360: the larger of the two (signed)
+    void* zd_unused_779_781[3];
     i64 (*MTH_IntRandSeed)(i64 min, i64 max);  // 782, exe 0x651750: the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)
     void* zd_unused_783_788[6];
     void (*MTH_M44FromRotation)(const core::Vec3* axis, f32 angle, core::Mat4* out);  // 789, exe 0x651CB0: the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)
@@ -168,7 +170,9 @@ struct AIFunctionTable {
     void (*MTH_VecBlendRotate)(const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out);  // 812, exe 0x652DE0: from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length the lerp of theirs
     void* zd_unused_813_822[10];
     f32 (*MTH_VecNorm)(core::Vec3* v);  // 823, exe 0x653680: the vector's length (0x478EA0: (x² + y²) + z², then its square root)
-    void* zd_unused_824_904[81];
+    void* zd_unused_824_825[2];
+    i64 (*MTH_VecNullEpsilon)(const core::Vec3* v);  // 826, exe 0x653870: 1 when each component is within 0.0001 (0xC94B14) of 0 (0x498CB0), else 0
+    void* zd_unused_827_904[78];
     i64 (*NET_GetNodeCount)(zd_MDF* network);  // 905, exe 0x7E1490: node count (+0x38)
     void* zd_unused_906_916[11];
     zd_OBJ* (*NET_NodeGetObj)(zd_MDF* network, i64 rank);  // 917, exe 0x7E3010
@@ -180,7 +184,9 @@ struct AIFunctionTable {
     void (*OBJ_ApplyRankSet)(zd_OBJ* object, i64 rank);  // 1053, exe 0x6CC9B0
     void* zd_unused_1054_1054[1];
     void (*OBJ_BVCenterGet)(zd_OBJ* object, core::Vec3* out);  // 1055, exe 0x6CCB90: the centre of the object's bounding volume (0x631930's +0; [I] zero for an object without one here: the run-time objects')
-    void* zd_unused_1056_1058[3];
+    void* zd_unused_1056_1056[1];
+    void (*OBJ_BVMaxGet)(zd_OBJ* object, core::Vec3* out);  // 1057, exe 0x6CCD80: the object's bounding box's max corner, its own axes from its position (0x631930's +0x18; [I] zero for an object without one here)
+    void (*OBJ_BVMinGet)(zd_OBJ* object, core::Vec3* out);  // 1058, exe 0x6CCE10: the object's bounding box's min corner (0x631930's +0xC; [I] as OBJ_BVMaxGet)
     i64 (*OBJ_BVView3Dto2DRect)(zd_OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max);  // 1059, exe 0x6CCF80: the object's bounding box (0x631930) projected into the viewport's view (0x48AEA0): the 2D box around its eight corners (x, y from 0 to 1, z the depth); 1 when a corner is on screen, else 0
     void* zd_unused_1060_1060[1];
     void (*OBJ_BankingInitGet)(zd_OBJ* object, core::Vec3* out);  // 1061, exe 0x6CD120: the initial transform's banking (+0x60 of 0x633B70's block: the copy kept with control flag 0x80, else the current)
@@ -303,7 +309,9 @@ struct AIFunctionTable {
     void (*ZDE_SizeSet)(zd_MDF* zde, const core::Vec3* size);  // 1843, exe 0x80B030: the zone's size (0x75E150: a sphere's radius size.x; a box's corners the centre -/+ size / 2), its body's shape rebuilt
     void* zd_unused_1844_1844[1];
     void (*ZDE_LayerSet)(zd_MDF* zde, i64 layer);  // 1845, exe 0x80A1C0: the zone's layer (+0x30; its body moved to it, 0x75E5D0)
-    void* zd_unused_1846_1885[40];
+    void* zd_unused_1846_1847[2];
+    i64 (*ZDE_TypeGet)(zd_MDF* zde);  // 1848, exe 0x80B1A0: the zone's shape (+0x32: 0 a sphere, 1..3 a box; [I] 0 without a zone, which the exe reads through)
+    void* zd_unused_1849_1885[37];
     i64 (*SKL_BoneExists)(zd_MDF* skeleton, i64 joint);  // 1886, exe 0x714A90: the skeleton has the bone (0x635660 != -1)
     void* zd_unused_1887_1887[1];
     void (*SKL_LocalGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1888, exe 0x717460: a bone's local matrix (against its parent), the identity for an unknown bone
@@ -359,7 +367,7 @@ struct AIFunctionTable {
     void* zd_unused_2405_2405[1];
     i64 (*ZDE_OverlapBvPos)(zd_MDF* zde, const core::Vec3* position);  // 2406, exe 0x80A610: the zone is active and the world point is inside it (0x775D90: its body vt+0x94)
     void* zd_unused_2407_2408[2];
-    void (*OBJ_SetViewportVisibility)(zd_OBJ* object, i64 value, i64 mask);  // 2409, exe 0x6D2F10: each of the object's modifiers' vt+0x5C(value, mask) (0x632B40): the visual's queues render command 0x45 for its instance (0x756450: its bits under the mask replaced by the value's, 0x4C2C00), most others do nothing (0xBC68D0)
+    void (*OBJ_SetViewportVisibility)(zd_OBJ* object, i64 v0, i64 v1);  // 2409, exe 0x6D2F10: each of the object's modifiers' vt+0x5C(v0, v1) (0x632B40): the visual's queues render command 0x45 for its instance (0x756450), most others do nothing (0xBC68D0)
     void* zd_unused_2410_2410[1];
     zd_OBJ* (*OBJ_DuplicatePosSet)(zd_OBJ* model, const core::Vec3* position);  // 2411, exe 0x6CE340: OBJ_Duplicate with the model's transform at that position (0x633320 with the block)
     void* zd_unused_2412_2412[1];
@@ -508,10 +516,12 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMaxYGet) == 749 * sizeof(v
 static_assert(offsetof(AIFunctionTable, MTH_FloatCurveMinXGet) == 750 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_FloatRand) == 764 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_IntMax) == 778 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntRandSeed) == 782 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecBlendRotate) == 812 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecNorm) == 823 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_VecNullEpsilon) == 826 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, NET_GetNodeCount) == 905 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, NET_NodeGetObj) == 917 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, NET_NodeGetPos) == 918 * sizeof(void*));
@@ -519,6 +529,8 @@ static_assert(offsetof(AIFunctionTable, NET_ShortPathDijkstra) == 927 * sizeof(v
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankGet) == 1052 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_ApplyRankSet) == 1053 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BVCenterGet) == 1055 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_BVMaxGet) == 1057 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, OBJ_BVMinGet) == 1058 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BVView3Dto2DRect) == 1059 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BankingInitGet) == 1061 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_BankingSet) == 1062 * sizeof(void*));
@@ -592,6 +604,7 @@ static_assert(offsetof(AIFunctionTable, ZDE_LocalPosGet) == 1839 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, ZDE_SizeGet) == 1842 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_SizeSet) == 1843 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_LayerSet) == 1845 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_TypeGet) == 1848 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_BoneExists) == 1886 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_LocalGet) == 1888 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));

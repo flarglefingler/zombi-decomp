@@ -83,12 +83,17 @@ void APPAim::scanUpdate(f32 dt) {
             if (ai.OBJ_IsApply(o) == 0) continue;  // (the object's vt+0x68)
             ScannerPickable* p = instanceOf<ScannerPickable>(o);  // 0x1001B0F0
             if (!p) continue;
-            // A minimap objective's always within reach, once the minimap lists it (DAT_103952F4's
-            // 0x101D8210: its list +0x1128, which the objective's ApplyOn_CB / ApplyOff_CB fill and empty).
-            // [I] The minimap isn't mirrored: its AI modifier applied stands for its listing
-            // (docs/deviations.md T90)
+            // A minimap objective's always within reach, once (with the players list, DAT_103952F4) its
+            // objectives list it (0x101D8210: +0x1124, which the objective's start and ApplyOn_CB /
+            // ApplyOff_CB fill and empty)
             const bool objective = p->type() == ScannerPickable::kMiniMapObjective;
-            if (objective && (!p->modifier || ai.MDF_IsApply(p->modifier) == 0)) continue;
+            if (objective)
+                if (const PlayerManager* pm = PlayerManager::instance()) {
+                    bool listed = false;
+                    for (const auto& e : pm->minimapObjectives())
+                        listed = listed || (e.object && ai.SCR_ObjRefResolve(e.object) == o);
+                    if (!listed) continue;
+                }
             f32 reach2 = range2;
             if (p->overrideMinDistance()) reach2 = p->minDistance() * p->minDistance();
             core::Vec3 pos{};  // (0x50's starts at zero)

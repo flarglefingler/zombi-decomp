@@ -145,7 +145,7 @@ void ViewportManager::cameraPut(Taken& t, zd_Player& player, CAM_BaseCamera* cam
         displayModeSet(*view, player.drcDisplay ? 1 : 0);
         view->rank = 1;
         if (pip) {
-            displayModeSet(*pip, player.zd_Flag27 && hudGaugesShown() ? 5 : 0);
+            displayModeSet(*pip, player.minimapShown && hudGaugesShown() ? 5 : 0);
             pip->rank = 1;
         }
         if (second) {

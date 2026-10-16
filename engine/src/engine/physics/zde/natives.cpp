@@ -74,6 +74,11 @@ f32 ZDE_SizeGet(zd_MDF* zde) {
     return m ? m->zone().size() : 0.0f;
 }
 
+i64 ZDE_TypeGet(zd_MDF* zde) {
+    const Modifier* m = zoneOf(zde);
+    return m ? i64(m->zone().shape) : 0;
+}
+
 void ZDE_SizeSet(zd_MDF* zde, const core::Vec3* size) {
     if (Modifier* m = zoneOf(zde); m && size) m->sizeSet(*size);
 }

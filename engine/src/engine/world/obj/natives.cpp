@@ -328,6 +328,30 @@ void OBJ_BVCenterGet(zd_OBJ* object, core::Vec3* out) {
     if (o->volume) *out = o->volume->center;
 }
 
+void OBJ_BVMaxGet(zd_OBJ* object, core::Vec3* out) {
+    if (!out) return;
+    *out = {};
+    if (!object) return;
+    const GameObject* o = GameObject::from(object);
+    core::Vec3 lo{}, hi{};
+    if (o->volume) {
+        o->volume->box(lo, hi);
+        *out = hi;
+    }
+}
+
+void OBJ_BVMinGet(zd_OBJ* object, core::Vec3* out) {
+    if (!out) return;
+    *out = {};
+    if (!object) return;
+    const GameObject* o = GameObject::from(object);
+    core::Vec3 lo{}, hi{};
+    if (o->volume) {
+        o->volume->box(lo, hi);
+        *out = lo;
+    }
+}
+
 i64 OBJ_BVView3Dto2DRect(zd_OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max) {
     // 0x6CCF80
     if (!object || !min || !max) return 0;

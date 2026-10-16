@@ -11,8 +11,26 @@
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/mat_anim_group.h"
+#include "rabbids/gpe/minimap/nav_geometry_ghost.h"
+#include "rabbids/player/player_manager.h"
 
 namespace rabbids {
+
+void ScannerPickable::relatedMiniMapAdd(zd_OBJ* ghost) {
+    // 0x101E0380
+    if (ghost) cctvHubRelatedMiniMaps_.push_back(ghost->zd_SaveKeyGet());
+}
+
+void ScannerPickable::relatedMiniMapsReveal() {
+    // 0x101E04B0
+    for (u32 key : cctvHubRelatedMiniMaps_)
+        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key))
+            if (NavGeometryGhost* g = instanceOf<NavGeometryGhost>(o)) g->visibleSet(true);  // 0x1001B050, 0x1010BFE0
+    if (PlayerManager* pm = PlayerManager::instance()) {
+        pm->minimapFloorReveal(!flagE7_);  // 0x102DC030
+        pm->minimapFloorsChangedSet(true);
+    }
+}
 
 bool ScannerPickable::result(zd_OBJ* target) {
     // 0x101DFB80
@@ -56,15 +74,26 @@ bool ScannerPickable::result(zd_OBJ* target) {
                 // not analysed, a marker pointing at the hub (0x101DEE20, 0x102889A0); its hub's check
                 // (0x101DF500). [I] The game manager's markers aren't mirrored (docs/deviations.md T90)
                 break;
-            case kCctvHubAnalysed:
-                // A CCTV hub: with the minimap (DAT_103952F4) whose +0x1110 isn't above 1, nothing (false);
-                // else the hub off the minimap (0x101E11E0), the game manager's marker of it removed
-                // (0x10289280), its cameras shown on the minimap (0x101E04B0). [I] The minimap and the
-                // markers aren't mirrored: true
-                break;
+            case kCctvHubAnalysed: {
+                // A CCTV hub: with the players list (DAT_103952F4) whose time (+0x1110) isn't above 1,
+                // nothing (false); else the hub off its objectives (0x101E11E0); the game manager's
+                // marker of it removed (0x10289280: [I] the markers aren't mirrored,
+                // docs/deviations.md T90); its floors revealed on the minimap (0x101E04B0)
+                if (PlayerManager* pm = PlayerManager::instance()) {
+                    if (pm->minimapTime() <= 1.0f) return false;
+                    pm->minimapObjectiveRemove(target);
+                }
+                relatedMiniMapsReveal();
+                return true;
+            }
             case 0x4D:
-                // With the minimap, the game player's Prepper pad level raised to 4 when below
-                // (0x1019A070, 0x1019A820(4)). [I] Without the minimap: nothing
+                // With the players list and the game player 0 (0x10024240(0)), its Prepper pad level
+                // raised to 4 when below (0x1019A070, 0x1019A820(4))
+                if (PlayerManager* pm = PlayerManager::instance())
+                    if (zd_Player* p = pm->player(0); p && p->drcLevel < 4) {
+                        p->drcLevelSet(4);
+                        return true;
+                    }
                 break;
             default: break;
         }

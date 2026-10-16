@@ -323,6 +323,7 @@ int main(int argc, char** argv) {
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
     bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
+    bool minimapLog = false;  // --minimap: the minimap's floors, the ghosts it renders and its lists
     bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
@@ -395,6 +396,8 @@ int main(int argc, char** argv) {
             dialogLog = true;
         } else if (a == "--scanner") {
             scannerLog = true;
+        } else if (a == "--minimap") {
+            minimapLog = true;
         } else if (a == "--music") {
             musicLog = true;
         } else if (a == "--videos") {
@@ -1136,6 +1139,21 @@ int main(int argc, char** argv) {
                     default: return "";
                 }
             }
+            case zd_FlowEvent::kMinimap: {
+                if (!minimapLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                static const char* lists[] = {"objectives", "dangers", "area texts", "sonar"};
+                switch (e.a) {
+                    case 1: return core::format("minimap floor %d added: %s", e.b, name.c_str());
+                    case 2: return core::format("minimap floor out: %s", name.c_str());
+                    case 3: return core::format("minimap the player's floor %d (index %d): %s", e.b, e.c, name.c_str());
+                    case 4: return core::format("minimap %s %s", name.c_str(), e.b ? "rendered" : "hidden");
+                    case 5:
+                        return core::format("minimap %s %s the %s", name.c_str(), e.c ? "on" : "off",
+                                            e.b >= 0 && e.b < 4 ? lists[e.b] : "?");
+                    default: return "";
+                }
+            }
             case zd_FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -1212,7 +1230,7 @@ int main(int argc, char** argv) {
         musicLines.clear();
     };
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !minimapLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("%6d %s\n", frame, t.c_str());
@@ -1242,7 +1260,7 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !minimapLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("    B%u %s\n", frame, t.c_str());

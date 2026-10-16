@@ -495,6 +495,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
   src/gamecode/rabbids/player/player_manager_touch.cpp
+  src/gamecode/rabbids/player/player_manager_minimap.cpp
   src/gamecode/rabbids/managers/characters_cycling_manager.cpp
   src/gamecode/rabbids/sound/sound_bank_object.cpp
   src/gamecode/rabbids/sound/sound_kit_player.cpp
@@ -792,6 +793,12 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/scanner/scanner_pickable_type.cpp
   src/gamecode/rabbids/gpe/scanner/scanner_pickable_result.cpp
   src/gamecode/rabbids/gpe/scanner/minimap_objective.cpp
+  src/gamecode/rabbids/gpe/minimap/nav_geometry_ghost.cpp
+  src/gamecode/rabbids/gpe/minimap/minimap_sector.cpp
+  src/gamecode/rabbids/gpe/minimap/minimap_danger.cpp
+  src/gamecode/rabbids/gpe/minimap/minimap_area_text.cpp
+  src/gamecode/rabbids/gpe/minimap/sonar_actor.cpp
+  src/gamecode/rabbids/gpe/minimap/sonar_actor_mdl.cpp
   src/gamecode/rabbids/managers/viewport_manager.cpp
   src/gamecode/rabbids/managers/viewport_manager_layout.cpp
   src/gamecode/rabbids/managers/viewport_manager_display.cpp

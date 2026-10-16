@@ -85,6 +85,15 @@ public:
         useSpecificFloor_ = true;
         floor_ = floor;
     }
+    bool useSpecificFloor() const { return useSpecificFloor_; }  // m_Use_Specific_MiniMap_Floor (+0x7C)
+    i32 specificFloor() const { return floor_; }                  // m_Specific_MiniMap_Floor_ID (+0x80)
+    // 0x101E0380 (a rabbids::NavGeometryGhost's start whose m_CCTV_Hub this is): the ghost's object
+    // added to m_CCTVHubRelatedMiniMaps (+0x6C)
+    void relatedMiniMapAdd(zd_OBJ* ghost);
+    // 0x101E04B0 (the hub's analysis): each of m_CCTVHubRelatedMiniMaps' ghosts visible (0x1010BFE0(1));
+    // with the players list, its current floor shown again (0x102DC030) with the reveal's blink
+    // unless the analysis is the restored one's (+0xE7), and the floors changed (+0x1194)
+    void relatedMiniMapsReveal();
 
     bool persistant() const { return persistant_; }               // m_persistant (+0xB8)
     f32 scanDuration() const { return scanDuration_; }              // m_ScanDuration (+0xB4)
@@ -154,7 +163,9 @@ protected:
     bool destructible_ = false; // +0xDC: a destructible's AI found (0x1004EA90)
     bool destructibleAlt_ = false;  // +0xE4
     bool restored_ = false;     // +0xE5: analysed by the data or the save, its result to run
-    bool flagE6_ = false, flagE7_ = false;  // +0xE6, +0xE7 ([I] what reads them isn't traced)
+    // +0xE6, +0xE7: set with a restored analysis (+0xE7: no reveal's blink, 0x101E04B0; [I] what
+    // reads +0xE6 isn't traced)
+    bool flagE6_ = false, flagE7_ = false;
 };
 
 }  // namespace rabbids

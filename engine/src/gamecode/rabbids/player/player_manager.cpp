@@ -85,6 +85,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     oldAgeMax_ = m.i("m_OldAgeMax");
     loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
     localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
+    revealBlinkCurve_ = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
         const reflx::View w = mng.element("m_WogList", i);
         wogList_.push_back({zd_EnumValue(w, "m_Family"), w.keyField("m_WogKey").value_or(0)});
@@ -133,6 +134,9 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
 
 PlayerManager::~PlayerManager() {
     if (g_instance == this) g_instance = nullptr;
+    // [I] Its actor no longer tells it of its destruction (the worlds' swap can leave two managers,
+    // docs/deviations.md T220)
+    if (actor_) actor_->setManager(nullptr);
 }
 
 void PlayerManager::zd_Init() {
