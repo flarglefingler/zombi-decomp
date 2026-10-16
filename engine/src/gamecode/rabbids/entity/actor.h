@@ -69,7 +69,7 @@ public:
     // +0x310 (0 from the constructor 0x10252AC0 and the reset 0x10256AC0): under a water curtain, in
     // one of the enemy manager's list-7 zones (its update 0x10292D70, 0x10291840): a zombie's
     // CharacterVFX copies its curtain effects on it (0x1026AC20), the player's the third-person
-    // puppet's FX item 2 (0x100E5300, [I] not mirrored: docs/deviations.md T191)
+    // puppet's FX item 2 (0x100E5300's end, PlayableActor::waterCurtainUpdate)
     bool underWaterCurtain() const { return underWaterCurtain_; }
     void underWaterCurtainSet(bool on) { underWaterCurtain_ = on; }
     // vt+0x114 (0x1006D5A0): dead, the health or the head's at 0 (the player's: 0x100E2810)
@@ -86,6 +86,8 @@ public:
     // vt+0x188 (0x10254E90): vt+0x184 and not m_KeepCadaver (+0x234) (BunnyActor's 0x10096010
     // adds the player's zombie's part, +0xE7A: never here)
     bool deathCounting() const { return deathClockOn() && !keepCadaver_; }
+    // +0x234 m_KeepCadaver: the body stays (the items' drop counts it, 0x102C9F40)
+    bool keepCadaver() const { return keepCadaver_; }
     // vt+0x18C (0x10254EC0): the death over: m_DeathDuration (vt+0x170) not negative and within
     // the time dead (the enemy manager then takes the zombie as a cadaver)
     bool deathOver() const { return 0.0f <= deathDuration() && deathDuration() <= timeDead_; }

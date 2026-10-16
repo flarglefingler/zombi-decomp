@@ -343,6 +343,13 @@ void PhysicsBody::setInserted(bool on) {
     updateActive();
 }
 
+void PhysicsBody::setApplied(bool on) {
+    // 0x7403F0
+    if (on == bool(flags & 2)) return;
+    flags = on ? flags | 2 : flags & ~2u;
+    updateActive();
+}
+
 void PhysicsBody::updateActive() {
     // 0x729D10: active with flags 2, 1 and 0x800. [I] An inactive body's contact records, its
     // overlaps' ignore (0x726010) and its floating zone (0x79C010) aren't released: none exist yet;

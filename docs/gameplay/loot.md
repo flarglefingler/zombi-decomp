@@ -222,6 +222,77 @@ entries replaced, 100% each, `m_isRandomGenerated` cleared; with the flag a weap
 ammunition, `0x10053670`, kept only with a count). John Doe (the fake) hands everything over at the
 begin (`0x10097C80`: the bag `0x214`, then each entry given and taken out), and the use is refused.
 
+### 6.1 The items' drop
+
+`rabbids::ItemsDropManager` (`MNG_ItemsDrop.obj` in `_kit_interne`; hash `0x7F91DAD7`, size `0x290`,
+registration `0x102CB8F0`, constructor `0x102C99D0`, vtable `0x1034C8C8`;
+`rabbids/managers/items_drop_manager.cpp`) puts random items into the zombies' bodies. Its reset
+(`0x102CB690`) makes it the AI manager's `+0xA0` (its destructor `0x102C9CA0` clears it), empties its
+lists and asks for the seen types again. It has no save of its own: its vtable's save entries are
+empty, and what it deals is in the bodies' loot.
+
+**Registration** (`0x102C9F40`, from the zombie's start `0x1009B4D0` after its explosive's zone): a
+zombie that isn't a previous survivor's with `m_ItemPolicy` 0 (its spawner gave it nothing), or any
+with 2 (its spawner's items and the drop's), while the manager exists. A body with a loot container
+(`0x10093150`) goes into the special zombies' list (`+0x22C`; `0x10054120`: explosive, jammer,
+armoured, spitter, screamer or super) or the others' (`+0x21C`); the timer (`+0x280`) restarts, and a
+body that's kept (`m_KeepCadaver`) is counted (`+0x284`).
+
+**The seen types**: at the first update after a reset (`0x102CB0F0`, `+0x288`), the types the game
+player has seen ([inventory.md](inventory.md) 13, `0x102C4B30` → `0x1019A210`) among the weapons
+1..`0x16`, the throwing weapons `0x51`..`0x55`, the ammunition `0x65`..`0x6E`, the medicines and food
+`0xC9`..`0xD6` and `0x12D`..`0x130` (`+0x270`). Only those drop, until the next reset (a level's load).
+A profile's come from its `weaponProgression`, restored before the level's set-up: a profile without
+one (a new game's) drops nothing in its first level.
+
+**The decision**: the timer counts each update; five seconds after the last registration, with the game
+player's actor and inventory and a zombie registered, the need (`+0x40`, `0x102CAD20`) is decided and
+its data (`m_Need_HP_Data`, `m_Need_Ammo_Data`, `m_Undefined_Data`) dealt when its curve exists; the
+timer restarts. Then (or without a player) the lists empty and the kept bodies' count is 0. The need:
+- 0, the health, when the health over its maximum (`0x10255200(0)`, `0x10255240(0)`) is below
+  `m_HealthRatio_Min_Need_Health` (0.3) and the inventory holds no medicine or food (`0xCA`..`0xD6`);
+- 1, the ammunition, when the inventory holds a gun (1..`0x55` but 4 and 6) and every gun's rounds (its
+  slots' counts, `0x101F6DD0`) and ammunition (`0x101F6CD0`) are at most max(`m_NbAmmoMin` 4, its
+  pickup's `m_Pickable_CapacityCount` × `m_AmmonRatio_Min_Need_Ammo`, 0.5 in the data, truncated); a
+  gun whose pickup doesn't resolve isn't asked;
+- else 2. The guns are those of the inventory's first n entries, n being how many entries have a type
+  in 0..`0x21A` (`0x1024A3A0`): known-bugs.md #151.
+
+**The deal** (`0x102CA290`):
+- The zombies' count n' = n + (int)(kept bodies × `m_CorpseRatio`) − kept bodies. The probabilities of
+  0..`m_NbMaxItemsbyZombie` × n' items (`0x102CAB40`): each the mean of `m_ProbaCurve` at its interval's
+  two ends (the second at most 1), over their sum. The random table's next value (`DAT_10397CA0`) picks
+  the count: the first whose cumulated probability passes it. None for 0.
+- Each item's category by `m_CategoryProba` (medicines and food, ammunition, shooting weapons, throwing
+  weapons, traps) over their sum, one table value each: a category whose `m_NbMaxItemsBySpawn` (above
+  0; the defaults 2 medicines, 1 shooting weapon, the others −1) is reached leaves, the rest over what's
+  left.
+- Each item's type from its category's list (`m_*_TypeProba`, `rabbids::WeightedItem` {`m_ItemType`,
+  `m_Weight`, `m_Quantity`}): the weights with a held gun's ammunition (its first entry) ×
+  `m_CurrentWeaponsFactor` (3) and the types not seen 0 (`0x102C9FD0`), over their sum (`0x102CA150`,
+  whose SSE loop adds eight at a time); one table value takes the weights off until it's at most 0. An
+  ammunition's quantity is `m_AmmoQuantity_Curve` at the next table value, in percent of the type's
+  `m_Pickable_CapacityMax` (`0x102CB3E0`), truncated, its low byte, at least 1; another type's is its
+  `m_Quantity`. A value past every weight (all 0: nothing of the category seen) gives nothing.
+- The giving: the special zombies first, one item each in their order (vt+`0x54`); then, while items
+  remain, a list (both: the table's next value below 0.5 the special one) and an entry of it by the
+  generator (`DAT_1035C010`) modulo its size: its loot takes the next item, and leaves the list once it
+  holds `m_NbMaxItemsbyZombie` items or more (vt+`0x5C`); an entry whose object or loot is gone leaves it
+  as a miss. More than 20 misses, no zombie left or no item left ends it. The cap is tested after the
+  add: known-bugs.md #150.
+
+**The simulation** (`0x102CB020`, each update): a need with `m_SimulateProba`, its curve and
+`m_NbZombies` fills `m_Probas` with that count's probabilities, then clears both (an editor's aid: the
+data asks for none).
+
+**The data** (`MNG_ItemsDrop.reflx`): the health's need 0.5 medicines and food, 0.3 ammunition, 0.1
+throwing weapons, 0.1 traps; the ammunition's 0.15, 0.6, 0.1, 0.15; the undefined 0.25, 0.4, 0.15, 0.2
+(the shooting weapons 0 in each); `m_NbMaxItemsbyZombie` 1 (the class's 2). `zd_player --drops` prints
+the registrations, the decisions and the items given. Check: `zombie_items_drop`
+(`tools/check_items_drop.py`: a bed save's seen types (1, 6, 101) continued in the Palace, whose seven
+zombies register; at frame 359 the ammunition's need deals `101:2` to the special zombie and `101:6` to
+another).
+
 ## 7. Checks
 
 `zd_player --loot NAME` prints each container's state and the inventory's looting. The badge

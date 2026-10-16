@@ -92,6 +92,12 @@ def main():
         assert missions.count >= 1, "mission progression not saved"
         backpack = child(child(child(profile, "player"), "questItemsState"), "backPackItem")
         assert value(backpack, "type") == 532 and value(backpack, "count") == 1
+        # the items seen and the weapons' perks (0x1019A5C0): 0x70 weapon states, the rebirth loadout's
+        # pistol (1) and its ammunition (101, seen with it and picked up) known
+        weapons = child(child(child(profile, "player"), "weaponProgression"), "weapons")
+        assert weapons.count == 0x70, "weapon progression not saved"
+        known = {value(w, "weaponType") for w in weapons.children if value(w, "known")}
+        assert 1 in known and 101 in known, f"items seen not saved: {sorted(known)}"
 
         resumed = run(folder, "--continue", "0", "--start", "12.23,-12.30,55.5,0",
                       "--input", "20 . 0,26;30 .;40 E;30 .", "--interact", "--inventory", "--drc", "--flow", "--doors")

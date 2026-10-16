@@ -10,6 +10,7 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/shape_manager.h"
+#include "rabbids/player/human_puppet_third/human_puppet_third.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/human_puppet.h"
@@ -367,10 +368,10 @@ void WeatherManager::broadcast() {
     // 0x102BAB30: the enemy manager's channel switch (0x10292900) for the old state's channel,
     // off, and the new one's, on; then each active player (0x102DB610) whose main puppet's object
     // has a Shape_Manager: the old channel off, and the held weapon dry (0x100E1EC0(0, 0)) when
-    // dry, else the new channel and the weapon wet as the player stands outside (+0xE0).
-    // [I] The rain effects of a third-person main puppet (0x102B7E50 -> 0x1007E9E0 /
-    // 0x1007E8C0: HumanPuppetThird's FX item 1) aren't mirrored (T191); the campaign's main
-    // puppet is the first-person one, which has none.
+    // dry, else the new channel and the weapon wet as the player stands outside (+0xE0), and a
+    // third-person main puppet (0x102B7E50: its object's HumanPuppetThird, 8DD9F12E) whose rain
+    // item (FX item 1, +0x63C) doesn't run started (0x1007E9E0(1)) with its light or heavy
+    // emitters (0x1007E8C0). A stop leaves that item running (known-bugs #168).
     const i32 prev = previous_ == 1 || previous_ == 2 ? previous_ : 0;
     const i32 next = target_ == 1 || target_ == 2 ? target_ : 0;
     if (EnemyManager* enemies = EnemyManager::instance()) {
@@ -389,20 +390,33 @@ void WeatherManager::broadcast() {
     }
     shapes->channelSet(next, outside_, 0x7F);
     actor->weatherWeaponSet(outside_, next);
+    if (auto* third = dynamic_cast<HumanPuppetThird*>(mainPuppet(actor)); third && !third->fxItemRunning(1)) {
+        third->fxItemStart(1);
+        third->fxRainPhase(target_ == 1, target_ == 2);
+    }
 }
 
 void WeatherManager::playersExposure(bool exposed, i32 channel) {
     // 0x102B9220 while it rains, each active player with a main puppet: under cover the held
     // weapon dry (0x100E1EC0(0, 0)) and the channel off; outside the weapon wet
-    // (0x100E1EC0(1, channel)) and the channel on (0x1027B550 on its Shape_Manager). [I] A
-    // third-person main puppet's FX item 1 (0x1007EAB0(1) / 0x1007E9E0(1), 0x1007E8C0) isn't
-    // mirrored (broadcast).
+    // (0x100E1EC0(1, channel)) and the channel on (0x1027B550 on its Shape_Manager). A
+    // third-person main puppet's rain item (FX item 1): stopped under cover (0x1007EAB0(1));
+    // outside started while it doesn't run (0x1007E9E0(1)) and its emitters set each update
+    // (0x1007E8C0).
     const PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;
     PlayableActor* actor = player ? player->actor : nullptr;
     if (!mainPuppet(actor) || !channel) return;
     actor->weatherWeaponSet(exposed, exposed ? channel : 0);
     if (Shape_Manager* shapes = mainShapes(actor)) shapes->channelSet(channel, exposed, 0x7F);
+    auto* third = dynamic_cast<HumanPuppetThird*>(mainPuppet(actor));  // 0x102B7E50
+    if (!third) return;
+    if (!exposed) {
+        third->fxItemStop(1);
+        return;
+    }
+    if (!third->fxItemRunning(1)) third->fxItemStart(1);
+    third->fxRainPhase(target_ == 1, target_ == 2);
 }
 
 void WeatherManager::insideMaterialsUpdate(f32 dt) {

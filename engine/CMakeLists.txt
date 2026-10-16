@@ -569,6 +569,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/string_format.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_hud.cpp
   src/gamecode/rabbids/weapons/weapon_entity_crosshair.cpp
+  src/gamecode/rabbids/weapons/weapon_stats.cpp
   src/gamecode/rabbids/managers/game_manager.cpp
   src/gamecode/rabbids/managers/game_manager_scanner.cpp
   src/gamecode/rabbids/managers/game_manager_weapons.cpp
@@ -662,6 +663,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_actor_damage.cpp
   src/gamecode/rabbids/weapons/attack_type.cpp
   src/gamecode/rabbids/weapons/weapon_entity.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_disposable.cpp
   src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand.cpp
   src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand_sweeps.cpp
   src/gamecode/rabbids/weapons/weapon_entity_press_hits.cpp
@@ -674,6 +676,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/projectiles/effect_base.cpp
   src/gamecode/rabbids/projectiles/effect_bullet_impact.cpp
   src/gamecode/rabbids/weapons/weapon_puppet.cpp
+  src/gamecode/rabbids/weapons/weapon_puppet_idle.cpp
   src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_aim.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_shoot.cpp
@@ -766,19 +769,23 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
   src/gamecode/rabbids/entity/actor_detector_perception.cpp
   src/gamecode/rabbids/managers/interest_manager.cpp
+  src/gamecode/rabbids/managers/items_drop_manager.cpp
   src/gamecode/rabbids/managers/score_manager.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
   src/gamecode/rabbids/inventory/inventory.cpp
   src/gamecode/rabbids/drc/drc_application.cpp
+  src/gamecode/rabbids/drc/drc_application_icons.cpp
   src/gamecode/rabbids/drc/app_inventory.cpp
   src/gamecode/rabbids/drc/app_inventory_add.cpp
   src/gamecode/rabbids/drc/app_inventory_load.cpp
   src/gamecode/rabbids/drc/app_inventory_loot.cpp
   src/gamecode/rabbids/drc/app_inventory_methods.cpp
   src/gamecode/rabbids/drc/app_inventory_screen.cpp
+  src/gamecode/rabbids/drc/app_inventory_icons.cpp
   src/gamecode/rabbids/drc/app_inventory_keys.cpp
   src/gamecode/rabbids/drc/app_inventory_drag.cpp
   src/gamecode/rabbids/drc/app_inventory_use.cpp
+  src/gamecode/rabbids/drc/app_inventory_throwables.cpp
   src/gamecode/rabbids/drc/app_aim.cpp
   src/gamecode/rabbids/drc/app_aim_scanner.cpp
   src/gamecode/rabbids/drc/app_aim_scanner_hud.cpp
@@ -794,6 +801,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/drc_manager.cpp
   src/gamecode/rabbids/managers/drc_manager_methods.cpp
   src/gamecode/rabbids/managers/drc_manager_minimap.cpp
+  src/gamecode/rabbids/managers/drc_manager_touch.cpp
+  src/gamecode/rabbids/managers/drc_manager_carousel.cpp
   src/gamecode/rabbids/managers/drc_manager_scanner.cpp
   src/gamecode/rabbids/gpe/cctv_office.cpp
   src/gamecode/rabbids/gpe/scanner/scanner_pickable.cpp
@@ -845,7 +854,8 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/behaviours/bunny/behaviour_path_move.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_chase.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_move_and_play.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_generic_action.cpp src/gamecode/rabbids/entity/actor_detector_perception.cpp
-                            src/gamecode/rabbids/managers/interest_manager.cpp src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
+                            src/gamecode/rabbids/managers/interest_manager.cpp src/gamecode/rabbids/managers/items_drop_manager.cpp
+                            src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_prepare_attack.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_punch.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_grab.cpp src/gamecode/rabbids/behaviours/behaviour_paired_action.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_paired_bunny.cpp src/gamecode/rabbids/behaviours/player/behaviour_paired_player.cpp

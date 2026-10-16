@@ -40,6 +40,7 @@ void APPQuestItems::zd_Reset() {
 void APPQuestItems::zd_Update(f32 dt) {
     // 0x10211C50
     (void)dt;
+    iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
     if (!ready_) {
         ready_ = ready();
         if (!ready_) return;

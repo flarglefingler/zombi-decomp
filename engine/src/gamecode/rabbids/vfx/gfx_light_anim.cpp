@@ -1,5 +1,7 @@
 #include "rabbids/vfx/gfx_light_anim.h"
 
+#include <cmath>
+
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
@@ -45,13 +47,25 @@ void GFX_LightAnim::zd_Start() {
     // 0x1013CCE0: external template lights (the exploding zombie) are copied first. Its own
     // modifier is appended too (the muzzle template's .lig is on its own object).
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    stopping_ = false;
+    stopMultiplier_ = lastMultiplier_ = 0;
+    soundStarted_ = false;
+    curvesFinished_ = false;
+    for (f32& t : time_) t = 0;
+    copies_.clear();
+    lights_.clear();
+    sounds_.init(object);
+    sounds_.play(sound_, 0, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     if (!lightIsOnObject_) {
+        if (std::fabs(direction_.x) <= 1e-7f && std::fabs(direction_.y) <= 1e-7f && std::fabs(direction_.z) <= 1e-7f)
+            direction_ = {0, 0, 1};
+        const f32 offsetLength = std::sqrt(core::dot(lightOffset_, lightOffset_));
         for (u32 key : lightTemplates_) {
             zd_OBJ* tpl = g_ai_EngineInterface->zd_ObjectGet(key);
             if (!tpl) continue;
             const core::Vec3 base = object->zd_PosGet();
-            const core::Vec3 pos{base.x - lightOffset_.x, base.y - lightOffset_.y, base.z - lightOffset_.z};
-            zd_OBJ* copy = ai.OBJ_DuplicatePosSet(tpl, &pos);
+            const core::Vec3 pos = base - direction_ * offsetLength;  // 0x1013CCE0
+            zd_OBJ* copy = ai.OBJ_Duplicate(tpl);
             if (!copy) continue;
             copies_.push_back(ai.OBJ_ObjRefGet(copy));
             ai.OBJ_ControlRenderSet(copy, 1);
@@ -61,6 +75,8 @@ void GFX_LightAnim::zd_Start() {
                 ai.MDF_ControlApplySet(light, 1);
                 lights_.push_back(light);
             }
+            // 0x1013CCE0: duplicate and enable first, then object vt+0x1C sets position.
+            copy->zd_PosSet(&pos);
         }
     }
     if (zd_MDF* light = ai.OBJ_MDFGet(object, 9, 0)) lights_.push_back(light);
@@ -70,27 +86,83 @@ void GFX_LightAnim::zd_Update(f32 dt) {
     // 0x1013BDA0 -> 0x1013C960 / 0x1013CB50 / 0x1013C840. Each light shares the four
     // animation clocks; the original advances a clock by dt / light count while visiting it.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (lights_.empty()) return;
+    decayUpdate(dt);
+    if (stopping_) return;
+    if (curvesFinished_) return;
+    curvesFinished_ = curves_[1] == nullptr;  // [I] colour curves remain T67; none on the flare.
     for (zd_MDF* light : lights_) {
         for (int i : {0, 2, 3}) {
             zd_MTH_tt_Curve* curve = curves_[i];
             if (!curve) continue;
             const f32 max = ai.MTH_FloatCurveMaxXGet(curve);
-            if (time_[i] > max) {
-                if (loop_) time_[i] = 0.0f;
-                else continue;
+            f32 value = 0;
+            const bool sample = time_[i] <= max;
+            if (sample || loop_) curvesFinished_ = false;
+            if (sample) {
+                time_[i] += dt / f32(lights_.size());
+                value = ai.MTH_FloatCurve(curve, time_[i]);
+            } else if (loop_) {
+                time_[i] = 0;  // 0x1013C960 / 0x1013CB50 / 0x1013C840: no sample on the reset frame
             }
-            time_[i] += dt / f32(lights_.size());
-            const f32 value = ai.MTH_FloatCurve(curve, time_[i]);
             if (i == 0) {
-                ai.MDF_Setf(light, 1, 0, value);
-            } else {
+                if (sample) ai.MDF_Setf(light, 1, 0, value);
+                // 0x1013C960: the light's kit tracks the multiplier as parameter 0x6E.
+                if (!soundStarted_) {
+                    sounds_.play(sound_, 0, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
+                    soundStarted_ = true;
+                }
+                soundListParamSet(sound_, 0x6E, value);
+                if (std::fabs(lastMultiplier_) <= 0.01f && lastMultiplier_ != value) {
+                    lastMultiplier_ = value;
+                    sounds_.playItem(1, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+                    // 0x1013C960 calls 0x10039E60 with its final argument 0:
+                    // the helper's tracked (+0x20) list, not its own (+0xC) list.
+                    sounds_.listParamSet(false, 0x6E, value);
+                }
+                if (std::fabs(value) <= 0.01f && lastMultiplier_ != value) lastMultiplier_ = value;
+            } else if (sample) {
                 // 0x1013CB50 / 0x1013C840, LIG_TypeGet (ABI 612).
                 const i64 type = ai.LIG_TypeGet(light);
                 if (type == 0 || type == 4) ai.MDF_Setf(light, (type == 0 ? 100 : 102) + (i == 3), 0, value);
             }
         }
     }
+}
+
+void GFX_LightAnim::stop() {
+    // 0x1013C600: all copies fade from the first copy's current multiplier.
+    stopping_ = true;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* source = lightIsOnObject_ ? object : copies_.empty() ? nullptr : ai.SCR_ObjRefResolve(copies_.front());
+    if (source)
+        if (zd_MDF* light = ai.OBJ_MDFGet(source, 9, 0)) stopMultiplier_ = ai.MDF_Getf(light, 1, 0);
+}
+
+void GFX_LightAnim::decayUpdate(f32 dt) {
+#pragma clang fp contract(off)
+    // 0x1013C390 uses a per-update 25% decay, not dt. The duration branch in
+    // 0x1013BDA0 also runs before curve sampling, which can overwrite its multiplier.
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (stopping_) stopMultiplier_ = -stopMultiplier_ * 0.25f + stopMultiplier_;
+    else if (duration_ <= -1.0f) return;
+    auto apply = [&](zd_OBJ* source) {
+        if (!source) return;
+        zd_MDF* light = ai.OBJ_MDFGet(source, 9, 0);
+        if (!light) return;
+        f32 v = stopping_ ? stopMultiplier_ : ai.MDF_Getf(light, 1, 0) + duration_ * 100.0f;
+        const bool nonnegative = v >= 0;
+        if (!nonnegative) v = 0;
+        ai.MDF_Setf(light, 1, 0, v);
+        ai.MDF_Setf(light, 100, 0, v);
+        if (!stopping_ && nonnegative) ai.MDF_Setf(light, 101, 0, v);
+        ai.MDF_Setf(light, 102, 0, v);
+        ai.MDF_Setf(light, 103, 0, v);
+    };
+    if (stopping_ || duration_ <= 0) {
+        if (lightIsOnObject_) apply(object);
+        else for (zd_OBJRef* ref : copies_) apply(ai.SCR_ObjRefResolve(ref));
+    }
+    if (!stopping_) duration_ -= dt;
 }
 
 }  // namespace rabbids

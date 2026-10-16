@@ -474,6 +474,25 @@ void SaveManager::snapshot() {
                 setU32(state, "kills", slot->kills);
                 setF32(state, "playTime", f32(slot->playTime));
                 setU32(objectField(state, "score", "rabbids_save::PlayerScore"), "currentScore", slot->score);
+                // 0x1019A5C0 (into +0xC08): the items seen and the weapons' perks as the player's
+                // weaponProgression (rabbids_save::WeaponProgression +0x108: weapons, each a
+                // rabbids_save::WeaponState {weaponType, known, perks [{perkType, active}]})
+                Node& progression = objectField(objectField(profile_, "player", "rabbids_save::Player"),
+                                                "weaponProgression", "rabbids_save::WeaponProgression");
+                Node& weapons = array(progression, "weapons");
+                for (const zd_Player::zd_WeaponState& w : slot->weaponProgressionCapture()) {
+                    Node n = makeNode("rabbids_save::WeaponState", 0x20, 4);
+                    setI32(n, "weaponType", w.type);
+                    setBool(n, "known", w.known);
+                    Node& perks = array(n, "perks");
+                    for (const auto& perk : w.perks) {
+                        Node e = makeNode("rabbids_save::WeaponPerkState", 0x20, 4);
+                        setI32(e, "perkType", perk.first);
+                        setBool(e, "active", perk.second);
+                        perks.children.push_back(std::move(e));
+                    }
+                    weapons.children.push_back(std::move(n));
+                }
             }
             health_ = actor->healthOf(false);
             hasHealth_ = true;
@@ -537,6 +556,22 @@ void SaveManager::playerApply() {
             if (!newCharacter_ && hasHealth_) actor->healthSet(health_, false, false);
             const reflx::View state = viewOf(profile_).structField("player").structField("state");
             if (zd_Player* slot = pm->player(0)) {
+                // 0x1019A460 (+0xC08): the items seen and the weapons' perks from the player's
+                // weaponProgression, before the inventory's load (0x1024A7A0) sees its items
+                const reflx::View progression = viewOf(profile_).structField("player").structField("weaponProgression");
+                std::vector<zd_Player::zd_WeaponState> states;
+                for (size_t i = 0, n = progression.arraySize("weapons"); i < n; i++) {
+                    const reflx::View w = progression.element("weapons", i);
+                    zd_Player::zd_WeaponState st;
+                    st.type = w.i32Field("weaponType").value_or(-1);
+                    st.known = w.boolField("known").value_or(false);
+                    for (size_t j = 0, m = w.arraySize("perks"); j < m; j++) {
+                        const reflx::View e = w.element("perks", j);
+                        st.perks.push_back({e.i32Field("perkType").value_or(0), e.boolField("active").value_or(false)});
+                    }
+                    states.push_back(std::move(st));
+                }
+                slot->weaponProgressionRestore(states);
                 slot->kills = state.u32Field("kills").value_or(0);
                 slot->playTime = state.f32Field("playTime").value_or(0);
                 slot->score = state.structField("score").u32Field("currentScore").value_or(0);

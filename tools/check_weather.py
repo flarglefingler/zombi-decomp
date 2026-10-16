@@ -60,6 +60,12 @@ def main():
                 str(PLAYER), str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--input", "60 .", "--every", "30",
                 "--weather", "--zombies", "--zombie", "SPW_ZombieEating($E6D)_2", *place,
             ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
+        # The scope in one of BRQ's water curtains: the third-person puppet's curtain item (FX item 2)
+        curtain_scope = subprocess.run([
+            str(PLAYER), str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--start", "-3.44,44.65,-7.5,0",
+            "--give", "WPN_Remington770_Entity,5,10", "--input", "60 .;120 RMB+Space;60 RMB;60 .",
+            "--every", "20", "--weather", "--drc",
+        ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
         # The player's footsteps in the rain and dry: while the weather's state is above 0 each
         # surface sound adds PC_Fs_Male_Walk_WetAdd (0x10274760, item 14)
         walks = []
@@ -99,6 +105,15 @@ def main():
     for frame in range(440, 600, 20):
         assert drc.get(frame) == "gate 1 rendered 1 layers 4 scale 7.000", f"scoped frame {frame}: DRC rain {drc.get(frame)}"
     assert not any(frame < 420 or frame >= 600 for frame in drc), f"DRC rain outside the scope: {sorted(drc)}"
+    # (the scope's third-person puppet runs its rain item, FX item 1, with its three effects)
+    third = {int(m[1]): m[2] for m in re.finditer(r"^\s*(\d+)\s+[\d.]+ weather third-person fx (.*)$", scoped.stdout, re.M)}
+    for frame in range(440, 600, 20):
+        assert third.get(frame) == "running 2 kept 0/3/0", f"scoped frame {frame}: third-person rain {third.get(frame)}"
+    assert curtain_scope.returncode == 0, f"curtain scope exited {curtain_scope.returncode}: {curtain_scope.stderr[-1200:]}"
+    curtain_third = {int(m[1]): m[2] for m in re.finditer(r"^\s*(\d+)\s+[\d.]+ weather third-person fx (.*)$",
+                                                         curtain_scope.stdout, re.M)}
+    for frame in range(100, 180, 20):
+        assert curtain_third.get(frame) == "running 4 kept 0/0/3", f"curtain scope frame {frame}: {curtain_third.get(frame)}"
     for run_c in curtains:
         assert run_c.returncode == 0, f"curtain zd_player exited {run_c.returncode}: {run_c.stderr[-1200:]}"
     curtain_rows = re.findall(r"^\s*(\d+)\s+[\d.]+ zombie SPW_ZombieEating\(\$E6D\)_2\.obj water curtain (\d) copies (\d)$",
@@ -194,7 +209,7 @@ def main():
     assert packs[60] == (0, 0, 0), f"dry sprite packs {packs[60]}"
     assert gens[180][main_spawner][1][0][3] > 0 and packs[180][1] > 0 and packs[180][2] == 1, f"light spawns {packs[180]}"
     assert all(n > 0 for *_, n in gens[420][main_spawner][1]) and packs[420][2] == 4, f"heavy spawns {gens[420][main_spawner]} {packs[420]}"
-    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, scope's DRC rain, wet footsteps, zombie rain and water curtains, the surface splashes by ID, and SLib 0x9B/0x9C match")
+    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, scope's DRC rain and third-person rain and curtain, wet footsteps, zombie rain and water curtains, the surface splashes by ID, and SLib 0x9B/0x9C match")
 
 
 if __name__ == "__main__":

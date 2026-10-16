@@ -6,6 +6,7 @@
 #include "abi/handles.h"
 #include "core/math.h"
 #include "rabbids/state_machine.h"
+#include "rabbids/sound/sound_kit_player.h"
 #include "rabbids/weapons/weapon_hits.h"
 #include "reflx/reflection.h"
 
@@ -98,24 +99,24 @@ protected:
     // vt+0x74 (0x10044AC0). [I] Not mirrored: the projectiles mirrored override it
     virtual void launchEnter() {}
     // vt+0x6C (0x10044970): the visual (m_ProjectileVisual: duplicated at the projectile, applied,
-    // rendered) and the sound kit (class 0x16; [I] its list's play isn't mirrored: the bullet has
-    // none)
+    // rendered) and the sound kit (class 0x16): item 1, tracked at +0xDC.
     virtual void flightEnter();
     // vt+0x70 (0x10044860): the life time (+0x110) + dt, the speed (+0x108) its curve's there; past
     // the curve's last x (+0x10C), event 7 queued; the visual follows the projectile
     virtual void flightUpdate(f32 dt);
     // vt+0x64 (0x10044910): the impact effect (0x10044F30); the sound kit's list +0xDC stopped
-    // ([I] not kept: none plays); the visual (+0x68's copy) and the projectile destroyed
+    // before the visual (+0x68's copy) and the projectile are destroyed
     // (OBJ_DestroyRequest). The bullet overrides it (projectile_ray.h)
     virtual void impactEnter();
     // 0x10044F30: the impact effect (+0x104): an Effect_Explosion's (0x10043F50, class 0xAFDED677;
-    // not for weapon types 0x52 / 0x55 unless 0x10044CC0) copied at the projectile with its sight
+    // not for weapon types 0x52 / 0x55 when 0x10044CC0 reports water) copied at the projectile with its sight
     // and banking, before the speed curve's end (+0x10C 0 or the life +0x110 under it), applied
     // (its vt+0x58) with the offset from the record's position to the owner's (the direction
     // without an owner), the record, m_AutoDeleteByEffect, the owner, the weapon type and this
     // object, then started (vt+0x7C); another effect object copied at the projectile's matrix,
     // applied and rendered
     void impactEffectSpawn();
+    bool inWater() const;  // 0x10044CC0: MOTION floating zone, else a water-mask ray
     static void zd_EventRecord(const zd_Event& e);
 
     // The reflected fields (0x10045C80)
@@ -123,13 +124,22 @@ protected:
     u32 visual_ = 0;                              // +0x68 m_ProjectileVisual (an object's key)
     bool desactivateAtSpawnEffect_ = false;       // +0x70 m_AutomaticDesactivateAtSpawnEffect
     bool autoDeleteByEffect_ = false;             // +0x71 m_AutoDeleteByEffect
-    // (+0x74 m_ListStimulus_Impact, +0x84 m_ListStimulus_Start: nothing reads them for a bullet,
-    // docs/gameplay/firearms.md 8.5; not read)
+    struct zd_ImpactStimulus {
+        i32 type = 0;
+        f32 timer = 0;
+        f32 radius = 0;
+        i32 priority = 0;
+        f32 pathRadius = 0;
+    };
+    std::vector<zd_ImpactStimulus> impactStimuli_;  // +0x74, consumed by 0x100498B0
+    // +0x84 m_ListStimulus_Start: no reader in these projectile classes (firearms.md 8.5).
 
     // State
     zd_StateMachine machine_;                 // +0x34
     zd_OBJ* visualObject_ = nullptr;          // +0x68's copy (FUN_1000B810's reference)
     zd_MDF* soundKit_ = nullptr;              // +0x94
+    zd_SoundKitPlayer flightSounds_;         // +0x98
+    zd_SoundInstanceList flightLoop_;        // +0xDC
     zd_OBJ* effect_ = nullptr;                // +0x104: the impact effect's template
     f32 speed_ = 0;                           // +0x108
     f32 lifeMax_ = 0;                         // +0x10C: the speed curve's last x

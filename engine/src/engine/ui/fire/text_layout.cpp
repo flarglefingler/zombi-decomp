@@ -73,10 +73,25 @@ i32 advanceOf(const Glyph* g, const TextFormat& f) {
     return ((i32(g->advance) * sizeTw) >> 10) / 20;
 }
 
+// A tab's default stop interval (0xB11930 at 0xB11ECF, the format's +0x90 x 4): +0x90 is half the
+// format's ascent and descent (0xB4F210, for a DefineFont3 font, tag 0x4B: each (the layout's value
+// x the size in twips) / 1024, / 20, truncated; (ascent + descent) >> 1); 0 without a font
+i32 tabInterval(const Font* font, const TextFormat& f) {
+    if (!font) return 0;
+    const i32 sizeTw = twips(f.size);
+    const i32 ascent = i32(f64(i32(font->ascent()) * sizeTw / 1024) / 20.0);
+    const i32 descent = i32(f64(i32(font->descent()) * sizeTw / 1024) / 20.0);
+    return ((ascent + descent) >> 1) * 4;
+}
+
 // The paragraphs as lines: each glyph's pen from its line's start, wrapped at spaces when the
-// field wraps [I: Flash's rule; FIRe's line breaking (0xB12270's callers) isn't read]
+// field wraps [I: Flash's rule; FIRe's line breaking (0xB12270's callers) isn't read]. A tab (but
+// in a password field, the flags' 0x10) moves the pen to the next default stop: the next multiple
+// of its format's interval of the pen counted from the field's origin (0xB11930: the text rect's
+// left, +0x168, with the left margin and the first line's indent), `origin` here. [I] Explicit tab
+// stops (a format's list, local_2c[0] / [1]) aren't parsed, so every tab takes the default stops
 std::vector<Line> breakLines(const std::vector<TextParagraph>& paragraphs, const FontLookup& fonts, u16 fieldFont, bool wrap,
-                             i32 width) {
+                             i32 width, i32 origin, bool password) {
     std::vector<Line> lines;
     for (const TextParagraph& p : paragraphs) {
         const i32 avail = width - twips(p.format.leftMargin) - twips(p.format.rightMargin);
@@ -92,7 +107,14 @@ std::vector<Line> breakLines(const std::vector<TextParagraph>& paragraphs, const
             const i32 spacing = twips(run.format.letterSpacing);
             for (const char32_t c : run.text) {
                 const Glyph* g = font ? font->glyph(c) : nullptr;
-                const i32 adv = advanceOf(g, run.format) + spacing;
+                i32 adv = advanceOf(g, run.format) + spacing;
+                if (c == U'\t' && !password) {
+                    // 0xB11ECF: ((pen + interval) / interval) x interval, the pen from the origin
+                    const i32 interval = tabInterval(font, run.format);
+                    const i32 at = origin + twips(p.format.leftMargin) + pen;
+                    adv = interval != 0 ? ((at + interval) / interval) * interval - at : 0;
+                    g = nullptr;  // (no quad: the run's advance only)
+                }
                 if (wrap && !isSpace(c) && pen + adv - spacing > avail && lastBreak > 0) {
                     Line next;
                     next.paragraph = &p.format;
@@ -159,7 +181,8 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     const i32 yMin = rect.yMin;
     const bool autoSize = field.autoSize() != TextField::kNone;
     const bool wrap = field.wordWrap();
-    const std::vector<Line> lines = breakLines(paragraphs, fonts, def.fontId, wrap, xMax - xMin - 2 * kGutter);
+    const std::vector<Line> lines =
+        breakLines(paragraphs, fonts, def.fontId, wrap, xMax - xMin - 2 * kGutter, xMin + kGutter, def.has(EditTextDef::kPassword));
 
     f32 textHeight = 0;
     i32 textWidth = 0;

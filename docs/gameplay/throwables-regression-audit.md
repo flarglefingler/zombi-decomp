@@ -1,0 +1,271 @@
+# Throwables / flare full-regression audit
+
+[V] Codex, 2026-10-15. Baseline: reverted main `94e0469b`. Reintroduced code: `d8726359` and `763e7f19`, restored on that main by `bb4fad56`. This audits those two pieces; it does not certify grenade/fire damage or the remaining T200 work.
+
+## Method and result
+
+The unchanged full `tools/regress.sh` was run against a separately built `94e0469b` baseline, then against the restored branch. The lead's **147 differing cases** reproduce: **23 renders and 124 text checks**, plus **11 new cases** (six renders, five texts). The inputs, comparison tolerance and baselines were not changed to conceal these differences. All runs use scratch `ZD_SAVE_DIR` and `ZD_CONFIG_DIR`; captures and raw diagnostic logs remain outside version control.
+
+Temporary diagnostic builds isolated the MOTION apply callback, GFX light-kit sound calls, light placement, light clock reset and shoot-signal handling. Those switches and diagnostic logging are absent from the submitted code.
+
+- Disabling only `Modifier::zd_ApplyChanged` restores **19 of the 23 differing renders pixel-for-pixel** and **80 of the 124 differing texts byte-for-byte**.
+- Of the remaining 44 texts, disabling light-kit sound calls as well restores 43. The remaining `inventory_keys` event is the disposable class/template lookup described below.
+- Restoring only the old explosion-light placement, with the callback disabled, restores `zombie_explosive` pixel-for-pixel.
+- Removing only the light-clock reset makes the tested left cursor capture pass (maximum channel delta 2). Restoring the old complete light math restores all three cursor captures pixel-for-pixel; a fresh baseline rerun of all three is also pixel-identical.
+- Disabling the added shoot-signal check does **not** restore the four representative combat logs (`zombie_shove`, ragdoll, grab and bat-input probes). Disabling the apply callback does. The full text isolation covers firearms as well as melee.
+
+Final clean full-suite result: **all 490 cases completed (163 renders, 327 texts)**; **332 existing cases match**, **147 existing cases differ**, **11 cases are new**. The include-boundary check also passes. The final difference list is identical to the first restored-build run. All 147 differing names and all 11 new names are enumerated below. This is an explained-differences result, not an identical regression pass.
+
+Commands, from the branch worktree (all builds use the same game data):
+
+```sh
+ZD_SAVE_DIR=/tmp/fire-final-save ZD_CONFIG_DIR=/tmp/fire-final-config ZD_BIN=engine/build-audit tools/regress.sh
+```
+
+The separately built reverted-main baseline is `engine/build-fire`; final output is `out/regress/new`, compared against `out/regress/base`. The full run log is `/tmp/fire-audit-final-full.log`. Diagnostic counterfactuals live under `out/regress/noapply` and `out/regress/noapplynosound-text`; they are not submitted build options.
+
+## Evidence and causes
+
+### M — body lifetime, wake and query membership
+
+[V] The callback is required by the original. `0x7503F0` gates sector-driven changes on owner control `0x400`, and suppresses object-driven changes for owner flag `0x10000`. `0x632250` supplies the sector-change flag; `0x630A10` supplies the object-change flag. `0x7403F0` changes wrapper flag 2; `0x729D10` enables a body only with flags 2, 1 and `0x800`. The enabled nonstatic sleeper is woken with zero velocities. The library disable path (`0x878BF0` → `0x878440` → `0x891220`) removes the broadphase proxy, island and contact participation. The solver was not modified.
+
+The old code left unused puppet bodies in queries. `SetupPuppets` (`0x100E47B0`) disables the old main and unused puppet through vt+`0x84(0,0)`; `HumanPuppet` control (`0x10071BF0`) reaches `OBJ_ControlApplySet`. That must reach MOTION as well as rendering.
+
+**Combat:** in the Safe House attack-clearance sphere cast (radius 0.2, `0x100B3160`), the old build hits the inactive `Player_Fixed_Part_third.obj` body 0 at the spawn `(3.990,3.300,55.499)`, distance **0.46439**. With the callback the same cast has **zero hits**. The decision code ignores the current player's kinds 1/2, not an inactive cached puppet, and accepts a single obstruction only when it belongs to a BunnyPuppet. The stale body therefore blocked the attack. Its removal permits brain state **0x1A / behaviour 0x4D** (punch preparation), followed by the existing attack/grab path. It is not initially a near-grab transition.
+
+Consequences: old timed bat/shot/finish fixtures meet a different zombie pose; the `subway_grab` fixture now reaches a grab. **The zombie is still killed in `zombie_ragdoll_mid`/`_rest`.** Their `--zpaf 0x100032,400,6,6,9,1,1` injects **400 damage at 9 seconds**, processed at frame **541**. Before that the player has entered the grab, with HP 80. The hit aborts the grab in phase 5 with `bites=1`, `bitten=0`, `lethal=1`. Its exit calls the pending bite and sets player HP to 0; the zombie also reaches HP 0. The old build's blocked attack left the player alive.
+
+[V] The DLL does this explicitly: `0x100A1E80` calls `0x100A3440` when grab bytes `+0x1B` (bite enabled) and `+0x18` (not yet bitten) require it, **before** checking the aborted argument. `0x100A3440` sets player health to zero when `+0x1C` is lethal and posts kill `0x1008001`. It does not cancel that bite when the zombie is hit. The diagnostic logs the abort and lethal call, so the new death screen is not evidence that damage or the zombie's death stopped working.
+
+These two unchanged inputs now capture the player's death screen and no longer exercise their named ragdoll render coverage. They need separate, earlier-kill capture inputs if that coverage is to be restored; their existing baselines were not replaced here. `zombie_kill` separately records 400 damage, zombie HP 0 and player HP 100. Retail gameplay timing remains subject to the existing AI/physics deviations; this audit establishes the original's body-removal, attack-query and pending-bite semantics, not bit-identical retail fights.
+
+**Backpack camera:** `0x101936C0` casts each candidate camera ray before choosing among clear views. In `survivor_body_spawn`, old candidate rays hit that same stale third-person body at **0.06995** and **0.41830** metres. After the callback, the first is clear and the second reaches the actual loading door at **2.52746** metres. The selected camera therefore changes. This is not a head/outfit/material change. The subsequent 0.1 m camera sweeps (`0x101945F0`) were also checked; the relevant change originates in the candidate rays.
+
+**Props/corpses:** sector removal and reactivation now change which bodies simulate, while the callback wakes active sleepers. Contacts, support positions, hanged-body motion, carcass swing and subsequent ragdoll poses consequently differ. The per-case callback-off reruns reproduce the old outputs. This does not erase the pre-existing MOTION gaps (including T60).
+
+### A — activation timestamp and body sounds
+
+[V] `0x7503F0` writes the current frame to the entity's `+0x158` when applied. `0x72FCF0` waits **20 frames** from that timestamp before contact sound playback. At physics frame 34, two placed dead bodies previously had timestamps **12/13**; now both have **30**. At frame 35, two more previously had **14/15**, now **30**. Their old frame-2/3 BodyFall/BodySlide events therefore disappear: they are inside the original's post-activation quiet period. No sound-name suppression was added. Later sector-inactive bodies also stop contributing contacts. Different sound events advance the existing sound-selection RNG differently, changing later randomized clips/levels. This does not claim the host RNG is the PC's exact random stream.
+
+### S — restored light sound kits
+
+[V] `0x1013CCE0` plays kit item 0 at start. `0x1013C960` keeps multiplier parameter `0x6E`, starts its list when needed, and plays item 1 at the zero-to-nonzero transition. Existing electric-cable objects consequently add `Amb_Sfx_ElectricCable_Buzz_Lp_01` and `Amb_Sfx_ElectricCable_Spark_Rd_01` events. This changes voice counts and subsequent randomized clip/level choices. Disabling only these calls together with M restores the 43 remaining audio-related text differences. Interaction progression and weapon state in these cases are not changed by the light sound calls.
+
+### L — explosion flash placement
+
+[V] `Effect_Explosion::state8Enter` (`0x1003E4C0`) supplies the direction; `0x1013CCE0` places a copied light at **effect position − direction × length(offset)**. The `zombie_explosive` capture uses template `5AD044FB`, effect `(-205.92467,-104.91268,-20.58502)`, direction `(0,0,-1)`, offset `(0,0,1.2)`. Correct z is **−19.38502**. The former component-wise subtraction put it at **−21.78502**, below the floor, explaining the large environment-lighting difference. Reverting just this placement restores the old render exactly.
+
+### C — menu light restart clocks
+
+[V] `0x1013CCE0` clears all four curve clocks (`+0x19C..+0x1A8`) on start. The menu's lights start again with their multiplier clocks at **0.016666668**; the old implementation retained that tick. Resetting it changes their lighting by a small amount across the three cursor captures. The cursor code is unchanged. Removing only the clock reset restores the tested capture within tolerance (maximum channel delta 2); restoring the old start method gives exact pixels. The complete old-math diagnostic gives exact pixels for all three. The original explicitly resets these clocks, so the reset is retained.
+
+### W — inventory template classification
+
+[V] The one `inventory_keys` event changes its final layout arguments **11,33 → 4,77** for the flashlight description. `PlayerInventory.reflx` (`6D0025CE`) maps both item **502 and 503** to **`5AD03F4D`, `PFB_Pick_WeaponSecondary_Flare.obj`**. Its pickup reflection `5AD03F7A` references `5AD04475`, `WPN_FlareHand_Entity`, a `Weapon_Entity_Disposable`. This is the shipped data's shared template, not a change to flashlight inventory contents. `0x101FA990` follows `0x1024A530 → 0x100D9000 → 0x10169600 → 0x100D9140`; the last searches for the weapon base class. A found weapon uses **4,0x4D**, otherwise **0xB,0x21**, passed by `0x101F5F60`. Recognizing the previously omitted disposable subclass therefore changes this event correctly.
+
+## Weapon-path check
+
+[V] The shared shoot update's added wait follows `0x1025E900 → 0x1025BE60 → 0x100F5080` (signal list 1011, id 0); it runs only while the shot is pending. The replacement branches in `0x1025E900` / `0x1025E690`, hidden-puppet branch in `0x100502C0`, and no-reserve controller fallback `0x100F3839 → 0x100EC270` are restricted to the original disposable type lists. Ordinary bat and firearm paths do not enter those replacement/visibility branches. Their full-suite differences disappear when the body callback and light audio changes are isolated, with the weapon changes still enabled. The sole remaining inventory event is the verified subclass lookup W above.
+
+## Corrections made during this audit
+
+- [V] Corrected the MOTION callback comment: its second flag distinguishes sector-driven propagation; direct modifier control uses the clear-flag path too.
+- [V] `GFX_LightAnim` now duplicates/enables the light before setting its position, in `0x1013CCE0` order, instead of using `OBJ_DuplicatePosSet`.
+- [V] Corrected `0x1013C960`'s `0x10039E60` call to select the helper's tracked list (`param_4=0`, `+0x20`), rather than its own list (`param_4=1`, `+0xC`). The explicit multiplier sound list is still updated separately.
+
+## Every differing existing case
+
+Each row belongs to the unchanged full-suite comparison. **M/A** means the body callback causes state/contact differences and/or activation sound timing; **S**, **L**, **C**, **W** refer to the independently traced causes above. For text cases, an M/A-only row becomes byte-identical with the callback disabled; an S row becomes byte-identical when its sound calls are disabled as well (except W, whose precise event is explained above). Render rows labelled M become pixel-identical with the callback disabled. The table reports differences, not an all-identical pass.
+
+### Renders
+
+| Case | Pixels above tolerance / maximum channel delta | Explanation |
+|---|---:|---|
+| `bat_blood_on_cam` | 277,442 / 239 | M: attack clearance changes the zombie pose at the timed bat strike and ensuing camera blood. |
+| `bat_blood_on_cam_move` | 283,977 / 149 | M: same timed strike, followed by backwards movement; blood/target pose differ. |
+| `bat_blood_on_cam_turn` | 414,172 / 170 | M: same timed strike, followed by camera rotation; blood/target pose differ. |
+| `freezer_carcass_swing` | 32,809 / 56 | M: reactivated hanging carcass bodies change swing and shadows. |
+| `freezer_light_flicker` | 34,418 / 87 | M: carcass pose/shadow changes in the flickering-light view; callback-off restores it exactly. |
+| `safehouse_card_door_half` | 590 / 194 | M: physical objects in the half-open door view shift; door attachment logic is unchanged. |
+| `safehouse_collision_dynamic` | 76,809 / 249 | M: the debug drawing exposes changed active body transforms/contact state. |
+| `subway_domino` | 270,684 / 155 | M: changed attack/impact timing changes the resulting bodies and poses. |
+| `subway_grab` | 892,951 / 230 | M: stale capsule no longer blocks attack clearance; this idle fixture reaches a grab. |
+| `subway_hanged_rope` | 5,191 / 25 | M: hanged ragdoll wake/simulation changes its rope/body pose. |
+| `subway_zombie_putrefaction` | 404,593 / 175 | M: changed corpse transforms affect the putrefaction capture. |
+| `survivor_body_far` | 302,266 / 216 | M: nearby zombie pose changes in the foreground; the player and backpack camera retain the same view. |
+| `survivor_body_spawn` | 915,280 / 239 | M: stale capsule no longer blocks candidate backpack cameras; a different view is selected. |
+| `ui_cursor_centre` | 3,483 / 32 | C: restarted menu-light clocks; cursor unchanged. |
+| `ui_cursor_left` | 3,488 / 32 | C: restarted menu-light clocks; cursor unchanged. |
+| `ui_cursor_right` | 3,481 / 32 | C: restarted menu-light clocks; cursor unchanged. |
+| `zombie_explosive` | 842,596 / 191 | L: flash is above the explosion instead of below the floor. |
+| `zombie_finish_blow` | 707,480 / 248 | M: the zombie reaches a different attack/ragdoll state before the timed finishing input. |
+| `zombie_half_head` | 274,196 / 247 | M: attack/impact pose changes the resulting severed-head view. |
+| `zombie_head_off` | 84,899 / 172 | M: attack/impact pose changes the resulting head-off view. |
+| `zombie_in_splatter` | 359,666 / 142 | M: attack/impact timing changes the corpse and splatter view. |
+| `zombie_ragdoll_mid` | 903,919 / 255 | M: the 9 s injected hit kills the zombie and aborts its grab; the pending lethal bite also kills the player (0x100A1E80). |
+| `zombie_ragdoll_rest` | 899,453 / 255 | M: same kill/abort-bite sequence as mid; later capture still shows the death screen, not the corpse. |
+
+### Text checks
+
+| Case | Cause | Changed output |
+|---|---|---|
+| `auto_burst` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `auto_burst_empty` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `bat_prop_knock` | M/A | Body transforms, contacts or sleep/support state, hit records. |
+| `crossbow_world` | M/A | Combat state, player movement/camera values. |
+| `dialogs_safehouse` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `dialogs_subtitles` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `door_hack_blink` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `flow_nightmare_run` | M/A | Zombie pose/action/AI records. |
+| `freezer_carcass_walk` | M/A | Body transforms, contacts or sleep/support state. |
+| `hanged_man_pose` | M/A | Body transforms, contacts or sleep/support state, zombie pose/action/AI records. |
+| `horde_m03` | M/A | Hit records. |
+| `hunter_reload_both` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `hunter_reload_one` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `inventory_keys` | W | Flashlight description layout arguments 11,33 → 4,77; item contents unchanged. |
+| `loot_body_punched` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, combat state, active sound counts, player movement/camera values. |
+| `melee_miss` | M/A | Hit records, effect positions/timing. |
+| `melee_zombie` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, effect positions/timing, combat state, player movement/camera values. |
+| `missions_nightmare` | M/A | HUD events, player movement/camera values. |
+| `motion_ragdoll_zcmd` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `motion_zombie_bones` | M/A | Body transforms, contacts or sleep/support state. |
+| `pistol_critical` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, combat state, player movement/camera values. |
+| `pistol_critical_forced` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, combat state, player movement/camera values. |
+| `pistol_critical_jammer` | M/A | Zombie pose/action/AI records, hit records, combat state, player movement/camera values. |
+| `pistol_empty` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `pistol_headshots` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records; sound events/choices also differ. |
+| `pistol_prop_push` | M/A | Body transforms, contacts or sleep/support state. |
+| `pistol_reload` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `pistol_reload_auto` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `pistol_shot` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `pistol_zombie` | M/A | Zombie pose/action/AI records, ragdoll activity. |
+| `pistol_zoom` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_aim_footsteps` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_barricade` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_barricade_remove` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_bat_swing` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_breath` | M/A + S | Breath clip selection; sound events/choices also differ. |
+| `player_commode` | M/A + S | Active sound counts, player movement/camera values; sound events/choices also differ. |
+| `player_commode_door` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_commode_locked` | M/A | Active sound counts; sound events/choices also differ. |
+| `player_corpse_push` | M/A | Body transforms, contacts or sleep/support state. |
+| `player_crouch_armed_sound` | M/A | Active sound counts; sound events/choices also differ. |
+| `player_crouch_cycles` | M/A | Active sound counts; sound events/choices also differ. |
+| `player_crouch_sound` | M/A | Active sound counts, player movement/camera values; sound events/choices also differ. |
+| `player_door` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_door_back` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_door_bar` | M/A | Active sound counts; sound events/choices also differ. |
+| `player_door_bash` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_door_field` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_door_locked` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_fall_sound` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_footsteps` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_ladder_unfold` | M/A | Active sound counts; sound events/choices also differ. |
+| `player_landing` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_paf` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_shelf_armed_sound` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_shelf_sound` | M/A + S | Active sound counts, player movement/camera values; sound events/choices also differ. |
+| `player_shove` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_slide_armed_sound` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_torch` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `player_vault_armed_sound` | M/A + S | Active sound counts; sound events/choices also differ. |
+| `player_vault_sound` | M/A + S | Active sound counts, player movement/camera values; sound events/choices also differ. |
+| `player_wheel_sound` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `prop_cone_push` | M/A | Body transforms, contacts or sleep/support state; sound events/choices also differ. |
+| `prop_drum_push` | M/A + S | Body transforms, contacts or sleep/support state; sound events/choices also differ. |
+| `prop_package_push` | M/A | Body transforms, contacts or sleep/support state; sound events/choices also differ. |
+| `props_rest` | M/A | Body transforms, contacts or sleep/support state; sound events/choices also differ. |
+| `props_support_subway` | M/A | Body transforms, contacts or sleep/support state. |
+| `props_support_supermarket` | M/A | Body transforms, contacts or sleep/support state. |
+| `rifle_shot_reload` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `scope_remington_look` | M/A | Hit records, combat state, player movement/camera values. |
+| `scope_remington_sound` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `shotgun_empty` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `shotgun_reload` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `sound_music_anxiety_pause` | M/A | Active sound counts, player movement/camera values. |
+| `sound_music_death_rebirth` | M/A | Active sound counts. |
+| `sound_propagation_door_closed` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `sound_propagation_door_open` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `strip_curtain_walk` | M/A | Body transforms, contacts or sleep/support state. |
+| `ui_pause_dialog_gate` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `ui_pause_sounds` | M/A + S | Sound events and/or randomized sound levels/clips only. |
+| `zombie_chase` | M/A | Zombie pose/action/AI records, player movement/camera values. |
+| `zombie_chase_breath` | M/A | State/timing output; sound events/choices also differ. |
+| `zombie_combo` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_crawl_shin` | M/A | Zombie pose/action/AI records, effect positions/timing, combat state, player movement/camera values. |
+| `zombie_cut_shin` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_domino` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, combat state, player movement/camera values; sound events/choices also differ. |
+| `zombie_door_bash` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_door_bash_barricaded` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_fight` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, effect positions/timing, combat state, player movement/camera values; sound events/choices also differ. |
+| `zombie_finish` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, effect positions/timing, combat state, active sound counts, player movement/camera values; sound events/choices also differ. |
+| `zombie_finish_lying` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, combat state, active sound counts, player movement/camera values. |
+| `zombie_finish_offer` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, combat state, active sound counts, player movement/camera values. |
+| `zombie_finish_offer_getup` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, combat state, player movement/camera values. |
+| `zombie_grab` | M/A | Zombie pose/action/AI records, hit records, combat state, player movement/camera values; sound events/choices also differ. |
+| `zombie_kill` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_lose` | M/A | State/timing output; sound events/choices also differ. |
+| `zombie_lose_corner` | M/A | Zombie pose/action/AI records, player movement/camera values. |
+| `zombie_ragdoll_getup` | M/A | Body transforms, contacts or sleep/support state, zombie pose/action/AI records, ragdoll activity, hit records, combat state, player movement/camera values. |
+| `zombie_ragdoll_kill` | M/A | Body transforms, contacts or sleep/support state, zombie pose/action/AI records, ragdoll activity, hit records, combat state, player movement/camera values; sound events/choices also differ. |
+| `zombie_rumble_grab` | M/A | State/timing output. |
+| `zombie_rumble_near` | M/A | Zombie pose/action/AI records, player movement/camera values. |
+| `zombie_rumble_smash` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records. |
+| `zombie_screamer_bus_filter` | M/A | Zombie pose/action/AI records, hit records; sound events/choices also differ. |
+| `zombie_shove` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, player movement/camera values; sound events/choices also differ. |
+| `zombie_shove_dead` | M/A | Zombie pose/action/AI records, hit records, combat state, player movement/camera values. |
+| `zombie_shove_lying` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, combat state, player movement/camera values. |
+| `zombie_smell` | M/A | Zombie pose/action/AI records. |
+| `zombie_spawn` | M/A | Zombie pose/action/AI records, player movement/camera values. |
+| `zombie_type_armored` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_armored_attack` | M/A | Zombie pose/action/AI records, hit records, combat state, player movement/camera values. |
+| `zombie_type_armored_voice` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_evolved` | M/A | Zombie pose/action/AI records, hit records, combat state, player movement/camera values. |
+| `zombie_type_explosive` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_explosive_chain` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_explosive_corpse` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_explosive_head` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_jammer` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_jammer_death` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_screamer` | M/A | Zombie pose/action/AI records, hit records, effect positions/timing, combat state, player movement/camera values; sound events/choices also differ. |
+| `zombie_type_spitter` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_stuck` | M/A | Sound events and/or randomized sound levels/clips only. |
+| `zombie_type_super` | M/A | Zombie pose/action/AI records, ragdoll activity, hit records, effect positions/timing, combat state, player movement/camera values. |
+| `zombie_vault` | M/A | Zombie pose/action/AI records, player movement/camera values. |
+| `zombie_voices` | M/A | Zombie pose/action/AI records, player movement/camera values; sound events/choices also differ. |
+
+## New cases (no pre-change baseline)
+
+| Case | Kind | Coverage |
+|---|---|---|
+| `throwable_grenade_hand` | Render | Registered disposable and grenade hand puppet. |
+| `throwable_molotov_hand` | Render | Molotov hand puppet and its wick effect. |
+| `throwable_flare_hand` | Render | Flare hand puppet. |
+| `throwable_grenade_release` | Render | Signal-timed grenade release. |
+| `flare_burning` | Render | Rested flare, light and smoke at 6 s. |
+| `flare_expired` | Render | Extinguished flare light/smoke at 25 s. |
+| `throwable_grenade_repeat` | Text | Two throws, flight, contacts, replacement and return to bat. |
+| `throwable_molotov_flight` | Text | Flight past the inactive owner capsule and floor impact. |
+| `throwable_flare_quickslot` | Text | Quick-slot assignment/equip/throw/replacement. |
+| `flare_lifetime` | Text | Release, rest, ignition, 14 s effect and eventual cleanup. |
+| `flare_attraction` | Text | Existing perception follows the flare stimulus and resumes player targeting. |
+
+For data values, addresses and remaining limitations see [throwables.md](throwables.md). No main merge or main push is performed by this branch.
+
+## Checklist / limits
+
+- **Faithful, retained:** apply gating, wake and activation stamps (`0x7503F0` / `0x7403F0`); stale-body removal and query consequences; grab exit's pending bite (`0x100A1E80`); light position, clocks and sound calls; disposable type branches and inventory classification. Evidence and case isolation are above.
+- **Fixed:** the light's duplicate/enable/place order and helper sound-list argument. The clean full suite includes both corrections.
+- **Coverage loss, reported:** `zombie_ragdoll_mid` and `zombie_ragdoll_rest` now capture the death screen. The headless trace confirms the zombie dies, but these inputs no longer check its rendered corpse. Existing baselines and timed inputs are preserved for review.
+- **Needs retail:** from the same Safe House start, let the roaming zombie approach without attacking and compare attack/grab timing; interrupt a committed lethal grab with a hit from another source and check the pending bite. The binary confirms the branches; this pass has no retail capture of those sequences. For flare visuals and controls, the exact live checks remain in [throwables.md](throwables.md). Existing AI/physics deviations are not certified away by this audit.
+
+Integration: this branch already contains the revert-of-revert (`bb4fad56`) on `94e0469b`; that restoration is part of its history. Grenade work remains in the pre-audit stash and is not included.
+
+## Accepted-audit follow-up: restore ragdoll captures
+
+The lead accepted the audit and requested new inputs for the two captures. Both retain the same `--play-zpaf` type, 400 damage, weapon type and hit part, but inject at **6 s** instead of 9 s. The headless trace processes the kill at frame **361**: zombie HP 0, ragdoll commands `0x32` and `0x33`, player HP 80 and alive. This precedes the committed grab described above; no gameplay code or bite behavior changed.
+
+- `zombie_ragdoll_mid`: capture at frame **380 (6.333 s)**, showing the headless body falling.
+- `zombie_ragdoll_rest`: capture at frame **600 (10 s)**; after the kill, 20 frames of downward mouse input put the corpse fully in view. The corresponding headless run reaches ragdoll flags `0x3F` at frame **547 (9.117 s)** and zero movement; the player remains alive.
+- Ran `tools/regress.sh --renders --only zombie_ragdoll` and reran `--only zombie_ragdoll_rest` after framing the resting body, using `engine/build-audit` and scratch save/config directories. Both images were inspected. Expected baseline changes are these two images: **790,551** pixels / max **255** for mid; **831,629** / max **240** for rest against the preserved `94e0469b` baselines. Their inputs and capture times intentionally changed. The 147-case table above remains the historical audit of the old inputs.
