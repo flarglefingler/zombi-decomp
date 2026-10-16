@@ -17,6 +17,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
 #include "rabbids/projectiles/projectile_base.h"
 #include "rabbids/random.h"
 #include "rabbids/sound/sound_kit_player.h"
@@ -34,6 +35,7 @@ enum : i32 {
     kReloading = 0xD, kReloadWait = 0xE,
 };
 enum : i32 { kEventArm = 7, kEventDisarm = 8, kEventReady = 9, kEventShot = 10 };
+using P = WeaponPerkForUpdagrade;
 
 // 0x1004D870's table (DAT_103627A8, made by rabbids_Library_start's 0x1000ED60: 0x57 entries of
 // 8 bytes, by weapon type), their second words: the weapon puppet's bone a weapon's matrix is
@@ -70,6 +72,16 @@ u32 ejectBoneOfType(i32 type) {
         return t;
     }();
     return u32(type) < 0x56 ? table[size_t(type)] : table[0x56];
+}
+
+// 0x102DB660(&player, 1) (the players list, PlayerManager): the first of its four slots with a
+// player whose state (+0x18) is 0 and whose actor has its object (0x1019A080); null without
+const zd_Player* livePlayer() {
+    PlayerManager* pm = PlayerManager::instance();
+    if (!pm) return nullptr;
+    for (int i = 0; i < 4; i++)
+        if (const zd_Player* p = pm->slot(i); p && p->state == 0 && p->actor && p->actor->object) return p;
+    return nullptr;
 }
 
 // 0x1025C0A0 (on the entity's handle): a body part's position: the MOTION component of the
@@ -109,15 +121,17 @@ void stimulusEmit(core::Vec3 position, const Weapon_Entity::zd_Stimulus& s) {
 
 Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     : Entity(values.base("rabbids::Entity"), className) {
-    // 0x1004F100 (the fields 0x1005AD70 registers; the projectiles', the recoil's, the reload's,
-    // the upgrades' and perks' aren't read)
+    // 0x1004F100 (the fields 0x1005AD70 registers; the projectiles', the recoil's, the reload's and
+    // the upgrades' visuals aren't read)
     Tuning t(values, className);
     headShotProba_ = curveGet(t.key("m_HeadShot_Proba"));
     attackPrimary_ = AttackType(values.structField("m_Attack_Primary"));
     rumbleShoot_ = PadRumbleDescriptor::read(values, "m_Rumble_Shoot");
     rumbleReload_ = PadRumbleDescriptor::read(values, "m_Rumble_Reload");
     rumblePaf_ = PadRumbleDescriptor::read(values, "m_Rumble_Paf");
-    clipCapacity_ = t.i("m_Projectile_ClipCapacity");
+    clipCapacityData_ = t.i("m_Projectile_ClipCapacity");
+    clipCapacityPerkData_ = t.i("m_Projectile_ClipCapacity_Perk");
+    clipCapacity_ = clipCapacityData_;  // (+0x4B0: the init's)
     projectileType_ = t.u("m_Projectile_Type");
     weaponType_ = t.i("m_WeaponType");
     if (const reflx::View ctx = values.structField("m_PuppetsContext"); ctx.valid())
@@ -155,16 +169,20 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     effectObj_ = t.key("m_Effect_Obj");
     projectileCountByShot_ = u8(t.u("m_ProjectileCount_ByShot"));
     penetratingPowerData_ = t.f("m_Projectile_PenetratingPower");
+    penetratingPowerPerkData_ = t.f("m_Projectile_PenetratingPowerPerk");
     haveAutoReloadAllowed_ = t.b("m_HaveAutoReload_Allowed");
     reserveCapacity_ = t.i("m_Projectile_ReserveCapacity");
     reloadPercentWarning_ = t.f("m_Reload_PercentRemainingForWarning");
     reloadOneByOne_ = t.b("m_Reload_OneByOne");
     reloadBlankShotBeforeForced_ = t.b("m_Reload_BlankShotBeforeForced");
     openingAngleIdleData_ = t.f("m_Prescision_OpeningAngle_Idle");
+    openingAngleIdlePerkData_ = t.f("m_Prescision_OpeningAngle_Idle_Perk");
     openingAngleMoveData_ = t.f("m_Prescision_OpeningAngle_Move");
+    openingAngleMovePerkData_ = t.f("m_Prescision_OpeningAngle_Move_Perk");
     precisionAutomatic_ = curveGet(t.key("m_Precision_Automatic_ShootContinue"));
     dispersionHitPointOffset_ = t.f("m_Dispersion_HitPoint_Offset");
     dispersionFactor_ = t.f("m_Dispersion_Factor");
+    dispersionFactorPerk_ = t.f("m_Dispersion_Factor_WithPerk");
     for (size_t i = 0, n = values.arraySize("m_Dispersion_Offset"); i < n; i++)
         dispersionOffsets_.push_back(values.vec3Element("m_Dispersion_Offset", i).value_or(core::Vec3{}));
     crosshairX_ = t.f("m_Crosshair_RatioScreenPosition_X");
@@ -172,6 +190,9 @@ Weapon_Entity::Weapon_Entity(const reflx::View& values, const char* className)
     crosshairId_ = t.i("m_Crosshair_Id");
     crosshairFrameScaleMin_ = t.i("m_Crosshair_FrameScaleMin");
     crosshairFrameScaleMax_ = t.i("m_Crosshair_FrameScaleMax");
+    crosshairFrameScaleMinPerk_ = t.i("m_Crosshair_FrameScaleMin_WithPerk");
+    crosshairFrameScaleMaxPerk_ = t.i("m_Crosshair_FrameScaleMax_WithPerk");
+    perks_ = WeaponPerkForUpdagrade::read(values.structField("m_MyWeaponPerk"));  // +0x3D4
     crosshairBlendDown_ = t.f("m_Crosshair_Dispersion_SpeedBlendDown");
     crosshairBlendUp_ = curveGet(t.key("m_Crosshair_Dispersion_SpeedBlendUp"));
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_AtShoot"); i < n; i++) {
@@ -239,9 +260,6 @@ void Weapon_Entity::zd_Init() {
     // The handling category of its type: the game manager's (the AI manager's +0x44) 0x10059710
     const GameManager* gm = GameManager::instance();
     handlingCategory_ = gm ? gm->weaponCategory(weaponType_) : -1;
-    // The crosshair's frames (0x10059D8E): +0x600 m_Crosshair_FrameScaleMax, +0x5FC _Min
-    crosshairFrameMax_ = crosshairFrameScaleMax_;
-    crosshairFrameMin_ = crosshairFrameScaleMin_;
     attack_ = &attack(0);    // vt+0x110(0)
     attackIndex_ = 0;
     distanceMax_ = attack_->damageCoefByDistance ? ai.MTH_FloatCurveMaxXGet(attack_->damageCoefByDistance) : 1.0f;
@@ -253,13 +271,30 @@ void Weapon_Entity::zd_Init() {
         if (ai.OBJ_IsDuplicated(puppet_->object) != 0)
             if (Weapon_Puppet* p = dynamic_cast<Weapon_Puppet*>(puppet_)) p->kindSet(1);  // +0x288
     }
-    // After the perks' pass (0x1004D570, [I] none): the precision's opening angles (+0x5D0 the idle
-    // m_Prescision_OpeningAngle_Idle, +0x5D4 the move's) and the penetration (+0x6B8,
-    // m_Projectile_PenetratingPower); the automatic re-fire (+0x4B8, +0x4B9 = 0) of weapon types 2,
-    // 0x11, 0x12
+    // (+0x692 = 1) The attack's copies (0x1004D570); the runtime values from the data: the capacity
+    // (+0x4B0), the idle opening angle (+0x5D0), the penetration (+0x6B8), the move's angle (+0x5D4),
+    // the crosshair's frames (+0x600 m_Crosshair_FrameScaleMax, +0x5FC _Min), the shot's stimuli
+    // (+0x694 = +0x46C, 0x1004FF40); the perks' pass (0x10054F80) and the clip full (+0x4B4 = +0x4B0)
+    attackPrimary_.copiesKeep();
+    clipCapacity_ = clipCapacityData_;
     openingAngleIdle_ = openingAngleIdleData_;
-    openingAngleMove_ = openingAngleMoveData_;
     penetratingPower_ = penetratingPowerData_;
+    openingAngleMove_ = openingAngleMoveData_;
+    crosshairFrameMax_ = crosshairFrameScaleMax_;
+    crosshairFrameMin_ = crosshairFrameScaleMin_;
+    stimuliAtShootNow_ = stimuliAtShoot_;
+    perksPass();
+    clip_ = clipCapacity_;
+    // With a game player (0x102DB660(…, 1): the first live player's), each perk it can have
+    // (0x100545C0) of a weapon type 1..0x16 as the player's bit says (0x1019A240 → 0x100543C0).
+    // (Then the workbench's listed instance of its type (0x102AAB80(0x1A), 0x1021E680), its attack's
+    // copies and the same bit: [I] the workbench's instances are the models' values with the player's
+    // bits, Inventory::templatePerks: nothing to set here)
+    if (const zd_Player* gp = livePlayer())
+        for (u32 perk = 0; perk < WeaponPerkForUpdagrade::kPerks; perk++)
+            if (perkCanHave(perk) && weaponType_ != 0 && u32(weaponType_) < 0x17)
+                perkBitSet(perk, gp->perkIs(weaponType_, perk));
+    // The automatic re-fire (+0x4B8, +0x4B9 = 0) of weapon types 2, 0x11, 0x12
     autoRefire_ = weaponType_ == 2 || weaponType_ == 0x11 || weaponType_ == 0x12;
     autoRefireArmed_ = false;
 }
@@ -517,8 +552,8 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     // weapons' kits have no item 0; a continuous gun's shot is its loop, 0x100550F0); then for every
     // shot, continuous or not, the pad's rumble m_Rumble_Shoot (0x100557AF); the weapon
     // puppet's action 1, or 6 (LastShoot) for the clip's last round with m_HaveLastShootAnimation
-    // (+0x47C), played when it has it (0x10272F90, vt+0x128; the firing perk's speed, +0x3F8 /
-    // +0x3FC / +0x3D4: [I] no perks), the cartridge's timers (+0x4BC, +0x4C0) reset
+    // (+0x47C), played when it has it (0x10272F90, vt+0x128; with the firing speed perk at its
+    // m_Firing_AnimationSpeed), the cartridge's timers (+0x4BC, +0x4C0) reset
     shotDone_ = false;
     // The DRC's part: a gun with the sniper's application of type 0x12 (the Remington) starts the
     // view's kick when the sniper is shown (application 7, 0x102AABF0; its +0xD0 bit 4, mode 1)
@@ -536,6 +571,11 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     puppetAction_ = ammunition() == 1 && wp && wp->haveLastShootAnimation() ? 6 : 1;
     if (puppet_ && puppet_->hasAction(puppetAction_, false)) {
         puppet_->playAction(puppetAction_, false, false, 0);
+        // The firing speed perk (+0x3F8 can be had, and +0x3FC on or +0x3D4 forced): the action's
+        // speed m_Firing_AnimationSpeed (+0x1B8, 0x102735D0 on the puppet with +0x47C)
+        const P::Entry& fs = perks_.perks[P::kFiringSpeed];
+        if (fs.canHave != 0 && (fs.onWeapon || perks_.forceUpgrade))
+            puppet_->actions().speedSet(puppetAction_, attackPrimary_.firingAnimationSpeed);
         cartridgeTimer_ = 0.0f;
     }
     cartridgeEjected_ = false;
@@ -556,8 +596,9 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     crosshairKickStarted_ = false;
     crosshairKick_ = true;
     if (Weapon_Puppet* wp = dynamic_cast<Weapon_Puppet*>(puppet_)) wp->muzzleFlash(boneHash_, weaponType_);
-    // The stimuli of m_ListStimulus_AtShoot at the weapon's object (0x10295490 with each)
-    for (const zd_Stimulus& s : stimuliAtShoot_) stimulusEmit(object->zd_PosGet(), s);
+    // The shot's stimuli (+0x694: the init's copy of m_ListStimulus_AtShoot, none for a weapon that
+    // can have the silencer, 0x10054F80) at the weapon's object (0x10295490 with each)
+    for (const zd_Stimulus& s : stimuliAtShootNow_) stimulusEmit(object->zd_PosGet(), s);
     // (0x102E1170 / 0x102E1280: the statistics' shots, [I] not mirrored)
 }
 
@@ -732,7 +773,8 @@ void Weapon_Entity::continuousSound(bool start) {
     // 0x100550F0: weapon types 0x13, 0xC, 0x14, 0xB loop only with more than one round (0x100533B0),
     // and one round left sets +0x630 (so a start with it stops instead); a start (`start`, the clip
     // not empty) with +0x630 clear and the loop allowed sets it and plays item 0 (vt+0x94 into +0x648
-    // at the weapon's object; item 1 with the firing perks, +0x3F8 / +0x3FC, +0x3D4: [I] no perks);
+    // at the weapon's object; item 1 with the firing speed perk, +0x3F8 can be had and +0x3FC on, or
+    // +0x3D4 forced);
     // otherwise, with +0x630 set: cleared, +0x65C's instance stopped (SND_InstanceStop) and −1, the
     // loop's list stopped (0x1025C080 → the puppet's 0x10274FF0 → 0x1003A440), the binds' +0x660 /
     // +0x664 stopped ([I] never played here)
@@ -744,7 +786,7 @@ void Weapon_Entity::continuousSound(bool start) {
     if (start && !clipEmpty() && !continuousSoundStarted_) {
         if (!loop) return;
         continuousSoundStarted_ = true;
-        soundPlayAt(0, continuousSound_, object, 0);
+        soundPlayAt(perks_.statActive(P::kFiringSpeed) ? 1 : 0, continuousSound_, object, 0);
         return;
     }
     if (!continuousSoundStarted_) return;

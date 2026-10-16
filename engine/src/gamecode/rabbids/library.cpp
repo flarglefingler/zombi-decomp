@@ -22,6 +22,7 @@
 #include "rabbids/gpe/crossable_gen.h"
 #include "rabbids/gpe/crouch_area.h"
 #include "rabbids/gpe/interactive_bed.h"
+#include "rabbids/gpe/workbench.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/managers/enemy_manager.h"
@@ -64,6 +65,7 @@
 #include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/drc/app_mashing.h"
+#include "rabbids/drc/workbench/app_workbench.h"
 #include "rabbids/drc/game_manual/app_game_manual.h"
 #include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/drc/app_slider.h"
@@ -199,6 +201,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     InteractiveObjects::methodsRegister();
     registerClass<CrouchArea>();                // 0x10179DC0
     registerClass<InteractiveBed>();            // 0x1017CCB0
+    registerClass<GPE_Workbench>();             // 0x1017EAA0
     registerClass<ObstacleLow>();               // 0x1016B360
     registerClass<SlideArea>();                 // 0x1017C0F0
     registerClass<Ladder>();                    // 0x101757B0
@@ -287,6 +290,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     MiniMap::methodsRegister();
     registerClass<AppSlider>();                 // 0x10206200
     registerClass<APPMashing>();                // 0x102303B0
+    registerClass<APPWorkbench>();              // 0x10222B70
     registerClass<MissionRecap>();              // 0x1020FB80
     registerClass<APPWeaponLevel>();            // 0x10210450
     registerClass<APPNotebook>();               // 0x1021CE10

@@ -342,6 +342,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // and the mashing's (DRC_AppMashing.obj, application 30), which a barricade's removal opens
         // (docs/gpe/doors.md 11.1)
         if (!loadKitObject(requireKey(library, "DRC_AppMashing.obj"))) LOG_WARN("player: no mashing application");
+        // and the workbench's (DRC_AppWorkbench.obj, in _kit_PC_weapons, application 26), which a
+        // workbench's use opens (docs/gameplay/workbench.md 4)
+        if (!loadKitObject(requireKey(library, "DRC_AppWorkbench.obj"))) LOG_WARN("player: no workbench application");
         // and the backpack's carousel's other applications of group 1 (docs/gameplay/inventory.md 9.4,
         // The carousel), by the DRC manager's listed objects: the mission recap (DRC_AppMissionRecap.obj,
         // 21), the identity card (DRC_APPCharacterID.obj, 22), the weapons' levels

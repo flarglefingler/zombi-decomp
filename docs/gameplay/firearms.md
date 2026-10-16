@@ -86,7 +86,7 @@ The entity name says "MP" and the puppets "HP"; there's no other Browning entity
 | `m_Footkick_AnimSpeedRatioCurve` | `+0x300` | `PushBack_AnimSpeedRatio_Browning`: 1 to 0.35, 0.694 at 0.44, 0.616 at 0.6, 0.497 at 0.84, 0.94 at 1 | the shove with the pistol in hand ([melee.md](melee.md) 3.4) |
 | `m_Rumble_Shoot` / `_Reload` / `_Paf` | `+0x308` / `+0x324` / `+0x340` | {2, 0.7, 0.2 s} / {1, 0.4, 0.2 s} / *d* | the pad only |
 
-The weapon's init (`0x10059B80`) copies, after the perks' pass (`0x1004D570`, `0x10054F80`): `+0x4B0` = the clip's capacity (`m_Projectile_ClipCapacity`), `+0x4B4` the clip = full, `+0x5D0` / `+0x5D4` = the idle / move opening angles, `+0x6B8` = `m_Projectile_PenetratingPower`, `+0x5FC` / `+0x600` = the crosshair's frames, `+0x4AC` = the damage curve's last x (**100 m**, the rays' length); and `+0x4B8` (the "automatic re-fire" flag, 3.1) = 1 only for weapon types 2, `0x11` and `0x12`: 0 for the Browning [V].
+The weapon's init (`0x10059B80`) copies the attack's values (`0x1004D570`: the damage into `+0x1EC`, the timer into `+0x1E8`) and then the data into the runtime values: `+0x4B0` = the clip's capacity (`m_Projectile_ClipCapacity`), `+0x5D0` / `+0x5D4` = the idle / move opening angles, `+0x6B8` = `m_Projectile_PenetratingPower`, `+0x5FC` / `+0x600` = the crosshair's frames, `+0x694` = the shot's stimuli; then the perks' pass (`0x10054F80`, [workbench.md](workbench.md) 2: the perks the data and the game player give) and `+0x4B4` the clip = full, before the game player's perks; `+0x4AC` = the damage curve's last x (**100 m**, the rays' length); and `+0x4B8` (the "automatic re-fire" flag, 3.1) = 1 only for weapon types 2, `0x11` and `0x12`: 0 for the Browning [V].
 
 The puppet (`Weapon_Puppet`, `5AD04321`): `m_VFX_MuzzleFlash` `VFX_MuzzleFlash_Gun_1st_Level1.obj` (`06D010F3`), `m_Cartridge_VFX_Template` `VFX_Cartridge_Handgun.obj` (`5800B1A9`), `m_Cartridge_Template` null *d*, `m_Cartridge_DelayBeforeEjecting` (`WP+0x308`) 0 *d*, **`m_HaveLastShootAnimation` (`WP+0x32C`) 1**, `m_Weapon_AttachType` −1 *d*, `IGNORE_IMPACT_TIMER` 0.3.
 
@@ -738,7 +738,7 @@ The 41 / 43 rows look like a mismatch between the SFX table (the `.gms` ids: 41 
 
 | Source | Data | Emitted | Where |
 |---|---|---|---|
-| **The shot** | `m_ListStimulus_AtShoot`: type `0x10`, **2 s, 35 m, path radius 10 m, priority 0** | each shot reaching state `0xC` (not the dry click), from `0x10055ED6` (the runtime copy at `+0x694`, which the silencer's perk empties, `0x10054F80`: not the Browning); following, no emitter | the weapon entity's object: the gun (`0x10059480`'s follow mode 2, `0x1025B140` after the physics) |
+| **The shot** | `m_ListStimulus_AtShoot`: type `0x10`, **2 s, 35 m, path radius 10 m, priority 0** | each shot reaching state `0xC` (not the dry click), from `0x10055ED6` (the runtime copy at `+0x694`, which the perks' pass empties for a weapon that can have the silencer, `0x10054F80`, whether it's on or not: the P226 and the MP5 SD fire without a stimulus, not the Browning; [workbench.md](workbench.md) 2); following, no emitter | the weapon entity's object: the gun (`0x10059480`'s follow mode 2, `0x1025B140` after the physics) |
 | The impact effect | `m_ListStimulus_Effect`: `0x10`, 5 s, **radius 0, path 0** | yes (`0x1003BBA1`) | the hit; with both radii 0 **never heard** |
 | The bullet's `m_ListStimulus_Impact` {1 s, 8 m, 5 m} / `_Start` {5 s, 15 m, 10 m} | | **never**: nothing reads `Projectile_Base`'s `+0x74` / `+0x84` lists for a bullet (the only reader, `0x100498B0`, is another class's) | |
 
@@ -944,7 +944,7 @@ Packages sized for one agent each, each with its check, merged one at a time aft
 ### Later
 
 - The aim assist's strafe tracking (7.4: it acts on PC with the keys), and the snap with its option.
-- The keys 1–4, the GamePad's inventory and loot screens, the workbench's upgrades and perks (the 88 damage, the 16 rounds, the precision and firing-speed perks), the save.
+- The keys 1–4, the GamePad's inventory and loot screens, the save. (The workbench's upgrades and perks, the 88 damage, the 16 rounds, the precision and firing-speed perks: [workbench.md](workbench.md).)
 - The other guns: their paf types (type 2 → `0x104`), the continuous fire (`0x5F`, `m_ShootIsContinue`), the double-barrelled shotgun's special reload (6.7; the others' one-by-one reloads are mirrored), the shotguns' pellets (`m_Dispersion_Offset`), the scope.
 
 ## 13. Open questions

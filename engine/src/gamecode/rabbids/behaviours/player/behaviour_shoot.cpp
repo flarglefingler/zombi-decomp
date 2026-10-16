@@ -27,8 +27,8 @@ void zd_BehaviourShoot::enter(bool resumed) {
     // once unless the weapon waits for its shot signal (m_SignalAnimation_HaveShootSignal); for a
     // weapon that doesn't fire continuously (vt+0x1FC = 0x10255E20: its attack's m_ShootIsContinue
     // and a clip), the actor's shot (vt+0x1D8) when done, and the action played (b1 1, b2 +0x21;
-    // type 0x51's 19 first) at speed 1 (m_Firing_AnimationSpeed with the firing perk, 0x10054CB0(1):
-    // [I] the perks aren't mirrored)
+    // type 0x51's 19 first) at speed 1 (the weapon's m_Firing_AnimationSpeed, +0x1B8, when its
+    // firing speed perk counts, 0x10054CB0(1))
     (void)resumed;
     continued_ = false;
     PlayableActor* pa = actor_;
@@ -44,7 +44,7 @@ void zd_BehaviourShoot::enter(bool resumed) {
     HumanPuppet* p = pa->puppet();
     if (w->weaponType() == 0x51) p->playAction(0x13, false, false, 0);  // 0x1025E4C0
     p->playAction(action_, true, b2_, 0);
-    p->actions().speedSet(action_, 1.0f);
+    p->actions().speedSet(action_, w->perkCounts(1) ? w->firingAnimationSpeed() : 1.0f);
 }
 
 i32 zd_BehaviourShoot::update(f32 dt, bool abort) {

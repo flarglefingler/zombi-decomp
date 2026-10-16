@@ -145,6 +145,13 @@ public:
     // 0x101F6DD0: a weapon type's (1..0x55) rounds, its slots' counts over the slots in use and the
     // holsters; −1 for others
     i32 weaponRounds(i32 type) const;
+    // 0x101F7B80: a slot in use or a holster holds the type (−1 none: false), whatever its count
+    // (the workbench's weapons held, docs/gameplay/workbench.md 4)
+    bool holds(i32 type) const;
+    // 0x101FF700 (the workbench's capacity upgrade): every slot in use and holster of the type given
+    // as its countMax the clip capacity of the type's template's pickup's weapon instance (0x1024A530,
+    // 0x100D9000, 0x10169600, 0x100D9140: WE+0x4B0, the perk's now), when it has one (not −1)
+    void capacityRefresh(i32 type);
     // 0x101F6E30: the count of a type: a quest item's the quest items' application's (0x10210B30;
     // 0 naked or without it), else over the slots in use and the holsters. ([I] The map pieces'
     // is the macro map's, 0x1021A260, which isn't mirrored: 0)
