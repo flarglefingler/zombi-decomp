@@ -50,6 +50,10 @@ public:
     // mission activated; then the banners (mission_display.cpp)
     void zd_Update(f32 dt) override;
 
+    // 0x102E6A50: the active missions' count (+0xC0); 0x102E6A20: the place in m_missions (+0x38) of
+    // the active list's entry, -1 past it (the GamePad's mission recap reads them)
+    u32 activeCount() const { return u32(active_.size()); }
+    i32 activeIndexAt(u32 i) const { return i < active_.size() ? active_[i]->index : -1; }
     // The finds: 0x102E6B40 (by number), 0x102E6B80 (by index), 0x102E6BB0 (an objective by numbers)
     s_mission* mission(i32 enumID);
     s_mission* missionAt(u32 index);

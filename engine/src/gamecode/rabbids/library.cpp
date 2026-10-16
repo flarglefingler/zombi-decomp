@@ -66,7 +66,7 @@
 #include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/drc/app_slider.h"
 #include "rabbids/drc/app_weapon_level.h"
-#include "rabbids/drc/mission_recap.h"
+#include "rabbids/drc/mission_recap/mission_recap.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -276,7 +276,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     MiniMap::methodsRegister();
     registerClass<AppSlider>();                 // 0x10206200
     registerClass<APPMashing>();                // 0x102303B0
-    registerClass<MissionRecap>();              // 0x1020FB80 (the base's parts, T160)
+    registerClass<MissionRecap>();              // 0x1020FB80
     registerClass<APPWeaponLevel>();            // 0x10210450
     registerClass<APPNotebook>();               // 0x1021CE10
     APPNotebook::methodsRegister();
