@@ -6,12 +6,14 @@
 #include "abi/physics.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/gmat_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
@@ -51,7 +53,13 @@ i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
             case ScannerPickable::kCctvHub: return 8;
             case ScannerPickable::kCctvHubAnalysed: return 9;
             case 0x4B: case 0x4D: return 0xF;
-            case 0x4C: return 0x11;  // ([I] 0x101DB2B0: 0x10)
+            case 0x4C: {
+                // 0x101DB2B0: the DRC manager's application 24 (0x102AABF0(0x18)), the macro map's
+                // current place's sewer flag (0x102141B0): 0x10 with it, else 0x11
+                const DRCManager* drc = DRCManager::instance();
+                const APPMacroMap* map = drc ? drc->macroMap() : nullptr;
+                return map && map->currentPlaceSewer() ? 0x10 : 0x11;
+            }
             case 0x4E: return 0x13;
             case ScannerPickable::kDestructible: return 0x14;
             default: return 2;

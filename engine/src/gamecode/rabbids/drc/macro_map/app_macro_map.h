@@ -20,6 +20,7 @@ namespace rabbids {
 
 class zd_HudDrc;
 class zd_HudElement;
+struct MacromapState;
 
 class APPMacroMap final : public DRCApplication {
 public:
@@ -131,7 +132,21 @@ public:
     i32 currentPlace() const { return currentPlace_; }  // +0x7B0
     i32 selection() const { return selection_; }        // +0x8BC (tools)
     i32 destination() const { return destination_; }    // +0x1444 (tools)
+    i32 popupChoice() const { return popupChoice_; }    // +0x19C (tools)
     core::Vec3 zd_Scroll() const { return {scrollX_, scrollY_, 0}; }  // +0x75C, +0x760 (tools)
+    i32 zd_Shelter() const { return shelter_; }                         // +0x7B4 (tools)
+    bool zd_Sewer(i32 level) const { return levels_[size_t(level)].sewer; }          // +0x1CC (tools)
+    bool zd_ShelterFlag(i32 level) const { return levels_[size_t(level)].shelter; }  // +0x1D4 (tools)
+    // --- The save (app_macro_map_save.cpp) ---
+    // 0x10214E90 (the snapshot's 0x101BFD50 -> 0x101BFC00): the levels' visited, shelter, sewer and
+    // pin flags (twenty each), the links (ten), the regions' names (ten), the zombie's place, the
+    // objective's, its highlight, the shelter and the current place
+    void stateRecord(MacromapState& out) const;
+    // 0x10214A30 (the player state's load 0x101BE380 -> 0x101BE220): each non-empty level array's
+    // twenty flags, the links and names it has; with pins, the places too (the current one none, no
+    // level current); then the place and the link set before it (+0x1A4, +0x1AC) again, both cleared
+    void stateRestore(const MacromapState& in);
+
     // A link's open flag (+0x6B8 + 8 × link), false past the ten ([I] the exe's readers take a
     // link below 10 as it is, a negative one reading before the table: none in the data)
     bool linkOpen(i32 link) const { return 0 <= link && link < kLinks && links_[size_t(link)].open; }
@@ -154,6 +169,8 @@ private:
     // 0x10213B00: the scroll kept within 171 of the content's x and 96 of its y beyond the screen
     // (684 × 384), blended back inside at 10 a second unless dragged (+0x7A0)
     void scrollKeep(f32 dt);
+    // 0x10215430: the level's region's name on
+    void regionOn(i32 level);
     // 0x102141D0: one of the region's levels visited (0x10214860; region 0 and past 9 always)
     bool regionVisited(i32 region) const;
 

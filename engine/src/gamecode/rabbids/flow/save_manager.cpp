@@ -12,8 +12,10 @@
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 
@@ -94,6 +96,29 @@ void bytesSet(Node& a, const std::vector<u8>& bytes) {
     a.elements.resize(bytes.size());
     for (size_t i = 0; i < bytes.size(); ++i) a.elements[i] = i;
     a.value = bytes;
+}
+
+// An array of i32 elements (type 5), read back as View::keyElement's raw u32 (no reference at their
+// offsets)
+void i32sSet(Node& a, const std::vector<i32>& values) {
+    a.elementSize = 4;
+    a.elements.resize(values.size());
+    a.value.resize(values.size() * 4);
+    for (size_t i = 0; i < values.size(); ++i) {
+        a.elements[i] = i * 4;
+        for (u32 b = 0; b < 4; b++) a.value[i * 4 + b] = u8(u32(values[i]) >> (8 * b));
+    }
+}
+
+// An array of u32 (type 6) elements as the shipped profiles have them (flags 0x14, the header's
+// byte 8 at 1)
+void u32sSet(Node& parent, const char* name, const std::vector<u32>& values) {
+    Node& a = field(parent, name, 6, 0x14);
+    a.flags |= 0x10;
+    a.arrayHeader[8] = 1;
+    a.children.clear();
+    std::vector<i32> v(values.begin(), values.end());
+    i32sSet(a, v);
 }
 
 Node sequenceNode(u32 key, const SaveManager::SequencerRecord& r) {
@@ -518,12 +543,18 @@ void SaveManager::snapshot() {
                         inventory_.items.push_back({s.type, s.count, s.countMax});
                     }
                 }
+            // 0x101BFD50, with the DRC manager after the inventory's and the quest items': the macro
+            // map's state into +0xCC8 (0x102AAE70 -> 0x101BFC00 -> 0x10214E90)
+            if (const DRCManager* drc = DRCManager::instance())
+                if (const APPMacroMap* map = drc->macroMap()) map->stateRecord(macromap_);
         }
     }
     // 0x101BFD50's end, with the game player whether or not it has an actor: the pad's level
     // (0x1019A920 into +0xD3C)
     if (const PlayerManager* pm = PlayerManager::instance())
         if (const zd_Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
+    // With the game manager, its discovered shortcuts into +0xD50 (0x101B34A0)
+    if (const GameManager* gm = GameManager::instance()) shortcuts_ = gm->shortcutsRecord();
     if (const MissionManager* mm = MissionManager::instance()) missions_ = mm->saveCapture();
     questCapture();
     treeUpdate();
@@ -537,6 +568,8 @@ void SaveManager::restore() {
     if (PlayerManager* pm = PlayerManager::instance()) pm->zd_InventoryStateSet(&inventory_);
     if (PlayerManager* pm = PlayerManager::instance(); pm && !usedCharacters_.empty())
         pm->survivorUsedSet(usedCharacters_);
+    // With the game manager, its shortcuts from +0xD50 (0x101B3430)
+    if (GameManager* gm = GameManager::instance()) gm->shortcutsRestore(shortcuts_);
 }
 
 void SaveManager::missionsRestore() {
@@ -579,6 +612,10 @@ void SaveManager::playerApply() {
                 // quest items' pad keeps its own count)
                 slot->drcLevel = drcLevel_;
             }
+            // With the DRC manager, after the quest items' (0x102111E0): the macro map's state from
+            // +0xCC8 (0x102AAE70 -> 0x101BE220 -> 0x10214A30)
+            if (DRCManager* drc = DRCManager::instance())
+                if (APPMacroMap* map = drc->macroMap()) map->stateRestore(macromap_);
         }
 }
 
@@ -617,6 +654,10 @@ void SaveManager::sleepComplete(PlayableActor& actor, u32 resumeWog) {
     // 0x100F5150 -> 0x1001E290: refill first so the snapshot stores full gauges.
     actor.healthSet(actor.maxHealth(), false, false);
     actor.flashLightLoad(false, 99.0f);
+    // With the AI manager's DRC manager (+0x5C), its application 24 (0x102AABF0(0x18)): the macro
+    // map's shelter the current place (0x10215A10(20))
+    if (DRCManager* drc = DRCManager::instance())
+        if (APPMacroMap* map = drc->macroMap()) map->shelterSet(20);
     snapshot();
     resumeSet(resumeWog, currentMap());
     requestProfileSave();
@@ -983,6 +1024,24 @@ void SaveManager::treeUpdate() {
     setI32(backpack, "type", quest_.backpack.type);
     setI32(backpack, "count", quest_.backpack.count);
     setI32(player, "DRC_Level", drcLevel_);  // 0x101C4160's field at +0x23C (type 5)
+    // rabbids_save::MacromapState (0x101B6AF0): the macro map's record (+0xCC8), every field a u32
+    Node& macromap = objectField(player, "macromapState", "rabbids_save::MacromapState");
+    u32sSet(macromap, "visibleLevelParts", macromap_.visibleLevelParts);
+    u32sSet(macromap, "visibleShelter", macromap_.visibleShelter);
+    u32sSet(macromap, "visibleSewer", macromap_.visibleSewer);
+    u32sSet(macromap, "visibleLinks", macromap_.visibleLinks);
+    u32sSet(macromap, "visibleNames", macromap_.visibleNames);
+    u32sSet(macromap, "visiblePins", macromap_.visiblePins);
+    setU32(macromap, "zombiePlayerLevel", u32(macromap_.zombiePlayerLevel));
+    setU32(macromap, "objectiveLevel", u32(macromap_.objectiveLevel));
+    setU32(macromap, "missionItemsLevel", u32(macromap_.missionItemsLevel));
+    setU32(macromap, "currentShelter", u32(macromap_.currentShelter));
+    setU32(macromap, "currentLevel", u32(macromap_.currentLevel));
+    // rabbids_save::Shortcuts (0x101C7980): unlockedShortcuts, the ids of +0xD50
+    Node& unlocked = field(objectField(profile_, "shortcuts", "rabbids_save::Shortcuts"), "unlockedShortcuts", 5, 0x14);
+    unlocked.flags |= 0x10;
+    unlocked.arrayHeader[8] = 1;
+    i32sSet(unlocked, shortcuts_);
     Node& worlds = array(profile_, "worlds");
     for (const auto& [mapId, record] : worlds_) {
         Node n = worldNodes_.contains(mapId) ? worldNodes_.at(mapId)
@@ -1093,6 +1152,26 @@ void SaveManager::treeRead() {
         lastZombie_.inventory.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
     }
     drcLevel_ = p.structField("player").i32Field("DRC_Level").value_or(0);
+    const reflx::View macromap = p.structField("player").structField("macromapState");
+    auto readU32s = [&macromap](const char* name, std::vector<u32>& out) {
+        out.clear();
+        for (size_t i = 0, n = macromap.arraySize(name); i < n; i++) out.push_back(macromap.keyElement(name, i).value_or(0));
+    };
+    readU32s("visibleLevelParts", macromap_.visibleLevelParts);
+    readU32s("visibleShelter", macromap_.visibleShelter);
+    readU32s("visibleSewer", macromap_.visibleSewer);
+    readU32s("visibleLinks", macromap_.visibleLinks);
+    readU32s("visibleNames", macromap_.visibleNames);
+    readU32s("visiblePins", macromap_.visiblePins);
+    macromap_.zombiePlayerLevel = i32(macromap.u32Field("zombiePlayerLevel").value_or(0));
+    macromap_.objectiveLevel = i32(macromap.u32Field("objectiveLevel").value_or(0));
+    macromap_.missionItemsLevel = i32(macromap.u32Field("missionItemsLevel").value_or(0));
+    macromap_.currentShelter = i32(macromap.u32Field("currentShelter").value_or(0));
+    macromap_.currentLevel = i32(macromap.u32Field("currentLevel").value_or(0));
+    shortcuts_.clear();
+    const reflx::View shortcuts = p.structField("shortcuts");
+    for (size_t i = 0, n = shortcuts.arraySize("unlockedShortcuts"); i < n; i++)
+        shortcuts_.push_back(i32(shortcuts.keyElement("unlockedShortcuts", i).value_or(0)));
     const reflx::View quest = p.structField("player").structField("questItemsState");
     auto readQuestArray = [&](const char* name, std::vector<QuestItem>& out) {
         out.clear();
@@ -1215,7 +1294,12 @@ bool SaveManager::writeProfileFiles() {
     setI32(date, "hour", local.tm_hour);
     setI32(date, "min", local.tm_min);
     setI32(date, "sec", local.tm_sec);
-    // The `head` and visited-level mask come from SaveManager lists that are not mirrored.
+    // 0x101BF100: visitedLevelParts (+0x30), a bit per set entry of the macro map's record's
+    // visibleLevelParts (SM+0xCCC, its count +0xCD0). The `head` (+0x2C, SM+0xB04) isn't supplied
+    u32 visited = 0;
+    for (size_t i = 0; i < macromap_.visibleLevelParts.size(); i++)
+        if (macromap_.visibleLevelParts[i] != 0) visited |= 1u << (i & 31);
+    setU32(info, "visitedLevelParts", visited);
     const std::vector<u8> summary = reflx::encodeNode(info);
     const bool a = g_savegame_SaveInterface->zd_Write(("ZombiU_data_" + suffix).c_str(), data.data(), u32(data.size()), 2);
     const bool b = g_savegame_SaveInterface->zd_Write(("ZombiU_info_" + suffix).c_str(), summary.data(), u32(summary.size()), 2);

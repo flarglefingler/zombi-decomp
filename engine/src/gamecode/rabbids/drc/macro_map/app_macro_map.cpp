@@ -40,13 +40,17 @@ void APPMacroMap::currentPlaceSet(i32 level) {
         levels_[size_t(level)].visited = true;
         levels_[size_t(level)].current = true;
     }
-    // 0x10215430: the level's region (levels 0 | 1, 2 | 3, 4, 5 | 6, 7 | ... | 18, 19)
-    if (0 <= level && level < kLevels)
-        regions_[size_t(level == 0 ? 0 : level <= 2 ? 1 : level <= 5 ? 2 : (level / 2))].on = true;
+    regionOn(currentPlace_);  // 0x10215430
     if (currentPlace_ < kLevels) {
         placePending_ = true;
         placeNotice_ = currentPlace_;
     }
+}
+
+void APPMacroMap::regionOn(i32 level) {
+    // 0x10215430: the level's region's name on (levels 0 | 1, 2 | 3, 4, 5 | 6, 7 | ... | 18, 19)
+    if (0 <= level && level < kLevels)
+        regions_[size_t(level == 0 ? 0 : level <= 2 ? 1 : level <= 5 ? 2 : (level / 2))].on = true;
 }
 
 void APPMacroMap::linkSet(i32 link) {

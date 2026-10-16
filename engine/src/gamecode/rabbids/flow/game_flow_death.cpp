@@ -10,6 +10,7 @@
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
@@ -63,8 +64,18 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         // zone's object. The zones' class is not mirrored yet, so keep the measured position [I].
         const core::Vec3 position = actor->object->zd_PosGet();
         inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
-        if (rule_ & 8) saves->lastZombieRecord(mapId_, position, infected);  // 0x101BFE90
-        // Rule bits 1, 4 and 5 also drive the GamePad app and map markers [I].
+        // The GamePad's macro map (0x102AAE70; bit 1's 0x102AABF0(0x18), the same application)
+        DRCManager* drc = DRCManager::instance();
+        APPMacroMap* map = drc ? drc->macroMap() : nullptr;
+        if (rule_ & 8) {
+            saves->lastZombieRecord(mapId_, position, infected);  // 0x101BFE90
+            if (map) map->zombiePlaceSet(false);                  // 0x10215980(0): the current place
+        } else if (rule_ & 0x10) {
+            // (0x101BDE40: [I] not mirrored)
+            if (map) map->zombiePlaceSet(true);  // 0x10215980(1): none
+        }
+        if ((rule_ & 2) && map) map->shelterSet(0);  // 0x10215A10(0): the Safe House
+        // Bit 5 goes to the quest items' dropped bag (0x10210D20) [I: not mirrored].
     }
     // The snapshot is after the old survivor's zombie record and before the new player's state.
     saves->snapshot();  // 0x101C0020

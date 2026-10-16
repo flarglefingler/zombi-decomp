@@ -11,7 +11,8 @@
 // mouse clicked there) fills a gauge to 50 against its fall, then a short wait and the result; Q or
 // Escape gives up. The DRC
 // manager opens it for a door's barricade (mode 4) or bar (mode 5) with the lock's result flag, and
-// for the doctor's eye (modes 2, 3) and a mode 1 object. docs/gpe/doors.md 11.1. Its screen is on
+// for the doctor's eye (modes 2, 3) and a shortcut's manhole (mode 1, rabbids::ShortcutLoading: its unlock,
+// docs/gameplay/flow/macro_map.md 5). docs/gpe/doors.md 11.1. Its screen is on
 // FIRe's player 1: dps_mashing_bar (the gauge's frame), dps_mashing_message, dps_mashing_area and
 // displayMashEvent / hideMashIconsEvent.
 namespace rabbids {

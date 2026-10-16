@@ -369,6 +369,9 @@ public:
     bool drcLevelSet(i32 level) { return tools_->zd_DrcLevelSet(level); }
     zd_InventoryInfo inventory() const { return tools_->zd_InventoryGet(); }
     zd_DrcInfo drc() const { return tools_->zd_DrcGet(); }
+    // zd_player --macro-map, --shortcut (abi/tools.h)
+    zd_MacroMapInfo macroMap() const { return tools_->zd_MacroMapGet(); }
+    bool shortcutDiscover(i32 id) { return tools_->zd_ShortcutDiscover(id); }
     // zd_player --matanim, zd_viewer --play-matanim: a material animation channel switched on a
     // target's visuals (0 the nearest zombie, 1 the weapon in use; abi/tools.h), and the clock,
     // threshold and opacity of its first level that's on. A test switch (docs/deviations.md 7).

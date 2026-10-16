@@ -55,6 +55,8 @@ i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::zd_MethodParams*)
 // (rabbids/scripts/trigger_exec_inventory.cpp)
 i32 inventoryAddItem(ai::Model*, const reflx::zd_MethodParams*);  // 0x10020C60
 i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams*);        // 0x1001E300
+// (rabbids/scripts/trigger_exec_shortcuts.cpp)
+i32 shortcutLoadingLocking(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022AF0
 // (rabbids/scripts/trigger_exec_minimap.cpp)
 i32 miniMapNavGeoGhostVisibleSet(ai::Model*, const reflx::zd_MethodParams*);  // 0x10021140
 i32 miniMapVisibilitySet(ai::Model*, const reflx::zd_MethodParams*);          // 0x100212F0

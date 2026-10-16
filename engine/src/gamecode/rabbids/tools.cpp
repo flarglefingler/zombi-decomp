@@ -16,6 +16,7 @@
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -587,6 +588,36 @@ public:
         if (const APPQuestItems* q = d->questItems())
             for (i32 i = 0; i < APPQuestItems::kEntries; i++) out.quest[i] = {q->entry(i).type, q->entry(i).count};
         return out;
+    }
+    zd_MacroMapInfo zd_MacroMapGet() override {
+        zd_MacroMapInfo out;
+        DRCManager* d = DRCManager::instance();
+        const APPMacroMap* m = d ? d->macroMap() : nullptr;
+        if (!m) return out;
+        out.present = true;
+        out.travel = m->travel();
+        out.quickView = m->quickView();
+        out.travelling = m->travelling();
+        out.popup = m->popupShown();
+        out.popupChoice = m->popupChoice();
+        out.currentPlace = m->currentPlace();
+        out.selection = m->selection();
+        out.destination = m->destination();
+        out.scrollX = m->zd_Scroll().x;
+        out.scrollY = m->zd_Scroll().y;
+        out.shelter = m->zd_Shelter();
+        for (i32 i = 0; i < APPMacroMap::kLevels; i++) {
+            if (m->visited(i)) out.visited |= 1u << i;
+            if (m->zd_Sewer(i)) out.sewers |= 1u << i;
+            if (m->zd_ShelterFlag(i)) out.shelters |= 1u << i;
+        }
+        return out;
+    }
+    bool zd_ShortcutDiscover(i32 shortcutId) override {
+        GameManager* gm = GameManager::instance();
+        if (!gm) return false;
+        gm->shortcutDiscover(shortcutId);  // 0x101B38D0
+        return true;
     }
     zd_WeatherInfo zd_WeatherGet() override {
         zd_WeatherInfo out;
