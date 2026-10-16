@@ -1,6 +1,9 @@
 #include "eve/tracks/sound.h"
 
 #include <algorithm>
+#include <cstdlib>
+
+#include "core/log.h"
 
 #include "eve/event_modifier.h"
 #include "obj/game_object.h"
@@ -33,6 +36,9 @@ void SoundTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fract
             params.position = target->zd_PosGet();
         }
         instance_ = sound->play(c.resourceKey, c.slibType, params);
+        // (Tools: with ZD_SND_LOG, as the level's emitters', snd/world.cpp)
+        if (instance_ && std::getenv("ZD_SND_LOG"))
+            LOG_INFO("sound: event %08X track %zu plays %s", event.owner()->key(), track, sound->describe(instance_).c_str());
     }
     if (instance_ && target) sound->setPosition(instance_, target->zd_PosGet());
 }
