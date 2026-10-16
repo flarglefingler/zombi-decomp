@@ -308,6 +308,9 @@ TEXTS=(
   "safehouse_shutter_slide|check_shutter_slide.py"
   # John Doe kept wedged through M01's wake-up (the NPCs' lock stops his steering's DYN, 0x1027FB50)
   "john_doe_wedged|check_john_doe.py"
+  # The zombies' items' drop (loot.md 6.1): a bed save's seen types, the save continued in the Palace (its
+  # spawners' m_ItemPolicy 0): seven zombies register, five seconds on the ammunition's need deals 101s
+  "zombie_items_drop|check_items_drop.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
@@ -382,6 +385,9 @@ TEXTS=(
   "zombie_smell|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6,2,55.5,180 --input 180~. --every 10 --zombie Roaming_00"
   "zombie_voices|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 300~. --every 60 --zombie Roaming_00 --sound"
   "zombie_grab|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 900~. --every 30 --zombie Roaming_00 --melee --sound"
+  # A second zombie against the grabber (known-bugs #152): the grab excludes the zombies' bit but the puppet's
+  # movement step (0x1008DA80) clears it with a root-motion blend of 0, so Roaming_01 pushes the grabber
+  "zombie_grab_pushed|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --zplace Roaming_01,3.6,9.2,55.5,60 --input 700~. --every 10 --zombie Roaming --melee"
   "zombie_vault|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -10.5,-1.5,55.5,0 --input 900~. --every 20 --zombie Roaming_00 --omniscient Roaming_00"
   "zombie_ladder_evolved|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zevolved Roaming_00 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
   "zombie_ladder_plain|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
@@ -782,7 +788,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

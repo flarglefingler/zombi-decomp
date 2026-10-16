@@ -17,21 +17,6 @@ namespace {
 bool isWeapon(i32 t) { return (0 <= t && t < 0x56) || t == 0x12E || t == 0x12F; }  // 0x100E0630
 bool medicine(i32 t) { return (0xC9 <= t && t <= 0xD0) || (0xD3 <= t && t <= 0xD5); }
 
-// 0x101F8530: the quest items (the quest items' application holds them)
-bool questItem(i32 t) {
-    switch (t) {
-        case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
-        case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:
-        case 0x206: case 0x208: case 0x209: case 0x20A: case 0x20B: case 0x20C: case 0x20D: case 0x20E:
-        case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213: case 0x214: case 0x215: case 0x216:
-        case 0x217: case 0x218: return true;
-        default: return false;
-    }
-}
-
-// 0x101F84F0: a letter of Dee or a map piece (the game flags' bit 6, the versus modes', clear: [I] 0)
-bool letterOrMap(i32 t) { return t == 0x218 || (0x258 < t && t < 0x267); }
-
 void quickslotsShow(const char* show, const std::string& title, bool full) {
     // HUD_COMMANDER's displayQuickslotsEvent on FIRe's player 2: "0" alone, or the shown flag, the
     // menu bank's file 5 entry 0xE2 and the four quick slots' glyph codes (24 twice, 25, 35, 36)

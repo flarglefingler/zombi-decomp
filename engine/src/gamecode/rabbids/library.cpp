@@ -26,6 +26,7 @@
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/interest_manager.h"
+#include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/enum_list_enum_manager.h"
 #include "rabbids/managers/enum_mta_manager.h"
@@ -210,6 +211,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnemyManager>();              // 0x10293ED0
     EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
+    registerClass<ItemsDropManager>();          // 0x102CB8F0
     registerClass<ScoreManager>();              // 0x102A84C0
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();       // 0x10237C10's update
