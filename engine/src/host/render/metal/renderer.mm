@@ -356,6 +356,26 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     encodeView(cb, frameOutput, cam, w, h, false, stats);
     encodeFullScreenVideo(cb, frameOutput, w, h);
     encodeBootImage(cb, frameOutput, w, h);
+    // With a later display entry's view, the TV view's image as its scene and post chain left it: the
+    // exe's later view draws over the shared targets the TV view filled, before the TV's FIRe players
+    // reach the back buffer's rectangle (0x47FD00's 0x4C1050 is the TV view's), so its rectangle shows
+    // that image where it draws nothing ([I] docs/deviations.md T250)
+    if (std::any_of(displays.begin(), displays.end(), [](const Renderer::Display& d) { return d.scene; })) {
+        id<MTLTexture> frame = frameOutput.colorAttachments[0].texture;
+        if (!tvViewCopy || tvViewCopy.width != frame.width || tvViewCopy.height != frame.height ||
+            tvViewCopy.pixelFormat != frame.pixelFormat) {
+            MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:frame.pixelFormat
+                                                                                         width:frame.width
+                                                                                        height:frame.height
+                                                                                     mipmapped:NO];
+            td.usage = MTLTextureUsageShaderRead;
+            td.storageMode = MTLStorageModePrivate;
+            tvViewCopy = [device newTextureWithDescriptor:td];
+        }
+        id<MTLBlitCommandEncoder> be = beginBlit(cb, "display: the TV view's image");
+        [be copyFromTexture:frame toTexture:tvViewCopy];
+        [be endEncoding];
+    }
     if (debug.collision && ensureCollision()) encodeCollision(cb, frameOutput, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
     if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
     { core::perf::Scope scope(core::perf::FireEncode);
@@ -479,9 +499,11 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
     std::vector<u8> savedLods(lodGroups.size());
     for (size_t i = 0; i < lodGroups.size(); i++) savedLods[i] = lodGroups[i].current;
     const f32 savedNear = clipNear, savedFar = clipFar;
+    const u32 savedView = viewIndex;
     viewRequired = d.required;
     viewExcluded = d.excluded;
     renderParams = d.params;
+    viewIndex = d.strViewport;  // its CAM view (the settings' composite shows by it, 0x6A6940)
     MTLRenderPassDescriptor* target = [MTLRenderPassDescriptor renderPassDescriptor];
     target.colorAttachments[0].texture = displayTarget;
     target.colorAttachments[0].loadAction = MTLLoadActionDontCare;
@@ -490,11 +512,19 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
     viewRequired = savedRequired;
     viewExcluded = savedExcluded;
     renderParams = savedParams;
+    viewIndex = savedView;
     frameIndex = savedFrame;
     for (size_t i = 0; i < lodGroups.size(); i++) lodGroups[i].current = savedLods[i];
     clipNear = savedNear;
     clipFar = savedFar;
-    // Into its rectangle of the frame
+    // Into its rectangle of the frame, the TV view's image where the view drew nothing: the exe renders
+    // a later entry into the shared targets, whose G-buffer pass clears only the depth and the stencil
+    // (0x4CA3C0: 0x5A0460(0x70)) and whose uncovered-screen clear runs once a frame before the entries
+    // (0x482BB0, the device's vt+0x2C from 0x480830), so the minimap's picture in picture shows the game
+    // around its floor plans. [I] Which of the TV view's targets shows there and how the later view's
+    // post chain treats it isn't traced: the TV view's image as its post chain left it (tvViewCopy,
+    // encode) is taken (docs/deviations.md T250). The coverage is the view's depth (written where it
+    // drew), filtered with its colour
     MTLRenderPassDescriptor* into = [MTLRenderPassDescriptor renderPassDescriptor];
     into.colorAttachments[0].texture = output.colorAttachments[0].texture;
     into.colorAttachments[0].loadAction = MTLLoadActionLoad;
@@ -504,6 +534,11 @@ void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDes
     [e setViewport:(MTLViewport){d.rect[0] * W, d.rect[1] * H, d.rect[2] * W, d.rect[3] * H, 0.0, 1.0}];
     [e setRenderPipelineState:displayViewPass];
     [e setFragmentTexture:displayTarget atIndex:0];
+    [e setFragmentTexture:depthRT atIndex:1];
+    [e setFragmentTexture:tvViewCopy atIndex:2];
+    // The rectangle's pixel footprint in the view's target (the window's size over the rectangle's)
+    const f32 footprint[2] = {f32(1.0 / std::max(d.rect[2] * W, 1.0)), f32(1.0 / std::max(d.rect[3] * H, 1.0))};
+    [e setFragmentBytes:footprint length:sizeof(footprint) atIndex:0];
     [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
     [e endEncoding];
 }
