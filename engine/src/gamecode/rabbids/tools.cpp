@@ -296,7 +296,7 @@ public:
     i32 zd_BulletsGet(zd_BulletInfo* out, i32 max) override {
         i32 n = 0;
         for (const Projectile_Base::zd_Event& e : Projectile_Base::zd_EventsTake())
-            if (n < max) out[n++] = {e.flight ? 2 : (e.impact ? 1 : 0), e.object, e.position, e.dir, e.speed, e.life, e.order};
+            if (n < max) out[n++] = {e.flight ? 2 : (e.impact ? 1 : 0), e.object, e.position, e.dir, e.speed, e.life, e.order, e.velocity};
         return n;
     }
     i32 zd_ShotsGet(zd_ShotInfo* out, i32 max) override {

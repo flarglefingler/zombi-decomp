@@ -2260,10 +2260,16 @@ int main(int argc, char** argv) {
         }
         // The bullets: launched (the muzzle, the direction, the speed), their impact (where the
         // flight's first update left them; its effects with --gore)
-        for (const zd_BulletInfo& b : player.bullets())
+        for (const zd_BulletInfo& b : player.bullets()) {
             std::printf("%6u %7.3f bullet %s %s at %.4f,%.4f,%.4f dir %.5f,%.5f,%.5f speed %.1f life %.4f order %d\n", f, f * dt,
                         b.kind == 1 ? "impact" : (b.kind == 2 ? "flight" : "launch"), objName(b.object).c_str(), b.position.x, b.position.y, b.position.z,
                         b.dir.x, b.dir.y, b.dir.z, b.speed, b.life, b.order);
+            // A thrown item's launch velocity (the guns' is zero: no line)
+            const core::Vec3 v = b.velocity;
+            if (b.kind == 0 && (v.x != 0.0f || v.y != 0.0f || v.z != 0.0f))
+                std::printf("%6u %7.3f bullet velocity %.4f,%.4f,%.4f |v| %.4f\n", f, f * dt, v.x, v.y, v.z,
+                            std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
+        }
         for (const zd_StimulusInfo& st : player.stimuli())
             std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d\n",
                         f, f * dt, st.type, st.position.x, st.position.y, st.position.z, st.timer, st.radius, st.priority);

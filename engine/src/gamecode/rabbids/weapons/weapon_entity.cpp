@@ -395,10 +395,11 @@ void Weapon_Entity::readyUpdate() {
 }
 
 void Weapon_Entity::disarmingEnter() {
-    throwableShown_ = false;  // 0x10059120
-    // vt+0xF8 = 0x10059120: the HUD's crosshair (crosshairDisarmed); (+0x5A8, the type 0x52's part:
-    // [I] not mirrored) hidden and not applied (vt+0x54 with 0, 0); type 0xF: its puppet's shells
+    // vt+0xF8 = 0x10059120: the HUD's crosshair (crosshairDisarmed); +0x5A8 set (1, as the arming's
+    // 0x10052CC0: only the interrupted throw's 0x1025E690 clears it); (the type 0x52's part: [I] not
+    // mirrored) hidden and not applied (vt+0x54 with 0, 0); type 0xF: its puppet's shells
     // destroyed (0x1005DA00(3)); event 6 queued
+    throwableShown_ = true;  // 0x10059120 (0x1005918C)
     crosshairDisarmed();
     controlSet(false, false);
     if (weaponType_ == 0xF)

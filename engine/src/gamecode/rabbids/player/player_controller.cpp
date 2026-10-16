@@ -126,11 +126,13 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     const bool noRun = actor_.isRunning(0x22) && !runLatch_;
     if (const PlayerManager* m = actor_.manager(); m && m->changed(action::Run)) runLatch_ = true;
     const bool crouched = actor_.isRunning(0x46);
-    // Deep water (0x10273F60 on the actor's puppet of kind 0, +0xBC vt+0x94(0)); (the aim,
-    // 0x100DC4B0: not here)
+    // Deep water (0x10273F60 on the actor's puppet of kind 0, +0xBC vt+0x94(0)) and the aim wanted
+    // (0x100DC4B0 on the playable actor, 0x100ED48F): either keeps a move a walk. (The aim was
+    // taken as absent here, so a held run displaced the aim and, through its mask, a throw before
+    // its release: docs/gameplay/throwables.md 8.)
     const Puppet* main = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr;
     const bool deepWater = main && main->zd_InDeepWater();
-    const bool aiming = false;
+    const bool aiming = actor_.aimWanted();
     i32 ev;
     if (actor_.inCrouchArea() && !crouched) {
         ev = kEventCrouchIn;

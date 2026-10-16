@@ -89,6 +89,7 @@ public:
         f32 speed = 0, life = 0;
         i32 order = 0;
         bool flight = false;  // tools: the crossbow's moving bolt, one sample per update
+        core::Vec3 velocity;  // tools: a weapon launch's +0x138 (WE vt+0x124; zero for the guns)
     };
     static std::vector<zd_Event> zd_EventsTake();
 
