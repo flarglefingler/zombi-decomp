@@ -169,8 +169,10 @@ private:
     // 0x101EC3A0: a marker icon at an object (its sonar entry's place with one) + an offset, its frame,
     // scaled by the zoom
     bool markerIconPlace(zd_HudElement* icon, i32 frame, zd_OBJ* object, const core::Vec3& offset, f32 scale);
-    // 0x101E91D0: the doors (the players list's +0x1114: a copy made and dropped, nothing drawn)
-    void doorsUpdate();
+    // --- minimap_doors.cpp ---
+    // 0x101E91D0: the players list's doors (+0x1114) as marker icons (MINI_MAP_ITEM's door frames), at
+    // their middle, turned with them, on their floor
+    void doorsUpdate(f32 dt);
 
     // --- minimap_dangers.cpp ---
     // 0x101E8BB0: the dangers' circles (miniMapDanger_%d)
@@ -269,7 +271,7 @@ private:
     u32 trustZones_[2] = {0x80, 0x80};                      // +0x358, +0x35C
     std::vector<std::unique_ptr<zd_HudElement>> markerIcons_;     // +0x364 (miniMap_%d)
     u32 markerIconsUsed_ = 0;                               // +0x370
-    u32 field374_ = 0;                                      // +0x374 (cleared each update; [I] nothing reads it)
+    u32 field374_ = 0;                                      // +0x374: the doors counted (0x101E91D0; nothing reads it)
     u32 markersCount_ = 0;                                  // +0x378: the markers drawn as icons
     core::Vec3 cameraBanking_{};                            // +0x37C
     std::vector<std::unique_ptr<zd_HudElement>> objectiveIcons_;  // +0x38C (miniMapObj_%d)

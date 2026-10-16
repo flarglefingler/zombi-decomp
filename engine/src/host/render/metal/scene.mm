@@ -36,8 +36,12 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool
             loggedSectors = line;
         }
     }
-    // A light is an item of its object's sectors too (0x63F550), tested with its volume
+    // A light is an item of its object's sectors too (0x63F550), tested with its volume, and with its
+    // viewport bits against the view's masks like any item (0x47D820: none of the shipped lights is in
+    // the minimap's picture in picture, viewSees)
     lightHidden.assign(lights.size(), 0);
+    for (size_t i = 0; i < lights.size(); i++)
+        if (!viewSees(i < lightViewports.size() ? lightViewports[i] : kItemViewports)) lightHidden[i] = 1;
     if (sectorView.everything) return;
     std::vector<f32> envReach(lights.size(), 0.0f);
     std::vector<u8> isEnv(lights.size(), 0);
@@ -61,7 +65,7 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool
         } else {
             seen = sectorView.accepts(lightSectors[i], pos, i < lightRadius.size() ? lightRadius[i] : 0.0f);
         }
-        lightHidden[i] = !seen;
+        if (!seen) lightHidden[i] = 1;
     }
     if (debug.logSectors && !capture && library) {  // ZD_LOG_SECTORS: the lights left out, when that changes
         std::string names;

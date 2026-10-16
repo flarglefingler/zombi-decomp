@@ -8,6 +8,7 @@
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/flow/loading_manager.h"
@@ -754,6 +755,17 @@ u32 zd_Player::weaponLevel(u32 category) const {
     if (5 < category) return 0;
     const GameManager* g = GameManager::instance();
     return g ? g->weaponLevel(category, weaponXp[category]) : 0;
+}
+
+void zd_Player::weaponXpAdd(u32 category, i32 n) {
+    // 0x1019AB40
+    if (5 < category) return;
+    const GameManager* g = GameManager::instance();
+    const i32 before = g ? i32(g->weaponLevel(category, weaponXp[category])) : 0;  // 0x10289C40
+    weaponXp[category] += n;
+    const i32 after = g ? i32(g->weaponLevel(category, weaponXp[category])) : 0;
+    for (i32 i = before; i < after; i++)
+        if (ScoreManager* s = ScoreManager::instance()) s->award(index, ScoreManager::kSkillLevel);  // 0x102A80E0(+0x1C, 8)
 }
 
 i32 zd_Player::weaponProgress(u32 category) const {

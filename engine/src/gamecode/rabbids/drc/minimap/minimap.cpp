@@ -389,7 +389,7 @@ void MiniMap::zd_Update(f32 dt) {
                 if (0.1f < onTime_) {
                     objectivesUpdate(dt);  // 0x101E9F10
                     playerUpdate();        // 0x101EAF60
-                    doorsUpdate();         // 0x101E91D0
+                    doorsUpdate(dt);       // 0x101E91D0
                     markersUpdate(dt);     // 0x101E9450
                     trustDraw();           // 0x101E98E0
                     floorsUpdate();        // 0x101E9990

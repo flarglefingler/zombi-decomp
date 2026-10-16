@@ -96,7 +96,8 @@ bool APPQuestItems::add(i32 type, i32 count) {
                 entries_[kBackpack] = {type, 1};
                 slotsApply();
                 initEventSend();  // 0x10211450
-                if (Universe* universe = Universe::instance()) universe->saves().questCapture();
+                // (No save capture here: 0x10210870 returns after 0x10211450. The save's quest items
+                // keep the old backpack until the next capture: docs/known-bugs.md 196)
             }
             return false;
         default:

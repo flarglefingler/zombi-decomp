@@ -176,7 +176,8 @@ void PlayableActor::takeOut(i32 action, i32 how) {
 }
 
 void PlayableActor::throwableFinished(i32 type, i32 count, bool forced) {
-    // 0x100E5060: no switch until the current item is spent.
+    // 0x100E5060: no switch until the current item is spent. With nothing to take out (no other
+    // stack, holster, bat or Browning) the spent item stays in use: docs/known-bugs.md #201.
     if (count != 0 || !(type == 0x51 || type == 0x52 || type == 0x53 || type == 0x55 ||
                         type == 0x12E || type == 0x12F)) return;
     const DRCManager* drc = DRCManager::instance();

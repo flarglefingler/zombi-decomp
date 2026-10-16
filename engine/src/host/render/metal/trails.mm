@@ -14,6 +14,7 @@ id<MTLBuffer> Renderer::Impl::buildTrails(const Camera& /*cam*/, std::vector<Tra
         const auto& alpha = item.trail->alpha();
         if (points.size() < 2) continue;
         const core::Vec3 center = points.back();
+        if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits (0x47D820)
         if (debug.sectors && !sectorView.accepts(item.trail->sectors(), center, 3.0f)) continue;
         auto list = assets->materialList(def.materialKey);
         if (!list || list->empty()) continue;
@@ -82,6 +83,7 @@ id<MTLBuffer> Renderer::Impl::buildEffects(const Camera& cam, std::vector<vfx::P
         const f32 length2 = core::dot(axis, axis);
         if (length2 <= 0 || line.width <= 0) continue;
         const core::Vec3 center = (a + b) * 0.5f;
+        if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits (0x47D820)
         if (debug.sectors && !sectorView.accepts(modifier->sectors(), center, core::length(axis) * 0.5f + line.width))
             continue;
         auto list = assets->materialList(line.materialKey);

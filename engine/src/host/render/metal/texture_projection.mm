@@ -169,6 +169,7 @@ void Renderer::Impl::encodeTextureProjection(id<MTLCommandBuffer> cb, const Fram
     std::vector<const k3d::TextureProjector*> kept;
     for (const k3d::TextureProjector& p : textureProjectors) {
         const k3d::WorldBox box = p.worldBox();
+        if (!viewSees(kItemViewports)) continue;  // the item's default viewport bits against the masks
         if (!sectorView.acceptsBox(p.sectors, box.center - box.half, box.center + box.half)) continue;
         if (!assets || !texture(p.texture, *assets)) continue;
         kept.push_back(&p);
