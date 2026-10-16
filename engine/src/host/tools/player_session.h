@@ -573,6 +573,7 @@ private:
     const std::vector<k3d::SceneAiObject>* levelZones_ = nullptr;
     const std::vector<k3d::SceneAiObject>* levelPlaced_ = nullptr;
     std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
+    bool kitGroupsIn_ = false;  // the kit's prefab groups taken in (kitLoad's walk, levelSwap)
     bool kitLoaded_ = false, created_ = false;
     bool sessionKitsAsked_ = false;  // the loader's request carried a session's kits (setKits)
     bool sessionStateAsked_ = false;  // the loader was asked for a session's state (setRequested)

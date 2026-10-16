@@ -176,11 +176,16 @@ bool PlayerSession::levelSwap(u32 state) {
     // The front end takes the kit in late so that the outgame's commit runs without it [I, T10]; any
     // later commit (the session's state, which the flow asks for before its kits) takes it in here,
     // before its objects, as the direct start does (kitLoad: the managers, then the level's objects).
+    const bool kitGroupsBefore = kitGroupsIn_;
     if (!kitLoaded_ && (sessionKitsAsked_ || outgameCommitted_)) {
         stateWorlds_ = load;
         kitLoad(sessionKitsAsked_);
     }
     if (!kitLoaded_) outgameCommitted_ = true;
+    // The kit's prefab groups (the Safe House chest: wor::kitGroups) come in with the kit, here when
+    // it did: their objects and MOTION as a new world's (kitLoad took the gamecode ones in already)
+    if (!kitGroupsBefore && kitLoaded_)
+        for (const wor::KitGroup& g : wor::kitGroups(library)) added.insert(g.worldKey);
 
     // The new worlds' content: their navigation (the world's load, 0x60E2F0), their objects (the
     // commit's init of the new objects, 0x60D9F0: 5 ms/frame in the live host), MOTION's statics and props, then
