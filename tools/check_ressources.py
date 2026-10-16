@@ -65,7 +65,10 @@ def main():
         dealt = re.search(r"ressources dealt: (\d+) lost weapons, (\d+) items", bed)
         assert dealt, "no deal in the Safe House"
         print(dealt.group(0).strip())
-        before = lists(bed, "1")
+        # The lists as the deal left them: the first frame that prints them (0 since the loader takes the
+        # manager in at its turn of the scene's order, 1 before)
+        deal_frame = next(l.split()[0] for l in bed.splitlines() if re.match(r"\s*\d+\s+\d+\.\d+ ressources map ", l))
+        before = lists(bed, deal_frame)
         path = folder / "save" / "ZombiU_data_0"
         raw = bytearray(path.read_bytes())
         profile, _ = parse_node(bytes(raw), 16)
