@@ -94,6 +94,15 @@ i64 Modifier::zd_Geti(u64 key) const {
     return first.element.slot == 0 ? subFxGeti(first, param, i64(key >> 16)) : 0;
 }
 
+void Modifier::zd_GlobalSizeScale(f32 k) {
+    if (system_) system_->globalSize = system_->globalSize * k;
+}
+
+void Modifier::zd_EmittingSet(bool on) {
+    if (!system_) return;
+    for (Emitter& e : system_->emitters) subFxSeti(e, 0x3A, 0, on ? 1 : 0);  // 0x7E96E0(on)
+}
+
 bool Modifier::allDead() const {
     if (!system_) return true;
     for (const Emitter& e : system_->emitters)

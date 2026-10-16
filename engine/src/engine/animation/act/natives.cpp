@@ -59,6 +59,22 @@ void ACT_CurMBRotGet(zd_MDF* kit, core::Vec3* out) {
     *out = {m.m[4], m.m[5], m.m[6]};
 }
 
+i64 ACT_CurFinished(zd_MDF* kit) {
+    // 0x7F7020: +0x10B4 -> +0xAB. As the other current-node natives, tolerate no node [I, T201].
+    Modifier* k = kitOf(kit);
+    const Node* n = k ? k->currentNode : nullptr;
+    return n && n->type == Node::kAction && static_cast<const NodeAction*>(n)->finished ? 1 : 0;
+}
+
+i64 ACT_CurGet(zd_MDF* kit) {
+    // 0x7F71A0: +0x10B4 -> +0xA6, 0xFFFF becomes -1. No node returns -1 [I, T201].
+    Modifier* k = kitOf(kit);
+    const Node* n = k ? k->currentNode : nullptr;
+    if (!n || n->type != Node::kAction) return -1;
+    const u16 number = static_cast<const NodeAction*>(n)->number;
+    return number == 0xFFFF ? -1 : i64(number);
+}
+
 i64 ACT_CurIsBlending(zd_MDF* kit) {
     // 0x7F75F0 -> 0x77BCB0: the current action node (+0x10B4) has a father of type 6. [I] The exe
     // reads through a null node; 0 without one here.

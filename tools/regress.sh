@@ -81,6 +81,13 @@ RENDERS=(
   # (VFX_Survivors_Generic_RainHeavy, _SKIN_RainHeavy) and the weapon's
   # (VFX_Weapons_Generic_Shaders_RainHeavy) wet layers draw (gameplay/weather.md 2)
   "weather_wet_survivor|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-torch-full --play-start 10,20,0,180 --play-weather 2 --play-give WPN_HandGunBrowningMP_Entity --play-input 900~.;45~RMB"
+  # The surface splashes (formats/gpu_sprite.md): looking down at the yard's exposed ground in
+  # heavy, light and no rain, and in heavy rain inside the SAS shelter, where the generators still
+  # spawn ahead of the camera, behind its walls
+  "weather_splash_heavy|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-input 880~.;20~.~0,4"
+  "weather_splash_light|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 1 --play-input 880~.;20~.~0,4"
+  "weather_splash_dry|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 0 --play-input 880~.;20~.~0,4"
+  "weather_splash_shelter|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-weather 2 --play-input 880~.;20~.~0,4"
   # The Front Gates thunder (gameplay/weather.md 6): in its zone, SCR_thunder's Sun_Update renders
   # SUN_Thunder and drives its multiplier along Thunder.crv; the view's sun and its four shadow
   # cascades (render/metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
@@ -177,6 +184,7 @@ RENDERS=(
   "throwable_molotov_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 82,1 --play-input 60~.;1~WheelDown;120~."
   "throwable_flare_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;120~."
   "throwable_grenade_release||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;20~."
+  "grenade_blast||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 7,-7,55.5,90 --play-zplace Roaming_00,3.99,5,55.5,270 --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;40~.;120~S;112~. --play-camera 3.99,1,57.5,270,-15"
   "flare_burning|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;162~. --play-camera -83.7,-5.0,59.5,90,-25"
   "flare_expired|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;1302~. --play-camera -83.7,-5.0,59.5,90,-25"
   "crossbow_flight||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;1~RMB+LMB"
@@ -236,6 +244,9 @@ RENDERS=(
   "zombie_ragdoll_rest||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,6,1,1 --play-input 10~.;20~.~0,2;370~.;20~.~0,10;180~."
   "corpse_push_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -0.57,6.5,55.5,270 --play-input 150~.;72~W;12~.~0,20"
   "prop_cone_pushed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -0.50,6.2,55.5,270 --play-input 30~.;90~W;30~."
+  # A zombie killed in the front swamp's water: the floating zone's splash as its ragdoll's hips
+  # enter (3.55 s), at 3.9 s (docs/gameplay/water.md 2)
+  "water_corpse_splash|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontSwamptoFrontGates --play --play-start -126,-28,-5,270 --play-zplace Template(\$95D)_7,-124,-36,-7.6,90 --play-zpaf 0x100032,400,6,6,2,1,1 --play-input 235~. --play-camera -123.5,-31.5,-5.6,265,-25"
   # the hanged man with his rope on his neck (the rope's object and bottom bone follow the neck after
   # the physics, 0x100867A0), at 5 s: fully ragdolled since the 0x3E (3.08 s), his object follows
   # the hips with the gravity off (0x1027FB50's +0x282)
@@ -536,6 +547,9 @@ TEXTS=(
   "throwable_molotov_flight|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;160~. --every 5 --inventory --melee --motion Projectile_ --sound"
   # Backpack slot 3 -> quick slot 1; the inventory's selection timer needs time between moves.
   "throwable_flare_quickslot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1 --give-item 532,1 --give-item 85,1 --input 200~.;1~Tab;100~.;1~D;420~.;1~S;20~.;1~1;20~.;1~Tab;150~.;1~1;100~.;45~RMB;2~RMB+LMB;160~. --every 10 --inventory --melee --motion Projectile_ --sound"
+  "grenade_damage|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;450~. --every 20 --melee --sound --gore --motion Projectile_ --zombie Roaming_00"
+  "grenade_props_impulse|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~pad:on;1~pad:on~WheelDown;90~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;300~pad:on --every 10 --motion Package --rumble --sound"
+  "grenade_props|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;420~. --every 10 --melee --sound --motion PFB_GPE_PHY_OfficeChair.obj"
   "flare_lifetime|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;4600~. --every 120 --melee --sound --gore"
   "flare_attraction|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;730~. --every 30 --melee --sound --zombie Roaming_00"
   "inventory_wheel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 60~.;1~WheelDown;100~.;45~RMB;2~RMB+LMB;30~RMB;2~RMB+LMB;30~RMB;20~.;1~WheelUp;80~.;1~WheelDown;100~. --every 10 --melee --inventory --hud"
@@ -670,6 +684,7 @@ TEXTS=(
   "pistol_recoil|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"
   "physics_rays|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"
   "physics_rays_room|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~. --every 60 --ray-eye 60,40 --ray 60,-60,8,58.5,0,0,-2"
+  "motion_overlap|zd_physics --motion-overlap-check"
   "motion_check|zd_physics --motion-check"
   "motion_files|zd_physics --motion Fixed_Part_skeleton.mtn --motion PFB_GPE_PHY_DetergentDrum.mtn"
   "motion_zombie_bones|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~. --every 35 --zombie Roaming_00 --motion Third_Z"
@@ -680,6 +695,11 @@ TEXTS=(
   "zombie_ragdoll_kill|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,400,6,6,9,1,1 --input 960~. --every 60 --melee --sound --motion zombie"
   "zombie_ragdoll_getup|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,9,0.55,4 --input 960~. --every 120 --melee --motion zombie"
   "player_corpse_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,6.5,55.5,270 --input 150~.;100~W;60~. --every 10 --motion Casual_Third_Z_M_Fat"
+  # The floating zones (docs/gameplay/water.md 2): the front swamp's props in the water at load
+  # (their buoyancy, the zone's ripples), and a zombie killed in 1.2 m of water (its ragdoll's
+  # entry, the splash's sound, the corpse floating up)
+  "water_prop_float|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 300~. --every 30 --motion Water"
+  "water_corpse_float|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 600~. --every 30 --motion Trader_Third --zplace Template(\$95D)_7,-124,-36,-7.6,90 --zpaf 0x100032,400,6,6,2,1,1 --sound"
   "motion_chain|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain --frames 300"
   "motion_chain_powered|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain powered --frames 150"
   # the level's props (MOTION package 6): at rest from the start, pushed by the player's zone

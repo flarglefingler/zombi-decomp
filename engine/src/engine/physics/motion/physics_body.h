@@ -69,11 +69,16 @@ public:
     void setAutomaticCenterOfMass();
 
     // vt+0x68 / +0x70 (0x729520 -> 0x729580, 0x728EC0): the damping as the .mtn gives it (+0x18..
-    // +0x24), into the library as 1 − 10^(−6·clamp(d, 0, 1)) (0x724D90)
+    // +0x24), into the library as 1 − 10^(−6·clamp(d, 0, 1)) (0x724D90); in a floating zone only
+    // kept (+0x9C, +0xA0) for when it leaves, the zone's applying meanwhile
     void setLinearDamping(f32 d);
     void setAngularDamping(f32 d);
-    f32 linearDamping() const { return linearDamping_[0]; }  // vt+0x6C (0x725A10)
-    f32 angularDamping() const { return angularDamping_; }   // vt+0x74 (0x725500)
+    // 0x79C640: the linear damping per axis (+0x18, +0x1C, +0x20 and the library's), a floating
+    // zone's horizontal and vertical
+    void setLinearDampingAxes(f32 x, f32 y, f32 z);
+    // vt+0x6C (0x725A10) / vt+0x74 (0x725500): the body's own, the kept one in a floating zone
+    f32 linearDamping() const { return floatingZone ? savedLinearDamping : linearDamping_[0]; }
+    f32 angularDamping() const { return floatingZone ? savedAngularDamping : angularDamping_; }
 
     // vt+0x78 / +0x7C (0x729CB0 -> 0x878CC0, 0x725F00): the world matrix (rows X, Y, Z, T; the
     // library body woken when its entity is in a world)
@@ -122,8 +127,8 @@ public:
     // p × 0.39999998 + c × 0.6
     core::Vec3 shotPoint(core::Vec3 p) const;
     // 0x7247C0: a shot's impulse: × m / √((1·1 − m)·0.4 + m) (vt+0x44's mass), × the shoot
-    // sensibility (+0x88), × its floating zone's factor (+0x98 → +0x118; [I] no floating zones
-    // yet: 1)
+    // sensibility (+0x88), × its floating zone's factor (+0x98 → +0x118, 0.5: the constructor's,
+    // which nothing sets) in one, else × 1
     core::Vec3 shotImpulse(core::Vec3 j) const;
     // vt+0x134 (0x7263E0): a repulsive zone (flag 0x100)
     bool repulsiveZone() const { return flags & 0x100; }
@@ -138,11 +143,14 @@ public:
     void setGravityDisabled(bool on);  // vt+0xB0 (0x7292F0 -> 0x878C60)
     void setCanSleep(bool on);         // vt+0xB8 (0x728E60 -> 0x878B90)
     bool canSleep() const;             // vt+0xBC
-    // vt+0xC0 / +0xC8 / +0xD0 (0x729B50, 0x729AD0, 0x729BD0): the body's own sleep thresholds (out
-    // of a floating zone, which keeps its own: +0xA4.. [I] no floating zone yet)
+    // vt+0xC0 / +0xC8 / +0xD0 (0x729B50, 0x729AD0, 0x729BD0): the body's own sleep thresholds into
+    // the library (0x8801B0, 0x880190, 0x8801D0; nothing on a static body); in a floating zone only
+    // kept (+0xA4 .. +0xAC) for when it leaves, the zone's applying meanwhile
     void setSleepingLinearVelocity(f32 v);
     void setSleepingAngularVelocity(f32 v);
     void setSleepingStillDuration(f32 t);
+    // The library's threshold `i` (0x87FD90, 0x87FD50, 0x87FDC0: −1 without the body's own)
+    f32 sleepingThreshold(u32 i) const;
     bool asleep() const;               // vt+0xD8 (0x726410: library state 2)
 
     // vt+0xDC / +0xE0 (0x729120, 0x7261B0): the enable (flag 1), written back into its .mtn body's
@@ -237,6 +245,61 @@ public:
     // arc the turn sweeps at its distance this frame and along X to the centrifugal strength
     void updateDoorZone(f32 dt);
 
+    // --- The floating zones (water; motion/zone_floating.cpp, docs/formats/motion.md 4.8) ---
+    // A floating zone's parameters (+0xEC .. +0x118: the constructor's defaults; 0x73E630 sets
+    // them from the .mtn's floating zone but the last)
+    struct Floating {
+        f32 density = 0.4f;                    // +0xEC (vt+0x110, 0x729230): × 1000 kg/m³
+        f32 linearHorizontalDamping = 0.2f;    // +0xF0 (vt+0x118, 0x729250)
+        f32 linearVerticalDamping = 0.4f;      // +0xF4 (vt+0x120, 0x729270)
+        f32 angularDamping = 0.2f;             // +0xF8 (vt+0x128, 0x729210)
+        f32 velocityUpMaxNorm = 0.4f;          // +0xFC: no buoyancy at or above this upward speed
+        f32 sleepingLinearVelocity = 0.05f;    // +0x100
+        f32 sleepingAngularVelocity = 0.05f;   // +0x104
+        f32 sleepingStillDuration = 0.5f;      // +0x108
+        f32 wavePeriod = 3.0f;                 // +0x10C
+        f32 waveHalfAmplitude = 0.02f;         // +0x110
+        f32 waveSpeed = 1.0f;                  // +0x114
+        f32 shotFactor = 0.5f;                 // +0x118: a shot's impulse in it (0x7247C0)
+    };
+    Floating floating;
+    // vt+0x10C (0x710B60): a floating zone (flag 0x400)
+    bool isFloatingZone() const { return flags & 0x400; }
+    // +0x98: the floating zone it's in (vt+0x130, 0x7257B0), null for none
+    PhysicsBody* floatingZone = nullptr;
+    // +0x9C, +0xA0, +0xA4 .. +0xAC: its own damping and sleep thresholds while in a zone (−1 out of one)
+    f32 savedLinearDamping = -1, savedAngularDamping = -1;
+    f32 savedSleeping[3] = {-1, -1, -1};
+    // +0xB0: the buoyancy's point (its box's centre, lowered toward its submerged part), +0xBC
+    // the submerged fraction (1 under the water line), both left by the last substep's buoyancy
+    core::Vec3 buoyancyPoint;
+    f32 submerged = 0;
+    // 0x79C0F0: into `zone` (null: out of its zone): leaving one, its own damping and sleep
+    // thresholds back; entering, kept and the zone's applied (flag 0x1000); then the lists
+    void setFloatingZone(PhysicsBody* zone);
+    // 0x79C010 (a zone's deactivation): the bodies its reports hold that are in it, out of it;
+    // every ripple let go
+    void releaseFloatingZone();
+    // 0x79C6D0 (the pre-substep, the world's list +0xAC): the buoyancy of a body in a zone, for
+    // the substep `h`
+    void applyBuoyancy(f32 h);
+    // 0x79D6C0 (post-frame step 1, the world's list +0x9C): each deactivated body's ripples let go
+    void floatingZoneExits();
+    // 0x79D140 (post-frame step 8, the list +0x9C): a body entering gets the zone (its effects and
+    // sound for body 0), one leaving loses it and its ripples; then each ripple follows its body
+    void updateFloatingZone();
+    // How many ripples the zone keeps (tools)
+    size_t rippleCount() const { return ripples_.size(); }
+
+    // 0x726490 (its entity leaving the world, 0x72E3F0): its overlaps' exits marked (0x799F00) and,
+    // a floating zone, its bodies let go (0x79C010). [I] The overlaps' ignore (0x726010(0)) isn't
+    // mirrored (T51 (9))
+    void leaveWorld();
+    // 0x799F00 (its deactivation and destruction, before the library lets it go): a body that isn't
+    // a zone has its overlaps gathered and its reports made now; each zone it overlaps marks its
+    // reports of it state 3 (and gets one more on its list +0x78, which nothing reads)
+    void markOverlapsExited();
+
     // +0x14: 1 enabled, 2 (set at the creation), 4 (vt+0xE4), 8 contact reports, 0x10 effector on
     // contact, 0x40 overlaps, 0x100 repulsive zone, 0x200 repulsive all round, 0x400 floating zone,
     // 0x800 inserted, 0x2000 the .mtn flag 0x800, 0x4000 a capsule following the skeleton, 0x8000
@@ -258,6 +321,7 @@ public:
     const physics::zd_Contact* zd_ContactGet(u32 i) const override { return i < reports_.size() ? &reports_[i] : nullptr; }  // vt+0xF8
     void zd_CollisionSet(bool on) override;          // vt+0xAC (0x728D40): each shape's vt+0x68
     void zd_PositionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
+    void zd_WorldCenterOfMassGet(core::Vec3* out) const override;
     void zd_MatrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
     void zd_ImpulseApply(const core::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }  // vt+0x30
     void zd_ImpulseApplyAt(const core::Vec3* j, const core::Vec3* p, bool shot, bool pointShot, bool wake) override {
@@ -272,8 +336,19 @@ public:
     bool zd_IsEnabled() const override { return enabled(); }                    // vt+0xE0
     bool zd_IsRepulsiveZone() const override { return repulsiveZone(); }        // vt+0x134
     u32 zd_MoveModeGet() const override { return moveMode(); }                  // vt+0x14C
+    physics::zd_Body* zd_FloatingZoneGet() const override { return floatingZone; }  // vt+0x130
 
 private:
+    // A ripple a zone keeps on a body in it (8 bytes, 0x723C00: the body, the effect's reference)
+    struct Ripple {
+        PhysicsBody* body = nullptr;
+        zd_OBJRef* effect = nullptr;
+    };
+    void spawnFloatingEffect(u32 i, PhysicsBody& body, core::Vec3 position, f32 scale);  // 0x79BC20
+    void playFloatingSound(u32 i, PhysicsBody& body, f32 parameter);                   // 0x79BB30
+    void stopRipples(const PhysicsBody* body);  // 0x79BD50 (null: every one)
+    void removeRipple(size_t i);                // 0x79BDD0
+    std::vector<Ripple> ripples_;  // +0x11C
     std::unique_ptr<mot::Body> library_;  // +0xC
     PhysicsEntity& entity_;               // +8
     std::vector<std::unique_ptr<PhysicsShape>> shapes_;

@@ -1,7 +1,9 @@
 #pragma once
 
+#include "abi/handles.h"
 #include "core/math.h"
 #include "motion/mtn/file.h"
+#include "snd/slib/smp.h"
 
 // A .mtn body at run time (0x73C050, vtable 0xCA2E84 and its type's: static 0xCA2EA0, dynamic
 // 0xCA2EBC, the zones 0xCA2ED8 / 0xCA2EF4 / 0xCA2F10; docs/formats/motion.md 1c, 4.3): its data,
@@ -9,6 +11,9 @@
 // (the object or its bone), the drive toward it, the evolutions.
 namespace mot {
 class ShapeMesh;
+}
+namespace obj {
+class GameObject;
 }
 
 namespace motion {
@@ -89,6 +94,13 @@ public:
     // 0x72A2A0: with a wrapper, `disabled` from its enable (vt+0xE0)
     void enableWriteBack();
 
+    // A floating zone's effects (docs/formats/motion.md 4.8): its two visual templates (+0xE8,
+    // +0xEC: the loader's objects of the keys at +0xE0, +0xE4, 0x742250 from its after-loading
+    // 0x73CEB0; the splash and the ripples), null without; its sound (+0xF8: the key and SLib type
+    // at +0xF0, +0xF4, 0x742140), null without
+    obj::GameObject* floatingEffect(u32 i) const { return i < 2 ? floatingEffects_[i] : nullptr; }
+    const zd_SLIB_Sound* floatingSound(u32 i) const;
+
 private:
     void applyProperties();  // 0x73E0F0
     void createShapes();     // each shape's vt+8 (0x7A75D0, 0x7A71F0, 0x7A72A0, 0x7A7430, 0x7A7360)
@@ -97,10 +109,14 @@ private:
     core::Mat4 parentFrame() const;  // its parent body's physics matrix, or its object's
     void bindInBetween();            // 0x740E40
 
+    void resolveFloatingEffects();  // 0x73CEB0's 0x742250 (both), 0x742140 (the sound)
+
     Modifier& owner_;   // +0x14
     const Body& data_;
     u32 index_;
     PhysicsBody* wrapper_ = nullptr;
+    obj::GameObject* floatingEffects_[2] = {};  // +0xE8, +0xEC
+    snd::Bank::Item floatingSound_{};           // +0xF8 (as the key and type it was loaded from)
 };
 
 }  // namespace motion

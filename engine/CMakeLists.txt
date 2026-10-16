@@ -159,6 +159,8 @@ add_library(zd_engine STATIC
   src/engine/physics/motion/physics_body.cpp
   src/engine/physics/motion/zone_repulsive.cpp
   src/engine/physics/motion/zone_door.cpp
+  src/engine/physics/motion/zone_floating.cpp
+  src/engine/physics/motion/sound_play.cpp
   src/engine/physics/motion/physics_shape.cpp
   src/engine/physics/motion/mtn/effector.cpp
   src/engine/physics/motion/contact_report.cpp
@@ -235,6 +237,7 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/queries/ray_mesh.cpp
   src/engine/physics/mot/queries/world_query.cpp
   src/engine/physics/mot/queries/world_sweeps.cpp
+  src/engine/physics/mot/queries/world_overlaps.cpp
   src/engine/physics/mot/queries/sweep_shapes.cpp
   src/engine/physics/mot/queries/sweep_mesh.cpp
   src/engine/base/crt/libm.cpp
@@ -305,6 +308,11 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/visibility.cpp
   src/engine/graphics/k3d/object_volume.cpp
   src/engine/graphics/k3d/scene.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_file.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp
+  src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
+  src/engine/graphics/k3d/gpu_sprite/sprite_pack_manager.cpp
   src/engine/sound/snd/slib/wave.cpp
   src/engine/sound/snd/slib/set.cpp
   src/engine/sound/snd/slib/smp.cpp
@@ -420,7 +428,7 @@ set_source_files_properties(src/engine/animation/edge/animation.cpp src/engine/a
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
 set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/engine/physics/motion/joint.cpp src/engine/physics/motion/mtn/mtn_constraint.cpp src/engine/physics/motion/physics.cpp src/engine/physics/motion/physics_world.cpp
-                            src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/zone_repulsive.cpp src/engine/physics/motion/zone_door.cpp src/engine/physics/motion/physics_shape.cpp
+                            src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/zone_repulsive.cpp src/engine/physics/motion/zone_door.cpp src/engine/physics/motion/zone_floating.cpp src/engine/physics/motion/physics_shape.cpp
                             src/engine/physics/motion/mtn/effector.cpp src/engine/physics/motion/contact_report.cpp src/engine/physics/motion/contact_analysis.cpp
                             src/engine/physics/motion/extraction.cpp src/engine/physics/mot/body_contacts.cpp src/engine/physics/mot/body_overlaps.cpp
                             src/engine/physics/mot/world.cpp src/engine/physics/mot/entity.cpp src/engine/physics/mot/body.cpp src/engine/physics/mot/rigid_body.cpp
@@ -444,10 +452,14 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/queries/ray_near.cpp src/engine/physics/mot/queries/ray_sphere.cpp src/engine/physics/mot/queries/ray_box.cpp
                             src/engine/physics/mot/queries/ray_capsule.cpp src/engine/physics/mot/queries/ray_hull.cpp src/engine/physics/mot/queries/ray_mesh.cpp
                             src/engine/physics/mot/queries/world_query.cpp src/engine/physics/mot/queries/world_sweeps.cpp
+  src/engine/physics/mot/queries/world_overlaps.cpp
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), and the sound fields' bind shapes (snd/snf/bind_shape.h).
 set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
+set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/navigation/pilot/nav_mesh_locate.cpp src/engine/navigation/pilot/geometry.cpp
                             src/engine/navigation/pilot/nav_mesh_manager.cpp src/engine/navigation/pilot/astar_with_fanning.cpp src/engine/navigation/pilot/pathfinder.cpp src/engine/navigation/pilot/nav_link_builder.cpp
@@ -477,6 +489,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_generic_actions.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_ik.cpp
   src/gamecode/rabbids/puppet/puppet_actions.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_shakes.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
@@ -885,7 +898,7 @@ target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/host/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
 target_include_directories(zd_player PRIVATE src/gamecode)  # read a continue slot's saved WOG before loading worlds
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
@@ -913,6 +926,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/projector_material.mm
   src/host/render/metal/particles.mm
   src/host/render/metal/trails.mm
+  src/host/render/metal/gpu_sprites.mm
   src/host/render/metal/texture_projection.mm
   src/host/render/metal/effects.mm
   src/host/render/metal/ambient_occlusion.mm

@@ -6,6 +6,7 @@
 #include "motion/physics.h"
 #include "motion/physics_body.h"
 #include "motion/physics_entity.h"
+#include "motion/sound_play.h"
 #include "obj/game_object.h"
 #include "snd/slib/slib_ai.h"
 
@@ -85,18 +86,8 @@ void ContactAnalysis::playSounds(PhysicsEntity& entity) {
     const bool stopSlide = ((state & 4) == 0 && (state & 0x40) == 0) && !contactMoving;
     // Nothing in the first 20 physics frames after the activation
     const bool settled = physics && !(physics->frame() < entity.activationFrame + 20);
-    auto play = [&](int slot, u32 surface) {
-        // 0x72ED60: the switch variable of a multi-player (SLib vt+0x38) set to the surface for the
-        // modifier (vt+0x4C), played with the flags 3 (0x72C2F0) for the modifier (vt+0x64), following
-        // its object (vt+0x90(…, 1, 1, 0xFF))
-        const zd_SLIB_Sound* item = m->contactSound(slot);
-        if (!slib || !item) return 0;
-        const i32 variable = slib->zd_SwitchVariableGet(item);
-        if (variable != -1) slib->zd_SwitchSet(m->handle(), variable, i32(surface));
-        const i32 h = slib->zd_Play(item, 3, m->handle());
-        if (m->owner()) slib->zd_InstanceOwnerSet(h, m->owner(), 1, 1, 0xFF);
-        return h;
-    };
+    // 0x72ED60 (motion/sound_play.h), following the modifier's object
+    auto play = [&](int slot, u32 surface) { return soundPlay(m->contactSound(slot), surface, m->owner(), *m); };
     if ((state & 0x104) != 0 && !active(0) && settled) {
         sound[0] = play(0, found.surface(1.0f, 1));
         const f32 jump = norm3({current.x - previous.x, current.y - previous.y, current.z - previous.z});

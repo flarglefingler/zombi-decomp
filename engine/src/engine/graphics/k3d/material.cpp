@@ -464,6 +464,41 @@ bool readSelfIllum(res::Reader& r, MaterialLayer& l) {
     return readUvMapper(r, p.uv);          // +0xA4
 }
 
+// K3D_material_GPUSprite::Load 0x4FC000 (vt+0x64), over the defaults of 0x4FB760. Every field
+// whatever the version (the shipped four are version 0); its sampler is the diffuse's.
+bool readGpuSprite(res::Reader& r, MaterialLayer& l) {
+    l.classVersion = r.readU32();
+    auto& g = l.gpuSprite;
+    g.flags = r.readU32();                      // +0x54
+    l.classFlags = g.flags;
+    l.textureSlots.push_back(r.readU32());      // +0x60 (zd_TEX_LoadCallback)
+    for (f32& c : g.color) c = r.readF32();     // +0x68..+0x74
+    l.slotParams.push_back({});
+    l.slotParams[0].enabled = r.readU32();      // +0x64
+    g.blend = r.readU32();                      // +0x5C
+    g.depthTransparency = r.readF32();          // +0x80
+    g.selfIllum = r.readF32();                  // +0x7C
+    g.nearFade = r.readF32();                   // +0x84
+    g.extrusion = r.readU32();                  // +0x88
+    g.subSprites[0] = r.readU32();              // +0x8C
+    g.subSprites[1] = r.readU32();              // +0x90
+    g.animTiles[0] = r.readU32();               // +0x94
+    g.animTiles[1] = r.readU32();               // +0x98
+    g.animSpeed = r.readF32();                  // +0x9C
+    g.lifetime = r.readF32();                   // +0xA0
+    g.spriteScale[0] = r.readF32();             // +0xA4
+    g.spriteScale[1] = r.readF32();
+    g.scaleSpeed[0] = r.readF32();              // +0xAC
+    g.scaleSpeed[1] = r.readF32();
+    g.fadeOut = r.readF32();                    // +0xB4
+    g.fadeIn = r.readF32();                     // +0xB8
+    g.rotationSpeed = r.readF32();              // +0xBC
+    for (f32& a : g.acceleration) a = r.readF32();  // +0xC0
+    g.extent = r.readF32();                     // +0xCC
+    l.alpha = AlphaMode::Blend;                 // always USE_ALPHABLEND (0x4FB98E)
+    return true;
+}
+
 }  // namespace
 
 // 0x5A4BC0 with the modifiers' draw-time data (their copy functions 0x54A7D0, 0x54A660, 0x54A620,
@@ -642,6 +677,8 @@ Material parseMaterial(const res::Resource& resource) {
             complete = decoded = readBasicOpaque(r, l);
         } else if (l.className == "SelfIllum") {
             complete = decoded = readSelfIllum(r, l);
+        } else if (l.className == "GPUSprite") {
+            complete = decoded = readGpuSprite(r, l);
         } else {
             decoded = false;  // unknown class data length: can't reach the next layer
         }

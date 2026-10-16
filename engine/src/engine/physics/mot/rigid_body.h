@@ -57,6 +57,9 @@ public:
     // frame, rows of three
     const Matrix3& inertia() const { return inertia_; }
     const Matrix3& inverseInertia() const { return inverseInertia_; }
+    // 0x87FCB0 (the engine's vt+0x64, 0x7259C0): the inertia, its pending mass properties (+0x6E
+    // bit 4: the centre, 0x8EC9A0, and the inertia, 0x8ECB10) made first
+    const Matrix3& inertiaRead();
 
     Vec3 linearVelocity;   // +0x140
     Vec3 angularVelocity;  // +0x14C

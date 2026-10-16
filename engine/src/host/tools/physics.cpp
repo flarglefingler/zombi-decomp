@@ -41,6 +41,7 @@
 #include "k3d/scene.h"
 #include "tools/motion_chain.h"
 #include "tools/motion_drop.h"
+#include "tools/motion_overlap.h"
 #include "tools/motion_listing.h"
 #include "wor/group.h"
 
@@ -100,6 +101,7 @@ int main(int argc, char** argv) {
                              "[--speed vx,vy[,vz]] [--frames N] [--dt a/b] [--dyn file] [--quiet]\n");
         return 2;
     }
+    if (argc > 2 && std::string(argv[2]) == "--motion-overlap-check") return tools::motionOverlapCheck();
     const std::string dataDir = argv[1];
     std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel;
     bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false, motionDrop = false,

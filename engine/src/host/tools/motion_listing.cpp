@@ -322,10 +322,17 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                         break;
                     }
                 const std::string contacts = w.contactCount() ? core::format(" c%zu", w.contactCount()) : std::string();
-                std::printf("%6u %7.3f motion %s/%zu.%zu %s%s%s%s m%u%s%s g%u at %.5f,%.5f,%.5f%s\n", frame, time, name.c_str(), mi,
+                // In a floating zone: its submerged fraction and the buoyancy's point; a zone: its ripples
+                std::string water;
+                if (w.floatingZone)
+                    water = core::format(" water %.4f at %.4f,%.4f,%.4f", w.submerged, w.buoyancyPoint.x, w.buoyancyPoint.y,
+                                         w.buoyancyPoint.z);
+                if (w.isFloatingZone() && w.rippleCount()) water += core::format(" ripples %zu", w.rippleCount());
+                std::printf("%6u %7.3f motion %s/%zu.%zu %s%s%s%s m%u%s%s g%u at %.5f,%.5f,%.5f%s%s\n", frame, time, name.c_str(), mi,
                             i, b.isStatic() ? "static" : "rigid", w.keyframed() ? " keyframed" : "",
                             (b.proxy.flags & mot::Proxy::Phantom) ? " phantom" : "", w.enabled() ? "" : " off", w.moveMode(),
-                            w.asleep() ? " asleep" : "", contacts.c_str(), group, bm.m[12], bm.m[13], bm.m[14], bone.c_str());
+                            w.asleep() ? " asleep" : "", contacts.c_str(), group, bm.m[12], bm.m[13], bm.m[14], bone.c_str(),
+                            water.c_str());
                 // Its contact reports: the other body's object, the shapes, the separation and normal
                 for (size_t k = 0; k < w.contactCount(); k++) {
                     const motion::ContactReport& r = w.contact(k);
