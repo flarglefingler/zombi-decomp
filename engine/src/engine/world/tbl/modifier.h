@@ -64,7 +64,7 @@ public:
     void zd_RenderChanged(bool render) override;
     // vt+0x5C (0x69EE80): each link's object (the map +0x40, every kind of link) gets the bits
     // (0x632B40), so a puppet's outfit and what's linked to it follow the puppet's viewports
-    void viewportVisibilitySet(u32 set, u32 clear) override;
+    void viewportVisibilitySet(u32 value, u32 mask) override;
     // 0x6A0BA0: the bone hash of the first link whose object is `object` (+0x54), 0xFF for none
     u32 zd_LinkChannel(const obj::GameObject& object) const override;
     // The deletion of a linked object (0x632690: its +0x58's table, 0x6A0C70 its serial, 0x6A09F0)

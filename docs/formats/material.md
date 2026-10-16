@@ -387,7 +387,7 @@ For example the swamp and river surfaces' forward pixel shader with both box env
 
 Loader: `zd_TEX_Load` (`0x54E8E0`) + `zd_TEX_LoadImageDesc` (`0x54E730`).
 
-`u32 flags, u8, u8, u16 width, u16 height, u8 format, u8, 2 skipped bytes, u8, u8, u32 optional key, u32, u16`, 20 skipped bytes, optional blocks by flag (bit `0x1`: 5 bytes, bit `0x8`: animated texture, bit `0x1000000`: 8 bytes), `m_colorScaleAndOffset[0..1]` (16 bytes each), then **`u32 .tdt key`** (+0x10). The pixels are streamed in later.
+`u32 flags, u8, u8, u16 width, u16 height, u8 format, u8, 2 skipped bytes, u8, u8, u32 optional key, u32, u16`, 20 skipped bytes (16 in version 16: the fifth u32 comes with version 17; version 16 ships too, `FONTS.mat`'s `RGH` page `HUD_Scan_DA.tex`, STR's font 8 whose `C` the minimap's sonar dots draw), optional blocks by flag (bit `0x1`: 5 bytes, bit `0x8`: animated texture, bit `0x1000000`: 8 bytes), `m_colorScaleAndOffset[0..1]` (16 bytes each), then **`u32 .tdt key`** (+0x10). The pixels are streamed in later.
 
 ## .tdt (tag `TDT_`)
 

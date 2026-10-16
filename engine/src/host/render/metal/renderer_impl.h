@@ -566,6 +566,10 @@ struct DrawItem {
     u32 viiKey = 0, meshKey = 0, instanceMeshKey = 0;
     bool dynamicSh = false;
     bool hidden = false;
+    // Its render instance's viewport bits (+0x1C: the .vii's viewportVisibilityFlags, then its
+    // object's OBJ_SetViewportVisibility, setObjectPlacements), which a view's collection tests
+    // against the view's masks (0x47D820: viewShown)
+    u32 viewports = 0xFFFF;
     // The settings' precomputed-light group whose factor scales its lightmap's scale and offset or
     // its SH (k3d::DrawInstance::precompGroup; Renderer::Impl::precompFactor)
     u8 precompGroup = 0;
@@ -605,6 +609,10 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> forwardBasic[5];  // rabbids/basic.metal tech_Forward, by blend mode 1..4
     id<MTLRenderPipelineState> vertexTransparencyPass, vertexNoLightingPass, selfIllumPass;
     id<MTLRenderPipelineState> scenePass, downscale, bloomBrightpass, bloomBlur, postPass, flarePass, gammaPass;
+    // A display entry's view drawn into its rectangle (zd/core/display_view.metal) from displayTarget,
+    // the view rendered at the window's size (renderer.mm, encodeDisplayView)
+    id<MTLRenderPipelineState> displayViewPass;
+    id<MTLTexture> displayTarget;
     id<MTLTexture> gammaTarget;
     f32 displayGamma = 1.0f;
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
@@ -943,6 +951,20 @@ struct Renderer::Impl {
     std::string sectorStatus, loggedSectors;
 
     bool sectorVisible(const DrawItem& d) const { return sectorVisible(d, sectorView); }
+    // The view being drawn's masks (its display entry's +0x374 / +0x378, the CAM view's displays
+    // +0x16C / +0x170, 0x614B80): a draw is collected when its viewport bits hold every bit of the
+    // first and none of the second (0x47D820). Zero both (no session: every draw)
+    u32 viewRequired = 0, viewExcluded = 0;
+    bool viewShown(const DrawItem& d) const {
+        return (d.viewports & viewRequired) == viewRequired && (d.viewports & viewExcluded) == 0;
+    }
+    // A shadow map's caster: collected from the view being drawn (0x4B4150 runs 0x47DDD0 on the
+    // current view, DAT_00D93DCC, with its masks: viewShown) in a sector the map reaches. [I] Its
+    // second mask's 0x40 for a light whose +0x91 is 2 or 3 (0x4B3F30's ebx, or'ed in for the
+    // collection) isn't
+    bool casterKept(const DrawItem& d, const k3d::SectorView& sectors) const {
+        return viewShown(d) && sectorVisible(d, sectors);
+    }
     bool sectorVisible(const DrawItem& d, const k3d::SectorView& view) const {
         // Tested with the item's world bounds (the mesh box through its matrix, scale included), like
         // the game's box volume test (0xB70D30: the .geo's stored box through the item's matrix); the
@@ -961,6 +983,7 @@ struct Renderer::Impl {
         k3d::SectorList sectors;  // the sectors its draws are in
         u32 sectorList = 0;       // its own entry in sectorLists once its sectors changed (0: none yet)
         std::vector<u32> hidden;  // its hidden visuals
+        std::vector<std::pair<u32, u32>> viewports;  // its visuals' viewport bits, as placed last
     };
     std::unordered_map<u32, PlacedObject> placedObjects;
     // The scene's omni items carried by a placed hierarchy child (door indicators).
@@ -1393,6 +1416,15 @@ struct Renderer::Impl {
     void captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e, id<MTLTexture> target, const ViewSettings& vs,
                          FrameStats& stats);
     FrameStats encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
+    // A view of the level into `output` (0x47FD00 for a display entry): its settings, clip planes,
+    // sectors, sun, environment lights, scene and post chain. `display`: a later display entry's (the
+    // run-time visuals, the shadow levels and maps, the LOD levels as the main view left them)
+    void encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
+                    bool display, FrameStats& stats);
+    // A display entry with its own view (Renderer::Display::scene): its view with its masks and render
+    // parameters at the window's size into displayTarget, then drawn into its rectangle of `output`
+    void encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Renderer::Display& d, u32 w,
+                           u32 h, FrameStats& stats);
 
     // The camera's clip planes (camera +0x118, +0x11C): the settings' camera block (group 0x10),
     // set every frame in encode. The camera's defaults (0x4A08B0) until the first frame.

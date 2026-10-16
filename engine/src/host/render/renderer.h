@@ -124,16 +124,28 @@ public:
     // A further display entry the TV shows after view 0's (0x480830 renders the views' entries in
     // order, 0x63BD40: a CAM view without flag 0x80 nor 0x800 / 0x1000): its rectangle of the window
     // (CAM_ViewRectSet's x, y, width, height), the FIRe players whose screen is its index (0x628900)
-    // and its index as STR's viewport (0x517C30's +0x15). Its view's own 3D items aren't drawn (the
-    // views manager's mode 1 gives its masks -1, 0x47D820: none passes)
+    // and its index as STR's viewport (0x517C30's +0x15). With `scene`, its view of the level first
+    // (the views manager's mode 5: the minimap's picture in picture): its camera, its CAM view's
+    // displays (+0x16C required, +0x170 excluded, 0x47D820) and its render parameters' view
+    // (0x607270 -> 0x6A6940 for its index); without (mode 1 gives its masks −1: none passes) its
+    // FIRe and STR alone
     struct Display {
         f32 rect[4] = {0, 0, 1, 1};
         std::vector<fire::Player*> fire;
         u32 strViewport = 0;
+        bool scene = false;
+        Camera camera;
+        u32 required = 0, excluded = 0;
+        k3d::RenderParamsManager::View params;
     };
     // The displays drawn over every frame from now on, after view 0's HUD and 2D text, in order
     // (render/metal/fire.mm, str.mm), or none
     void setDisplays(std::vector<Display> displays);
+    // The main view's masks from the next frame on (its CAM view's displays +0x16C / +0x170, which
+    // its display entry takes, 0x614B80): the level's draws whose viewport bits (the .vii's, then
+    // OBJ_SetViewportVisibility's) hold every bit of `required` and none of `excluded` (0x47D820).
+    // Zero both (the default): every draw
+    void setViewMasks(u32 required, u32 excluded);
     // 0x5A02B0/0x5A93D0: the PC's display gamma ramp, after the complete frame.
     void setDisplayGamma(f32 gamma);
     // The light items the run-time objects' light modifiers have registered (wor::Objects::lightItems,

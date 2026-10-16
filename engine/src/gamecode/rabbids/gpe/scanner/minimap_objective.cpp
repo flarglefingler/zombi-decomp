@@ -4,6 +4,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/missions/mission.h"
 #include "rabbids/missions/mission_manager.h"
+#include "rabbids/player/player_manager.h"
 #include "rabbids/scripts/methods.h"
 #include "rabbids/tuning.h"
 
@@ -22,15 +23,43 @@ MiniMap_Objective::MiniMap_Objective(const reflx::View& values) : ScannerPickabl
     objectiveFloor_ = t.i("m_Specific_MiniMap_Floor_ID");
 }
 
+namespace {
+
+// The hooks' (0x101F00E0, 0x101F00B0: the instance from the AI modifier)
+void callbackApplyOn(ai::Model* m) {
+    if (auto* o = dynamic_cast<MiniMap_Objective*>(m)) o->applyOn();
+}
+
+void callbackApplyOff(ai::Model* m) {
+    if (auto* o = dynamic_cast<MiniMap_Objective*>(m)) o->applyOff();
+}
+
+}  // namespace
+
+void MiniMap_Objective::applyOn() {
+    // 0x101F01B0
+    if (PlayerManager* pm = PlayerManager::instance()) pm->minimapObjectiveAdd(object, this);
+}
+
+void MiniMap_Objective::applyOff() {
+    // 0x101F0180
+    if (PlayerManager* pm = PlayerManager::instance()) pm->minimapObjectiveRemove(object);
+}
+
 void MiniMap_Objective::zd_Start() {
     // 0x101F01E0 (the base's start, 0x101FFEF0, nothing)
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    applyOn();  // (with the players list: 0x101E0630)
     bool apply = true;
     if (MissionManager* mm = MissionManager::instance()) {
         if (s_objective* o = mm->objective(missionEnumId(), objectiveEnumId())) {
             o->marker = g_AIFunctionTable->OBJ_ObjRefGet(object);  // +0x3C (+0x40 DAT_1038245C)
             apply = o->active;                                      // +0x38
         } else {
-            apply = false;  // (0x102E6B00 on the manager's +0x58: [I] not mirrored)
+            // Without that objective, applied when the manager's generic objectives (+0x58,
+            // 0x102E6B00) have m_objective_enumID
+            apply = mm->genericObjective(objectiveEnumId()) != nullptr;
         }
     }
     if (useObjectiveFloor_) ScannerPickable::floorSet(objectiveFloor_);  // 0x101E1F90 (+0x110, +0x114 the same)
@@ -39,15 +68,16 @@ void MiniMap_Objective::zd_Start() {
 
 namespace {
 
-i32 applyOn(ai::Model*, const reflx::zd_MethodParams*) {
-    // 0x101F00E0 -> 0x101F01B0: with the minimap (DAT_103952F4, rabbids::MiniMap), the objective added
-    // to it (0x101E0630); 1. [I] The minimap isn't mirrored: 1 alone (docs/deviations.md T90)
+i32 applyOn(ai::Model* m, const reflx::zd_MethodParams*) {
+    // 0x101F00E0 -> 0x101F01B0: with the players list (DAT_103952F4), on its minimap objectives
+    // (0x101E0630); 1
+    callbackApplyOn(m);
     return 1;
 }
 
-i32 applyOff(ai::Model*, const reflx::zd_MethodParams*) {
-    // 0x101F00B0 -> 0x101F0180: with the minimap, the objective taken off it (0x101E11E0); 1. [I] As
-    // ApplyOn_CB
+i32 applyOff(ai::Model* m, const reflx::zd_MethodParams*) {
+    // 0x101F00B0 -> 0x101F0180: with the players list, off them (0x101E11E0); 1
+    callbackApplyOff(m);
     return 1;
 }
 

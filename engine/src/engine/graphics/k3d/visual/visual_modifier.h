@@ -85,11 +85,12 @@ public:
     // VIS_DrawMaskSet (0x7DA740 -> 0x4C2E50) sets and clears bits; it starts as the file's.
     u32 drawMask() const { return drawMask_; }
     void drawMaskSet(u32 set, u32 clear) { drawMask_ = (drawMask_ | set) & ~clear; }
-    // vt+0x5C (0x756450): render command 0x45 (0x4C2F50 -> 0x4C2C00), the viewport bits set and
-    // cleared.
-    void viewportVisibilitySet(u32 set, u32 clear) override {
-        viewportVisibility_ = (viewportVisibility_ | set) & ~clear;
+    // vt+0x5C (0x756450): render command 0x45 (0x4C2F50 -> 0x4C2C00): the instance's +0x1C bits
+    // under the mask replaced by the value's (~mask & old | value)
+    void viewportVisibilitySet(u32 value, u32 mask) override {
+        viewportVisibility_ = (viewportVisibility_ & ~mask) | value;
     }
+    u32 viewportVisibility() const { return viewportVisibility_; }
     bool registered() const { return registered_; }
     // A skinned visual (its mesh has a skin: [I] what 0x5255E0(2, 0) tests, which TBL_LinkCreate asks)
     bool skinned() const { return skin_ != nullptr; }

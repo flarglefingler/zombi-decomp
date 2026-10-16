@@ -3,6 +3,7 @@
 #include "abi/io.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/entity/entity.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/hud/hud_element.h"
@@ -83,12 +84,17 @@ void APPAim::scanUpdate(f32 dt) {
             if (ai.OBJ_IsApply(o) == 0) continue;  // (the object's vt+0x68)
             ScannerPickable* p = instanceOf<ScannerPickable>(o);  // 0x1001B0F0
             if (!p) continue;
-            // A minimap objective's always within reach, once the minimap lists it (DAT_103952F4's
-            // 0x101D8210: its list +0x1128, which the objective's ApplyOn_CB / ApplyOff_CB fill and empty).
-            // [I] The minimap isn't mirrored: its AI modifier applied stands for its listing
-            // (docs/deviations.md T90)
+            // A minimap objective's always within reach, once (with the players list, DAT_103952F4) its
+            // objectives list it (0x101D8210: +0x1124, which the objective's start and ApplyOn_CB /
+            // ApplyOff_CB fill and empty)
             const bool objective = p->type() == ScannerPickable::kMiniMapObjective;
-            if (objective && (!p->modifier || ai.MDF_IsApply(p->modifier) == 0)) continue;
+            if (objective)
+                if (const PlayerManager* pm = PlayerManager::instance()) {
+                    bool listed = false;
+                    for (const auto& e : pm->minimapObjectives())
+                        listed = listed || (e.object && ai.SCR_ObjRefResolve(e.object) == o);
+                    if (!listed) continue;
+                }
             f32 reach2 = range2;
             if (p->overrideMinDistance()) reach2 = p->minDistance() * p->minDistance();
             core::Vec3 pos{};  // (0x50's starts at zero)
@@ -253,8 +259,12 @@ void APPAim::scanUpdate(f32 dt) {
                     }
                 }
             } else {
-                // The scan: detecting (1) or analysing (3); its duration (0x101DAFF0, +0x288); its time
-                // counted, at most the duration + 0.0001
+                // The scan: its contents' count (0x101DA670 with the index −1), which its mark takes;
+                // detecting (1) or analysing (3); its duration (0x101DAFF0, +0x288); its time counted, at
+                // most the duration + 0.0001
+                std::string infoName, infoDetails;
+                i32 contents = 0, infoIcon = 0;
+                targetInfo(target, &infoName, &infoDetails, &contents, -1, &infoIcon);
                 p->stateSet(analysing_ ? ScannerPickable::kAnalysing : ScannerPickable::kDetecting, true);
                 const f32 duration = scanDuration(p);
                 progressDuration_ = duration;
@@ -268,13 +278,15 @@ void APPAim::scanUpdate(f32 dt) {
                     display(true, pct, &target, notOver ? 1 : 0);
                 } else {
                     // Done: analysed once (4, not persistent), analysed (5) or detected (2); the result
-                    // (0x101DFB80); a persistent one's mark (0x101DF190: [I] the game manager's markers)
+                    // (0x101DFB80); a persistent one's mark (0x101DF190(the target, its contents' count,
+                    // none, 0, 0): the game manager's markers)
                     p->scanningSet(false);
                     const i32 state = !p->persistant() ? ScannerPickable::kAnalysedOnce
                                       : analysing_    ? ScannerPickable::kAnalysed
                                                       : ScannerPickable::kDetected;
                     p->stateSet(state, true);
                     p->result(object);
+                    if (p->persistant()) p->mark(object, contents, nullptr, 0, 0);
                     display(true, 0x66, &target, notOver ? 1 : 0);
                     scanning_.clear();
                     // The scan's sound into +0x514: 5 for an item 0x33 / 0x34, 4 for a zombie, else 3
@@ -306,7 +318,9 @@ void APPAim::scanUpdate(f32 dt) {
             sounds_.play(oneShots_, 2, object, 0, false, kNoFlags, -1, -1, 0);
         inCircle_ = inCircle;  // +0x550
     }
-    // (LAB_101DCBCC: the minimap's application cached, +0x2A0: [I] not mirrored)
+    // LAB_101DCBCC: the minimap's application cached (+0x2A0) once the DRC manager has one
+    if (!minimap_ && manager_)
+        if (DRCApplication* a = manager_->applicationAt(DRCManager::kMiniMap)) minimap_ = static_cast<MiniMap*>(a);
     // The scan's loop (item 10 into +0x53C) while scanning
     if (!scanningSound_) {
         if (scanPlaying_) {

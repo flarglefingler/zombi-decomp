@@ -242,6 +242,12 @@ AIFunctionTable build() {
     t.OBJ_IsDying = obj::OBJ_IsDying;
     t.OBJ_PosGet = obj::OBJ_PosGet;
     t.MTH_VecNorm = mth::MTH_VecNorm;
+    // The minimap (docs/gameplay/minimap.md)
+    t.MTH_VecNullEpsilon = mth::MTH_VecNullEpsilon;
+    t.MTH_IntMax = mth::MTH_IntMax;
+    t.OBJ_BVMaxGet = obj::OBJ_BVMaxGet;
+    t.OBJ_BVMinGet = obj::OBJ_BVMinGet;
+    t.ZDE_TypeGet = zde::ZDE_TypeGet;
     t.SCR_AddFilter = scr::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
     t.ZDE_OverlapSnPBvPosGetAllObj = zde::ZDE_OverlapSnPBvPosGetAllObj;

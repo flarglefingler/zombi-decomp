@@ -7,6 +7,12 @@
 
 namespace mth {
 
+i64 MTH_VecNullEpsilon(const core::Vec3* v) {
+    if (!v) return 0;
+    const f32 e = 0.0001f;
+    return std::fabs(v->x) <= e && std::fabs(v->y) <= e && std::fabs(v->z) <= e ? 1 : 0;
+}
+
 f32 MTH_VecNorm(core::Vec3* v) {
 #pragma clang fp contract(off)
     if (!v) return 0.0f;

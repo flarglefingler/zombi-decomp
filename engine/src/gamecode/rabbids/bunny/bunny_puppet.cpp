@@ -4,6 +4,7 @@
 
 #include "rabbids/entity/actor.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/player/pad_rumble.h"
 #include "rabbids/random.h"
 
@@ -36,6 +37,8 @@ void BunnyPuppet::signals() {
 }
 
 BunnyPuppet::~BunnyPuppet() {
+    // 0x10085E60: with the AI manager's game manager, its object's marker out (0x102893A0(object, none))
+    if (GameManager* gm = GameManager::instance()) gm->markerRemove(object, nullptr);
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&user_);
 }
 

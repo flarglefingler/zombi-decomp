@@ -331,6 +331,7 @@ int main(int argc, char** argv) {
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
     bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
+    bool minimapLog = false;  // --minimap: the minimap's floors, the ghosts it renders and its lists
     bool dropLog = false;     // --drops: the zombies' items' drop (registrations, decisions, items given)
     bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
@@ -406,6 +407,8 @@ int main(int argc, char** argv) {
             dialogLog = true;
         } else if (a == "--scanner") {
             scannerLog = true;
+        } else if (a == "--minimap") {
+            minimapLog = true;
         } else if (a == "--music") {
             musicLog = true;
         } else if (a == "--drops") {
@@ -1153,6 +1156,30 @@ int main(int argc, char** argv) {
                     default: return "";
                 }
             }
+            case zd_FlowEvent::kMinimap: {
+                if (!minimapLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                static const char* lists[] = {"objectives", "dangers", "area texts", "sonar"};
+                switch (e.a) {
+                    case 1: return core::format("minimap floor %d added: %s", e.b, name.c_str());
+                    case 2: return core::format("minimap floor out: %s", name.c_str());
+                    case 3: return core::format("minimap the player's floor %d (index %d): %s", e.b, e.c, name.c_str());
+                    case 4: return core::format("minimap %s %s", name.c_str(), e.b ? "rendered" : "hidden");
+                    case 5:
+                        return core::format("minimap %s %s the %s", name.c_str(), e.c ? "on" : "off",
+                                            e.b >= 0 && e.b < 4 ? lists[e.b] : "?");
+                    case 6: return core::format("minimap marker %s kind 0x%X %s", name.c_str(), e.b, e.c ? "on" : "off");
+                    case 7: return core::format("minimap sonar %s (cycle %d)", e.c ? "start" : "end", e.b);
+                    case 8: return core::format("minimap sonar dot %s frame 0x%X", name.c_str(), e.b);
+                    case 9: return core::format("minimap sonar sound %d", e.b);
+                    case 11:
+                        return e.c < 0 ? core::format("minimap floors' indicator reset (%d IDs)", e.b)
+                                       : core::format("minimap floors' indicator: %d IDs, the player's rank %d", e.b, e.c);
+                    case 12: return core::format("minimap exit %d: %s", e.b, name.c_str());
+                    case 13: return core::format("minimap %s", e.b ? "visible" : "hidden");
+                    default: return "";
+                }
+            }
             case zd_FlowEvent::kDrop: {
                 if (!dropLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -1239,7 +1266,7 @@ int main(int argc, char** argv) {
         musicLines.clear();
     };
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !dropLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !minimapLog && !dropLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("%6d %s\n", frame, t.c_str());
@@ -1269,7 +1296,7 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !dropLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !minimapLog && !dropLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("    B%u %s\n", frame, t.c_str());

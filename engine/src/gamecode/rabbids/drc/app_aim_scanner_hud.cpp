@@ -5,6 +5,7 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
@@ -26,27 +27,6 @@ namespace {
 zd_HudDrc* hudPart() {
     zd_Hud* hud = zd_GameHud();
     return hud ? hud->drcPart() : nullptr;
-}
-
-bool containerType(i32 t) {
-    // 0x101DA4B0
-    switch (t) {
-        case 5: case 6: case 7: case 8: case 9: case 0x1B: case 0x1C: case 0x1D: case 0x21: case 0x39: case 0x55: return true;
-        default: return false;
-    }
-}
-
-bool itemType(i32 t) {
-    // 0x101DA530
-    if (t == 0xF || (0x22 <= t && t <= 0x34)) return true;
-    switch (t) {
-        case 2: case 3: case 4: case 10: case 0x11: case 0x13: case 0x15: case 0x17: case 0x19: case 0x1F:
-        case 0x20: case 0x38: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40:
-        case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4A:
-        case 0x4F: case 0x51: case 0x54: case 0x57:
-            return true;
-        default: return false;
-    }
 }
 
 // 0x101D5ED0: a scanner type's line icon (0x24 for 0x49, 0x2B for 0x4C, 0x2E for the destructibles)
@@ -304,7 +284,7 @@ void APPAim::contentsShow(const Target& t, i32 count) {
     bool more = false;
     if (4 < count) {
         const i32 type = t.pickable->type();
-        if (containerType(type) || type == ScannerPickable::kZombie) {
+        if (APPAim::containerType(type) || type == ScannerPickable::kZombie) {
             more = true;
             count = 3;
         }
@@ -322,7 +302,7 @@ void APPAim::contentsShow(const Target& t, i32 count) {
         }
     }
     const i32 type = t.pickable->type();
-    if ((type == ScannerPickable::kZombie || containerType(type)) && count == 0) {
+    if ((type == ScannerPickable::kZombie || APPAim::containerType(type)) && count == 0) {
         if (part) {
             linesShown_[0] = true;
             part->scannerLineDisplay(true, 0, text(1, 0x12), 1, true);
@@ -434,7 +414,7 @@ void APPAim::display(bool shown, i32 progress, const Target* t, i32 last) {
                 }
             }
         }
-    } else if (type == ScannerPickable::kZombie || containerType(type)) {
+    } else if (type == ScannerPickable::kZombie || APPAim::containerType(type)) {
         line1 = texts_[3];
         line2 = texts_[5];
         if (p->scanKnown()) {
@@ -570,11 +550,12 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
         default: break;  // (0x4C: the macro map's 0x102141B0: [I] 0)
     }
     // 0x101D5F30
-    if (type == ScannerPickable::kMiniMapObjective) return 0x1A;  // ([I] the minimap's 0x101EBAA0: 0x1B)
+    // A minimap objective's: 0x1B off the minimap's floor (0x101EBAA0(its object, 0)), else 0x1A
+    if (type == ScannerPickable::kMiniMapObjective) return minimap_ && !minimap_->shownOnFloor(t.object(), 0) ? 0x1B : 0x1A;
     if (blockerType(type)) return type == ScannerPickable::kDoor ? 0x17 : 0xB;
-    if (itemType(type)) return 0xC;
+    if (APPAim::itemType(type)) return 0xC;
     if (type == 0x21) return 0xF;
-    if (containerType(type)) return 4;
+    if (APPAim::containerType(type)) return 4;
     switch (type) {
         case ScannerPickable::kZombie: return variant == 2 ? 6 : variant == 1 ? 5 : 7;
         case ScannerPickable::kLoot: return variant == 1 ? 0x10 : variant == 2 ? 0xE : 0x11;

@@ -15,6 +15,7 @@
 #include "rabbids/player/player_manager.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/vector.h"
 
 namespace rabbids {
@@ -132,7 +133,8 @@ void Door::openingEnter() {
     }
     if (!lockActiveOfType(4)) locksOff();  // 0x10155F40
     if (ScannerPickable* s = instanceOf<ScannerPickable>(object)) s->retiredSet(true);  // 0x1001B0F0: +0xC3
-    // (the game managers' +0x44, 0x102893A0(object, 0): none here)
+    // With the AI manager's game manager, the door's marker out (0x102893A0(object, none))
+    if (GameManager* gm = GameManager::instance()) gm->markerRemove(object, nullptr);
     if (openingType_ == 0 && zone_) {
         // The objects whose body zone (class 0x13, ID 13) overlaps the door's zone; those that are
         // enemies (0x101512F0: their first rabbids::BaseEnemy_Puppet, hash 0xCC47DB34) on the side

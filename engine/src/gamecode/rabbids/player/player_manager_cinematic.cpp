@@ -5,6 +5,7 @@
 #include <algorithm>
 
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/viewport_manager.h"
@@ -24,22 +25,34 @@ void PlayerManager::cinematicAdd(ActivatorEvent* event) {
         cinematicList_.push_back(event);
 }
 
+namespace {
+// The DRC manager's minimap (0x102AABF0(0xB)) shown or not (0x101E85B0), the cinematics' part
+void minimapVisibleSet(bool visible) {
+    if (DRCManager* drc = DRCManager::instance())
+        if (auto* map = dynamic_cast<MiniMap*>(drc->applicationAt(DRCManager::kMiniMap))) map->visibleSet(visible);
+}
+}  // namespace
+
 void PlayerManager::cinematicSet(ActivatorEvent* event) {
-    // 0x10289660 first cancels the old current event, then replaces it.
+    // 0x10289660 first cancels the old current event (0x10289730: the minimap shown again), then replaces
+    // it, the minimap hidden
     if (cinematicCurrent_ && cinematicCurrent_ != event) {
         ActivatorEvent* old = cinematicCurrent_;
         cinematicCurrent_ = nullptr;
         old->zd_Cancel();
+        minimapVisibleSet(true);
     }
     cinematicCurrent_ = event;
+    minimapVisibleSet(false);
     cinematicRefresh(event);
 }
 
 void PlayerManager::cinematicRemove(ActivatorEvent* event) {
     if (cinematicCurrent_ == event) {
-        // 0x10289730: event 6 leaves the whole state-6 branch.
+        // 0x10289730: event 6 leaves the whole state-6 branch; the minimap shown again
         cinematicCurrent_ = nullptr;
         event->zd_Cancel();
+        minimapVisibleSet(true);
         cinematicRefresh(nullptr);
     }
     // 0x102897D0: erase one kind-0 event, retaining list order.

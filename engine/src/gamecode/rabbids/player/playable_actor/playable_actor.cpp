@@ -157,7 +157,10 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
 }
 
 PlayableActor::~PlayableActor() {
-    if (PlayerManager::instance() == manager_) manager_->zd_ActorDestroyed(this);
+    // Its manager's game player forgets it (the actor's +0x328, 0x1019A8A0). [I] Its own manager: the
+    // worlds' swap to the front end makes a second players list while the first still runs, which
+    // the DLL's single DAT_103952F4 doesn't have (docs/deviations.md T220)
+    if (manager_) manager_->zd_ActorDestroyed(this);
     // vt+0xB4 (0x100E11A0): the listener out of the user manager
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
 }

@@ -44,11 +44,13 @@ static bool knownFormat(u8 code) {
     }
 }
 
-// zd_TEX_Load (0x54E8E0) + zd_TEX_LoadImageDesc (0x54E730), version 19 path.
+// zd_TEX_Load (0x54E8E0) + zd_TEX_LoadImageDesc (0x54E730), the paths of versions 16 to 19 (16: without
+// the fifth skipped u32; the shipped version-16 textures: FONTS.mat's RGH page, HUD_Scan_DA.tex, whose
+// glyphs the minimap's sonar dots draw)
 TextureDesc parseTex(const res::Resource& resource) {
     resource.expectTag("TEX_");
     u32 version = resource.version();
-    if (version < 17) throw core::LoadError(core::format("texture version %u not supported", version));
+    if (version < 16) throw core::LoadError(core::format("texture version %u not supported", version));
     res::Reader r(resource.data());
     TextureDesc d;
     d.flags = r.readU32();
@@ -59,7 +61,7 @@ TextureDesc parseTex(const res::Resource& resource) {
     r.skip(1 + 1 + 1);  // u8, skipped byte, skipped byte (version > 12)
     r.skip(2);          // u8, u8
     r.skip(4 + 4 + 2);  // optional key (callback 0x54EFF0), u32, u16
-    r.skip(16 + 4);     // four skipped u32, plus one more for version > 16
+    r.skip(16 + (version > 16 ? 4 : 0));  // four skipped u32, plus one more for version > 16
     if (d.flags & 0x1) r.skip(5);
     if (d.flags & 0x8) {
         // 0x54E8E0 calls the registered animation class's vt+0x14. The type-1 loader

@@ -96,6 +96,8 @@ void zd_Hud::start() {
         if (!visible || (e.flags() & 2) || !(e.flags() & 1)) e.flagsSet(e.flags() | 3);
     }
     for (auto& c : crosshairs_) c->elementCreate();
+    // The GamePad's part's start (+0xD8, 0x1012C310)
+    if (drcPart_) drcPart_->start();
 }
 
 void zd_Hud::update(f32 dt) {
@@ -139,9 +141,10 @@ void zd_Hud::update(f32 dt) {
         slots_ = {};
         activeTextSend(0, true);
     }
-    // The loot log's slide and fade (+0xC4 >= 0); (the info log's, +0xC8, and the GamePad's HUD's
-    // updates, +0xD8: not here)
+    // The loot log's slide and fade (+0xC4 >= 0); (the info log's, +0xC8: not here)
     lootUpdate(dt);
+    // The GamePad's part's elements (+0xD8, the campaign's: 0x10130975)
+    if (drcPart_) drcPart_->update(dt);
 }
 
 void zd_Hud::rebirthLogSend() {

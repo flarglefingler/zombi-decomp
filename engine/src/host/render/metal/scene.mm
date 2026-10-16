@@ -155,6 +155,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
                 item.hidden = inst.hiddenAtLoad;
+                item.viewports = inst.viewportVisibility;
                 item.meshKey = meshKey;
                 item.instanceMeshKey = inst.meshKey;
                 item.dynamicSh = !inst.lightmapKey && inst.dynamicState >= 3;
@@ -229,6 +230,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
                 item.hidden = inst.hiddenAtLoad;
+                item.viewports = inst.viewportVisibility;
                 item.meshKey = meshKey;
                 item.instanceMeshKey = inst.meshKey;
                 item.dynamicSh = !inst.lightmapKey && inst.dynamicState >= 3;
@@ -398,6 +400,13 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
             sectorLists[po.sectorList] = p.sectors;
             for (DrawItem* d : po.items) d->sectors = po.sectorList;
         }
+        // Its visuals' viewport bits
+        if (po.viewports != p.viewports) {
+            po.viewports = p.viewports;
+            for (DrawItem* d : po.items)
+                for (const auto& [vii, bits] : po.viewports)
+                    if (d->viiKey == vii) d->viewports = bits;
+        }
         // Its visuals that don't render
         if (po.hidden != p.hiddenVisuals) {
             po.hidden = p.hiddenVisuals;
@@ -454,6 +463,7 @@ void Renderer::Impl::passInverseViewProj(f32 out[16]) const {
 // environment light's capture, draws beyond its distance aren't drawn either (depthCull).
 bool Renderer::Impl::visible(const Frustum& frustum, const DrawItem& d) const {
     if (!lodShown(d)) return false;
+    if (!viewShown(d)) return false;  // the view's masks (0x47D820)
     if (!sectorVisible(d)) return false;  // every item, SplashRabbids included, goes through its sectors
     if (depthCull.distance > 0 && core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
         return false;
