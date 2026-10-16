@@ -486,6 +486,27 @@ private:
     std::set<u32> kitBanks_;
     bool levelSwapStep();
     bool asyncLoading_ = false;
+    // A level object the world takes in (levelTakes): what it's taken in as. [I] The exe's world
+    // adds every object of its worlds (0x60D560); the host takes in the ones that carry a gamecode
+    // instance it implements, a zone, an event track that plays from the load or a MOTION body that
+    // moves (docs/deviations.md T22), each once, at its turn
+    struct LevelTake {
+        enum Kind : u8 { Gamecode, Zone, Events, Prop };
+        k3d::SceneAiObject object;
+        Kind kind = Gamecode;
+    };
+    // The level's objects to take in, in the scene's order (its worlds', each world's objects with
+    // the members of the prefab groups they carry after them): the gamecode objects (`ai`), the
+    // zones (`zones`), the events (`events`) and the props (`props`, setLevelMotion's); with `added`,
+    // only those of these worlds
+    static std::vector<LevelTake> levelTakes(const std::vector<k3d::SceneAiObject>& placed,
+                                             const std::vector<k3d::SceneAiObject>* ai,
+                                             const std::vector<k3d::SceneAiObject>* zones,
+                                             const std::vector<k3d::SceneAiObject>* events,
+                                             const std::vector<k3d::SceneAiObject>& props,
+                                             const std::unordered_set<u32>* added);
+    // One taken in (wor::Objects::loadLevel and its kin), counted by its kind in `counts`
+    size_t levelTake(const LevelTake& take, size_t counts[4]);
     struct PendingSwap {
         u32 state = 0;
         std::vector<u32> load;
@@ -493,10 +514,12 @@ private:
         std::unordered_set<u32> added;
         std::unique_ptr<k3d::Scene> scene;
         std::unique_ptr<cob::World> collision;
-        std::vector<k3d::SceneAiObject> ai, zones, events;
         std::vector<k3d::SceneMotionObject> motion;
         std::set<u32> motionRun;
-        size_t aiAt = 0, zoneAt = 0, eventAt = 0, motionAt = 0, propAt = 0, modifierAt = 0;
+        std::vector<LevelTake> takes;  // after the MOTION (its props), levelTakes
+        bool takesListed = false;
+        size_t motionAt = 0, propsFrom = 0, takeAt = 0, modifierAt = 0;
+        size_t counts[4] = {};
         size_t gone = 0, copies = 0, taken = 0, modifiers = 0;
         u32 steps = 0;
         double maxStepMs = 0;

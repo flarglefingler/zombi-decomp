@@ -398,26 +398,26 @@ void PlayerSession::kitLoad(bool defaultBank) {
             for (u32 key : world.objectKeys)
                 if (ai::findComponent(library, key, "rabbids::ActivatorEvent")) loadKitObject(key);
         }
-        // The level's objects the gamecode runs, added first, then initialised by the walk
-        // (wor::Objects::levelLoadBegin: the load step 0x60EF60's adds, then 0x601CF0)
+        // The level's objects, added first, then initialised by the walk (wor::Objects::levelLoadBegin:
+        // the load step 0x60EF60's adds, then 0x601CF0), each at its turn of the scene's order
+        // (levelTakes): the ones the gamecode runs, the zones without a gamecode instance (the
+        // zombies' crawl zones, ID 14), the events, the props (setLevelMotion: MOTION bodies that
+        // move, no gamecode instance)
         objects_.levelLoadBegin();
-        if (levelObjects_) {
-            const size_t n = objects_.loadLevel(*levelObjects_);
-            LOG_INFO("player: %zu of the level's %zu objects with a gamecode instance run", n, levelObjects_->size());
-        }
-        // The level's zones without a gamecode instance (the zombies' crawl zones, ID 14)
-        if (levelZones_) {
-            const size_t n = objects_.loadLevelZones(*levelZones_);
-            LOG_INFO("player: %zu of the level's %zu objects with a zone and no gamecode instance taken in", n,
-                     levelZones_->size());
-        }
-        if (levelEvents_) objects_.loadLevelEvents(*levelEvents_);
-        // The level's props (setLevelMotion: MOTION bodies that move, no gamecode instance)
-        if (!levelBodies_.empty()) {
-            const size_t n = objects_.loadLevelBodies(levelBodies_);
-            LOG_INFO("player: %zu of the level's %zu objects with moving MOTION bodies and no gamecode instance taken in", n,
-                     levelBodies_.size());
-        }
+        size_t counts[4] = {};
+        static const std::vector<k3d::SceneAiObject> kNone;
+        for (const LevelTake& t : levelTakes(levelPlaced_ ? *levelPlaced_ : kNone, levelObjects_, levelZones_,
+                                             levelEvents_, levelBodies_, nullptr))
+            levelTake(t, counts);
+        if (levelObjects_)
+            LOG_INFO("player: %zu of the level's %zu objects with a gamecode instance run", counts[LevelTake::Gamecode],
+                     levelObjects_->size());
+        if (levelZones_)
+            LOG_INFO("player: %zu of the level's %zu objects with a zone and no gamecode instance taken in",
+                     counts[LevelTake::Zone], levelZones_->size());
+        if (!levelBodies_.empty())
+            LOG_INFO("player: %zu of the level's %zu objects with moving MOTION bodies and no gamecode instance taken in",
+                     counts[LevelTake::Prop], levelBodies_.size());
         objects_.levelLoadEnd();
         kitLoaded_ = true;
 }

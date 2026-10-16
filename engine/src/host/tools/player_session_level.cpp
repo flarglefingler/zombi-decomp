@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdlib>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "cob/cob.h"
@@ -192,15 +193,13 @@ bool PlayerSession::levelSwap(u32 state) {
         }
     }
     const double navMs = mark();
-    auto inAdded = [&](const std::vector<k3d::SceneAiObject>& from) {
-        std::vector<k3d::SceneAiObject> out;
-        for (const k3d::SceneAiObject& o : from)
-            if (added.count(o.worldKey)) out.push_back(o);
-        return out;
-    };
     // The new objects added first, then initialised by the walk (wor::Objects::levelLoadBegin: the
-    // load step 0x60EF60's adds, then 0x601CF0)
+    // load step 0x60EF60's adds, then 0x601CF0); the MOTION's statics made and its props listed
+    // before (setLevelMotion), then every object taken in at its turn of the scene's order (levelTakes)
     objects_.levelLoadBegin();
+    std::vector<k3d::SceneMotionObject> motion;
+    for (const k3d::SceneMotionObject& m : scene->motionObjects)
+        if (added.count(m.worldKey)) motion.push_back(m);
     if (asyncLoading_) {
         PendingSwap pending;
         pending.state = state;
@@ -208,31 +207,24 @@ bool PlayerSession::levelSwap(u32 state) {
         pending.worlds = std::move(worlds);
         pending.scene = std::move(scene);
         pending.collision = std::move(collision);
-        pending.ai = inAdded(pending.scene->aiObjects);
-        pending.zones = inAdded(pending.scene->zoneObjects);
-        pending.events = inAdded(pending.scene->autoEventObjects);
         pending.added = std::move(added);
-        for (const k3d::SceneMotionObject& m : pending.scene->motionObjects)
-            if (pending.added.count(m.worldKey)) pending.motion.push_back(m);
+        pending.motion = std::move(motion);
         for (const k3d::SceneAiObject& o : pending.scene->aiObjects) pending.motionRun.insert(o.objectKey);
         for (const k3d::SceneAiObject& o : pending.scene->zoneObjects) pending.motionRun.insert(o.objectKey);
-        pending.propAt = levelBodies_.size();
+        pending.propsFrom = levelBodies_.size();
         pending.gone = gone;
         pending.copies = objects_.copiesDropped() - copies;
         pendingSwap_ = std::move(pending);
         return false;  // the loader keeps kCommitting until its 5 ms/frame init slices finish
     }
-    size_t taken = objects_.loadLevel(inAdded(scene->aiObjects));
-    taken += objects_.loadLevelZones(inAdded(scene->zoneObjects));
-    taken += objects_.loadLevelEvents(inAdded(scene->autoEventObjects));
-    const double objectMs = mark();
-    std::vector<k3d::SceneMotionObject> motion;
-    for (const k3d::SceneMotionObject& m : scene->motionObjects)
-        if (added.count(m.worldKey)) motion.push_back(m);
     const size_t bodies = levelBodies_.size();
     setLevelMotion(library, motion);
     const std::vector<k3d::SceneAiObject> props(levelBodies_.begin() + std::ptrdiff_t(bodies), levelBodies_.end());
-    taken += objects_.loadLevelBodies(props);
+    const double objectMs = mark();
+    size_t taken = 0, counts[4] = {};
+    for (const LevelTake& t : levelTakes(scene->placedObjects, &scene->aiObjects, &scene->zoneObjects,
+                                         &scene->autoEventObjects, props, &added))
+        taken += levelTake(t, counts);
     objects_.levelLoadEnd();
     const double motionMs = mark();
     size_t modifiers = 0;
@@ -249,10 +241,56 @@ bool PlayerSession::levelSwap(u32 state) {
     if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
     if (std::getenv("ZD_LOAD_PROFILE"))
         LOG_INFO("ZD_LOAD_PROFILE %s: total %.1f ms; drop %.1f, scene %.1f, collision %.1f, nav %.1f, "
-                 "objects %.1f, motion %.1f, modifiers+callback %.1f", library.nameOf(state).c_str(), mark(),
+                 "motion %.1f, objects %.1f, modifiers+callback %.1f", library.nameOf(state).c_str(), mark(),
                  dropMs, sceneMs - dropMs, collisionMs - sceneMs, navMs - collisionMs,
                  objectMs - navMs, motionMs - objectMs, mark() - motionMs);
     return true;
+}
+
+std::vector<PlayerSession::LevelTake> PlayerSession::levelTakes(const std::vector<k3d::SceneAiObject>& placed,
+                                                                 const std::vector<k3d::SceneAiObject>* ai,
+                                                                 const std::vector<k3d::SceneAiObject>* zones,
+                                                                 const std::vector<k3d::SceneAiObject>* events,
+                                                                 const std::vector<k3d::SceneAiObject>& props,
+                                                                 const std::unordered_set<u32>* added) {
+    // The exe's add walk (0x60D560: the loaded worlds in order, each one's objects) takes each object
+    // once, whatever it carries: an object with a gamecode instance and a MOTION body that moves (an
+    // explosive barrel: GPE_Destructible_Gen and MiniMap_Danger) is one object, its instance and its
+    // body, at its turn. The first list that names an object says what it's taken in as (gamecode,
+    // zone, events, prop); the order is the scene's
+    std::unordered_map<u32, LevelTake::Kind> kind;
+    auto mark = [&](const std::vector<k3d::SceneAiObject>* list, LevelTake::Kind k) {
+        if (!list) return;
+        for (const k3d::SceneAiObject& o : *list) kind.emplace(o.objectKey, k);
+    };
+    mark(ai, LevelTake::Gamecode);
+    mark(zones, LevelTake::Zone);
+    mark(events, LevelTake::Events);
+    mark(&props, LevelTake::Prop);
+    std::vector<LevelTake> out;
+    out.reserve(kind.size());
+    std::unordered_set<u32> listed;
+    auto take = [&](const k3d::SceneAiObject& o) {
+        const auto it = kind.find(o.objectKey);
+        if (it == kind.end() || (added && !added->count(o.worldKey)) || !listed.insert(o.objectKey).second) return;
+        out.push_back({o, it->second});
+    };
+    for (const k3d::SceneAiObject& o : placed) take(o);
+    // ([I] a prop the scene didn't place, from its MOTION object's transform, after the placed ones)
+    for (const k3d::SceneAiObject& o : props) take(o);
+    return out;
+}
+
+size_t PlayerSession::levelTake(const LevelTake& t, size_t counts[4]) {
+    size_t n = 0;
+    switch (t.kind) {
+        case LevelTake::Gamecode: n = objects_.loadLevel({t.object}); break;
+        case LevelTake::Zone: n = objects_.loadLevelZones({t.object}); break;
+        case LevelTake::Events: n = objects_.loadLevelEvents({t.object}); break;
+        case LevelTake::Prop: n = objects_.loadLevelBodies({t.object}); break;
+    }
+    counts[t.kind] += n;
+    return n;
 }
 
 bool PlayerSession::levelSwapStep() {
@@ -268,26 +306,19 @@ bool PlayerSession::levelSwapStep() {
         const auto operationStart = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
         const char* operation = nullptr;
         u32 key = 0;
-        if (p.aiAt < p.ai.size()) {
-            operation = "object";
-            key = p.ai[p.aiAt].objectKey;
-            p.taken += objects_.loadLevel({p.ai[p.aiAt++]});
-        } else if (p.zoneAt < p.zones.size()) {
-            operation = "zone";
-            key = p.zones[p.zoneAt].objectKey;
-            p.taken += objects_.loadLevelZones({p.zones[p.zoneAt++]});
-        } else if (p.eventAt < p.events.size()) {
-            operation = "event";
-            key = p.events[p.eventAt].objectKey;
-            p.taken += objects_.loadLevelEvents({p.events[p.eventAt++]});
-        } else if (p.motionAt < p.motion.size()) {
+        if (p.motionAt < p.motion.size()) {
             operation = "MOTION";
             key = p.motion[p.motionAt].objectKey;
             setLevelMotion(library, {p.motion[p.motionAt++]}, &p.motionRun);
-        } else if (p.propAt < levelBodies_.size()) {
-            operation = "prop";
-            key = levelBodies_[p.propAt].objectKey;
-            p.taken += objects_.loadLevelBodies({levelBodies_[p.propAt++]});
+        } else if (!p.takesListed) {
+            const std::vector<k3d::SceneAiObject> props(levelBodies_.begin() + std::ptrdiff_t(p.propsFrom), levelBodies_.end());
+            p.takes = levelTakes(p.scene->placedObjects, &p.scene->aiObjects, &p.scene->zoneObjects,
+                                 &p.scene->autoEventObjects, props, &p.added);
+            p.takesListed = true;
+        } else if (p.takeAt < p.takes.size()) {
+            operation = "object";
+            key = p.takes[p.takeAt].object.objectKey;
+            p.taken += levelTake(p.takes[p.takeAt++], p.counts);
         } else if (objects_.levelInitStep()) {
             operation = "init";  // the walk, an object at a time (0x60E240 -> 0x601CF0(1))
         } else if (p.modifierAt < p.load.size()) {
