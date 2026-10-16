@@ -204,6 +204,18 @@ public:
 
     const Slot& slot(i32 i) const { return slots_[size_t(i)]; }
     i32 slotCount() const { return nbSlot_; }        // m_NbSlot (+0xD8)
+    // 0x101F6FC0: the type's first m_OasisItemInfos entry's title and description ranks (the
+    // application object's text file 1), -1 / -1 without one
+    void oasisRanks(i32 type, i32* title, i32* description) const {
+        *title = -1;
+        *description = -1;
+        for (const zd_Oasis& o : oasis_)
+            if (o.item == type) {
+                *title = o.title;
+                *description = o.description;
+                return;
+            }
+    }
     i32 equipped() const { return equipped_; }       // +0x8EC
     i32 currentType() const { return currentType_; } // +0x8F0
     i32 currentSlot() const { return currentSlot_; } // +0x8F4

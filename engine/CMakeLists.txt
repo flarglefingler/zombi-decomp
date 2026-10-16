@@ -813,6 +813,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/drc/app_character_id.cpp
   src/gamecode/rabbids/drc/app_weapon_level.cpp
+  src/gamecode/rabbids/drc/app_quest_items_screen.cpp
   src/gamecode/rabbids/drc/mission_recap/mission_recap.cpp
   src/gamecode/rabbids/drc/mission_recap/mission_recap_list.cpp
   src/gamecode/rabbids/drc/mission_recap/mission_recap_update.cpp
