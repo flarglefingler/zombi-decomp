@@ -61,6 +61,13 @@ public:
 
     // PAR_AreAllSubFXDead (0x7ED360): every sub-system's state is 5 (a modifier without any: true)
     bool allDead() const;
+    // +0x1AC, the system's global size (the .par's; its particle item's +0x16C, the item being the
+    // modifier's +0x40, which each step hands the generators, 0x538480 -> 0x4E6D60), multiplied:
+    // MOTION's floating zones size their splash and ripples by the body (0x79C5A0)
+    void zd_GlobalSizeScale(f32 k);
+    // Each sub-system's emission on or off (0x7E96E0 on each of the +0x198 slots' +0x2C entries:
+    // 0x79C5A0)
+    void zd_EmittingSet(bool on);
     bool registered() const { return registered_; }
     ParticleSystem* system() { return system_.get(); }
     const ParticleSystem* system() const { return system_.get(); }
