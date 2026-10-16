@@ -854,6 +854,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/viewport_manager_display.cpp
   src/gamecode/rabbids/gpe/pickable_object.cpp
   src/gamecode/rabbids/gpe/trap.cpp
+  src/gamecode/rabbids/gpe/destructible.cpp
   src/gamecode/rabbids/gpe/mine_trap.cpp
   src/gamecode/rabbids/gpe/interactive_bed.cpp
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback.cpp

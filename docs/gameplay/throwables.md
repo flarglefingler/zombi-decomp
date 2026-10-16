@@ -428,3 +428,133 @@ can change grenade/explosive cases. The molotov's type-0 TRG stops logging a
 loader failure but should add **no pixels**. No case is pre-approved merely
 because it differs: Claude should record actual case names and causes after
 running the focused validation.
+
+## 10. Barrels, gas tanks and explosion ignition — implementation handoff (2026-10-16)
+
+**Status: source implementation only, not built or tested.** The user extended
+this branch to barrels/tanks and explicitly delegated compilation, runtime
+checks and merging to Claude. This section follows the same restriction as
+§§8–9. Do not treat the binary/data observations below as passing runtime cases.
+
+### 10.1 Classes, hits and destruction [V]
+
+The new files are `rabbids/gpe/destructible.h/.cpp`, registered by the gamecode
+library. They use the existing loader's combined AI/MOTION object and the
+existing `Effect_Explosion`; there is no parallel explosion or fire system.
+
+| Path | Evidence | Implementation |
+|---|---|---|
+| Base class | DLL registration `0x101401D0`, ctor `0x1013FC40`, vtable `0x1032F580` | `GPE_Destructible`, hash `8F016E05`, Entity base, `m_DamageEffectAtDestruction` at `+0x1A8`. Start `0x10140140` calls Entity start and sets custom bit 4. Hittable `0x1013FD50` refuses weapon type 9. |
+| Generic class | Registration `0x10143740`, ctor `0x101411A0`, vtable `0x1032F6E0` | `GPE_Destructible_Gen`, hash `5027393E`. Health, threshold, delay, automatic health loss, reaction/exclusion types, animation arrays, sounds, FX and trigger lists come from reflection, including class defaults. |
+| Reset/init | `0x101434C0`, `0x10140190`, `0x10143460` | Reset current health to total, reset hit/destruction flags and timers, enable the MOTION modifier, create current action node type 2, initialize sound helper. Entity init queues spawn; register `CB_Paf` on this object's rank-0 modifier. Trigger binding uses the existing host Trigger lifecycle (T70). |
+| Accepted damage | `0x10141DD0` | Damage must be strictly greater than threshold. Reaction types 0–5 select bits `8000`, `100`, `200`, `1000`, `800`, `100000`. Otherwise apply the exclusion array; exclusion 6 rejects crossbow weapon type 4. No bullet-only filter. |
+| First/subsequent hit | `0x10141DD0`, `0x10142630`, `0x10142830` | Alert `MiniMap_Danger`, derive radius from the explosion's player curve, attach idle FX once, run first-hit triggers. While health is positive attach impact FX at the hit, subtract damage. Keep a player attacker only (type `0x15`); cache hit type/position/normalized direction/damage. Play the applicable action, hit triggers and sound. Hit-test flag is consumed by `TrigTest_Paf`. |
+| Leak timer | `0x10141B30` | Once first hit and automatic health loss enabled, accumulate until the timer is at least 1; on the **following update**, subtract one `m_DamagePerSecond` dose and reset the timer. Not continuous `dt * damage` and not catch-up ticks. |
+| Destruction states | `0x10144300`, `0x10144260` | Force tests are both evaluated, combined by `i_logicalTest`; exhausted health enters state 2. Count down the authored delay, destroy once; state 3 is cleanup if the destruction trigger selected mode 0. Preserve the hit timer's state-reset order. |
+| Damage effect | `0x1013FDC0` | Duplicate the referenced effect at the object's position. Cast down 2 m from body 0's AABB centre (object position without a body), default query parameters, ignore this object, world/context 0, one hit. Orient to the hit normal; apply the zone with offset `(0,0,1)`, player attacker or null, weapon `-1`, then start. |
+| Destruction dispatch | `0x10142580` | Start damage effect, zero health, switch hit feedback to destroyed, play destruction sound (default item 2), set custom bit `0x100`, run six destruction triggers. No direct recursive chain-reaction shortcut. Another barrel is damaged through the shared effect's regular overlap/paf pass. |
+| Trigger action | `0x10142930`, stock registration `0x10144090` | `TrigExec_ObjectDestroy`: destruction action, optional single-object dust and extra-object copies, orientation, optional bullet forwarding; mode 0 requests cleanup after action, other modes swap visual 0 off and visual 1 on (`0x101428B0`). Optional GRP dust remains T204. |
+| Removal | `0x10142400` | Stop tracked hit/idle sound lists, destroy attached idle/impact copies, and request object destruction when its action is finished (or there is no action kit). |
+| Script tests | `0x101433B0`–`0x10143400` | Stop-text flag, destroyed/not-destroyed tests, consume-hit test, percentage health threshold (`m_Threshold`, `m_InvertResult`). |
+
+The optional dust ground ray deliberately asks for **local** centre of mass
+(body vt+`0x58`, EXE `0x725AB0`), falling back to object position only when it
+is zero, as `0x10142930` does. The ABI now exposes that existing MOTION getter;
+it does not substitute world COM. The damage-effect ground ray above instead
+uses the AABB centre. These are different original callers.
+
+**Data inspection (not a runtime check):** 26 barrel/gas-tank `.reflx` records
+found by their asset names all name `GPE_Destructible_Gen`, have total health
+**90**, and carry the same `TriggerParam`: `o_mode=0`, null dust/position,
+false orientation/duplicate/transmit flags and an empty extra-object array.
+Examples: `GPE_BarrelExplosive.reflx` `E420193E`, `DA900651`;
+`GPE_GazTank.reflx` `E420195C`, `DAD035F1`; small tank `DAD03603`.
+Automatic health loss and its dose are read from each file (10 or 15 in the
+inspected variants), not fixed to those numbers in code.
+
+Barrel effect object **`A6D005FB`**, reflection **`A6D005FC`**
+(`Effect_Zone_Explosion_RedBarrel`), supplies type-2 persistent fire, a 6 s
+persistent duration, a 1 s per-target paf interval, deployment speed 30,
+player/other damage curves and a radius-20 shake action 10. Tank effect
+**`5AD05708`**, reflection **`5AD05709`** (`Effect_Zone_Explosion_TankGas`),
+supplies its own curves, effect and impulse tuning. Both add effect-type bit
+**`0x200`**. Damage, LOS, impulses, gore, sound and camera/rumble consumers
+remain the shared explosion/actor paths already described in §6 and §§8–9.
+
+**Correction to an older trace:** `0x1004EA90` asks for class `E6D23CD1`,
+which `0x10182C70` registers as **`rabbids::GPE_Raven`**, not a destructible.
+Its existing melee/scanner omission is not a reason to route barrels through
+that helper. Its runtime behavior is unchanged in this commit.
+
+### 10.2 Explosive zombies can ignite targets [V]
+
+The path is already wired by commit `34b1427e`, and was re-read for this request:
+
+- `BunnyActor::explode`, **`0x10096150`**, applies/starts the stored explosive
+  zone (created by `0x100994A0` / `0x1009B4D0`).
+- **`0x10041610`** sends the shared explosion paf to its eligible, visible
+  overlap targets; the default explosion type is `0x1002`.
+- Actor dispatch **`0x10255510`** sends type bit `0x1000` to explosion-hit
+  behaviour **0xF**.
+- Behaviour entry **`0x10260470`** calls **`0x10254B40`** before the common hit
+  response. That function advances `DAT_1035C010` and compares the scaled draw
+  with actor `+0x214`, **`m_DamageExplosion_BurningProbability`**. A successful
+  draw calls burn start vt+`0x118` with the explosion flag set.
+- Fire-bit damage also reaches burn start via the `0x200` branch of
+  `0x10255510`. Barrel/tank data explicitly supplies that bit; no unconditional
+  ignition is added to explosive zombies and no burn probability is invented.
+
+This reuses §8's burn behaviour, animation, duration/damage and CharacterVFX
+work. It needs runtime validation alongside that commit; the source trace
+alone does not establish that flame rendering or all burn outcomes work.
+
+### 10.3 Remaining generic-class boundaries [I]
+
+T204 identifies optional paths outside the 26 barrel/tank destruction stocks:
+GRP dust activation/placement natives; the kick-only (`m_ReactPafType=0`) HUD
+hint; the material-hit helper driven by runtime submaterial slot `+0x68C`
+(ctor sets `-1`); and the base's optional destruction-owner callback
+`0x1013FD60`. These are **not claimed complete**. The active barrel/tank paths
+above do not supply dust, extra objects or forwarded bullets in their stocks.
+The class is registered generally, so other destructible prefabs must be
+included in Claude's review rather than assumed unchanged. Existing query
+ordering/shape gaps remain T201; the legacy no-MOTION body wrapper remains T37.
+
+### 10.4 Claude handoff — pending, do not run a full suite on this laptop
+
+Branch: **`codex/fire-explosives`**. Preceding untested commits:
+**`34b1427e`** (molotov/fire/water), **`086de71c`** (corpse decay/ashes and
+authored-disabled molotov TRG). Their previous DLL traces and validation
+lists are in §§8–9. The barrel follow-up also changes the physics C++ ABI:
+rebuild engine and gamecode together in an isolated build directory.
+
+The user requested **no compilation, tests, regressions or runtime probes**
+for this implementation pass. None were performed. Claude should:
+
+1. Build and review the new class and existing loader integration, including
+   the rank-0 hit recipient, MOTION body, action node and authored trigger
+   binding. Keep saves/config in scratch folders.
+2. Shoot a barrel, a large tank and a small tank: record hit damage, health,
+   first-hit leak, timer, trigger and effect start, action/prop removal and
+   sound cleanup. Include several shots and a single nonfatal shot followed
+   by the automatic leak countdown.
+3. Place adjacent props; establish bullet → barrel → tank and grenade/fire →
+   prop propagation through ordinary effect pafs. Check a blocker, player
+   damage, zombie damage/burning and prop/ragdoll impulse.
+4. Exercise a real explosive-zombie blast against nearby live zombies, logging
+   the existing draw/probability and burn entry. Include failed and successful
+   draws; a failure is valid retail behavior, not justification to force burn.
+5. Check destruction/reinit/area reload and a nonexplosive generic destructible;
+   review the T204 optional paths separately. Revisit affected minimap danger
+   icons, hit scripts, placed-body sounds and prop visuals.
+6. Run **targeted** throwable/flare/mine/grenade/molotov/fire/explosive-zombie,
+   corpse/decay and prop cases, at most `-j 2`; no full suite was requested for
+   this handoff. Add explicit barrel/tank cases. Audit actual differing case
+   names before merging; no baselines were regenerated or pre-approved here.
+
+**Expected differences, not measured:** previously inert Gen props now take
+hits, leak, explode, damage/ignite nearby actors and props, notify their danger
+icons, and disappear after their authored actions. Levels containing Gen
+instances now execute their Entity reset/init/start and destruction triggers.
+Burn/decay differences from the preceding two commits remain as listed in
+§§8–9. No claim is made that unrelated outputs are identical without checks.

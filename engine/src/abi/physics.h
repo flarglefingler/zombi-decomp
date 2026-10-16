@@ -193,6 +193,8 @@ public:
     virtual void zd_PositionGet(core::Vec3* out) const = 0;
     // vt+0x5C (0x725FB0): local centre of mass through the body's world matrix.
     virtual void zd_WorldCenterOfMassGet(core::Vec3* out) const = 0;
+    // vt+0x58 (0x725AB0): local centre of mass, zero on a static body.
+    virtual void zd_LocalCenterOfMassGet(core::Vec3* out) const = 0;
     // vt+0x7C: the body's world matrix (rows X, Y, Z, T; the zombie's lying pick reads its body 5's
     // rows, 0x10276320)
     virtual void zd_MatrixGet(core::Mat4* out) const = 0;

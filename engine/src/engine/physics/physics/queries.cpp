@@ -166,6 +166,10 @@ struct Queries::Body final : zd_Body {
         const core::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
         *out = {w.m[12], w.m[13], w.m[14]};
     }
+    void zd_LocalCenterOfMassGet(core::Vec3* out) const override {
+        // [I] T204/T37: legacy no-MOTION wrapper uses the stored local COM.
+        *out = zd_StaticIs() ? core::Vec3{} : modifier->file().bodies[index].localCenterOfMass;
+    }
     void zd_WorldCenterOfMassGet(core::Vec3* out) const override { zd_PositionGet(out); }  // existing no-MOTION T37
     // [I] A bone-linked body's frame is its bone's (the .mtn's bodies' own frames aren't read), the
     // others' the object's
