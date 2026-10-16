@@ -1,4 +1,5 @@
 #include "rabbids/player/player_manager.h"
+#include "rabbids/gpe/minimap/sonar_actor.h"
 
 #include "core/log.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
@@ -137,6 +138,7 @@ PlayerManager::~PlayerManager() {
     // [I] Its actor no longer tells it of its destruction (the worlds' swap can leave two managers,
     // docs/deviations.md T220)
     if (actor_) actor_->setManager(nullptr);
+    for (zd_SonarActor* a : sonarActors_) a->listedIn = nullptr;
 }
 
 void PlayerManager::zd_Init() {

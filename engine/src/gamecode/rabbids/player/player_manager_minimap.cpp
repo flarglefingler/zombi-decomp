@@ -72,14 +72,19 @@ void PlayerManager::minimapAreaTextRemove(zd_OBJ* object) {
     }
 }
 
-void PlayerManager::sonarActorAdd(zd_SonarActor* actor) {
+bool PlayerManager::sonarActorAdd(zd_SonarActor* actor) {
     // 0x101F0F60: an entry whose object resolves and is the same as the new one's: not added
-    if (!actor) return;
+    if (!actor) return false;
     zd_OBJ* o = resolve(actor->object);
     for (const zd_SonarActor* a : sonarActors_)
-        if (zd_OBJ* ao = resolve(a->object); ao && ao == o) return;
+        if (zd_OBJ* ao = resolve(a->object); ao && ao == o) return false;
     sonarActors_.push_back(actor);
     zd_MinimapLog(5, o, 3, 1);  // (tools)
+    return true;
+}
+
+void PlayerManager::zd_SonarActorForget(const zd_SonarActor* actor) {
+    std::erase(sonarActors_, actor);
 }
 
 void PlayerManager::sonarActorRemove(const zd_SonarActor* actor) {
@@ -89,6 +94,7 @@ void PlayerManager::sonarActorRemove(const zd_SonarActor* actor) {
     for (auto it = sonarActors_.begin(); it != sonarActors_.end(); ++it) {
         zd_OBJ* ao = resolve((*it)->object);
         if (ao && ao == o) {
+            if (*it == actor) actor->listedIn = nullptr;
             sonarActors_.erase(it);
             zd_MinimapLog(5, o, 3, 0);  // (tools)
             return;
@@ -255,12 +261,12 @@ u32 PlayerManager::minimapFloorShow(i32 floor, bool blink) {
         }
     shownGhosts_.clear();
     for (const zd_MinimapFloor& f : floors_) {
-        if (f.floor != floor || !f.instance || !f.instance->visible()) continue;
+        // ([I] a floor whose ghost's object is gone is skipped: its instance went with it)
+        zd_OBJ* o = resolve(f.ghost);
+        if (f.floor != floor || !o || !f.instance || !f.instance->visible()) continue;
         shownGhosts_.push_back(f.ghost);
-        if (zd_OBJ* o = resolve(f.ghost)) {
-            o->zd_ControlRenderSet(true);
-            zd_MinimapLog(4, o, 1);  // (tools)
-        }
+        o->zd_ControlRenderSet(true);
+        zd_MinimapLog(4, o, 1);  // (tools)
     }
     if (blink) {
         revealTime_ = 0;
@@ -285,7 +291,8 @@ void PlayerManager::minimapUpdate(f32 dt) {
         if (index < floors_.size()) {
             const zd_MinimapFloor& f = floors_[index];
             zd_OBJ* ghost = resolve(f.ghost);
-            if (resolve(currentGhost_) != ghost) {
+            // ([I] a floor whose ghost's object is gone: its instance went with it, nothing read)
+            if (ghost && resolve(currentGhost_) != ghost) {
                 const bool otherFloor = minimapFloor_ != f.floor;
                 currentGhost_ = f.ghost;  // 0x1001DD40
                 minimapFloorIndex_ = index;

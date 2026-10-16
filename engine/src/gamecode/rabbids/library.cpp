@@ -54,6 +54,7 @@
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/drc/app_mashing.h"
 #include "rabbids/drc/app_slider.h"
 #include "rabbids/gpe/pickable_object.h"
@@ -253,6 +254,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<APPQuestItems>();             // 0x10212300
     registerClass<APPMacroMap>();               // 0x10218430
     APPMacroMap::methodsRegister();
+    registerClass<MiniMap>();                   // 0x101EE9D0
+    MiniMap::methodsRegister();
     registerClass<AppSlider>();                 // 0x10206200
     registerClass<APPMashing>();                // 0x102303B0
     registerClass<Universe>();                  // 0x1018F890

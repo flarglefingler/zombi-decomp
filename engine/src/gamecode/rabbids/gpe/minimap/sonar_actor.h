@@ -13,6 +13,8 @@
 // docs/gameplay/minimap.md 4.
 namespace rabbids {
 
+class PlayerManager;
+
 struct zd_SonarActor {
     zd_OBJRef* object = nullptr;  // +0x00: what it marks (a reference)
     // +0x04: detectable now (the owner's update: the zombie's while alive and its puppet not in
@@ -22,6 +24,17 @@ struct zd_SonarActor {
     i32 cycle = 0;                // +0x14: the sonar cycle (the minimap's +0x1EC) that last found it
     bool registered = false;      // +0x18: in the players list's
     bool ownerFlag = false;       // +0x20 (the owner's): found without a sonar running
+    // [I] The players list it was put on: an entry that goes while still listed (its object no longer
+    // resolving when it's taken out by object, 0x101F1150, or another players list being the one at
+    // hand) leaves it by its address, where the DLL's list keeps a stale address (docs/deviations.md T220)
+    mutable PlayerManager* listedIn = nullptr;
+
+    zd_SonarActor() = default;
+    zd_SonarActor(const zd_SonarActor& o)
+        : object(o.object), detectable(o.detectable), position(o.position), cycle(o.cycle), registered(o.registered),
+          ownerFlag(o.ownerFlag) {}
+    zd_SonarActor& operator=(const zd_SonarActor&) = delete;
+    ~zd_SonarActor();
 
     // 0x101F10D0: the reference to `owner` taken, then (with the players list) added to it unless
     // it's there already (0x101F0F60: an entry of the same object), registered

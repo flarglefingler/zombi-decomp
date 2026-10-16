@@ -1152,6 +1152,14 @@ int main(int argc, char** argv) {
                         return core::format("minimap %s %s the %s", name.c_str(), e.c ? "on" : "off",
                                             e.b >= 0 && e.b < 4 ? lists[e.b] : "?");
                     case 6: return core::format("minimap marker %s kind 0x%X %s", name.c_str(), e.b, e.c ? "on" : "off");
+                    case 7: return core::format("minimap sonar %s (cycle %d)", e.c ? "start" : "end", e.b);
+                    case 8: return core::format("minimap sonar dot %s frame 0x%X", name.c_str(), e.b);
+                    case 9: return core::format("minimap sonar sound %d", e.b);
+                    case 11:
+                        return e.c < 0 ? core::format("minimap floors' indicator reset (%d IDs)", e.b)
+                                       : core::format("minimap floors' indicator: %d IDs, the player's rank %d", e.b, e.c);
+                    case 12: return core::format("minimap exit %d: %s", e.b, name.c_str());
+                    case 13: return core::format("minimap %s", e.b ? "visible" : "hidden");
                     default: return "";
                 }
             }

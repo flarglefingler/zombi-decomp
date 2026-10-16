@@ -6,6 +6,7 @@
 #include "abi/physics.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
@@ -23,13 +24,14 @@ namespace {
 
 constexpr u32 kSpine1 = 0x8F39FA4E;
 
-// 0x101D5BD0: a tag's frame
-i32 tagFrame(zd_OBJ* object, const ScannerPickable* p) {
+// 0x101D5BD0: a tag's frame (`minimap` the scanner's cached application, +0x2A0)
+i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
     if (!object) return 2;
     i32 frame = 1;
     if (!p) return frame;
     const i32 t = p->type();
-    if (t == ScannerPickable::kMiniMapObjective) return 0x15;  // ([I] the minimap's 0x101EBAA0: 0x16)
+    // A minimap objective's: 0x16 off the minimap's floor (0x101EBAA0(object, 0)), else 0x15
+    if (t == ScannerPickable::kMiniMapObjective) return minimap && !minimap->shownOnFloor(object, 0) ? 0x16 : 0x15;
     if (p->scanKnown()) {
         if (APPAim::blockerType(t)) return t == ScannerPickable::kDoor ? 0x12 : 0xA;
         if (t == 0x21) return 0xC;
@@ -181,7 +183,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     // virucide isn't mirrored)
     // Its tag on the HUD (player 4): scanTag_<n>, made with AddScanTagEvent when there are too few,
     // shown at full alpha and scale, at the point, with its frame (0x101D5BD0)
-    const i32 frame = tagFrame(obj, p);
+    const i32 frame = tagFrame(minimap_, obj, p);
     tagsUsed_++;
     if (tags_.size() < tagsUsed_) {
         const std::string name = "scanTag_" + std::to_string(tags_.size());

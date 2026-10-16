@@ -3,6 +3,7 @@
 #include "abi/io.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/entity/entity.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/hud/hud_element.h"
@@ -317,7 +318,9 @@ void APPAim::scanUpdate(f32 dt) {
             sounds_.play(oneShots_, 2, object, 0, false, kNoFlags, -1, -1, 0);
         inCircle_ = inCircle;  // +0x550
     }
-    // (LAB_101DCBCC: the minimap's application cached, +0x2A0: [I] not mirrored)
+    // LAB_101DCBCC: the minimap's application cached (+0x2A0) once the DRC manager has one
+    if (!minimap_ && manager_)
+        if (DRCApplication* a = manager_->applicationAt(DRCManager::kMiniMap)) minimap_ = static_cast<MiniMap*>(a);
     // The scan's loop (item 10 into +0x53C) while scanning
     if (!scanningSound_) {
         if (scanPlaying_) {

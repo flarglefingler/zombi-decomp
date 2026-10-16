@@ -415,6 +415,7 @@ public:
     struct zd_MinimapEntry {
         zd_OBJRef* object = nullptr;
         T* instance = nullptr;
+        f32 time = 0;  // (the objectives' third word, +8: the minimap's new icon's time, 0x101E9F10)
     };
     // A floor of the minimap (+0x116C, 0x14 bytes): a rabbids::NavGeometryGhost's
     struct zd_MinimapFloor {
@@ -429,6 +430,10 @@ public:
     void minimapObjectiveAdd(zd_OBJ* object, MiniMap_Objective* objective);
     void minimapObjectiveRemove(zd_OBJ* object);
     const std::vector<zd_MinimapEntry<MiniMap_Objective>>& minimapObjectives() const { return objectives_; }
+    // The minimap's new objective icon's time counted (its entry's +8, 0x101E9F10)
+    void minimapObjectiveTimeAdd(u32 index, f32 dt) {
+        if (index < objectives_.size()) objectives_[index].time += dt;
+    }
     // 0x101F09F0 / 0x101F0AD0: a danger (+0x1134, data +0x1138)
     void minimapDangerAdd(zd_OBJ* object, MiniMap_Danger* danger);
     void minimapDangerRemove(zd_OBJ* object);
@@ -439,8 +444,10 @@ public:
     const std::vector<zd_MinimapEntry<MiniMap_AreaText>>& minimapAreaTexts() const { return areaTexts_; }
     // 0x101F0F60 / 0x101F1150: a sonar entry (+0x1154, data +0x1158) unless one of the same object
     // is there; out of it, the first of the same object
-    void sonarActorAdd(zd_SonarActor* actor);
+    bool sonarActorAdd(zd_SonarActor* actor);
     void sonarActorRemove(const zd_SonarActor* actor);
+    // [I] An entry that goes while listed taken out by its address (zd_SonarActor::listedIn)
+    void zd_SonarActorForget(const zd_SonarActor* actor);
     const std::vector<zd_SonarActor*>& sonarActors() const { return sonarActors_; }
     // 0x102DC3B0: a ghost's floor (+0x1168, data +0x116C), unless one of its floor and hub is there
     // (0x102DACF0), before the first of a higher floor; the floors changed (+0x1194), at the AI

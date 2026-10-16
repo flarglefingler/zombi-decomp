@@ -5,11 +5,15 @@
 
 namespace rabbids {
 
+zd_SonarActor::~zd_SonarActor() {
+    if (listedIn) listedIn->zd_SonarActorForget(this);
+}
+
 void zd_SonarActor::registerAs(zd_OBJ* owner) {
     // 0x101F10D0
     object = owner ? g_AIFunctionTable->OBJ_ObjRefGet(owner) : nullptr;
     if (PlayerManager* pm = PlayerManager::instance()) {
-        pm->sonarActorAdd(this);  // 0x101F0F60
+        if (pm->sonarActorAdd(this)) listedIn = pm;  // 0x101F0F60
         registered = true;
     }
 }

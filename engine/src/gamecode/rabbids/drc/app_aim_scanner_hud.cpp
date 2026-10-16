@@ -5,6 +5,7 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
@@ -549,7 +550,8 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
         default: break;  // (0x4C: the macro map's 0x102141B0: [I] 0)
     }
     // 0x101D5F30
-    if (type == ScannerPickable::kMiniMapObjective) return 0x1A;  // ([I] the minimap's 0x101EBAA0: 0x1B)
+    // A minimap objective's: 0x1B off the minimap's floor (0x101EBAA0(its object, 0)), else 0x1A
+    if (type == ScannerPickable::kMiniMapObjective) return minimap_ && !minimap_->shownOnFloor(t.object(), 0) ? 0x1B : 0x1A;
     if (blockerType(type)) return type == ScannerPickable::kDoor ? 0x17 : 0xB;
     if (APPAim::itemType(type)) return 0xC;
     if (type == 0x21) return 0xF;

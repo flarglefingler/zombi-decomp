@@ -556,6 +556,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/hud_bag_item.cpp
   src/gamecode/rabbids/hud/hud_drc.cpp
   src/gamecode/rabbids/hud/hud_drc_scanner.cpp
+  src/gamecode/rabbids/hud/hud_drc_minimap.cpp
   src/gamecode/rabbids/hud/hud_element.cpp
   src/gamecode/rabbids/hud/hud_crosshair.cpp
   src/gamecode/rabbids/hud/hud_hit_screen.cpp
@@ -565,6 +566,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/game_manager.cpp
   src/gamecode/rabbids/managers/game_manager_scanner.cpp
   src/gamecode/rabbids/managers/game_manager_markers.cpp
+  src/gamecode/rabbids/managers/drc_manager_jamming.cpp
   src/gamecode/rabbids/managers/game_manager_weapons.cpp
   src/gamecode/rabbids/flow/universe.cpp
   src/gamecode/rabbids/flow/game_flow.cpp
@@ -611,6 +613,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec_inventory.cpp
   src/gamecode/rabbids/scripts/trigger_exec_player.cpp
   src/gamecode/rabbids/scripts/trigger_exec_scanner.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_minimap.cpp
   src/gamecode/rabbids/scripts/trigger_test_missions.cpp
   src/gamecode/rabbids/scripts/trigger_test_inventory.cpp
   src/gamecode/rabbids/missions/mission.cpp
@@ -784,10 +787,18 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_mashing.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/drc/app_macro_map.cpp
+  src/gamecode/rabbids/drc/minimap/minimap.cpp
+  src/gamecode/rabbids/drc/minimap/minimap_camera.cpp
+  src/gamecode/rabbids/drc/minimap/minimap_dangers.cpp
+  src/gamecode/rabbids/drc/minimap/minimap_exits.cpp
+  src/gamecode/rabbids/drc/minimap/minimap_floors.cpp
+  src/gamecode/rabbids/drc/minimap/minimap_icons.cpp
+  src/gamecode/rabbids/drc/minimap/minimap_markers.cpp
+  src/gamecode/rabbids/drc/minimap/minimap_sonar.cpp
+  src/gamecode/rabbids/drc/minimap/minimap_trust.cpp
   src/gamecode/rabbids/drc/app_macro_map_methods.cpp
   src/gamecode/rabbids/managers/drc_manager.cpp
   src/gamecode/rabbids/managers/drc_manager_methods.cpp
-  src/gamecode/rabbids/managers/drc_manager_minimap.cpp
   src/gamecode/rabbids/managers/drc_manager_scanner.cpp
   src/gamecode/rabbids/gpe/cctv_office.cpp
   src/gamecode/rabbids/gpe/scanner/scanner_pickable.cpp

@@ -32,7 +32,9 @@ reflx::zd_Method g_methods[] = {
     {"Exec_ResetMission", 0, 0, &exec::resetMission},                          // 0x1001BB20
     {"Exec_ValidateMissionInSilence", 0, 0, &exec::validateMissionInSilence},  // 0x1001BF10
     {"Exec_ValidateMissionObjectiveInSilence", 0, 0, &exec::validateMissionObjectiveInSilence},  // 0x1001BF70
+    {"Exec_MiniMap_NavGeoGhost_VisibleSet", 0, 0, &exec::miniMapNavGeoGhostVisibleSet},  // 0x1001B970
     {"Exec_MiniMap_Objective_Set_Floor_ID", 0, 0, &exec::miniMapObjectiveSetFloorId},  // 0x1001B9A0
+    {"Exec_MiniMap_VisibilitySet", 0, 0, &exec::miniMapVisibilitySet},                  // 0x1001B9D0
     {"ExecDRCUpgrade", 0, 0, &exec::drcUpgrade},                               // 0x1001B190
     {"Exec_ResetScanState", 0, 0, &exec::resetScanState},                      // 0x1001BB80
     {"Exec_ForcePlayerDyn", 0, 0, &exec::forcePlayerDyn},                      // 0x1001B6D0

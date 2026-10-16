@@ -605,6 +605,12 @@ TEXTS=(
   # and off as theirs aren't active, its four floors, its area texts; the player's floor -1 and its plan
   # rendered; M01's first objective listed as it's activated
   "minimap_lists|zd_player --wog M01M02_SafeHouseRoomSASS --input 400~. --every 6000 --minimap"
+  # the minimap's manual sonar (minimap.md 4.4): the pad at level 2, T after the 3 s cycle: the sonar's
+  # start, the zombie's dot and its sound, its end
+  "minimap_sonar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --input 200~.;2~t;200~. --every 6000 --minimap"
+  # the scanner's mark on the minimap (minimap.md 5): the virucide's carrier analysed at level 3 is marked;
+  # the automatic sonar from level 3 (4.4)
+  "minimap_markers|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;150~. --every 6000 --minimap"
   "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)
