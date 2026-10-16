@@ -1,5 +1,7 @@
 #pragma once
 
+#include <bit>
+
 #include "core/types.h"
 
 // The engine's shared random numbers (MTH): a 17-bit generator and a table of 2,048 floats
@@ -32,8 +34,28 @@ struct RandomTable {
     f32 next() { return values[cursor++ & 0x7FF]; }
 };
 
+// The four-lane 16-bit generator (state DAT_00D91CB0, 0x2A, 0x77, 0x841, 0xFFFF in .data; its
+// constants DAT_00D91CA0: the scale 1 / 65535, the multiplier 0xF1, the increment 0x7CD and the
+// mask 0xFFFF, splatted): each lane s = (s * 0xF1 + 0x7CD) & 0xFFFF (pmullw, paddd, pand). The
+// readers turn a lane into a float and multiply it by their range already scaled by scale()
+// (cvtdq2ps, then mulps by range * scale). Its readers are the particles' spawn (0x4E60A0, two
+// steps per particle) and the shape sprite generator (0xC16A30, two per sprite); nothing
+// reseeds it.
+struct Rand16x4 {
+    static constexpr u32 kScaleBits = 0x37800080u;  // DAT_00D91CA0's first lane, 1 / 65535
+    u32 state[4] = {0x2A, 0x77, 0x841, 0xFFFF};
+    // One step of every lane, the new lanes in `state`
+    void step() {
+        for (u32& s : state) s = ((s * 0xF1u) + 0x7CDu) & 0xFFFFu;
+    }
+    static f32 scale() { return std::bit_cast<f32>(kScaleBits); }
+};
+
 // The engine's one table, filled on first use.
 RandomTable& randomTable();
+
+// The engine's one four-lane generator.
+Rand16x4& rand16x4();
 
 // The engine's one generator. The table is filled from it first, as at the original's start, so
 // the first draw a caller gets is the 2,049th from the initial state.
