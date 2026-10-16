@@ -680,6 +680,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/bunny_actor_damage.cpp
   src/gamecode/rabbids/weapons/attack_type.cpp
   src/gamecode/rabbids/weapons/weapon_entity.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_trap.cpp
   src/gamecode/rabbids/weapons/weapon_entity_disposable.cpp
   src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand.cpp
   src/gamecode/rabbids/weapons/weapon_entity_hand_to_hand_sweeps.cpp
@@ -851,6 +852,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/viewport_manager_layout.cpp
   src/gamecode/rabbids/managers/viewport_manager_display.cpp
   src/gamecode/rabbids/gpe/pickable_object.cpp
+  src/gamecode/rabbids/gpe/trap.cpp
+  src/gamecode/rabbids/gpe/mine_trap.cpp
   src/gamecode/rabbids/gpe/interactive_bed.cpp
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback.cpp
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_parts.cpp

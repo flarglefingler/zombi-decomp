@@ -1,3 +1,4 @@
+#include "rabbids/gpe/mine_trap.h"
 // Tools only, not in the original DLL: the zd_rabbids_ToolsGet export (abi/tools.h), which
 // zd_player and zd_viewer use to stand in for the game flow and to show the gamecode's state.
 
@@ -75,6 +76,12 @@ zd_WaterState waterState(const Puppet& p) {
 
 class Tools final : public zd_RabbidsTools {
 public:
+    bool zd_MineGet(zd_OBJ* object, zd_MineState* out) override {
+        auto* mine = instanceOf<AI_MineTrap>(object);
+        if (!mine || !out) return false;
+        *out = {mine->trapState(), mine->playerSafe(), mine->pickupEnabled(), mine->fuse()};
+        return true;
+    }
     void zd_PlayerStartSet(const core::Mat4* start) override {
         if (PlayerManager* m = PlayerManager::instance()) m->zd_StartOverrideSet(start);
     }

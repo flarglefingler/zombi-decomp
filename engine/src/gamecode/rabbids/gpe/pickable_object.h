@@ -26,7 +26,7 @@
 // reward variants (Ubisoft's services), the versus modes' use.
 namespace rabbids {
 
-class PickableObject final : public Entity {
+class PickableObject : public Entity {
 public:
     static constexpr const char* kClassName = "rabbids::PickableObject";
 
@@ -70,21 +70,24 @@ public:
     bool shown33() const { return shown33_; }  // +0x621
 
 protected:
+    PickableObject(const reflx::View& values, const char* className);
+    InteractiveCallback& pickupCallback() { return *callback_; }
+    bool savedPickup() const { return save_; }
+    // vt+0xE4 (0x10169BB0): update the callback's base/enabled state and highlight.
+    // AI_MineTrap overrides this (0x10166D30) to offer only an unarmed pickup.
+    virtual void refresh();
+    // vt+0xEC (0x101698D0): callback activation; true when picked.
+    virtual bool use();
+    // vt+0xE8 (0x10169B50): disable/hide the callback and destroy the object.
+    virtual void destroy();
+
     // vt+0xC4 (0x100A09B0): 30
     i32 rank() const override { return 30; }
 
 private:
-    // vt+0xEC (0x101698D0): the use (the callback's activation, through 0x102F643D); true when picked
-    bool use();
     // 0x101697F0: the callback's begin delegate: with a user whose inventory has no room for the
     // item, m_TextFull for 1.5 s in place of the prompt and no use
     bool beginCheck(zd_Player* player);
-    // vt+0xE4 (0x10169BB0): the callback's base at the object's position, enabled (unless the
-    // pickup must be scanned and its rabbids::ScannerPickable isn't done), the highlight's group
-    // 0x34 on while the callback is offered
-    void refresh();
-    // vt+0xE8 (0x10169B50): the callback disabled and its prompt hidden, the object destroyed
-    void destroy();
     // 0x10169690: the flags off; the first visual's material animation instances (one per entry of
     // its .mat, MATANIM_CreateInstanceAnim) and their layers in groups 0x33 and 0x34
     void highlightFind();

@@ -341,6 +341,7 @@ public:
     int spawnerApply(const big::Library& library, const std::string& name);
     // zd_player --mission: a mission exec (abi/tools.h zd_MissionAct, a test switch)
     bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->zd_MissionAct(action, mission, objective); }
+    bool mine(zd_OBJ* object, zd_MineState* out) const { return tools_->zd_MineGet(object, out); }
     zd_WeatherInfo weather() const { return tools_->zd_WeatherGet(); }
     bool weatherSet(i32 target) { return tools_->zd_WeatherSet(target); }
     // The resources manager's lists and scanned areas (empty, false without the manager)
@@ -365,7 +366,7 @@ public:
     // MDF_ControlApplySet does (Exec_MdfActive: a test switch for a cinematic's stop exec,
     // docs/deviations.md 7); false without the object or the modifier
     bool mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on);
-    bool objectApply(const big::Library& library, const std::string& object, bool on);
+    bool objectApply(const big::Library& library, const std::string& object, bool on, bool initial = false);
     // zd_player --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
     int spawnerEvolved(const big::Library& library, const std::string& name);

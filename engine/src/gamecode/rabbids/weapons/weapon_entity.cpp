@@ -8,6 +8,7 @@
 #include "abi/physics.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/curves.h"
+#include "rabbids/gpe/trap.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/inventory/inventory.h"
@@ -538,10 +539,9 @@ void Weapon_Entity::shootingEnter(f32 dt) {
     }
     cartridgeEjected_ = false;
     cartridgeStopped_ = false;
-    // The paf records the press made (m_ComputePafOnShoot; types 0x12E / 0x12F's ray: [I] not
-    // mirrored): each one's paf (vt+0x10C: a fire-arm's bullet), the first that counts counts the
-    // shot
-    for (size_t i = 0; i < pafRecords_.size(); i++)
+    // 0x10055620: planted traps use the ground ray, other weapons dispatch the press's pafs.
+    if (weaponType_ == 0x12E || weaponType_ == 0x12F) trapPlace();
+    else for (size_t i = 0; i < pafRecords_.size(); i++)
         if (pafSend(pafRecords_[i]) && i == 0) shotCounted();
     if (computePafOnShoot_) {
         press_.records = pafRecords_;  // (tools)
@@ -606,7 +606,10 @@ void Weapon_Entity::shootingUpdate(f32 dt) {
 }
 
 void Weapon_Entity::shootingExit() {
-    // 0x10055F40: (the projectile object, +0x5A0's vt+0x134(0): the fire-arms') nothing here
+    // 0x10055F40: the planted object's AI_Trap, vt+0x134(0), then release the reference.
+    if (zd_OBJ* placed = placedTrap_ ? g_AIFunctionTable->SCR_ObjRefResolve(placedTrap_) : nullptr)
+        if (auto* trap = instanceOf<AI_Trap>(placed)) trap->activate();
+    placedTrap_ = nullptr;
 }
 
 void Weapon_Entity::shotCounted() {

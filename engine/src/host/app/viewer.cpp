@@ -443,7 +443,7 @@ bool startSession(Play& play, const render::Camera& camera) {
         for (const std::string& spec : play.objApply) {
             const size_t comma = spec.rfind(',');
             if (comma == std::string::npos || (spec.substr(comma + 1) != "0" && spec.substr(comma + 1) != "1") ||
-                !player.objectApply(*play.library, spec.substr(0, comma), spec[comma + 1] == '1'))
+                !player.objectApply(*play.library, spec.substr(0, comma), spec[comma + 1] == '1', true))
                 LOG_ERROR("--play-obj-apply %s: no such object or invalid switch", spec.c_str());
         }
         player.runToPlay(1.0f / 60.0f);

@@ -560,6 +560,12 @@ struct zd_SurvivorLook {
     i32 cineHeadId = 0;
 };
 
+struct zd_MineState {
+    i32 state = 0;
+    bool playerSafe = false, pickup = false;
+    f32 fuse = 0;
+};
+
 class zd_RabbidsTools {
 public:
     // A test switch (docs/deviations.md 7): the game flow's start (state 0x13, 0x1019D320) places
@@ -706,6 +712,8 @@ public:
     // The change uses WeatherManager's Exec_Light/Heavy/StopWeather bodies.
     virtual zd_WeatherInfo zd_WeatherGet() = 0;
     virtual bool zd_WeatherSet(i32 target) = 0;
+    // Tools only: inspect the mine state without changing its machine.
+    virtual bool zd_MineGet(zd_OBJ* object, zd_MineState* out) = 0;
     // The resources manager's lists (the lost weapons, then the local items), at most `max` into
     // `out`, and its scanned areas (at most `maxAreas` into `areas`, their count in `scanned`); how
     // many entries, -1 without the manager; whether it has dealt (+0xC8) in `dealt`, the macro map's

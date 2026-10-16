@@ -1023,17 +1023,15 @@ void Objects::worldFrameEnd() {
             // 0x632250: the run-time control flags from the file's again, as at the load: apply (8)
             // from 4, render (0x20) from 0x10, 0x40000 from 0x20000, 0x1000 and 0x4000000 cleared;
             // then 0x632BA0 / 0x632D10 (the applied and rendered bits, their modifiers told).
-            // [I, T130] Only for an object OBJ_DestroyRequest switched off (a level's or a kit's,
-            // not a copy): the host runs the objects' first updates before its first reinit, and
-            // restoring every object there turned the doors' and pickups' own choices back.
-            if (o->zd_destroyRequestedOff) {
-                o->zd_destroyRequestedOff = false;
-                u32 c = o->control;
-                c = (c & 0x20000u) ? (c | 0x40000u) : (c & ~0x40000u);
-                o->control = c & ~(0x1000u | 0x4000000u);
-                o->zd_ControlApplySet((c & 4u) != 0);
-                o->zd_ControlRenderSet((c & obj::kControlRenderInit) != 0);
-            }
+            // Restore every retained object's file control, before Entity::zd_Init decides
+            // whether to enqueue its new spawn. EntityManager's reset (0x102A7B30) discards
+            // the old requests; preserving only those old requests left stale copy pointers.
+            o->zd_destroyRequestedOff = false;
+            u32 c = o->control;
+            c = (c & 0x20000u) ? (c | 0x40000u) : (c & ~0x40000u);
+            o->control = c & ~(0x1000u | 0x4000000u);
+            o->zd_ControlApplySet((c & 4u) != 0);
+            o->zd_ControlRenderSet((c & obj::kControlRenderInit) != 0);
             o->flags &= ~0x30C000u;
             // 0x632250 -> 0x62F470: every object back at its initial transform (zd_OBJ_GetInitTransform,
             // 0x633B70: the copy kept with control flag 0x80; without it the current matrix, nothing
@@ -1047,12 +1045,17 @@ void Objects::worldFrameEnd() {
             if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
         }
         pauseDeferred_ = unpauseDeferred_ = 0;
+        // 0x601B00 / 0x601E90: reinit walks the retained objects queued above. A reset
+        // may OBJ_Duplicate (AI_MineTrap, 0x10167BF0), which appends to objects_. Keep
+        // that walk stable; the new copies receive their own init when entering.
+        std::vector<obj::GameObject*> retained;
         for (const auto& o : objects_)
             if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) && !o->zd_appliedByOwner)
-                for (const auto& m : o->modifiers()) m->zd_Reinit();
-        for (const auto& o : objects_)
-            if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) && !o->zd_appliedByOwner)
-                for (const auto& m : o->modifiers()) m->zd_ReinitInit();
+                retained.push_back(o.get());
+        for (obj::GameObject* o : retained)
+            for (const auto& m : o->modifiers()) m->zd_Reinit();
+        for (obj::GameObject* o : retained)
+            for (const auto& m : o->modifiers()) m->zd_ReinitInit();
         for (const auto& m : worldModifiers_) m->zd_Reinit();
         for (const auto& m : worldModifiers_) m->zd_ReinitInit();
     }

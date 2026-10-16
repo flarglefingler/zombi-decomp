@@ -723,6 +723,9 @@ int PlayerSession::spawnerApply(const big::Library& library, const std::string& 
         if (!z.spawner) continue;
         obj::GameObject* o = obj::GameObject::from(z.spawner);
         if (library.nameOf(o->key()).find(name) == std::string::npos) continue;
+        // Startup fixture, like spawnerPlace's initial matrix: a level-authored active
+        // spawner must remain active through 0x632250's file-control restoration.
+        o->control |= 4u | obj::kControlRenderInit;
         o->zd_ControlApplySet(true);
         o->zd_ControlRenderSet(true);
         applied++;
@@ -747,10 +750,12 @@ bool PlayerSession::mdfActive(const big::Library& library, const std::string& ob
     return true;
 }
 
-bool PlayerSession::objectApply(const big::Library& library, const std::string& object, bool on) {
+bool PlayerSession::objectApply(const big::Library& library, const std::string& object, bool on, bool initial) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
     obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
     if (!found) return false;
+    // --play-obj-apply is a startup fixture. Timed --obj-apply remains a runtime call.
+    if (initial) found->control = on ? found->control | 4u : found->control & ~4u;
     obj::OBJ_ControlApplySet(found, on);
     return true;
 }

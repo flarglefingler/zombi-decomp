@@ -52,17 +52,21 @@ zd_PickableValues pickableValues(zd_OBJ* model) {
         zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
         if (!m) break;
         const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
-        if (!c || std::string_view(c) != PickableObject::kClassName) continue;
+        // 0x100D9000 accepts PickableObject subclasses (the mine is AI_Trap's subclass).
+        if (!c || (std::string_view(c) != PickableObject::kClassName &&
+                   std::string_view(c) != "rabbids::AI_Trap" &&
+                   std::string_view(c) != "rabbids::AI_MineTrap")) continue;
         g_ai_EngineInterface->zd_ModelValuesRead(
             m,
             [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
                 auto& out = *static_cast<zd_PickableValues*>(context);
                 const reflx::Reflected r(*instance, defaults);
-                out.count = r.view().i32Field("m_Pickable_CapacityCount").value_or(0);
-                out.max = r.view().i32Field("m_Pickable_CapacityMax").value_or(0);
-                out.templateItem = r.view().keyField("m_TemplateItem_Reference").value_or(0);
-                out.healRatio = r.view().f32Field("m_Pickable_HealRatio").value_or(0.0f);
-                out.healProba = r.view().keyField("m_Pickable_HealProba").value_or(0);
+                const auto v = r.view().base(PickableObject::kClassName);
+                out.count = v.i32Field("m_Pickable_CapacityCount").value_or(0);
+                out.max = v.i32Field("m_Pickable_CapacityMax").value_or(0);
+                out.templateItem = v.keyField("m_TemplateItem_Reference").value_or(0);
+                out.healRatio = v.f32Field("m_Pickable_HealRatio").value_or(0.0f);
+                out.healProba = v.keyField("m_Pickable_HealProba").value_or(0);
                 out.read = true;
             },
             &v);

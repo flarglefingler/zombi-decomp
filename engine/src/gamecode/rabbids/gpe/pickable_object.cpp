@@ -33,7 +33,9 @@ const std::vector<PickableObject*>& PickableObject::zd_All() { return all(); }
 
 PickableObject::~PickableObject() { std::erase(all(), this); }
 
-PickableObject::PickableObject(const reflx::View& values) : Entity(values, kClassName) {
+PickableObject::PickableObject(const reflx::View& values) : PickableObject(values, kClassName) {}
+
+PickableObject::PickableObject(const reflx::View& values, const char* className) : Entity(values, className) {
     all().push_back(this);
     // 0x10168E60 with the reflected fields (0x1016A100). (m_Pickable_FireFrameItem, m_Pickable_Text,
     // the heal's ratio and probability and m_Pickable_Offset aren't read by
