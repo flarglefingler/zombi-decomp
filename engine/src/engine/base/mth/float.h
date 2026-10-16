@@ -1,11 +1,15 @@
 #pragma once
 
+#include <cmath>
+
 #include "core/types.h"
 
 // The MTH_Float* natives of the AI function table that aren't curves, and MTH_IntAbs
 // (abi/ai_function_table.h).
 namespace mth {
 
+// 743 (0xBCDAD0): |x| (the sign bit cleared)
+inline f32 MTH_FloatAbs(f32 x) { return std::fabs(x); }
 // 0x6503D0: 1 when |value| <= 0.0001 (the constant at 0xC94B14), else 0
 i64 MTH_FloatNullEpsilon(f32 value);
 // 778 (0x651360): the larger of the two (a signed 64-bit compare)

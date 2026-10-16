@@ -140,6 +140,7 @@ AIFunctionTable build() {
     t.MTH_FloatCurveMinXGet = mth::MTH_FloatCurveMinXGet;
     t.MTH_M44FromRotation = mth::MTH_M44FromRotation;
     t.MTH_VecBlendRotate = mth::MTH_VecBlendRotate;
+    t.MTH_FloatAbs = mth::MTH_FloatAbs;
     t.MTH_FloatNullEpsilon = mth::MTH_FloatNullEpsilon;
     t.MTH_FloatBlend = mth::MTH_FloatBlend;
     t.MTH_FloatMax = mth::MTH_FloatMax;
