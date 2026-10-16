@@ -25,6 +25,7 @@ void CharacterVFX::decayStart() {
     // only if burning is still active at this instant.
     if (decaying_ || !enabled_ || !puppet_) return;
     decaying_ = true;
+    hook("decay 0x10265D90");
     decayTemplate_ = normalDecay_;
     for (auto*& fx : hitFx_) Puppet::effectDestroy(fx);
     hitFx_.clear();
@@ -96,7 +97,7 @@ void CharacterVFX::decayAlign() {
     matrix.m[12] = position.x;
     matrix.m[13] = position.y;
     matrix.m[14] = position.z;
-    ai.OBJ_MatrixSetM44(fx, &matrix);
+    fx->zd_MatrixSetM44(&matrix);  // OBJ_MatrixSetM44 (1108), the object's vt+0x40
 }
 
 void CharacterVFX::decayUpdate() {
@@ -123,6 +124,7 @@ void CharacterVFX::decayStop() {
     stuckProjectiles_.clear();
     if (decaying_) {
         decaying_ = false;
+        hook("decay end 0x10266160");
         Puppet::effectDestroy(decayFx_);
         enabled_ = false;
     }

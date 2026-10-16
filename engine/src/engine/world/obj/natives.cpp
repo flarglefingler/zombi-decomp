@@ -59,6 +59,14 @@ void OBJ_HieResetFather(zd_OBJ* object) {
     if (object) GameObject::from(object)->zd_FatherSet(nullptr);
 }
 
+void OBJ_Rejoin(zd_OBJ* object, zd_OBJ* to) {
+    // 1123, 0x6D0C70: `to`'s transform brought up to date (0x62F340 with its flag 0x8000000), its
+    // translation (+0x80 of its block) given to zd_OBJ_SetPosition(.., 1, 1)
+    if (!object || !to) return;
+    const core::Vec3 position = GameObject::from(to)->zd_PosGet();
+    GameObject::from(object)->zd_PosSet(&position);
+}
+
 void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to) {
     // 1124, 0x6D0C20: `to`'s transform brought up to date (0x62F340 with its flag 0x8000000) and
     // set as the object's (0x62F880(block, 1, 1): a matrix change)

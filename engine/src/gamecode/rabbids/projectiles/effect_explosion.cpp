@@ -563,4 +563,17 @@ void Effect_Explosion::pafPass() {
     shakePending_ = false;
 }
 
+void Effect_Explosion::zd_StateGet(zd_ExplosionState* out) const {
+    out->state = machine_.leaf();
+    out->weaponType = weaponType_;
+    out->wait = wait_;
+    out->waitElapsed = waitElapsed_;
+    zd_OBJ* falling = falling_ ? g_AIFunctionTable->SCR_ObjRefResolve(falling_) : nullptr;
+    out->falling = falling != nullptr;
+    out->fallingPosition = falling ? falling->zd_PosGet() : core::Vec3{};
+    out->zoneSize = zoneCurrent_;
+    out->life = persistant_.current;
+    out->copies = i32(copies_.size());
+}
+
 }  // namespace rabbids

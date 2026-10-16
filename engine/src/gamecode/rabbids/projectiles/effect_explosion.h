@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "abi/tools.h"
 #include "rabbids/projectiles/effect_zone.h"
 #include "rabbids/sound/sound_kit_player.h"
 
@@ -28,6 +29,8 @@ public:
     void start() override;
     // vt+0x80 (0x10043320): event 8 queued (the end)
     void finish();
+    // Tools only (zd_player --explosions)
+    void zd_StateGet(zd_ExplosionState* out) const;
 
 private:
     // vt+0x4C (0x1003EDC0): the timers (0x100414F0), then the zone's tick

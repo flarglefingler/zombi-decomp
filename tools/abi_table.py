@@ -238,6 +238,7 @@ ENTRIES = [
     (1118, 'void', 'zd_OBJ* object, core::Vec3* out', "the transform's position (+0x80, the block brought up to date first)", '0x006d0510'),
     (1119, 'void', 'zd_OBJ* object, core::Vec3* out', "the initial transform's position (+0x80)", None),
     (1121, 'void', 'zd_OBJ* object, const core::Vec3* position', 'placed, not moved: the DYN sweeps from here next time', None),
+    (1123, 'void', 'zd_OBJ* object, zd_OBJ* to', "the object moved to `to`'s position (zd_OBJ_SetPosition(+0x80, 1, 1), `to`'s block brought up to date first)", None),
     (1124, 'void', 'zd_OBJ* object, zd_OBJ* to', "the object takes `to`'s transform (0x62F880 with its block)", None),
     (1125, 'i64', 'zd_OBJ* object', "mu8_ApplyAlwaysPrio (+0x25), the render rank", None),
     (1126, 'void', 'zd_OBJ* object, i64 rank', "mu8_ApplyAlwaysPrio (+0x25), the render rank", None),

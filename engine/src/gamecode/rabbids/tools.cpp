@@ -1,4 +1,6 @@
 #include "rabbids/gpe/mine_trap.h"
+#include "rabbids/gpe/destructible.h"
+#include "rabbids/projectiles/effect_explosion.h"
 // Tools only, not in the original DLL: the zd_rabbids_ToolsGet export (abi/tools.h), which
 // zd_player and zd_viewer use to stand in for the game flow and to show the gamecode's state.
 
@@ -80,6 +82,18 @@ public:
         auto* mine = instanceOf<AI_MineTrap>(object);
         if (!mine || !out) return false;
         *out = {mine->trapState(), mine->playerSafe(), mine->pickupEnabled(), mine->fuse()};
+        return true;
+    }
+    bool zd_DestructibleGet(zd_OBJ* object, zd_DestructibleState* out) override {
+        auto* d = instanceOf<GPE_Destructible_Gen>(object);
+        if (!d || !out) return false;
+        d->zd_StateGet(out);
+        return true;
+    }
+    bool zd_ExplosionGet(zd_OBJ* object, zd_ExplosionState* out) override {
+        auto* e = instanceOf<Effect_Explosion>(object);
+        if (!e || !out) return false;
+        e->zd_StateGet(out);
         return true;
     }
     void zd_PlayerStartSet(const core::Mat4* start) override {
@@ -394,6 +408,15 @@ public:
         }
         zd_PafSend(target, type, m->puppet()->sight(), damage, 20.0f, m->actor(), pos, weaponType, 0, 0, record,
                    nullptr);
+        return true;
+    }
+    bool zd_ObjectPafSend(zd_OBJ* object, u32 type, f32 damage, i32 weaponType) override {
+        const PlayerManager* m = PlayerManager::instance();
+        if (!object || !m || !m->actor() || !m->puppet()) return false;
+        zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
+        if (!target) return false;
+        zd_PafSend(target, type, m->puppet()->sight(), damage, 0.0f, m->actor(), object->zd_PosGet(), weaponType, 0, 0,
+                   zd_PafBodyPart{}, nullptr);
         return true;
     }
     bool zd_ZombieOmniscientSet(zd_OBJ* spawner) override {

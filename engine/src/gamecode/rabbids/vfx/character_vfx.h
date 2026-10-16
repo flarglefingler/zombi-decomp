@@ -134,9 +134,7 @@ public:
     // 0x10265D00 (a corpse's cheap test, the puppet's vt+0x158): no effect going on: +0x1B6,
     // +0x1B7, the decay (+0x1BE) and +0x356 clear, the objects +0x214, +0x21C and +0x220 gone. [I]
     // The electrified flag remains absent (T65); burning and its retained copies are checked.
-    bool quiet() const {
-        return !decaying_ && !burning_ && !burnFade_ && !burnBodyFx_ && !burnArmFx_[0] && !burnArmFx_[1];
-    }
+    bool quiet() const;
     // 0x10266D00: a bone in the cut set (+0x2CC)
     bool boneCut(u32 bone) const { return cut_.count(bone) != 0; }
     // 0x10266E60: a leg cut off (LeftLeg 0x060DF401 or RightLeg 0x863D09FC in the cut set): the

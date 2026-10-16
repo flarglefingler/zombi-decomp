@@ -267,7 +267,7 @@ int main(int argc, char** argv) {
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
-    bool motionRows = false, motionZombies = false, mineRows = false;
+    bool motionRows = false, motionZombies = false, mineRows = false, destructibleRows = false, explosionRows = false;
     std::string motionFilter;
     bool motionSupportRows = false;
     std::string motionSupportFilter;
@@ -290,6 +290,14 @@ int main(int argc, char** argv) {
         i32 weapon = -1, part = -1, count = 0;
     };
     std::vector<ZPaf> zpafs;
+    // --opaf NAME,type,damage,weaponType,start: a paf to the first live object of that name (or key)
+    struct OPaf {
+        std::string name;
+        u32 type = 0;
+        f32 damage = 0, start = 0;
+        i32 weapon = -1;
+    };
+    std::vector<OPaf> opafs;
     std::string give;
     // --ray / --ray-eye: probe rays through the engine's physics::Interface after a frame (the
     // bullet's mask 0x50801 and 3 hits by default)
@@ -552,6 +560,10 @@ int main(int argc, char** argv) {
             if (i + 1 < argc && argv[i + 1][0] != '-') motionSupportFilter = argv[++i];
         } else if (a == "--mines") {
             mineRows = true;
+        } else if (a == "--destructibles") {
+            destructibleRows = true;
+        } else if (a == "--explosions") {
+            explosionRows = true;
         } else if (a == "--motion") {
             motionRows = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionFilter = argv[++i];
@@ -591,6 +603,19 @@ int main(int argc, char** argv) {
                 return 2;
             }
             zpafs.push_back(z);
+            melee = true;
+        } else if (a == "--opaf") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            OPaf o;
+            if (comma == std::string::npos ||
+                std::sscanf(v.c_str() + comma + 1, "%i,%f,%i,%f", reinterpret_cast<int*>(&o.type), &o.damage, &o.weapon,
+                            &o.start) != 4) {
+                std::fprintf(stderr, "--opaf needs NAME,type,damage,weaponType,start (e.g. PFB_GPE_GazTank.obj,0x101,77,1,2)\n");
+                return 2;
+            }
+            o.name = v.substr(0, comma);
+            opafs.push_back(o);
             melee = true;
         } else if (a == "--zplace") {
             const std::string v = value();
@@ -2634,6 +2659,35 @@ int main(int argc, char** argv) {
                                 m.state, m.playerSafe, m.pickup, m.fuse, pos.x, pos.y, pos.z);
                 }
             }
+            if (destructibleRows) {
+                // A generic destructible's health, machine and flags (docs/gameplay/throwables.md 10)
+                for (const auto& object : player.objects().all()) {
+                    auto* o = object.get();
+                    zd_DestructibleState d;
+                    if (o->destroyed || !player.destructible(o, &d)) continue;
+                    const auto pos = o->zd_PosGet();
+                    std::printf("%6u %7.3f destructible %s (%08X) apply %d hp %.3f/%.1f st %d paf %d depleted %d destroyed %d "
+                                "feedback %d first %d remove %d leak %.3f hit %.3f delay %.3f copies %d react %d at %.4f,%.4f,%.4f\n",
+                                frame, frame * dt, lib.nameOf(o->key()).c_str(), o->key(),
+                                int((o->control & obj::GameObject::kControlApplied) != 0), d.health, d.totalHealth, d.state,
+                                d.paffed, d.depleted, d.destroyed, d.feedback, d.firstHit, d.removeAfterAction, d.leakTimer,
+                                d.hitTimer, d.delay, d.copies, d.reactType, pos.x, pos.y, pos.z);
+                }
+            }
+            if (explosionRows) {
+                // An Effect_Explosion's machine, wait, falling fire and zone (docs/gameplay/throwables.md 8)
+                for (const auto& object : player.objects().all()) {
+                    auto* o = object.get();
+                    zd_ExplosionState e;
+                    if (o->destroyed || !player.explosion(o, &e)) continue;
+                    const auto pos = o->zd_PosGet();
+                    std::printf("%6u %7.3f explosion %s (%08X) st %d wt %d wait %.4f/%.4f falling %d %.4f,%.4f,%.4f zone %.4f "
+                                "life %.3f copies %d at %.4f,%.4f,%.4f\n",
+                                frame, frame * dt, lib.nameOf(o->key()).c_str(), o->key(), e.state, e.weaponType, e.waitElapsed,
+                                e.wait, e.falling, e.fallingPosition.x, e.fallingPosition.y, e.fallingPosition.z, e.zoneSize,
+                                e.life, e.copies, pos.x, pos.y, pos.z);
+                }
+            }
             if (motionRows) {
                 std::vector<const obj::GameObject*> puppets;
                 if (motionZombies)
@@ -2701,6 +2755,23 @@ int main(int argc, char** argv) {
                         std::printf("%6u %7.3f zpaf type 0x%X dmg %.1f wt %d part %d%s\n", frame, frame * dt, z.type,
                                     z.damage, z.weapon, z.part, sent ? "" : " (no zombie)");
                     }
+            // --opaf: one paf to the named object (its first live copy in the world's order)
+            for (const OPaf& op : opafs)
+                if (frame == u32(std::lround(op.start / dt))) {
+                    // (the name, or the object's key in hex)
+                    char* end = nullptr;
+                    const u32 key = u32(std::strtoul(op.name.c_str(), &end, 16));
+                    const bool byKey = end && !*end && op.name.size() == 8;
+                    zd_OBJ* target = nullptr;
+                    for (const auto& object : player.objects().all())
+                        if (!object->destroyed && (byKey ? object->key() == key : lib.nameOf(object->key()) == op.name)) {
+                            target = object.get();
+                            break;
+                        }
+                    const bool sent = target && player.objectPaf(target, op.type, op.damage, op.weapon);
+                    std::printf("%6u %7.3f opaf %s type 0x%X dmg %.1f wt %d%s\n", frame, frame * dt, op.name.c_str(), op.type,
+                                op.damage, op.weapon, sent ? "" : " (not sent)");
+                }
             // --zcmd: the commands, before the frame, to the filtered zombies' ragdoll (the puppet's
             // MTN of rank 1, its entity's vt+0x48: the engine's side, the gamecode's gate bypassed)
             for (const RagdollCommand& c : zcmds)

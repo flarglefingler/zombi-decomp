@@ -1,13 +1,23 @@
 #include "rabbids/vfx/character_vfx.h"
 
+#include "rabbids/interfaces.h"
 #include "rabbids/puppet/puppet.h"
 
 namespace rabbids {
+
+bool CharacterVFX::quiet() const {
+    // 0x10265D00: not burning (+0x1B6), electrified (+0x1B7: T65, never), decaying (+0x1BE) or
+    // fading (+0x356), and the burning body's (+0x214) and arms' (+0x21C, +0x220) copies gone
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    auto gone = [&](zd_OBJRef* ref) { return !ref || !ai.SCR_ObjRefResolve(ref); };
+    return !burning_ && !decaying_ && !burnFade_ && gone(burnBodyFx_) && gone(burnArmFx_[0]) && gone(burnArmFx_[1]);
+}
 
 void CharacterVFX::burnStart() {
     // 0x10265A60: Burning replaces putrefaction/electricity, once per ignition.
     if (burning_ || decaying_ || !enabled_ || !puppet_) return;
     burning_ = true;
+    hook("burn 0x10265A60");
     puppet_->channelSet(0xB, false, 0x7F);
     puppet_->channelSet(0xD, false, 0x7F);
     puppet_->channelSet(0xC, true, 0x7F);
@@ -20,6 +30,7 @@ void CharacterVFX::burnStop() {
     // 0x10265B20: release the emitters and start the 1.5 s transition to BlackBurnt.
     if (!burning_) return;
     burning_ = false;
+    hook("burn stop 0x10265B20");
     Puppet::effectDestroy(burnBodyFx_);
     Puppet::effectDestroy(burnLightFx_);
     burnFadeClock_ = 0;
@@ -54,6 +65,7 @@ void CharacterVFX::burnFadeUpdate(f32 dt) {
         puppet_->channelFloatSet(0x10, 0x10006, 1.0f - value);
     } else {
         burnFade_ = false;
+        hook("burn faded 0x1026AC20");
         puppet_->channelSet(0xC, false, 0x7F);
     }
 }

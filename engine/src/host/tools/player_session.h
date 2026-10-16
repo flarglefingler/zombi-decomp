@@ -329,6 +329,7 @@ public:
     void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
     // zd_player --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
+    bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType) { return tools_->zd_ObjectPafSend(object, type, damage, weaponType); }
     // zd_player --zplace, zd_viewer --play-zplace: the zombie spawners whose object's name contains
     // `name` moved to `pos`, facing `yawDeg` (degrees from +X, up Z), before they spawn: the
     // spawner reads its object's position and sight when it spawns (0x1023D390). A test switch
@@ -342,6 +343,8 @@ public:
     // zd_player --mission: a mission exec (abi/tools.h zd_MissionAct, a test switch)
     bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->zd_MissionAct(action, mission, objective); }
     bool mine(zd_OBJ* object, zd_MineState* out) const { return tools_->zd_MineGet(object, out); }
+    bool destructible(zd_OBJ* object, zd_DestructibleState* out) const { return tools_->zd_DestructibleGet(object, out); }
+    bool explosion(zd_OBJ* object, zd_ExplosionState* out) const { return tools_->zd_ExplosionGet(object, out); }
     zd_WeatherInfo weather() const { return tools_->zd_WeatherGet(); }
     bool weatherSet(i32 target) { return tools_->zd_WeatherSet(target); }
     // The resources manager's lists and scanned areas (empty, false without the manager)
