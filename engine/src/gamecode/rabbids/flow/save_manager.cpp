@@ -579,6 +579,8 @@ void SaveManager::playerApply() {
                 }
                 slot->weaponProgressionRestore(states);
                 slot->kills = state.u32Field("kills").value_or(0);
+                // +0x454: the profile's stats.deaths (+0xBC4)
+                slot->deaths = viewOf(profile_).structField("player").structField("stats").u32Field("deaths").value_or(0);
                 slot->playTime = state.f32Field("playTime").value_or(0);
                 slot->score = state.structField("score").u32Field("currentScore").value_or(0);
                 // 0x1019A420: the pad's level as saved, stored directly (not 0x1019A820, so the
@@ -800,6 +802,11 @@ u32 SaveManager::deathBestScore() const {
     return survivorMode_ ? viewOf(global_).u32Field("survivorHighScore").value_or(0)
                          : viewOf(profile_).structField("player").structField("stats")
                                .u32Field("highScore").value_or(0);
+}
+
+u32 SaveManager::profileHighScore() const {
+    if (!hasProfile_) return 0;
+    return viewOf(profile_).structField("player").structField("stats").u32Field("highScore").value_or(0);
 }
 
 u32 SaveManager::survivorIndex() const {

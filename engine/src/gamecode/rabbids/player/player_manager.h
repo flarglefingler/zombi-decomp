@@ -155,9 +155,12 @@ struct zd_Player {
     i32 drcLevel = 0;
     // 0x10199AC0 initialises these to zero; 0x100DB340 counts +0x448 while the
     // actor is alive, 0x1025FDE0 / 0x10255510 increment +0x450 on a credited
-    // kill, and 0x1019A8D0 writes +0x458 after a score award.
+    // kill, and 0x1019A8D0 writes +0x458 after a score award. The player state's restore
+    // (0x101BE380) gives +0x454 the profile's stats.deaths (the save manager's +0xBC4), which the
+    // identity card shows + 1 (0x1021D4E0)
     double playTime = 0.0;                   // +0x448
     u32 kills = 0;                           // +0x450
+    u32 deaths = 0;                          // +0x454
     u32 score = 0;                           // +0x458
     // 0x1019A820: the level set, the quest items' Prepper pad (0x208) given that count (0x10211820)
     // and the applications told (0x1019A390: [I] the quest items' 0x10210D90, the scanner's
@@ -408,6 +411,9 @@ public:
     // entry's text in Mng_Player's own text file 1 (TextGet on its object, +0x1C); else
     // m_cJobTab's string; else the entry's m_cJob
     std::string survivorJob(const reflx::View& dna) const;
+    // 0x102DA680: the DNA's sex, Mng_Player's own text file 1 entry 6 for a woman (CharacterIdInfos'
+    // m_IsWoman, the record's +0x18), else 5
+    std::string survivorSex(const reflx::View& dna) const;
     // 0x102DA4C0(entry's spawn tables, resolved spawn data, identity): the new survivor's
     // CharacterIdInfos: m_IsWoman from the template (1 and 3 a man, 2 and 4 a woman), then one
     // gamecode generator draw each (DAT_1035C010) for the first name (modulo its gendered table's

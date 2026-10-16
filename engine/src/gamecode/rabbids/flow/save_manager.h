@@ -162,6 +162,9 @@ public:
     reflx::View spawnData() const;
     reflx::View characterDna() const;
     u32 deathBestScore() const;
+    // The profile's player stats.highScore (the save manager's +0xBCC, the universe's +0xC70), which
+    // the identity card reads (0x1021D4E0)
+    u32 profileHighScore() const;
     void familySet(i32 f) { family_ = f; } // 0x101BE890
     i32 kind() const { return kind_; }
     i32 voice() const { return voice_; }

@@ -811,6 +811,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_slider.cpp
   src/gamecode/rabbids/drc/app_mashing.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
+  src/gamecode/rabbids/drc/app_character_id.cpp
   src/gamecode/rabbids/drc/notebook/app_notebook.cpp
   src/gamecode/rabbids/drc/notebook/app_notebook_screen.cpp
   src/gamecode/rabbids/drc/notebook/app_notebook_update.cpp

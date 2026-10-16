@@ -223,6 +223,12 @@ std::string PlayerManager::survivorJob(const reflx::View& dna) const {
     return entry.job;
 }
 
+std::string PlayerManager::survivorSex(const reflx::View& dna) const {
+    // 0x102DA680
+    const bool woman = dna.structField("idInfos").boolField("m_IsWoman").value_or(false);
+    return StringStruct::textOf(object, 1, woman ? 6 : 5, 0);  // 0x10006150 / 0x10010D10 on +0x1C
+}
+
 zd_OBJ* PlayerManager::zd_CinePlayer() const {
     // +0x1024 (m_KeyRebirthCinePlayerModel): the placed CinePj_Survivor.obj of _kit_PC_character
     return rebirthCinePlayerModel_ ? g_ai_EngineInterface->zd_LevelObjectGet(rebirthCinePlayerModel_) : nullptr;
