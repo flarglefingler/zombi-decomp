@@ -244,6 +244,9 @@ RENDERS=(
   "zombie_ragdoll_rest||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,6,1,1 --play-input 10~.;20~.~0,2;370~.;20~.~0,10;180~."
   "corpse_push_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -0.57,6.5,55.5,270 --play-input 150~.;72~W;12~.~0,20"
   "prop_cone_pushed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -0.50,6.2,55.5,270 --play-input 30~.;90~W;30~."
+  # A zombie killed in the front swamp's water: the floating zone's splash as its ragdoll's hips
+  # enter (3.55 s), at 3.9 s (docs/gameplay/water.md 2)
+  "water_corpse_splash|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontSwamptoFrontGates --play --play-start -126,-28,-5,270 --play-zplace Template(\$95D)_7,-124,-36,-7.6,90 --play-zpaf 0x100032,400,6,6,2,1,1 --play-input 235~. --play-camera -123.5,-31.5,-5.6,265,-25"
   # the hanged man with his rope on his neck (the rope's object and bottom bone follow the neck after
   # the physics, 0x100867A0), at 5 s: fully ragdolled since the 0x3E (3.08 s), his object follows
   # the hips with the gravity off (0x1027FB50's +0x282)
@@ -676,6 +679,11 @@ TEXTS=(
   "zombie_ragdoll_kill|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,400,6,6,9,1,1 --input 960~. --every 60 --melee --sound --motion zombie"
   "zombie_ragdoll_getup|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,9,0.55,4 --input 960~. --every 120 --melee --motion zombie"
   "player_corpse_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,6.5,55.5,270 --input 150~.;100~W;60~. --every 10 --motion Casual_Third_Z_M_Fat"
+  # The floating zones (docs/gameplay/water.md 2): the front swamp's props in the water at load
+  # (their buoyancy, the zone's ripples), and a zombie killed in 1.2 m of water (its ragdoll's
+  # entry, the splash's sound, the corpse floating up)
+  "water_prop_float|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 300~. --every 30 --motion Water"
+  "water_corpse_float|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 600~. --every 30 --motion Trader_Third --zplace Template(\$95D)_7,-124,-36,-7.6,90 --zpaf 0x100032,400,6,6,2,1,1 --sound"
   "motion_chain|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain --frames 300"
   "motion_chain_powered|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain powered --frames 150"
   # the level's props (MOTION package 6): at rest from the start, pushed by the player's zone

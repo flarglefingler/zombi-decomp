@@ -19,6 +19,31 @@ PhysicsEntity::~PhysicsEntity() {
 
 PhysicsWorld& PhysicsEntity::managerWorld() const { return Physics::instance()->world(worldIndex_); }
 
+void PhysicsEntity::enabledBox(core::Vec3 minMax[2]) const {
+    // 0x72DBB0: the first body enabled in the library (0x878B10) gives its box (vt+0x1C), each later
+    // one widens it (0x72E010: a min kept while the other's minus it isn't negative, a max kept
+    // while it minus the other's isn't)
+    bool first = true;
+    for (const auto& b : bodies_) {
+        if (!b->library().enabled()) continue;
+        core::Vec3 box[2];
+        b->zd_BoxGet(box);
+        if (first) {
+            minMax[0] = box[0];
+            minMax[1] = box[1];
+            first = false;
+            continue;
+        }
+        for (int i = 0; i < 3; i++) {
+            f32& lo = (&minMax[0].x)[i];
+            f32& hi = (&minMax[1].x)[i];
+            const f32 blo = (&box[0].x)[i], bhi = (&box[1].x)[i];
+            lo = 0.0f <= blo - lo ? lo : blo;
+            hi = 0.0f <= hi - bhi ? hi : bhi;
+        }
+    }
+}
+
 PhysicsBody& PhysicsEntity::addBody(std::unique_ptr<mot::Body> body) {
     mot::Body& b = *body;
     library_.addBody(b);  // 0x8E43B0
@@ -36,9 +61,10 @@ void PhysicsEntity::addToWorld() {
 }
 
 void PhysicsEntity::removeFromWorld() {
-    // 0x72E3F0: each body out of the lists (0x726490), the library's (0x877B30), then the lists
+    // 0x72E3F0: each body's 0x726490, out of the library's world (0x877B30), then the lists
+    // (0x72F9A0, each body's 0x726470)
     if (!inWorld()) return;
-    for (auto& b : bodies_) b->updateLists(true);
+    for (auto& b : bodies_) b->leaveWorld();
     library_.world()->removeEntity(library_);
     world_ = nullptr;
     updateLists();

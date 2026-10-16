@@ -112,9 +112,10 @@ void PhysicsWorld::preFrame_(f32 dt) {
 }
 
 void PhysicsWorld::preSubstep(f32 h) {
-    // 0x731140: buoyancy (0x79C6D0) for the bodies in a floating zone. [I] Not implemented: the
-    // floating zones are the props' package (docs/formats/motion.md 11)
-    (void)h;
+    // 0x731140: the buoyancy (0x79C6D0, motion/zone_floating.cpp) of each body in a floating zone
+    // (the list +0xAC, its count taken first)
+    const size_t n = buoyancy.size();
+    for (size_t i = 0; i < n && i < buoyancy.size(); i++) buoyancy[i]->applyBuoyancy(h);
 }
 
 void PhysicsWorld::substep_(f32 h) {
@@ -171,10 +172,13 @@ bool PhysicsWorld::pairDisabled(PhysicsBody& a, PhysicsBody& b) const {
 }
 
 void PhysicsWorld::postFrame_(f32 dt) {
-    // 0x730AE0, in this order. [I] The floating-zone exits (1, 0x79D6C0), the floating zones (8,
-    // 0x79D140) and the disabled pairs (12, 0x72A600) aren't run (docs/deviations.md T51 (8)).
+    // 0x730AE0, in this order. [I] The disabled pairs (12, 0x72A600) aren't run (docs/deviations.md
+    // T51 (8)).
+    // 1: the floating zones' exits (0x79D6C0, the list +0x9C)
+    size_t n = floating.size();
+    for (size_t i = 0; i < n && i < floating.size(); i++) floating[i]->floatingZoneExits();
     // 2: the overlap reports (0x799780)
-    size_t n = overlapReports.size();
+    n = overlapReports.size();
     for (size_t i = 0; i < n && i < overlapReports.size(); i++) overlapReports[i]->makeOverlapReports();
     // 3: the contact reports (0x7995B0)
     n = contactReports.size();
@@ -191,6 +195,9 @@ void PhysicsWorld::postFrame_(f32 dt) {
     // 7: the door zones (0x79ECB0)
     n = door.size();
     for (size_t i = 0; i < n && i < door.size(); i++) door[i]->updateDoorZone(dt);
+    // 8: the floating zones (0x79D140)
+    n = floating.size();
+    for (size_t i = 0; i < n && i < floating.size(); i++) floating[i]->updateFloatingZone();
     // 9: the write-back (+0x1C: each entity's MTN modifier, entity vt+4, 0x752260)
     n = postFrame.size();
     for (size_t i = 0; i < n && i < postFrame.size(); i++)
