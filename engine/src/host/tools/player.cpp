@@ -3,7 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
-//           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays]
+//           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--macro-map] [--shortcut id,frame]
 //           [--splashes]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
@@ -115,6 +115,12 @@
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
 // count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
 // before that frame (0 by default) as a script's Exec_InventoryAddItem does (abi/tools.h).
+// --macro-map prints the GamePad's macro map (application 24) whenever its state changes: travel,
+// quick view, travel chosen, the popup and its choice, the current place, the selection, the
+// destination, the levels' visited, sewer and shelter flags (a bit each), the shelter and the scroll
+// (docs/gameplay/flow/macro_map.md). --shortcut id,frame (any number)
+// discovers the game manager's shortcut of that m_ShortcutId before that frame, as a manhole's
+// unlock does (0x101B38D0): a test switch standing in for the save's shortcuts (docs/deviations.md 7).
 // --ray F,ox,oy,oz,dx,dy,dz[,mask,max] casts a probe ray through the engine's physics::Interface
 // after frame F (world 0, the player's first-person puppet ignored; the bullet's mask 0x50801 and
 // 3 hits by default) and prints its hits (distance, position, normal, object, body kind and part,
@@ -261,7 +267,7 @@ int main(int argc, char** argv) {
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
-    bool motionRows = false, motionZombies = false;
+    bool motionRows = false, motionZombies = false, mineRows = false;
     std::string motionFilter;
     bool motionSupportRows = false;
     std::string motionSupportFilter;
@@ -329,6 +335,8 @@ int main(int argc, char** argv) {
     };
     std::vector<ItemGive> itemGives;  // --give-item
     std::vector<ItemGive> drcLevels;  // --drc-level level,frame (the type the level)
+    std::vector<ItemGive> shortcuts;  // --shortcut id,frame (the type the shortcut's id)
+    bool macroMapLog = false;         // --macro-map
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
     u32 bootState = 0;     // the level state the boot loads (--wog's), the loader's current state
@@ -542,6 +550,8 @@ int main(int argc, char** argv) {
         } else if (a == "--motion-support") {
             motionSupportRows = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionSupportFilter = argv[++i];
+        } else if (a == "--mines") {
+            mineRows = true;
         } else if (a == "--motion") {
             motionRows = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionFilter = argv[++i];
@@ -662,6 +672,12 @@ int main(int argc, char** argv) {
             ItemGive g;
             std::sscanf(value().c_str(), "%d,%u", &g.type, &g.frame);
             drcLevels.push_back(g);
+        } else if (a == "--shortcut") {
+            ItemGive g;
+            std::sscanf(value().c_str(), "%d,%u", &g.type, &g.frame);
+            shortcuts.push_back(g);
+        } else if (a == "--macro-map") {
+            macroMapLog = true;
         } else if (a == "--give-item") {
             ItemGive g;
             std::sscanf(value().c_str(), "%d,%d,%u", &g.type, &g.count, &g.frame);
@@ -1378,6 +1394,22 @@ int main(int argc, char** argv) {
         if (line == drcLast) return;
         drcLast = line;
         std::printf("%6u %7.3f drc %s\n", frame, frame * dt, line.c_str());
+    };
+    // --macro-map: a line whenever the GamePad's macro map's state changes
+    std::string macroMapLast;
+    auto macroMapCheck = [&](u32 frame) {
+        if (!macroMapLog) return;
+        const zd_MacroMapInfo m = player.macroMap();
+        const std::string line =
+            !m.present ? std::string("none")
+                       : core::format("travel %d quick %d travelling %d popup %d choice %d | place %d sel %d dest %d | "
+                                      "visited %05X sewers %05X shelters %05X shelter %d | scroll %.1f %.1f",
+                                      int(m.travel), int(m.quickView), int(m.travelling), int(m.popup), m.popupChoice,
+                                      m.currentPlace, m.selection, m.destination, m.visited, m.sewers, m.shelters,
+                                      m.shelter, m.scrollX, m.scrollY);
+        if (line == macroMapLast) return;
+        macroMapLast = line;
+        std::printf("%6u %7.3f macro map %s\n", frame, frame * dt, line.c_str());
     };
     // --mouse: a line whenever the keyboard input's mouse hold (+0x428), the cursor's recentring
     // (0x10004500 this frame: the host's capture), the controller's touch and pointer, or the
@@ -2382,6 +2414,7 @@ int main(int argc, char** argv) {
         if (rows) printFlow(i32(frame));
         inventoryCheck(frame);
         drcCheck(frame);
+        macroMapCheck(frame);
         mouseCheck(frame);
         displaysCheck(frame);
         if (!omniscientFilter.empty())
@@ -2590,6 +2623,17 @@ int main(int argc, char** argv) {
                                     frame, frame * dt, lib.nameOf(p.objectKey).c_str(), p.objectKey,
                                     p.transform.at(0, 3), p.transform.at(1, 3), p.transform.at(2, 3),
                                     p.transform.at(0, 1), p.transform.at(1, 1), p.sectors.count);
+            if (mineRows) {
+                for (const auto& object : player.objects().all()) {
+                    auto* o = object.get();
+                    zd_MineState m;
+                    if (o->destroyed || !player.mine(o, &m)) continue;
+                    const auto pos = o->zd_PosGet();
+                    std::printf("%6u %7.3f mine %s (%08X) copy %d apply %d state %d safe %d pickup %d fuse %.3f at %.4f,%.4f,%.4f\n",
+                                frame, frame*dt, lib.nameOf(o->key()).c_str(), o->key(), o->duplicated, int((o->control & obj::GameObject::kControlApplied) != 0),
+                                m.state, m.playerSafe, m.pickup, m.fuse, pos.x, pos.y, pos.z);
+                }
+            }
             if (motionRows) {
                 std::vector<const obj::GameObject*> puppets;
                 if (motionZombies)
@@ -2681,6 +2725,12 @@ int main(int argc, char** argv) {
                 if (g.frame == frame) {
                     const bool ok = player.drcLevelSet(g.type);
                     std::printf("%6u %7.3f drc level %d%s\n", frame, frame * dt, g.type, ok ? "" : " refused");
+                }
+            // --shortcut: the shortcut discovered before its frame
+            for (const ItemGive& g : shortcuts)
+                if (g.frame == frame) {
+                    const bool ok = player.shortcutDiscover(g.type);
+                    std::printf("%6u %7.3f shortcut %d discovered%s\n", frame, frame * dt, g.type, ok ? "" : " refused");
                 }
             // --give-item: the items given before their frame
             for (const ItemGive& g : itemGives)

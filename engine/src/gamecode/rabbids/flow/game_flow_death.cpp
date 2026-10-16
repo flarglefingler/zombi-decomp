@@ -11,6 +11,7 @@
 #include "rabbids/hud/hud.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
@@ -65,11 +66,20 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         // zone's object. The zones' class is not mirrored yet, so keep the measured position [I].
         const core::Vec3 position = actor->object->zd_PosGet();
         inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
-        if (rule_ & 8) saves->lastZombieRecord(mapId_, position, infected);  // 0x101BFE90
-        // Rule bits 1, 4 and 5 also drive the GamePad app and map markers [I].
+        // The GamePad's macro map (0x102AAE70; bit 1's 0x102AABF0(0x18), the same application)
+        DRCManager* drc = DRCManager::instance();
+        APPMacroMap* map = drc ? drc->macroMap() : nullptr;
+        if (rule_ & 8) {
+            saves->lastZombieRecord(mapId_, position, infected);  // 0x101BFE90
+            if (map) map->zombiePlaceSet(false);                  // 0x10215980(0): the current place
+        } else if (rule_ & 0x10) {
+            // (0x101BDE40: [I] not mirrored)
+            if (map) map->zombiePlaceSet(true);  // 0x10215980(1): none
+        }
+        if ((rule_ & 2) && map) map->shelterSet(0);  // 0x10215A10(0): the Safe House
         // The quest items' application (0x102AAF70): the mission items lost at the death's position,
         // kept as a bag with rule bit 5 (0x10210D20)
-        if (const DRCManager* drc = DRCManager::instance())
+        if (drc)
             if (APPQuestItems* q = drc->questItems()) q->missionItemsLost(position, ((rule_ >> 5) & 1) != 0);
         // The resources dealt again, the CCTV log 4 s later for 2 s, after the rebirth's map
         // (0x102C3140(4, 2, 1) on the AI manager's +0x9C, unchecked in the DLL)

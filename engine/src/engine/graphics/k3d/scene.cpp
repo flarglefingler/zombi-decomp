@@ -281,9 +281,24 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     std::vector<Loaded> objects;
     std::unordered_map<u32, size_t> byKey;
     std::unordered_set<u32> queued;
+    // The kit's prefab groups first (wor::kitGroups: the Safe House chest; the kit loads at the boot,
+    // before any map), their members after each, at the kit world's: drawn, collided with, their
+    // MOTION and their gamecode instances the level's like any placed object's ([I] the kit's other
+    // objects stay templates the host doesn't place, docs/deviations.md T10, T179)
+    struct Walk {
+        u32 worldKey;
+        std::vector<u32> keys;
+    };
+    std::vector<Walk> walks;
+    for (const wor::KitGroup& g : wor::kitGroups(lib))
+        if (std::find(worldKeys.begin(), worldKeys.end(), g.worldKey) == worldKeys.end())
+            walks.push_back({g.worldKey, {g.objectKey}});
     for (const wor::World& world : worlds) {
         LOG_INFO("world %08X %s: %zu objects", world.key, lib.nameOf(world.key).c_str(), world.objectKeys.size());
-        std::vector<u32> queue(world.objectKeys.rbegin(), world.objectKeys.rend());
+        walks.push_back({world.key, world.objectKeys});
+    }
+    for (const Walk& walk : walks) {
+        std::vector<u32> queue(walk.keys.rbegin(), walk.keys.rend());
         while (!queue.empty()) {
             const u32 objectKey = queue.back();
             queue.pop_back();
@@ -309,7 +324,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     }
                 }
                 byKey[objectKey] = objects.size();
-                objects.push_back({objectKey, std::move(o), {}, false, -1, world.key});
+                objects.push_back({objectKey, std::move(o), {}, false, -1, walk.worldKey});
             } catch (const std::exception& e) {
                 scene.objectsFailed++;
                 LOG_WARN("object %08X (%s): %s", objectKey, lib.nameOf(objectKey).c_str(), e.what());

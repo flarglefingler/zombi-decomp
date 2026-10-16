@@ -6,6 +6,7 @@
 // carousel.
 #include <cstdio>
 
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/drc_application.h"
@@ -134,7 +135,11 @@ bool DRCManager::carouselShown() const {
     if (current_ == -1) return false;
     const AppInventory* inv = inventory();
     if (current_ == kInventory) return inv && !inv->looting() && inv->dragged() == -1;
-    if (current_ == kMacroMap) return true;  // (its +0x8B4 / +0x8B5: [I] T89, the screen's: clear)
+    if (current_ == kMacroMap) {
+        // Neither travelling nor in the quick view (its +0x8B4, +0x8B5)
+        const APPMacroMap* map = macroMap();
+        return map && !map->travel() && !map->quickView();
+    }
     if (current_ != kQuestItems && entries_[size_t(current_)].group != 1) {
         const bool request = open_ || close_;
         if (request && asked_ == kInventory) return !(inv && inv->looting());
@@ -152,7 +157,10 @@ bool DRCManager::carouselUsable() const {
         const AppInventory* inv = inventory();
         return !(inv && inv->looting());
     }
-    return true;  // (the macro map's +0x8B4 / +0x8B5: [I] T89, clear)
+    if (type != kMacroMap) return true;
+    // The macro map's: neither travelling nor in the quick view (+0x8B4, +0x8B5)
+    const APPMacroMap* map = macroMap();
+    return map && !map->travel() && !map->quickView();
 }
 
 void DRCManager::soundPlay(i32 item) {
@@ -178,8 +186,10 @@ void DRCManager::callButtonsUpdate() {
         if (fire) fire->movieElementSetPosXY(kPlayer, callEl_, 427.0f, 480.0f);
     } else {
         f32 alpha = 0;
-        // (The macro map current with its +0x8B4, or +0x6C2: [I] clear)
-        const bool off = !hasBackpack_ || !usable || current_ == 0x12 || current_ == 0x11 || current_ == 0x1F;
+        // The macro map current travelling (its +0x8B4), or its quick view asked (+0x6C2)
+        const bool travelling = current_ == kMacroMap && macroMap() && macroMap()->travel();
+        const bool off = !hasBackpack_ || !usable || travelling || quickViewAsked_ || current_ == 0x12 ||
+                         current_ == 0x11 || current_ == 0x1F;
         if (off) {
             callAlpha_ = 0;
         } else {
@@ -192,7 +202,7 @@ void DRCManager::callButtonsUpdate() {
 back:
     // dps_call_back and its text: the minimap off or a request (and neither +0x6C2 nor +0x6C1)
     if (fire) {
-        const bool back = !minimapOn || request;
+        const bool back = (!minimapOn || request) && !quickViewAsked_ && !travelAsked_;
         fire->movieElementSetVisible(kPlayer, callBackEl_, back);
         fire->movieElementSetVisible(kPlayer, callBackTxtEl_, back);
         if (back) fire->movieElementSetPosXY(kPlayer, callBackEl_, 427.0f, 480.0f);
@@ -360,15 +370,19 @@ void DRCManager::carouselUpdate() {
         carouselSwitch();
         return;
     }
-    // The close: a group-1 application current (the macro map without its +0x8B5 / +0x8B6: [I]
-    // T89, clear), the game player and its controller
-    if (currentGroupOne() && player_ && controller_) {
+    // The close: a group-1 application current (the macro map neither in its quick view nor travelling,
+    // +0x8B5 / +0x8B6), the game player and its controller
+    const APPMacroMap* map = current_ == kMacroMap ? macroMap() : nullptr;
+    const bool mapBusy = current_ == kMacroMap && (!map || map->quickView() || map->travelling());
+    if (currentGroupOne() && !mapBusy && player_ && controller_) {
         bool still = false;
         if (const PlayableActor* actor = player_->actor; actor && actor->object)
             still = actor->fallReference() - actor->object->zd_PosGet().z < 0.05f;
         const bool escape = ai.IO_KeyboardKeyJustPressed(0x1B) != 0;
-        if (controller_->menuPressed(0x119) || controller_->menuPressed(0x11A) || escape || !still)
-            close(entries_[size_t(current_)].type);  // 0x102AA5F0 (the macro map's 0x10214850 / 0x10217C20: [I])
+        // (The macro map's popup shown or closed this frame, 0x10214850 / 0x10217C20: no close)
+        if ((controller_->menuPressed(0x119) || controller_->menuPressed(0x11A) || escape || !still) &&
+            !(map && (map->popupShown() || map->popupClosed())))
+            close(entries_[size_t(current_)].type);  // 0x102AA5F0
     }
     // The fade (+0x5DC never set: down to 0 at 5 a second)
     bool fadeShown = true;

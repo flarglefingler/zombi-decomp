@@ -5,6 +5,7 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/pickable_object.h"
@@ -14,6 +15,7 @@
 #include "rabbids/hud/hud_drc.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/missions/mission.h"
 #include "rabbids/missions/mission_manager.h"
@@ -547,7 +549,15 @@ i32 APPAim::iconOf(const Target& t, i32 count) {
         case 0x4B: case 0x4D:
             if (p->scanKnown()) variant = 1;
             break;
-        default: break;  // (0x4C: the macro map's 0x102141B0: [I] 0)
+        case 0x4C: {
+            // The DRC manager's application 24 (0x102AABF0(0x18)): 1 with its current place's sewer
+            // flag (0x102141B0), which 0x101D5F30's 0x4C (0x13) doesn't read
+            const DRCManager* drc = DRCManager::instance();
+            const APPMacroMap* map = drc ? drc->macroMap() : nullptr;
+            if (map && map->currentPlaceSewer()) variant = 1;
+            break;
+        }
+        default: break;
     }
     // 0x101D5F30
     // A minimap objective's: 0x1B off the minimap's floor (0x101EBAA0(its object, 0)), else 0x1A

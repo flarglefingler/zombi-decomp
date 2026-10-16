@@ -9,7 +9,7 @@ Research spec for how ZOMBI runs from the boot to the credits: the campaign's mi
 5. [flow/death.md](flow/death.md): death, the rebirth as a new survivor, the previous survivor's zombie, the survivor's name and profession, Survival mode.
 6. [flow/dialogues.md](flow/dialogues.md): the voices the scripts play, the radio's clicks around the Prepper's lines, the subtitles and their option.
 7. [flow/tutorials.md](flow/tutorials.md): the tutorial window the scripts show and hide, its templates and texts.
-8. [flow/macro_map.md](flow/macro_map.md): the GamePad's map of London as the scripts drive it, and the new area's banner.
+8. [flow/macro_map.md](flow/macro_map.md): the GamePad's map of London: the scripts' state, its screen, the manholes' travel, its part of the save, and the new area's banner.
 9. [flow/plan.md](flow/plan.md): the build packages in order, their ABI needs and checks; the retail checks and open questions.
 10. [flow/front_end.md](flow/front_end.md): the PC menus: the menu object's machine, its input (`0x10009A60`), the start screen, the top menu, the options pages, the save slots, the pause list and the menu music.
 

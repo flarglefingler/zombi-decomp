@@ -2,7 +2,7 @@
 // {level} (0x10212BC0), SetLinkParam {link} (0x10212B40), NewAreaNotificationParam {m_newArea,
 // m_newSubArea} (0x10212AF0). Each setter reads the save manager's 0x101BB530 first (its result
 // unused). docs/gameplay/flow/macro_map.md.
-#include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/scripts/methods.h"
 
@@ -55,9 +55,13 @@ i32 setNewAreaNotification(ai::Model* instance, const reflx::zd_MethodParams* p)
     return 0;
 }
 i32 isManholeOpened(ai::Model* instance, const reflx::zd_MethodParams* p) {
-    // Test_IsManholeOpened (0x10212E00 -> 0x10215A80) {level}
-    const Args a = args(instance, p);
-    return a.v && a.map->manholeOpened(a.v->i32Field("level").value_or(0)) ? 1 : 0;
+    // Test_IsManholeOpened (0x10212E00 -> 0x10215A80) {level} (from the SCR stock, 0xA423B612: its
+    // word 0)
+    auto* map = dynamic_cast<APPMacroMap*>(instance);
+    if (!map) return 0;
+    if (const auto stock = methodStock(p); !stock.empty()) return map->manholeOpened(i32(stockWord(stock, 0))) ? 1 : 0;
+    const reflx::View* v = methodParams(p);
+    return v && map->manholeOpened(v->i32Field("level").value_or(0)) ? 1 : 0;
 }
 
 reflx::zd_Method g_methods[] = {

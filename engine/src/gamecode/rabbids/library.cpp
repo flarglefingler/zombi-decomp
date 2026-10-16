@@ -5,6 +5,7 @@
 #include "rabbids/flow/basic_global.h"
 #include "rabbids/flow/loading/dyn_loading.h"
 #include "rabbids/flow/loading/synchro_loading.h"
+#include "rabbids/flow/loading/shortcut_loading.h"
 #include "rabbids/flow/map_overwriter.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/flow/player_zombie_spawner.h"
@@ -59,7 +60,7 @@
 #include "rabbids/drc/app_character_id.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
-#include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/drc/app_mashing.h"
 #include "rabbids/drc/game_manual/app_game_manual.h"
@@ -68,6 +69,7 @@
 #include "rabbids/drc/app_weapon_level.h"
 #include "rabbids/drc/mission_recap/mission_recap.h"
 #include "rabbids/gpe/pickable_object.h"
+#include "rabbids/gpe/mine_trap.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/gmat_manager.h"
@@ -268,6 +270,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<PickableObject>();            // 0x1016A100
     registerClass<RessourceSpawner>();          // 0x10239030
     registerClass<HUB_CCTV>();                  // 0x10251710
+    registerClass<AI_Trap>();
+    registerClass<AI_MineTrap>();
+    AI_MineTrap::methodsRegister();            // 0x10166060: Exec_ActivateTrap
     registerClass<APPAim>();                    // 0x101DD630
     registerClass<APPQuestItems>();             // 0x10212300
     registerClass<APPMacroMap>();               // 0x10218430
@@ -296,6 +301,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     TutorialManager::methodsRegister();
     registerClass<SynchroLoading>();            // 0x101B4910
     SynchroLoading::methodsRegister();
+    registerClass<ShortcutLoading>();           // 0x101B3F60
     registerClass<DynLoading>();                // 0x101B1520
     DynLoading::methodsRegister();
     // A script class's registration also registers its methods (vt+0x28)

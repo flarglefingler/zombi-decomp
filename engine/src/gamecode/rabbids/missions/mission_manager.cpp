@@ -11,6 +11,7 @@
 #include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
@@ -24,6 +25,14 @@ MissionManager* g_instance = nullptr;  // DAT_1039602C
 void missionLog(i32 mission, i32 objective, i32 what) {
     zd_FlowEvent e{zd_FlowEvent::kMission, mission, objective, what};
     zd_FlowLogAdd(e);
+}
+
+// An objective's macro map sector (+0x24) but 20: the DRC manager's application 24 (0x102AABF0(0x18))
+// told its objective's place (0x10215940)
+void macroMapPlace(const s_objective& o, bool on) {
+    if (o.macroMapSector == 20) return;
+    DRCManager* drc = DRCManager::instance();
+    if (APPMacroMap* map = drc ? drc->macroMap() : nullptr) map->objectivePlaceSet(o.macroMapSector, on);
 }
 }  // namespace
 
@@ -168,8 +177,7 @@ void MissionManager::zd_Reset() {
         for (s_objective& o : m.objectives) {
             o.active = o.validated = false;
             markerApply(o, false);
-            // (a sector but 20: the macro map's 0x10215940(sector, 0), AI manager slot 0x18: [I] the
-            // pad's map isn't mirrored)
+            macroMapPlace(o, false);
         }
     }
     active_.clear();
@@ -323,7 +331,7 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
     // (m_OasisRank_Voice >= 0: the Prepper's line through the dialogue manager, 0x10298830(the
     // menus' text owner, 2, 0, voice, 0, 0): [I] the dialogues aren't mirrored)
     markerApply(o, true);
-    // (a sector but 20: the macro map's 0x10215940(sector, 1): [I] not mirrored)
+    macroMapPlace(o, true);
 }
 
 bool MissionManager::validate(i32 missionID, i32 objectiveID) {
@@ -402,7 +410,7 @@ void MissionManager::objectiveReset(s_objective& o) {
     // 0x102E74F0
     o.active = o.validated = false;
     markerApply(o, false);
-    // (a sector but 20: the macro map's 0x10215940(sector, 0): [I] not mirrored)
+    macroMapPlace(o, false);
 }
 
 bool MissionManager::missionActive(i32 id) {
@@ -413,6 +421,14 @@ bool MissionManager::missionActive(i32 id) {
 bool MissionManager::missionValidated(i32 id) {
     const s_mission* m = mission(id);
     return m && m->validated;
+}
+
+bool MissionManager::macroMapObjective(i32 level) const {
+    // 0x102E6E20
+    for (const s_mission* m : active_)
+        for (const s_objective& o : m->objectives)
+            if (o.active && o.macroMapSector == level && (m->enumID != 0x12 || o.type == 0)) return true;
+    return false;
 }
 
 bool MissionManager::objectiveActive(i32 missionID, i32 objectiveID) {
@@ -465,7 +481,7 @@ void MissionManager::objectiveComplete(s_objective& o) {
     entryAdd(1, 0, o.missionIndex, o.index, 0.0f);
     playerFlags_ = 0x101;
     markerApply(o, false);
-    // (a sector but 20: the macro map's 0x10215940(sector, 0): [I] not mirrored)
+    macroMapPlace(o, false);
 }
 
 void MissionManager::missionComplete(s_mission& m) {

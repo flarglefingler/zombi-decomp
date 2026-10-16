@@ -341,6 +341,7 @@ public:
     int spawnerApply(const big::Library& library, const std::string& name);
     // zd_player --mission: a mission exec (abi/tools.h zd_MissionAct, a test switch)
     bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->zd_MissionAct(action, mission, objective); }
+    bool mine(zd_OBJ* object, zd_MineState* out) const { return tools_->zd_MineGet(object, out); }
     zd_WeatherInfo weather() const { return tools_->zd_WeatherGet(); }
     bool weatherSet(i32 target) { return tools_->zd_WeatherSet(target); }
     // The resources manager's lists and scanned areas (empty, false without the manager)
@@ -365,7 +366,7 @@ public:
     // MDF_ControlApplySet does (Exec_MdfActive: a test switch for a cinematic's stop exec,
     // docs/deviations.md 7); false without the object or the modifier
     bool mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on);
-    bool objectApply(const big::Library& library, const std::string& object, bool on);
+    bool objectApply(const big::Library& library, const std::string& object, bool on, bool initial = false);
     // zd_player --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
     int spawnerEvolved(const big::Library& library, const std::string& name);
@@ -386,6 +387,9 @@ public:
     bool drcLevelSet(i32 level) { return tools_->zd_DrcLevelSet(level); }
     zd_InventoryInfo inventory() const { return tools_->zd_InventoryGet(); }
     zd_DrcInfo drc() const { return tools_->zd_DrcGet(); }
+    // zd_player --macro-map, --shortcut (abi/tools.h)
+    zd_MacroMapInfo macroMap() const { return tools_->zd_MacroMapGet(); }
+    bool shortcutDiscover(i32 id) { return tools_->zd_ShortcutDiscover(id); }
     // zd_player --matanim, zd_viewer --play-matanim: a material animation channel switched on a
     // target's visuals (0 the nearest zombie, 1 the weapon in use; abi/tools.h), and the clock,
     // threshold and opacity of its first level that's on. A test switch (docs/deviations.md 7).
@@ -486,6 +490,27 @@ private:
     std::set<u32> kitBanks_;
     bool levelSwapStep();
     bool asyncLoading_ = false;
+    // A level object the world takes in (levelTakes): what it's taken in as. [I] The exe's world
+    // adds every object of its worlds (0x60D560); the host takes in the ones that carry a gamecode
+    // instance it implements, a zone, an event track that plays from the load or a MOTION body that
+    // moves (docs/deviations.md T22), each once, at its turn
+    struct LevelTake {
+        enum Kind : u8 { Gamecode, Zone, Events, Prop };
+        k3d::SceneAiObject object;
+        Kind kind = Gamecode;
+    };
+    // The level's objects to take in, in the scene's order (its worlds', each world's objects with
+    // the members of the prefab groups they carry after them): the gamecode objects (`ai`), the
+    // zones (`zones`), the events (`events`) and the props (`props`, setLevelMotion's); with `added`,
+    // only those of these worlds
+    static std::vector<LevelTake> levelTakes(const std::vector<k3d::SceneAiObject>& placed,
+                                             const std::vector<k3d::SceneAiObject>* ai,
+                                             const std::vector<k3d::SceneAiObject>* zones,
+                                             const std::vector<k3d::SceneAiObject>* events,
+                                             const std::vector<k3d::SceneAiObject>& props,
+                                             const std::unordered_set<u32>* added);
+    // One taken in (wor::Objects::loadLevel and its kin), counted by its kind in `counts`
+    size_t levelTake(const LevelTake& take, size_t counts[4]);
     struct PendingSwap {
         u32 state = 0;
         std::vector<u32> load;
@@ -493,10 +518,12 @@ private:
         std::unordered_set<u32> added;
         std::unique_ptr<k3d::Scene> scene;
         std::unique_ptr<cob::World> collision;
-        std::vector<k3d::SceneAiObject> ai, zones, events;
         std::vector<k3d::SceneMotionObject> motion;
         std::set<u32> motionRun;
-        size_t aiAt = 0, zoneAt = 0, eventAt = 0, motionAt = 0, propAt = 0, modifierAt = 0;
+        std::vector<LevelTake> takes;  // after the MOTION (its props), levelTakes
+        bool takesListed = false;
+        size_t motionAt = 0, propsFrom = 0, takeAt = 0, modifierAt = 0;
+        size_t counts[4] = {};
         size_t gone = 0, copies = 0, taken = 0, modifiers = 0;
         u32 steps = 0;
         double maxStepMs = 0;
@@ -550,6 +577,7 @@ private:
     const std::vector<k3d::SceneAiObject>* levelZones_ = nullptr;
     const std::vector<k3d::SceneAiObject>* levelPlaced_ = nullptr;
     std::vector<k3d::SceneAiObject> levelBodies_;  // setLevelMotion's props, for startSession
+    bool kitGroupsIn_ = false;  // the kit's prefab groups taken in (kitLoad's walk, levelSwap)
     bool kitLoaded_ = false, created_ = false;
     bool sessionKitsAsked_ = false;  // the loader's request carried a session's kits (setKits)
     bool sessionStateAsked_ = false;  // the loader was asked for a session's state (setRequested)

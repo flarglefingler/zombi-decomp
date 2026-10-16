@@ -476,6 +476,18 @@ struct zd_DrcInfo {
     } quest[19];
 };
 
+// The GamePad's macro map (rabbids::APPMacroMap, the DRC manager's application 24): its travel
+// (+0x8B4), quick view (+0x8B5), travel chosen (+0x8B6), popup (+0x8AC) and its choice (+0x19C),
+// current place (+0x7B0), selection (+0x8BC), destination (+0x1444), scroll (+0x75C, +0x760), the
+// shelter (+0x7B4) and a bit per level of its visited, sewer and shelter flags (+0x1B4, +0x1CC,
+// +0x1D4 + 0x40 x level); zd_player --macro-map
+struct zd_MacroMapInfo {
+    bool present = false, travel = false, quickView = false, travelling = false, popup = false;
+    i32 currentPlace = -1, selection = -1, destination = -1, popupChoice = 0, shelter = 0;
+    u32 visited = 0, sewers = 0, shelters = 0;
+    f32 scrollX = 0, scrollY = 0;
+};
+
 struct zd_WeatherInfo {
     bool present = false, covered = false;
     i32 target = 0;
@@ -546,6 +558,12 @@ struct zd_SurvivorLook {
     bool cineBagVisible = false;
     i32 cineBagLevel = -1;
     i32 cineHeadId = 0;
+};
+
+struct zd_MineState {
+    i32 state = 0;
+    bool playerSafe = false, pickup = false;
+    f32 fuse = 0;
 };
 
 class zd_RabbidsTools {
@@ -685,10 +703,17 @@ public:
     virtual zd_InventoryInfo zd_InventoryGet() = 0;
     // The GamePad applications' manager's state (zd_player --drc)
     virtual zd_DrcInfo zd_DrcGet() = 0;
+    virtual zd_MacroMapInfo zd_MacroMapGet() = 0;
+    // A shortcut (the game manager's m_ShortcutMap item of that m_ShortcutId) discovered as a manhole's
+    // unlock discovers it (0x101B38D0): zd_player --shortcut, a test switch standing in for the save's
+    // shortcuts. False without the game manager
+    virtual bool zd_ShortcutDiscover(i32 shortcutId) = 0;
     // Tools-only weather probe and a script-equivalent state change for deterministic checks.
     // The change uses WeatherManager's Exec_Light/Heavy/StopWeather bodies.
     virtual zd_WeatherInfo zd_WeatherGet() = 0;
     virtual bool zd_WeatherSet(i32 target) = 0;
+    // Tools only: inspect the mine state without changing its machine.
+    virtual bool zd_MineGet(zd_OBJ* object, zd_MineState* out) = 0;
     // The resources manager's lists (the lost weapons, then the local items), at most `max` into
     // `out`, and its scanned areas (at most `maxAreas` into `areas`, their count in `scanned`); how
     // many entries, -1 without the manager; whether it has dealt (+0xC8) in `dealt`, the macro map's

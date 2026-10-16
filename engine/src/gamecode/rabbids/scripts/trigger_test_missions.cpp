@@ -64,6 +64,20 @@ i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams* p) {
     return ((flow && flow->mode() == 2) != invert) ? 1 : 0;
 }
 
+i32 playerComeFromShortcut(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002E910 -> 0x10033880: flow +0xDC is 3 (the macro map's travel, 0x10217C30); EmptyParam's
+    // m_Invert reverses the result
+    bool invert = false;
+    if (const auto stock = methodStock(p); !stock.empty())
+        invert = stockWord(stock, 0) != 0;
+    else if (const reflx::View* v = methodParams(p))
+        invert = v->boolField("m_Invert").value_or(false);
+    else
+        return 0;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    return ((flow && flow->mode() == 3) != invert) ? 1 : 0;
+}
+
 i32 playerResumeSavedGame(ai::Model*, const reflx::zd_MethodParams*) {
     // 0x1002E9D0 -> 0x10033AA0 reads only flow +0xDC.
     const zd_GameFlow* flow = zd_GameFlow::instance();

@@ -4,7 +4,7 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_inventory.h"
-#include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/missions/mission_manager.h"
 #include "rabbids/flow/save_manager.h"

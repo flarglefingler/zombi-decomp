@@ -98,15 +98,28 @@ def main():
         assert weapons.count == 0x70, "weapon progression not saved"
         known = {value(w, "weaponType") for w in weapons.children if value(w, "known")}
         assert 1 in known and 101 in known, f"items seen not saved: {sorted(known)}"
+        # The GamePad's macro map's record (rabbids_save::MacromapState, 0x10214E90): the Safe House
+        # (level 0) visited and, slept at its bed (0x100F5150 -> 0x10215A10(20)), its shelter; the
+        # summary's visitedLevelParts, a bit per visited level (0x101BF100)
+        macromap = child(child(profile, "player"), "macromapState")
+        parts = [v for v, _ in child(macromap, "visibleLevelParts").elements()]
+        shelters = [v for v, _ in child(macromap, "visibleShelter").elements()]
+        assert len(parts) == 20 and parts[0] == 1, f"macro map's visited levels not saved: {parts}"
+        assert len(shelters) == 20 and shelters[0] == 1, f"macro map's shelters not saved: {shelters}"
+        assert value(macromap, "currentShelter") == 0, "macro map's shelter not saved"
+        assert value(info, "visitedLevelParts") & 1, "profile summary's visited level parts"
 
         resumed = run(folder, "--continue", "0", "--start", "12.23,-12.30,55.5,0",
-                      "--input", "20 . 0,26;30 .;40 E;30 .", "--interact", "--inventory", "--drc", "--flow", "--doors")
+                      "--input", "20 . 0,26;30 .;40 E;30 .", "--interact", "--inventory", "--drc", "--flow", "--doors",
+                      "--macro-map")
         assert "save: continued slot 0" in resumed
+        assert re.search(r"macro map .*visited 00001 sewers [0-9A-F]+ shelters 00001 shelter 0 ", resumed), \
+            "macro map's state not restored (0x101BE380 -> 0x10214A30)"
         assert re.search(r"inventory .*101 5/20", resumed), "inventory not restored"
         assert "PICK UP" not in resumed, "taken pickup returned after continue"
         assert "18:532/1" in resumed, "backpack not restored"
         assert re.search(r"GPE_Door_MetalClassicBlue.*state 12", resumed), "open door not restored"
-        print("ok  bed, STMF headers, door, inventory, pickup, sequence records and continue")
+        print("ok  bed, STMF headers, door, inventory, pickup, sequence records, the macro map and continue")
 
         # A completed sequence loaded from a profile must take 0x10248CA0's restore path
         # at init, before the normal script updates. This fixture changes only its saved

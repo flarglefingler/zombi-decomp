@@ -8,6 +8,7 @@
 #include "core/types.h"
 #include "core/math.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/flow/macromap_state.h"
 #include "rabbids/missions/mission_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "reflx/reflection.h"
@@ -134,6 +135,11 @@ public:
     bool hasLostItems() const { return !quest_.lostItems.empty(); }
     void requestProfileSave();            // 0x101BE7D0, counter +0xEC8
     void resumeSet(u32 wog, i32 mapId);   // 0x101BFC20, the bed's resume state
+    // +0xD50: the unlocked shortcuts (the profile's shortcuts.unlockedShortcuts, rabbids_save::Shortcuts
+    // 0x101C7980): the game manager's discovered items' ids, which the snapshot (0x101C0020) and a
+    // change (0x101C01B0) take (0x101B34A0) and the restore and the world's init give back (0x101B3430)
+    const std::vector<i32>& shortcuts() const { return shortcuts_; }
+    void shortcutsSet(std::vector<i32> ids) { shortcuts_ = std::move(ids); }
     void sleepComplete(class PlayableActor& actor, u32 resumeWog); // 0x100F5150
     // 0x101BFE90, 0x101BB790 and 0x101BFB60: one dead survivor's inventory and identity,
     // replacement from the universe's rebirth template, or Survival's finished profile.
@@ -271,6 +277,8 @@ private:
     // pad level (+0x45C), which the snapshot takes (0x101BFD50 -> 0x1019A920) and the actor's set-up
     // gives back (0x101BE380 -> 0x1019A420). Outside the player state, so a rebirth keeps it
     i32 drcLevel_ = 0;
+    std::vector<i32> shortcuts_;          // +0xD50
+    MacromapState macromap_;              // +0xCC8: the player's macromapState
     LastZombie lastZombie_;
     std::vector<u8> usedCharacters_;
     u32 lastDeathScore_ = 0;

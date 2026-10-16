@@ -94,6 +94,9 @@ public:
     bool missionValidated(i32 mission);
     bool objectiveActive(i32 mission, i32 objective);
     bool objectiveValidated(i32 mission, i32 objective);
+    // 0x102E6E20 (the macro map's screen, 0x10215B00): an active mission's (+0xBC) objective active with
+    // that macro map level (m_MacroMapSector), but mission 0x12's of a type other than 0
+    bool macroMapObjective(i32 level) const;
 
     struct SaveObjective { i32 id = 0; bool active = false, validated = false; };
     struct SaveMission { i32 id = 0; bool active = false, validated = false; std::vector<SaveObjective> objectives; };

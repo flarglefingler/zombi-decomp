@@ -1,5 +1,7 @@
 #include "rabbids/managers/game_manager.h"
 
+#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/gpe/interactive_template.h"
@@ -13,6 +15,7 @@ GameManager::GameManager(const reflx::View& values) {
     ingameMenuSoundBank_ = values.keyField("m_IngameMenuSoundBank").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_EllipseList"); i < n; i++)
         ellipseList_.push_back(values.keyElement("m_EllipseList", i).value_or(0));
+    shortcutsRead(values);
 }
 
 GameManager::~GameManager() {
@@ -28,6 +31,16 @@ void GameManager::zd_Init() {
     zd_OBJ* bank = ingameMenuSoundBank_ && g_ai_EngineInterface
         ? g_ai_EngineInterface->zd_ObjectGet(ingameMenuSoundBank_) : nullptr;
     ingameMenuSounds_.init(bank);
+}
+
+void GameManager::worldInit() {
+    // 0x10289080
+    // 0x101B3320: the save manager's shortcuts (+0xD50) restored (0x101BE6B0 -> 0x101B3430), then the
+    // two discovered
+    if (const Universe* u = Universe::instance()) shortcutsRestore(u->saves().shortcuts());
+    shortcutsCount();
+    scannables_.clear();  // (+0x4F0, their handles let go, 0x10042030)
+    markers_.clear();     // (+0x4E0)
 }
 
 GameManager* GameManager::instance() {

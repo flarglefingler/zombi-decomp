@@ -107,7 +107,7 @@ The touch's zoom and scroll, its popup over a touched icon (`DisplayPopUpMinimap
 
 ## 5. The game manager's markers [V]
 
-The game manager's list (`+0x4D8`, `0x1C` bytes: the object, the kind, −1, a target, the object's and the target's floors, the grow's time; `rabbids::GameManager::zd_Marker`), which lives as long as the manager. In (`0x102889A0`: not twice for the same object's and target's references); out (`0x102893A0`: the first of the object with that target), a CCTV camera's of a hub (`0x10289280`), the gone and emptied ones (`0x10289120`).
+The game manager's list (`+0x4D8`, `0x1C` bytes: the object, the kind, −1, a target, the object's and the target's floors, the grow's time; `rabbids::GameManager::zd_Marker`), emptied with the scannables' list by the manager's world init (vt+`0x48`, `0x10289080`, at every world reinit, which also sets the shortcuts' state from the save: [flow/macro_map.md](flow/macro_map.md) 5). In (`0x102889A0`: not twice for the same object's and target's references); out (`0x102893A0`: the first of the object with that target), a CCTV camera's of a hub (`0x10289280`), the gone and emptied ones (`0x10289120`).
 
 **The scanner's mark** (`0x101DF190` → `0x101DF010`, `rabbids::ScannerPickable::mark`): the analysis of a persistent pickable (`0x101DBA40`) and a restored analysis (`0x101E1350`) mark it, the object's old marker replaced, without the grow when restored (`+0xE6`). Its kind by the pickable's type:
 

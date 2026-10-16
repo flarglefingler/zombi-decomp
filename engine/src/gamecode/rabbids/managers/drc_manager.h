@@ -23,6 +23,7 @@ namespace rabbids {
 
 class AI_InteractiveObjectCallback;
 class CAM_BaseCamera;
+class APPMacroMap;
 class APPQuestItems;
 class AppInventory;
 class DRCApplication;
@@ -102,6 +103,34 @@ public:
     APPQuestItems* questItems() const;
     // +0x1A4: the inventory's (the table's 12)
     AppInventory* inventory() const;
+
+    // --- The macro map (rabbids/managers/drc_manager_macro_map.cpp; docs/gameplay/flow/macro_map.md 5) ---
+    // 0x102AAE70: the table's 24 (+0x2F4), rabbids::APPMacroMap
+    APPMacroMap* macroMap() const;
+    // +0x6A8 / +0x6AC: dps_macro_map and dps_macro_map_content on player 2
+    i32 macroMapElement() const { return elements_[kElMacroMap]; }
+    i32 macroMapContentElement() const { return elements_[kMacroMapContent]; }
+    // 0x102AC9A0 (a manhole's use, rabbids::ShortcutLoading 0x101B37D0): the travel asked (+0x6C1); the
+    // macro map current when its entry has a group, none is current or the current one's has one; the
+    // macro map travelling from the manhole (+0x8B4, +0x8C4)
+    void macroMapTravelOpen(zd_OBJ* manhole);
+    // 0x102AC930 (the CCTV application's, 0x10228FE0): the quick view asked (+0x6C2); the CCTV application
+    // (27) current: none; the macro map current as above, in its quick view of the level (0x102159B0)
+    void macroMapQuickView(i32 level);
+    // 0x102ACCF0 (the macro map's back button and travel, a manhole's end 0x101B3840, the close
+    // 0x102AA5F0): the travel's ask cleared, the macro map current: none; its travel closed (0x10215A40,
+    // +0x8B4, +0x8C4)
+    void macroMapTravelClose();
+    // 0x102ACCA0 (the macro map's quick view's end): the quick view's ask cleared, the macro map current:
+    // none; then the CCTV application (27) current when its entry has a group, none is current or the
+    // current one's has one
+    void macroMapQuickViewClose();
+    // 0x102ABE50: the macro map current and travelling (+0x8B4)
+    bool macroMapTravelling() const;
+    // The macro map's off (0x10215500): the travel's and the quick view's asks (+0x6C1, +0x6C2) cleared
+    void macroMapAsksClear() { travelAsked_ = quickViewAsked_ = false; }
+    bool travelAsked() const { return travelAsked_; }        // +0x6C1
+    bool quickViewAsked() const { return quickViewAsked_; }  // +0x6C2
     // +0x6D9 (0x102AE950): the quest items' application holds a backpack (532, 533 or 534);
     // 0x102AC010 reads it (or the game flags' bit 6, [I] 0)
     bool hasBackpack() const { return hasBackpack_; }
@@ -179,9 +208,6 @@ public:
     // The manager's FIRe elements (0x102AB360's end, vt+0x58 on their players)
     i32 backpackElement() const { return elements_[kBackpack]; }      // +0x698: dps_application_backpack
     i32 notebookElement() const { return elements_[kNotebookApp]; }   // +0x6B0: dps_notebook_application (player 1)
-    // 0x102ABF90: the sound helper's (+0x410) item at the game player's camera (0x100DF330(4)); the
-    // notebook's page turned (0x1E)
-    void soundPlay(i32 item);
     i32 mcNotebookElement() const { return elements_[kMcNotebook]; }  // +0x6B4: dps_mc_notebook
     i32 characterIdElement() const { return elements_[kCharacterId]; }      // +0x6B8: dps_character_id
     i32 timeSurvivedElement() const { return elements_[kTimeSurvived]; }    // +0x6BC: dps_time_survived
@@ -201,6 +227,10 @@ public:
     // 0x102ABF60: a request to open or close (+0x62B, +0x62A) with the asked application (+0x650)
     // of that type
     bool askedIs(i32 type) const { return (open_ || close_) && asked_ == type; }
+    // 0x102ABF90 (the carousel's; the macro map's popup, the mashing's top in mode 1, the notebook's and the
+    // game manual's page turned 0x1E, the skills' level gained 0x18): the sound helper's (+0x410) item at
+    // the game player's camera (0x100DF330(4))
+    void soundPlay(i32 item);
     // 0x102ACC00: the close asked (+0x62A)
     void closeAsk() { close_ = true; }
     // 0x102AC8C0 (a container's open, docs/gameplay/loot.md 4): with the inventory present (+0x1A8),
@@ -427,6 +457,8 @@ private:
     i32 current_ = -1;                          // +0x658
     zd_BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
+    bool travelAsked_ = false;                  // +0x6C1: the macro map's travel (0x102AC9A0)
+    bool quickViewAsked_ = false;               // +0x6C2: its quick view (0x102AC930)
     f32 clickMaxDistance_ = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA

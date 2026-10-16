@@ -1,6 +1,6 @@
 # Throwables, fire and explosives
 
-[V] PC DLL, EXE and data verification, 2026-10-15. The five roadmap pieces are separate: item handling and flight; flare; grenade; molotov/fire; explosive props. **Item handling, dry-land flight, the flare and the grenade are implemented**, with their remaining boundaries below. Fire and chain reactions still need the later pieces' verification. Mines are a separately claimed follow-up after the grenade.
+[V] PC DLL, EXE and data verification, 2026-10-15. The five roadmap pieces are separate: item handling and flight; flare; grenade; molotov/fire; explosive props. **Item handling, dry-land flight, the flare, grenade and mines are implemented**, with their remaining boundaries below. Fire and chain reactions still need the later pieces' verification. Mines and their test/integration boundaries are in §7. Explosive props are deferred out of the current Codex scope.
 
 ## 1. Disposable weapons and their hands
 
@@ -130,3 +130,181 @@ Against the accepted piece-2/audit build, focused `--only grenade`, `--only expl
 [I] T201 records overlap-query limits: existing broadphase order (T52), missing mesh/type-7 overlap pairs (T60), and the contact-report flag-8 branch. The grenade uses flags 0. Null current-action nodes return safe values in the two ACT natives. Burning selected by the shared explosion behavior remains the subsequent fire piece; this commit does not claim to complete it. Needs retail/live check: the same dry-land throw's timing, sound/flash and response, plus the physical controller's hurt pulse.
 
 The full suite then completed **495 cases: 164 renders and 331 texts**, with no missing outputs. Against the preserved reverted-main baseline `94e0469b`: **332 match, the same 147 accepted-audit cases differ, and 16 are new**. Only the two requested ragdoll fixture changes alter the existing render comparison metrics; no additional existing case becomes different. Every differing existing case and the new grenade cases are enumerated in the [audit's full-suite follow-up](throwables-regression-audit.md#grenade-full-suite-follow-up). This is an explained-differences result, not an identical pass.
+
+## 7. Mines
+
+[V] `AI_Trap` (`0x101642F0`, class `298AB3FB`) derives from `PickableObject`;
+`AI_MineTrap` (`0x10167CE0`, class `2B9BD7AF`) derives from it. The weapon is type
+`0x12F` (303), `5AD04B5B`; its placed object is `5AD04B6A`. Its first/third weapon
+puppets are `5AD04B5F` / `5AD04B63`. They use the existing equipment, wheel and
+weapon-animation paths. A mine is planted, not launched through
+`Projectile_SentFromHand`.
+
+### Placement and activation
+
+- [V] `0x10055620` selects the planting branch for weapon types 302/303. From the
+  owner's kind-0 puppet, it goes forward by the first DYN shape size minus 0.2 m,
+  then up 0.5 m, and casts 2.5 m downward: physics context/world 0, mask 1, one
+  hit, holder object ignored. A nonzero hit position calls `0x10051DD0`: duplicate
+  the projectile there, orient its banking to the hit normal, apply/render it,
+  and attach it to the hit object. The function reports success even if the
+  template/copy is absent; the shot is counted as the original does.
+- [V] Shooting exit `0x10055F40` resolves the kept object, finds its `AI_Trap`, and
+  calls vt+`0x134` (`0x10163D90`): event 8. Thus arming follows the planting
+  animation's shooting state. `Exec_ActivateTrap` (`0x10166060`) uses the same
+  event and marks a script activation.
+- [V] `0x10163DB0` builds root 5 and states 6 (pickup), 7 (arming), 8 (armed), 9
+  (triggered), 10 (deactivated). Events 6/8/9/10/7 select those children in that
+  order. Init `0x10164240` selects event 8 for `m_Trap_IsActifAtInit`, otherwise 6.
+  `0x10166D30` offers pickup only in state 6. Pickup `0x101662E0` is the normal
+  `0x101698D0` item transfer; inventory's subclass test `0x100D9000` must accept
+  the mine rather than requiring the exact `PickableObject` class.
+
+### Proximity, warning and explosion
+
+- [V] Arming `0x101655F0` samples at most four overlaps using the queued SCR
+  filter `0x90000`, excluding the mine. A `HumanPuppet` overlap sets player-safe;
+  other initial nonlive/category-6 puppets have their positions remembered.
+  The next update posts event 9 (`0x101654D0`). The arming sound is item 10,
+  suppressed for script activation and traps active in the file.
+- [V] Armed update `0x10167080` samples at most four overlapping modifiers.
+  Candidates require a Puppet and ZDE custom bit `0x20`. A live `BunnyActor`
+  through its `BunnyPuppet` (`0x101661B0`) triggers unless in action category 6.
+  A human triggers only after player-safe clears: no overlaps, or the player at
+  least `m_Radius_SafeDetectionPlayerAfterPosing` away (shipped default 3 m).
+  Remembered other puppets must move at least 0.5 m **and** be within 0.6 m of
+  the mine (`0x10166E10`); a newly encountered one qualifies immediately.
+- [V] Each eligible candidate gets `0x10165B70`'s LOS test: mine and target
+  positions +0.6 m in Z; world/context 0, mask `0x803`, one hit, mine ignored.
+  Any hit blocks that candidate. An unblocked candidate posts event 10.
+- [V] Trigger entry `0x10165A40` plays item 15 and starts the 0.75 s timer.
+  Paf callback `0x10166220` records every paf; bit `0x100` posts event 10. A paf
+  already received suppresses the warning and starts the timer at 0.75, so the
+  next triggered update explodes immediately. The test precedes that update's
+  timer increment (`0x10165840`).
+- [V] `0x10166380` copies the referenced `Effect_Explosion`, applies/renders it,
+  calls its start, then its apply with weapon 303, no owner/projectile, the mine
+  position and banking normal. This uses the shared grenade/explosive-zombie
+  damage, sound, camera and prop-impulse path; no second explosion algorithm.
+  Shipped effect `5AD04B6F` uses the gas-tank damage curves `5AD05718/19`, FX
+  `7F900062`, and a 35 m, 5 s, priority-1 stimulus.
+
+### Halo, scanner and jamming
+
+- [V] `0x10165340` lazily copies halo `AF001315` at the mine and matches its
+  orientation. `0x10167080` pulses it using `m_Halo_TimerDisplay` /
+  `m_Halo_FrequenceNotInZone` (defaults 0.15 / 1 second). `0x10165EC0` destroys
+  it on explosion. The destructor only releases its reference (`0x10164DD0`).
+- [V] Init `0x10167670` samples `m_Curve_Zone` at 0.5 for the overlap sphere and
+  1.5/2.5/3.5 for near/medium/far beep bands. `0x10166B20` uses 1.4 times the
+  player-to-mine displacement; after scanning and once player-safe is clear,
+  items 13/12/11 play at the respective frequencies (defaults 4/2/1 Hz).
+  DRCManager's pending jamming word +`0x670` suppresses those beeps.
+- [V] The shared DRCManager jamming producer/consumer is mirrored: live jammer range
+  `0x10094640` → `0x100982E0` calls `0x102AC2E0`, accumulates map/scanner bits
+  and keeps the nearest source. `0x102AE7A0` updates the app's interference,
+  entry/exit sounds 35/36 and distance parameter `0xB0`, then clears the requests.
+  Mines read `jamMask()`; they do not produce jammer requests. The integration
+  uses main's `DRCManager::jam` and `jammingUpdate` without a second copy.
+- [V] `MiniMap_Danger` (`0x101F0CA0`) keeps its flags/radius/retired state and
+  registers in **PlayerManager**'s +`0x1134` list (`0x101F09F0` / `0x101F0AD0`);
+  `DAT_103952F4` is PlayerManager, not a MiniMap singleton. Apply callbacks are
+  the AI modifier's `0x703080`. Arming enables the marker; triggering changes
+  its radius to the explosion curve's reach (`0x101F0ED0`) and sets flag 4;
+  explosion disables and retires it, and retires ScannerPickable. The minimap
+  display consumer is now main's minimap implementation. Mines use its
+  `radiusFromCurve`, `alertSet` and `goneSet`; the separate scanner-folder
+  danger class and PlayerManager list have been removed.
+
+### Map instances and saves
+
+[V] Gas Station's `BrkLnGS_Topo_LD` (`AFD03DC9`) has six armed traps:
+`AFD0C74B`, `AFD0C756`, `AFD0C761`, `AFD0C76C`, `AFD0C777`, `AFD0C782`.
+`M13_ChurchSewertoChurchCatacombs` loads `MBrkLnChSe_Topo_LD` (`ADD157A9`):
+`53D037B9` is armed at `(42.03379,43.43066,-9.63931)`, while `53D040F4` is an
+unarmed pickup at `(26.49748,45.37228,-8.59547)`.
+
+[V] Mine reset `0x10167BF0` duplicates each file object and requests the original
+be switched off. The duplicate's inherited `0x1016A0B0` clears `m_Save`.
+Consequently the shipped pickup/armed copies do not write persistent taken
+records; player-planted copies do not either. `0x601BC0` removes unowned copies
+on world reinit, and file traps are copied again by reset. The inventory's
+remaining mines still save through `0x101BFD50`. No placed-mine save format or
+persistence rule has been invented.
+
+[V] This exposed a missing existing manager reset: EntityManager vt+`0x10`
+(`0x102A7B30`, table `1034A4D8`) frees all requests, clears its entity map and
+empties its destruction list. Without it, the initial mine copies were deleted
+by world reinit while their queued spawn callbacks survived. The host reinit
+walk also now captures the retained-object list before running resets, matching
+`0x601B00` / `0x601E90`; a mine's duplication can otherwise invalidate its C++
+vector iterator. `0x632250` also restores **every** retained object's file apply
+and render bits before reset/init. The previous T130 restriction restored only
+objects switched off by `OBJ_DestroyRequest`; other entities stayed off after
+their earlier init and relied on stale requests to spawn. Mirroring the manager
+reset without the file-control restoration loses those entities. Both sides are
+now present. The host's first-update/reinit scheduling remains T130; the
+regression audit distinguishes its timing consequences from mine behavior.
+The startup test overrides `--zapply` / `--play-zapply` and `--play-obj-apply`
+now set initial control bits as well, like `--zplace`'s initial matrix. Otherwise
+restoration correctly erases the test setup before play (including the Tower
+outfit probes and the thunder activation capture). Timed `--obj-apply` retains
+runtime-only semantics; no level data or gameplay activation is changed.
+
+The mine-arming statistic `0x102E1280(0x17)` remains in the existing unmirrored
+statistics system (T71). Query ordering/caps share T201's engine limits. These
+are recorded boundaries, not alternative mine gameplay.
+
+### Checks
+
+[V] Focused `tools/regress.sh --only mine_` completes eight new cases:
+
+- `mine_hand` / `mine_armed`: inspected renders of the held mine and a Gas
+  Station floor trap's red halo.
+- `mine_place_return`: the placed mine arms with player-safe set; leaving clears
+  it, returning triggers the warning, and the blast kills the player.
+- `mine_gas_station`: all six file traps become applied armed copies; entering
+  the first trap's zone triggers its warning and explosion.
+- `mine_catacombs`: the unarmed example transfers one type-303 item and plays
+  its pickup sound; the other example arms and explodes on approach.
+- `mine_zombie`: a chasing live zombie triggers the placed mine. At frame 292
+  the shared explosion emits weapon-303 pafs (`0x1002`), including 400 base
+  zombie damage and 30 player damage; the tracked zombie dies and ragdolls.
+- `mine_bullet`: the Browning hits the Gas Station trap at frame 122 (paf
+  `0x101`, 77 damage). The immediate path plays the explosion at frame 124 and
+  applies damage at frame 125, without the proximity warning.
+- `mine_saves`: two separate inventory mines, one planted; a bed save and
+  fresh-process continue retain the one unspent mine. The STMF round-trip also
+  checks that no planted-copy pickup record is written and no planted copy
+  survives the reload.
+
+These runs use isolated save/config directories. The full-suite comparison and
+all differing cases are recorded in [the regression audit](throwables-regression-audit.md).
+
+
+### Shared-manager integration (2026-10-15)
+
+[V] GitHub `origin/main` was `c0dbb1b7`; local main `accf89fe` contains the
+minimap and resources-manager merges. Both are integrated. Main's jammer
+implementation remains authoritative: `0x102AE7A0` sets the interference's
+position, rather than restarting its timeline, and resolves the live scanner
+application. Its `0x100982E0` caller retains the two `jam` calls. The mine's
+`0x10166B20` gate reads the same pending mask (+0x670) before the consumer clears
+it. Main's AI apply callback, `ZDE_TypeGet`, MiniMap_Danger registration and
+PlayerManager danger list replace the duplicate mine implementations.
+
+[V] Rechecked DLL `0x102A7B30` and `0x10292110` and EXE `0x7032B0` / `0x702FA0`:
+EntityManager's reset is vt+0x10 (request/map/destruction cleanup). EnemyManager's
+start is vt+0x18 (enemy lists, counters, followed enemy, zones). The engine's
+reset sets the first-apply flag; first apply calls start once, then update.
+Neither manager calls the other's cleanup, and EnemyManager's start is not
+also called from EntityManager reset or world reinit. The separate destructor
+cleanup is retained. This verifies that pair's lifecycle order; T130's broader
+host scheduling limit remains. No second manager reset was introduced.
+
+[V] The old Codex worktrees and temporary baseline worktrees were removed in the
+preceding cleanup (about 11.8 GiB); the current fire-explosives worktree remains.
+Checks for this integration are limited to the requested six groups at `-j 2`;
+results and individual differences follow in the regression audit. Water
+extinguishing is the next fire piece, using `zd_FloatingZoneGet`; barrels and
+gas tanks remain excluded.

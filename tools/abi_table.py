@@ -162,6 +162,7 @@ ENTRIES = [
      "sets a modifier's integer parameter (vt+0x7C; a light's 2 / 3: enable / disable)", None),
     (671, 'void', 'zd_MDF* modifier, i64 param, i64 index, const core::Vec3* value',
      "sets a modifier's vector parameter (vt+0x84; EFF forwards to 0x531930)", '0x007545e0'),
+    (743, 'f32', 'f32 x', '|x| (ANDPS with the sign mask 0xC6A7C0)', None),
     (744, 'f32', 'f32 a, f32 b, f32 t', 'a + (b − a) × t, t clamped to 0..1', None),
     (745, 'f32', 'f32 x', 'cos(x) (__libm_sse2_cosf)', None),
     (746, 'f32', 'zd_MTH_tt_Curve* curve, f32 x', 'the curve at x (k3d::Curve::evaluate, 0xB61450)', None),
