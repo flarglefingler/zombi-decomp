@@ -9,10 +9,12 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/entity/entity_command.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/score_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/soft_col.h"
 
 namespace rabbids {
@@ -288,9 +290,21 @@ void zd_BehaviourGrab::bite(Actor& player) {
     }
     if (struggle_ && thrownOff_) {
         // Thrown off: the zombie killed (vt+0xE0(0, 0, 1), 0x10254E80(0): +0x2C4 cleared); with a
-        // live player, the statistics and achievements (0x102A80E0, +0x450, 0x102E1280: [I] not
-        // mirrored)
+        // live player (+0x1B4) and its game player (+0x328), the score's event 7 for a former
+        // survivor's zombie (+0xE7A), else 2 a special one (0x10054120), else 1 (0x102A80E0 with the
+        // game player's +0x1C), and its kills (+0x450) one more (rabbids::TrackingGlobalManager's
+        // counters 0x13 and the zombie's kind, 0x102E1280: the rendezvous tracking's, [I] not
+        // mirrored; docs/gameplay/score.md)
         owner_->healthSet(0.0f, false, true);
+        auto* playable = dynamic_cast<PlayableActor*>(&player);
+        zd_Player* gp = playable ? playable->player() : nullptr;
+        if (0.0f < player.health() && gp) {
+            const i32 event = bunny && bunny->playerZombie() ? ScoreManager::kFormerSurvivor
+                              : bunny && bunny->special()    ? ScoreManager::kSpecial
+                                                             : ScoreManager::kInfected;
+            if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, event);
+            gp->kills++;
+        }
     }
     bitten_ = true;
 }

@@ -258,7 +258,7 @@ So the bat's hits are flat 65s: the head is marked but type `0x100000` skips the
 
 The zombie's table holds two more of the family, outside the hits [V]: **`0xD`** (`0x88` bytes, vtable `0x10324374`), built by the actor's vt+`0x124` (`0x10254890`, init `0x10262900`: a damage, weapon type −1; its caller isn't traced), whose enter (`0x10261830`) applies it and plays `CharacterVFX`'s hit effect at level 1 on `Spine` ([gore.md](gore.md) 3.1); and **`0xE`** (`0xB8` bytes, vtable `0x10324478`), the landing after a fall (the actor's update `0x10253210` → `0x102526B0`), whose enter (`0x10261630`) plays `0x8002C` / `0x8002D` (back / front) and, when the landing kills (health 0), the blood splash at its own position. Neither is mirrored (deviations.md T38).
 
-**Apply** (`0x1025FDE0`): the attacker's damage statistic; a damage power-up's boost; type bit `0x800000` kills outright; else `health = max(0, health − damage)` (the head's health with a headshot and `m_UseHeadHealth`) through vt+`0xE0`; killed → vt+`0x15C`(type); statistics and achievements.
+**Apply** (`0x1025FDE0`): the attacker's damage statistic; a damage power-up's boost; type bit `0x800000` kills outright; else `health = max(0, health − damage)` (the head's health with a headshot and `m_UseHeadHealth`) through vt+`0xE0`; killed → vt+`0x15C`(type); a player's kill of a zombie credited (the score's event, the weapon kills, the kill count: [score.md](score.md) 2); the achievements and tracking counters (score.md 5).
 
 **The combo meter** (`0x10254900`; Actor fields `+0x1D4`.., run time `+0x35C` timer, `+0x360` no-animation timer, `+0x364` count, `+0x368` level):
 

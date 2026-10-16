@@ -70,8 +70,8 @@ class PlayerManager;
 // manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player); its weapon handling
 // experience +0x00..+0x14 (docs/gameplay/firearms.md 7.1).
 struct zd_Player {
-    // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from a kill's
-    // credit, [I] not mirrored: docs/deviations.md T37 (5)); the save's player state's xp
+    // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from a hit's
+    // kill credit, 0x1025FDE0, docs/gameplay/score.md); the save's player state's xp
     // (rabbids_save::PlayerXP's weaponsXP: written by 0x1019AA90, read by 0x1019AA30)
     std::array<i32, 6> weaponXp{};
     // 0x1019ABE0: the handling level in a category (the game manager's 0x10289C40 with this one's
@@ -80,6 +80,11 @@ struct zd_Player {
     // 0x1019AC20: the kills to the category's next level (one more each until the level changes,
     // 0 when the curve's last x is reached first), 0 at the last level (4), −1 past the categories
     i32 weaponProgress(u32 category) const;
+    // 0x1019AB40(category, n): (0x101BB530, its result unused) the category's kills n more, and for
+    // each level that gained (0x10289C40 before and after) the score's event 8 (0x10024280 ->
+    // 0x102A80E0 with +0x1C). [I] The DLL doesn't bound the category (its callers pass 0..5): past
+    // the six, nothing here
+    void weaponXpAdd(u32 category, i32 n);
     i32 state = 0;                              // +0x18
     // +0x1C: its slot in the players list (0x102D92C0's index), which its views name (0x102DFF90)
     i32 index = 0;

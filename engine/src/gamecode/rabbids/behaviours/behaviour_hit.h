@@ -34,9 +34,10 @@ protected:
     // 0x1025FDE0: the damage (+0x34) taken from the health (the head's with +0x7F), all of it with
     // +0x7C, through the actor's vt+0xE0 with the notice; killed (+0x81) when that took the last of
     // it, then the actor's vt+0x15C with the type; the actor's vt+0x164 with the attacker's
-    // playable actor (the sender's vt+0xAC). [I] The attacker's statistics (+0x370, the kills, the
-    // achievements, 0x102E1280) and a damage power-up's boost (the game manager's +0x4C8 / +0x400)
-    // aren't mirrored: no game flow
+    // playable actor (the sender's vt+0xAC); a player's kill of a zombie credited to its game player
+    // (the score's event, the weapon kills, the kill count: docs/gameplay/score.md 2). [I] The
+    // attacker's damage statistic (+0x370), the achievements and the tracking counters (0x102E1280)
+    // and a damage power-up's boost (the game manager's +0x4C8 / +0x400) aren't mirrored
     void apply();
 
     zd_Paf paf_;               // +0x20

@@ -198,9 +198,10 @@ not a quest item: App 0x101F77A0(type, count, countMax, 0, 1, matrix) — the sl
     something added: the GamePad's notice (0x101CF150(1));
     a weapon (0x100E0630) with nothing equipped (+0x8EC −1) and the puppet's flag 0x177C not live: behaviour 0x25 (mode 2, type)
 a quest item, not naked: the quest items application's add (0x10210870; a backpack: 0x10211BA0 sets nbSlot, 0x10211450),
-    the GamePad's notice, an achievement for some, the screen's refresh
+    the GamePad's notice, taken and gear (0x101FFDE0): the score's event 6 (100, score.md), the screen's refresh
 a backpack (not naked): 0x102DCA50(0), DRC 0x102AE950 (has a backpack)
 the empty slots counted (0x101F91E0); ammunition of the weapon in hand's type: its HUD state (0x10053DB0)
+a weapon perk (0x1C3..0x1C8) outside the versus modes: the score's event 5 (50, score.md)
 ```
 
 ### 6.3 The slots (`0x101F77A0(type, count, countMax, holsterFirst, flag, matrix)`) [V]
