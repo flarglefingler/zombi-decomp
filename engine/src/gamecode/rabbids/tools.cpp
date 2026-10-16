@@ -561,6 +561,18 @@ public:
         gp->drcLevelSet(level);  // 0x1019A820
         return true;
     }
+    zd_PlayerScore zd_PlayerScoreGet() override {
+        zd_PlayerScore out;
+        const PlayerManager* pm = PlayerManager::instance();
+        const zd_Player* gp = pm ? pm->player(0) : nullptr;
+        if (!gp) return out;
+        out.present = true;
+        out.score = gp->score;
+        out.kills = gp->kills;
+        out.deaths = gp->deaths;
+        for (size_t i = 0; i < 6; i++) out.xp[i] = gp->weaponXp[i];
+        return out;
+    }
     zd_DrcInfo zd_DrcGet() override {
         zd_DrcInfo out;
         const DRCManager* d = DRCManager::instance();

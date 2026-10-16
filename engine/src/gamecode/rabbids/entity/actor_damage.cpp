@@ -15,6 +15,10 @@
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/entity_manager.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/score_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/random.h"
 
@@ -183,11 +187,25 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     } else if (t & 0x80000) {
         // Killed outright, taken away: vt+0x1A4 (the zombie's 0x10095F80: the game player's kill
         // notice 0x1010AB30, the statistic 0xE, the death callbacks vt+0x1B0 = 0x10254210; [I] none
-        // mirrored, as the death's own); with health left and a sender with an actor (vt+0xAC), the
-        // kill's credit (0x102A80E0, the weapon's experience 0x10059710 / 0x1019AB40, the game
-        // player's kill count +0x450, the achievements of weapon types 4 and 0x52: [I] not
-        // mirrored, as the hits' statistics); then the entity manager's destroy list (0x102A7010):
-        // its object goes at the manager's next update, the health untouched, no death, no corpse
+        // mirrored, as the death's own); with health left and a sender with a playable actor (vt+0xAC),
+        // the kill's credit: the score's event 1 for its game player (+0x328's +0x1C, 0x102A80E0), the
+        // paf's weapon type's handling category a kill more (0x10059710, 0x1019AB40), the game
+        // player's kills (+0x450) one more (the kills' awards 0x102B13D0 and weapon types 4 and 0x52's
+        // 0x102B12E0, and 0x10272340, which does nothing: [I] the platform's, not mirrored; docs/
+        // gameplay/score.md); then the entity manager's destroy list (0x102A7010): its object goes at
+        // the manager's next update, the health untouched, no death, no corpse
+        if (0.0f < health_) {
+            Entity* sender = paf.sender.get();  // 0x1025C1C0
+            auto* playable = sender ? dynamic_cast<PlayableActor*>(sender->zd_PlayableGet()) : nullptr;
+            if (zd_Player* gp = playable ? playable->player() : nullptr) {
+                if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, ScoreManager::kInfected);
+                if (const GameManager* g = GameManager::instance()) {
+                    const i32 category = g->weaponCategory(paf.weaponType);
+                    if (category != -1) gp->weaponXpAdd(u32(category), 1);
+                }
+                gp->kills++;
+            }
+        }
         if (EntityManager* m = EntityManager::instance()) m->destroyAdd(this);
     } else if (t & 0x100) {
         b = hitBehaviour(paf);  // vt+0x120

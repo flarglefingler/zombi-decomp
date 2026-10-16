@@ -387,6 +387,7 @@ public:
     bool drcLevelSet(i32 level) { return tools_->zd_DrcLevelSet(level); }
     zd_InventoryInfo inventory() const { return tools_->zd_InventoryGet(); }
     zd_DrcInfo drc() const { return tools_->zd_DrcGet(); }
+    zd_PlayerScore score() const { return tools_->zd_PlayerScoreGet(); }
     // zd_player --macro-map, --shortcut (abi/tools.h)
     zd_MacroMapInfo macroMap() const { return tools_->zd_MacroMapGet(); }
     bool shortcutDiscover(i32 id) { return tools_->zd_ShortcutDiscover(id); }
