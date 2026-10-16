@@ -4,11 +4,15 @@
 
 #include <functional>
 #include <mutex>
+#include <optional>
 #include <unordered_map>
 #include <unordered_set>
 
 #include "core/log.h"
+#include "obj/group.h"
 #include "obj/object.h"
+#include "tbl/group.h"
+#include "tbl/modifier.h"
 #include "wor/world.h"
 
 namespace wor {
@@ -89,6 +93,73 @@ const std::vector<KitGroup>& kitGroups(const big::Library& lib) {
             LOG_WARN("kit world %08X (%s): %s", worldKey, lib.nameOf(worldKey).c_str(), e.what());
         }
     }
+    return out;
+}
+
+namespace {
+
+// The objects one world's load makes (zd_WOR_Load's list), with the members of their prefab groups
+// (0x7E0D40) and of their tables' object groups (0x7A66B0), each object once. Read once per world.
+const std::vector<u32>& worldObjects(const big::Library& lib, u32 worldKey) {
+    static std::mutex lock;
+    static std::unordered_map<const big::Library*, std::unordered_map<u32, std::vector<u32>>> cache;
+    std::lock_guard<std::mutex> guard(lock);
+    auto& worlds = cache[&lib];
+    if (auto it = worlds.find(worldKey); it != worlds.end()) return it->second;
+    std::vector<u32>& out = worlds[worldKey];
+    auto read = [&](u32 key) -> std::optional<res::Resource> {
+        auto bytes = lib.read(key);
+        if (!bytes) return std::nullopt;
+        return res::Resource(std::move(*bytes));
+    };
+    try {
+        auto wr = read(worldKey);
+        if (!wr) return out;
+        const World world = parse(worldKey, *wr);
+        std::vector<u32> queue(world.objectKeys.rbegin(), world.objectKeys.rend());
+        std::unordered_set<u32> seen;
+        while (!queue.empty()) {
+            const u32 key = queue.back();
+            queue.pop_back();
+            if (!key || !seen.insert(key).second) continue;
+            out.push_back(key);
+            try {
+                auto r = read(key);
+                if (!r) continue;
+                const obj::Object o = obj::parse(*r);
+                if (const res::Ref* g = o.component(obj::kComponentGroup))
+                    if (auto gr = read(g->key))
+                        for (const obj::Group::Member& m : obj::parseGroup(*gr).members) queue.push_back(m.key);
+                for (const res::Ref* t : o.components(tbl::kComponent))
+                    if (auto tr = read(t->key))
+                        if (const u32 groupKey = tbl::Modifier::groupKey(*tr))
+                            if (auto gr = read(groupKey))
+                                for (const tbl::Group::Object& m : tbl::parseGroup(*gr).objects) queue.push_back(m.key);
+            } catch (const std::exception& e) {
+                LOG_WARN("object %08X (%s): %s", key, lib.nameOf(key).c_str(), e.what());
+            }
+        }
+    } catch (const std::exception& e) {
+        LOG_WARN("world %08X (%s): %s", worldKey, lib.nameOf(worldKey).c_str(), e.what());
+    }
+    return out;
+}
+
+}  // namespace
+
+std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey) {
+    std::unordered_set<u32> out;
+    auto bytes = lib.read(groupKey);
+    if (!bytes) return out;
+    try {
+        if (res::Resource(std::move(*bytes)).tag() != "WOG_") return out;
+    } catch (const std::exception&) {
+        return out;
+    }
+    std::vector<u32> worlds = flatten(lib, groupKey, false);
+    for (u32 w : kitWorlds(lib)) worlds.push_back(w);
+    for (u32 w : worlds)
+        for (u32 key : worldObjects(lib, w)) out.insert(key);
     return out;
 }
 

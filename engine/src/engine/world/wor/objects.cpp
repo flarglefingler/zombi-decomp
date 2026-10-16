@@ -644,7 +644,20 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
             }
         }
     }
-    return model ? this->model(key) : nullptr;
+    const bool held = loaderHolds(key);  // (ZD_LOG_UNLOADED notes a key it doesn't hold)
+    return model && held ? this->model(key) : nullptr;
+}
+
+bool Objects::loaderHolds(u32 key) const {
+    // 0xB88A00: the loader's table, which holds what the state's loads made (wor::loadedObjects)
+    if (!key) return false;
+    if (loaded_.empty() || loaded_.count(key)) return true;
+    for (const auto& o : objects_)
+        if (o && o->key() == key && !o->duplicated && !o->destroyed) return true;
+    if (core::debugTraces().unloaded && unloadedLogged_.insert(key).second)
+        LOG_INFO("object %08X (%s): no world of the level state loads it, the lookup finds none", key,
+                 library_.nameOf(key).c_str());
+    return false;
 }
 
 obj::GameObject* Objects::loadedObject(u32 key) const {

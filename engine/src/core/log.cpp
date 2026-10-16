@@ -15,6 +15,7 @@ const DebugTraces& debugTraces() {
         t.eve = std::getenv("ZD_EVE_TRACE") != nullptr;
         t.bink = std::getenv("ZD_BINK_INFO") != nullptr;
         t.fireLocalize = std::getenv("ZD_FIRE_LOCALIZE_TRACE") != nullptr;
+        t.unloaded = std::getenv("ZD_LOG_UNLOADED") != nullptr;
         return t;
     }();
     return traces;
