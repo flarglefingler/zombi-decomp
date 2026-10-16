@@ -232,8 +232,8 @@ RENDERS=(
   "zombie_death_fall||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.5,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;150~."
   "zombie_death_down||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.5,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,2.4,1,1 --play-input 10~.;20~.~0,2;450~."
   "subway_domino||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,3.3,55.5,270 --local-second 4 --play-zplace Roaming_01,4.45,1.0,55.5,100 --play-input 122~.;5~LMB;45~."
-  "zombie_ragdoll_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,9,1,1 --play-input 10~.;20~.~0,2;530~."
-  "zombie_ragdoll_rest||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,9,1,1 --play-input 10~.;20~.~0,2;630~."
+  "zombie_ragdoll_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,6,1,1 --play-input 10~.;20~.~0,2;350~."
+  "zombie_ragdoll_rest||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,9,55.5,270 --local-second 4 --play-zpaf 0x100032,400,6,6,6,1,1 --play-input 10~.;20~.~0,2;370~.;20~.~0,10;180~."
   "corpse_push_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -0.57,6.5,55.5,270 --play-input 150~.;72~W;12~.~0,20"
   "prop_cone_pushed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -0.50,6.2,55.5,270 --play-input 30~.;90~W;30~."
   # the hanged man with his rope on his neck (the rope's object and bottom bone follow the neck after

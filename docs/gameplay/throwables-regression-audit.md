@@ -261,3 +261,11 @@ For data values, addresses and remaining limitations see [throwables.md](throwab
 - **Needs retail:** from the same Safe House start, let the roaming zombie approach without attacking and compare attack/grab timing; interrupt a committed lethal grab with a hit from another source and check the pending bite. The binary confirms the branches; this pass has no retail capture of those sequences. For flare visuals and controls, the exact live checks remain in [throwables.md](throwables.md). Existing AI/physics deviations are not certified away by this audit.
 
 Integration: this branch already contains the revert-of-revert (`bb4fad56`) on `94e0469b`; that restoration is part of its history. Grenade work remains in the pre-audit stash and is not included.
+
+## Accepted-audit follow-up: restore ragdoll captures
+
+The lead accepted the audit and requested new inputs for the two captures. Both retain the same `--play-zpaf` type, 400 damage, weapon type and hit part, but inject at **6 s** instead of 9 s. The headless trace processes the kill at frame **361**: zombie HP 0, ragdoll commands `0x32` and `0x33`, player HP 80 and alive. This precedes the committed grab described above; no gameplay code or bite behavior changed.
+
+- `zombie_ragdoll_mid`: capture at frame **380 (6.333 s)**, showing the headless body falling.
+- `zombie_ragdoll_rest`: capture at frame **600 (10 s)**; after the kill, 20 frames of downward mouse input put the corpse fully in view. The corresponding headless run reaches ragdoll flags `0x3F` at frame **547 (9.117 s)** and zero movement; the player remains alive.
+- Ran `tools/regress.sh --renders --only zombie_ragdoll` and reran `--only zombie_ragdoll_rest` after framing the resting body, using `engine/build-audit` and scratch save/config directories. Both images were inspected. Expected baseline changes are these two images: **790,551** pixels / max **255** for mid; **831,629** / max **240** for rest against the preserved `94e0469b` baselines. Their inputs and capture times intentionally changed. The 147-case table above remains the historical audit of the old inputs.
