@@ -305,6 +305,7 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/visibility.cpp
   src/engine/graphics/k3d/object_volume.cpp
   src/engine/graphics/k3d/scene.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_file.cpp
   src/engine/sound/snd/slib/wave.cpp
   src/engine/sound/snd/slib/set.cpp
   src/engine/sound/snd/slib/smp.cpp

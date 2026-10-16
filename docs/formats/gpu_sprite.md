@@ -2,6 +2,53 @@
 
 The rain's surface splashes ([../gameplay/weather.md](../gameplay/weather.md) 4). A **shape sprite generator** (`.ssg`, component class `0x56`) spawns sprites every render update on a shape's triangles near the cameras; it hands them to the device's **sprite packs**, rings of sprites that the GPU moves and fades from their birth with the **GPUSprite** material (`material/GPUSprite.fx`). The CPU never touches a sprite after its birth except to drop it once its material's lifetime is over. `[V]` means traced from `ZOMBI.exe` or settled by the data; `[I]` marks an inference ([../deviations.md](../deviations.md) T230–T232). Engine: `engine/src/engine/graphics/k3d/gpu_sprite/`; renderer: `render/metal/gpu_sprites.mm`, `shaders/material/GPUSprite.metal`.
 
+## 2. The .ssg file (tag `SSG`, resource version 1) [V]
+
+The data starts with the modifier header (`0x6ECC80`: `0xC0DEC0DE`, `mu16_MDF_Version` 4, `mu32_Flags`, `u16Type` `0x56`, `mu16_ID`, the prefab reference: 18 bytes; flags 5 (apply, render) in six files, `0x25` in `VFX_Rain_Buck_SurfaceSpawner.ssg`), then a 14-byte block of the visual item (`u32 0x014E4235`, the level `.vii`'s draw mask; `u32 0xFFFF`; `u16 0x0103`; `u32 0`) whose reader isn't traced `[I]` (T231), then the class data, read by `0xC15DF0`:
+
+```
+u32 version                      (7 in the shipped files)
+u32 .mat key                     (0xC16600, zd_MAT_LoadCallback -> +0x14)
+u32 count                        (version >= 4; else 1)
+count × subsystem                (0xC15F50, over 0xC150B0's defaults, below)
+if version != 0:
+  u32 .geo key                   (flag 0x10000000: never loaded; the shape it was made from)
+  u32 part count                 (0xC15830)
+  per part (0x34 bytes, 0xC15A50):
+    u32 n, n × {vec3 a, b, c, f32 area, f32 start}   (start: the part's area before the triangle)
+    f32 area                     (+0xC)
+    vec3 min, vec3 max           (+0x1C, +0x28)
+  vec3 min, vec3 max             (the shape's, +0x18, +0x24)
+```
+
+A subsystem (`0x74` bytes; defaults `0xC150B0`):
+
+| Read | Field | Default | Version | Meaning |
+|---|---|---|---|---|
+| `u8` | `+4` | 0 | all | the `.mat` entry it draws (its first layer, when it's `GPUSprite`: `0xC15740`) |
+| `f32` | `+8` (and `+0xC`) | 1 | ≥ 1 | sprites per square metre per second; `+0xC` the current rate |
+| `f32` | `+0x10` | 10 | ≥ 1 | the radius around the point ahead of each camera |
+| `f32`, `f32` | `+0x18`, `+0x1C` | 0, 0.1 | ≥ 3 | how far ahead of each camera that point is; the far fade's share |
+| `u32` | `+0` | `0x18` | ≥ 2 | flags: 1 a random X flip, 2 a random Y flip (either: a random rotation), 4 a random animation phase, 8 on at the reset, `0x10` on (run time). Below version 6 the loader adds 8 |
+| 4 × `vec3` | `+0x20`, `+0x2C`, `+0x38`, `+0x44` | 0 | ≥ 2 | `m_positionOffsetMin`, `m_positionOffsetMax`, `m_initSpeedMin`, `m_initSpeedMax` (world space) |
+| `f32`, `f32` | `+0x60`, `+0x64` | 1, 1 | ≥ 2 | the life's range, times the material's lifetime |
+| `vec2`, `vec2` | `+0x50`, `+0x58` | 1 | ≥ 2 | `m_scaleMin`, `m_scaleMax` |
+| `u32` | `+0x6C` | `0xFFFFFFFF` | ≥ 2 | the colour (D3DCOLOR) |
+| `f32` | `+0x14` | 0 | ≥ 5 | the inner radius: none within it of a camera |
+| `u32` | `+0x70` | 0 | ≥ 7 | the ID (`MDF_Geti` 4) |
+| | `+0x68` | 0 | | (run time) the last update's spawns per second |
+
+**Shipped:** seven files, each read to its last byte. `VFX_Rain_SurfaceSplashes_001.ssg` (`06D0FCFA`, the Gas Station's `BrkLnGS_Topo_A_VFX_DayRain.wor`): one subsystem, ID 0, 63 parts / 205 triangles. `VFX_Rain_Buck_SurfaceSpawner.ssg` and `01`–`05` (`06D0FDE0`, `06D11739`, `06D1173A`, `06D117CB`, `06D117D0`, `06D117D5`; Front Gates' `MBukPaOut_A_Topo_VFX.wor`): 128, 71, 24, 75, 88 and 56 parts, the same four subsystems each:
+
+| ID | `.mat` entry (`VFX_Rain_SplashSurface.mat`, `06D0FBDA`) | rate | radius / ahead / fade | inner | spawn |
+|---|---|---|---|---|---|
+| 1 (light) | 0 `VFX_Rain_SplashSurface_Light_Close` | 25 | 3 / 4 / 0.35 | 0 | flip X, colour `0xCCFFFFFF`, life 0.5–1, scale (0.001–0.0013, 0.05–0.07) |
+| 2 (heavy) | 2 `…_Heavy_Far` | 9 | 8 / 10 / 0.5 | 3.5 | z −0.2–0, speed z 0–0.3, life 0.8–1, scale (1.2–1.8, 0.35–0.5) |
+| 2 | 1 `…_Heavy_Close` | 150 | 3 / 4.8 / 0.5 | 0 | life 0.7–1, scale (0.001–0.002, 0.04–0.08) |
+| 2 | 3 `…_Heavy_Details` | 350 | 1.8 / 3.7 / 0.75 | 0 | z +0.1, speed z 0.7–1.2, life 0.7–1, scale (0.25–0.5, 0.1–0.2) |
+
+No subsystem has flag 8, so every one starts off and only the weather turns them on (`0x102BAF10`: IDs 1 and 2). The Gas Station's never is: its object isn't in list 5 and its subsystem's ID is 0 ([../known-bugs.md](../known-bugs.md) #186).
+
 ## 5. The GPUSprite material (`K3D_material_GPUSprite`, "GPU Sprite Material") [V]
 
 Vtable `0xC6DF78`, 400 bytes; load `0x4FC000` (vt+`0x64`), defaults `0x4FB760`, draw setup `0x4FB890` (vt+`0x20`), per-frame update `0x4FC9B0` (vt+`0x1C`), parameter sets `0x4FB670` / `0x4FB6F0` (`0x10006` its colour's alpha, 1 or `0x10000` the colour). The class data, every field whatever the version (the four shipped layers are version 0):
