@@ -527,13 +527,10 @@ bool PlayerManager::createPlayer() {
     player_.controller = this;
     player_.actor = actor;
     actor->setPlayer(&player_);
-    // 0x100E2BD0: the actor's puppets and front-kick weapon. (Its inventory is made at the
-    // spawn, spawn() below: 0x100E2BD0 is the actor's vt+0x58, which 0x102DC6D0 runs at the
-    // placement, so PA+0xDB0 is 0 until then and the GamePad's applications wait for it.)
-    actor->setupPuppets();
-    // The no-camera setup above copies an unplaced third-person puppet. Apply
-    // its outfit before placement, so 0x63D960 leaves its parts in sector 0.
-    // This keeps the host's existing camera/DYN initialization order [I, T100].
+    // 0x100E2BD0's front kick. (Its inventory and puppets are made at the spawn, spawn() below:
+    // 0x100E2BD0 is the actor's vt+0x58, which 0x102DC6D0 runs at the placement, so PA+0xDB0 is 0
+    // until then and the GamePad's applications wait for it.) [I, T100] The third-person copy and its
+    // outfit are made here, off, where the DLL makes them when a view first wants the third person
     actor->zd_PrepareThirdOutfit();
     actor->frontKickCreate();
     player_.cameraSet(0, camera);  // 0x1019A7C0(0, camera)
@@ -589,9 +586,17 @@ void PlayerManager::spawn(const core::Mat4& start) {
     // 0x100E2BD0's start: the inventory (+0xDB0) made here, at the spawn, and the save's state
     // loaded into it in the same call: the quest items' readiness (0x10210C10, which waits for
     // +0xDB0) can only run after the load, so its backpack's slots in use (0x10211BA0 ->
-    // 0x101F9E80) override the state's nb_slot (a reborn survivor's 10). [I] The puppets and the
-    // front kick are made earlier, at the actor's creation (createPlayer, T71 (6))
+    // 0x101F9E80) override the state's nb_slot (a reborn survivor's 10)
     if (first) actor_->inventoryCreate();
+    // Then, without a puppet yet (+0xBC), its puppets (0x100E47B0): its first set-up, with the game
+    // player's camera bound (0x102DC1D0's 0x1019A7C0, createPlayer) and the views as the placement
+    // finds them. A resume cinematic's camera (Exec_StartCinematicCamera, from the set-up's first
+    // frames) holds the TV's view by then, so the actor's puppet is the third person's, seen in no
+    // view (0x102DF620: the views with the player's camera, none), until the camera gives the view
+    // back; a puppet made before that, in a first-person view, would keep its view bit through the
+    // swap and stand in the cinematic beside the bed (docs/player.md, The swap; gameplay/flow/saves.md 5)
+    if (!actor_->puppet()) actor_->setupPuppets();
+    // (then the front kick's weapon, +0x91C's copy: made with the actor, createPlayer, T71 (6))
     if (first && hasInventoryState_) actor_->inventoryLoad(inventoryState_);
     if (HumanPuppet* p = actor_->puppet()) p->setMatrix(m);
     // The actor's object there too, the puppet's position and the fall's reference kept

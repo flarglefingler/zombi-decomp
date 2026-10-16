@@ -850,6 +850,8 @@ int main(int argc, char** argv) {
     bool frontEndPlayFire = false;      // --front-end-play-fire: the FIRe events the gamecode sends
     bool frontEndPlayWallDt = false;    // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
     bool frontEndPlayFlow = false;      // --front-end-play-flow: the sequences and the missions (zd_player's --seq, --missions)
+    bool frontEndPlayPuppet = false;    // --front-end-play-puppet: the player's puppet's kind and views as they change
+    bool frontEndPlayLive = false;      // --front-end-play-live-sounds: the sound instances alive at each state change
     // --front-end-play-until <text>: after the script, its last step's input again until a line the run
     // prints (a state, a level, the videos) contains the text, at most --front-end-play-until-frames
     // more: a check of the worker's loads waits for them, not for a frame count the wall clock decides
@@ -932,6 +934,8 @@ int main(int argc, char** argv) {
         else if (a == "--front-end-play-fire") frontEndPlayFire = true;
         else if (a == "--front-end-play-wall-dt") frontEndPlayWallDt = true;
         else if (a == "--front-end-play-flow") frontEndPlayFlow = true;
+        else if (a == "--front-end-play-puppet") frontEndPlayPuppet = true;
+        else if (a == "--front-end-play-live-sounds") frontEndPlayLive = true;
         else if (a == "--front-end-play-until") frontEndPlayUntil = value();
         else if (a == "--front-end-play-until-frames") frontEndPlayUntilFrames = u32(std::max(0, std::atoi(value().c_str())));
         else if (a == "--front-end-pointer") {
@@ -1742,6 +1746,7 @@ int main(int argc, char** argv) {
         // repeat (T33); with the worker's loads (--front-end-play-async) the wall clock's, as the window
         if (!frontEndPlayAsync) playState.player->fireUseEngineClock(true);
         i32 previous = -1;
+        u32 previousPuppet = 0;
         size_t previousVideos = 0;
         u32 previousLevel = playState.player->levelState();
         std::setvbuf(stdout, nullptr, _IOLBF, 0);  // (its lines in order with the logs')
@@ -1802,7 +1807,22 @@ int main(int argc, char** argv) {
                                      state, soundSystem->instanceCount(), soundSystem->heldCount()));
                 else
                     say(core::format("front-end-play frame %u state %#x", frame, state));
+                // The sound instances alive as the state changes (a radio's static left playing into
+                // the menu, docs/formats/sound.md, The world's pause)
+                if (frontEndPlayLive && soundSystem)
+                    for (snd::System::InstanceId id : soundSystem->liveInstances())
+                        say(core::format("front-end-play frame %u live %s", frame, soundSystem->describe(id).c_str()));
                 previous = state;
+            }
+            // The player's puppet: its kind (1 first person, 2 third person) and its views (a bit per
+            // view, 1 the TV's) as they change (docs/player.md, The survivor's puppets)
+            if (frontEndPlayPuppet) {
+                const zd_PlayerState ps = playState.player->state();
+                const u32 puppet = u32(ps.puppetKind) << 8 | ps.puppetViews;
+                if (puppet != previousPuppet) {
+                    say(core::format("front-end-play frame %u puppet %d views %X", frame, ps.puppetKind, ps.puppetViews));
+                    previousPuppet = puppet;
+                }
             }
             // A level state committed (the loader's swap)
             if (const u32 level = playState.player->levelState(); level != previousLevel) {

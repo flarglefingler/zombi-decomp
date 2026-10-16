@@ -24,6 +24,7 @@
 #include "obj/object.h"
 #include "skl/modifier.h"
 #include "snd/natives.h"
+#include "snd/world.h"
 #include "time/time.h"
 #include "wor/natives.h"
 #include "str/system.h"
@@ -809,11 +810,15 @@ void PlayerSession::setSound(snd::System* system) {
     slibAi_.setSystem(system);
     snk_.setSystem(system);
     objects_.setEventSound(system);
-    // The world's pause reaches the sound system (0x601720 / 0x6021F0 / 0x601880 -> DAT_00D9CCAC)
+    // The world's pause reaches the sound system (0x601720 / 0x6021F0 / 0x601880 -> DAT_00D9CCAC),
+    // and its reinit the level's sound kits and fields (0x601CF0's modifiers' vt+0x1C)
     if (system)
-        objects_.setSoundPause([system](u32 code) { system->worldPause(code); }, [system] { system->worldReinit(); });
+        objects_.setSoundPause([system](u32 code) { system->worldPause(code); }, [system] { system->worldReinit(); },
+                               [] {
+                                   if (snd::SoundWorld* w = snd::SoundWorld::active()) w->reinit();
+                               });
     else
-        objects_.setSoundPause({}, {});
+        objects_.setSoundPause({}, {}, {});
 }
 
 const snd::SnlModifier* PlayerSession::music() const {

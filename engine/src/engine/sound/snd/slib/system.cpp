@@ -1013,22 +1013,31 @@ void System::pauseStep(f32 dt) {
 }
 
 void System::worldReinit() {
-    // 0x5C3E60: per level, a fade-in's instances lose its fade, the fades stop and their levels are 0;
-    // the paused levels (+0x68 & 0xE) unpaused and every instance released. (0x5C32E0's stop of every
-    // instance, the rest of 0x5C0D60: [I] not mirrored, T127)
+    // 0x5C0D60 (SLib's reset, unless SLib runs without its engine: the command line's soundnoengine,
+    // flag 1 of DAT_00D9B7C0). 0x5C3E60: per level, a fade-in's instances lose its fade, the fades
+    // stop and their levels are 0; the paused levels (+0x68 & 0xE) unpaused and every instance
+    // released
     for (u32 l = 0; l < 3; ++l) {
         PauseLevel& L = pauseLevels_[l];
         if (L.fade == 2) eachPausable([&](u32& levelBits, u32&, u32, SetPlay*, Snapshot*) { levelBits &= ~(4u << l); });
         L.fade = 0;
         L.level = 0;
     }
-    const u32 mask = pausedLevels_ & 0xEu;
-    if (!mask) return;
-    pausedLevels_ &= ~mask;
-    eachPausable([&](u32&, u32& pauseFlags, u32, SetPlay* sp, Snapshot*) {
-        if (sp) pauseFlagsClear(*sp, mask);
-        else pauseFlags &= ~mask;
-    });
+    if (const u32 mask = pausedLevels_ & 0xEu) {
+        pausedLevels_ &= ~mask;
+        eachPausable([&](u32&, u32& pauseFlags, u32, SetPlay* sp, Snapshot*) {
+            if (sp) pauseFlagsClear(*sp, mask);
+            else pauseFlags &= ~mask;
+        });
+    }
+    // 0x5C32E0: every instance of the four lists destroyed at once (0x5C3160, 0x5C31C0, 0x5C3280,
+    // 0x5C3220: its vt+0x40, then 0x5D5380's vt+0x64 and its state 4), whoever started it: the
+    // level's kits and fields start theirs again with their own reinit (snd/world.h), the gamecode
+    // its own when it asks. So a dialogue's radio static, which the dialogues' end (0x10298CC0) leaves
+    // playing, ends with the world's reinit at the front end's commit. [I] The rest of 0x5C0D60
+    // (0x5C73B0, 0x5C6350's streams, 0x5CB160 and 0x5CACD0's tables, 0x5C5630) isn't mirrored
+    for (const auto& ip : instances_)
+        if (!ip->ended) destroy(ip->id);
 }
 
 size_t System::heldCount() const {
@@ -1799,6 +1808,13 @@ std::string System::describe(InstanceId id) const {
         s += "snapshot " + lib_.nameOf(snap.key);
     }
     return s;
+}
+
+std::vector<System::InstanceId> System::liveInstances() const {
+    std::vector<InstanceId> out;
+    for (const auto& ip : instances_)
+        if (!ip->ended) out.push_back(ip->id);
+    return out;
 }
 
 std::vector<System::VoiceInfo> System::voices(InstanceId id) const {

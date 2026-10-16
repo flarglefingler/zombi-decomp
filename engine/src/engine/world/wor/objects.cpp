@@ -140,7 +140,8 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     o->initMatrix = o->matrix;  // the block's initial copy (+0x90), kept with control flag 0x80
     o->applyRank = file.applyPrio;
     o->renderRank = file.applyAlwaysPrio;
-    o->customBits = file.customBitsInit;  // +0x20 from mu32_CustomBitsInit (+0x1C), 0x632250
+    o->customBitsInit = file.customBitsInit;  // +0x1C
+    o->customBits = file.customBitsInit;      // +0x20 from mu32_CustomBitsInit (+0x1C), 0x632250
     o->listFlagInit = file.listFlagInit;
     o->dynamicState = file.dynamicState;
     o->sectoMask = file.sectoMask;
@@ -1075,6 +1076,10 @@ void Objects::worldFrameEnd() {
             // whether to enqueue its new spawn. EntityManager's reset (0x102A7B30) discards
             // the old requests; preserving only those old requests left stale copy pointers.
             o->zd_destroyRequestedOff = false;
+            // 0x632250: the custom bits back at the file's (+0x20 = +0x1C), so what a script set on a
+            // kept object (the cinematic survivor's bit 1, which a resume cinematic's start test reads)
+            // is gone after a load
+            o->customBits = o->customBitsInit;
             u32 c = o->control;
             c = (c & 0x20000u) ? (c | 0x40000u) : (c & ~0x40000u);
             o->control = c & ~(0x1000u | 0x4000000u);
@@ -1102,6 +1107,8 @@ void Objects::worldFrameEnd() {
                 retained.push_back(o.get());
         for (obj::GameObject* o : retained)
             for (const auto& m : o->modifiers()) m->zd_Reinit();
+        // (the scene objects' sound kits and fields, the sound world's: 0x75F340, 0x738D50)
+        if (soundObjectsReinit_) soundObjectsReinit_();
         for (obj::GameObject* o : retained)
             for (const auto& m : o->modifiers()) m->zd_ReinitInit();
         for (const auto& m : worldModifiers_) m->zd_Reinit();

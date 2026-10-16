@@ -112,7 +112,7 @@ public:
         zd_PlayerObjects o;
         if (const PlayerManager* m = PlayerManager::instance(); m && m->actor()) {
             o.actor = m->actor()->object;
-            o.puppet = m->puppet()->object;
+            o.puppet = m->puppet() ? m->puppet()->object : nullptr;  // (none until its spawn)
             o.camera = m->camera()->object;
         }
         return o;
@@ -211,7 +211,7 @@ public:
     zd_PlayerState zd_PlayerStateGet() override {
         zd_PlayerState s;
         const PlayerManager* m = PlayerManager::instance();
-        if (!m || !m->actor()) return s;
+        if (!m || !m->actor() || !m->puppet()) return s;  // (no puppet until the actor's spawn)
         const PlayableActor& a = *m->actor();
         const HumanPuppet& p = *m->puppet();
         // (the first-person puppet's own readings: the roll, the air and landing times)
@@ -235,6 +235,8 @@ public:
         s.torchBattery = a.flashLightBattery();
         s.torchFactor = a.flashLightFactor();
         s.action = p.actions().action();
+        s.puppetKind = p.kind();
+        s.puppetViews = p.viewportMask() & 0xF;
         s.animSpeed = p.animationSpeed();
         if (const zd_Hud* hud = zd_GameHud()) {
             std::string prompt;

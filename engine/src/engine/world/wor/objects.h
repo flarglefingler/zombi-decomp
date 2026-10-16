@@ -226,11 +226,15 @@ public:
     // 1 / 3 resume its level 0 / 1, docs/formats/sound.md, The world's pause) through setSoundPause.
     void pauseApply(i32 level);
     void unpauseApply(i32 level);
-    // The sound system's pause (DAT_00D9CCAC vt+0x2C's code) and its reset at the world's reinit
-    // (0x601880 -> 0x5C0D60); none without sound
-    void setSoundPause(std::function<void(u32 code)> pause, std::function<void()> reinit) {
+    // The sound system's pause (DAT_00D9CCAC vt+0x2C's code), its reset at the world's reinit
+    // (0x601880 -> 0x5C0D60) and the scene's sound kits' and fields' reinit, which the objects'
+    // (0x601CF0) runs as their modifiers' vt+0x1C (the engine keeps them in its sound world,
+    // snd/world.h); none without sound
+    void setSoundPause(std::function<void(u32 code)> pause, std::function<void()> reinit,
+                       std::function<void()> objectsReinit) {
         soundPause_ = std::move(pause);
         soundReinit_ = std::move(reinit);
+        soundObjectsReinit_ = std::move(objectsReinit);
     }
     // The pause and unpause left to the end of the world's frame (+0x7608 / +0x760C): the level + 1,
     // 0 for none
@@ -391,7 +395,8 @@ private:
     u32 flags_ = 0;              // PTR_DAT_00D32724 +8: the pauses (0x1000, 0x2000)
 
     std::function<void(u32)> soundPause_;
-    std::function<void()> soundReinit_;    i32 pauseDeferred_ = 0;      // +0x7608: the level + 1
+    std::function<void()> soundReinit_;
+    std::function<void()> soundObjectsReinit_;    i32 pauseDeferred_ = 0;      // +0x7608: the level + 1
     i32 unpauseDeferred_ = 0;    // +0x760C
     bool reinit_ = false;        // +0x7600
     u32 serial_ = 0;             // the last object's obj::GameObject::zd_serial
