@@ -210,6 +210,9 @@ RENDERS=(
   # The direct-start rebirth-loadout fixture uses the first survivor's saved DNA. This is the
   # user's exact subway boot, with FIRe hidden for an unobstructed identity check.
   "survivor_direct_arms|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;45~RMB"
+  # The third survivor, the policeman, after two deaths: his first-person arms take RGBA(0x89, 0x79, 0x75), his skin
+  # set's head material being 11 (0x1027A0C0), unlit
+  "survivor_arms_police|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -11,-14.278,60.92,180 --local-second 37 --play-paf 0x400000,1000,8 --play-paf-count 2 --play-input 700~.;2~Enter;500~.;2~Enter;1300~.;45~RMB"
   "survivor_direct_body|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~. --play-camera -31.5,-50.57,63.3,180,-7"
   "survivor_body_spawn|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~."
   "survivor_body_far|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-fly-to 3,3.99,6.3,57.1,270 --play-input 200~.;1~Tab;120~."
@@ -304,6 +307,9 @@ RENDERS=(
 # name | tool and arguments (the data directory is added after the tool)
 TEXTS=(
   "survivor_look|check_survivor_look.py"
+  # The first-person arms' skin colour from the DNA for survivors 1 to 9 (0x1027A0C0), the soldier's
+  # arms included (known-bugs.md #135)
+  "survivor_arms|check_survivor_arms.py"
   # The death screen's recap, the rebirth, the previous survivor's zombie and loot, Survival
   # (docs/gameplay/flow/death.md); the zombies' outfit materials and tints (zombies.md 7.7)
   "death_rebirth|check_death.py"
@@ -808,7 +814,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

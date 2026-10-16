@@ -186,6 +186,9 @@ void PlayableActor::setupPuppets() {
             // the actor's (0x1027B930)
             shapes->spawnDataSet(survivorLook_);
             shapes->zd_PuppetSetup(oldMain ? oldMain->object : nullptr, main->object, main->kind() == 2 ? 2 : 1, false);
+            // 0x1027B930(+0xFB4): the set-up's picks (a third person's skin set and colour when the
+            // DNA had none) back into the actor's DNA, which the next puppet's set-up reads
+            survivorLook_ = shapes->spawnDataGet();
         }
         backpackShow();  // 0x100E35F0
         if (blood) {

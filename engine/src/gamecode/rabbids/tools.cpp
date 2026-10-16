@@ -20,6 +20,8 @@
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/characters_cycling_manager.h"
+#include "rabbids/managers/enum_color_manager.h"
+#include "rabbids/managers/enum_skin_set_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/managers/weather_manager.h"
@@ -96,8 +98,18 @@ public:
         if (actor) {
             s.first = actor->puppetContextObject(0);
             s.third = actor->puppetContextObject(1);
-            if (const Shape_Manager* shapes = s.first ? instanceOf<Shape_Manager>(s.first) : nullptr)
+            if (const Shape_Manager* shapes = s.first ? instanceOf<Shape_Manager>(s.first) : nullptr) {
                 s.arms = shapes->partObjectGet(4);
+                i32 upMat, upColor, lowMat, lowColor;
+                bool hat;
+                shapes->zd_LookGet(&s.firstSkinSet, &s.firstSkinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
+                if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance()) {
+                    if (const EnumSkinSetManager* sets = ccm->skinSets())
+                        if (const EnumSkinSetManager::SkinSet* set = sets->find(s.firstSkinSet)) s.firstSkinHead = set->head;
+                    if (const EnumColorManager* colors = ccm->colorManager(); colors && s.firstSkinColor)
+                        s.firstSkinRgba = colors->color(s.firstSkinColor);
+                }
+            }
             if (const Shape_Manager* shapes = s.third ? instanceOf<Shape_Manager>(s.third) : nullptr) {
                 s.head = shapes->headObject();
                 s.accessory = shapes->accessoryObject();

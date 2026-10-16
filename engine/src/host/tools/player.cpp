@@ -181,6 +181,7 @@
 #include "k3d/visual/visual_modifier.h"
 #include "mth/matrix.h"
 #include "skl/modifier.h"
+#include "tbl/modifier.h"
 #include "dyn/dyn.h"
 #include "dyn/modifier.h"
 #include "snd/slib/system.h"
@@ -1787,11 +1788,23 @@ int main(int argc, char** argv) {
                    corpseUpperMaterial = visibleMaterial(s.corpseUpper, 0),
                    corpseUpperCloth = visibleMaterial(s.corpseUpper, 1);
         const core::Vec3 corpsePos = s.corpse ? s.corpse->zd_PosGet() : core::Vec3{};
-        char line[1400];
+        // The first-person puppet's table links (bone hash/id=object:tint), its own skin picks and
+        // what 0x1027A0C0 would colour its body parts with
+        std::string firstParts;
+        if (s.first)
+            if (const auto* table = dynamic_cast<const tbl::Modifier*>(obj::GameObject::from(s.first)->modifier(7, 0)))
+                table->zd_LinksVisit([&](u32 channel, u32 id, const obj::GameObject& o) {
+                    auto* v = dynamic_cast<const k3d::VisualModifier*>(o.modifier(3, 0));
+                    firstParts += core::format("%s%08X/%u=%s:%08X", firstParts.empty() ? "" : ",", channel, id,
+                                               lib.nameOf(o.key()).c_str(), v ? v->item().instanceColor : 0u);
+                });
+        char line[2000];
         std::snprintf(line, sizeof line,
-                      "survivor %u family %d outfit %d first %s arms %s armsDraw %08X/%08X third %s head %s head-id %d accessory %d %s skin %d/%d material %08X/%08X/%08X tint %08X/%08X/%08X cloth %08X/%08X voice %d %08X bound %08X corpse %s body %s head %s accessory %s upper %s lower %s head-id %d skin %d/%d material %08X/%08X cloth %08X bag %s visible %d level %d torch %s visible %d at %.3f,%.3f,%.3f",
+                      "survivor %u family %d outfit %d first %s arms %s armsDraw %08X/%08X first-skin %d/%d head-mat %d rgba %08X parts %s third %s head %s head-id %d accessory %d %s skin %d/%d material %08X/%08X/%08X tint %08X/%08X/%08X cloth %08X/%08X voice %d %08X bound %08X corpse %s body %s head %s accessory %s upper %s lower %s head-id %d skin %d/%d material %08X/%08X cloth %08X bag %s visible %d level %d torch %s visible %d at %.3f,%.3f,%.3f",
                       s.index, s.family, s.outfit, objName(s.first).c_str(), objName(s.arms).c_str(),
                       armsMaterial.first, armsMaterial.second,
+                      s.firstSkinSet, s.firstSkinColor, s.firstSkinHead, s.firstSkinRgba,
+                      firstParts.empty() ? "-" : firstParts.c_str(),
                       objName(s.third).c_str(), objName(s.head).c_str(), s.headId, s.accessoryId,
                       objName(s.accessory).c_str(), s.skinSet, s.skinColor,
                       headMaterial.first, upperMaterial.first, lowerMaterial.first,

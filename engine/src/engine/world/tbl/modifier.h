@@ -74,6 +74,10 @@ public:
     // other linked object let go (+0x58 freed, +0x18 & ~0x100: its zd_tableLink)
     void zd_Teardown();
     skl::Modifier* zd_TableSkeleton() const override { return skeleton_; }  // +0x3C
+    // Tools: each link's bone hash, id and object, in the map's order (zd_player's survivor look)
+    template <class F> void zd_LinksVisit(F&& f) const {
+        for (const auto& l : links_) f(l.channel, l.id, *l.object);
+    }
 
     // TBL_SetShape (0x73AD90 -> 0x69EC70(shape + 1)): the shape links undone (0x6A0460: their
     // objects destroyed) and the shape's made (-1: none). Only with a skeleton and a group.
