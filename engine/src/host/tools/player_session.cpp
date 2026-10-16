@@ -256,7 +256,7 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // The Safe House chest (GPE_SafeChest_BaseNew.obj, a member of _kit_interne's prefab group
         // PFB_GPE_SafeChest_New.igr, in world space: the kit world's, so in every map), whose loot
         // container the resources manager's lost weapons' deal needs (0x102C3F60). [I] Only it, by
-        // name, as the managers (docs/deviations.md T93 (4))
+        // name, as the managers: drawn, without its collision and motion (docs/deviations.md T93 (4))
         if (!loadKitObject(requireKey(library, "GPE_SafeChest_BaseNew.obj"))) LOG_WARN("player: no Safe House chest");
         // The score manager (Mng_Score.obj, in _kit_interne, [I] by name): the AI manager's +0x64,
         // the Prepper's remark a second after the player's death

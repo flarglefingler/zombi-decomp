@@ -429,3 +429,14 @@ deal, map 5's two handed to its spawners; the known L9A1 made a Magnum: the deat
 `101:1` and `101:2` at 23, the second picked up at 64: `101:2 taken`, map 5's list down to `101:1@1`),
 `ressources_death_log` (a death in the Safe House: dealt again at 123; after the rebirth the log from 1894 to
 2014, hidden at 2015), `ressources_hub_scanned` (M02: the park's hub analysed at 992, area 1 scanned).
+
+Regression (worktree build against main's `a34963a2` built beside it): of the 359 text cases 74 differ, 35 by
+the count of the level's running instances only (the spawners and hubs now run) and 39 by the deals' draws
+(the random table and the engine's generator they take: the zombies' looks and voices, a drop's and a throw's
+draws, the backpack kneel's camera, the Nightmare's reroll; with the deal switched off they're identical to
+the run without the manager); the mission items' package changes none; new cases: the four above and
+`inventory_lost_items`. Of the 174 renders 20 differ: 10 by the deals' draws (`grenade_blast`,
+`flare_burning`, `throwable_grenade_release`, `safehouse_collision_dynamic`, `survivor_body_far` / `_spawn`,
+the four `weather_*`), 10 by the chest now drawn by the CCTV desk at the Safe House start's right edge
+(`bat_raised`, `bat_blood`, `bat_arms_blood`, `hud_health_hit`, `hunter_shells`, `safehouse_play`,
+`spit_on_cam_move`, the three `throwable_*_hand`).
