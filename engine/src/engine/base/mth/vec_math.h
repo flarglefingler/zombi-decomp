@@ -7,6 +7,8 @@ namespace mth {
 
 // 823 (0x653680 -> 0x478EA0): the length: (x·x + y·y) + z·z in floats, then its square root
 f32 MTH_VecNorm(core::Vec3* v);
+// 814 (0x652FA0): a − b (SUBSS each), its length as MTH_VecNorm's
+f32 MTH_VecDistance(core::Vec3* a, core::Vec3* b);
 
 // 0xB6BE70: `from` turned toward `to` by t of the angle between them, its length the lerp of
 // theirs. With `clamp`, t is kept to 0..1 first (a NaN passes). A null `from` (every component

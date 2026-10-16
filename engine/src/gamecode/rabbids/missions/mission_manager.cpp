@@ -153,6 +153,20 @@ s_mission* MissionManager::missionAt(u32 index) {
     return index < missions_.size() ? &missions_[index] : nullptr;
 }
 
+s_objective* MissionManager::genericObjective(i32 enumID) {
+    // 0x102E6B00
+    for (s_objective& o : genericObjectives_)
+        if (o.enumID == enumID) return &o;
+    return nullptr;
+}
+
+s_mission* MissionManager::activeWithGenericObjective() {
+    // 0x102E6C50
+    for (s_mission* m : active_)
+        if (m->hasGenericObjective) return m;
+    return nullptr;
+}
+
 s_objective* MissionManager::objective(i32 missionID, i32 objectiveID) {
     // 0x102E6BB0
     s_mission* m = mission(missionID);

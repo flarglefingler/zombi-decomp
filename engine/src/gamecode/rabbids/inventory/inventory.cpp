@@ -8,6 +8,7 @@
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/weapons/weapon_entity.h"
+#include "rabbids/weapons/weapon_stats.h"
 
 namespace rabbids {
 
@@ -99,6 +100,28 @@ bool weaponCapacity(u32 weaponKey, i32* out) {
     return found;
 }
 
+// A weapon model's statistics (zd_WeaponStats over its Weapon_Entity's values); false without one
+bool weaponStats(u32 weaponKey, zd_WeaponStats* out) {
+    zd_OBJ* model = weaponKey ? g_ai_EngineInterface->zd_ObjectGet(weaponKey) : nullptr;
+    if (!model) return false;
+    for (i64 i = 0;; i++) {
+        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(model, 0x45, i);
+        if (!m) break;
+        const char* c = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+        if (!c) continue;
+        const std::string_view name(c);
+        if (name != "rabbids::Weapon_Entity" && name != "rabbids::Weapon_Entity_HandToHand") continue;
+        return g_ai_EngineInterface->zd_ModelValuesRead(
+            m,
+            [](void* context, const reflx::zd_Resource* instance, const reflx::zd_Resource* defaults) {
+                const reflx::Reflected r(*instance, defaults);
+                *static_cast<zd_WeaponStats*>(context) = zd_WeaponStats::read(r.view());
+            },
+            out);
+    }
+    return false;
+}
+
 }  // namespace
 
 Inventory::Inventory(const reflx::View& values) {
@@ -155,6 +178,22 @@ bool Inventory::templatePickable(i32 type, i32* count, i32* countMax, bool* weap
     return true;
 }
 
+bool Inventory::templateWeaponStats(i32 type, zd_WeaponStats* out) const {
+    const zd_PickableValues v = pickableValues(itemTemplate(type));
+    if (!v.read || !v.templateItem || !weaponStats(v.templateItem, out)) return false;
+    // The instance's init (0x10059B80) with a game player (0x102DB660): each perk it can have
+    // (0x100545C0) and a weapon type 1..0x16 on as the player's bit says (0x1019A240 -> 0x100543C0)
+    const zd_Player* gp = player_;
+    if (!gp)
+        if (const PlayerManager* pm = PlayerManager::instance()) gp = pm->player(0);
+    if (gp && out->weaponType != 0 && u32(out->weaponType) < 0x17) {
+        zd_WeaponStats::Perk* perks[4] = {&out->firePower, &out->firingSpeed, &out->capacity, &out->precision};
+        for (u32 i = 0; i < 4; i++)
+            if (perks[i]->canHave != 0) perks[i]->onWeapon = gp->perkIs(out->weaponType, i);
+    }
+    return true;
+}
+
 bool Inventory::templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) const {
     const zd_PickableValues v = pickableValues(itemTemplate(type));
     if (!v.read) return false;
@@ -193,10 +232,10 @@ bool Inventory::fits(i32 type, i32 count) const {
 }
 
 i32 Inventory::itemInstance(i32 type, bool flag) {
-    // 0x10249EC0. (With `flag`, the save's 0x101BB530; with the game player, 0x10199D90(type, flag);
-    // 0x209 calls the game player's 0x1019A820(2), and 0x208 calls
-    // 0x1019A280(1), which clamps the existing level plus one to [0, 5].
-    (void)flag;
+    // 0x10249EC0. (With `flag`, the save's 0x101BB530: a read, unused.) With the game player (+0x58C)
+    // the item seen (0x10199D90, its notice with `flag`); 0x209 calls the game player's
+    // 0x1019A820(2), and 0x208 calls 0x1019A280(1), which clamps the existing level plus one to [0, 5].
+    if (player_ && type >= 0) player_->itemSeen(type, flag);
     if (type == 0x208 || type == 0x209)
         if (PlayerManager* manager = PlayerManager::instance())
             if (zd_Player* player = manager->player(0))

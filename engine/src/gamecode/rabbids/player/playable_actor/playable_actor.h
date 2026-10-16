@@ -610,6 +610,11 @@ private:
     // 0.15 m along its sight, and switched on; the arms' blood read until it has been 0 four times,
     // then the arms' and the weapon's channels off
     void headshotBloodUpdate();
+    // 0x100E5300's end (vt+0x50's): the third-person puppet (the puppet's vt+0x94(2)) whose water
+    // curtain item (FX item 2, +0x664) differs from the actor's +0x310 started (0x1007E9E0(2)) or
+    // stopped (0x1007EAB0(2)). [I] Its start, the screen effect +0xF78 (fathered to the camera,
+    // faded by +0xB54..+0xB5C, whose end returns before this part), isn't mirrored: none is made
+    void waterCurtainUpdate();
     // The spitter's slime on the view (playable_actor_spit_screen.cpp; docs/gameplay/
     // zombie_types.md 5.3). 0x100E2DF0 (a paf 0x10001): with m_SpitterScreen loaded, the previous
     // copy destroyed and a new one kept (+0xF74), in the viewports 0x200020 / 0x300070; 0x100E2EE0

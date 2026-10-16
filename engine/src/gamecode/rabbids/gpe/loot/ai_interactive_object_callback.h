@@ -55,6 +55,9 @@ public:
 
     // --- The items (ai_interactive_object_callback.cpp) ---
     i32 lootType() const { return lootType_; }   // +0x58 m_lootType
+    // 0x10177860: its animated parts' objects (m_animatedParts' m_obj) appended to `out` (the scanner's
+    // sight ray leaves them out, 0x101D8B20)
+    void partObjectsGet(std::vector<zd_OBJ*>& out) const;
     i32 lootPicto() const { return lootPicto_; } // +0x5C m_lootPicto
     void lootTypeSet(i32 t) { lootType_ = t; }   // (the previous survivor's spawner: 9, 0x102373B0)
     // vt+0x58 (0x10177910): the entries

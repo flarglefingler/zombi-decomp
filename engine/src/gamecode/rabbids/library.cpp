@@ -26,6 +26,7 @@
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/interest_manager.h"
+#include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/enum_list_enum_manager.h"
 #include "rabbids/managers/enum_mta_manager.h"
@@ -46,11 +47,16 @@
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/app_character_id.h"
+#include "rabbids/drc/app_game_manual.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/app_macro_map.h"
 #include "rabbids/drc/app_mashing.h"
+#include "rabbids/drc/app_notebook.h"
 #include "rabbids/drc/app_slider.h"
+#include "rabbids/drc/app_weapon_level.h"
+#include "rabbids/drc/mission_recap.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -205,6 +211,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnemyManager>();              // 0x10293ED0
     EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
+    registerClass<ItemsDropManager>();          // 0x102CB8F0
     registerClass<ScoreManager>();              // 0x102A84C0
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();       // 0x10237C10's update
@@ -244,6 +251,11 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     APPMacroMap::methodsRegister();
     registerClass<AppSlider>();                 // 0x10206200
     registerClass<APPMashing>();                // 0x102303B0
+    registerClass<MissionRecap>();              // 0x1020FB80 (the base's parts, T160)
+    registerClass<APPWeaponLevel>();            // 0x10210450
+    registerClass<APPNotebook>();               // 0x1021CE10
+    registerClass<APPCharacterID>();            // 0x1021D770
+    registerClass<APPGameManual>();             // 0x10235EA0
     registerClass<Universe>();                  // 0x1018F890
     registerClass<LevelManager>();              // 0x10286D50
     registerClass<MapOverwriter>();             // 0x10244230

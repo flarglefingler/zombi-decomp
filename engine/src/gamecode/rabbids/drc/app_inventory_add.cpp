@@ -18,18 +18,6 @@ namespace rabbids {
 
 namespace {
 
-// 0x101F8530: the quest items (the campaign's), which the quest items' application holds
-bool questItem(i32 t) {
-    switch (t) {
-        case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
-        case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:
-        case 0x206: case 0x208: case 0x209: case 0x20A: case 0x20B: case 0x20C: case 0x20D: case 0x20E:
-        case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213: case 0x214: case 0x215: case 0x216:
-        case 0x217: case 0x218: return true;
-        default: return false;
-    }
-}
-
 // The game player's actor (the application's +0x98 → +0x44, vt+0x12C)
 PlayableActor* playerActor() {
     PlayerManager* m = PlayerManager::instance();

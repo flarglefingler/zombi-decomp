@@ -63,12 +63,16 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
         for (const str::GlyphQuad& q : laid.glyphs) {
             id<MTLTexture> tex = rawTexture(q.textureKey, *assets);
             if (!tex || q.width <= 0 || q.height <= 0) continue;
+            // The glyph's packed colour goes into the quad's vertices as it is (0x48E770: the vertex's
+            // +0x14), whose colour 0 the engine's type table declares UBYTE4N (0x5BA940; docs/formats/
+            // lighting.md, The GPU vertex data): bytes red, green, blue, alpha, so the low byte is red
+            // (/C's 0x0000FF, the controller's pressed "/CFF0000FF/+", draws red as in retail)
             const f32 alpha = f32((q.color >> 24) & 0xff) / 255.0f;
             StrGlyphUniform g = {
                 {f32(left) + q.x * sx, f32(top) + q.y * sy, q.width * sx, q.height * sy}, {q.u0, q.v0, q.u1, q.v1},
-                {f32((q.color >> 16) & 0xff) / 255.0f * q.colorMul[0],
+                {f32(q.color & 0xff) / 255.0f * q.colorMul[0],
                  f32((q.color >> 8) & 0xff) / 255.0f * q.colorMul[1],
-                 f32(q.color & 0xff) / 255.0f * q.colorMul[2],
+                 f32((q.color >> 16) & 0xff) / 255.0f * q.colorMul[2],
                  std::min(alpha * q.colorMul[3], 1.0f)},
                 {f32(w), f32(h)}
             };

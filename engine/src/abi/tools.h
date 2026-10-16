@@ -318,6 +318,9 @@ struct zd_ZombieState {
     i32 rainChannel = 0;  // CharacterVFX +0x338
     bool rainVisible = false;  // +0x352 after layer-5 projection
     i32 rainFxCount = 0;  // linked shoulder/head particle copies
+    bool underWaterCurtain = false;  // the actor's +0x310
+    bool curtainOn = false;  // CharacterVFX +0x355
+    i32 curtainFxCount = 0;  // its water curtain copies
     bool finishHimEnabled = false;  // m_finishHimCallback (+0x660) offered
     // A radar jammer (+0x478) and her damage since her last teleport (+0xCBC)
     bool jammer = false;
@@ -361,6 +364,9 @@ struct zd_FlowEvent {
                         // started), a stop (c 2 the silence started, 3 refused; a the music playing);
                         // object's rabbids::MusicPlayer: its start tests passed (c 4, b its delay in ms), it
                         // asks for music a with priority b (c 5), its stop tests passed (c 6)
+        kDrop = 12,     // the items' drop (rabbids::ItemsDropManager): object's zombie registered (a 1, b 1 a
+                        // special one); the need b decided for c zombies (a 2); object's zombie given c of type
+                        // b (a 3)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;
@@ -432,6 +438,14 @@ struct zd_WeatherInfo {
     u32 cameraRainGroups = 0;
     u32 onLensEmitterMask = 0;
     f32 coneLightAlpha = 0, coneHeavyAlpha = 0;
+    // The DRC cone: its gate (+0x11C), rendered, its active layers and its scale
+    bool drcGate = false, drcRendered = false;
+    i32 drcActiveLayers = 0;
+    f32 drcScale = 0;
+    // The player's active third-person puppet (a scope's, a loot's): its FX items running (bit i)
+    // and the effects each keeps; -1 without one
+    i32 thirdFxRunning = -1;
+    i32 thirdFxKept[3] = {0, 0, 0};
 };
 
 // The player's objects: the actor (PC_Actor.obj's copy), the first-person puppet (the survivor

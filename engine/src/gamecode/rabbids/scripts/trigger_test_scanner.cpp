@@ -1,6 +1,8 @@
 // sharedLib::TriggerTest's tests on the scanner: its enter and exit, an object's scan state and its
 // analysis (docs/gameplay/flow/scripts.md 2; docs/gameplay/scanner.md 7).
 #include "rabbids/class_registration.h"
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/app_quest_items.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/scripts/methods.h"
@@ -45,6 +47,26 @@ i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
     const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
     return s && s->analysed() ? 1 : 0;
+}
+
+i32 objectIsScannerMarked(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x10032BD0 {m_ObjectToScan}: the object's ScannerPickable detected or analysed for good
+    // (0x101E05B0: 2 or 5); false without one
+    const reflx::View* v = methodParams(p);
+    if (!v) return 0;
+    zd_OBJ* o = paramObject(*v, "m_ObjectToScan");
+    const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
+    return s && s->scanDone() ? 1 : 0;
+}
+
+i32 isAutoInjectorIsFull(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x10030C50: the DRC manager's inventory (12) and quest items (20) applications (0x102AABF0): the
+    // quest items hold the auto-injector (0x10210BE0(0x1FB)) and its count is 1 (0x101F6E30); its
+    // m_Invert isn't read
+    const DRCManager* drc = DRCManager::instance();
+    const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+    const AppInventory* inventory = drc ? drc->inventory() : nullptr;
+    return quest && quest->has(0x1FB) && inventory && inventory->countOf(0x1FB) == 1 ? 1 : 0;
 }
 
 }  // namespace test

@@ -75,14 +75,35 @@ struct zd_Player {
     i32 state = 0;                              // +0x18
     // +0x1C: its slot in the players list (0x102D92C0's index), which its views name (0x102DFF90)
     i32 index = 0;
-    // +0x50: the items seen, 0x70 slots of 8 bytes {+0x50 the item, +0x54 seen} by the item's slot
-    // (0x1019A2E0: the types' ranges packed). The save's restore (0x1019A460) clears them to {−1, 0}
-    // before taking its list: [I] a new game's, cleared (rabbids/player/player_items_seen.cpp)
+    // +0x50: the items seen, 0x70 slots of 8 bytes {+0x50 the item, +0x54 seen, +0x55 a weapon's
+    // perks' bits} by the item's slot (0x1019A2E0: the types' ranges packed); the save's
+    // weaponProgression restores them (0x1019A460) and the snapshot writes them (0x1019A5C0)
+    // (rabbids/player/player_items_seen.cpp)
     struct zd_SeenItem {
         i32 item = -1;
         bool seen = false;
+        u8 perks = 0;
     };
     std::array<zd_SeenItem, 0x70> seenItems{};
+    // 0x10199E40: a weapon's (1..0x16) perk (0..5) on (its entry's +0x55 bit; the save's 0x101BB530
+    // first). [I] Its template's weapon instance (0x10169600) isn't made, so its 0x10054460 isn't run
+    // (T71 (3): the statistics read the bits instead)
+    void perkSet(i32 weapon, u32 perk);
+    // 0x1019A240: a weapon's (1..0x16) perk (0..5) on
+    bool perkIs(i32 weapon, u32 perk) const;
+    // A rabbids_save::WeaponState: weaponType, known, perks {perkType, active}
+    struct zd_WeaponState {
+        i32 type = -1;
+        bool known = false;
+        std::vector<std::pair<i32, bool>> perks;
+    };
+    // 0x1019A460 (the save's player state, 0x101BE380, its weaponProgression): every slot cleared
+    // ({−1, 0}); each known weapon state's slot seen with its type (a gun's ammunition seen too,
+    // 0x10199D90 without the notice); a weapon's (1..0x16) active perks set (0x10199E40)
+    void weaponProgressionRestore(const std::vector<zd_WeaponState>& states);
+    // 0x1019A5C0 (the snapshot, 0x101BFD50): the 0x70 slots as weapon states {item, seen}, a weapon's
+    // (1..0x16) with its six perks {0..5, its bit}
+    std::vector<zd_WeaponState> weaponProgressionCapture() const;
     // 0x1019A2E0: an item type's slot in the table, −1 past 0x267
     static i32 seenSlot(i32 item);
     // 0x10199D90: the item seen (its slot's item and seen set); with `notice` and the first time,
@@ -256,6 +277,16 @@ public:
         const u32 i = action - 0x100;
         return i < 0x21 && actionSet_ == 1 && menuChanged_[i] && !cinematicLocksInputs();
     }
+    // A set-1 action's keyboard source alone (its condition's vt+0x8 held and vt+0x10 changed) or its
+    // pad source alone (vt+0x4, vt+0xC), as the mashing reads action 0x103's (0x1022FB10)
+    bool menuKeyPressed(u32 action) const {
+        const u32 i = action - 0x100;
+        return i < 0x21 && actionSet_ == 1 && menuKeyHeld_[i] && menuKeyChanged_[i] && !cinematicLocksInputs();
+    }
+    bool menuPadPressed(u32 action) const {
+        const u32 i = action - 0x100;
+        return i < 0x21 && actionSet_ == 1 && menuPadHeld_[i] && menuPadChanged_[i] && !cinematicLocksInputs();
+    }
     // Action 0x110's vector (its binding, the Xbox table's group 17, vt+0x18 0x10004EA0 →
     // 0x10004860) while the controller's set is its group, 1 (0x1000A7B0): the dead-zoned left
     // stick with the menus' keys over it (0x111 up, else 0x112 down; 0x114 right, else 0x113 left:
@@ -290,6 +321,7 @@ public:
     f32 touchTime() const { return touch_.time; }               // +0x3398: since the press
     bool zd_PointerShown() const { return touch_.cursor; }      // +0x33A4
     core::Vec3 zd_TouchPosition() const { return touch_.position; }  // +0x2C68
+    core::Vec3 zd_TouchStart() const { return touch_.start; }        // +0x3374: the press's place
     // 0x10199460: the PC's mouse as the touch, `event` 0 pressed, 1 released, 8 neither (a move);
     // x, y the pointer's window-normalised position (io::Interface vt+0xB8)
     void zd_TouchMouse(f32 x, f32 y, i32 event);
@@ -304,6 +336,9 @@ public:
     bool zonePressed(u32 zone) const;
     bool zoneHeld(u32 zone) const;
     bool zoneReleased(u32 zone) const;
+    // 0x10196CC0: the touch's press (+0x3374) strictly inside the zone's rectangle (its index unchecked:
+    // [I] an invalid one reads none here)
+    bool zoneStartInside(u32 zone) const;
     // 0x10196D20 / 0x10196D90 / 0x10196E00: the touch's position (+0x2C68), its press's (+0x3374)
     // and its last move's (+0x3380) on the GamePad's screen (the views manager's main view: less its
     // origin +0x44 / +0x48, over its scale +0x38)
@@ -389,6 +424,8 @@ public:
     // changed (+0x2C5C, −1 at first) or is forced (+0x2C60): 0 for the keyboard; a pad's glyph set
     // + 1 while a pad is used
     void initializeEventSend();
+    // +0x2C5C: the platform the movies' buttons were last drawn for (0 the keyboard)
+    i32 platform() const { return lastPlatform_; }
 
     // The doors list (+0x1118, count +0x111C): the doors register on their first update (flag 0x20,
     // 0x10152090) and leave it when destroyed (0x101546C0)
@@ -463,7 +500,11 @@ private:
     i32 lastPlatform_ = -1;      // +0x2C5C
     i32 platformForced_ = -1;    // +0x2C60
     std::array<bool, action::kCount> held_{}, wasHeld_{}, changed_{};
-    std::array<bool, 0x21> menuHeld_{}, menuChanged_{};  // the keyboard's group 1 (0x100..0x120)
+    // The menus' actions (0x100..0x120): held and changed by either source (each action's condition,
+    // vt+0x1C / vt+0x20), and by its keyboard source (vt+0x8 / vt+0x10) and its pad source (vt+0x4 /
+    // vt+0xC) apart
+    std::array<bool, 0x21> menuHeld_{}, menuChanged_{};
+    std::array<bool, 0x21> menuKeyHeld_{}, menuKeyChanged_{}, menuPadHeld_{}, menuPadChanged_{};
     i32 actionSet_ = 0;  // the controller's +0x250
     bool mouseHeld_ = true;  // the keyboard input's +0x428 (0x10001250)
     // The touch (+0x2C68..+0x33A8, +0x29) and its zones (+0x254)

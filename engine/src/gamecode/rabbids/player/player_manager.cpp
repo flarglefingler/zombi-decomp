@@ -618,6 +618,10 @@ void PlayerManager::readActions() {
     changed_.fill(false);
     menuHeld_.fill(false);
     menuChanged_.fill(false);
+    menuKeyHeld_.fill(false);
+    menuKeyChanged_.fill(false);
+    menuPadHeld_.fill(false);
+    menuPadChanged_.fill(false);
     if (g_io_Interface && !g_io_Interface->zd_WindowActive()) {
         readPadActions(ai.TIME_GetDT());  // also clears the pad bindings' transient state
         return;
@@ -635,8 +639,8 @@ void PlayerManager::readActions() {
             changed = ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
         for (u32 a : bindings_[s]) {
             if (a - 0x100 < 0x21) {
-                if (down) menuHeld_[a - 0x100] = true;
-                if (changed) menuChanged_[a - 0x100] = true;
+                if (down) menuHeld_[a - 0x100] = menuKeyHeld_[a - 0x100] = true;
+                if (changed) menuChanged_[a - 0x100] = menuKeyChanged_[a - 0x100] = true;
             }
             if (a >= action::kCount) continue;
             if (down) held_[a] = true;
@@ -652,7 +656,7 @@ bool PlayerManager::menuStick(core::Vec3* out) const {
     *out = {};
     if (actionSet_ != 1 || cinematicLocksInputs()) return false;
     if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 1 : 0);
-    auto held = [&](u32 a) { return menuHeld_[a - 0x100]; };
+    auto held = [&](u32 a) { return menuKeyHeld_[a - 0x100]; };  // (the keys over the stick)
     if (held(0x111))
         out->y = 1;
     else if (held(0x112))

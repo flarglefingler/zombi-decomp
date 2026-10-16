@@ -101,7 +101,7 @@ When the entity manager places the zombie ([zombies.md](zombies.md) 3.1, the rea
 2. the **tank**'s weak point (`A+0xE94`); the **armored** block (4);
 3. the perception, the omniscience, `m_IgnoreSecto`, `m_KeepCadaver`;
 4. for every zombie: `A+0x480` = `m_JamRadius`, `A+0x478` = `m_RadarJammer_Enabled`, `A+0x47C` = `m_JammerType`; then the **jammer** (8), **explosive** (6), **spitter** (5), **evolved** (3), **super** (`0x100993E0`, 7), **stuck** (`0x10099340`, 10), **screamer** (9) and **doctor** (7) blocks;
-5. the scripted phases, the hanged one's rope, `m_VirucidePolicy` (`A+0xEE4`; 1 sets `A+0xEB0`, 2 clears it), a screamer's spawn's aura (9), `m_Offset`, the link types (`0x100975C0`), the health (vt+`0xE0` = `0x10097500`(`A+0x2C0` × the difficulty's coefficient `0x100967E0`, 0, 1): `m_Health_EasyCoef` 0.5 in Easy, `m_Health_SurvivorCoef` 1.5 in Survivor, else 1).
+5. the scripted phases, the hanged one's rope, `m_VirucidePolicy` (`A+0xEE4`; 1 sets `A+0xEB0`, 2 clears it; 0 leaves it to the auto-injector's roll, `0x10097840`, [scanner.md](scanner.md) 4.1), a screamer's spawn's aura (9), `m_Offset`, the link types (`0x100975C0`), the health (vt+`0xE0` = `0x10097500`(`A+0x2C0` × the difficulty's coefficient `0x100967E0`, 0, 1): `m_Health_EasyCoef` 0.5 in Easy, `m_Health_SurvivorCoef` 1.5 in Survivor, else 1).
 
 The jammer, spitter and screamer blocks each take draws of the gamecode's random table (3, 1 and 1), in that order.
 
@@ -596,7 +596,7 @@ The paf bit `0x400` → `0x102545A0`: behaviour `0xC` (priority 5, channels 2) h
 
 ### 12.4 The rain and the water curtains (corrections)
 
-`CharacterVFX`'s `0x1026AF90` isn't a special zombies' check ([gore.md](gore.md) 2.1's guess): it's the rain. The weather manager (`0x10292900`, `0x10292CE0`) calls `0x10269EA0(on, channel)`: `CV+0x351` set, the rain channel (1 light, 2 heavy) in `CV+0x338`, the splashes `m_ShoulderRain_SFXTemplate` on both shoulders and `m_HeadRain_SFXTemplate` on the head (`CV+0x278..+0x28C`); every (a draw + 1) × 0.4 s `0x1026AF90` projects the zombie on the navmesh (filter 5) and shows them and the channel only when a point lies within √0.05 m (in the open). `0x1026A360` / `0x1026A790` are the waterfalls' curtains (the actor's `+0x310`, from the weather manager's curtain zones). The `CV+0x31C` clock switches channel `0x17` (Death) off after the jammer's exploding death (8.4).
+`CharacterVFX`'s `0x1026AF90` isn't a special zombies' check ([gore.md](gore.md) 2.1's guess): it's the rain. The weather manager (`0x10292900`, `0x10292CE0`) calls `0x10269EA0(on, channel)`: `CV+0x351` set, the rain channel (1 light, 2 heavy) in `CV+0x338`, the splashes `m_ShoulderRain_SFXTemplate` on both shoulders and `m_HeadRain_SFXTemplate` on the head (`CV+0x278..+0x28C`); every (a draw + 1) × 0.4 s `0x1026AF90` projects the zombie on the navmesh (filter 5) and shows them and the channel only when a point lies within √0.05 m (in the open). `0x1026A360` / `0x1026A790` are the water curtains' copies (the actor's `+0x310`, which the enemy manager's update sets from its list-7 zones, not the weather manager: [weather.md](weather.md) 2). The `CV+0x31C` clock switches channel `0x17` (Death) off after the jammer's exploding death (8.4).
 
 ## 13. What every type shares
 

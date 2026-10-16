@@ -7,7 +7,7 @@
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
-//           [--weather] [--weather-set STATE,T] [--render-params]
+//           [--weather] [--weather-set STATE,T] [--render-params] [--drops]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -97,6 +97,8 @@
 // applies, its enter and exit callbacks' enable and use, its parts' motion, open, whether the
 // inventory loots it and its items (type:count); and the inventory application's looting with its
 // loot entries (type:count/countMax) (docs/gameplay/loot.md).
+// --drops prints the zombies' items' drop (rabbids::ItemsDropManager): each zombie that registers,
+// each decision (the need, the zombies' count) and each item given (type:quantity) (loot.md 6.1).
 // --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
 // count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
@@ -323,6 +325,7 @@ int main(int argc, char** argv) {
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
     bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
+    bool dropLog = false;     // --drops: the zombies' items' drop (registrations, decisions, items given)
     bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
@@ -397,6 +400,8 @@ int main(int argc, char** argv) {
             scannerLog = true;
         } else if (a == "--music") {
             musicLog = true;
+        } else if (a == "--drops") {
+            dropLog = true;
         } else if (a == "--videos") {
             videoLog = true;
         } else if (a == "--view") {
@@ -1131,6 +1136,18 @@ int main(int argc, char** argv) {
                     case 4: return core::format("scanner %s (type %#x) state %d", name.c_str(), e.b, e.c);
                     case 5: return core::format("scanner %s hack armed", name.c_str());
                     case 6: return core::format("scanner %s hacked", name.c_str());
+                    case 7: return core::format("scanner %s lit green (%s)", name.c_str(), e.b ? "analysed" : "opening");
+                    case 8: return core::format("zombie %s carries the virucide (%s)", name.c_str(), e.b ? "its policy" : "the roll");
+                    default: return "";
+                }
+            }
+            case zd_FlowEvent::kDrop: {
+                if (!dropLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                switch (e.a) {
+                    case 1: return core::format("drop %s registered%s", name.c_str(), e.b ? " (special)" : "");
+                    case 2: return core::format("drop need %d for %d zombies", e.b, e.c);
+                    case 3: return core::format("drop %s gets %d:%d", name.c_str(), e.b, e.c);
                     default: return "";
                 }
             }
@@ -1210,7 +1227,7 @@ int main(int argc, char** argv) {
         musicLines.clear();
     };
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !dropLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("%6d %s\n", frame, t.c_str());
@@ -1240,7 +1257,7 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !dropLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("    B%u %s\n", frame, t.c_str());
@@ -2364,11 +2381,24 @@ int main(int argc, char** argv) {
                             w.cone, w.inside, w.cameraRainSerial, int(w.cameraRainRendered),
                             w.cameraRainActiveLayers, w.cameraRainGroups, w.coneLightAlpha, w.coneHeavyAlpha,
                             w.onLensEmitterMask);
+                // (the active third-person puppet's FX items while one runs)
+                if (w.thirdFxRunning > 0)
+                    std::printf("%6u %7.3f weather third-person fx running %X kept %d/%d/%d\n", frame, frame * dt,
+                                w.thirdFxRunning, w.thirdFxKept[0], w.thirdFxKept[1], w.thirdFxKept[2]);
+                // (the DRC cone's own line while its gate is on or it renders)
+                if (w.drcGate || w.drcRendered)
+                    std::printf("%6u %7.3f weather drc gate %d rendered %d layers %d scale %.3f\n", frame, frame * dt,
+                                int(w.drcGate), int(w.drcRendered), w.drcActiveLayers, w.drcScale);
                 if (zombies)
                     for (const zd_ZombieState& z : player.zombies())
-                        if (z.status >= 0 && zombieShown(z))
+                        if (z.status >= 0 && zombieShown(z)) {
                             std::printf("%6u %7.3f zombie %s rain channel %d exposed %d fx %d\n", frame, frame * dt,
                                         objName(z.spawner).c_str(), z.rainChannel, z.rainVisible ? 1 : 0, z.rainFxCount);
+                            // (its own line while it's under a water curtain or has the copies)
+                            if (z.underWaterCurtain || z.curtainOn)
+                                std::printf("%6u %7.3f zombie %s water curtain %d copies %d\n", frame, frame * dt,
+                                            objName(z.spawner).c_str(), z.underWaterCurtain ? 1 : 0, z.curtainFxCount);
+                        }
             }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())

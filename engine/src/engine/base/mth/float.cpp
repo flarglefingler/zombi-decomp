@@ -13,4 +13,14 @@ f32 MTH_FloatBlend(f32 a, f32 b, f32 t) {
     return (b - a) * k + a;
 }
 
+f32 MTH_FloatMax(f32 a, f32 b) { return a - b < 0.0f ? b : a; }
+
+f32 MTH_FloatMin(f32 a, f32 b) { return b - a < 0.0f ? b : a; }
+
+i64 MTH_IntAbs(i64 value) {
+    const u32 low = u32(value);
+    const u32 sign = u32(i32(low) >> 31);
+    return i64(i32((low ^ sign) - sign));
+}
+
 }  // namespace mth

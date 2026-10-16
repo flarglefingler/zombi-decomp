@@ -86,12 +86,13 @@ i64 MATANIM_CustomBitsGetInst(zd_MDF* m, i64 inst, i64 level) {
 
 i64 MATANIM_TestType(i64 inst, i64 level, const char* typeName) {
     if (!inst || !typeName || level < 0 || level >= instanceOf(inst)->count()) return 0;
-    // [I, T106] The native receives the PC RTTI name; the shipped .mta stores
-    // its short class name. WeatherManager asks only for K3D_material_Refraction.
+    // 0x7D70B0 -> 0x7D71D0: the level's material (vt+0x5C), its class's full name (vt+0x10:
+    // "K3D_material_" and the class, 0x4F4BA0's for Refraction) compared exactly (strcmp). The
+    // shipped .mta stores the short class name, so the prefix is matched here and the rest compared.
     const std::string_view name(typeName);
     const std::string_view prefix("K3D_material_");
-    const std::string_view shortName = name.starts_with(prefix) ? name.substr(prefix.size()) : name;
-    return instanceOf(inst)->layer(u16(level)).source().isClass(shortName.data()) ? 1 : 0;
+    if (!name.starts_with(prefix)) return 0;
+    return instanceOf(inst)->layer(u16(level)).source().isClass(name.substr(prefix.size()).data()) ? 1 : 0;
 }
 
 void MATANIM_AddProjDesc(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach) {

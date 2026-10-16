@@ -7,6 +7,9 @@
 #include "core/log.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
@@ -19,6 +22,13 @@ namespace {
 constexpr i64 kLightComponent = 9;  // OBJ_MDFGet's type for a light (a .lig component)
 constexpr i64 kMultiplier = 1;      // a light's MDF_Getf / MDF_Setf parameter 1
 constexpr i64 kEnable = 2;          // a light's MDF_Seti parameter 2 (3 disables)
+constexpr i32 kTorchOn = 0x1F7, kTorchOff = 0x1F6;  // the torch's inventory types (503, 502)
+
+// The game flags (the universe's game flow, DAT_10379E8C +0x10CC, its +0x84); 0 without a flow
+u32 gameFlags() {
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    return flow ? flow->flags() : 0;
+}
 }  // namespace
 
 void PlayableActor::FlashLightUser::zd_ObjectPassEnd() {
@@ -69,13 +79,13 @@ void PlayableActor::flashLightLoad(bool on, f32 battery) {
 }
 
 void PlayableActor::flashLightSetOn(bool on, bool drain) {
-    // 0x100E2470. Unless game flag bit 6 is set ((DAT_10379E8C +0x10CC)->+0x84; [I] no game flags
-    // yet, read as 0), with a puppet: switching off plays item 41 (Gpe_Flashlight_Off), on item
+    // 0x100E2470. Unless game flag bit 6 is set ((DAT_10379E8C +0x10CC)->+0x84, the versus modes'),
+    // with a puppet: switching off plays item 41 (Gpe_Flashlight_Off), on item
     // 40 (Gpe_Flashlight_On), of the effects kit, through a list of its own (0x1000EEA0: one slot,
     // 0), which goes when it returns: the sound plays on, nothing keeps it
     constexpr i32 kOn = 0x28, kOff = 0x29;
     zd_SoundInstanceList list{{0}, 0};
-    if (puppet_) {
+    if (!(gameFlags() & zd_GameFlow::kFlagMultiplayer) && puppet_) {
         if (displayFlashLight_ && !on) playSound(kOff, list, -1, -1, 0);
         if (!displayFlashLight_ && on) playSound(kOn, list, -1, -1, 0);
     }
@@ -85,16 +95,21 @@ void PlayableActor::flashLightSetOn(bool on, bool drain) {
 }
 
 bool PlayableActor::thirdPerson() const {
-    // 0x100E0700: the puppet has a third-person puppet (vt+0x94(2))
-    return puppet_ && puppet()->puppetOfType(2) != nullptr;
+    // 0x100E0700: the actor's puppet answers for kind 2 (vt+0x94(2), 0x10072400): it's the
+    // third-person one (the swap made it the actor's: the backpack's kneel, a loot, the attached
+    // camera's deaths and grabs), or its other is
+    return puppet_ && puppet()->puppetOfKind(2) != nullptr;
 }
 
 core::Mat4 PlayableActor::flashLightFrame() const {
-    // The frame the torch follows: the first-person puppet's head joint as its after-apply cached
-    // it (vt+0x94(0), then vt+0xF4: +0x6D8); without a puppet the camera object's matrix
-    // (FUN_100DF330(4) -> vt+0x54 -> vt+0x3C) [I: taken as the actor's camera], else the actor's.
+    // The frame the torch follows: the actor's puppet's (vt+0x94(0): the puppet itself) head as
+    // its frame cached it (vt+0xF4): the first person's CamProp1 (+0x6D8, after-apply), the third
+    // person's Head (+0x668, 0x1007EEA0, the object pass's end); without a puppet the camera
+    // object's matrix (FUN_100DF330(4) -> vt+0x54 -> vt+0x3C) [I: taken as the actor's camera],
+    // else the actor's.
     core::Mat4 m;
-    if (puppet_ && puppet()->puppetOfType(0)) return puppet()->puppetOfType(0)->headFrameCached();
+    if (puppet_)
+        if (const auto* p = dynamic_cast<const HumanPuppet*>(puppet()->puppetOfKind(0))) return p->headFrameCached();
     if (camera_ && camera_->object)
         camera_->object->zd_MatrixGetM44(&m);
     else
@@ -103,8 +118,9 @@ core::Mat4 PlayableActor::flashLightFrame() const {
 }
 
 void PlayableActor::flashLightUpdate(f32 dt) {
-    // 0x100E36F0. (Game flag bits 3, 4 and 8 return at once: pause and cinematic states [I]; no
-    // game flags yet.)
+    // 0x100E36F0. The game flags' bit 4 (0x10, the pause menu), 8 (0x100, a load) or 3 (0x8) end it
+    // at once: the torch keeps its place and lights, the battery stands, the Torch action waits
+    if (gameFlags() & (0x10u | 0x100u | 0x8u)) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (flashLight_) {
         flashLight_->zd_ControlRenderSet(true);  // vt+0x74(1), every frame
@@ -253,9 +269,19 @@ void PlayableActor::flashLightUpdate(f32 dt) {
                 if (highLights_[2]) ai.MDF_Setf(highLights_[2], kMultiplier, 0, third ? 0.0f : highBase_[1] * f);
             }
         }
-        // (FUN_10024CB0, FUN_10302270, FUN_100E2650: the battery, rounded, into the GamePad's
-        // application 0xC's item 0x1F7 or 0x1F6, 0x101FA410: [I] the GamePad's applications aren't
-        // mirrored. The TV's gauge is the HUD update's, playable_actor_hud.cpp)
+        // The battery, rounded half away from 0 (0x10024CB0, 0x10302270), as the count of the
+        // torch's slots in the GamePad's inventory (0x100E2650: application 0xC, 0x102AABF0; its
+        // type on, 0x1F7, when a slot holds it, else off, 0x1F6, 0x101F6B20 forward; every slot of
+        // the type, 0x101FA410), which a save keeps and a load gives back (0x101F9610). The TV's
+        // gauge is the HUD update's (playable_actor_hud.cpp)
+        if (const DRCManager* drc = DRCManager::instance())
+            if (AppInventory* inventory = drc->inventory()) {
+                const i32 count = i32(battery_ > 0.0f ? battery_ + 0.5f : battery_ - 0.5f);
+                if (inventory->slotFind(kTorchOn, true) >= 0)
+                    inventory->countSet(kTorchOn, count);
+                else if (inventory->slotFind(kTorchOff, true) >= 0)
+                    inventory->countSet(kTorchOff, count);
+            }
     }
 
     // The Torch action (PA+0x328 -> +0x34): on at the press; while on, a press waits: released

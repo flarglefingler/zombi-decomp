@@ -1,4 +1,5 @@
 #include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/flow/flow_log.h"
 
 #include <bit>
 #include <cmath>
@@ -10,6 +11,7 @@
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/curves.h"
+#include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/gpe/interactive_callback.h"
 #include "rabbids/managers/interest_manager.h"
@@ -27,6 +29,9 @@ BunnyActor::BunnyActor(const reflx::View& values)
     : ActorDetector(values.base("rabbids::ActorDetector"), kClassName) {
     Tuning t(values, kClassName);
     speedCategoryInit_ = t.i("m_SpeedCategory");
+    startProbaFull_ = t.f("m_StartProbaIfAutoInjectorFull");
+    startProbaEmpty_ = t.f("m_StartProbaIfAutoInjectorEmpty");
+    startProbaByZombie_ = t.f("m_StartProbaByZombie");
     healthEasyCoef_ = t.f("m_Health_EasyCoef");
     healthSurvivorCoef_ = t.f("m_Health_SurvivorCoef");
     roamingRadius_ = t.f("m_RoamingRadius");
@@ -119,6 +124,10 @@ void BunnyActor::zd_Reset() {
     // The explosive's zone copy let go (+0xD28, 0x1009BA3E: its object stays)
     explosiveZone_ = nullptr;
     pushed_.clear();  // +0xE64 (0x10042030)
+    // The virucide's state (0x1009BC8E..0x1009BCA1: +0xEB0, +0xEE0, +0xEE4 cleared)
+    virucide_ = false;
+    virucideRolled_ = false;
+    virucidePolicy_ = 0;
     // The finishing blow's callback (+0x660), then its eye-point part (0x1009A930)
     finishHimReset();
     // The health: +0x2C0 × the difficulty's coefficient (vt+0xE0 = 0x10097500 -> 0x10255280)
@@ -169,18 +178,30 @@ void BunnyActor::zd_Start() {
     if (roamingRadius_ <= 1e-07f && !omniscientCalled_) capacitySet(capacity_ & ~0x1000u, true);
     // (+0xE46 = 0.) An explosive: not exploded (+0xD27) and its zone object's copy made when it
     // holds none (bunny_actor_explosive.cpp). (The spitter's dying zone, the MDF +0xE5C off, the
-    // friends' hook, the auto-injector 0x10097840: [I] not mirrored)
+    // friends' hook: [I] not mirrored)
     if (explosive_) {
         exploded_ = false;
         explosiveZoneMake();
+    }
+    // The items' drop (the AI manager's +0xA0, 0x102C9F40): a zombie not a previous survivor's
+    // with m_ItemPolicy 0 (no items from its spawner), or any with 2 (its spawner's and the drop's),
+    // registers (docs/gameplay/loot.md 6.1)
+    if ((!playerZombie_ && itemPolicy_ == 0) || itemPolicy_ == 2)
+        if (ItemsDropManager* m = ItemsDropManager::instance()) m->zombieRegister(object);
+    // The virucide: rolled with no policy (+0xEE4 0, 0x10097840), else not to be rolled (+0xEE0)
+    if (virucidePolicy_ == 0) {
+        virucideRoll();
+    } else {
+        virucideRolled_ = true;
     }
     // 0x100975C0: the link types its paths may take and the area masks (bunny_actor_specials.cpp)
     linkTypesSet();
 }
 
 void BunnyActor::zd_Update1(f32 dt) {
-    // 0x10094AC0 (frozen, +0x2C8: nothing; the skeleton's cache +0xE9C; [I] 0x10097840 not
-    // mirrored)
+    // 0x10094AC0 (frozen, +0x2C8: nothing; the skeleton's cache +0xE9C); the virucide rolled while
+    // it hasn't been (+0xEE0, 0x10097840: the player had no inventory at the start)
+    if (!virucideRolled_) virucideRoll();
     // The puppet's pushed id as the last signal pass left it (+0xA64, list 5005), −1 without one
     const BunnyPuppet* bp = dynamic_cast<const BunnyPuppet*>(body());
     const i32 pushedId = bp ? bp->pushedId() : -1;
@@ -520,10 +541,17 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
             }
         }
     }
-    // (m_VirucidePolicy into +0xEE4, +0xEB0: [I] not mirrored.) A screamer's spawn (+0xD18) with a
+    // m_VirucidePolicy into +0xEE4: 1 carries the virucide (+0xEB0), 2 doesn't, 0 leaves it to the
+    // roll (0x1009A7E7). A screamer's spawn (+0xD18) with a
     // body: the screamer's aura (CharacterVFX 0x10269D50) for m_SpawnedFromScreamer_TimeWithVFX
     // (+0xD1C = +0x584). (m_Offset into the puppet's +0x17C and +0x3EC: [I] not mirrored, 0 in
     // every spawner)
+    virucidePolicy_ = t.virucidePolicy;
+    if (virucidePolicy_ == 1) {
+        virucide_ = true;
+        zd_ScannerLog(8, object, 1);  // (tools)
+    }
+    else if (virucidePolicy_ == 2) virucide_ = false;
     if (screamerSpawned_)
         if (BaseEnemy_Puppet* p = body()) {
             p->effects().screamerAuraStart();
