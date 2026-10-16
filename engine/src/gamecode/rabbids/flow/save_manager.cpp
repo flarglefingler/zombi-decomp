@@ -14,6 +14,7 @@
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/ressources_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 
@@ -249,6 +250,7 @@ void SaveManager::newGame(u32 slot) {
     profile_ = defaultProfile_;
     worlds_.clear();
     worldNodes_.clear();
+    hubs_.clear();
     hasProfile_ = true;
     continued_ = false;
     treeRead();
@@ -326,6 +328,7 @@ bool SaveManager::continueLoad(u32 slot) {
     slot_ = slot;
     hasProfile_ = true;
     continued_ = true;
+    hubs_.clear();
     treeRead();
     return true;
 }
@@ -525,6 +528,7 @@ void SaveManager::snapshot() {
     if (const PlayerManager* pm = PlayerManager::instance())
         if (const zd_Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
     if (const MissionManager* mm = MissionManager::instance()) missions_ = mm->saveCapture();
+    ressourcesCapture();  // 0x102C5C90 (+0xD90)
     questCapture();
     treeUpdate();
     note("save: snapshot in memory");
@@ -600,6 +604,52 @@ void SaveManager::questCapture() {
     }
     const auto& backpack = app->entry(APPQuestItems::kBackpack);
     quest_.backpack = {backpack.type, backpack.count};
+}
+
+bool SaveManager::missionItemsLose(core::Vec3 position, bool keep) {
+    // 0x101BD2C0
+    const Universe* u = Universe::instance();
+    const i32 map = u ? const_cast<Universe*>(u)->gameFlow().mapId() : 0;
+    if (!map || quest_.missionItems.empty() || quest_.missionItems.front().type == -1) return false;
+    if (keep) {
+        QuestItemLost r;
+        r.id = quest_.lostItems.empty() ? 0 : quest_.lostItems.back().id + 1;
+        r.world = map;
+        r.position = position;
+        r.items = quest_.missionItems;  // 0x10199CB0
+        char text[96];
+        std::snprintf(text, sizeof text, "save: %zu mission items lost, record %u at %.3f %.3f %.3f in map %d",
+                      r.items.size(), r.id, r.position.x, r.position.y, r.position.z, map);
+        note(text);
+        quest_.lostItems.push_back(std::move(r));
+    } else {
+        note("save: mission items lost");
+    }
+    quest_.missionItems.clear();
+    return true;
+}
+
+std::vector<SaveManager::QuestItemLost> SaveManager::lostItemsOfMap(i32 map) const {
+    // 0x101BB610: the out list emptied first; every record of the map, in order
+    std::vector<QuestItemLost> out;
+    if (!map) return out;
+    for (const QuestItemLost& r : quest_.lostItems)
+        if (r.world == map) out.push_back(r);
+    return out;
+}
+
+bool SaveManager::lostItemsFound(u32 id) {
+    // 0x101BCB10
+    for (auto it = quest_.lostItems.begin(); it != quest_.lostItems.end(); ++it) {
+        if (it->id != id) continue;
+        char text[96];
+        std::snprintf(text, sizeof text, "save: lost record %u found, %zu mission items back", id, it->items.size());
+        note(text);
+        quest_.missionItems.insert(quest_.missionItems.end(), it->items.begin(), it->items.end());
+        quest_.lostItems.erase(it);
+        return true;
+    }
+    return false;
 }
 
 void SaveManager::requestProfileSave() {
@@ -929,6 +979,53 @@ void SaveManager::dialogWrite(u32 key, u32 index) {
     if (World* w = currentWorld()) w->dialogs[key] = index;
 }
 
+const std::vector<SaveManager::LootItem>* SaveManager::lootReadMap(i32 map, u32 key) const {
+    // 0x101C0E70: the first world of that map id (+0xD44, 0xD8 each) with a record of the key
+    if (const auto w = worlds_.find(map); w != worlds_.end())
+        if (const auto it = w->second.loots.find(key); it != w->second.loots.end()) return &it->second;
+    return nullptr;
+}
+
+void SaveManager::hubWrite(u32 key, bool scanned) {
+    // 0x101C0220: 0x101B7550 finds or adds the current world's record (none without a map)
+    if (const i32 map = currentMap()) hubs_[map][key] = scanned;
+}
+
+bool SaveManager::hubScanned(u32 key) const {
+    // 0x101BE770: the current world's record (0x101BCC80), false without one
+    const auto w = hubs_.find(currentMap());
+    if (w == hubs_.end()) return false;
+    const auto it = w->second.find(key);
+    return it != w->second.end() && it->second;
+}
+
+void SaveManager::ressourcesCapture() {
+    // 0x101C0100: with the resources manager, its lists into +0xD90 (0x102C5C90: emptied first)
+    const RessourcesManager* m = RessourcesManager::instance();
+    if (!m) return;
+    ressources_.clear();
+    for (const RessourcesManager::Item& r : m->capture()) ressources_.push_back({r.qty, r.type, r.mapId, r.area});
+}
+
+void SaveManager::ressourcesRestore() {
+    // 0x101BE570: with the resources manager, its lists from +0xD90 (0x102C4F70)
+    RessourcesManager* m = RessourcesManager::instance();
+    if (!m) return;
+    std::vector<RessourcesManager::Item> saved;
+    for (const Ressource& r : ressources_) saved.push_back({r.qty, r.type, r.mapId, r.area});
+    m->restore(saved);
+}
+
+void SaveManager::scannedHubsCapture() {
+    // 0x101C0130: with the resources manager, its scanned areas into +0xDA4 (0x102C5C10)
+    if (const RessourcesManager* m = RessourcesManager::instance()) scannedHubs_ = m->scannedCapture();
+}
+
+void SaveManager::scannedHubsRestore() {
+    // 0x101BE5A0: with the resources manager, the areas of +0xDA4 scanned (0x102C4EF0)
+    if (RessourcesManager* m = RessourcesManager::instance()) m->scannedRestore(scannedHubs_);
+}
+
 std::optional<u32> SaveManager::dialogRead(u32 key) const {
     if (const World* w = currentWorld())
         if (auto it = w->dialogs.find(key); it != w->dialogs.end()) return it->second;
@@ -965,8 +1062,8 @@ void SaveManager::treeUpdate() {
         characters.children.clear();
         bytesSet(characters, usedCharacters_);
     }
-    // 0x101B6F20: QuestItemsState has two QuestItem arrays, lostItems and a backpack item.
-    // Retain any loaded lostItems until the dropped-bag class is mirrored.
+    // 0x101B6F20: QuestItemsState's items, missionItems (QuestItem arrays), lostItems (QuestItemLost)
+    // and backPackItem
     Node& quest = objectField(player, "questItemsState", "rabbids_save::QuestItemsState");
     auto putQuestArray = [&](const char* name, const std::vector<QuestItem>& values) {
         Node& a = array(quest, name);
@@ -979,10 +1076,52 @@ void SaveManager::treeUpdate() {
     };
     putQuestArray("items", quest_.items);
     putQuestArray("missionItems", quest_.missionItems);
+    // rabbids_save::QuestItemLost (0x101B6E10): items (QuestItems), world (data::EnumRef), position
+    // (a vec3), id (a u32)
+    Node& lost = array(quest, "lostItems");
+    for (const QuestItemLost& r : quest_.lostItems) {
+        Node n = makeNode("rabbids_save::QuestItemLost", 0x20, 4);
+        Node& items = array(n, "items");
+        for (const QuestItem& item : r.items) {
+            Node e = makeNode("rabbids_save::QuestItem", 0x20, 4);
+            setI32(e, "type", item.type);
+            setI32(e, "count", item.count);
+            items.children.push_back(std::move(e));
+        }
+        setI32(objectField(n, "world", "data::EnumRef"), "m_value", r.world);
+        setVec3(n, "position", r.position);
+        setU32(n, "id", r.id);
+        lost.children.push_back(std::move(n));
+    }
     Node& backpack = objectField(quest, "backPackItem", "rabbids_save::QuestItem");
     setI32(backpack, "type", quest_.backpack.type);
     setI32(backpack, "count", quest_.backpack.count);
     setI32(player, "DRC_Level", drcLevel_);  // 0x101C4160's field at +0x23C (type 5)
+    // Profile +0x298 (0x101C7840): rabbids_save::RessourceDistribution's ressourceDistribution, each a
+    // rabbids_save::Ressource (0x101C7730: qty +0, ressourceType +4, mapId +8, areaId +0xC, u32s);
+    // its deeLettersUnlocked (+0x10, a bool) as read
+    Node& distribution = objectField(profile_, "ressourceDistribution", "rabbids_save::RessourceDistribution");
+    Node& ressources = array(distribution, "ressourceDistribution");
+    for (const Ressource& r : ressources_) {
+        Node n = makeNode("rabbids_save::Ressource", 0x20, 4);
+        setU32(n, "qty", u32(r.qty));
+        setU32(n, "ressourceType", u32(r.type));
+        setU32(n, "mapId", u32(r.mapId));
+        setU32(n, "areaId", u32(r.area));
+        ressources.children.push_back(std::move(n));
+    }
+    // Profile +0x2AC (0x101C78F0): rabbids_save::ScannedHUB's scannedHub, packed i32s (0x101C5D10)
+    Node& hubs = field(objectField(profile_, "HUBStatus", "rabbids_save::ScannedHUB"), "scannedHub", 5, 0x14);
+    hubs.flags |= 0x10;
+    hubs.arrayHeader[8] = 1;
+    hubs.children.clear();
+    hubs.elementSize = 4;
+    hubs.elements.clear();
+    hubs.value.clear();
+    for (size_t i = 0; i < scannedHubs_.size(); i++) {
+        hubs.elements.push_back(i * 4);
+        for (u32 b = 0; b < 4; b++) hubs.value.push_back(u8(u32(scannedHubs_[i]) >> (8 * b)));
+    }
     Node& worlds = array(profile_, "worlds");
     for (const auto& [mapId, record] : worlds_) {
         Node n = worldNodes_.contains(mapId) ? worldNodes_.at(mapId)
@@ -1093,6 +1232,17 @@ void SaveManager::treeRead() {
         lastZombie_.inventory.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
     }
     drcLevel_ = p.structField("player").i32Field("DRC_Level").value_or(0);
+    ressources_.clear();
+    const reflx::View distribution = p.structField("ressourceDistribution");
+    for (size_t i = 0, n = distribution.arraySize("ressourceDistribution"); i < n; i++) {
+        const reflx::View r = distribution.element("ressourceDistribution", i);
+        ressources_.push_back({i32(r.u32Field("qty").value_or(0)), i32(r.u32Field("ressourceType").value_or(0)),
+                               i32(r.u32Field("mapId").value_or(0)), i32(r.u32Field("areaId").value_or(0))});
+    }
+    scannedHubs_.clear();
+    const reflx::View hubStatus = p.structField("HUBStatus");
+    for (size_t i = 0, n = hubStatus.arraySize("scannedHub"); i < n; i++)
+        scannedHubs_.push_back(i32(hubStatus.keyElement("scannedHub", i).value_or(0)));
     const reflx::View quest = p.structField("player").structField("questItemsState");
     auto readQuestArray = [&](const char* name, std::vector<QuestItem>& out) {
         out.clear();
@@ -1103,6 +1253,19 @@ void SaveManager::treeRead() {
     };
     readQuestArray("items", quest_.items);
     readQuestArray("missionItems", quest_.missionItems);
+    quest_.lostItems.clear();
+    for (size_t i = 0, n = quest.arraySize("lostItems"); i < n; i++) {
+        const reflx::View l = quest.element("lostItems", i);
+        QuestItemLost r;
+        for (size_t k = 0, kn = l.arraySize("items"); k < kn; k++) {
+            const reflx::View q = l.element("items", k);
+            r.items.push_back({q.i32Field("type").value_or(-1), q.i32Field("count").value_or(0)});
+        }
+        r.world = l.structField("world").i32Field("m_value").value_or(0);
+        r.position = l.vec3Field("position").value_or(core::Vec3{});
+        r.id = l.u32Field("id").value_or(0);
+        quest_.lostItems.push_back(std::move(r));
+    }
     const reflx::View backpack = quest.structField("backPackItem");
     quest_.backpack = {backpack.i32Field("type").value_or(-1), backpack.i32Field("count").value_or(0)};
     worlds_.clear();

@@ -261,21 +261,36 @@ std::vector<render::Renderer::Display> pcPlayerDisplays(tools::PlayerSession& pl
         for (int i = 0; i < 4; i++) d.rect[i] = view->rect[i];
         d.fire = player.fireDrawn(i16(v));
         d.strViewport = v;
+        // Its own view of the level with a camera and masks something passes (the views manager's mode
+        // 5, the minimap's picture in picture; mode 1's −1 passes nothing): its camera, its displays and
+        // its render parameters' view
+        if (view->hasCamera && view->displayFlags != ~0u && view->displayFlags2 != ~0u) {
+            d.scene = true;
+            d.camera = playerCamera(player, v);
+            d.required = view->displayFlags ? view->displayFlags : 1u << v;
+            d.excluded = view->displayFlags2;
+            d.params = player.renderParams(v);
+        }
         out.push_back(std::move(d));
     }
     return out;
 }
 
-std::vector<k3d::VisualItem> pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
-    auto items = player.visualItems();
-    // 0x47D820's render-instance test requires the view's first visibility mask and
-    // rejects any bit in its second mask. 0x102E0040 puts 0x10000 (player) and
-    // 0x20000 (NPC) in that second mask for cinematic views. The sniper's
-    // 0x101D8090 clears view 0 on the first-person puppet; 0x101D6100
-    // enables it on the iron-sight model.
+// The window's view's masks (its CAM view's displays +0x16C / +0x170, which its display entry takes,
+// 0x614B80): 0x47D820's render-instance test requires the first and rejects any bit of the second.
+// 0x102E0040 puts 0x10000 (player) and 0x20000 (NPC) in the second for cinematic views. The sniper's
+// 0x101D8090 clears view 0 on the first-person puppet; 0x101D6100 enables it on the iron-sight
+// model; the minimap's floors (rabbids::NavGeometryGhost) take 0x20 off for the TV's
+std::pair<u32, u32> pcPlayerViewMasks(u32 captureDisplay = 0) {
     const cam::View* view = cam::view(pcPlayerView(captureDisplay));
     const u32 required = view && view->displayFlags ? view->displayFlags : 1u << pcPlayerView(captureDisplay);
     const u32 excluded = view ? view->displayFlags2 : 0;
+    return {required, excluded};
+}
+
+std::vector<k3d::VisualItem> pcPlayerVisuals(const tools::PlayerSession& player, u32 captureDisplay = 0) {
+    auto items = player.visualItems();
+    const auto [required, excluded] = pcPlayerViewMasks(captureDisplay);
     std::erase_if(items, [required, excluded](const k3d::VisualItem& item) {
         return (item.viewportVisibility & required) != required || (item.viewportVisibility & excluded) != 0;
     });
@@ -556,6 +571,10 @@ public:
         if (play_.player && !logos) {
             renderer_.setLightItems(play_.player->lightItems());
             renderer_.setVisualItems(pcPlayerVisuals(*play_.player));
+            {
+                const auto [required, excluded] = pcPlayerViewMasks();
+                renderer_.setViewMasks(required, excluded);  // the level's draws' (0x47D820)
+            }
             renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
             renderer_.setTrailItems(play_.player->trailItems());
             renderer_.setEffectItems(play_.player->effectItems());
@@ -1474,6 +1493,10 @@ int main(int argc, char** argv) {
                 particles.placeObjects(placementsNow);
                 renderer.setLightItems(player.lightItems());
                 renderer.setVisualItems(pcPlayerVisuals(player, captureDisplay));
+                {
+                    const auto [required, excluded] = pcPlayerViewMasks(captureDisplay);
+                    renderer.setViewMasks(required, excluded);  // the level's draws' (0x47D820)
+                }
                 renderer.setRuntimeParticles(player.particleItems());
                 renderer.setTrailItems(player.trailItems());
                 renderer.setEffectItems(player.effectItems());

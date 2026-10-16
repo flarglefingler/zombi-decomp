@@ -27,6 +27,10 @@
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/managers/items_drop_manager.h"
+#include "rabbids/managers/ressources_manager.h"
+#include "rabbids/gpe/hub_cctv.h"
+#include "rabbids/gpe/ressource_spawner.h"
+#include "rabbids/msvc_algorithm.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/enum_list_enum_manager.h"
 #include "rabbids/managers/enum_mta_manager.h"
@@ -40,6 +44,11 @@
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
+#include "rabbids/gpe/minimap/minimap_area_text.h"
+#include "rabbids/gpe/minimap/minimap_danger.h"
+#include "rabbids/gpe/minimap/minimap_sector.h"
+#include "rabbids/gpe/minimap/nav_geometry_ghost.h"
+#include "rabbids/gpe/minimap/sonar_actor_mdl.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/interactive_objects.h"
 #include "rabbids/gpe/ladder.h"
@@ -52,6 +61,7 @@
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/drc/app_mashing.h"
 #include "rabbids/drc/app_notebook.h"
 #include "rabbids/drc/app_slider.h"
@@ -59,7 +69,6 @@
 #include "rabbids/drc/mission_recap.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/gpe/mine_trap.h"
-#include "rabbids/gpe/scanner/minimap_danger.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/gmat_manager.h"
@@ -123,6 +132,7 @@ savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
 bootEnvironment::Interface* g_bootEnvironment_Interface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
+zd_CrtRand g_zd_CrtRand;
 
 }  // namespace rabbids
 
@@ -198,6 +208,14 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     AI_InteractiveObjectCallback::methodsRegister();
     registerClass<MiniMap_Objective>();         // 0x101F03C0
     MiniMap_Objective::methodsRegister();
+    registerClass<NavGeometryGhost>();          // 0x1010C0D0
+    registerClass<MiniMap_Sector>();            // 0x101EFBB0
+    registerClass<MiniMap_Danger>();            // 0x101F0CA0
+    MiniMap_Danger::methodsRegister();
+    registerClass<MiniMap_AreaText>();          // 0x101F1EA0
+    MiniMap_AreaText::methodsRegister();
+    registerClass<SonarActorMdl>();             // 0x101F1570
+    SonarActorMdl::methodsRegister();
     registerClass<SoundManager>();              // 0x102A5BC0
     registerClass<SoundAreaForManager>();       // 0x102A6020
     registerClass<MusicManager>();              // 0x102BBC10
@@ -214,6 +232,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<ItemsDropManager>();          // 0x102CB8F0
+    registerClass<RessourcesManager>();         // 0x102C5270
+    RessourcesManager::methodsRegister();
     registerClass<ScoreManager>();              // 0x102A84C0
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();       // 0x10237C10's update
@@ -246,8 +266,9 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     CCTV_Office::methodsRegister();
     registerClass<DRCManager>();                // 0x102AFF70
     DRCManager::methodsRegister();
-    registerClass<PickableObject>();
-    registerClass<MiniMap_Danger>();
+    registerClass<PickableObject>();            // 0x1016A100
+    registerClass<RessourceSpawner>();          // 0x10239030
+    registerClass<HUB_CCTV>();                  // 0x10251710
     registerClass<AI_Trap>();
     registerClass<AI_MineTrap>();
     AI_MineTrap::methodsRegister();            // 0x10166060: Exec_ActivateTrap
@@ -255,6 +276,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<APPQuestItems>();             // 0x10212300
     registerClass<APPMacroMap>();               // 0x10218430
     APPMacroMap::methodsRegister();
+    registerClass<MiniMap>();                   // 0x101EE9D0
+    MiniMap::methodsRegister();
     registerClass<AppSlider>();                 // 0x10206200
     registerClass<APPMashing>();                // 0x102303B0
     registerClass<MissionRecap>();              // 0x1020FB80 (the base's parts, T160)

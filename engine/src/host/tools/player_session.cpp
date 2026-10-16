@@ -250,6 +250,14 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // The items' drop manager (MNG_ItemsDrop.obj, in _kit_interne, [I] by name), which the zombies
         // register with at their start (docs/gameplay/loot.md 6.1)
         if (!loadKitObject(requireKey(library, "MNG_ItemsDrop.obj"))) LOG_WARN("player: no items' drop manager");
+        // The resources manager (Mng_Ressources.obj, in _kit_interne, [I] by name), which the CCTV hubs
+        // and the resource spawners register with (docs/gameplay/loot.md 8)
+        if (!loadKitObject(requireKey(library, "Mng_Ressources.obj"))) LOG_WARN("player: no resources manager");
+        // The Safe House chest (GPE_SafeChest_BaseNew.obj, a member of _kit_interne's prefab group
+        // PFB_GPE_SafeChest_New.igr, in world space: the kit world's, so in every map), whose loot
+        // container the resources manager's lost weapons' deal needs (0x102C3F60). [I] Only it, by
+        // name, as the managers: drawn, without its collision and motion (docs/deviations.md T93 (4))
+        if (!loadKitObject(requireKey(library, "GPE_SafeChest_BaseNew.obj"))) LOG_WARN("player: no Safe House chest");
         // The score manager (Mng_Score.obj, in _kit_interne, [I] by name): the AI manager's +0x64,
         // the Prepper's remark a second after the player's death
         if (!loadKitObject(requireKey(library, "Mng_Score.obj"))) LOG_WARN("player: no score manager");
@@ -671,6 +679,10 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // The view's render parameters (0x607270 -> 0x6A6940, in the render's set-up of view 0) at TIME's
     // clock (DAT_00D93A58)
     renderParams_.viewUpdate(0, time_::TIME_Get());
+    // The later display entries' views (0x63C260 -> 0x607270 for each CAM view making one: without its
+    // flag 0x80), the minimap's picture in picture's
+    for (u32 v = 1; v < 4; v++)
+        if (const cam::View* view = cam::view(v); view && !(view->flags & 0x80)) renderParams_.viewUpdate(v, time_::TIME_Get());
     objects_.flush();
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
     // 0x538420): after the flush, with the frame's dt

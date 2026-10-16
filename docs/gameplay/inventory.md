@@ -215,7 +215,8 @@ holster first:   (1) the holsters' stacks of the type with room (0x101F4210: non
                      among nbSlot (0x101F6140) — a weapon even with 0 rounds
 backpack first: (1) the holsters' stacks; naked: (2) a new holster; else (3) the slots' stacks, (4) a new slot, then a new holster
 the rest (count not placed): the item's instance made (0x10249EC0) when anything was placed or the count wasn't; left over:
-    the matrix turned 30° about Z and the actor's vt+0x12C → 0x100DEC20(type, left, countMax, matrix): dropped at the feet
+    the matrix's axes turned 30° about the world's Z and the actor's vt+0x12C → 0x100DEC20(type, left, countMax, matrix):
+    its pickup there (7.3)
 returns what was placed
 ```
 
@@ -280,6 +281,57 @@ So in the campaign a full inventory never reaches the use: the prompt turns into
 
 **In the engine** (deviations.md T73): a level object's visuals are the scene's static draws, which have no material animation instance; a level visual with an instance registered draws through the run-time items instead (the instance's active layers, `k3d::VisualModifier::zd_DrawnAsItem`), its scene draw hidden, and a destroyed level object's scene draws stay hidden (`wor::Objects::placements`). Renders `inventory_pickup_highlight` (the desk box offered: pale) and `inventory_pickup_gone` (the same view after E: gone).
 
+### 7.3 A dropped item [V]
+
+R in the backpack (`0x101FA990`, the selected slot) and a drop on the trash (`0x101FD700`: from a slot, or
+from the loot while looting) call the playable actor's `0x100DEA90(type, count, −1)` with the slot's (or the
+dragged item's) type and count; a gun's count is its clip's rounds. It puts the item on the ground as its
+pickup (`rabbids/player/playable_actor/playable_actor_drop.cpp`):
+
+```
+0x100DEA90(type, count, countMax)
+  along = (0, 0, −1); from = the actor's position
+  with its puppet's DYN (+0xBC's +0x1F8): from = its first shape's world centre (DYN_ZDMGlobalPosGet, ABI 441);
+    along = the puppet's sight turned π/4 about the actor's X axis, then r·2π about its banking (r the random
+    table's next value, 0x10301500 both), × 2
+  0x100DECD0(from, along, type, count, countMax)
+0x100DECD0
+  the type's template pickup (the inventory's 0x1024A530; none, or not a PickableObject: nothing)
+  a ray from `from` along `along` (the physics' new ray and parameters, the puppet's vt+0x94(0) object's bodies
+    ignored, the mask's bits 0x2000, 0x4000 and 0x40000 off, world 0, one hit): at the hit, 1 cm back along the
+    throw, with its normal; else at the throw's end, the normal (0, 0, 1)
+  the copy (OBJ_DuplicatePosSet) there; 0x100DEFC0(type, normal, the copy)
+  its PickableObject: +0x434 the count, +0x438 countMax when not negative (−1: the template's); vt+0xF0
+    (0x102F6510: its sound kit's item 2, "Depose": Wea_ShotGun_Depose.set for the shotgun)
+  applied and rendered (OBJ_ControlApplySet, OBJ_ControlRenderSet)
+0x100DEFC0: a weapon (1..0x16) only: the crossbow (4) with its X axis the puppet's sight and its banking the
+  normal; another with its X axis ± the normal (−1 when the random table's next value is below 0.5) and its banking
+  the sight; then 3 cm along the normal
+```
+
+An add's leftover (6.3: what the slots couldn't take) goes down the same way without the throw
+(`0x100DEC20(type, left, countMax, matrix)`): the template copied (`OBJ_Duplicate`), the matrix set (vt+`0x40`),
+the count, the maximum, the drop sound, applied and rendered. The matrix is the pickup's (a give's: the identity),
+its three axes turned 30° about the world's Z (`0x101F77A0`: the double `0.5235987901687622`'s cosine and sine as
+floats).
+
+The copy is a pickup like any other (7.2): the use gives its count back (a gun with the rounds it had). A copy is
+never saved (its reset clears `m_Save`), and the save has no record of dropped items: a dropped consumable is gone
+once the area is left (its world's objects are unloaded) or the game continued. A gun can come back through the
+resources manager (`docs/gameplay/loot.md` 8): when it deals (a profile's first deal, each death, the scripts'
+rerolls), each weapon the player has seen (but the L9A1, the bat and 10) that is in none of the inventory's item
+instances, nor the Safe House chest's record, nor on the current map's previous survivor's zombie, goes to a random
+area the macro map has visited, and to a weapon spawner of that area when its map is played. The drop forgets the
+gun's instance only when its slot's count was 0 (`0x101F6E30` counts the slot it drops from), so a gun dropped with
+rounds in it stays the survivor's until a death replaces the inventory. `zd_player --pickups NAME` prints the
+pickups. Checks:
+`inventory_drop_ammo` (R on the Browning's 15 rounds: `PFB_Pick_Ammo_Handgun.obj (copy)` at the feet,
+15/20), `inventory_drop_gun` (the 870 with 1 round: `PFB_Pick_Weapon_Shotgun.obj (copy)` 3 cm higher, its X
+axis the floor's normal, `Wea_ShotGun_Depose.set`), `inventory_drop_area` (the rounds dropped in the subway, then
+its exit: the copy is gone with the area's change), `inventory_drop_leftover` (slots full, a stack of 18
+handgun rounds: 5 more give 2 and leave a copy of 3 at the give's identity, its X axis (0.866, 0.5, 0)). [I] The templates' instances aren't made (T71 (3)): the
+template's PickableObject test reads its reflection.
+
 ## 8. The loot popup [V]
 
 The HUD's loot log (`hud+0xA0` its lines {element, row, id, ratio, kind} of 0x14, count `+0xA4`; `+0xBC` the next id; `+0xC4` the timer; `+0xCC` shown; `+0xCE`; `+0xD0` the alpha), on FIRe's player 4 (HUD.feu's `MessageLoot`: `logLootAdder`, `logLootRemover`, `displaylogLoot`):
@@ -310,7 +362,7 @@ The element's vt+`4` is its position (`0x10125500`, `hud_element.h`). **The "2" 
 
 Traced so far; the package's own trace completes it. Four parts, in this order: the backpack item (9.1), Tab and the GamePad applications' switch (9.2), the player's behaviour `0x43` with the third-person kneel (9.3), the screen (9.4).
 
-**9.1 The backpack item** (the quest items' application, `rabbids::APPQuestItems`, `DRC_AppQuestItems.obj`, the DRC manager's 20) [V]: its add (`0x10210870`, when its `+0x1A4` is set) of a backpack (0x214 little, 0x215 medium, 0x216 big) takes it only when it's bigger than the one held (`0x10210AD0` < `0x10210B00(type)`): its entry (`+0x178`, one of the 0x13 {type, count} at `+0xDC`) = {type, 1}, then `0x10211BA0`: the inventory application's slots in use (`0x101F9E80`: `+0xD8` = `m_NbSlotLittleBackpack` / `_Medium` / `_Big`, `App+0xE0` / `+0xE4` / `+0xE8`: 14, 16, 20), the players list's `0x102DCDC0(0, 1 or 2)` (−1 without one), the player's actor's `0x100E35F0`; and `0x10211450`: `initQuestItemEvent` on FIRe's player 2 (the backpack's "%d", 1 to 3, + 3 with the game player's `+1000`). Its test `0x10210BE0(type)`: the type among the 0x13 entries; its fit `0x10210D10`: fewer than 18 held (`+0x1A8`). **"Has a backpack"** (`DRC+0x6D9`, `0x102AE950`): the application holds 0x214, 0x215 or 0x216; set again after the inventory application's add (`0x101F3684`) and by `0x102ACE00`. With it the inventory application works backpack first over all its slots in use (`0x102AC010`, 6.3, 5). The application takes items only once ready (`+0x1A4`, cleared by its reset `0x102122A0`): its update (vt+`0x1C`, `0x10211C50`, which the DRC manager runs for its present applications, `0x102AD010`) asks vt+`0x80` (`0x10210C10`): the base's test (`0x101CF0B0`), the game player's actor with an inventory (`PA+0xDB0`) and **the HUD's GamePad part** (`hud+0xD8`, made by the HUD's init `0x1012F690` (`0x10128A30`, 0xEC bytes) when its `+0xDD` is set, which the game flow's set-up (`0x1019E370`) copies from the game players' `+0x25`; a game player takes its `+0x25` with its device from the players list's pending entries, `+0x10EC`, when it's made, `0x102D92C0` [V]; on PC the game flow's start of a session queues player 0's, with the flag 1 (`0x1019CDE0` → `0x102DC630(0, pad, 1, 1)` [V], mirrored since the flow's package 3), so `+0xDD` is set); then `initQuestItemEvent`, `0x102110E0(1)`, the save's quest items (`0x101BE550`), `0x102119D0`, the slots (`0x10211BA0`) and its elements shown. So on PC too the GamePad's HUD part exists (it hosts `HUD_COMMANDER` on FIRe's player 2), and the backpack's package starts there.
+**9.1 The backpack item** (the quest items' application, `rabbids::APPQuestItems`, `DRC_AppQuestItems.obj`, the DRC manager's 20) [V]: its add (`0x10210870`, when its `+0x1A4` is set) of a backpack (0x214 little, 0x215 medium, 0x216 big) takes it only when it's bigger than the one held (`0x10210AD0` < `0x10210B00(type)`): its entry (`+0x178`, one of the 0x13 {type, count} at `+0xDC`) = {type, 1}, then `0x10211BA0`: the inventory application's slots in use (`0x101F9E80`: `+0xD8` = `m_NbSlotLittleBackpack` / `_Medium` / `_Big`, `App+0xE0` / `+0xE4` / `+0xE8`: 14, 16, 20), the players list's `0x102DCDC0(0, 1 or 2)` (−1 without one), the player's actor's `0x100E35F0`; and `0x10211450`: `initQuestItemEvent` on FIRe's player 2 (the backpack's "%d", 1 to 3, + 3 with the game player's `+1000`). Its test `0x10210BE0(type)`: the type among the 0x13 entries; its fit `0x10210D10`: fewer than 18 held (`+0x1A8`). **"Has a backpack"** (`DRC+0x6D9`, `0x102AE950`): the application holds 0x214, 0x215 or 0x216; set again after the inventory application's add (`0x101F3684`) and by `0x102ACE00`. With it the inventory application works backpack first over all its slots in use (`0x102AC010`, 6.3, 5). The application takes items only once ready (`+0x1A4`, cleared by its reset `0x102122A0`): its update (vt+`0x1C`, `0x10211C50`, which the DRC manager runs for its present applications, `0x102AD010`) asks vt+`0x80` (`0x10210C10`): the base's test (`0x101CF0B0`), the game player's actor with an inventory (`PA+0xDB0`) and **the HUD's GamePad part** (`hud+0xD8`, made by the HUD's init `0x1012F690` (`0x10128A30`, 0xEC bytes) when its `+0xDD` is set, which the game flow's set-up (`0x1019E370`) copies from the game players' `+0x25`; a game player takes its `+0x25` with its device from the players list's pending entries, `+0x10EC`, when it's made, `0x102D92C0` [V]; on PC the game flow's start of a session queues player 0's, with the flag 1 (`0x1019CDE0` → `0x102DC630(0, pad, 1, 1)` [V], mirrored since the flow's package 3), so `+0xDD` is set); then `initQuestItemEvent`, `0x102110E0(1)`, the save's quest items (`0x101BE550`), `0x102119D0`, the slots (`0x10211BA0`) and its elements shown. So on PC too the GamePad's HUD part exists (it hosts `HUD_COMMANDER` on FIRe's player 2), and the backpack's package starts there. The bag of lost mission items (`0x204`) goes to the application with its pickup's maximum, the lost record's id (`0x101BCB10`), and its ready makes the map's bags ([flow/death.md](flow/death.md) 4.1); the save's restore (`0x102111E0`) places each saved item as an add does (a document in 15..17, another in its type's entry).
 
 **What makes it run** [V]: the applications' objects aren't applied (their control flags `0xC51`, without the apply bit 4): the DRC manager drives them. Its init (vt+`0x48`, `0x102AB360`, from the AI manager's init `0x10284DB0`, which runs every manager's vt+`0x48`) sets each listed application's manager (`+0x94`) and fills its table (`+0x54`, 0x21 entries of 0x1C: the instance, present, `m_Group`, a name, `m_Type`, a group-1 index) by type (`0x102AA660`, in the order 11, 17, 16, 21, 22, 31, 26, 28, 29, 30, 10, 24, 25, 27, 19, 32, then 12, 7, 18, 20, 23); `0x102AABF0(type)` reads it, `+0x284` is the quest items'. Its update (vt+`0x4C`, `0x102ACE00`, from the AI manager's update after the sound manager's) waits for its readiness (`0x102AB000`: one game player, its actor with an inventory, the HUD's GamePad part, its controller; then the current application none, the asked one 12), then runs the backpack (`0x102AE950`), the Prepper pad (`+0x6DA`, `0x102AE9B0`: the quest items hold 0x208 or 0x209), the screens' requests (`0x102AEA00`), the call buttons (`0x102AE350`), the switch (`0x102AD010`), `0x102AD320`, the jamming (`0x102AE7A0`), the tutorials' states (`0x102AE110`) and Tab (`0x102AE1D0`). The inventory application's readiness (`0x101F7F80`) wants the same and its puppet, and makes its screen's elements once.
 

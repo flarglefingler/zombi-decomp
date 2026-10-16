@@ -29,6 +29,7 @@ void APPMacroMap::zd_Reset() {
     links_ = {};
     regions_ = {};
     currentPlace_ = kLevels;
+    lostItemsPlace_ = kLevels;  // +0x7C0
     placePending_ = false;
     placeNotice_ = kLevels;
     linkPending_ = false;

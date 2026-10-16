@@ -353,26 +353,65 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     ++shFrameStamp;
     { core::perf::Scope scope(core::perf::RenderTargets); ensureTargets(w, h); }
     collectLightItems();  // the run-time objects' lights, after the scene's
+    encodeView(cb, frameOutput, cam, w, h, false, stats);
+    encodeFullScreenVideo(cb, frameOutput, w, h);
+    encodeBootImage(cb, frameOutput, w, h);
+    if (debug.collision && ensureCollision()) encodeCollision(cb, frameOutput, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
+    if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
+    { core::perf::Scope scope(core::perf::FireEncode);
+      if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h, firePlayers, kFullRect); }  // the HUD (fire.mm)
+    // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
+    // the scene, but its batch flag 1 excludes it from 0x47FD00's early flush.
+    // Draw after that function's post/FIRe passes, before the display gamma ramp.
+    encodeStr(cb, frameOutput, w, h);
+    // The later display entries the TV shows, each in its rectangle: its view of the level with one,
+    // its FIRe players, then its STR viewport's 2D text (the same order as view 0's: 0x47FD00's scene and
+    // FIRe, then 0x47F5E0's 2D batch)
+    for (const Renderer::Display& d : displays) {
+        if (d.scene) encodeDisplayView(cb, frameOutput, d, w, h, stats);
+        if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect);
+        encodeStr(cb, frameOutput, w, h, d.strViewport, d.rect);
+    }
+    str::system().consumeTransient();  // the frame's transient STR submissions drawn (T118)
+    if (frameOutput != output) {
+        id<MTLRenderCommandEncoder> e = beginPass(cb, output, "display: gamma ramp");
+        [e setRenderPipelineState:gammaPass];
+        const f32 inverse = 1.0f / displayGamma;
+        [e setFragmentBytes:&inverse length:sizeof(inverse) atIndex:0];
+        [e setFragmentTexture:gammaTarget atIndex:0];
+        [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [e endEncoding];
+    }
+    if (overlay) overlay((__bridge void*)cb, (__bridge void*)output.colorAttachments[0].texture, w, h);  // the host's
+    if (profiler)
+        profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
+    return stats;
+}
+
+void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
+                                bool display, FrameStats& stats) {
     const ViewSettings vs = settingsAt(cam.position);
     std::copy(vs.precompGroups, vs.precompGroups + 4, precompFactors);  // 0x529FF0's, this view's
-    // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
-    // settings' camera block +0xDC) for their depth range
-    { core::perf::Scope scope(core::perf::VisualCollect); collectVisualItems(vs.camera.dc); }
-    updateShadowLevels(cam.position, updateSpinningLights(globalTime));
-    updateShadowCasters();  // each map's casters from its shadow camera (0x4B3A90 -> 0x47D990)
-    // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
-    // levels as the view picks them, so a change redraws them. Moving casters (SplashRabbids with
-    // their clocks, the run-time objects' visuals) redraw every map every frame, as the original
-    // always does.
-    viewFovY = cam.fovY;
-    // A level object's caster that moved (setObjectPlacements: a door) redraws them too.
-    const bool placedMoved = std::exchange(placedCastersMoved, false);
-    if (updateLods(cam.position, viewFovY) || !shadowSfx.empty() || !itemShadowSolid.empty() || !itemShadowMasked.empty() ||
-        placedMoved) {
-        for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
-        shadowsDirty = true;
+    if (!display) {
+        // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
+        // settings' camera block +0xDC) for their depth range
+        { core::perf::Scope scope(core::perf::VisualCollect); collectVisualItems(vs.camera.dc); }
+        updateShadowLevels(cam.position, updateSpinningLights(globalTime));
+        updateShadowCasters();  // each map's casters from its shadow camera (0x4B3A90 -> 0x47D990)
+        // The LOD sets' levels from this camera (0x537810); the spot shadow maps draw the casters'
+        // levels as the view picks them, so a change redraws them. Moving casters (SplashRabbids with
+        // their clocks, the run-time objects' visuals) redraw every map every frame, as the original
+        // always does.
+        viewFovY = cam.fovY;
+        // A level object's caster that moved (setObjectPlacements: a door) redraws them too.
+        const bool placedMoved = std::exchange(placedCastersMoved, false);
+        if (updateLods(cam.position, viewFovY) || !shadowSfx.empty() || !itemShadowSolid.empty() ||
+            !itemShadowMasked.empty() || placedMoved) {
+            for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
+            shadowsDirty = true;
+        }
+        { core::perf::Scope scope(core::perf::Shadows); if (shadowsDirty) renderShadowMaps(cb, stats); }
     }
-    { core::perf::Scope scope(core::perf::Shadows); if (shadowsDirty) renderShadowMaps(cb, stats); }
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
     // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
     if (vs.camera.far > 0) clipFar = vs.camera.far;
@@ -380,7 +419,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // The view's sectors first: its light lists hold only the lights of the sectors it reaches
     // (the environment lights' too)
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
-    updateSectors(cam, core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view(), false);
+    updateSectors(cam, core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view(), display);
     depthCull.distance = 0;
     // The view's sun, and its shadow buffer's cascades drawn with the other shadow buffers before
     // the scene (0x4B3F30; sun.mm). The captures below are views of their own without it.
@@ -406,37 +445,67 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
       fu = encodeScene(cb, cam, w, h, vs, frameList, false, stats, vp, &refraction); }
     depthCull.distance = 0;
     { core::perf::Scope scope(core::perf::PostEncode);
-      encodePost(cb, frameOutput, cam, w, h, vs, fu, vp, refraction, stats); }
-    encodeFullScreenVideo(cb, frameOutput, w, h);
-    encodeBootImage(cb, frameOutput, w, h);
-    if (debug.collision && ensureCollision()) encodeCollision(cb, frameOutput, cam, w, h);  // ZD_SHOW_COLLISION (debug.mm)
-    if (debug.navMesh && ensureNavMesh()) encodeNavMesh(cb, frameOutput, cam, w, h);        // ZD_SHOW_NAVMESH (debug.mm)
-    { core::perf::Scope scope(core::perf::FireEncode);
-      if (!firePlayers.empty()) encodeFire(cb, frameOutput, w, h, firePlayers, kFullRect); }  // the HUD (fire.mm)
-    // 0x4802C0 -> 0x47F5E0 -> 0x48E550(1,...,0): 2D STR is queued before
-    // the scene, but its batch flag 1 excludes it from 0x47FD00's early flush.
-    // Draw after that function's post/FIRe passes, before the display gamma ramp.
-    encodeStr(cb, frameOutput, w, h);
-    // The later display entries the TV shows, each in its rectangle: its FIRe players, then its STR
-    // viewport's 2D text (the same order as view 0's: 0x47FD00's FIRe, then 0x47F5E0's 2D batch)
-    for (const Renderer::Display& d : displays) {
-        if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect);
-        encodeStr(cb, frameOutput, w, h, d.strViewport, d.rect);
+      encodePost(cb, output, cam, w, h, vs, fu, vp, refraction, stats); }
+}
+
+void Renderer::Impl::encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Renderer::Display& d,
+                                       u32 w, u32 h, FrameStats& stats) {
+    // [I] The exe draws the view into its viewport of the back buffer at the viewport's size; here it's
+    // drawn at the window's size (the same aspect) into its own target, then into the rectangle with a
+    // linear filter (docs/deviations.md T222). Its masks and render parameters are its own; the frame's
+    // noise (frameIndex) and the LOD levels are left as the main view had them
+    if (!displayTarget || displayTarget.width != w || displayTarget.height != h) {
+        MTLTextureDescriptor* td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                                                                                     width:w height:h mipmapped:NO];
+        td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+        td.storageMode = MTLStorageModePrivate;
+        displayTarget = [device newTextureWithDescriptor:td];
     }
-    str::system().consumeTransient();  // the frame's transient STR submissions drawn (T118)
-    if (frameOutput != output) {
-        id<MTLRenderCommandEncoder> e = beginPass(cb, output, "display: gamma ramp");
-        [e setRenderPipelineState:gammaPass];
-        const f32 inverse = 1.0f / displayGamma;
-        [e setFragmentBytes:&inverse length:sizeof(inverse) atIndex:0];
-        [e setFragmentTexture:gammaTarget atIndex:0];
-        [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-        [e endEncoding];
+    if (!displayViewPass) {
+        MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
+        pd.vertexFunction = [shaderLibrary("core/utils") newFunctionWithName:@"vs_Copy"];
+        pd.fragmentFunction = [shaderLibrary("zd/core/display_view") newFunctionWithName:@"ps_DisplayView"];
+        pd.colorAttachments[0].pixelFormat = MTLPixelFormat(kColorFormat);
+        NSError* error = nil;
+        displayViewPass = [device newRenderPipelineStateWithDescriptor:pd error:&error];
+        if (!displayViewPass) {
+            LOG_ERROR("display view pipeline: %s", error.localizedDescription.UTF8String);
+            return;
+        }
     }
-    if (overlay) overlay((__bridge void*)cb, (__bridge void*)output.colorAttachments[0].texture, w, h);  // the host's
-    if (profiler)
-        profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
-    return stats;
+    const u32 savedRequired = viewRequired, savedExcluded = viewExcluded;
+    const k3d::RenderParamsManager::View savedParams = renderParams;
+    const u32 savedFrame = frameIndex;
+    std::vector<u8> savedLods(lodGroups.size());
+    for (size_t i = 0; i < lodGroups.size(); i++) savedLods[i] = lodGroups[i].current;
+    const f32 savedNear = clipNear, savedFar = clipFar;
+    viewRequired = d.required;
+    viewExcluded = d.excluded;
+    renderParams = d.params;
+    MTLRenderPassDescriptor* target = [MTLRenderPassDescriptor renderPassDescriptor];
+    target.colorAttachments[0].texture = displayTarget;
+    target.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    target.colorAttachments[0].storeAction = MTLStoreActionStore;
+    encodeView(cb, target, d.camera, w, h, true, stats);
+    viewRequired = savedRequired;
+    viewExcluded = savedExcluded;
+    renderParams = savedParams;
+    frameIndex = savedFrame;
+    for (size_t i = 0; i < lodGroups.size(); i++) lodGroups[i].current = savedLods[i];
+    clipNear = savedNear;
+    clipFar = savedFar;
+    // Into its rectangle of the frame
+    MTLRenderPassDescriptor* into = [MTLRenderPassDescriptor renderPassDescriptor];
+    into.colorAttachments[0].texture = output.colorAttachments[0].texture;
+    into.colorAttachments[0].loadAction = MTLLoadActionLoad;
+    into.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> e = beginPass(cb, into, "display: view");
+    const f64 W = f64(w), H = f64(h);
+    [e setViewport:(MTLViewport){d.rect[0] * W, d.rect[1] * H, d.rect[2] * W, d.rect[3] * H, 0.0, 1.0}];
+    [e setRenderPipelineState:displayViewPass];
+    [e setFragmentTexture:displayTarget atIndex:0];
+    [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [e endEncoding];
 }
 
 // Renders the scene for one view into hdrRT, the lit scene before the post chain: the
@@ -685,7 +754,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         const std::vector<DrawItem>* lists[2] = {&sfxOpaque, &meshSfxOpaque};
         for (const std::vector<DrawItem>* list : lists) {
             for (const DrawItem& d : *list) {
-                if (!lodShown(d) || !sectorVisible(d)) continue;
+                if (!lodShown(d) || !viewShown(d) || !sectorVisible(d)) continue;
                 const SfxMaterial& m = *d.material->sfx;
                 bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d)), d.lightmap, nil);
                 [enc setStencilReferenceValue:d.stencil];
@@ -944,7 +1013,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         [enc setFragmentSamplerState:sampler atIndex:0];
         for (const DrawItem& d : skies) {
             if (!lodShown(d)) continue;
-            if (!sectorVisible(d)) continue;  // skies are items of their sectors like the rest
+            if (!viewShown(d) || !sectorVisible(d)) continue;  // skies are items of their sectors like the rest
             const GpuMaterial& m = *d.material;
             SkyUniforms su{};
             std::copy(&m.skyConst[0][0], &m.skyConst[0][0] + 64, &su.c[0][0]);
@@ -1157,6 +1226,10 @@ void Renderer::Impl::pickWithMeshParticles(const Camera& cam, u32 w, u32 h, u32 
 
 void Renderer::setFire(std::vector<fire::Player*> players) { impl_->firePlayers = std::move(players); }
 void Renderer::setDisplays(std::vector<Display> displays) { impl_->displays = std::move(displays); }
+void Renderer::setViewMasks(u32 required, u32 excluded) {
+    impl_->viewRequired = required;
+    impl_->viewExcluded = excluded;
+}
 void Renderer::setDisplayGamma(f32 gamma) { impl_->displayGamma = std::max(0.01f, gamma); }
 void Renderer::setOverlay(Overlay overlay) { impl_->overlay = std::move(overlay); }
 

@@ -122,6 +122,7 @@ AIFunctionTable build() {
     t.DYN_UnColRemove = dyn::DYN_UnColRemove;
     t.DYN_WallCosAngleSet = dyn::DYN_WallCosAngleSet;
     t.DYN_ZDMFlagsSet = dyn::DYN_ZDMFlagsSet;
+    t.DYN_ZDMGlobalPosGet = dyn::DYN_ZDMGlobalPosGet;
     t.DYN_ZDMLocalPosGet = dyn::DYN_ZDMLocalPosGet;
     t.DYN_ZDMLocalPosSet = dyn::DYN_ZDMLocalPosSet;
     t.DYN_ZDMSizeGet = dyn::DYN_ZDMSizeGet;
@@ -145,6 +146,7 @@ AIFunctionTable build() {
     t.MTH_FloatMax = mth::MTH_FloatMax;
     t.MTH_FloatMin = mth::MTH_FloatMin;
     t.MTH_IntAbs = mth::MTH_IntAbs;
+    t.MTH_IntRand = mth::MTH_IntRand;
     t.MTH_VecDistance = mth::MTH_VecDistance;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;
@@ -242,6 +244,12 @@ AIFunctionTable build() {
     t.OBJ_IsDying = obj::OBJ_IsDying;
     t.OBJ_PosGet = obj::OBJ_PosGet;
     t.MTH_VecNorm = mth::MTH_VecNorm;
+    // The minimap (docs/gameplay/minimap.md)
+    t.MTH_VecNullEpsilon = mth::MTH_VecNullEpsilon;
+    t.MTH_IntMax = mth::MTH_IntMax;
+    t.OBJ_BVMaxGet = obj::OBJ_BVMaxGet;
+    t.OBJ_BVMinGet = obj::OBJ_BVMinGet;
+    t.ZDE_TypeGet = zde::ZDE_TypeGet;
     t.SCR_AddFilter = scr::SCR_AddFilter;
     t.ZDE_OverlapSnPBvBvGetAllObj = zde::ZDE_OverlapSnPBvBvGetAllObj;
     t.ZDE_OverlapSnPBvPosGetAllObj = zde::ZDE_OverlapSnPBvPosGetAllObj;
@@ -260,7 +268,6 @@ AIFunctionTable build() {
     t.ZDE_LayerSet = zde::ZDE_LayerSet;
     t.ZDE_OverlapSnPBvBvGetAllMdf = zde::ZDE_OverlapSnPBvBvGetAllMdf;
     t.ZDE_SizeGet = zde::ZDE_SizeGet;
-    t.ZDE_TypeGet = zde::ZDE_TypeGet;
     t.ZDE_SizeSet = zde::ZDE_SizeSet;
     // Melee (docs/gameplay/melee.md, stage 1)
     t.ACT_KitMerge = act::ACT_KitMerge;

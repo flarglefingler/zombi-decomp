@@ -764,3 +764,117 @@ The retail attack-timing check from the accepted audit remains applicable.
 #### New cases
 
 `mine_armed`, `mine_bullet`, `mine_catacombs`, `mine_gas_station`, `mine_hand`, `mine_place_return`, `mine_saves`, `mine_zombie`. Their assertions, observations and evidence are in throwables.md §7.
+
+## Shared-manager merge: targeted audit (2026-10-15)
+
+[V] Integrated `origin/main` (`c0dbb1b7` at fetch) and local main `accf89fe`
+(the requested minimap/resources merges). This completes the runtime recheck
+deferred in the preceding mine submission. Main was not modified.
+
+### Reconciliation and evidence
+
+- Keep main's `DRCManager::jam` / `jammingUpdate` (`0x102AC2E0`, `0x102AE7A0`)
+  and jammer caller (`0x100982E0`, two requests). Mines consume `jamMask()`
+  (`0x10166B20`); they do not produce a second jamming update. The consumer
+  positions the FIRe interference and resolves the live scanner.
+- Use main's `MiniMap_Danger`, apply callbacks and PlayerManager list. The mine
+  feeds its explosion curve to `radiusFromCurve` (`0x101F0ED0`), then calls
+  `alertSet` / `goneSet` (`0x101F0EA0` / `0x101F0EC0`). Remove the duplicate
+  scanner-directory class and duplicate ABI entry.
+- Rechecked EntityManager `0x102A7B30` and EnemyManager `0x10292110`: different
+  lists and slots (reset vt+0x10, start vt+0x18). EXE `0x7032B0` resets the
+  instance and sets first-apply flag `0x10000000`; `0x702FA0` calls start once,
+  clears that flag, then updates. Neither manager resets the other. The
+  retained-object restoration audited above stays; T130's broader initial host
+  scheduling limit is not claimed resolved.
+- Preserve main's PickableObject resource list through the trap's delegating
+  constructor. Keep both mine and resources checks in the runner.
+
+### Runs and comparison boundary
+
+[V] Built `engine/build-audit` with `-j 2`. Ran only `mine_`,
+`zombie_type_jammer`, `scanner_`, `minimap_`, `throwable_`, and `flare_`, each
+with `tools/regress.sh --only … -j 2`, scratch save/config folders.
+**42 cases completed (15 renders, 27 texts); no missing outputs, crashes or
+check assertion failures. No full suite was run.**
+
+The comparison is to the 37 corresponding saved outputs of this branch's
+completed **96f8da71 integration** above, copied before this build to
+`/tmp/zombi-mines-integration/before`, not an untouched accf89fe baseline.
+**7 match, 30 differ (7 renders, 23 texts), 5 are new to that comparison.**
+Logs, differences and inspected render contact sheet are under
+`/tmp/zombi-mines-integration/`. Baselines were not updated.
+
+Causes used below:
+
+- **Objects:** main's newly mirrored classes increase the final coverage count.
+  Cases marked “only” have no gameplay-log differences.
+- **Random:** main's resources manager (`f76a3764`, `0x102C3EB0`, `0x102C3740`,
+  `0x102C4480`, shuffle `0x102C2180`) consumes shared integer/table random
+  streams. Existing zombie appearance/sound consumers, throw dispersion
+  (`0x10057530`), and backpack camera's random clear-action selection
+  (`0x101936C0`) select different samples. No fixed seed, outfit, camera angle
+  or altered projectile constants were added to recover old outputs. This
+  explains the merge differences; it is not a new fidelity claim about every
+  subsequent AI/physics sample.
+- **Minimap:** main's new FIRe events, sonar sound and TV picture in picture.
+- **Chest:** main `95294f07` draws the kit chest (existing T93(4)).
+- **Water:** main's water material/contact code adds the Catacombs water landing
+  sound. Throwable extinguishing remains T200, for the next piece.
+
+### Every differing render
+
+| Case | Pixels differing by >2/channel | Cause |
+|---|---:|---|
+| `flare_burning` | 132983 | Random throw direction changes floor contact and plume placement. Launch still 215; ignition 287→265. |
+| `mine_hand` | 3265 | Chest at right edge; held mine/hand unchanged. |
+| `scanner_lowered_tv` | 71205 | Minimap PIP appears at bottom right. |
+| `throwable_flare_hand` | 3280 | Chest; held item/hand unchanged. |
+| `throwable_grenade_hand` | 3400 | Chest; held item/hand unchanged. |
+| `throwable_grenade_release` | 1475 | Small release-pose/grenade differences with random throw direction; maximum channel difference 17. |
+| `throwable_molotov_hand` | 3280 | Chest; held item/hand unchanged. |
+
+### Every differing text
+
+| Case | Removed / added lines | Cause and checked result |
+|---|---:|---|
+| `flare_attraction` | 218 / 217 | Random zombie shape/voice, motion and perception samples; flare launch/ignition/attraction still exercised. |
+| `flare_lifetime` | 465 / 475 | Random throw direction; launch frame/position unchanged, contact 287→265, resulting effects/sounds differ. Expired render passes. |
+| `mine_bullet` | 1 / 1 | Objects only, 224→279. |
+| `mine_catacombs` | 80 / 80 | Water material-18 landing sound at frame 0; sound counts increment. Random zombie appearance/sounds. Every mine-state row identical, including placed and pickup examples. |
+| `mine_gas_station` | 34 / 37 | Random sounds/AI; small secondary-target position/damage delta 312.0022→312.0133. Every mine-state row identical; warning 122, damage 170 retained. |
+| `mine_place_return` | 48 / 49 | Random voice/footstep/ambient sounds. Every mine-state row identical, including safe radius and return detonation. |
+| `mine_zombie` | 334 / 462 | Random body/voice/blood/motion and later combat. Every mine-state row identical; warning 244, damage 292, tracked target receives 400 and dies. Secondary damage changes with target position. |
+| `scanner_container_hud` | 1 / 197 | Added minimap/HUD calls; Objects. Nothing changes outside HUD/coverage lines. |
+| `scanner_hack` | 1 / 1 | Objects only, 218→250. |
+| `scanner_lowered_sound` | 1 / 1 | Objects only, 300→321. |
+| `scanner_pad_turn` | 1 / 1 | Objects only, 300→321. |
+| `scanner_pick_during_scan` | 1 / 1 | Objects only, 300→321. |
+| `scanner_pick_nearest` | 1 / 1 | Objects only, 300→321. |
+| `scanner_pickup` | 1 / 266 | Added minimap/HUD calls; Objects. Nothing changes outside HUD/coverage lines. |
+| `scanner_script_scan_state` | 1 / 1 | Objects only, 180→191. |
+| `scanner_virucide` | 1 / 1 | Objects only, 321→332. |
+| `scanner_virucide_hud` | 1 / 205 | Added minimap/HUD calls; Objects. Nothing changes outside HUD/coverage lines. |
+| `scanner_zombie` | 1 / 1 | Objects only, 300→321. |
+| `throwable_flare_quickslot` | 201 / 201 | Minimap sonar sound; random sounds/throw spread and clear backpack camera action. Quick-slot flow completes, launch 1080/contact 1138 retained. The new backpack pose also appears in main's existing output; no added camera transform. |
+| `throwable_grenade_repeat` | 146 / 148 | Random sounds, throw directions and contacts. Both launches remain 216/403; explosion/chain response exercised. |
+| `throwable_molotov_flight` | 30 / 35 | Random sounds/throw direction/flight position. Launch 215/contact 245 retained; fire is the next piece. |
+| `zombie_type_jammer` | 1 / 1 | Objects only, 193→271. Jamming/audio trace otherwise identical. |
+| `zombie_type_jammer_death` | 1 / 1 | Objects only, 193→271. Death/jamming/audio trace otherwise identical. |
+
+### Matching and new coverage
+
+Matching renders: `mine_armed`, `scanner_pad_turn_tv`, `scanner_pad_tv`,
+`scanner_virucide_off_tv`, `scanner_virucide_tv` (all pixel-identical), plus
+`flare_expired` (175 pixels, maximum 8, within existing 300-pixel tolerance).
+`mine_saves` is text-identical; inventory/STMF/continue assertions pass.
+
+New-to-this-baseline cases inherited from main: `minimap_lists`,
+`minimap_markers`, `minimap_sonar`, `minimap_pip`, `minimap_pip_sonar`.
+All produced output. These have no pre-merge branch baseline and are not
+reported as identical passes. The PIP render was inspected.
+
+The available engine water query will be used in the next fire piece. Barrels
+and gas tanks remain excluded. The preceding old Codex worktree cleanup
+reclaimed approximately 11.8 GiB; the active fire-explosives worktree and
+Claude worktrees were retained.

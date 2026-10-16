@@ -129,11 +129,11 @@ void Renderer::Impl::updateShadowCasters() {
         if (sectors) sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
         u64 h = 0xcbf29ce484222325ull;  // FNV-1a over the kept casters' positions in their lists
         auto add = [&](u64 v) { h = (h ^ v) * 0x100000001b3ull; };
-        for (size_t i = 0; i < shadowSolid.size(); i++) if (sectorVisible(shadowSolid[i], view)) add(i);
+        for (size_t i = 0; i < shadowSolid.size(); i++) if (casterKept(shadowSolid[i], view)) add(i);
         add(~0ull);
-        for (size_t i = 0; i < shadowMasked.size(); i++) if (sectorVisible(shadowMasked[i], view)) add(i);
+        for (size_t i = 0; i < shadowMasked.size(); i++) if (casterKept(shadowMasked[i], view)) add(i);
         add(~0ull);
-        for (size_t i = 0; i < shadowSfx.size(); i++) if (sectorVisible(shadowSfx[i].item, view)) add(i);
+        for (size_t i = 0; i < shadowSfx.size(); i++) if (casterKept(shadowSfx[i].item, view)) add(i);
         if (h != s.casterSignature) {
             s.casterSignature = h;
             if (s.resolution) s.redraw = true, shadowsDirty = true;
@@ -154,7 +154,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             auto count = [&](const DrawItem& d) {
                 if (!lodShown(d)) return;
                 all++;
-                kept += sectorVisible(d, casters);
+                kept += casterKept(d, casters);
             };
             for (const DrawItem& d : shadowSolid) count(d);
             for (const DrawItem& d : shadowMasked) count(d);
@@ -185,11 +185,11 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         // solid layers, then the alpha-tested ones, then the SplashRabbids ones with their own
         // shader or a mask
         for (const DrawItem& d : shadowSolid)
-            if (lodShown(d) && sectorVisible(d, casters)) drawItem(enc, d, stats, false);
+            if (lodShown(d) && casterKept(d, casters)) drawItem(enc, d, stats, false);
         [enc setRenderPipelineState:shadowMask];
         [enc setFragmentSamplerState:sampler atIndex:0];
         for (const DrawItem& d : shadowMasked)
-            if (lodShown(d) && sectorVisible(d, casters)) drawItem(enc, d, stats, true);
+            if (lodShown(d) && casterKept(d, casters)) drawItem(enc, d, stats, true);
         // The run-time objects' visuals that cast (visual_items.mm; the first-person body's lower
         // body while it shows), skinned with this frame's palettes
         // (ZD_LOG_ITEMS: whether this map keeps each of them: one of their sectors reached from
@@ -223,7 +223,7 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
             su.time[0] = globalTime;
             for (const SfxCaster& c : shadowSfx) {
                 const DrawItem& d = c.item;
-                if (!lodShown(d) || !sectorVisible(d, casters)) continue;
+                if (!lodShown(d) || !casterKept(d, casters)) continue;
                 const SfxMaterial& m = *d.material->sfx;
                 su.mode[0] = c.mode;
                 su.mode[1] = d.material->shadowMask ? 1 : 0;  // 0x5A7E40 with a mask: its pixel shader too

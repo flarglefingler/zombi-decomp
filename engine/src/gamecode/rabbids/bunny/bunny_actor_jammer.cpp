@@ -12,10 +12,12 @@ namespace rabbids {
 
 void BunnyActor::healthSet(f32 value, bool head, bool notify) {
     // 0x10097500 (vt+0xE0): a jammer adds every loss that doesn't kill to +0xCBC; then the Actor's
-    // (0x10255280). [I] The player manager's notice when it kills (0x101F12C0) isn't mirrored
+    // (0x10255280); a loss that kills takes its sonar entry out of the players list's (0x101F12C0)
 #pragma clang fp contract(off)
     if (jammer_ && value < health() && 0.0f < value) jammerDamage_ = (health() - value) + jammerDamage_;
+    const f32 before = health();
     Actor::healthSet(value, head, notify);
+    if (0.0f < before && health() <= 0.0f) sonar_.unregister();
 }
 
 bool BunnyActor::jammerTeleportDue() const {
@@ -53,9 +55,14 @@ void BunnyActor::jammerTorchUpdate(PlayableActor& player, f32 d, f32 dt) {
         player.jammerCurveClear();
         return;
     }
-    // 0x10094640 -> 0x100982E0 -> 0x102AC2E0, strict radius test.
-    if (d < jammerRadius_)
-        if (auto* drc = DRCManager::instance()) drc->jam(object, jammerType_);
+    // Within her radius (0x100982E0: m_RadarJammer_Radius while her death isn't handled), the DRC manager's
+    // jamming with her object and type (0x102AC2E0, called twice)
+    if (d < jammerRadius_) {
+        if (DRCManager* drc = DRCManager::instance()) {
+            drc->jam(object, jammerType_);
+            drc->jam(object, jammerType_);
+        }
+    }
     if (d <= jammerRadiusNotToFlick_) {
         player.jammerCurveClear();  // 0x10096300
     } else if (!player.jammerCurveRunning()) {  // 0x10097A20

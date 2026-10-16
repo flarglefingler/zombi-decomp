@@ -54,6 +54,11 @@ zd_OBJ* OBJ_DuplicatePosSet(zd_OBJ* model, const core::Vec3* position);
 // 1055 (0x6CCB90 -> 0x631930): the centre of the object's bounding volume (its components'). [I]
 // The engine keeps a volume only for the level's objects (GameObject::volume): zero for another
 void OBJ_BVCenterGet(zd_OBJ* object, core::Vec3* out);
+// 1057 / 1058 (0x6CCD80 / 0x6CCE10 -> 0x631930's +0x18 / +0xC): the corners of the object's
+// bounding box, its own axes from its position. [I] As OBJ_BVCenterGet: zero for an object without
+// a volume here
+void OBJ_BVMaxGet(zd_OBJ* object, core::Vec3* out);
+void OBJ_BVMinGet(zd_OBJ* object, core::Vec3* out);
 // 1059, 0x6CCF80: the object's bounding box (0x631930: its modifiers' boxes, vt+0xB4, merged; ±0.2
 // without one) through its matrix into viewport `viewport`'s view (0x615560, 0x48AEA0: cam::
 // View3Dto2DRect); 1 when a corner is on screen, 0 without an object. [I] The box is the object's
@@ -70,7 +75,7 @@ void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position);   // 0x6D0730
 void OBJ_VecLocalToGlobal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 0x6D3CA0
 void OBJ_VecGlobalToLocal(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 0x6D3AB0
 zd_OBJ* MDF_OwnerGet(zd_MDF* modifier);                           // 0x753D60: +0x20
-void OBJ_SetViewportVisibility(zd_OBJ* object, i64 v0, i64 v1);    // 2409, 0x6D2F10 -> 0x632B40
+void OBJ_SetViewportVisibility(zd_OBJ* object, i64 value, i64 mask);  // 2409, 0x6D2F10 -> 0x632B40
 // The hierarchy: the object follows a father (1091, 0x6CEA60), or no more (1090, 0x6CE9C0); its
 // father (1088, 0x6CE960); it takes another's transform (1124, 0x6D0C20)
 void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father);

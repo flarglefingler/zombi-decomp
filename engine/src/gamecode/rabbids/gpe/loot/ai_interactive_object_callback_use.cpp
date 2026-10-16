@@ -45,10 +45,9 @@ bool backpack() {
     return drc && drc->hasBackpack();
 }
 
-// 0x1001B0F0 then 0x101E0720: the object's scanner tag retired (+0xC3). [I] Its part for a zombie's
-// object (the game manager's list, 0x102893A0) isn't mirrored (T93)
+// 0x1001B0F0 then 0x101E0720: the object's scanner tag retired (+0xC3) and a zombie's marker out
 void scannerMark(zd_OBJ* object) {
-    if (ScannerPickable* s = object ? instanceOf<ScannerPickable>(object) : nullptr) s->retiredSet(true);
+    if (ScannerPickable* s = object ? instanceOf<ScannerPickable>(object) : nullptr) s->retireUnmark();
 }
 
 }  // namespace

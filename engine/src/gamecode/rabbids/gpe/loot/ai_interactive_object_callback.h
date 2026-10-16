@@ -63,7 +63,7 @@ public:
     // vt+0x58 (0x10177910): the entries
     i32 entryCount() const { return i32(items_.size()); }
     // vt+0x5C (0x10177920): their counts added up
-    i32 itemTotal() const;
+    i32 itemTotal() const override;
     // vt+0x60 (0x101778F0): the screen's entries: the chest's (type 6) at least 30, the others' the
     // entries
     i32 slotCount() const;
@@ -73,7 +73,11 @@ public:
     // vt+0x54 (0x10177000): `count` of `type` in: added to its entry (removed when it reaches 0; above
     // the type's m_Pickable_CapacityCount from the inventory, 0x1024A450, the rest a new entry), or a
     // new entry; nothing for 0
-    bool add(i32 type, i32 count);
+    bool add(i32 type, i32 count) override;
+    // vt+0x64 (0x1000B910): never full
+    bool full() const override { return false; }
+    // vt+0x68 (0x101775F0): the entries emptied (+0x574 0)
+    void emptied() override { items_.clear(); }
     // 0x10178060: entry i out (a body's bolt (0x68) out of its body too, 0x100985A0); false past the
     // entries. [I] The objectives' notice for a hub's container (0x102C4D80) isn't mirrored
     bool remove(i32 i);

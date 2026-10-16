@@ -587,14 +587,16 @@ void AppInventory::stackOnto(Slot& from, Slot& onto) {
 
 void AppInventory::dropInTrash() {
     // Onto the trash. Not looting: unless the pressed slot is the equipped one or the item may not go
-    // (0x101F8A80), the playable actor's 0x100DEA90(type, count, -1) (its pickup at the feet: [I] not
-    // made, as R's drop, docs/deviations.md T77), its instance forgotten when none is left (counted
-    // before the slot empties, as the DLL), the slot emptied, the notice 2; else the drag ended
-    // (0x101FA930) and the notice 6. Looting: the same without the tests, or from the loot the
-    // container's entry out (0x10178060)
+    // (0x101F8A80), the playable actor's 0x100DEA90(the dragged type, its count, −1) (its pickup put
+    // on the ground, docs/gameplay/inventory.md 7.3), its instance forgotten when none is left
+    // (counted before the slot empties, as the DLL), the slot emptied, the notice 2; else the drag
+    // ended (0x101FA930) and the notice 6. Looting: the same without the tests, or from the loot the
+    // pickup put down too and the container's entry out (0x10178060)
     const i32 type = draggedItem_.type;
+    PlayableActor* actor = player_ ? player_->actor : nullptr;
     if (!looting_) {
         if ((pressedSlot_ == -1 || pressedSlot_ != equipped_) && !trashRefused(type)) {
+            if (actor) actor->itemDrop(type, draggedItem_.count, -1);
             if (countOf(type) < 1 && inventory_) inventory_->forget(slots_[size_t(dragged_)].type);
             slots_[size_t(dragged_)] = Slot{};
             notice(2);
@@ -605,12 +607,14 @@ void AppInventory::dropInTrash() {
         return;
     }
     if (!draggedLoot_) {
+        if (actor) actor->itemDrop(type, draggedItem_.count, -1);
         if (countOf(type) < 1 && inventory_) inventory_->forget(slots_[size_t(dragged_)].type);
         slots_[size_t(dragged_)] = Slot{};
         notice(2);
         return;
     }
-    if (AI_InteractiveObjectCallback* c = lootContainer()) {
+    if (AI_InteractiveObjectCallback* c = lootContainer()) {  // 0x101F6CA0
+        if (actor) actor->itemDrop(type, draggedItem_.count, -1);
         c->remove(dragged_);
         notice(2);
     }

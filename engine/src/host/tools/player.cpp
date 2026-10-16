@@ -8,7 +8,8 @@
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
-//           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--water]
+//           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--pickups NAME] [--water]
+//           [--ressources]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -101,8 +102,15 @@
 // applies, its enter and exit callbacks' enable and use, its parts' motion, open, whether the
 // inventory loots it and its items (type:count); and the inventory application's looting with its
 // loot entries (type:count/countMax) (docs/gameplay/loot.md).
+// --pickups NAME prints, when it changes, each pickup (rabbids::PickableObject) whose object's name
+// contains NAME ("-" every one): a copy's mark, its position, X axis, inventory type, count and
+// maximum, picked and applied; and "gone" when it's no longer there (docs/gameplay/inventory.md 7.3).
 // --drops prints the zombies' items' drop (rabbids::ItemsDropManager): each zombie that registers,
 // each decision (the need, the zombies' count) and each item given (type:quantity) (loot.md 6.1).
+// --ressources prints the resources manager's (rabbids::RessourcesManager, loot.md 8) deals, the
+// resources taken off its lists, the areas scanned and each item a spawner is given, and its lists
+// when they change: the lost weapons (type@area), each map's items (type:quantity@area), the scanned
+// areas.
 // --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
 // count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
@@ -241,6 +249,8 @@ int main(int argc, char** argv) {
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
+    bool pickups = false;
+    std::string pickupFilter;  // --pickups NAME
     bool loot = false;
     bool fields = false;
     bool soundSources = false;
@@ -331,7 +341,9 @@ int main(int argc, char** argv) {
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
     bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
+    bool minimapLog = false;  // --minimap: the minimap's floors, the ghosts it renders and its lists
     bool dropLog = false;     // --drops: the zombies' items' drop (registrations, decisions, items given)
+    bool ressLog = false;     // --ressources: the resources manager's deals, its lists, what the spawners get
     bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
@@ -406,10 +418,14 @@ int main(int argc, char** argv) {
             dialogLog = true;
         } else if (a == "--scanner") {
             scannerLog = true;
+        } else if (a == "--minimap") {
+            minimapLog = true;
         } else if (a == "--music") {
             musicLog = true;
         } else if (a == "--drops") {
             dropLog = true;
+        } else if (a == "--ressources") {
+            ressLog = true;
         } else if (a == "--videos") {
             videoLog = true;
         } else if (a == "--view") {
@@ -499,6 +515,9 @@ int main(int argc, char** argv) {
         } else if (a == "--loot" && i + 1 < argc) {
             loot = true;
             lootFilter = argv[++i];
+        } else if (a == "--pickups" && i + 1 < argc) {
+            pickups = true;
+            pickupFilter = argv[++i];
         } else if (a == "--fields") {
             fields = withSound = true;
         } else if (a == "--sound-sources") {
@@ -1155,6 +1174,30 @@ int main(int argc, char** argv) {
                     default: return "";
                 }
             }
+            case zd_FlowEvent::kMinimap: {
+                if (!minimapLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                static const char* lists[] = {"objectives", "dangers", "area texts", "sonar"};
+                switch (e.a) {
+                    case 1: return core::format("minimap floor %d added: %s", e.b, name.c_str());
+                    case 2: return core::format("minimap floor out: %s", name.c_str());
+                    case 3: return core::format("minimap the player's floor %d (index %d): %s", e.b, e.c, name.c_str());
+                    case 4: return core::format("minimap %s %s", name.c_str(), e.b ? "rendered" : "hidden");
+                    case 5:
+                        return core::format("minimap %s %s the %s", name.c_str(), e.c ? "on" : "off",
+                                            e.b >= 0 && e.b < 4 ? lists[e.b] : "?");
+                    case 6: return core::format("minimap marker %s kind 0x%X %s", name.c_str(), e.b, e.c ? "on" : "off");
+                    case 7: return core::format("minimap sonar %s (cycle %d)", e.c ? "start" : "end", e.b);
+                    case 8: return core::format("minimap sonar dot %s frame 0x%X", name.c_str(), e.b);
+                    case 9: return core::format("minimap sonar sound %d", e.b);
+                    case 11:
+                        return e.c < 0 ? core::format("minimap floors' indicator reset (%d IDs)", e.b)
+                                       : core::format("minimap floors' indicator: %d IDs, the player's rank %d", e.b, e.c);
+                    case 12: return core::format("minimap exit %d: %s", e.b, name.c_str());
+                    case 13: return core::format("minimap %s", e.b ? "visible" : "hidden");
+                    default: return "";
+                }
+            }
             case zd_FlowEvent::kDrop: {
                 if (!dropLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -1162,6 +1205,19 @@ int main(int argc, char** argv) {
                     case 1: return core::format("drop %s registered%s", name.c_str(), e.b ? " (special)" : "");
                     case 2: return core::format("drop need %d for %d zombies", e.b, e.c);
                     case 3: return core::format("drop %s gets %d:%d", name.c_str(), e.b, e.c);
+                    default: return "";
+                }
+            }
+            case zd_FlowEvent::kRessource: {
+                if (!ressLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                switch (e.a) {
+                    case 1: return core::format("ressources dealt: %d lost weapons, %d items", e.b, e.c);
+                    case 2: return core::format("ressources dealt without the chest: %d items", e.c);
+                    case 3: return core::format("ressources %d:%d taken", e.b, e.c);
+                    case 4: return core::format("ressources area %d scanned", e.b);
+                    case 5: return core::format("ressources %s gets weapon %d", name.c_str(), e.b);
+                    case 6: return core::format("ressources %s gets %d:%d", name.c_str(), e.b, e.c);
                     default: return "";
                 }
             }
@@ -1241,7 +1297,7 @@ int main(int argc, char** argv) {
         musicLines.clear();
     };
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !dropLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !minimapLog && !dropLog && !ressLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("%6d %s\n", frame, t.c_str());
@@ -1271,7 +1327,7 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !dropLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !minimapLog && !dropLog && !ressLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("    B%u %s\n", frame, t.c_str());
@@ -1761,6 +1817,67 @@ int main(int argc, char** argv) {
                        std::to_string(rows.entries[i][2]);
         if (looting != lastLooting) std::printf("%6u %7.3f loot inventory %s\n", f, f * dt, looting.c_str());
         lastLooting = looting;
+    };
+    // --pickups: each pickup's line as last printed, and the ones gone
+    std::map<zd_OBJ*, std::string> lastPickup;
+    auto pickupCheck = [&](u32 f) {
+        std::map<zd_OBJ*, std::string> now;
+        for (const zd_PickupState& p : player.pickups()) {
+            const std::string name = p.object ? lib.nameOf(obj::GameObject::from(p.object)->key()) : std::string("-");
+            if (pickupFilter != "-" && name.find(pickupFilter) == std::string::npos) continue;
+            core::Vec3 pos, x;
+            if (p.object) {
+                const core::Mat4& m = obj::GameObject::from(p.object)->matrix;
+                pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+                x = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
+            }
+            char line[384];
+            std::snprintf(line, sizeof line, "%s%s at %.3f,%.3f,%.3f x %.3f,%.3f,%.3f type %d count %d/%d picked %d applied %d",
+                          name.c_str(), p.copy ? " (copy)" : "", pos.x, pos.y, pos.z, x.x, x.y, x.z, p.type, p.count, p.countMax,
+                          p.picked ? 1 : 0, p.applied ? 1 : 0);
+            now[p.object] = line;
+            if (lastPickup[p.object] != line) std::printf("%6u %7.3f pickup %s\n", f, f * dt, line);
+        }
+        std::vector<std::string> gone;  // (sorted: the map's order is the objects' addresses)
+        for (const auto& [o, text] : lastPickup)
+            if (!text.empty() && !now.count(o)) gone.push_back(text);
+        std::sort(gone.begin(), gone.end());
+        for (const std::string& text : gone) std::printf("%6u %7.3f pickup gone %s\n", f, f * dt, text.c_str());
+        lastPickup = std::move(now);
+    };
+    // --ressources: the manager's lists as last printed
+    std::vector<std::string> lastRess;
+    auto ressCheck = [&](u32 f) {
+        std::vector<zd_RessourceState> entries;
+        std::vector<i32> areas;
+        std::vector<std::string> now;
+        bool dealt = false;
+        i32 place = -1;
+        if (player.ressources(entries, areas, dealt, place) && !dealt) {
+            // (the update deals again each frame until it can: not printed)
+            now.push_back("ressources not dealt");
+        } else if (dealt) {
+            std::string weapons = "ressources weapons:";
+            std::map<i32, std::string> maps;
+            for (const zd_RessourceState& r : entries) {
+                if (r.weapon) {
+                    weapons += core::format(" %d@%d", r.type, r.area);
+                    continue;
+                }
+                std::string& m = maps[r.mapId];
+                if (m.empty()) m = core::format("ressources map %d:", r.mapId);
+                m += core::format(" %d:%d@%d", r.type, r.qty, r.area);
+            }
+            now.push_back(weapons);
+            for (const auto& [id, text] : maps) now.push_back(text);
+            std::string scanned = "ressources scanned:";
+            for (const i32 a : areas) scanned += core::format(" %d", a);
+            now.push_back(scanned);
+            now.push_back(core::format("ressources place %d", place));
+        }
+        if (now != lastRess)
+            for (const std::string& line : now) std::printf("%6u %7.3f %s\n", f, f * dt, line.c_str());
+        lastRess = std::move(now);
     };
     // --zombies: the spawners as the last frame left them
     std::vector<zd_ZombieState> lastZombies;
@@ -2391,6 +2508,8 @@ int main(int argc, char** argv) {
         if (doors) doorsCheck(frame);
         if (commodes) commodesCheck(frame);
         if (loot) lootCheck(frame);
+        if (pickups) pickupCheck(frame);
+        if (ressLog) ressCheck(frame);
         if (soundWorld) fieldsCheck(frame);
         if (soundSources && soundWorld) sourcesCheck(frame);
         if (zombies) zombiesCheck(frame);

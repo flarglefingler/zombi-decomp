@@ -23,15 +23,15 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aiKey,
 
 std::unique_ptr<obj::Modifier> Modifier::copy() const { return std::make_unique<Modifier>(*this); }
 
-void Modifier::zd_ApplyChanged(bool applies, bool) {
-    // 0x703080: unlike render changes, no stateChange call.
-    callbacksRun(applies ? kCallbackApplyOn : kCallbackApplyOff);
-}
-
 void Modifier::zd_RenderChanged(bool render) {
     // 0x7030C0
     stateChange(1);
     callbacksRun(render ? kCallbackRenderOn : kCallbackRenderOff);
+}
+
+void Modifier::zd_ApplyChanged(bool applies, bool) {
+    // 0x703080
+    callbacksRun(applies ? kCallbackApplyOn : kCallbackApplyOff);
 }
 
 void Modifier::enterWorld() {

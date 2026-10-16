@@ -143,6 +143,24 @@ i64 DYN_ZDMFlagsGet(zd_MDF* m, i64 zdm) {
     return i64(d->zdm(size_t(zdm)).flags);
 }
 
+void DYN_ZDMGlobalPosGet(zd_MDF* m, i64 zdm, core::Vec3* position) {
+    // 0x7B5F10 -> 0x74E0B0: the shape's centre (0x74E240) turned by the owner's transform block's
+    // rotation rows (0x479230: x·X + y·Y + z·Z, the sums in its order) and moved by its position
+    // (0x498AD0); either flag-1 branch the same. Then 0x74D4E0, the DYN's box from its shapes [I: no
+    // box is kept here]. Out untouched past the last
+#pragma clang fp contract(off)
+    Modifier* md = obj::modifierOf<Modifier>(m, kComponent);
+    Dyn* d = md ? &md->dyn : nullptr;
+    if (!d || zdm < 0 || size_t(zdm) >= d->zdmCount() || !md->owner()) return;
+    const core::Vec3 c = d->zdm(size_t(zdm)).center;
+    const core::Mat4& w = md->owner()->matrix;
+    const core::Vec3 x{w.at(0, 0), w.at(1, 0), w.at(2, 0)}, y{w.at(0, 1), w.at(1, 1), w.at(2, 1)},
+        z{w.at(0, 2), w.at(1, 2), w.at(2, 2)};
+    const core::Vec3 r{(y.x * c.y + c.x * x.x) + z.x * c.z, (x.y * c.x + y.y * c.y) + z.y * c.z,
+                       (x.z * c.x + y.z * c.y) + z.z * c.z};
+    *position = {r.x + w.at(0, 3), r.y + w.at(1, 3), r.z + w.at(2, 3)};
+}
+
 void DYN_ZDMLocalPosGet(zd_MDF* m, i64 zdm, core::Vec3* center) {
     // 0x7B60B0 -> 0x74E240: the shape's centre (object space) for its three types; out untouched
     // past the last

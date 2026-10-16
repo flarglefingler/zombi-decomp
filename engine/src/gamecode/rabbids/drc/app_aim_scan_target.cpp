@@ -6,6 +6,7 @@
 #include "abi/physics.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
@@ -23,40 +24,19 @@ namespace {
 
 constexpr u32 kSpine1 = 0x8F39FA4E;
 
-// 0x101DA4B0: the containers' types (the loot callbacks')
-bool containerType(i32 t) {
-    switch (t) {
-        case 5: case 6: case 7: case 8: case 9: case 0x1B: case 0x1C: case 0x1D: case 0x21: case 0x39: case 0x55:
-            return true;
-        default: return false;
-    }
-}
-
-// 0x101DA530: the items' types (the pickups')
-bool itemType(i32 t) {
-    if (t == 0xF || (0x22 <= t && t <= 0x28) || (0x29 <= t && t <= 0x2F) || (0x30 <= t && t <= 0x34)) return true;
-    switch (t) {
-        case 2: case 3: case 4: case 10: case 0x11: case 0x13: case 0x15: case 0x17: case 0x19: case 0x1F:
-        case 0x20: case 0x38: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40:
-        case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4A:
-        case 0x4F: case 0x51: case 0x54: case 0x57:
-            return true;
-        default: return false;
-    }
-}
-
-// 0x101D5BD0: a tag's frame
-i32 tagFrame(zd_OBJ* object, const ScannerPickable* p) {
+// 0x101D5BD0: a tag's frame (`minimap` the scanner's cached application, +0x2A0)
+i32 tagFrame(const MiniMap* minimap, zd_OBJ* object, const ScannerPickable* p) {
     if (!object) return 2;
     i32 frame = 1;
     if (!p) return frame;
     const i32 t = p->type();
-    if (t == ScannerPickable::kMiniMapObjective) return 0x15;  // ([I] the minimap's 0x101EBAA0: 0x16)
+    // A minimap objective's: 0x16 off the minimap's floor (0x101EBAA0(object, 0)), else 0x15
+    if (t == ScannerPickable::kMiniMapObjective) return minimap && !minimap->shownOnFloor(object, 0) ? 0x16 : 0x15;
     if (p->scanKnown()) {
         if (APPAim::blockerType(t)) return t == ScannerPickable::kDoor ? 0x12 : 0xA;
         if (t == 0x21) return 0xC;
-        if (containerType(t)) return 5;
-        if (itemType(t)) return 3;
+        if (APPAim::containerType(t)) return 5;
+        if (APPAim::itemType(t)) return 3;
         switch (t) {
             case ScannerPickable::kZombie: {
                 // The object's puppet's actor (0x10140E70, +0xBC): a previous survivor's zombie (+0xE7A)
@@ -203,7 +183,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     // virucide isn't mirrored)
     // Its tag on the HUD (player 4): scanTag_<n>, made with AddScanTagEvent when there are too few,
     // shown at full alpha and scale, at the point, with its frame (0x101D5BD0)
-    const i32 frame = tagFrame(obj, p);
+    const i32 frame = tagFrame(minimap_, obj, p);
     tagsUsed_++;
     if (tags_.size() < tagsUsed_) {
         const std::string name = "scanTag_" + std::to_string(tags_.size());

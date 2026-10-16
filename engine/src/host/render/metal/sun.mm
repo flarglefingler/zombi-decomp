@@ -281,7 +281,7 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
         [enc setVertexBytes:&u length:sizeof(u) atIndex:1];
         const Frustum frustum(c.viewProj);
         auto kept = [&](const DrawItem& d) {
-            if (!sectorVisible(d, c.sectors)) return false;
+            if (!casterKept(d, c.sectors)) return false;
             return !c.sectors.everything || frustum.overlaps(d.center, d.radius);
         };
         [enc setRenderPipelineState:shadow];

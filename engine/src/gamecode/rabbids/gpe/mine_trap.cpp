@@ -8,12 +8,13 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
-#include "rabbids/gpe/scanner/minimap_danger.h"
+#include "rabbids/gpe/minimap/minimap_danger.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/projectiles/effect_base.h"
+#include "rabbids/projectiles/effect_zone.h"
 #include "rabbids/puppet/human_puppet.h"
 #include "rabbids/scripts/methods.h"
 #include "rabbids/tuning.h"
@@ -183,8 +184,9 @@ void AI_MineTrap::armedUpdate(f32 dt) {
     if (count) {
         machine_.post(10);
         if (auto* danger = instanceOf<MiniMap_Danger>(object)) {
-            danger->explosionSet(explosion_ ? g_ai_EngineInterface->zd_ObjectGet(explosion_) : nullptr);
-            danger->triggeredSet(true);
+            auto* effect = instanceOf<Effect_Zone>(explosion_ ? g_ai_EngineInterface->zd_ObjectGet(explosion_) : nullptr);
+            danger->radiusFromCurve(effect ? effect->playerDamageCurve() : nullptr);
+            danger->alertSet(true);
         }
     }
 }
@@ -199,7 +201,7 @@ void AI_MineTrap::triggeredUpdate(f32) {
     if (fuse_ >= .75f) {
         if (auto* danger = instanceOf<MiniMap_Danger>(object)) {
             g_AIFunctionTable->MDF_ControlApplySet(danger->modifier, 0);
-            danger->retire();
+            danger->goneSet();
         }
         if (scanner_) scanner_->retiredSet(true); // 0x101E0720
         explode();
@@ -221,7 +223,7 @@ void AI_MineTrap::beep(f32 dt) {
     const core::Vec3 d{(a.x-b.x)*.4f+(a.x-b.x),(a.y-b.y)*.4f+(a.y-b.y),(a.z-b.z)*.4f+(a.z-b.z)};
     const f32 r2 = d.y*d.y + d.x*d.x + d.z*d.z;
     beepTimer_ += dt;
-    if (const auto* drc = DRCManager::instance(); drc && drc->jamMode() != 0) return;
+    if (const auto* drc = DRCManager::instance(); drc && drc->jamMask() != 0) return;
     const i32 item = r2 < near_*near_ ? 13 : r2 < medium_*medium_ ? 12 : r2 < far_*far_ ? 11 : 0;
     const f32 f = item == 13 ? beepNear_ : item == 12 ? beepMedium_ : beepFar_;
     if (item && beepTimer_ >= 1.f/f) { sound(item); beepTimer_ = 0; }

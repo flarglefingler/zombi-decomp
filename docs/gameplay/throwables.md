@@ -200,17 +200,21 @@ weapon-animation paths. A mine is planted, not launched through
   player-to-mine displacement; after scanning and once player-safe is clear,
   items 13/12/11 play at the respective frequencies (defaults 4/2/1 Hz).
   DRCManager's pending jamming word +`0x670` suppresses those beeps.
-- [V] The missing jamming producer/consumer is mirrored: live jammer range
+- [V] The shared DRCManager jamming producer/consumer is mirrored: live jammer range
   `0x10094640` → `0x100982E0` calls `0x102AC2E0`, accumulates map/scanner bits
   and keeps the nearest source. `0x102AE7A0` updates the app's interference,
   entry/exit sounds 35/36 and distance parameter `0xB0`, then clears the requests.
+  Mines read `jamMask()`; they do not produce jammer requests. The integration
+  uses main's `DRCManager::jam` and `jammingUpdate` without a second copy.
 - [V] `MiniMap_Danger` (`0x101F0CA0`) keeps its flags/radius/retired state and
   registers in **PlayerManager**'s +`0x1134` list (`0x101F09F0` / `0x101F0AD0`);
   `DAT_103952F4` is PlayerManager, not a MiniMap singleton. Apply callbacks are
   the AI modifier's `0x703080`. Arming enables the marker; triggering changes
   its radius to the explosion curve's reach (`0x101F0ED0`) and sets flag 4;
   explosion disables and retires it, and retires ScannerPickable. The minimap
-  display consumer remains the pre-existing T90 gap.
+  display consumer is now main's minimap implementation. Mines use its
+  `radiusFromCurve`, `alertSet` and `goneSet`; the separate scanner-folder
+  danger class and PlayerManager list have been removed.
 
 ### Map instances and saves
 
@@ -276,3 +280,31 @@ are recorded boundaries, not alternative mine gameplay.
 
 These runs use isolated save/config directories. The full-suite comparison and
 all differing cases are recorded in [the regression audit](throwables-regression-audit.md).
+
+
+### Shared-manager integration (2026-10-15)
+
+[V] GitHub `origin/main` was `c0dbb1b7`; local main `accf89fe` contains the
+minimap and resources-manager merges. Both are integrated. Main's jammer
+implementation remains authoritative: `0x102AE7A0` sets the interference's
+position, rather than restarting its timeline, and resolves the live scanner
+application. Its `0x100982E0` caller retains the two `jam` calls. The mine's
+`0x10166B20` gate reads the same pending mask (+0x670) before the consumer clears
+it. Main's AI apply callback, `ZDE_TypeGet`, MiniMap_Danger registration and
+PlayerManager danger list replace the duplicate mine implementations.
+
+[V] Rechecked DLL `0x102A7B30` and `0x10292110` and EXE `0x7032B0` / `0x702FA0`:
+EntityManager's reset is vt+0x10 (request/map/destruction cleanup). EnemyManager's
+start is vt+0x18 (enemy lists, counters, followed enemy, zones). The engine's
+reset sets the first-apply flag; first apply calls start once, then update.
+Neither manager calls the other's cleanup, and EnemyManager's start is not
+also called from EntityManager reset or world reinit. The separate destructor
+cleanup is retained. This verifies that pair's lifecycle order; T130's broader
+host scheduling limit remains. No second manager reset was introduced.
+
+[V] The old Codex worktrees and temporary baseline worktrees were removed in the
+preceding cleanup (about 11.8 GiB); the current fire-explosives worktree remains.
+Checks for this integration are limited to the requested six groups at `-j 2`;
+results and individual differences follow in the regression audit. Water
+extinguishing is the next fire piece, using `zd_FloatingZoneGet`; barrels and
+gas tanks remain excluded.
