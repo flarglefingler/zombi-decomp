@@ -806,6 +806,9 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_slider.cpp
   src/gamecode/rabbids/drc/app_mashing.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
+  src/gamecode/rabbids/drc/notebook/app_notebook.cpp
+  src/gamecode/rabbids/drc/notebook/app_notebook_screen.cpp
+  src/gamecode/rabbids/drc/notebook/app_notebook_update.cpp
   src/gamecode/rabbids/drc/app_macro_map.cpp
   src/gamecode/rabbids/drc/app_macro_map_methods.cpp
   src/gamecode/rabbids/managers/drc_manager.cpp

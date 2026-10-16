@@ -59,6 +59,16 @@ void zd_HudElement::placeRead() {
     fire->zd_MovieElementPosGet(player_, element_, &x_, &y_);            // vt+0x9C
 }
 
+void zd_HudElement::placeOnce() {
+    // 0x101253C0
+    FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
+    if (sizeRead_ && changed_) return;
+    if (fire && !sizeRead_) fire->zd_MovieElementSizeGet(player_, element_, &width_, &height_);  // vt+0x94
+    if (fire && !changed_) fire->zd_MovieElementPosGet(player_, element_, &x_, &y_);            // vt+0x9C
+    changed_ = true;
+    sizeRead_ = true;
+}
+
 void zd_HudElement::alphaSetIfChanged(f32 alpha) {
     // 0x100E2420
     if (g_AIFunctionTable->MTH_FloatNullEpsilon(alpha_ - alpha) != 0) return;

@@ -215,6 +215,13 @@ public:
     // ressourceDistribution, rabbids_save::Ressource {qty, ressourceType, mapId, areaId} as u32s;
     // deeLettersUnlocked +0x10, the notebook's, kept as read) and +0xDA4 rabbids_save::ScannedHUB
     // (HUBStatus, Profile +0x2AC: scannedHub, packed i32s)
+    // The notebook's acquired pages (+0xE04, Profile's notebook: rabbids_save::Notebook, registration
+    // 0x101C6C00, six lists of rabbids_save::PageNotebook {m_PageId, m_Pageacquired}): written at each
+    // page acquired (0x101BFC80 -> 0x1021A540), restored at the notebook's readiness (0x101BE2F0 ->
+    // 0x1021A420). docs/gameplay/notebook.md
+    using PageLists = std::vector<std::vector<std::pair<i32, u32>>>;
+    void notebookCapture(const class APPNotebook* app);
+    void notebookRestore(class APPNotebook* app) const;
     void ressourcesCapture();    // 0x101C0100 -> 0x102C5C90
     void ressourcesRestore();    // 0x101BE570 -> 0x102C4F70
     void scannedHubsCapture();   // 0x101C0130 -> 0x102C5C10
@@ -242,6 +249,7 @@ private:
     std::map<i32, World> worlds_;         // one rabbids_save::World per map id
     std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
     std::vector<MissionManager::SaveMission> missions_;
+    PageLists notebook_ = PageLists(6);  // +0xE04
     // +0xD90's list and +0xDA4's areas (written to the tree by treeUpdate, read by treeRead)
     struct Ressource { i32 qty = 0, type = -1, mapId = 0, area = 0; };
     std::vector<Ressource> ressources_;

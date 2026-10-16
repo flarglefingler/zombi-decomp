@@ -293,6 +293,26 @@ public:
     // W / S / D / A). False in another set, or while a cinematic locks the inputs (0x10288D60).
     // ([I] The pad's slot (+4) passes, as for the move stick.)
     bool menuStick(core::Vec3* out) const;
+    // Action 0x107's vector (the Xbox table's group 18 in the menus' set, vt+0x18) while the controller's
+    // set is its group, 1: the right stick (the left one left-handed), dead-zoned as the move stick
+    // ([I] its binding's own dead zone isn't traced). False in another set or while a cinematic locks
+    // the inputs
+    bool menuStickRight(core::Vec3* out) const;
+    // A group-1 or group-2 action's binding held (vt+0x1C) or changed (vt+0x20) read straight off the
+    // controller's table (its group's +0x2C + 4 × the low byte), in any set and through a cinematic's
+    // lock, as the notebook reads 0x101, 0x103, 0x202 and 0x203 (0x1021B700). Group 2 is the
+    // keyboard's W 0x202, S 0x203, D 0x204, A 0x207 and 0x200. [I] The pad's group-2 bindings aren't
+    // mirrored: the keyboard's alone
+    bool bindingHeld(u32 action) const {
+        if (action - 0x100 < 0x21) return menuHeld_[action - 0x100];
+        if (action - 0x200 < 0x21) return group2Held_[action - 0x200];
+        return false;
+    }
+    bool bindingChanged(u32 action) const {
+        if (action - 0x100 < 0x21) return menuChanged_[action - 0x100];
+        if (action - 0x200 < 0x21) return group2Changed_[action - 0x200];
+        return false;
+    }
     // The controller's action set (+0x250: 0 the gameplay's, 1 the menus', 3 the GamePad
     // applications'), which 0x10196A90 sets (each action's condition told whether its group is the
     // set, vt+0x24: [I] the conditions aren't mirrored)
@@ -322,6 +342,7 @@ public:
     bool zd_PointerShown() const { return touch_.cursor; }      // +0x33A4
     core::Vec3 zd_TouchPosition() const { return touch_.position; }  // +0x2C68
     core::Vec3 zd_TouchStart() const { return touch_.start; }        // +0x3374: the press's place
+    core::Vec3 zd_TouchLast() const { return touch_.last; }          // +0x3380: the last move's place
     // 0x10199460: the PC's mouse as the touch, `event` 0 pressed, 1 released, 8 neither (a move);
     // x, y the pointer's window-normalised position (io::Interface vt+0xB8)
     void zd_TouchMouse(f32 x, f32 y, i32 event);
@@ -505,6 +526,7 @@ private:
     // vt+0xC) apart
     std::array<bool, 0x21> menuHeld_{}, menuChanged_{};
     std::array<bool, 0x21> menuKeyHeld_{}, menuKeyChanged_{}, menuPadHeld_{}, menuPadChanged_{};
+    std::array<bool, 0x21> group2Held_{}, group2Changed_{};
     i32 actionSet_ = 0;  // the controller's +0x250
     bool mouseHeld_ = true;  // the keyboard input's +0x428 (0x10001250)
     // The touch (+0x2C68..+0x33A8, +0x29) and its zones (+0x254)

@@ -12,6 +12,7 @@
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/ressources_manager.h"
@@ -999,6 +1000,21 @@ bool SaveManager::hubScanned(u32 key) const {
     return it != w->second.end() && it->second;
 }
 
+void SaveManager::notebookCapture(const APPNotebook* app) {
+    // 0x101BFC80: with the notebook, its lists' acquired pages into +0xE04 (0x1021A540)
+    if (!app) return;
+    const auto lists = app->capture();
+    for (size_t l = 0; l < lists.size(); l++) notebook_[l] = lists[l];
+}
+
+void SaveManager::notebookRestore(APPNotebook* app) const {
+    // 0x101BE2F0: with the notebook, its pages of +0xE04's acquired (0x1021A420)
+    if (!app) return;
+    std::array<std::vector<std::pair<i32, u32>>, APPNotebook::kLists> lists;
+    for (size_t l = 0; l < lists.size(); l++) lists[l] = notebook_[l];
+    app->restore(lists);
+}
+
 void SaveManager::ressourcesCapture() {
     // 0x101C0100: with the resources manager, its lists into +0xD90 (0x102C5C90: emptied first)
     const RessourcesManager* m = RessourcesManager::instance();
@@ -1097,6 +1113,22 @@ void SaveManager::treeUpdate() {
     setI32(backpack, "type", quest_.backpack.type);
     setI32(backpack, "count", quest_.backpack.count);
     setI32(player, "DRC_Level", drcLevel_);  // 0x101C4160's field at +0x23C (type 5)
+    // Profile +0x30C (0x101C6C00): rabbids_save::Notebook's six lists of rabbids_save::PageNotebook
+    // (0x101C6F00: m_PageId, a data::EnumRef, +0; m_Pageacquired, a bool, +8)
+    static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
+                                                      "m_prophecyNotesList", "m_survivorNotesList", "m_variousItemsList"};
+    Node& notebook = objectField(profile_, "notebook", "rabbids_save::Notebook");
+    for (size_t l = 0; l < 6; l++) {
+        Node& list = array(notebook, kNotebookLists[l]);
+        for (const auto& page : notebook_[l]) {
+            Node n = makeNode("rabbids_save::PageNotebook", 0x20, 4);
+            Node& id = objectField(n, "m_PageId", "data::EnumRef");
+            setI32(id, "m_value", page.first);
+            setU32(id, "m_enumKey", page.second);
+            setBool(n, "m_Pageacquired", true);
+            list.children.push_back(std::move(n));
+        }
+    }
     // Profile +0x298 (0x101C7840): rabbids_save::RessourceDistribution's ressourceDistribution, each a
     // rabbids_save::Ressource (0x101C7730: qty +0, ressourceType +4, mapId +8, areaId +0xC, u32s);
     // its deeLettersUnlocked (+0x10, a bool) as read
@@ -1232,6 +1264,16 @@ void SaveManager::treeRead() {
         lastZombie_.inventory.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
     }
     drcLevel_ = p.structField("player").i32Field("DRC_Level").value_or(0);
+    static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
+                                                      "m_prophecyNotesList", "m_survivorNotesList", "m_variousItemsList"};
+    const reflx::View notebook = p.structField("notebook");
+    for (size_t l = 0; l < 6; l++) {
+        notebook_[l].clear();
+        for (size_t i = 0, n = notebook.arraySize(kNotebookLists[l]); i < n; i++) {
+            const reflx::View id = notebook.element(kNotebookLists[l], i).structField("m_PageId");
+            notebook_[l].push_back({id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)});
+        }
+    }
     ressources_.clear();
     const reflx::View distribution = p.structField("ressourceDistribution");
     for (size_t i = 0, n = distribution.arraySize("ressourceDistribution"); i < n; i++) {

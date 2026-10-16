@@ -57,7 +57,7 @@
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/app_macro_map.h"
 #include "rabbids/drc/app_mashing.h"
-#include "rabbids/drc/app_notebook.h"
+#include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/drc/app_slider.h"
 #include "rabbids/drc/app_weapon_level.h"
 #include "rabbids/drc/mission_recap.h"
@@ -263,6 +263,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MissionRecap>();              // 0x1020FB80 (the base's parts, T160)
     registerClass<APPWeaponLevel>();            // 0x10210450
     registerClass<APPNotebook>();               // 0x1021CE10
+    APPNotebook::methodsRegister();
     registerClass<APPCharacterID>();            // 0x1021D770
     registerClass<APPGameManual>();             // 0x10235EA0
     registerClass<Universe>();                  // 0x1018F890

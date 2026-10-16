@@ -175,6 +175,15 @@ public:
     void minimapManagerUpdate();
     // The manager's FIRe elements (0x102AB360's end, vt+0x58 on their players)
     i32 backpackElement() const { return elements_[kBackpack]; }      // +0x698: dps_application_backpack
+    i32 notebookElement() const { return elements_[kNotebookApp]; }   // +0x6B0: dps_notebook_application (player 1)
+    // 0x102ABF90: the sound helper's (+0x410) item at the game player's camera (0x100DF330(4)); the
+    // notebook's page turned (0x1E)
+    void soundPlay(i32 item);
+    i32 mcNotebookElement() const { return elements_[kMcNotebook]; }  // +0x6B4: dps_mc_notebook
+    i32 characterIdElement() const { return elements_[kCharacterId]; }      // +0x6B8: dps_character_id
+    i32 timeSurvivedElement() const { return elements_[kTimeSurvived]; }    // +0x6BC: dps_time_survived
+    i32 weaponLevelElement() const { return elements_[kWeaponLevel]; }      // +0x6A0: dps_application_weapon_level
+    i32 questItemsElement() const { return elements_[kElQuestItems]; }      // +0x6A4: dps_quest_items
     i32 allItemsElement() const { return elements_[kAllItems]; }      // +0x674
     // +0x410: the sound helper the applications' notices play through (0x101CF150)
     zd_SoundKitPlayer& sounds() { return sounds_; }
@@ -309,8 +318,6 @@ private:
     // 0x102ABD50: the current one of group 1, but the inventory looting or the macro map with its
     // +0x8B4 / +0x8B5
     bool carouselUsable() const;
-    // 0x102ABF90: the sound helper's (+0x410) item at the game player's camera (0x100DF330(4))
-    void soundPlay(i32 item);
     // 0x102AE350, each update before the switch: the call buttons (dps_call, its alpha +0x614 to 1 at
     // 15 a second with the applications usable (0x102AA490) and the minimap on or a request, with the
     // flags' bit 6 or a backpack; else to 0.2, or 0; at (427, 480)), dps_call_back and its text shown
