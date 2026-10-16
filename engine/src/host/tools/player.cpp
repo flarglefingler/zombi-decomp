@@ -4,10 +4,11 @@
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays]
+//           [--splashes]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
-//           [--weather] [--weather-set STATE,T] [--render-params] [--water]
+//           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--water]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -100,6 +101,8 @@
 // applies, its enter and exit callbacks' enable and use, its parts' motion, open, whether the
 // inventory loots it and its items (type:count); and the inventory application's looting with its
 // loot entries (type:count/countMax) (docs/gameplay/loot.md).
+// --drops prints the zombies' items' drop (rabbids::ItemsDropManager): each zombie that registers,
+// each decision (the need, the zombies' count) and each item given (type:quantity) (loot.md 6.1).
 // --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
 // count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
@@ -176,6 +179,7 @@
 #include "motion/physics_entity.h"
 #include "obj/game_object.h"
 #include "core/log.h"
+#include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
 #include "k3d/scene.h"
 #include "k3d/visual/visual_modifier.h"
 #include "mth/matrix.h"
@@ -326,9 +330,11 @@ int main(int argc, char** argv) {
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
     bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
+    bool dropLog = false;     // --drops: the zombies' items' drop (registrations, decisions, items given)
     bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
+    bool splashLog = false;   // --splashes: the shape sprite generators' subsystems and the GPU sprite packs
     bool waterLog = false;    // --water: the player's (and with --zombies each zombie's) water
     struct WeatherSet { i32 target = 0; f32 start = 0; };
     std::vector<WeatherSet> weatherSets;
@@ -401,6 +407,8 @@ int main(int argc, char** argv) {
             scannerLog = true;
         } else if (a == "--music") {
             musicLog = true;
+        } else if (a == "--drops") {
+            dropLog = true;
         } else if (a == "--videos") {
             videoLog = true;
         } else if (a == "--view") {
@@ -409,6 +417,8 @@ int main(int argc, char** argv) {
             waterLog = true;
         } else if (a == "--weather") {
             weatherLog = true;
+        } else if (a == "--splashes") {
+            splashLog = true;
         } else if (a == "--weather-set") {
             WeatherSet w;
             if (std::sscanf(value().c_str(), "%d,%f", &w.target, &w.start) != 2 || w.target < 0 || w.target > 2) {
@@ -1142,6 +1152,16 @@ int main(int argc, char** argv) {
                     default: return "";
                 }
             }
+            case zd_FlowEvent::kDrop: {
+                if (!dropLog) return "";
+                const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                switch (e.a) {
+                    case 1: return core::format("drop %s registered%s", name.c_str(), e.b ? " (special)" : "");
+                    case 2: return core::format("drop need %d for %d zombies", e.b, e.c);
+                    case 3: return core::format("drop %s gets %d:%d", name.c_str(), e.b, e.c);
+                    default: return "";
+                }
+            }
             case zd_FlowEvent::kSequence: {
                 if (!seqLog) return "";
                 const std::string name = e.object ? lib.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
@@ -1218,7 +1238,7 @@ int main(int argc, char** argv) {
         musicLines.clear();
     };
     auto printFlow = [&](i32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !dropLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("%6d %s\n", frame, t.c_str());
@@ -1248,7 +1268,7 @@ int main(int argc, char** argv) {
     // level manager's spawn, the state's MapOverwriter_PlayerStart, or --start's)
     // (the session's start's frames numbered from the boot: B0 its init, B1... its frames)
     auto printBoot = [&](u32 frame) {
-        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog) return;
+        if (!flowLog && !seqLog && !missionLog && !dialogLog && !scannerLog && !musicLog && !dropLog) return;
         for (const zd_FlowEvent& e : player.flowEvents()) {
             const std::string t = flowText(e);
             if (!t.empty() && !musicRepeat(e, t)) std::printf("    B%u %s\n", frame, t.c_str());
@@ -2408,6 +2428,28 @@ int main(int argc, char** argv) {
                                 std::printf("%6u %7.3f zombie %s water curtain %d copies %d\n", frame, frame * dt,
                                             objName(z.spawner).c_str(), z.underWaterCurtain ? 1 : 0, z.curtainFxCount);
                         }
+            }
+            if (splashLog) {
+                // Each shape sprite generator in the world: in the render's update list, and per
+                // subsystem its ID, whether it's on, its rate and its last update's spawns per second
+                for (const auto& o : player.objects().all()) {
+                    if (o->destroyed) continue;
+                    for (const auto& m : o->modifiers()) {
+                        const auto* g = dynamic_cast<const k3d::ShapeSpriteGenModifier*>(m.get());
+                        if (!g || !g->generator()) continue;
+                        std::string subs;
+                        const auto& states = g->generator()->states();
+                        for (u32 i = 0; i < states.size(); i++)
+                            subs += core::format(" %u:%u/%.4f/%d", g->generator()->id(i), g->generator()->on(i) ? 1u : 0u,
+                                                 states[i].rate, states[i].spawnedPerSecond);
+                        std::printf("%6u %7.3f splashes gen %s registered %d%s\n", frame, frame * dt,
+                                    lib.nameOf(o->key()).c_str(), int(g->zd_Registered()), subs.c_str());
+                    }
+                }
+                const k3d::zd_SpritePackManager& packs = player.objects().spritePacks();
+                std::printf("%6u %7.3f splashes packs %u live %u groups %zu clock %.3f views %zu\n", frame, frame * dt,
+                            packs.zd_PackCount(), packs.zd_LiveSpriteCount(), packs.groups().size(), packs.clock(),
+                            k3d::zd_GeneratorViews().size());
             }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())

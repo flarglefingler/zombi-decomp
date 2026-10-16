@@ -12,6 +12,7 @@
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/string_struct.h"
 
 namespace rabbids {
 
@@ -210,17 +211,36 @@ void AppInventory::screenUpdate(f32 dt) {
     slotSize_ = 0.0995f;  // (0x3DCB9A33)
     if (!controller_) return;
     // The slots' position: "0", looting "1" on the loot side and "2" on the slots' side with a chest
-    // (0x101F89A0). ([I] With them, the empty slots' text "%ls %i" (+0x93C: the application's text
-    // of +0x128, the chest's free entries or the empty slots, 0x101F91E0) isn't sent: +0x128 isn't
-    // traced, T93)
+    // (0x101F89A0); with them the empty slots' text (+0x93C): "%ls %i", the application's object's
+    // file 0 entry m_OasisEmptySlot (+0x128) and on the loot side the bag's empty slots (counted
+    // again, 0x101F91E0; +0x138), on the slots' side the chest's free entries (+0x130 − +0x134);
+    // none for −1
     const char* position = "0";
     if (looting_) {
         const AI_InteractiveObjectCallback* c = lootContainer();
-        if (lootRight_) position = "1";
-        else if (c && c->lootType() == 6) position = "2";
+        i32 free = -1;
+        bool count = true;
+        if (lootRight_) {
+            position = "1";
+            emptyCount();  // 0x101F91E0
+            free = emptySlots_;
+        } else if (c && c->lootType() == 6) {
+            position = "2";
+            free = lootCount_ - lootEntries_;
+        } else {
+            count = false;
+        }
+        if (count && free != -1) {
+            char text[0x80];
+            std::snprintf(text, sizeof text, "%s %i", StringStruct::textOf(object, 0, oasisEmptySlot_, 0).c_str(), free);
+            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->movieElementSetText(kPlayer, emptySlotsText_, text);  // vt+0x80
+        }
     }
     event("setSlotPositionEvent", {position});
-    // (+0xA00 / +0xA04 cleared without their touch zones: the GamePad's)
+    // The drop notices' latches cleared once their zones aren't held (the second tests the bag's
+    // zone's 0x80 with the chest's held, as the DLL does)
+    if (bagZoneTop_ == 0x80 || !(controller_ && controller_->zoneHeld(bagZoneTop_))) bagDropNoticed_ = false;      // +0xA00
+    if (bagZoneTop_ == 0x80 || !(controller_ && controller_->zoneHeld(bagZoneBottom_))) chestDropNoticed_ = false;  // +0xA04
     // The holsters' (m_NbHolster: 0 in the data, so none)
     DRCManager* drc = manager_;
     const bool asked = drc && drc->askedIs(type_);  // 0x102ABF60(+0xC8)
@@ -463,39 +483,144 @@ void AppInventory::screenUpdate(f32 dt) {
 void AppInventory::screenBackpackUpdate() {
     // 0x10200800
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const f32 dt = ai.TIME_GetDT();
     if (looting_) {
-        // Looting: the application's backpack element at frame 1 on the loot side, 2 on the slots'
-        // (on a change, +0x9D0); the loot type shown at the container's m_lootPicto (2 without);
-        // the backpack type's frame (11 big, 10 medium, 1 else; nothing dragged); the two tabs
-        // hidden; on the slots' side the backpack type at alpha 1 and the loot type at 0.8 with a
-        // full chest (30 typed), 1 else; on the loot side the loot type at alpha 1 and the backpack
-        // type at 0.8 with no empty slot (+0x138), 1 else. [I] The lootable texts (+0x940, +0x944:
-        // the players list's +0x1000 texts by the picto), the chest's blink (+0x964) and the touch
-        // zones (+0x9D4) aren't mirrored (T93)
+        // The application's backpack element at frame 1 on the loot side, 2 on the slots' (on a
+        // change, +0x9D0)
         const i32 frame = lootRight_ ? 1 : 2;
         if (backpackFrame_ != frame) {
             if (fire && manager_) fire->movieElementGotoFrame(kPlayer, manager_->backpackElement(), frame, false);
             backpackFrame_ = frame;
         }
+        // The loot type (+0x948) shown at the container's m_lootPicto (2 without), and the container's
+        // text (+0x940): the players list's menu bank (+0x1000), file 0, by the picto: 1, 10, 11
+        // 0x2F; 3 9; 4 0xF; 5 0xD; 6 0xB (0x33 for the previous survivor's, type 9); 8 0xC; 9 10;
+        // 0xC..0xF 0x7A..0x7D; else (and without a container) 0x31
         const AI_InteractiveObjectCallback* c = lootContainer();  // 0x101F6CA0
-        lootType_->visibleSet(true);
-        frameSet(*lootType_, c ? c->lootPicto() : 2);
-        lootType_->update(g_AIFunctionTable->TIME_GetDT());
-        const APPQuestItems* q = manager_ ? manager_->questItems() : nullptr;
-        frameSet(*backpackType_, q && q->has(0x216) ? 0xB : q && q->has(0x215) ? 10 : 1);
-        hide(*topTab_);
-        hide(*bottomTab_);
-        if (!lootRight_) {
-            backpackType_->alphaSetIfChanged(1.0f);
-            lootType_->alphaSetIfChanged(c && c->typedCount() == 30 ? 0.8f : 1.0f);
-        } else {
-            lootType_->alphaSetIfChanged(1.0f);
-            backpackType_->alphaSetIfChanged(emptySlots_ == 0 ? 0.8f : 1.0f);
+        i32 picto = 2, entry = 0x31;
+        if (c) {
+            picto = c->lootPicto();
+            switch (picto) {
+                case 1: case 10: case 0xB: entry = 0x2F; break;
+                case 3: entry = 9; break;
+                case 4: entry = 0xF; break;
+                case 5: entry = 0xD; break;
+                case 6: entry = c->lootType() == 9 ? 0x33 : 0xB; break;
+                case 8: entry = 0xC; break;
+                case 9: entry = 10; break;
+                case 0xC: entry = 0x7A; break;
+                case 0xD: entry = 0x7B; break;
+                case 0xE: entry = 0x7C; break;
+                case 0xF: entry = 0x7D; break;
+                default: break;
+            }
         }
+        lootType_->visibleSet(true);
+        frameSet(*lootType_, picto);
+        lootType_->update(dt);
+        const PlayerManager* pm = PlayerManager::instance();
+        const auto bankText = [&](i32 file, i32 rank) {
+            StringStruct t;  // (+4: DAT_10382E40, 0)
+            t.owner = pm ? pm->localizationMenuBank() : 0;
+            t.txtRank = file;
+            t.txdRank = rank;
+            t.subRank = 0;
+            return t.text();
+        };
+        if (fire) fire->movieElementSetText(kPlayer, lootableText_, bankText(0, entry).c_str());  // vt+0x80
+        // The backpack type (+0x94C): a dragged quest item's frame 7 (and the title 0x10C), a letter
+        // or map piece's 0x10; else the backpack's size (0xB big, 10 medium, 1); the title (+0x944):
+        // the menu bank's file 5 entry 0xE6 (0x10C)
+        i32 title = 0xE6;
+        const APPQuestItems* q = manager_ ? manager_->questItems() : nullptr;
+        if (dragged_ != -1 && questItem(draggedItem_.type)) {  // 0x101F8530 (+0x810)
+            frameSet(*backpackType_, 7);
+            title = 0x10C;
+        } else if (dragged_ != -1 && letterOrMap(draggedItem_.type)) {  // 0x101F84F0
+            frameSet(*backpackType_, 0x10);
+        } else {
+            frameSet(*backpackType_, q && q->has(0x216) ? 0xB : q && q->has(0x215) ? 10 : 1);
+        }
+        if (fire) fire->movieElementSetText(kPlayer, lootableTitle_, bankText(5, title).c_str());
+        zd_HudElement* dim = nullptr;  // the side's other element, at 0.8 when full
+        bool full = false;
+        if (!lootRight_) {
+            // The slots' side: the backpack type at alpha 1, the tabs hidden; a chest with room (fewer
+            // than 30 typed) and a dragged slot that may go in (0x101F3960: not the equipped one,
+            // the bat, a torch or the pistol): the chest's pulse (+0x964) toward its target at 10 a
+            // second while a drag is held over the chest's zone (+0x9D8: the bottom tab shown, the
+            // notice 0xF once, +0xA04), else back to 1 at 20 a second; otherwise the loot type at 0.8
+            // when the container's typed entries are 30
+            backpackType_->alphaSetIfChanged(1.0f);
+            hide(*topTab_);
+            hide(*bottomTab_);
+            const i32 typed = c ? c->typedCount() : 0;  // vt+0x6C
+            const bool mayPut = dragged_ != equipped_ && draggedItem_.type != 6 && draggedItem_.type != 0x1F7 &&
+                                draggedItem_.type != 0x1F6 && draggedItem_.type != 1;
+            if (!c || c->lootType() != 6 || 0x1D < typed || !mayPut) {
+                full = typed == 0x1E;
+                dim = lootType_.get();
+            } else if (dragged_ == -1) {
+                if (ai.MTH_FloatNullEpsilon(chestPulse_ - 1.0f) == 0)
+                    chestPulse_ = ai.MTH_FloatBlend(chestPulse_, 1.0f, dt * 20.0f);
+                else
+                    chestPulse_ = 1.0f;
+            } else {
+                if (controller_ && controller_->zoneHeld(bagZoneBottom_)) {  // 0x10196F30
+                    bottomTab_->visibleSet(true);  // 0x10098A80(1)
+                    if (!chestDropNoticed_) {
+                        chestDropNoticed_ = true;
+                        notice(0xF);  // 0x101CF150
+                    }
+                }
+                chestPulse_ = ai.MTH_FloatBlend(chestPulse_, chestPulseTarget_, dt * 10.0f);
+            }
+        } else {
+            // The loot side: the loot type at alpha 1, the tabs hidden; with a drag and an empty slot,
+            // the bag's pulse (+0x95C) toward its target at 10 a second (at most it) while held over
+            // the bag's zone (+0x9D4: the top tab shown, the notice 0xF once, +0xA00), else back to 1
+            // at 20 a second; the backpack type at 0.8 with no empty slot
+            lootType_->alphaSetIfChanged(1.0f);
+            hide(*topTab_);
+            hide(*bottomTab_);
+            if (dragged_ == -1 || emptySlots_ == 0) {
+                if (ai.MTH_FloatNullEpsilon(bagPulse_ - 1.0f) == 0)
+                    bagPulse_ = ai.MTH_FloatBlend(bagPulse_, 1.0f, dt * 20.0f);
+                else
+                    bagPulse_ = 1.0f;
+            } else {
+                if (controller_ && controller_->zoneHeld(bagZoneTop_)) {
+                    topTab_->visibleSet(true);
+                    if (!bagDropNoticed_) {
+                        bagDropNoticed_ = true;
+                        notice(0xF);
+                    }
+                }
+                if (bagPulse_ <= bagPulseTarget_)
+                    bagPulse_ = ai.MTH_FloatBlend(bagPulse_, bagPulseTarget_, dt * 10.0f);
+                else
+                    bagPulse_ = bagPulseTarget_;
+            }
+            full = emptySlots_ == 0;
+            dim = backpackType_.get();
+        }
+        if (dim) dim->alphaSetIfChanged(full ? 0.8f : 1.0f);
         backpackType_->visibleSet(true);
-        backpackType_->update(g_AIFunctionTable->TIME_GetDT());
-        topTab_->update(g_AIFunctionTable->TIME_GetDT());
-        bottomTab_->update(g_AIFunctionTable->TIME_GetDT());
+        backpackType_->update(dt);
+        // The sides' zones: the bag's pressed on the loot side goes to the slots' side, else the
+        // chest's (the loot type's) pressed on the slots' side to the loot side (the notice 3 each)
+        if (bagZoneTop_ != 0x80 && controller_) {
+            if (controller_->zonePressed(bagZoneTop_) && lootRight_) {
+                notice(3);
+                lootRight_ = false;
+            } else if (controller_->zonePressed(bagZoneBottom_) && !lootRight_) {  // 0x101CEFE0
+                notice(3);
+                lootRight_ = true;
+            }
+        }
+        topTab_->update(dt);
+        bottomTab_->update(dt);
         return;
     }
     if (backpackFrame_ != 3) {

@@ -81,6 +81,13 @@ RENDERS=(
   # (VFX_Survivors_Generic_RainHeavy, _SKIN_RainHeavy) and the weapon's
   # (VFX_Weapons_Generic_Shaders_RainHeavy) wet layers draw (gameplay/weather.md 2)
   "weather_wet_survivor|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-torch-full --play-start 10,20,0,180 --play-weather 2 --play-give WPN_HandGunBrowningMP_Entity --play-input 900~.;45~RMB"
+  # The surface splashes (formats/gpu_sprite.md): looking down at the yard's exposed ground in
+  # heavy, light and no rain, and in heavy rain inside the SAS shelter, where the generators still
+  # spawn ahead of the camera, behind its walls
+  "weather_splash_heavy|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-input 880~.;20~.~0,4"
+  "weather_splash_light|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 1 --play-input 880~.;20~.~0,4"
+  "weather_splash_dry|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 0 --play-input 880~.;20~.~0,4"
+  "weather_splash_shelter|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-weather 2 --play-input 880~.;20~.~0,4"
   # The Front Gates thunder (gameplay/weather.md 6): in its zone, SCR_thunder's Sun_Update renders
   # SUN_Thunder and drives its multiplier along Thunder.crv; the view's sun and its four shadow
   # cascades (render/metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
@@ -177,6 +184,7 @@ RENDERS=(
   "throwable_molotov_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 82,1 --play-input 60~.;1~WheelDown;120~."
   "throwable_flare_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;120~."
   "throwable_grenade_release||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;20~."
+  "grenade_blast||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 7,-7,55.5,90 --play-zplace Roaming_00,3.99,5,55.5,270 --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;40~.;120~S;112~. --play-camera 3.99,1,57.5,270,-15"
   "flare_burning|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;162~. --play-camera -83.7,-5.0,59.5,90,-25"
   "flare_expired|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;1302~. --play-camera -83.7,-5.0,59.5,90,-25"
   "crossbow_flight||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;1~RMB+LMB"
@@ -319,6 +327,9 @@ TEXTS=(
   "safehouse_shutter_slide|check_shutter_slide.py"
   # John Doe kept wedged through M01's wake-up (the NPCs' lock stops his steering's DYN, 0x1027FB50)
   "john_doe_wedged|check_john_doe.py"
+  # The zombies' items' drop (loot.md 6.1): a bed save's seen types, the save continued in the Palace (its
+  # spawners' m_ItemPolicy 0): seven zombies register, five seconds on the ammunition's need deals 101s
+  "zombie_items_drop|check_items_drop.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
@@ -393,6 +404,9 @@ TEXTS=(
   "zombie_smell|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6,2,55.5,180 --input 180~. --every 10 --zombie Roaming_00"
   "zombie_voices|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 300~. --every 60 --zombie Roaming_00 --sound"
   "zombie_grab|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 900~. --every 30 --zombie Roaming_00 --melee --sound"
+  # A second zombie against the grabber (known-bugs #152): the grab excludes the zombies' bit but the puppet's
+  # movement step (0x1008DA80) clears it with a root-motion blend of 0, so Roaming_01 pushes the grabber
+  "zombie_grab_pushed|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --zplace Roaming_01,3.6,9.2,55.5,60 --input 700~. --every 10 --zombie Roaming --melee"
   "zombie_vault|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -10.5,-1.5,55.5,0 --input 900~. --every 20 --zombie Roaming_00 --omniscient Roaming_00"
   "zombie_ladder_evolved|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zevolved Roaming_00 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
   "zombie_ladder_plain|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
@@ -538,6 +552,9 @@ TEXTS=(
   "throwable_molotov_flight|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;160~. --every 5 --inventory --melee --motion Projectile_ --sound"
   # Backpack slot 3 -> quick slot 1; the inventory's selection timer needs time between moves.
   "throwable_flare_quickslot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1 --give-item 532,1 --give-item 85,1 --input 200~.;1~Tab;100~.;1~D;420~.;1~S;20~.;1~1;20~.;1~Tab;150~.;1~1;100~.;45~RMB;2~RMB+LMB;160~. --every 10 --inventory --melee --motion Projectile_ --sound"
+  "grenade_damage|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;450~. --every 20 --melee --sound --gore --motion Projectile_ --zombie Roaming_00"
+  "grenade_props_impulse|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~pad:on;1~pad:on~WheelDown;90~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;300~pad:on --every 10 --motion Package --rumble --sound"
+  "grenade_props|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;420~. --every 10 --melee --sound --motion PFB_GPE_PHY_OfficeChair.obj"
   "flare_lifetime|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;4600~. --every 120 --melee --sound --gore"
   "flare_attraction|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;730~. --every 30 --melee --sound --zombie Roaming_00"
   "inventory_wheel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 60~.;1~WheelDown;100~.;45~RMB;2~RMB+LMB;30~RMB;2~RMB+LMB;30~RMB;20~.;1~WheelUp;80~.;1~WheelDown;100~. --every 10 --melee --inventory --hud"
@@ -659,6 +676,7 @@ TEXTS=(
   "pistol_recoil|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"
   "physics_rays|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"
   "physics_rays_room|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~. --every 60 --ray-eye 60,40 --ray 60,-60,8,58.5,0,0,-2"
+  "motion_overlap|zd_physics --motion-overlap-check"
   "motion_check|zd_physics --motion-check"
   "motion_files|zd_physics --motion Fixed_Part_skeleton.mtn --motion PFB_GPE_PHY_DetergentDrum.mtn"
   "motion_zombie_bones|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~. --every 35 --zombie Roaming_00 --motion Third_Z"
@@ -808,7 +826,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

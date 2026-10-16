@@ -67,6 +67,13 @@ struct Queries::Sweep final : zd_SphereSweep {
     core::Vec3 origin, dir;
 };
 
+struct Queries::Sphere final : zd_Sphere {
+    void zd_Set(const core::Vec3* c, f32 r) override { centre = *c; radius = r; }
+    void zd_Commit() override {}  // 0x7340A0: descriptor copies the same centre/radius
+    core::Vec3 centre;
+    f32 radius = 0;
+};
+
 struct Queries::Capsule final : zd_CapsuleSweep {
     void zd_Set(const core::Vec3* a, f32 r, f32 h, const core::Vec3* c, const core::Vec3* d, f32 l) override {
         axis = *a;
@@ -158,6 +165,7 @@ struct Queries::Body final : zd_Body {
         const core::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
         *out = {w.m[12], w.m[13], w.m[14]};
     }
+    void zd_WorldCenterOfMassGet(core::Vec3* out) const override { zd_PositionGet(out); }  // existing no-MOTION T37
     // [I] A bone-linked body's frame is its bone's (the .mtn's bodies' own frames aren't read), the
     // others' the object's
     void zd_MatrixGet(core::Mat4* out) const override {
@@ -262,7 +270,7 @@ struct Queries::Result final : zd_Result {
 };
 
 struct Queries::Cast {
-    enum Kind { Ray, Sphere, Capsule } kind = Ray;
+    enum Kind { Ray, Sphere, Capsule, OverlapSphere } kind = Ray;
     i32 context = 0;
     zd_World* world = nullptr;
     i32 maxHits = 0;
@@ -384,6 +392,27 @@ zd_Result* Queries::zd_CastSphereSweepWorld(i32 context, zd_World* world, zd_Sph
     return result;
 }
 
+zd_Sphere* Queries::zd_SphereNew() { return new Sphere; }
+void Queries::zd_SphereRelease(zd_Sphere* sphere) { delete static_cast<Sphere*>(sphere); }
+
+zd_Result* Queries::zd_OverlapSphereWorld(i32 context, zd_World* world, zd_Sphere* sphere, i32 maxHits,
+                                         zd_QueryParams* params) {
+    // 0x644430 -> 0x733C00 -> 0x881160 / 0x880EA0, run with its context.
+    auto* result = new Result;
+    const Sphere& s = *static_cast<Sphere*>(sphere);
+    Cast c;
+    c.kind = Cast::OverlapSphere;
+    c.context = context;
+    c.world = world;
+    c.origin = s.centre;
+    c.radius = s.radius;
+    c.maxHits = maxHits;
+    filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
+    c.result = result;
+    queued_.push_back(std::move(c));
+    return result;
+}
+
 zd_Result* Queries::zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_CapsuleSweep* sweep, i32 maxHits,
                                              zd_QueryParams* params) {
     // vt+0x94 (0x7331B0) -> 0x87E790 -> 0x87D810
@@ -423,7 +452,8 @@ zd_OBJ* Queries::levelObjectOf(const motion::Modifier& m) {
 
 void Queries::libraryCast(const Cast& c) {
     // The library's cast (0x87E790, run by the context: mot/queries/world_query.h) against the
-    // world's bodies, the params' filter, at most maxHits hits nearest first; each library hit into
+    // world's bodies, the params' filter, at most maxHits hits (casts nearest first, overlaps
+    // in discovery order); each library hit into
     // the engine's (0x7348A0): its entity (+4), body wrapper (+8), shape wrapper (+0xC), entry
     // (+0x10), triangle (+0x14), position, normal and distance
     motion::Physics* p = motion::Physics::instance();
@@ -440,6 +470,8 @@ void Queries::libraryCast(const Cast& c) {
         r = mot::castRayWorld(world, c.origin, c.dir, c.length, maxHits, f);
     else if (c.kind == Cast::Sphere)
         r = mot::castSphereWorld(world, mot::sphereDescriptor(c.origin, c.radius, c.dir, c.length), maxHits, f);
+    else if (c.kind == Cast::OverlapSphere)
+        r = mot::overlapSphereWorld(world, c.origin, c.radius, maxHits, f);
     else
         r = mot::castCapsuleWorld(
             world, mot::capsuleDescriptor(c.origin, c.axis, c.halfLength, c.radius, c.dir, c.length), maxHits, f);

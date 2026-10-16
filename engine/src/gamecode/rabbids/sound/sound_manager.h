@@ -58,6 +58,8 @@ public:
     // last one played, and once that many played, none until the frame counter's last frame
     void impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType);
 
+    void explosionWater(zd_OBJ* object);  // 0x102A4EB0: bullet-impact kit item 2
+
     // A registered field (8 bytes at +0x78: the field, its object's handle)
     struct Field {
         zd_MDF* field = nullptr;

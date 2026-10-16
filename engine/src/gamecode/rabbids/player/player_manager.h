@@ -75,14 +75,35 @@ struct zd_Player {
     i32 state = 0;                              // +0x18
     // +0x1C: its slot in the players list (0x102D92C0's index), which its views name (0x102DFF90)
     i32 index = 0;
-    // +0x50: the items seen, 0x70 slots of 8 bytes {+0x50 the item, +0x54 seen} by the item's slot
-    // (0x1019A2E0: the types' ranges packed). The save's restore (0x1019A460) clears them to {−1, 0}
-    // before taking its list: [I] a new game's, cleared (rabbids/player/player_items_seen.cpp)
+    // +0x50: the items seen, 0x70 slots of 8 bytes {+0x50 the item, +0x54 seen, +0x55 a weapon's
+    // perks' bits} by the item's slot (0x1019A2E0: the types' ranges packed); the save's
+    // weaponProgression restores them (0x1019A460) and the snapshot writes them (0x1019A5C0)
+    // (rabbids/player/player_items_seen.cpp)
     struct zd_SeenItem {
         i32 item = -1;
         bool seen = false;
+        u8 perks = 0;
     };
     std::array<zd_SeenItem, 0x70> seenItems{};
+    // 0x10199E40: a weapon's (1..0x16) perk (0..5) on (its entry's +0x55 bit; the save's 0x101BB530
+    // first). [I] Its template's weapon instance (0x10169600) isn't made, so its 0x10054460 isn't run
+    // (T71 (3): the statistics read the bits instead)
+    void perkSet(i32 weapon, u32 perk);
+    // 0x1019A240: a weapon's (1..0x16) perk (0..5) on
+    bool perkIs(i32 weapon, u32 perk) const;
+    // A rabbids_save::WeaponState: weaponType, known, perks {perkType, active}
+    struct zd_WeaponState {
+        i32 type = -1;
+        bool known = false;
+        std::vector<std::pair<i32, bool>> perks;
+    };
+    // 0x1019A460 (the save's player state, 0x101BE380, its weaponProgression): every slot cleared
+    // ({−1, 0}); each known weapon state's slot seen with its type (a gun's ammunition seen too,
+    // 0x10199D90 without the notice); a weapon's (1..0x16) active perks set (0x10199E40)
+    void weaponProgressionRestore(const std::vector<zd_WeaponState>& states);
+    // 0x1019A5C0 (the snapshot, 0x101BFD50): the 0x70 slots as weapon states {item, seen}, a weapon's
+    // (1..0x16) with its six perks {0..5, its bit}
+    std::vector<zd_WeaponState> weaponProgressionCapture() const;
     // 0x1019A2E0: an item type's slot in the table, −1 past 0x267
     static i32 seenSlot(i32 item);
     // 0x10199D90: the item seen (its slot's item and seen set); with `notice` and the first time,

@@ -247,6 +247,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
         if (!loadKitObject(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
         // The interest manager (Mng_Interest.obj), the stimuli the zombies perceive
         if (!loadKitObject(requireKey(library, "Mng_Interest.obj"))) LOG_WARN("player: no interest manager");
+        // The items' drop manager (MNG_ItemsDrop.obj, in _kit_interne, [I] by name), which the zombies
+        // register with at their start (docs/gameplay/loot.md 6.1)
+        if (!loadKitObject(requireKey(library, "MNG_ItemsDrop.obj"))) LOG_WARN("player: no items' drop manager");
         // The score manager (Mng_Score.obj, in _kit_interne, [I] by name): the AI manager's +0x64,
         // the Prepper's remark a second after the player's death
         if (!loadKitObject(requireKey(library, "Mng_Score.obj"))) LOG_WARN("player: no score manager");

@@ -237,6 +237,7 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/queries/ray_mesh.cpp
   src/engine/physics/mot/queries/world_query.cpp
   src/engine/physics/mot/queries/world_sweeps.cpp
+  src/engine/physics/mot/queries/world_overlaps.cpp
   src/engine/physics/mot/queries/sweep_shapes.cpp
   src/engine/physics/mot/queries/sweep_mesh.cpp
   src/engine/base/crt/libm.cpp
@@ -307,6 +308,11 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/visibility.cpp
   src/engine/graphics/k3d/object_volume.cpp
   src/engine/graphics/k3d/scene.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_file.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp
+  src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
+  src/engine/graphics/k3d/gpu_sprite/sprite_pack_manager.cpp
   src/engine/sound/snd/slib/wave.cpp
   src/engine/sound/snd/slib/set.cpp
   src/engine/sound/snd/slib/smp.cpp
@@ -446,10 +452,14 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/queries/ray_near.cpp src/engine/physics/mot/queries/ray_sphere.cpp src/engine/physics/mot/queries/ray_box.cpp
                             src/engine/physics/mot/queries/ray_capsule.cpp src/engine/physics/mot/queries/ray_hull.cpp src/engine/physics/mot/queries/ray_mesh.cpp
                             src/engine/physics/mot/queries/world_query.cpp src/engine/physics/mot/queries/world_sweeps.cpp
+  src/engine/physics/mot/queries/world_overlaps.cpp
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), and the sound fields' bind shapes (snd/snf/bind_shape.h).
 set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
+set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/navigation/pilot/nav_mesh_locate.cpp src/engine/navigation/pilot/geometry.cpp
                             src/engine/navigation/pilot/nav_mesh_manager.cpp src/engine/navigation/pilot/astar_with_fanning.cpp src/engine/navigation/pilot/pathfinder.cpp src/engine/navigation/pilot/nav_link_builder.cpp
@@ -480,6 +490,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_generic_actions.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_ik.cpp
   src/gamecode/rabbids/puppet/puppet_actions.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_shakes.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
@@ -766,6 +777,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
   src/gamecode/rabbids/entity/actor_detector_perception.cpp
   src/gamecode/rabbids/managers/interest_manager.cpp
+  src/gamecode/rabbids/managers/items_drop_manager.cpp
   src/gamecode/rabbids/managers/score_manager.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
   src/gamecode/rabbids/inventory/inventory.cpp
@@ -850,7 +862,8 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/behaviours/bunny/behaviour_path_move.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_chase.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_move_and_play.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_generic_action.cpp src/gamecode/rabbids/entity/actor_detector_perception.cpp
-                            src/gamecode/rabbids/managers/interest_manager.cpp src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
+                            src/gamecode/rabbids/managers/interest_manager.cpp src/gamecode/rabbids/managers/items_drop_manager.cpp
+                            src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_prepare_attack.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_punch.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_grab.cpp src/gamecode/rabbids/behaviours/behaviour_paired_action.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_paired_bunny.cpp src/gamecode/rabbids/behaviours/player/behaviour_paired_player.cpp
@@ -883,7 +896,7 @@ target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/host/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
 target_include_directories(zd_player PRIVATE src/gamecode)  # read a continue slot's saved WOG before loading worlds
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
@@ -911,6 +924,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/projector_material.mm
   src/host/render/metal/particles.mm
   src/host/render/metal/trails.mm
+  src/host/render/metal/gpu_sprites.mm
   src/host/render/metal/texture_projection.mm
   src/host/render/metal/effects.mm
   src/host/render/metal/ambient_occlusion.mm

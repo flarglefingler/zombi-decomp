@@ -11,6 +11,7 @@
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/curves.h"
+#include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/gpe/interactive_callback.h"
 #include "rabbids/managers/interest_manager.h"
@@ -182,6 +183,11 @@ void BunnyActor::zd_Start() {
         exploded_ = false;
         explosiveZoneMake();
     }
+    // The items' drop (the AI manager's +0xA0, 0x102C9F40): a zombie not a previous survivor's
+    // with m_ItemPolicy 0 (no items from its spawner), or any with 2 (its spawner's and the drop's),
+    // registers (docs/gameplay/loot.md 6.1)
+    if ((!playerZombie_ && itemPolicy_ == 0) || itemPolicy_ == 2)
+        if (ItemsDropManager* m = ItemsDropManager::instance()) m->zombieRegister(object);
     // The virucide: rolled with no policy (+0xEE4 0, 0x10097840), else not to be rolled (+0xEE0)
     if (virucidePolicy_ == 0) {
         virucideRoll();

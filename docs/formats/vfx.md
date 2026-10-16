@@ -12,7 +12,7 @@ Particles are simulated on the CPU, once per frame per emitter, into a pool of 0
 
 Parsers: `engine/src/engine/graphics/vfx/par.cpp` and `pam.cpp`. Every shipped file reads exactly to its end: 763 `.par` (2,147 elements) and 1,142 `.pam` (`zd_dump --check-vfx`).
 
-Roles 18 and 22 on VFX objects aren't components: they're the editor links `mh_Prefab_Grp` / `mh_Prefab_OriginalObj`. Role 4 is a prefab group ([world.md](world.md)); role 69 an `.ai` gamecode instance; role 86 a `.ssg` surface splash generator (`K3D_material_GPUSprite`, rain splashes; not done). Weapon trails (`.trl`) belong to animations.
+Roles 18 and 22 on VFX objects aren't components: they're the editor links `mh_Prefab_Grp` / `mh_Prefab_OriginalObj`. Role 4 is a prefab group ([world.md](world.md)); role 69 an `.ai` gamecode instance; role 86 a `.ssg` shape sprite generator (the rain's surface splashes: [gpu_sprite.md](gpu_sprite.md)). Weapon trails (`.trl`) belong to animations.
 
 ## Which systems start on their own
 

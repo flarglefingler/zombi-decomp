@@ -12,8 +12,9 @@
 // figure, the perk's when the perk is on the weapon (or forced, m_DEBUG_ForceUpgrade). Read off a
 // weapon's reflected values here: the template's weapon instance the original makes (0x10169600)
 // isn't (docs/deviations.md T71 (3)), and its init's copies (0x1004D570: the attack's +0x38 / +0x3C
-// from m_ShootAnimTimer_BeforeSkip / m_Damage_Normal) and the player's perks (0x10059B80 →
-// 0x100543C0, [I] not mirrored) leave those values. docs/gameplay/inventory.md 9.4.
+// from m_ShootAnimTimer_BeforeSkip / m_Damage_Normal) leave those values; the player's perks
+// (0x10059B80 -> 0x100543C0) the inventory sets over them (Inventory::templateWeaponStats).
+// docs/gameplay/inventory.md 9.4.
 namespace rabbids {
 
 struct zd_WeaponStats {

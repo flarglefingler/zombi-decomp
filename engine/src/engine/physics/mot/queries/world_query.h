@@ -57,7 +57,7 @@ struct QueryHit {
 
 struct QueryResult {
     bool hit = false;            // the status' bit 1 (the result's vt+0x10)
-    std::vector<QueryHit> hits;  // nearest first, at most the cast's maxHits
+    std::vector<QueryHit> hits;  // casts nearest first; overlaps discovery order; at most maxHits
 };
 
 // A ray against the world's bodies: from `origin` along the unit `dir` over `length`, at most
@@ -80,6 +80,11 @@ QueryResult castCapsuleWorld(const World& world, const CapsuleDescriptor& capsul
                              const QueryFilter& filter);
 QueryResult castCapsuleBodies(const std::vector<Body*>& candidates, const CapsuleDescriptor& capsule, u32 maxHits,
                               const QueryFilter& filter);
+
+// Stationary sphere overlap (0x881160 / 0x880EA0): one record per intersecting
+// shape in discovery order, no contact points (query flags 0).
+QueryResult overlapSphereWorld(const World& world, Vec3 centre, f32 radius, u32 maxHits,
+                               const QueryFilter& filter);
 
 // The hits a query keeps (the context's arrays: the hits' slots and their order by distance)
 class QueryHits {

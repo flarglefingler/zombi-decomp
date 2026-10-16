@@ -42,18 +42,6 @@ void event(const char* name, std::initializer_list<std::string> args) {
 bool isWeapon(i32 type) { return (0 <= type && type < 0x56) || type == 0x12E || type == 0x12F; }  // 0x100E0630
 bool medicine(i32 t) { return (0xC9 <= t && t <= 0xD0) || (0xD3 <= t && t <= 0xD5); }      // 0x101F8960
 
-// 0x101F8530: the quest items, which go to the quest items' application (none in a slot)
-bool questItem(i32 t) {
-    switch (t) {
-        case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
-        case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:
-        case 0x206: case 0x208: case 0x209: case 0x20A: case 0x20B: case 0x20C: case 0x20D: case 0x20E:
-        case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213: case 0x214: case 0x215: case 0x216:
-        case 0x217: case 0x218: return true;
-        default: return false;
-    }
-}
-
 // The controller's vt+0xA8 (0x10005740): the quick slot's blink, 0.35 s ([0x10319684])
 constexpr f32 kBlink = 0.35f;
 
