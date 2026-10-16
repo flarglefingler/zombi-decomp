@@ -212,6 +212,10 @@ public:
     virtual bool zd_IsRepulsiveZone() const = 0;
     // vt+0x14C (0x725B60): the move mode: 0 limp, 1 keyframed, 2 powered, 3 static
     virtual u32 zd_MoveModeGet() const = 0;
+    // vt+0x130 (0x7257B0): the floating zone (water) the body is in (+0x98), null for none: the
+    // projectiles' water test (0x10044CC0, the flare's and molotov's, 0x100498B0). docs/formats/
+    // motion.md 4.8
+    virtual zd_Body* zd_FloatingZoneGet() const = 0;
 
 protected:
     ~zd_Body() = default;

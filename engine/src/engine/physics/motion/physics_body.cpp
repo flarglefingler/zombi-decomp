@@ -122,7 +122,12 @@ void PhysicsBody::setAutomaticCenterOfMass() {
 }
 
 void PhysicsBody::setLinearDamping(f32 d) {
-    // 0x729520 (out of a floating zone) -> 0x729580: +0x18, +0x1C, +0x20, the library's (0x8800D0)
+    // 0x729520: in a floating zone only kept (+0x9C); else 0x729580: +0x18, +0x1C, +0x20, the
+    // library's (0x8800D0). (The .mtn body's read-back, 0x72A400, isn't mirrored: T51 (5))
+    if (floatingZone) {
+        savedLinearDamping = d;
+        return;
+    }
     linearDamping_[0] = linearDamping_[1] = linearDamping_[2] = d;
     if (mot::RigidBody* r = rigid()) {
         const f32 l = dampingToLibrary(d);
@@ -130,8 +135,24 @@ void PhysicsBody::setLinearDamping(f32 d) {
     }
 }
 
+void PhysicsBody::setLinearDampingAxes(f32 x, f32 y, f32 z) {
+    // 0x79C640: +0x18, +0x1C, +0x20, the library's per axis (0x8800C0 -> 0x87FA20) unless static
+    linearDamping_[0] = x;
+    linearDamping_[1] = y;
+    linearDamping_[2] = z;
+    if (mot::RigidBody* r = rigid()) {
+        r->linearDamping[0] = dampingToLibrary(x);
+        r->linearDamping[1] = dampingToLibrary(y);
+        r->linearDamping[2] = dampingToLibrary(z);
+    }
+}
+
 void PhysicsBody::setAngularDamping(f32 d) {
-    // 0x728EC0 (out of a floating zone): +0x24, the library's (0x87FFD0)
+    // 0x728EC0: in a floating zone only kept (+0xA0); else +0x24, the library's (0x87FFD0)
+    if (floatingZone) {
+        savedAngularDamping = d;
+        return;
+    }
     angularDamping_ = d;
     if (mot::RigidBody* r = rigid()) r->angularDamping = dampingToLibrary(d);
 }
@@ -265,13 +286,31 @@ void PhysicsBody::setCanSleep(bool on) {
 bool PhysicsBody::canSleep() const { return library_->canSleep(); }
 
 void PhysicsBody::setSleepingLinearVelocity(f32 v) {
-    if (mot::RigidBody* r = rigid()) r->sleepThresholds[0] = v;  // 0x8801B0 -> 0x87F7F0
+    // 0x729B50: in a floating zone only kept (+0xA4)
+    if (floatingZone)
+        savedSleeping[0] = v;
+    else if (mot::RigidBody* r = rigid())
+        r->sleepThresholds[0] = v;  // 0x8801B0 -> 0x87F7F0
 }
 void PhysicsBody::setSleepingAngularVelocity(f32 v) {
-    if (mot::RigidBody* r = rigid()) r->sleepThresholds[1] = v;  // 0x880190 -> 0x87F6E0
+    // 0x729AD0: in a floating zone only kept (+0xA8)
+    if (floatingZone)
+        savedSleeping[1] = v;
+    else if (mot::RigidBody* r = rigid())
+        r->sleepThresholds[1] = v;  // 0x880190 -> 0x87F6E0
 }
 void PhysicsBody::setSleepingStillDuration(f32 t) {
-    if (mot::RigidBody* r = rigid()) r->sleepThresholds[2] = t;  // 0x8801D0 -> 0x87F910
+    // 0x729BD0: in a floating zone only kept (+0xAC)
+    if (floatingZone)
+        savedSleeping[2] = t;
+    else if (mot::RigidBody* r = rigid())
+        r->sleepThresholds[2] = t;  // 0x8801D0 -> 0x87F910
+}
+
+f32 PhysicsBody::sleepingThreshold(u32 i) const {
+    // 0x87FD90 / 0x87FD50 / 0x87FDC0: the library's (−1 without its own); 0 for a static body
+    const auto* r = dynamic_cast<const mot::RigidBody*>(library_.get());
+    return r ? r->sleepThresholds[i] : 0.0f;
 }
 
 bool PhysicsBody::asleep() const { return !isStatic() && library_->proxy.state == 2; }
@@ -293,7 +332,7 @@ core::Vec3 PhysicsBody::shotImpulse(core::Vec3 j) const {
     j = {j.x * k, j.y * k, j.z * k};
     const f32 s = shootSensibility;  // +0x88
     j = {j.x * s, j.y * s, j.z * s};
-    const f32 f = 1.0f;  // [I] +0x98: no floating zone (its +0x118)
+    const f32 f = floatingZone ? floatingZone->floating.shotFactor : 1.0f;  // +0x98's +0x118
     return {j.x * f, j.y * f, j.z * f};
 }
 
@@ -351,10 +390,14 @@ void PhysicsBody::setApplied(bool on) {
 }
 
 void PhysicsBody::updateActive() {
-    // 0x729D10: active with flags 2, 1 and 0x800. [I] An inactive body's contact records, its
-    // overlaps' ignore (0x726010) and its floating zone (0x79C010) aren't released: none exist yet;
-    // nor are its overlaps' exits marked (0x799F00, docs/deviations.md T60 (3))
+    // 0x729D10: active with flags 2, 1 and 0x800. An inactive one first has its overlaps' exits
+    // marked (0x799F00) and, a floating zone, its bodies let go (0x79C010). [I] Its overlaps'
+    // ignore (0x726010) isn't released: none exist yet (docs/deviations.md T51 (9))
     const bool active = (flags & 2) && enabled() && (flags & 0x800);
+    if (!active) {
+        markOverlapsExited();
+        if (isFloatingZone()) releaseFloatingZone();
+    }
     library_->setEnabled(active);  // 0x878BF0
     if (!active)
         if (mot::RigidBody* r = rigid()) r->linearVelocity = r->angularVelocity = {};
@@ -436,7 +479,10 @@ void PhysicsBody::updateLists(bool removing) {
         PhysicsWorld::listAdd(world.floating, this);  // 0x724220
     else
         PhysicsWorld::listRemove(world.floating, this);
-    PhysicsWorld::listRemove(world.buoyancy, this);  // 0x7285D0: in no floating zone (+0x98 null)
+    if (in && floatingZone)
+        PhysicsWorld::listAdd(world.buoyancy, this);  // 0x724110: in a floating zone (+0x98)
+    else
+        PhysicsWorld::listRemove(world.buoyancy, this);  // 0x7285D0
 }
 
 void PhysicsBody::setGroup(u32 group, bool fromTable) {

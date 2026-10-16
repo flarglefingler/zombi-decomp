@@ -66,6 +66,9 @@ public:
 
     size_t bodyCount() const { return bodies_.size(); }   // vt+0x24 (0x72DC90)
     PhysicsBody& body(size_t i) { return *bodies_[i]; }    // vt+0x28 (0x72DCB0)
+    // vt+0x3C (0x72DBB0): the box around its bodies enabled in the library (the first one's,
+    // widened by each other's, 0x72E010); `minMax` untouched when none is
+    void enabledBox(core::Vec3 minMax[2]) const;
 
     // The post-frame's passes over the entity: contact analysis (0x72F470) and its sounds (0x72FCF0)
     void analyzeContacts(f32 dt) { analysis.analyze(*this, dt); }

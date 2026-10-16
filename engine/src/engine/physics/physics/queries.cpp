@@ -197,6 +197,7 @@ struct Queries::Body final : zd_Body {
     bool zd_IsEnabled() const override { return true; }
     bool zd_IsRepulsiveZone() const override { return false; }
     u32 zd_MoveModeGet() const override { return 1; }
+    zd_Body* zd_FloatingZoneGet() const override { return nullptr; }
     const motion::Modifier* modifier = nullptr;
     size_t index = 0;
 };
