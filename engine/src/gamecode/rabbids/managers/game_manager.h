@@ -83,6 +83,9 @@ public:
     // categories; the versus level (m_XP_VersusWeaponLevel) with the game flags' bit 6 ([I] the game
     // flags are 0: docs/deviations.md T18)
     u32 weaponLevel(u32 category, i32 xp) const;
+    // 0x10289D20: the category's m_XP_WeaponsPerLevel curve's last x (MTH_FloatCurveMaxXGet), truncated
+    // then rounded half away from zero, at least 0; 0 past the categories
+    i32 weaponMaxXp(u32 category) const;
     // 0x10289D90: the category's modifiers at a level (m_XP_WeaponsModifierPerLevel[category]
     // .m_ModifiersByLevel[level]), null past the categories
     const zd_WeaponModifiers* weaponModifiers(u32 category, i32 level) const;

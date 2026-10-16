@@ -478,6 +478,19 @@ void SaveManager::snapshot() {
                                           "state", "rabbids_save::PlayerState");
                 setU32(state, "kills", slot->kills);
                 setF32(state, "playTime", f32(slot->playTime));
+                // 0x1019AA90 (into +0xBB0): the six handling categories' kills as the state's xp
+                // (rabbids_save::PlayerXP +0xB0: weaponsXP, packed u32s, 0x101C36F0)
+                Node& weaponsXp = field(objectField(state, "xp", "rabbids_save::PlayerXP"), "weaponsXP", 6, 0x14);
+                weaponsXp.flags |= 0x10;
+                weaponsXp.arrayHeader[8] = 1;
+                weaponsXp.children.clear();
+                weaponsXp.elementSize = 4;
+                weaponsXp.elements.clear();
+                weaponsXp.value.clear();
+                for (size_t i = 0; i < slot->weaponXp.size(); i++) {
+                    weaponsXp.elements.push_back(i * 4);
+                    for (u32 b = 0; b < 4; b++) weaponsXp.value.push_back(u8(u32(slot->weaponXp[i]) >> (8 * b)));
+                }
                 setU32(objectField(state, "score", "rabbids_save::PlayerScore"), "currentScore", slot->score);
                 // 0x1019A5C0 (into +0xC08): the items seen and the weapons' perks as the player's
                 // weaponProgression (rabbids_save::WeaponProgression +0x108: weapons, each a
@@ -579,6 +592,11 @@ void SaveManager::playerApply() {
                 }
                 slot->weaponProgressionRestore(states);
                 slot->kills = state.u32Field("kills").value_or(0);
+                // 0x1019AA30 (+0xBB0): the six categories' kills 0, then the saved ones (six at most)
+                slot->weaponXp.fill(0);
+                const reflx::View xp = state.structField("xp");
+                for (size_t i = 0, n = xp.arraySize("weaponsXP"); i < n && i < 6; i++)
+                    slot->weaponXp[i] = i32(xp.keyElement("weaponsXP", i).value_or(0));
                 // +0x454: the profile's stats.deaths (+0xBC4)
                 slot->deaths = viewOf(profile_).structField("player").structField("stats").u32Field("deaths").value_or(0);
                 slot->playTime = state.f32Field("playTime").value_or(0);

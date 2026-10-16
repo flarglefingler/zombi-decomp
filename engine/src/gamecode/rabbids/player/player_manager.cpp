@@ -756,4 +756,22 @@ u32 zd_Player::weaponLevel(u32 category) const {
     return g ? g->weaponLevel(category, weaponXp[category]) : 0;
 }
 
+i32 zd_Player::weaponProgress(u32 category) const {
+    // 0x1019AC20
+    if (5 < category) return -1;
+    const GameManager* g = GameManager::instance();
+    if (!g) return 0;
+    i32 n = 0;
+    i32 xp = weaponXp[category];
+    const u32 level = g->weaponLevel(category, xp);  // 0x10289C40
+    if (level != 4) {
+        do {
+            n++;
+            xp++;
+            if (u32(g->weaponMaxXp(category)) <= u32(xp)) return 0;  // 0x10289D20
+        } while (level == g->weaponLevel(category, xp));
+    }
+    return n;
+}
+
 }  // namespace rabbids

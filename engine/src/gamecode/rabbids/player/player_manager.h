@@ -70,13 +70,16 @@ class PlayerManager;
 // manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player); its weapon handling
 // experience +0x00..+0x14 (docs/gameplay/firearms.md 7.1).
 struct zd_Player {
-    // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from the
-    // kills' paf 0x80000; the save's, 0x1019AA30). [I] Neither is mirrored (no save; the kills'
-    // paf: docs/deviations.md T37 (4)): 0, handling level 0, a new game's
+    // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from a kill's
+    // credit, [I] not mirrored: docs/deviations.md T37 (5)); the save's player state's xp
+    // (rabbids_save::PlayerXP's weaponsXP: written by 0x1019AA90, read by 0x1019AA30)
     std::array<i32, 6> weaponXp{};
     // 0x1019ABE0: the handling level in a category (the game manager's 0x10289C40 with this one's
     // experience), 0 past the categories or without the managers
     u32 weaponLevel(u32 category) const;
+    // 0x1019AC20: the kills to the category's next level (one more each until the level changes,
+    // 0 when the curve's last x is reached first), 0 at the last level (4), −1 past the categories
+    i32 weaponProgress(u32 category) const;
     i32 state = 0;                              // +0x18
     // +0x1C: its slot in the players list (0x102D92C0's index), which its views name (0x102DFF90)
     i32 index = 0;

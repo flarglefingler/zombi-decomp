@@ -54,6 +54,14 @@ u32 GameManager::weaponLevel(u32 category, i32 xp) const {
     return 4 < level ? 4 : level;
 }
 
+i32 GameManager::weaponMaxXp(u32 category) const {
+    // 0x10289D20
+    if (5 < category) return 0;
+    const f32 f = f32(i32(g_AIFunctionTable->MTH_FloatCurveMaxXGet(xpWeaponsPerLevel_[category])));
+    if (0.0f < f) return 0 < i32(f + 0.5f) ? i32(f + 0.5f) : 0;
+    return 0 < i32(f - 0.5f) ? i32(f - 0.5f) : 0;
+}
+
 const zd_WeaponModifiers* GameManager::weaponModifiers(u32 category, i32 level) const {
     // 0x10289D90: +0x13C + category × 0x74 + level × 0x14 (the DLL doesn't check the level; its
     // callers pass 0x10289C40's, 0..4)
