@@ -159,6 +159,7 @@ add_library(zd_engine STATIC
   src/engine/physics/motion/physics_body.cpp
   src/engine/physics/motion/zone_repulsive.cpp
   src/engine/physics/motion/zone_door.cpp
+  src/engine/physics/motion/sound_play.cpp
   src/engine/physics/motion/physics_shape.cpp
   src/engine/physics/motion/mtn/effector.cpp
   src/engine/physics/motion/contact_report.cpp
