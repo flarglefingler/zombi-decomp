@@ -506,6 +506,9 @@ public:
     void zd_TestActivatorDone(i32 map, u32 eventKey) override {
         if (Universe* universe = Universe::instance()) universe->saves().zd_TestActivatorDone(map, eventKey);
     }
+    void zd_TestMissionPlayerTake() override {
+        if (MissionManager* mm = MissionManager::instance()) mm->zd_TestPlayerTake();
+    }
     bool zd_BedUse(u32 objectKey) override {
         zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;
         InteractiveBed* bed = object ? instanceOf<InteractiveBed>(object) : nullptr;

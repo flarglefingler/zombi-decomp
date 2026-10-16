@@ -628,13 +628,16 @@ zombie both there), `mine_place_return`; the B-frames of `dialogs_rebirth_film`,
 `zombie_explosive_corpse` (334), `zombie_type_explosive_corpse`.
 
 **The opening** (`dialogs_safehouse`, `dialogs_subtitles`): `SEQ_Walkthrough_Mission_01`'s first
-sequence executes 0.5 s after its object starts (B36), whatever the flow's state; its
+sequence executes 0.5 s after the reinit (B36), whatever the flow's state; its
 `Exec_ValidateMissionObjective(19, 1)` needs the mission manager's `+0xB4`, which the manager's
-update takes (`0x102E8B50`: the DRC manager's application 21) only once the flow is in play. On
-main the flow reaches play at B36 too, earlier in the frame, and the objective is validated; with
-the tanks it reaches play at B37 and the validation fails, so `LD_Seq_COmmon`'s sequence 18
-('GENERATOR AT M00', `Test_MissionObjectiveIsValidated(19, 1)`) never activates the generator's AI
-modifier. The tanks' spawn is the DLL's; the race is the host's boot scheduling (T130: our first
-updates and reinit before play differ from the exe's, and the walkthrough's clock runs from B6),
-which leaves main with no frame of margin. It needs that check before this branch's Safe House
-behaviour is relied on; the live window's asynchronous load wasn't checked.
+update takes (`0x102E8B50`: the DRC manager's application 21) only once the flow is in play, and
+keeps. With the tanks the set-up ends a frame later (play at B37), and a direct start's fresh
+manager refused the validation, so `LD_Seq_COmmon`'s sequence 18 ('GENERATOR AT M00',
+`Test_MissionObjectiveIsValidated(19, 1)`) never activated the generator's AI modifier. The DLL
+orders nothing between the two (the exe's set-up runs the sequencers as ours does, its frames at the
+wall clock's time): the game comes to the Safe House with `+0xB4` from M00's play, and the
+validation holds however long the set-up takes (`front_opening_generator`'s New Game; the live
+window's asynchronous load through the airlock validates 8 and 22 frames into the set-up, before
+play). The direct starts now begin with `+0xB4` as such an arrival holds it
+([deviations.md](../deviations.md) T205): the walkthrough validates at B36 again, as on main, and
+`LD_Seq_COmmon` 18 follows.

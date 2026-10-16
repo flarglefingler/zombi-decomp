@@ -165,6 +165,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
     }
     // The menu reads the slot before the level's object init. Its records must be present when
     // saved doors, sequencers, spawners and pickups initialise below.
+    const bool continued = pendingContinue_.has_value();
     if (pendingContinue_) {
         continueOk_ = tools_->zd_SaveContinue(*pendingContinue_);
         pendingContinue_.reset();
@@ -178,6 +179,12 @@ void PlayerSession::startSession(const core::Mat4* start) {
     // flow's loading names the session's voice kit: kitBanksLoad), whose AI (rabbids::SoundBankObject)
     // gives the characters manager the object whose sound kits the puppet gets (0x102BDD50, 0x102BC930)
     kitLoad();
+    // The mission manager's +0xB4 (docs/engine.md, Direct starts): its update takes it at the
+    // session's first play frame (0x102E8B50) and only its constructor clears it, so the game reaches
+    // every level but the session's first with it. A New Game's first level (M00_Nightmare,
+    // 0x101AFEE0) and a continue's arrive with the manager fresh; any other direct start stands in for
+    // an arrival after a level's play
+    if (!continued && state_ != library.keyByName("M00_Nightmare.wog")) tools_->zd_TestMissionPlayerTake();
     // zd_player --start, zd_viewer --play-start: the test switch, before the session's frames
     tools_->zd_PlayerStartSet(start);
 }

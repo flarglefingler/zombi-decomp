@@ -625,6 +625,11 @@ public:
     virtual void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) = 0;
     // ... and an ActivatorEvent with m_Save marked done (rabbids_save::ActivatorEvent)
     virtual void zd_TestActivatorDone(i32 map, u32 eventKey) = 0;
+    // ... and the mission manager's +0xB4 (the pad's player data, which Exec_ValidateMissionObjective
+    // needs, 0x10023F50) taken, as the session's first play frame leaves it (0x102E8B50; only the
+    // constructor, 0x102E5970, clears it): a direct start standing in for an arrival after a level's
+    // play. After the kit's load
+    virtual void zd_TestMissionPlayerTake() = 0;
     virtual bool zd_BedUse(u32 objectKey) = 0;
     // Focused death check: hand the spawned previous survivor's loot to the inventory, as the
     // corpse callback does (John Doe immediately; a real survivor after the GamePad loot UI).

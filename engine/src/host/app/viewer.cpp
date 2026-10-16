@@ -843,6 +843,7 @@ int main(int argc, char** argv) {
     bool frontEndPlaySounds = false;    // --front-end-play-sounds: the sounds the gamecode starts
     bool frontEndPlayFire = false;      // --front-end-play-fire: the FIRe events the gamecode sends
     bool frontEndPlayWallDt = false;    // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
+    bool frontEndPlayFlow = false;      // --front-end-play-flow: the sequences and the missions (zd_player's --seq, --missions)
     // --front-end-play-until <text>: after the script, its last step's input again until a line the run
     // prints (a state, a level, the videos) contains the text, at most --front-end-play-until-frames
     // more: a check of the worker's loads waits for them, not for a frame count the wall clock decides
@@ -923,6 +924,7 @@ int main(int argc, char** argv) {
         else if (a == "--front-end-play-sounds") frontEndPlaySounds = true;
         else if (a == "--front-end-play-fire") frontEndPlayFire = true;
         else if (a == "--front-end-play-wall-dt") frontEndPlayWallDt = true;
+        else if (a == "--front-end-play-flow") frontEndPlayFlow = true;
         else if (a == "--front-end-play-until") frontEndPlayUntil = value();
         else if (a == "--front-end-play-until-frames") frontEndPlayUntilFrames = u32(std::max(0, std::atoi(value().c_str())));
         else if (a == "--front-end-pointer") {
@@ -1789,6 +1791,26 @@ int main(int argc, char** argv) {
                 say(core::format("front-end-play frame %u level %s", frame, library.nameOf(level).c_str()));
                 previousLevel = level;
             }
+            // The sequences as they complete and the missions' changes (zd_player's --seq and --missions)
+            if (frontEndPlayFlow)
+                for (const zd_FlowEvent& e : playState.player->flowEvents()) {
+                    if (e.kind == zd_FlowEvent::kSequence) {
+                        const std::string name =
+                            e.object ? library.nameOf(obj::GameObject::from(e.object)->key()) : std::string("-");
+                        if (e.a < 0)
+                            say(core::format("front-end-play frame %u seq %s all complete", frame, name.c_str()));
+                        else
+                            say(core::format("front-end-play frame %u seq %s %d complete", frame, name.c_str(), e.a));
+                    } else if (e.kind == zd_FlowEvent::kMission) {
+                        static const char* const kWhat[] = {"?", "activated", "validated", "validated in silence", "reset",
+                                                            "completed"};
+                        const char* what = kWhat[e.c >= 1 && e.c <= 5 ? e.c : 0];
+                        if (e.b == 0)
+                            say(core::format("front-end-play frame %u mission %d %s", frame, e.a, what));
+                        else
+                            say(core::format("front-end-play frame %u mission %d objective %d %s", frame, e.a, e.b, what));
+                    }
+                }
             if (frontEndPlayShots && frame % frontEndPlayShots == 0) {
                 const render::Camera& c = viewer.camera();
                 std::printf("front-end-play frame %u camera %.3f %.3f %.3f look %.3f %.3f %.3f\n", frame, c.position.x,
