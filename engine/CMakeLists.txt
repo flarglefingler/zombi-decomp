@@ -867,6 +867,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/minimap/nav_geometry_ghost.cpp
   src/gamecode/rabbids/gpe/minimap/minimap_sector.cpp
   src/gamecode/rabbids/gpe/minimap/minimap_danger.cpp
+  src/gamecode/rabbids/gpe/c4_wall.cpp
   src/gamecode/rabbids/gpe/minimap/minimap_area_text.cpp
   src/gamecode/rabbids/gpe/minimap/sonar_actor.cpp
   src/gamecode/rabbids/gpe/minimap/sonar_actor_mdl.cpp
