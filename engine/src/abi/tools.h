@@ -226,6 +226,19 @@ struct zd_LootState {
     bool noMoreDialog = false; // +0x5A0
 };
 
+// A pickup (rabbids::PickableObject, docs/gameplay/inventory.md 7), for zd_player --pickups: its
+// object (a copy for a dropped item), inventory type, count and maximum, picked, whether its AI
+// modifier applies.
+struct zd_PickupState {
+    zd_OBJ* object = nullptr;
+    i32 type = -1;         // m_Pickable_InventoryType
+    i32 count = 0;         // +0x434
+    i32 countMax = 0;      // +0x438
+    bool picked = false;   // +0x641
+    bool applied = false;  // its AI modifier applies
+    bool copy = false;     // OBJ_IsDuplicated
+};
+
 // A door's commode (a rabbids::DoorBlocker of type 5, docs/gpe/commodes.md), for zd_player
 // --commodes.
 struct zd_CommodeState {
@@ -551,6 +564,9 @@ public:
     // many. With `looting`, the inventory application's looting (+0x9C4) and its loot entries' count
     // (+0x130) and first eight {type, count, countMax} (+0x490's)
     virtual i32 zd_LootsGet(zd_LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) = 0;
+    // The pickups (the level's and the copies, the inventory's item instances among them), at most
+    // `max` into `out`; how many.
+    virtual i32 zd_PickupsGet(zd_PickupState* out, i32 max) = 0;
     // The second of the local time the gamecode reads (the characters manager's reset reseeds its
     // random generator with it, rabbids/local_time.h): fixed so a run is reproducible, or -1 for the
     // clock's. Before the kit's managers are loaded.

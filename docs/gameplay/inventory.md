@@ -215,7 +215,8 @@ holster first:   (1) the holsters' stacks of the type with room (0x101F4210: non
                      among nbSlot (0x101F6140) — a weapon even with 0 rounds
 backpack first: (1) the holsters' stacks; naked: (2) a new holster; else (3) the slots' stacks, (4) a new slot, then a new holster
 the rest (count not placed): the item's instance made (0x10249EC0) when anything was placed or the count wasn't; left over:
-    the matrix turned 30° about Z and the actor's vt+0x12C → 0x100DEC20(type, left, countMax, matrix): dropped at the feet
+    the matrix's axes turned 30° about the world's Z and the actor's vt+0x12C → 0x100DEC20(type, left, countMax, matrix):
+    its pickup there (7.3)
 returns what was placed
 ```
 
@@ -279,6 +280,52 @@ So in the campaign a full inventory never reaches the use: the prompt turns into
 **The highlight** [V data]: a pickup's materials append the weapons' library `VFX_Weapons_Generic_Shaders.mat` (`06D1009A`) to their material animation instance (its layers: 14 / 15 the blood, 1 / 2 the rain, then **51 `_Pickable`**, **52 `_Highlighted`**, 53 `_ScanVisibility`, all inactive). Group 51 (`0x33`), on from the start until the pickup goes, is the idle shimmer: a SplashRabbids additive layer (blend 3, alpha 0.35, self-illumination 0.2) of `VFX_Gradient_Vrt_05_DA` scaled 0.3 and scrolling up 0.5 a second (and turning 0.7 rad/s) through `VFX_Distortion_TVGlitch_01_4x4_D`, refracting the scene behind by 0.03. Group 52 (`0x34`), on while the callback is offered (the prompt shown, or a user with the HUD's active text empty), is the grab highlight: `VFX_TEST_WhiteSquare_D`, additive white at alpha 0.1, self-illumination 1: the box turns pale. Group 53 (the scanner's) is never looked up (`0x10169690` keeps 0x33's and 0x34's only).
 
 **In the engine** (deviations.md T73): a level object's visuals are the scene's static draws, which have no material animation instance; a level visual with an instance registered draws through the run-time items instead (the instance's active layers, `k3d::VisualModifier::zd_DrawnAsItem`), its scene draw hidden, and a destroyed level object's scene draws stay hidden (`wor::Objects::placements`). Renders `inventory_pickup_highlight` (the desk box offered: pale) and `inventory_pickup_gone` (the same view after E: gone).
+
+### 7.3 A dropped item [V]
+
+R in the backpack (`0x101FA990`, the selected slot) and a drop on the trash (`0x101FD700`: from a slot, or
+from the loot while looting) call the playable actor's `0x100DEA90(type, count, −1)` with the slot's (or the
+dragged item's) type and count; a gun's count is its clip's rounds. It puts the item on the ground as its
+pickup (`rabbids/player/playable_actor/playable_actor_drop.cpp`):
+
+```
+0x100DEA90(type, count, countMax)
+  along = (0, 0, −1); from = the actor's position
+  with its puppet's DYN (+0xBC's +0x1F8): from = its first shape's world centre (DYN_ZDMGlobalPosGet, ABI 441);
+    along = the puppet's sight turned π/4 about the actor's X axis, then r·2π about its banking (r the random
+    table's next value, 0x10301500 both), × 2
+  0x100DECD0(from, along, type, count, countMax)
+0x100DECD0
+  the type's template pickup (the inventory's 0x1024A530; none, or not a PickableObject: nothing)
+  a ray from `from` along `along` (the physics' new ray and parameters, the puppet's vt+0x94(0) object's bodies
+    ignored, the mask's bits 0x2000, 0x4000 and 0x40000 off, world 0, one hit): at the hit, 1 cm back along the
+    throw, with its normal; else at the throw's end, the normal (0, 0, 1)
+  the copy (OBJ_DuplicatePosSet) there; 0x100DEFC0(type, normal, the copy)
+  its PickableObject: +0x434 the count, +0x438 countMax when not negative (−1: the template's); vt+0xF0
+    (0x102F6510: its sound kit's item 2, "Depose": Wea_ShotGun_Depose.set for the shotgun)
+  applied and rendered (OBJ_ControlApplySet, OBJ_ControlRenderSet)
+0x100DEFC0: a weapon (1..0x16) only: the crossbow (4) with its X axis the puppet's sight and its banking the
+  normal; another with its X axis ± the normal (−1 when the random table's next value is below 0.5) and its banking
+  the sight; then 3 cm along the normal
+```
+
+An add's leftover (6.3: what the slots couldn't take) goes down the same way without the throw
+(`0x100DEC20(type, left, countMax, matrix)`): the template copied (`OBJ_Duplicate`), the matrix set (vt+`0x40`),
+the count, the maximum, the drop sound, applied and rendered. The matrix is the pickup's (a give's: the identity),
+its three axes turned 30° about the world's Z (`0x101F77A0`: the double `0.5235987901687622`'s cosine and sine as
+floats).
+
+The copy is a pickup like any other (7.2): the use gives its count back (a gun with the rounds it had). A copy is
+never saved (its reset clears `m_Save`), and the save has no record of dropped items: a dropped consumable is gone
+once the area is left (its world's objects are unloaded) or the game continued. A gun isn't lost for good: the
+resources manager puts every weapon the player has seen and no longer holds back into a hub's container of its
+map (the resources manager, `docs/gameplay/loot.md` 8). `zd_player --pickups NAME` prints the pickups. Checks:
+`inventory_drop_ammo` (R on the Browning's 15 rounds: `PFB_Pick_Ammo_Handgun.obj (copy)` at the feet,
+15/20), `inventory_drop_gun` (the 870 with 1 round: `PFB_Pick_Weapon_Shotgun.obj (copy)` 3 cm higher, its X
+axis the floor's normal, `Wea_ShotGun_Depose.set`), `inventory_drop_area` (the rounds dropped in the subway, then
+its exit: the copy is gone with the area's change), `inventory_drop_leftover` (slots full, a stack of 18
+handgun rounds: 5 more give 2 and leave a copy of 3 at the give's identity, its X axis (0.866, 0.5, 0)). [I] The templates' instances aren't made (T71 (3)): the
+template's PickableObject test reads its reflection.
 
 ## 8. The loot popup [V]
 

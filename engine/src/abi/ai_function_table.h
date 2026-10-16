@@ -90,7 +90,7 @@ struct AIFunctionTable {
     void* zd_unused_437_438[2];
     i64 (*DYN_ZDMFlagsGet)(zd_MDF* dyn, i64 zdm);  // 439, exe 0x7B5AE0: a shape's flags (byte 1 of its record), -1 past the last
     void (*DYN_ZDMFlagsSet)(zd_MDF* dyn, i64 zdm, i64 set, i64 clear);  // 440, exe 0x7B5D00: a shape's flags |= set, &= ~clear
-    void* zd_unused_441_441[1];
+    void (*DYN_ZDMGlobalPosGet)(zd_MDF* dyn, i64 zdm, core::Vec3* position);  // 441, exe 0x7B5F10: a shape's centre in the world (its object's rotation, then its position); out untouched past the last
     void (*DYN_ZDMLocalPosGet)(zd_MDF* dyn, i64 zdm, core::Vec3* center);  // 442, exe 0x7B60B0: a shape's centre, object space; out untouched past the last
     void (*DYN_ZDMLocalPosSet)(zd_MDF* dyn, i64 zdm, const core::Vec3* center);  // 443, exe 0x7B6280: a shape's centre, object space
     f32 (*DYN_ZDMSizeGet)(zd_MDF* dyn, i64 zdm);  // 444, exe 0x7B6430: a shape's size: a sphere's radius, a box's largest extent, an ellipsoid's largest radius; -1 past the last
@@ -473,6 +473,7 @@ static_assert(offsetof(AIFunctionTable, DYN_UnColRemove) == 434 * sizeof(void*))
 static_assert(offsetof(AIFunctionTable, DYN_WallCosAngleSet) == 436 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMFlagsGet) == 439 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMFlagsSet) == 440 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_ZDMGlobalPosGet) == 441 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosGet) == 442 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosSet) == 443 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMSizeGet) == 444 * sizeof(void*));

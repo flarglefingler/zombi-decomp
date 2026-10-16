@@ -550,6 +550,12 @@ TEXTS=(
   # the X (inventory.md 9.4, The close button): the left button pressed and released on the zone +0x5D0 closes the backpack
   "inventory_close_button|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.75,0.24;5~LMB~pointer=0.75,0.24;60~pointer=0.75,0.24 --every 50 --drc --mouse"
   # the carousel (inventory.md 9.4, The carousel): Tab, V twice (12 → 20 → 21), C three times (→ 20 → 12 → 32): the icons and titles
+  # A dropped item put on the ground (0x100DEA90 -> 0x100DECD0, inventory.md 7.3): R on the Browning's rounds and on
+  # the 870 (its drop sound, laid on its side), and the rounds left in the subway before its exit (gone with the area)
+  "inventory_drop_ammo|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;100~. --every 6000 --inventory --pickups Pick_Ammo"
+  "inventory_drop_gun|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 2,1,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;100~. --every 6000 --inventory --pickups Pick_Weapon --sound"
+  "inventory_drop_area|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --profile rebirth --start -34.17,-44.4,60.9,270 --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --teleport 8,-34.17,-50.4,60.9,270 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;150~.;2~E;240~.;2~Enter;200~. --every 6000 --pickups Pick_Ammo --flow"
+  "inventory_drop_leftover|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 101,18,30 --give-item 202,1,32 --give-item 203,1,34 --give-item 204,1,36 --give-item 205,1,38 --give-item 206,1,40 --give-item 207,1,42 --give-item 101,22,50 --give-item 101,18,55 --give-item 101,5,60 --input 120~. --every 6000 --inventory --pickups Pick_Ammo_Handgun"
   "inventory_carousel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~C;60~.;1~C;60~.;1~C;60~. --every 50 --drc --hud"
   "inventory_mouse_hold|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
   # Tab after a loot: the loot's end (282) signals the first person (list 9001) on the third-person puppet, which the

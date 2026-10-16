@@ -295,6 +295,12 @@ public:
         r.loots.resize(size_t(tools_->zd_LootsGet(r.loots.data(), i32(r.loots.size()), &r.looting, &r.count, r.entries)));
         return r;
     }
+    // The pickups, for zd_player --pickups.
+    std::vector<zd_PickupState> pickups() const {
+        std::vector<zd_PickupState> out(4096);
+        out.resize(size_t(tools_->zd_PickupsGet(out.data(), i32(out.size()))));
+        return out;
+    }
     // The doors' commodes, for zd_player --commodes.
     std::vector<zd_CommodeState> commodes() const {
         std::vector<zd_CommodeState> out(64);

@@ -330,6 +330,24 @@ public:
     // hand the state (docs/deviations.md T71)
     void inventoryLoad(const zd_InventoryLayout& layout);
     void inventorySpawned();
+    // --- The dropped items (playable_actor_drop.cpp; docs/gameplay/inventory.md 7.3) ---
+    // 0x100DEA90(type, count, countMax): an item put on the ground: thrown from the DYN's first
+    // shape (its world centre) along the puppet's sight turned 45° about the actor's X axis and a
+    // random turn about its banking (the random table), 2 m long (straight down 1 m without a DYN)
+    zd_OBJ* itemDrop(i32 type, i32 count, i32 countMax);
+    // 0x100DECD0(from, along, type, count, countMax): the type's pickup (the inventory's template,
+    // 0x1024A530) copied (OBJ_DuplicatePosSet) where a ray from `from` along `along` meets the world
+    // (1 cm back), else at its end, laid on the surface (0x100DEFC0), its count and, when not
+    // negative, its maximum set, its drop sound, applied and rendered; null without a template pickup
+    zd_OBJ* itemThrow(const core::Vec3& from, const core::Vec3& along, i32 type, i32 count, i32 countMax);
+    // 0x100DEC20(type, count, countMax, matrix): an add's leftover (0x101F77A0) as its pickup at the
+    // matrix (OBJ_Duplicate and the copy's matrix), its count and maximum, its drop sound, applied
+    // and rendered
+    zd_OBJ* itemLeftover(i32 type, i32 count, i32 countMax, const core::Mat4& matrix);
+    // 0x100DEFC0(type, normal, object): a weapon (1..0x16) laid: the crossbow (4) with its X axis
+    // the puppet's sight and its banking the normal, the others with their X axis the normal (or its
+    // opposite, at the random table's draw) and their banking the sight; 3 cm off the surface
+    void itemLay(i32 type, core::Vec3 normal, zd_OBJ* object);
     // 0x100E6BE0: a type's weapon selected (its instance's weapon, the clip from its slot, the
     // current type, PA+0xDD0 / +0xDCC / +0xDDC / +0xDD8), then the switch (0x100E6890)
     void selectWeapon(i32 type, bool forward);

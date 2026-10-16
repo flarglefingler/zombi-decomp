@@ -7,7 +7,7 @@
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
-//           [--weather] [--weather-set STATE,T] [--render-params] [--drops]
+//           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--pickups NAME]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -97,6 +97,9 @@
 // applies, its enter and exit callbacks' enable and use, its parts' motion, open, whether the
 // inventory loots it and its items (type:count); and the inventory application's looting with its
 // loot entries (type:count/countMax) (docs/gameplay/loot.md).
+// --pickups NAME prints, when it changes, each pickup (rabbids::PickableObject) whose object's name
+// contains NAME ("-" every one): a copy's mark, its position, X axis, inventory type, count and
+// maximum, picked and applied; and "gone" when it's no longer there (docs/gameplay/inventory.md 7.3).
 // --drops prints the zombies' items' drop (rabbids::ItemsDropManager): each zombie that registers,
 // each decision (the need, the zombies' count) and each item given (type:quantity) (loot.md 6.1).
 // --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
@@ -235,6 +238,8 @@ int main(int argc, char** argv) {
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
+    bool pickups = false;
+    std::string pickupFilter;  // --pickups NAME
     bool loot = false;
     bool fields = false;
     bool soundSources = false;
@@ -487,6 +492,9 @@ int main(int argc, char** argv) {
         } else if (a == "--loot" && i + 1 < argc) {
             loot = true;
             lootFilter = argv[++i];
+        } else if (a == "--pickups" && i + 1 < argc) {
+            pickups = true;
+            pickupFilter = argv[++i];
         } else if (a == "--fields") {
             fields = withSound = true;
         } else if (a == "--sound-sources") {
@@ -1748,6 +1756,33 @@ int main(int argc, char** argv) {
         if (looting != lastLooting) std::printf("%6u %7.3f loot inventory %s\n", f, f * dt, looting.c_str());
         lastLooting = looting;
     };
+    // --pickups: each pickup's line as last printed, and the ones gone
+    std::map<zd_OBJ*, std::string> lastPickup;
+    auto pickupCheck = [&](u32 f) {
+        std::map<zd_OBJ*, std::string> now;
+        for (const zd_PickupState& p : player.pickups()) {
+            const std::string name = p.object ? lib.nameOf(obj::GameObject::from(p.object)->key()) : std::string("-");
+            if (pickupFilter != "-" && name.find(pickupFilter) == std::string::npos) continue;
+            core::Vec3 pos, x;
+            if (p.object) {
+                const core::Mat4& m = obj::GameObject::from(p.object)->matrix;
+                pos = {m.at(0, 3), m.at(1, 3), m.at(2, 3)};
+                x = {m.at(0, 0), m.at(1, 0), m.at(2, 0)};
+            }
+            char line[384];
+            std::snprintf(line, sizeof line, "%s%s at %.3f,%.3f,%.3f x %.3f,%.3f,%.3f type %d count %d/%d picked %d applied %d",
+                          name.c_str(), p.copy ? " (copy)" : "", pos.x, pos.y, pos.z, x.x, x.y, x.z, p.type, p.count, p.countMax,
+                          p.picked ? 1 : 0, p.applied ? 1 : 0);
+            now[p.object] = line;
+            if (lastPickup[p.object] != line) std::printf("%6u %7.3f pickup %s\n", f, f * dt, line);
+        }
+        std::vector<std::string> gone;  // (sorted: the map's order is the objects' addresses)
+        for (const auto& [o, text] : lastPickup)
+            if (!text.empty() && !now.count(o)) gone.push_back(text);
+        std::sort(gone.begin(), gone.end());
+        for (const std::string& text : gone) std::printf("%6u %7.3f pickup gone %s\n", f, f * dt, text.c_str());
+        lastPickup = std::move(now);
+    };
     // --zombies: the spawners as the last frame left them
     std::vector<zd_ZombieState> lastZombies;
     std::set<zd_OBJ*> omniscientDone;
@@ -2365,6 +2400,7 @@ int main(int argc, char** argv) {
         if (doors) doorsCheck(frame);
         if (commodes) commodesCheck(frame);
         if (loot) lootCheck(frame);
+        if (pickups) pickupCheck(frame);
         if (soundWorld) fieldsCheck(frame);
         if (soundSources && soundWorld) sourcesCheck(frame);
         if (zombies) zombiesCheck(frame);

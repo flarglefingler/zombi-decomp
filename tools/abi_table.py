@@ -111,6 +111,8 @@ ENTRIES = [
     (436, 'void', 'zd_MDF* dyn, f32 wallCos', '', '0x007b5510'),
     (439, 'i64', 'zd_MDF* dyn, i64 zdm', "a shape's flags (byte 1 of its record), -1 past the last", '0x007b5ae0'),
     (440, 'void', 'zd_MDF* dyn, i64 zdm, i64 set, i64 clear', "a shape's flags |= set, &= ~clear", None),
+    (441, 'void', 'zd_MDF* dyn, i64 zdm, core::Vec3* position',
+     "a shape's centre in the world (its object's rotation, then its position); out untouched past the last", None),
     (442, 'void', 'zd_MDF* dyn, i64 zdm, core::Vec3* center', "a shape's centre, object space; out untouched past the last", None),
     (443, 'void', 'zd_MDF* dyn, i64 zdm, const core::Vec3* center', "a shape's centre, object space", None),
     (444, 'f32', 'zd_MDF* dyn, i64 zdm',

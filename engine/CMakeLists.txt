@@ -811,6 +811,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_use.cpp
   src/gamecode/rabbids/gpe/ressource_spawner.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_inventory.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_drop.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_puppets.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_switch.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_current.cpp

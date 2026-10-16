@@ -31,6 +31,8 @@ public:
     static constexpr const char* kClassName = "rabbids::PickableObject";
 
     explicit PickableObject(const reflx::View& values);
+    ~PickableObject() override;
+    static const std::vector<PickableObject*>& zd_All();  // tools only
 
     void zd_Reset() override;             // vt+0x10 (0x1016A0B0)
     void zd_Init() override;              // vt+0x14 (0x10169EA0)
@@ -41,6 +43,12 @@ public:
     i32 inventoryType() const { return inventoryType_; }  // m_Pickable_InventoryType (+0x430)
     i32 capacityCount() const { return capacityCount_; }  // m_Pickable_CapacityCount (+0x434)
     i32 capacityMax() const { return capacityMax_; }      // m_Pickable_CapacityMax (+0x438)
+    // A dropped item's count and maximum (0x100DECD0 writes +0x434, and +0x438 when not negative)
+    void capacitySet(i32 count) { capacityCount_ = count; }
+    void capacityMaxSet(i32 max) { capacityMax_ = max; }
+    // vt+0xF0 (0x102F6510 -> 0x1003A180(2, 0, 0, 0, 0, −1, 0) on the sound helper +0x78): the sound
+    // kit's item 2, on its own object (a dropped item's fall)
+    void dropSound();
     // 0x10169600: the item's instance (+0x4A8), m_TemplateItem_Reference (+0x450) duplicated the
     // first time (OBJ_Duplicate); null without a template
     zd_OBJ* itemInstance();

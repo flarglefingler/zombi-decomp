@@ -32,6 +32,7 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/interactive_bed.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
+#include "rabbids/gpe/pickable_object.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/hud/hud.h"
@@ -893,6 +894,22 @@ public:
                 s.items[i][0] = c->item(i).type;
                 s.items[i][1] = c->item(i).count;
             }
+        }
+        return n;
+    }
+
+    i32 zd_PickupsGet(zd_PickupState* out, i32 max) override {
+        i32 n = 0;
+        for (const PickableObject* p : PickableObject::zd_All()) {
+            if (n >= max) break;
+            zd_PickupState& s = out[n++];
+            s.object = p->object;
+            s.type = p->inventoryType();
+            s.count = p->capacityCount();
+            s.countMax = p->capacityMax();
+            s.picked = p->picked();
+            s.applied = p->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(p->modifier) != 0;
+            s.copy = p->object && g_AIFunctionTable->OBJ_IsDuplicated(p->object) != 0;
         }
         return n;
     }

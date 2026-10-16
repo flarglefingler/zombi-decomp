@@ -19,9 +19,18 @@ constexpr i32 kTextFullRank = 0x24;
 // The material animation's groups of the highlight (0x10169690)
 constexpr i64 kGroup33 = 0x33, kGroup34 = 0x34;
 constexpr i64 kLayerActive = 0x10000001, kLayerCount = 0x10000002;
+std::vector<PickableObject*>& all() {
+    static std::vector<PickableObject*> result;
+    return result;
+}
 }  // namespace
 
+const std::vector<PickableObject*>& PickableObject::zd_All() { return all(); }
+
+PickableObject::~PickableObject() { std::erase(all(), this); }
+
 PickableObject::PickableObject(const reflx::View& values) : Entity(values, kClassName) {
+    all().push_back(this);
     // 0x10168E60 with the reflected fields (0x1016A100). (m_Pickable_FireFrameItem, m_Pickable_Text,
     // the heal's ratio and probability and m_Pickable_Offset aren't read by
     // what's mirrored)
@@ -223,6 +232,11 @@ zd_OBJ* PickableObject::itemInstance() {
         }
     }
     return item;
+}
+
+void PickableObject::dropSound() {
+    // 0x102F6510
+    sounds().playItem(2, false, nullptr, 0, false, i64(0xFFFFFFFFu));
 }
 
 }  // namespace rabbids
