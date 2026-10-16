@@ -1,5 +1,5 @@
 // sharedLib::TriggerExec's exec on the sewer shortcuts: a shortcut locked for the mission
-// (docs/gameplay/flow/macro_map.md 4).
+// (docs/gameplay/flow/macro_map.md 5).
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/scripts/methods.h"

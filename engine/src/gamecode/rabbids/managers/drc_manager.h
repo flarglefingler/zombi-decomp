@@ -104,7 +104,7 @@ public:
     // +0x1A4: the inventory's (the table's 12)
     AppInventory* inventory() const;
 
-    // --- The macro map (rabbids/managers/drc_manager_macro_map.cpp; docs/gameplay/flow/macro_map.md 3) ---
+    // --- The macro map (rabbids/managers/drc_manager_macro_map.cpp; docs/gameplay/flow/macro_map.md 5) ---
     // 0x102AAE70: the table's 24 (+0x2F4), rabbids::APPMacroMap
     APPMacroMap* macroMap() const;
     // +0x6A8 / +0x6AC: dps_macro_map and dps_macro_map_content on player 2

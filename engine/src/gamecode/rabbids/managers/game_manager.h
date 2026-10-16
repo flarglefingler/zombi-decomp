@@ -131,7 +131,7 @@ public:
     void markersClean();
     std::vector<zd_Marker>& markers() { return markers_; }
 
-    // --- The shortcuts (game_manager_shortcuts.cpp; docs/gameplay/flow/macro_map.md 4) ---
+    // --- The shortcuts (game_manager_shortcuts.cpp; docs/gameplay/flow/macro_map.md 5) ---
     // A rabbids::ShortcutItem (0x28 bytes, registration 0x101B3E20) of m_ShortcutMap's m_ShortcutList
     // (+0x3E8, rabbids::ShortcutMap 0x101B4120: data +0x3EC, count +0x3F0): a sewer manhole the macro map
     // travels between

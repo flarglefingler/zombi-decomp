@@ -1,6 +1,6 @@
 // rabbids::APPMacroMap's input: the touch (on PC the mouse) that drags the map with its inertia and taps
 // the sewer buttons and the popup, the stick that scrolls it or, travelling, picks the manhole to travel
-// to, E that asks and confirms, Escape that closes the popup (docs/gameplay/flow/macro_map.md 3).
+// to, E that asks and confirms, Escape that closes the popup (docs/gameplay/flow/macro_map.md 4).
 #include <cmath>
 
 #include "rabbids/class_registration.h"

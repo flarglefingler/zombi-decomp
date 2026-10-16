@@ -5,7 +5,7 @@
 
 // rabbids::ShortcutLoading (hash 0xFD587D70, 0x2B8 bytes, base rabbids::InteractiveCallback;
 // registration 0x101B3F60, constructor 0x101B2FF0, vtable 0x10336F18; the 10 sewer manholes,
-// GPE_ShortcutManhole): a manhole's interaction (docs/gameplay/flow/macro_map.md 4). Locked, its use
+// GPE_ShortcutManhole): a manhole's interaction (docs/gameplay/flow/macro_map.md 5). Locked, its use
 // opens the GamePad's mashing (application 30, mode 1) whose success unlocks it: its shortcut discovered
 // on the game manager's list, its prompt the navigation's, its activated visual. Unlocked, its use
 // opens the GamePad's map to travel (the DRC manager's 0x102AC9A0), which tells it the generic action
