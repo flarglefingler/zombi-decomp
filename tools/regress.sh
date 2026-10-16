@@ -200,6 +200,11 @@ RENDERS=(
   # A swamp barrel shot twice (77 + 77 of its 90): its RedBarrel fire burning where it stood, 2 s on
   # (docs/gameplay/throwables.md 11)
   "barrel_fire|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontSwamptoFrontGates --play --play-start -16,28.26,0,180 --play-give WPN_HandGunBrowningMP_Entity,3,0 --play-input 60~.;1~.~0,75;60~RMB;2~RMB+LMB;20~RMB;2~RMB+LMB;120~. --play-camera -17.5,24.3,1.6,117,-14"
+  # Brick Lane's Market Street barrels: untouched, no fire (their own BarrelOnFire PAR has neither
+  # header bit, 0x63EBC0); one shot (77 of 90) 70 frames on, its m_VFX_Idle fire and impact spray
+  # (docs/gameplay/throwables.md 11.2)
+  "barrel_market_idle|ZD_HIDE_GAME_HUD=1|--wog M02_SupermarketEXTtoSupermarketSAS1 --play --play-start -10,99.5,0.05,180 --play-input 60~. --play-camera -11,99.5,2.5,178,-15"
+  "barrel_market_burning|ZD_HIDE_GAME_HUD=1|--wog M02_SupermarketEXTtoSupermarketSAS1 --play --play-start -12,102.75,0.05,180 --play-give WPN_HandGunBrowningMP_Entity,3,0 --play-input 60~.;1~.~0,95;60~RMB;2~RMB+LMB;70~RMB --play-camera -13.6,100.9,1.3,138,-12"
   "flare_burning|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;162~. --play-camera -84.2,4.5,59.5,90,-25"
   "flare_expired|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;1302~. --play-camera -84.2,4.5,59.5,90,-25"
   "crossbow_flight||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;1~RMB+LMB"

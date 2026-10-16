@@ -544,6 +544,15 @@ and crossbow bolts (`m_ExcludedReactPafType` [5, 6]), their destruction `TrigExe
 with mode 0 and no dust, the barrels' also `Exec_PlaySnd`; two ladders, 5 HP, no triggers).
 `m_ReactPafType` is −1 for all (the class default).
 
+Each barrel object also lists a particle system of its own (`PFB_GPE_BarrelExplosive*.par`, a
+BarrelOnFire set) whose modifier header has neither the apply nor the render bit: its init
+(`0x759960` → `0x63EBC0`) leaves it off and nothing turns it on, so an untouched barrel shows no
+fire ([formats/vfx.md](../formats/vfx.md), Systems on run-time objects). Its fire is the kit's
+`VFX_Fire_Generic_BarrelOnFire.obj` (`m_VFX_Idle`), copied at the first hit; with the barrels
+entities, ours rendered the own system from the start (2026-10-16 to the fix): Brick Lane's Market
+Street barrels burning before anything happened, as blocky squares, since its emitters cut the
+flame textures into 8 × 8 and 8 × 4 tiles (`barrel_market_idle`, `barrel_market_burning`).
+
 ### 11.2 Hits, leak and destruction
 
 | | DLL | Behaviour |
