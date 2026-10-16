@@ -185,6 +185,11 @@ void zd_Hud::weaponDisplay(u8 shown) {
     event(firePlayer_, "displayWeaponEvent", {zd_FormatW(8, 7, "%d", i32(shown))});
 }
 
+void zd_Hud::fadeDisplay(i32 on) {
+    // 0x1012EC70 (the whole argument, unlike 0x1012EFE0's byte)
+    event(firePlayer_, "displayFadeEvent", {zd_FormatW(8, 7, "%d", on)});
+}
+
 void zd_Hud::dpadInventoryDisplay(i32 a, i32 b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h, i32 i) {
     // 0x1012EB30
     event(firePlayer_, "displayDpadInventoryEvent",

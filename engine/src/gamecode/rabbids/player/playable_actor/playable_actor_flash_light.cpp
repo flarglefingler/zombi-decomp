@@ -78,6 +78,17 @@ void PlayableActor::flashLightLoad(bool on, f32 battery) {
     battery_ = battery;
 }
 
+void PlayableActor::torchCountSet(i32 count) {
+    // 0x100E2650: the AI manager's DRC manager's application 0xC (0x102AABF0)
+    const DRCManager* drc = DRCManager::instance();
+    AppInventory* inventory = drc ? drc->inventory() : nullptr;
+    if (!inventory) return;
+    if (inventory->slotFind(kTorchOn, true) >= 0)
+        inventory->countSet(kTorchOn, count);
+    else if (inventory->slotFind(kTorchOff, true) >= 0)
+        inventory->countSet(kTorchOff, count);
+}
+
 void PlayableActor::flashLightSetOn(bool on, bool drain) {
     // 0x100E2470. Unless game flag bit 6 is set ((DAT_10379E8C +0x10CC)->+0x84, the versus modes'),
     // with a puppet: switching off plays item 41 (Gpe_Flashlight_Off), on item
@@ -274,14 +285,7 @@ void PlayableActor::flashLightUpdate(f32 dt) {
         // type on, 0x1F7, when a slot holds it, else off, 0x1F6, 0x101F6B20 forward; every slot of
         // the type, 0x101FA410), which a save keeps and a load gives back (0x101F9610). The TV's
         // gauge is the HUD update's (playable_actor_hud.cpp)
-        if (const DRCManager* drc = DRCManager::instance())
-            if (AppInventory* inventory = drc->inventory()) {
-                const i32 count = i32(battery_ > 0.0f ? battery_ + 0.5f : battery_ - 0.5f);
-                if (inventory->slotFind(kTorchOn, true) >= 0)
-                    inventory->countSet(kTorchOn, count);
-                else if (inventory->slotFind(kTorchOff, true) >= 0)
-                    inventory->countSet(kTorchOff, count);
-            }
+        torchCountSet(i32(battery_ > 0.0f ? battery_ + 0.5f : battery_ - 0.5f));
     }
 
     // The Torch action (PA+0x328 -> +0x34): on at the press; while on, a press waits: released

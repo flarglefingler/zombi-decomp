@@ -16,7 +16,7 @@ void registerEnvVars(Registry& r) {
     r.add(bindEnv("force_refraction", "ZD_FORCE_REFRACTION", T::String,
                   "Refraction on wherever the camera is, with these +0x16C flags (e.g. 2; empty: the settings')", 0));
     r.add(bindEnv("log_view", "ZD_LOG_VIEW", T::Bool, "Logs the combined view settings every frame", 0));
-    r.add(bindEnv("snd_log", "ZD_SND_LOG", T::Bool, "Logs every sound the level's emitters start", 0));
+    r.add(bindEnv("snd_log", "ZD_SND_LOG", T::Bool, "Logs every sound the level's emitters and the events' sound tracks start", 0));
     r.add(bindEnv("no_mouse_capture", "ZD_NO_MOUSE_CAPTURE", T::Bool, "Play mode looks by dragging instead of capturing the mouse", 0));
     // Read when the level loads (the scene, the renderer's set-up, the sound's)
     r.add(bindEnv("hide", "ZD_HIDE", T::String,
