@@ -81,6 +81,13 @@ RENDERS=(
   # (VFX_Survivors_Generic_RainHeavy, _SKIN_RainHeavy) and the weapon's
   # (VFX_Weapons_Generic_Shaders_RainHeavy) wet layers draw (gameplay/weather.md 2)
   "weather_wet_survivor|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-torch-full --play-start 10,20,0,180 --play-weather 2 --play-give WPN_HandGunBrowningMP_Entity --play-input 900~.;45~RMB"
+  # The surface splashes (formats/gpu_sprite.md): looking down at the yard's exposed ground in
+  # heavy, light and no rain, and in heavy rain inside the SAS shelter, where the generators still
+  # spawn ahead of the camera, behind its walls
+  "weather_splash_heavy|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-input 880~.;20~.~0,4"
+  "weather_splash_light|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 1 --play-input 880~.;20~.~0,4"
+  "weather_splash_dry|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 0 --play-input 880~.;20~.~0,4"
+  "weather_splash_shelter|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-weather 2 --play-input 880~.;20~.~0,4"
   # The Front Gates thunder (gameplay/weather.md 6): in its zone, SCR_thunder's Sun_Update renders
   # SUN_Thunder and drives its multiplier along Thunder.crv; the view's sun and its four shadow
   # cascades (render/metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
