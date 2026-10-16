@@ -17,6 +17,8 @@ namespace rabbids {
 namespace {
 
 constexpr i64 kSpine2 = 0x1630ABF4;  // the bone the IK turns (0x10079530, 0x10078E90)
+// The shoulders the deep water's blend sets (0x10079530: SKL_OwnerGet / Set, sign-extended)
+constexpr i64 kLeftShoulder = 0x2D4660A8, kRightShoulder = i64(i32(0xF60647E5u));
 // The component classes the puppet's init asks its object for (OBJ_MDFGet)
 constexpr i64 kSkeleton = 6, kDyn = 0x15;
 
@@ -44,6 +46,8 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     rotationBlend_ = t.f("m_IK_Rotation_Blend");
     landingCoef_ = curveGet(t.key("m_IK_Landing_CoefCurve"));
     landingHips_ = curveGet(t.key("m_IK_Landing_HipsCurve"));
+    deepWaterRotation_ = curveGet(t.key("m_IK_DeepWater_VerticalRotationCurve"));
+    deepWaterPosition_ = curveGet(t.key("m_IK_DeepWater_VerticalPositionCurve"));
     recoilDefaultsRead(puppet);
     armsFieldsRead(puppet);
     // The animation's stamina weights (0x1007A8A0)
@@ -66,12 +70,34 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     curves3("m_IK_CrouchingDown_CameraCurve", downCamera_);
     curves3("m_IK_CrouchingUp_HipsCurve", upHips_);
     curves3("m_IK_CrouchingDown_HipsCurve", downHips_);
+    user_.puppet = this;
+}
+
+HumanPuppetFPS::~HumanPuppetFPS() {
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&user_);
+}
+
+void HumanPuppetFPS::zd_Start() {
+    // 0x1007B520: the listener (+0x300) on event 0x2000 (LyNUserManagerInterface vt+0xC)
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&user_, LyNUserManagerInterface::kObjectPassEnd);
+}
+
+void HumanPuppetFPS::objectPassEnd() {
+    // 0x1007B6D0: while the object applies (vt+0x68), the other puppet's object at this object's
+    // position (vt+0x1B4, 0x10072810: its vt+0x1C with this one's vt+0x18); then the water ray
+    if (object->zd_ControlAppliedGet())
+        if (HumanPuppet* o = other(); o && o->object) {
+            const core::Vec3 p = object->zd_PosGet();
+            o->object->zd_PosSet(&p);
+        }
+    waterRay();  // 0x102754D0
 }
 
 void HumanPuppetFPS::zd_Init() {
     // 0x1007B560 -> 0x10072C50 -> 0x10263C20 -> the base's init (0x10275DC0): the object's action
-    // kit (+0xE4), the generic-action map (vt+0x144) and the action tree
+    // kit (+0xE4), the generic-action map (vt+0x144) and the action tree; its water fields
     actions_.init(object, &genericActionsGet);
+    waterReset();
     // 0x10072C50's own part (HumanPuppet): the control flag 0x40000, the templates' copies
     humanInit();
     // 0x1007B560: the object's skeleton and DYN
@@ -466,6 +492,11 @@ void HumanPuppetFPS::ik(f32 dt) {
             ai.SKL_OwnerSet(skeleton_, headJoint_, &cam);
         }
     }
+    // (0x1007967D..: the shoulders' owner matrices as the offsets left them, for the deep water's
+    // blend below)
+    core::Mat4 shouldersBefore[2];
+    ai.SKL_OwnerGet(skeleton_, kLeftShoulder, &shouldersBefore[0]);
+    ai.SKL_OwnerGet(skeleton_, kRightShoulder, &shouldersBefore[1]);
 
     // The view's pitch, times the view mode's blend (written back): Spine2 turns so that CamProp1
     // turns about owner X through the camera point (FUN_103000A0 on CamProp1, then Spine2 =
@@ -503,6 +534,31 @@ void HumanPuppetFPS::ik(f32 dt) {
     spine.at(2, 3) -= (1.0f - c) * 0.2f;
     ai.SKL_OwnerSet(skeleton_, kSpine2, &spine);
 
+    // 0x1007A222..0x1007A4A9: in deep water (0x10273F60; the bag held over the head, behaviour
+    // 0x58) the shoulders come back part of the way to where they were before the pitch carried
+    // them: each one's rotation slerped from the one before toward the one now by the rotation
+    // curve at the pitch (0x102FEFB0), its translation (before + (now − before) × the position
+    // curve at the pitch, within 0..1), set (SKL_OwnerSet); docs/gameplay/water.md 4
+    core::Mat4 shouldersNow[2];
+    ai.SKL_OwnerGet(skeleton_, kLeftShoulder, &shouldersNow[0]);
+    ai.SKL_OwnerGet(skeleton_, kRightShoulder, &shouldersNow[1]);
+    if (zd_InDeepWater()) {
+        const f32 tp = ai.MTH_FloatCurve(deepWaterPosition_, pitch_);  // +0x648 (0x10011490)
+        const f32 tr = ai.MTH_FloatCurve(deepWaterRotation_, pitch_);  // +0x640
+        for (int i = 0; i < 2; i++) {
+            f32 f = 0.0f <= tp ? tp : 0.0f;
+            if (!(0.0f <= 1.0f - tp)) f = 1.0f;
+            const core::Mat4& b = shouldersBefore[i];
+            const core::Mat4& a = shouldersNow[i];
+            const core::Vec3 t{(a.m[12] - b.m[12]) * f + b.m[12], (a.m[13] - b.m[13]) * f + b.m[13],
+                               (a.m[14] - b.m[14]) * f + b.m[14]};
+            core::Mat4 m = matrixSlerp(b, a, tr);
+            m.m[12] = t.x;
+            m.m[13] = t.y;
+            m.m[14] = t.z;
+            ai.SKL_OwnerSet(skeleton_, i == 0 ? kLeftShoulder : kRightShoulder, &m);
+        }
+    }
 }
 
 }  // namespace rabbids

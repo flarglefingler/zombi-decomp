@@ -11,11 +11,18 @@
 namespace rabbids {
 
 void PlayableActor::armsStart() {
-    // 0x100DB340's 0x100DBC9A..0x100DBD7A: out of deep water (FUN_10273F90(pup, 1.2): no water
-    // here), unless 0x58 (the arms in deep water) runs, 0x13 (the arms' with channel 0x40, which
+    // 0x100DB340's 0x100DBC90..0x100DBD7A: the actor's puppet of kind 0 (+0xBC vt+0x94(0)) deeper
+    // than 1.2 m (0x10273F90): the arms in deep water, 0x58, when it may start (CanDo(0x58, 0);
+    // the table's factory, 0x1025D300, else the class made in place, vtable 0x1031A730;
+    // docs/gameplay/water.md 4); else, unless 0x58 runs, 0x13 (the arms' with channel 0x40, which
     // the mask leaves out) or else 0x12 when it may start; the handle released at once
-    if (isRunning(0x58)) return;
     zd_BehaviourHandle h;
+    const Puppet* main = puppet() ? puppet()->puppetOfKind(0) : nullptr;
+    if (main && main->waterDepthOver(1.2f)) {
+        if (canDo(0x58, false)) startDirect(h, zd_BehaviourCreate(0x58));
+        return;
+    }
+    if (isRunning(0x58)) return;
     if (canDo(0x13, false)) {
         startDirect(h, zd_BehaviourCreate(0x13));
     } else if (canDo(0x12, false)) {

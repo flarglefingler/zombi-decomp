@@ -70,8 +70,10 @@ HumanPuppetThird::~HumanPuppetThird() {
 
 void HumanPuppetThird::zd_Init() {
     // 0x1007F890 -> 0x10072C50 -> 0x10263C20 -> the base's init (0x10275DC0): the action kit, the
-    // generic-action map (vt+0x144) and the action tree, the table, the sound helper
+    // generic-action map (vt+0x144) and the action tree, the table, the sound helper, the water
+    // fields (which no ray of this puppet sets: its listener 0x1007FBA0 casts none)
     actions_.init(object, &genericActionsGet);
+    waterReset();
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     table_ = ai.OBJ_MDFGet(object, 7, 0);
     sounds_.init(object);
