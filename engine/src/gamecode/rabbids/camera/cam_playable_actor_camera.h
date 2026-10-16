@@ -78,6 +78,9 @@ public:
     }
 
 private:
+    // 0x10195AC0's end: the water on the lens started or let fade as the view goes under the
+    // target's water or its actor under a water curtain, or out (docs/gameplay/water.md 4)
+    void waterScreenCheck();
     // vt+0x44 (0x10194DE0): the requests, the view relative to the puppet, the modes' changes.
     void view(core::Mat4& m, f32 dt) override;
     // 0x10194DE0's part for a third-person puppet (kind 2): m_CamMode's view
@@ -136,6 +139,7 @@ private:
     f32 lag_[2] = {0, 0};            // +0x1F0, +0x1F4 (the third-person view's lag)
     core::Mat4 lastView_;            // +0x1F8
     bool collide_ = true;            // +0x238
+    bool waterScreen_ = false;       // +0x300: the water screen asked for (0x10195AC0)
     f32 savedFocal_ = 0;             // +0x23C: the focal before mode 2, for the way back
     f32 firstToThirdTime0_ = 0;      // +0x240
     f32 thirdToFirstTime0_ = 0;      // +0x244

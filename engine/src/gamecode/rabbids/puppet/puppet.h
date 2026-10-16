@@ -324,8 +324,25 @@ public:
     // (0x10271420, from the actor's AfterPhysics_CB)
     bool hitSignal() const { return hitSignal_; }
     bool signal1008() const { return signal1008_; }
-    // Hook for the water (not implemented): +0x294 the depth.
-    f32 waterDepth() const { return 0.0f; }
+    // --- The water (rabbids/puppet/puppet_water.cpp; docs/gameplay/water.md 3) ---
+    // 0x102754D0: the water ray (2 m down from 2 m above the object, mask 0x40000: the floating
+    // zones' boxes) sets the depth, the surface and the material, then the ripple, splash and sounds
+    // (waterUpdate). The player's runs at the object pass's end (0x1007B6D0), a zombie's after the
+    // physics (0x100867A0)
+    void waterRay();
+    // The init's part (0x10275DC0 at 0x10275EE2): the fields back to the constructor's, the
+    // ripples' references forgotten
+    void waterReset();
+    bool inWater() const { return inWater_; }        // +0x28C
+    f32 waterDepth() const { return waterDepth_; }    // +0x294: the surface's height above the object
+    f32 waterLevel() const { return waterLevel_; }    // +0x298: the surface's z + 0.02
+    i32 waterMaterial() const { return waterMaterial_; }  // +0x29C: its sound id (18 water, 20 mud; −1)
+    // 0x102722B0 / 0x102722C0: deep water (+0x28D) on or off (behaviour 0x58's enter and exit)
+    void deepWaterSet(bool on) { deepWater_ = on; }
+    bool deepWaterFlag() const { return deepWater_; }
+    // Its ripples (tools): the living one's (+0x2A0) and the dead body's (+0x2A4) references held
+    bool zd_RippleHeld() const { return ripple_ != nullptr; }
+    bool zd_DeadRippleHeld() const { return deadRipple_ != nullptr; }
     // 0x10273F90: in water (+0x28C) deeper than `depth`
     bool waterDepthOver(f32 depth) const { return inWater_ && depth < waterDepth(); }
     // 0x10273F60: in deep water (+0x28D), or in water deeper than 1.2 m
@@ -466,8 +483,18 @@ protected:
     f32 pitchSpeed_ = 0;    // +0x26C
     bool commanded_ = false;  // +0x1F0: what 0x10272BF0 returns without a playable actor. [I] Its writer isn't traced
     u32 pafFlags_ = 0;        // +0x260 (0x102713F0)
-    bool inWater_ = false;    // +0x28C ([I] the water isn't implemented: never set)
-    bool deepWater_ = false;  // +0x28D
+    // The water (the constructor 0x102708B0 at 0x10270D5D, the init 0x10275DC0 at 0x10275EE2)
+    void waterUpdate();       // 0x102754D0 after the ray
+    bool inWater_ = false;    // +0x28C
+    bool deepWater_ = false;  // +0x28D: behaviour 0x58 runs (0x102722B0 / 0x102722C0)
+    bool handInWater_[2] = {};       // +0x28E, +0x28F: a zombie's hands dipped
+    bool deepEnterPlayed_ = false;   // +0x290: the deep entry's sound played
+    bool deepExitPlayed_ = true;     // +0x291: the deep exit's sound played
+    f32 waterDepth_ = 0;             // +0x294
+    f32 waterLevel_ = 0;             // +0x298
+    i32 waterMaterial_ = -1;         // +0x29C
+    zd_OBJRef* ripple_ = nullptr;      // +0x2A0: the living puppet's ripple
+    zd_OBJRef* deadRipple_ = nullptr;  // +0x2A4: the dead body's (the blood under water)
     int kind_ = 0;          // +0x288: the puppet's kind (1 first person, 2 third person)
     u32 viewportMask_ = 0xFFFF;  // +0x230
 

@@ -8,7 +8,7 @@
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
-//           [--weather] [--weather-set STATE,T] [--render-params] [--drops]
+//           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--water]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -32,6 +32,9 @@
 // and B<r>(new, old) for a crossfade), CamProp1 in the object's space (its position and forward
 // axis, after the IK's pitch) and the job's leaves (track list:time) and branches
 // (left:right:α), for comparing with the Python reader.
+// --water adds a line per row with the first-person puppet's water (docs/gameplay/water.md 3: in
+// water, deep, the depth under the surface, the surface's level, its material, the ripples held)
+// and the behaviours; with --zombies each shown zombie's too.
 // --view adds a line with view 0's sight (what the TV shows: the player camera's, or the GamePad
 // application's camera that took its place): its yaw and pitch, degrees.
 // --doors also prints, at each door's stop, how many objects its zone held and how many stuck actors
@@ -333,6 +336,7 @@ int main(int argc, char** argv) {
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
     bool splashLog = false;   // --splashes: the shape sprite generators' subsystems and the GPU sprite packs
+    bool waterLog = false;    // --water: the player's (and with --zombies each zombie's) water
     struct WeatherSet { i32 target = 0; f32 start = 0; };
     std::vector<WeatherSet> weatherSets;
     bool subtitles = false;   // --subtitles: the subtitles option on (a test switch)
@@ -410,6 +414,8 @@ int main(int argc, char** argv) {
             videoLog = true;
         } else if (a == "--view") {
             viewLog = true;
+        } else if (a == "--water") {
+            waterLog = true;
         } else if (a == "--weather") {
             weatherLog = true;
         } else if (a == "--splashes") {
@@ -2390,6 +2396,24 @@ int main(int argc, char** argv) {
         survivorVisualsCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);
+            if (waterLog) {
+                // The water ray's state (docs/gameplay/water.md 3): in water, deep (+0x28D), the
+                // depth and level, the material, the ripples held; then the behaviours
+                auto line = [&](const char* who, const zd_WaterState& w, const char* beh) {
+                    std::printf("%6u %7.3f water %s in %d deep %d depth %.4f level %.4f mat %d ripple %d/%d beh %s\n",
+                                frame, frame * dt, who, w.inWater ? 1 : 0, w.deep ? 1 : 0, w.depth, w.level, w.material,
+                                w.ripple ? 1 : 0, w.deadRipple ? 1 : 0, beh);
+                };
+                const zd_PlayerState ps = player.state();
+                line("player", ps.water, ps.behaviours);
+                // (the water on the lens while it's there: its clock)
+                if (ps.water.lens)
+                    std::printf("%6u %7.3f water player lens %.4f\n", frame, frame * dt, ps.water.lensTime);
+                if (zombies)
+                    for (const zd_ZombieState& z : player.zombies())
+                        if (z.status >= 0 && zombieShown(z))
+                            line(objName(z.spawner).c_str(), z.water, z.behaviours);
+            }
             if (weatherLog) {
                 const zd_WeatherInfo w = player.weather();
                 std::printf("%6u %7.3f weather present %d target %d value %.4f covered %d rain-param %.4f outside-param %.4f lists %d/%d cone %.4f inside %.4f cam %u/%d/%d/%X alpha %.3f/%.3f lens %X\n",
