@@ -463,6 +463,11 @@ struct zd_SurvivorLook {
     i32 voiceIndex = 0, family = 0, outfit = 0, headId = 0, accessoryId = 0, skinSet = 0, skinColor = 0;
     zd_OBJ* first = nullptr;
     zd_OBJ* arms = nullptr;
+    // The first-person puppet's own picks (its Shape_Manager's +0x64, +0x6C), its skin set's head
+    // material (+8, -1 without a set) and the colour manager's RGBA for the skin colour (0 for none):
+    // what 0x1027A0C0 colours its body parts 2 and 4 with
+    i32 firstSkinSet = 0, firstSkinColor = 0, firstSkinHead = -1;
+    u32 firstSkinRgba = 0;
     zd_OBJ* third = nullptr;
     zd_OBJ* head = nullptr;
     zd_OBJ* accessory = nullptr;
