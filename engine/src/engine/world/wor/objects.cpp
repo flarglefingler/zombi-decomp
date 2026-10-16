@@ -1102,6 +1102,8 @@ void Objects::worldFrameEnd() {
                 retained.push_back(o.get());
         for (obj::GameObject* o : retained)
             for (const auto& m : o->modifiers()) m->zd_Reinit();
+        // (the scene objects' sound kits and fields, the sound world's: 0x75F340, 0x738D50)
+        if (soundObjectsReinit_) soundObjectsReinit_();
         for (obj::GameObject* o : retained)
             for (const auto& m : o->modifiers()) m->zd_ReinitInit();
         for (const auto& m : worldModifiers_) m->zd_Reinit();

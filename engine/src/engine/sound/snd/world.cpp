@@ -204,23 +204,49 @@ void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, 
                     updateEmitter(e, 0);
                     if (e.state == 7 || e.state == 4 || e.state == 0 || e.state == 1) break;
                 }
-                if (e.state != 7 && e.state != 4 && e.state != 0 && e.state != 1) {
-                    // vt+0x1C (0x75F340) calls 0x813BE0 if ten updates cannot
-                    // settle the player: stop its instances and reset its state.
-                    stopKit(e);
-                    e.signals |= 5;
-                    e.state = 0;
-                    e.playTimer = 0;
-                    e.stopTimer = 0;
-                    if (e.kit.limitKind() == 0 || e.kit.limitKind() == 3) e.playCount = 0;
-                    if ((e.kit.stopMode & 0xFF0000) == 0 || (e.kit.stopMode & 0xFF0000) == 0x30000)
-                        e.stopCount = 0;
-                }
+                // 0x813BE0 if ten updates cannot settle the player
+                if (e.state != 7 && e.state != 4 && e.state != 0 && e.state != 1) playerReset(e);
             }
             e.signals &= ~0xAu;
             e.applied = false;
         }
     }
+}
+
+void SoundWorld::playerReset(Emitter& e) {
+    // 0x813BE0
+    e.signals |= 5;
+    for (System::InstanceId id : e.instances) system_.destroy(id);  // SLib vt+8 (DAT_00D9B7A4)
+    e.instances.clear();
+    if (e.kit.limitKind() == 3 || e.state != 7) e.state = 0;
+    e.playTimer = 0;
+    e.stopTimer = 0;
+    if (e.kit.limitKind() == 0 || e.kit.limitKind() == 3) e.playCount = 0;
+    if ((e.kit.stopMode & 0xFF0000) == 0 || (e.kit.stopMode & 0xFF0000) == 0x30000) e.stopCount = 0;
+    // (its zones' condition graphs reset, 0x7AC660 / 0x7AC8F0: none run here)
+}
+
+void SoundWorld::reinit() {
+    for (auto& ptr : emitters_) {
+        Emitter& e = *ptr;
+        // 0x75F340: the player reset (0x813BE0), then a once-at-start kit with a negative delay
+        // (+0x10) waits at state 1, or ends (7) once its limit is reached (kinds 1 and 3; the
+        // custom kind 2's test, 0x6E1690, needs a condition graph: [I] taken as passing)
+        playerReset(e);
+        const SoundKit& k = e.kit;
+        if (e.state == 0 && k.mode() == SoundKit::OnceAtStart && k.playDelay <= 0.0f && k.playDelay != 0.0f) {
+            e.state = 1;
+            if ((k.limitKind() == 1 || k.limitKind() == 3) && k.playLimit <= e.playCount) e.state = 7;
+        }
+    }
+    for (auto& ptr : fields_)
+        for (Field::LayerState& st : ptr->layers) {
+            // 0x738D50, per layer: no area (+0x44 0, +0x48 −1, +0x4C..+0x54 0), the four slots'
+            // instances destroyed (SLib vt+8) and emptied
+            for (Field::Slot& slot : st.slots)
+                if (slot.instance) system_.destroy(slot.instance);
+            st = Field::LayerState{};
+        }
 }
 
 void SoundWorld::takeRetainedFrom(SoundWorld& previous) {

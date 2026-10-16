@@ -42,6 +42,11 @@ public:
     // The sound-kit modifier's vt+0x9C (0x75EFC0) changes its live player when
     // MDF_ControlApplySet or the owner's apply state changes.
     void kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, bool flag);
+    // The world's reinit (0x601880 -> 0x601CF0 -> 0x632250), after SLib's (System::worldReinit): each
+    // kit's modifier's vt+0x1C (0x75F340: its player reset, 0x813BE0) and each field's (0x738D50: its
+    // layers back to no area, their beds' instances destroyed), so the next update starts what plays
+    // by itself again
+    void reinit();
 
     void update(f32 dt, const Listener& listener);
     // Offline sound diagnostics: keep field states and room mixes, omit ambient beds/emitters.
@@ -96,6 +101,9 @@ private:
     bool stopCondition(const Emitter& e) const;
     void playKit(Emitter& e);
     void stopKit(Emitter& e);
+    // 0x813BE0: the player's instances destroyed, its signals | 5, its state 0 (a once-limited kit's
+    // finished state 7 kept), its timers 0, its counts 0 for the limit kinds that reset
+    void playerReset(Emitter& e);
 
     System& system_;
     Listener listener_;

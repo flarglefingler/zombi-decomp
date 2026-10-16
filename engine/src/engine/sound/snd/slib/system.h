@@ -151,8 +151,8 @@ public:
     // (0x5C4230: released, fading in over the fade-in curve). An instance whose resource's flags have
     // 0x8 (level 0) or 0x10 (level 1) isn't paused (0x5D6050, 0x5D63E0): the menus' cues
     void worldPause(u32 code);
-    // The world's reinit (0x601880 -> 0x5C0D60 -> 0x5C3E60): the levels' pauses dropped, the held
-    // instances released
+    // The world's reinit (0x601880 -> 0x5C0D60): the levels' pauses dropped, the held instances
+    // released (0x5C3E60), then every instance destroyed (0x5C32E0)
     void worldReinit();
     // SND_InstancePause / Resume (0x5D5470 / 0x5D5930 with flag 0x800): the instance's voices paused
     // and resumed. [I] What else the flag holds (its sequences' delays) isn't traced: they run on
