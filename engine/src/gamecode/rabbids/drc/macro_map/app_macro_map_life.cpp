@@ -44,7 +44,7 @@ void APPMacroMap::zd_Reset() {
     currentPlace_ = kLevels;
     zombiePlace_ = kLevels;
     objectivePlace_ = kLevels;
-    objectiveHighlight_ = kLevels;
+    lostItemsPlace_ = kLevels;
     travel_ = quickView_ = false;  // (+0x8B4, +0x8B5: one word)
     popup_ = false;
     destination_ = -1;

@@ -118,6 +118,10 @@ public:
     void recapDisplay(i32 a, i32 b);
     // 0x1012F530: hideAllRecapEvent(the byte as "%d")
     void recapHideAll(u8 v);
+
+    // The CCTV log (rabbids/hud/hud_cctv_log.cpp; the resources manager's, docs/gameplay/loot.md 8)
+    // 0x1012E9A0: displayCCTVLogEvent(shown as "%d", the text)
+    void cctvLogShow(bool shown, const std::string& text);
     // 0x1012D9B0 / 0x1012DA40: displayRecapSubEvent (a mission's line) / displayRecapObjectiveEvent (an
     // objective's) with the state's word (1 "on", 2 "off", 3 "validate", 4 "offToutNu") and the line
     void recapSubDisplay(const std::string& text, i32 state);

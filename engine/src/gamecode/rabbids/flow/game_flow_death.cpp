@@ -10,6 +10,7 @@
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/flow_log.h"
@@ -17,6 +18,7 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/ressources_manager.h"
 #include "rabbids/music/music_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -75,7 +77,13 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
             if (map) map->zombiePlaceSet(true);  // 0x10215980(1): none
         }
         if ((rule_ & 2) && map) map->shelterSet(0);  // 0x10215A10(0): the Safe House
-        // Bit 5 goes to the quest items' dropped bag (0x10210D20) [I: not mirrored].
+        // The quest items' application (0x102AAF70): the mission items lost at the death's position,
+        // kept as a bag with rule bit 5 (0x10210D20)
+        if (drc)
+            if (APPQuestItems* q = drc->questItems()) q->missionItemsLost(position, ((rule_ >> 5) & 1) != 0);
+        // The resources dealt again, the CCTV log 4 s later for 2 s, after the rebirth's map
+        // (0x102C3140(4, 2, 1) on the AI manager's +0x9C, unchecked in the DLL)
+        if (RessourcesManager* m = RessourcesManager::instance()) m->death(4.0f, 2.0f, true);
     }
     // The snapshot is after the old survivor's zombie record and before the new player's state.
     saves->snapshot();  // 0x101C0020

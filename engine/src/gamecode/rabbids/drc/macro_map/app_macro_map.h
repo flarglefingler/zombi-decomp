@@ -37,7 +37,7 @@ public:
     // vt+0x10 (0x10218230): the base's reset (0x101CF890); not ready, the scroll and the content's
     // size 0, not shown, the zone not pressed; every level's visited, current, sewer, shelter and pin
     // flags, the links and the regions cleared; the current place, the zombie's, the objective's and
-    // its highlight none (20); neither the travel nor the quick view; the popup closed, no destination,
+    // the lost items' none (20); neither the travel nor the quick view; the popup closed, no destination,
     // the quick view's level none, the touch's zone none (0x80); the pending place (+0x1A4, +0x1A8 20)
     // and link (+0x1AC, +0x1B0 10) cleared; the popup's choice and timer 0. The elements stay
     void zd_Reset() override;
@@ -106,9 +106,11 @@ public:
     i32 firstPin() const;
     // 0x10215940: the objective's place (+0x7BC; none: 20)
     void objectivePlaceSet(i32 level, bool on) { objectivePlace_ = on ? level : kLevels; }
-    // 0x10215910: the objectives' highlight the current place's (+0x7C0), or none (20: each level's
-    // by the mission manager, 0x102E6E20)
-    void objectiveHighlightSet(bool on) { objectiveHighlight_ = on ? currentPlace_ : kLevels; }
+    // 0x10215910(lost) (the quest items' lost mission items, 0x10210D20 / 0x10210870's 0x204): the lost
+    // items' place (+0x7C0, the save's missionItemsLevel) the current place, else none (20: the
+    // objectives shown each level's by the mission manager, 0x102E6E20)
+    void lostItemsMark(bool lost) { lostItemsPlace_ = lost ? currentPlace_ : kLevels; }
+    i32 lostItemsPlace() const { return lostItemsPlace_; }
     // 0x10215980: the zombie's place (+0x7B8): none (20), or the current place's
     void zombiePlaceSet(bool none) { zombiePlace_ = none ? kLevels : currentPlace_; }
     // 0x102159B0 (the manager's 0x102AC930): the quick view (+0x8B5) and its level (+0x1454)
@@ -140,7 +142,7 @@ public:
     // --- The save (app_macro_map_save.cpp) ---
     // 0x10214E90 (the snapshot's 0x101BFD50 -> 0x101BFC00): the levels' visited, shelter, sewer and
     // pin flags (twenty each), the links (ten), the regions' names (ten), the zombie's place, the
-    // objective's, its highlight, the shelter and the current place
+    // objective's, the lost items', the shelter and the current place
     void stateRecord(MacromapState& out) const;
     // 0x10214A30 (the player state's load 0x101BE380 -> 0x101BE220): each non-empty level array's
     // twenty flags, the links and names it has; with pins, the places too (the current one none, no
@@ -156,8 +158,8 @@ private:
     // 0x10215B00: the scroll kept (0x10213B00); the manager's dps_macro_map_content at the scroll + (85,
     // 48) (its y outside the travel and the quick view the carousel's 0x102AAF80, 1, × 384 + the scroll's
     // − 384); the screen frame and the black background at (85, 48); each level's part shown when
-    // visited, its objective by the highlight (+0x7C0: none, the mission manager's 0x102E6E20; else the
-    // highlighted level), its zombie on the zombie's place (+0x7B8), its glow when current, its sewer
+    // visited, its objective by the lost items' place (+0x7C0: none, the mission manager's 0x102E6E20; else
+    // that level), its zombie on the zombie's place (+0x7B8), its glow when current, its sewer
     // when a manhole and visited, its sewer button when also travelling (frame 1 on the current place or
     // without a discovered shortcut; else 2 on the selection at its choice (+0x8BC, without a
     // destination) or the destination, 3 the others), its shelter, its shelter flag on the shelter
@@ -263,7 +265,7 @@ private:
     i32 shelter_ = 0;                         // +0x7B4 ([I] 0: neither the constructor nor the reset sets it)
     i32 zombiePlace_ = kLevels;               // +0x7B8
     i32 objectivePlace_ = kLevels;            // +0x7BC
-    i32 objectiveHighlight_ = kLevels;        // +0x7C0
+    i32 lostItemsPlace_ = kLevels;            // +0x7C0: the lost mission items' (0x10215910)
     std::unique_ptr<zd_HudElement> frame_;      // +0x7E8 dps_macromap_screenframe
     std::unique_ptr<zd_HudElement> mask_;       // +0x7EC dps_macromap_mask
     std::unique_ptr<zd_HudElement> black_;      // +0x7F0 dps_macromap_blackbackground

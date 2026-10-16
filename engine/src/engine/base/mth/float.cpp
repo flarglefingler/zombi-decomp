@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "core/random.h"
+
 namespace mth {
 
 i64 MTH_FloatNullEpsilon(f32 value) { return 0.0001f >= std::fabs(value) ? 1 : 0; }
@@ -21,6 +23,13 @@ i64 MTH_IntAbs(i64 value) {
     const u32 low = u32(value);
     const u32 sign = u32(i32(low) >> 31);
     return i64(i32((low ^ sign) - sign));
+}
+
+i64 MTH_IntRand(i64 min, i64 max) {
+    const i32 r = i32(core::rand17().step());
+    const i32 lo = i32(min), n = i32(max) - lo;
+    const i32 d = n < 0 ? -n : n;
+    return i64(d == 0 ? lo : r % d + lo);
 }
 
 }  // namespace mth

@@ -3,6 +3,8 @@
 // flags' bit 6 (the versus modes) is taken as 0, the campaign's (docs/deviations.md T18).
 #include "rabbids/drc/app_inventory.h"
 
+#include <cmath>
+
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/managers/drc_manager.h"
@@ -227,9 +229,20 @@ i32 AppInventory::place(i32 type, i32 count, i32 countMax, bool holsterFirst, bo
     }
     // The item's instance when anything was placed or a slot taken (0x10249EC0(type, flag))
     if ((n < count || any) && inventory_) inventory_->itemInstance(type, flag);
-    // Left over: the matrix turned 30° about Z and the actor's 0x100DEC20(type, left, countMax,
-    // matrix) drops it at the feet: [I] not mirrored (docs/deviations.md T71)
-    (void)matrix;
+    // Left over: the matrix's three axes turned 30° about the world's Z (the double 0.5235987901687622's
+    // cosine and sine as floats, __libm_sse2_cos / _sin) and the actor's 0x100DEC20(type, left,
+    // countMax, matrix): its pickup there (docs/gameplay/inventory.md 7.3)
+    if (0 < n) {
+#pragma clang fp contract(off)
+        const f32 c = f32(std::cos(0.5235987901687622)), s = f32(std::sin(0.5235987901687622));
+        core::Mat4 m = matrix;
+        for (i32 r = 0; r < 3; r++) {
+            const f32 x = m.m[r * 4], y = m.m[r * 4 + 1];
+            m.m[r * 4 + 1] = y * c + x * s;
+            m.m[r * 4] = x * c - y * s;
+        }
+        if (PlayableActor* a = player_ ? player_->actor : nullptr) a->itemLeftover(type, n, countMax, m);
+    }
     return count - n;
 }
 

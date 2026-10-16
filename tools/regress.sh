@@ -347,6 +347,12 @@ TEXTS=(
   # The zombies' items' drop (loot.md 6.1): a bed save's seen types, the save continued in the Palace (its
   # spawners' m_ItemPolicy 0): seven zombies register, five seconds on the ammunition's need deals 101s
   "zombie_items_drop|check_items_drop.py"
+  # The resources manager's save (loot.md 8): a bed save's deal restored by a continue in the supermarket
+  # and handed out there; a known Magnum held nowhere dealt as a lost weapon to area 1 at a death
+  "ressources_save|check_ressources.py"
+  # The mission items a death loses (death.md 4.1): kept in a lost record at the death, saved, their bag laid there
+  # after the rebirth with the generic objective added, taken back: the record found, the objective done
+  "inventory_lost_items|check_lost_items.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
@@ -589,6 +595,19 @@ TEXTS=(
   # the X (inventory.md 9.4, The close button): the left button pressed and released on the zone +0x5D0 closes the backpack
   "inventory_close_button|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.75,0.24;5~LMB~pointer=0.75,0.24;60~pointer=0.75,0.24 --every 50 --drc --mouse"
   # the carousel (inventory.md 9.4, The carousel): Tab, V twice (12 → 20 → 21), C three times (→ 20 → 12 → 32): the icons and titles
+  # A dropped item put on the ground (0x100DEA90 -> 0x100DECD0, inventory.md 7.3): R on the Browning's rounds and on
+  # the 870 (its drop sound, laid on its side), and the rounds left in the subway before its exit (gone with the area)
+  "inventory_drop_ammo|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;100~. --every 6000 --inventory --pickups Pick_Ammo"
+  "inventory_drop_gun|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 2,1,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;100~. --every 6000 --inventory --pickups Pick_Weapon --sound"
+  "inventory_drop_area|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --profile rebirth --start -34.17,-44.4,60.9,270 --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --teleport 8,-34.17,-50.4,60.9,270 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;150~.;2~E;240~.;2~Enter;200~. --every 6000 --pickups Pick_Ammo --flow"
+  "inventory_drop_leftover|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 101,18,30 --give-item 202,1,32 --give-item 203,1,34 --give-item 204,1,36 --give-item 205,1,38 --give-item 206,1,40 --give-item 207,1,42 --give-item 101,22,50 --give-item 101,18,55 --give-item 101,5,60 --input 120~. --every 6000 --inventory --pickups Pick_Ammo_Handgun"
+  # The resources manager (loot.md 8): the supermarket's deal at the first frame with an inventory, map 5's
+  # two items handed to its spawners, the second picked up after the script made area 1 the macro map's place
+  "ressources_deliver|zd_player --wog M02_SupermarketEXTtoSupermarketSAS1 --profile rebirth --teleport 1,-101.175,59.6,0.05,90 --input 62~.;30~E;60~. --every 6000 --ressources --pickups Ammo_Handgun"
+  # A death deals again; after the rebirth's map and the gauges, 4 s later, the CCTV log for 2 s
+  "ressources_death_log|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --profile rebirth --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;1900~. --every 6000 --ressources --hud"
+  # M02's park hub analysed by the scanner: its area (1) scanned for the manager
+  "ressources_hub_scanned|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --mission activate,2,4,0.1 --teleport 0.3,-130.0,61.0,-4.2,90 --teleport 12,-114.0,67.03,0.2,270 --teleport 16,-72.81,83.6,0.5,270 --input 60~.;40~c;3~c~0,-10;257~c;300~.;120~.;40~c;10~c~0,-10;200~c;300~. --every 3000 --scanner --ressources"
   "inventory_carousel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~C;60~.;1~C;60~.;1~C;60~. --every 50 --drc --hud"
   "inventory_mouse_hold|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
   # Tab after a loot: the loot's end (282) signals the first person (list 9001) on the third-person puppet, which the
@@ -865,7 +884,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

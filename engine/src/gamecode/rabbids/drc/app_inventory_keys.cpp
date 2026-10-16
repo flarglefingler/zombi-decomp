@@ -268,10 +268,9 @@ void AppInventory::drop() {
         notice(6);  // 0x101CF150
         return;
     }
-    // The playable actor's 0x100DEA90(type, count, -1): its pickup dropped at the feet. [I] Not
-    // made: the pickups' duplicates (0x100DECD0: the puppet's DYN position, a ray down along a
-    // random direction, OBJ_DuplicatePosSet, the pickup's count) aren't mirrored, like the add's
-    // leftover (0x100DEC20) (docs/deviations.md T77)
+    // The playable actor's 0x100DEA90(type, the slot's count, −1): its pickup put on the ground
+    // (docs/gameplay/inventory.md 7.3)
+    if (PlayableActor* a = player_ ? player_->actor : nullptr) a->itemDrop(type, s.count, -1);
     // None left (0x101F6E30): its instance forgotten (the instances' entry of 0x1024A360's index:
     // [I] without one the DLL writes -1 before the array, not reproduced)
     if (countOf(type) < 1 && inventory_) inventory_->forget(type);

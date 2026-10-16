@@ -2,6 +2,9 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
+#include "rabbids/missions/mission_manager.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/hud/hud.h"
@@ -61,16 +64,8 @@ bool APPQuestItems::ready() {
     if (!hudDrc_) return false;
     // (0x10211450: initQuestItemEvent on FIRe's player 2: [I] the screen's)
     entriesClear();
-    // 0x101BE550 -> 0x102111E0: restore the 15 ordinary entries, three documents and backpack.
-    // The dropped bags' world objects (0x102119D0) await that class.
-    if (Universe* universe = Universe::instance()) {
-        const auto& saved = universe->saves().questState();
-        for (const auto& q : saved.items)
-            if (taken_ < 15) entries_[size_t(taken_++)] = {q.type, q.count};
-        for (const auto& q : saved.missionItems)
-            if (documents_ < 3) entries_[size_t(15 + documents_++)] = {q.type, q.count};
-        entries_[kBackpack] = {saved.backpack.type, saved.backpack.count};
-    }
+    restore();        // 0x101BE550 -> 0x102111E0
+    lostBagsSpawn();  // 0x102119D0
     slotsApply();
     // (each element's vt+0x14, its movie element made: [I] the screen's)
     return true;
@@ -80,10 +75,16 @@ bool APPQuestItems::add(i32 type, i32 count) {
     // 0x10210870
     if (!ready_) return false;
     switch (type) {
-        case 0x204:
-            // 0x101BCB10(count), then 0x101BE550, the macro map's 0x10215910(0), the mission
-            // manager's 0x102E68E0(1): [I] the save manager's, not mirrored
-            return false;
+        case 0x204: {
+            // 0x101BCB10(count: the bag's maximum, its record's id)
+            Universe* universe = Universe::instance();
+            if (!universe || !universe->saves().lostItemsFound(u32(count))) return false;
+            restore();  // 0x101BE550
+            if (const DRCManager* drc = DRCManager::instance())
+                if (auto* map = dynamic_cast<APPMacroMap*>(drc->applicationAt(24))) map->lostItemsMark(false);  // 0x10215910
+            if (MissionManager* m = MissionManager::instance()) m->genericObjectiveDone(1);  // 0x102E68E0
+            return true;
+        }
         case 0x209:
             return false;
         case 0x214:
@@ -126,6 +127,73 @@ bool APPQuestItems::entryAdd(i32 type, i32 count) {
     entries_[size_t(i)].type = type;
     // (0x10211890(1, i, type, count): setQuestItemEvent, [I] the screen's)
     return true;
+}
+
+void APPQuestItems::restore() {
+    // 0x102111E0
+    entriesClear();  // 0x102110E0(0)
+    Universe* universe = Universe::instance();
+    if (!universe) return;
+    const SaveManager::QuestState& saved = universe->saves().questState();
+    for (const auto& q : saved.items) savedAdd(q.type, q.count);         // 0x10211230(items, 0xF)
+    for (const auto& q : saved.missionItems) savedAdd(q.type, q.count);  // 0x10211230(missionItems, 3)
+    if (saved.backpack.type != -1) entries_[kBackpack] = {saved.backpack.type, saved.backpack.count};
+}
+
+void APPQuestItems::savedAdd(i32 type, i32 count) {
+    // 0x10211230's body
+    if (type == -1) return;
+    i32 i = 0;
+    switch (type) {
+        case 0x1F9: case 0x1FA: case 0x1FD: case 0x203: case 0x205: case 0x206: case 0x20A: case 0x20B:
+        case 0x20C: case 0x20D: case 0x20E: case 0x20F: case 0x210: case 0x211: case 0x212: case 0x213:
+        case 0x217:
+            if (2 < u32(documents_)) return;
+            i = documents_ + 0xF;
+            documents_++;
+            break;
+        default:
+            for (i = 0; i < 0x12 && entries_[size_t(i)].type != type; i++) {}
+            if (i == 0x12) i = taken_++;
+            break;
+    }
+    // ([I] the DLL has no bound on +0x1A8 here: a save holds at most the 15 it wrote)
+    if (i < 0 || kEntries <= i) return;
+    entries_[size_t(i)].count += count;
+    entries_[size_t(i)].type = type;
+    // (0x10211890(1, i, type, count): setQuestItemEvent, [I] the screen's)
+}
+
+void APPQuestItems::missionItemsLost(core::Vec3 position, bool keep) {
+    // 0x10210D20
+    Universe* universe = Universe::instance();
+    if (!universe || !universe->saves().missionItemsLose(position, keep)) return;  // 0x101BD2C0
+    entries_[15].type = -1;  // +0x174's three entries
+    entries_[16].type = -1;
+    entries_[17].type = -1;
+    if (const DRCManager* drc = DRCManager::instance())
+        if (auto* map = dynamic_cast<APPMacroMap*>(drc->applicationAt(24))) map->lostItemsMark(true);  // 0x10215910(1)
+}
+
+void APPQuestItems::lostBagsSpawn() {
+    // 0x102119D0
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer)) return;
+    Universe* universe = Universe::instance();
+    if (!universe) return;
+    const i32 map = universe->gameFlow().mapId();  // (GF+0xA8's EnumRef, 0x102FE250 / 0x102FE270)
+    PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
+    for (const SaveManager::QuestItemLost& r : universe->saves().lostItemsOfMap(map)) {  // 0x101BB610
+        // DAT_1035C0E8: (0, 0, 1); the throw from 1 m above, along it times −0.75 (0x1033E27C)
+        const core::Vec3 up{0.0f, 0.0f, 1.0f};
+        const core::Vec3 from{up.x + r.position.x, up.y + r.position.y, up.z + r.position.z};
+        const core::Vec3 along{up.x * -0.75f, up.y * -0.75f, up.z * -0.75f};
+        zd_OBJ* bag = actor ? actor->itemThrow(from, along, 0x204, 1, i32(r.id)) : nullptr;  // 0x100DECD0
+        if (!bag) continue;
+        AI_InteractiveObjectCallback* loot = instanceOf<AI_InteractiveObjectCallback>(bag);  // 0x10093150
+        if (!loot) continue;
+        for (const SaveManager::QuestItem& q : r.items) loot->add(q.type, 1);  // vt+0x54
+    }
 }
 
 bool APPQuestItems::countSet(i32 type, i32 count) {

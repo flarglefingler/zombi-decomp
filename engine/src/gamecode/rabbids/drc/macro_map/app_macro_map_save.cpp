@@ -23,7 +23,7 @@ void APPMacroMap::stateRecord(MacromapState& out) const {
     for (size_t i = 0; i < size_t(kRegions); i++) out.visibleNames[i] = regions_[i].on;  // +0x704
     out.zombiePlayerLevel = zombiePlace_;        // +0x7B8
     out.objectiveLevel = objectivePlace_;        // +0x7BC
-    out.missionItemsLevel = objectiveHighlight_;  // +0x7C0
+    out.missionItemsLevel = lostItemsPlace_;  // +0x7C0
     out.currentShelter = shelter_;               // +0x7B4
     out.currentLevel = currentPlace_;            // +0x7B0
 }
@@ -47,7 +47,7 @@ void APPMacroMap::stateRestore(const MacromapState& in) {
         for (size_t i = 0; i < size_t(kLevels); i++) levels_[i].pin = flag(in.visiblePins, i);
         zombiePlace_ = in.zombiePlayerLevel;
         objectivePlace_ = in.objectiveLevel;
-        objectiveHighlight_ = in.missionItemsLevel;
+        lostItemsPlace_ = in.missionItemsLevel;
         shelter_ = in.currentShelter;
         currentPlace_ = kLevels;
         for (Level& l : levels_) l.current = false;

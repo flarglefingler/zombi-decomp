@@ -74,6 +74,9 @@ public:
     std::optional<bool> boolField(std::string_view name) const;
     std::optional<std::string> stringField(std::string_view name) const;
     std::optional<core::Vec3> vec3Field(std::string_view name) const;
+    // A 4×4 matrix (64 bytes: the X, Y, Z rows and the translation, as the game's transform block
+    // and core::Mat4 keep them)
+    std::optional<core::Mat4> mat4Field(std::string_view name) const;
     // A key (object or curve), through the file's reference table.
     std::optional<u32> keyField(std::string_view name) const;
 

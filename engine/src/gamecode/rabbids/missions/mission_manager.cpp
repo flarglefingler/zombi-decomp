@@ -100,6 +100,58 @@ void MissionManager::saveRestore(const std::vector<SaveMission>& saved) {
             markerApply(o, o.active && !o.validated);
         }
     }
+    // (0x102E7600 returns at once for an empty list)
+    if (!saved.empty()) genericObjectiveAdd();
+}
+
+void MissionManager::genericObjectiveAdd() {
+    // 0x102E7600's end
+    const Universe* u = Universe::instance();
+    if (!u || !const_cast<Universe*>(u)->saves().hasLostItems()) return;  // 0x101BCE00
+    s_mission* pick = nullptr;
+    for (s_mission* m : active_)
+        for (const s_objective& o : m->objectives)
+            if ((o.validated || o.active) && o.type == 1 && (!pick || m->enumID != 0x12)) pick = m;
+    if (!pick || pick->enumID == 0x12) {
+        if (!active_.empty()) pick = active_.front();
+    }
+    if (!pick) return;
+    // 0x102E68A0: the generic objectives' index of type 1
+    const auto g = std::find_if(genericObjectives_.begin(), genericObjectives_.end(),
+                                [](const s_objective& o) { return o.genericObjectiveType == 1; });
+    if (g == genericObjectives_.end()) return;
+    s_objective o = *g;  // 0x102E5C70
+    o.missionIndex = pick->index;                // +0x48 (+0x44 the mission)
+    o.index = i32(pick->objectives.size());      // +0x4C
+    pick->objectives.push_back(o);               // 0x102E9AB0
+    pick->hasGenericObjective = true;            // +0x26
+    objectiveStart(pick->objectives.back(), 0.0f);  // 0x102E60A0(0)
+}
+
+bool MissionManager::genericObjectiveDone(i32 type) {
+    // 0x102E68E0
+    sound(4);
+    bool found = false;
+    for (s_mission* m : active_) {
+        bool again = false;
+        for (s_objective& o : m->objectives) {
+            if (o.genericObjectiveType != type) continue;
+            if (!o.validated) {
+                o.active = true;
+                objectiveComplete(o);  // 0x102E83F0
+                playerFlags_ = 0x101;  // (+0xB4's +0x13C)
+            }
+            if (type == 1) {
+                m->hasGenericObjective = false;
+                again = true;
+            }
+            found = true;
+        }
+        if (again)
+            for (s_objective& o : m->objectives)
+                if (o.active && !o.validated) objectiveStart(o, 0.0f);  // 0x102E60A0(0)
+    }
+    return found;
 }
 
 void MissionManager::recapReset(u8 hide) {

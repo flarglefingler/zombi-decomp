@@ -133,11 +133,11 @@ void APPMacroMap::screenUpdate(f32 dt) {
     for (i32 i = 0; i < kLevels; i++) {
         Level& l = levels_[size_t(i)];
         show(l.part.get(), l.visited);
-        if (objectiveHighlight_ == kLevels) {
+        if (lostItemsPlace_ == kLevels) {
             // The mission manager's objective at the level (0x102E6E20)
             if (l.objective) show(l.objective.get(), mm ? mm->macroMapObjective(i) : false);
         } else {
-            show(l.objective.get(), objectiveHighlight_ == i);
+            show(l.objective.get(), lostItemsPlace_ == i);
         }
         show(l.zombie.get(), zombiePlace_ == i);
         show(l.glow.get(), l.current);

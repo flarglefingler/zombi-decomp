@@ -239,6 +239,29 @@ struct zd_LootState {
     bool noMoreDialog = false; // +0x5A0
 };
 
+// A pickup (rabbids::PickableObject, docs/gameplay/inventory.md 7), for zd_player --pickups: its
+// object (a copy for a dropped item), inventory type, count and maximum, picked, whether its AI
+// modifier applies.
+struct zd_PickupState {
+    zd_OBJ* object = nullptr;
+    i32 type = -1;         // m_Pickable_InventoryType
+    i32 count = 0;         // +0x434
+    i32 countMax = 0;      // +0x438
+    bool picked = false;   // +0x641
+    bool applied = false;  // its AI modifier applies
+    bool copy = false;     // OBJ_IsDuplicated
+};
+
+// One of the resources manager's entries (rabbids::RessourcesManager, docs/gameplay/loot.md 8), for
+// zd_player --ressources: a lost weapon (weapon, qty 1) or a local item, its map and area.
+struct zd_RessourceState {
+    bool weapon = false;
+    i32 qty = 0;
+    i32 type = -1;
+    i32 mapId = 0;
+    i32 area = 0;
+};
+
 // A door's commode (a rabbids::DoorBlocker of type 5, docs/gpe/commodes.md), for zd_player
 // --commodes.
 struct zd_CommodeState {
@@ -389,6 +412,11 @@ struct zd_FlowEvent {
                         // (a 8); the sonar's sound b (a 9); the floors' indicator sent with b IDs and the player's
                         // rank c, or reset (c −1) (a 11); exit b at object (a 12); the minimap visible (a 13, b 1)
                         // or hidden (b 0)
+        kRessource = 14,  // the resources (rabbids::RessourcesManager, docs/gameplay/loot.md 8): dealt, b lost
+                          // weapons and c items (a 1), or without the chest (a 2, a death's or a reroll's
+                          // deal; the update's retries aren't recorded); one of type b (count c) taken off the
+                          // lists (a 3), area b scanned (a 4); object's spawner given a weapon of type b (a 5)
+                          // or c of type b (a 6)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;
@@ -590,6 +618,9 @@ public:
     // many. With `looting`, the inventory application's looting (+0x9C4) and its loot entries' count
     // (+0x130) and first eight {type, count, countMax} (+0x490's)
     virtual i32 zd_LootsGet(zd_LootState* out, i32 max, bool* looting, i32* lootCount, i32 (*entries)[3]) = 0;
+    // The pickups (the level's and the copies, the inventory's item instances among them), at most
+    // `max` into `out`; how many.
+    virtual i32 zd_PickupsGet(zd_PickupState* out, i32 max) = 0;
     // The second of the local time the gamecode reads (the characters manager's reset reseeds its
     // random generator with it, rabbids/local_time.h): fixed so a run is reproducible, or -1 for the
     // clock's. Before the kit's managers are loaded.
@@ -675,6 +706,12 @@ public:
     // The change uses WeatherManager's Exec_Light/Heavy/StopWeather bodies.
     virtual zd_WeatherInfo zd_WeatherGet() = 0;
     virtual bool zd_WeatherSet(i32 target) = 0;
+    // The resources manager's lists (the lost weapons, then the local items), at most `max` into
+    // `out`, and its scanned areas (at most `maxAreas` into `areas`, their count in `scanned`); how
+    // many entries, -1 without the manager; whether it has dealt (+0xC8) in `dealt`, the macro map's
+    // current place (+0x7B0, the area a resource is taken in; -1 without the macro map) in `place`
+    virtual i32 zd_RessourcesGet(zd_RessourceState* out, i32 max, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
+                                 i32* place) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

@@ -567,6 +567,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/string_struct.cpp
   src/gamecode/rabbids/hud/hud.cpp
   src/gamecode/rabbids/hud/hud_recap.cpp
+  src/gamecode/rabbids/hud/hud_cctv_log.cpp
   src/gamecode/rabbids/hud/hud_loot_log.cpp
   src/gamecode/rabbids/hud/hud_bag_item.cpp
   src/gamecode/rabbids/hud/hud_drc.cpp
@@ -787,6 +788,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/entity/actor_detector_perception.cpp
   src/gamecode/rabbids/managers/interest_manager.cpp
   src/gamecode/rabbids/managers/items_drop_manager.cpp
+  src/gamecode/rabbids/managers/ressources_manager.cpp
   src/gamecode/rabbids/managers/score_manager.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
   src/gamecode/rabbids/inventory/inventory.cpp
@@ -854,7 +856,9 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_parts.cpp
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_use.cpp
   src/gamecode/rabbids/gpe/ressource_spawner.cpp
+  src/gamecode/rabbids/gpe/hub_cctv.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_inventory.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_drop.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_puppets.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_switch.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_current.cpp
@@ -891,6 +895,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/behaviours/bunny/behaviour_move_and_play.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_generic_action.cpp src/gamecode/rabbids/entity/actor_detector_perception.cpp
                             src/gamecode/rabbids/managers/interest_manager.cpp src/gamecode/rabbids/managers/items_drop_manager.cpp
+                            src/gamecode/rabbids/managers/ressources_manager.cpp src/gamecode/rabbids/gpe/ressource_spawner.cpp
                             src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_prepare_attack.cpp src/gamecode/rabbids/behaviours/bunny/behaviour_punch.cpp
                             src/gamecode/rabbids/behaviours/bunny/behaviour_grab.cpp src/gamecode/rabbids/behaviours/behaviour_paired_action.cpp
