@@ -814,6 +814,9 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/notebook/app_notebook.cpp
   src/gamecode/rabbids/drc/notebook/app_notebook_screen.cpp
   src/gamecode/rabbids/drc/notebook/app_notebook_update.cpp
+  src/gamecode/rabbids/drc/game_manual/app_game_manual.cpp
+  src/gamecode/rabbids/drc/game_manual/app_game_manual_screen.cpp
+  src/gamecode/rabbids/drc/game_manual/app_game_manual_update.cpp
   src/gamecode/rabbids/drc/app_macro_map.cpp
   src/gamecode/rabbids/drc/minimap/minimap.cpp
   src/gamecode/rabbids/drc/minimap/minimap_camera.cpp

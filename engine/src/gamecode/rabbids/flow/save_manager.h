@@ -222,6 +222,12 @@ public:
     using PageLists = std::vector<std::vector<std::pair<i32, u32>>>;
     void notebookCapture(const class APPNotebook* app);
     void notebookRestore(class APPNotebook* app) const;
+    // The game manual's acquired pages (+0xDB4, Profile's gamemanual: rabbids_save::GameManual,
+    // registration 0x101C6930, five lists of rabbids_save::PageGameManual {m_PageId, m_Pageacquired}):
+    // written at a page acquired by Exec_AddNewGameManualPage (0x101BFB40 -> 0x102345B0), restored at
+    // the manual's readiness (0x101BE080 -> 0x102344D0). docs/gameplay/game_manual.md
+    void gameManualCapture(const class APPGameManual* app);
+    void gameManualRestore(class APPGameManual* app) const;
     void ressourcesCapture();    // 0x101C0100 -> 0x102C5C90
     void ressourcesRestore();    // 0x101BE570 -> 0x102C4F70
     void scannedHubsCapture();   // 0x101C0130 -> 0x102C5C10
@@ -249,6 +255,7 @@ private:
     std::map<i32, World> worlds_;         // one rabbids_save::World per map id
     std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
     std::vector<MissionManager::SaveMission> missions_;
+    PageLists gameManual_ = PageLists(5);  // +0xDB4
     PageLists notebook_ = PageLists(6);  // +0xE04
     // +0xD90's list and +0xDA4's areas (written to the tree by treeUpdate, read by treeRead)
     struct Ressource { i32 qty = 0, type = -1, mapId = 0, area = 0; };

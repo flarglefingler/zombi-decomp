@@ -57,12 +57,12 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/drc/app_character_id.h"
-#include "rabbids/drc/app_game_manual.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/app_macro_map.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/drc/app_mashing.h"
+#include "rabbids/drc/game_manual/app_game_manual.h"
 #include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/drc/app_slider.h"
 #include "rabbids/drc/app_weapon_level.h"
@@ -282,6 +282,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     APPNotebook::methodsRegister();
     registerClass<APPCharacterID>();            // 0x1021D770
     registerClass<APPGameManual>();             // 0x10235EA0
+    APPGameManual::methodsRegister();
     registerClass<Universe>();                  // 0x1018F890
     registerClass<LevelManager>();              // 0x10286D50
     registerClass<MapOverwriter>();             // 0x10244230

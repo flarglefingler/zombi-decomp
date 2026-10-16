@@ -86,7 +86,10 @@ def main():
     pages = re.findall(r"hud 1 addNotebookPagesEvent\(\"([^\"]*)\"\)", out)
     print(f"pages: {pages}")
     assert [p for p in pages if p] == ["start", "news_0", "end"], "the notebook's pages aren't the newspaper's"
-    summary = re.search(r"hud 1 setSummaryEntriesEvent\(([^)]*)\)", out)
+    # (The carousel passes the game manual first, which sends its own summary to the same movie: the
+    # notebook's is the one after its pages)
+    after = out[out.rfind('hud 1 addNotebookPagesEvent("end")'):]
+    summary = re.search(r"hud 1 setSummaryEntriesEvent\((.*)\)$", after, re.M)
     print(f"summary: {summary.group(1) if summary else None}")
     assert summary and summary.group(1) == '"", "NEWSPAPERS", "", "", "", ""', "the summary isn't the newspapers'"
     goto = re.search(r"(\d+) +[\d.]+ hud 1 gotoPageNotebookEvent\(\"2\", \"1.00\"\)", out)

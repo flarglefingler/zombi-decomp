@@ -225,7 +225,7 @@ void APPNotebook::zd_Update(f32 dt) {
         pointerSend();  // 0x1021B550
         if (gotoPage_ == -1) {
             if (!(touch & 8)) {
-                // Action 0x101's binding held and changed (the keyboard's Q): back to the summary
+                // Action 0x101's binding held and changed (the keyboard's R): back to the summary
                 if (c && c->bindingHeld(0x101) && c->bindingChanged(0x101) && !popup_)
                     if (page_ != 0 && page_ != 1) gotoPage(0, gotoPageSpeed_);
             } else if (!popup_) {

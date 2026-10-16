@@ -12,6 +12,7 @@
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/drc/game_manual/app_game_manual.h"
 #include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
@@ -1015,6 +1016,21 @@ void SaveManager::notebookRestore(APPNotebook* app) const {
     app->restore(lists);
 }
 
+void SaveManager::gameManualCapture(const APPGameManual* app) {
+    // 0x101BFB40: with the manual, its lists' acquired pages into +0xDB4 (0x102345B0)
+    if (!app) return;
+    const auto lists = app->capture();
+    for (size_t l = 0; l < lists.size(); l++) gameManual_[l] = lists[l];
+}
+
+void SaveManager::gameManualRestore(APPGameManual* app) const {
+    // 0x101BE080: with the manual, its pages of +0xDB4's acquired (0x102344D0)
+    if (!app) return;
+    APPGameManual::Saved lists;
+    for (size_t l = 0; l < lists.size(); l++) lists[l] = gameManual_[l];
+    app->restore(lists);
+}
+
 void SaveManager::ressourcesCapture() {
     // 0x101C0100: with the resources manager, its lists into +0xD90 (0x102C5C90: emptied first)
     const RessourcesManager* m = RessourcesManager::instance();
@@ -1113,6 +1129,22 @@ void SaveManager::treeUpdate() {
     setI32(backpack, "type", quest_.backpack.type);
     setI32(backpack, "count", quest_.backpack.count);
     setI32(player, "DRC_Level", drcLevel_);  // 0x101C4160's field at +0x23C (type 5)
+    // Profile +0x2BC (0x101C6930): rabbids_save::GameManual's five lists of rabbids_save::PageGameManual
+    // (0x101C6E50: m_PageId, a data::EnumRef, +0; m_Pageacquired, a bool, +8)
+    static constexpr const char* kGameManualLists[5] = {"m_controlList", "m_survivalRulesList", "m_prepperPadList",
+                                                        "m_backpackList", "m_safehouseList"};
+    Node& gameManual = objectField(profile_, "gamemanual", "rabbids_save::GameManual");
+    for (size_t l = 0; l < 5; l++) {
+        Node& list = array(gameManual, kGameManualLists[l]);
+        for (const auto& page : gameManual_[l]) {
+            Node n = makeNode("rabbids_save::PageGameManual", 0x20, 4);
+            Node& id = objectField(n, "m_PageId", "data::EnumRef");
+            setI32(id, "m_value", page.first);
+            setU32(id, "m_enumKey", page.second);
+            setBool(n, "m_Pageacquired", true);
+            list.children.push_back(std::move(n));
+        }
+    }
     // Profile +0x30C (0x101C6C00): rabbids_save::Notebook's six lists of rabbids_save::PageNotebook
     // (0x101C6F00: m_PageId, a data::EnumRef, +0; m_Pageacquired, a bool, +8)
     static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
@@ -1264,6 +1296,16 @@ void SaveManager::treeRead() {
         lastZombie_.inventory.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
     }
     drcLevel_ = p.structField("player").i32Field("DRC_Level").value_or(0);
+    static constexpr const char* kGameManualLists[5] = {"m_controlList", "m_survivalRulesList", "m_prepperPadList",
+                                                        "m_backpackList", "m_safehouseList"};
+    const reflx::View gameManual = p.structField("gamemanual");
+    for (size_t l = 0; l < 5; l++) {
+        gameManual_[l].clear();
+        for (size_t i = 0, n = gameManual.arraySize(kGameManualLists[l]); i < n; i++) {
+            const reflx::View id = gameManual.element(kGameManualLists[l], i).structField("m_PageId");
+            gameManual_[l].push_back({id.i32Field("m_value").value_or(0), id.u32Field("m_enumKey").value_or(0)});
+        }
+    }
     static constexpr const char* kNotebookLists[6] = {"m_letterDeeList",     "m_newspapersList",    "m_queenLettersList",
                                                       "m_prophecyNotesList", "m_survivorNotesList", "m_variousItemsList"};
     const reflx::View notebook = p.structField("notebook");
