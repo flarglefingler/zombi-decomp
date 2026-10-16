@@ -65,10 +65,11 @@ public:
     // marks 0
     static void floorsReset();
     // Its elements (the constructor's): +0x08 dps_sonarWave, +0x0C dps_playerArrow, +0x10 dps_player,
-    // +0x20 dps_button_sonar, +0x24 dps_button_sonar_jauge, +0x48 dps_minimap_popup
+    // +0x14 dps_healthBar, +0x20 dps_button_sonar, +0x24 dps_button_sonar_jauge, +0x48 dps_minimap_popup
     zd_HudElement* sonarWave() const { return elements_[0].get(); }
     zd_HudElement* playerArrow() const { return elements_[1].get(); }
     zd_HudElement* playerIcon() const { return elements_[2].get(); }
+    zd_HudElement* healthBar() const { return elements_[3].get(); }  // +0x14 dps_healthBar (the macro map's travel hides it)
     zd_HudElement* buttonSonar() const { return elements_[6].get(); }
     zd_HudElement* buttonSonarGauge() const { return elements_[7].get(); }
     zd_HudElement* minimapPopup() const { return elements_[16].get(); }

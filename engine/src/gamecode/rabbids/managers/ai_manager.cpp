@@ -35,8 +35,10 @@ void AIManager::zd_Reset() {
 }
 
 void AIManager::zd_Init() {
-    // 0x10284DB0: the managers' vt+0x48. [I] Of them, the SFX manager's (+0x4C, 0x1028E7F0: the
-    // fades) and the DRC manager's part; the others' run at their own init
+    // 0x10284DB0: the managers' vt+0x48. [I] Of them, the game manager's (+0x44, 0x10289080: its
+    // lists emptied, the shortcuts restored), the SFX manager's (+0x4C, 0x1028E7F0: the fades) and the
+    // DRC manager's part; the others' run at their own init
+    if (game_) game_->worldInit();
     if (sfx_) sfx_->reset();
     if (drc_) drc_->appsInit();
 }

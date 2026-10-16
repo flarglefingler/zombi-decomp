@@ -5,6 +5,7 @@
 #include "rabbids/flow/basic_global.h"
 #include "rabbids/flow/loading/dyn_loading.h"
 #include "rabbids/flow/loading/synchro_loading.h"
+#include "rabbids/flow/loading/shortcut_loading.h"
 #include "rabbids/flow/map_overwriter.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/flow/player_zombie_spawner.h"
@@ -60,7 +61,7 @@
 #include "rabbids/drc/app_game_manual.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
-#include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/drc/app_mashing.h"
 #include "rabbids/drc/app_notebook.h"
@@ -294,6 +295,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     TutorialManager::methodsRegister();
     registerClass<SynchroLoading>();            // 0x101B4910
     SynchroLoading::methodsRegister();
+    registerClass<ShortcutLoading>();           // 0x101B3F60
     registerClass<DynLoading>();                // 0x101B1520
     DynLoading::methodsRegister();
     // A script class's registration also registers its methods (vt+0x28)

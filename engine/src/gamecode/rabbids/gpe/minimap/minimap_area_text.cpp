@@ -1,7 +1,7 @@
 #include "rabbids/gpe/minimap/minimap_area_text.h"
 
 #include "rabbids/class_registration.h"
-#include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"

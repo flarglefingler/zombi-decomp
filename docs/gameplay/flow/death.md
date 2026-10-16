@@ -76,11 +76,11 @@ The live player slot's `+0x448` double counts `TIME_GetDT()` while its actor is 
 | Bit | In 0x6F | Effect in `0x101A03E0` / the death screen |
 |---|---|---|
 | 0 | yes | **rebirth**: the rebirth state and loading (below); without it the profile is marked over (`0x101BFB60(1)`: `gameover`, `deaths` + 1) |
-| 1 | yes | `0x10215A10(0)` on the GamePad's application `0x18` [I] |
+| 1 | yes | the GamePad's macro map's shelter the Safe House (`0x10215A10(0)` on application `0x18`, [macro_map.md](macro_map.md) 7) |
 | 2 | yes | **a save request** (`0x101BE7D0`) |
-| 3 | yes | **the player zombie's record** (`0x101BFE90`, 4) and `0x10215980(0)` (the map) [I: a pin] |
-| 4 | no | instead of 3: `0x101BDE40` and `0x10215980(1)` [I] |
-| 5 | yes | passed to `0x10210D20(position, bit)`: the mission items lost are kept as a bag (4.1) |
+| 3 | yes | **the player zombie's record** (`0x101BFE90`, 4) and the macro map's zombie at the current place (`0x10215980(0)`) |
+| 4 | no | instead of 3: `0x101BDE40` [I: not mirrored] and the macro map's zombie nowhere (`0x10215980(1)`) |
+| 5 | yes | passed to `0x10210D20(position, bit)`: the mission items lost are kept as a bag (4.1), the macro map's lost items' place the current place (`0x10215910(1)`) |
 | 6 | yes | the death screen's recap and confirm (1) |
 | 7 | no | the rebirth takes the default profile's player state instead of `m_RebirthState` |
 

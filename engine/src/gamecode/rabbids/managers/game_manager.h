@@ -7,6 +7,7 @@
 
 #include "abi/ai_model.h"
 #include "reflx/reflection.h"
+#include "rabbids/flow/key_by_mission.h"
 #include "rabbids/sound/sound_kit_player.h"
 
 // rabbids::GameManager (hash 0xE7087972, size 0x550, registration 0x1028A1F0, vtable 0x103484A0;
@@ -33,8 +34,9 @@ class GameManager final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::GameManager";
 
-    // [I] Of its reflected fields (17,600 bytes of Mng_Game.reflx: the game's tuning) only the
-    // weapons' handling tables are read: nothing here uses the others.
+    // [I] Of its reflected fields (17,600 bytes of Mng_Game.reflx: the game's tuning) the weapons'
+    // handling tables, the menu's sound bank, the loading cinematics and the shortcuts are read:
+    // nothing here uses the others.
     explicit GameManager(const reflx::View& values);
     ~GameManager() override;
 
@@ -129,13 +131,60 @@ public:
     void markersClean();
     std::vector<zd_Marker>& markers() { return markers_; }
 
+    // --- The shortcuts (game_manager_shortcuts.cpp; docs/gameplay/flow/macro_map.md 5) ---
+    // A rabbids::ShortcutItem (0x28 bytes, registration 0x101B3E20) of m_ShortcutMap's m_ShortcutList
+    // (+0x3E8, rabbids::ShortcutMap 0x101B4120: data +0x3EC, count +0x3F0): a sewer manhole the macro map
+    // travels between
+    struct zd_ShortcutItem {
+        std::string name;             // +0x00 m_Name
+        i32 shortcutId = 0;           // +0x04 m_ShortcutId (a data::EnumRef's value)
+        i32 targetMapId = 0;          // +0x0C m_TargetMapId (a data::EnumRef's value)
+        bool discovered = false;      // +0x14 m_Discovered
+        KeyByMission targetMap;       // +0x18 m_TargetMapByMission: the state the travel loads
+    };
+    // 0x101B3520: the shortcut item of the map discovered (its first item of that m_TargetMapId)
+    bool shortcutDiscovered(i32 mapId) const;
+    // 0x101B32E0: the first shortcut item of the map, null without one
+    const zd_ShortcutItem* shortcutOfMap(i32 mapId) const;
+    // 0x101B38D0 (a manhole's unlock, 0x101B3AB0): the first item of that m_ShortcutId, not yet
+    // discovered: the macro map's sewers of its map on (0x102159D0), discovered, the save manager's record
+    // (0x101C01B0), each active player's score notice 3 (0x102A80E0: [I] the score's events aren't
+    // mirrored), the two discovered (+0x3F8)
+    void shortcutDiscover(i32 shortcutId);
+    // 0x101B3370 (Exec_ShortcutLoadingLocking): the first item of that m_ShortcutId: the macro map's sewers
+    // of its map off, not discovered (and the save manager's record when it was), the two discovered
+    void shortcutLock(i32 shortcutId);
+    // 0x101B3430 (the save manager's restore, 0x101BE4F0 / 0x101BE6B0): with ids, each item discovered
+    // when its m_ShortcutId is among them (none: the items as they are)
+    void shortcutsRestore(const std::vector<i32>& ids);
+    // 0x101B34A0 (the save manager's snapshot 0x101C0020 and record 0x101C01B0): the discovered items'
+    // m_ShortcutId
+    std::vector<i32> shortcutsRecord() const;
+    // +0x3F8 (ShortcutMap +0x10): at least two items discovered, set at each change (0x101B3320 at the
+    // world's init, 0x101B38D0, 0x101B3370); the unlock's scanner mark asks it (0x101B3AB0)
+    bool shortcutsTwoDiscovered() const { return twoDiscovered_; }
+    const std::vector<zd_ShortcutItem>& shortcuts() const { return shortcuts_; }
+
+    // vt+0x48 (0x10289080), from the AI manager's init at every world's reinit (0x10284DB0): the
+    // scannables' list (+0x4E8) and the markers (+0x4D8) emptied, the shortcuts restored from the save
+    // manager (0x101B3320 -> 0x101BE6B0 -> 0x101B3430) and the two discovered set. [I] Its list at +0x0
+    // (0x10289E70), +0x518, +0x540, +0x548 and +0x4C0's vector aren't mirrored (nothing here reads them)
+    void worldInit();
+
 private:
+    // 0x101B3320's and the changes' end: two discovered items or more (+0x3F8)
+    void shortcutsCount();
+    // m_ShortcutMap's read (0x1028A1F0 registers it at +0x3E8)
+    void shortcutsRead(const reflx::View& values);
+
     // The fields 0x1028A1F0 registers for the weapons' handling
     void weaponsRead(const reflx::View& values);
 
     std::unique_ptr<zd_Hud> hud_;  // +0x508
     std::vector<zd_OBJRef*> scannables_;  // +0x4E8
     std::vector<zd_Marker> markers_;      // +0x4D8
+    std::vector<zd_ShortcutItem> shortcuts_;  // +0x3E8 m_ShortcutMap's m_ShortcutList
+    bool twoDiscovered_ = false;              // +0x3F8
     std::vector<u32> ellipseList_;  // +0xE0 m_EllipseList
     u32 ingameMenuSoundBank_ = 0;    // +0x3FC m_IngameMenuSoundBank
     zd_SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)

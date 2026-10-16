@@ -5,7 +5,7 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/curves.h"
-#include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/main_menu/menu_list.h"

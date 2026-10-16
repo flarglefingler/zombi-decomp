@@ -37,8 +37,9 @@ public:
     // loads without the flow asking: rabbids/flow/universe.h)
     void zd_Reset() override;
     // vt+0x14 (0x10284DB0): +0x34 0, then the managers' vt+0x48 (+0x3C level, +0x44 game, …, +0x58
-    // entity, +0x5C DRC, …). [I] Only the DRC manager's (its applications' table,
-    // DRCManager::appsInit): the others' inits are their instances' own here, and +0x34 isn't reset
+    // entity, +0x5C DRC, …). [I] Only the game manager's (GameManager::worldInit), the SFX manager's
+    // and the DRC manager's (its applications' table, DRCManager::appsInit): the others' inits are
+    // their instances' own here, and +0x34 isn't reset
     // (the reinit of the worlds' modifiers would reset it mid-session, docs/deviations.md T74 (2))
     void zd_Init() override;
 

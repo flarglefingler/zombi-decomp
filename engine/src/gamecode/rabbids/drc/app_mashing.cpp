@@ -1,3 +1,5 @@
+#include "rabbids/class_registration.h"
+#include "rabbids/flow/loading/shortcut_loading.h"
 #include "rabbids/drc/app_mashing.h"
 
 #include <cstdio>
@@ -125,14 +127,16 @@ void APPMashing::zd_Update(f32 dt) {
     const bool asked = manager_ && manager_->askedIs(type_);  // 0x102ABF60
     if (!asked) {
         if (timer_ != -1.0f) {
-            // The wait after the top: past 0.7 s, succeeded and closed (vt+0xA0). ([I] Mode 1's
-            // object's 0x101B3AB0 and modes 2 / 3's items, 0x101F3720(0x217 / 0x1FB, 1, 1): no such
-            // use here)
+            // The wait after the top: past 0.7 s, succeeded and closed (vt+0xA0); mode 1: its target's
+            // manhole (0x1001E210 -> 0x10212C40) unlocked (0x101B3AB0). ([I] Modes 2 / 3's items,
+            // 0x101F3720(0x217 / 0x1FB, 1, 1): no such use here)
             timer_ = timer_ + dt;
             if (0.7f < timer_) {
                 result_ = 1;
                 closingStart(dt);  // vt+0xA0
                 timer_ = -1.0f;
+                if (mode_ == 1)
+                    if (ShortcutLoading* s = target_ ? instanceOf<ShortcutLoading>(target_) : nullptr) s->unlock();
             }
         } else {
             const f32 before = gauge_;
@@ -168,14 +172,14 @@ void APPMashing::zd_Update(f32 dt) {
                     if (area_) frameSet(*area_, 2, true);
                 } else {
                     // The top: the icons hidden, the gauge 50, the area at frame 0xD, the message at
-                    // frame 1 and hidden, the wait started (mode 1: the manager's 0x102ABF90(0x28),
-                    // [I] no such use here)
+                    // frame 1 and hidden, the wait started (mode 1: the manager's sound 0x28, 0x102ABF90)
                     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(kPlayer, "hideMashIconsEvent", 0, nullptr);
                     gauge_ = 50.0f;
                     if (area_) frameSet(*area_, 0xD, true);
                     frameSet(*message_, 1, false);
                     message_->visibleSet(false);
                     timer_ = 0.0f;
+                    if (mode_ == 1 && manager_) manager_->soundPlay(0x28);
                 }
                 // Each rise: its kit's item by the mode at the game player's actor (SND_Play)
                 if (player_) {
@@ -218,6 +222,12 @@ void APPMashing::closingPhase(f32 dt) {
     (void)dt;
     flags_ &= ~1u;
     if (manager_) manager_->mashingClose();  // 0x102ACD50
+    if (mode_ == 1) {
+        // The target's manhole (0x10212C40) told its generic action: 0x100002A succeeded, else 0x100002B
+        if (ShortcutLoading* s = target_ ? instanceOf<ShortcutLoading>(target_) : nullptr)
+            s->animToPlaySet(result_ == 1 ? 0x100002A : 0x100002B);  // (vt+0xF8)
+        return;
+    }
     if (mode_ == 4 || mode_ == 5) {
         if (resultPointer_) *resultPointer_ = result_ == 1;
         flags_ |= 1u;

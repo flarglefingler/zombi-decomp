@@ -203,6 +203,12 @@ RENDERS=(
   "minimap_pip||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 120~."
   "minimap_pip_sonar||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 200~.;2~t;24~."
   "scanner_pad_turn_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;40~c;10~c~40,0;60~c"
+  # the GamePad's macro map (docs/gameplay/flow/macro_map.md): macro_map_tv reached through the
+  # carousel (Tab, V five times: "6 - MY MAP"), the Safe House's part and glow; macro_map_travel_tv the
+  # Safe House's manhole's travel with the supermarket's shortcut discovered, the stick's pick and E's
+  # popup ("Are you sure you want to go to the BRICK LANE MARKETS?", yes chosen)
+  "macro_map_tv||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~."
+  "macro_map_travel_tv||--wog M01M02_SafeHouseRoomToSUB --play --play-generator --play-torch-full --play-start -77.91,-8.42,58.03,240 --play-give-item 520,1 --play-give-item 532,1 --play-drc-level 2 --play-shortcut 2 --play-input 30~.;20~0,10;5~.;1~e;60~.;20~pad:lx=32000;60~.;1~e;30~."
   # the supermarket Prepper door's red lamp while the scanner hacks it (rabbids::SynchronizedBlink, docs/gameplay/
   # scanner.md 5): the camera beside it at the blink's dark end
   "door_hack_blink_tv||--wog M02_SupermarketSAS1 --play --play-torch-full --play-teleport 0.3,-130.0,61.0,-4.2,90 --play-drc-level 2 --play-input 60~.;40~c;3~c~0,-10;91~c --play-camera -129.5,63.2,-2.1,90,-10"
@@ -708,6 +714,18 @@ TEXTS=(
   # the scanner's mark on the minimap (minimap.md 5): the virucide's carrier analysed at level 3 is marked;
   # the automatic sonar from level 3 (4.4)
   "minimap_markers|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;150~. --every 6000 --minimap"
+  # the macro map (docs/gameplay/flow/macro_map.md): macro_map_carousel Tab and V five times to "6 - MY
+  # MAP" (application 24), the stick's scroll, Q's close
+  "macro_map_carousel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;30~pad:ly=32000;30~.;1~q;60~. --every 6000 --macro-map --drc --hud"
+  # macro_map_unlock the supermarket's locked manhole ("UNLOCK SHORTCUT"): E opens the mashing (application
+  # 30, mode 1), E mashed until it succeeds: the manhole unlocked (0x101B3AB0), the shortcut discovered (the
+  # sewer flags of its levels), its prompt "TAKE SHORTCUT"
+  "macro_map_unlock|zd_player --wog M02_SupermarketSASS --start -41.9,104.2,0.0,300 --give-item 520,1,0 --give-item 532,1,0 --drc-level 2,10 --input 30~.;20~0,12;5~.;1~e;40~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;60~. --every 6000 --macro-map --drc --interact"
+  # macro_map_travel the Safe House's manhole (E: the travel), the supermarket's shortcut discovered
+  # (--shortcut), the stick's pick of level 1, E's popup, E's yes, a second later the snapshot and the level
+  # change in mode 3, the supermarket's arrival restoring the map's state (0x10214A30) before its script
+  # sets the current place
+  "macro_map_travel|zd_player --wog M01M02_SafeHouseRoomToSUB --start -77.91,-8.42,58.03,240 --give-item 520,1,0 --give-item 532,1,0 --drc-level 2,10 --shortcut 2,20 --input 30~.;20~0,10;5~.;1~e;60~.;20~pad:lx=32000;60~.;1~e;30~.;1~e;110~.;1~enter;100~. --every 6000 --macro-map --flow --drc"
   "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)

@@ -1,3 +1,4 @@
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/managers/drc_manager.h"
 
 #include "rabbids/behaviours/player/behaviour_backpack.h"
@@ -58,6 +59,7 @@ void DRCManager::zd_Reset() {
     current_ = -1;
     close_ = open_ = false;
     groupOneOff_ = false;
+    travelAsked_ = quickViewAsked_ = false;  // (+0x6C1, +0x6C2: one word)
     jamMask_ = 0;  // (+0x670)
     zones_.fill(~0u);  // (+0x5C8..+0x5D8, +0x610: −1, the controller's zones not freed)
     // The carousel's (0x102AFD30)
@@ -347,7 +349,9 @@ void DRCManager::close(i32 type) {
     close_ = true;
     if (type == kInventory)
         if (AppInventory* inv = inventory(); inv && inv->looting()) inv->lootEnd();  // 0x101FA320(0)
-    // (0x18 with the macro map's +0x8B4: 0x102ACCF0, [I] not mirrored)
+    // The macro map travelling (its +0x8B4): the travel's close (0x102ACCF0)
+    if (type == kMacroMap)
+        if (const APPMacroMap* map = macroMap(); map && map->travel()) macroMapTravelClose();
     if (player_) player_->drcDisplaySet(false);
 }
 
@@ -437,8 +441,9 @@ void DRCManager::requests() {
     // 0x102AEA00
     if (g_AIFunctionTable->WOR_PauseIsActive(0, 0) != 0) return;
     const bool mayOpen = groupOneMayOpen();  // local_5
-    // local_6: the current application of group 1 ([I] the macro map's +0x8B4 not tested)
-    const bool shown = current_ != -1 && entries_[size_t(current_)].group == 1;
+    // local_6: the current application of group 1 (the macro map not travelling, its +0x8B4)
+    bool shown = current_ != -1 && entries_[size_t(current_)].group == 1;
+    if (shown && current_ == kMacroMap) shown = macroMap() && !macroMap()->travel();
     const AppInventory* inv = inventory();
     const bool held = shown || (inv && inv->looting());
     if (!mayOpen && !held) {
@@ -466,6 +471,12 @@ void DRCManager::switchUpdate(f32 dt) {
     if (current_ == -1) {
         entries_[kMiniMap].activeSet(true);  // (+0x188's vt+0x70(1))
         next = kMiniMap;
+    }
+    // The inventory current (its entry's type not the macro map's, +0x1B8) and the travel asked (+0x6C1):
+    // the macro map current, nothing else this frame
+    if (current_ == kInventory && entries_[kInventory].type != kMacroMap && travelAsked_) {
+        current_ = kMacroMap;
+        return;
     }
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
@@ -502,7 +513,9 @@ void DRCManager::groupOneStart(i32 type) {
     if (!actor) return;
     const CAM_PlayableActorCamera* cam = player_->camera();  // (0x100DF330(4): the game player's camera)
     sounds_.playItem(9, false, cam ? cam->object : nullptr, 0, false, i64(0xFFFFFFFFu));  // 0x1003A180
-    (void)type;  // (0x18 with +0x6C1, the macro map's: no behaviour; [I] +0x6C1 is never set here)
+    // The macro map with the travel asked (+0x6C1): no behaviour (the manhole's interaction holds the
+    // player)
+    if (entries_[size_t(type)].type == kMacroMap && travelAsked_) return;
     if (actor->isRunning(0x43) && !backpack_.null()) {
         // (Its vt+0x20 and 0x10105E30: [I] not mirrored)
         return;

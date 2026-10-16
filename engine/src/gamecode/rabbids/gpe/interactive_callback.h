@@ -17,7 +17,7 @@
 // (+0x160, behaviour 0x35). docs/player.md, Vault and ladders; Doors.
 namespace rabbids {
 
-class InteractiveCallback final : public InteractiveTemplate {
+class InteractiveCallback : public InteractiveTemplate {
 public:
     static constexpr const char* kClassName = "rabbids::InteractiveCallback";
 
@@ -131,6 +131,11 @@ public:
     bool lineOfSight() const override { return checkCollision_; }            // +0xEC (0x100F5A40)
     // +0xF0 (0x1015E210): the last test delegate's answer (+0x178), true without one
     bool acceptFinal(zd_Player* player) const override { return !lastTest_ || lastTest_(player); }
+
+protected:
+    // 0x1015D4B0 for a class over it (rabbids::ShortcutLoading, an AI instance of its own), its name
+    // for the tuning's log
+    InteractiveCallback(const reflx::View& values, const char* className);
 
 private:
     // 0x1015E080: m_Button 0 is INTERACTPRIMARY (10, E), 1 action 8, 3 action 0x16, the others none

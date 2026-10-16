@@ -15,9 +15,11 @@
 namespace rabbids {
 
 
-InteractiveCallback::InteractiveCallback(const reflx::View& values)
-    : InteractiveTemplate(values, kClassName), text_(values, "m_Text") {
-    Tuning t(values, kClassName);
+InteractiveCallback::InteractiveCallback(const reflx::View& values) : InteractiveCallback(values, kClassName) {}
+
+InteractiveCallback::InteractiveCallback(const reflx::View& values, const char* className)
+    : InteractiveTemplate(values, className), text_(values, "m_Text") {
+    Tuning t(values, className);
     button_ = t.i("m_Button");
     additionalButton_ = t.i("m_AdditionalButton");
     press_ = t.i("m_Press");
