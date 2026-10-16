@@ -69,7 +69,7 @@ public:
     // +0x310 (0 from the constructor 0x10252AC0 and the reset 0x10256AC0): under a water curtain, in
     // one of the enemy manager's list-7 zones (its update 0x10292D70, 0x10291840): a zombie's
     // CharacterVFX copies its curtain effects on it (0x1026AC20), the player's the third-person
-    // puppet's FX item 2 (0x100E5300, [I] not mirrored: docs/deviations.md T191)
+    // puppet's FX item 2 (0x100E5300's end, PlayableActor::waterCurtainUpdate)
     bool underWaterCurtain() const { return underWaterCurtain_; }
     void underWaterCurtainSet(bool on) { underWaterCurtain_ = on; }
     // vt+0x114 (0x1006D5A0): dead, the health or the head's at 0 (the player's: 0x100E2810)

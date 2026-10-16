@@ -2381,6 +2381,10 @@ int main(int argc, char** argv) {
                             w.cone, w.inside, w.cameraRainSerial, int(w.cameraRainRendered),
                             w.cameraRainActiveLayers, w.cameraRainGroups, w.coneLightAlpha, w.coneHeavyAlpha,
                             w.onLensEmitterMask);
+                // (the active third-person puppet's FX items while one runs)
+                if (w.thirdFxRunning > 0)
+                    std::printf("%6u %7.3f weather third-person fx running %X kept %d/%d/%d\n", frame, frame * dt,
+                                w.thirdFxRunning, w.thirdFxKept[0], w.thirdFxKept[1], w.thirdFxKept[2]);
                 // (the DRC cone's own line while its gate is on or it renders)
                 if (w.drcGate || w.drcRendered)
                     std::printf("%6u %7.3f weather drc gate %d rendered %d layers %d scale %.3f\n", frame, frame * dt,

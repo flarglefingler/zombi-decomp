@@ -29,14 +29,18 @@ std::vector<Projectile_Base::zd_Event>& events() {
 }  // namespace
 
 Projectile_Base::Projectile_Base(const reflx::View& values, const char* className) {
-    // The fields 0x10045C80 registers (its stimulus lists aren't read: nothing reads them for a
-    // bullet)
+    // The fields 0x10045C80 registers; only the hand-thrown class consumes the impact list.
     (void)className;
     Tuning t(values, kClassName);
     speedByLifeTime_ = curveGet(t.key("m_ProjectileSpeed_ByLifeTime"));
     visual_ = t.key("m_ProjectileVisual");
     desactivateAtSpawnEffect_ = t.b("m_AutomaticDesactivateAtSpawnEffect");
     autoDeleteByEffect_ = t.b("m_AutoDeleteByEffect");
+    for (size_t i = 0; i < values.arraySize("m_ListStimulus_Impact"); i++) {
+        Tuning s(values.element("m_ListStimulus_Impact", i), "rabbids::InterestPoint_Stimuli");
+        impactStimuli_.push_back({s.i("m_Stimili_Type"), s.f("m_Stimuli_Timer"), s.f("m_Stimuli_Radius"),
+                                 s.i("m_Stimuli_Prio"), s.f("m_Stimuli_PathfindRadius")});
+    }
     // vt+0x54 (0x10044AD0): the machine. [I] Where the engine builds it isn't traced: here, at the
     // instance's creation (as the weapons'). The thunks 0x1003D5A3, 0x100C6A20 / 0x100447C3,
     // 0x1003D59E / 0x100C6A1B reach vt+0x74, vt+0x6C / +0x70, vt+0x64 / +0x68 (nothing)
@@ -78,7 +82,7 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
     impulse_ = attack.physicsImpulse;
     ignored_ = weapon.holderObject();  // (WE+0x4D0's reference, kept)
     launchDir_ = weapon.bulletDir();   // +0x114 = WE+0x5BC
-    // (+0x138 = WE vt+0x124: 0x100538F0, the null vector, not kept)
+    velocity_ = weapon.projectileVelocity();  // +0x138: WE vt+0x124, disposable 0x1006B3F0
     dir_ = launchDir_;                 // +0x120
     // The impact effect: its own, else the weapon's m_Effect_Obj (+0x104)
     if (!effect_) effect_ = weapon.effectTemplate();
@@ -173,9 +177,40 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
 void Projectile_Base::impactEnter() {
     // 0x10044910
     impactEffectSpawn();
-    // (+0x94: the sound kit's list +0xDC stopped: [I] not kept, none plays on it)
+    if (soundKit_) soundListStop(flightLoop_);  // +0xDC, 0x1003A440
     if (visualObject_) g_AIFunctionTable->OBJ_DestroyRequest(visualObject_);
     g_AIFunctionTable->OBJ_DestroyRequest(object);
+}
+
+bool Projectile_Base::inWater() const {
+    // 0x10044CC0: the shipped flare and molotov have MOTION bodies. The original
+    // returns whether body 0 has a floating zone; no ray is used for those bodies.
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    physics::Interface& phys = *g_physics_Interface;
+    if (zd_MDF* motion = ai.OBJ_MDFGet(object, 0x44, 0))
+        if (phys.zd_EntityGet(motion)) {
+            // [I] Floating-zone membership is absent (deviations.md T200). This
+            // is correct on dry land; water cannot yet suppress these effects.
+            return false;
+        }
+    physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
+    physics::zd_Ray* ray = phys.zd_RayNew();
+    core::Vec3 from = object->zd_PosGet();
+    from.z += 2.0f;
+    const core::Vec3 delta{0, 0, -4.0f};
+    ray->zd_Set(&from, &delta);
+    q->zd_IgnoreObject(object);
+    q->zd_QueryMaskSet(0x40000, 0);
+    ray->zd_Commit();
+    q->zd_Commit();
+    physics::zd_Result* result = phys.zd_CastRayWorld(0, phys.zd_WorldGet(0), ray, 1, q);
+    phys.zd_QueriesRun(0);
+    const u32 surface = result && result->zd_CountGet() ? result->zd_HitGet(0)->zd_MaterialGet() : 0;
+    const bool water = surface == 0x14 || surface == 0x12 || surface == 0x13;
+    if (result) phys.zd_ResultRelease(result);
+    phys.zd_QueryParamsRelease(q);
+    phys.zd_RayRelease(ray);
+    return water;
 }
 
 void Projectile_Base::impactEffectSpawn() {
@@ -199,8 +234,7 @@ void Projectile_Base::impactEffectSpawn() {
         }
     }
     if (cls) {
-        // (weapon types 0x52 / 0x55 need 0x10044CC0 false: [I] neither is launched here)
-        const bool ok = weaponType_ != 0x52 && weaponType_ != 0x55;
+        const bool ok = (weaponType_ != 0x52 && weaponType_ != 0x55) || !inWater();  // 0x10044CC0
         const bool explosion = std::string_view(cls) == Effect_Explosion::kClassName;  // class 0xAFDED677
         if ((lifeMax_ == 0.0f || (life_ <= lifeMax_ && lifeMax_ != life_)) && explosion && ok) {
             const core::Vec3 p = object->zd_PosGet();
@@ -239,7 +273,7 @@ f32 Projectile_Base::damageFactor(f32 distance) const {
 void Projectile_Base::flightEnter() {
     // 0x10044970: m_ProjectileVisual duplicated at the projectile (OBJ_DuplicatePosSet, its
     // reference kept), applied and rendered; the sound kit (class 0x16, +0x94) and its helper's
-    // play of its item 1 ([I] not mirrored: the bullet has no kit)
+    // play of its item 1, tracked until impact.
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (zd_OBJ* tpl = visual_ ? g_ai_EngineInterface->zd_ObjectGet(visual_) : nullptr) {
         const core::Vec3 p = object->zd_PosGet();
@@ -248,6 +282,10 @@ void Projectile_Base::flightEnter() {
         ai.OBJ_ControlRenderSet(visualObject_, 1);
     }
     soundKit_ = ai.OBJ_MDFGet(object, 0x16, 0);
+    if (soundKit_) {
+        flightSounds_.init(object);
+        flightSounds_.play(flightLoop_, 1, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
+    }
 }
 
 void Projectile_Base::flightUpdate(f32 dt) {

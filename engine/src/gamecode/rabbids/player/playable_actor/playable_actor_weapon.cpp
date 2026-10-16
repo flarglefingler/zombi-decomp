@@ -8,6 +8,7 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/app_inventory.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"
@@ -114,14 +115,18 @@ Weapon_Entity* PlayableActor::weaponInHand() const {
 
 void PlayableActor::switchWeapon() {
     // 0x100E6890: the weapon in use lowered (49, or 54 from the aim or a swing's action), then the
-    // take-out on the lowering's end; at once without a weapon in use. [I] The reload's guns' check
-    // (types 0x51, 0x52, 0x55, 0x12E, 0x12F) isn't mirrored.
+    // take-out on the lowering's end; at once without a weapon in use or after throwing it.
     const i32 a = (aiming_ || swingOrAimAction(puppet() ? puppet()->actions().action() : -1)) ? kTakeInFromAim : kTakeIn;
     if (!weaponInUse_) {
         takeOut(a, 0);
         return;
     }
     bool lower = true;
+    const i32 type = weaponInUse_->weaponType();
+    if (type == 0x51 || type == 0x52 || type == 0x55 || type == 0x12E || type == 0x12F) {
+        lower = weaponInUse_->clip() >= 1 && !throwableReplacing_;
+        throwableReplacing_ = false;
+    }
     HumanPuppet* p = puppet();
     // A take-out that hasn't played a tenth of a second yet isn't lowered: the new weapon comes out
     // (0x102731E0 × 0x1025BDC0: [I] of the current action, their arguments aren't read)
@@ -168,6 +173,15 @@ void PlayableActor::takeOut(i32 action, i32 how) {
         speed = m ? m->switchOut : 1.0f;
     }
     puppet()->actions().speedSet(kTakeOut, speed);
+}
+
+void PlayableActor::throwableFinished(i32 type, i32 count, bool forced) {
+    // 0x100E5060: no switch until the current item is spent.
+    if (count != 0 || !(type == 0x51 || type == 0x52 || type == 0x53 || type == 0x55 ||
+                        type == 0x12E || type == 0x12F)) return;
+    const DRCManager* drc = DRCManager::instance();
+    if (AppInventory* inv = drc ? drc->inventory() : nullptr)
+        throwableReplacing_ = inv->replaceSpentThrowable(type, forced);
 }
 
 void PlayableActor::reEquip() {
