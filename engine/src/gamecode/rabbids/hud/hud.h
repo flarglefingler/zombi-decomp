@@ -96,6 +96,9 @@ public:
     f32 lootAlpha() const { return lootAlpha_; }
     // 0x1012EFE0: displayWeaponEvent(the byte's "%d")
     void weaponDisplay(u8 shown);
+    // 0x1012EC70: displayFadeEvent(the argument's "%d"): the sleep's enter sends 1, its stop 0
+    // (0x100F81A0, 0x100FA230)
+    void fadeDisplay(i32 on);
     // 0x1012EB30: displayDpadInventoryEvent with nine arguments: a, f, g, h, i as "%d", then b, c,
     // d, e as "%.2d"
     void dpadInventoryDisplay(i32 a, i32 b, i32 c, i32 d, i32 e, i32 f, i32 g, i32 h, i32 i);

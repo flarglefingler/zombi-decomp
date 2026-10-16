@@ -232,6 +232,7 @@ bool SaveManager::busy() const {
 bool SaveManager::listing() const { return (requests_[2] && active()) || state_ == 0xB; }
 bool SaveManager::erasing() const { return (requests_[3] && active()) || state_ == 0xC; }
 bool SaveManager::loadingProfile() const { return (requests_[5] && active()) || state_ == 0xE; }
+bool SaveManager::savingProfile() const { return (requests_[4] && active()) || state_ == 0xD; }
 
 void SaveManager::eraseRequest(u32 slot) {
     if (slot >= 2) return;
@@ -698,20 +699,6 @@ void SaveManager::resumeSet(u32 wog, i32 mapId) {
     resumeWog_ = wog;
     resumeMapId_ = mapId;
     treeUpdate();
-}
-
-void SaveManager::sleepComplete(PlayableActor& actor, u32 resumeWog) {
-    // 0x100F5150 -> 0x1001E290: refill first so the snapshot stores full gauges.
-    actor.healthSet(actor.maxHealth(), false, false);
-    actor.flashLightLoad(false, 99.0f);
-    // With the AI manager's DRC manager (+0x5C), its application 24 (0x102AABF0(0x18)): the macro
-    // map's shelter the current place (0x10215A10(20))
-    if (DRCManager* drc = DRCManager::instance())
-        if (APPMacroMap* map = drc->macroMap()) map->shelterSet(20);
-    snapshot();
-    resumeSet(resumeWog, currentMap());
-    requestProfileSave();
-    note("save: slept at a bed");
 }
 
 void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) {

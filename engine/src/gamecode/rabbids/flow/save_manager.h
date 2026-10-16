@@ -45,10 +45,14 @@ public:
     // profiles' first listing) aren't mirrored: from init it's in state 6's subtree, idle 9, with the
     // slots listed (docs/deviations.md T123)
     bool active() const { return true; }   // 0x101BD090: state 6 or under (the game flow's 0x1019F660)
+    // 0x10013AC0(5) on +0xE70: in state 5 (the start, state 6's sibling; the bed's prompt
+    // 0x1017CAF0 asks). [I] Never, as above (T123)
+    bool starting() const { return false; }
     bool listed() const { return true; }   // +0xF27 (universe +0xFCB): the slots listed (0x101AAB30)
     bool listing() const;                  // 0x101BD1B0: a listing asked (+0xEC0) or running (0xB)
     bool erasing() const;                  // 0x101BD0A0: an erase asked (+0xEC4) or running (0xC)
     bool loadingProfile() const;           // 0x101BD160: a profile's read asked (+0xECC) or running (0xE)
+    bool savingProfile() const;            // 0x101BD1F0: a profile's save asked (+0xEC8) or running (0xD)
     void listRequest() { ++requests_[2]; } // 0x101BDDD0
     void eraseRequest(u32 slot);           // 0x101BCAD0: the slot's files erased by state 0xC
     void loadRequest(u32 slot);            // 0x101BD290: the slot's profile read by state 0xE
@@ -140,7 +144,6 @@ public:
     // change (0x101C01B0) take (0x101B34A0) and the restore and the world's init give back (0x101B3430)
     const std::vector<i32>& shortcuts() const { return shortcuts_; }
     void shortcutsSet(std::vector<i32> ids) { shortcuts_ = std::move(ids); }
-    void sleepComplete(class PlayableActor& actor, u32 resumeWog); // 0x100F5150
     // 0x101BFE90, 0x101BB790 and 0x101BFB60: one dead survivor's inventory and identity,
     // replacement from the universe's rebirth template, or Survival's finished profile.
     struct ZombieItem { i32 type = -1, count = 0; };
