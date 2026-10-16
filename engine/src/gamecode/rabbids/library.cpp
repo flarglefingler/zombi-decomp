@@ -44,6 +44,11 @@
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
+#include "rabbids/gpe/minimap/minimap_area_text.h"
+#include "rabbids/gpe/minimap/minimap_danger.h"
+#include "rabbids/gpe/minimap/minimap_sector.h"
+#include "rabbids/gpe/minimap/nav_geometry_ghost.h"
+#include "rabbids/gpe/minimap/sonar_actor_mdl.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/interactive_objects.h"
 #include "rabbids/gpe/ladder.h"
@@ -56,6 +61,7 @@
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/app_macro_map.h"
+#include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/drc/app_mashing.h"
 #include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/drc/app_slider.h"
@@ -201,6 +207,14 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     AI_InteractiveObjectCallback::methodsRegister();
     registerClass<MiniMap_Objective>();         // 0x101F03C0
     MiniMap_Objective::methodsRegister();
+    registerClass<NavGeometryGhost>();          // 0x1010C0D0
+    registerClass<MiniMap_Sector>();            // 0x101EFBB0
+    registerClass<MiniMap_Danger>();            // 0x101F0CA0
+    MiniMap_Danger::methodsRegister();
+    registerClass<MiniMap_AreaText>();          // 0x101F1EA0
+    MiniMap_AreaText::methodsRegister();
+    registerClass<SonarActorMdl>();             // 0x101F1570
+    SonarActorMdl::methodsRegister();
     registerClass<SoundManager>();              // 0x102A5BC0
     registerClass<SoundAreaForManager>();       // 0x102A6020
     registerClass<MusicManager>();              // 0x102BBC10
@@ -258,6 +272,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<APPQuestItems>();             // 0x10212300
     registerClass<APPMacroMap>();               // 0x10218430
     APPMacroMap::methodsRegister();
+    registerClass<MiniMap>();                   // 0x101EE9D0
+    MiniMap::methodsRegister();
     registerClass<AppSlider>();                 // 0x10206200
     registerClass<APPMashing>();                // 0x102303B0
     registerClass<MissionRecap>();              // 0x1020FB80 (the base's parts, T160)

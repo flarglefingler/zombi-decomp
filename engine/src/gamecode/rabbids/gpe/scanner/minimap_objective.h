@@ -21,16 +21,20 @@ public:
     // (0x101F00B0 -> 0x101F0180)
     static void methodsRegister();
 
-    // vt+0x18 (0x101F01E0): the engine's apply events (0x14FFFF, 0x15FFFF) to ApplyOn_CB and
-    // ApplyOff_CB (0x1000B280: [I] not hooked, docs/deviations.md T27 (1)); with the minimap, listed on
-    // it (0x101E0630: [I] not mirrored); with the mission manager, its objective (0x102E6BB0 by
+    // vt+0x18 (0x101F01E0): ApplyOn_CB and ApplyOff_CB hooked on its AI modifier's apply events
+    // (0x14FFFF, 0x15FFFF; 0x1000B280); with the players list, on its minimap objectives
+    // (0x101E0630); with the mission manager, its objective (0x102E6BB0 by
     // m_mission_enumID and m_objective_enumID) takes it as its marker (+0x3C, its object's reference)
     // and it's applied as the objective is active (+0x38) (without that objective, applied when the
-    // manager's list +0x58 has m_objective_enumID, 0x102E6B00: [I] not mirrored, not applied); without
+    // manager's list +0x58 has m_objective_enumID, 0x102E6B00); without
     // the manager applied; its floor when it has one (+0x110: 0x101E1F90); its AI modifier applied or
     // not (MDF_ControlApplySet)
     void zd_Start() override;
 
+    // ApplyOn_CB (0x101F01B0) / ApplyOff_CB (0x101F0180): with the players list, on its minimap
+    // objectives (0x101E0630) / off them (0x101E11E0)
+    void applyOn();
+    void applyOff();
     // 0x101F0720: the floor (the scanner pickable's, 0x101E1F90, then +0x114, +0x110 set)
     void floorSet(i32 floor) {
         ScannerPickable::floorSet(floor);
@@ -42,6 +46,10 @@ public:
     i32 objectiveEnumId() const { return objectiveEnumId_; }  // m_objective_enumID (+0xF8)
     i32 icon() const { return icon_; }                        // m_icon (+0x100)
     f32 circleRadius() const { return circleRadius_; }        // m_CircleRadius (+0x104)
+    bool tvDisplayOn() const { return tvDisplayOn_; }         // mb_TV_Display_ON (+0x108)
+    f32 tvDisplayZOffset() const { return tvDisplayZOffset_; }  // m_TV_Display_Z_Offset (+0x10C)
+    bool useObjectiveFloor() const { return useObjectiveFloor_; }  // +0x110
+    i32 objectiveFloor() const { return objectiveFloor_; }          // +0x114
 
 private:
     i32 missionEnumId_ = 0;          // +0xF0 m_mission_enumID (an enum reference)

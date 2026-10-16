@@ -50,6 +50,9 @@ public:
     bool manholeOpened(i32 level) const;
 
     i32 currentPlace() const { return currentPlace_; }  // +0x7B0
+    // A link's open flag (+0x6B8 + 8 × link), false past the ten ([I] the exe's readers take a
+    // link below 10 as it is, a negative one reading before the table: none in the data)
+    bool linkOpen(i32 link) const { return 0 <= link && link < kLinks && links_[size_t(link)]; }
     // 0x10215910(lost): the lost mission items' place (+0x7C0) the current place, else none (20)
     void lostItemsMark(bool lost) { lostItemsPlace_ = lost ? currentPlace_ : kLevels; }
     i32 lostItemsPlace() const { return lostItemsPlace_; }

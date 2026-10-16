@@ -47,9 +47,12 @@ public:
     void apply(f32 dt) override;
     // vt+0xA0 (0x7030C0, MDF_ControlRenderSet's or the object's rendered change, for a modifier
     // with the render flag): its vt+0x40(1), then its callbacks of 0x16FFFF when rendered, 0x17FFFF
-    // when not. (Its vt+0x9C, 0x703080: 0x14FFFF / 0x15FFFF on an apply change, [I] isn't run: no
-    // mirrored hook expects it yet.)
+    // when not.
     void zd_RenderChanged(bool render) override;
+    // vt+0x9C (0x703080, the object's apply change 0x630A10, for an applied modifier): its
+    // callbacks of 0x14FFFF when its object applies, 0x15FFFF when it stops (the gamecode's
+    // ApplyOn_CB / ApplyOff_CB, hooked by 0x1000B280)
+    void zd_ApplyChanged(bool applies, bool flag) override;
     std::unique_ptr<obj::Modifier> copy() const override;
 
 private:

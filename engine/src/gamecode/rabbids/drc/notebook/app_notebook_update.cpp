@@ -57,7 +57,7 @@ void APPNotebook::zd_Update(f32 dt) {
                 e.element->visibleSet(true);
                 if (e.zone != 0x80 || !c) continue;
                 e.element->placeRead();  // 0x101258C0
-                e.element->placeOnce();  // 0x101253C0
+                e.element->placeKnow();  // 0x101253C0
                 const f32 x0 = (e.element->x() + 213.0f) / 1280.0f;
                 const f32 y0 = (e.element->y() + 120.0f) / 720.0f;
                 const f32 x1 = (e.element->width() + e.element->x() + 213.0f) / 1280.0f;
@@ -109,8 +109,8 @@ void APPNotebook::zd_Update(f32 dt) {
                                         summarySelection_ = summaryNext(before);  // 0x1021A1F0
                                     }
                                     if (before != summarySelection_) {
-                                        entries_[size_t(before)].element->frameGoto(1, false);
-                                        entries_[size_t(summarySelection_)].element->frameGoto(2, false);
+                                        entries_[size_t(before)].element->framePlaySet(1, false);
+                                        entries_[size_t(summarySelection_)].element->framePlaySet(2, false);
                                     }
                                 }
                             } else if (lastStick_.x < 0.5f && u32(page_ + side_) < u32(pageCount_)) {
@@ -278,21 +278,21 @@ void APPNotebook::zd_Update(f32 dt) {
             if (whole != f && 0.0f <= f) whole = whole + 1.0f;
             const i32 frame = i32(whole) + 1;  // (FISTP, truncated)
             if (frame != scrollFrame_) {
-                scrollbar_->placeOnce();
+                scrollbar_->placeKnow();
                 const f32 x0 = (((scrollbar_->x() + 85.0f) - 16.0f) + 213.0f) / 1280.0f;
                 const f32 y0 = (f32(f64(u32(i32(whole))) * 1.6262627) + ((scrollbar_->y() + 99.0f) - 44.5f) + 120.0f) / 720.0f;
                 const f32 x1 = (scrollbar_->x() + 85.0f + 16.0f + 213.0f) / 1280.0f;
                 const f32 y1 = 89.0f / 720.0f + y0;
                 if (c) c->zoneMove(scrollbarZone_, x0, y0, x1, y1);  // 0x10197DE0
-                scrollbar_->frameGoto(frame, false);
+                scrollbar_->framePlaySet(frame, false);
                 scrollFrame_ = frame;
-                popupContent_->placeOnce();
+                popupContent_->placeKnow();
                 popupContent_->positionSet(popupContent_->x(), (250.0f - contentHeight_) * v * 0.0062111802f + 205.0f);
             }
         }
         if (popup_) {
             if (!scrollDrag_ && !scrolled) popupContent_->placeRead();
-            popupContent_->placeOnce();
+            popupContent_->placeKnow();
             contentHeight_ = (popupContent_->height() + popupContent_->y()) - popupContent_->y();
             scrollbar_->visibleSet(250.0f < contentHeight_);
         }

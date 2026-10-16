@@ -404,7 +404,15 @@ struct zd_FlowEvent {
         kDrop = 12,     // the items' drop (rabbids::ItemsDropManager): object's zombie registered (a 1, b 1 a
                         // special one); the need b decided for c zombies (a 2); object's zombie given c of type
                         // b (a 3)
-        kRessource = 13,  // the resources (rabbids::RessourcesManager, docs/gameplay/loot.md 8): dealt, b lost
+        kMinimap = 13,  // the minimap (docs/gameplay/minimap.md): object's floor added (a 1, b its ID) or out (a 2);
+                        // the player's floor now object's (a 3, b its ID, c its index); object rendered (a 4, b 1)
+                        // or not (b 0); object on a list (a 5, b the list: 0 objectives, 1 dangers, 2 area
+                        // texts, 3 sonar, c 1 on, 0 off); object's marker of kind b on (a 6, c 1) or off (c 0);
+                        // the sonar's cycle b started (a 7, c 1) or ended (c 0); object's sonar dot of frame b
+                        // (a 8); the sonar's sound b (a 9); the floors' indicator sent with b IDs and the player's
+                        // rank c, or reset (c −1) (a 11); exit b at object (a 12); the minimap visible (a 13, b 1)
+                        // or hidden (b 0)
+        kRessource = 14,  // the resources (rabbids::RessourcesManager, docs/gameplay/loot.md 8): dealt, b lost
                           // weapons and c items (a 1), or without the chest (a 2, a death's or a reroll's
                           // deal; the update's retries aren't recorded); one of type b (count c) taken off the
                           // lists (a 3), area b scanned (a 4); object's spawner given a weapon of type b (a 5)

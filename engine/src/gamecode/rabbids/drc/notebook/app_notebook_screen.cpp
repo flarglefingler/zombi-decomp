@@ -85,7 +85,7 @@ void APPNotebook::scrollbarZone() {
         c->zoneRemove(scrollbarZone_);  // 0x10196BE0
         scrollbarZone_ = 0x80;
     }
-    scrollbar_->placeOnce();  // 0x101253C0
+    scrollbar_->placeKnow();  // 0x101253C0
     const f32 x0 = (((scrollbar_->x() + 85.0f) - 16.0f) + 213.0f) / 1280.0f;  // 0x101CF2A0(…, 2)
     const f32 y0 = (((scrollbar_->y() + 99.0f) - 44.5f) + 120.0f) / 720.0f;   // 0x101CF2E0(…, 2)
     const f32 x1 = (scrollbar_->x() + 85.0f + 16.0f + 213.0f) / 1280.0f;
@@ -96,9 +96,9 @@ void APPNotebook::scrollbarZone() {
 void APPNotebook::popupShow(bool shown) {
     // 0x10219DC0
     popupContent_->visibleSet(shown);  // (inline)
-    popupContent_->placeOnce();
+    popupContent_->placeKnow();
     popupContent_->positionSet(popupContent_->x(), 205.0f);  // vt+4
-    scrollbar_->frameGoto(1, false);
+    scrollbar_->framePlaySet(1, false);
     scrollFrame_ = 1;
     popupTime_ = 0;
     popup_ = true;  // (set whether shown or not: the callers clear it)
@@ -109,9 +109,9 @@ void APPNotebook::popupShow(bool shown) {
 
 void APPNotebook::entriesFrame() {
     for (Entry& e : entries_)
-        if (e.firstPage != -1) e.element->frameGoto(1, false);
+        if (e.firstPage != -1) e.element->framePlaySet(1, false);
     Entry& selected = entries_[size_t(summarySelection_)];
-    if (selected.firstPage != -1) selected.element->frameGoto(2, false);
+    if (selected.firstPage != -1) selected.element->framePlaySet(2, false);
 }
 
 void APPNotebook::gotoPage(i32 page, f32 speed) {
@@ -169,7 +169,7 @@ void APPNotebook::activeSet(bool on) {
     };
     if (!on) {
         for (Entry& e : entries_)
-            if (e.firstPage != -1) e.element->frameGoto(1, false);
+            if (e.firstPage != -1) e.element->framePlaySet(1, false);
         iconsClear();  // 0x101CE310
         event("displayNotebookEvent", {"0"});
         event("ResetNotebookValueEvent", {});
@@ -177,7 +177,7 @@ void APPNotebook::activeSet(bool on) {
         zoneFree(summaryZone_);
         zoneFree(leftZone_);
         zoneFree(rightZone_);
-        scrollbar_->frameGoto(1, false);
+        scrollbar_->framePlaySet(1, false);
         scrollFrame_ = 1;
         zoneFree(scrollbarZone_);
         popupShow(false);  // 0x10219DC0(0)
@@ -240,7 +240,7 @@ void APPNotebook::activeSet(bool on) {
         zoneFree(rightZone_);
         rightZone_ = c->zoneAdd(0.5f, 0.229f, 0.927f, 0.966f);
     }
-    scrollbar_->frameGoto(1, false);
+    scrollbar_->framePlaySet(1, false);
     scrollFrame_ = 1;
     scrollbarZone();
     for (Entry& e : entries_) e.zone = 0x80;  // (not freed)

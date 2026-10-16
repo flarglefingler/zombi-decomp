@@ -87,7 +87,10 @@ BunnyActor::BunnyActor(const reflx::View& values)
     finishHim_ = std::make_unique<InteractiveCallback>(values.structField("m_finishHimCallback"));  // +0x660
 }
 
-BunnyActor::~BunnyActor() = default;
+BunnyActor::~BunnyActor() {
+    // 0x10093C00: its sonar entry out while registered (+0xED0, 0x101F12C0)
+    if (sonar_.registered) sonar_.unregister();
+}
 
 BaseEnemy_Puppet* BunnyActor::body() const { return dynamic_cast<BaseEnemy_Puppet*>(puppet_); }
 
@@ -138,6 +141,7 @@ void BunnyActor::zd_Reset() {
 void BunnyActor::teardown() {
     // 0x10097E10
     if (EnemyManager* m = EnemyManager::instance()) m->unregisterEnemy(object);  // the AI manager's +0x54
+    sonar_.unregister();  // 0x101F12C0
     puppetRelease();  // 0x1025C270
 }
 
@@ -162,7 +166,8 @@ void BunnyActor::zd_Start() {
         m->registerEnemy(object, type(), false);  // (+0xE7A: a player's zombie, never here)
         registered_ = true;
     }
-    // (0x10006150, 0x101F10D0: [I] not mirrored)
+    // Its sonar entry registered on its object (0x10006150, 0x101F10D0)
+    sonar_.registerAs(object);
     // vt+0x208 (0x10095C00): behaviour 0x24 from the table (0x10092EF0), its action 0x4C when +0x2EC
     // is 1 else none, no delay (0x10091DE0); started directly (0x10253F60), the handle let go.
     // [I] +0x2EC (vt+0xD8's setter 0x10255A10) is taken as 0, the constructor's: its callers'
@@ -280,6 +285,12 @@ void BunnyActor::zd_Update3(f32 dt) {
     // 0x10094640 -> 0x102531D0 -> 0x1025B300
 #pragma clang fp contract(off)
     commandResolve();
+    // 0x1009AFF0: its sonar entry, registered (+0xED0), at its object's place (+0xEC0) and detectable
+    // (+0xEBC) while alive with a puppet (+0xBC's vt+0x94(0)) not in category 6 (0x102720B0)
+    if (sonar_.registered) {
+        sonar_.position = object->zd_PosGet();
+        sonar_.detectable = 0.0f < health() && puppet_ && !puppet_->category(6);
+    }
     // With the first valid player (0x102DB610: a slot with a state of 0 and an actor) whose game
     // player (+0x328) is set, the distance between their objects (3D): the explosive's gas leak
     // (bunny_actor_explosive.cpp), then the jammer's torch part, every other zombie's clearing it

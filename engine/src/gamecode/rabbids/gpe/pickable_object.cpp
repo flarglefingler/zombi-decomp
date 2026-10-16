@@ -10,6 +10,7 @@
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/ressources_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/tuning.h"
 
@@ -180,9 +181,10 @@ bool PickableObject::use() {
 }
 
 void PickableObject::destroy() {
-    // vt+0xE8 (0x10169B50): (the game manager's list, 0x102893A0: [I] not mirrored) the callback
-    // disabled (+0x249, cb+0xA1) and its prompt hidden (vt+0x58(0)), the object's destruction asked
-    // (OBJ_DestroyRequest)
+    // vt+0xE8 (0x10169B50): with the AI manager's game manager, its marker out (0x102893A0(object,
+    // none)); the callback disabled (+0x249, cb+0xA1) and its prompt hidden (vt+0x58(0)), the object's
+    // destruction asked (OBJ_DestroyRequest)
+    if (GameManager* gm = GameManager::instance()) gm->markerRemove(object, nullptr);
     callback_->enable(false);
     callback_->promptShow(false);
     g_AIFunctionTable->OBJ_DestroyRequest(object);

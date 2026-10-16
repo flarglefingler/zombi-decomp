@@ -7,6 +7,8 @@ namespace mth {
 
 // 823 (0x653680 -> 0x478EA0): the length: (x·x + y·y) + z·z in floats, then its square root
 f32 MTH_VecNorm(core::Vec3* v);
+// 826 (0x653870 -> 0x498CB0): 1 when each component's magnitude is at most 0.0001 (0xC94B14)
+i64 MTH_VecNullEpsilon(const core::Vec3* v);
 // 814 (0x652FA0): a − b (SUBSS each), its length as MTH_VecNorm's
 f32 MTH_VecDistance(core::Vec3* a, core::Vec3* b);
 

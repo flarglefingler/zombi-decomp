@@ -40,17 +40,21 @@ public:
     // 0x101258C0: its size (FIRe vt+0x94, +0x20 / +0x24) and place (vt+0x9C, +0x18 / +0x1C) read
     // from its movie element
     void placeRead();
-    // 0x101253C0: its size read unless read once already (+0x35), its place unless set or read (+0x34);
-    // then both known
-    void placeOnce();
-    // 0x10096440(frame, play): the frame to send (flag 8) with whether it plays (flag 4), when either
-    // differs
-    void frameGoto(i32 frame, bool play) {
+    // 0x101253C0: the size read from its movie element unless known (+0x35), the place unless set
+    // (+0x34), then both known
+    void placeKnow();
+    // 0x10125430: its place (0x101253C0) as a ratio of the screen: without `ratio` of 1280 × 720,
+    // else of the layout 0 (684 × 384), 1 (854 × 480) or another (1280 × 720)
+    void positionGetRatio(f32* x, f32* y, i32 layout, bool ratio);
+    // 0x10096440: the frame to send (+0x10, flag 8) and whether it plays (flag 4), when either differs
+    void framePlaySet(i32 frame, bool play) {
         if (frame_ != frame || bool(flags_ & 4) != play) {
             frame_ = frame;
             flags_ = (flags_ & ~4u) | (play ? 4u : 0u) | 8u;
         }
     }
+    // 0x10125720: its text (FIRe vt+0x80), sent at once
+    void textSet(const std::string& text);
     // 0x10098A80: shown or hidden (flag 1), the visibility to send (flag 2), when FIRe's _visible
     // (the interface's vt+0x90) or the flag differs, or one is to send already
     void visibleSet(bool visible);
@@ -94,8 +98,8 @@ private:
     f32 width_ = -1, height_ = -1;  // +0x20, +0x24
     f32 scaleX_ = -1, scaleY_ = -1; // +0x28, +0x2C
     f32 rotation_ = -1;        // +0x30
-    bool changed_ = false;     // +0x34: the position or size set, or read once (0x101253C0)
-    bool sizeRead_ = false;    // +0x35: the size read once (0x101253C0)
+    bool changed_ = false;     // +0x34: the position or size set (0x101253C0 reads the place unless it is)
+    bool sizeKnown_ = false;   // +0x35: the size read (0x101253C0)
     u32 flags_ = 2;            // +0x38
 };
 

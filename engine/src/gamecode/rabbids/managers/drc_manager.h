@@ -17,8 +17,8 @@
 // the requests to open and close (+0x62B, +0x62A: Tab, the close keys), the switch that turns the
 // current application on and the others off, starts the player's behaviour 0x43 for a group-1
 // application and runs the present applications' updates every frame, and the inventory's enter
-// and exit events (+0x6E0). The GamePad's touch, its carousel and its call buttons, the jamming and
-// the FIRe elements aren't mirrored.
+// and exit events (+0x6E0), the jamming (drc_manager_jamming.cpp). The GamePad's touch, its carousel
+// and its call buttons and the FIRe elements aren't mirrored.
 namespace rabbids {
 
 class AI_InteractiveObjectCallback;
@@ -54,7 +54,8 @@ public:
 
     // vt+0x10 (0x102AFD30): its sound helper (+0x410) on its object, not ready, no backpack or
     // Prepper pad, the table emptied, no current application, no request. [I] Its other fields (the
-    // touch zones +0x5C8..+0x5D8, +0x610, the carousel, the jamming) aren't mirrored
+    // touch zones +0x5C8..+0x5D8, +0x610, the carousel, the jamming's but its mask +0x670) aren't
+    // mirrored
     void zd_Reset() override;
     // vt+0x0C (0x102AFD00): the attach, the AIManager's +0x5C. [I] As the other managers', the
     // instance's init does it here (docs/deviations.md T24).
@@ -79,16 +80,16 @@ public:
     // (the campaign's 11, 17, 16, 21, 22, 31, 26, 28, 29, 30, 10, 24, 25, 27, 19, 32, then 12, 7,
     // 18, 20, 23): the first listed object of the type, its m_Group and type, its AI instance (its
     // +0xC8 the type). [I] An application whose instance isn't a mirrored DRC application (the
-    // minimap's, the scanner's, …) or whose object the world doesn't have keeps its entry with no
+    // sniper's, 10's, …) or whose object the world doesn't have keeps its entry with no
     // instance: the switch keeps its on state (zd_on) where the DLL asks the instance; the entries'
     // names (+0x60, 0x102FDC20), the minimap's sounds (0x10039B30, 0x10039B10) and the FIRe elements
     // (dps_application_*) aren't mirrored
     void appsInit();
     // vt+0x4C (0x102ACE00), from the AI manager's update: in the campaign, once ready (0x102AB000):
-    // the backpack (0x102AE950), the Prepper pad (0x102AE9B0), the requests (0x102AEA00), the switch
-    // (0x102AD010), the close by the keys (0x102AD320), the tutorials' states (0x102AE110), Tab
-    // (0x102AE1D0); then +0x6E0's events moved on. [I] The call buttons (0x102AE350) and the jamming
-    // (0x102AE7A0) aren't mirrored
+    // the backpack (0x102AE950), the Prepper pad (0x102AE9B0), the requests (0x102AEA00), the call
+    // buttons (0x102AE350), the switch (0x102AD010), the carousel and the close by the keys (0x102AD320),
+    // the jamming (0x102AE7A0), the tutorials' states (0x102AE110), Tab (0x102AE1D0); then +0x6E0's
+    // events moved on
     void update(f32 dt);
 
     // 0x102AAB80: the AI instance of the listed object of that type (m_AvailableApplications'
@@ -134,8 +135,21 @@ public:
     // 0x102ACDC0 (behaviour 0x47's exit, 0x100F9FB0): when current, none current (−1) and the
     // scanner's exit (0x40, seen as 0x100: Test_ExitScanner)
     void scannerClose();
-    // +0x660: the pad jammed by a jammer (the jamming 0x102AE7A0). [I] Not mirrored: never
-    bool jammed() const { return false; }
+    // --- The jamming (rabbids/managers/drc_manager_jamming.cpp; docs/gameplay/minimap.md 4.10) ---
+    // +0x660: the pad jammed (the jamming 0x102AE7A0): the minimap on with the mask's 1 or the scanner on
+    // with its 2, which the scanner's raise reads (0x102ACAF0)
+    bool jammed() const { return jammed_; }
+    // +0x670: the jamming's mask this frame (1 the minimap, 2 the scanner, 3 both), which the minimap's
+    // update reads before the jamming clears it
+    u32 jamMask() const { return jamMask_; }
+    // 0x102AC2E0 (a jammer within her m_RadarJammer_Radius, her command update 0x10094640): the mask
+    // (+0x670: set when it's 3 or none was, else 3 when it differs); the source closest to the game player's
+    // actor kept (+0x664, its distance +0x668)
+    void jam(zd_OBJ* source, i32 mask);
+    // 0x102AE7A0 (the update, after the close): jammed (+0x660) as the mask and the applications on say;
+    // the jam's sound (0x23 at its start, 0x24 at its end, the tracked list; the distance as the parameter
+    // 0xB0 of the own list), dps_jam shown while jammed; the mask and the source cleared
+    void jammingUpdate();
     // +0x69C: dps_application_scanner on FIRe's player 4, which the scanner shows while it runs
     i32 scannerElement() const { return elements_[kScanner]; }
     static constexpr u32 kScannerEntering = 0x20, kScannerExiting = 0x40;
@@ -162,17 +176,6 @@ public:
     // (the inventory's dps_application_backpack and dps_application_backpack_all_items on player 2,
     // the quest items' dps_quest_items, …)
     void elementsShow(const DRCApplication* app);
-    // The minimap's on or off (its entry's vt+0x70; rabbids/managers/drc_manager_minimap.cpp). [I]
-    // rabbids::MiniMap isn't mirrored: of its vt+0x70 (0x101EBEF0) only its shown flag (+0xC4) and,
-    // turned on while not shown, the elements laid out for it (0x102AF880 with it: all hidden, then
-    // player 2's +0x674 and player 7's dps_application_minimap shown), so an application's elements
-    // (the scanner's, …) go when the minimap comes back
-    void minimapActiveSet(bool on);
-    // The minimap's manager part: the base's 0x101CF790, which the switch runs on every present
-    // application's instance, for its type 0xB: while on, its game player's (+0x98, the base's on
-    // takes the game player 0) GamePad screen off (0x1019A8E0(0)). So an application that showed it
-    // (the mashing's, …) leaves it on only until the minimap is back
-    void minimapManagerUpdate();
     // The manager's FIRe elements (0x102AB360's end, vt+0x58 on their players)
     i32 backpackElement() const { return elements_[kBackpack]; }      // +0x698: dps_application_backpack
     i32 notebookElement() const { return elements_[kNotebookApp]; }   // +0x6B0: dps_notebook_application (player 1)
@@ -187,6 +190,14 @@ public:
     i32 allItemsElement() const { return elements_[kAllItems]; }      // +0x674
     // +0x410: the sound helper the applications' notices play through (0x101CF150)
     zd_SoundKitPlayer& sounds() { return sounds_; }
+    // 0x102ABF40: a request to open or close (+0x62B, +0x62A)
+    bool requestPending() const { return open_ || close_; }
+    // The minimap's sonar used (0x101ECBE0): the sonar's GamePad tutorial (+0x6CC, slot 2) hidden (5) when
+    // shown (2 or 3: 0x101EE790, not 5 or 6: 0x101EE5F0)
+    void sonarTutorialUsed() {
+        i32& t = tutorials_[2];
+        if (t != 0 && t != 5 && t != 6 && (t == 3 || t == 2)) t = 5;
+    }
     // 0x102ABF60: a request to open or close (+0x62B, +0x62A) with the asked application (+0x650)
     // of that type
     bool askedIs(i32 type) const { return (open_ || close_) && asked_ == type; }
@@ -417,17 +428,15 @@ private:
     zd_BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
     f32 clickMaxDistance_ = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
-    bool minimapShown_ = false;                 // the minimap's +0xC4 (minimapActiveSet)
-    // The minimap's +0x1E0: the game player's camera slot 1 its on took over (a reference to that
-    // camera's object, 0x1000B810), given back at its off; none when the slot was empty
-    CAM_BaseCamera* minimapSaved_ = nullptr;
-    // The minimap's own camera (its object's CAM_BaseCamera, DRC_AppMiniMap_0.reflx: m_DisplayTarget
-    // 1, m_cameraContext 2), which its on puts in the game player's slot 1 (0x1001AE70, 0x1019A7C0)
-    CAM_BaseCamera* minimapCamera() const;
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA
     void* hudDrc_ = nullptr;                    // +0x6DC: the HUD's GamePad part
     u32 events_ = 0;                            // +0x6E0
+    bool jammed_ = false;                       // +0x660
+    bool jamSound_ = false;                     // +0x661: the jam's sound playing
+    zd_OBJRef* jamSource_ = nullptr;            // +0x664: the closest jammer this frame
+    f32 jamDistance_ = 0;                       // +0x668
+    u32 jamMask_ = 0;                           // +0x670
 };
 
 }  // namespace rabbids

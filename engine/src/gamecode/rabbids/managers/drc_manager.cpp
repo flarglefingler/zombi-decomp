@@ -58,6 +58,7 @@ void DRCManager::zd_Reset() {
     current_ = -1;
     close_ = open_ = false;
     groupOneOff_ = false;
+    jamMask_ = 0;  // (+0x670)
     zones_.fill(~0u);  // (+0x5C8..+0x5D8, +0x610: −1, the controller's zones not freed)
     // The carousel's (0x102AFD30)
     fadeOn_ = false;
@@ -184,13 +185,17 @@ void DRCManager::elementsShow(const DRCApplication* app) {
         show(2, kCharacterId, true);
     } else if (app == at(kAim)) {
         show(7, kMinimap, false);
+    } else if (app == at(kMiniMap)) {
+        // The minimap's (+0x188): player 2's +0x674 and player 7's dps_application_minimap shown
+        show(2, kAllItems, true);
+        show(7, kMinimap, true);
     }
     // The mashing's (30): the minimap's element hidden, dps_mashing_application shown
     if (app == at(kMashingApplication)) {
         show(7, kMinimap, false);
         show(1, kMashing, true);
     }
-    // (The minimap's, 21's (the mission recap) and 16, 26..29 and 32's: [I] not mirrored applications)
+    // (21's (the mission recap) and 16, 26..29 and 32's: [I] not mirrored applications)
 }
 
 void DRCManager::entryFill(i32 type) {
@@ -220,7 +225,7 @@ void DRCManager::entryFill(i32 type) {
     e.present = true;
     e.type = listed->type;
     // Its AI instance (OBJ_MDFGet(object, 0x45, 0)). [I] One the world doesn't have, or that isn't a
-    // mirrored DRC application (the minimap's, the scanner's, …), leaves no instance (zd_Entry)
+    // mirrored DRC application (the sniper's, 10's, …), leaves no instance (zd_Entry)
     zd_OBJ* o = g_ai_EngineInterface->zd_KitObjectGet(listed->object);
     zd_MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0) : nullptr;
     e.app = m ? dynamic_cast<DRCApplication*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
@@ -252,7 +257,7 @@ void DRCManager::update(f32 dt) {
         callButtonsUpdate();  // 0x102AE350
         switchUpdate(dt);
         carouselUpdate();     // 0x102AD320
-        // (the jamming, 0x102AE7A0: [I] not mirrored)
+        jammingUpdate();      // 0x102AE7A0
         tutorialsUpdate();  // 0x102AE110
         tabInput();
     }
@@ -459,22 +464,20 @@ void DRCManager::switchUpdate(f32 dt) {
     // 0x102AD010
     i32 next = -1;
     if (current_ == -1) {
-        minimapActiveSet(true);  // (+0x188's vt+0x70(1))
+        entries_[kMiniMap].activeSet(true);  // (+0x188's vt+0x70(1))
         next = kMiniMap;
     }
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (e.present && i != current_ && e.on()) {
-            if (i == kMiniMap) minimapActiveSet(false);
-            else e.activeSet(false);
+            e.activeSet(false);
             groupOneOff_ = e.group == 1;
         }
     }
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (e.present && i == current_ && !e.on()) {
-            if (i == kMiniMap) minimapActiveSet(true);
-            else e.activeSet(true);
+            e.activeSet(true);
             next = i;
             if (e.group == 1 && !groupOneOff_) groupOneStart(i);
         }
@@ -482,12 +485,7 @@ void DRCManager::switchUpdate(f32 dt) {
     for (i32 i = 0; i < kTypes; i++) {
         zd_Entry& e = entries_[size_t(i)];
         if (!e.present) continue;
-        if (!e.app) {
-            // An application not mirrored: of 0x101CF790 the minimap's part. [I] Its vt+0x1C and
-            // the other stand-ins' (the sniper's, 7; 10) parts aren't run (docs/deviations.md T77)
-            if (i == kMiniMap) minimapManagerUpdate();
-            continue;
-        }
+        if (!e.app) continue;  // ([I] an application not mirrored: the sniper's (7), 10's; T77)
         e.app->managerUpdate(dt);  // 0x101CF790
         e.app->zd_Update(dt);      // vt+0x1C
     }

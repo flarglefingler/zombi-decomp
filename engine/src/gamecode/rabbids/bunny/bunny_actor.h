@@ -5,6 +5,7 @@
 
 #include "rabbids/entity/actor_detector.h"
 #include "rabbids/bunny/zombi_tunning.h"
+#include "rabbids/gpe/minimap/sonar_actor.h"
 
 // rabbids::BunnyActor (Zombie_Actor.obj's AI, Zombie_Actor.reflx; hash 0xDDE20F06, size 0xEF8,
 // registration 0x1009BF30, constructor 0x100933C0, vtable 0x10324760; base rabbids::ActorDetector):
@@ -391,11 +392,12 @@ protected:
     // effects (0x10266250) and the hanged one's rope (+0xE7A without +0xE8A, 0x10098600)
     void deathStart() override;
     // vt+0xB4 (0x10097E10), its object's BeforeDestroy_CB's last step: out of the enemy manager's
-    // lists (0x10292B70), then the puppet let go and destroyed (0x1025C270). [I] Not mirrored: its
-    // +0xEB8 record out of the player manager's list +0x1158 (0x101F12C0 -> 0x101F1150: the list
-    // isn't kept here), a player's zombie's HUD part (+0xE7A, 0x1012FBC0: none here), the +0xEE8
-    // object's destruction (never made here)
+    // lists (0x10292B70), its sonar entry out of the players list's (0x101F12C0), then the puppet let
+    // go and destroyed (0x1025C270). [I] Not mirrored: a player's zombie's HUD part (+0xE7A,
+    // 0x1012FBC0: none here), the +0xEE8 object's destruction (never made here)
     void teardown() override;
+    // Its sonar entry (+0xEB8, docs/gameplay/minimap.md 3), which the minimap's sonar finds
+    const zd_SonarActor& sonarEntry() const { return sonar_; }
 
 private:
     // 0x10098940: the sleeper's perception switched on (detector type 0, m_sleeperDetectionDistance,
@@ -577,6 +579,10 @@ private:
     bool stuck_ = false;             // +0xE78
     bool fakePlayerZombie_ = false;  // +0xE79
     bool playerZombie_ = false;      // +0xE7A
+    // +0xEB8: its sonar entry, registered at its start (0x1009B4D0 -> 0x101F10D0), kept at its place and
+    // detectable while alive and its puppet not in category 6 by its command update (0x1009AFF0), out
+    // when it's killed (0x10097500), at its teardown (0x10097E10) and its end (0x10093C00)
+    zd_SonarActor sonar_;
     bool virucide_ = false;          // +0xEB0
     bool virucideRolled_ = false;    // +0xEE0: 0x10097840 found the player (or the policy isn't 0)
     i32 virucidePolicy_ = 0;         // +0xEE4: the tuning's m_VirucidePolicy (0x100994A0)

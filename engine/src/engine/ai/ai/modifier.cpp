@@ -29,6 +29,11 @@ void Modifier::zd_RenderChanged(bool render) {
     callbacksRun(render ? kCallbackRenderOn : kCallbackRenderOff);
 }
 
+void Modifier::zd_ApplyChanged(bool applies, bool) {
+    // 0x703080
+    callbacksRun(applies ? kCallbackApplyOn : kCallbackApplyOff);
+}
+
 void Modifier::enterWorld() {
     if (owner()) instantiate(owner()->world());
 }

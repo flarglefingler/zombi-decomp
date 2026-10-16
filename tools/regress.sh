@@ -197,6 +197,11 @@ RENDERS=(
   "scanner_virucide_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-give-item 507,1,0 --play-input 110~.;40~c"
   "scanner_virucide_off_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 110~.;40~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
+  # the minimap's picture in picture (docs/gameplay/minimap.md 7): the Safe House's floor plan under the
+  # minimap's camera at the TV's bottom right, the player's icon and the floors' indicator over it;
+  # minimap_pip_sonar the manual sonar's wave and a zombie's dot (minimap.md 4.4)
+  "minimap_pip||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 120~."
+  "minimap_pip_sonar||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 200~.;2~t;24~."
   "scanner_pad_turn_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;40~c;10~c~40,0;60~c"
   # the supermarket Prepper door's red lamp while the scanner hacks it (rabbids::SynchronizedBlink, docs/gameplay/
   # scanner.md 5): the camera beside it at the blink's dark end
@@ -696,6 +701,16 @@ TEXTS=(
   # analysed at level 3, Test_ZombieScanState (0x1023DAE0, m_ScanType 5) completes SEQ_M06_Retour_Labo's step 7
   # and validates the mission's objective 6
   "scanner_script_scan_state|zd_player --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --input 60~.;30~c;20~c~0,4;200~c;30~. --every 6000 --scanner --missions"
+  # the minimap's lists (docs/gameplay/minimap.md 2): the Safe House room's objectives listed at their start
+  # and off as theirs aren't active, its four floors, its area texts; the player's floor -1 and its plan
+  # rendered; M01's first objective listed as it's activated
+  "minimap_lists|zd_player --wog M01M02_SafeHouseRoomSASS --input 400~. --every 6000 --minimap"
+  # the minimap's manual sonar (minimap.md 4.4): the pad at level 2, T after the 3 s cycle: the sonar's
+  # start, the zombie's dot and its sound, its end
+  "minimap_sonar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --input 200~.;2~t;200~. --every 6000 --minimap"
+  # the scanner's mark on the minimap (minimap.md 5): the virucide's carrier analysed at level 3 is marked;
+  # the automatic sonar from level 3 (4.4)
+  "minimap_markers|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;150~. --every 6000 --minimap"
   "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
   "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)
