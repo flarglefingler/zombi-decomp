@@ -14,6 +14,8 @@ void ACT_CurMBMoveGet(zd_MDF* kit, core::Vec3* out);                            
 void ACT_CurMBRotGet(zd_MDF* kit, core::Vec3* out);                                      // 49
 // 39, 0x7F75F0 -> 0x77BCB0: the current action node's father is a blend node (type 6)
 i64 ACT_CurIsBlending(zd_MDF* kit);
+i64 ACT_CurFinished(zd_MDF* kit);
+i64 ACT_CurGet(zd_MDF* kit);
 // 159, 0x7FB660: the item's track list's m_speed (0 for an item with a tree, 0x836830) times its
 // f32_FreqMul
 f32 ACT_ItemSpeedGet(zd_MDF* kit, i64 action, i64 item);

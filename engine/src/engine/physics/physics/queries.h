@@ -47,6 +47,10 @@ public:
                                        zd_QueryParams* params) override;
     zd_Result* zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_CapsuleSweep* sweep, i32 maxHits,
                                         zd_QueryParams* params) override;
+    zd_Result* zd_OverlapSphereWorld(i32 context, zd_World* world, zd_Sphere* sphere, i32 maxHits,
+                                     zd_QueryParams* params) override;
+    zd_Sphere* zd_SphereNew() override;
+    void zd_SphereRelease(zd_Sphere* sphere) override;
     void zd_ResultRelease(zd_Result* result) override;
     zd_Ray* zd_RayNew() override;
     void zd_RayRelease(zd_Ray* ray) override;
@@ -71,6 +75,7 @@ public:
 private:
     struct Ray;
     struct Sweep;
+    struct Sphere;
     struct Capsule;
     struct Params;
     struct Hit;

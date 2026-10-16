@@ -235,6 +235,7 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/queries/ray_mesh.cpp
   src/engine/physics/mot/queries/world_query.cpp
   src/engine/physics/mot/queries/world_sweeps.cpp
+  src/engine/physics/mot/queries/world_overlaps.cpp
   src/engine/physics/mot/queries/sweep_shapes.cpp
   src/engine/physics/mot/queries/sweep_mesh.cpp
   src/engine/base/crt/libm.cpp
@@ -449,6 +450,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/queries/ray_near.cpp src/engine/physics/mot/queries/ray_sphere.cpp src/engine/physics/mot/queries/ray_box.cpp
                             src/engine/physics/mot/queries/ray_capsule.cpp src/engine/physics/mot/queries/ray_hull.cpp src/engine/physics/mot/queries/ray_mesh.cpp
                             src/engine/physics/mot/queries/world_query.cpp src/engine/physics/mot/queries/world_sweeps.cpp
+  src/engine/physics/mot/queries/world_overlaps.cpp
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), and the sound fields' bind shapes (snd/snf/bind_shape.h).
@@ -485,6 +487,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_generic_actions.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_ik.cpp
   src/gamecode/rabbids/puppet/puppet_actions.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_shakes.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
@@ -888,7 +891,7 @@ target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_player src/host/tools/player.cpp)
 target_link_libraries(zd_player PRIVATE zd_play)
 target_include_directories(zd_player PRIVATE src/gamecode)  # read a continue slot's saved WOG before loading worlds
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)

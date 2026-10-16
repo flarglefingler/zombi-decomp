@@ -579,4 +579,14 @@ void PhysicsBody::setMotorsStrength(f32 s) {
     if (parentJoint) parentJoint->setStrength(s);
 }
 
+void PhysicsBody::zd_WorldCenterOfMassGet(core::Vec3* out) const {
+    // 0x725FB0 -> 0x48D030: local centre through the body's matrix.
+#pragma clang fp contract(off)
+    const core::Vec3 c = localCenterOfMass();
+    const core::Mat4 m = matrix();
+    *out = {((m.m[4] * c.y + c.x * m.m[0]) + m.m[8] * c.z) + m.m[12],
+            ((m.m[1] * c.x + m.m[5] * c.y) + m.m[9] * c.z) + m.m[13],
+            ((m.m[2] * c.x + m.m[6] * c.y) + m.m[10] * c.z) + m.m[14]};
+}
+
 }  // namespace motion
