@@ -91,7 +91,18 @@ version 1, interpolation version 2, and linear type-1 channels, as read by
 `0x845750`/`0x844160`. The runtime now evaluates the nested list clock as
 `0x83AF50` does and applies the camera's position, degree rotation and focal
 via `0x845900`/`0x6FE7E0`/`0xB629A0`. `0x844ED0` supplies the identity base
-matrix for these zero-flag orders. The position (`0x83DD10`) reads three floats
+matrix for these zero-flag orders. A camera in a hierarchy (the object's
+`+0xC`) takes the order's position and rotation as its local ones, in its
+father's space (`0x62F7F0`, `0x62F650`); without one, the world's
+(`zd_OBJ_SetPosition` with its world's offset, `0x62FA40`) [V, 2026-10-16]. The
+shelters' sleep cameras (`CineCam_BuckFG_Sleep` …) hang from their
+`CineWP_LinkCam` at the bed, a waypoint turned from Y up to Z up, and the CINA
+they share (`Shelter_SleepDownFloor_cam.PC.cina`) is keyed in that space: until
+2026-10-16 the host placed the order in the world, so the sleep looked up from
+near the world's origin, rolled (the user's screenshot,
+`ours_sleep_camera_frontgates.webp`), and the waypoint, which no reference names,
+wasn't in the host's world to hang from (`wor::Objects::linkLevelHierarchy` now
+takes a live child's placed father in, T22). The position (`0x83DD10`) reads three floats
 per key and interpolates toward the key `0x83E2F0` picks (Key-to-key transitions
 below). Quaternion rotation
 (`0x83FBB0`) uses the shortest-arc slerp and normalisation at
@@ -294,6 +305,27 @@ binding and skips the leading `00190000, 00000000, 080C0000` words when that
 header selects the bound OBJ. Running those words literally selected null in
 the host, so the monitor reveal cues could not call `OBJ_Resurrect`. The host
 now applies the same dispatch rule; the shipped monitor event shows its clip.
+When more than six words begin with that header followed by a null
+modifier literal and ultramdf (`001A0000, 00000000, 080D0000`), the runner
+skips those six and makes ultramdf's selection (`+0x24010`) the track's linked
+modifier (the track state's `+0xC`), for the first native that consumes one
+[V, 2026-10-16]. `0x6FE970` links it from the track's `u32_Modifier` (bit 0;
+its class in bits 17 up, bits 1–15 a rank or an ID) on the bound object: the
+object's of that rank (`0x6339A0`), with track flag `0x40` the main world's of
+that rank (`0x6A2980`), with `0x20` the object's of that ID (`0x633930`), with
+both the loaded worlds' of that ID, the last first (`0x6CC350`). The sleep
+cinematics fade so: `CineEVT_RTC_BuckFG_Sleep`'s track 16 (no binding, flags
+`0x160`, class 40 ID `0x155`: `BuckFG_ShelterSleep_RTC_CINE.rdp`, opaque black
+fullscreen colour, priority 255, fades 1 s / 1 s) applies the block at its
+frame 420 and switches it off at 597 (`MDF_ControlApplySet`), and the Safe
+House's `CineEVT_RTC_SafeHouse_Sleep` track 18 its `REBIRTH_Sleep_Cine.rdp`: the
+screen goes black before the cinematic camera stops and the survivor is
+teleported out of the bed, and comes back on the first-person get-up. The host
+ran the header's words until 2026-10-16 (its `0` word ended the script), so the
+sleeps had no fade (the user's report), nor any other cue that works on its
+track's linked modifier (`eve::EventModifier::linkedModifier`,
+`eve/tracks/script.cpp`; [I, T108] the main world's rank is the host's combined
+list of the worlds' modifiers, as for SCR's packed references).
 The EVE owner supplies the track's binding ID, type and key (`0x6FE970`),
 resolving type 1 as an OBJ and type 2 through OBJRef (`0x6FFBF0`). The parser's
 optional prefix sizes remain inferred from the shipped 250 EVE files (T112).

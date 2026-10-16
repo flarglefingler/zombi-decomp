@@ -9,6 +9,8 @@
 #include "rabbids/drc/drc_application.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/hud/hud_drc.h"
+#include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/game_manager.h"
@@ -165,39 +167,65 @@ void DRCManager::elementsShow(const DRCApplication* app) {
     show(1, kNotebookApp, false);
     show(2, kMcNotebook, false);
     show(2, kCharacterId, false);
-    // (The HUD's GamePad part's mission recap element on player 2, hidden: [I] its element isn't
-    // made here)
+    // The HUD's GamePad part's mission recap (+0x6DC's +0x18, dps_missionRecap), when it has one
+    const zd_HudElement* recap = hudDrc_ ? hudDrc_->element(4) : nullptr;
+    if (recap) fire->movieElementSetVisible(2, recap->element(), false);
+    // The table's entries are 0x1C apart from +0x54 (type 9's at +0x150); a null app matches none
     auto at = [&](i32 type) { return 0 <= type && type < kTypes ? entries_[size_t(type)].app : nullptr; };
     if (!app) return;
-    if (app == at(kInventory)) {
+    if (app == at(kInventory)) {  // +0x1A4
         show(2, kBackpack, true);
         show(2, kAllItems, true);
-    } else if (app == at(kQuestItems)) {
-        show(2, kElQuestItems, true);
-    } else if (app == at(kMacroMap)) {
-        show(2, kElMacroMap, true);
-        show(2, kMacroMapContent, true);
-    } else if (app == at(23)) {
-        show(2, kWeaponLevel, true);
-    } else if (app == at(9)) {
-        show(2, kHack, true);
-    } else if (app == at(25)) {
-        show(1, kNotebookApp, true);
-    } else if (app == at(22)) {
-        show(2, kCharacterId, true);
-    } else if (app == at(kAim)) {
-        show(7, kMinimap, false);
-    } else if (app == at(kMiniMap)) {
-        // The minimap's (+0x188): player 2's +0x674 and player 7's dps_application_minimap shown
+    } else if (app == at(kMiniMap)) {  // +0x188: player 2's +0x674 and player 7's dps_application_minimap
         show(2, kAllItems, true);
         show(7, kMinimap, true);
+    } else if (app == at(23)) {  // +0x2D8
+        show(2, kWeaponLevel, true);
+    } else if (app == at(21)) {  // +0x2A0: the mission recap, its GamePad part's element
+        if (recap) fire->movieElementSetVisible(2, recap->element(), true);
+    } else if (app == at(kAim)) {  // +0x24C
+        show(7, kMinimap, false);
+    } else if (app == at(9)) {  // +0x150
+        show(2, kHack, true);
+    } else if (app == at(kQuestItems)) {  // +0x284
+        show(2, kElQuestItems, true);
+    } else if (app == at(kMacroMap)) {  // +0x2F4
+        show(2, kElMacroMap, true);
+        show(2, kMacroMapContent, true);
+    } else if (app == at(25)) {  // +0x310
+        show(1, kNotebookApp, true);
+    } else if (app == at(22)) {  // +0x2BC
+        show(2, kCharacterId, true);
     }
-    // The mashing's (30): the minimap's element hidden, dps_mashing_application shown
+    // Then by themselves: 17 (+0x230) the minimap's element hidden; 26 (+0x32C) the same and the
+    // workbench's two shown; 27 (+0x348) the CCTV's and the back workbench's; 28 (+0x364) the tags';
+    // 29 (+0x380) the digicode's and the back workbench's; the mashing's (30, +0x39C) its own; 32
+    // (+0x3D4) the notebook application's
+    if (app == at(17)) show(7, kMinimap, false);
+    if (app == at(26)) {
+        show(7, kMinimap, false);
+        show(1, kWorkbench, true);
+        show(1, kBackWorkbench, true);
+    }
+    if (app == at(27)) {
+        show(7, kMinimap, false);
+        show(1, kCctv, true);
+        show(1, kBackWorkbench, true);
+    }
+    if (app == at(28)) {
+        show(7, kMinimap, false);
+        show(1, kTags, true);
+    }
+    if (app == at(29)) {
+        show(7, kMinimap, false);
+        show(1, kDigicode, true);
+        show(1, kBackWorkbench, true);
+    }
     if (app == at(kMashingApplication)) {
         show(7, kMinimap, false);
         show(1, kMashing, true);
     }
-    // (21's (the mission recap) and 16, 26..29 and 32's: [I] not mirrored applications)
+    if (app == at(32)) show(1, kNotebookApp, true);
 }
 
 void DRCManager::entryFill(i32 type) {

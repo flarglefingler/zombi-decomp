@@ -336,6 +336,20 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                         }
                 lightRenderMask[index] = p.lightsVisible && bright ? sceneLightMasks[index] : 0;
             }
+        // Its lens flares: registered while the object's lens flare modifier's render instance is
+        // (0x76D550 -> 0x63F550: the modifier renders and the object draws its visuals, so the
+        // events' OBJ_ControlRenderSet takes them out with their lights), at its intensity (MDF_Setf 1)
+        if (auto it = placedFlares.find(p.objectKey); it != placedFlares.end() && !p.lensFlares.empty())
+            for (size_t index : it->second) {
+                if (index >= flares.size()) continue;
+                GpuLensFlare& g = flares[index];
+                for (const k3d::ObjectPlacement::LensFlareState& s : p.lensFlares)
+                    if (s.lnsKey == g.lnsKey) {
+                        g.registered = s.registered;
+                        g.intensity = s.intensity;
+                        break;
+                    }
+            }
         // A scene sun the same way: shown with its object's lights, at its modifier's multiplier
         // (sun.mm collects it every frame)
         for (SunCandidate& s : sceneSuns) {

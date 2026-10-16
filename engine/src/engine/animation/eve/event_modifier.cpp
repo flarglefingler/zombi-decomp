@@ -55,6 +55,25 @@ obj::GameObject* EventModifier::targetObject(size_t track) const {
     return nullptr;
 }
 
+obj::Modifier* EventModifier::linkedModifier(size_t track) const {
+    // 0x6FE970: the track state's +0xC
+    obj::GameObject* target = targetObject(track);
+    if (!target || track >= file_->timeline.tracks.size()) return nullptr;
+    const EventTrackRef& ref = file_->timeline.tracks[track];
+    if (!(ref.modifier & 1)) return nullptr;
+    const u32 type = u16(ref.modifier >> 17);
+    const i32 v = i32((ref.modifier & 0xFFFF) >> 1);
+    wor::Objects& world = owner()->world();
+    switch (ref.flags & 0x60) {
+        case 0x00: return target->modifier(type, size_t(v));  // 0x6339A0: its rank of the class
+        // 0x6A2980 on the main world (PTR_DAT_00D32724 +0xC). [I] The host's combined list of the
+        // worlds' own modifiers stands in for the main world's, as for SCR's packed references (T108)
+        case 0x40: return world.worldModifierByGlobalIndex(type, v);
+        case 0x20: return target->modifierById(type, v);  // 0x633930
+        default: return world.worldModifierById(type, v);  // 0x6CC350: the loaded worlds', the last first
+    }
+}
+
 void EventModifier::applyCue(size_t track, size_t cue, f32 fraction) {
     // The track's vt+0x38
     if (!owner()) return;

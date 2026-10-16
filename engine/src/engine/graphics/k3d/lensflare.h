@@ -28,6 +28,7 @@ struct LensFlare {
         f32 rotation = 0;        // +0x40: degrees
     };
 
+    u32 modifierFlags = 0;       // the header's mu32_Flags: bit 2 rendered from the start (0x63EBC0)
     u32 viewports = 0xFFFF;
     u32 flags = 0;               // +0x28: 2 fade in with distance, 4 fade out with distance
     f32 fadeIn[2] = {};          // +0x2C, +0x30: distances (metres)

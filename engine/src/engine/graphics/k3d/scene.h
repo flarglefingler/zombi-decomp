@@ -185,6 +185,11 @@ struct VisualItem {
 // A lens flare placed by its object.
 struct SceneLensFlare {
     u32 objectKey = 0;
+    u32 lnsKey = 0;
+    // Its render instance registered at load (0x63F550): its object rendered from load and the
+    // .lns header's bit 2 (0x63EBC0). The objects the engine's world runs change it
+    // (ObjectPlacement::lensFlares)
+    bool registered = true;
     std::shared_ptr<const LensFlare> flare;
     core::Mat4 transform;
     core::Vec3 position;
@@ -265,6 +270,15 @@ struct ObjectPlacement {
     // light the renderer draws (0x7E8750 -> 0x505220), so a level light the gamecode drives (a
     // rabbids::SynchronizedBlink's) draws with it
     std::vector<std::pair<u32, f32>> lightMultipliers;
+    // Its lens flare modifiers now, by .lns key (k3d::LensFlareModifier): whether the flare's render
+    // instance is registered (0x63F550: the modifier renders and the object draws its visuals, so
+    // OBJ_ControlRenderSet and MDF_ControlRenderSet switch it) and its intensity (MDF_Setf 1)
+    struct LensFlareState {
+        u32 lnsKey = 0;
+        bool registered = true;
+        f32 intensity = 1;
+    };
+    std::vector<LensFlareState> lensFlares;
     // Its render-parameter volume's precomputed-light group factors now (rdp::Modifier: the file's,
     // then what events set, 0x7AA910 params 0x6E..0x71); none without a volume
     std::optional<std::array<f32, 4>> precompGroups;

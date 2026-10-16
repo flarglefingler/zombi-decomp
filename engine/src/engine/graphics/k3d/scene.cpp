@@ -535,10 +535,15 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 scene.particles.push_back(sp);
             }
 
-            if (const res::Ref* lns = hiddenAtLoad ? nullptr : o.component(obj::kComponentLensFlare)) {
+            // A flare is kept unregistered when its object isn't rendered from load or its file's
+            // header lacks bit 2: a level object the engine's world runs registers it later
+            // (OBJ_ControlRenderSet / MDF_ControlRenderSet, k3d::LensFlareModifier)
+            if (const res::Ref* lns = o.component(obj::kComponentLensFlare)) {
                 if (auto flare = assets.lensFlare(lns->key)) {
                     SceneLensFlare sf;
                     sf.objectKey = objectKey;
+                    sf.lnsKey = lns->key;
+                    sf.registered = !hiddenAtLoad && (flare->modifierFlags & 4) != 0;
                     sf.flare = flare;
                     sf.transform = world;
                     sf.position = position;

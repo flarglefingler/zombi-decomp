@@ -70,6 +70,11 @@ public:
     // The object a track is bound to (0x6FE970): the event's own for index 0xFFFF or without
     // bindings; null for a binding that's gone
     obj::GameObject* targetObject(size_t track) const;
+    // The modifier a track is linked to (0x6FE970's +0xC): with the track's u32_Modifier bit 0, of
+    // its class (bits 17 up) and, by bits 1–15, the bound object's of that rank (0x6339A0), the
+    // main world's of that rank (track flag 0x40, 0x6A2980), the bound object's of that ID (0x20,
+    // 0x633930) or the loaded worlds' of that ID (both, 0x6CC350); null for none
+    obj::Modifier* linkedModifier(size_t track) const;
 
 private:
     std::shared_ptr<const EventComponent> file_;

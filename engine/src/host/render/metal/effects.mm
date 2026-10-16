@@ -101,10 +101,16 @@ id<MTLTexture> Renderer::Impl::restoredDirt(u32 texKey, k3d::Assets& assets) {
 void Renderer::Impl::setLensFlares(const k3d::Scene& scene, k3d::Assets& assets) {
     flares.clear();
     flareSectors.clear();
+    placedFlares.clear();
     for (const k3d::SceneLensFlare& sf : scene.lensFlares) {
         flareSectors.push_back(sf.sectors);
+        placedFlares[sf.objectKey].push_back(flares.size());
         GpuLensFlare g;
         g.flare = sf.flare;
+        g.objectKey = sf.objectKey;
+        g.lnsKey = sf.lnsKey;
+        g.registered = sf.registered;
+        g.intensity = sf.flare->intensity;
         g.position = sf.position;
         for (int i = 0; i < 8; i++) {
             core::Vec3 c{(i & 1) ? sf.flare->boxMax[0] : sf.flare->boxMin[0], (i & 2) ? sf.flare->boxMax[1] : sf.flare->boxMin[1],
@@ -136,11 +142,12 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
     const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
     const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
     const core::Vec3 forward = cam.forward();
-    // A flare is an item of its object's sectors: one the view doesn't collect isn't queried,
-    // eased or drawn (its volume isn't traced: its position is tested)
+    // A flare is an item of its object's sectors while its render instance is registered (0x63F550):
+    // one the view doesn't collect isn't queried, eased or drawn (its volume isn't traced: its
+    // position is tested), and keeps its visibility (+0x84) until it's collected again
     std::vector<u8> seen(flares.size(), 1);
     for (size_t fi = 0; fi < flares.size() && fi < flareSectors.size(); fi++)
-        seen[fi] = (!flares[fi].flare || viewSees(flares[fi].flare->viewports)) &&
+        seen[fi] = flares[fi].registered && (!flares[fi].flare || viewSees(flares[fi].flare->viewports)) &&
                    sectorView.accepts(flareSectors[fi], flares[fi].position, 0.0f);
 
     // The occlusion query (0xC13AC0, tech_LensFlare_OcclQuery): each flare's box drawn
@@ -185,7 +192,7 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
         FlareVisibilityUniforms v{};
         v.fade = fade;
         v.smoothing = f.smoothing;
-        v.intensity = f.intensity;
+        v.intensity = flares[fi].intensity;
         v.first = flareFirstFrame ? 1 : 0;
         v.flare = u32(fi);
         [ce setBytes:&v length:sizeof(v) atIndex:2];

@@ -115,6 +115,16 @@ RENDERS=(
   # self-illuminated meshes and flares off and set the room volume's precomputed-light groups 0 and 3 to 0: the
   # lightmaps and the SH black, as the retail screenshots of the arrival (safehouse_arrival_*_retail.webp)
   "safehouse_generator_off|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-input 240~. --play-camera -83.7,-5.5,59.5,80,3"
+  # the same view past the generator: LumOff's flares (Lensflare01, Lensflare_spot_buckfront, the neons') registered
+  # again with their objects' render bit (k3d::LensFlareModifier, 0x76D550 -> 0x63F550), as GenOn leaves them
+  "safehouse_flares_lit|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-input 240~. --play-camera -83.7,-5.5,59.5,80,3"
+  # The Front Gates shelter's bed (gameplay/flow/saves.md 1.1): the sleep's camera from the shelters' CINA in its
+  # CineWP_LinkCam's space (0x845900: a child's local position and rotation), the survivor on the mattress from
+  # above; the cinematic's black (BuckFG_ShelterSleep_RTC_CINE.rdp, which track 16 applies as its linked modifier,
+  # 0x839450 / 0x6FE970) over the cut to the first person; the get-up fading in
+  "bed_sleep_camera||--wog M04M05_FrontGatesSASshelter --play --play-profile rebirth --play-teleport 2,16.0,22.4,-0.09,90 --play-input 240~.;2~E;400~."
+  "bed_sleep_black||--wog M04M05_FrontGatesSASshelter --play --play-profile rebirth --play-teleport 2,16.0,22.4,-0.09,90 --play-input 240~.;2~E;520~."
+  "bed_sleep_fade_in||--wog M04M05_FrontGatesSASshelter --play --play-profile rebirth --play-teleport 2,16.0,22.4,-0.09,90 --play-input 240~.;2~E;720~."
   # the same on the New Game path: M00's airlock, the arrival, a few steps with the torch on the far wall
   "safehouse_arrival_dark||--wog M00_Nightmare --play --play-start -21.87,-37.3,-40.1,270 --front-end-play 30~.;2~E;1100~.;40~W;150~."
   "palace_ladder_unfold||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -288.54,30.2,3.5,270 --play-input 10~.;1~.~0,300;20~.;2~E;70~."
@@ -675,6 +685,10 @@ TEXTS=(
   "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
   # a pad (docs/player.md, The pad): Back (group 4: action 25) opens the backpack, B (group 1: the menus' 0x119) closes it
   "inventory_pad_close|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~pad:on;1~pad:Back;150~pad:on;1~pad:B;100~pad:on --every 50 --drc"
+  # the pad's double presses (groups 23 / 24, 0x10005B80 read before its update, docs/gameplay/inventory.md 9.4):
+  # in the screen D-pad left makes the pistol quick slot 1 ("24"), left again a frame later quick slot 3
+  # ("35"); in the game left twice takes quick slot 3's pistol out (action 13 the frame after action 11's)
+  "inventory_pad_quickslots|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;3~D;20~.;4~pad:on;3~pad:left;5~pad:on;3~pad:left;30~pad:on;1~Tab;100~.;4~pad:on;3~pad:left;5~pad:on;3~pad:left;100~pad:on --every 6000 --drc --inventory --hud"
   # the X (inventory.md 9.4, The close button): the left button pressed and released on the zone +0x5D0 closes the backpack
   "inventory_close_button|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.75,0.24;5~LMB~pointer=0.75,0.24;60~pointer=0.75,0.24 --every 50 --drc --mouse"
   # the carousel (inventory.md 9.4, The carousel): Tab, V twice (12 → 20 → 21), C three times (→ 20 → 12 → 32): the icons and titles
