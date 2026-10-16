@@ -62,6 +62,8 @@ public:
     // 0x10191E10: the player's death (+0xB4): when it becomes set, the death's sound and music.
     void deadSet(bool dead);
     bool dead() const { return dead_; }
+    f32 shakeDuration(i32 action) const;  // 0x10191ED0
+    void shakeAction(i32 action);        // 0x10191F30 / 0x10191DA0 / 0x10191F80 / 0x10191FE0
     // +0x1E8: 1 first person, 2 the other modes.
     i32 mode() const { return mode_; }
     // +0x1ED (the parameters' +0x2D)

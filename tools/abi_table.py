@@ -26,6 +26,8 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (40, 'i64', 'zd_MDF* kit', "the current action node's finished byte (+0xAB), exe 0x7F7020", None),
+    (41, 'i64', 'zd_MDF* kit', "the current action node's number (+0xA6), -1 for 0xFFFF, exe 0x7F71A0", None),
     (1585, 'void', 'const char16_t* text, const core::Vec3* position, i64 option, i64 viewport',
      'viewport UTF-16 string, exe 0x6758F0 -> 0x517C30 (menu cursor at DLL 0x10009A60)', '0x6758F0'),
     (1599, 'void', 'zd_MAT* material',
