@@ -1384,6 +1384,9 @@ void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
             m->zd_RenderUpdate(dt);
         }
     }
+    // 0x480830: after the update list (0x48D630, the shape sprite generators among it) the GPU
+    // sprite packs' clock advances by the render's dt (0x499180)
+    spritePacks_.advance(dt);
 }
 
 std::vector<k3d::LightItem> Objects::lightItems() const {
