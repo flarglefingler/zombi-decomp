@@ -9,6 +9,7 @@
 #include "rabbids/state_machine.h"
 #include "rabbids/weapons/weapon_handling_upgrade.h"
 #include "rabbids/weapons/weapon_hits.h"
+#include "rabbids/weapons/weapon_perk_for_upgrade.h"
 #include "rabbids/player/pad_rumble.h"
 #include "rabbids/sound/sound_kit_player.h"
 
@@ -28,8 +29,9 @@
 // docs/gameplay/melee.md 3, 4; docs/gameplay/firearms.md 4. Mirrored: what the hand-to-hand weapons
 // (the cricket bat, the player's boots) use, and the fire-arms' shot (the hits at the press with
 // their dispersion and penetration, weapon_entity_press_hits.cpp; the click of an empty clip, the
-// shot's sound, the last round's animation); not the fire-arms' projectiles' impacts, recoil,
-// reload, scope, upgrades and perks. Shot, paf and reload rumble are mirrored.
+// shot's sound, the last round's animation), and the perks (the workbench's upgrades,
+// weapon_entity_perks.cpp; docs/gameplay/workbench.md 2); not the fire-arms' projectiles' impacts,
+// recoil, reload, scope. Shot, paf and reload rumble are mirrored.
 namespace rabbids {
 
 class Puppet;
@@ -47,9 +49,13 @@ public:
     // the handling category (+0x5A4, 0x10059710: [I] the manager that holds the categories isn't
     // mirrored, so none: −1); the primary attack (+0x570, +0x574 = 0, +0x4AC its distance curve's
     // last x or 1); the shots' count (+0x58C) 0; the weapon puppet's bone (0x1005F110: the weapon
-    // type's entry of the table 0x1004D870) and, a copy, its kind 1 (+0x288); the clip full (+0x4B4
-    // = m_Projectile_ClipCapacity). [I] The reload's, the upgrades', the perks' and the network's
-    // parts aren't mirrored.
+    // type's entry of the table 0x1004D870) and, a copy, its kind 1 (+0x288); the attack's copies
+    // (0x1004D570), the runtime values from the data (the capacity +0x4B0, the opening angles, the
+    // penetration, the crosshair's frames, the shot's stimuli +0x694), the perks' pass (0x10054F80),
+    // the clip full (+0x4B4 = +0x4B0); then with a game player (0x102DB660) each perk it can have
+    // of a weapon type 1..0x16 as the player's bit says (0x1019A240 → 0x100543C0: after the clip,
+    // so a capacity perk leaves the first clip at the data's capacity). [I] The reload's, the
+    // upgrades' visuals and the network's parts aren't mirrored.
     void zd_Init() override;
 
     // --- The holder (+0x56C) ---
@@ -162,8 +168,8 @@ public:
     // 0x100533B0: the ammunition the HUD shows, the clip (+0x4B4). [I] The unlimited ammunition
     // (DAT_10379DEC +0x40 with the universe's +0x1070: the capacity − 1, at least 1) is off
     i32 ammunition() const { return clip_; }
-    // +0x4B0: the clip's capacity, m_Projectile_ClipCapacity from the init (0x10059B80; the perks'
-    // capacity, 0x10054F80, isn't mirrored)
+    // +0x4B0: the clip's capacity, m_Projectile_ClipCapacity (_Perk with the capacity perk) from the
+    // init's and the perks' pass (0x10059B80, 0x10054F80)
     i32 clipCapacityNow() const { return clipCapacity_; }
     // 0x10053A70: an endless clip (+0x4B0 −1; or the unlimited ammunition, [I] off)
     bool clipEndless() const { return clipCapacity_ == -1; }
@@ -211,6 +217,36 @@ public:
     };
     static std::vector<zd_Press> zd_PressesTake();
     const std::vector<zd_WeaponPafRecord>& pafRecords() const { return pafRecords_; }
+
+    // --- The perks (weapon_entity_perks.cpp; docs/gameplay/workbench.md 2) ---
+    // 0x10054460: the perk's bit (+0x3E0, +0x3FC, +0x418, +0x434, +0x450, +0x468) when the weapon
+    // can have it (7: every one it can have), then the pass (0x10054F80), whatever
+    void perkSet(u32 perk, bool on);
+    // 0x100543C0: the perk's bit (0..5) whatever the weapon can have, then the pass
+    void perkBitSet(u32 perk, bool on);
+    // 0x100545C0: the weapon can have the perk (m_<perk>_CanHave); any other index true
+    bool perkCanHave(u32 perk) const {
+        return perk < WeaponPerkForUpdagrade::kPerks ? perks_.perks[perk].canHave != 0 : true;
+    }
+    // 0x10054CB0: the perk counts (WeaponPerkForUpdagrade::counts)
+    bool perkCounts(u32 perk) const { return perks_.counts(perk); }
+    // 0x10054F80: the perks' pass, the runtime values from the data by the perks: with the fire power
+    // perk (can be had, and on or forced) the attack's damage (+0x1D4) m_Damage_Normal_Perk and the
+    // penetration (+0x6B8) m_Projectile_PenetratingPowerPerk, else the attack's copy (+0x1EC) and
+    // m_Projectile_PenetratingPower; the firing speed perk the attack's timer (+0x1B0)
+    // m_ShootAnimTimer_BeforeSkip_WithPerk, else its copy (+0x1E8); the precision perk the opening
+    // angles (+0x5D0, +0x5D4) and the crosshair's frames (+0x600, +0x5FC) their _Perk / _WithPerk
+    // values, else the data's; the clip capacity perk the capacity (+0x4B0)
+    // m_Projectile_ClipCapacity_Perk, else m_Projectile_ClipCapacity; m_DRC_HaveAimApplication
+    // (+0x286) whether it can have the scope; without the silencer to have nor the upgrade forced,
+    // the shot's stimuli (+0x694) m_ListStimulus_AtShoot, else none
+    void perksPass();
+    const WeaponPerkForUpdagrade& perks() const { return perks_; }  // +0x3D4 m_MyWeaponPerk
+    // The primary attack's m_Firing_AnimationSpeed (+0x1B8), the shot's animation speed with the
+    // firing speed perk (0x1025E4C0)
+    f32 firingAnimationSpeed() const { return attackPrimary_.firingAnimationSpeed; }
+    // The primary attack's damage (+0x1D4), the perks' pass's
+    f32 damage() const { return attackPrimary_.damageNormal; }
 
     // --- Values ---
     // 0x10053510: an item or weapon type's ammunition item (the guns' rounds, the melee weapons and
@@ -369,7 +405,7 @@ protected:
     zd_MTH_tt_Curve* headShotProba_ = nullptr;  // +0x1A8 m_HeadShot_Proba
     AttackType attackPrimary_;                  // +0x1B0 m_Attack_Primary
     PadRumbleDescriptor rumbleShoot_, rumbleReload_, rumblePaf_;  // +0x308/324/340
-    i32 clipCapacity_ = 0;                      // +0x254 m_Projectile_ClipCapacity
+    i32 clipCapacity_ = 0;                      // +0x4B0: the clip's capacity (the data's until the init)
     u32 projectileType_ = 0;                    // +0x264 m_Projectile_Type
     i32 weaponType_ = 0;                        // +0x278 m_WeaponType
     i32 attachType_ = 0;                        // +0x27C m_Weapon_AttachType
@@ -426,6 +462,17 @@ protected:
     f32 crosshairBlendDown_ = 0;                // +0x238 m_Crosshair_Dispersion_SpeedBlendDown
     zd_MTH_tt_Curve* crosshairBlendUp_ = nullptr;  // +0x23C m_Crosshair_Dispersion_SpeedBlendUp
     std::vector<zd_Stimulus> stimuliAtShoot_;   // +0x46C m_ListStimulus_AtShoot (position unused)
+    // The perks' (0x1005AD70; weapon_entity_perks.cpp)
+    i32 clipCapacityData_ = 0;                  // +0x254 m_Projectile_ClipCapacity
+    i32 clipCapacityPerkData_ = 0;              // +0x258 m_Projectile_ClipCapacity_Perk
+    f32 penetratingPowerPerkData_ = 0;          // +0x274 m_Projectile_PenetratingPowerPerk
+    f32 openingAngleIdlePerkData_ = 0;          // +0x294 m_Prescision_OpeningAngle_Idle_Perk
+    f32 openingAngleMovePerkData_ = 0;          // +0x29C m_Prescision_OpeningAngle_Move_Perk
+    f32 dispersionFactorPerk_ = 0;              // +0x2B0 m_Dispersion_Factor_WithPerk
+    i32 crosshairFrameScaleMinPerk_ = 0;        // +0x22C m_Crosshair_FrameScaleMin_WithPerk
+    i32 crosshairFrameScaleMaxPerk_ = 0;        // +0x230 m_Crosshair_FrameScaleMax_WithPerk
+    WeaponPerkForUpdagrade perks_;              // +0x3D4 m_MyWeaponPerk
+    std::vector<zd_Stimulus> stimuliAtShootNow_;  // +0x694: the shot's stimuli (the init's copy, the silencer's none)
 
     // State
     zd_StateMachine machine_;          // +0x480
@@ -458,8 +505,8 @@ protected:
     bool crosshairKickStarted_ = false;  // +0x5F8
     bool crosshairKick_ = false;       // +0x5F9: a shot's (0x10055620)
     bool crosshairLowering_ = false;   // +0x5FA: the aim's end
-    i32 crosshairFrameMin_ = 0;        // +0x5FC (m_Crosshair_FrameScaleMin; the perks', 0x10054F80: [I] none)
-    i32 crosshairFrameMax_ = 0;        // +0x600 (m_Crosshair_FrameScaleMax)
+    i32 crosshairFrameMin_ = 0;        // +0x5FC (m_Crosshair_FrameScaleMin, _WithPerk with the precision perk)
+    i32 crosshairFrameMax_ = 0;        // +0x600 (m_Crosshair_FrameScaleMax, _WithPerk)
     f32 crosshairAlpha_ = 0;           // +0x60C
     bool aiming_ = false;              // +0x608
     bool shotDone_ = false;            // +0x610

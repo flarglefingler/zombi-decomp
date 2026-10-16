@@ -123,7 +123,8 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
         core::Vec3 d = dir;
         // A pellet with its own offset (m_Dispersion_Offset; the shotguns'): its x and y each drawn
         // within ± m_Dispersion_HitPoint_Offset, along the aim's X and Z × m_Dispersion_Factor
-        // (m_Dispersion_Factor_WithPerk for types 2, 0xF, 0x10 with their perk: [I] no perks),
+        // (m_Dispersion_Factor_WithPerk, +0x2B0, for types 0x10, 2, 0xF with the precision perk:
+        // +0x430 can be had and +0x434 on; or any type with the upgrade forced, +0x3D4: 0x10057B37),
         // normalised twice (through the origin and back, as the DLL does)
         if (projectile < dispersionOffsets_.size()) {
             const core::Vec3& off = dispersionOffsets_[projectile];
@@ -131,7 +132,10 @@ void Weapon_Entity::pressHits(i32 index, zd_WeaponHits& hits) {
             const f32 x0 = off.x - h, y0 = off.y - h;
             const f32 fx = ((off.x + h) - x0) * g_zd_RandomTable.next() + x0;
             const f32 fy = ((off.y + h) - y0) * g_zd_RandomTable.next() + y0;
-            const f32 k = dispersionFactor_;
+            const WeaponPerkForUpdagrade::Entry& precision = perks_.perks[WeaponPerkForUpdagrade::kPrecision];
+            const bool pellets = weaponType_ == 0x10 || weaponType_ == 2 || weaponType_ == 0xF;
+            const bool perk = (pellets && precision.canHave != 0 && precision.onWeapon) || perks_.forceUpgrade;
+            const f32 k = perk ? dispersionFactorPerk_ : dispersionFactor_;
             const f32 vx = dir.x + r.x * fx * k + u.x * fy * k;
             const f32 vy = dir.y + r.y * fx * k + u.y * fy * k;
             const f32 vz = dir.z + r.z * fx * k + u.z * fy * k;

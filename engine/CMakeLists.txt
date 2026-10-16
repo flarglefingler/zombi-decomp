@@ -581,6 +581,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_hud.cpp
   src/gamecode/rabbids/weapons/weapon_entity_crosshair.cpp
   src/gamecode/rabbids/weapons/weapon_stats.cpp
+  src/gamecode/rabbids/weapons/weapon_perk_for_upgrade.cpp
+  src/gamecode/rabbids/weapons/weapon_entity_perks.cpp
   src/gamecode/rabbids/managers/game_manager.cpp
   src/gamecode/rabbids/managers/game_manager_scanner.cpp
   src/gamecode/rabbids/managers/game_manager_markers.cpp
