@@ -3,7 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
-//           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--macro-map] [--shortcut id,frame]
+//           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
 //           [--splashes]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
@@ -131,6 +131,8 @@
 // movie element's property the gamecode sets ("frame time hud player element.property = value",
 // "refused" when FIRe didn't take it): the health bar, the gauges, the crosshairs, the hit screen.
 // An event to a GamePad's movie (players 1, 2, 5, 7) repeating its player's last isn't printed again.
+// --fire-players prints FIRe's drawn players whenever they change ("frame time fire players MASK", bit n
+// player n: the game flow's mask, 0x101A0990; the HUD is player 4, 0x240 a cinematic's or a video's).
 // --rumble prints each motor pulse that would be sent to the XInput pad (16-bit force, milliseconds).
 // --gore (docs/gameplay/gore.md 13) prints the effects as the gamecode makes them: a line per effect
 // object spawned ("gore spawn fxN template by object bone pos X Y Z": its template, the object of
@@ -329,6 +331,7 @@ int main(int argc, char** argv) {
     bool drcLog = false;        // --drc
     bool mouseLog = false;      // --mouse
     bool displaysLog = false;   // --displays
+    bool firePlayersLog = false;  // --fire-players
     struct ItemGive {
         i32 type = -1, count = 1;
         u32 frame = 0;
@@ -666,6 +669,8 @@ int main(int argc, char** argv) {
             mouseLog = true;
         } else if (a == "--displays") {
             displaysLog = true;
+        } else if (a == "--fire-players") {
+            firePlayersLog = true;
         } else if (a == "--drc") {
             drcLog = true;
         } else if (a == "--drc-level") {
@@ -1443,6 +1448,15 @@ int main(int argc, char** argv) {
         if (line == displaysLast) return;
         displaysLast = line;
         std::printf("%6u %7.3f displays%s\n", frame, frame * dt, line.c_str());
+    };
+    // --fire-players: a line whenever FIRe's drawn players change
+    u32 firePlayersLast = ~0u;
+    auto firePlayersCheck = [&](u32 frame) {
+        if (!firePlayersLog) return;
+        const u32 mask = player.fireDrawnMask();
+        if (mask == firePlayersLast) return;
+        firePlayersLast = mask;
+        std::printf("%6u %7.3f fire players %03X\n", frame, frame * dt, mask);
     };
     // --inventory: a line whenever the inventory changes
     std::string inventoryLast;
@@ -2417,6 +2431,7 @@ int main(int argc, char** argv) {
         macroMapCheck(frame);
         mouseCheck(frame);
         displaysCheck(frame);
+        firePlayersCheck(frame);
         if (!omniscientFilter.empty())
             for (const zd_ZombieState& z : player.zombies()) {
                 if (!z.actor || omniscientDone.count(z.spawner)) continue;

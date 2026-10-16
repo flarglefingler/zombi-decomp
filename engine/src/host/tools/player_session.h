@@ -436,6 +436,13 @@ public:
         return displays_.presentationTake(w, h, fullscreen, vsync);
     }
     f32 displayGamma() const { return displays_.gamma(); }
+    // Tools: FIRe's players drawn, bit n player n (zd_player --fire-players)
+    u32 fireDrawnMask() {
+        u32 mask = 0;
+        for (u32 i = 0; fireInterface_ && i < 10; i++)
+            if (fireInterface_->zd_PlayerDrawnGet(i)) mask |= 1u << i;
+        return mask;
+    }
     // Tools: every event call the gamecode makes (zd_player --hud)
     void setFireEventLog(fire::Interface::EventLog log) {
         if (fireInterface_) fireInterface_->setEventLog(std::move(log));
