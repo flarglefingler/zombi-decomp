@@ -50,6 +50,8 @@ public:
     bool manholeOpened(i32 level) const;
 
     i32 currentPlace() const { return currentPlace_; }  // +0x7B0
+    // 0x10214990: a level visited (+0x1B4 + 0x40 × level, 1); [I] past the 20 levels the DLL reads on: false
+    bool visited(i32 level) const { return level >= 0 && level < kLevels && levels_[size_t(level)].visited; }
 
 private:
     struct Level {

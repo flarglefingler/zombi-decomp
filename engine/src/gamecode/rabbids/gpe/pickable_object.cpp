@@ -1,11 +1,14 @@
 #include "rabbids/gpe/pickable_object.h"
 
+#include <bit>
+
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/inventory/inventory.h"
+#include "rabbids/managers/ressources_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/tuning.h"
@@ -43,6 +46,7 @@ PickableObject::PickableObject(const reflx::View& values) : Entity(values, kClas
     capacityCount_ = values.i32Field("m_Pickable_CapacityCount").value_or(0);
     capacityMax_ = values.i32Field("m_Pickable_CapacityMax").value_or(0);
     templateItem_ = values.keyField("m_TemplateItem_Reference").value_or(0);
+    if (const auto m = values.mat4Field("m_Pickable_Offset")) offset_ = *m;
     for (size_t i = 0, n = values.arraySize("m_PickedUpExecTriggers"); i < n; ++i)
         pickedUpExec_.emplace_back(values.element("m_PickedUpExecTriggers", i));
 }
@@ -52,7 +56,7 @@ void PickableObject::zd_Reset() {
     // object's vt+0x84: its +0x18's 0x10000000) never saved
     Entity::zd_Reset();
     picked_ = false;
-    objectives_ = false;
+    ressource_ = false;
     if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) save_ = false;
 }
 
@@ -163,10 +167,12 @@ bool PickableObject::use() {
         if (save_ && Universe::instance())
             Universe::instance()->saves().pickupWrite(object->zd_SaveKeyGet(), true);  // 0x101BFCA0
         // 0x101698D0 runs each bound m_PickedUpExecTriggers after the item is
-        // added, the pickup destroyed and its taken record written. The
-        // +0x640 objectives notice (0x102C4D80) remains an [I] gap.
+        // added, the pickup destroyed and its taken record written
         for (const ai::Trigger& trigger : pickedUpExec_)
             if (trigger.hasMethod()) trigger.run();
+        // A resources manager's copy (+0x640): the manager told (0x102C4D80(type, count))
+        if (ressource_)
+            if (RessourcesManager* m = RessourcesManager::instance()) m->taken(inventoryType_, capacityCount_);
         return true;
     }
     cb.promptShow(false);
@@ -237,6 +243,27 @@ zd_OBJ* PickableObject::itemInstance() {
 void PickableObject::dropSound() {
     // 0x102F6510
     sounds().playItem(2, false, nullptr, 0, false, i64(0xFFFFFFFFu));
+}
+
+void PickableObject::offsetApply() {
+    // 0x10169DB0 (its first read of the matrix, OBJ_MatrixGetM44 1107, is overwritten by vt+0x3C
+    // before any use: not made). With m_Pickable_Offset's translation (+0x488) not zero: the object
+    // moved by it, then its matrix's three axes those of the offset (0x10300440: the rows copied,
+    // their fourth words 0, the last 1)
+    core::Mat4 m;
+    if ((std::bit_cast<u32>(offset_.m[12]) | std::bit_cast<u32>(offset_.m[13]) | std::bit_cast<u32>(offset_.m[14])) &
+        0x7FFFFFFFu) {
+        const core::Vec3 p = object->zd_PosGet();  // vt+0x18
+        const core::Vec3 to{offset_.m[12] + p.x, offset_.m[13] + p.y, offset_.m[14] + p.z};
+        object->zd_PosSet(&to);         // vt+0x1C
+        object->zd_MatrixGetM44(&m);    // vt+0x3C
+        for (int i = 0; i < 12; i++) m.m[i] = offset_.m[i];  // 0x10300440: the three rows
+        m.m[3] = 0.0f;
+        m.m[7] = 0.0f;
+        m.m[11] = 0.0f;
+        m.m[15] = 1.0f;
+        object->zd_MatrixSetM44(&m);    // vt+0x40
+    }
 }
 
 }  // namespace rabbids

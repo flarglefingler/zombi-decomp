@@ -144,6 +144,7 @@ AIFunctionTable build() {
     t.MTH_FloatMax = mth::MTH_FloatMax;
     t.MTH_FloatMin = mth::MTH_FloatMin;
     t.MTH_IntAbs = mth::MTH_IntAbs;
+    t.MTH_IntRand = mth::MTH_IntRand;
     t.MTH_VecDistance = mth::MTH_VecDistance;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;

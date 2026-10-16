@@ -23,6 +23,8 @@
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/managers/weather_manager.h"
+#include "rabbids/managers/ressources_manager.h"
+#include "rabbids/drc/app_macro_map.h"
 #include "rabbids/gpe/crouch_area.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/flow/flow_log.h"
@@ -895,6 +897,26 @@ public:
                 s.items[i][1] = c->item(i).count;
             }
         }
+        return n;
+    }
+
+    i32 zd_RessourcesGet(zd_RessourceState* out, i32 max, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
+                         i32* place) override {
+        const RessourcesManager* m = RessourcesManager::instance();
+        *scanned = 0;
+        *dealt = false;
+        *place = -1;
+        if (!m) return -1;
+        *dealt = m->dealt();
+        if (const DRCManager* drc = DRCManager::instance())
+            if (const auto* mm = dynamic_cast<const APPMacroMap*>(drc->applicationAt(24))) *place = mm->currentPlace();
+        i32 n = 0;
+        for (const RessourcesManager::Weapon& w : m->weapons())
+            if (n < max) out[n++] = {true, 1, w.type, w.mapId, w.area};
+        for (const RessourcesManager::Item& i : m->items())
+            if (n < max) out[n++] = {false, i.qty, i.type, i.mapId, i.area};
+        for (const i32 a : m->scannedCapture())
+            if (*scanned < maxAreas) areas[(*scanned)++] = a;
         return n;
     }
 

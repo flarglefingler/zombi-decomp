@@ -317,9 +317,14 @@ floats).
 
 The copy is a pickup like any other (7.2): the use gives its count back (a gun with the rounds it had). A copy is
 never saved (its reset clears `m_Save`), and the save has no record of dropped items: a dropped consumable is gone
-once the area is left (its world's objects are unloaded) or the game continued. A gun isn't lost for good: the
-resources manager puts every weapon the player has seen and no longer holds back into a hub's container of its
-map (the resources manager, `docs/gameplay/loot.md` 8). `zd_player --pickups NAME` prints the pickups. Checks:
+once the area is left (its world's objects are unloaded) or the game continued. A gun can come back through the
+resources manager (`docs/gameplay/loot.md` 8): when it deals (a profile's first deal, each death, the scripts'
+rerolls), each weapon the player has seen (but the L9A1, the bat and 10) that is in none of the inventory's item
+instances, nor the Safe House chest's record, nor on the current map's previous survivor's zombie, goes to a random
+area the macro map has visited, and to a weapon spawner of that area when its map is played. The drop forgets the
+gun's instance only when its slot's count was 0 (`0x101F6E30` counts the slot it drops from), so a gun dropped with
+rounds in it stays the survivor's until a death replaces the inventory. `zd_player --pickups NAME` prints the
+pickups. Checks:
 `inventory_drop_ammo` (R on the Browning's 15 rounds: `PFB_Pick_Ammo_Handgun.obj (copy)` at the feet,
 15/20), `inventory_drop_gun` (the 870 with 1 round: `PFB_Pick_Weapon_Shotgun.obj (copy)` 3 cm higher, its X
 axis the floor's normal, `Wea_ShotGun_Depose.set`), `inventory_drop_area` (the rounds dropped in the subway, then

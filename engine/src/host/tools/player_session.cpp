@@ -250,6 +250,14 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // The items' drop manager (MNG_ItemsDrop.obj, in _kit_interne, [I] by name), which the zombies
         // register with at their start (docs/gameplay/loot.md 6.1)
         if (!loadKitObject(requireKey(library, "MNG_ItemsDrop.obj"))) LOG_WARN("player: no items' drop manager");
+        // The resources manager (Mng_Ressources.obj, in _kit_interne, [I] by name), which the CCTV hubs
+        // and the resource spawners register with (docs/gameplay/loot.md 8)
+        if (!loadKitObject(requireKey(library, "Mng_Ressources.obj"))) LOG_WARN("player: no resources manager");
+        // The Safe House chest (GPE_SafeChest_BaseNew.obj, a member of _kit_interne's prefab group
+        // PFB_GPE_SafeChest_New.igr, in world space: the kit world's, so in every map), whose loot
+        // container the resources manager's lost weapons' deal needs (0x102C3F60). [I] Only it, by
+        // name, as the managers (docs/deviations.md T93 (4))
+        if (!loadKitObject(requireKey(library, "GPE_SafeChest_BaseNew.obj"))) LOG_WARN("player: no Safe House chest");
         // The score manager (Mng_Score.obj, in _kit_interne, [I] by name): the AI manager's +0x64,
         // the Prepper's remark a second after the player's death
         if (!loadKitObject(requireKey(library, "Mng_Score.obj"))) LOG_WARN("player: no score manager");

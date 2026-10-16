@@ -179,6 +179,23 @@ public:
     void dialogWrite(u32 key, u32 index);
     // 0x101BE180's second part (0x10178150)
     std::optional<u32> dialogRead(u32 key) const;
+    // 0x101C0E70(map, key): the record of `key` in map `map`'s world (the profile's worlds in order;
+    // the Safe House chest's for the resources manager), null without one
+    const std::vector<LootItem>* lootReadMap(i32 map, u32 key) const;
+    // A CCTV hub's record (rabbids::HUB_CCTV): the current world's +0x98 list of {key, scanned}, which
+    // rabbids_save::World doesn't reflect: kept while the profile is in memory (a rebirth keeps it; a
+    // new game or a continue starts without)
+    void hubWrite(u32 key, bool scanned);  // 0x101C0220 (0x101B7550(key, 0x98): made on first use)
+    bool hubScanned(u32 key) const;        // 0x101BE770
+    // The resources manager's part of the profile (docs/gameplay/loot.md 8), each with the manager
+    // (the AI manager's +0x9C): +0xD90 rabbids_save::RessourceDistribution (Profile +0x298:
+    // ressourceDistribution, rabbids_save::Ressource {qty, ressourceType, mapId, areaId} as u32s;
+    // deeLettersUnlocked +0x10, the notebook's, kept as read) and +0xDA4 rabbids_save::ScannedHUB
+    // (HUBStatus, Profile +0x2AC: scannedHub, packed i32s)
+    void ressourcesCapture();    // 0x101C0100 -> 0x102C5C90
+    void ressourcesRestore();    // 0x101BE570 -> 0x102C4F70
+    void scannedHubsCapture();   // 0x101C0130 -> 0x102C5C10
+    void scannedHubsRestore();   // 0x101BE5A0 -> 0x102C4EF0
 
 private:
     struct World {
@@ -202,6 +219,12 @@ private:
     std::map<i32, World> worlds_;         // one rabbids_save::World per map id
     std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
     std::vector<MissionManager::SaveMission> missions_;
+    // +0xD90's list and +0xDA4's areas (written to the tree by treeUpdate, read by treeRead)
+    struct Ressource { i32 qty = 0, type = -1, mapId = 0, area = 0; };
+    std::vector<Ressource> ressources_;
+    std::vector<i32> scannedHubs_;
+    // The worlds' +0x98 hub records, by map (not reflected)
+    std::map<i32, std::map<u32, bool>> hubs_;
     QuestState quest_;
     // +0xD3C, the player's DRC_Level (rabbids_save::Player +0x23C, an i32): the game player's Prepper
     // pad level (+0x45C), which the snapshot takes (0x101BFD50 -> 0x1019A920) and the actor's set-up

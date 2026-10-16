@@ -14,6 +14,7 @@
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/ressources_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 
@@ -249,6 +250,7 @@ void SaveManager::newGame(u32 slot) {
     profile_ = defaultProfile_;
     worlds_.clear();
     worldNodes_.clear();
+    hubs_.clear();
     hasProfile_ = true;
     continued_ = false;
     treeRead();
@@ -326,6 +328,7 @@ bool SaveManager::continueLoad(u32 slot) {
     slot_ = slot;
     hasProfile_ = true;
     continued_ = true;
+    hubs_.clear();
     treeRead();
     return true;
 }
@@ -525,6 +528,7 @@ void SaveManager::snapshot() {
     if (const PlayerManager* pm = PlayerManager::instance())
         if (const zd_Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
     if (const MissionManager* mm = MissionManager::instance()) missions_ = mm->saveCapture();
+    ressourcesCapture();  // 0x102C5C90 (+0xD90)
     questCapture();
     treeUpdate();
     note("save: snapshot in memory");
@@ -929,6 +933,53 @@ void SaveManager::dialogWrite(u32 key, u32 index) {
     if (World* w = currentWorld()) w->dialogs[key] = index;
 }
 
+const std::vector<SaveManager::LootItem>* SaveManager::lootReadMap(i32 map, u32 key) const {
+    // 0x101C0E70: the first world of that map id (+0xD44, 0xD8 each) with a record of the key
+    if (const auto w = worlds_.find(map); w != worlds_.end())
+        if (const auto it = w->second.loots.find(key); it != w->second.loots.end()) return &it->second;
+    return nullptr;
+}
+
+void SaveManager::hubWrite(u32 key, bool scanned) {
+    // 0x101C0220: 0x101B7550 finds or adds the current world's record (none without a map)
+    if (const i32 map = currentMap()) hubs_[map][key] = scanned;
+}
+
+bool SaveManager::hubScanned(u32 key) const {
+    // 0x101BE770: the current world's record (0x101BCC80), false without one
+    const auto w = hubs_.find(currentMap());
+    if (w == hubs_.end()) return false;
+    const auto it = w->second.find(key);
+    return it != w->second.end() && it->second;
+}
+
+void SaveManager::ressourcesCapture() {
+    // 0x101C0100: with the resources manager, its lists into +0xD90 (0x102C5C90: emptied first)
+    const RessourcesManager* m = RessourcesManager::instance();
+    if (!m) return;
+    ressources_.clear();
+    for (const RessourcesManager::Item& r : m->capture()) ressources_.push_back({r.qty, r.type, r.mapId, r.area});
+}
+
+void SaveManager::ressourcesRestore() {
+    // 0x101BE570: with the resources manager, its lists from +0xD90 (0x102C4F70)
+    RessourcesManager* m = RessourcesManager::instance();
+    if (!m) return;
+    std::vector<RessourcesManager::Item> saved;
+    for (const Ressource& r : ressources_) saved.push_back({r.qty, r.type, r.mapId, r.area});
+    m->restore(saved);
+}
+
+void SaveManager::scannedHubsCapture() {
+    // 0x101C0130: with the resources manager, its scanned areas into +0xDA4 (0x102C5C10)
+    if (const RessourcesManager* m = RessourcesManager::instance()) scannedHubs_ = m->scannedCapture();
+}
+
+void SaveManager::scannedHubsRestore() {
+    // 0x101BE5A0: with the resources manager, the areas of +0xDA4 scanned (0x102C4EF0)
+    if (RessourcesManager* m = RessourcesManager::instance()) m->scannedRestore(scannedHubs_);
+}
+
 std::optional<u32> SaveManager::dialogRead(u32 key) const {
     if (const World* w = currentWorld())
         if (auto it = w->dialogs.find(key); it != w->dialogs.end()) return it->second;
@@ -983,6 +1034,31 @@ void SaveManager::treeUpdate() {
     setI32(backpack, "type", quest_.backpack.type);
     setI32(backpack, "count", quest_.backpack.count);
     setI32(player, "DRC_Level", drcLevel_);  // 0x101C4160's field at +0x23C (type 5)
+    // Profile +0x298 (0x101C7840): rabbids_save::RessourceDistribution's ressourceDistribution, each a
+    // rabbids_save::Ressource (0x101C7730: qty +0, ressourceType +4, mapId +8, areaId +0xC, u32s);
+    // its deeLettersUnlocked (+0x10, a bool) as read
+    Node& distribution = objectField(profile_, "ressourceDistribution", "rabbids_save::RessourceDistribution");
+    Node& ressources = array(distribution, "ressourceDistribution");
+    for (const Ressource& r : ressources_) {
+        Node n = makeNode("rabbids_save::Ressource", 0x20, 4);
+        setU32(n, "qty", u32(r.qty));
+        setU32(n, "ressourceType", u32(r.type));
+        setU32(n, "mapId", u32(r.mapId));
+        setU32(n, "areaId", u32(r.area));
+        ressources.children.push_back(std::move(n));
+    }
+    // Profile +0x2AC (0x101C78F0): rabbids_save::ScannedHUB's scannedHub, packed i32s (0x101C5D10)
+    Node& hubs = field(objectField(profile_, "HUBStatus", "rabbids_save::ScannedHUB"), "scannedHub", 5, 0x14);
+    hubs.flags |= 0x10;
+    hubs.arrayHeader[8] = 1;
+    hubs.children.clear();
+    hubs.elementSize = 4;
+    hubs.elements.clear();
+    hubs.value.clear();
+    for (size_t i = 0; i < scannedHubs_.size(); i++) {
+        hubs.elements.push_back(i * 4);
+        for (u32 b = 0; b < 4; b++) hubs.value.push_back(u8(u32(scannedHubs_[i]) >> (8 * b)));
+    }
     Node& worlds = array(profile_, "worlds");
     for (const auto& [mapId, record] : worlds_) {
         Node n = worldNodes_.contains(mapId) ? worldNodes_.at(mapId)
@@ -1093,6 +1169,17 @@ void SaveManager::treeRead() {
         lastZombie_.inventory.push_back({item.i32Field("type").value_or(-1), item.i32Field("count").value_or(0)});
     }
     drcLevel_ = p.structField("player").i32Field("DRC_Level").value_or(0);
+    ressources_.clear();
+    const reflx::View distribution = p.structField("ressourceDistribution");
+    for (size_t i = 0, n = distribution.arraySize("ressourceDistribution"); i < n; i++) {
+        const reflx::View r = distribution.element("ressourceDistribution", i);
+        ressources_.push_back({i32(r.u32Field("qty").value_or(0)), i32(r.u32Field("ressourceType").value_or(0)),
+                               i32(r.u32Field("mapId").value_or(0)), i32(r.u32Field("areaId").value_or(0))});
+    }
+    scannedHubs_.clear();
+    const reflx::View hubStatus = p.structField("HUBStatus");
+    for (size_t i = 0, n = hubStatus.arraySize("scannedHub"); i < n; i++)
+        scannedHubs_.push_back(i32(hubStatus.keyElement("scannedHub", i).value_or(0)));
     const reflx::View quest = p.structField("player").structField("questItemsState");
     auto readQuestArray = [&](const char* name, std::vector<QuestItem>& out) {
         out.clear();

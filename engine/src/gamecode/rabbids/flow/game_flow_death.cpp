@@ -16,6 +16,7 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/ressources_manager.h"
 #include "rabbids/music/music_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -65,6 +66,9 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
         if (rule_ & 8) saves->lastZombieRecord(mapId_, position, infected);  // 0x101BFE90
         // Rule bits 1, 4 and 5 also drive the GamePad app and map markers [I].
+        // The resources dealt again, the CCTV log 4 s later for 2 s, after the rebirth's map
+        // (0x102C3140(4, 2, 1) on the AI manager's +0x9C, unchecked in the DLL)
+        if (RessourcesManager* m = RessourcesManager::instance()) m->death(4.0f, 2.0f, true);
     }
     // The snapshot is after the old survivor's zombie record and before the new player's state.
     saves->snapshot();  // 0x101C0020

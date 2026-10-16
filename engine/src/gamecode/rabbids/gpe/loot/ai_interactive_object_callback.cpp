@@ -12,6 +12,7 @@
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/managers/ressources_manager.h"
 #include "rabbids/random.h"
 #include "rabbids/scripts/methods.h"
 
@@ -223,9 +224,11 @@ bool AI_InteractiveObjectCallback::add(i32 type, i32 count) {
 
 bool AI_InteractiveObjectCallback::remove(i32 i) {
     // 0x10178060. (A bolt, 0x68, out of a body: 0x100985A0 on the object's BunnyActor, its bolts
-    // detached; with m_HUB loaded, the objectives' notice 0x102C4D80 on the AI manager's +0x9C:
-    // [I] neither mirrored, T93)
+    // detached: [I] not mirrored, T93.) With m_HUB's object loaded, the resources manager told
+    // (0x10169670: the AI manager's +0x9C, 0x102C4D80(type, count)); the entry out (0x102C4290)
     if (i < 0 || entryCount() <= i) return false;
+    if (hubKey_ && g_ai_EngineInterface->zd_LevelObjectGet(hubKey_))
+        if (RessourcesManager* m = RessourcesManager::instance()) m->taken(items_[size_t(i)].type, items_[size_t(i)].count);
     items_.erase(items_.begin() + i);
     return true;
 }

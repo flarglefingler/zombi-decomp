@@ -5,14 +5,15 @@ the Safe House's chest, and the zombies' bodies. Each is a `rabbids::AI_Interact
 (an AI instance on the object); its use opens it and hands it to the GamePad's inventory
 application (`rabbids::AppInventory`, docs/gameplay/inventory.md 9), whose screen lists its items
 for the player to take. Traced from `Rabbids.win32.f.dll`; the addresses are the DLL's. Code:
-`engine/src/gamecode/rabbids/gpe/loot/`, `gpe/ressource_spawner.*`, `bunny/bunny_actor_loot.cpp`,
-`drc/app_inventory_loot.cpp`, `managers/drc_manager.cpp`.
+`engine/src/gamecode/rabbids/gpe/loot/`, `gpe/ressource_spawner.*`, `gpe/hub_cctv.*`, `bunny/bunny_actor_loot.cpp`,
+`drc/app_inventory_loot.cpp`, `managers/drc_manager.cpp`, `managers/items_drop_manager.cpp`,
+`managers/ressources_manager.cpp`.
 
 Status: the containers, their open and close, the bodies' loot and the handover to the inventory
 (L1); the third-person use (L4: behaviour `0x34`'s camera and the walk-in's teleport, which keep the
 use going while the screen is open); the loot screen's list, take, side switch and the chest's
-put-in (L2); the save's records and the chest's dialogues (L3, 4.1). Still to come: the screen's
-texts (deviations.md T93).
+put-in (L2); the save's records and the chest's dialogues (L3, 4.1); the zombies' random items (6.1);
+the resources manager, its spawners and CCTV hubs (8).
 The user's case runs: the Safe House badge locker opens on E, the screen lists the badge (render
 `loot_screen_badge`), E takes it, and the badge opens `GPE_Door_WoodCardLocker($DAD)` through the
 key card lock (text `loot_badge_door`).
@@ -65,7 +66,7 @@ custom camera's action set 200 (BigBoxLoot) at `Loot_Position_Badge_Office.obj`,
   off, `0x101779B0`); both callbacks on the object, reset, with their delegates (2.1), disabled; the
   locks reset; the parts still and closed, `+0x5AC` set, the dialogues' index 0. With a hub
   (`0x10238F60`: `m_HUB`'s object has a `rabbids::HUB_CCTV`, hash `0xA121FC52`) the items are emptied
-  for the resources manager; else with `m_isRandomGenerated` each item is drawn: one step of the
+  for the resources manager (8: which never fills them, known bug #190); else with `m_isRandomGenerated` each item is drawn: one step of the
   gamecode's generator (`DAT_1035C010`), kept when `(s >> 8 ^ s) % 100 < m_randomPercent`; item
   `0x219` is always removed.
 - **Init** (vt+`0x14`, `0x10178540`): the locks reset; with `m_Save`, the save's record of the
@@ -302,3 +303,129 @@ backpack is given; E starts behaviour `0x34`, the drawer opens (parts 1, then op
 loots it with the entry `523:1/1`; about a second later the first-person action ends, the drawer
 closes and the looting ends (L4). The bodies: in `zombie_finish`'s level the corpses placed dead
 apply their loot at once, the roaming zombie's stays off while it lives.
+
+## 8. The resources manager
+
+`rabbids::RessourcesManager` (`Mng_Ressources.obj` in `_kit_interne`; hash `0xECB09E84`, size `0x130`,
+registration `0x102C5270`, constructor `0x102C2A70`, vtable `0x1034BEA0`, base `rabbids::AIMng`;
+`rabbids/managers/ressources_manager.cpp`) deals the resources of the maps: the weapons the player has
+lost and a share of ammunition, throwing weapons, medipacks and traps for each map; it keeps them in the
+profile and hands each map's to its resource spawners when the map is played. Its reset (`0x102C4CF0`)
+makes it the AI manager's `+0x9C` (its destructor `0x102C2E00` clears it), gives its object apply rank
+`0xF`, empties its spawners and hubs, clears *delivered* (`+0xC9`) and the map (`+0x11C`, −1), and
+restores its lists from the profile (`0x101BE570` → `0x102C4F70`); its init (`0x102C31A0`) clears
+*delivered* again.
+
+**The data** (the shipped `Mng_Ressources.reflx`; stale fields the class doesn't have are skipped):
+
+| Field | Offset | |
+|---|---|---|
+| `m_global_cat_distribution` | `+0x30` | `categories_distribution` (`0x102C55C0`): `m_cat_ammo` 30, `m_cat_throwing` 20, `m_cat_medipack` 30, `m_cat_traps` 20 (percent of a map's count) |
+| `m_global_distribution` | `+0x40` | `sub_categories_distribution` (`0x102C59F0`): `m_ammo` (8), `m_throwing` (2), `m_medipack` (7), `m_traps` (3), each a list of `ress_global_entry` {`name` +0, `percent` +4, `qty` +8 (the deal's count), `itemType` +0xC} |
+| `m_weapon_by_map` | `+0x80` | `weapon_map` {`mapId`, `itemType`, `area`}: read, used nowhere |
+| `m_HUB_Maps_Binding` | `+0x90` | `HUB_Maps_Binding` {`m_area` +0, `m_mapId` +4, `hasBeenScanned` +0xC}: 16, the macro map's areas of maps 2..10 (map 5, the supermarket: areas 1 and 2) |
+| `m_AmmoQuantity_Curve` | `+0xA0` | `RessourcesManager_AmmoQty.crv` |
+| `m_timeToDisplayCCTV_Log` | `+0xA8` | not in the data; read nowhere |
+| `m_local_qty_range` | `+0xAC` | `ressource_local_setup` {`mapId` +0, `qty_min` +8, `qty_max` +0xC}: 10 maps (6, 4, 3, 7, 5, 8, 2, 9, 1, 10), each 5..10 |
+| `m_debug_mode`, `m_debug_localMap` | `+0xBC`, `+0xC0` | read nowhere |
+
+**The deal.** The lost weapons (`0x102C3F60`): the weapons' list (`+0xFC`) emptied; false without the
+macro map (the DRC manager's application 24, `0x102AAE70`) or without the Safe House chest
+(`GPE_SafeChest_BaseNew.obj`, `0x51113D51`, the engine interface's vt+`0x18`, with its loot container
+`0x10093150`). The chest is a member of `_kit_interne`'s prefab group `PFB_GPE_SafeChest_New.igr`, in world
+space at the Safe House: the kit world is every map's, so the chest is loaded everywhere. Each weapon 1..0x16
+the game player has seen (`0x1019A090`) is lost when it's not in the chest's record of map 1 (`0x102C4AB0` →
+`0x101C0E70`), not the L9A1 (1), the bat (6) or 10, the player's actor has an inventory, none of the
+inventory's item instances is of the type (`0x1024A3A0(t, t)`), and the previous survivor's zombie of the
+current map (`0x101BCD00`, its items at `+0x18`, their count's byte `+0x1C`) doesn't carry it. The list is
+shuffled (`0x102C2180`: Visual C++'s `std::random_shuffle` on the C runtime's `rand()`, `0x102C2FE0`), and
+each weapon given a random area among the bindings' that the macro map has visited (`0x10214990`:
+`MTH_IntRand(0, their count)`). True. A dropped gun keeps its instance unless its slot's count was 0 (the
+drop forgets it only then, inventory.md 7.3), so it isn't lost while the survivor lives.
+
+The local items (`0x102C3EB0`): the items' list (`+0x10C`) emptied; for each entry of
+`m_local_qty_range` in order, the categories' counts cleared (`0x102C4E60`), a count `q =
+MTH_IntRand(qty_min, qty_max)` (the engine's `r % |max − min| + min`: 5..9), shared (`0x102C3740`) and
+made into items (`0x102C4480`, categories 0 to 3). True. The share, each category in turn: the entries
+whose type the player has seen (`0x1019A210`); `n = floorf((float)(u32)(percent × q) × 0.01f + 0.5f)`
+(the product through a double, the floor by SSE); one item at a time while `n > 0` and some entry is seen:
+`p` = the random table's next value × 100, truncated; the seen entries' percents taken off `p` going round
+from the first until `p ≤ 0`, the last one's count + 1 (entry 0's when `p` starts at 0 or below). The
+items: each entry's count gives as many {qty, type, map, area}: an ammunition's quantity the type's
+template pickup's `m_Pickable_CapacityMax` (`0x102CB3E0`) as a float times the curve at the random table's
+next value, times 0.01, truncated, at most that capacity and at least 1; the other categories' 1; a random
+area of the map's bindings (`0x102C4310`, `MTH_IntRand(0, their count)`). Maps 1 and 8 have no binding:
+their items keep the area word the stack had (known bug #191).
+
+**The update** (`0x102C31B0`). A new map (the game flow's `+0xA8`): the profile's scanned areas restored
+(`0x101BE5A0` → `0x102C4EF0`). With the game manager and its gauges shown (`0x10288C10`): after a death
+(`+0x128`) nothing until a frame that changes the map with the flow's load mode (`+0xDC`) 2, the rebirth;
+else the delay (`+0x120`) counted down (`MTH_FloatMin(dt, delay)`), then, with the game player, the CCTV
+log (`+0x124`): while above 0, counted down and shown each frame (the HUD's `0x1012E9A0`:
+`displayCCTVLogEvent("1", the menu bank's text 0x82)`, "New intel.<br>Check your CCTV Monitors."); at 0
+hidden (`displayCCTVLogEvent("0", "")`) and set to −1. With the game player's actor's inventory: dealt
+(`+0xC8`) and not delivered with spawners and hubs listed, the map's resources delivered (`0x102C3410`) and
+*delivered* set; not dealt, dealt (the lost weapons, then the local items, their results ANDed: the local
+deal runs each time) and the profile's list written (`0x101C0100`). So before the first deal of a profile
+the update deals once the player has an inventory, and again each frame while the chest is missing.
+
+**The delivery** (`0x102C3410`, the map's areas from the bindings). Each area in turn: its spawners that
+allow weapons (`0x102C49E0`, `m_WeaponAllowed`) emptied (vt+`0x68`), and each lost weapon of the area given
+to one of them at the gamecode generator's draw (`(s >> 8 ^ s) % their count`; vt+`0x54(type, 1)`, which a
+full spawner refuses). Then each area in turn: its spawners shuffled (`rand()`), and each item of the area,
+in the list's order (the first of a later map ends the area), given to the next spawner not full (vt+`0x64`),
+going round (vt+`0x54(type, qty)`, the type appended to the spawner's `+0x3C`); the next spawner and the
+count of full ones met carry on from item to item and area to area, and an item is skipped once every
+spawner has been found full (unless one is a container, `+0x54` 1). A resource spawner (`rabbids::
+RessourceSpawner`, registration `0x10239030`, `AI_RessourceSpawner` objects; `rabbids/gpe/ressource_spawner.cpp`)
+registers at its init (`0x10238F10` → `0x102C4C20`, with its hub's map and area when the hub is listed);
+its add (`0x10238CE0`) copies the type's template pickup (`0x1024A530`, `OBJ_Duplicate`) at its matrix,
+applies the pickup's `m_Pickable_Offset` (`0x10169DB0`: moved by its translation, its axes those of the
+offset), gives it the count and the manager's mark (`+0x640`), renders it unless `m_Invisible`, applies it,
+lifts it 5 mm, and counts it (`+0x4C`); full at one. A CCTV hub (`rabbids::HUB_CCTV`, registration
+`0x10251710`, `rabbids/gpe/hub_cctv.cpp`: `m_mapId` `+0x30`, `m_area` `+0x38`, `m_areaTitle`,
+`m_alreadyScanned` `+0x40`) registers at its start (`0x102515E0` → `0x102C4B70`: the spawners that name it
+take its map and area). The loot containers derive from the spawner but have their own init
+(`0x10178540`): they never register, and a container whose hub is loaded is emptied at its reset (2) and
+stays empty (known bug #190).
+
+**Taken** (`0x102C4D80(type, count)`, from a marked pickup's use and a hub container's remove): on the
+macro map's current place (`+0x7B0`), a weapon (1..0x55) of that type and area out of the weapons, or an
+item of that type, area and quantity out of the items. The copies are the area's (lost at an area change);
+the manager's reset on the next load hands out what the lists still hold.
+
+**The hubs.** A hub's update (`0x10251620`): not scanned yet, or `m_alreadyScanned`: when its object's
+`rabbids::ScannerPickable` is analysed (`0x1001B0F0`, `0x101E0570`) or `m_alreadyScanned`, scanned
+(`+0x41`), the manager's binding of its area scanned (`0x102C5DB0`, the profile's scanned areas written,
+`0x101C0130`), its record written (`0x101C0220`: the current world's `+0x98` list, made on first use),
+`m_alreadyScanned` cleared. Its init (`0x10251600`) reads the record (`0x101BE770`). The record isn't a
+reflected field: it lasts while the profile is in memory (not across a continue). `0x102C4420` counts the
+scanned bindings for the macro map.
+
+**Death and reroll.** The death (`0x101A03E0`, after the previous survivor's zombie and the quest items
+lost) calls `0x102C3140(4, 2, 1)`: dealt again (both deals, the profile's list), the log's delay 4 s and time
+2 s, and the wait for the rebirth's map. `Exec_RessourcesManager_Reroll` (`0x102C2A40` → `0x102C3090`,
+`rerollParam` {`displayHUDMessage`}, nine calls: the Safe House's `LD_Seq_Reroll activation` at missions'
+milestones, M10, M14, the Nightmare's grating with no message): with its parameters, dealt again, no delay, no
+wait, the log 6 s with the message, else 0 (hidden at once).
+
+**The save.** The profile's `ressourceDistribution` (`rabbids_save::RessourceDistribution`, Profile
+`+0x298` = the save manager's `+0xD90`, registration `0x101C7840`: `ressourceDistribution` +0, a list of
+`rabbids_save::Ressource` (`0x101C7730`: `qty`, `ressourceType`, `mapId`, `areaId`, u32s), and
+`deeLettersUnlocked` +0x10, the notebook's) and `HUBStatus` (`rabbids_save::ScannedHUB`, `+0x2AC` = `+0xDA4`,
+`0x101C78F0`: `scannedHub`, packed i32s). The capture (`0x102C5C90`, at each deal and the snapshot
+`0x101C0020`) writes the weapons as {1, type, their `+4`, area}, then the items; the restore (`0x102C4F70`,
+the manager's reset) takes a type 0 or above 0x55 for an item, else a weapon, sets *dealt* when there's any,
+and sorts each list by its map (`0x102C22E0`, `0x102C21E0`: Visual C++'s `std::sort`, unstable). The scanned
+areas: `0x102C5C10` / `0x102C4EF0`. So a continue hands out the saved deal with no new one, and a death
+deals again with whatever the player then holds.
+
+`zd_player --ressources` prints the deals, the resources taken, the areas scanned and each item a spawner
+gets, and the lists (weapons `type@area`, each map's items `type:qty@area`, the scanned areas, the macro
+map's place) when they change. Not mirrored: T161. Checks: `ressources_save` (`tools/check_ressources.py`:
+a Safe House bed save's 21 handgun rounds' items saved; continued in the supermarket, restored without a
+deal, map 5's two handed to its spawners; the known L9A1 made a Magnum: the death deals it lost to area 1),
+`ressources_deliver` (the supermarket: dealt at boot frame 22, `AI_RessourceSpawner($EFD)_1` and `_4` given
+`101:1` and `101:2` at 23, the second picked up at 64: `101:2 taken`, map 5's list down to `101:1@1`),
+`ressources_death_log` (a death in the Safe House: dealt again at 123; after the rebirth the log from 1894 to
+2014, hidden at 2015), `ressources_hub_scanned` (M02: the park's hub analysed at 992, area 1 scanned).

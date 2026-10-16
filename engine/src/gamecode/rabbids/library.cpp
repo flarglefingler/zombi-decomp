@@ -27,6 +27,10 @@
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/managers/items_drop_manager.h"
+#include "rabbids/managers/ressources_manager.h"
+#include "rabbids/gpe/hub_cctv.h"
+#include "rabbids/gpe/ressource_spawner.h"
+#include "rabbids/msvc_algorithm.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/enum_list_enum_manager.h"
 #include "rabbids/managers/enum_mta_manager.h"
@@ -121,6 +125,7 @@ savegame::SaveInterface* g_savegame_SaveInterface = nullptr;
 bootEnvironment::Interface* g_bootEnvironment_Interface = nullptr;
 core::Rand17 g_zd_Random;
 zd_RandomTable g_zd_RandomTable;
+zd_CrtRand g_zd_CrtRand;
 
 }  // namespace rabbids
 
@@ -212,6 +217,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
     registerClass<ItemsDropManager>();          // 0x102CB8F0
+    registerClass<RessourcesManager>();         // 0x102C5270
+    RessourcesManager::methodsRegister();
     registerClass<ScoreManager>();              // 0x102A84C0
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();       // 0x10237C10's update
@@ -245,6 +252,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<DRCManager>();                // 0x102AFF70
     DRCManager::methodsRegister();
     registerClass<PickableObject>();            // 0x1016A100
+    registerClass<RessourceSpawner>();          // 0x10239030
+    registerClass<HUB_CCTV>();                  // 0x10251710
     registerClass<APPAim>();                    // 0x101DD630
     registerClass<APPQuestItems>();             // 0x10212300
     registerClass<APPMacroMap>();               // 0x10218430

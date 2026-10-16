@@ -239,6 +239,16 @@ struct zd_PickupState {
     bool copy = false;     // OBJ_IsDuplicated
 };
 
+// One of the resources manager's entries (rabbids::RessourcesManager, docs/gameplay/loot.md 8), for
+// zd_player --ressources: a lost weapon (weapon, qty 1) or a local item, its map and area.
+struct zd_RessourceState {
+    bool weapon = false;
+    i32 qty = 0;
+    i32 type = -1;
+    i32 mapId = 0;
+    i32 area = 0;
+};
+
 // A door's commode (a rabbids::DoorBlocker of type 5, docs/gpe/commodes.md), for zd_player
 // --commodes.
 struct zd_CommodeState {
@@ -380,6 +390,11 @@ struct zd_FlowEvent {
         kDrop = 12,     // the items' drop (rabbids::ItemsDropManager): object's zombie registered (a 1, b 1 a
                         // special one); the need b decided for c zombies (a 2); object's zombie given c of type
                         // b (a 3)
+        kRessource = 13,  // the resources (rabbids::RessourcesManager, docs/gameplay/loot.md 8): dealt, b lost
+                          // weapons and c items (a 1), or without the chest (a 2, a death's or a reroll's
+                          // deal; the update's retries aren't recorded); one of type b (count c) taken off the
+                          // lists (a 3), area b scanned (a 4); object's spawner given a weapon of type b (a 5)
+                          // or c of type b (a 6)
     };
     i32 kind = 0;
     i32 a = 0, b = 0, c = 0;
@@ -647,6 +662,12 @@ public:
     // The change uses WeatherManager's Exec_Light/Heavy/StopWeather bodies.
     virtual zd_WeatherInfo zd_WeatherGet() = 0;
     virtual bool zd_WeatherSet(i32 target) = 0;
+    // The resources manager's lists (the lost weapons, then the local items), at most `max` into
+    // `out`, and its scanned areas (at most `maxAreas` into `areas`, their count in `scanned`); how
+    // many entries, -1 without the manager; whether it has dealt (+0xC8) in `dealt`, the macro map's
+    // current place (+0x7B0, the area a resource is taken in; -1 without the macro map) in `place`
+    virtual i32 zd_RessourcesGet(zd_RessourceState* out, i32 max, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
+                                 i32* place) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;
