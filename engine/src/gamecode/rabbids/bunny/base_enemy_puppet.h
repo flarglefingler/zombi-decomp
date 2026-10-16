@@ -93,6 +93,7 @@ public:
     bool lyingPoseSet();
     // The effects (m_CharacterVFX, +0x5D4: rabbids/vfx/character_vfx.h): the hits' blood, the splash,
     // the head's stages, the cut limbs and their set, the blood mouth
+    void zd_EffectsReset(bool start) override; // 0x100D01A0
     CharacterVFX& effects() { return effects_; }
     const CharacterVFX& effects() const { return effects_; }
     // vt+0x158 (0x100CF020): the ragdoll idle (+0x281) and the effects quiet (0x10265D00)

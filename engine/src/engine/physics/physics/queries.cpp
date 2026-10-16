@@ -151,6 +151,7 @@ struct Queries::Body final : zd_Body {
     // [I] Static when the .mtn body is (nothing simulated)
     bool zd_StaticIs() const override { return modifier->file().bodies[index].type == motion::Body::Static; }
     void zd_CollisionSet(bool) override {}
+    void zd_QueryFlagsSet(u64) override {} // Query-only fallback has no library shapes.
     void zd_PositionGet(core::Vec3* out) const override {
         const obj::GameObject* o = modifier->owner();
         if (!o) {
@@ -218,6 +219,7 @@ struct Queries::Entity final : zd_Entity {
     void zd_Command(i32, f32) override {}
     bool zd_ContactAnalyzeGet() const override { return false; }
     u32 zd_ContactStateGet() const override { return 0; }
+    void zd_ContactNormalGet(core::Vec3* out) const override { *out = {}; }
     std::vector<Body> bodies;
 };
 

@@ -80,12 +80,12 @@ void BunnyActor::explode() {
 
 void BunnyActor::gasLeakUpdate(f32 d) {
     // vt+0x50's part (0x10094640): an explosive with a puppet hisses (0x10097D50) unless decaying
-    // (+0xE8B: [I] the decay isn't mirrored), exploded or the player at m_Explosif_DistanceToStopSound
+    // (+0xE8B, 0x10095F60), exploded or the player at m_Explosif_DistanceToStopSound
     // (+0x4E4) or beyond
     if (!explosive_) return;
     auto* bp = dynamic_cast<BunnyPuppet*>(body());  // vt+0xA4
     if (!bp) return;
-    bp->gasLeakSet(!(exploded_ || explosifStopSound_ <= d));
+    bp->gasLeakSet(!(decaying_ || exploded_ || explosifStopSound_ <= d));
 }
 
 }  // namespace rabbids

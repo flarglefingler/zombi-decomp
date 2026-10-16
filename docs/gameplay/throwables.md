@@ -340,7 +340,7 @@ T200's water caller is wired: `0x10044CC0` asks MOTION entity body 0 for `zd_Flo
 
 ### 8.4 Open work and validation handoff
 
-**T203:** common corpse decay (behaviour 3) remains absent. `0x10265B20` selects `m_Burning_Decay_SFXTemplate` for that subsystem, but this patch does not create an ad-hoc ashes timer. Implement/validate the shared decay path before claiming ashes complete. T200 still covers throw telemetry and the unsupported non-XMen molotov trail. Existing T201 overlap limitations also apply to shared explosions.
+**Follow-up:** common corpse decay/ashes and the molotov TRG loader are implemented in §9, still unbuilt and untested. T203 retains the existing serum/network-gate dependencies and the host contact-report representation; T200 retains throw telemetry. Existing T201 overlap limitations also apply to shared explosions.
 
 **Next work for Claude (not executed):** build this branch, then use isolated `ZD_SAVE_DIR` / `ZD_CONFIG_DIR` for focused checks, at most `-j 2`:
 
@@ -351,3 +351,80 @@ T200's water caller is wired: `0x10044CC0` asks MOTION entity body 0 for `zd_Flo
 5. Existing grenade and `zombie_type_explosive*` cases: classify differences caused by the now-active original burn roll, including health/death time, behaviour 10/0xB, sounds, flames, ragdoll and corpse lifetime. Capture any unrelated change as a bug; do not bless it as a baseline update.
 
 No expected output files or baselines were changed in this commit. No tests were run, including the full suite.
+
+
+## 9. Decay and molotov trail — follow-up handoff (2026-10-16)
+
+**Branch:** `codex/fire-explosives`, worktree `~/Desktop/zdecomp-fire-explosives`.
+This follows commit `34b1427e` (molotov/fire, §8), which follows `77e9d5e2`.
+**No build, executable probe, test, render or regression was run for either the
+§8 implementation or this follow-up**, as explicitly requested by the user.
+Read-only DLL/EXE tracing, shipped-data inspection and source review are the
+only verification performed. Claude must validate before merging. No baselines
+were updated. Barrels/tanks remain excluded.
+
+### 9.1 Shared corpse decay and ashes [V]
+
+| Path | Binary evidence | Mirrored behavior |
+|---|---|---|
+| Actor schedules decay | DLL `0x10253210`, `0x102538DC`–`0x10253942`; factory `0x1010C290` | After death duration, no revival, vt+`0x178` false, decay allowed, table slot present and its channels available: schedule resumable behaviour **3**, priority 6, channels/blocked `0xBF`. The existing enemy manager's `0x10292D70` releases excess cadavers; no new age-based release rule is added. |
+| Permission | `0x10254C30`, Bunny `0x10095C40` | Released flag, no finishing-blow interaction and no loot-enter callback in use. The absent serum callback remains the existing inactive T38 dependency, also recorded in T203. |
+| Entry and physics | `0x10262B30`, EXE `0x728DA0` → `0x7A0180` → `0x87B640` | First puppet's soft collision off; MOTION modifier 0 stops applying; later MOTION bodies' **query masks** become zero (physical collisions remain enabled); class-`0x13` modifiers stop applying. Literal **7 s** timer, not `m_DecayDuration`. |
+| Actor marker | `0x10095F60`, reset `0x1009B940` | Set Bunny `+0xE8B`, call CharacterVFX decay. Existing loot, finishing-blow and explosive hiss readers now consume this flag. Reset clears it. |
+| Decay effects | `0x10265D90`, burn stop `0x10265B20` | Normal decay template selected first; stopping an **active** burn replaces it with `m_Burning_Decay_SFXTemplate`. Clear hit/splash/mouth/puddle/head/special effects, curtain copies and rain emitters through their existing cleanup; channels C/D off, B on, parameter `0x1C` clock zero. Spawn the selected template in the default bone's level frame. No unconditional ashes on every previously burned body. |
+| Alignment | `0x1026AE00`, EXE entity vt+`0x80` `0x72DD50` | Decay effect at Hips `DED10611`, Z opposite the ragdoll contact normal (report `+0x6C`), Y from puppet sight; identity rotation for squared normal length below `1e-7`. Host ABI accessor forwards the existing contact report normal [I representation, T203]. |
+| Material completion | `0x102661A0`, `0x10266160`, `0x102697F0` | Skip first update's opacity decision. Channel B parameter `0x1E == 1` hides channel 0; subsequently `0x1D == 1` stops decay. Release retained crossbow projectiles, release the decay effect, disable CharacterVFX. Uses existing authored material animation channels. |
+| Behaviour completion | `0x10263440`, `0x10262D50`, `0x1008D920` → `0x100D01A0` → `0x10274510`, `0x1006D370` → `0x102A7010` | Update actor hook and clamp timer; end after 7 s (or abort). Enemy puppet effects reset without restart; queue actor destruction in EntityManager. The optional `AIBasic+0x18` gate remains the pre-existing null host representation [I, T203]. |
+
+The shared path applies to ordinary corpses too. Material hide/ash completion
+and the behaviour's seven-second lifetime are separate clocks, as in the DLL.
+Electrified/skeleton-specific decay is still part of the existing unreachable
+Tesla gap T65; this work does not introduce an electrical state or effect.
+The common death behaviour's abort cleanup remains its existing implementation;
+this change wires the traced **decay exit**, not unrelated death/revival paths.
+
+### 9.2 Molotov trail: authored disabled generator [V]
+
+`Projectile_Molotov.trg` **`5AD04101`**, TRG resource version **14**, has 73
+payload bytes. Its MDF header is 18 bytes; the generator type at byte 18 is
+**0**, followed by material ID, z-list, draw mask, 40-byte bounds and material
+reference **`B5000084`** at byte 69. The former description as an unported
+non-XMen strip was incorrect.
+
+EXE loader `0x818F60` dispatches a generator payload only for types **1–4**
+(the old resource-version adjustment applies only below version 3). Setup
+`0x761F50`, following constructor `0x761B50`, allocates generator storage only
+for those types. Type **0** has no samples or generated strip. `parseTrail`
+now accepts that common header and material reference; its modifier has no
+history and emits no geometry. XMen type 4 is unchanged. There is no new
+molotov strip shader or guessed strip appearance.
+
+### 9.3 Validation handoff, not executed
+
+First build in an isolated build directory; keep every runtime command under
+scratch `ZD_SAVE_DIR` / `ZD_CONFIG_DIR`. Use focused checks with at most **two
+workers**, not a full suite on the user's laptop. In addition to §8.4:
+
+1. Follow the real cadaver-limit release path and show behaviour 3 starting
+   only after release/death completion. Check active loot/finish interactions
+   delay it. Confirm retained corpses are not removed just for being seven
+   seconds old.
+2. Capture normal decay, decay while burning, and decay after burn has already
+   stopped; inspect channel B clock/opacity/threshold, selected normal/ashes
+   template, Hips alignment, seven-second removal and pool reuse/reset.
+3. Verify MOTION modifier 0 is unapplied and later-body query masks are zero
+   only on decay entry; ragdoll simulation remains on. Revisit ragdoll mid/rest,
+   corpse/loot, finishing-blow and explosive-corpse cases for unintended changes.
+4. Verify a retained crossbow bolt follows until decay, then its link/object
+   is released. Check no lingering fire loop, decay copy or gas-leak sound.
+5. Load the shipped molotov TRG without the old unsupported-generator error;
+   confirm no strip draw is produced. Run the existing XMen/bullet-trail cases
+   to establish unchanged type-4 output.
+
+**Expected differences, not measured:** released corpses now dissolve and are
+removed instead of persisting; their query visibility, loot offers, hiss and
+attached bolts end accordingly. Burning outcomes already described in §8.4
+can change grenade/explosive cases. The molotov's type-0 TRG stops logging a
+loader failure but should add **no pixels**. No case is pre-approved merely
+because it differs: Claude should record actual case names and causes after
+running the focused validation.

@@ -11,11 +11,22 @@ TrailDef parseTrail(const res::Resource& resource) {
     resource.expectTag("TRG");
     res::Reader r(resource.data());
     r.skip(18);  // MDF header (0x6ECBB0)
-    if (r.readU32() != 4) throw core::LoadError("TRG: expected XMen type 4");
-    r.skip(2);  // material ID
     TrailDef d;
+    d.type = r.readU32();
+    if (d.type != 0 && d.type != 4) throw core::LoadError("TRG: unsupported generator type");
+    r.skip(2);  // material ID
     d.zList = r.readU8();
     d.drawMask = r.readU32();
+    // 0x818F60 / 0x761F50: type 0 has no generator payload or vertices.
+    // Projectile_Molotov.trg (5AD04101, TRG version 14) explicitly selects it.
+    if (d.type == 0) {
+        r.skip(40); // 0x548740: min/max/centre and padding
+        const size_t materialOffset = r.pos();
+        const u32 materialWord = r.readU32();
+        d.materialKey = resource.keyAt(materialOffset, materialWord);
+        if (r.remaining()) throw core::LoadError("TRG: trailing disabled-generator bytes");
+        return d;
+    }
     d.flags = r.readU32();
     d.interval = r.readF32();
     const u32 exponent = r.readU32();
@@ -57,7 +68,7 @@ std::unique_ptr<obj::Modifier> TrailModifier::copy() const {
 
 void TrailModifier::enterWorld() {
     const obj::GameObject* o = owner();
-    if (!o || !points_.empty()) return;
+    if (!o || !points_.empty() || def_->type == 0) return;
     const core::Vec3 p{o->matrix.m[12], o->matrix.m[13], o->matrix.m[14]};
     points_.assign(def_->history, p);
     edges_.assign(def_->history, {p, p});

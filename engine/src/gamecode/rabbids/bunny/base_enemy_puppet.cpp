@@ -6,6 +6,13 @@
 
 namespace rabbids {
 
+void BaseEnemy_Puppet::zd_EffectsReset(bool start) {
+    // 0x100D01A0
+    Puppet::zd_EffectsReset(start);
+    effects_.clear(start);
+}
+
+
 namespace {
 constexpr i64 kTable = 7, kDyn = 0x15;
 constexpr i32 kNeck = i32(0x8023796Du);

@@ -32,6 +32,8 @@ public:
     // 0x10265A60 / 0x10265B20: flames, sound, material transition.
     void burnStart();
     void burnStop();
+    void decayStart(); // 0x10265D90
+    void decayStop();  // 0x10266160
     // The super zombie's look (character_vfx_specials.cpp; docs/gameplay/zombie_types.md 7.1).
     // 0x1026AA30 (the take): the material channel 0x3D on for regions 0x30, m_SuperZombie_SFXTemplate_Body
     // on m_BoneId_Default once (+0x208), +0x1B5 on; 0x1026AA80 (the death's start): the channel off,
@@ -88,16 +90,16 @@ public:
     // visual of the object hidden; with `start` m_VisualId_Normal shown, the effects enabled (+0x1C1)
     // and the blood mouth started (0x10265430); the material channels off through the Shape_Manager
     // (0x3D for regions 0x30, then per visual 0xC, 0xD, 0xB, 2 and 1 for 0x7F); the super zombie's
-    // and the spitter's body smoke. [I] Electrified and decay remain unmirrored.
+    // and the spitter's body smoke. [I] Electrified remains unmirrored (T65).
     void clear(bool start);
     // 0x1026AC20 (the puppet's after-physics callback 0x100867A0): the cut bones shrunk (0x10266F00),
     // the blood mouth's timer (0x10265540), the puddle (0x10265610: never armed, known-bugs.md #52),
     // the rain's exposure (0x1026AF90), the super zombie's and the spitter's arms (0x1026AAC0,
     // 0x1026A280) and the water curtains: while the puppet's actor is under one (its +0x310, which
     // the enemy manager's update sets) the three copies are made (0x1026A360), once it isn't they
-    // go (0x1026A790). [I] The holes' queue (0x10268100: empty, m_bCanGetHoles 0), the decay's end
-    // (0x102661A0: the decay behaviour isn't mirrored, nor its start's curtain clear, 0x10265D90),
-    // +0x318's object (0x10269DF0) isn't mirrored. Burning arms and the fade run here.
+    // go (0x1026A790). Decay alignment/end (0x102661A0) runs first. [I] The holes' queue
+    // (0x10268100: empty, m_bCanGetHoles 0) and +0x318's object (0x10269DF0) aren't mirrored.
+    // Burning arms and the fade run here.
     void update(f32 dt);
 
     // 0x10267A00: a hit's effects at `pos` along `dir` (the paf's): every m_Hit_SFXTemplates entry
@@ -177,6 +179,8 @@ private:
     // forearm not cut, m_Spitter_SFXTemplate_Arm on it once (+0x200, +0x204); otherwise its smoke
     // let go
     void spitterArms();
+    void decayUpdate(); // 0x102661A0
+    void decayAlign();  // 0x1026AE00
     void burnArms();       // 0x10265C10
     void burnFadeUpdate(f32 dt); // 0x1026AC20
     // 0x1026AAC0 (the update, before the spitter's): the same for the super zombie, with +0x1B5 and
@@ -200,6 +204,10 @@ private:
 
     // The reflected fields (0x1026BB30)
     i32 visualNormal_ = -1;      // +0: m_VisualId_Normal
+    u32 normalDecay_ = 0, ashesDecay_ = 0; // +0x10C, +0x88: decay templates
+    u32 decayTemplate_ = 0; // +0x1EC: current decay descriptor's template
+    zd_OBJRef* decayFx_ = nullptr; // +0x274
+    bool decayFirstUpdate_ = false, decayHidden_ = false; // +0x1E8, +0x353
     u32 burnBody_ = 0, burnLight_ = 0, burnArm_ = 0; // +0x70, +0x78, +0x80
     bool burning_ = false;      // +0x1B6
     bool burnFade_ = false;     // +0x356

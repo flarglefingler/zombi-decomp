@@ -575,6 +575,11 @@ void PhysicsBody::zd_BoxGet(core::Vec3 minMax[2]) const {
     minMax[1] = library_->proxy.aabb.max;
 }
 
+void PhysicsBody::zd_QueryFlagsSet(u64 flags) {
+    // 0x728DA0 -> 0x7A0180 -> 0x87B640
+    for (auto& s : shapes_) s->setQueryFlags(flags);
+}
+
 void PhysicsBody::zd_CollisionSet(bool on) {
     // 0x728D40
     for (auto& s : shapes_) s->setDetects(on);

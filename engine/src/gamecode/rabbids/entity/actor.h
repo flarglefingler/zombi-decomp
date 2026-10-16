@@ -97,6 +97,10 @@ public:
     // ms_MaxCadaverCount): the decay's start test (vt+0x19C) reads it
     void releasedSet(bool on) { released_ = on; }
     bool released() const { return released_; }
+    virtual bool decayAllowed() const { return released_; } // vt+0x19C, 0x10254C30
+    virtual void decayStart() {} // vt+0x1B8, Actor: empty
+    virtual void decayUpdate() {} // vt+0x1BC, Actor/BunnyActor: empty
+    void decayEnd(); // vt+0x1C0, 0x1006D370
     // vt+0x1A0 (0x10254CC0; BunnyActor's 0x10095FD0), each frame from the enemy manager's cadaver
     // list: the corpse made cheap (its puppet object's applied modifiers other than the MTNs off,
     // their ranks kept, +0x2D0) or not (them on again); not cheap and not fully ragdolled, the

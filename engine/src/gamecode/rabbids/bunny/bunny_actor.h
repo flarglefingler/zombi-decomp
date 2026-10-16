@@ -80,6 +80,9 @@ public:
     void lootAdd(i32 type, i32 count);
     // +0xE5C: the object's rabbids::AI_InteractiveObjectCallback (0x10093150 at the reset)
     AI_InteractiveObjectCallback* loot() const { return loot_; }
+    bool decayAllowed() const override; // 0x10095C40
+    void decayStart() override; // 0x10095F60
+    bool decaying() const { return decaying_; } // +0xE8B
     // +0xD18 (a screamer's spawn)
     void screamerSpawnedSet() { screamerSpawned_ = true; }
 
@@ -507,6 +510,7 @@ private:
     f32 jammerDamage_ = 0;            // +0xCBC: the damage since the last teleport
     i32 itemPolicy_ = 0;         // +0xEDC
     i32 boltLootCount_ = 0;      // +0xE90: the bolts its loot holds
+    bool decaying_ = false; // +0xE8B, cleared by the reset
     AI_InteractiveObjectCallback* loot_ = nullptr;  // +0xE5C
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;

@@ -24,6 +24,8 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     specialTimer_ = (g_zd_RandomTable.next() + 1.0f) * 0.4f;  // +0x33C
     // The registration's fields (0x1026BB30) over the defaults
     visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);
+    normalDecay_ = v.keyField("m_Normal_Decay_SFXTemplate").value_or(0);
+    ashesDecay_ = v.keyField("m_Burning_Decay_SFXTemplate").value_or(0);
     burnBody_ = v.keyField("m_Burning_SFXTemplate").value_or(0);
     burnLight_ = v.keyField("m_Burning_LightTemplate").value_or(0);
     burnArm_ = v.keyField("m_BurningArm_SFXTemplate").value_or(0);
@@ -243,7 +245,7 @@ void CharacterVFX::clear(bool start) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     // 0x10269930: burn stop precedes the other effect cleanup.
     burnStop();
-    // [I] Electrified/decay cleanup remains unmirrored (T65, T203).
+    // [I] Electrified cleanup remains unmirrored (T65).
     if (headOff_) {
         headOff_ = false;
         Puppet::effectDestroy(headshotFx_);
@@ -272,20 +274,10 @@ void CharacterVFX::clear(bool start) {
         mouthOn_ = false;
     }
     // The puddle's effect destroyed and its trigger cleared (0x10269A70): never made, as nothing
-    // arms it (known-bugs.md #52). (The decay's start does the same, 0x10265E56..0x10265E73: [I]
-    // not mirrored, T47 (5))
+    // arms it (known-bugs.md #52). The decay start does the same, 0x10265E56..0x10265E73.
     if (puddleFx_) Puppet::effectDestroy(puddleFx_);
     puddleArmed_ = false;
-    // 0x102697F0: unlink and destroy retained crossbow projectiles.
-    for (const StuckProjectile& s : stuckProjectiles_) {
-        if (table_ && ai.TBL_LinkExists(table_, s.link)) ai.TBL_LinkDestroy(table_, s.link);
-        if (zd_OBJ* bolt = ai.SCR_ObjRefResolve(s.object)) ai.OBJ_DestroyRequest(bolt);
-    }
-    stuckProjectiles_.clear();
-    if (decaying_) {
-        decaying_ = false;
-        enabled_ = false;  // (+0x274 the decay's effect: [I] the decay isn't mirrored)
-    }
+    decayStop(); // 0x10266160, including retained projectiles (0x102697F0)
     // 0x10266DF0: the cut and stuck sets emptied, the cut limbs' effects destroyed
     cut_.clear();
     stuck_.clear();
@@ -378,6 +370,7 @@ zd_OBJ* CharacterVFX::stuckProjectileObject(size_t i) const {
 
 void CharacterVFX::update(f32 dt) {
     // 0x1026AC20 (see the header for what isn't mirrored)
+    decayUpdate();  // 0x102661A0
     shrink();       // 0x10266F00
     burnArms();     // 0x10265C10
     mouthUpdate(dt);  // 0x10265540
