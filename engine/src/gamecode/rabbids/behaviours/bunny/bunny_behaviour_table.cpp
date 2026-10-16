@@ -1,4 +1,5 @@
 #include "rabbids/behaviours/bunny/behaviour_chase.h"
+#include "rabbids/behaviours/bunny/behaviour_burn.h"
 #include "rabbids/behaviours/behaviour_death.h"
 #include "rabbids/behaviours/bunny/behaviour_delayed_action.h"
 #include "rabbids/behaviours/bunny/behaviour_finish_him_freeze.h"
@@ -54,8 +55,8 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x07, &make<zd_BehaviourHitReaction>, 5, 0x06, 0x06);         // the hit reaction (0x10090CC0)
         table.add(0x08, &make<zd_BehaviourHitReactionDown>, 5, 0x00, 0x00);     // dead or down (0x10090DD0)
         table.add(0x09, &make<zd_BehaviourHitReactionRagdoll>, 5, 0x06, 0x06);  // into the ragdoll (0x10090DA0)
-        table.add(0x0A, nullptr, 5, 0x00, 0x00);
-        table.add(0x0B, nullptr, 5, 0x06, 0x06);
+        table.add(0x0A, &make<zd_BehaviourBurn>, 5, 0x00, 0x00);
+        table.add(0x0B, &make<zd_BehaviourBurnDeath>, 5, 0x06, 0x06);
         table.add(0x0C, nullptr, 5, 0x02, 0x02);
         table.add(0x0D, nullptr, 5, 0x06, 0x06);
         table.add(0x0E, nullptr, 5, 0x06, 0x06);

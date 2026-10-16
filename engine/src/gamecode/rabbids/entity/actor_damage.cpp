@@ -113,8 +113,9 @@ void Actor::actorUpdate(f32 dt) {
     // 0x10253210
     entityUpdate(dt);  // 0x1025B790
     if (damageable_) {
-        // (0x10255B50, the ground material's damage with m_GMat_Check, and the handles +0x314 /
-        // +0x318: [I] not mirrored)
+        // 0x10253210: release an ended burn before dispatching this frame's pafs.
+        if (burn_.ended()) burn_.release();
+        // [I] 0x10255B50 ground-material damage and electrified handle +0x318 remain unmirrored.
         pafsDispatch();
         // The death: dead (vt+0x114) with a behaviour 2 whose channels the mask has, not running
         // yet and allowed (0x1025DA60 forced): the time dead (+0x2F4) 0, started directly
@@ -204,7 +205,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
         zd_BehaviourHandle h;
         startDirect(h, std::move(b));  // 0x10253F60
     }
-    // (type 0x200, the burn: vt+0x118(paf, 0). [I] Not mirrored)
+    if (t & 0x200) burnStart(paf, false); // 0x10255510, vt+0x118
 }
 
 std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {

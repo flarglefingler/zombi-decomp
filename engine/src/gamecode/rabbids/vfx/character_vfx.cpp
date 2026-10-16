@@ -24,6 +24,9 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
     specialTimer_ = (g_zd_RandomTable.next() + 1.0f) * 0.4f;  // +0x33C
     // The registration's fields (0x1026BB30) over the defaults
     visualNormal_ = v.i32Field("m_VisualId_Normal").value_or(-1);
+    burnBody_ = v.keyField("m_Burning_SFXTemplate").value_or(0);
+    burnLight_ = v.keyField("m_Burning_LightTemplate").value_or(0);
+    burnArm_ = v.keyField("m_BurningArm_SFXTemplate").value_or(0);
     boneDefault_ = v.u32Field("m_BoneId_Default").value_or(0);
     boneHead_ = v.u32Field("m_BoneId_Head").value_or(0);
     explodingDeath_ = v.keyField("m_JammerExplodingDeath_SFXTemplate").value_or(0);
@@ -70,8 +73,9 @@ CharacterVFX::CharacterVFX(const reflx::View& v) {
 
 void CharacterVFX::init(Puppet* puppet) {
     // 0x1026B410
-    specialTimer_ = 0;  // +0x33C (and +0x354, +0x340, +0x32C..+0x334, +0x318, +0x34C, +0x356: the
-                        // special zombies' and the burning's, [I] not kept)
+    burnFadeClock_ = 0;
+    burnFade_ = false;
+    specialTimer_ = 0;  // +0x33C; the burn fade's +0x34C / +0x356 reset above.
     puppet_ = puppet;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     skeleton_ = ai.OBJ_MDFGet(puppet->object, kSkeleton, 0);
@@ -237,8 +241,9 @@ void CharacterVFX::hook(const char* what) {
 
 void CharacterVFX::clear(bool start) {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    // 0x10269930. (0x10265B20 the burning's end, 0x10267340 the electrified's, +0x1B8 the current
-    // visual and material ids: [I] none of them runs here)
+    // 0x10269930: burn stop precedes the other effect cleanup.
+    burnStop();
+    // [I] Electrified/decay cleanup remains unmirrored (T65, T203).
     if (headOff_) {
         headOff_ = false;
         Puppet::effectDestroy(headshotFx_);
@@ -374,6 +379,7 @@ zd_OBJ* CharacterVFX::stuckProjectileObject(size_t i) const {
 void CharacterVFX::update(f32 dt) {
     // 0x1026AC20 (see the header for what isn't mirrored)
     shrink();       // 0x10266F00
+    burnArms();     // 0x10265C10
     mouthUpdate(dt);  // 0x10265540
     // (0x10269DF0 on +0x318's object: [I] not mirrored, as the header says)
     puddle();       // 0x10265610: unreachable, nothing arms its trigger (known-bugs.md #52)
@@ -390,6 +396,7 @@ void CharacterVFX::update(f32 dt) {
         curtainClear();  // 0x1026A790
     }
     spitterArms();  // 0x1026A280
+    burnFadeUpdate(dt); // 0x1026AC20
 }
 
 void CharacterVFX::shrink() {

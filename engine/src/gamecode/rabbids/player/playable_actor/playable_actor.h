@@ -112,7 +112,7 @@ public:
     // puppet ignores pafs (0x10273FC0); alive: the hit behaviour (8 in first person, 0x57 for types
     // 0x8020 / 0x1000) made (0x100D8740 / 0x100D86F0) and started directly with the paf's values
     // (0x100E26C0); the hit screen's time (+0xD74, m_HitScreen_Duration). [I] Not mirrored: the
-    // hit indicator (0x100DF6C0), the vomit screen (+0xD78), and type 0x200's +0xF80
+    // hit indicator (0x100DF6C0). The burn timer +0xF80 drives third-person FX item 0 (0x100E1260).
     void pafReceive(const zd_Paf& paf) override;
     // vt+0x140 (0x100DF5C0): the generic 0x80000 (80 Weapon_Hit), no sound
     void hitAction(const zd_Paf&, zd_HitReaction& r) override {
@@ -659,6 +659,8 @@ private:
     // and switched on
     void spitScreen();
     void spitScreenUpdate();
+    void burnUpdate(f32 dt);       // 0x100E1260
+    f32 burnTime_ = 0;             // +0xF80, constructor 0x100DA0DE
     u32 spitterScreen_ = 0;                 // +0xB44 m_SpitterScreen (VFX_Zombies_Spitter_SpitOnCam.obj)
     zd_OBJRef* spitScreenFx_ = nullptr;     // +0xF74
     u32 headshotBloodScreen_ = 0;           // +0xB60 m_Headshot_BloodScreen (VFX_Zombies_Generic_BloodOnCam.obj)

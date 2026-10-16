@@ -137,9 +137,12 @@ void Projectile_SentFromHand::flightUpdate(f32 dt) {
                 last = k->zd_OtherObjectGet();  // vt+0x28, its reference (0x1000B810)
             }
         }
-        // [I] 0x100498B0 also extinguishes flare/molotov (0x55/0x52) in a floating
-        // zone: body vt+0x130 = 0x7257B0 returns +0x98. The engine's floating-zone
-        // membership is not implemented (deviations.md T200), so this test is absent.
+        // 0x100498B0: the first body's floating zone extinguishes a flare/molotov.
+        // Destruction is deferred; the original continues the collision processing.
+        if ((weaponType_ == 0x55 || weaponType_ == 0x52) && b->zd_FloatingZoneGet()) {
+            if (idleFx_) g_AIFunctionTable->OBJ_ControlRenderSet(idleFx_, 0);
+            g_AIFunctionTable->OBJ_DestroyRequest(object);
+        }
         boxCentre_ = c;  // +0x328
     }
     if (collReaction_ == 1) {

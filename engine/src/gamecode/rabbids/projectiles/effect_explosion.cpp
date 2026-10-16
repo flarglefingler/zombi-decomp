@@ -94,7 +94,7 @@ void Effect_Explosion::zd_Reset() {
     matAnim_ = false;    // +0x238
     cooling_.clear();    // +0x19C
     copies_.clear();     // +0x22C
-    wait_ = 0.0f;        // +0x214 (+0x21C 0)
+    wait_ = waitElapsed_ = 0.0f;  // +0x214 / +0x21C
     waiting_ = false;    // +0x218
     // (+0x224's reference released)
     zoneCurrent_ = 0.0f;  // +0x240

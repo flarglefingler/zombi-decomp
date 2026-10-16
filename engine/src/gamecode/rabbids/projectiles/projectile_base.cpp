@@ -188,10 +188,10 @@ bool Projectile_Base::inWater() const {
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     physics::Interface& phys = *g_physics_Interface;
     if (zd_MDF* motion = ai.OBJ_MDFGet(object, 0x44, 0))
-        if (phys.zd_EntityGet(motion)) {
-            // [I] Floating-zone membership is absent (deviations.md T200). This
-            // is correct on dry land; water cannot yet suppress these effects.
-            return false;
+        if (physics::zd_Entity* entity = phys.zd_EntityGet(motion)) {
+            if (!entity->zd_BodyCountGet()) return false;
+            physics::zd_Body* body = entity->zd_BodyGet(0);
+            return body && body->zd_FloatingZoneGet() != nullptr;
         }
     physics::zd_QueryParams* q = phys.zd_QueryParamsNew();
     physics::zd_Ray* ray = phys.zd_RayNew();

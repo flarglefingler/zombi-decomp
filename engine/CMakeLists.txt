@@ -643,6 +643,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/entity/entity.cpp
   src/gamecode/rabbids/entity/actor.cpp
   src/gamecode/rabbids/entity/actor_damage.cpp
+  src/gamecode/rabbids/entity/actor_burn.cpp
   src/gamecode/rabbids/entity/actor_corpse.cpp
   src/gamecode/rabbids/paf.cpp
   src/gamecode/rabbids/mat_anim_group.cpp
@@ -672,7 +673,9 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_player_action.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_attacked.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_health.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_burn.cpp
   src/gamecode/rabbids/bunny/bunny_actor_damage.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_burn.cpp
   src/gamecode/rabbids/weapons/attack_type.cpp
   src/gamecode/rabbids/weapons/weapon_entity.cpp
   src/gamecode/rabbids/weapons/weapon_entity_trap.cpp
@@ -758,11 +761,14 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_teleport.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_scream.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_hit_explosion.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_burn.cpp
   src/gamecode/rabbids/projectiles/projectile_throwing.cpp
   src/gamecode/rabbids/projectiles/projectile_sent_from_hand.cpp
   src/gamecode/rabbids/projectiles/effect_zone.cpp
   src/gamecode/rabbids/projectiles/effect_explosion.cpp
+  src/gamecode/rabbids/projectiles/effect_explosion_molotov.cpp
   src/gamecode/rabbids/vfx/character_vfx_specials.cpp
+  src/gamecode/rabbids/vfx/character_vfx_burning.cpp
   src/gamecode/rabbids/vfx/character_vfx_jammer.cpp
   src/gamecode/rabbids/vfx/character_vfx_screamer.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_spit_screen.cpp

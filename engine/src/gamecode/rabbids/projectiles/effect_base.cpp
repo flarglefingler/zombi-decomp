@@ -9,12 +9,16 @@
 namespace rabbids {
 
 Effect_Base::Effect_Base(const reflx::View& values, const char* className) {
-    // The fields 0x1003BED0 registers (m_EffectType_WithBase and m_EffectsType: not read)
+    // The fields 0x1003BED0 registers.
     (void)className;
     Tuning t(values, kClassName);
     sfxTemplate_ = t.key("m_EffectBase_SFX_Template");
     orientationFromProjectile_ = t.b("m_Effect_OrientationPositionFromProjectile");
     effectTypeWithBase_ = t.i("m_EffectType_WithBase");
+    for (size_t i = 0; i < values.arraySize("m_EffectsType"); ++i) {
+        Tuning e(values.element("m_EffectsType", i), "rabbids::Effect_Type");
+        effectTypes_.push_back({u32(e.i("m_EffectType_Type")), e.key("m_EffectType_SFX"), e.f("m_EffectType_Damage")});
+    }
     for (size_t i = 0, n = values.arraySize("m_ListStimulus_Effect"); i < n; i++) {
         Tuning s(values.element("m_ListStimulus_Effect", i), "rabbids::InterestPoint_Stimuli");
         Stimulus st;
@@ -75,19 +79,39 @@ void Effect_Base::applyBase(core::Vec3 offset, const zd_WeaponPafRecord& record,
     effectsMake();     // vt+0x54
 }
 
+void Effect_Base::effectsApply(u32* type, f32* damage) const {
+    // 0x1003B9E0: the zero check happens once, before iterating the entries.
+    if (*damage == 0.0f) return;
+    if (effectTypeWithBase_ == 0) {
+        for (const auto& effect : effectTypes_) {
+            *type |= effect.type;
+            *damage += effect.damage;
+        }
+    } else if (effectTypeWithBase_ == 2) *damage = 0.0f;
+}
+
 void Effect_Base::effectsMake() {
-    // 0x1003BBE0. (Type 2: each of m_EffectsType's objects but the template copied at the effect's
-    // matrix: [I] not mirrored, the list isn't read)
-    if (effectTypeWithBase_ != 0) return;
-    zd_OBJ* tpl = sfxTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(sfxTemplate_) : nullptr;
-    if (!tpl) return;
-    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    sfxCopy_ = ai.OBJ_Duplicate(tpl);  // its reference (+0x64, 0x1000B810)
-    core::Mat4 m = core::Mat4::identity();  // (0x1000C8C0 with 0x1035C090)
-    object->zd_MatrixGetM44(&m);            // vt+0x3C
-    sfxCopy_->zd_MatrixSetM44(&m);          // vt+0x40
-    ai.OBJ_ControlApplySet(sfxCopy_, 1);
-    ai.OBJ_ControlRenderSet(sfxCopy_, 1);
+    // 0x1003BBE0: type 0 copies the base; type 2 copies each other effect model.
+    const auto& ai = *g_AIFunctionTable;
+    zd_OBJ* base = sfxTemplate_ ? g_ai_EngineInterface->zd_ObjectGet(sfxTemplate_) : nullptr;
+    auto copy = [&](zd_OBJ* model) -> zd_OBJ* {
+        if (!model) return nullptr;
+        zd_OBJ* result = ai.OBJ_Duplicate(model);
+        if (!result) return nullptr;
+        core::Mat4 matrix;
+        object->zd_MatrixGetM44(&matrix);
+        result->zd_MatrixSetM44(&matrix);
+        ai.OBJ_ControlApplySet(result, 1);
+        ai.OBJ_ControlRenderSet(result, 1);
+        return result;
+    };
+    if (effectTypeWithBase_ == 0 && base) sfxCopy_ = copy(base);
+    else if (effectTypeWithBase_ == 2) {
+        for (const auto& effect : effectTypes_) {
+            zd_OBJ* model = effect.sfx ? g_ai_EngineInterface->zd_ObjectGet(effect.sfx) : nullptr;
+            if (model && model != base) copy(model);
+        }
+    }
 }
 
 }  // namespace rabbids

@@ -61,9 +61,9 @@ The existing MOTION path is shared, not replaced by a ballistic stand-in:
 
 **The inactive owner capsule [V]:** the first molotov flight probe hit `Casual_Third_H_M_Reg_TEST.obj` immediately after launch. The inactive third-person puppet still had a colliding MOTION body. EXE modifier vt+`0x9C` (`0x7503F0`) propagates apply changes through `0x7403F0` to the existing `0x729D10` active-body gate. That missing callback is now mirrored, including its owner flags, sleeper wake and activation-frame stamp ([../formats/motion.md](../formats/motion.md) 3). No extra owner collision exclusion was added. In `throwable_molotov_flight` the projectile now launches at frame 215, flies freely, and hits the floor at frame 245 rather than hitting the inactive capsule at frame 216.
 
-**Open dependency (T200):** inside `0x100498B0`, flare/molotov types `0x55` / `0x52` hide their idle effect and request destruction if body vt+`0x130` is nonzero. EXE `0x7257B0` returns the body's floating-zone pointer at `+0x98`. Floating-zone membership/buoyancy is not implemented by the engine, so water extinguishing remains absent. This is not a contact-code or crossbow test.
+**Water (T200, caller implemented; untested):** `0x100498B0` and `0x10044CC0` now use the merged floating-zone interface, EXE `0x7257B0`; see §8.3. This is not a contact-code or crossbow test.
 
-Also pending the subsequent numbered pieces: fire/explosion response, throw statistics (`0x1004B1F0`, indices `0x14`–`0x16`), and the molotov's unsupported non-XMen trail. Existing effects firing in these cases are not proof of their fidelity.
+Fire/explosion implementation is covered in §6 and §8. Still pending: throw statistics (`0x1004B1F0`, indices `0x14`–`0x16`), and the molotov's unsupported non-XMen trail. Existing effects firing in these cases are not proof of their fidelity.
 
 ## 4. Checks
 
@@ -82,7 +82,7 @@ No solver or collision-response algorithm was changed. After the merge was rever
 
 ## 5. Flare (piece 2)
 
-[V] The flare is not a new effect class. Projectile `5AD04492` rests using reaction 2 (`speed² <= 0.15`, `0x100498B0`), then creates `Effect_Explosion` `5AD04494` / reflection `5AD04497`. `0x10044F30` excludes flare/molotov effects **only in water**, through `0x10044CC0`. The old implementation excluded these types on every impact. MOTION floating-zone membership remains T200; dry-land effects now run.
+[V] The flare is not a new effect class. Projectile `5AD04492` rests using reaction 2 (`speed² <= 0.15`, `0x100498B0`), then creates `Effect_Explosion` `5AD04494` / reflection `5AD04497`. `0x10044F30` excludes flare/molotov effects **only in water**, through `0x10044CC0`. The old implementation excluded these types on every impact. The floating-zone caller is implemented but untested (§8.3); dry-land effects were checked in piece 2.
 
 - Projectile contact stimulus (`0x100498B0` → `0x10295490`): type 16, 1 s, radius 8, priority 0, path radius 0, follows the projectile and retains it as emitter. The base projectile's flight sound (`0x10044970`, kit item 1) stops at impact (`0x10044910`).
 - Effect stimulus: type `0x110`, **10 s**, radius **40**, path radius **22**, priority **5**, no emitter and no following. The existing effect/interest-point path consumes these data, so no special zombie AI rule was added.
@@ -101,7 +101,7 @@ Against piece 1 (`d8726359`), `tools/regress.sh --only flare` runs six cases:
 - New `flare_lifetime`: an 80 s run completes. Release frame 215, rest/ignition frame 273; the persistent particle effect stops spawning after its 14 s duration and finishes its remaining particles at frame 1254. Sound logs contain the throw, rolling contacts, close ignition and loop.
 - New `flare_attraction`: the zombie changes from chasing the player to brain state 6, target point `(6.137,-5.165,55.536)` at the resting flare, and returns to player-directed behavior after its 10 s stimulus expires. Its navigation and perception code are unchanged.
 
-Needs retail: compare perceived flare brightness, smoke density and attraction timing with the same dry-land throw. Water extinction remains an engine dependency, not a substitute ray for MOTION bodies. Colour curves and the generic `GFX_LightAnim::m_FXs` branch remain T67; the flare does not use them. Section 6 covers grenades; molotov effects remain a subsequent piece.
+Needs retail: compare perceived flare brightness, smoke density and attraction timing with the same dry-land throw. Water extinction is implemented through body membership and awaits validation (§8.3). Colour curves and the generic `GFX_LightAnim::m_FXs` branch remain T67; the flare does not use them. Section 6 covers grenades; §8 records the untested molotov/fire implementation.
 
 ## 6. Grenade (piece 3)
 
@@ -112,7 +112,7 @@ Needs retail: compare perceived flare brightness, smoke density and attraction t
 - [V] The shipped curves are `5AD002E9` (`crv_damagebydistance_zone_fragmentation.crv`) and `5C001C54` (`..._MC.crv`). Both end at 6 m; beyond that `0x10011490` gives no damage. The normal curve is 300 through 1.5 m, then linear to 100 at 6 m. The player curve has steps at 1.5, 3 and 5 m: 105, 75, 50, then approximately 30 (its final segment slopes to 29.91206 just short of 6 m). Boundary and interpolation behavior remain the shipped curve evaluator, not rounded ring constants.
 - [V] The grenade's paf is `0x1001`, with its owner and type `0x51`; existing actor dispatch `0x10255510` routes explosion hits into behaviour `0xF` (`0x10260470`). That path supplies the radial ejection, damage threshold, severed parts and gore already used by explosive zombies ([zombie_types.md](zombie_types.md) 6.4, [gore.md](gore.md) 5.2). The player's hit uses behaviour `0x57`. Its health write (`0x10255280`) calls hurt rumble `0x102558A0` → `0x102BE6B0`. The grenade effect itself adds no separate rumble call.
 - [V] **Newly wired prop impulse**, `0x1003F3A0` → `0x100407A0`: gated by `m_GenerateAoEPhysic`, not spitter, and either GPE, grenade (`0x51`) or type `0x12F`. The explosive zombie has weapon type −1 and does not enter it. Default force is 20; default radius is `max(curve reach) × 0.5 × 2.5`, hence 7.5 m for this grenade. Sphere overlap uses context 0, world 0, mask `0x110800`, all-mask 0, maximum 16 shapes. Each nonstatic hit receives an impulse from explosion to its world centre of mass, magnitude `force × (1 − 0.3 × clamp(distance / radius, 0, 1))`, through body vt+`0x30` with both switches set. There is no LOS test, no body deduplication, and no zero-distance guard in the DLL. The filter matters: the supermarket office chair's group-12 flags `0x10A8` do not intersect this mask; package props in group 1 do. Ragdoll response to a living zombie's damage remains behaviour `0xF`, independent of this prop query.
-- [V] Existing sound/effects stay data driven: `0x1003F3A0` plays item 3 within 9 m (3D), otherwise 4; surviving players within the damage radius also get item 6. `VFX_Explosion_Generic_Grenade` (`58008C90`) supplies the particles, projected scorch and shared `GFX_LightAnim` flash. `0x10040E50` places/orients the effect against the floor below. The effect emits a 35 m, 3 s, priority-1 stimulus. The water-sound call `0x102A4EB0` is now wired for the existing water test; water membership of thrown flare/molotov bodies remains T200.
+- [V] Existing sound/effects stay data driven: `0x1003F3A0` plays item 3 within 9 m (3D), otherwise 4; surviving players within the damage radius also get item 6. `VFX_Explosion_Generic_Grenade` (`58008C90`) supplies the particles, projected scorch and shared `GFX_LightAnim` flash. `0x10040E50` places/orients the effect against the floor below. The effect emits a 35 m, 3 s, priority-1 stimulus. The water-sound call `0x102A4EB0` is now wired for the existing water test; water membership of thrown flare/molotov bodies is wired in §8.3 (untested).
 - [V] **Camera action list now mirrored:** `m_ShakeCams` selects action 10 within 20 m, channel `0x16`, unique. `0x100E31B0` prepends it with `TIME_Get` and the action's duration for −2; `0x100E34D0` expires entries and selects the newest remaining action. Player hit action selection follows `0x100E16D0`. Camera wrappers `0x10191ED0` / `0x10191F30` / `0x10191DA0` / `0x10191F80` use ACT natives; `ACT_CurFinished` / `ACT_CurGet` are `0x7F7020` / `0x7F71A0`. As previously traced in [player.md](../player.md), Camera/Shakes, these animate the camera object's skeleton but **do not move the PC view** with its shipped null `m_EmptyObject`. No synthetic camera displacement was added.
 
 ### Checks and remaining boundaries
@@ -308,3 +308,46 @@ Checks for this integration are limited to the requested six groups at `-j 2`;
 results and individual differences follow in the regression audit. Water
 extinguishing is the next fire piece, using `zd_FloatingZoneGet`; barrels and
 gas tanks remain excluded.
+
+## 8. Molotov and fire — implementation handoff, 2026-10-16
+
+**Status:** implemented on `codex/fire-explosives` after `77e9d5e2`, **not built or tested**. The user explicitly requested implementation without tests; no viewer, headless probe, render, WAV or regression was run for this piece. This is a handoff for validation, not an integration-ready claim. Barrels and gas tanks remain outside this piece.
+
+### 8.1 Impact, falling liquid and zone [V]
+
+`Projectile_Molotov.reflx` (`5AD04027`) selects effect object `5AD0402A`, whose reflection is `Effect_Zone_Explosion_Molotov.reflx` (`5AD0402B`). Flight/equip/throw are the existing disposable path (§2–4). The missing state was **7 of `Effect_Explosion`**, entered by `0x100414A0` when `m_Explosion_WaitBeforeExplode > 0`.
+
+- `0x1003FE70`: weapon type `0x52` moves the effect half a metre along the normalised apply offset; stores that start; plays kit item 10 within 9 m of the first player, otherwise 11. Duplicates `m_VFX_Falling` (`06D115CB`) and `m_VFX_ExploGlasse` (`06D115DC`), rendering and applying each. A ray back along the offset gives their orientation; a second ray from 0.1 m above down 20 m gives the landing point. Both use context 2, world 0, one hit, the reset mask with `0x6000` removed. The wait is **0.2 seconds per metre** in the shipped data.
+- `0x1003F000` / `0x10042BF0`: clamped linear interpolation of the falling copy. At expiry, the effect takes the copy's last position, releases its particles with `canBeDestroyedSet(1,1)` (or requests destruction for another class), and posts event 7 into state 8. The clock advances last; no extra final snap was added.
+- Existing `0x1003F3A0` / `0x1003EE70` / `0x10041610` then supply the spreading fire: zone type **2**, deployment speed **30**, persistent duration **6 s**, per-target paf cooldown **1 s**. It uses the player and other-target distance curves (`5C002797`, `5AD002EB`) and the existing blocking-ray path. First pass type `0x1004`, subsequent passes `0x200`. The data's persistent object `7A3000FD` supplies the fire effects; the existing persistent-effect, ground snap, sound and light-animation machinery is reused. The fire grows the zone's size to the curve reach; no new surface flood-fill or fire-to-fire propagation was invented.
+- **Previously absent `m_EffectsType`:** `0x1003B9E0` ORs each `rabbids::Effect_Type::m_EffectType_Type` and adds its damage bonus when incoming damage is nonzero and base mode is 0. Mode 2 suppresses damage. The molotov entry is **`0x200`, null extra SFX, zero bonus**. `0x1003BBE0`'s mode-2 SFX copies are also implemented. This is shared effect logic, not a molotov-only injected flag.
+
+### 8.2 Burning actors [V]
+
+Re-read DLL `0x10095920`, `0x102543F0`, `0x10260270`, `0x102619A0`, `0x102602B0`, `0x102618E0` and the vtables `10346528` / `10324410`; see [zombie_types.md §12](zombie_types.md#12-burning-and-electrified-zombies).
+
+- `Actor::pafDispatch` (`0x10255510`) now calls vt+`0x118` for `0x200`. `BunnyActor`'s override performs the one-damage `0x101` flinch only under the DLL's quiet/armour/health/crossing/action/category/behaviour gates, then starts one retained behaviour **10**. A hit while the handle exists does not restart its clocks. `0x10253210` releases an ended handle before the next paf dispatch.
+- Behaviour 10 has priority 5 and no channels. Enter copies `m_BurnDuration`, `m_BurnDamageTimer`, `m_BurnDurationAfterDeath`. A tick applies `m_BurnDamageAmount` through behaviour 8, or behaviour **0xB** when lethal; it preserves molotov weapon type `0x52`, otherwise uses `-1`, clears hit parts and uses direction `(0,0,-1)`. After-death time counts only when already dead. Expiry ends the flames and disables revival for a corpse. Abort has the DLL's empty exit.
+- Burn death applies the kill, disables revival, starts generic **`0x10001B`**, sends ragdoll commands **`0x32=0`, `0x33=1`** when allowed, changes category to 2, and stops the burn effects on exit. It reuses common hit damage/death logic.
+- Ordinary explosion hits (`0x10260470`) now use their existing burn-probability draw to invoke this same burn path with `quiet=1`. This deliberately changes some grenade/explosive-zombie outcomes; previously the draw was consumed and discarded. No new random draw was added.
+- `CharacterVFX` (`0x10265A60`, `0x10265C10`, `0x10265B20`, tail of `0x1026AC20`): channels B/D off, C on; reflected body/light effects and uncut-forearm effects; sound item **100**; emitter release and a **1.5 s** fade into channel `0x10` through parameter `0x10006`. The corpse-quiet test includes the burn, fade and retained emitters (`0x10265D00`). BlackBurnt remains enabled as in the DLL. Burning does not replace the zombie's normal walking/attack brain.
+
+### 8.3 Player and water [V]
+
+`0x100E16D0` (`0x100E19C1`) sets `PA+0xF80` to **3 s** on a fire paf. `0x100E1260`, called after spit/water feedback by `0x100DB2E0`, decrements it only while health is positive and reconciles **HumanPuppetThird FX item 0**, through `0x1007E9E0` / `0x1007EAB0`. This is a puppet effect, not a guessed screen overlay or an extra player damage-over-time system. The player's existing paf receiver takes the fire zone's repeated damage.
+
+T200's water caller is wired: `0x10044CC0` asks MOTION entity body 0 for `zd_FloatingZoneGet` (vt+`0x130`, EXE `0x7257B0`); only an object without a MOTION entity uses the existing fallback ray. `0x100498B0`, while not previously touched, hides the flare/molotov idle effect and requests projectile destruction on membership, then continues collision processing as the DLL does. It uses the merged water subsystem; no new water query or guessed surface code was added.
+
+### 8.4 Open work and validation handoff
+
+**T203:** common corpse decay (behaviour 3) remains absent. `0x10265B20` selects `m_Burning_Decay_SFXTemplate` for that subsystem, but this patch does not create an ad-hoc ashes timer. Implement/validate the shared decay path before claiming ashes complete. T200 still covers throw telemetry and the unsupported non-XMen molotov trail. Existing T201 overlap limitations also apply to shared explosions.
+
+**Next work for Claude (not executed):** build this branch, then use isolated `ZD_SAVE_DIR` / `ZD_CONFIG_DIR` for focused checks, at most `-j 2`:
+
+1. Existing `throwable_molotov_hand` / `throwable_molotov_flight`; add floor and wall impacts showing wait → falling copy → spreading fire → expiry, including the copy positions, active zone radius and sound items 10/11, 3/4 and 5.
+2. Plain zombie ignition and lethal burn, armoured nonlethal half-second flames, repeat fire hits without clock reset, forearm dismemberment during a burn, and the burnt-material transition. Confirm normal movement/attacks continue while burning.
+3. Player standing in and leaving the fire: curve damage and one-second cooldown; FX item 0 for three seconds after the final accepted paf, and the dead-player timer freeze.
+4. Flare and molotov thrown into a real floating zone: hidden idle effect, destroyed projectile, no impact fire/flare; dry-land flare cases unchanged.
+5. Existing grenade and `zombie_type_explosive*` cases: classify differences caused by the now-active original burn roll, including health/death time, behaviour 10/0xB, sounds, flames, ragdoll and corpse lifetime. Capture any unrelated change as a bug; do not bless it as a baseline update.
+
+No expected output files or baselines were changed in this commit. No tests were run, including the full suite.
