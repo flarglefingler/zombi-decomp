@@ -578,11 +578,15 @@ held through the Entity's handle, not the DLL's pointer. The triggers bind at th
 
 ### 11.5 Checks (2026-10-16)
 
-Build `engine/build-fire`; baselines from an unmodified build of main `061fe838` (the throwables'
-fixes), regenerated for the requested groups only (`throwable_`, `flare_`, `molotov`, `fire_`,
-`mine_`, `barrel`, `tank`, `explos`, `grenade_`, `gs_`, `minimap_`, `water_`; `-j 2`, scratch saves
-and config). 74 cases: 36 identical, 38 differ, all for the two causes below; a run with the
-Gen class's registration taken out (`fire_new_nogen`) separates them.
+Build `engine/build-fire`; baselines from an unmodified build of main `9ddf3c4a`, regenerated for
+the requested groups only (the branch's: `throwable_`, `flare_`, `molotov`, `fire_`, `mine_`,
+`barrel`, `tank`, `explos`, `grenade_`, `gs_`, `minimap_`, `water_`; the opening's:
+`flow_seq_safehouse`, `front_opening_generator`, `safehouse_`, `m01_run`, `flow_area_nightmare`,
+`flow_nightmare_run`, `flow_session`, `dialogs_safehouse`, `dialogs_subtitles`, `missions_`; `-j 2`,
+scratch saves and config). 114 cases: 48 identical (`safehouse_generator_off`,
+`safehouse_arrival_dark` among them), 66 differ, for the causes below. A run with the Gen class's
+registration taken out (`fire_new_nogen`, the first round against `061fe838`) separated causes 1
+and 2; the same build with the direct starts' mission fixture switched off and on separated cause 3.
 
 **New cases** (no main counterpart; each run twice, identical): `molotov_wall`,
 `molotov_burn_zombie`, `flare_water_out`, `molotov_water_out` (§9), `barrel_shot` (the swamp
@@ -626,6 +630,38 @@ zombie both there), `mine_place_return`; the B-frames of `dialogs_rebirth_film`,
 `water_corpse_blood_after` (2,029), `water_corpse_blood_fx`, `water_corpse_float`,
 `water_player_deep`, `water_prop_float`; the Tower beach's `zombie_explosive` (4,482),
 `zombie_explosive_corpse` (334), `zombie_type_explosive_corpse`.
+Also in this round: the boot's frames alone (the same lines, at other frames) in
+`flow_seq_safehouse`, `front_opening_generator` (the New Game's Safe House: play at 9567 instead of
+9566; the generator lights the room as on main), `flow_area_nightmare`, `flow_session`, `m01_run`,
+`streaming_safehouse_m02` (play after 37 frames instead of 36), `missions_complete`,
+`missions_generator`, `minimap_lists`, `minimap_objective_arrow`; `flow_nightmare_run` (the Safe
+House's arrival spawns its zombies in another order, so their outfits and idle categories draw
+other values); `safehouse_card_door_half` (1,684 pixels of far specks), `safehouse_collision_dynamic`
+(17,712: the subway zombies' poses, play at B43 instead of B38), `video_safehouse_bob` (34,452: the
+cinematic a frame on); `minimap_travel` (the travel's loading counts: two copies fewer dropped, one
+object more taken in, not traced further). And the props' own dangers: `GPE_Destructible_Gen`'s
+update (`0x10141B30`) applies its `MiniMap_Danger` only while it's hit, so an untouched barrel or tank
+is no longer on the dangers (main lists them from the data's own apply, [minimap.md](minimap.md)):
+`minimap_markers`, `minimap_markers_detected`, `minimap_sonar` lose the gas tanks' "on the dangers"
+lines, and `minimap_pip_doors` (26,671), `minimap_pip_marker` (29,652), `minimap_pip_arrow` (8,532),
+`minimap_pip_travel` (5,915) their red rings (with the boot's other moves: in `minimap_pip_doors` the
+roaming zombie bashes the door at the capture, its dust and the barricade's prompt; in
+`minimap_pip_marker` the office zombie wears another outfit).
+
+**Cause 3, the direct starts' mission fixture** ([deviations.md](../deviations.md) T205; the same
+build with it off, then on): the validations that come before play now hold, each with its
+`HUD_TV_Com_Objective_Completed` (`0x102E71B0`'s first call), whose instance's draws of the shared
+random table move the later sounds' levels by a millibel and some later random choices. In the Gas
+Station, mission 11's objective 1: `mine_bullet` alone, and `mine_gas_station` (with mission 11's
+next objective's `HUD_TV_Com_Objective_New` at 333). In the subway's state (play at B43), the
+walkthrough's (19, 1) at B36: `tank_leak` (one sound more, at frame 0), `dialogs_rebirth_reminder`
+("B36 mission 19 objective 1 validated"), and with the `--profile rebirth` runs `mine_zombie`,
+`flare_attraction`, `grenade_damage`, `grenade_props_impulse` two sounds: the walkthrough's and
+`LD_MissionObj_SEQ_M01`'s sequence 12's (the objective already validated, no line). In the Safe
+House room the walkthrough validates at B36 as on main; its `--profile rebirth` runs
+(`mine_place_return`, `molotov_wall`, `throwable_molotov_flight`, `throwable_flare_quickslot`,
+`throwable_grenade_repeat`, `flare_lifetime`) gain sequence 12's sound, which main runs at B35,
+before play, and refuses.
 
 **The opening** (`dialogs_safehouse`, `dialogs_subtitles`): `SEQ_Walkthrough_Mission_01`'s first
 sequence executes 0.5 s after the reinit (B36), whatever the flow's state; its
