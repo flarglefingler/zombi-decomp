@@ -1,0 +1,24 @@
+# GPU sprites: shape sprite generators (.ssg), sprite packs and the GPUSprite material
+
+The rain's surface splashes ([../gameplay/weather.md](../gameplay/weather.md) 4). A **shape sprite generator** (`.ssg`, component class `0x56`) spawns sprites every render update on a shape's triangles near the cameras; it hands them to the device's **sprite packs**, rings of sprites that the GPU moves and fades from their birth with the **GPUSprite** material (`material/GPUSprite.fx`). The CPU never touches a sprite after its birth except to drop it once its material's lifetime is over. `[V]` means traced from `ZOMBI.exe` or settled by the data; `[I]` marks an inference ([../deviations.md](../deviations.md) T230–T232). Engine: `engine/src/engine/graphics/k3d/gpu_sprite/`; renderer: `render/metal/gpu_sprites.mm`, `shaders/material/GPUSprite.metal`.
+
+## 5. The GPUSprite material (`K3D_material_GPUSprite`, "GPU Sprite Material") [V]
+
+Vtable `0xC6DF78`, 400 bytes; load `0x4FC000` (vt+`0x64`), defaults `0x4FB760`, draw setup `0x4FB890` (vt+`0x20`), per-frame update `0x4FC9B0` (vt+`0x1C`), parameter sets `0x4FB670` / `0x4FB6F0` (`0x10006` its colour's alpha, 1 or `0x10000` the colour). The class data, every field whatever the version (the four shipped layers are version 0):
+
+```
+u32 version, u32 flags (+0x54), u32 texture key (+0x60), f32 colour[4] (+0x68),
+u32 texture on (+0x64), u32 blend (+0x5C), f32 depth transparency (+0x80), f32 self-illumination (+0x7C),
+f32 near fade (+0x84), u32 extrusion (+0x88), u32 sub-sprite columns, rows (+0x8C, +0x90),
+u32 animation columns, rows (+0x94, +0x98), f32 animation speed (+0x9C), f32 lifetime (+0xA0),
+vec2 sprite scale (+0xA4), vec2 scale speed (+0xAC), f32 fade out (+0xB4), f32 fade in (+0xB8),
+f32 rotation speed (+0xBC), vec3 acceleration (+0xC0), f32 extent (+0xCC)
+```
+
+**The draw setup** (`0x4FB890`): `material/GPUSprite.fx` `tech_Forward` (PC cache file 21), blend state `0x25`–`0x28` for blend 0–3 (else 0); defines: always `USE_ALPHABLEND`; flag 1 keeps `USE_SMOG` in the pixel shader's mask, 2 `USE_FOG` (the vertex shader's never); 4 `DO_DIFFUSE_LIGHTING`; 8 `USE_DEPTH_TRANSPARENCY`; `0x200` `USE_ROTATION`, `0x400` `USE_ROTATION_MOD`; `0x800` `USE_TEX_ANIM` (with `0x1000` `TEX_ANIM_IS_CLAMP`); `0x100` `USE_SUB_SPRITE`; the extrusion: 1 `USE_EXTRUSION_BIT1` (planar Z), 2 both bits (planar), 7 neither (the mesh path), the others `BIT0` (constant axes), 3 and 5 with `f4_ExtCoefOp = (1, 1, 0, 1)` (the sprite stands on its point), 4 and 6 with `(1, 1, 0, −1)` (it hangs). VS constants (c17, 12 registers from `+0xD0`): `f4_Fades` (1/near fade, the material clock, the animation speed), `f4_ExtrusionDir1Anim` (the axis, 1/(animation columns × rows)), `f4_ExtrusionDir2`, `f4_AccelPosRot` (acceleration, rotation speed), `f4_SubSprScale` (the sub-sprite constants, the sprite scale), `f4_ExtCoefOp`, `f4_GlobalColor` (0), `f4_CosSeries` / `f4_SinSeries` (fixed polynomials of 2πa), `f4_AnimConst` (columns and rows × 0.9999, their reciprocals: with sub-sprites over the sub-sprites' too), `f4_ScaleSpeed`, `f4_FadeInOut` ((1/fade in, −1/fade out, 0, 1/fade out); 0 and 1 for a zero fade). PS constants (c5): `f4_Params[1] = (1, 1, self-illumination, depth transparency)`, `f4_Color`.
+
+**The per-frame update** (`0x4FC9B0`, once a frame): the clock (`+0x50`) advances by the render's dt; the axes from the device's inverse view (`+0x120`): extrusion 0 its first two rows (the camera's right and up: the view `0x4772B0` pushes is the render camera's with its second row negated), 3 and 4 the right and (0, 0, 1), 5 and 6 the right and the normalised up + (0, 0, 1); the others keep theirs.
+
+**The shader** (`FW_vs_Main`, `FW_ps_Main`): age = the pack's time − the birth, its normalised time `saturate(age / life)`; alpha × the fades in and out of it; the position + (speed + acceleration·age)·age; the corner × `f4_ExtCoefOp`, × max(scale × sprite scale + scale speed·age, 0), rotated, zero when the alpha is; along the axes; UVs `corner·0.5·flip + 0.5` (the tile's, and the animation's frames); near fade on clip w. Pixel: colour × 2 × texture × `f4_Color`, × the self-illumination (unlit), the fog, the soft edge against the opaque depth, `PackColor`. The PC cache compiled the extrusion variants only as the four shipped layers use them (`BIT0`, with `USE_SUB_SPRITE` or `USE_DEPTH_TRANSPARENCY`; [shader-audit.md](shader-audit.md)), plus a no-extrusion variant; neither the mesh path nor `DO_DIFFUSE_LIGHTING` is reached by a pack's draw with the shipped data, and they aren't ported (T232).
+
+The four shipped layers (`VFX_Rain_SplashSurface_*`): Light_Close and Heavy_Close (flags `0x100`, `VFX_Liquid_Splash_05_4x1_DA.tex`'s four crowns, extrusion 5, lifetime 0.5 / 0.35), Heavy_Far (flags 0, `VFX_Liquid_Splash_03_DA.tex`, extrusion 5, lifetime 0.4), Heavy_Details (flags 8, depth transparency 4, extrusion 0: camera-facing, lifetime 0.3, acceleration z −6). Blend 0 (alpha) for all.

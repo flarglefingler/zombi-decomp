@@ -174,6 +174,30 @@ struct MaterialLayer {
         u32 blendState = 0x1B, field5C = 0, opacityMask = 0;  // +0x54/+0x5C/+0x7C
     } selfIllum;
 
+    // K3D_material_GPUSprite ("GPU Sprite Material", material/GPUSprite.fx; vtable 0xC6DF78, 400
+    // bytes): the GPU sprite packs' sprites (k3d/gpu_sprite/sprite_pack.h). Load 0x4FC000, defaults
+    // 0x4FB760; the draw setup 0x4FB890 and the per-frame update 0x4FC9B0 turn these into defines
+    // and constants (docs/formats/gpu_sprite.md). Texture slot 0 the diffuse (+0x60, enable +0x64).
+    struct GpuSprite {
+        u32 flags = 0;              // +0x54: see GpuSpriteFlags
+        u32 blend = 0;              // +0x5C: 0..3 the blend states 0x25..0x28, else 0
+        f32 color[4] = {1, 1, 1, 1};  // +0x68: PS f4_Color (MATANIM_SetFloat 0x10006 its alpha, 0x4FB6F0)
+        f32 selfIllum = 0;          // +0x7C: f4_Params[1].z
+        f32 depthTransparency = 1;  // +0x80: f4_Params[1].w (USE_DEPTH_TRANSPARENCY)
+        f32 nearFade = 1;           // +0x84: f4_Fades.x = 1 / it
+        u32 extrusion = 7;          // +0x88: 0 camera-facing, 1 planar Z, 2 planar, 3..6 standing or hanging, 7 none
+        u32 subSprites[2] = {1, 1}; // +0x8C, +0x90: USE_SUB_SPRITE's columns and rows
+        u32 animTiles[2] = {1, 1};  // +0x94, +0x98: USE_TEX_ANIM's columns and rows
+        f32 animSpeed = 1;          // +0x9C: f4_Fades.z
+        f32 lifetime = 10;          // +0xA0: how long a pack keeps a sprite (0x4EBE20), and its lives' scale
+        f32 spriteScale[2] = {1, 1};  // +0xA4: f4_SubSprScale.zw
+        f32 scaleSpeed[2] = {0, 0};   // +0xAC: f4_ScaleSpeed.xy
+        f32 fadeOut = 0, fadeIn = 0;  // +0xB4, +0xB8: f4_FadeInOut
+        f32 rotationSpeed = 0;      // +0xBC: f4_AccelPosRot.w
+        f32 acceleration[3] = {0, 0, 0};  // +0xC0: f4_AccelPosRot.xyz
+        f32 extent = 1;             // +0xCC: the margin of a pack's box (0x4EBC10 -> +0x134)
+    } gpuSprite;
+
     // Per texture slot: colour and intensity (slot 0's give f4_Diffuse1Multiplier) and an
     // enable flag; a slot is used when its key and flag are both non-zero.
     struct SlotParams {
@@ -304,6 +328,19 @@ constexpr u32 kDiffuseLighting = 0x10;  // DO_DIFFUSE_LIGHTING
 constexpr u32 kSpecularLighting = 0x20; // DO_SPECULAR_LIGHTING
 constexpr u32 kBoxEnv = 0x40;           // without it the draw's BOX_ENV0/1 are masked out
 }  // namespace ProjectorFlags
+
+// GPUSprite flags (+0x54), from its draw setup 0x4FB890.
+namespace GpuSpriteFlags {
+constexpr u32 kSmog = 0x1;              // USE_SMOG kept (else masked out of the pixel shader's)
+constexpr u32 kFog = 0x2;               // USE_FOG kept (always masked out of the vertex shader's)
+constexpr u32 kDiffuseLighting = 0x4;   // DO_DIFFUSE_LIGHTING
+constexpr u32 kDepthTransparency = 0x8; // USE_DEPTH_TRANSPARENCY
+constexpr u32 kSubSprite = 0x100;       // USE_SUB_SPRITE (the sprites' random tile, 0xC16A30)
+constexpr u32 kRotation = 0x200;        // USE_ROTATION
+constexpr u32 kRotationMod = 0x400;     // USE_ROTATION_MOD
+constexpr u32 kTexAnim = 0x800;         // USE_TEX_ANIM
+constexpr u32 kTexAnimClamp = 0x1000;   // TEX_ANIM_IS_CLAMP (with kTexAnim)
+}  // namespace GpuSpriteFlags
 
 // BasicRabbids flags (+0x50) the renderer uses.
 namespace BasicRabbidsFlags {
