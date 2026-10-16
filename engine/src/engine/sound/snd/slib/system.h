@@ -224,6 +224,7 @@ public:
     size_t voiceCount() const { return mixer_.voiceCount(); }
     size_t streamCount() const { return streamer_.activeStreams(); }
     std::string describe(InstanceId id) const;  // "Amb_SafeHouse_Room_Hall.set -312 mB" for logs
+    std::vector<InstanceId> liveInstances() const;  // tools: the instances alive, oldest first
     // What an instance plays, for tools: one entry per voice (and per snapshot, wave 0).
     struct VoiceInfo {
         u32 setKey = 0;       // the set (or wave, or scene mix)

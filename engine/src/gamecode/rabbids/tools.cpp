@@ -233,6 +233,8 @@ public:
         s.torchBattery = a.flashLightBattery();
         s.torchFactor = a.flashLightFactor();
         s.action = p.actions().action();
+        s.puppetKind = p.kind();
+        s.puppetViews = p.viewportMask() & 0xF;
         s.animSpeed = p.animationSpeed();
         if (const zd_Hud* hud = zd_GameHud()) {
             std::string prompt;

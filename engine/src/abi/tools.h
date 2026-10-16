@@ -44,6 +44,10 @@ struct zd_PlayerState {
     i32 anxiousInstance = 0;
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
+    // The actor's puppet (+0xBC): its kind (+0x288: 1 first person, 2 third person) and the views it
+    // shows in (+0x230 & 0xF, a bit per view: 1 the TV's); 0 before the actor's spawn
+    i32 puppetKind = 0;
+    u32 puppetViews = 0;
     f32 animSpeed = 0;           // the speed its weights use (+0x264)
     // The interactions (docs/player.md, Interactions): the prompts in the HUD's active text slots
     // (UTF-8; the slots of icons 5, 4, 1 and 2 that hold one, joined by " / "; empty for none; a

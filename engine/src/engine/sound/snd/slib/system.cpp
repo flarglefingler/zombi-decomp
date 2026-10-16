@@ -1810,6 +1810,13 @@ std::string System::describe(InstanceId id) const {
     return s;
 }
 
+std::vector<System::InstanceId> System::liveInstances() const {
+    std::vector<InstanceId> out;
+    for (const auto& ip : instances_)
+        if (!ip->ended) out.push_back(ip->id);
+    return out;
+}
+
 std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
     std::vector<VoiceInfo> out;
     const Instance* inst = find(id);
