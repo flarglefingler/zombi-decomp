@@ -213,6 +213,10 @@ RENDERS=(
   "minimap_pip_doors||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -11.0,-14.278,60.92,180 --play-omniscient Roaming_00 --play-drc-level 2 --play-input 2276~."
   "minimap_pip_marker||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-drc-level 3,105 --play-give-item 507,1,0 --play-input 110~.;100~c;150~."
   "minimap_pip_travel||--wog M01M02_SafeHouseRoomToSUB --play --play-generator --play-torch-full --play-start -77.91,-8.42,58.03,240 --play-give-item 520,1 --play-give-item 532,1 --play-drc-level 2 --play-shortcut 2 --play-input 30~.;20~0,10;5~.;1~e;60~.;20~pad:lx=32000;60~.;1~e;30~.;1~e;110~.;1~enter;200~."
+  # minimap_pip_arrow the opening's second objective followed as the player walks, off the map at the
+  # corridor (its arrow, miniMapObjArrow_0), back in at the room: the arrow's element freed under #181's
+  # wrong name hides its clip (FIRe's element destructor, 0x70D150), no arrow left behind (minimap.md 4.5)
+  "minimap_pip_arrow||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-drc-level 2,10 --play-teleport 13.0,-62.0,-10.0,57.93,180 --play-teleport 14.0,-83.72,-5.06,57.91,100 --play-input 720~.;60~W;120~."
   "scanner_pad_turn_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;40~c;10~c~40,0;60~c"
   # the GamePad's macro map (docs/gameplay/flow/macro_map.md): macro_map_tv reached through the
   # carousel (Tab, V five times: "6 - MY MAP"), the Safe House's part and glow; macro_map_travel_tv the
@@ -783,6 +787,10 @@ TEXTS=(
   # House's floors, whose plans' destructors take their entries out by their gone references (0x102DCAD0),
   # and lists the supermarket's three floors alone (minimap.md 2)
   "minimap_travel|zd_player --wog M01M02_SafeHouseRoomToSUB --start -77.91,-8.42,58.03,240 --give-item 520,1,0 --give-item 532,1,0 --drc-level 2,10 --shortcut 2,20 --input 30~.;20~0,10;5~.;1~e;60~.;20~pad:lx=32000;60~.;1~e;30~.;1~e;110~.;1~enter;300~. --every 6000 --minimap"
+  # the opening's second objective's icon (minimap.md 4.5) following the player's walk (miniMapObj_0's
+  # place each frame), its arrow (miniMapObjArrow_0) from the corridor's teleport, and back in the room the
+  # arrow's element freed under the wrong name (#181) with its clip hidden (miniMapObjArrow_0.visible = 0)
+  "minimap_objective_arrow|zd_player --wog M01M02_SafeHouseRoomSASS --drc-level 2,10 --teleport 13.0,-62.0,-10.0,57.93,180 --teleport 14.0,-83.72,-5.06,57.91,100 --input 720~.;60~W;120~. --every 6000 --minimap --hud"
   # the macro map (docs/gameplay/flow/macro_map.md): macro_map_carousel Tab and V five times to "6 - MY
   # MAP" (application 24), the stick's scroll, Q's close
   "macro_map_carousel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;30~pad:ly=32000;30~.;1~q;60~. --every 6000 --macro-map --drc --hud"

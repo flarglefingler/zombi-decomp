@@ -1126,6 +1126,15 @@ int main(int argc, char** argv) {
             elementLast[key] = v;
             std::printf("%6u %7.3f hud %u %s.%s = %s\n", hudFrame, hudFrame * dt, fp, el.c_str(), prop.c_str(), v.c_str());
         });
+    // The logs off before their maps go: the session's teardown frees the gamecode's HUD elements,
+    // whose removal hides their clips (fire::Interface::zd_MovieElementRemove) through the log
+    struct FireLogsOff {
+        tools::PlayerSession& session;
+        ~FireLogsOff() {
+            session.setFireEventLog({});
+            session.setFireElementLog({});
+        }
+    } fireLogsOff{player};
     // --flow: the game flow's states and events as they happen; --seq: the sequencers' sequences as they
     // complete (each the sequencer's object and the sequence's index; -1: all of them, rearmed with m_Reinit)
     auto flowText = [&](const zd_FlowEvent& e) -> std::string {

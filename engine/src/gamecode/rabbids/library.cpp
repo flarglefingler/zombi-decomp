@@ -47,6 +47,7 @@
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/gpe/minimap/minimap_area_text.h"
 #include "rabbids/gpe/minimap/minimap_danger.h"
+#include "rabbids/gpe/c4_wall.h"
 #include "rabbids/gpe/minimap/minimap_sector.h"
 #include "rabbids/gpe/minimap/nav_geometry_ghost.h"
 #include "rabbids/gpe/minimap/sonar_actor_mdl.h"
@@ -213,6 +214,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MiniMap_Sector>();            // 0x101EFBB0
     registerClass<MiniMap_Danger>();            // 0x101F0CA0
     MiniMap_Danger::methodsRegister();
+    registerClass<C4_Wall>();                   // 0x101837C0
     registerClass<MiniMap_AreaText>();          // 0x101F1EA0
     MiniMap_AreaText::methodsRegister();
     registerClass<SonarActorMdl>();             // 0x101F1570

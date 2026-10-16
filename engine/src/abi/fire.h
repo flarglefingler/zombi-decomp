@@ -65,7 +65,8 @@ public:
     // vt+0x58 (0x6E45E0 -> 0x628A90): the movie element of that _fireDPSId name, made when the
     // player has none (its entry in the movie's registry made too); −1 for no such player
     virtual i32 zd_MovieElementCreate(u32 player, const char* name) = 0;
-    // vt+0x5C (0x6E4650 -> 0x628C00): the element removed; true when there was one
+    // vt+0x5C (0x6E4650 -> 0x628C00): the element removed, its object hidden first (its destructor
+    // 0x70D150 -> 0xAB4E80 with 0); true when there was one
     virtual bool zd_MovieElementRemove(u32 player, i32 element) = 0;
     // vt+0x64...+0x88 (0x6E4F10...): the element's object's properties through FIRe's native
     // setter (0xAFDAE0); each false when the element isn't valid or FIRe refuses the value.
