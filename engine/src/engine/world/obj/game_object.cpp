@@ -49,7 +49,8 @@ GameObject* GameObject::duplicate(const core::Mat4* transform) {
     o->duplicated = true;        // 0x633320 with OBJ_Duplicate's flag 1: +0x18 | 0x10000000
     o->applyRank = applyRank;
     o->renderRank = renderRank;
-    o->customBits = customBits;
+    o->customBitsInit = customBitsInit;  // (the block's +0x1C copied)
+    o->customBits = customBitsInit;      // its initialisation's (0x632250: +0x20 = +0x1C)
     o->dynamicState = dynamicState;
     o->sectoMask = sectoMask;
     o->sectoExceptions = sectoExceptions;

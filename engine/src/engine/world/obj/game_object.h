@@ -110,7 +110,8 @@ public:
     // made (wor::Objects::worldsDrop; docs/deviations.md T80)
     u32 zd_serial = 0;
     u32 zd_maker = 0;
-    u32 customBits = 0; // +0x20: the custom bits (OBJ_CustomBitsGet), mu32_CustomBitsInit at the init (0x632250)
+    u32 customBitsInit = 0;  // +0x1C: mu32_CustomBitsInit, the file's
+    u32 customBits = 0;      // +0x20: the custom bits (OBJ_CustomBitsGet), +0x1C's at each init and reinit (0x632250)
     u16 listFlagInit = 0;  // .obj +0x50: the initial membership in the world's object lists
     u8 dynamicState = 0;  // mu8_DynamicState (+0x4D): its visuals take SH from 3 on (0x63F550, flag 8)
 
