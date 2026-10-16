@@ -22,6 +22,7 @@
 namespace rabbids {
 
 class AI_InteractiveObjectCallback;
+class zd_HudDrc;
 class CAM_BaseCamera;
 class APPMacroMap;
 class APPQuestItems;
@@ -462,7 +463,7 @@ private:
     f32 clickMaxDistance_ = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
     bool hasBackpack_ = false;                  // +0x6D9
     bool hasPrepperPad_ = false;                // +0x6DA
-    void* hudDrc_ = nullptr;                    // +0x6DC: the HUD's GamePad part
+    zd_HudDrc* hudDrc_ = nullptr;               // +0x6DC: the HUD's GamePad part (the HUD's +0xD8)
     u32 events_ = 0;                            // +0x6E0
     bool jammed_ = false;                       // +0x660
     bool jamSound_ = false;                     // +0x661: the jam's sound playing

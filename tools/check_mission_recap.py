@@ -10,7 +10,9 @@ done "Take your Prepper Pad". The backpack opened (Tab) and the carousel turned 
     (selectRecapItemEvent "0");
   - its objectives' lines, last first: the active one not done ("0"), the done one ("1");
   - updateMissionDescriptionEvent with the name, the objectives' text (" " and each line with a line
-    feed), the mission's description and "1".
+    feed), the mission's description and "1";
+  - the recap's element (the HUD's GamePad part's dps_missionRecap) shown by the DRC manager while the recap
+    is current, hidden again when C turns the carousel back to "2 - MY GEAR".
 Uses the installed game Data and temporary save/config folders; nothing enters the repo.
 """
 
@@ -46,12 +48,17 @@ def main():
                   "--teleport", "1,-83.3,-6.8,57.913,-90", "--bed-use", "WP_LD_Trigg_REST,1.5",
                   "--input", "420 .", "--every", "6000", "--flow")
         assert "save: slept at a bed" in out, "no bed save"
-        out = run(folder, "--continue", "0", "--input", "700 .;1 Tab;100 .;1 V;60 .;1 V;90 .",
+        out = run(folder, "--continue", "0", "--input", "700 .;1 Tab;100 .;1 V;60 .;1 V;90 .;1 C;60 .",
                   "--every", "6000", "--hud", "--missions")
     assert "save: continued slot 0" in out, "the save didn't continue"
     assert re.search(r'hud 2 switchMissionTypeEvent\("1", "PRIMARY MISSIONS", ""\)', out), "no mission type"
     titles = re.findall(r'hud 2 CarouselSetIconEvent\([^)]*"(\d+ - [^"]*)"\)', out)
-    assert titles and titles[-1] == "3 - MY MISSIONS", f"the carousel isn't on the recap: {titles[-1:]}"
+    assert "3 - MY MISSIONS" in titles and titles[-1] == "2 - MY GEAR", f"the carousel's titles: {titles[-3:]}"
+    # The DRC manager's show of the current application's elements (0x102AF880): the recap's is the
+    # HUD's GamePad part's dps_missionRecap, shown while it's current and hidden when the carousel moves on
+    shown = [(int(f), v) for f, v in re.findall(r"(\d+) +[\d.]+ hud 2 dps_missionRecap\.visible = (\d)", out)]
+    print(f"dps_missionRecap visible: {shown}")
+    assert [v for _, v in shown] == ["0", "1", "0"], "the recap's element isn't shown on the recap and hidden after"
     item = re.search(r'(\d+) +[\d.]+ hud 2 AddMissionRecapItemEvent\("missionItem_0", "1", "([^"]*)"\)', out)
     assert item, "no mission item"
     print(f"frame {item.group(1)}: mission item 0 {item.group(2)!r}")
