@@ -12,6 +12,7 @@
 #include "rabbids/flow/loading_manager.h"
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
+#include "rabbids/gpe/minimap/nav_geometry_ghost.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -376,6 +377,29 @@ void Door::zd_Init() {
     }
     if (event >= 0) machine_.dispatch(event);  // 0x100144F0
     locksMask_ = locksOnMask();
+    minimapFloorsFrame_ = -1;  // +0x6AC
+    minimapFloor_ = -1;        // +0x6B0
+}
+
+bool Door::minimapFloorShown() {
+    // 0x10155D00: with the players list, the minimap's floor of its place (0x102DAE30), looked up
+    // again when none is kept or the floors changed since (the list's +0x11A0); none: false. Its floor
+    // plan's mb_Visible
+    PlayerManager* pm = PlayerManager::instance();
+    if (!pm) return false;
+    if (minimapFloorsFrame_ == -1 || minimapFloor_ == -1 || u32(minimapFloorsFrame_) != pm->minimapFloorsFrame()) {
+        u32 index = 0;
+        if (!pm->minimapFloorOf(object->zd_PosGet(), &index)) {  // vt+0x18
+            minimapFloor_ = -1;
+            return false;
+        }
+        minimapFloor_ = i32(index);
+        minimapFloorsFrame_ = i32(pm->minimapFloorsFrame());
+    }
+    const std::vector<PlayerManager::zd_MinimapFloor>& floors = pm->minimapFloors();
+    if (minimapFloor_ < 0 || size_t(minimapFloor_) >= floors.size()) return false;
+    const NavGeometryGhost* ghost = floors[size_t(minimapFloor_)].instance;
+    return ghost && ghost->visible();  // its +0x38
 }
 
 void Door::zd_Start() {

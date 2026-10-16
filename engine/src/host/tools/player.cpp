@@ -1222,7 +1222,7 @@ int main(int argc, char** argv) {
                 static const char* lists[] = {"objectives", "dangers", "area texts", "sonar"};
                 switch (e.a) {
                     case 1: return core::format("minimap floor %d added: %s", e.b, name.c_str());
-                    case 2: return core::format("minimap floor out: %s", name.c_str());
+                    case 2: return core::format("minimap floor %d out: %s", e.b, name.c_str());
                     case 3: return core::format("minimap the player's floor %d (index %d): %s", e.b, e.c, name.c_str());
                     case 4: return core::format("minimap %s %s", name.c_str(), e.b ? "rendered" : "hidden");
                     case 5:

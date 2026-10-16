@@ -19,6 +19,12 @@ namespace {
 
 zd_OBJ* resolve(zd_OBJRef* r) { return r ? g_AIFunctionTable->SCR_ObjRefResolve(r) : nullptr; }
 
+// What a removal compares the entries with (0x10006150: a reference to the object, through its
+// vt+0x14): the object its reference resolves to, none once it's destroyed. So an instance's
+// destructor at an area's flush, its object gone, takes out the first entry whose object is gone
+// too (0x101E11E0, 0x101F0AD0, 0x101F1CD0, 0x102DCAD0 compare the resolved objects, none with none)
+zd_OBJ* refKey(zd_OBJ* object) { return object ? resolve(g_AIFunctionTable->OBJ_ObjRefGet(object)) : nullptr; }
+
 // A list's entry of an object (the lists compare their references' objects)
 template <class E>
 auto entryOf(std::vector<E>& list, zd_OBJ* object) {
@@ -36,9 +42,10 @@ void PlayerManager::minimapObjectiveAdd(zd_OBJ* object, MiniMap_Objective* objec
 
 void PlayerManager::minimapObjectiveRemove(zd_OBJ* object) {
     // 0x101E11E0
-    if (auto it = entryOf(objectives_, object); it != objectives_.end()) {
+    zd_OBJ* key = refKey(object);
+    if (auto it = entryOf(objectives_, key); it != objectives_.end()) {
         objectives_.erase(it);  // 0x101E15B0
-        zd_MinimapLog(5, object, 0, 0);  // (tools)
+        zd_MinimapLog(5, key, 0, 0);  // (tools: "-" for a gone object)
     }
 }
 
@@ -51,9 +58,10 @@ void PlayerManager::minimapDangerAdd(zd_OBJ* object, MiniMap_Danger* danger) {
 
 void PlayerManager::minimapDangerRemove(zd_OBJ* object) {
     // 0x101F0AD0
-    if (auto it = entryOf(dangers_, object); it != dangers_.end()) {
+    zd_OBJ* key = refKey(object);
+    if (auto it = entryOf(dangers_, key); it != dangers_.end()) {
         dangers_.erase(it);  // 0x100930D0
-        zd_MinimapLog(5, object, 1, 0);  // (tools)
+        zd_MinimapLog(5, key, 1, 0);  // (tools: "-" for a gone object)
     }
 }
 
@@ -66,9 +74,10 @@ void PlayerManager::minimapAreaTextAdd(zd_OBJ* object, MiniMap_AreaText* text) {
 
 void PlayerManager::minimapAreaTextRemove(zd_OBJ* object) {
     // 0x101F1CD0
-    if (auto it = entryOf(areaTexts_, object); it != areaTexts_.end()) {
+    zd_OBJ* key = refKey(object);
+    if (auto it = entryOf(areaTexts_, key); it != areaTexts_.end()) {
         areaTexts_.erase(it);
-        zd_MinimapLog(5, object, 2, 0);  // (tools)
+        zd_MinimapLog(5, key, 2, 0);  // (tools: "-" for a gone object)
     }
 }
 
@@ -103,12 +112,16 @@ void PlayerManager::sonarActorRemove(const zd_SonarActor* actor) {
 }
 
 void PlayerManager::minimapGhostAdd(zd_OBJ* object, NavGeometryGhost* ghost) {
-    // 0x102DC3B0: unless a floor of the ghost's ID and hub is listed (0x102DACF0), its entry before
-    // the first of a higher ID (0x102DD840)
+    // 0x102DC3B0: unless the first floor of the ghost's ID and hub (0x102DACF0) still has its ghost
+    // (its reference resolving: a floor whose ghost went with an area doesn't hold the new one
+    // back), its entry before the first of a higher ID (0x102DD840)
     if (!ghost) return;
     zd_OBJ* hub = ghost->hub();
     for (const zd_MinimapFloor& f : floors_)
-        if (f.floor == ghost->floor() && resolve(f.hub) == hub) return;
+        if (f.floor == ghost->floor() && resolve(f.hub) == hub) {
+            if (resolve(f.ghost)) return;
+            break;
+        }
     zd_MinimapFloor e;
     e.ghost = object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr;
     e.layer = ghost->layer();
@@ -124,19 +137,22 @@ void PlayerManager::minimapGhostAdd(zd_OBJ* object, NavGeometryGhost* ghost) {
 }
 
 void PlayerManager::minimapGhostRemove(zd_OBJ* object) {
-    // 0x102DCAD0
+    // 0x102DCAD0: by the object the ghost's reference resolves to (refKey: none once it's destroyed,
+    // so its destructor at an area's flush takes out the first floor, shown ghost and current whose
+    // ghost is gone)
+    zd_OBJ* key = refKey(object);
     for (auto it = floors_.begin(); it != floors_.end(); ++it)
-        if (resolve(it->ghost) == object) {
-            floors_.erase(it);  // 0x102DD5E0
-            zd_MinimapLog(2, object);  // (tools)
+        if (resolve(it->ghost) == key) {
+            zd_MinimapLog(2, key, it->floor);  // (tools: "-" for a gone object)
+            floors_.erase(it);                 // 0x102DD5E0
             break;
         }
     for (auto it = shownGhosts_.begin(); it != shownGhosts_.end(); ++it)
-        if (resolve(*it) == object) {
+        if (resolve(*it) == key) {
             shownGhosts_.erase(it);  // 0x100E7740
             break;
         }
-    if (resolve(currentGhost_) == object) currentGhost_ = nullptr;
+    if (resolve(currentGhost_) == key) currentGhost_ = nullptr;
     floorsChanged_ = true;
     const AIManager* aim = AIManager::instance();
     floorsFrame_ = aim ? aim->updates() : 0xFFFFFFFFu;

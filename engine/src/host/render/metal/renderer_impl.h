@@ -305,6 +305,7 @@ struct SettingsSource {
     bool applied = true;       // applied at load (the header's flag 1)
     u8 priority = 0;
     u8 layer = 0;              // volumes stack by layer (+4)
+    u8 viewports = 0xFF;       // the views it shows in when its groups have bit 0 (+2)
     u32 groups = 0;            // wor::RenderSettings::groups
     bool volume = false;
     u32 objectKey = 0;         // volumes: the object whose render-parameter modifier it is (setObjectPlacements)
@@ -613,6 +614,9 @@ struct Renderer::Impl {
     // the view rendered at the window's size (renderer.mm, encodeDisplayView)
     id<MTLRenderPipelineState> displayViewPass;
     id<MTLTexture> displayTarget;
+    // The TV view's image before its FIRe players and 2D text (encode), which a display entry's
+    // rectangle shows where its view drew nothing (docs/deviations.md T250)
+    id<MTLTexture> tvViewCopy;
     id<MTLTexture> gammaTarget;
     f32 displayGamma = 1.0f;
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
@@ -940,7 +944,11 @@ struct Renderer::Impl {
     std::vector<k3d::SectorList> lightSectors;  // per light in `lights`
     std::vector<u32> lightObjects;              // per light: its object (logs)
     std::string loggedHiddenLights;
-    std::vector<u8> lightHidden;      // per light: its sectors aren't seen this frame
+    std::vector<u8> lightHidden;      // per light: not collected by the view this frame (its sectors, its viewports)
+    // Per light: its item's viewport bits (+0x1C, the .lig's m_viewportVisibilityInitValue at its
+    // reset, 0x505910), which the view's collection tests like a draw's (0x47D820: viewSees). Every
+    // shipped light has 0xFFFF, so the minimap's picture in picture (0x100000) collects none
+    std::vector<u32> lightViewports;
     std::vector<k3d::SectorList> flareSectors;  // per lens flare
     // ZD_LOG_ITEMS=1 (or =text: the items whose object's name contains it; debug.logItems): each
     // run-time item's parts as collected (LOD level, volume, G-buffer and shadow routes), whether
@@ -955,9 +963,14 @@ struct Renderer::Impl {
     // +0x16C / +0x170, 0x614B80): a draw is collected when its viewport bits hold every bit of the
     // first and none of the second (0x47D820). Zero both (no session: every draw)
     u32 viewRequired = 0, viewExcluded = 0;
-    bool viewShown(const DrawItem& d) const {
-        return (d.viewports & viewRequired) == viewRequired && (d.viewports & viewExcluded) == 0;
+    // An item's viewport bits against them: every item the view collects is tested (0x47D820, the
+    // sectors' lists hold the draws, the lights, the particle systems, the lens flares...). An item
+    // whose file has none takes the render item's default, 0xFFFF (0x4C27D0's +0x88, 0x4D06D0's +0x1C)
+    static constexpr u32 kItemViewports = 0xFFFF;
+    bool viewSees(u32 viewports) const {
+        return (viewports & viewRequired) == viewRequired && (viewports & viewExcluded) == 0;
     }
+    bool viewShown(const DrawItem& d) const { return viewSees(d.viewports); }
     // A shadow map's caster: collected from the view being drawn (0x4B4150 runs 0x47DDD0 on the
     // current view, DAT_00D93DCC, with its masks: viewShown) in a sector the map reaches. [I] Its
     // second mask's 0x40 for a light whose +0x91 is 2 or 3 (0x4B3F30's ebx, or'ed in for the
@@ -1151,7 +1164,9 @@ struct Renderer::Impl {
     static void blendGroup(u32 group, const ViewSettings& from, const ViewSettings& to, f32 b, ViewSettings& out,
                            const ViewSettings& neutral);
     static void compositeGroup(u32 group, const std::vector<Weighted>& vols, ViewSettings& c);
+    // The settings of the view being drawn (viewIndex: its CAM view, 0 the TV's) at its camera `p`
     ViewSettings settingsAt(core::Vec3 p) const;
+    u32 viewIndex = 0;  // the view being drawn's index (encodeDisplayView's display entry's)
     void makeNoiseTexture();
 
     // ZD_PICK=x,y (with --screenshot): every draw visible at that pixel after the frame, nearest

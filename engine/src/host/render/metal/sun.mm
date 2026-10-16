@@ -50,6 +50,7 @@ void Renderer::Impl::pickSun(const Camera& cam) {
     auto consider = [&](const SunCandidate& c) {
         const k3d::Light& l = *c.placed.light;
         if (!c.visible || !(l.editableRenderMask & 0xC000)) return;
+        if (!viewSees(l.viewportVisibility)) return;  // the view's masks (0x47D820, its +0x1C from 0x505910)
         const core::Vec3 rgb = l.rgb();
         if ((0.299f * rgb.x + 0.587f * rgb.y + 0.114f * rgb.z) * std::fabs(c.multiplier) < 1.0f / 255.0f) return;
         if (!sectorView.sees(c.placed.sectors)) return;  // a sun's volume is infinite: sector 0

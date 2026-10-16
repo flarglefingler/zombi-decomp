@@ -444,7 +444,7 @@ Gamecode (`engine/src/gamecode/rabbids`; the stand-ins: [../deviations.md](../de
 10. `rabbids::DoorBlocker` (`door_blocker.h/.cpp`): the fields, active, on, the sides, the switch-off (section 11.1); no interaction [I].
 11. `rabbids::Door` (`door.h/.cpp`: the fields, reset, init, update, late update, the use, open, the locks' tests, the navigation links; `door_states.cpp`: the delegates of section 5.3's states, the opening and closing motions): sections 4–6 and 9.1, rotation and translation; the special and streaming gates refuse.
 12. `rabbids::Crossable_Gen` and `rabbids::ScannerPickable` with the fields the door sets (`crossable_gen.h`, `scanner/scanner_pickable.h`; the scanner itself since game flow package 6, [../gameplay/scanner.md](../gameplay/scanner.md)).
-13. The players list's doors (`PlayerManager`, `+0x1118`).
+13. The players list's doors (`PlayerManager`, `+0x1118`), which the minimap draws as bars on their floor (`0x101E91D0`, the door's floor kept in `+0x6AC` / `+0x6B0` by `0x10155D00`; red on a frame its damage changed, `+0x690`'s 0x40: [../gameplay/minimap.md](../gameplay/minimap.md) 4.6).
 
 Checks (`zd_player --doors`, which prints each door's state, angle, progress, direction, enable and flags whenever they change; `tools/regress.sh`'s `player_door`, `player_door_back`, `player_door_push`, `player_door_locked` and the render `palace_door`):
 

@@ -71,11 +71,6 @@ bool MiniMap::markerIconPlace(zd_HudElement* icon, i32 frame, zd_OBJ* obj, const
     return true;
 }
 
-void MiniMap::doorsUpdate() {
-    // 0x101E91D0: the players list's doors (+0x1114) copied (0x101D1E10); Ghidra drops the rest as
-    // unreachable and the copy is all that's left. [I] The players list's door list isn't mirrored
-}
-
 void MiniMap::markersUpdate(f32 dt) {
     // 0x101E9450: with the AI manager's game manager, a copy of its markers (0x101E7F00)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

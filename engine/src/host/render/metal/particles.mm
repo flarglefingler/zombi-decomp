@@ -38,7 +38,9 @@ id<MTLBuffer> Renderer::Impl::buildParticles(const Camera& cam, std::vector<vfx:
         const EmitterGpu* g = emitterGpuFind(b.emitter);
         if (!g) continue;
         // An item of its object's sectors (0x4DCC80); its volume isn't traced: the batch's
-        // centre and the emitter's radius are tested
+        // centre and the emitter's radius are tested. Its viewport bits are the item's default
+        // (kItemViewports: [I] no particle file sets them), against the view's masks (0x47D820)
+        if (!viewSees(kItemViewports)) continue;
         if (!sectorView.accepts(g->sectors, b.center, g->radius)) continue;
         for (const GpuMaterial* m : g->layers) draws.push_back({&b, m, g});
         for (const GpuMaterial* m : g->refractionLayers) refractionDraws.push_back({&b, m, g});
@@ -107,6 +109,7 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
             for (int c = 0; c < 4; c++) d.uniforms.instanceColor[c] = f32((m.color >> (8 * c)) & 0xFF) / 255.0f;
             d.center = m.transform.transformPoint(t.center);
             d.radius = t.radius * scale;
+            if (!viewSees(kItemViewports)) continue;  // the system's item (0x47D820), as above
             if (!sectorView.accepts(gpu->sectors, d.center, d.radius)) continue;
             if (d.material->refraction) {
                 if (refractionOut) refractionOut->push_back(d);
