@@ -39,4 +39,15 @@ std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey, bool allSlo
 // and _kit_PC_character.
 std::vector<u32> kitWorlds(const big::Library& lib);
 
+// A kit world's object that carries a prefab group (component class 4), with its world: _kit_interne's
+// PFB_GPE_SafeChest_New (the Safe House chest, GPE_SafeChest_BaseNew, its lid and its points), the
+// only one in the data. The exe loads every kit object at the boot (MAP_kit, 0x45B830) and a group's
+// members with it (0x7E0D40 through zd_OBJ_LoadCallback 0x6E9740), in world space: in every map.
+// Read once per library (the kit worlds' objects), in the kit worlds' order.
+struct KitGroup {
+    u32 worldKey = 0;
+    u32 objectKey = 0;
+};
+const std::vector<KitGroup>& kitGroups(const big::Library& lib);
+
 }  // namespace wor

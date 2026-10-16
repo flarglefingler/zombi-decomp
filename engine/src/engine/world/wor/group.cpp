@@ -3,9 +3,13 @@
 #include <strings.h>
 
 #include <functional>
+#include <mutex>
+#include <unordered_map>
 #include <unordered_set>
 
 #include "core/log.h"
+#include "obj/object.h"
+#include "wor/world.h"
 
 namespace wor {
 
@@ -61,6 +65,31 @@ std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits, b
 
 std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey, bool allSlots) {
     return flatten(lib, groupKey, true, allSlots);
+}
+
+const std::vector<KitGroup>& kitGroups(const big::Library& lib) {
+    // (a scene can be built on the loader's worker while the main thread builds another)
+    static std::mutex lock;
+    static std::unordered_map<const big::Library*, std::vector<KitGroup>> cache;
+    std::lock_guard<std::mutex> guard(lock);
+    if (auto it = cache.find(&lib); it != cache.end()) return it->second;
+    std::vector<KitGroup>& out = cache[&lib];
+    for (u32 worldKey : kitWorlds(lib)) {
+        try {
+            auto bytes = lib.read(worldKey);
+            if (!bytes) continue;
+            const World world = parse(worldKey, res::Resource(std::move(*bytes)));
+            for (u32 key : world.objectKeys) {
+                auto obytes = lib.read(key);
+                if (!obytes) continue;
+                const obj::Object o = obj::parse(res::Resource(std::move(*obytes)));
+                if (o.component(obj::kComponentGroup)) out.push_back({worldKey, key});
+            }
+        } catch (const std::exception& e) {
+            LOG_WARN("kit world %08X (%s): %s", worldKey, lib.nameOf(worldKey).c_str(), e.what());
+        }
+    }
+    return out;
 }
 
 std::vector<u32> kitWorlds(const big::Library& lib) {
