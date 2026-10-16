@@ -386,6 +386,14 @@ public:
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
     void flashLightLoad(bool on, f32 battery);
+    // 0x100E2650: `count` the count of the torch's slots in the GamePad's inventory (application
+    // 0xC): its type on (0x1F7) when a slot holds it (0x101F6B20 forward), else off (0x1F6); every
+    // slot of the type (0x101FA410)
+    void torchCountSet(i32 count);
+    // 0x1001E290 (the bed's sleep, 0x100F5150): the health its maximum (vt+0xE0 with
+    // 0x10255240(0), 0, 0), the battery (+0xEC0) 99 and the torch's slots' count 99 (0x100E2650);
+    // the torch stays as it is
+    void refill();
     // 0x100E2470: the torch on or off (its sound), the drain while off (+0xECD), the battery shown
     // (the inventory's use of a torch slot, 0x101F8B30, too)
     void flashLightSetOn(bool on, bool drain);
