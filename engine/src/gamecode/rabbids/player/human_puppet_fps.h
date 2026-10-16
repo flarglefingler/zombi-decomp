@@ -3,6 +3,7 @@
 #include <optional>
 #include <vector>
 
+#include "abi/lyn_user_manager.h"
 #include "core/math.h"
 #include "rabbids/puppet/human_puppet.h"
 #include "rabbids/puppet/soft_col.h"
@@ -32,6 +33,11 @@ public:
     // callback hooked onto its action kit, the sound helper on its object's sound kits (the base's
     // 0x10275DC0), the DYN's spheres (0x1007B780).
     void zd_Init() override;
+    // vt+0x18 (0x1007B520): (0x101FFEF0: nothing) BeforeDestroy_CB on its AI modifier, the
+    // listener (+0x300, vtable 0x10322D00) on event 0x2000 (the object pass's end). [I] The
+    // BeforeDestroy_CB's body isn't mirrored: the destructor takes the listener out
+    void zd_Start() override;
+    ~HumanPuppetFPS();
 
     // vt+0x1C (0x10251910): vt+0x48 (0x10071BE0: the update's delegate), then vt+0x4C
     // (0x10271390): the ground timer, the turn and the pitch, then the animation's action and
@@ -147,6 +153,15 @@ public:
     sharedLib::SoftCol* softColGet() override { return &softCol_; }
 
 private:
+    // The listener (+0x300): its vt+0x40 (0x1007B6D0) at the object pass's end: while the object
+    // applies (its vt+0x68), the other puppet (+0x2DC) placed at this one's object's position
+    // (vt+0x1B4, 0x10072810), then the water ray (0x102754D0; docs/gameplay/water.md 3)
+    struct User final : zd_LyNUser {
+        HumanPuppetFPS* puppet = nullptr;
+        void zd_ObjectPassEnd() override { puppet->objectPassEnd(); }
+    };
+    void objectPassEnd();
+    User user_;  // +0x300
     // Callback_Action_AfterApply (0x10073C00 -> 0x10074AE0): after the action kit's apply, the
     // steering, what it pushes into the DYN for the next frame (0x1027F580, 0x1027FB50), then the
     // IK (0x10079530), the head's cache and the repulsive zone's switch (0x10276F90).
@@ -213,6 +228,8 @@ private:
     f32 freeLookYawIk_ = 0, freeLookPitchIk_ = 0;  // +0x73C / +0x740: the free look's yaw and pitch, blended
     zd_MTH_tt_Curve* landingCoef_ = nullptr;   // m_IK_Landing_CoefCurve
     zd_MTH_tt_Curve* landingHips_ = nullptr;   // m_IK_Landing_HipsCurve
+    zd_MTH_tt_Curve* deepWaterRotation_ = nullptr;  // +0x640 m_IK_DeepWater_VerticalRotationCurve
+    zd_MTH_tt_Curve* deepWaterPosition_ = nullptr;  // +0x648 m_IK_DeepWater_VerticalPositionCurve
     zd_MTH_tt_Curve* restCurve_ = nullptr;     // m_Animation_StaminaBlendFilter_Resting (+0x688)
     zd_MTH_tt_Curve* runCurve_ = nullptr;      // m_Animation_StaminaBlendFilter_Running (+0x680)
     zd_MTH_tt_Curve* stepDelayCurve_ = nullptr;  // m_Footsteps_DelayToPlayFSFromSpeed (+0x570)

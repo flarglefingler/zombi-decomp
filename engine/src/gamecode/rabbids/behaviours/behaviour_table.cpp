@@ -14,6 +14,8 @@
 #include "rabbids/behaviours/player/behaviour_commode.h"
 #include "rabbids/behaviours/player/behaviour_crouch_in.h"
 #include "rabbids/behaviours/player/behaviour_crouched.h"
+#include "rabbids/behaviours/player/behaviour_deep_water.h"
+#include "rabbids/behaviours/player/behaviour_deep_water.h"
 #include "rabbids/behaviours/behaviour_death.h"
 #include "rabbids/behaviours/player/behaviour_finish_him.h"
 #include "rabbids/behaviours/player/behaviour_player_hit_explosion.h"
@@ -93,7 +95,7 @@ constexpr Entry kEntries[] = {
     {0x53, 5, 0x13, 0x32, &make<zd_BehaviourFinishHim>},  // the finishing blow (0x100D87F0)
     {0x54, 4, 0x31, 0x32, nullptr}, {0x56, 5, 0x13, 0x32, nullptr},
     {0x57, 5, 0x16, 0x16, &make<zd_BehaviourPlayerHitExplosion>},  // an explosion's hit (0x1000DB40)
-    {0x58, 2, 0x11, 0x10, nullptr},  // the arms in deep water
+    {0x58, 2, 0x11, 0x10, &make<zd_BehaviourDeepWater>},  // the arms in deep water (0x1000E1C0)
     {0x5B, 5, 0x13, 0x32, nullptr}, {0x5E, 4, 0x31, 0x32, nullptr}, {0x5F, 4, 0x41, 0x40, &make<zd_BehaviourRefire>},
 };
 

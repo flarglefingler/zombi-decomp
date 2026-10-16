@@ -126,8 +126,11 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     const bool noRun = actor_.isRunning(0x22) && !runLatch_;
     if (const PlayerManager* m = actor_.manager(); m && m->changed(action::Run)) runLatch_ = true;
     const bool crouched = actor_.isRunning(0x46);
-    // (deep water, FUN_10273F60, and the aim, 0x100DC4B0: neither here)
-    const bool deepWater = false, aiming = false;
+    // Deep water (0x10273F60 on the actor's puppet of kind 0, +0xBC vt+0x94(0)); (the aim,
+    // 0x100DC4B0: not here)
+    const Puppet* main = actor_.puppet() ? actor_.puppet()->puppetOfKind(0) : nullptr;
+    const bool deepWater = main && main->zd_InDeepWater();
+    const bool aiming = false;
     i32 ev;
     if (actor_.inCrouchArea() && !crouched) {
         ev = kEventCrouchIn;

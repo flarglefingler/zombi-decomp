@@ -8,6 +8,16 @@
 // (docs/deviations.md). The engine never uses it.
 
 // The player's gamecode state, for zd_player's table and the viewer's title.
+// A puppet's water state (rabbids::Puppet +0x28C..+0x2A4; docs/gameplay/water.md 3)
+struct zd_WaterState {
+    bool inWater = false, deep = false;
+    f32 depth = 0, level = 0;
+    i32 material = -1;
+    bool ripple = false, deadRipple = false;
+    bool lens = false;    // the player's water on the lens (the actor's +0xF78) alive, and its clock (+0xF7C)
+    f32 lensTime = 0;
+};
+
 struct zd_PlayerState {
     i32 behaviour = 0;       // the actor controller's leaf state (0xD / 0xE idle, 0xF walk, 0x10 run, 0x11 crouch-in, 8 locked)
     i32 gait = 0;            // the puppet's gait (+0x2B0, 1 running)
@@ -45,6 +55,9 @@ struct zd_PlayerState {
     zd_OBJ* interactionObject = nullptr;
     zd_OBJ* crouchAreaObject = nullptr;
     char behaviours[64] = {};
+    // The water (docs/gameplay/water.md 3, 4): the first-person puppet's in water (+0x28C), deep
+    // (+0x28D), depth (+0x294), level (+0x298), material (+0x29C) and ripple (+0x2A0 / +0x2A4)
+    zd_WaterState water;
     // The health (docs/gameplay/melee.md 7): the actor's m_Health (+0x1B4) and its maximum
     // (+0x2C0), dead (vt+0x114), the heartbeat list's item (+0xD3C, -1 none)
     f32 health = 0, maxHealth = 0;
@@ -319,6 +332,7 @@ struct zd_ZombieState {
     bool rainVisible = false;  // +0x352 after layer-5 projection
     i32 rainFxCount = 0;  // linked shoulder/head particle copies
     bool underWaterCurtain = false;  // the actor's +0x310
+    zd_WaterState water;             // its body's water (docs/gameplay/water.md 3, 5)
     bool curtainOn = false;  // CharacterVFX +0x355
     i32 curtainFxCount = 0;  // its water curtain copies
     bool finishHimEnabled = false;  // m_finishHimCallback (+0x660) offered

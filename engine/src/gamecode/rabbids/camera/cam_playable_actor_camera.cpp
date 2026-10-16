@@ -50,9 +50,10 @@ void CAM_PlayableActorCamera::zd_Init() {
     // 0x10195860: first person; (0x10192030: the m_EmptyObject's bone link, none); the data's
     // blend times kept for the requests that don't give theirs; no request; the view limits
     // (+0x154: −1, 1, −1, 1) and the last view the identity; the custom camera's object (mode 5)
-    // applied just before the camera, its action kit and skeleton; no custom action yet. [I] +0x300
-    // (the screen's water effect's) isn't mirrored
+    // applied just before the camera, its action kit and skeleton; no custom action yet; the water
+    // screen off (+0x300)
     mode_ = 1;
+    waterScreen_ = false;
     firstToThirdTime0_ = firstToThirdTime_;
     thirdToFirstTime0_ = thirdToFirstTime_;
     request_ = 0;
@@ -72,10 +73,31 @@ void CAM_PlayableActorCamera::zd_Init() {
 }
 
 void CAM_PlayableActorCamera::zd_Update(f32 dt) {
-    // 0x10195AC0: the base's update (0x10190C40). [I] Then, not mirrored: the screen's water effect
-    // while the camera is below the puppet's water level (+0x294) or the actor's +0x310 (vt+0x12C,
-    // 0x100E5130 / 0x100E5270, the camera's +0x300)
+    // 0x10195AC0: the base's update (0x10190C40), then the water on the lens
     if (target_ && target_->puppet()) update(dt);
+    waterScreenCheck();
+}
+
+void CAM_PlayableActorCamera::waterScreenCheck() {
+    // 0x10195AC0's end: the target's puppet (+0x30 vt+0xC) deeper than 0 in water (+0x294; [I] the
+    // test reads the depth alone, which the ray zeroes out of water) puts the view under it while
+    // the camera's object is below the surface (the puppet's object's z + the depth, strictly);
+    // that or the actor's water curtain (+0x310) on its change (+0x300): the actor's water screen
+    // started (0x100E5130, immediate when under the water) or let fade (0x100E5270(0))
+    if (!target_ || !target_->puppet() || !object) return;
+    Puppet* p = target_->puppet();
+    bool under = false;
+    if (0.0f < p->waterDepth()) {
+        const f32 surface = p->object->zd_PosGet().z + p->waterDepth();
+        under = object->zd_PosGet().z < surface;
+    }
+    const bool on = target_->underWaterCurtain() || under;
+    if (waterScreen_ == on) return;
+    if (on)
+        target_->waterScreenStart(under);
+    else
+        target_->waterScreenStop(false);
+    waterScreen_ = on;
 }
 
 void CAM_PlayableActorCamera::contextSet(i32 context) {

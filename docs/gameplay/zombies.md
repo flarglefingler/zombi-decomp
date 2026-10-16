@@ -81,7 +81,7 @@ The fixed part's DYN (`zd_dump --dyn`): 5 iterations, wall cosine 0.6971 (overwr
    - its **action kit** applies; right after it `Callback_AfterAnim_Update` (`0x100859C0` → `0x10086720`) pushes the steering, with the root motion, into the DYN (`0x1027FAF0` → `0x1027FB50`; while the actor may not think, vt+`0x130`: a cinematic with `m_LockNPCs`, no speed and the DYN's apply off, [zombie_types.md](zombie_types.md) 10);
    - its **DYN** applies (with this frame's values: the reverse of the player's one-frame lag); right after it `Callback_AfterDyna_Update` (`0x100859F0` → vt+`0x74` = `0x100D0200`) turns the body toward the target's sight.
 4. The spawners (32), the camera (50).
-5. The world's event 1: the actor's `AfterPhysics_CB` (the actor follows the puppet; the puppet's animation signals, 7.5) and the puppet's own `Callback_AfterPhysics_Update` (`0x10085A20` → `0x100867A0`: anti-penetration on the hips, the look-at IK, its visual effects, the water ray). Their relative order isn't traced [I].
+5. The world's event 1: the actor's `AfterPhysics_CB` (the actor follows the puppet; the puppet's animation signals, 7.5) and the puppet's own `Callback_AfterPhysics_Update` (`0x10085A20` → `0x100867A0`: anti-penetration on the hips, the look-at IK, its visual effects, the water ray last, [water.md](water.md) 3). Their relative order isn't traced [I].
 
 ### 2.4 Values
 
@@ -869,7 +869,7 @@ The generic map (`+0x218`, 570 entries over 42 categories) is looked up by (gene
 
 A second map (`+0x94C`, `0x10086020`) keys the hit reactions by {severity 1/2/3, front/back, bone, death, variant (normal, "NoFall", "CRS", jammer)} (90 entries).
 
-**The compass rose** (`P+0x4F4`, `0x1026CD60`, after the action request each frame): with a command, the locomotion generic = `0x20059` on a ladder (category 3), `0x20057` crawling (4), the water ones in water, else by speed category: 0 → `0x20058`, 1 → `0x20057`, 2 → `0x2004F`; when it changes it's played (`PlayGenericAction(g, 1, 1, 0)`, unless a crossfade is in progress, `ACT_CurIsBlending`) and its **speed** = `ACT_ItemSpeedGet` (the track list's `m_speed` × the item's `f32_FreqMul`, exe `0x7FB660`) goes into the steering's max speed every frame. Its registered fields are only two debug flags; the tables the reflection files carry under it are dead data.
+**The compass rose** (`P+0x4F4`, `0x1026CD60`, after the action request each frame): with a command, the locomotion generic = `0x20059` on a ladder (category 3), `0x20057` crawling (4), the water ones (`0x20050`, `0x20051` at close range) in deep water (`0x10273F60`: deeper than 1.2 m, [water.md](water.md) 5), else by speed category: 0 → `0x20058`, 1 → `0x20057`, 2 → `0x2004F`; when it changes it's played (`PlayGenericAction(g, 1, 1, 0)`, unless a crossfade is in progress, `ACT_CurIsBlending`) and its **speed** = `ACT_ItemSpeedGet` (the track list's `m_speed` × the item's `f32_FreqMul`, exe `0x7FB660`) goes into the steering's max speed every frame. Its registered fields are only two debug flags; the tables the reflection files carry under it are dead data.
 
 **The speeds** (`m_speed`, m/s) [V data]:
 

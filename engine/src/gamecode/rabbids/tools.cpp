@@ -55,6 +55,19 @@ namespace rabbids {
 
 namespace {
 
+// A puppet's water fields (docs/gameplay/water.md 3)
+zd_WaterState waterState(const Puppet& p) {
+    zd_WaterState w;
+    w.inWater = p.inWater();
+    w.deep = p.deepWaterFlag();
+    w.depth = p.waterDepth();
+    w.level = p.waterLevel();
+    w.material = p.waterMaterial();
+    w.ripple = p.zd_RippleHeld();
+    w.deadRipple = p.zd_DeadRippleHeld();
+    return w;
+}
+
 class Tools final : public zd_RabbidsTools {
 public:
     void zd_PlayerStartSet(const core::Mat4* start) override {
@@ -203,6 +216,9 @@ public:
             s.interactionObject = t->object;
         if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
         std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
+        if (const Puppet* main = const_cast<HumanPuppet&>(p).puppetOfKind(0)) s.water = waterState(*main);
+        s.water.lens = actor.zd_WaterScreenOn();
+        s.water.lensTime = actor.zd_WaterScreenTime();
         s.health = actor.health();
         s.maxHealth = actor.maxHealth();
         s.dead = actor.dead();
@@ -779,6 +795,7 @@ public:
             s.hits = a->zd_lastHit().count;
             s.boltLootCount = a->boltLootCount();
             s.underWaterCurtain = a->underWaterCurtain();
+            if (const BaseEnemy_Puppet* body = a->body()) s.water = waterState(*body);
             if (const BaseEnemy_Puppet* body = a->body()) {
                 s.stuckBolts = i32(body->effects().stuckProjectileCount());
                 s.rainChannel = body->effects().rainChannel();

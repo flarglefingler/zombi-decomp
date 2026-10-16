@@ -100,6 +100,7 @@ void BaseEnemy_Puppet::baseEnemyInit(PuppetActions::GenericMapGet genericMap, i3
     actions_.init(object, genericMap, firstAction);
     compassRose_.init(this);  // (vt+0x114, 0x100864C0: between the node's add and its first action)
     sounds_.init(object);
+    waterReset();  // (0x10275EE2: the water fields)
     dyn_ = ai.OBJ_MDFGet(object, kDyn, 0);
     // 0x100D0490's own part: the sounds follow Neck (+0x1CC), the look-at's state and caches reset
     // (the weight and look 0, the head's sight (0, 1, 0), the head's, spine's and CamBox's matrices
