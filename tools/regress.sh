@@ -77,6 +77,13 @@ RENDERS=(
   # The same heavy rain through the Remington's scope: the DRC rain cone (gameplay/weather.md 3.1),
   # 0.4 m ahead of the scope's camera and scaled 7, as well as the player's cone
   "weather_rain_scope|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-give WPN_Remington770_Entity,5,10 --play-input 900~.;80~RMB+Space"
+  # The surface splashes (formats/gpu_sprite.md): looking down at the yard's exposed ground in
+  # heavy, light and no rain, and in heavy rain inside the SAS shelter, where the generators still
+  # spawn ahead of the camera, behind its walls
+  "weather_splash_heavy|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-input 880~.;20~.~0,4"
+  "weather_splash_light|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 1 --play-input 880~.;20~.~0,4"
+  "weather_splash_dry|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 0 --play-input 880~.;20~.~0,4"
+  "weather_splash_shelter|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-weather 2 --play-input 880~.;20~.~0,4"
   # The Front Gates thunder (gameplay/weather.md 6): in its zone, SCR_thunder's Sun_Update renders
   # SUN_Thunder and drives its multiplier along Thunder.crv; the view's sun and its four shadow
   # cascades (render/metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)

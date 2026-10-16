@@ -68,6 +68,14 @@ def main():
                 str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
                 "--start", "10,20,0,180", "--input", "300 .;240 W", "--every", "60", "--sound", *weather,
             ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
+        # The surface splashes (formats/gpu_sprite.md): the six Front Gates shape sprite generators
+        # of list 5, outdoors through light rain at 1 s and heavy at 5 s; 0x102BAF10 turns their
+        # subsystems on by ID with the kit's splash curves' factors of their rates
+        splash_run = subprocess.run([
+            str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+            "--start", "10,20,0,180", "--input", "480 .", "--every", "60", "--splashes",
+            "--weather-set", "1,1", "--weather-set", "2,5",
+        ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
         # The shipped SND_RainUnderContainer kit has activation/stop mode 6.
         # Exec_MdfActive reaches MDF_ControlApplySet -> kit vt+0x9C: its
         # positioned rain loop must stop and restart with the component.
@@ -85,6 +93,7 @@ def main():
         assert run_z.returncode == 0, f"zombie zd_player exited {run_z.returncode}: {run_z.stderr[-1200:]}"
     assert late_zombie.returncode == 0, f"late zombie exited {late_zombie.returncode}: {late_zombie.stderr[-1200:]}"
     assert rain_kit.returncode == 0, f"rain kit exited {rain_kit.returncode}: {rain_kit.stderr[-1200:]}"
+    assert splash_run.returncode == 0, f"splash zd_player exited {splash_run.returncode}: {splash_run.stderr[-1200:]}"
     assert scoped.returncode == 0, f"scoped zd_player exited {scoped.returncode}: {scoped.stderr[-1200:]}"
     drc = {int(m[1]): m[2] for m in re.finditer(r"^\s*(\d+)\s+[\d.]+ weather drc (.*)$", scoped.stdout, re.M)}
     for frame in range(440, 600, 20):
@@ -160,7 +169,32 @@ def main():
             f"rain kit at frame {frame}: expected {count} active sources")
     assert len(re.findall(r"ambient source kit SND_RainUnderContainer\.obj", rain_kit.stdout)) == 2, (
         "the selected rain kit did not stop and restart")
-    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, scope's DRC rain, wet footsteps, zombie rain and water curtains, and SLib 0x9B/0x9C match")
+    gens, packs = {}, {}
+    for m in re.finditer(r"^\s*(\d+)\s+[\d.]+ splashes gen (\S+) registered (\d)((?: \d+:\d/[\d.]+/-?\d+)*)$", splash_run.stdout, re.M):
+        subs = [tuple(t.split(":")[0:1] + t.split(":")[1].split("/")) for t in m[4].split()]
+        gens.setdefault(int(m[1]), {})[m[2]] = (int(m[3]), [(int(i), int(on), float(r), int(n)) for i, on, r, n in subs])
+    for m in re.finditer(r"^\s*(\d+)\s+[\d.]+ splashes packs (\d+) live (\d+) groups (\d+) clock [\d.]+ views (\d+)$", splash_run.stdout, re.M):
+        packs[int(m[1])] = (int(m[2]), int(m[3]), int(m[4]))
+        # the render's views the generators take (0x477FC0): the player's camera's viewport alone
+        assert int(m[5]) == 1, f"frame {m[1]}: {m[5]} generator views"
+    for frame in (60, 180, 420):
+        assert len(gens.get(frame, {})) == 6, f"frame {frame}: splash generators {sorted(gens.get(frame, {}))}"
+        for name, (registered, subs) in gens[frame].items():
+            assert registered == 1 and [i for i, *_ in subs] == [1, 2, 2, 2], f"frame {frame}: {name} {subs}"
+            on = [o for _, o, _, _ in subs]
+            if frame == 60:  # dry: off, their rates at the curves' 0
+                assert on == [0, 0, 0, 0] and all(r == 0 for _, _, r, _ in subs), f"dry splashes {name} {subs}"
+            elif frame == 180:  # light, 0.5: ID 1 on at half its 25
+                assert on == [1, 0, 0, 0] and abs(subs[0][2] - 12.5) < .0001, f"light splashes {name} {subs}"
+            else:  # heavy: ID 2 too, the three at one factor of their 9, 150, 350
+                k = subs[1][2] / 9
+                assert on == [1, 1, 1, 1] and k > 0, f"heavy splashes {name} {subs}"
+                assert abs(subs[2][2] - 150 * k) < .002 and abs(subs[3][2] - 350 * k) < .004, f"heavy rates {name} {subs}"
+    main_spawner = "VFX_Rain_Buck_SurfaceSpawner.obj"
+    assert packs[60] == (0, 0, 0), f"dry sprite packs {packs[60]}"
+    assert gens[180][main_spawner][1][0][3] > 0 and packs[180][1] > 0 and packs[180][2] == 1, f"light spawns {packs[180]}"
+    assert all(n > 0 for *_, n in gens[420][main_spawner][1]) and packs[420][2] == 4, f"heavy spawns {gens[420][main_spawner]} {packs[420]}"
+    print("Weather sheltered/exposed: 35/19 rain objects, 4 s / 12 s blends, camera cone/lens, scope's DRC rain, wet footsteps, zombie rain and water curtains, the surface splashes by ID, and SLib 0x9B/0x9C match")
 
 
 if __name__ == "__main__":
