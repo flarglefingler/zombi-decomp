@@ -74,12 +74,10 @@ public:
     ~PlayerSession();
 
     // The level state the boot loaded (the loader's current state: the --wog's key, or a world list's
-    // first world [I]) and its worlds, whose own modifiers the session's start loads (in this order)
-    void setLevelState(u32 state, const std::vector<u32>& worlds) {
-        state_ = state;
-        stateWorlds_ = worlds;
-        if (levelWorlds_.empty()) levelWorlds_ = worlds;
-    }
+    // first world [I]) and its worlds, whose own modifiers the session's start loads (in this order);
+    // the objects its load leaves in the loader's table, which a lookup by key finds
+    // (wor::loadedObjects; not known for a world list's)
+    void setLevelState(u32 state, const std::vector<u32>& worlds);
     // The worlds the host built the level from (the scene, the collision, the navigation: the state's
     // slot 0, or more with zd_viewer --all-slots or a world list), which an area change keeps or drops;
     // the state's worlds by default
@@ -442,6 +440,13 @@ public:
         return displays_.presentationTake(w, h, fullscreen, vsync);
     }
     f32 displayGamma() const { return displays_.gamma(); }
+    // Tools: FIRe's players drawn, bit n player n (zd_player --fire-players)
+    u32 fireDrawnMask() {
+        u32 mask = 0;
+        for (u32 i = 0; fireInterface_ && i < 10; i++)
+            if (fireInterface_->zd_PlayerDrawnGet(i)) mask |= 1u << i;
+        return mask;
+    }
     // Tools: every event call the gamecode makes (zd_player --hud)
     void setFireEventLog(fire::Interface::EventLog log) {
         if (fireInterface_) fireInterface_->setEventLog(std::move(log));

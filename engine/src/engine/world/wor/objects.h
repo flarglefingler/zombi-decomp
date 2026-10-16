@@ -128,15 +128,25 @@ public:
     void levelLoadEnd();
     // Every object the level placed (k3d::Scene::placedObjects), which levelObject takes in from.
     void setPlaced(const std::vector<k3d::SceneAiObject>* placed);
+    // The objects the level state's load leaves in the loader's table (wor::loadedObjects), the only
+    // ones a lookup by key finds (0xB88970); empty: not known (a world list's run), and every key is
+    // found as before.
+    void loadedObjectsSet(std::unordered_set<u32> keys) { loaded_ = std::move(keys); }
+    // Whether the loader's table holds an object of that key (0xB92EE0 -> 0xB88A00): one of the level
+    // state's (above), or one the world loaded from that file (load: a kit's), or any when not known.
+    // ZD_LOG_UNLOADED=1 logs each key it doesn't hold, once.
+    bool loaderHolds(u32 key) const;
     // The level's object of that key as the world runs it: one already taken in (or loaded from that
     // file by load(), not a copy: a kit's object), or the placed
     // object taken in now (as loadLevel takes its objects in: placed in the sectors as the scene
     // placed it, its COBs and visuals the scene's, which follow it); the model (model()) when the
-    // level didn't place it. [I] The game's world runs every object of its worlds and an object
-    // reference names the world's object; here the world takes a level object in when the gamecode
-    // names it (a lock's commode, which its door moves; docs/deviations.md T22). During the level
-    // load's adds, a placed object not added yet is read and handed back without entering the
-    // world (levelLoadBegin).
+    // level didn't place it and the loader holds it (loaderHolds: a kit world's object, which the
+    // host loads as a model, T10, T42), else none, as the loader's lookup finds no object of a world
+    // the state doesn't load (0xB88A00; the shelters' CineTXT_Rebirth, known-bugs.md #204). [I] The
+    // game's world runs every object of its worlds and an object reference names the world's object;
+    // here the world takes a level object in when the gamecode names it (a lock's commode, which its
+    // door moves; docs/deviations.md T22). During the level load's adds, a placed object not added
+    // yet is read and handed back without entering the world (levelLoadBegin).
     obj::GameObject* levelObject(u32 key, bool model = true);
     // An object already in this world, without levelObject's on-demand placement/load.
     obj::GameObject* loadedObject(u32 key) const;
@@ -356,6 +366,8 @@ private:
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
     std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once
     std::vector<size_t> placedChildren_;  // only hierarchy members need their scene matrix updated
+    std::unordered_set<u32> loaded_;  // loadedObjectsSet's: the loader's objects (empty: not known)
+    mutable std::unordered_set<u32> unloadedLogged_;  // ZD_LOG_UNLOADED's keys, once each
     void linkLevelHierarchy();
     // The level load (levelLoadBegin): its adds, then its init walk
     enum class LevelLoad { None, Adding, Initialising };

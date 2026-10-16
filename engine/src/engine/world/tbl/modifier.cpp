@@ -43,6 +43,14 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 tblKey
     return std::make_unique<Modifier>(tblKey, objectKey, std::move(group), std::move(shapes), defaultShape, defaultSkeleton);
 }
 
+u32 Modifier::groupKey(const res::Resource& tbl) {
+    // (0x73B780's first reference, as load reads it)
+    res::Reader r(tbl.data());
+    obj::readModifierHeader(tbl);
+    r.skip(18);
+    return tbl.keyAt(r.pos(), r.readU32());
+}
+
 std::unique_ptr<obj::Modifier> Modifier::copy() const {
     auto m = std::make_unique<Modifier>(fileKey(), objectKey(), group_, shapes_, defaultShape_, defaultSkeleton_);
     m->setId(id());

@@ -15,14 +15,16 @@ void log(LogLevel level, const char* fmt, ...) __attribute__((format(printf, 2, 
 // its environment variable at the first ask, so the frame's hot paths test a flag: ZD_SCR_TRACE
 // (SCR rule flags and rule control, AI method calls, object take-ins), ZD_SCR_TRACE_RULE (each
 // run of the rules whose name contains its text), ZD_EVE_TRACE (event tracks and the video frames
-// they hand the renderer), ZD_BINK_INFO (zd_bink's clip details) and ZD_FIRE_LOCALIZE_TRACE
-// (FIRe's Localizer calls).
+// they hand the renderer), ZD_BINK_INFO (zd_bink's clip details), ZD_FIRE_LOCALIZE_TRACE
+// (FIRe's Localizer calls) and ZD_LOG_UNLOADED (each object a lookup by key doesn't find because
+// no world of the level state loads it, once: wor::Objects::loaderHolds).
 struct DebugTraces {
     bool scr = false;
     std::optional<std::string> scrRule;
     bool eve = false;
     bool bink = false;
     bool fireLocalize = false;
+    bool unloaded = false;
 };
 const DebugTraces& debugTraces();
 

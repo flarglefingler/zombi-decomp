@@ -6,6 +6,13 @@ a living zombie in its zone (0x1017C8D0), and the sleep (behaviour 0x4A: 0x100F8
 0x100F5150, 0x100FA230) plays the bed's cinematic, refills, snapshots and saves, then hands the
 player back. Every run presses E at the prompt, as a player does (no --bed-use). Uses the
 installed data and isolated save and config folders; game data never reaches the repository.
+
+After a continue, the bed is offered while the wake-up cinematic plays, as the DLL's interaction
+manager has no cinematic test (0x102B5630, 0x100DD070, 0x10161400): its prompt goes to the HUD,
+which the event's m_HideHUD keeps undrawn (FIRe's players 0x240), and E does nothing while the
+event locks the inputs (0x10006980 -> 0x10288D60). The shelters' sleep cinematics end with the
+Prepper's line on the Safe House's CineTXT_Rebirth, which no shelter state loads: the trigger's
+lookup finds none (docs/gameplay/flow/scripts.md 8) and no line plays (known-bugs #204).
 """
 import os
 from pathlib import Path
@@ -27,6 +34,7 @@ KIT = "7,-83.5,-4.4,57.922,-90"
 BED = "8,-83.3,-6.8,57.913,-90"
 
 PROMPT = re.compile(r'^\s*(\d+)\s+[\d.]+ interact prompt "([^"]*)" beh \[([^\]]*)\]', re.M)
+FIRE = re.compile(r"^\s*(\d+)\s+[\d.]+ fire players ([0-9A-F]+)", re.M)
 ROW = re.compile(r"^\s*(\d+)\s+[\d.]+\s+\S+\s+\S+\s+\S+\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)", re.M)
 
 
@@ -92,12 +100,22 @@ def main():
         assert value(child(state, "loadedMapId"), "m_value") == 1, "the bed's map"
         print("ok  Safe House bed: ZombiU_data_0 written, full health, loadedMapId 1")
 
-        # Its save continued in a new process: the resume cinematic, then the bed offered again
-        resumed = run(folder, "--continue", "0", "--input", "900 .", "--interact", "--flow", "--every", "6000")
+        # Its save continued in a new process: the resume cinematic, then the bed offered again. The
+        # bed is offered during the wake-up (no cinematic test in the DLL's selection), under the
+        # hidden HUD (FIRe's players 0x240), and E then (frames 164 to 166) starts no sleep
+        resumed = run(folder, "--continue", "0", "--input", "164 .;3 E;733 .", "--interact", "--flow",
+                      "--fire-players", "--every", "6000")
         assert "save: continued slot 0" in resumed, "continue failed"
         prompt = next((int(m.group(1)) for m in PROMPT.finditer(resumed) if m.group(2) == "SAVE"), None)
         assert prompt is not None, "the bed isn't offered after the continue"
-        print(f"ok  continued: SAVE from frame {prompt}")
+        masks = [(int(f), int(m, 16)) for f, m in FIRE.findall(resumed)]
+        at = [m for f, m in masks if f <= prompt][-1]
+        shown = next((f for f, m in masks if f > prompt and m & 0x10), None)
+        assert at == 0x240, f"the HUD drawn at the prompt's frame {prompt}: players {at:03X}"
+        assert shown is not None and prompt < 164 and 167 < shown, f"the HUD back at {shown}"
+        assert not sleeps(resumed), f"E during the wake-up started a sleep: {sleeps(resumed)}"
+        print(f"ok  continued: SAVE from frame {prompt} under the hidden HUD (players {at:03X} until {shown}), "
+              f"E during the wake-up ignored")
 
         # A zombie in the bed's zone: "It's not safe to sleep!" for 1.5 s, no sleep, no file
         folder = base / "refused"
@@ -118,8 +136,8 @@ def main():
         folder = base / "front_gates"
         out = run(folder, "--wog", "M04M05_FrontGatesSASshelter", "--profile", "rebirth", "--sound",
                   "--teleport", "2,16.0,22.4,-0.09,90", "--teleport", "22,16.0,22.4,-0.09,90",
-                  "--input", "240 .;2 E;1140 .;2 E;1100 .;90 W;30 .", "--interact", "--flow", "--every", "60",
-                  env={"ZD_SND_LOG": "1"})
+                  "--input", "240 .;2 E;1140 .;2 E;1100 .;90 W;30 .", "--interact", "--flow", "--dialogs",
+                  "--every", "60", env={"ZD_SND_LOG": "1", "ZD_LOG_UNLOADED": "1"})
         spans = summary("Front Gates shelter bed", out)
         assert len(spans) == 2, f"two sleeps expected: {spans}"
         sounds = re.findall(r"sound: event 87D11E6C track \d+ plays (\S+)", out)
@@ -131,6 +149,13 @@ def main():
         moved = abs(walked[0][1] - before[-1][1]) + abs(walked[0][2] - before[-1][2])
         assert moved > 0.5, f"didn't walk after the second sleep: {before[-1]} -> {walked[0]}"
         print(f"ok  Front Gates shelter bed: EVT_Save_Shelter.set twice, walked {moved:.2f} m afterwards")
+        # The sleep's end: Exec_PlayDialog on CineTXT_Rebirth (BFD016E5), an object of REBIRTH_Cine, which
+        # the shelter's state doesn't load: the lookup finds none and no line plays (known-bugs #204)
+        assert re.search(r"object BFD016E5 \(CineTXT_Rebirth\.obj\): no world of the level state loads it", out), \
+            "the closing line's text owner wasn't looked up"
+        lines = re.findall(r"^\s*\d+ dialog (\S+) plays", out, re.M)
+        assert not lines, f"a line played: {lines}"
+        print("ok  Front Gates shelter bed: the closing line's CineTXT_Rebirth isn't loaded, no line (known-bugs #204)")
 
         # The bunker hub's and the Gas Station's
         for name, wog, at in (("Bunker hub shelter bed", "M05_BunkerSASshelter", "2,-25.3,-19.0,-8.65,-90"),

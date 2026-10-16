@@ -15,6 +15,10 @@ Usage:
   --missions               the mission manager's missions and objectives
   --keys [class]           every KeyByMission table (DynLoading, SynchroLoading, InteractiveBed...)
   --methods [world text]   the script methods the data calls, with counts
+  --unloaded [text]        the object references (AI instance fields, trigger parameters, event track
+                           lists) whose object a level state loads without them (the loader's lookup
+                           finds none, docs/gameplay/flow/scripts.md 8): with text, those of the
+                           objects whose name contains it; without, those no state loads together
 
 <depot dir> holds ZOMBI.exe and AInative/bin/dll/Rabbids.win32.f.dll, whose strings name the
 hashes (default: the Data dir's parent). The first run indexes the archives (about 30 s).
@@ -204,6 +208,137 @@ def print_object(d, ok, on, cls, rk):
             print("    %s" % trigger_text(d, t, refs))
 
 
+H_BUFFER = reflection.name_hash("m_fileBuffer")
+KIT_INTERNE = "_kit_interne.wor"
+
+
+def resource_refs(d, key):
+    """A resource's reference table [(key, flags, role)], none when it can't be read."""
+    f = d.files.get(key)
+    if not f:
+        return []
+    try:
+        return [(x.key, x.flags, x.role) for x in Resource(f[0].read(f[1])).refs]
+    except Exception:
+        return []
+
+
+def ext(d, key):
+    f = d.files.get(key)
+    return f[1].name.rsplit(".", 1)[-1].lower() if f else ""
+
+
+def wog_worlds(d, key, seen=None):
+    """A level state's slot-0 worlds, nested groups flattened, kits included (0x613670, 0x611920)."""
+    seen = set() if seen is None else seen
+    out = []
+    if key in seen:
+        return out
+    seen.add(key)
+    for k, _flags, role in resource_refs(d, key):
+        if role >> 2:
+            continue
+        if role & 3 == 3:
+            out += wog_worlds(d, k, seen)
+        elif role & 3 == 1:
+            out.append(k)
+    return out
+
+
+def world_objects(d, world, cache):
+    """The objects a world's load makes: its list, prefab groups' and tables' groups' members (scripts.md 8)."""
+    if world in cache:
+        return cache[world]
+    out, queue = set(), [k for k, f, r in resource_refs(d, world) if r == 0 and ext(d, k) == "obj"]
+    while queue:
+        o = queue.pop()
+        if o in out:
+            continue
+        out.add(o)
+        for k, f, r in resource_refs(d, o):
+            if f & 0x10000000:
+                continue
+            if ext(d, k) == "igr":
+                queue += [m for m, _, _ in resource_refs(d, k) if ext(d, m) == "obj"]
+            elif ext(d, k) == "tbl":
+                for g, _, _ in resource_refs(d, k):
+                    if ext(d, g) == "grp":
+                        queue += [m for m, _, _ in resource_refs(d, g) if ext(d, m) == "obj"]
+    cache[world] = out
+    return out
+
+
+def object_keys(d, n, refs, base, path, out):
+    """(field path, object key) of every object field under n, trigger parameters included."""
+    for c in n.children:
+        name = d.names(c.hash)
+        if c.hash == H_BUFFER and c.raw:
+            try:
+                params, _ = reflection.parse_node(c.raw, 0)
+            except Exception:
+                continue
+            op = n.get("m_operationId")
+            object_keys(d, params, refs, c.off, path + "/" + (d.names(op.value) if op is not None and op.value else "(empty)"), out)
+            continue
+        if c.type == 0x28:
+            if c.is_array and not c.children:
+                out += [(path + "/" + name, refs.get(off + base, v)) for v, off in c.elements() if v]
+            elif c.value:
+                out.append((path + "/" + name, refs.get(c.off + base, c.value)))
+        if c.children:
+            object_keys(d, c, refs, base, path if c.is_base_class else path + "/" + name, out)
+
+
+def object_references(d, o):
+    """(path, key) of an object's instances' object fields and its event track lists' objects."""
+    out = []
+    for k, f, r in resource_refs(d, o):
+        if ext(d, k) == "ai" and k in d.ai:
+            cls, rk = d.ai[k]
+            if rk:
+                try:
+                    roots, refs = d.reflx(rk)
+                except Exception:
+                    continue
+                for root in roots:
+                    object_keys(d, root, refs, 0, cls, out)
+        elif ext(d, k) == "eve":
+            for t, _, _ in resource_refs(d, k):
+                if ext(d, t) == "tre":
+                    out += [("event " + d.name(t), m) for m, _, _ in resource_refs(d, t) if ext(d, m) == "obj"]
+    return out
+
+
+def print_unloaded(d, text):
+    kit = next((k for k, (n, _) in d.worlds.items() if n.lower() == KIT_INTERNE.lower()), None)
+    states = []
+    for k, (a, e) in d.files.items():
+        if e.name.lower().endswith(".wog"):
+            worlds = wog_worlds(d, k)
+            if kit in worlds:
+                states.append((e.name, worlds))
+    cache, refs_of, found = {}, {}, collections.defaultdict(lambda: [set(), set()])
+    for sn, worlds in sorted(states):
+        loaded = set()
+        for w in worlds:
+            loaded |= world_objects(d, w, cache)
+        for o in loaded:
+            if text and text.lower() not in d.name(o).lower():
+                continue
+            if o not in refs_of:
+                refs_of[o] = object_references(d, o)
+            for path, t in refs_of[o]:
+                if ext(d, t) == "obj":
+                    found[(o, path, t)][0 if t not in loaded else 1].add(sn)
+    rows = sorted(((k, v) for k, v in found.items() if v[0] and (text or not v[1])), key=lambda r: (d.name(r[0][0]), r[0][1]))
+    for (o, path, t), (missing, present) in rows:
+        print("%s %s -> %s (%08X): not loaded in %d states, loaded in %d; e.g. %s" % (
+            d.name(o), path, d.name(t), t, len(missing), len(present), sorted(missing)[0]))
+    every = [k for k, v in found.items() if v[0]]
+    print("%d level states; %d references from %d objects name one of %d objects some state loads without them" % (
+        len(states), len(every), len({k[0] for k in every}), len({k[2] for k in every})))
+
+
 def find(d, text, cls=None):
     try:
         key = int(text, 16)
@@ -224,6 +359,7 @@ def main():
     ap.add_argument("--missions", action="store_true")
     ap.add_argument("--keys", nargs="?", const="")
     ap.add_argument("--methods", nargs="?", const="")
+    ap.add_argument("--unloaded", nargs="?", const="")
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, Path(a.bin) if a.bin else data_dir.parent)
@@ -292,6 +428,8 @@ def main():
         for name, n in count.most_common():
             print("%5d %s" % (n, name))
         print("%d methods, %d calls" % (len(count), sum(count.values())))
+    if a.unloaded is not None:
+        print_unloaded(d, a.unloaded)
 
 
 if __name__ == "__main__":

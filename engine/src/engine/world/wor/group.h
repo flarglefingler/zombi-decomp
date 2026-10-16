@@ -1,5 +1,6 @@
 #pragma once
 
+#include <unordered_set>
 #include <vector>
 
 #include "big/archive.h"
@@ -49,5 +50,16 @@ struct KitGroup {
     u32 objectKey = 0;
 };
 const std::vector<KitGroup>& kitGroups(const big::Library& lib);
+
+// The objects a level state's load leaves in the loader's table (0xB88970, where loa::Interface
+// vt+0x28, 0xB92EE0 -> 0xB88A00, looks a key up: OBJ_IsLoaded 0x6CEFA0, ai::EngineInterface vt+0x18
+// 0x6DAB30, a trigger's parameters 0x1000B920, a trigger's object 0x6DBA50). Only three loaders
+// make objects, zd_OBJ_LoadCallback's (0x6E9740) callers: a world's object list (zd_WOR_Load
+// 0x6A35F0, for each world of the state's slot 0, kits included: 0x60E940), a prefab group's members
+// (0x7E0D40) and a table's object group's (0x7A66B0, through the .tbl's group reference). With them
+// the kit worlds MAP_kit names (the boot's load, 0x45B830; [I] kept by every state as the host keeps
+// them, T10). A lookup reads no file, so a key outside this set finds none (docs/gameplay/flow/
+// scripts.md 8). Empty when the key isn't a world group (a world list's run): not known.
+std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey);
 
 }  // namespace wor

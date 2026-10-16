@@ -48,7 +48,11 @@ zd_MTH_tt_Curve* Engine::zd_CurveGet(u32 key) {
     return reinterpret_cast<zd_MTH_tt_Curve*>(objects_.curves().getMutable(key));
 }
 
-zd_OBJ* Engine::zd_ObjectGet(u32 key) { return key ? objects_.model(key) : nullptr; }
+zd_OBJ* Engine::zd_ObjectGet(u32 key) {
+    // The exe's vt+0x18 (0x6DAB30) is the loader's lookup (loa::Interface vt+0x28): an object the
+    // level state's load made, else none; the model stands in for the object (T9)
+    return key && objects_.loaderHolds(key) ? objects_.model(key) : nullptr;
+}
 
 zd_OBJ* Engine::zd_LevelObjectGet(u32 key) { return key ? objects_.levelObject(key) : nullptr; }
 

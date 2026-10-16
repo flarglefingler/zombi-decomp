@@ -66,7 +66,9 @@ public:
     // its references on the way: a curve field holds the curve, an object field the object. The
     // gamecode reads its reflection data itself here (abi/reflx.h), so it asks for them by key:
     // a curve (loaded once; null for key 0 or a curve that can't be read), and a model object
-    // (loaded once, not in the object pass; null if it can't be read).
+    // (loaded once, not in the object pass; null if it can't be read, or when no world of the level
+    // state loads it: the original's lookup, ai::EngineInterface vt+0x18 0x6DAB30, is the loader's,
+    // which finds only what the state's loads made, docs/gameplay/flow/scripts.md 8).
     virtual zd_MTH_tt_Curve* zd_CurveGet(u32 key) = 0;
     virtual zd_OBJ* zd_ObjectGet(u32 key) = 0;
     // A model object by file name: the survivor template, which the save picks in the game
@@ -74,8 +76,9 @@ public:
     virtual zd_OBJ* zd_ObjectGetByName(const char* name) = 0;
     // A level object a reference names, as the world runs it: the object the level placed with
     // that key (taken into the world when it's first named, wor::Objects::levelObject), else the
-    // model (zd_ObjectGet). The original's references all name the world's objects; the model
-    // stand-in above stays for the rest (docs/deviations.md T9, T22).
+    // model (zd_ObjectGet: none for an object no world of the state loads). The original's
+    // references all name the world's objects; the model stand-in above stays for the rest
+    // (docs/deviations.md T9, T22).
     virtual zd_OBJ* zd_LevelObjectGet(u32 key) = 0;
     // The class an AI modifier's .ai names (null without one). A model object's AI modifier has no
     // instance here (its copies get theirs), where the original's models have theirs: the gamecode

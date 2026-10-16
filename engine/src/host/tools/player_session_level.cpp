@@ -16,6 +16,13 @@
 
 namespace tools {
 
+void PlayerSession::setLevelState(u32 state, const std::vector<u32>& worlds) {
+    state_ = state;
+    stateWorlds_ = worlds;
+    if (levelWorlds_.empty()) levelWorlds_ = worlds;
+    objects_.loadedObjectsSet(wor::loadedObjects(objects_.library(), state));
+}
+
 void PlayerSession::enableAsyncLoading() {
     asyncLoading_ = true;
     loading_.setPrepare([this](u32 state) { levelPrepBegin(state); },
@@ -118,6 +125,7 @@ bool PlayerSession::levelSwap(u32 state) {
         // (the same worlds: an area's states that share their slot 0, nothing to build again)
         state_ = state;
         stateWorlds_ = load;
+        objects_.loadedObjectsSet(wor::loadedObjects(library, state));
         return true;
     }
 
@@ -165,6 +173,9 @@ bool PlayerSession::levelSwap(u32 state) {
     preparedLevel_.reset();
     const double collisionMs = mark();
     objects_.levelSet(objects_.collision() ? collision.get() : nullptr, &scene->sectors, &scene->placedObjects);
+    // [I] The loader's table as the commit leaves it: the new state's objects (the exe's loading
+    // thread made them before the commit, which drops the old worlds' then: both are found meanwhile)
+    objects_.loadedObjectsSet(wor::loadedObjects(library, state));
     projectors_.setSectors(&scene->sectors);
     levelObjects_ = &scene->aiObjects;
     levelZones_ = &scene->zoneObjects;
