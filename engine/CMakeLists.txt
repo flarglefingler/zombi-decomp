@@ -159,6 +159,8 @@ add_library(zd_engine STATIC
   src/engine/physics/motion/physics_body.cpp
   src/engine/physics/motion/zone_repulsive.cpp
   src/engine/physics/motion/zone_door.cpp
+  src/engine/physics/motion/zone_floating.cpp
+  src/engine/physics/motion/sound_play.cpp
   src/engine/physics/motion/physics_shape.cpp
   src/engine/physics/motion/mtn/effector.cpp
   src/engine/physics/motion/contact_report.cpp
@@ -306,6 +308,11 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/visibility.cpp
   src/engine/graphics/k3d/object_volume.cpp
   src/engine/graphics/k3d/scene.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_file.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp
+  src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
+  src/engine/graphics/k3d/gpu_sprite/sprite_pack_manager.cpp
   src/engine/sound/snd/slib/wave.cpp
   src/engine/sound/snd/slib/set.cpp
   src/engine/sound/snd/slib/smp.cpp
@@ -421,7 +428,7 @@ set_source_files_properties(src/engine/animation/edge/animation.cpp src/engine/a
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And MOTION: the engine's layer, the library and the CRT's maths they use (docs/formats/motion.md 11.1).
 set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/engine/physics/motion/joint.cpp src/engine/physics/motion/mtn/mtn_constraint.cpp src/engine/physics/motion/physics.cpp src/engine/physics/motion/physics_world.cpp
-                            src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/zone_repulsive.cpp src/engine/physics/motion/zone_door.cpp src/engine/physics/motion/physics_shape.cpp
+                            src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/zone_repulsive.cpp src/engine/physics/motion/zone_door.cpp src/engine/physics/motion/zone_floating.cpp src/engine/physics/motion/physics_shape.cpp
                             src/engine/physics/motion/mtn/effector.cpp src/engine/physics/motion/contact_report.cpp src/engine/physics/motion/contact_analysis.cpp
                             src/engine/physics/motion/extraction.cpp src/engine/physics/mot/body_contacts.cpp src/engine/physics/mot/body_overlaps.cpp
                             src/engine/physics/mot/world.cpp src/engine/physics/mot/entity.cpp src/engine/physics/mot/body.cpp src/engine/physics/mot/rigid_body.cpp
@@ -450,6 +457,9 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), and the sound fields' bind shapes (snd/snf/bind_shape.h).
 set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
+set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
+                            PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/navigation/pilot/nav_mesh_locate.cpp src/engine/navigation/pilot/geometry.cpp
                             src/engine/navigation/pilot/nav_mesh_manager.cpp src/engine/navigation/pilot/astar_with_fanning.cpp src/engine/navigation/pilot/pathfinder.cpp src/engine/navigation/pilot/nav_link_builder.cpp
@@ -911,6 +921,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/projector_material.mm
   src/host/render/metal/particles.mm
   src/host/render/metal/trails.mm
+  src/host/render/metal/gpu_sprites.mm
   src/host/render/metal/texture_projection.mm
   src/host/render/metal/effects.mm
   src/host/render/metal/ambient_occlusion.mm

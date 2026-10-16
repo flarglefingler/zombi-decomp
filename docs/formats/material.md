@@ -47,6 +47,8 @@ Classes in use (count of `.mta` files by base layer):
 
 `SelfIllum` (shipped class version 3) loads at `0x4F5980`; draw setup `0x4F56B0` selects file 29 technique 0. The class has separate diffuse and mask textures and colours, an opacity-test flag at `+0x7C`, an alpha scale at `+0x58`, and a UV mapper. All nine shipped SelfIllum layers have blend state `0x1B`, no mask, no opacity test and no UV modifier. The guard-room `Cinescreen_RoomGuard.mta` uses `CCTV_Guard.tex`, a [Bink animated texture](video.md); the monitor render now displays a decoded frame.
 
+`GPUSprite` ("GPU Sprite Material", the rain splashes' four layers, class version 0) loads at `0x4FC000`, every field whatever the version; its draw setup `0x4FB890` selects `material/GPUSprite.fx` `tech_Forward` (file 21). The fields and what the draw makes of them are in [gpu_sprite.md](gpu_sprite.md) 5.
+
 **Material flags.** The u16 after the `.mta` version (`zd_MTA_Load` `0x54CAF0`): `0x80` double-sided (445 of 3,945 materials, e.g. bushes and fog planes; `0x4D38B0` → `0x5AE800`). A draw part is back-face culled (`0x5A8540`, in every pass, the transparent list included) when its `.vii` draw mask has `0x4` and its material isn't double-sided; a draw mask bit `0x8` flips the direction, and the view collection sets it once per mirrored axis of the `.vii` (instanceFlags bits 1, 2, 4; `0x47F5E0`: the instance's mask is `(vii | 0xFEB9BDCA) & view+0x270 | vii & 0xFEB9BDCA`, then `^ 8` per axis; no shipped `.vii` has `0x8` itself). The spot shadow maps' depth batch ignores the double-sided flag (lighting.md, Spot shadow maps).
 
 **Pass flags** (`+0x18`, the u32 after the float at `+0x4`): bit 2 adds the spot shadow-map pass (mask 2) to every layer (`0x499AA0`). 2,534 BasicRabbids materials have it; glass and a few others (200 BasicRabbids, 821 of 861 SplashRabbids) don't. D3D culls clockwise triangles; with Metal's default clockwise front face the engine culls "front" faces (checked on the taxi glass, `Gl_VhTaxiGlass`, whose far-side window must not show through the windscreen).
@@ -120,7 +122,7 @@ Load `0x5028F0`, defaults `0x5014B0`, compile `0x5017C0` (instances, defines, co
 
 Defaults: clock period 1, flags `0xC`, blend 1, slot colours 1 and slot 4's alpha 0.5, threshold 0.5, opacity 1, specular 0 / power 1, cube intensity 1 and blur 0.5, self-illumination 0, depth factor 1, sheet speed 1, 16 columns, 1 line, fades 1, noise scale 1, refraction intensity 1.
 
-Every shipped material whose layers are all of classes the engine reads now reads to its last layer and ends exactly: 3,850 of 3,945 (`zd_dump --check-materials`), with 999 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/engine/graphics/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
+Every shipped material whose layers are all of classes the engine reads now reads to its last layer and ends exactly: 3,854 of 3,945 (`zd_dump --check-materials`), with 999 SplashRabbids layers. Parsers: `readSplashRabbids` in `engine/src/engine/graphics/k3d/material.cpp` and `_slots_splash_rabbids` in [material.py](../../tools/zombi/material.py).
 
 **Flags (`+0x58`).**
 

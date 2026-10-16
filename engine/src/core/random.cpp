@@ -21,4 +21,9 @@ Rand17& rand17() {
     return generator;
 }
 
+Rand16x4& rand16x4() {
+    static Rand16x4 lanes;  // DAT_00D91CB0
+    return lanes;
+}
+
 }  // namespace core

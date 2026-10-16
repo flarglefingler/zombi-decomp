@@ -322,6 +322,11 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         pvd.layouts[0].stride = sizeof(vfx::ParticleVertex);
         id<MTLFunction> psfxVs = fn("rabbids/SfxMat", "FW_vs_Main_Particle");
         for (u32 b = 0; b < 5; b++) psfxForward[b] = makeSfxPipeline(psfxVs, sfxForwardPs, kHdrFormat, b, pvd);
+        // The GPU sprite packs (material/GPUSprite.fx tech_Forward): the same four blend states,
+        // the sprites pulled from their records (gpu_sprites.mm)
+        id<MTLFunction> gpuSpriteVs = fn("material/GPUSprite", "FW_vs_Main");
+        id<MTLFunction> gpuSpritePs = fn("material/GPUSprite", "FW_ps_Main");
+        for (u32 b = 0; b < 5; b++) gpuSpritePass[b] = makeSfxPipeline(gpuSpriteVs, gpuSpritePs, kHdrFormat, b, nil);
         psfxOnlyRefract = makeSfxPipeline(psfxVs, sfxOnlyRefractPs, kHdrFormat, 0, pvd);
         psfxCopy = makeSfxPipeline(psfxVs, sfxCopyPs, kHdrFormat, 0, pvd);
         psfxGBuffer = makePipeline(psfxVs, sfxGBufferPs, gbuf, kDepthFormatMtl(), pvd, false, kStencilFormat);
