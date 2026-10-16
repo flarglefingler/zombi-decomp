@@ -393,6 +393,9 @@ Only the requested groups ran (`--only throwable_`, `flare_`, `mine_`, `inventor
 - `flare_attraction`: the zombie still turns to brain state 6, its target point now the flare's rest
   at (6.104, −1.202, 55.530). `flare_lifetime`: identical up to the launch.
 - `mine_` (8 cases), `inventory_wheel`, `inventory_wheel_kept`: identical.
+- After merging main (`0aa9878c`) every throwable output is byte-identical to the run before it;
+  `mine_zombie` and `flare_attraction` then also move one subway zombie's ragdoll line from frame 74
+  to 78 (1.2 s, before any throw): main's object-pass change (`f111f830`), not this one.
 
 Not run here (outside the requested groups) and expected to change with the launch speed: the
 `grenade_` cases (in `grenade_damage`'s fixture the zombie still dies, 252.96 damage) and any fire
