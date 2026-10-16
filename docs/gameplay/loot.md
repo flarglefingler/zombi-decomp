@@ -66,7 +66,7 @@ custom camera's action set 200 (BigBoxLoot) at `Loot_Position_Badge_Office.obj`,
   off, `0x101779B0`); both callbacks on the object, reset, with their delegates (2.1), disabled; the
   locks reset; the parts still and closed, `+0x5AC` set, the dialogues' index 0. With a hub
   (`0x10238F60`: `m_HUB`'s object has a `rabbids::HUB_CCTV`, hash `0xA121FC52`) the items are emptied
-  for the resources manager (8: which never fills them, known bug #190); else with `m_isRandomGenerated` each item is drawn: one step of the
+  for the resources manager (8: which never fills them, known bug #193); else with `m_isRandomGenerated` each item is drawn: one step of the
   gamecode's generator (`DAT_1035C010`), kept when `(s >> 8 ^ s) % 100 < m_randomPercent`; item
   `0x219` is always removed.
 - **Init** (vt+`0x14`, `0x10178540`): the locks reset; with `m_Save`, the save's record of the
@@ -355,7 +355,7 @@ items: each entry's count gives as many {qty, type, map, area}: an ammunition's 
 template pickup's `m_Pickable_CapacityMax` (`0x102CB3E0`) as a float times the curve at the random table's
 next value, times 0.01, truncated, at most that capacity and at least 1; the other categories' 1; a random
 area of the map's bindings (`0x102C4310`, `MTH_IntRand(0, their count)`). Maps 1 and 8 have no binding:
-their items keep the area word the stack had (known bug #191).
+their items keep the area word the stack had (known bug #194).
 
 **The update** (`0x102C31B0`). A new map (the game flow's `+0xA8`): the profile's scanned areas restored
 (`0x101BE5A0` → `0x102C4EF0`). With the game manager and its gauges shown (`0x10288C10`): after a death
@@ -387,7 +387,7 @@ lifts it 5 mm, and counts it (`+0x4C`); full at one. A CCTV hub (`rabbids::HUB_C
 `m_alreadyScanned` `+0x40`) registers at its start (`0x102515E0` → `0x102C4B70`: the spawners that name it
 take its map and area). The loot containers derive from the spawner but have their own init
 (`0x10178540`): they never register, and a container whose hub is loaded is emptied at its reset (2) and
-stays empty (known bug #190).
+stays empty (known bug #193).
 
 **Taken** (`0x102C4D80(type, count)`, from a marked pickup's use and a hub container's remove): on the
 macro map's current place (`+0x7B0`), a weapon (1..0x55) of that type and area out of the weapons, or an

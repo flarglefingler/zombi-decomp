@@ -216,7 +216,10 @@ void EnemyManager::update(f32 dt) {
             // 0x10097A00: attacking (2) while the controller holds the player's grabber slot
             if (auto* b = dynamic_cast<BunnyActor*>(m); b && b->attacking()) e.state = 2;
         }
-        if (tracked_ && m && m->object == tracked_) trackedState_ = e.state;
+        // (+0x12C, the followed zombie's actor, compared by its address: [I] here also by its
+        // reference, so a freed one's address reused isn't it, T178)
+        const bool followed = tracked_ && m && m->object == tracked_ && trackedLive();
+        if (followed) trackedState_ = e.state;
         if (e.state == 3) {
             if (typeCounts_[9] > 0) typeCounts_[9]--;
             dead_.push_back(e);
@@ -227,12 +230,14 @@ void EnemyManager::update(f32 dt) {
         const f32 x = e.position.x - pp.x, y = e.position.y - pp.y, z = e.position.z - pp.z;
         const f32 d = std::sqrt(y * y + x * x + z * z);
         if (stressDistance_ <= d) {
-            if (m && m->object == tracked_) {
+            if (followed) {
                 tracked_ = nullptr;
+                trackedRef_ = nullptr;
                 trackedState_ = 0;
             }
         } else if (e.state == 1 || e.state == 2) {
             tracked_ = m ? m->object : nullptr;
+            trackedRef_ = tracked_ ? ai.OBJ_ObjRefGet(tracked_) : nullptr;
             maxState_ = maxState_ < e.state ? e.state : maxState_;  // MTH_IntMax
             threats++;
             if (d < nearest && std::fabs(e.position.z - pp.z) <= 2.0f) nearest = d;
@@ -268,11 +273,30 @@ EnemyManager::~EnemyManager() {
 
 void EnemyManager::zd_Init() {
     if (AIManager* m = AIManager::instance()) m->enemiesSet(this);
-    // (0x10292110's part, the reset: +0x298 = 0, +0x29C = physics::Interface vt+0x10C, and its end:
-    // the zones list, 0x10292A50)
-    ragdolls_ = 0;
-    ragdollMax_ = g_physics_Interface->zd_RagdollMaxCountGet();
-    zonesRebuild();
+}
+
+void EnemyManager::zd_Start() {
+    // 0x10292110. (Not mirrored: the two sound instances +0x27C / +0x280 stopped, g_slib_ai vt+0x68,
+    // which nothing here plays; +0x148, the max X of the +0x4C curve; the list +0x154 and the parts
+    // +0x1C / +0x114, 0x10039B30 / 0x10039B10; the Freaks' preload flags +0x23C and +0x294)
+    weatherChannels_.clear();  // +0x28C = 0
+    alive_.clear();            // +0x168 (0x10293AF0: each entry's reference let go)
+    dead_.clear();             // +0x178
+    cadavers_.clear();         // +0x188
+    std::fill(std::begin(typeCounts_), std::end(typeCounts_), 0);  // +0x194 .. (+0x220)
+    ragdolls_ = 0;                                                  // +0x298
+    ragdollMax_ = g_physics_Interface->zd_RagdollMaxCountGet();     // +0x29C: physics vt+0x10C
+    registrations_ = 0;                                             // +0x278
+    trackedState_ = 0;                                              // +0x160
+    tracked_ = nullptr;                                             // +0x12C
+    trackedRef_ = nullptr;
+    sinceThreat_ = 0;                                               // +0x130
+    eased_ = 100.0f;                                                // +0x134
+    zonesRebuild();                                                 // 0x10292A50
+}
+
+bool EnemyManager::trackedLive() const {
+    return trackedRef_ && g_AIFunctionTable->SCR_ObjRefResolve(trackedRef_) == tracked_;
 }
 
 EnemyManager* EnemyManager::instance() {

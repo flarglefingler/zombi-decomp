@@ -20,6 +20,8 @@
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/characters_cycling_manager.h"
+#include "rabbids/managers/enum_color_manager.h"
+#include "rabbids/managers/enum_skin_set_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/managers/weather_manager.h"
@@ -57,6 +59,19 @@
 namespace rabbids {
 
 namespace {
+
+// A puppet's water fields (docs/gameplay/water.md 3)
+zd_WaterState waterState(const Puppet& p) {
+    zd_WaterState w;
+    w.inWater = p.inWater();
+    w.deep = p.deepWaterFlag();
+    w.depth = p.waterDepth();
+    w.level = p.waterLevel();
+    w.material = p.waterMaterial();
+    w.ripple = p.zd_RippleHeld();
+    w.deadRipple = p.zd_DeadRippleHeld();
+    return w;
+}
 
 class Tools final : public zd_RabbidsTools {
 public:
@@ -99,8 +114,18 @@ public:
         if (actor) {
             s.first = actor->puppetContextObject(0);
             s.third = actor->puppetContextObject(1);
-            if (const Shape_Manager* shapes = s.first ? instanceOf<Shape_Manager>(s.first) : nullptr)
+            if (const Shape_Manager* shapes = s.first ? instanceOf<Shape_Manager>(s.first) : nullptr) {
                 s.arms = shapes->partObjectGet(4);
+                i32 upMat, upColor, lowMat, lowColor;
+                bool hat;
+                shapes->zd_LookGet(&s.firstSkinSet, &s.firstSkinColor, &upMat, &upColor, &lowMat, &lowColor, &hat);
+                if (const CharactersCyclingManager* ccm = CharactersCyclingManager::instance()) {
+                    if (const EnumSkinSetManager* sets = ccm->skinSets())
+                        if (const EnumSkinSetManager::SkinSet* set = sets->find(s.firstSkinSet)) s.firstSkinHead = set->head;
+                    if (const EnumColorManager* colors = ccm->colorManager(); colors && s.firstSkinColor)
+                        s.firstSkinRgba = colors->color(s.firstSkinColor);
+                }
+            }
             if (const Shape_Manager* shapes = s.third ? instanceOf<Shape_Manager>(s.third) : nullptr) {
                 s.head = shapes->headObject();
                 s.accessory = shapes->accessoryObject();
@@ -206,6 +231,9 @@ public:
             s.interactionObject = t->object;
         if (const CrouchArea* c = actor.crouchArea()) s.crouchAreaObject = c->object;
         std::snprintf(s.behaviours, sizeof(s.behaviours), "%s", actor.behaviours().text().c_str());
+        if (const Puppet* main = const_cast<HumanPuppet&>(p).puppetOfKind(0)) s.water = waterState(*main);
+        s.water.lens = actor.zd_WaterScreenOn();
+        s.water.lensTime = actor.zd_WaterScreenTime();
         s.health = actor.health();
         s.maxHealth = actor.maxHealth();
         s.dead = actor.dead();
@@ -782,6 +810,7 @@ public:
             s.hits = a->zd_lastHit().count;
             s.boltLootCount = a->boltLootCount();
             s.underWaterCurtain = a->underWaterCurtain();
+            if (const BaseEnemy_Puppet* body = a->body()) s.water = waterState(*body);
             if (const BaseEnemy_Puppet* body = a->body()) {
                 s.stuckBolts = i32(body->effects().stuckProjectileCount());
                 s.rainChannel = body->effects().rainChannel();

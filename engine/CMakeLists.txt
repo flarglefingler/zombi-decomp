@@ -477,6 +477,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/vfx/synchronized_blink.cpp
   src/gamecode/rabbids/vfx/sfx_manager.cpp
   src/gamecode/rabbids/puppet/puppet_effects.cpp
+  src/gamecode/rabbids/puppet/puppet_water.cpp
   src/gamecode/rabbids/vfx/character_vfx.cpp
   src/gamecode/rabbids/vfx/character_vfx_hits.cpp
   src/gamecode/rabbids/vfx/character_vfx_cut.cpp
@@ -533,6 +534,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_stamina_refill.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_after_raise.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_backpack.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_deep_water.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_scanner.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_interaction.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_crouch_in.cpp
@@ -759,6 +761,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/vfx/character_vfx_jammer.cpp
   src/gamecode/rabbids/vfx/character_vfx_screamer.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_spit_screen.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_water_screen.cpp
   src/gamecode/rabbids/bunny/compass_rose.cpp
   src/gamecode/rabbids/bunny/obstacle_avoidance.cpp
   src/gamecode/rabbids/puppet/soft_col.cpp
@@ -873,7 +876,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp src/gamecode/rabbids/managers/viewport_manager.cpp
                             src/gamecode/rabbids/camera/cam_playable_actor_camera_third.cpp src/gamecode/rabbids/camera/cam_playable_actor_camera_collision.cpp
                             src/gamecode/rabbids/camera/cam_playable_actor_camera_custom.cpp
-                            src/gamecode/rabbids/puppet/puppet_effects.cpp src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
+                            src/gamecode/rabbids/puppet/puppet_effects.cpp src/gamecode/rabbids/puppet/puppet_water.cpp src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
                             src/gamecode/rabbids/vfx/sfx_manager.cpp src/gamecode/rabbids/sound/sound_manager.cpp
                             src/gamecode/rabbids/vfx/character_vfx.cpp src/gamecode/rabbids/vfx/character_vfx_hits.cpp src/gamecode/rabbids/vfx/character_vfx_cut.cpp
                             src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
