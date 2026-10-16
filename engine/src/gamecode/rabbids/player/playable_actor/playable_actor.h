@@ -218,6 +218,10 @@ public:
     // view, the first person's; else the third person's), the other kind's its other puppet while a
     // view needs it; after a change, set up (its outfit, its views, its weapon, what it takes over)
     void setupPuppets();
+    // [I, T100] The third-person copy (m_PuppetsContext +0x92C) made at the actor's creation and its
+    // outfit set up (0x1027B0D0 -> 0x10278FD0, before any placement: its parts in sector 0, 0x63D960),
+    // off, as SetupPuppets leaves a copy it doesn't use; the DLL makes it when a view first wants the
+    // third person, its picks then
     void zd_PrepareThirdOutfit();
     // 0x100DF330: the game player's camera (its slots, +0x38, +0x3C) of the screen (4: any), none
     CAM_BaseCamera* gamePlayerCamera(i32 screen) const;

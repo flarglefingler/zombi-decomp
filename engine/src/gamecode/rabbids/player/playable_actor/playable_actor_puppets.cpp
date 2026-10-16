@@ -41,17 +41,17 @@ zd_OBJ* PlayableActor::puppetContextObject(int i) const {
 }
 
 void PlayableActor::zd_PrepareThirdOutfit() {
-    // [I, T100] The host's synchronous actor callback reaches 0x100E47B0 before
-    // the camera slot is bound. It already copied the third-person puppet, but
-    // the no-camera return leaves its outfit unconfigured. Apply the same
-    // 0x1027B0D0 -> 0x10278FD0 setup to that unplaced copy now: 0x63D960
-    // copies its sector (0) to each shape part. Doing this after placement
-    // copies the spawn sector and culls the body after the player moves away.
-    zd_OBJ* third = puppetContextObject(1);
-    Shape_Manager* shapes = third ? instanceOf<Shape_Manager>(third) : nullptr;
-    if (!shapes || shapes->puppetAssigned()) return;
-    shapes->spawnDataSet(survivorLook_);
-    shapes->zd_PuppetSetup(nullptr, third, 2, false);
+    // [I, T100]: kept from the host's former camera-less start, whose random picks (the third
+    // person's skin set and colour for a DNA without them, 0x102BD180) the sessions' draws follow
+    bool made = false;
+    HumanPuppet* third = puppetOfContext(2, &made);
+    if (!third) return;
+    third->kindSet(2);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(third->object); shapes && !shapes->puppetAssigned()) {
+        shapes->spawnDataSet(survivorLook_);
+        shapes->zd_PuppetSetup(nullptr, third->object, 2, false);
+    }
+    third->controlSet(false, false);  // vt+0x84(0, 0)
 }
 
 CAM_BaseCamera* PlayableActor::gamePlayerCamera(i32 screen) const {
@@ -88,17 +88,13 @@ HumanPuppet* PlayableActor::puppetOfContext(i32 kind, bool* made) {
 void PlayableActor::setupPuppets() {
     // 0x100E47B0
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    // +0xFB4 (0x1026DED0): this actor's chosen DNA, captured at creation.
-    CAM_BaseCamera* cam = gamePlayerCamera(4);  // 0x100DF330(4)
-    if (cam && !survivorAppearanceBound_) {
-        // [I, T100] The host's no-camera setup can precede the new-survivor preview's
-        // accessory pick. The DLL copies chosen DNA to the actor at +0xFB4, but the
-        // exact ordering of this port's first setup and camera bind is a stand-in.
-        // Bind the actor's chosen DNA as soon as its camera is attached, then keep it through
-        // death even if the cached third-person puppet is first shown after rebirth bookkeeping.
-        if (PlayerManager* pm = PlayerManager::instance()) survivorLook_ = pm->survivorSpawnData();
+    // The first call (+0x100C): the player manager's chosen DNA (+0x1058) copied into the actor's
+    // (+0xFB4, 0x1026DED0), kept for the actor's life, through its death's late puppets
+    if (!survivorAppearanceBound_) {
         survivorAppearanceBound_ = true;
+        if (PlayerManager* pm = PlayerManager::instance()) survivorLook_ = pm->survivorSpawnData();
     }
+    CAM_BaseCamera* cam = gamePlayerCamera(4);  // 0x100DF330(4)
     u32 kinds = 2, mask = 0xF;
     if (cam)
         if (ViewportManager* views = ViewportManager::instance()) {
@@ -175,11 +171,10 @@ void PlayableActor::setupPuppets() {
     main->controlSet(true, true);
     softColSet(main, softOn);  // vt+0xE0, 0x10012C80
     if (Shape_Manager* shapes = instanceOf<Shape_Manager>(main->object)) {
-        // 0x100E47B0 calls 0x10278FD0 only for a newly made puppet. The host's camera-less
-        // startup may cache a copy before the first view, so set it up once when +0xAC is still
-        // null. +0xF0 is cleared after material-channel init (0x10278D90) and must not cause
-        // another TBL_SetShape on every backpack or death-camera switch.
-        if (created || !shapes->puppetAssigned()) {
+        // 0x100E47B0 calls 0x10278FD0 only for a newly made puppet (+0xF0, which the
+        // material-channel init clears, 0x10278D90, isn't a guard: no TBL_SetShape again on every
+        // backpack or death-camera switch)
+        if (created) {
             // The spawn data into the outfit (0x1026D7E0, 0x1026E7C0, 0x1027B0D0(…, 0): the save's
             // DNA's, its shape, head, skin and outfit materials) and the set-up (0x10278FD0 with the
             // old puppet's object, the kind 1 or 2, the game flags' bit 6 [I] 0), its picks back into
