@@ -7,9 +7,29 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 
 namespace rabbids {
+
+void EnemyManager::zonesRebuild() {
+    // 0x10292A50
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zones_.clear();
+    const i64 n = ai.LST_ObjectNbGet(7, 0) & 0xFF;
+    for (i64 i = 0; i < n; ++i) {
+        zd_OBJ* o = ai.LST_ObjectGet(7, 0, i, 0);
+        zones_.push_back({o ? ai.OBJ_ObjRefGet(o) : nullptr, o ? ai.OBJ_MDFGet(o, 0x13, 0) : nullptr});
+    }
+}
+
+bool EnemyManager::inZone(core::Vec3 position) const {
+    // 0x10291840: the first zone whose object lives, with a zone that holds the position
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    for (const Zone& z : zones_)
+        if (z.ref && ai.SCR_ObjRefResolve(z.ref) && z.zde && ai.ZDE_OverlapBvPos(z.zde, &position) != 0) return true;
+    return false;
+}
 
 void EnemyManager::actorsWithin(core::Vec3 position, f32 range, std::vector<Entity*>& out) const {
     // 0x10291D10
@@ -154,17 +174,19 @@ void EnemyManager::cadaversUpdate() {
 }
 
 void EnemyManager::update(f32 dt) {
-    // 0x10292D70. [I] Not mirrored: the Freaks' preload (+0x23C, +0x294), the zones list (+0x13C:
-    // empty, so nobody is in a zone, +0x310), the many-enemies latch (+0x128: set above 7 alive,
-    // cleared once all are dead; nothing here reads it), the debug texts; the weapon level (switch
-    // 9) is 0: the player's weapon (+0xDE0) isn't read here
+    // 0x10292D70. [I] Not mirrored: the Freaks' preload (+0x23C, +0x294), the many-enemies latch
+    // (+0x128: set above 7 alive, cleared once all are dead; nothing here reads it), the debug texts;
+    // the weapon level (switch 9) is 0: the player's weapon (+0xDE0) isn't read here
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     core::Vec3 pp{};
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* p0 = pm ? pm->slot(0) : nullptr;
     const bool players = p0 && p0->state == 0 && p0->actor;  // 0x102DB610
-    if (players) pp = p0->actor->object->zd_PosGet();
+    if (players) {
+        pp = p0->actor->object->zd_PosGet();
+        p0->actor->underWaterCurtainSet(inZone(pp));  // +0x310 (0x10291840)
+    }
     maxState_ = 0;
     f32 nearest = 100.0f;
     i32 threats = 0;
@@ -179,6 +201,13 @@ void EnemyManager::update(f32 dt) {
         }
         e.position = o->zd_PosGet();
         Actor* m = e.modifier ? dynamic_cast<Actor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier)) : nullptr;
+        // Under a water curtain (+0x310, 0x10291840 at the entry's position): tested while alive
+        // (+0x1B4 > 0), or dead while the main puppet (vt+0x94(0)) isn't of category 2 (0x102720B0);
+        // else not
+        if (m) {
+            Puppet* main = m->puppet() ? m->puppet()->puppetOfKind(0) : nullptr;
+            m->underWaterCurtainSet((m->alive() || (main && !main->category(2))) && inZone(e.position));
+        }
         // Alive, or (vt+0x180: [I] false) a jammer whose death isn't handled yet (0x10098320)
         const auto* bunny = dynamic_cast<const BunnyActor*>(m);
         if (m && (m->alive() || (bunny && bunny->jammerAlive()))) {
@@ -187,7 +216,10 @@ void EnemyManager::update(f32 dt) {
             // 0x10097A00: attacking (2) while the controller holds the player's grabber slot
             if (auto* b = dynamic_cast<BunnyActor*>(m); b && b->attacking()) e.state = 2;
         }
-        if (tracked_ && m && m->object == tracked_) trackedState_ = e.state;
+        // (+0x12C, the followed zombie's actor, compared by its address: [I] here also by its
+        // reference, so a freed one's address reused isn't it, T178)
+        const bool followed = tracked_ && m && m->object == tracked_ && trackedLive();
+        if (followed) trackedState_ = e.state;
         if (e.state == 3) {
             if (typeCounts_[9] > 0) typeCounts_[9]--;
             dead_.push_back(e);
@@ -198,12 +230,14 @@ void EnemyManager::update(f32 dt) {
         const f32 x = e.position.x - pp.x, y = e.position.y - pp.y, z = e.position.z - pp.z;
         const f32 d = std::sqrt(y * y + x * x + z * z);
         if (stressDistance_ <= d) {
-            if (m && m->object == tracked_) {
+            if (followed) {
                 tracked_ = nullptr;
+                trackedRef_ = nullptr;
                 trackedState_ = 0;
             }
         } else if (e.state == 1 || e.state == 2) {
             tracked_ = m ? m->object : nullptr;
+            trackedRef_ = tracked_ ? ai.OBJ_ObjRefGet(tracked_) : nullptr;
             maxState_ = maxState_ < e.state ? e.state : maxState_;  // MTH_IntMax
             threats++;
             if (d < nearest && std::fabs(e.position.z - pp.z) <= 2.0f) nearest = d;
@@ -239,9 +273,30 @@ EnemyManager::~EnemyManager() {
 
 void EnemyManager::zd_Init() {
     if (AIManager* m = AIManager::instance()) m->enemiesSet(this);
-    // (0x10292110's part, the reset: +0x298 = 0, +0x29C = physics::Interface vt+0x10C)
-    ragdolls_ = 0;
-    ragdollMax_ = g_physics_Interface->zd_RagdollMaxCountGet();
+}
+
+void EnemyManager::zd_Start() {
+    // 0x10292110. (Not mirrored: the two sound instances +0x27C / +0x280 stopped, g_slib_ai vt+0x68,
+    // which nothing here plays; +0x148, the max X of the +0x4C curve; the list +0x154 and the parts
+    // +0x1C / +0x114, 0x10039B30 / 0x10039B10; the Freaks' preload flags +0x23C and +0x294)
+    weatherChannels_.clear();  // +0x28C = 0
+    alive_.clear();            // +0x168 (0x10293AF0: each entry's reference let go)
+    dead_.clear();             // +0x178
+    cadavers_.clear();         // +0x188
+    std::fill(std::begin(typeCounts_), std::end(typeCounts_), 0);  // +0x194 .. (+0x220)
+    ragdolls_ = 0;                                                  // +0x298
+    ragdollMax_ = g_physics_Interface->zd_RagdollMaxCountGet();     // +0x29C: physics vt+0x10C
+    registrations_ = 0;                                             // +0x278
+    trackedState_ = 0;                                              // +0x160
+    tracked_ = nullptr;                                             // +0x12C
+    trackedRef_ = nullptr;
+    sinceThreat_ = 0;                                               // +0x130
+    eased_ = 100.0f;                                                // +0x134
+    zonesRebuild();                                                 // 0x10292A50
+}
+
+bool EnemyManager::trackedLive() const {
+    return trackedRef_ && g_AIFunctionTable->SCR_ObjRefResolve(trackedRef_) == tracked_;
 }
 
 EnemyManager* EnemyManager::instance() {

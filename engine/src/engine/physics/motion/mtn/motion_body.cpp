@@ -22,10 +22,13 @@
 #include "mth/matrix_interp.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"
+#include "wor/objects.h"
 
 namespace motion {
 
 void MotionBody::create(PhysicsEntity& entity) {
+    // A floating zone's effects first (its vt+0x18, 0x73CEB0, which 0x7C8150 runs before 0x750C90)
+    if (data_.type == Body::Floating) resolveFloatingEffects();
     // vt+0xC by type: the library body (0x878D90 static, 0x8801F0 rigid), its wrapper (0x7237B0)
     std::unique_ptr<mot::Body> body;
     const bool isStatic = data_.type == Body::Static || data_.type == Body::Floating;
@@ -73,8 +76,51 @@ void MotionBody::create(PhysicsEntity& entity) {
         w.door.rotationStrength = data_.door->rotationStrength;
         w.door.centrifugalStrength = data_.door->centrifugalStrength;
     }
-    // [I] the floating zones' tail (0x73E630) isn't applied: they aren't run (docs/deviations.md
-    // T51 (8))
+    // 0x73E630's tail: a floating zone's parameters into its wrapper (the density, the dampings by
+    // their setters vt+0x110 .. +0x128, the rest as they are); the shot factor (+0x118) stays the
+    // constructor's
+    if (data_.type == Body::Floating && data_.floating) {
+        const FloatingZone& z = *data_.floating;
+        PhysicsBody::Floating& f = w.floating;
+        f.density = z.density;                                    // vt+0x110 (0x729230)
+        f.linearHorizontalDamping = z.appliedLinearHorizontalDamping;  // vt+0x118 (0x729250)
+        f.linearVerticalDamping = z.appliedLinearVerticalDamping;      // vt+0x120 (0x729270)
+        f.angularDamping = z.appliedAngularDamping;               // vt+0x128 (0x729210)
+        f.velocityUpMaxNorm = z.velocityUpMaxNorm;
+        f.sleepingLinearVelocity = z.appliedSleepingLinearVelocity;
+        f.sleepingAngularVelocity = z.appliedSleepingAngularVelocity;
+        f.sleepingStillDuration = z.appliedSleepingStillDuration;
+        f.wavePeriod = z.wavePeriod;
+        f.waveHalfAmplitude = z.waveHalfAmplitude;
+        f.waveSpeed = z.waveSpeed;
+    }
+}
+
+void MotionBody::resolveFloatingEffects() {
+    // The after-loading's 0x73CEB0 (the body's vt+0x18, from 0x7C8150 before its physics side):
+    // 0x742250 for both visual keys: the loader's object of that key (DAT_00DB9258 vt+0x28, a
+    // reference taken, vt+0x1C), the templates the zone copies. [I] Here the world's model of the
+    // key (wor::Objects::model: read once from its .obj), the engine's loaded objects by key; an
+    // object-less (level) modifier has none. The sound (0x742140, at the file's read): its key and
+    // SLib type, loaded as the contact sounds are
+    if (!data_.floating) return;
+    obj::GameObject* o = owner_.owner();
+    for (u32 i = 0; i < 2; i++) {
+        floatingEffects_[i] = nullptr;
+        const u32 key = i < data_.floating->visualFx.size() ? data_.floating->visualFx[i] : 0;
+        if (key && o) floatingEffects_[i] = o->world().model(key);
+    }
+    floatingSound_ = {};
+    if (!data_.floating->soundFx.empty()) {
+        const FloatingZone::SoundFx& s = data_.floating->soundFx[0];
+        if (s.key && s.fileType) floatingSound_ = {s.key, s.fileType};  // 0x742140: key and type both set
+    }
+}
+
+const zd_SLIB_Sound* MotionBody::floatingSound(u32 i) const {
+    // +0xF8 + 4i (the one sound every shipped zone has, or none)
+    if (i != 0 || !floatingSound_.key) return nullptr;
+    return reinterpret_cast<const zd_SLIB_Sound*>(&floatingSound_);
 }
 
 void MotionBody::createShapes() {

@@ -41,6 +41,9 @@ public:
     ~EnemyManager() override;
     // vt+0x0C (0x10293B75): the AI manager's +0x54
     void zd_Init() override;
+    // vt+0x18 (0x10292110), at the first apply after each reset (a world's reinit: an area's commit,
+    // a rebirth): the lists, the counts, the followed zombie and the zones made again
+    void zd_Start() override;
 
     // [I] Through the AI manager's +0x54; null without one
     static EnemyManager* instance();
@@ -85,6 +88,16 @@ public:
     // vt+0x4C (0x10292D70)
     void update(f32 dt);
 
+    // 0x10292A50 (the reset 0x10292110's end, and the loading manager's 0x10284D70 once a streamed
+    // load commits): the zones list (+0x13C, count +0x140) made again from LST list 7 (its count &
+    // 0xFF): each object's handle and its zone (OBJ_MDFGet class 19), null without one. The shipped
+    // list-7 objects are the LD_ZDE_FlashUnderwater zones of MBukPaBRQ_Topo_LD and Thames_Mission_Gen
+    // (the water curtains, docs/gameplay/weather.md 2)
+    void zonesRebuild();
+    // 0x10291840: the position in one of the zones of a live object (ZDE_OverlapBvPos), in order
+    bool inZone(core::Vec3 position) const;
+    size_t zoneCount() const { return zones_.size(); }
+
     const std::vector<Enemy>& alive() const { return alive_; }  // +0x164
     i32 maxState() const { return maxState_; }          // +0x274
     f32 calm() const { return calm_; }                  // +0x234
@@ -119,10 +132,20 @@ private:
     // without an actor compares first. [I] Past 32 entries the introsort's partitions aren't
     // mirrored (the insertion sort's order is kept)
     void cadaversSort();
+    // [I] The followed zombie's object still the one it was (T178)
+    bool trackedLive() const;
+    struct Zone {
+        zd_OBJRef* ref = nullptr;
+        zd_MDF* zde = nullptr;
+    };
+    std::vector<Zone> zones_;     // +0x13C
     u32 maxCadavers_ = 8;         // +0x30 ms_MaxCadaverCount
     u32 maxNonCheapCadavers_ = 2; // +0x34 ms_MaxNonCheapCadaverCount
     f32 stressDistance_ = 30;   // +0x38 ms_StressMusicZombieDistance
     zd_OBJ* tracked_ = nullptr; // +0x12C: the threatening zombie followed
+    // [I] Its object's reference, which stops resolving once it's destroyed: a new zombie made at a
+    // freed one's address isn't taken for it (docs/deviations.md T178)
+    zd_OBJRef* trackedRef_ = nullptr;
     f32 sinceThreat_ = 0;       // +0x130
     f32 eased_ = 100;           // +0x134
     i32 trackedState_ = 0;      // +0x160

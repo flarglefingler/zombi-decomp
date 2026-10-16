@@ -137,14 +137,8 @@ void GameObject::zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* b
     }
     y = normalize(y);  // 0x498C00
     z = cross(x, y);
-    core::Mat4 m = matrix;
     const core::Vec3 axes[3] = {x, y, z};
-    for (int c = 0; c < 3; c++) {
-        m.at(0, c) = axes[c].x;
-        m.at(1, c) = axes[c].y;
-        m.at(2, c) = axes[c].z;
-    }
-    zd_MatrixSetM44(&m);
+    zd_RotationSet(axes);
 }
 
 void GameObject::zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* banking) {
@@ -165,14 +159,8 @@ void GameObject::zd_SightBankingSet(const core::Vec3* sight, const core::Vec3* b
     }
     x = normalize(x);  // 0x498C00
     z = cross(x, y);
-    core::Mat4 m = matrix;
     const core::Vec3 axes[3] = {x, y, z};
-    for (int c = 0; c < 3; c++) {
-        m.at(0, c) = axes[c].x;
-        m.at(1, c) = axes[c].y;
-        m.at(2, c) = axes[c].z;
-    }
-    zd_MatrixSetM44(&m);
+    zd_RotationSet(axes);
 }
 
 void GameObject::zd_BankingSightSet(const core::Vec3* banking, const core::Vec3* sight) {
@@ -193,14 +181,55 @@ void GameObject::zd_BankingSightSet(const core::Vec3* banking, const core::Vec3*
     }
     x = normalize(x);  // 0x498C00
     y = cross(z, x);
-    core::Mat4 m = matrix;
     const core::Vec3 axes[3] = {x, y, z};
+    zd_RotationSet(axes);
+}
+
+void GameObject::zd_RotationSet(const core::Vec3 (&axes)[3]) {
+    // 0x62FA40 -> 0x4B5EF0: the rotation rows (the block's +0x40), and with a scale (+0x8C bit 1)
+    // the drawn matrix (+0x00) the scale times them (0x4B5C50, 0x4B0EE0); the position kept, a
+    // matrix change (0x62F3F0(0)), the children placed
+    core::Mat4 m = matrix;
+    const f32 s[3] = {scale.x, scale.y, scale.z};
     for (int c = 0; c < 3; c++) {
-        m.at(0, c) = axes[c].x;
-        m.at(1, c) = axes[c].y;
-        m.at(2, c) = axes[c].z;
+        core::Vec3 a = axes[c];
+        if (scaled) a = a * s[c];
+        m.at(0, c) = a.x;
+        m.at(1, c) = a.y;
+        m.at(2, c) = a.z;
     }
     zd_MatrixSetM44(&m);
+}
+
+core::Vec3 GameObject::axis(int c) const {
+    // The rotation's row c (the block's +0x40 + 0x10 x c), without the scale
+    core::Vec3 a{matrix.at(0, c), matrix.at(1, c), matrix.at(2, c)};
+    const f32 s[3] = {scale.x, scale.y, scale.z};
+    if (scaled && s[c] != 0.0f) a = a * (1.0f / s[c]);
+    return a;
+}
+
+void GameObject::zd_ScaleSet(core::Vec3 s) {
+    // 0x6D2AC0 (OBJ_ScaleSet): nothing for an unscaled object given (0, 0, 0) or (1, 1, 1); else
+    // 0x62FB10(diag(s), 1, 1) -> 0x62FD60: within 1e-4 of the identity the scale goes (0x62FD20:
+    // the drawn matrix the rotation again), else the drawn matrix is diag(s) times the rotation
+    // rows (0x4B0D20); a change of matrix and scale (0x62F3F0(1): pending flags 0x12), the
+    // children placed. [I] The block's out-of-date flag (+0x18 & 0x8000000, 0x62F340) and a
+    // hierarchy child's kept local position (+0xC, 0x62F7F0) aren't mirrored: OBJ_ScaleSet's one
+    // caller here scales an object without a father.
+    const bool zero = s.x == 0.0f && s.y == 0.0f && s.z == 0.0f;
+    const bool one = s.x == 1.0f && s.y == 1.0f && s.z == 1.0f;
+    if (!scaled && (zero || one)) return;
+    const core::Vec3 axes[3] = {axis(0), axis(1), axis(2)};
+    if (std::fabs(s.x - 1.0f) < 0.0001f && std::fabs(s.y - 1.0f) < 0.0001f && std::fabs(s.z - 1.0f) < 0.0001f) {
+        scaled = false;
+        scale = {1.0f, 1.0f, 1.0f};
+    } else {
+        scaled = true;
+        scale = s;
+    }
+    zd_RotationSet(axes);
+    if (inWorld_) world_.changed(*this, 0x10);
 }
 
 void GameObject::zd_ControlRenderSet(bool render) {

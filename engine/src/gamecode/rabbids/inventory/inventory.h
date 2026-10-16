@@ -16,6 +16,8 @@
 // 2.1.
 namespace rabbids {
 
+struct zd_WeaponStats;
+
 class AppInventory;
 class Weapon_Entity;
 struct zd_InventoryLayout;
@@ -52,6 +54,13 @@ public:
     // 0x1024A320: the first instance's index that's a weapon (0..0x56), −1 none
     i32 firstWeapon() const;
     // m_InventoryItems' entry: its type and its pickup's object (SCR_ObjRefResolve), null when gone
+    // 0x1024A3A0: the instances whose type is within [lo, hi]
+    i32 countInRange(i32 lo, i32 hi) const {
+        i32 n = 0;
+        for (const auto& e : items_)
+            if (lo <= e.type && e.type <= hi) n++;
+        return n;
+    }
     i32 itemType(i32 index) const { return items_[size_t(index)].type; }
     i32 itemCount() const { return i32(items_.size()); }
     zd_OBJ* itemObject(i32 index) const;
@@ -71,6 +80,11 @@ public:
     // has no instance here (ai::EngineInterface::zd_ModelValuesRead), and the template's item instance
     // the original makes and keeps isn't made (docs/deviations.md T71)
     bool templatePickable(i32 type, i32* count, i32* countMax, bool* weapon, i32* capacity) const;
+    // The type's template's pickup's weapon's statistics (0x1024A530, 0x100D9000, 0x10169600,
+    // 0x100D9140: the inventory's information reads that weapon instance's 0x10054750, 0x10054950,
+    // 0x10054E40 and 0x10054630); false without a template, its pickup or a Weapon_Entity. [I] Read
+    // off the weapon model's values, as above
+    bool templateWeaponStats(i32 type, zd_WeaponStats* out) const;
     // The type's template's PickableObject's m_Pickable_HealRatio (+0x444) and m_Pickable_HealProba
     // (+0x448, a curve, null without) (0x1024A530, 0x100D9000); false without one. [I] Read off the
     // model's values, as above

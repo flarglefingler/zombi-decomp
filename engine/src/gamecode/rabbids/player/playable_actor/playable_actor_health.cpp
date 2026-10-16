@@ -13,7 +13,7 @@
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/hud/hud.h"
-#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
@@ -47,12 +47,13 @@ f32 PlayableActor::fallDamageOf(f32 height) const {
 void PlayableActor::fallDamage() {
     // 0x100DB340, after the landing: on the ground (vt+0xCC: the puppet's vt+0x164), the damage of
     // the height fallen since the reference (+0x304), when above 0.0001, as a paf of type 0x400000
-    // from no one, up (DAT_1035C0E8), at the actor's position, to the first-person puppet's rank-0
-    // modifier (0x10010780)
+    // from no one, up (DAT_1035C0E8), at the actor's position, to the rank-0 modifier (0x10010780) of
+    // the actor's puppet's kind 0 (vt+0x94(0): the puppet itself, the third person's while it's
+    // swapped in)
     if (!puppet_ || !puppet()->onGround()) return;
     const f32 d = fallDamageOf(fallReference_ - object->zd_PosGet().z);
     if (!(0.0001f < d)) return;
-    const HumanPuppetFPS* first = puppet()->puppetOfType(0);
+    const Puppet* first = puppet()->puppetOfKind(0);
     zd_MDF* target = first ? g_AIFunctionTable->OBJ_MdfByRankGet(first->object, 0) : nullptr;
     zd_PafSend(target, kFallType, {0.0f, 0.0f, 1.0f}, d, 0.0f, nullptr, object->zd_PosGet(), -1, 0, 0, zd_PafBodyPart{},
                nullptr);
@@ -69,9 +70,9 @@ f32 PlayableActor::hitMoveSpeed(f32 t) const {
 }
 
 void PlayableActor::pafReceive(const zd_Paf& paf) {
-    // 0x100E16D0
+    // 0x100E16D0. Immune (0x10273FC0): the actor's puppet's kind 0 (vt+0x94(0), either person's)
     if (paf.type == 0x101) return;
-    if (const HumanPuppetFPS* first = puppet_ ? puppet()->puppetOfType(0) : nullptr; first && first->zd_PafImmune()) return;
+    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr; first && first->zd_PafImmune()) return;
     if (!(0.0f < health_)) return;
     // The spitter's puddle's paf (0x10002) while the spit's slime is on the view (+0xF74)
     if (paf.type == 0x10002 && g_AIFunctionTable->SCR_ObjRefResolve(spitScreenFx_)) return;
@@ -104,9 +105,32 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
         else if (paf.f2C == 0 && hitScreenTimer_ < hitScreenDuration_)
             hitScreenTimer_ = hitScreenDuration_;
     }
-    // (the camera's shake by the direction, 0x100E31B0: 6 for 0x200000, 10 for 0x1000, 7 from a
-    // sender of type 0xC, else by dot(dir, sight): 2 at most −0.7, 1 at least 0.7, else 3 / 4 by
-    // the side; type 0x200's +0xF80 = 3: not mirrored)
+    {
+        // 0x100E16D0: the hit's camera action, channel 1, no duplicate-channel suppression.
+#pragma clang fp contract(off)
+        i32 shake = 6;
+        if (!(paf.type & 0x200000)) {
+            shake = 10;
+            if (!(paf.type & 0x1000)) {
+                Entity* sender = paf.sender.get();
+                if (sender && sender->type() == 0xC) {
+                    shake = 7;
+                } else {
+                    const core::Vec3 sight = object->zd_SightGet();
+                    const f32 dot = sight.y * paf.dir.y + paf.dir.x * sight.x + sight.z * paf.dir.z;
+                    if (dot <= -0.7f) shake = 2;
+                    else if (0.7f <= dot) shake = 1;
+                    else {
+                        const core::Vec3 x = object->zd_XAxisGet();
+                        const f32 side = paf.dir.y * x.y + paf.dir.x * x.x + paf.dir.z * x.z;
+                        shake = side <= 0.0f ? 4 : 3;
+                    }
+                }
+            }
+        }
+        shakeAdd(shake, 1, -2.0f, false);
+    }
+    // Type 0x200's +0xF80 burn screen timer remains part of the fire piece.
 }
 
 std::unique_ptr<zd_Behaviour> PlayableActor::deathBehaviour() {

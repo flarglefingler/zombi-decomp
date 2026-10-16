@@ -22,6 +22,7 @@
 #include "core/log.h"
 #include "bink/player.h"
 #include "k3d/texture_projector.h"
+#include "k3d/gpu_sprite/sprite_pack_manager.h"
 #include "vfx/particles.h"
 
 namespace render {
@@ -587,6 +588,17 @@ inline void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(
 // visuals (rabbids::Puppet::puppetReset).
 inline u8 gbufferStencilOf(u32 drawMask) { return (drawMask & 0x1000000) ? 0x81 : 0x01; }
 
+// Must match GpuSpriteUniforms in shaders/material/GPUSprite.metal (render/metal/gpu_sprites.mm)
+struct GpuSpriteUniforms {
+    f32 viewProj[16];
+    f32 fades[4], extrusionDir1Anim[4], extrusionDir2[4], accelPosRot[4], subSprScale[4], extCoefOp[4];
+    f32 globalColor[4], cosSeries[4], sinSeries[4], animConst[4], scaleSpeed[4], fadeInOut[4];
+    f32 params[2][4];
+    f32 color[4];
+    f32 extraParam[4];
+    u32 features[4];
+};
+
 }  // namespace detail
 using namespace detail;
 
@@ -736,6 +748,20 @@ struct Renderer::Impl {
     };
     id<MTLBuffer> buildEffects(const Camera& cam, std::vector<vfx::ParticleVertex>& vertices,
                               std::vector<EffectDraw>& draws);
+    // The GPU sprite packs (render/metal/gpu_sprites.mm, shaders/material/GPUSprite.metal): the
+    // world's manager (setSpritePacks), whose drawn packs' expired sprites the draw drops
+    k3d::zd_SpritePackManager* spritePacks = nullptr;
+    id<MTLRenderPipelineState> gpuSpritePass[5];  // by blend: 0 none, 1..4 the blend states 0x25..0x28
+    struct GpuSpriteDraw {
+        u32 first = 0, count = 0;  // sprites in the frame's buffer
+        u8 zList = 3;              // the pack's item's u8_ZList (+0x92 of 0x4D0790's 0x30001 at +0x90)
+        core::Vec3 center;         // its box's
+        u32 blend = 1;
+        id<MTLTexture> diffuse = nil;
+        GpuSpriteUniforms uniforms{};
+    };
+    id<MTLBuffer> buildGpuSprites(const Camera& cam, std::vector<k3d::SpriteRecord>& sprites,
+                                  std::vector<GpuSpriteDraw>& draws, bool viewFog);
     std::unordered_map<const vfx::Emitter*, EmitterGpu> runtimeEmitterGpu;
     EmitterGpu emitterGpuMake(const vfx::Emitter& e, const k3d::SectorList& sectors, u32 drawMask, k3d::Assets& assets);
     const EmitterGpu* emitterGpuFind(const vfx::Emitter* e) const;
@@ -1250,7 +1276,8 @@ struct Renderer::Impl {
                        id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
                        const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices,
                        const std::vector<TrailDraw>& trailDraws, id<MTLBuffer> trailVertices,
-                       const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices, FrameStats& stats);
+                       const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices,
+                       const std::vector<GpuSpriteDraw>& spriteDraws, id<MTLBuffer> spriteVertices, FrameStats& stats);
     bool encodeRefraction(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const Frustum& frustum,
                           const std::vector<DrawItem>& meshItems, const std::vector<ParticleDraw>& particleDraws,
                           id<MTLBuffer> particleVertices, FrameStats& stats);

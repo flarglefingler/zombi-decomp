@@ -26,6 +26,8 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (40, 'i64', 'zd_MDF* kit', "the current action node's finished byte (+0xAB), exe 0x7F7020", None),
+    (41, 'i64', 'zd_MDF* kit', "the current action node's number (+0xA6), -1 for 0xFFFF, exe 0x7F71A0", None),
     (1585, 'void', 'const char16_t* text, const core::Vec3* position, i64 option, i64 viewport',
      'viewport UTF-16 string, exe 0x6758F0 -> 0x517C30 (menu cursor at DLL 0x10009A60)', '0x6758F0'),
     (1599, 'void', 'zd_MAT* material',
@@ -164,10 +166,13 @@ ENTRIES = [
     (748, 'f32', 'zd_MTH_tt_Curve* curve', "the curve's last x", None),
     (749, 'f32', 'zd_MTH_tt_Curve* curve', "the curve's largest y", None),
     (750, 'f32', 'zd_MTH_tt_Curve* curve', "the curve's first x", None),
+    (757, 'f32', 'f32 a, f32 b', 'b when a − b < 0, else a', None),
+    (759, 'f32', 'f32 a, f32 b', 'b when b − a < 0, else a', None),
     (761, 'i64', 'f32 value', '1 when |value| <= 0.0001 (0xC94B14), else 0', None),
     (778, 'i64', 'i64 a, i64 b', 'the larger of the two (signed)', None),
     (826, 'i64', 'const core::Vec3* v', '1 when each component is within 0.0001 (0xC94B14) of 0 (0x498CB0), else 0', None),
     (764, 'f32', 'f32 min, f32 max', "min + (max - min) × the engine's random table's next value (core::randomTable)", None),
+    (777, 'i64', 'i64 value', "the low half's absolute value (CDQ, XOR, SUB), sign-extended", None),
     (782, 'i64', 'i64 min, i64 max',
      "the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)", None),
     (789, 'void', 'const core::Vec3* axis, f32 angle, core::Mat4* out',
@@ -175,6 +180,7 @@ ENTRIES = [
     (812, 'void', 'const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out',
      "from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length "
      "the lerp of theirs", None),
+    (814, 'f32', 'core::Vec3* a, core::Vec3* b', "the distance: a − b's length (single precision, 0x478EA0's (x² + y²) + z², then its square root)", None),
     (823, 'f32', 'core::Vec3* v', "the vector's length (0x478EA0: (x² + y²) + z², then its square root)", None),
     (927, 'i64', 'zd_MDF* network, i32* out, i64 capacity, i64 options, i64 start, i64 end', '', None),
     (918, 'void', 'zd_MDF* network, i64 rank, core::Vec3* out', '', None),
@@ -196,7 +202,11 @@ ENTRIES = [
     (1062, 'void', 'zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight',
      "the object's axes from a banking and a sight (0xB63390: Z the banking, Y the sight, X = Y x Z, Y = Z x X), its position kept "
      "(0x62FA40)", None),
-    (1066, 'void', 'zd_OBJ* object, i64 apply', 'the object applies or not (control bit 8)', None),
+    (1145, 'void', 'zd_OBJ* object, f32 x, f32 y, f32 z',
+     "the object's scale (its script 0x6D2900): with a scale already, or one neither 0 nor 1, the drawn matrix "
+     "diag(x, y, z) times the rotation, which the rotation sets keep (0x62FB10 -> 0x62FD60; within 1e-4 of 1 the "
+     "scale goes)", '0x6D2AC0'),
+    (1066,'void', 'zd_OBJ* object, i64 apply', 'the object applies or not (control bit 8)', None),
     (1068, 'void', 'zd_OBJ* object, i64 on', 'the object keeps an old transform (run-time control bit 0x100, 0x62E600)', None),
     (1069, 'void', 'zd_OBJ* object, i64 render', 'the object renders or not (control bit 0x20, 0x63E620)', None),
     (1070, 'void', 'zd_OBJ* object, i64 set, i64 clear',

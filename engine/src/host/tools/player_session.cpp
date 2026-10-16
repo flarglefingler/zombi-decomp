@@ -247,6 +247,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
         if (!loadKitObject(requireKey(library, "Mng_Enemy.obj"))) LOG_WARN("player: no enemy manager");
         // The interest manager (Mng_Interest.obj), the stimuli the zombies perceive
         if (!loadKitObject(requireKey(library, "Mng_Interest.obj"))) LOG_WARN("player: no interest manager");
+        // The items' drop manager (MNG_ItemsDrop.obj, in _kit_interne, [I] by name), which the zombies
+        // register with at their start (docs/gameplay/loot.md 6.1)
+        if (!loadKitObject(requireKey(library, "MNG_ItemsDrop.obj"))) LOG_WARN("player: no items' drop manager");
         // The score manager (Mng_Score.obj, in _kit_interne, [I] by name): the AI manager's +0x64,
         // the Prepper's remark a second after the player's death
         if (!loadKitObject(requireKey(library, "Mng_Score.obj"))) LOG_WARN("player: no score manager");
@@ -325,6 +328,13 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // and the mashing's (DRC_AppMashing.obj, application 30), which a barricade's removal opens
         // (docs/gpe/doors.md 11.1)
         if (!loadKitObject(requireKey(library, "DRC_AppMashing.obj"))) LOG_WARN("player: no mashing application");
+        // and the backpack's carousel's other applications of group 1 (docs/gameplay/inventory.md 9.4,
+        // The carousel), by the DRC manager's listed objects: the mission recap (DRC_AppMissionRecap.obj,
+        // 21), the identity card (DRC_APPCharacterID.obj, 22), the weapons' levels
+        // (DRC_AppWeaponLevel.obj, 23), the notebook (DRC_APPNotebook.obj, 25), the game manual
+        // (DRC_APPGameManual.obj, 32)
+        for (u32 key : {0x2CD011FCu, 0x330059CEu, 0x330059B5u, 0x330059CBu, 0x6E001BB5u})
+            if (!loadKitObject(key)) LOG_WARN("player: no GamePad application %08X", key);
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!loadKitObject(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");

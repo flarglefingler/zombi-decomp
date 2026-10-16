@@ -112,8 +112,7 @@ public:
     // puppet ignores pafs (0x10273FC0); alive: the hit behaviour (8 in first person, 0x57 for types
     // 0x8020 / 0x1000) made (0x100D8740 / 0x100D86F0) and started directly with the paf's values
     // (0x100E26C0); the hit screen's time (+0xD74, m_HitScreen_Duration). [I] Not mirrored: the
-    // hit indicator (0x100DF6C0), the vomit screen (+0xD78), the camera's shake by the paf's
-    // direction (0x100E31B0: its CAM_PlayableActorCamera effect) and type 0x200's +0xF80
+    // hit indicator (0x100DF6C0), the vomit screen (+0xD78), and type 0x200's +0xF80
     void pafReceive(const zd_Paf& paf) override;
     // vt+0x140 (0x100DF5C0): the generic 0x80000 (80 Weapon_Hit), no sound
     void hitAction(const zd_Paf&, zd_HitReaction& r) override {
@@ -155,6 +154,8 @@ public:
     // whose bindings the controller reads, set when the player is made (PlayerManager).
     HumanPuppet* puppet() const { return static_cast<HumanPuppet*>(puppet_); }
     void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
+    void shakeAdd(i32 action, i32 channel, f32 duration, bool unique);  // 0x100E31B0
+    void shakeUpdate();  // 0x100E34D0
     CAM_PlayableActorCamera* camera() const { return camera_; }  // +0xBC4
     void setManager(PlayerManager* manager) { manager_ = manager; }
     PlayerManager* manager() const { return manager_; }
@@ -234,6 +235,7 @@ public:
     void takeOut(i32 action, i32 how);
     // 0x100E5E00: the weapon in use armed by the actor and held by the puppet
     void reEquip();
+    void throwableFinished(i32 type, i32 count, bool forced);  // 0x100E5060
     // 0x100E5A40: lowered (49 Weapon_TakeIn, 54 from the aim, 52 Weapon_StandToCrouch in a crouch
     // area) at `speed`
     void lowerWeapon(f32 speed);
@@ -600,12 +602,19 @@ private:
     RotationTweakData rotationTweak_;
     PadRumbleDescriptor rumbleClimbObstacle_, rumbleDecorpo_, rumbleDefault_, rumbleStamina_;
     PadRumbleDescriptor rumbleHit_, rumbleGrabEnter_, rumbleGrabNearly_;
+    struct Shake { i32 action, channel; f32 start, duration; };
+    std::vector<Shake> shakes_;  // +0xC0C, newest first (0x100D8CF0)
     bool staminaRumbleQueued_ = false;  // +0xC51, 0x100E7C70
     core::Vec2 padRate_{};      // 0x100EFA70's smoothed horizontal and vertical angular speed
     // 0x100DC8B0 (vt+0x50's, 0x100DB2E0): the listed blood effects fathered to the camera's object,
     // 0.15 m along its sight, and switched on; the arms' blood read until it has been 0 four times,
     // then the arms' and the weapon's channels off
     void headshotBloodUpdate();
+    // 0x100E5300's end (vt+0x50's): the third-person puppet (the puppet's vt+0x94(2)) whose water
+    // curtain item (FX item 2, +0x664) differs from the actor's +0x310 started (0x1007E9E0(2)) or
+    // stopped (0x1007EAB0(2)). [I] Its start, the screen effect +0xF78 (fathered to the camera,
+    // faded by +0xB54..+0xB5C, whose end returns before this part), isn't mirrored: none is made
+    void waterCurtainUpdate();
     // The spitter's slime on the view (playable_actor_spit_screen.cpp; docs/gameplay/
     // zombie_types.md 5.3). 0x100E2DF0 (a paf 0x10001): with m_SpitterScreen loaded, the previous
     // copy destroyed and a new one kept (+0xF74), in the viewports 0x200020 / 0x300070; 0x100E2EE0
@@ -699,6 +708,7 @@ private:
     zd_OBJ* inventoryObject_ = nullptr;  // +0xDAC
     Inventory* inventory_ = nullptr;     // +0xDB0
     bool weaponReEquipped_ = false;  // +0xE0A: the ammunition's display done (0x100E5E00 skips it once)
+    bool throwableReplacing_ = false;  // +0xDFC: don't lower an item already thrown
     bool emptyClip_ = false;         // +0xDEF
     bool aiming_ = false;            // +0xCAD
     f32 invincibility_ = 0;          // +0xE64

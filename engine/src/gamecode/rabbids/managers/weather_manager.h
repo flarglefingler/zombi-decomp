@@ -24,6 +24,12 @@ public:
     static WeatherManager* instance();
 
     void stateSet(i32 target);  // 0x102B91D0 / 0x102B8700 / 0x102B8570
+    // 0x102B8750 from the loading manager's 0x10284D70 once a streamed load commits: the lists
+    // rebuilt and the current state applied again over them
+    void zd_AreaLoaded();
+    // 0x102B8A60: the DRC cone's gate, which each aim application's activation sets (0x101DB490)
+    void drcGateSet(bool on);
+    bool drcGate() const { return drcGate_; }  // +0x11C
     i32 state() const { return target_; }      // +0xDC
     f32 value() const { return value_; }        // +0xD4
     bool covered() const { return !outside_; }  // +0xE0 is outside/exposed (0x102B9220)
@@ -35,23 +41,31 @@ public:
     i32 cameraRainActiveLayers() const;
     u32 cameraRainGroups() const;
     u32 onLensEmitterMask() const { return onLensEmitterMask_; }  // tool: last 0x102BA5F0 selection
+    // tool: the DRC cone (+0x68) rendered, its active layers, its X axis's length (its scale)
+    bool drcRainRendered() const;
+    i32 drcRainActiveLayers() const;
+    f32 drcRainScale() const;
     f32 coneLightAlpha() const;
     f32 coneHeavyAlpha() const;
 
 private:
-    void listsRebuild();  // 0x102B8750
+    void listsRebuild();  // 0x102B8750 (its lists' part)
     void activate();      // 0x102B8BB0
     void deactivate();    // 0x102B8F00
     void particlesSet();  // 0x102BACF0
-    void materialSet(zd_OBJ* object, f32 light, f32 heavy);  // 0x102BA240
+    void particlesSelect(zd_MDF* par);  // 0x102B8E00
+    void visualMaterialSet(zd_MDF* visual, f32 light, f32 heavy);  // 0x102BA240 per instance
+    void materialSet(zd_OBJ* object, f32 light, f32 heavy);  // ... on each visual
     void materialsUpdate();  // 0x102BA420
     void splashesUpdate();   // 0x102BAF10
     void soundParamsUpdate();  // 0x102BB140
     void shelterUpdate();     // 0x102B8330
     void insideMaterialsUpdate(f32 dt);  // 0x102B9F80
-    void cameraUpdate(f32 dt);  // 0x102B96F0 / 0x102B9BE0
+    void coneUpdate(f32 dt);    // 0x102B9BE0
+    void cameraPlace();         // 0x102B96F0
     void onLensUpdate();        // 0x102BA5F0
-    void playerChannelsUpdate();         // 0x102BAB30
+    void broadcast();           // 0x102BAB30
+    void playersExposure(bool exposed, i32 channel);  // 0x102B9220's per-player part
 
     f32 lightTime_ = 0, heavyTime_ = 0;  // +0x30/+0x34
     std::array<zd_MTH_tt_Curve*, 2> objectAlpha_{};  // +0x38/+0x40
@@ -69,9 +83,13 @@ private:
     bool changed_ = false;           // +0xE1
     bool active_ = false;            // +0xE2
     bool forceUpdate_ = true;        // +0xE3: first update after reset
+    bool lensLatch_ = false, lensLatched_ = false;  // +0xE4, +0xE6 (0x102BA5F0; no reader traced)
+    bool zeroed_ = false;            // +0xE5: the dry fade's end has deactivated the visuals
     f32 lightAlpha_ = 0, heavyAlpha_ = 0;  // +0xEC/+0xF0
-    f32 insideValue_ = 0;  // +0x114
-    f32 coneValue_ = 0;    // +0x104
+    f32 insideValue_ = 0, insideGoal_ = 0;  // +0x114, +0x118
+    f32 coneValue_ = 0, coneGoal_ = 0;      // +0x104, +0x108
+    f32 coneLight_ = 0, coneHeavy_ = 0;     // +0xFC, +0x100: the cone curves' last alphas
+    bool drcGate_ = false;                  // +0x11C
     zd_OBJRef* cameraRain_ = nullptr;  // +0x60
     zd_OBJRef* cameraRainDrc_ = nullptr;  // +0x68
     zd_OBJRef* onLens_ = nullptr;  // +0x78

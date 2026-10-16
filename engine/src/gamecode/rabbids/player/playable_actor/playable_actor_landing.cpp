@@ -3,7 +3,7 @@
 // docs/player.md, Other movement sounds.
 
 #include "rabbids/managers/gmat_manager.h"
-#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 
@@ -15,9 +15,10 @@ constexpr i32 kMaterialSwitch = 4;                // the Material switch variabl
 }  // namespace
 
 void PlayableActor::landing(f32 dt) {
-    // 0x100DB340. On the ground is the actor's puppet's (+0xBC vt+0x94(0) -> vt+0x164, 0x10274000:
-    // its ground timer is positive): the first-person puppet's, or the third-person one's while the
-    // swap gives it the actor (the scanner, the backpack: player.md, The swap). A change: leaving the ground starts the air time; touching it casts the
+    // 0x100DB340. On the ground is the actor's puppet's (vt+0x94(0) -> vt+0x164, 0x10274000 for both
+    // persons: its ground timer is positive): the third person's while it's swapped in (the kneel, a
+    // loot, the scope), which stands on the ground, so coming back to the first person is no
+    // landing. A change: leaving the ground starts the air time; touching it casts the
     // GMatManager's ray down from the actor's object (0.5 m up to 1 m down, the puppet ignored) and,
     // after more than 0.25 s in the air, with the landing reactions on (+0xC70): a rumble
     // (0x100E31B0(0xC, 2, −2, 0) [I]: not mirrored), sound global 10 (0xA0) the fall's height

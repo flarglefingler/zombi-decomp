@@ -6,6 +6,7 @@
 #include "rabbids/curves.h"
 #include "rabbids/entity/entity.h"
 #include "rabbids/managers/gmat_manager.h"
+#include "rabbids/managers/weather_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
@@ -154,9 +155,17 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
     if (item != -1) {
         lastMaterial_ = m;
         playSound(item, stepSounds_, kMaterialSwitch, m, 0);  // 0x10274DE0 into +0x1A0
-        // [I] The rain's wet add (item 14, PC_Fs_Male_Walk_WetAdd, into +0x18C with the rank) plays
-        // while the game managers' (DAT_1038D7B4) +0x84 object's +0xDC counter is positive: there's
-        // no such manager here, so it doesn't
+        // The rain's wet add: for the player (the actor's m_type 0x15) while it rains (the AI
+        // manager's +0x84, the weather, its +0xDC above 0: under cover too), item 14
+        // (PC_Fs_Male_Walk_WetAdd) of the kit of that rank into +0x18C (0x10039F00), then the
+        // follow (+0x1CC) on that list (0x10039CE0)
+        const Entity* actor = entity();
+        const WeatherManager* weather = WeatherManager::instance();
+        if (actor && actor->type() == 0x15 && weather && weather->state() > 0) {
+            sounds_.play(wetSounds_, 0xE, object, kitRank, false, i64(0xFFFFFFFFu), -1, -1, 0);
+            if (followMode_ != 0)
+                for (i32 instance : wetSounds_.instances) g_slib_ai->zd_InstanceOwnerSet(instance, object, 1, 1, followMode_);
+        }
     }
     // The footstep's visual effect: the normal template (+0x48) on a surface below 0x12 or above
     // 0x13 but 0x16, else the water's (+0x50) (the player's are null: nothing); when it resolves
@@ -180,7 +189,6 @@ void Puppet::surfaceSoundPlay(i32 item, core::Vec3& pos, i32 kitRank) {
         at.m[14] = pos.z;
         effectSpawn(fx, 0, &at, true);
     }
-    (void)kitRank;
 }
 
 void Puppet::footstepEffectLoad(const reflx::View& puppet) {

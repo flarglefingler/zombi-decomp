@@ -1,6 +1,6 @@
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"
-#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
@@ -53,13 +53,13 @@ void PlayableActor::grabLevelUpdate() {
 }
 
 bool PlayableActor::attackable(zd_OBJ* zombie) const {
-    // 0x100DCF70
+    // 0x100DCF70 (the immunity, 0x10273FC0, the actor's puppet's kind 0: vt+0x94(0), either person's)
     bool ok = !held_;
     zd_OBJ* g = grabber();
     zd_OBJ* p = puncher();
     if ((g || p) && zombie) ok = ok && (g == zombie || p == zombie);
     ok = ok && grabInvincibility_ <= sinceGrab_;
-    if (const HumanPuppetFPS* first = puppet_ ? puppet()->puppetOfType(0) : nullptr) ok = ok && !first->zd_PafImmune();
+    if (const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr) ok = ok && !first->zd_PafImmune();
     return ok;
 }
 

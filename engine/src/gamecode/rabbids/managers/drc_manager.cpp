@@ -59,6 +59,18 @@ void DRCManager::zd_Reset() {
     close_ = open_ = false;
     groupOneOff_ = false;
     jamMask_ = 0;  // (+0x670)
+    zones_.fill(~0u);  // (+0x5C8..+0x5D8, +0x610: −1, the controller's zones not freed)
+    // The carousel's (0x102AFD30)
+    fadeOn_ = false;
+    switchSkip_ = sliding_ = false;
+    iconsSend_ = true;
+    slideDone_ = false;
+    fade_ = 0;
+    swipe_ = 0;
+    callShown_ = false;
+    callAlpha_ = 1.0f;
+    carouselFrame_ = -1;
+    touchClose_ = touchOpen_ = swipeLeft_ = swipeRight_ = false;
     for (zd_Entry& e : entries_) {
         e.app = nullptr;
         e.present = false;
@@ -218,6 +230,21 @@ void DRCManager::entryFill(i32 type) {
     zd_MDF* m = o ? g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0) : nullptr;
     e.app = m ? dynamic_cast<DRCApplication*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
     if (e.app) e.app->managerSet(this, listed->type);
+    // A group-1 application's carousel icon (+0x0C) by its type: the inventory "1", 0x15 "3", 0x17
+    // "4", the quest items (0x14) "9", the macro map (0x18) "6", 0x19 "7", 0x16 "8", 0x20 "10", any
+    // other "2"
+    if (e.group != 1) return;
+    switch (e.type) {
+        case 0xC: e.icon = "1"; break;
+        case 0x15: e.icon = "3"; break;
+        case 0x17: e.icon = "4"; break;
+        case 0x14: e.icon = "9"; break;
+        case 0x18: e.icon = "6"; break;
+        case 0x19: e.icon = "7"; break;
+        case 0x16: e.icon = "8"; break;
+        case 0x20: e.icon = "10"; break;
+        default: e.icon = "2"; break;
+    }
 }
 
 void DRCManager::update(f32 dt) {
@@ -227,9 +254,10 @@ void DRCManager::update(f32 dt) {
         backpackUpdate();
         prepperPadUpdate();
         requests();
+        callButtonsUpdate();  // 0x102AE350
         switchUpdate(dt);
-        closeInput();
-        jammingUpdate();    // 0x102AE7A0
+        carouselUpdate();     // 0x102AD320
+        jammingUpdate();      // 0x102AE7A0
         tutorialsUpdate();  // 0x102AE110
         tabInput();
     }
@@ -256,6 +284,28 @@ bool DRCManager::readyTest() {
     if (!hud || !hud->drcPart()) return false;
     controller_ = player_->controller;
     if (!controller_) return false;
+    // The touch zones, each made while it's none (0x10196AF0 on the controller)
+    static constexpr f32 kRects[kZoneCount][4] = {
+        {0.4f, 0.0f, 0.6f, 0.2f},        // +0x5C8
+        {0.3f, 0.18f, 0.7f, 0.27f},      // +0x5CC
+        {0.4f, 0.85f, 0.6f, 1.0f},       // +0x610
+        {0.738f, 0.217f, 0.765f, 0.261f},  // +0x5D0
+        {0.635f, 0.307f, 0.661f, 0.351f},  // +0x5D4
+        {0.769f, 0.239f, 0.795f, 0.285f},  // +0x5D8
+    };
+    for (u32 z = 0; z < kZoneCount; z++)
+        if (zones_[z] == ~0u) zones_[z] = controller_->zoneAdd(kRects[z][0], kRects[z][1], kRects[z][2], kRects[z][3]);
+    // The call buttons', the carousel's and the fade's elements on FIRe's player 2 (vt+0x58), dps_call
+    // shown (vt+0x74)
+    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
+        callEl_ = fire->zd_MovieElementCreate(2, "dps_call");
+        fire->movieElementSetVisible(2, callEl_, true);
+        callTxtEl_ = fire->zd_MovieElementCreate(2, "dps_call_txt");
+        callBackEl_ = fire->zd_MovieElementCreate(2, "dps_call_back");
+        callBackTxtEl_ = fire->zd_MovieElementCreate(2, "dps_call_back_txt");
+        carouselEl_ = fire->zd_MovieElementCreate(2, "dps_carousel");
+        fadeEl_ = fire->zd_MovieElementCreate(2, "dps_fade_screen");
+    }
     current_ = -1;
     asked_ = 12;
     pm->zd_MouseHeldSet(true);  // the keyboard input's +0x428 (DAT_1035C184, 0x100044E0(1))
@@ -405,8 +455,9 @@ void DRCManager::requests() {
         close_ = open_ = false;
         elementsShow(applicationAt(current_));  // 0x102AF880
     }
-    // (Neither: the carousel's +0x62C / +0x62D and the touch zones' requests +0x628 / +0x629, and
-    // the rest of the touch: [I] the GamePad's)
+    // (Neither: the swipe's switch +0x62C / +0x62D, the touch zones' pulls +0x628 / +0x629 and their
+    // gestures' history: [I] not mirrored, docs/deviations.md T77)
+    carouselInput();
 }
 
 void DRCManager::switchUpdate(f32 dt) {
@@ -438,8 +489,11 @@ void DRCManager::switchUpdate(f32 dt) {
         e.app->managerUpdate(dt);  // 0x101CF790
         e.app->zd_Update(dt);      // vt+0x1C
     }
-    if (next != -1) current_ = next;  // (then 0x102AD320, the carousel's: [I])
-    // (The close by the GamePad's touch, +0x62A and 0x101FA320(0): [I] the GamePad's)
+    if (next != -1) {
+        current_ = next;
+        carouselUpdate();  // 0x102AD320
+    }
+    closeButtonInput();
 }
 
 void DRCManager::groupOneStart(i32 type) {
@@ -454,17 +508,6 @@ void DRCManager::groupOneStart(i32 type) {
         return;
     }
     if (actor->canDo(0x43, true)) actor->startDirect(backpack_, zd_BehaviourBackpackMake());  // 0x102A9C40
-}
-
-void DRCManager::closeInput() {
-    // 0x102AD320's close
-    if (!currentGroupOne() || !player_ || !controller_) return;
-    bool still = false;
-    if (const PlayableActor* actor = player_->actor; actor && actor->object)
-        still = actor->fallReference() - actor->object->zd_PosGet().z < 0.05f;
-    const bool escape = g_AIFunctionTable->IO_KeyboardKeyJustPressed(0x1B) != 0;
-    if (controller_->menuPressed(0x119) || controller_->menuPressed(0x11A) || escape || !still)
-        close(entries_[size_t(current_)].type);  // (the macro map's 0x10214850 / 0x10217C20: [I])
 }
 
 void DRCManager::tabInput() {

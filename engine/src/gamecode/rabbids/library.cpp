@@ -26,6 +26,7 @@
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/interest_manager.h"
+#include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/enum_list_enum_manager.h"
 #include "rabbids/managers/enum_mta_manager.h"
@@ -51,12 +52,17 @@
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
+#include "rabbids/drc/app_character_id.h"
+#include "rabbids/drc/app_game_manual.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/app_macro_map.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/drc/app_mashing.h"
+#include "rabbids/drc/app_notebook.h"
 #include "rabbids/drc/app_slider.h"
+#include "rabbids/drc/app_weapon_level.h"
+#include "rabbids/drc/mission_recap.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -95,6 +101,7 @@
 #include "rabbids/projectiles/effect_explosion.h"
 #include "rabbids/projectiles/projectile_sent_from_hand.h"
 #include "rabbids/weapons/weapon_entity.h"
+#include "rabbids/weapons/weapon_entity_disposable.h"
 #include "rabbids/weapons/weapon_entity_hand_to_hand.h"
 #include "rabbids/weapons/weapon_puppet.h"
 
@@ -218,6 +225,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnemyManager>();              // 0x10293ED0
     EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
+    registerClass<ItemsDropManager>();          // 0x102CB8F0
     registerClass<ScoreManager>();              // 0x102A84C0
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();       // 0x10237C10's update
@@ -227,6 +235,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<BunnyActor>();                // 0x1009BF30
     registerClass<BunnyPuppet>();               // 0x1008E5E0
     registerClass<Weapon_Entity>();             // 0x1005AD70
+    registerClass<Weapon_Entity_Disposable>();  // 0x1006B6E0
     registerClass<Weapon_Entity_HandToHand>();  // 0x10068670
     registerClass<Weapon_Puppet>();             // 0x1005F9B0
     registerClass<Projectile_Bullet>();         // 0x1004C250
@@ -258,6 +267,11 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     MiniMap::methodsRegister();
     registerClass<AppSlider>();                 // 0x10206200
     registerClass<APPMashing>();                // 0x102303B0
+    registerClass<MissionRecap>();              // 0x1020FB80 (the base's parts, T160)
+    registerClass<APPWeaponLevel>();            // 0x10210450
+    registerClass<APPNotebook>();               // 0x1021CE10
+    registerClass<APPCharacterID>();            // 0x1021D770
+    registerClass<APPGameManual>();             // 0x10235EA0
     registerClass<Universe>();                  // 0x1018F890
     registerClass<LevelManager>();              // 0x10286D50
     registerClass<MapOverwriter>();             // 0x10244230

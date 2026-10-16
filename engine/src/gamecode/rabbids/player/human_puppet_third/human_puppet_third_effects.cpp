@@ -33,10 +33,51 @@ void HumanPuppetThird::effectSpawnSignal(i32 id) {
 }
 
 void HumanPuppetThird::effectsReset() {
-    // 0x1007EB30 (and 0x1007EAB0 for one): each of m_FXItemsList's three entries that runs (+0x24)
-    // stopped: its channel off (0x102742D0(channel, 0, 0x7F)), each of its effects let go
-    // (0x10272820), the list emptied. [I] What starts them is the playable actor's (0x100E5300's,
-    // 0x100E1260's), which isn't mirrored: none runs, so this does nothing (T82)
+    // 0x1007EB30: each of m_FXItemsList's three entries that runs (+0x24) stopped as 0x1007EAB0
+    // stops one
+    for (i32 i = 0; i < i32(fxItems_.size()); i++) fxItemStop(i);
+}
+
+void HumanPuppetThird::fxItemStop(i32 i) {
+    // 0x1007EAB0: its channel off (0x102742D0(channel, 0, 0x7F)), each kept effect let go
+    // (0x10272820), the list emptied, +0x24 cleared
+    if (i < 0 || i >= i32(fxItems_.size()) || !fxItems_[size_t(i)].running) return;
+    FXItem& item = fxItems_[size_t(i)];
+    if (item.channel != 0) channelSet(item.channel, false, 0x7F);
+    for (zd_OBJRef*& ref : item.spawned) effectDestroy(ref);
+    item.spawned.clear();
+    item.running = false;
+}
+
+void HumanPuppetThird::fxItemStart(i32 i) {
+    // 0x1007E9E0: vt+0x1C4 first (every running item stopped), then the channel on and each
+    // spawner's effect: the template (its +0, the object's reference) on the bone (+8), no
+    // matrix, destroyable with autokill (+0xC; 0x102728D0), kept (+0x18) without it
+    effectsReset();
+    if (i < 0 || i >= i32(fxItems_.size())) return;
+    FXItem& item = fxItems_[size_t(i)];
+    if (item.channel != 0) channelSet(item.channel, true, 0x7F);
+    for (const FXSpawner& s : item.spawners) {
+        zd_OBJRef* ref = effectSpawn(s.obj, s.bone, nullptr, s.autokill);
+        if (!s.autokill) item.spawned.push_back(ref);
+    }
+    item.running = true;
+}
+
+void HumanPuppetThird::fxRainPhase(bool light, bool heavy) {
+    // 0x1007E8C0: each of item 1's kept effects (+0x630, count +0x634): its first particle system's
+    // (class 10) emitters, ID 1 (PAR_SubFX_Geti 0x3F) on with `light`, the others with `heavy`
+    const auto& ai = *g_AIFunctionTable;
+    for (zd_OBJRef* ref : fxItems_[1].spawned) {
+        zd_OBJ* o = ref ? ai.SCR_ObjRefResolve(ref) : nullptr;
+        zd_MDF* par = o ? ai.OBJ_MDFGet(o, 10, 0) : nullptr;
+        if (!par) continue;
+        const i64 n = ai.MDF_Geti(par, 0x32, 0);
+        for (i64 e = 0; e < n; e++) {
+            const i64 sub = ai.MDF_Geti(par, 0x33, e);
+            ai.PAR_SubFX_Seti(sub, 0x3A, 0, (ai.PAR_SubFX_Geti(sub, 0x3F, 0) == 1 ? light : heavy) ? 1 : 0);
+        }
+    }
 }
 
 }  // namespace rabbids

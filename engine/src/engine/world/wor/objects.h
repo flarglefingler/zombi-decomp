@@ -10,6 +10,7 @@
 #include "big/archive.h"
 #include "k3d/material_anim/material_anim_commands.h"
 #include "k3d/effect_modifier.h"
+#include "k3d/gpu_sprite/sprite_pack_manager.h"
 #include "eve/event_modifier.h"
 #include "k3d/scene.h"
 #include "k3d/trail.h"
@@ -279,6 +280,10 @@ public:
     void renderUpdate(f32 dt, core::Vec3 viewBackward);
     // The render list the MATANIM natives post to (k3d/material_anim/material_anim_commands.h)
     k3d::zd_MatAnimCommands& matAnimCommands() { return matAnimCommands_; }
+    // The GPU sprite packs (the device's DAT_00D941D0, k3d/gpu_sprite/sprite_pack_manager.h), which
+    // the shape sprite generators fill in renderUpdate and which advance by its dt after them
+    k3d::zd_SpritePackManager& spritePacks() { return spritePacks_; }
+    const k3d::zd_SpritePackManager& spritePacks() const { return spritePacks_; }
 
     // The run-time modifiers' resources, loaded once by key (the resource manager's): the assets
     // (curves, material lists) and the particles' emitter definitions.
@@ -339,6 +344,7 @@ private:
     ai::Curves curves_;
     // (before the objects: their render instances take their messages out of it when they go)
     k3d::zd_MatAnimCommands matAnimCommands_;
+    k3d::zd_SpritePackManager spritePacks_;
     cob::World* collision_ = nullptr;
     const k3d::SectorSystem* sectors_ = nullptr;
     std::array<i32, 256> activeSectors_{};

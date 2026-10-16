@@ -65,6 +65,8 @@ void OBJ_BVMinGet(zd_OBJ* object, core::Vec3* out);
 // volume's (its components' vt+0x4C, as OBJ_BVCenterGet's), the run-time objects' none: ±0.2
 i64 OBJ_BVView3Dto2DRect(zd_OBJ* object, i64 viewport, core::Vec3* min, core::Vec3* max);
 void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3* sight);
+// 1145 (0x6D2900 -> 0x6D2AC0): the object's scale, which its rotation keeps (GameObject::zd_ScaleSet)
+void OBJ_ScaleSet(zd_OBJ* object, f32 x, f32 y, f32 z);
 zd_OBJ* OBJ_OwnerGet(zd_OBJ* object);  // 2376, 0x6D0480: +0x58's first word
 zd_MDF* OBJ_MDFGet(zd_OBJ* object, i64 type, i64 index);          // 0x754850 -> 0x633A10
 zd_MDF* OBJ_MDFGetByID(zd_OBJ* object, i64 type, i64 id);         // 0x754830 -> 0x633930

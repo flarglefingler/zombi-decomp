@@ -681,6 +681,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     std::vector<vfx::ParticleVertex> effectVerts;
     std::vector<EffectDraw> effectDraws;
     id<MTLBuffer> effectVertices = buildEffects(cam, effectVerts, effectDraws);
+    std::vector<k3d::SpriteRecord> spriteRecords;
+    std::vector<GpuSpriteDraw> spriteDraws;
+    id<MTLBuffer> spriteVertices = buildGpuSprites(cam, spriteRecords, spriteDraws, fu.worldFogRange[1] > 0);
     // Mesh particles, drawn like scene objects
     std::vector<DrawItem> meshOpaque, meshMask, meshBlend, meshSfxOpaque, meshRefraction;
     buildMeshParticles(meshOpaque, meshMask, meshBlend, meshSfxOpaque, &meshRefraction);
@@ -1052,7 +1055,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
             logItemDraw(d, d.material->projector ? "forward Projector" : d.material->sfx ? "forward SplashRabbids" : "forward BasicRabbids",
                         frustum);
     encodeForward(cb, fu, cam, frustum, frameLights, meshBlend, particleForward, particleVertices,
-                  trailDraws, trailVertices, effectDraws, effectVertices, stats);
+                  trailDraws, trailVertices, effectDraws, effectVertices, spriteDraws, spriteVertices, stats);
     if (refraction) *refraction = {std::move(meshRefraction), std::move(particleRefraction), particleVertices};
     return fu;
 }

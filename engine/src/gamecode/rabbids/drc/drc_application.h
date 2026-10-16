@@ -39,10 +39,26 @@ public:
     // phase's vt+0x8C, +0x90 or +0x94 (+0xD0's 8, 0x10, 0x20) and the time on (+0x8C) counted
     void zd_Update(f32 dt) override;
 
-    // vt+0x64 (0x101CF600): while on, the touch zones' input (+0x70..+0x88: 1, 1, and 11 / 12
-    // with the manager's 0x102ABD30) and the icons (0x101CF510: displayIconsEvent on FIRe's player
-    // 2). [I] The GamePad's touch isn't mirrored: nothing
-    virtual void touchInput() {}
+    // vt+0x64 (0x101CF600, drc_application_icons.cpp), the key guide, from the applications'
+    // updates that ask for it (the inventory's, the quest items', the mashing's; the macro map's,
+    // 0x10217C30, isn't mirrored: T89):
+    // while on, the icons (+0x70..+0x88) cleared and slots 3 and 4 action 1, with a current
+    // application of group 1 (0x102ABD30) slots 5 and 6 actions 11 and 12 (the carousel's two
+    // keys), then shown (0x101CF510)
+    virtual void iconsUpdate();
+    // 0x101CE310: the seven icons' actions 0, slot 4's 1
+    void iconsClear();
+    // 0x101CF4D0: icon `slot`'s action (+0x70 + 4 × slot)
+    void iconSet(i32 slot, i32 action) { icons_[size_t(slot)] = action; }
+    // 0x101CF510: displayIconsEvent on FIRe's player 2: "1" and each icon's glyph code
+    // (0x101CEB70, by its action and whether the controller's buttons are the keyboard's, its
+    // +0x2C5C 0) and label (0x101CEDD0: the menu bank's file 5), or "0" and seven empty pairs
+    // ("10" and "")
+    void iconsShow(bool show) const;
+    // 0x101CEB70 / 0x101CEDD0: an action's glyph code and label (the CCTV's help icons, 0x10224480,
+    // read them too)
+    static const char* iconGlyph(i32 action, bool keyboard);
+    static std::string iconLabel(i32 action);
     // vt+0x68 (0x101CED20): its name, m_nameID's entry of the players list's menu bank (file 7),
     // "Unamed Application" without one
     virtual std::string name() const;
@@ -155,6 +171,7 @@ protected:
     bool sounds_ = false;            // +0x68: the manager's sound helper, set by the readiness
     bool* resultPointer_ = nullptr;  // +0xB8
     bool* closedPointer_ = nullptr;  // +0xBC
+    i32 icons_[7] = {};              // +0x70..+0x88: the key guide's actions (iconSet)
 };
 
 }  // namespace rabbids

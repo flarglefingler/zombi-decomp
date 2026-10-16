@@ -8,12 +8,15 @@
 #include "rabbids/entity/actor.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/gmat_manager.h"
+#include "rabbids/managers/ai_manager.h"
+#include "rabbids/sound/sound_manager.h"
 #include "rabbids/paf.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/tuning.h"
 #include "rabbids/vfx/sfx_particule_auto_destroy.h"
+#include "rabbids/vfx/gfx_light_anim.h"
 
 namespace rabbids {
 
@@ -48,7 +51,6 @@ f32 curveWithin(zd_MTH_tt_Curve* c, f32 x) {
 Effect_Explosion::Effect_Explosion(const reflx::View& values)
     : Effect_Zone(values.base("rabbids::Effect_Zone"), kClassName) {
     // 0x1003E600 (the paf's type +0x68 = 0x1000), the fields 0x10042610 registers.
-    // (m_ShakeCams isn't read: the camera shake it asks for moves no view, pafPass)
     pafType_ = 0x1000;
     Tuning t(values, kClassName);
     vfxFalling_ = t.key("m_VFX_Falling");
@@ -71,6 +73,10 @@ Effect_Explosion::Effect_Explosion(const reflx::View& values)
         r.current = s.f("m_EffectZone_CurrentTimer");
         return r;
     };
+    for (size_t i = 0, n = values.arraySize("m_ShakeCams"); i < n; ++i) {
+        Tuning entry(values.element("m_ShakeCams", i), "Effect_Explosion.m_ShakeCams");
+        shakeCams_.push_back({entry.f("m_radius"), entry.i("m_shake")});
+    }
     persistant_ = timer("m_ExploDuration_PersistantDuration");
     eachPaf_ = timer("m_ExploDuration_TimerEachPaf");
     for (size_t i = 0, n = values.arraySize("m_ListSfxZonePersistante"); i < n; i++) {
@@ -245,7 +251,7 @@ void Effect_Explosion::state8Enter() {
     if (sfxCopy_) {
         const core::Vec3 d = projectorDir(sfxCopy_);
         if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(sfxCopy_)) fx->directionSet(d);
-        // (a rabbids::GFX_LightAnim's +0x104 = d, 0x1003E4C0: [I] not mirrored, the class isn't)
+        if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(sfxCopy_)) light->directionSet(d);  // 0x1003E4C0
     }
     if (zone_) zoneCurrent_ = ai.ZDE_SizeGet(zone_);  // +0x240
     deployTime_ = 0.0f;                              // +0x250
@@ -285,7 +291,10 @@ void Effect_Explosion::state8Enter() {
             ai.OBJ_ControlRenderSet(copy, 1);
             const core::Vec3 dir = projectorDir(copy);
             if (SFX_ParticuleAutoDestroy* fx = instanceOf<SFX_ParticuleAutoDestroy>(copy)) fx->directionSet(dir);
-            // (a rabbids::GFX_LightAnim's +0x104 and +0x1AC: [I] not mirrored, the class isn't)
+            if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(copy)) {
+                light->directionSet(dir);
+                light->durationSet(persistant_.duration);  // 0x1003F3A0
+            }
             copies_.push_back(copy);
         }
     }
@@ -301,7 +310,8 @@ void Effect_Explosion::state8Enter() {
     if (!onWater_ || fromGPE_) {
         sounds_.play(oneShots_, dist2 <= 81.0f ? 3 : 4, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     } else {
-        // (0x102A4EB0: the sound manager's explosion on water: [I] not mirrored)
+        if (AIManager* manager = AIManager::instance())
+            if (SoundManager* sound = manager->sound()) sound->explosionWater(object);
     }
     // The player within R and its health above the player's curve there: item 6 on the player
     if (dist2 < radius_ * radius_ && player) {
@@ -310,8 +320,46 @@ void Effect_Explosion::state8Enter() {
         if (0.0f < player->health() - dmg)
             sounds_.play(oneShots_, 6, player->object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);
     }
-    // (m_GenerateAoEPhysic from a GPE or weapon types 0x51 / 0x12F, not the spitter's: the
-    // impulses, 0x100407A0: [I] not mirrored; never the zombies' (the explosive's weapon type is −1))
+    // 0x1003F3A0: the exploding zombie's weapon type is -1, so it does not enter this path.
+    if (generateAoEPhysic_ && (fromGPE_ || weaponType_ == 0x51 || weaponType_ == 0x12F) && !fromSpitter_)
+        physicsImpulse();
+}
+
+void Effect_Explosion::physicsImpulse() {
+    // 0x100407A0. One impulse per returned shape (no body deduplication or LOS ray).
+#pragma clang fp contract(off)
+    physics::Interface& phys = *g_physics_Interface;
+    auto* params = phys.zd_QueryParamsNew();
+    auto* sphere = phys.zd_SphereNew();
+    const core::Vec3 centre = object->zd_PosGet();
+    sphere->zd_Set(&centre, radiusImpulse_);
+    params->zd_QueryMaskSet(0x110800, 0);
+    sphere->zd_Commit();
+    params->zd_Commit();
+    auto* result = phys.zd_OverlapSphereWorld(0, phys.zd_WorldGet(0), sphere, 16, params);
+    phys.zd_QueriesRun(0);
+    for (i32 i = 0; result && i < result->zd_CountGet(); ++i) {
+        const auto* hit = result->zd_HitGet(i);
+        if (hit->zd_BodyStaticGet()) continue;
+        auto* body = hit->zd_BodyGet();
+        core::Vec3 p;
+        body->zd_WorldCenterOfMassGet(&p);
+        const core::Vec3 d = p - centre;
+        const f32 distance = std::sqrt(d.y * d.y + d.x * d.x + d.z * d.z);
+        const f32 inverse = 1.0f / distance;  // The DLL has no zero-distance guard.
+        const f32 ratio = distance / radiusImpulse_;
+        f32 clamped = ratio;
+        if (ratio < 0.0f) clamped = 0.0f;
+        if (1.0f - ratio < 0.0f) clamped = 1.0f;
+        const f32 y = inverse * d.y * forceImpulsionMaximum_;
+        const f32 scale = 1.0f - clamped * 0.3f;
+        const core::Vec3 impulse{scale * inverse * d.x * forceImpulsionMaximum_, scale * y,
+                                 scale * inverse * d.z * forceImpulsionMaximum_};
+        body->zd_ImpulseApply(&impulse, true, true);
+    }
+    if (result) phys.zd_ResultRelease(result);
+    phys.zd_QueryParamsRelease(params);
+    phys.zd_SphereRelease(sphere);
 }
 
 void Effect_Explosion::state8Update(f32 dt) {
@@ -330,8 +378,14 @@ void Effect_Explosion::state8Update(f32 dt) {
             if (zone_) g_AIFunctionTable->ZDE_SizeSet(zone_, &size);
         }
         if (persistant_.current < persistant_.duration) {
-            // (weapon type 0x55's material animation at half the duration: [I] not mirrored, no
-            // such weapon)
+            if (!matAnim_ && weaponType_ == 0x55 && persistant_.duration * 0.5f <= persistant_.current) {
+                // 0x1003EE70: enable layer 1 on material 0 once halfway through the flare's life.
+                matAnim_ = true;
+                const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+                if (zd_MDF* visual = ai.OBJ_MDFGet(object, 3, 0))
+                    if (i64 instance = ai.MATANIM_CreateInstanceAnim(visual, 0))
+                        ai.MATANIM_SetInt(instance, 1, 0x10000001, 1);
+            }
             pafPass();
             return;
         }
@@ -354,7 +408,7 @@ void Effect_Explosion::state9Enter() {
             const i64 n = ai.MDF_Geti(par, 0x32, 0);
             for (i64 i = 0; i < n; i++) ai.MDF_Seti(par, 0x3D, ai.MDF_Geti(par, 0x33, i), 0);
         }
-        // (a rabbids::GFX_LightAnim's 0x1013C600: [I] not mirrored, the class isn't)
+        if (GFX_LightAnim* light = instanceOf<GFX_LightAnim>(copy)) light->stop();  // 0x1013C600
     }
     copies_.clear();
 }
@@ -491,11 +545,21 @@ void Effect_Explosion::pafPass() {
             cooling_.push_back({o, 0.0f});
         }
     }
-    // (The first pass with m_ShakeCams: each valid player (0x102DB610) within the smallest of its
-    // radii (3D) shakes with that entry's m_shake, PA 0x100E31B0(m_shake, 0x16, −2, 1): the
-    // explosive zombie's 10, Hit_ExplosionHeavy, within 20 m. Not mirrored: a shake plays on the
-    // camera object's own skeleton and moves no first-person view (docs/player.md, Camera, Shakes),
-    // so the list isn't read)
+    // 0x10041610 / 0x102DB610: valid players, smallest radius containing the actor (3D).
+    if (shakePending_ && !shakeCams_.empty()) {
+        PlayerManager* pm = PlayerManager::instance();
+        for (i32 i = 0; pm && i < 4; ++i) {
+            zd_Player* slot = pm->slot(i);
+            if (!slot || slot->state != 0 || !slot->actor) continue;
+            PlayableActor* actor = slot->actor;
+            const core::Vec3 d = actor->object->zd_PosGet() - object->zd_PosGet();
+            const f32 dist2 = d.y * d.y + d.x * d.x + d.z * d.z;
+            const ShakeCam* pick = nullptr;
+            for (const ShakeCam& entry : shakeCams_)
+                if (dist2 <= entry.radius * entry.radius && (!pick || entry.radius < pick->radius)) pick = &entry;
+            if (pick) actor->shakeAdd(pick->action, 0x16, -2.0f, true);
+        }
+    }
     shakePending_ = false;
 }
 

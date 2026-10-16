@@ -56,10 +56,20 @@ public:
     // vt+0x1C (0x101FFB30), which the DRC manager's switch runs: ready once vt+0x80 says so (+0x910);
     // the inventory (+0x90C) from the actor when none; the letter's timer (+0x9FC) counted down to
     // 0; the screen's layout (0x101FCC40), drag and drop (0x101FD700), keys (0x101FA990), the loot
-    // list (0x101FD4B0), the touch zones (0x101F39A0) and state (0x101F4790). [I] Not the key
-    // guide's prompts (vt+0x64, 0x101FD160), the DRC manager's tutorials' states (+0x6C8 / +0x6D4)
-    // or the naked medicine slots (0x101FF6A0)
+    // list (0x101FD4B0), the touch zones (0x101F39A0) and state (0x101F4790); first, the key guide
+    // (vt+0x64). [I] Not the DRC manager's tutorials' states (+0x6C8 / +0x6D4) or the naked medicine
+    // slots (0x101FF6A0)
     void zd_Update(f32 dt) override;
+    // vt+0x64 (0x101FD160, app_inventory_icons.cpp), the key guide while on: looting from the
+    // loot's side, slot 0 the take (3) when there's room (an empty slot, a stack of the type below
+    // its maximum, a quest item, a letter or map piece), the quick slots' helper hidden
+    // (displayQuickslotsEvent "0") and slot 1 the side's switch (9); else by the selected slot's
+    // type, slot 0 a medicine's use (6) below full health or a weapon's equip (8), looting a chest
+    // the put (7) when it has room, the helper (shown for a weapon or medicine: the menu bank's file
+    // 5 entry 0xE2 and the quick slots' glyphs 24, 24, 25, 35, 36), slot 2 the drop (5) for a held
+    // item that isn't the bat, the pistol, a torch nor the equipped one, slots 5 and 6
+    // the carousel's keys (11, 12) or looting slot 1 the side's switch (10); slot 3 the close (1)
+    void iconsUpdate() override;
     // vt+0x80 (0x101F7F80): the base's (0x101CF0B0), the game player's actor with its puppet's
     // first (vt+0x94(0)) and an inventory, the HUD's GamePad part (+0x9E0); the inventory (+0x90C)
     // taken; the screen's elements made once (screenElementsMake)
@@ -132,10 +142,21 @@ public:
     // 0x101F68B0: the count of an ammunition type (100..111) over the slots in use and the holsters,
     // whatever the backpack; 0 for others
     i32 ammunitionTotal(i32 type) const;
+    // 0x101F6DD0: a weapon type's (1..0x55) rounds, its slots' counts over the slots in use and the
+    // holsters; −1 for others
+    i32 weaponRounds(i32 type) const;
     // 0x101F6E30: the count of a type: a quest item's the quest items' application's (0x10210B30;
     // 0 naked or without it), else over the slots in use and the holsters. ([I] The map pieces'
     // is the macro map's, 0x1021A260, which isn't mirrored: 0)
     i32 countOf(i32 type) const;
+    // 0x101F6B20 for the torch (0x100E2650): the slot of `type` from the equipped one (findSlot)
+    i32 slotFind(i32 type, bool forward) const { return findSlot(type, forward); }
+    // 0x101FA410: every slot (of the 30) holding `type` given `count` (none for −1)
+    void countSet(i32 type, i32 count) {
+        if (type == -1) return;
+        for (Slot& s : slots_)
+            if (s.type == type) s.count = count;
+    }
     // 0x101F94C0 (app_inventory_remove.cpp): an item used up taken off: a quest item off the quest
     // items' application, another's slot (from the equipped one forward) emptied
     void itemRemove(i32 type);
@@ -173,6 +194,11 @@ public:
     // previous gun's backward (wrapping, skipping the duplicate throwable stacks); −1 none
     i32 nextMelee() const;
     i32 previousGun() const;
+    // 0x101F9350 / 0x101FA6B0 / 0x101FA530 / 0x101FA4A0 / 0x101FA630 / 0x101FA670:
+    // discard the spent throwable, select another of its type or the ordered fallback.
+    // Returns true only when another of the same type was selected.
+    bool replaceSpentThrowable(i32 type, bool forced);
+    void selectFallbackWeapon(bool forced);  // 0x100F3839 and 0x100E5060's ordered searches
     // 0x101F6910: the first weapon slot (the holsters' + 30 first), −1 none
     i32 firstWeaponSlot() const;
 
@@ -308,6 +334,12 @@ private:
     std::unique_ptr<zd_HudBagItem> drag_;             // +0x824: dps_dragNdrop
     std::unique_ptr<zd_HudElement> lootType_, backpackType_, scrollbar_, topTab_, bottomTab_;  // +0x948..+0x958
     i32 background_ = -1, trash_ = -1, emptySlotsText_ = -1, lootableText_ = -1, lootableTitle_ = -1;  // +0x914..+0x944
+    // The looting's drop targets (0x10200800): the bag's (+0x95C toward +0x960, 1.2) and the chest's
+    // (+0x964 toward +0x968) pulse while a drag is held over their zones, else back to 1 (the reset's
+    // values; nothing reads them but this), and the notice's latches (+0xA00, +0xA04)
+    f32 bagPulse_ = 1.0f, bagPulseTarget_ = 1.2f, chestPulse_ = 1.0f, chestPulseTarget_ = 1.2f;
+    bool bagDropNoticed_ = false, chestDropNoticed_ = false;
+    i32 oasisEmptySlot_ = 0;  // m_OasisEmptySlot (+0x128): the empty slots' text, the object's file 0
     f32 trashX_ = 0, trashY_ = 0, trashW_ = 0, trashH_ = 0;  // +0x990..+0x99C
     i32 lootCount_ = 0;          // +0x130: the loot entries
     f32 slotSize_ = 0;           // +0x13C (the update's 0.0995)
@@ -398,6 +430,11 @@ private:
     void firstStack(i32 type);
     // 0x101F91E0: the empty slots counted (+0x138)
     void emptyCount();
+    // 0x101F8530: a quest item (the quest items' application holds them, none in a slot)
+    static bool questItem(i32 type);
+    // 0x101F84F0: a letter of Dee (0x218) or a map piece (0x259..0x266), outside the versus modes
+    // (the game flags' bit 6: [I] 0)
+    static bool letterOrMap(i32 type);
     // 0x101F9470: the hotkey holding `slot` cleared
     void hotkeyClear(i32 slot);
     // 0x101F4210 / 0x101F42B0: a stack of `type` with room among the holsters / the slots in use

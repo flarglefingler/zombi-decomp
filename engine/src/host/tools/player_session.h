@@ -208,6 +208,9 @@ public:
     std::vector<vfx::ParticleItem> particleItems() const;
     std::vector<k3d::TrailItem> trailItems() const;
     std::vector<const k3d::EffectModifier*> effectItems() const;
+    // The world's GPU sprite packs (the shape sprite generators' splashes), for the renderer
+    // (render::Renderer::setSpritePacks), which drops a drawn pack's expired sprites
+    k3d::zd_SpritePackManager* spritePacks() { return &objects_.spritePacks(); }
     std::vector<eve::EventVideoFrame> eventVideoFrames() const;
     // Inspection: EVE_PlayAll (0x772760) on a placed event object's class-13
     // modifier. The real campaign starts these through ActivatorEvent.

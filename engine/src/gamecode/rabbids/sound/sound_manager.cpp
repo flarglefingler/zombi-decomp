@@ -56,6 +56,11 @@ void SoundManager::zd_Init() {
     }
 }
 
+void SoundManager::explosionWater(zd_OBJ* object) {
+    // 0x102A4EB0: +0x88 / +0xCC, no material switch or impact-count limit.
+    impactSounds_[kBullet].play(impactLists_[kBullet], 2, object, 0, false, 0xFFFFFFFF, -1, -1, 0);
+}
+
 void SoundManager::impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType) {
     // 0x102A4F10
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

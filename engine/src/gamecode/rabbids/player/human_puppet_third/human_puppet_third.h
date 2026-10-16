@@ -1,5 +1,8 @@
 #pragma once
 
+#include <array>
+#include <vector>
+
 #include "abi/handles.h"
 #include "abi/lyn_user_manager.h"
 #include "core/math.h"
@@ -60,6 +63,22 @@ public:
     // (+0x24 each) stopped: the channel off (0x102742D0(channel, 0, 0x7F)) and each effect object let
     // go (0x10272820)
     void effectsReset() override;
+    // The FX items (m_FXItemsList, +0x5F0 + 0x28 i). The survivor's (Puppet_Daren_Third($38D)_1):
+    // 0 channel 12 with three effects, 1 the rain (06D1134C on both shoulders, 06D11350 on the
+    // head), 2 the water curtain (06D114E1, 06D114DD); docs/gameplay/weather.md 2.
+    // 0x1007E9E0: every running item stopped first (vt+0x1C4), then the item's channel on (when
+    // not 0, 0x102742D0(channel, 1, 0x7F)), each spawner's effect made on its bone (0x102728D0, no
+    // matrix, destroyable with autokill) and those without autokill kept; running (+0x614)
+    void fxItemStart(i32 item);
+    // 0x1007EAB0: a running item's channel off, its kept effects let go (0x10272820), stopped
+    void fxItemStop(i32 item);
+    bool fxItemRunning(i32 item) const { return item >= 0 && item < 3 && fxItems_[size_t(item)].running; }
+    // 0x1007E8C0: item 1's kept effects' particle emitters: ID 1 on with `light`, the others with
+    // `heavy` (PAR_SubFX_Seti 0x3A)
+    void fxRainPhase(bool light, bool heavy);
+    size_t fxItemEffects(i32 item) const {  // (tools) the kept effects
+        return item >= 0 && item < 3 ? fxItems_[size_t(item)].spawned.size() : 0;
+    }
     // vt+0xA0 (0x1007F260): HumanPuppet's (0x10072850), then the aiming blend (+0x5DC) 0
     void stateFrom(Puppet& old) override;
 
@@ -167,6 +186,20 @@ private:
     // 0x1007F0C0
     void lookRebuild();
 
+    // m_FXItemsList's items (+0x5F0, 0x28 each): mat (+0), m_EffectSpawners (+8: {obj, bone,
+    // autokill}, 16 bytes each), m_SpawnedEffects (+0x18), m_Running (+0x24)
+    struct FXSpawner {
+        u32 obj = 0;
+        u32 bone = 0;
+        bool autokill = false;
+    };
+    struct FXItem {
+        i32 channel = 0;
+        std::vector<FXSpawner> spawners;
+        std::vector<zd_OBJRef*> spawned;
+        bool running = false;
+    };
+    std::array<FXItem, 3> fxItems_;
     User user_;                          // +0x300
     Steering steering_;                  // +0x304 m_Steering
     sharedLib::SoftCol softCol_;         // +0x55C m_SoftCol

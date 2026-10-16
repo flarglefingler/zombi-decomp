@@ -79,6 +79,16 @@ void RigidBody::keyframedMassProperties() {
     flags6E &= u8(~MassPending);
 }
 
+const Matrix3& RigidBody::inertiaRead() {
+    // 0x87FCB0
+    if (flags6E & MassPending) {
+        updateCenter();
+        updateInertia();
+        flags6E &= u8(~MassPending);
+    }
+    return inertia_;
+}
+
 void RigidBody::activate() {
     proxy.state &= 0xF0;
     sleepTimer = 0;

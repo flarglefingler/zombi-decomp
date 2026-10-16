@@ -8,7 +8,7 @@
 
 #include "abi/physics.h"
 #include "rabbids/class_registration.h"
-#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/weapons/weapon_entity_hand_to_hand.h"
@@ -222,13 +222,14 @@ bool Weapon_Entity_HandToHand::pushHits(zd_WeaponHits& hits) {
     const core::Vec3 start{y.x * local.y + x.x * local.x + z.x * local.z + t.x, y.y * local.y + x.y * local.x + z.y * local.z + t.y,
                            y.z * local.y + x.z * local.x + z.z * local.z + t.z};
     // Turned by 90° about Y (X and Z in double, as cos / sin of π/2 rounded to floats), then
-    // pitched by the holder's view pitch clamped to ±0.4 about the new X
+    // pitched by the holder's view pitch clamped to ±0.4 about the new X (its puppet's kind 0's
+    // vt+0x104: the first person's +0x6A0, the third person's +0x6EC, another's 0, 0x1005E860)
     const f32 c90 = f32(std::cos(1.5707963705062866)), s90 = f32(std::sin(1.5707963705062866));
     const core::Vec3 x1{x.x * c90 - z.x * s90, x.y * c90 - z.y * s90, x.z * c90 - z.z * s90};
     const core::Vec3 z1{z.x * c90 + x.x * s90, z.y * c90 + x.y * s90, z.z * c90 + x.z * s90};
     f32 pitch = 0.0f;
     if (holder_ && holder_->puppet())
-        if (const auto* p = dynamic_cast<const HumanPuppetFPS*>(holder_->puppet()->puppetOfKind(0))) pitch = p->pitch();
+        if (const auto* p = dynamic_cast<const HumanPuppet*>(holder_->puppet()->puppetOfKind(0))) pitch = p->pitch();
     if (pitch - -0.4f < 0.0f) pitch = -0.4f;
     if (0.4f - pitch < 0.0f) pitch = 0.4f;
     const f32 cp = std::cos(pitch), sp = std::sin(pitch);

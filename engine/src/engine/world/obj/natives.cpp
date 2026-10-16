@@ -386,15 +386,13 @@ void OBJ_BankingSet(zd_OBJ* object, const core::Vec3* banking, const core::Vec3*
     }
     x = unit(x);
     y = cross(z, x);
-    GameObject& o = *GameObject::from(object);
-    core::Mat4 m = o.matrix;
     const core::Vec3 axes[3] = {x, y, z};
-    for (int c = 0; c < 3; c++) {
-        m.at(0, c) = axes[c].x;
-        m.at(1, c) = axes[c].y;
-        m.at(2, c) = axes[c].z;
-    }
-    o.zd_MatrixSetM44(&m);
+    GameObject::from(object)->zd_RotationSet(axes);
+}
+
+void OBJ_ScaleSet(zd_OBJ* object, f32 x, f32 y, f32 z) {
+    // 1145: the script's 0x6D2900 pops the three floats for 0x6D2AC0 (GameObject::zd_ScaleSet)
+    if (object) GameObject::from(object)->zd_ScaleSet({x, y, z});
 }
 
 zd_OBJ* OBJ_OwnerGet(zd_OBJ* object) {

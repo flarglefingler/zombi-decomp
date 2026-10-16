@@ -65,13 +65,14 @@ core::Vec3 Actor::velocity() const {
 void Actor::actorReset() {
     // 0x10256AC0, after the Entity's reset: the controller and the behaviour manager made again
     // (the manager's lists emptied: a fresh actor's are empty), +0x2C0 = m_Health, +0x2BC = the head
-    // health (with m_UseHeadHealth) or m_Health, +0x2F4 / +0x300 / +0x304 = 0, +0x2C5 and +0x2C8
-    // cleared
+    // health (with m_UseHeadHealth) or m_Health, +0x2F4 / +0x300 / +0x304 = 0, +0x2C5, +0x2C8 and
+    // +0x310 (under a water curtain) cleared
     maxHealth_ = health_;
     fallReference_ = 0;
     timeDead_ = 0;
     released_ = false;
     cheap_ = false;
+    underWaterCurtain_ = false;
 }
 
 void Actor::healthSet(f32 value, bool head, bool notify) {

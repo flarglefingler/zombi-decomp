@@ -78,6 +78,20 @@ void CAM_PlayableActorCamera::zd_Update(f32 dt) {
     if (target_ && target_->puppet()) update(dt);
 }
 
+f32 CAM_PlayableActorCamera::shakeDuration(i32 action) const {
+    // 0x10191ED0
+    const auto& ai = *g_AIFunctionTable;
+    return kit_ && ai.ACT_ActionExists(kit_, action) ? ai.ACT_ActionDurationGet(kit_, action, 0) : 0.0f;
+}
+
+void CAM_PlayableActorCamera::shakeAction(i32 action) {
+    const auto& ai = *g_AIFunctionTable;
+    // 0x100E34D0's 0x10191F30 / 0x10191DA0: only restart a different or finished action.
+    if (!kit_ || (ai.ACT_CurGet(kit_) == action && !ai.ACT_CurFinished(kit_))) return;
+    if (action == -1) action = 0;  // 0x10191FE0
+    if (ai.ACT_ActionExists(kit_, action)) ai.ACT_CurSet(kit_, action, 0);  // 0x10191F80
+}
+
 void CAM_PlayableActorCamera::contextSet(i32 context) {
     // 0x101944A0
     CAM_BaseCamera::contextSet(context);

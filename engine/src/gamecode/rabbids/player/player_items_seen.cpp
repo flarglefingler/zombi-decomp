@@ -44,6 +44,56 @@ void zd_Player::itemSeen(i32 item, bool notice) {
     }
 }
 
+void zd_Player::perkSet(i32 weapon, u32 perk) {
+    // 0x10199E40 (the save's 0x101BB530 first: [I] a read, unused)
+    if (u32(weapon - 1) >= 0x16 || perk >= 6) return;
+    seenItems[size_t(weapon - 1)].perks |= u8(1u << perk);  // +0x4D + 8 × weapon
+}
+
+bool zd_Player::perkIs(i32 weapon, u32 perk) const {
+    // 0x1019A240
+    if (u32(weapon - 1) >= 0x16 || perk >= 6) return false;
+    return (seenItems[size_t(weapon - 1)].perks >> perk) & 1;
+}
+
+void zd_Player::weaponProgressionRestore(const std::vector<zd_WeaponState>& states) {
+    // 0x1019A460
+    for (zd_SeenItem& e : seenItems) e = zd_SeenItem{};  // (+0x50 −1, the u16 at +0x54 0)
+    for (const zd_WeaponState& w : states) {
+        if (w.known) {
+            const i32 t = w.type;
+            if (t < 0x268) {
+                const u32 slot = u32(seenSlot(t));
+                if (slot < 0x70) {
+                    seenItems[slot].seen = true;
+                    seenItems[slot].item = t;
+                }
+            }
+            if (u32(t - 1) < 0x16) {
+                const i32 ammo = Inventory::ammunitionTypeOf(t);  // 0x10053670
+                if (ammo != -1 && ammo != t) itemSeen(ammo, false);  // 0x10199D90
+            }
+        }
+        if (0 < w.type && w.type < 0x17)
+            for (const auto& perk : w.perks)
+                if (perk.second) perkSet(w.type, u32(perk.first));  // 0x10199E40
+    }
+}
+
+std::vector<zd_Player::zd_WeaponState> zd_Player::weaponProgressionCapture() const {
+    // 0x1019A5C0
+    std::vector<zd_WeaponState> out;
+    for (const zd_SeenItem& e : seenItems) {
+        zd_WeaponState w;
+        w.type = e.item;
+        w.known = e.seen;
+        if (0 < e.item && e.item < 0x17)
+            for (u32 u = 0; u < 6; u++) w.perks.push_back({i32(u), perkIs(e.item, u)});
+        out.push_back(std::move(w));
+    }
+    return out;
+}
+
 bool zd_Player::itemIsSeen(i32 item) const {
     // 0x1019A210
     const u32 slot = u32(seenSlot(item));

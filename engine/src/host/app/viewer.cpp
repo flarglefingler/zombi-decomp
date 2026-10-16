@@ -578,6 +578,7 @@ public:
             renderer_.setRuntimeParticles(play_.player->particleItems());  // the effects
             renderer_.setTrailItems(play_.player->trailItems());
             renderer_.setEffectItems(play_.player->effectItems());
+            renderer_.setSpritePacks(play_.player->spritePacks());  // the rain splashes
             renderer_.setEventVideoFrames(play_.player->eventVideoFrames());
             renderer_.setTextureProjectors(play_.player->textureProjectors());  // their marks
             renderer_.setRenderParams(play_.player->renderParams());  // the settings' sources and fades
@@ -1499,6 +1500,7 @@ int main(int argc, char** argv) {
                 renderer.setRuntimeParticles(player.particleItems());
                 renderer.setTrailItems(player.trailItems());
                 renderer.setEffectItems(player.effectItems());
+                renderer.setSpritePacks(player.spritePacks());
                 renderer.setEventVideoFrames(player.eventVideoFrames());
                 renderer.setTextureProjectors(player.textureProjectors());
                 renderer.setRenderParams(player.renderParams());

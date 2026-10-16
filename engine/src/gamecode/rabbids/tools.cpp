@@ -42,6 +42,7 @@
 #include "rabbids/paf.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/player/human_puppet_third/human_puppet_third.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
@@ -577,6 +578,19 @@ public:
             out.onLensEmitterMask = w->onLensEmitterMask();
             out.coneLightAlpha = w->coneLightAlpha();
             out.coneHeavyAlpha = w->coneHeavyAlpha();
+            out.drcGate = w->drcGate();
+            out.drcRendered = w->drcRainRendered();
+            out.drcActiveLayers = w->drcRainActiveLayers();
+            out.drcScale = w->drcRainScale();
+            const PlayerManager* pm = PlayerManager::instance();
+            const zd_Player* p0 = pm ? pm->player(0) : nullptr;
+            if (const auto* third = p0 && p0->actor ? dynamic_cast<const HumanPuppetThird*>(p0->actor->puppet()) : nullptr) {
+                out.thirdFxRunning = 0;
+                for (i32 i = 0; i < 3; i++) {
+                    if (third->fxItemRunning(i)) out.thirdFxRunning |= 1 << i;
+                    out.thirdFxKept[i] = i32(third->fxItemEffects(i));
+                }
+            }
         }
         return out;
     }
@@ -764,11 +778,14 @@ public:
             }
             s.hits = a->zd_lastHit().count;
             s.boltLootCount = a->boltLootCount();
+            s.underWaterCurtain = a->underWaterCurtain();
             if (const BaseEnemy_Puppet* body = a->body()) {
                 s.stuckBolts = i32(body->effects().stuckProjectileCount());
                 s.rainChannel = body->effects().rainChannel();
                 s.rainVisible = body->effects().rainVisible();
                 s.rainFxCount = body->effects().rainFxCount();
+                s.curtainOn = body->effects().curtainOn();
+                s.curtainFxCount = body->effects().curtainFxCount();
                 if (zd_OBJ* bolt = body->effects().stuckProjectileObject(0)) s.firstBoltPosition = bolt->zd_PosGet();
             }
             s.lastHitBone = a->zd_lastHit().bone;

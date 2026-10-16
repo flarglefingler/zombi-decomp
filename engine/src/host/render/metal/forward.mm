@@ -101,12 +101,15 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                                    id<MTLBuffer> frameLights, const std::vector<DrawItem>& meshBlend,
                                    const std::vector<ParticleDraw>& particleDraws, id<MTLBuffer> particleVertices,
                                    const std::vector<TrailDraw>& trailDraws, id<MTLBuffer> trailVertices,
-                                   const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices, FrameStats& stats) {
+                                   const std::vector<EffectDraw>& effectDraws, id<MTLBuffer> effectVertices,
+                                   const std::vector<GpuSpriteDraw>& spriteDraws, id<MTLBuffer> spriteVertices,
+                                   FrameStats& stats) {
     struct Entry {
         const DrawItem* item;
         const ParticleDraw* particles;
         const TrailDraw* trail;
         const EffectDraw* effect;
+        const GpuSpriteDraw* sprites;
         u8 zList;
         f32 depth;  // view depth of the bounding centre
     };
@@ -120,16 +123,19 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     for (const std::vector<DrawItem>* list : lists) {
         for (const DrawItem& d : *list) {
             if (!visible(frustum, d)) continue;
-            entries.push_back({&d, nullptr, nullptr, nullptr, d.zList, viewDepth(d.center)});
+            entries.push_back({&d, nullptr, nullptr, nullptr, nullptr, d.zList, viewDepth(d.center)});
             anySfx |= d.material->sfx != nullptr;
         }
     }
     for (const ParticleDraw& p : particleDraws)
-        entries.push_back({nullptr, &p, nullptr, nullptr, p.batch->system->zList, viewDepth(p.batch->center)});
+        entries.push_back({nullptr, &p, nullptr, nullptr, nullptr, p.batch->system->zList, viewDepth(p.batch->center)});
     for (const TrailDraw& t : trailDraws)
-        entries.push_back({nullptr, nullptr, &t, nullptr, t.zList, viewDepth(t.center)});
+        entries.push_back({nullptr, nullptr, &t, nullptr, nullptr, t.zList, viewDepth(t.center)});
     for (const EffectDraw& e : effectDraws)
-        entries.push_back({nullptr, nullptr, nullptr, &e, e.zList, viewDepth(e.center)});
+        entries.push_back({nullptr, nullptr, nullptr, &e, nullptr, e.zList, viewDepth(e.center)});
+    for (const GpuSpriteDraw& g : spriteDraws)
+        entries.push_back({nullptr, nullptr, nullptr, nullptr, &g, g.zList, viewDepth(g.center)});
+    anySfx |= !spriteDraws.empty();  // USE_DEPTH_TRANSPARENCY reads the opaque depth
     std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
         return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
     });
@@ -163,6 +169,21 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
     };
     begin(hdrRT, MTLLoadActionLoad);
     for (const Entry& en : entries) {
+        if (en.sprites) {
+            // A GPU sprite pack (0x548960): its sprites as quads, 6 vertices each (the device's
+            // extrusion corners and quad indices, 0x481F00), with the list's depth state
+            if (debug.noParticles) continue;
+            const GpuSpriteDraw& g = *en.sprites;
+            [enc setDepthStencilState:depthDecal];
+            [enc setRenderPipelineState:gpuSpritePass[g.blend]];
+            [enc setVertexBuffer:spriteVertices offset:g.first * sizeof(k3d::SpriteRecord) atIndex:0];
+            [enc setVertexBytes:&g.uniforms length:sizeof(g.uniforms) atIndex:2];
+            [enc setFragmentBytes:&g.uniforms length:sizeof(g.uniforms) atIndex:2];
+            [enc setFragmentTexture:g.diffuse ? g.diffuse : white atIndex:0];
+            [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:g.count * 6];
+            stats.drawCalls++;
+            continue;
+        }
         if (en.trail) {
             if (debug.noSfx) continue;
             [enc setDepthStencilState:depthDecal];

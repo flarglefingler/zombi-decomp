@@ -6,6 +6,7 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
 #include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/player/human_puppet_third/human_puppet_third.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/tuning.h"
@@ -226,11 +227,24 @@ void PlayableActor::zd_Update(f32 dt) {
     behaviours_.update(dt);
     // vt+0x50 (0x100DB2E0): 0x100E34D0, the puppets (0x100E47B0), the blood (0x100DC8B0),
     // 0x100E5300, the spit screen (0x100E2EE0), 0x100E1260, then 0x102531D0 -> 0x1025B300, the
-    // command resolved into the puppet's target. [I] The others aren't mirrored
+    // command resolved into the puppet's target. [I] 0x100E5300 / 0x100E1260 aren't mirrored
+    shakeUpdate();
     setupPuppets();
     headshotBloodUpdate();
+    waterCurtainUpdate();  // 0x100E5300's end
     spitScreenUpdate();  // 0x100E2EE0
     commandResolve();
+}
+
+void PlayableActor::waterCurtainUpdate() {
+    // 0x100E5300's end
+    HumanPuppet* p = puppet();
+    auto* third = p ? dynamic_cast<HumanPuppetThird*>(p->puppetOfKind(2)) : nullptr;
+    if (!third || underWaterCurtain() == third->fxItemRunning(2)) return;
+    if (underWaterCurtain())
+        third->fxItemStart(2);
+    else
+        third->fxItemStop(2);
 }
 
 void PlayableActor::placed() {

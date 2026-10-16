@@ -4,7 +4,7 @@
 #include "rabbids/entity/actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/class_registration.h"
-#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/random.h"
@@ -97,9 +97,10 @@ i32 Weapon_Entity_HandToHand::shootAction(i32 index) {
     Puppet* p = owner_->puppet() ? owner_->puppet()->puppetOfKind(0) : nullptr;
     if (!p) return kStrike;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    // The view's pitch (vt+0x104: the first-person puppet's 0x10076680, +0x6A0)
-    const auto* fps = dynamic_cast<const HumanPuppetFPS*>(p);
-    if (!(fps && fps->pitch() < -0.5f)) return kStrike;
+    // The view's pitch (vt+0x104: the first person's 0x10076680, +0x6A0; the third person's
+    // 0x1007EE90, +0x6EC; another puppet's 0x1005E860, 0)
+    const auto* human = dynamic_cast<const HumanPuppet*>(p);
+    if (!((human ? human->pitch() : 0.0f) < -0.5f)) return kStrike;
     ai.SCR_AddFilter(0x10000, 0x13, 0, 0, 0);
     ai.SCR_AddFilter(0x90001, 0xD, 0, 0, 0);
     ai.SCR_AddFilter(0xA0000, i64(reinterpret_cast<intptr_t>(object)), i64(reinterpret_cast<intptr_t>(p->object)), 0, 0);
