@@ -17,6 +17,7 @@
 #include "dyn/modifier.h"
 #include "k3d/light_modifier.h"
 #include "k3d/effect_modifier.h"
+#include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
 #include "eve/event_modifier.h"
 #include "k3d/trail.h"
 #include "k3d/visual/visual_modifier.h"
@@ -318,6 +319,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case vfx::kComponent:
                 try {
                     o->modifierAdd(vfx::Modifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
+            case k3d::ShapeSpriteGenModifier::kComponent:  // ViD_ENGTYPE_ShapeSpriteGen, .ssg (0x76FD80)
+                try {
+                    o->modifierAdd(k3d::ShapeSpriteGenModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));

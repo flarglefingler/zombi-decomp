@@ -4,6 +4,7 @@
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays]
+//           [--splashes]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
@@ -173,6 +174,7 @@
 #include "motion/physics_entity.h"
 #include "obj/game_object.h"
 #include "core/log.h"
+#include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
 #include "k3d/scene.h"
 #include "k3d/visual/visual_modifier.h"
 #include "mth/matrix.h"
@@ -326,6 +328,7 @@ int main(int argc, char** argv) {
     bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
+    bool splashLog = false;   // --splashes: the shape sprite generators' subsystems and the GPU sprite packs
     struct WeatherSet { i32 target = 0; f32 start = 0; };
     std::vector<WeatherSet> weatherSets;
     bool subtitles = false;   // --subtitles: the subtitles option on (a test switch)
@@ -403,6 +406,8 @@ int main(int argc, char** argv) {
             viewLog = true;
         } else if (a == "--weather") {
             weatherLog = true;
+        } else if (a == "--splashes") {
+            splashLog = true;
         } else if (a == "--weather-set") {
             WeatherSet w;
             if (std::sscanf(value().c_str(), "%d,%f", &w.target, &w.start) != 2 || w.target < 0 || w.target > 2) {
@@ -2380,6 +2385,28 @@ int main(int argc, char** argv) {
                                 std::printf("%6u %7.3f zombie %s water curtain %d copies %d\n", frame, frame * dt,
                                             objName(z.spawner).c_str(), z.underWaterCurtain ? 1 : 0, z.curtainFxCount);
                         }
+            }
+            if (splashLog) {
+                // Each shape sprite generator in the world: in the render's update list, and per
+                // subsystem its ID, whether it's on, its rate and its last update's spawns per second
+                for (const auto& o : player.objects().all()) {
+                    if (o->destroyed) continue;
+                    for (const auto& m : o->modifiers()) {
+                        const auto* g = dynamic_cast<const k3d::ShapeSpriteGenModifier*>(m.get());
+                        if (!g || !g->generator()) continue;
+                        std::string subs;
+                        const auto& states = g->generator()->states();
+                        for (u32 i = 0; i < states.size(); i++)
+                            subs += core::format(" %u:%u/%.4f/%d", g->generator()->id(i), g->generator()->on(i) ? 1u : 0u,
+                                                 states[i].rate, states[i].spawnedPerSecond);
+                        std::printf("%6u %7.3f splashes gen %s registered %d%s\n", frame, frame * dt,
+                                    lib.nameOf(o->key()).c_str(), int(g->zd_Registered()), subs.c_str());
+                    }
+                }
+                const k3d::zd_SpritePackManager& packs = player.objects().spritePacks();
+                std::printf("%6u %7.3f splashes packs %u live %u groups %zu clock %.3f views %zu\n", frame, frame * dt,
+                            packs.zd_PackCount(), packs.zd_LiveSpriteCount(), packs.groups().size(), packs.clock(),
+                            k3d::zd_GeneratorViews().size());
             }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())

@@ -306,6 +306,8 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/object_volume.cpp
   src/engine/graphics/k3d/scene.cpp
   src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_file.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp
+  src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen_modifier.cpp
   src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
   src/engine/graphics/k3d/gpu_sprite/sprite_pack_manager.cpp
   src/engine/sound/snd/slib/wave.cpp
@@ -451,8 +453,8 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), and the sound fields' bind shapes (snd/snf/bind_shape.h).
 set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-# And the GPU sprite packs (0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
-set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
+# And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
+set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/navigation/pilot/nav_mesh_locate.cpp src/engine/navigation/pilot/geometry.cpp

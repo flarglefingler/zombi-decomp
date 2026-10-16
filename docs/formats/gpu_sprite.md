@@ -2,6 +2,23 @@
 
 The rain's surface splashes ([../gameplay/weather.md](../gameplay/weather.md) 4). A **shape sprite generator** (`.ssg`, component class `0x56`) spawns sprites every render update on a shape's triangles near the cameras; it hands them to the device's **sprite packs**, rings of sprites that the GPU moves and fades from their birth with the **GPUSprite** material (`material/GPUSprite.fx`). The CPU never touches a sprite after its birth except to drop it once its material's lifetime is over. `[V]` means traced from `ZOMBI.exe` or settled by the data; `[I]` marks an inference ([../deviations.md](../deviations.md) T230–T232). Engine: `engine/src/engine/graphics/k3d/gpu_sprite/`; renderer: `render/metal/gpu_sprites.mm`, `shaders/material/GPUSprite.metal`.
 
+## 1. The class and the modifier [V]
+
+`ViD_ENGTYPE_ShapeSpriteGen` ("Shape Sprite Generator", group "Graphic") is visual engine type `0x56`, registered at `0x6CC13F` (`0x6C9C50`) with the factory `0x76FD80`: the modifier (vtable `0xCA6AF0`, `0x30` bytes). Its visual item (`+0x2C`, the K3D visual instance `0x4D0790`) holds the `K3D_ShapeSpriteGen` (`0xC15020`, vtable `0xD1FFF8`, `0x3C` bytes; "Shape sprite generator visual"). The modifier's virtuals:
+
+| Slot | Function | What |
+|---|---|---|
+| vt+`0x1C` | `0x76FE90` | the init: the header's apply and render bits (`0x63EBC0`), the item made when missing (`0x76FFB0`), and, **when its object applies (`+0x14 & 0x400`) and it's applied (`+0xC & 2`)**, the item put in the render's update list (`0x48D6C0` on `DAT_00D940E0`; otherwise taken out, `0x48D720`); then the generator's vt+`0xC` (`0xC152E0`, the reset) |
+| vt+`0x10` | `0x76FDC0` | the destruction: out of the update list (`0x48D720`) |
+| vt+`0x40` | `0x76FF30` | the state change: `0x63F550` with the item (flag 2: the item's matrix `+0x20` from its object's, `0x4C2B90`) |
+| vt+`0x7C` | `0x835000` | `MDF_Seti`: parameter 2 posts message `0x1A` (on or off) |
+| vt+`0x80` | `0x834F70` | `MDF_Setf`: parameter 1 posts message 3 (the rate), 6 message 5 (a factor of the file's rate) |
+| vt+`0x88` | `0x834ED0` | `MDF_Geti`: 2 whether subsystem *index* is on (`0xC15700`), 3 how many (`+0x34`), 4 its ID (`0xC15810`) |
+| vt+`0x8C` | `0x834E60` | `MDF_Getf`: 1 its rate (`0xC157D0`), 5 its file's rate (`0xC157F0`) |
+| vt+`0x9C` | `0xBC68D0` | the apply change: nothing, so the update list membership is the init's for good |
+
+The messages go to the render command list (`0xC16680`, `0xC166D0`, `0xC16730` → `0x477AF0` → `0xB60BA0`, command `0x100C01`, the key `(index << 24) | message`), which the render runs at its next start (`0xB60CF0`), before the update list, into the generator's vt+4 (`0xC16270`). The engine posts them to the same list as the material animations (`k3d/material_anim/material_anim_commands.h`). Of `0xC16270`'s sets, the messages the natives post are 3 (`+0xC = value`), 5 (`+0xC = value × +8`) and `0x1A` (flag `0x10`); the others (the subsystem's fields one by one, `0x17` its count) are the editor's.
+
 ## 2. The .ssg file (tag `SSG`, resource version 1) [V]
 
 The data starts with the modifier header (`0x6ECC80`: `0xC0DEC0DE`, `mu16_MDF_Version` 4, `mu32_Flags`, `u16Type` `0x56`, `mu16_ID`, the prefab reference: 18 bytes; flags 5 (apply, render) in six files, `0x25` in `VFX_Rain_Buck_SurfaceSpawner.ssg`), then a 14-byte block of the visual item (`u32 0x014E4235`, the level `.vii`'s draw mask; `u32 0xFFFF`; `u16 0x0103`; `u32 0`) whose reader isn't traced `[I]` (T231), then the class data, read by `0xC15DF0`:
@@ -48,6 +65,17 @@ A subsystem (`0x74` bytes; defaults `0xC150B0`):
 | 2 | 3 `…_Heavy_Details` | 350 | 1.8 / 3.7 / 0.75 | 0 | z +0.1, speed z 0.7–1.2, life 0.7–1, scale (0.25–0.5, 0.1–0.2) |
 
 No subsystem has flag 8, so every one starts off and only the weather turns them on (`0x102BAF10`: IDs 1 and 2). The Gas Station's never is: its object isn't in list 5 and its subsystem's ID is 0 ([../known-bugs.md](../known-bugs.md) #186).
+
+## 3. The update (`0xC16A30`) [V]
+
+The render's update list (`0x48D630`, from the render frame `0x480830` when its clock moved) calls every item's visual vt+`0x5C` with the render's dt; then the packs' clock advances by the same dt (`0x499180`). For the generator:
+
+1. dt clamped to 0.05 (`DAT_00C69AC0`; [../known-bugs.md](../known-bugs.md) #188). `M` the inverse of the item's matrix (`0x4B0A90`: the 3×3 by cofactors, the identity when singular).
+2. The views (`0x477FC0`, at most four): the render's views of the frame whose flags have none of `0xC1`. They are the viewports' (`0x63BD40`: each of the four without viewport flag `0x80`, `0x63C260`), those drawn to a texture (viewport flags `0x800` / `0x1000`: view flags `0x40` / `0x80`) excepted; each view's `+0x88` is its viewport's matrix (`0x4766D0`, the viewport's `+0x30`, which `CAM_ViewMatrixSet`'s `0x4B5B40` makes from the camera object as the rows X, −Z, Y, T): its third row is the camera's sight, its fourth its eye.
+3. Per subsystem whose material is a GPUSprite layer and that's on (`+0 & 0x10`): each camera and the point `ahead` along its sight, into the shape's space through `M`. **The spawn** (`0xC153A0`): nothing unless the shape's box is within `radius` of an ahead point (`0xC16810`), and per part whose box is: `rate × area × dt` points (`0xC15420`), the whole part truncated and one more when a draw of the engine's 17-bit generator (`DAT_00D91CC0`, `× 1/131072`) is below the fraction; each picks a triangle by area (a draw times the area, a binary search on the triangles' starts) and a point in it (two draws `s ≤ t`: `c·s + b·(t−s) + a·(1−t)`), kept when it's within `radius` of an ahead point and, with an inner radius, not within it of that camera (`0xC168F0`); at most 1,000 points.
+4. `+0x68` = the points over dt (truncated). The sprites, in batches of up to 100 handed to the packs (`0x498F30`), each (`0x54` bytes, the pack's vertex record): the world position (the point through the item's matrix plus a random offset in [min, max] from the four-lane 16-bit generator, `DAT_00D91CB0`: each lane `(s·0xF1 + 0x7CD) & 0xFFFF`, `× 1/65535`), a random speed (the generator's next step), the life (the engine's random table, `DAT_00DB9360`, in [lifeMin, lifeMax] × the material's lifetime), the flips (the 17-bit generator's bit 0, with flags 1 and 2: −1), the scale (two table draws), the colour with its alpha faded by the distance from the point to the nearest camera (`0xC17360`: whole within `(ahead + radius)(1 − fade)`, `(1 − (d − near)/(far − near))²` out to `ahead + radius`, truncated), a rotation `2r − 1` (flags 1 or 2), a phase `r` (flag 4), a random tile of the material's sub-sprites (with its flag `0x100` and more than one column or row: two draws modulo the columns and the rows), and the item's first two rows (the planar extrusions' axes).
+
+The four-lane generator is shared with the particles' spawn (`0x4E60A0`), the 17-bit one and the table with most of the engine; the particles here don't draw from the first ([../deviations.md](../deviations.md) T230).
 
 ## 4. The sprite packs [V]
 
