@@ -64,8 +64,9 @@ public:
     virtual std::string name() const;
     // vt+0x6C (0x1000E5E0): 1. [I] What reads it isn't traced
     virtual bool zd_Vt6C() const { return true; }
-    // vt+0x70 (0x101CF350): on or off. The base: the AI director's notice (0x102E10C0(type) and
-    // 0x102E1280(0x24, …): [I] not mirrored); unless the inventory (type 12, which keeps its own):
+    // vt+0x70 (0x101CF350): on or off. The base: rabbids::TrackingGlobalManager's time on of the
+    // type's tracked slot (0x102E10C0(type) and 0x102E1280(0x24, …): the rendezvous tracking's, [I]
+    // not mirrored); unless the inventory (type 12, which keeps its own):
     // the game player found (+0x98, +0xA0) when none, on (+0xA4); on: the opening phase (+0xD0 8),
     // m_status 1, +0xB4 0, the time 0, vt+0x9C(0); off: m_status 0, the time on (+0xA8) −1; then,
     // but for 11, 19, 7 and 18: the cursor's flag (0x1035C184's +0x428 toggled, 0x10001BA0 /

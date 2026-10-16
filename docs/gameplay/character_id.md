@@ -33,4 +33,4 @@ The identity is the game player's copy of the save's `PlayerDna` (`+0x3D0`, `0x1
 
 ## 4. Checks
 
-`character_id_card` (`tools/check_character_id.py`): a death in the airlock and the next survivor; the card's names, job and age are the rebirth log's, the score and kills 0, survivor 2, best 0, and the time survived written with the card and counting.
+`character_id_card` (`tools/check_character_id.py`): a death in the airlock and the next survivor; the card's names, job and age are the rebirth log's, the score and kills 0, survivor 2, best 100 (the first survivor's: the Prepper pad is new gear, the score's event 6, [score.md](score.md)), and the time survived written with the card and counting.

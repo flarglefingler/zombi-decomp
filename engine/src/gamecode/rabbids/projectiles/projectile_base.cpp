@@ -97,7 +97,9 @@ void Projectile_Base::launch(Weapon_Entity& weapon, const zd_WeaponPafRecord& re
     }
     dir_ = launchDir_;
     record_ = record;                  // +0x1A4 (0x1003BDE0)
-    zd_EventRecord({false, object, start_, dir_, speed_, life_, record.order});
+    zd_Event e{false, object, start_, dir_, speed_, life_, record.order};
+    e.velocity = velocity_;
+    zd_EventRecord(e);
 }
 
 void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const zd_ProjectileAttack& attack,

@@ -2,7 +2,7 @@
 
 The Prepper pad's weapon skills ("MY SKILLS"): the survivor's handling level in each of the six weapon categories, and the HUD's weapon level notice. One of the backpack's applications, `rabbids::APPWeaponLevel` (`rabbids/drc/app_weapon_level.{h,cpp}`). The levels themselves are the game manager's curves over the game player's kills per category ([firearms.md](firearms.md) 7.1); conventions as [flow.md](flow.md); the GamePad's framework as [inventory.md](inventory.md) 9.
 
-What isn't mirrored is in T160 of [../deviations.md](../deviations.md) and T37 (5) (the kills' credit); the check is 6.
+What isn't mirrored is in T160 of [../deviations.md](../deviations.md); the kills' credit that feeds the weapon kills is [score.md](score.md); the check is 6.
 
 ## 1. On PC [V]
 
@@ -22,7 +22,7 @@ With the backpack open (Tab), V four times turns the carousel to "5 - MY SKILLS"
 
 Every frame the player's HUD update (`0x100E4220`) first asks the application for its notice (`0x10210140`), outside the versus modes: without a weapon in use or a handling category (`+0xDE0`, its `+0x5A4` −1) (0, 1, the level kept (`+0xE0C`), 0, no delay); otherwise the category's level and its kind: 2 when it's above the level kept (unsigned), with a second's delay; else 1 when the kills to the next level are at most `step_Almost`; else 0; (1, the category, the level, the kind, the delay), and the level kept becomes the level. The notice (`0x10210140`): the same shown, category and level of the same kind keeps the shorter delay (at least 1e-7), of another kind it waits for the one waiting; a different one replaces it with its delay (at least 1e-7). When the delay ends (`0x1020FDE0`): for kind 2, with the actor, the DRC manager's sound `0x18` and, with the HUD's GamePad part, the loot log's line "<the menus' file 7 entry 0x23> <entry 0x24> <level>" (kind 8); then `displayHUDWeaponLevelEvent(shown, category, level, kind)` on player 2.
 
-The level kept is 4 while the weapon is lowered (`0x100E62B0`), so a weapon taken out shows its level as kind 0 (or 1); a level is gained (kind 2) only by kills with the weapon out, the kills' credit (`0x1025FDE0` → `0x1019AB40`), which isn't mirrored (T37 (5)).
+The level kept is 4 while the weapon is lowered (`0x100E62B0`), so a weapon taken out shows its level as kind 0 (or 1); a level is gained (kind 2) only by kills with the weapon out, the kills' credit (`0x1025FDE0` → `0x1019AB40`, [score.md](score.md) 2, 3: each level gained also scores 50; `kill_credit` checks the "almost" after a third handgun kill and the level gained with its loot line after the fourth).
 
 ## 4. The save [V]
 

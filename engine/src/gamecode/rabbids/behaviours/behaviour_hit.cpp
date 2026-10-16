@@ -1,6 +1,12 @@
 #include "rabbids/behaviours/behaviour_hit.h"
 
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/entity/actor.h"
+#include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/score_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/puppet.h"
 
 namespace rabbids {
@@ -55,7 +61,32 @@ void zd_BehaviourHit::apply() {
     killed_ = wasAlive && !(0.0f < owner_->healthOf(head_));
     if (killed_) owner_->killed(paf_.type);                  // vt+0x15C
     owner_->damageDone(attackerPlayer, damage, killed_);     // vt+0x164
-    // (the headshot and kill statistics, the achievements: not mirrored)
+    // (A headshot's kill with the bat, the boots or a firearm (weapon 10, 0x10054160): the award 3,
+    // 0x102B12E0, and 0x1019F8A0(7), which does nothing: [I] the platform's award, not mirrored)
+    // The attacker's credit: a player's playable attacker, a kill, the owner a zombie (0x10049490: its
+    // object's rabbids::BunnyActor), outside the versus modes (the game flags' bit 6, [I] 0: T18),
+    // the attacker's game player (+0x328)
+    if (!attackerPlayer || !killed_) return;
+    BunnyActor* zombie = owner_->object ? instanceOf<BunnyActor>(owner_->object) : nullptr;
+    auto* playable = dynamic_cast<PlayableActor*>(attackerPlayer);
+    zd_Player* gp = playable ? playable->player() : nullptr;
+    if (!gp || !zombie) return;
+    // The score's event: 7 a former survivor's zombie (+0xE7A), else 2 a special one (0x10054120),
+    // else 1 (0x10024280 -> 0x102A80E0 with the game player's +0x1C)
+    const i32 event = zombie->playerZombie() ? ScoreManager::kFormerSurvivor
+                                             : zombie->special() ? ScoreManager::kSpecial : ScoreManager::kInfected;
+    if (ScoreManager* s = ScoreManager::instance()) s->award(gp->index, event);
+    // The weapon's handling category (0x10009250 -> 0x10059710 with the paf's weapon type, +0x48): a
+    // kill more (0x1019AB40)
+    if (const GameManager* g = GameManager::instance()) {
+        const i32 category = g->weaponCategory(paf_.weaponType);
+        if (category != -1) gp->weaponXpAdd(u32(category), 1);
+    }
+    gp->kills++;  // +0x450
+    // (The kills' awards (0x102B13D0: 50, 100 and 200 kills; weapons 4 and 0x52's, 0x102B12E0) are
+    // the platform's, and rabbids::TrackingGlobalManager's counters (DAT_10395FF4: 0x102E1280 with
+    // the zombie's kind 0xB..0x12 or 0x20, and 0x23 with the weapon's 0x102E1170) the rendezvous
+    // tracking's, which nothing in the game reads: [I] not mirrored, docs/gameplay/score.md 5)
 }
 
 i32 zd_BehaviourHit::update(f32, bool abort) {

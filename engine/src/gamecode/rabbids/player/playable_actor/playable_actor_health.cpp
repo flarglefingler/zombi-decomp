@@ -38,6 +38,13 @@ void PlayableActor::heartbeat() {
     if (heartbeat_.item < 0) playSound(kHeartbeat, heartbeat_, -1, -1, kEffectsKit);
 }
 
+void PlayableActor::refill() {
+    // 0x1001E290 (the same body as the script method 0x10021F30's on the local player)
+    healthSet(maxHealth(), false, false);  // vt+0xE0(0x10255240(0), 0, 0)
+    battery_ = 99.0f;                      // +0xEC0
+    torchCountSet(99);                     // 0x100E2650 (99.0 truncated)
+}
+
 f32 PlayableActor::fallDamageOf(f32 height) const {
     // 0x100E77D0
     if (height < 0.0f) height = 0.0f;

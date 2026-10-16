@@ -141,6 +141,7 @@ struct zd_BulletInfo {
     core::Vec3 dir;            // the flight's direction
     f32 speed = 0, life = 0;
     i32 order = 0;             // the record's order
+    core::Vec3 velocity;       // a weapon launch's velocity (+0x138: a thrown item's; zero for the guns)
 };
 
 // A paf as it was sent (docs/gameplay/melee.md 5.2), for zd_player's lines.
@@ -476,6 +477,14 @@ struct zd_DrcInfo {
     } quest[19];
 };
 
+// The game player 0's score (+0x458), kills (+0x450), the profile's deaths it was given (+0x454) and the
+// six weapon handling categories' kills (+0x00..+0x14): zd_player --score
+struct zd_PlayerScore {
+    bool present = false;
+    u32 score = 0, kills = 0, deaths = 0;
+    i32 xp[6] = {};
+};
+
 // The GamePad's macro map (rabbids::APPMacroMap, the DRC manager's application 24): its travel
 // (+0x8B4), quick view (+0x8B5), travel chosen (+0x8B6), popup (+0x8AC) and its choice (+0x19C),
 // current place (+0x7B0), selection (+0x8BC), destination (+0x1444), scroll (+0x75C, +0x760), the
@@ -737,6 +746,7 @@ public:
     virtual zd_InventoryInfo zd_InventoryGet() = 0;
     // The GamePad applications' manager's state (zd_player --drc)
     virtual zd_DrcInfo zd_DrcGet() = 0;
+    virtual zd_PlayerScore zd_PlayerScoreGet() = 0;
     virtual zd_MacroMapInfo zd_MacroMapGet() = 0;
     // A shortcut (the game manager's m_ShortcutMap item of that m_ShortcutId) discovered as a manhole's
     // unlock discovers it (0x101B38D0): zd_player --shortcut, a test switch standing in for the save's

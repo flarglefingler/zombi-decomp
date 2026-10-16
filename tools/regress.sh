@@ -187,8 +187,8 @@ RENDERS=(
   "throwable_flare_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;120~."
   "throwable_grenade_release||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;20~."
   "grenade_blast||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 7,-7,55.5,90 --play-zplace Roaming_00,3.99,5,55.5,270 --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;40~.;120~S;112~. --play-camera 3.99,1,57.5,270,-15"
-  "flare_burning|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;162~. --play-camera -83.7,-5.0,59.5,90,-25"
-  "flare_expired|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;1302~. --play-camera -83.7,-5.0,59.5,90,-25"
+  "flare_burning|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;162~. --play-camera -84.2,4.5,59.5,90,-25"
+  "flare_expired|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;1302~. --play-camera -84.2,4.5,59.5,90,-25"
   "crossbow_flight||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;1~RMB+LMB"
   "crossbow_stuck_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;15~RMB"
   "crossbow_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;80~RMB+Space"
@@ -348,6 +348,10 @@ TEXTS=(
   "safehouse_shutter_slide|check_shutter_slide.py"
   # John Doe kept wedged through M01's wake-up (the NPCs' lock stops his steering's DYN, 0x1027FB50)
   "john_doe_wedged|check_john_doe.py"
+  # The beds by E (flow/saves.md 1.1): the Safe House's after the survivor kit's zone, its save continued,
+  # refused with a zombie in its zone, the Front Gates shelter's twice with its sound, the bunker hub's and
+  # the Gas Station's
+  "bed_sleep|check_bed.py"
   # The zombies' items' drop (loot.md 6.1): a bed save's seen types, the save continued in the Palace (its
   # spawners' m_ItemPolicy 0): seven zombies register, five seconds on the ammunition's need deals 101s
   "zombie_items_drop|check_items_drop.py"
@@ -364,7 +368,8 @@ TEXTS=(
   # page turned, R back to the summary, the last section opened
   "game_manual_book|check_game_manual.py"
   # The identity card (docs/gameplay/character_id.md): after a death and the next survivor, the card's
-  # identity as the rebirth log's, survivor 2, and the time survived counting
+  # identity as the rebirth log's, survivor 2, the best score the first survivor's (its pad's 100), and the
+  # time survived counting
   "character_id_card|check_character_id.py"
   # The mission recap (docs/gameplay/mission_recap.md): a bed save continued with GET PREPARED active, its item,
   # its objectives' lines and its description
@@ -375,6 +380,12 @@ TEXTS=(
   # The quest items' screen (docs/gameplay/quest_items.md): the readiness's line and emptied slots, the pad's
   # and a mission item's entries, the selection moved and the selected item's information
   "quest_items_screen|check_quest_items.py"
+  # A bigger backpack's add doesn't capture the save's quest items (known bug 196): the medium backpack given
+  # after a death, the lost items' bag taken: the backpack's entry back to the save's little one
+  "backpack_capture|check_backpack_capture.py"
+  # The kills' credit and the score's events (docs/gameplay/score.md): gear's and a perk's score, four handgun
+  # kills (the infected's, the former survivor's zombie's, the level gained's), a bat's and a kill paf's credit
+  "kill_credit|check_kill_credit.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
@@ -595,6 +606,20 @@ TEXTS=(
   # Two single-item stacks: signal launches, bounce/rest, next grenade, then the bat.
   "throwable_grenade_repeat|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 81,1 --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;140~.;45~RMB;2~RMB+LMB;300~. --every 10 --inventory --melee --motion Projectile_ --sound"
   "throwable_molotov_flight|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;160~. --every 5 --inventory --melee --motion Projectile_ --sound"
+  # The launch: 19 x the opening-angle curve at the view's pitch (0x1006B530: the owner's puppet's
+  # sight, vt+0x2C), flown by MOTION's gravity (0,0,-20): a level flare lands ~13 m out.
+  "throwable_flare_range|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,-12,55.5,90 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;80~. --every 5 --melee --motion Projectile_"
+  # Three flares thrown level, 20 degrees up and 20 down: the curve's three speeds.
+  "throwable_pitch_velocity|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --give-item 85,1 --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;100~.;10~.~0,-11;45~RMB;2~RMB+LMB;100~.;20~.~0,11;45~RMB;2~RMB+LMB;100~. --every 1000 --melee"
+  # Sprint held while aiming: no run while the aim is wanted (0x100ED280), so all three flares
+  # leave the hand and are replaced, then the bat comes out (throwables.md 8).
+  "throwable_sprint_aim|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --give-item 85,1 --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~W+LShift+RMB;2~W+LShift+RMB+LMB;100~W+LShift+RMB;2~W+LShift+RMB+LMB;100~W+LShift+RMB;2~W+LShift+RMB+LMB;120~W+LShift+RMB;90~. --every 10 --melee --inventory"
+  # The last flare with no other stack, bat or Browning (the new profile): the spent item stays
+  # in use, empty hands and the RELOAD prompt, as 0x100E5060 leaves it (known-bugs.md #201).
+  "throwable_last_no_fallback|zd_player --wog M01M02_SafeHouseRoomSASS --profile new --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;200~. --every 30 --melee --inventory --hud"
+  # At 7 fps the throw's ratio steps 0.2857 -> 0.4286 over the flare's 0.3-0.4 release window:
+  # no projectile, the flare kept (known-bugs.md #203, the original's frame order).
+  "throwable_release_low_fps|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --fps 7 --give-item 85,1 --input 7~.;1~WheelDown;14~.;7~RMB;1~RMB+LMB;21~RMB;14~. --every 1 --melee"
   # Backpack slot 3 -> quick slot 1; the inventory's selection timer needs time between moves.
   "throwable_flare_quickslot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1 --give-item 532,1 --give-item 85,1 --input 200~.;1~Tab;100~.;1~D;420~.;1~S;20~.;1~1;20~.;1~Tab;150~.;1~1;100~.;45~RMB;2~RMB+LMB;160~. --every 10 --inventory --melee --motion Projectile_ --sound"
   "grenade_damage|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;450~. --every 20 --melee --sound --gore --motion Projectile_ --zombie Roaming_00"
@@ -914,7 +939,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_mines.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

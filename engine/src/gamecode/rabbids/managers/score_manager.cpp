@@ -12,6 +12,8 @@ namespace rabbids {
 ScoreManager::ScoreManager(const reflx::View& values) {
     // 0x102A83A0: the AI manager's +0x64 (the table at +0x64..+0x6C emptied)
     deathDialogProba_ = values.f32Field("m_DeathDialogProba").value_or(0.0f);
+    for (size_t i = 0; i < scoreIncrease_.size(); i++)
+        scoreIncrease_[i] = values.keyElement("m_ScoreIncreasePerEvents", i).value_or(0);  // (packed u32s)
     for (size_t i = 0, n = values.arraySize("m_DeathDialogs"); i < n; i++) {
         const reflx::View e = values.element("m_DeathDialogs", i);
         DeathDialog d;
@@ -25,6 +27,23 @@ ScoreManager::ScoreManager(const reflx::View& values) {
 
 ScoreManager::~ScoreManager() {
     if (AIManager* m = AIManager::instance(); m && m->score() == this) m->scoreSet(nullptr);
+}
+
+ScoreManager* ScoreManager::instance() {
+    // 0x10024280
+    const AIManager* m = AIManager::instance();
+    return m ? m->score() : nullptr;
+}
+
+void ScoreManager::award(i32 player, i32 event) {
+    // 0x102A80E0
+    if (event < 0 || i32(scoreIncrease_.size()) <= event) return;
+    PlayerManager* pm = PlayerManager::instance();
+    zd_Player* gp = pm ? pm->player(u32(player)) : nullptr;  // 0x102DBCF0, +0x10C8 + 8 × player
+    if (!gp) return;  // ([I] the DLL reads and writes +0x458 of null)
+    gp->score = gp->score + scoreIncrease_[size_t(event)];  // 0x1019A170, 0x1019A8D0
+    // (0x102A81E0: the UbiServices' action and the award past the players list's +0x1020: [I] the
+    // platform's, not mirrored)
 }
 
 void ScoreManager::deathDialog() {
