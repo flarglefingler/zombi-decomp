@@ -6,9 +6,11 @@
 namespace rabbids {
 
 AttackType::AttackType(const reflx::View& values) {
-    // 0x1004D5C0's fields (the perks' and the firing speed aren't read by what's mirrored)
+    // 0x1004D5C0's fields
     Tuning t(values, "rabbids::AttackType");
     shootAnimTimerBeforeSkip = t.f("m_ShootAnimTimer_BeforeSkip");
+    shootAnimTimerBeforeSkipWithPerk = t.f("m_ShootAnimTimer_BeforeSkip_WithPerk");
+    firingAnimationSpeed = t.f("m_Firing_AnimationSpeed");
     reloadingDuration = t.f("m_Reloading_Duration");
     reloadingAnimationSpeed = t.f("m_Reloading_AnimationSpeed");
     chargingDuration = t.f("m_Charging_Duration");

@@ -391,6 +391,7 @@ public:
     zd_PlayerScore score() const { return tools_->zd_PlayerScoreGet(); }
     // zd_player --macro-map, --shortcut (abi/tools.h)
     zd_MacroMapInfo macroMap() const { return tools_->zd_MacroMapGet(); }
+    zd_WorkbenchInfo workbench(u32 benchKey) const { return tools_->zd_WorkbenchGet(benchKey); }
     bool shortcutDiscover(i32 id) { return tools_->zd_ShortcutDiscover(id); }
     // zd_player --matanim, zd_viewer --play-matanim: a material animation channel switched on a
     // target's visuals (0 the nearest zombie, 1 the weapon in use; abi/tools.h), and the clock,

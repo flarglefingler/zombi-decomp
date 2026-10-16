@@ -38,6 +38,8 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/interactive_bed.h"
+#include "rabbids/gpe/workbench.h"
+#include "rabbids/drc/workbench/app_workbench.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/managers/game_manager.h"
@@ -636,6 +638,51 @@ public:
         out.searching = a && a->isRunning(0x43);
         if (const APPQuestItems* q = d->questItems())
             for (i32 i = 0; i < APPQuestItems::kEntries; i++) out.quest[i] = {q->entry(i).type, q->entry(i).count};
+        return out;
+    }
+    zd_WorkbenchInfo zd_WorkbenchGet(u32 benchKey) override {
+        zd_WorkbenchInfo out;
+        zd_OBJ* object = benchKey && g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(benchKey) : nullptr;
+        if (const GPE_Workbench* bench = object ? instanceOf<GPE_Workbench>(object) : nullptr) {
+            out.bench = true;
+            out.benchOn = bench->on();
+            out.benchEnded = bench->ended();
+            out.prompt = bench->callback().offered();
+        }
+        const DRCManager* d = DRCManager::instance();
+        if (const auto* app = d ? dynamic_cast<const APPWorkbench*>(d->applicationAt(DRCManager::kWorkbenchApplication)) : nullptr) {
+            out.present = true;
+            out.on = app->on();
+            out.closeAsked = app->closeAsked();
+            out.popup = app->zd_PopupShown();
+            out.current = app->zd_Current();
+            out.kitSelected = app->zd_KitSelected();
+            out.popupChoice = app->zd_PopupChoice();
+            out.carousel = app->zd_CarouselIndex();
+            for (const APPWorkbench::zd_WeaponLine& w : app->zd_Weapons()) {
+                if (out.weapons >= 13) break;
+                out.weapon[out.weapons].type = w.type;
+                for (int i = 0; i < 4; i++) out.weapon[out.weapons].states[i] = w.states[size_t(i)];
+                out.weapons++;
+            }
+            for (const APPWorkbench::zd_KitLine& k : app->zd_Kits()) {
+                if (out.kits >= 4) break;
+                out.kit[out.kits++] = {k.index, k.icon, k.count, k.type, k.available};
+            }
+        }
+        const PlayerManager* pm = PlayerManager::instance();
+        const PlayableActor* actor = pm ? pm->actor() : nullptr;
+        if (const Weapon_Entity* w = actor ? actor->weaponInHand() : nullptr) {
+            out.handType = w->weaponType();
+            for (u32 i = 0; i < WeaponPerkForUpdagrade::kPerks; i++)
+                if (w->perks().perks[i].onWeapon) out.handPerks |= 1u << i;
+            out.handDamage = w->damage();
+            out.handTimer = w->shootAnimTimerBeforeSkip();
+            out.handAngleIdle = w->openingAngleIdle();
+            out.handAngleMove = w->openingAngleMove();
+            out.handCapacity = w->clipCapacityNow();
+            out.handClip = w->clip();
+        }
         return out;
     }
     zd_MacroMapInfo zd_MacroMapGet() override {

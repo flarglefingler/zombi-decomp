@@ -8,6 +8,7 @@
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
 #include "rabbids/weapons/weapon_entity.h"
 
 namespace rabbids {
@@ -59,8 +60,10 @@ void PlayableActor::selectWeapon(i32 type, bool forward) {
         if (u32(t - 1) < 0x16) {
             weaponPickedIndex_ = i;  // +0xDD0
             weaponPicked_ = w;       // +0xDCC
-            // (with a game player, the weapon's six perks from the save, 0x1019A240 → 0x10054460: [I]
-            // no save, none)
+            // With a game player (+0x328), the weapon's six perks as its bits say (0x1019A240 →
+            // 0x10054460: each one the weapon can have set or cleared, the pass each time)
+            if (player_)
+                for (u32 perk = 0; perk < 6; perk++) w->perkSet(perk, player_->perkIs(t, perk));
         }
     }
     weaponIndex_ = i;      // +0xDDC

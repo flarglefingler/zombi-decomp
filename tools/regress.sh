@@ -272,6 +272,14 @@ RENDERS=(
   "inventory_drag_screen||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,20 --play-input 200~.;1~Tab;100~pointer=0.480,0.608;10~LMB~pointer=0.480,0.608;20~LMB~pointer=0.62,0.75"
   "inventory_scroll_drag||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 533,1 --play-input 200~.;1~Tab;100~pointer=0.42,0.65;5~LMB~pointer=0.42,0.65;10~LMB~pointer=0.60,0.65;10~LMB~pointer=0.80,0.65"
   "inventory_screen_drop||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-give-item 101,15 --play-input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;20~."
+  # the workbench (docs/gameplay/workbench.md): mission 1's objective 7 activated and the Prepper pad given (its
+  # validation applies the bench's AI, LD_Seq_COmmon 3), the L9A1 out, E at the bench: the survivor bent over it,
+  # the GamePad's "My Workbench" with the L9A1's statistics (the fire power's being fitted) and the kits
+  "workbench_screen||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-profile rebirth --play-give-item 520,1 --play-give-item 451,1 --play-mission activate,1,7 --play-give-item 532,1 --play-give WPN_HandGunBrowningMP_Entity --play-start -77.31,6.4,57.92,90 --play-input 30~.;2~E;120~."
+  # E on the fire power kit: the confirmation popup (yes chosen)
+  "workbench_popup||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-profile rebirth --play-give-item 520,1 --play-give-item 451,1 --play-mission activate,1,7 --play-give-item 532,1 --play-give WPN_HandGunBrowningMP_Entity --play-start -77.31,6.4,57.92,90 --play-input 30~.;2~E;100~.;2~E;40~."
+  # with the shotgun held too, V: the carousel on the second weapon (the Model 870, item 2: its statistics, its kits)
+  "workbench_carousel||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-profile rebirth --play-give-item 520,1 --play-give-item 451,1 --play-give-item 455,1 --play-give-item 2,1 --play-mission activate,1,7 --play-give-item 532,1 --play-give WPN_HandGunBrowningMP_Entity --play-start -77.31,6.4,57.92,90 --play-input 30~.;2~E;100~.;2~V;100~."
   "loot_screen_badge||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start 4.318,-20.2,60.932,-90 --play-give-item 532,1 --play-input 60~.;6~E;150~."
   "pistol_reloading||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity,3,9 --play-input 60~.;70~R"
   "pistol_slide||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB;1~RMB"
@@ -420,6 +428,11 @@ TEXTS=(
   # The kills' credit and the score's events (docs/gameplay/score.md): gear's and a perk's score, four handgun
   # kills (the infected's, the former survivor's zombie's, the level gained's), a bat's and a kill paf's credit
   "kill_credit|check_kill_credit.py"
+  # The workbench (docs/gameplay/workbench.md): no prompt before the Prepper pad's objective, the bench's use opening
+  # the GamePad's application, the fire power and the clip capacity fitted (the kits taken, damage 88, the slots'
+  # maximum 16), the refusal with no kit held, the close and the exit, the reload to 16, the bed's save and its
+  # continue with the perks
+  "workbench_upgrade|check_workbench.py"
   "weather_phase|check_weather.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
@@ -1004,7 +1017,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_wake_resume.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_wake_resume.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

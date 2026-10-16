@@ -7,6 +7,7 @@
 #include "rabbids/drc/app_mashing.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/drc_application.h"
+#include "rabbids/drc/workbench/app_workbench.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/hud/hud_drc.h"
@@ -433,6 +434,20 @@ void DRCManager::mashingOpen(i32 mode, zd_OBJ* target) {
 void DRCManager::mashingClose() {
     // 0x102ACD50
     if (entries_[kMashingApplication].present && current_ == kMashingApplication) current_ = -1;
+}
+
+void DRCManager::workbenchOpen() {
+    // 0x102ACB50
+    zd_Entry& e = entries_[kWorkbenchApplication];
+    if (!e.present) return;  // +0x330
+    if (e.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kWorkbenchApplication;
+    if (auto* w = dynamic_cast<APPWorkbench*>(e.app)) w->questItemsSet(questItems());  // (+0xE8 = +0x284)
+    e.activeSet(true);  // vt+0x70(1)
+}
+
+void DRCManager::workbenchClose() {
+    // 0x102ACDE0
+    if (entries_[kWorkbenchApplication].present && current_ == kWorkbenchApplication) current_ = -1;
 }
 
 void DRCManager::sniperClose() {
