@@ -95,6 +95,24 @@ public:
     // unless the analysis is the restored one's (+0xE7), and the floors changed (+0x1194)
     void relatedMiniMapsReveal();
 
+    // --- Its mark on the minimap (scanner_pickable_mark.cpp; docs/gameplay/minimap.md 5) ---
+    // 0x101DF190 (its restored analysis, 0x101E1350; the scanner's analysis of a persistent one,
+    // 0x101DBA40): the game manager's marker of `marked` (its own object for none) with the icon of its
+    // type: a door 0x17 (none once analysed and open or not shown), the door hack none, a blocker 0xB, a
+    // zombie 6 (a previous survivor's), 7 (nothing on it: `contents` below 1) or 5, a loot 0xE, a CCTV
+    // camera 8, a hub 0xA, the messages 0x12 / 0x13 / 0x18, a container 4, an item 0xC, a destructible
+    // 0x19, others 0xD
+    void mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 floor, i32 targetFloor);
+    // 0x101DF010: with the game manager, `marked`'s marker of `target` replaced (0x102893A0, 0x102889A0)
+    void markAdd(i32 kind, zd_OBJ* marked, zd_OBJ* target, i32 floor, i32 targetFloor);
+    // 0x101E0720 (a container closed emptied, a destructible's end): retired (+0xC3); with the game
+    // manager, its object's zombie's (0x10049490) puppet's (vt+0xA4) marker out (0x102893A0)
+    void retireUnmark();
+    // 0x101DF420 (the minimap's floor test, 0x101EBAA0, for a pickable of another type than 1 and 0x50
+    // without a floor): with the players list past its first second, the floor of its door's position
+    // or of its point (0x102DAE30), found, its own (+0x7C set, +0x80)
+    void minimapFloorFind();
+
     bool persistant() const { return persistant_; }               // m_persistant (+0xB8)
     f32 scanDuration() const { return scanDuration_; }              // m_ScanDuration (+0xB4)
     bool overrideMinDistance() const { return overrideMinDistance_; }  // +0x9C
@@ -112,6 +130,10 @@ public:
     // 0x101DFB80: the analysis's result on `target` (the object the scanner analysed): false without
     // the scanner application or the game manager. docs/gameplay/scanner.md 4
     bool result(zd_OBJ* target);
+    // 0x101DF500 (a CCTV camera's result): its hub (m_CCTVCameraHub) a scanner pickable not known (0, 1
+    // or 3) whose related cameras are all known (0x101E0440): the hub's MiniMap_Objective (0x1001AFB0) on
+    // the minimap's objectives (0x101E0630)
+    void hubCheck();
     // 0x101E05D0: every active lock of the door armed for the Prepper's hack (0x1016D120)
     static void doorHackArm(Door& door);
     // 0x101E0520: the key cards a type-7 lock's item makes a code lock of (the scanner's type 0x16;
@@ -163,8 +185,8 @@ protected:
     bool destructible_ = false; // +0xDC: a destructible's AI found (0x1004EA90)
     bool destructibleAlt_ = false;  // +0xE4
     bool restored_ = false;     // +0xE5: analysed by the data or the save, its result to run
-    // +0xE6, +0xE7: set with a restored analysis (+0xE7: no reveal's blink, 0x101E04B0; [I] what
-    // reads +0xE6 isn't traced)
+    // +0xE6, +0xE7: set with a restored analysis (+0xE6: its marker without the grow, 0x101DF010, which
+    // clears it; +0xE7: no reveal's blink, 0x101E04B0)
     bool flagE6_ = false, flagE7_ = false;
 };
 

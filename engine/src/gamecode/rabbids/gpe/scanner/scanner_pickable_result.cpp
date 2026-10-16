@@ -3,7 +3,9 @@
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/gpe/door_blocker.h"
+#include "rabbids/gpe/scanner/minimap_objective.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/managers/drc_manager.h"
@@ -69,20 +71,37 @@ bool ScannerPickable::result(zd_OBJ* target) {
             case kLoot:
                 // A loot's (0x101D4860, 0x1017FBF0): [I] the containers aren't mirrored
                 break;
-            case kCctvHub:
-                // A CCTV camera: with the scanner's m_Display_CCTV_Camera_Arrow and its hub (m_CCTVCameraHub)
-                // not analysed, a marker pointing at the hub (0x101DEE20, 0x102889A0); its hub's check
-                // (0x101DF500). [I] The game manager's markers aren't mirrored (docs/deviations.md T90)
-                break;
+            case kCctvHub: {
+                // A CCTV camera: with the scanner's m_Display_CCTV_Camera_Arrow and its hub (m_CCTVCameraHub,
+                // 0x10093A60) a scanner pickable not analysed, the target's marker 9 (0x101DEE20, 0x102889A0)
+                // pointing at m_FakeCCTVCameraHub when that resolves (0x1001E210), else at the hub, with
+                // their specific floors (+0x80 with +0x7C); then the hub's check (0x101DF500)
+                const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+                zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
+                const ScannerPickable* hubPickable = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
+                if (scanner->displayCctvArrow() && hubPickable && !hubPickable->analysed()) {
+                    zd_OBJ* fake = fakeCctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(fakeCctvCameraHub_) : nullptr;
+                    GameManager::zd_Marker m;
+                    m.object = target ? ai.OBJ_ObjRefGet(target) : nullptr;
+                    m.kind = 9;
+                    m.target = ai.OBJ_ObjRefGet(fake ? fake : hub);
+                    if (useSpecificFloor_) m.floor = floor_;
+                    if (hubPickable->useSpecificFloor()) m.targetFloor = hubPickable->specificFloor();
+                    GameManager::instance()->markerAdd(m);
+                }
+                hubCheck();  // 0x101DF500
+                return true;
+            }
             case kCctvHubAnalysed: {
                 // A CCTV hub: with the players list (DAT_103952F4) whose time (+0x1110) isn't above 1,
                 // nothing (false); else the hub off its objectives (0x101E11E0); the game manager's
-                // marker of it removed (0x10289280: [I] the markers aren't mirrored,
-                // docs/deviations.md T90); its floors revealed on the minimap (0x101E04B0)
+                // CCTV cameras' marker pointing at it removed (0x10289280); its floors revealed on the
+                // minimap (0x101E04B0)
                 if (PlayerManager* pm = PlayerManager::instance()) {
                     if (pm->minimapTime() <= 1.0f) return false;
                     pm->minimapObjectiveRemove(target);
                 }
+                GameManager::instance()->markerRemoveTarget(target);
                 relatedMiniMapsReveal();
                 return true;
             }
@@ -109,6 +128,21 @@ bool ScannerPickable::result(zd_OBJ* target) {
         return true;
     }
     return true;
+}
+
+void ScannerPickable::hubCheck() {
+    // 0x101DF500
+    zd_OBJ* hub = cctvCameraHub_ ? g_ai_EngineInterface->zd_LevelObjectGet(cctvCameraHub_) : nullptr;
+    ScannerPickable* p = hub ? instanceOf<ScannerPickable>(hub) : nullptr;  // 0x1001B0F0
+    if (!p || p->scanKnown()) return;
+    // 0x101E0440: its related cameras known
+    u32 known = 0;
+    for (u32 key : p->cctvHubRelatedCameras_)
+        if (zd_OBJ* o = g_ai_EngineInterface->zd_LevelObjectGet(key))
+            if (const ScannerPickable* c = instanceOf<ScannerPickable>(o); c && c->scanKnown()) known++;
+    if (known != p->cctvHubRelatedCameras_.size()) return;
+    if (MiniMap_Objective* objective = instanceOf<MiniMap_Objective>(hub))  // 0x1001AFB0
+        if (PlayerManager* pm = PlayerManager::instance()) pm->minimapObjectiveAdd(hub, objective);  // 0x101E0630
 }
 
 void ScannerPickable::doorHackArm(Door& door) {

@@ -564,6 +564,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/weapons/weapon_entity_crosshair.cpp
   src/gamecode/rabbids/managers/game_manager.cpp
   src/gamecode/rabbids/managers/game_manager_scanner.cpp
+  src/gamecode/rabbids/managers/game_manager_markers.cpp
   src/gamecode/rabbids/managers/game_manager_weapons.cpp
   src/gamecode/rabbids/flow/universe.cpp
   src/gamecode/rabbids/flow/game_flow.cpp
@@ -792,6 +793,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/scanner/scanner_pickable.cpp
   src/gamecode/rabbids/gpe/scanner/scanner_pickable_type.cpp
   src/gamecode/rabbids/gpe/scanner/scanner_pickable_result.cpp
+  src/gamecode/rabbids/gpe/scanner/scanner_pickable_mark.cpp
   src/gamecode/rabbids/gpe/scanner/minimap_objective.cpp
   src/gamecode/rabbids/gpe/minimap/nav_geometry_ghost.cpp
   src/gamecode/rabbids/gpe/minimap/minimap_sector.cpp

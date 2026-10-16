@@ -2,7 +2,7 @@
 
 The Prepper pad's map of the floor the player stands on: on the Wii U the GamePad's screen, on PC a picture in picture at the TV's bottom right, its own 3D view of the level's floor plans with the HUD's minimap movie over it: the player's arrow, the sonar's dots, the objectives, the dangers and the exits. Conventions as [flow.md](flow.md); the GamePad's framework (`rabbids::DRCApplication`, the DRC manager) is [inventory.md](inventory.md) 9, the views manager [../player.md](../player.md) (Camera, The views).
 
-What's built: the level's minimap objects and the players list's lists (2). What isn't mirrored is T220 in [../deviations.md](../deviations.md); the checks are 8.
+What's built: the level's minimap objects and the players list's lists (2), the game manager's markers and the scanner's marks on the map (5). What isn't mirrored is T220 in [../deviations.md](../deviations.md); the checks are 8.
 
 ## 1. On PC [V]
 
@@ -41,6 +41,28 @@ Each add takes a reference to the object and compares the objects the references
 
 `zd_SonarActor` (`0x1C` bytes, constructor `0x101F0F30`, reset `0x101F12E0`): the object (`+0`), detectable (`+4`), its position (`+8`), the sonar cycle that last found it (`+0x14`), registered (`+0x18`); its owner's byte past it (`+0x20`) lets the sonar find it without a sonar running. Its registration (`0x101F10D0`) takes a reference to its owner's object and puts its address on the players list's sonar list; its removal (`0x101F12C0`) takes it off. The zombie actor embeds one (`+0xEB8`), whose registration is the sonar's part (T220).
 
+## 5. The game manager's markers [V]
+
+The game manager's list (`+0x4D8`, `0x1C` bytes: the object, the kind, −1, a target, the object's and the target's floors, the grow's time; `rabbids::GameManager::zd_Marker`), which lives as long as the manager. In (`0x102889A0`: not twice for the same object's and target's references); out (`0x102893A0`: the first of the object with that target), a CCTV camera's of a hub (`0x10289280`), the gone and emptied ones (`0x10289120`).
+
+**The scanner's mark** (`0x101DF190` → `0x101DF010`, `rabbids::ScannerPickable::mark`): the analysis of a persistent pickable (`0x101DBA40`) and a restored analysis (`0x101E1350`) mark it, the object's old marker replaced, without the grow when restored (`+0xE6`). Its kind by the pickable's type:
+
+| Type | Kind |
+|---|---|
+| a door (0x1A) | 0x17, none once analysed and open or not shown |
+| the door hack (0x52) | none |
+| a blocker (0xE, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x35..0x37, 0x53) | 0xB (a C4 wall's, `rabbids::C4_Wall` `+0x2C4`, none) |
+| a zombie (1) | 6 a previous survivor's (`+0xE7A`), 7 with nothing on it, 5 with its contents |
+| a loot (0xB) | 0xE |
+| a CCTV camera (0xC), hub (0xD) | 8, 0xA |
+| the messages 0x4B / 0x4D, 0x4C, 0x4E | 0x12, 0x13, 0x18 |
+| a container, an item | 4, 0xC |
+| a destructible (0x50), others | 0x19, 0xD |
+
+**A CCTV camera's analysis** (`0x101DFB80`): with the scanner's `m_Display_CCTV_Camera_Arrow` and its hub not analysed, a marker 9 of the camera pointing at its hub (or `m_FakeCCTVCameraHub`), with their floors; then, its hub's cameras all known, the hub's objective on the minimap (`0x101DF500`). The hub's analysis takes the cameras' markers of it out (`0x10289280`).
+
+**Out of the list**: a door opening (`0x10155140`), a pickup used (`0x10169B50`), a zombie's puppet's end (`0x10085E60`), a container closed emptied (`0x101E0720`: its pickable retired, a zombie's marker out); the destructibles' (unmirrored).
+
 ## 8. Checks
 
-zd_player `--minimap` prints the minimap's lists as they change (an object on or off one), the floors added and taken out, the player's floor and the ghosts rendered or hidden. `tools/regress.sh` texts: `minimap_lists` (the Safe House room: the 16 objectives listed at their start and off as their objectives aren't active, the four floors from −4 to −1, the six area texts; the player's floor −1 from 0.5 s, its plan rendered; objective 1 listed again when M01 activates it).
+zd_player `--minimap` prints the minimap's lists as they change (an object on or off one), the floors added and taken out, the player's floor and the ghosts rendered or hidden, the markers on and off. `tools/regress.sh` texts: `minimap_lists` (the Safe House room: the 16 objectives listed at their start and off as their objectives aren't active, the four floors from −4 to −1, the six area texts; the player's floor −1 from 0.5 s, its plan rendered; objective 1 listed again when M01 activates it).

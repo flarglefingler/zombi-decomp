@@ -109,11 +109,14 @@ void ScannerPickable::zd_Update(f32 dt) {
             retired_ = true;
             restored_ = false;
         } else if (type_ == kCctvHub || type_ == kCctvHubAnalysed) {
-            // The hub's result (0x101DFB80), then its mark (0x101DF190: the game manager's markers,
-            // [I] not mirrored, docs/deviations.md T90)
-            if (result(object)) restored_ = false;
+            // The hub's result (0x101DFB80), then, done, its mark (0x101DF190(its object, −1, none, 0, 0):
+            // the game manager's markers)
+            if (result(object)) {
+                restored_ = false;
+                mark(object, -1, nullptr, 0, 0);
+            }
         } else {
-            // (the mark, 0x101DF190(−1, 0, 0, 0): [I] not mirrored)
+            mark(object, -1, nullptr, 0, 0);  // 0x101DF190
             restored_ = false;
         }
     }

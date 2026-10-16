@@ -1151,6 +1151,7 @@ int main(int argc, char** argv) {
                     case 5:
                         return core::format("minimap %s %s the %s", name.c_str(), e.c ? "on" : "off",
                                             e.b >= 0 && e.b < 4 ? lists[e.b] : "?");
+                    case 6: return core::format("minimap marker %s kind 0x%X %s", name.c_str(), e.b, e.c ? "on" : "off");
                     default: return "";
                 }
             }

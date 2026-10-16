@@ -102,12 +102,40 @@ public:
     // null once an object is gone (the DLL keeps handles on them)
     const std::vector<zd_OBJRef*>& scannables() const { return scannables_; }
 
+    // --- The markers (game_manager_markers.cpp; docs/gameplay/minimap.md 5) ---
+    // A marker (+0x4D8: data +0x4DC, count +0x4E0; 0x1C bytes, 0x101DEE20): an object the minimap shows
+    // with an icon, put there by the scanner (a pickable's mark, 0x101DF010) and a CCTV camera's
+    // result (0x101DFB80). The list lives as long as the manager (its reset leaves it, 0x1028A130)
+    struct zd_Marker {
+        zd_OBJRef* object = nullptr;  // +0x00
+        i32 kind = 0;                 // +0x04: the icon's frame (0x101DF190's; 9 a CCTV camera pointing at its hub)
+        i32 word8 = -1;               // +0x08 (−1; [I] nothing reads it)
+        zd_OBJRef* target = nullptr;  // +0x0C: a CCTV camera's hub
+        i32 floor = 0;                // +0x10: a CCTV camera's specific floor (m_Specific_MiniMap_Floor_ID)
+        i32 targetFloor = 0;          // +0x14: its hub's
+        f32 time = 0;                 // +0x18: the new icon's grow (m_crvNewIconScale), 99 when restored
+    };
+    // 0x102889A0: the marker in (0x1028A0C0) unless one has its object's and its target's references
+    void markerAdd(const zd_Marker& marker);
+    // 0x102893A0 (an object's end, a pickup's use, a zombie's death, the scanner's mark): the first marker
+    // of the object with that target out, with an object
+    void markerRemove(zd_OBJ* object, zd_OBJ* target);
+    // 0x10289280 (a CCTV hub's analysis, 0x101DFB80): with a live hub, the first CCTV camera's marker (9)
+    // pointing at it out
+    void markerRemoveTarget(zd_OBJ* hub);
+    // 0x10289120 (the minimap's markers, 0x101E9450, when one was gone): the markers of gone objects
+    // out, and those of emptied containers (their AI_InteractiveObjectCallback's entries, vt+0x58, 0)
+    // with their pickable retired (+0xC3) unless of type 0x1D
+    void markersClean();
+    std::vector<zd_Marker>& markers() { return markers_; }
+
 private:
     // The fields 0x1028A1F0 registers for the weapons' handling
     void weaponsRead(const reflx::View& values);
 
     std::unique_ptr<zd_Hud> hud_;  // +0x508
     std::vector<zd_OBJRef*> scannables_;  // +0x4E8
+    std::vector<zd_Marker> markers_;      // +0x4D8
     std::vector<u32> ellipseList_;  // +0xE0 m_EllipseList
     u32 ingameMenuSoundBank_ = 0;    // +0x3FC m_IngameMenuSoundBank
     zd_SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)

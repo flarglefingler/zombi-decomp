@@ -51,6 +51,28 @@ void APPAim::levelsUpdate() {
     }
 }
 
+bool APPAim::containerType(i32 type) {
+    // 0x101DA4B0
+    switch (type) {
+        case 5: case 6: case 7: case 8: case 9: case 0x1B: case 0x1C: case 0x1D: case 0x21: case 0x39: case 0x55:
+            return true;
+        default: return false;
+    }
+}
+
+bool APPAim::itemType(i32 type) {
+    // 0x101DA530
+    if (type == 0xF || (0x22 <= type && type <= 0x34)) return true;
+    switch (type) {
+        case 2: case 3: case 4: case 10: case 0x11: case 0x13: case 0x15: case 0x17: case 0x19: case 0x1F:
+        case 0x20: case 0x38: case 0x3A: case 0x3B: case 0x3C: case 0x3D: case 0x3E: case 0x3F: case 0x40:
+        case 0x41: case 0x42: case 0x43: case 0x44: case 0x45: case 0x46: case 0x47: case 0x48: case 0x4A:
+        case 0x4F: case 0x51: case 0x54: case 0x57:
+            return true;
+        default: return false;
+    }
+}
+
 bool APPAim::blockerType(i32 type) {
     // 0x101DA430
     switch (type) {

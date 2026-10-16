@@ -83,6 +83,8 @@ public:
     // 0x101DB2D0: the door hacking device (+0x196) on a code lock (types 0x12, 0x16) or its scan (+0x3D0)
     bool doorHackingDevice(const ScannerPickable* p) const;
     // 0x101D8200: the levels asked again (0x101DCFF0), then the door hacking device (+0x196)
+    // +0x1D8 m_Display_CCTV_Camera_Arrow: a CCTV camera's analysis marks it pointing at its hub (0x101DFB80)
+    bool displayCctvArrow() const { return displayCctvArrow_; }
     bool hackingDevice() {
         levelsUpdate();
         return doorHackingDevice_;
@@ -90,6 +92,10 @@ public:
     // 0x101DA430: a blocker's type (a door's lock: 0xE, 0x10, 0x12, 0x14, 0x16, 0x18, 0x1A, 0x35..0x37,
     // 0x52, 0x53)
     static bool blockerType(i32 type);
+    // 0x101DA4B0: a container's type (the loot callbacks': 5..9, 0x1B..0x1D, 0x21, 0x39, 0x55)
+    static bool containerType(i32 type);
+    // 0x101DA530: an item's type (the pickups')
+    static bool itemType(i32 type);
 
 private:
     // A pickable the scanner keeps (8 bytes: the object's reference, OBJ_ObjRefGet, and the instance)

@@ -258,8 +258,12 @@ void APPAim::scanUpdate(f32 dt) {
                     }
                 }
             } else {
-                // The scan: detecting (1) or analysing (3); its duration (0x101DAFF0, +0x288); its time
-                // counted, at most the duration + 0.0001
+                // The scan: its contents' count (0x101DA670 with the index −1), which its mark takes;
+                // detecting (1) or analysing (3); its duration (0x101DAFF0, +0x288); its time counted, at
+                // most the duration + 0.0001
+                std::string infoName, infoDetails;
+                i32 contents = 0, infoIcon = 0;
+                targetInfo(target, &infoName, &infoDetails, &contents, -1, &infoIcon);
                 p->stateSet(analysing_ ? ScannerPickable::kAnalysing : ScannerPickable::kDetecting, true);
                 const f32 duration = scanDuration(p);
                 progressDuration_ = duration;
@@ -273,13 +277,15 @@ void APPAim::scanUpdate(f32 dt) {
                     display(true, pct, &target, notOver ? 1 : 0);
                 } else {
                     // Done: analysed once (4, not persistent), analysed (5) or detected (2); the result
-                    // (0x101DFB80); a persistent one's mark (0x101DF190: [I] the game manager's markers)
+                    // (0x101DFB80); a persistent one's mark (0x101DF190(the target, its contents' count,
+                    // none, 0, 0): the game manager's markers)
                     p->scanningSet(false);
                     const i32 state = !p->persistant() ? ScannerPickable::kAnalysedOnce
                                       : analysing_    ? ScannerPickable::kAnalysed
                                                       : ScannerPickable::kDetected;
                     p->stateSet(state, true);
                     p->result(object);
+                    if (p->persistant()) p->mark(object, contents, nullptr, 0, 0);
                     display(true, 0x66, &target, notOver ? 1 : 0);
                     scanning_.clear();
                     // The scan's sound into +0x514: 5 for an item 0x33 / 0x34, 4 for a zombie, else 3
