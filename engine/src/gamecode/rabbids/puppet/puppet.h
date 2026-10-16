@@ -287,6 +287,7 @@ public:
     // The material animation channels of the object's Shape_Manager (0x100717C0; rabbids/
     // managers/shape_manager.h), nothing without one: 0x102742D0 (0x1027B550: a channel on or off by region),
     // 0x102742F0 (0x1027B490: a parameter set), 0x10274290 (0x1027AB70: a parameter read, 0 without)
+    virtual void zd_EffectsReset(bool start); // vt+0x18C, 0x10274510
     void channelSet(i32 channel, bool on, u32 regions);
     void channelFloatSet(i32 channel, i32 param, f32 value);
     f32 channelFloatGet(i32 channel, i32 param) const;

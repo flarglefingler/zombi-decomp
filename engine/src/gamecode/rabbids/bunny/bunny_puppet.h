@@ -24,6 +24,7 @@ public:
     // vt+0x10 (0x10276570, the Puppet's): the category tree (45 entries) and the category set to 0
     // (vt+0x120: a walk style drawn), the sounds into the puppet's own list (+0x1C8), the object's
     // visuals' draw mask bit 0x1000000 cleared, the ground timer 0.1 s, the speeds and rates 0
+    void zd_EffectsReset(bool start) override; // 0x1008D920
     void zd_Reset() override;
     // vt+0x14 (0x1008E180): the BaseEnemy_Puppet's init (with the zombies' generic-action map, the
     // tree of one action node playing action 0), the skeleton (+0x1FC), the ZDE of id 4 (+0xA60),
