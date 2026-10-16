@@ -70,13 +70,21 @@ class PlayerManager;
 // manager's +0x10E8 to the constructor 0x10199AC0: 0 for the single player); its weapon handling
 // experience +0x00..+0x14 (docs/gameplay/firearms.md 7.1).
 struct zd_Player {
-    // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from the
-    // kills' paf 0x80000; the save's, 0x1019AA30). [I] Neither is mirrored (no save; the kills'
-    // paf: docs/deviations.md T37 (4)): 0, handling level 0, a new game's
+    // +0x00 + category × 4: the kills with each weapon handling category (0x1019AB40, from a hit's
+    // kill credit, 0x1025FDE0, docs/gameplay/score.md); the save's player state's xp
+    // (rabbids_save::PlayerXP's weaponsXP: written by 0x1019AA90, read by 0x1019AA30)
     std::array<i32, 6> weaponXp{};
     // 0x1019ABE0: the handling level in a category (the game manager's 0x10289C40 with this one's
     // experience), 0 past the categories or without the managers
     u32 weaponLevel(u32 category) const;
+    // 0x1019AC20: the kills to the category's next level (one more each until the level changes,
+    // 0 when the curve's last x is reached first), 0 at the last level (4), −1 past the categories
+    i32 weaponProgress(u32 category) const;
+    // 0x1019AB40(category, n): (0x101BB530, its result unused) the category's kills n more, and for
+    // each level that gained (0x10289C40 before and after) the score's event 8 (0x10024280 ->
+    // 0x102A80E0 with +0x1C). [I] The DLL doesn't bound the category (its callers pass 0..5): past
+    // the six, nothing here
+    void weaponXpAdd(u32 category, i32 n);
     i32 state = 0;                              // +0x18
     // +0x1C: its slot in the players list (0x102D92C0's index), which its views name (0x102DFF90)
     i32 index = 0;
@@ -155,9 +163,12 @@ struct zd_Player {
     i32 drcLevel = 0;
     // 0x10199AC0 initialises these to zero; 0x100DB340 counts +0x448 while the
     // actor is alive, 0x1025FDE0 / 0x10255510 increment +0x450 on a credited
-    // kill, and 0x1019A8D0 writes +0x458 after a score award.
+    // kill, and 0x1019A8D0 writes +0x458 after a score award. The player state's restore
+    // (0x101BE380) gives +0x454 the profile's stats.deaths (the save manager's +0xBC4), which the
+    // identity card shows + 1 (0x1021D4E0)
     double playTime = 0.0;                   // +0x448
     u32 kills = 0;                           // +0x450
+    u32 deaths = 0;                          // +0x454
     u32 score = 0;                           // +0x458
     // 0x1019A820: the level set, the quest items' Prepper pad (0x208) given that count (0x10211820)
     // and the applications told (0x1019A390: [I] the quest items' 0x10210D90, the scanner's
@@ -305,6 +316,26 @@ public:
     // W / S / D / A). False in another set, or while a cinematic locks the inputs (0x10288D60).
     // ([I] The pad's slot (+4) passes, as for the move stick.)
     bool menuStick(core::Vec3* out) const;
+    // Action 0x107's vector (the Xbox table's group 18 in the menus' set, vt+0x18) while the controller's
+    // set is its group, 1: the right stick (the left one left-handed), dead-zoned as the move stick
+    // ([I] its binding's own dead zone isn't traced). False in another set or while a cinematic locks
+    // the inputs
+    bool menuStickRight(core::Vec3* out) const;
+    // A group-1 or group-2 action's binding held (vt+0x1C) or changed (vt+0x20) read straight off the
+    // controller's table (its group's +0x2C + 4 × the low byte), in any set and through a cinematic's
+    // lock, as the notebook reads 0x101, 0x103, 0x202 and 0x203 (0x1021B700). Group 2 is the
+    // keyboard's W 0x202, S 0x203, D 0x204, A 0x207 and 0x200. [I] The pad's group-2 bindings aren't
+    // mirrored: the keyboard's alone
+    bool bindingHeld(u32 action) const {
+        if (action - 0x100 < 0x21) return menuHeld_[action - 0x100];
+        if (action - 0x200 < 0x21) return group2Held_[action - 0x200];
+        return false;
+    }
+    bool bindingChanged(u32 action) const {
+        if (action - 0x100 < 0x21) return menuChanged_[action - 0x100];
+        if (action - 0x200 < 0x21) return group2Changed_[action - 0x200];
+        return false;
+    }
     // The controller's action set (+0x250: 0 the gameplay's, 1 the menus', 3 the GamePad
     // applications'), which 0x10196A90 sets (each action's condition told whether its group is the
     // set, vt+0x24: [I] the conditions aren't mirrored)
@@ -334,6 +365,7 @@ public:
     bool zd_PointerShown() const { return touch_.cursor; }      // +0x33A4
     core::Vec3 zd_TouchPosition() const { return touch_.position; }  // +0x2C68
     core::Vec3 zd_TouchStart() const { return touch_.start; }        // +0x3374: the press's place
+    core::Vec3 zd_TouchLast() const { return touch_.last; }          // +0x3380: the last move's place
     // 0x10199460: the PC's mouse as the touch, `event` 0 pressed, 1 released, 8 neither (a move);
     // x, y the pointer's window-normalised position (io::Interface vt+0xB8)
     void zd_TouchMouse(f32 x, f32 y, i32 event);
@@ -387,6 +419,9 @@ public:
     // entry's text in Mng_Player's own text file 1 (TextGet on its object, +0x1C); else
     // m_cJobTab's string; else the entry's m_cJob
     std::string survivorJob(const reflx::View& dna) const;
+    // 0x102DA680: the DNA's sex, Mng_Player's own text file 1 entry 6 for a woman (CharacterIdInfos'
+    // m_IsWoman, the record's +0x18), else 5
+    std::string survivorSex(const reflx::View& dna) const;
     // 0x102DA4C0(entry's spawn tables, resolved spawn data, identity): the new survivor's
     // CharacterIdInfos: m_IsWoman from the template (1 and 3 a man, 2 and 4 a woman), then one
     // gamecode generator draw each (DAT_1035C010) for the first name (modulo its gendered table's
@@ -607,6 +642,7 @@ private:
     // vt+0xC) apart
     std::array<bool, 0x21> menuHeld_{}, menuChanged_{};
     std::array<bool, 0x21> menuKeyHeld_{}, menuKeyChanged_{}, menuPadHeld_{}, menuPadChanged_{};
+    std::array<bool, 0x21> group2Held_{}, group2Changed_{};
     i32 actionSet_ = 0;  // the controller's +0x250
     bool mouseHeld_ = true;  // the keyboard input's +0x428 (0x10001250)
     // The touch (+0x2C68..+0x33A8, +0x29) and its zones (+0x254)

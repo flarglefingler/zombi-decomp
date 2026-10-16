@@ -6,6 +6,8 @@
 
 #include <bit>
 
+#include "rabbids/drc/app_weapon_level.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/hud/hud_crosshair.h"
@@ -70,8 +72,27 @@ void PlayableActor::hitScreenUpdate(f32 dt) {
 }
 
 void PlayableActor::hudUpdate(f32 dt) {
-    // 0x100E4220. (Its first part, the GamePad's ammunition application 0x17 (0x10210140) when the
-    // game flags' bit 6 is clear: [I] the GamePad's applications aren't mirrored.)
+    // 0x100E4220. First, outside the versus modes (the game flags' bit 6, [I] 0: T18) and with the
+    // DRC manager, the weapon level application's notice (0x102AABF0(0x17) -> 0x10210140): without
+    // a weapon in use or its handling category (+0xDE0, +0x5A4 −1), (0, 1, the level kept, 0, 0);
+    // else the category's level (0x1019ABE0): above the kept one (+0xE0C) kind 2 with a second's
+    // delay, else kind 1 when the kills to the next (0x1019AC20) are at most the application's
+    // step_Almost, else 0; (1, the category, the level, the kind, the delay); the level kept
+    if (DRCManager* drc = DRCManager::instance())
+        if (auto* levels = dynamic_cast<APPWeaponLevel*>(drc->applicationAt(0x17))) {
+            const Weapon_Entity* weapon = weaponInUse_;
+            const i32 category = weapon ? weapon->handlingCategory() : -1;
+            if (category == -1) {
+                levels->levelNotice(0, 1, weaponState_, 0, 0.0f);
+            } else {
+                const zd_Player* gp = player_;  // (+0x328)
+                const i32 level = gp ? i32(gp->weaponLevel(u32(category))) : 0;
+                i32 kind = u32(weaponState_) < u32(level) ? 2 : 0;
+                if (kind == 0 && gp && gp->weaponProgress(u32(category)) <= i32(levels->stepAlmost())) kind = 1;
+                levels->levelNotice(1, category, level, kind, kind == 2 ? 1.0f : 0.0f);
+                weaponState_ = gp ? i32(gp->weaponLevel(u32(category))) : 0;
+            }
+        }
     const GameManager* gm = GameManager::instance();
     if (!gm || !gm->zd_HudGaugesShown()) return;  // 0x10288C10
     const bool gamePad = kGamePadShows;

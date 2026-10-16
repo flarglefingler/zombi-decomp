@@ -1100,15 +1100,17 @@ void Objects::pass(f32 dt) {
     // The world's lists by apply rank (+0x423C + rank × 0xC), walked rank after rank with each
     // list's count read live, each object tested when it's reached (0x602FE0: its sectors and its
     // control's applied bit): one that an earlier rank switched on in this pass (the puppet a swap
-    // makes the actor's, 0x100E47B0, OBJ_ControlApplySet) applies in it. [I] One that applied at
-    // the pass's start still applies when an earlier rank has switched it off since (the exe skips
-    // it): the copies the level's init walk makes between the passes (docs/deviations.md T22) are
-    // switched off by their makers before their first apply otherwise, and some never start (the
-    // safe house's hanging zombie's signals replayed every frame). An object made during the pass
-    // (OBJ_Duplicate: 0x633320 -> 0x610030 -> 0x6108D0 appends it to its rank's list at once) is
-    // applied in this pass when its rank is the current one or a later one, after the object that
-    // made it (a thrown projectile, made at rank 30, starts at its rank 32 before the physics
-    // step), and in the next pass otherwise
+    // makes the actor's, 0x100E47B0, OBJ_ControlApplySet) applies in it, and one switched off
+    // doesn't (a bed's cinematic event, which the sleep's stop at rank 10 switches off, 0x100FA230,
+    // doesn't start again at its rank 32). [I] (T159) A copy (OBJ_Duplicate's, +0x18 & 0x10000000)
+    // that applied at the pass's start still applies once when an earlier rank has switched it off
+    // since (the exe skips it): the copies the level's init walk makes between the passes
+    // (docs/deviations.md T22) are switched off by their makers before their first apply otherwise,
+    // and some never start (the safe house's hanging zombie's signals replayed every frame). An
+    // object made during the pass (OBJ_Duplicate: 0x633320 -> 0x610030 -> 0x6108D0 appends it to
+    // its rank's list at once) is applied in this pass when its rank is the current one or a later
+    // one, after the object that made it (a thrown projectile, made at rank 30, starts at its rank
+    // 32 before the physics step), and in the next pass otherwise
     core::perf::Scope objectScope(core::perf::WorldObjects);
     struct Listed {
         obj::GameObject* object;
@@ -1121,7 +1123,7 @@ void Objects::pass(f32 dt) {
     for (size_t rank = 0; rank < lists.size(); rank++) {
         for (size_t k = 0; k < lists[rank].size(); k++) {
             obj::GameObject* o = lists[rank][k].object;
-            if (!lists[rank][k].applied && !applies(*o)) continue;
+            if (!applies(*o) && (!lists[rank][k].applied || !o->duplicated)) continue;
             // A hierarchy's child at its local in its father as he is now (obj/game_object.h, [I])
             if (o->father) {
                 if (o->father->destroyed) {

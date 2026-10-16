@@ -9,7 +9,7 @@
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
 //           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--pickups NAME] [--water]
-//           [--ressources]
+//           [--ressources] [--score]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -327,6 +327,7 @@ int main(int argc, char** argv) {
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
     bool inventoryLog = false;  // --inventory
     bool drcLog = false;        // --drc
+    bool scoreLog = false;      // --score
     bool mouseLog = false;      // --mouse
     bool displaysLog = false;   // --displays
     struct ItemGive {
@@ -666,6 +667,8 @@ int main(int argc, char** argv) {
             mouseLog = true;
         } else if (a == "--displays") {
             displaysLog = true;
+        } else if (a == "--score") {
+            scoreLog = true;
         } else if (a == "--drc") {
             drcLog = true;
         } else if (a == "--drc-level") {
@@ -1380,6 +1383,19 @@ int main(int argc, char** argv) {
 
     // --drc: a line whenever the GamePad applications' manager's state changes
     std::string drcLast;
+    // --score: a line whenever the game player 0's score, kills, deaths or weapon kills change
+    std::string scoreLast;
+    auto scoreCheck = [&](u32 frame) {
+        if (!scoreLog) return;
+        const zd_PlayerScore p = player.score();
+        std::string line = "none";
+        if (p.present)
+            line = core::format("score %u kills %u deaths %u xp %d %d %d %d %d %d", p.score, p.kills, p.deaths, p.xp[0], p.xp[1],
+                                p.xp[2], p.xp[3], p.xp[4], p.xp[5]);
+        if (line == scoreLast) return;
+        scoreLast = line;
+        std::printf("%6u %7.3f player %s\n", frame, frame * dt, line.c_str());
+    };
     auto drcCheck = [&](u32 frame) {
         if (!drcLog) return;
         const zd_DrcInfo d = player.drc();
@@ -2244,10 +2260,16 @@ int main(int argc, char** argv) {
         }
         // The bullets: launched (the muzzle, the direction, the speed), their impact (where the
         // flight's first update left them; its effects with --gore)
-        for (const zd_BulletInfo& b : player.bullets())
+        for (const zd_BulletInfo& b : player.bullets()) {
             std::printf("%6u %7.3f bullet %s %s at %.4f,%.4f,%.4f dir %.5f,%.5f,%.5f speed %.1f life %.4f order %d\n", f, f * dt,
                         b.kind == 1 ? "impact" : (b.kind == 2 ? "flight" : "launch"), objName(b.object).c_str(), b.position.x, b.position.y, b.position.z,
                         b.dir.x, b.dir.y, b.dir.z, b.speed, b.life, b.order);
+            // A thrown item's launch velocity (the guns' is zero: no line)
+            const core::Vec3 v = b.velocity;
+            if (b.kind == 0 && (v.x != 0.0f || v.y != 0.0f || v.z != 0.0f))
+                std::printf("%6u %7.3f bullet velocity %.4f,%.4f,%.4f |v| %.4f\n", f, f * dt, v.x, v.y, v.z,
+                            std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z));
+        }
         for (const zd_StimulusInfo& st : player.stimuli())
             std::printf("%6u %7.3f stimulus type %d at %.4f,%.4f,%.4f timer %.2f radius %.2f prio %d\n",
                         f, f * dt, st.type, st.position.x, st.position.y, st.position.z, st.timer, st.radius, st.priority);
@@ -2414,6 +2436,7 @@ int main(int argc, char** argv) {
         if (rows) printFlow(i32(frame));
         inventoryCheck(frame);
         drcCheck(frame);
+        scoreCheck(frame);
         macroMapCheck(frame);
         mouseCheck(frame);
         displaysCheck(frame);

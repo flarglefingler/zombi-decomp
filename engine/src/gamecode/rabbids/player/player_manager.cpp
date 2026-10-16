@@ -8,6 +8,7 @@
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/flow/loading_manager.h"
@@ -221,6 +222,12 @@ std::string PlayerManager::survivorJob(const reflx::View& dna) const {
     }
     if (job < entry.spawn.arraySize("m_cJobTab")) return entry.spawn.stringElement("m_cJobTab", job).value_or("");
     return entry.job;
+}
+
+std::string PlayerManager::survivorSex(const reflx::View& dna) const {
+    // 0x102DA680
+    const bool woman = dna.structField("idInfos").boolField("m_IsWoman").value_or(false);
+    return StringStruct::textOf(object, 1, woman ? 6 : 5, 0);  // 0x10006150 / 0x10010D10 on +0x1C
 }
 
 zd_OBJ* PlayerManager::zd_CinePlayer() const {
@@ -628,6 +635,8 @@ void PlayerManager::readActions() {
     menuKeyChanged_.fill(false);
     menuPadHeld_.fill(false);
     menuPadChanged_.fill(false);
+    group2Held_.fill(false);
+    group2Changed_.fill(false);
     if (g_io_Interface && !g_io_Interface->zd_WindowActive()) {
         readPadActions(ai.TIME_GetDT());  // also clears the pad bindings' transient state
         return;
@@ -647,6 +656,10 @@ void PlayerManager::readActions() {
             if (a - 0x100 < 0x21) {
                 if (down) menuHeld_[a - 0x100] = menuKeyHeld_[a - 0x100] = true;
                 if (changed) menuChanged_[a - 0x100] = menuKeyChanged_[a - 0x100] = true;
+            }
+            if (a - 0x200 < 0x21) {
+                if (down) group2Held_[a - 0x200] = true;
+                if (changed) group2Changed_[a - 0x200] = true;
             }
             if (a >= action::kCount) continue;
             if (down) held_[a] = true;
@@ -671,6 +684,15 @@ bool PlayerManager::menuStick(core::Vec3* out) const {
         out->x = 1;
     else if (held(0x113))
         out->x = -1;
+    out->z = 0;
+    return true;
+}
+
+bool PlayerManager::menuStickRight(core::Vec3* out) const {
+    // 0x10004EA0 for action 0x107 in the menus' set: the other stick than the move's, z 0
+    *out = {};
+    if (actionSet_ != 1 || cinematicLocksInputs()) return false;
+    if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 0 : 1);
     out->z = 0;
     return true;
 }
@@ -733,6 +755,35 @@ u32 zd_Player::weaponLevel(u32 category) const {
     if (5 < category) return 0;
     const GameManager* g = GameManager::instance();
     return g ? g->weaponLevel(category, weaponXp[category]) : 0;
+}
+
+void zd_Player::weaponXpAdd(u32 category, i32 n) {
+    // 0x1019AB40
+    if (5 < category) return;
+    const GameManager* g = GameManager::instance();
+    const i32 before = g ? i32(g->weaponLevel(category, weaponXp[category])) : 0;  // 0x10289C40
+    weaponXp[category] += n;
+    const i32 after = g ? i32(g->weaponLevel(category, weaponXp[category])) : 0;
+    for (i32 i = before; i < after; i++)
+        if (ScoreManager* s = ScoreManager::instance()) s->award(index, ScoreManager::kSkillLevel);  // 0x102A80E0(+0x1C, 8)
+}
+
+i32 zd_Player::weaponProgress(u32 category) const {
+    // 0x1019AC20
+    if (5 < category) return -1;
+    const GameManager* g = GameManager::instance();
+    if (!g) return 0;
+    i32 n = 0;
+    i32 xp = weaponXp[category];
+    const u32 level = g->weaponLevel(category, xp);  // 0x10289C40
+    if (level != 4) {
+        do {
+            n++;
+            xp++;
+            if (u32(g->weaponMaxXp(category)) <= u32(xp)) return 0;  // 0x10289D20
+        } while (level == g->weaponLevel(category, xp));
+    }
+    return n;
 }
 
 }  // namespace rabbids

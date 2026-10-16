@@ -207,6 +207,12 @@ public:
     void elementsShow(const DRCApplication* app);
     // The manager's FIRe elements (0x102AB360's end, vt+0x58 on their players)
     i32 backpackElement() const { return elements_[kBackpack]; }      // +0x698: dps_application_backpack
+    i32 notebookElement() const { return elements_[kNotebookApp]; }   // +0x6B0: dps_notebook_application (player 1)
+    i32 mcNotebookElement() const { return elements_[kMcNotebook]; }  // +0x6B4: dps_mc_notebook
+    i32 characterIdElement() const { return elements_[kCharacterId]; }      // +0x6B8: dps_character_id
+    i32 timeSurvivedElement() const { return elements_[kTimeSurvived]; }    // +0x6BC: dps_time_survived
+    i32 weaponLevelElement() const { return elements_[kWeaponLevel]; }      // +0x6A0: dps_application_weapon_level
+    i32 questItemsElement() const { return elements_[kElQuestItems]; }      // +0x6A4: dps_quest_items
     i32 allItemsElement() const { return elements_[kAllItems]; }      // +0x674
     // +0x410: the sound helper the applications' notices play through (0x101CF150)
     zd_SoundKitPlayer& sounds() { return sounds_; }
@@ -221,8 +227,9 @@ public:
     // 0x102ABF60: a request to open or close (+0x62B, +0x62A) with the asked application (+0x650)
     // of that type
     bool askedIs(i32 type) const { return (open_ || close_) && asked_ == type; }
-    // 0x102ABF90 (the carousel's; the macro map's popup, the mashing's top in mode 1): the sound helper's
-    // (+0x410) item at the game player's camera (0x100DF330(4))
+    // 0x102ABF90 (the carousel's; the macro map's popup, the mashing's top in mode 1, the notebook's and the
+    // game manual's page turned 0x1E, the skills' level gained 0x18): the sound helper's (+0x410) item at
+    // the game player's camera (0x100DF330(4))
     void soundPlay(i32 item);
     // 0x102ACC00: the close asked (+0x62A)
     void closeAsk() { close_ = true; }

@@ -58,16 +58,16 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/drc/app_character_id.h"
-#include "rabbids/drc/app_game_manual.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/drc/app_mashing.h"
-#include "rabbids/drc/app_notebook.h"
+#include "rabbids/drc/game_manual/app_game_manual.h"
+#include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/drc/app_slider.h"
 #include "rabbids/drc/app_weapon_level.h"
-#include "rabbids/drc/mission_recap.h"
+#include "rabbids/drc/mission_recap/mission_recap.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/gpe/mine_trap.h"
 #include "rabbids/inventory/inventory.h"
@@ -281,11 +281,13 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     MiniMap::methodsRegister();
     registerClass<AppSlider>();                 // 0x10206200
     registerClass<APPMashing>();                // 0x102303B0
-    registerClass<MissionRecap>();              // 0x1020FB80 (the base's parts, T160)
+    registerClass<MissionRecap>();              // 0x1020FB80
     registerClass<APPWeaponLevel>();            // 0x10210450
     registerClass<APPNotebook>();               // 0x1021CE10
+    APPNotebook::methodsRegister();
     registerClass<APPCharacterID>();            // 0x1021D770
     registerClass<APPGameManual>();             // 0x10235EA0
+    APPGameManual::methodsRegister();
     registerClass<Universe>();                  // 0x1018F890
     registerClass<LevelManager>();              // 0x10286D50
     registerClass<MapOverwriter>();             // 0x10244230

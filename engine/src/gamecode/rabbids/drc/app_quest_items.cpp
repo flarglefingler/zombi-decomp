@@ -1,5 +1,7 @@
 #include "rabbids/drc/app_quest_items.h"
 
+#include <cstdio>
+
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
@@ -8,6 +10,9 @@
 #include "rabbids/flow/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/hud/hud_bag_item.h"
+#include "rabbids/hud/hud_element.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/shape_manager.h"
@@ -27,29 +32,25 @@ i32 APPQuestItems::backpackSize(i32 type) {
 }
 
 APPQuestItems::APPQuestItems(const reflx::View& values) : DRCApplication(values) {
-    // 0x102105A0: the 0x13 entries {−1, 0} (+0xDC); the screen's elements dps_quest_slot_0..18
-    // (+0x194, 0x101252B0 on FIRe's player 2 with the touch zone 0x80 each: [I] the screen's) and
-    // its zones (+0x188, +0x1A0 0x80). (Nothing of its own is reflected: the base's m_status and
-    // m_nameID)
+    // 0x102105A0: the 0x13 entries {−1, 0} (+0xDC), the slots' elements dps_quest_slot_0..18 on
+    // FIRe's player 2 (0x101252B0) with no zone (+0x194). (Nothing of its own is reflected: the
+    // base's m_status and m_nameID)
+    for (i32 i = 0; i < kEntries; i++) {
+        char name[64];
+        std::snprintf(name, sizeof name, "dps_quest_slot_%i", i);  // (0x102FDCD0 into 0x40)
+        slots_.push_back(Slot{i, 0x80, std::make_unique<zd_HudElement>(name, 2)});
+    }
 }
+
+APPQuestItems::~APPQuestItems() = default;
 
 void APPQuestItems::zd_Reset() {
-    // 0x102122A0: the base's (0x101CF890), not ready; (the touch zones +0x1A0, +0x188 and the
-    // elements' 0x80: [I] the screen's)
-    DRCApplication::zd_Reset();
+    // 0x102122A0
+    DRCApplication::zd_Reset();  // 0x101CF890
     ready_ = false;
-}
-
-void APPQuestItems::zd_Update(f32 dt) {
-    // 0x10211C50
-    (void)dt;
-    iconsUpdate();  // vt+0x64 (the base's, 0x101CF600)
-    if (!ready_) {
-        ready_ = ready();
-        if (!ready_) return;
-    }
-    // (on, or the manager's 0x102ABF60(type): the screen's selection and its
-    // displayQuestItemInfoEvent: [I] the screens' package, docs/gameplay/inventory.md 11, 4d)
+    closeZone_ = 0x80;
+    touchedZone_ = 0x80;
+    for (Slot& s : slots_) s.zone = 0x80;  // (not freed)
 }
 
 bool APPQuestItems::ready() {
@@ -62,12 +63,13 @@ bool APPQuestItems::ready() {
     // (0x102DB5C0: the first game player of state 1 with an actor, unused)
     hudDrc_ = hud->drcPart();
     if (!hudDrc_) return false;
-    // (0x10211450: initQuestItemEvent on FIRe's player 2: [I] the screen's)
-    entriesClear();
-    restore();        // 0x101BE550 -> 0x102111E0
-    lostBagsSpawn();  // 0x102119D0
-    slotsApply();
-    // (each element's vt+0x14, its movie element made: [I] the screen's)
+    initEventSend();      // 0x10211450
+    entriesClear(true);   // 0x102110E0(1)
+    restore();            // 0x101BE550 -> 0x102111E0
+    lostBagsSpawn();      // 0x102119D0
+    flag17C_ = false;
+    slotsApply();         // 0x10211BA0
+    for (Slot& s : slots_) s.element->elementCreate();  // vt+0x14
     return true;
 }
 
@@ -93,8 +95,9 @@ bool APPQuestItems::add(i32 type, i32 count) {
             if (backpack() < backpackSize(type)) {
                 entries_[kBackpack] = {type, 1};
                 slotsApply();
-                if (Universe* universe = Universe::instance()) universe->saves().questCapture();
-                // (0x10211450: initQuestItemEvent, [I] the screen's)
+                initEventSend();  // 0x10211450
+                // (No save capture here: 0x10210870 returns after 0x10211450. The save's quest items
+                // keep the old backpack until the next capture: docs/known-bugs.md 196)
             }
             return false;
         default:
@@ -125,13 +128,13 @@ bool APPQuestItems::entryAdd(i32 type, i32 count) {
     // (No bound on +0x1A8 here: the add's caller asked the fit, 0x10210D10, first)
     entries_[size_t(i)].count += count;
     entries_[size_t(i)].type = type;
-    // (0x10211890(1, i, type, count): setQuestItemEvent, [I] the screen's)
+    itemEventSend(1, i, type, entries_[size_t(i)].count);  // 0x10211890
     return true;
 }
 
 void APPQuestItems::restore() {
     // 0x102111E0
-    entriesClear();  // 0x102110E0(0)
+    entriesClear(false);  // 0x102110E0(0)
     Universe* universe = Universe::instance();
     if (!universe) return;
     const SaveManager::QuestState& saved = universe->saves().questState();
@@ -161,7 +164,7 @@ void APPQuestItems::savedAdd(i32 type, i32 count) {
     if (i < 0 || kEntries <= i) return;
     entries_[size_t(i)].count += count;
     entries_[size_t(i)].type = type;
-    // (0x10211890(1, i, type, count): setQuestItemEvent, [I] the screen's)
+    itemEventSend(1, i, type, entries_[size_t(i)].count);  // 0x10211890
 }
 
 void APPQuestItems::missionItemsLost(core::Vec3 position, bool keep) {
@@ -222,6 +225,7 @@ bool APPQuestItems::countTake(i32 type, i32 n) {
         if (e.type != type) continue;
         if (e.count < n) return false;
         e.count -= n;
+        itemEventSend(1, i, e.type, e.count);  // 0x10211890
         return true;
     }
     return false;
@@ -245,20 +249,41 @@ void APPQuestItems::remove(i32 type) {
         Entry& e = entries_[size_t(base) + i];
         if (e.type != type) continue;
         if (e.count < 2) {
-            for (u32 j = i; j + 1 < n; j++) entries_[size_t(base) + j] = entries_[size_t(base) + j + 1];
+            // The entries after it moved up, each sent (the pad's count 1)
+            for (u32 j = i; j + 1 < n; j++) {
+                Entry& to = entries_[size_t(base) + j];
+                to = entries_[size_t(base) + j + 1];
+                itemEventSend(1, base + i32(j), to.type, to.type == 0x208 ? 1 : to.count);  // 0x10211890
+            }
             entries_[size_t(base) + n - 1] = Entry{};
+            // The last one emptied: setQuestItemEvent("0", it, the empty icon (0x10125D40(−1)), "")
+            const std::string slot = std::to_string(base + i32(n) - 1);
+            const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
+            const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
+            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(2, "setQuestItemEvent", 4, argv);
             (*counter)--;
         } else {
             e.count--;
+            itemEventSend(1, base + i32(i), e.type, e.count);  // 0x10211890
         }
         break;
     }
     if (Universe* universe = Universe::instance()) universe->saves().questCapture();
 }
 
-void APPQuestItems::entriesClear() {
-    // 0x102110E0(1)
-    for (Entry& e : entries_) e = Entry{};
+void APPQuestItems::entriesClear(bool all) {
+    // 0x102110E0(all)
+    for (i32 i = 0; i < kEntries; i++) {
+        Entry& e = entries_[size_t(i)];
+        if (all || e.type != -1) {
+            // setQuestItemEvent("0", i, the empty icon (0x10125D40(−1)), "")
+            const std::string slot = std::to_string(i);
+            const std::string empty = std::to_string(zd_HudBagItem::iconRank(-1));
+            const char* argv[4] = {"0", slot.c_str(), empty.c_str(), ""};
+            if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) fire->zd_EventCall(2, "setQuestItemEvent", 4, argv);
+        }
+        e = Entry{};
+    }
     taken_ = 0;
     documents_ = 0;
 }

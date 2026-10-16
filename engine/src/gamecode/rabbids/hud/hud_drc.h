@@ -28,6 +28,8 @@ public:
     ~zd_HudDrc();
 
     u32 firePlayer() const { return firePlayer_; }  // +0x90
+    // Its elements by their place from +0x08 (3: +0x14, dps_healthBar), null past them
+    zd_HudElement* element(size_t i) const { return i < elements_.size() ? elements_[i].get() : nullptr; }
 
     // The scanner's (rabbids/hud/hud_drc_scanner.cpp; docs/gameplay/scanner.md 6), on the TV HUD (FIRe's
     // player 4):

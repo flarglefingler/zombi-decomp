@@ -45,10 +45,14 @@ public:
     // profiles' first listing) aren't mirrored: from init it's in state 6's subtree, idle 9, with the
     // slots listed (docs/deviations.md T123)
     bool active() const { return true; }   // 0x101BD090: state 6 or under (the game flow's 0x1019F660)
+    // 0x10013AC0(5) on +0xE70: in state 5 (the start, state 6's sibling; the bed's prompt
+    // 0x1017CAF0 asks). [I] Never, as above (T123)
+    bool starting() const { return false; }
     bool listed() const { return true; }   // +0xF27 (universe +0xFCB): the slots listed (0x101AAB30)
     bool listing() const;                  // 0x101BD1B0: a listing asked (+0xEC0) or running (0xB)
     bool erasing() const;                  // 0x101BD0A0: an erase asked (+0xEC4) or running (0xC)
     bool loadingProfile() const;           // 0x101BD160: a profile's read asked (+0xECC) or running (0xE)
+    bool savingProfile() const;            // 0x101BD1F0: a profile's save asked (+0xEC8) or running (0xD)
     void listRequest() { ++requests_[2]; } // 0x101BDDD0
     void eraseRequest(u32 slot);           // 0x101BCAD0: the slot's files erased by state 0xC
     void loadRequest(u32 slot);            // 0x101BD290: the slot's profile read by state 0xE
@@ -140,7 +144,6 @@ public:
     // change (0x101C01B0) take (0x101B34A0) and the restore and the world's init give back (0x101B3430)
     const std::vector<i32>& shortcuts() const { return shortcuts_; }
     void shortcutsSet(std::vector<i32> ids) { shortcuts_ = std::move(ids); }
-    void sleepComplete(class PlayableActor& actor, u32 resumeWog); // 0x100F5150
     // 0x101BFE90, 0x101BB790 and 0x101BFB60: one dead survivor's inventory and identity,
     // replacement from the universe's rebirth template, or Survival's finished profile.
     struct ZombieItem { i32 type = -1, count = 0; };
@@ -168,6 +171,9 @@ public:
     reflx::View spawnData() const;
     reflx::View characterDna() const;
     u32 deathBestScore() const;
+    // The profile's player stats.highScore (the save manager's +0xBCC, the universe's +0xC70), which
+    // the identity card reads (0x1021D4E0)
+    u32 profileHighScore() const;
     void familySet(i32 f) { family_ = f; } // 0x101BE890
     i32 kind() const { return kind_; }
     i32 voice() const { return voice_; }
@@ -221,6 +227,19 @@ public:
     // ressourceDistribution, rabbids_save::Ressource {qty, ressourceType, mapId, areaId} as u32s;
     // deeLettersUnlocked +0x10, the notebook's, kept as read) and +0xDA4 rabbids_save::ScannedHUB
     // (HUBStatus, Profile +0x2AC: scannedHub, packed i32s)
+    // The notebook's acquired pages (+0xE04, Profile's notebook: rabbids_save::Notebook, registration
+    // 0x101C6C00, six lists of rabbids_save::PageNotebook {m_PageId, m_Pageacquired}): written at each
+    // page acquired (0x101BFC80 -> 0x1021A540), restored at the notebook's readiness (0x101BE2F0 ->
+    // 0x1021A420). docs/gameplay/notebook.md
+    using PageLists = std::vector<std::vector<std::pair<i32, u32>>>;
+    void notebookCapture(const class APPNotebook* app);
+    void notebookRestore(class APPNotebook* app) const;
+    // The game manual's acquired pages (+0xDB4, Profile's gamemanual: rabbids_save::GameManual,
+    // registration 0x101C6930, five lists of rabbids_save::PageGameManual {m_PageId, m_Pageacquired}):
+    // written at a page acquired by Exec_AddNewGameManualPage (0x101BFB40 -> 0x102345B0), restored at
+    // the manual's readiness (0x101BE080 -> 0x102344D0). docs/gameplay/game_manual.md
+    void gameManualCapture(const class APPGameManual* app);
+    void gameManualRestore(class APPGameManual* app) const;
     void ressourcesCapture();    // 0x101C0100 -> 0x102C5C90
     void ressourcesRestore();    // 0x101BE570 -> 0x102C4F70
     void scannedHubsCapture();   // 0x101C0130 -> 0x102C5C10
@@ -248,6 +267,8 @@ private:
     std::map<i32, World> worlds_;         // one rabbids_save::World per map id
     std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
     std::vector<MissionManager::SaveMission> missions_;
+    PageLists gameManual_ = PageLists(5);  // +0xDB4
+    PageLists notebook_ = PageLists(6);  // +0xE04
     // +0xD90's list and +0xDA4's areas (written to the tree by treeUpdate, read by treeRead)
     struct Ressource { i32 qty = 0, type = -1, mapId = 0, area = 0; };
     std::vector<Ressource> ressources_;
