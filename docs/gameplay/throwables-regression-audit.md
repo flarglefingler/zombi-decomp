@@ -260,7 +260,7 @@ For data values, addresses and remaining limitations see [throwables.md](throwab
 - **Coverage loss, reported:** `zombie_ragdoll_mid` and `zombie_ragdoll_rest` now capture the death screen. The headless trace confirms the zombie dies, but these inputs no longer check its rendered corpse. Existing baselines and timed inputs are preserved for review.
 - **Needs retail:** from the same Safe House start, let the roaming zombie approach without attacking and compare attack/grab timing; interrupt a committed lethal grab with a hit from another source and check the pending bite. The binary confirms the branches; this pass has no retail capture of those sequences. For flare visuals and controls, the exact live checks remain in [throwables.md](throwables.md). Existing AI/physics deviations are not certified away by this audit.
 
-Integration: this branch already contains the revert-of-revert (`bb4fad56`) on `94e0469b`; that restoration is part of its history. Grenade work remains in the pre-audit stash and is not included.
+Integration at the accepted audit (`6ab80413`): this branch contains the revert-of-revert (`bb4fad56`) on `94e0469b`; that restoration is part of its history. Grenade work was not included in that audit; its later commit and full-suite result follow below.
 
 ## Accepted-audit follow-up: restore ragdoll captures
 
@@ -269,3 +269,21 @@ The lead accepted the audit and requested new inputs for the two captures. Both 
 - `zombie_ragdoll_mid`: capture at frame **380 (6.333 s)**, showing the headless body falling.
 - `zombie_ragdoll_rest`: capture at frame **600 (10 s)**; after the kill, 20 frames of downward mouse input put the corpse fully in view. The corresponding headless run reaches ragdoll flags `0x3F` at frame **547 (9.117 s)** and zero movement; the player remains alive.
 - Ran `tools/regress.sh --renders --only zombie_ragdoll` and reran `--only zombie_ragdoll_rest` after framing the resting body, using `engine/build-audit` and scratch save/config directories. Both images were inspected. Expected baseline changes are these two images: **790,551** pixels / max **255** for mid; **831,629** / max **240** for rest against the preserved `94e0469b` baselines. Their inputs and capture times intentionally changed. The 147-case table above remains the historical audit of the old inputs.
+
+## Grenade full-suite follow-up
+
+[V] `ac690d61`, after the accepted audit and ragdoll input commit `2e41d8be`. Ran the entire unfiltered suite with `ZD_BIN=engine/build-audit`, `ZD_SAVE_DIR=/tmp/grenade-full-save` and `ZD_CONFIG_DIR=/tmp/grenade-full-config`. **All 495 cases completed: 164 renders and 331 texts.** Include boundary passes; no outputs are missing. The run log is `/tmp/grenade-full.log`.
+
+The local `base` directory also held focused development baselines for grenade/explosive cases. To make the full comparison unambiguous, all completed outputs were additionally compared against the untouched `out/regress/base-94e0469b` using `tools/regress_compare.py` and the run's `.selected` list. That comparison is `/tmp/grenade-full-vs94.log`: **332 existing cases match, 147 differ, and 16 are new**. Its 147 differing names are exactly those individually enumerated above; no name is added or removed. All text diff excerpts and all render comparison metrics are unchanged from the accepted audit, except for the two intentional ragdoll input changes documented immediately above. The existing-case explanations therefore remain M/A/S/L/C/W from the audit, with those two renders now explained by the earlier kill and changed framing as well.
+
+The sixteen new cases consist of the eleven already listed above and these five additions:
+
+| Case | Kind | Coverage / expected change |
+|---|---|---|
+| `grenade_damage` | Text | Four-second fuse, player/zombie damage and gore. Against its pre-grenade development baseline, four cardboard contact sound events are added by the prop impulse and two subsequent randomized sound volumes change; damage/gore output is unchanged. |
+| `grenade_props` | Text | Office chair excluded by the original `0x110800` overlap mask; identical to its development baseline (365 lines). |
+| `grenade_props_impulse` | Text | Eligible package bodies wake and move at detonation; the player hurt path emits a 300 ms simulated-pad pulse. |
+| `grenade_blast` | Render | Flash, particles and a dismembered falling zombie at frame 470. The final camera/input replaces a preliminary development view inside geometry; that fixture change accounts for its 913,656-pixel local-baseline difference. |
+| `motion_overlap` | Text | Eleven sphere-overlap checks, all passing: primitive boundaries, shape count, result limits, masks and entity exclusion. |
+
+The focused comparison against the accepted implementation also keeps all seven explosive-zombie cases identical (four text checks and three renders), plus grenade hand/release renders and repeated throws. Addresses, measured prop movement and remaining T201 boundaries are in [throwables.md §6](throwables.md#6-grenade-piece-3). No baseline was updated after the full run. This branch is pushed for the lead to merge; main is unchanged by Codex.

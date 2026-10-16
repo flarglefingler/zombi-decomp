@@ -1,6 +1,6 @@
 # Throwables, fire and explosives
 
-[V] PC DLL, EXE and data verification, 2026-10-15. The five roadmap pieces are separate: item handling and flight; flare; grenade; molotov/fire; explosive props. **Item handling, dry-land flight and the flare are implemented.** Grenade/fire damage and chain reactions still need the later pieces' verification. This does not certify the existing explosion or fire paths.
+[V] PC DLL, EXE and data verification, 2026-10-15. The five roadmap pieces are separate: item handling and flight; flare; grenade; molotov/fire; explosive props. **Item handling, dry-land flight, the flare and the grenade are implemented**, with their remaining boundaries below. Fire and chain reactions still need the later pieces' verification. Mines are a separately claimed follow-up after the grenade.
 
 ## 1. Disposable weapons and their hands
 
@@ -57,7 +57,7 @@ The existing MOTION path is shared, not replaced by a ballistic stand-in:
 
 - `0x1004A1B0`: set the body's linear velocity, its angular velocity from normalized `(banking * m_AngularVelocity_AxePercentBanking - X) * m_AngularVelocity_Speed`, and exclude the owner's rank-1 ragdoll from collisions.
 - `0x100498B0`: read MOTION contacts, apply the data's linear/angular damping after first contact, update impact/rolling sounds, and trigger the reaction: 0 first contact, 1 fuse timer, 2 squared speed at most 0.15. Gravity, collision response and sleep use the existing MOTION library and shipped `.mtn` data.
-- Grenade data: reaction 1, timer 4 s, linear/angular damping 0.2. `throwable_grenade_repeat` records both flight paths, floor contacts, bounce and sleep, followed by the existing fuse response. Its explosion is not yet certified by this pass.
+- Grenade data: reaction 1, timer 4 s, linear/angular damping 0.2. `throwable_grenade_repeat` records both flight paths, floor contacts, bounce and sleep, followed by the fuse response. Section 6 verifies its explosion.
 
 **The inactive owner capsule [V]:** the first molotov flight probe hit `Casual_Third_H_M_Reg_TEST.obj` immediately after launch. The inactive third-person puppet still had a colliding MOTION body. EXE modifier vt+`0x9C` (`0x7503F0`) propagates apply changes through `0x7403F0` to the existing `0x729D10` active-body gate. That missing callback is now mirrored, including its owner flags, sleeper wake and activation-frame stamp ([../formats/motion.md](../formats/motion.md) 3). No extra owner collision exclusion was added. In `throwable_molotov_flight` the projectile now launches at frame 215, flies freely, and hits the floor at frame 245 rather than hitting the inactive capsule at frame 216.
 
@@ -101,7 +101,7 @@ Against piece 1 (`d8726359`), `tools/regress.sh --only flare` runs six cases:
 - New `flare_lifetime`: an 80 s run completes. Release frame 215, rest/ignition frame 273; the persistent particle effect stops spawning after its 14 s duration and finishes its remaining particles at frame 1254. Sound logs contain the throw, rolling contacts, close ignition and loop.
 - New `flare_attraction`: the zombie changes from chasing the player to brain state 6, target point `(6.137,-5.165,55.536)` at the resting flare, and returns to player-directed behavior after its 10 s stimulus expires. Its navigation and perception code are unchanged.
 
-Needs retail: compare perceived flare brightness, smoke density and attraction timing with the same dry-land throw. Water extinction remains an engine dependency, not a substitute ray for MOTION bodies. Colour curves and the generic `GFX_LightAnim::m_FXs` branch remain T67; the flare does not use them. Grenade and molotov effects are still the next pieces.
+Needs retail: compare perceived flare brightness, smoke density and attraction timing with the same dry-land throw. Water extinction remains an engine dependency, not a substitute ray for MOTION bodies. Colour curves and the generic `GFX_LightAnim::m_FXs` branch remain T67; the flare does not use them. Section 6 covers grenades; molotov effects remain a subsequent piece.
 
 ## 6. Grenade (piece 3)
 
@@ -127,4 +127,6 @@ Against the accepted piece-2/audit build, focused `--only grenade`, `--only expl
 - All seven explosive-zombie cases match: four text cases (`zombie_type_explosive`, `_head`, `_chain`, `_corpse`) and three renders (`zombie_explosive`, `_corpse`, `zombie_hair_explosive`).
 - New `motion_overlap`: 11 checks pass (sphere tangent/outside, box corner/face, capsule end, per-shape results, maximum count, any-hit, query/material masks and ignored entity).
 
-[I] T201 records overlap-query limits: existing broadphase order (T52), missing mesh/type-7 overlap pairs (T60), and the contact-report flag-8 branch. The grenade uses flags 0. Null current-action nodes return safe values in the two ACT natives. Burning selected by the shared explosion behavior remains the subsequent fire piece; this commit does not claim to complete it. Needs retail/live check: the same dry-land throw's timing, sound/flash and response, plus the physical controller's hurt pulse. No full suite was run for this piece; the lead runs it at integration.
+[I] T201 records overlap-query limits: existing broadphase order (T52), missing mesh/type-7 overlap pairs (T60), and the contact-report flag-8 branch. The grenade uses flags 0. Null current-action nodes return safe values in the two ACT natives. Burning selected by the shared explosion behavior remains the subsequent fire piece; this commit does not claim to complete it. Needs retail/live check: the same dry-land throw's timing, sound/flash and response, plus the physical controller's hurt pulse.
+
+The full suite then completed **495 cases: 164 renders and 331 texts**, with no missing outputs. Against the preserved reverted-main baseline `94e0469b`: **332 match, the same 147 accepted-audit cases differ, and 16 are new**. Only the two requested ragdoll fixture changes alter the existing render comparison metrics; no additional existing case becomes different. Every differing existing case and the new grenade cases are enumerated in the [audit's full-suite follow-up](throwables-regression-audit.md#grenade-full-suite-follow-up). This is an explained-differences result, not an identical pass.
