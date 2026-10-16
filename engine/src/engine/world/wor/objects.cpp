@@ -16,6 +16,7 @@
 #include "core/perf.h"
 #include "dyn/modifier.h"
 #include "k3d/light_modifier.h"
+#include "k3d/lensflare_modifier.h"
 #include "k3d/effect_modifier.h"
 #include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
 #include "eve/event_modifier.h"
@@ -215,6 +216,14 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
             case k3d::kComponentLight:
                 try {
                     o->modifierAdd(k3d::LightModifier::load(library_, ref.key, key));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
+            case k3d::kComponentLensFlare:  // LNS (0x8342A0 -> 0x76D5F0)
+                try {
+                    o->modifierAdd(k3d::LensFlareModifier::load(library_, ref.key, key));
                 } catch (const std::exception& e) {
                     failed(e);
                     o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
@@ -737,6 +746,8 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         for (const auto& m : o->modifiers())
             if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()))
                 p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
+            else if (const auto* f = dynamic_cast<const k3d::LensFlareModifier*>(m.get()))
+                p.lensFlares.push_back({f->fileKey(), f->registered(), f->intensity()});
             else if (const auto* r = dynamic_cast<const rdp::Modifier*>(m.get()))
                 p.precompGroups = std::array<f32, 4>{r->settings().precompGroups[0], r->settings().precompGroups[1],
                                                      r->settings().precompGroups[2], r->settings().precompGroups[3]};
@@ -1278,6 +1289,8 @@ void Objects::flush() {
         for (const auto& m : o->modifiers())
             if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn())
                 g.hiddenVisuals.push_back(v->fileKey());
+            else if (const auto* f = dynamic_cast<const k3d::LensFlareModifier*>(m.get()))
+                g.lensFlares.push_back({f->fileKey(), false, f->intensity()});  // (its instance goes with it)
         gone_.push_back(std::move(g));
     }
     level_.erase(std::remove_if(level_.begin(), level_.end(), [](const obj::GameObject* o) { return o->destroyed; }),

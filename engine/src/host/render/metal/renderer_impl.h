@@ -221,6 +221,12 @@ struct FlareVisibilityUniforms {
 // A lens flare placed in the scene, with its element textures.
 struct GpuLensFlare {
     std::shared_ptr<const k3d::LensFlare> flare;
+    u32 objectKey = 0, lnsKey = 0;
+    // Its render instance registered with the visibility manager (0x63F550): an unregistered flare
+    // isn't collected, so it's neither queried, eased nor drawn. The scene's at load, then its
+    // object's lens flare modifier's (setObjectPlacements)
+    bool registered = true;
+    f32 intensity = 1;  // +0x4C: the file's, then MDF_Setf 1's (0xC14C90)
     core::Vec3 position;
     f32 box[8][4];                       // occlusion box corners, world space
     std::vector<id<MTLTexture>> sprites, dirts;
@@ -1005,6 +1011,9 @@ struct Renderer::Impl {
     std::unordered_map<u32, std::vector<size_t>> placedOmniLights;
     // The static scene's registered lights still obey their level OBJ's render control.
     std::unordered_map<u32, std::vector<size_t>> placedStaticLights;
+    // The scene's lens flares by their object (indices into flares): their registration and
+    // intensity follow the object's lens flare modifiers (setObjectPlacements)
+    std::unordered_map<u32, std::vector<size_t>> placedFlares;
     std::vector<u32> sceneLightMasks;
     // Per light: its .lig, its colour and the multiplier it's drawn with (the .lig's for a scene
     // light until its level object's light modifier changes it: setObjectPlacements, scene.mm)
