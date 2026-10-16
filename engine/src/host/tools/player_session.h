@@ -301,6 +301,12 @@ public:
         r.loots.resize(size_t(tools_->zd_LootsGet(r.loots.data(), i32(r.loots.size()), &r.looting, &r.count, r.entries)));
         return r;
     }
+    // The pickups, for zd_player --pickups.
+    std::vector<zd_PickupState> pickups() const {
+        std::vector<zd_PickupState> out(4096);
+        out.resize(size_t(tools_->zd_PickupsGet(out.data(), i32(out.size()))));
+        return out;
+    }
     // The doors' commodes, for zd_player --commodes.
     std::vector<zd_CommodeState> commodes() const {
         std::vector<zd_CommodeState> out(64);
@@ -337,6 +343,17 @@ public:
     bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->zd_MissionAct(action, mission, objective); }
     zd_WeatherInfo weather() const { return tools_->zd_WeatherGet(); }
     bool weatherSet(i32 target) { return tools_->zd_WeatherSet(target); }
+    // The resources manager's lists and scanned areas (empty, false without the manager)
+    bool ressources(std::vector<zd_RessourceState>& entries, std::vector<i32>& areas, bool& dealt, i32& place) const {
+        entries.resize(4096);
+        areas.resize(256);
+        i32 scanned = 0;
+        const i32 n = tools_->zd_RessourcesGet(entries.data(), i32(entries.size()), areas.data(), i32(areas.size()), &scanned, &dealt,
+                                               &place);
+        entries.resize(size_t(n < 0 ? 0 : n));
+        areas.resize(size_t(scanned));
+        return n >= 0;
+    }
     // zd_player --subtitles: the dialogues' subtitles shown (abi/tools.h zd_SubtitlesShow, a test switch)
     bool subtitlesShow(bool show) { return tools_->zd_SubtitlesShow(show); }
     // zd_player --custom-bits: the level object `name`'s custom bits |= set, then &= ~clear, as

@@ -92,7 +92,7 @@ struct AIFunctionTable {
     void* zd_unused_437_438[2];
     i64 (*DYN_ZDMFlagsGet)(zd_MDF* dyn, i64 zdm);  // 439, exe 0x7B5AE0: a shape's flags (byte 1 of its record), -1 past the last
     void (*DYN_ZDMFlagsSet)(zd_MDF* dyn, i64 zdm, i64 set, i64 clear);  // 440, exe 0x7B5D00: a shape's flags |= set, &= ~clear
-    void* zd_unused_441_441[1];
+    void (*DYN_ZDMGlobalPosGet)(zd_MDF* dyn, i64 zdm, core::Vec3* position);  // 441, exe 0x7B5F10: a shape's centre in the world (its object's rotation, then its position); out untouched past the last
     void (*DYN_ZDMLocalPosGet)(zd_MDF* dyn, i64 zdm, core::Vec3* center);  // 442, exe 0x7B60B0: a shape's centre, object space; out untouched past the last
     void (*DYN_ZDMLocalPosSet)(zd_MDF* dyn, i64 zdm, const core::Vec3* center);  // 443, exe 0x7B6280: a shape's centre, object space
     f32 (*DYN_ZDMSizeGet)(zd_MDF* dyn, i64 zdm);  // 444, exe 0x7B6430: a shape's size: a sphere's radius, a box's largest extent, an ellipsoid's largest radius; -1 past the last
@@ -169,7 +169,8 @@ struct AIFunctionTable {
     void* zd_unused_765_776[12];
     i64 (*MTH_IntAbs)(i64 value);  // 777, exe 0x651280: the low half's absolute value (CDQ, XOR, SUB), sign-extended
     i64 (*MTH_IntMax)(i64 a, i64 b);  // 778, exe 0x651360: the larger of the two (signed)
-    void* zd_unused_779_781[3];
+    void* zd_unused_779_780[2];
+    i64 (*MTH_IntRand)(i64 min, i64 max);  // 781, exe 0x651780: the engine's shared generator's next value (DAT_00D91CC0 stepped) modulo |max - min|, plus min (the low halves)
     i64 (*MTH_IntRandSeed)(i64 min, i64 max);  // 782, exe 0x651750: the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)
     void* zd_unused_783_788[6];
     void (*MTH_M44FromRotation)(const core::Vec3* axis, f32 angle, core::Mat4* out);  // 789, exe 0x651CB0: the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)
@@ -484,6 +485,7 @@ static_assert(offsetof(AIFunctionTable, DYN_UnColRemove) == 434 * sizeof(void*))
 static_assert(offsetof(AIFunctionTable, DYN_WallCosAngleSet) == 436 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMFlagsGet) == 439 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMFlagsSet) == 440 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_ZDMGlobalPosGet) == 441 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosGet) == 442 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosSet) == 443 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMSizeGet) == 444 * sizeof(void*));
@@ -533,6 +535,7 @@ static_assert(offsetof(AIFunctionTable, MTH_FloatNullEpsilon) == 761 * sizeof(vo
 static_assert(offsetof(AIFunctionTable, MTH_FloatRand) == 764 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntAbs) == 777 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntMax) == 778 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_IntRand) == 781 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntRandSeed) == 782 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecBlendRotate) == 812 * sizeof(void*));

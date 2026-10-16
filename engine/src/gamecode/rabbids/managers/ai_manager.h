@@ -19,6 +19,7 @@ class GameManager;
 class InteractiveObjectsManager;
 class InterestManager;
 class ItemsDropManager;
+class RessourcesManager;
 class LevelManager;
 class MusicManager;
 class SFXManager;
@@ -102,11 +103,16 @@ public:
     // (0x102C9CA0); not in the update (the zombies' start asks for it, 0x1009B4D0)
     ItemsDropManager* itemsDrop() const { return itemsDrop_; }
     void itemsDropSet(ItemsDropManager* m) { itemsDrop_ = m; }
+    // +0x9C, set by the manager's reset (its vt+0x10, 0x102C4CF0) and cleared by its destructor
+    // (0x102C2E00); not in the update (0x10169670 reads it)
+    RessourcesManager* ressources() const { return ressources_; }
+    void ressourcesSet(RessourcesManager* m) { ressources_ = m; }
 
 private:
     u32 updates_ = 0;  // +0x34
     CharactersCyclingManager* characters_ = nullptr;  // +0x8C
     ItemsDropManager* itemsDrop_ = nullptr;           // +0xA0
+    RessourcesManager* ressources_ = nullptr;         // +0x9C
     DRCManager* drc_ = nullptr;                       // +0x5C
     ScoreManager* score_ = nullptr;                   // +0x64
     EntityManager* entities_ = nullptr;  // +0x58

@@ -20,8 +20,19 @@ namespace rabbids {
 class SaveManager {
 public:
     struct QuestItem { i32 type = -1, count = 0; };
+    // A death's lost mission items (rabbids_save::QuestItemLost, hash 0x4C23AD8F, registration
+    // 0x101B6E10, 0x28 bytes: items +0, world +0x10, position +0x18, id +0x24, a u32)
+    struct QuestItemLost {
+        std::vector<QuestItem> items;
+        i32 world = 0;  // the map (a data::EnumRef's value)
+        core::Vec3 position{};
+        u32 id = 0;
+    };
+    // rabbids_save::QuestItemsState (0x629142CE, registration 0x101B6F20, the save manager's +0xBD0):
+    // items +0, missionItems +0x10, lostItems +0x20, backPackItem +0x30
     struct QuestState {
         std::vector<QuestItem> items, missionItems;
+        std::vector<QuestItemLost> lostItems;
         QuestItem backpack;
     };
     explicit SaveManager(const reflx::View& values);
@@ -109,6 +120,18 @@ public:
     void playerApply();                   // the player made at set-up after restore
     void questCapture();                  // 0x101C00E0 -> 0x10211320
     const QuestState& questState() const { return quest_; }  // 0x101BE550 -> 0x102111E0
+    // 0x101BD2C0(position, keep), the death's (APPQuestItems 0x10210D20): with a map (GF+0xA8) and
+    // mission items (+0xBE0, the first's type not −1): with `keep`, a record of them at `position` in
+    // the map, its id the last record's + 1 (0 for the first), appended (0x101C1F50); the mission items
+    // emptied; true. False otherwise
+    bool missionItemsLose(core::Vec3 position, bool keep);
+    // 0x101BB610: the records of map `map` (none for map 0)
+    std::vector<QuestItemLost> lostItemsOfMap(i32 map) const;
+    // 0x101BCB10: the record `id`: its items after the mission items (0x101B8B10), the record out
+    // (0x101C0DD0); false without one
+    bool lostItemsFound(u32 id);
+    // 0x101BCE00: any record (+0xBF8)
+    bool hasLostItems() const { return !quest_.lostItems.empty(); }
     void requestProfileSave();            // 0x101BE7D0, counter +0xEC8
     void resumeSet(u32 wog, i32 mapId);   // 0x101BFC20, the bed's resume state
     void sleepComplete(class PlayableActor& actor, u32 resumeWog); // 0x100F5150
@@ -179,6 +202,23 @@ public:
     void dialogWrite(u32 key, u32 index);
     // 0x101BE180's second part (0x10178150)
     std::optional<u32> dialogRead(u32 key) const;
+    // 0x101C0E70(map, key): the record of `key` in map `map`'s world (the profile's worlds in order;
+    // the Safe House chest's for the resources manager), null without one
+    const std::vector<LootItem>* lootReadMap(i32 map, u32 key) const;
+    // A CCTV hub's record (rabbids::HUB_CCTV): the current world's +0x98 list of {key, scanned}, which
+    // rabbids_save::World doesn't reflect: kept while the profile is in memory (a rebirth keeps it; a
+    // new game or a continue starts without)
+    void hubWrite(u32 key, bool scanned);  // 0x101C0220 (0x101B7550(key, 0x98): made on first use)
+    bool hubScanned(u32 key) const;        // 0x101BE770
+    // The resources manager's part of the profile (docs/gameplay/loot.md 8), each with the manager
+    // (the AI manager's +0x9C): +0xD90 rabbids_save::RessourceDistribution (Profile +0x298:
+    // ressourceDistribution, rabbids_save::Ressource {qty, ressourceType, mapId, areaId} as u32s;
+    // deeLettersUnlocked +0x10, the notebook's, kept as read) and +0xDA4 rabbids_save::ScannedHUB
+    // (HUBStatus, Profile +0x2AC: scannedHub, packed i32s)
+    void ressourcesCapture();    // 0x101C0100 -> 0x102C5C90
+    void ressourcesRestore();    // 0x101BE570 -> 0x102C4F70
+    void scannedHubsCapture();   // 0x101C0130 -> 0x102C5C10
+    void scannedHubsRestore();   // 0x101BE5A0 -> 0x102C4EF0
 
 private:
     struct World {
@@ -202,6 +242,12 @@ private:
     std::map<i32, World> worlds_;         // one rabbids_save::World per map id
     std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
     std::vector<MissionManager::SaveMission> missions_;
+    // +0xD90's list and +0xDA4's areas (written to the tree by treeUpdate, read by treeRead)
+    struct Ressource { i32 qty = 0, type = -1, mapId = 0, area = 0; };
+    std::vector<Ressource> ressources_;
+    std::vector<i32> scannedHubs_;
+    // The worlds' +0x98 hub records, by map (not reflected)
+    std::map<i32, std::map<u32, bool>> hubs_;
     QuestState quest_;
     // +0xD3C, the player's DRC_Level (rabbids_save::Player +0x23C, an i32): the game player's Prepper
     // pad level (+0x45C), which the snapshot takes (0x101BFD50 -> 0x1019A920) and the actor's set-up

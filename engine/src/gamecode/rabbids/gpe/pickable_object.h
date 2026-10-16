@@ -21,7 +21,7 @@
 //
 // [I] Not mirrored (docs/deviations.md T71): the save's picked list (m_Save: 0x101BE310 at the
 // init, 0x101BFCA0 at the use), the picked triggers (m_PickedUpExecTriggers, 0x102FE8D0), the
-// objectives' notice (0x102C4D80), the map items' objective (0x102E1280), the game manager's list
+// map items' objective (0x102E1280), the game manager's list
 // (0x102893A0), the scanner's (m_MustBeScannedToBePickable, the display's other callers), the bat's
 // reward variants (Ubisoft's services), the versus modes' use.
 namespace rabbids {
@@ -31,6 +31,8 @@ public:
     static constexpr const char* kClassName = "rabbids::PickableObject";
 
     explicit PickableObject(const reflx::View& values);
+    ~PickableObject() override;
+    static const std::vector<PickableObject*>& zd_All();  // tools only
 
     void zd_Reset() override;             // vt+0x10 (0x1016A0B0)
     void zd_Init() override;              // vt+0x14 (0x10169EA0)
@@ -41,6 +43,19 @@ public:
     i32 inventoryType() const { return inventoryType_; }  // m_Pickable_InventoryType (+0x430)
     i32 capacityCount() const { return capacityCount_; }  // m_Pickable_CapacityCount (+0x434)
     i32 capacityMax() const { return capacityMax_; }      // m_Pickable_CapacityMax (+0x438)
+    // A dropped item's count and maximum (0x100DECD0 writes +0x434, and +0x438 when not negative)
+    void capacitySet(i32 count) { capacityCount_ = count; }
+    void capacityMaxSet(i32 max) { capacityMax_ = max; }
+    // vt+0xF0 (0x102F6510 -> 0x1003A180(2, 0, 0, 0, 0, −1, 0) on the sound helper +0x78): the sound
+    // kit's item 2, on its own object (a dropped item's fall)
+    void dropSound();
+    // 0x10169DB0: with a translation in m_Pickable_Offset (+0x488..+0x490 not all ±0), the object
+    // moved by it and turned to the offset's axes (0x10300440: its three rows, the matrix's position
+    // kept)
+    void offsetApply();
+    // +0x640 set: a copy the resources manager's spawner made (0x10238CE0), whose use tells the
+    // manager (0x102C4D80)
+    void ressourceMarkSet() { ressource_ = true; }
     // 0x10169600: the item's instance (+0x4A8), m_TemplateItem_Reference (+0x450) duplicated the
     // first time (OBJ_Duplicate); null without a template
     zd_OBJ* itemInstance();
@@ -97,7 +112,8 @@ private:
     bool shown33_ = false;      // +0x621
     bool shownThird_ = false;   // +0x622
     bool picked_ = false;       // +0x641: picked already (the save's, at the init)
-    bool objectives_ = false;   // +0x640: the objectives told at the use (cleared by the reset)
+    bool ressource_ = false;    // +0x640: a resources manager's copy (its spawner's, 0x10238CE0; cleared by the reset)
+    core::Mat4 offset_{};       // +0x458 m_Pickable_Offset (its translation +0x488)
 };
 
 }  // namespace rabbids

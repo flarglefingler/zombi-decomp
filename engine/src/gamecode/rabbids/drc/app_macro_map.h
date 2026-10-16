@@ -53,6 +53,11 @@ public:
     // A link's open flag (+0x6B8 + 8 × link), false past the ten ([I] the exe's readers take a
     // link below 10 as it is, a negative one reading before the table: none in the data)
     bool linkOpen(i32 link) const { return 0 <= link && link < kLinks && links_[size_t(link)]; }
+    // 0x10215910(lost): the lost mission items' place (+0x7C0) the current place, else none (20)
+    void lostItemsMark(bool lost) { lostItemsPlace_ = lost ? currentPlace_ : kLevels; }
+    i32 lostItemsPlace() const { return lostItemsPlace_; }
+    // 0x10214990: a level visited (+0x1B4 + 0x40 × level, 1); [I] past the 20 levels the DLL reads on: false
+    bool visited(i32 level) const { return level >= 0 && level < kLevels && levels_[size_t(level)].visited; }
 
 private:
     struct Level {
@@ -83,6 +88,7 @@ private:
     std::array<bool, 10> regions_{};          // +0x704 + 8 × region
     i32 currentPlace_ = kLevels;              // +0x7B0
     i32 shelter_ = 0;                         // +0x7B4 ([I] 0: neither the constructor nor the reset sets it)
+    i32 lostItemsPlace_ = kLevels;            // +0x7C0: the lost mission items' (0x10215910)
 };
 
 }  // namespace rabbids

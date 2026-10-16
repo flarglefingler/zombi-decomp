@@ -41,6 +41,8 @@ i64 DYN_ZDMTypeGet(zd_MDF* dyn, i64 zdm);
 // 439, 0x7B5AE0: a shape's flags (byte 1 of its 0x28-byte record: 1 not scaled, 2 disabled, 4
 // wall-only), −1 past the last
 i64 DYN_ZDMFlagsGet(zd_MDF* dyn, i64 zdm);
+// 441 (0x7B5F10): a shape's centre in the world; out untouched past the last
+void DYN_ZDMGlobalPosGet(zd_MDF* dyn, i64 zdm, core::Vec3* position);
 void DYN_ZDMLocalPosGet(zd_MDF* dyn, i64 zdm, core::Vec3* center);  // 442
 f32 DYN_ZDMSizeGet(zd_MDF* dyn, i64 zdm);                          // 444
 void DYN_ZDMLocalPosSet(zd_MDF* dyn, i64 zdm, const core::Vec3* center);

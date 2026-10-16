@@ -58,6 +58,11 @@ public:
     // active mission (+0xBC) with m_HasGenericObjective_GetBackLostMissionItems (+0x26)
     s_objective* genericObjective(i32 enumID);
     s_mission* activeWithGenericObjective();
+    // 0x102E68E0(type): the validation's sound (item 4); each active mission's objectives of that
+    // generic type (+0x30) not validated made active and done (0x102E83F0) with the pad's flags 0x101;
+    // for type 1 the mission's generic flag (+0x26) cleared and its active objectives not validated
+    // started again (0x102E60A0(0)); whether any was found
+    bool genericObjectiveDone(i32 type);
 
     // 0x102E7070: the mission activated (0x102E5FC0: unless validated, active, its banner queued, the
     // objective activated) and put in the active list (0x102E6190) even if it was validated; false
@@ -125,6 +130,11 @@ private:
     void missionComplete(s_mission& m);                   // 0x102E82C0
     void completionMask(const s_mission& m);              // 0x102E7C00
     bool genericObjectivesRemove();                       // 0x102E6810
+    // 0x102E7600's end: with the save's lost mission items (0x101BCE00), the generic objective of type
+    // 1 (0x102E68A0) added to the active mission that has an item objective (m_type 1) active or
+    // validated (the last such one but mission 0x12, which stands only alone; else the first active),
+    // its index and mission's set, the mission's generic flag (+0x26) set, the objective started
+    void genericObjectiveAdd();
     void objectiveReset(s_objective& o);                  // 0x102E74F0
     // The objective's marker (m_MiniMapObjective: its rabbids::MiniMap_Objective's AI modifier,
     // 0x1001AFB0) applied or not

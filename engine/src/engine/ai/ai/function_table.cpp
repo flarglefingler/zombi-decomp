@@ -122,6 +122,7 @@ AIFunctionTable build() {
     t.DYN_UnColRemove = dyn::DYN_UnColRemove;
     t.DYN_WallCosAngleSet = dyn::DYN_WallCosAngleSet;
     t.DYN_ZDMFlagsSet = dyn::DYN_ZDMFlagsSet;
+    t.DYN_ZDMGlobalPosGet = dyn::DYN_ZDMGlobalPosGet;
     t.DYN_ZDMLocalPosGet = dyn::DYN_ZDMLocalPosGet;
     t.DYN_ZDMLocalPosSet = dyn::DYN_ZDMLocalPosSet;
     t.DYN_ZDMSizeGet = dyn::DYN_ZDMSizeGet;
@@ -145,6 +146,7 @@ AIFunctionTable build() {
     t.MTH_FloatMax = mth::MTH_FloatMax;
     t.MTH_FloatMin = mth::MTH_FloatMin;
     t.MTH_IntAbs = mth::MTH_IntAbs;
+    t.MTH_IntRand = mth::MTH_IntRand;
     t.MTH_VecDistance = mth::MTH_VecDistance;
     t.OBJ_ControlApplySet = obj::OBJ_ControlApplySet;
     t.OBJ_ControlRenderSet = obj::OBJ_ControlRenderSet;

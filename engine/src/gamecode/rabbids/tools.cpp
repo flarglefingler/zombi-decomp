@@ -25,6 +25,8 @@
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/managers/weather_manager.h"
+#include "rabbids/managers/ressources_manager.h"
+#include "rabbids/drc/app_macro_map.h"
 #include "rabbids/gpe/crouch_area.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/flow/flow_log.h"
@@ -34,6 +36,7 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/interactive_bed.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
+#include "rabbids/gpe/pickable_object.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/vfx/gore_log.h"
 #include "rabbids/hud/hud.h"
@@ -922,6 +925,42 @@ public:
                 s.items[i][0] = c->item(i).type;
                 s.items[i][1] = c->item(i).count;
             }
+        }
+        return n;
+    }
+
+    i32 zd_RessourcesGet(zd_RessourceState* out, i32 max, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
+                         i32* place) override {
+        const RessourcesManager* m = RessourcesManager::instance();
+        *scanned = 0;
+        *dealt = false;
+        *place = -1;
+        if (!m) return -1;
+        *dealt = m->dealt();
+        if (const DRCManager* drc = DRCManager::instance())
+            if (const auto* mm = dynamic_cast<const APPMacroMap*>(drc->applicationAt(24))) *place = mm->currentPlace();
+        i32 n = 0;
+        for (const RessourcesManager::Weapon& w : m->weapons())
+            if (n < max) out[n++] = {true, 1, w.type, w.mapId, w.area};
+        for (const RessourcesManager::Item& i : m->items())
+            if (n < max) out[n++] = {false, i.qty, i.type, i.mapId, i.area};
+        for (const i32 a : m->scannedCapture())
+            if (*scanned < maxAreas) areas[(*scanned)++] = a;
+        return n;
+    }
+
+    i32 zd_PickupsGet(zd_PickupState* out, i32 max) override {
+        i32 n = 0;
+        for (const PickableObject* p : PickableObject::zd_All()) {
+            if (n >= max) break;
+            zd_PickupState& s = out[n++];
+            s.object = p->object;
+            s.type = p->inventoryType();
+            s.count = p->capacityCount();
+            s.countMax = p->capacityMax();
+            s.picked = p->picked();
+            s.applied = p->modifier && g_AIFunctionTable->MDF_IsApply && g_AIFunctionTable->MDF_IsApply(p->modifier) != 0;
+            s.copy = p->object && g_AIFunctionTable->OBJ_IsDuplicated(p->object) != 0;
         }
         return n;
     }

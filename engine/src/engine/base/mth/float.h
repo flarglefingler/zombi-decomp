@@ -2,7 +2,7 @@
 
 #include "core/types.h"
 
-// The MTH_Float* natives of the AI function table that aren't curves, and MTH_IntAbs
+// The MTH_Float* natives of the AI function table that aren't curves, MTH_IntAbs and MTH_IntRand
 // (abi/ai_function_table.h).
 namespace mth {
 
@@ -18,5 +18,9 @@ f32 MTH_FloatMax(f32 a, f32 b);
 f32 MTH_FloatMin(f32 a, f32 b);
 // 0x651280: the low half's absolute value, sign-extended (CDQ, XOR, SUB, CDQ: 0x80000000 stays itself)
 i64 MTH_IntAbs(i64 value);
+// 0x651780: the engine's shared generator stepped (DAT_00D91CC0: core::rand17), its (s >> 8) ^ s
+// modulo |max − min| (IDIV, the low halves), plus min; sign-extended (CDQ). [I] max == min divides by
+// zero in the exe: 0 + min here
+i64 MTH_IntRand(i64 min, i64 max);
 
 }  // namespace mth
