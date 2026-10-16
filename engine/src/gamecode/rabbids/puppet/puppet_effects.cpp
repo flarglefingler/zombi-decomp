@@ -15,6 +15,14 @@ namespace {
 constexpr i64 kMotion = 0x44;  // the .mtn's component class
 }  // namespace
 
+void Puppet::zd_EffectsReset(bool) {
+    // 0x10274510
+    categorySet(0);
+    for (auto& sound : signalSounds_) soundListStop(sound);
+    signalSounds_.clear();
+    ragdollFlagsSet(false, ragdollUsed());
+}
+
 zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matrix, bool canBeDestroyed) {
     // 0x102728D0. The template's reference resolved and loaded (+8 > 0, +4 its object): [I] its
     // key, which the engine resolves to the kit's model (ai::EngineInterface's zd_ObjectGet)

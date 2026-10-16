@@ -151,6 +151,7 @@ struct Queries::Body final : zd_Body {
     // [I] Static when the .mtn body is (nothing simulated)
     bool zd_StaticIs() const override { return modifier->file().bodies[index].type == motion::Body::Static; }
     void zd_CollisionSet(bool) override {}
+    void zd_QueryFlagsSet(u64) override {} // Query-only fallback has no library shapes.
     void zd_PositionGet(core::Vec3* out) const override {
         const obj::GameObject* o = modifier->owner();
         if (!o) {
@@ -164,6 +165,10 @@ struct Queries::Body final : zd_Body {
         if (b.linkedEntityType != 1 || !skeleton || skeleton->skeleton().find(b.boneChannel) < 0) return;
         const core::Mat4 w = mth::mul(skeleton->bone(b.boneChannel), m);
         *out = {w.m[12], w.m[13], w.m[14]};
+    }
+    void zd_LocalCenterOfMassGet(core::Vec3* out) const override {
+        // [I] T204/T37: legacy no-MOTION wrapper uses the stored local COM.
+        *out = zd_StaticIs() ? core::Vec3{} : modifier->file().bodies[index].localCenterOfMass;
     }
     void zd_WorldCenterOfMassGet(core::Vec3* out) const override { zd_PositionGet(out); }  // existing no-MOTION T37
     // [I] A bone-linked body's frame is its bone's (the .mtn's bodies' own frames aren't read), the
@@ -218,6 +223,7 @@ struct Queries::Entity final : zd_Entity {
     void zd_Command(i32, f32) override {}
     bool zd_ContactAnalyzeGet() const override { return false; }
     u32 zd_ContactStateGet() const override { return 0; }
+    void zd_ContactNormalGet(core::Vec3* out) const override { *out = {}; }
     std::vector<Body> bodies;
 };
 

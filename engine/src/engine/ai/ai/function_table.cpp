@@ -281,6 +281,7 @@ AIFunctionTable build() {
     t.OBJ_HieGetFather = obj::OBJ_HieGetFather;
     t.OBJ_SetViewportVisibility = obj::OBJ_SetViewportVisibility;
     t.OBJ_HieResetFather = obj::OBJ_HieResetFather;
+    t.OBJ_Rejoin = obj::OBJ_Rejoin;
     t.OBJ_RejoinAndOrient = obj::OBJ_RejoinAndOrient;
     t.TIME_Elapsed = time_::TIME_Elapsed;
     t.TBL_LinkOffsetSet = tbl::TBL_LinkOffsetSet;

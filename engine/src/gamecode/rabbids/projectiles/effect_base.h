@@ -52,11 +52,10 @@ protected:
                    zd_OBJ* projectile, i32 a9, bool a10);
     // vt+0x54 (0x1003BBE0): with m_EffectType_WithBase 0, a copy of m_EffectBase_SFX_Template
     // (+0x64) at the effect's matrix, applied and rendered; with 2, a copy of each m_EffectsType
-    // object but the template ([I] not mirrored: the list isn't read, empty in the data mirrored)
+    // object except the base template
     virtual void effectsMake();
-    // 0x1003B9E0: the paf's type and damage through m_EffectsType's bits and bonuses. [I] Not
-    // mirrored (the bullet's impact has none: unchanged)
-    void effectsApply(u32* type, f32* damage) const { (void)type, (void)damage; }
+    // 0x1003B9E0: nonzero damage gains the data's type bits and damage bonuses.
+    void effectsApply(u32* type, f32* damage) const;
 
     // The reflected fields (0x1003BED0)
     u32 sfxTemplate_ = 0;               // +0x30 m_EffectBase_SFX_Template
@@ -68,7 +67,9 @@ protected:
         f32 pathfindRadius = 0;
     };
     std::vector<Stimulus> stimuli_;     // +0x50 m_ListStimulus_Effect
-    i32 effectTypeWithBase_ = 0;        // +0x38 m_EffectType_WithBase (+0x3C m_EffectsType: not read)
+    i32 effectTypeWithBase_ = 0;        // +0x38 m_EffectType_WithBase
+    struct EffectType { u32 type; u32 sfx; f32 damage; }; // rabbids::Effect_Type, 0x10 bytes
+    std::vector<EffectType> effectTypes_; // +0x3C m_EffectsType
 
     // State
     i32 weaponType_ = 0;                // +0x60

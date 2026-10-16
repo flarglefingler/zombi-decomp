@@ -137,7 +137,7 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
         }
         shakeAdd(shake, 1, -2.0f, false);
     }
-    // Type 0x200's +0xF80 burn screen timer remains part of the fire piece.
+    if (paf.type & 0x200) burnTime_ = 3.0f; // 0x100E19C1
 }
 
 std::unique_ptr<zd_Behaviour> PlayableActor::deathBehaviour() {

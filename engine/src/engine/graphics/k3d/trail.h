@@ -13,6 +13,7 @@ namespace k3d {
 // K3D_Trail XMen (TRG type 4, component 39): 0x818F60 / 0x5435A0.
 // The game's bullet trail has one bone and a 32-entry position history.
 struct TrailDef {
+    u32 type = 4; // 0: disabled generator; 4: XMen (0x761F50)
     u32 materialKey = 0;
     u32 flags = 0;
     u32 drawMask = 0;

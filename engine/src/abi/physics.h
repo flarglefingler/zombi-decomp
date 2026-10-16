@@ -187,11 +187,14 @@ public:
     virtual const zd_Contact* zd_ContactGet(u32 i) const = 0;
     // vt+0xAC (0x728D40): every shape's collision on or off (each shape's vt+0x68)
     virtual void zd_CollisionSet(bool on) = 0;
+    virtual void zd_QueryFlagsSet(u64 flags) = 0; // vt+0xA0, 0x728DA0: each shape vt+0x58
     // vt+0x84: the body's position (the weapons' paf records read their hit body parts' with it,
     // 0x1025C0A0)
     virtual void zd_PositionGet(core::Vec3* out) const = 0;
     // vt+0x5C (0x725FB0): local centre of mass through the body's world matrix.
     virtual void zd_WorldCenterOfMassGet(core::Vec3* out) const = 0;
+    // vt+0x58 (0x725AB0): local centre of mass, zero on a static body.
+    virtual void zd_LocalCenterOfMassGet(core::Vec3* out) const = 0;
     // vt+0x7C: the body's world matrix (rows X, Y, Z, T; the zombie's lying pick reads its body 5's
     // rows, 0x10276320)
     virtual void zd_MatrixGet(core::Mat4* out) const = 0;
@@ -246,6 +249,9 @@ public:
     // contact, 0x10 / 0x20 not moving, 0x40 / 0x80 moving, 0x100 an impact; the zombie's rest test
     // reads 0x30, 0x1008D780)
     virtual u32 zd_ContactStateGet() const = 0;
+    // [I] Host accessor for entity vt+0x80 (0x72DD50)'s ContactReport +0x6C.
+    // The DLL reads this normal directly (0x1026AE00); T203 records the layout bridge.
+    virtual void zd_ContactNormalGet(core::Vec3* out) const = 0;
 
 protected:
     ~zd_Entity() = default;

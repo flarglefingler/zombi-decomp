@@ -97,6 +97,10 @@ public:
     // ms_MaxCadaverCount): the decay's start test (vt+0x19C) reads it
     void releasedSet(bool on) { released_ = on; }
     bool released() const { return released_; }
+    virtual bool decayAllowed() const { return released_; } // vt+0x19C, 0x10254C30
+    virtual void decayStart() {} // vt+0x1B8, Actor: empty
+    virtual void decayUpdate() {} // vt+0x1BC, Actor/BunnyActor: empty
+    void decayEnd(); // vt+0x1C0, 0x1006D370
     // vt+0x1A0 (0x10254CC0; BunnyActor's 0x10095FD0), each frame from the enemy manager's cadaver
     // list: the corpse made cheap (its puppet object's applied modifiers other than the MTNs off,
     // their ranks kept, +0x2D0) or not (them on again); not cheap and not fully ragdolled, the
@@ -238,6 +242,11 @@ public:
     bool explosionEjects(f32 damage) const;
     i32 explosionLimbs(f32 damage) const;
     bool burnDraw() const;
+    virtual void burnStart(const zd_Paf& paf, bool quiet); // vt+0x118, 0x102543F0
+    f32 burnDuration() const { return burnDuration_; }
+    f32 burnDurationAfterDeath() const { return burnDurationAfterDeath_; }
+    f32 burnDamageTimer() const { return burnDamageTimer_; }
+    f32 burnDamageAmount() const { return burnDamageAmount_; }
 
 protected:
     // The reset's part (0x10256AC0, after the Entity's 0x1025CE00): the maximum health from
@@ -246,14 +255,14 @@ protected:
     // The Entity's update as the actors run it (0x10253210, from their vt+0x48): the Entity's own
     // (0x1025B790); while the actor takes damage (+0x2F8), the queued pafs dispatched and the
     // death started; the combo's timers counted down. [I] The ground material's damage
-    // (0x10255B50, m_GMat_Check), the handles +0x314 / +0x318, the fall's start and the effects'
+    // (0x10255B50, m_GMat_Check), the electrified handle +0x318, the fall's start and the effects'
     // timers (0x10255AC0) aren't mirrored; the fall's reference is the player's (PlayableActor::
     // fallReferenceUpdate, called after)
     void actorUpdate(f32 dt);
     // 0x10255510: a paf by its type: 0x1000 (an explosion) behaviour 0xF, 0x80000 a kill that
     // takes the actor away (vt+0x1A4, the entity manager's destroy list), 0x100 / 0x8000 / 0x2000
     // / 0x100000 / 0x20000 / 0x10000 the hit behaviour (vt+0x120), started directly. [I] 0x400,
-    // 0x4000, 0x40000 and 0x200's own paths aren't mirrored.
+    // 0x4000 and 0x40000 aren't mirrored; 0x200 also starts the burn through vt+0x118.
     void pafDispatch(const zd_Paf& paf);
     // vt+0xB8 (0x102553C0): Callback_Paf registered on the puppet's rank-0 modifier (and slib::ai
     // vt+0x140 with the puppet's object: [I] not mirrored); vt+0xBC (0x10255420): taken out
@@ -291,8 +300,10 @@ protected:
     f32 fallReference_ = 0;           // +0x304: the object's height when last on the ground or rising
     bool damageable_ = false;         // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it
     bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
-    // The burn's (behaviour 10, docs/gameplay/zombie_types.md 12.2; [I] the burn isn't mirrored yet):
-    // the armored zombie's take sets them
+    // Behaviour 10; the armoured zombie's take overrides duration and damage.
+    zd_BehaviourHandle burn_;        // +0x314
+    f32 burnDurationAfterDeath_ = 0; // +0x23C m_BurnDurationAfterDeath
+    f32 burnDamageTimer_ = 0;        // +0x244 m_BurnDamageTimer
     f32 burnDuration_ = 0;            // +0x238 m_BurnDuration
     f32 burnDamageAmount_ = 0;        // +0x240 m_BurnDamageAmount
 

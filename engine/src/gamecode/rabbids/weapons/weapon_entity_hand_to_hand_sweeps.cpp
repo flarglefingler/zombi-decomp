@@ -46,8 +46,8 @@ void frameOf(core::Vec3 z0, core::Vec3 y0, core::Vec3& x, core::Vec3& y, core::V
 // vt+0xD0 with the melee types (6, 0x15, 0x16): every class here answers true (0x10201320)
 bool hittableByMelee(const Entity& e) { return e.zd_HittableBy(6) && e.zd_HittableBy(0x15) && e.zd_HittableBy(0x16); }
 
-// 0x1004EA90: the object's AI of class 0xE6D23CD1 (a destructible's). [I] That class isn't
-// mirrored: none
+// 0x1004EA90: class 0xE6D23CD1 is GPE_Raven (registration 0x10182C70),
+// not GPE_Destructible. [I] T37: the animal class is not mirrored; none.
 bool destructible(zd_OBJ*) { return false; }
 
 }  // namespace

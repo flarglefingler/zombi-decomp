@@ -29,6 +29,11 @@ public:
     // smoke let go (0x10272820), +0x1B4 off
     void spitterSmokeStart();
     void spitterSmokeStop();
+    // 0x10265A60 / 0x10265B20: flames, sound, material transition.
+    void burnStart();
+    void burnStop();
+    void decayStart(); // 0x10265D90
+    void decayStop();  // 0x10266160
     // The super zombie's look (character_vfx_specials.cpp; docs/gameplay/zombie_types.md 7.1).
     // 0x1026AA30 (the take): the material channel 0x3D on for regions 0x30, m_SuperZombie_SFXTemplate_Body
     // on m_BoneId_Default once (+0x208), +0x1B5 on; 0x1026AA80 (the death's start): the channel off,
@@ -85,17 +90,16 @@ public:
     // visual of the object hidden; with `start` m_VisualId_Normal shown, the effects enabled (+0x1C1)
     // and the blood mouth started (0x10265430); the material channels off through the Shape_Manager
     // (0x3D for regions 0x30, then per visual 0xC, 0xD, 0xB, 2 and 1 for 0x7F); the super zombie's
-    // and the spitter's body smoke. [I] The burning, electrified and other special zombies' parts
-    // aren't mirrored.
+    // and the spitter's body smoke. [I] Electrified remains unmirrored (T65).
     void clear(bool start);
     // 0x1026AC20 (the puppet's after-physics callback 0x100867A0): the cut bones shrunk (0x10266F00),
     // the blood mouth's timer (0x10265540), the puddle (0x10265610: never armed, known-bugs.md #52),
     // the rain's exposure (0x1026AF90), the super zombie's and the spitter's arms (0x1026AAC0,
     // 0x1026A280) and the water curtains: while the puppet's actor is under one (its +0x310, which
     // the enemy manager's update sets) the three copies are made (0x1026A360), once it isn't they
-    // go (0x1026A790). [I] The holes' queue (0x10268100: empty, m_bCanGetHoles 0), the decay's end
-    // (0x102661A0: the decay behaviour isn't mirrored, nor its start's curtain clear, 0x10265D90),
-    // the burning arms and +0x318's object (0x10269DF0) aren't mirrored.
+    // go (0x1026A790). Decay alignment/end (0x102661A0) runs first. [I] The holes' queue
+    // (0x10268100: empty, m_bCanGetHoles 0) and +0x318's object (0x10269DF0) aren't mirrored.
+    // Burning arms and the fade run here.
     void update(f32 dt);
 
     // 0x10267A00: a hit's effects at `pos` along `dir` (the paf's): every m_Hit_SFXTemplates entry
@@ -129,8 +133,8 @@ public:
 
     // 0x10265D00 (a corpse's cheap test, the puppet's vt+0x158): no effect going on: +0x1B6,
     // +0x1B7, the decay (+0x1BE) and +0x356 clear, the objects +0x214, +0x21C and +0x220 gone. [I]
-    // Only the decay is mirrored (the burning and special zombies' parts aren't)
-    bool quiet() const { return !decaying_; }
+    // The electrified flag remains absent (T65); burning and its retained copies are checked.
+    bool quiet() const;
     // 0x10266D00: a bone in the cut set (+0x2CC)
     bool boneCut(u32 bone) const { return cut_.count(bone) != 0; }
     // 0x10266E60: a leg cut off (LeftLeg 0x060DF401 or RightLeg 0x863D09FC in the cut set): the
@@ -173,6 +177,10 @@ private:
     // forearm not cut, m_Spitter_SFXTemplate_Arm on it once (+0x200, +0x204); otherwise its smoke
     // let go
     void spitterArms();
+    void decayUpdate(); // 0x102661A0
+    void decayAlign();  // 0x1026AE00
+    void burnArms();       // 0x10265C10
+    void burnFadeUpdate(f32 dt); // 0x1026AC20
     // 0x1026AAC0 (the update, before the spitter's): the same for the super zombie, with +0x1B5 and
     // m_SuperZombie_SFXTemplate_Arm (+0x20C, +0x210)
     void superArms();
@@ -194,6 +202,18 @@ private:
 
     // The reflected fields (0x1026BB30)
     i32 visualNormal_ = -1;      // +0: m_VisualId_Normal
+    u32 normalDecay_ = 0, ashesDecay_ = 0; // +0x10C, +0x88: decay templates
+    u32 decayTemplate_ = 0; // +0x1EC: current decay descriptor's template
+    zd_OBJRef* decayFx_ = nullptr; // +0x274
+    bool decayFirstUpdate_ = false, decayHidden_ = false; // +0x1E8, +0x353
+    u32 burnBody_ = 0, burnLight_ = 0, burnArm_ = 0; // +0x70, +0x78, +0x80
+    bool burning_ = false;      // +0x1B6
+    bool burnFade_ = false;     // +0x356
+    f32 burnFadeClock_ = 0;     // +0x34C
+    zd_OBJRef* burnBodyFx_ = nullptr; // +0x214
+    zd_OBJRef* burnLightFx_ = nullptr; // +0x218
+    zd_OBJRef* burnArmFx_[2] = {}; // +0x21C, +0x220
+    zd_SoundInstanceList burnSound_{{0}, 0}; // +0x238
     u32 boneDefault_ = 0;        // +0x20: m_BoneId_Default
     u32 explodingDeath_ = 0;     // +0x150: m_JammerExplodingDeath_SFXTemplate
     u32 magnetic_ = 0;           // +0x160: m_JammerMagnetic_SFXTemplate

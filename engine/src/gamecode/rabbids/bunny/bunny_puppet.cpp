@@ -10,6 +10,13 @@
 
 namespace rabbids {
 
+void BunnyPuppet::zd_EffectsReset(bool start) {
+    // 0x1008D920 -> 0x10086A60, then 0x100D01A0.
+    effects_.visualNormalSet(100);
+    BaseEnemy_Puppet::zd_EffectsReset(start);
+}
+
+
 namespace {
 constexpr i64 kSkeleton = 6, kZde = 0x13;
 constexpr i64 kPushed = 5005;  // 0x138D

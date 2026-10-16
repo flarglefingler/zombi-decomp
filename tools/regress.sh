@@ -186,7 +186,10 @@ RENDERS=(
   "throwable_molotov_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 82,1 --play-input 60~.;1~WheelDown;120~."
   "throwable_flare_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;120~."
   "throwable_grenade_release||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;20~."
-  "grenade_blast||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 7,-7,55.5,90 --play-zplace Roaming_00,3.99,5,55.5,270 --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;40~.;120~S;112~. --play-camera 3.99,1,57.5,270,-15"
+  "grenade_blast||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 7,-7,55.5,90 --play-zplace Roaming_00,3.99,5,55.5,270 --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;40~.;120~S;112~. --play-camera 3.99,1,57.5,270,-15"
+  # A swamp barrel shot twice (77 + 77 of its 90): its RedBarrel fire burning where it stood, 2 s on
+  # (docs/gameplay/throwables.md 11)
+  "barrel_fire|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontSwamptoFrontGates --play --play-start -16,28.26,0,180 --play-give WPN_HandGunBrowningMP_Entity,3,0 --play-input 60~.;1~.~0,75;60~RMB;2~RMB+LMB;20~RMB;2~RMB+LMB;120~. --play-camera -17.5,24.3,1.6,117,-14"
   "flare_burning|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;162~. --play-camera -84.2,4.5,59.5,90,-25"
   "flare_expired|ZD_HIDE_GAME_HUD=1|--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;1302~. --play-camera -84.2,4.5,59.5,90,-25"
   "crossbow_flight||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;1~RMB+LMB"
@@ -633,9 +636,25 @@ TEXTS=(
   "throwable_release_low_fps|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --fps 7 --give-item 85,1 --input 7~.;1~WheelDown;14~.;7~RMB;1~RMB+LMB;21~RMB;14~. --every 1 --melee"
   # Backpack slot 3 -> quick slot 1; the inventory's selection timer needs time between moves.
   "throwable_flare_quickslot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1 --give-item 532,1 --give-item 85,1 --input 200~.;1~Tab;100~.;1~D;420~.;1~S;20~.;1~1;20~.;1~Tab;150~.;1~1;100~.;45~RMB;2~RMB+LMB;160~. --every 10 --inventory --melee --motion Projectile_ --sound"
-  "grenade_damage|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;450~. --every 20 --melee --sound --gore --motion Projectile_ --zombie Roaming_00"
-  "grenade_props_impulse|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~pad:on;1~pad:on~WheelDown;90~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;300~pad:on --every 10 --motion Package --rumble --sound"
-  "grenade_props|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;420~. --every 10 --melee --sound --motion PFB_GPE_PHY_OfficeChair.obj"
+  "grenade_damage|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;450~. --every 20 --melee --sound --gore --motion Projectile_ --zombie Roaming_00"
+  "grenade_props_impulse|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~pad:on;1~pad:on~WheelDown;89~pad:on;1~pad:on~0,200;45~pad:lt=255;2~pad:lt=255~pad:rt=255;300~pad:on --every 10 --motion Package --rumble --sound"
+  "grenade_props|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;420~. --every 10 --melee --sound --motion PFB_GPE_PHY_OfficeChair.obj"
+  # Molotovs, fire, burning, water and the props (docs/gameplay/throwables.md 9-11). A molotov
+  # broken on the room's far wall 3.1 m up: its burning liquid falls 0.2 s a metre, then the 6 s fire
+  "molotov_wall|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;89~.;1~.~0,-60;45~RMB;2~RMB+LMB;720~. --every 15 --explosions --melee --sound"
+  # A molotov 2.7 m ahead in the subway: the player in its fire, a zombie set alight (the flinch, the
+  # burn's ticks, its death by fire, the flames out after it, the BlackBurnt fade)
+  "molotov_burn_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;1200~. --every 30 --melee --gore --zombie Roaming_0 --explosions"
+  # From the front swamp's bank: a flare and a molotov put out in the water (no flare, no fire)
+  "flare_water_out|zd_player --wog M04M05_FrontSwamptoFrontGates --start -115,-30,-4.9,180 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;300~. --every 4 --motion Projectile_ --explosions --sound"
+  "molotov_water_out|zd_player --wog M04M05_FrontSwamptoFrontGates --start -115,-30,-4.9,180 --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;300~. --every 4 --motion Projectile_ --explosions --sound"
+  # A swamp barrel shot twice with the Browning: 77 HP, its leak, the second shot, the RedBarrel fire
+  "barrel_shot|zd_player --wog M04M05_FrontSwamptoFrontGates --start -16,28.26,0,180 --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;1~.~0,75;60~RMB;2~RMB+LMB;20~RMB;2~RMB+LMB;600~. --every 20 --destructibles --explosions --melee --sound"
+  # The subway's gas tank shot once: 77 HP, 10 a second leaking, destroyed 2 s later, the TankGas
+  # explosion on the player and two zombies, its minimap danger on and off
+  "tank_leak|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 8.44,-1,55.5,90 --give WPN_HandGunBrowningMP_Entity,3,0 --drc-level 2 --input 60~.;1~.~0,75;60~RMB;2~RMB+LMB;300~. --every 10 --destructibles --explosions --melee --sound --minimap"
+  # The Tower beach's barrel hit twice (--opaf): its fire sets off the gas tank 2.9 m away
+  "barrel_chain|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -217.54,-63.5,-16,90 --opaf E4201952,0x101,77,1,1 --opaf E4201952,0x101,77,1,1.5 --input 600~. --every 30 --destructibles --explosions --melee --sound"
   "mine_place_return|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 303,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;402~. --teleport 5,-83.73,1,57.914,90 --teleport 7,-83.73,-4.8,57.914,90 --every 10 --mines --inventory --melee --sound"
   "mine_gas_station|zd_player --wog M11_GasStationSAS1toGasStation --profile rebirth --start -150,97.85,-2.1,0 --input 360~. --teleport 2,-143.74,97.85,-2.1,0 --every 10 --mines --melee --sound"
   "mine_catacombs|zd_player --wog M13_ChurchSewertoChurchCatacombs --profile rebirth --start 26.5,43.7,-9.64,90 --input 90~.;45~E;225~. --teleport 3,42.03,43.43,-9.64,0 --every 10 --mines --inventory --interact --melee --sound"

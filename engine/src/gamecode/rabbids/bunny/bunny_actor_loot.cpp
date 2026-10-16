@@ -33,7 +33,7 @@ void BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
     BaseEnemy_Puppet* p = body();
     const bool down = p && (p->category(2) || p->category(1));
     // (+0x8D0's timed text, vt+0xE0, must be over: [I] the second callback isn't mirrored, none runs)
-    const bool e8b = false;  // [I] +0xE8B: its writer isn't traced (as the finishing blow's)
+    const bool e8b = decaying_; // 0x10095F60
     const bool lootable = !(0.0f < health() || e8b || (jammer_ && !jammerDeathHandled_) || !down);
     if (!doctor_) g_AIFunctionTable->MDF_ControlApplySet(loot_->modifier, lootable ? 1 : 0);
     if (lootable && !fakePlayerZombie_ && p->ragdollFull()) {

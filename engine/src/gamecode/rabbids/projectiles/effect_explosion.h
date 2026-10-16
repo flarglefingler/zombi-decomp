@@ -2,13 +2,14 @@
 
 #include <vector>
 
+#include "abi/tools.h"
 #include "rabbids/projectiles/effect_zone.h"
 #include "rabbids/sound/sound_kit_player.h"
 
 // rabbids::Effect_Explosion (hash 0xAFDED677, size 0x298, registration 0x10042610, constructor
 // 0x1003E600, vtable 0x1031E480; base rabbids::Effect_Zone): a zone effect by
-// m_Explosion_ZoneEffect_Type: 1 an explosion (the explosive zombie's, a molotov's), 2 a lasting
-// zone (the spitter's puddle), its persistent effects (m_ListSfxZonePersistante) snapped to the
+// m_Explosion_ZoneEffect_Type: 1 an explosion (the explosive zombie's), 2 a lasting
+// zone (the spitter's puddle and molotov's fire), its persistent effects (m_ListSfxZonePersistante) snapped to the
 // ground, its sounds (the kit's items 3 / 4 close or far, 5 the loop, 6 on the player in reach),
 // and its pafs to what it overlaps: by the horizontal distance through the curves, the player's
 // (+0xE8) or the zombies' (+0xE0), each object at most every m_ExploDuration_TimerEachPaf, behind
@@ -28,6 +29,8 @@ public:
     void start() override;
     // vt+0x80 (0x10043320): event 8 queued (the end)
     void finish();
+    // Tools only (zd_player --explosions)
+    void zd_StateGet(zd_ExplosionState* out) const;
 
 private:
     // vt+0x4C (0x1003EDC0): the timers (0x100414F0), then the zone's tick
@@ -46,9 +49,9 @@ private:
     // (+0x254, the surface +0x258) with a water splash for its base effect (0x4B9000AC on 0x14,
     // else 0x4BD038BC)
     void waterTest();
-    // The states (effect_zone.h): 7 the wait ([I] not mirrored: only the molotov waits, 0x1003FE70
-    // / 0x1003F000), 8 the zone's life, 9 its end
-    void state7Update(f32) override {}
+    // The states: the molotov's falling fire, the spreading zone, its end.
+    void state7Enter() override;         // 0x1003FE70
+    void state7Update(f32 dt) override;  // 0x1003F000
     void state8Enter() override;       // vt+0x6C (0x1003F3A0)
     void state8Update(f32 dt) override;  // vt+0x70 (0x1003EE70)
     void state9Enter() override;       // vt+0x74 (0x1003F220)
@@ -109,6 +112,10 @@ private:
     zd_SoundInstanceList loop_;     // +0x200
     f32 wait_ = 0;                  // +0x214
     bool waiting_ = false;          // +0x218
+    f32 waitElapsed_ = 0;           // +0x21C
+    zd_OBJRef* falling_ = nullptr;  // +0x268
+    zd_OBJRef* glass_ = nullptr;    // +0x26C
+    core::Vec3 fallTo_, fallDelta_, fallFrom_; // +0x270, +0x27C, +0x288
     std::vector<zd_OBJ*> copies_;   // +0x22C: the persistent effects' copies
     bool matAnim_ = false;          // +0x238
     f32 endTime_ = 0;               // +0x23C

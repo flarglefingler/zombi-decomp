@@ -113,6 +113,7 @@ void BunnyActor::zd_Reset() {
     Entity::zd_Reset();
     actorReset();
     detectorReset();
+    decaying_ = false; // 0x1009B940, +0xE8B
     // Its own state (the special types' objects, the damage types, the callbacks: [I] not
     // mirrored): +0xE54 = 1, +0xD2C = 1, +0xE44 / +0xE58 = 0
     idleExtra_ = 1.0f;

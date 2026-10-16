@@ -319,9 +319,11 @@ public:
     void zd_AngularDampingSet(f32 d) override { setAngularDamping(d); }  // vt+0x70
     u32 zd_ContactCountGet() const override { return u32(contactCount()); }  // vt+0xF4
     const physics::zd_Contact* zd_ContactGet(u32 i) const override { return i < reports_.size() ? &reports_[i] : nullptr; }  // vt+0xF8
+    void zd_QueryFlagsSet(u64 flags) override;
     void zd_CollisionSet(bool on) override;          // vt+0xAC (0x728D40): each shape's vt+0x68
     void zd_PositionGet(core::Vec3* out) const override { *out = position(); }  // vt+0x84
     void zd_WorldCenterOfMassGet(core::Vec3* out) const override;
+    void zd_LocalCenterOfMassGet(core::Vec3* out) const override { *out = localCenterOfMass(); }
     void zd_MatrixGet(core::Mat4* out) const override { *out = matrix(); }      // vt+0x7C
     void zd_ImpulseApply(const core::Vec3* j, bool shot, bool wake) override { applyImpulse(*j, shot, wake); }  // vt+0x30
     void zd_ImpulseApplyAt(const core::Vec3* j, const core::Vec3* p, bool shot, bool pointShot, bool wake) override {

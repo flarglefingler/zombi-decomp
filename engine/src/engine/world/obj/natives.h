@@ -81,6 +81,8 @@ void OBJ_SetViewportVisibility(zd_OBJ* object, i64 value, i64 mask);  // 2409, 0
 void OBJ_HieSetFather(zd_OBJ* object, zd_OBJ* father);
 zd_OBJ* OBJ_HieGetFather(zd_OBJ* object);
 void OBJ_HieResetFather(zd_OBJ* object);
+// It moves to another's position (1123, 0x6D0C70)
+void OBJ_Rejoin(zd_OBJ* object, zd_OBJ* to);
 void OBJ_RejoinAndOrient(zd_OBJ* object, zd_OBJ* to);
 // The rotations in radians, X then Y then Z, each skipped at 0, scaled while an event modifier
 // applies its tracks (eve::zd_eventCueScale): about the object's own axes (1135, 0x6D1A00; the

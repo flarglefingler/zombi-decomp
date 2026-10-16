@@ -24,6 +24,12 @@
 
 namespace rabbids {
 
+void Actor::decayEnd() {
+    // 0x1006D370 -> 0x102A7010. [I] T203: AIBasic +0x18's optional lifetime
+    // gate has no host representation; the ordinary null-gate path is mirrored.
+    if (auto* manager = EntityManager::instance()) manager->destroyAdd(this);
+}
+
 void Actor::activated() {
     // vt+0xB8 (0x102553C0): with a puppet, Callback_Paf on its object's rank-0 modifier
     // (0x100106E0). [I] slib::ai vt+0x140 with the puppet's object isn't mirrored.
@@ -117,15 +123,15 @@ void Actor::actorUpdate(f32 dt) {
     // 0x10253210
     entityUpdate(dt);  // 0x1025B790
     if (damageable_) {
-        // (0x10255B50, the ground material's damage with m_GMat_Check, and the handles +0x314 /
-        // +0x318: [I] not mirrored)
+        // 0x10253210: release an ended burn before dispatching this frame's pafs.
+        if (burn_.ended()) burn_.release();
+        // [I] 0x10255B50 ground-material damage and electrified handle +0x318 remain unmirrored.
         pafsDispatch();
         // The death: dead (vt+0x114) with a behaviour 2 whose channels the mask has, not running
         // yet and allowed (0x1025DA60 forced): the time dead (+0x2F4) 0, started directly
         // (0x1019AF50), then vt+0x1C4 (nothing for the player); once it runs, the time dead
         // counted while vt+0x188. ((The +0x18 gate, vt+8: none here.) The death over (vt+0x18C):
-        // the revive (vt+0x180, behaviour 1) or the decay (vt+0x19C, behaviour 3, once released)
-        // [I] aren't mirrored)
+        // revival (vt+0x180, behaviour 1) remains [I]; decay follows vt+0x19C once released)
         const zd_BehaviourSlot* s = table_->slot(2);
         if (dead() && s && s->factory && (s->channels & behaviours_.mask()) == s->channels) {
             if (!isRunning(2) && behaviours_.canDo(s->priority, s->channels, s->blocked, true)) {
@@ -134,8 +140,16 @@ void Actor::actorUpdate(f32 dt) {
                     zd_BehaviourHandle h;
                     startDirect(h, std::move(b));
                 }
-            } else if (deathCounting()) {
-                timeDead_ = dt + timeDead_;
+            } else {
+                if (deathCounting()) timeDead_ = dt + timeDead_;
+                // 0x102538DC..10253942: only after death, no revival, released and
+                // allowed by the behaviour table. Behaviour 3 is resumable.
+                // vt+0x178 is false for Actor and BunnyActor (0x1000B910).
+                const auto* decay = table_->slot(3);
+                if (deathOver() && !reviving() && decayAllowed() && decay && decay->factory && canDo(3, false)) {
+                    zd_BehaviourHandle h;
+                    startResumable(h, 3);
+                }
             }
         }
         // (the falls' starts and the fall reference: the player's, PlayableActor::
@@ -222,7 +236,7 @@ void Actor::pafDispatch(const zd_Paf& paf) {
         zd_BehaviourHandle h;
         startDirect(h, std::move(b));  // 0x10253F60
     }
-    // (type 0x200, the burn: vt+0x118(paf, 0). [I] Not mirrored)
+    if (t & 0x200) burnStart(paf, false); // 0x10255510, vt+0x118
 }
 
 std::unique_ptr<zd_Behaviour> Actor::hitBehaviour(const zd_Paf& paf) {

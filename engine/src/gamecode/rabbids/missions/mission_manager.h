@@ -106,6 +106,11 @@ public:
     // +0xB4: the pad's player data (the DRC manager's +0x2A0, AIManager +0x5C), which the validation
     // (0x10023F50) needs. [I] The DRC manager isn't mirrored: a stand-in from the first update
     bool hasPlayer() const { return player_; }
+    // tools (the direct-start fixture, docs/engine.md Direct starts): +0xB4 as the session's first
+    // play frame leaves it; the update takes it there (0x102E8B50) and only the constructor clears
+    // it (0x102E5970: the kit's Mng_Mission.obj, made once), so every arrival after a level's play
+    // holds it
+    void zd_TestPlayerTake() { player_ = true; }
 
     // One recap banner waiting or showing (0x24 bytes; 0x102E7A60, 0x102E7B90)
     struct zd_DisplayEntry {

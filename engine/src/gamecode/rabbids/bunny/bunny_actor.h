@@ -80,6 +80,9 @@ public:
     void lootAdd(i32 type, i32 count);
     // +0xE5C: the object's rabbids::AI_InteractiveObjectCallback (0x10093150 at the reset)
     AI_InteractiveObjectCallback* loot() const { return loot_; }
+    bool decayAllowed() const override; // 0x10095C40
+    void decayStart() override; // 0x10095F60
+    bool decaying() const { return decaying_; } // +0xE8B
     // +0xD18 (a screamer's spawn)
     void screamerSpawnedSet() { screamerSpawned_ = true; }
 
@@ -96,6 +99,7 @@ public:
     // (0x10258810): the dispatch by type (0x10255510), and the detector learns its attacker
     // (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3)
     void pafReceive(const zd_Paf& paf) override;
+    void burnStart(const zd_Paf& paf, bool quiet) override; // 0x10095920
     // vt+0x120 (0x10095BF0): +0xEA8 set, then the Actor's 0x10254630, which picks the hit behaviour
     // (7 standing and alive, 8 dead or down, 9 when a ragdoll may run)
     std::unique_ptr<zd_Behaviour> hitBehaviour(const zd_Paf& paf) override;
@@ -506,6 +510,7 @@ private:
     f32 jammerDamage_ = 0;            // +0xCBC: the damage since the last teleport
     i32 itemPolicy_ = 0;         // +0xEDC
     i32 boltLootCount_ = 0;      // +0xE90: the bolts its loot holds
+    bool decaying_ = false; // +0xE8B, cleared by the reset
     AI_InteractiveObjectCallback* loot_ = nullptr;  // +0xE5C
     bool screamerSpawned_ = false;  // +0xD18
     bool registered_ = false;

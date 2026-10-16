@@ -575,6 +575,35 @@ struct zd_MineState {
     f32 fuse = 0;
 };
 
+// A rabbids::GPE_Destructible_Gen's state (zd_player --destructibles; docs/gameplay/throwables.md
+// 10): its health (+0x1CC of +0x1C8), its machine (+0x6D8: 0 idle, 1 hit, 2 destruction, 3
+// removal), the flags (paffed +0x6B4, depleted +0x6B5, destroyed +0x6B6, destruction feedback
+// +0x6B7, first hit +0x6CC, removal after the action +0x6C4), the leak's (+0x6C8), the hit's
+// (+0x6C0) and the destruction delay's (+0x1D0) timers, its idle and impact copies, its reaction
+// (m_ReactPafType)
+struct zd_DestructibleState {
+    f32 health = 0, totalHealth = 0;
+    i32 state = 0;
+    bool paffed = false, depleted = false, destroyed = false, feedback = false, firstHit = false, removeAfterAction = false;
+    f32 leakTimer = 0, hitTimer = -1, delay = 0;
+    i32 copies = 0;
+    i32 reactType = -1;
+};
+
+// A rabbids::Effect_Explosion's state (zd_player --explosions): its machine's leaf state (6
+// waiting to start, 7 the molotov's falling fire, 8 the zone's life, 9 its end), the weapon type,
+// the wait (+0x214, +0x21C), the falling copy's position (+0x268), the zone's size (+0x240),
+// the persistent duration's clock (+0x168) and its copies (+0x22C)
+struct zd_ExplosionState {
+    i32 state = -1;
+    i32 weaponType = 0;
+    f32 wait = 0, waitElapsed = 0;
+    bool falling = false;
+    core::Vec3 fallingPosition;
+    f32 zoneSize = 0, life = 0;
+    i32 copies = 0;
+};
+
 class zd_RabbidsTools {
 public:
     // A test switch (docs/deviations.md 7): the game flow's start (state 0x13, 0x1019D320) places
@@ -596,6 +625,11 @@ public:
     virtual void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) = 0;
     // ... and an ActivatorEvent with m_Save marked done (rabbids_save::ActivatorEvent)
     virtual void zd_TestActivatorDone(i32 map, u32 eventKey) = 0;
+    // ... and the mission manager's +0xB4 (the pad's player data, which Exec_ValidateMissionObjective
+    // needs, 0x10023F50) taken, as the session's first play frame leaves it (0x102E8B50; only the
+    // constructor, 0x102E5970, clears it): a direct start standing in for an arrival after a level's
+    // play. After the kit's load
+    virtual void zd_TestMissionPlayerTake() = 0;
     virtual bool zd_BedUse(u32 objectKey) = 0;
     // Focused death check: hand the spawned previous survivor's loot to the inventory, as the
     // corpse callback does (John Doe immediately; a real survivor after the GamePad loot UI).
@@ -654,6 +688,11 @@ public:
     // record of kind 1 and part `part` (none when −1): a test switch standing in for a weapon's
     // hit (zd_player --zpaf). False without a zombie.
     virtual bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) = 0;
+    // A paf of `type`, `damage` and `weaponType` sent from the player to an object's rank-0
+    // modifier, at the object's position along the player's sight, with no body-part record: a
+    // test switch standing in for a hit on a prop (zd_player --opaf). False without the player or
+    // the modifier.
+    virtual bool zd_ObjectPafSend(zd_OBJ* object, u32 type, f32 damage, i32 weaponType) = 0;
     // The pafs sent since the last call, at most `max` into `out`; how many (the rest dropped).
     virtual i32 zd_PafsGet(zd_PafInfo* out, i32 max) = 0;
     // A weapon given to the player: a copy of the weapon entity's template (an object key, e.g.
@@ -724,6 +763,9 @@ public:
     virtual bool zd_WeatherSet(i32 target) = 0;
     // Tools only: inspect the mine state without changing its machine.
     virtual bool zd_MineGet(zd_OBJ* object, zd_MineState* out) = 0;
+    // Tools only: a generic destructible's and an explosion effect's state, nothing changed.
+    virtual bool zd_DestructibleGet(zd_OBJ* object, zd_DestructibleState* out) = 0;
+    virtual bool zd_ExplosionGet(zd_OBJ* object, zd_ExplosionState* out) = 0;
     // The resources manager's lists (the lost weapons, then the local items), at most `max` into
     // `out`, and its scanned areas (at most `maxAreas` into `areas`, their count in `scanned`); how
     // many entries, -1 without the manager; whether it has dealt (+0xC8) in `dealt`, the macro map's
