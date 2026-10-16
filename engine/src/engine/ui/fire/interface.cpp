@@ -87,11 +87,6 @@ i32 Interface::zd_MovieElementCreate(u32 player, const char* name) {
     return p ? manager_.elementCreate(*p, name ? name : "") : -1;  // 0x6E45E0
 }
 
-bool Interface::zd_MovieElementRemove(u32 player, i32 element) {
-    Manager::PlayerSlot* p = manager_.player(player);
-    return p && manager_.elementRemove(*p, element);  // 0x6E4650
-}
-
 namespace {
 
 // 0x6E48A0 then the element's checks (0xAB46F0...: its entry's object and its movie alive): the
@@ -135,6 +130,18 @@ bool Interface::logged(u32 player, i32 element, const char* property, const std:
         elementLog_(player, name, property, value, taken);
     }
     return taken;
+}
+
+bool Interface::zd_MovieElementRemove(u32 player, i32 element) {
+    // 0x6E4650 -> 0x628C00: the element destroyed (its vt[0], 0x70D190 -> 0x70D150), which first hides
+    // its object (0xAB4E80 with 0: property 7, _visible, as SetVisible, when its entry holds one of a
+    // live movie) and then releases its entry (0xAB3B70); its slot freed. A clip whose element goes
+    // stays in the movie, hidden (the minimap's icons past those needed: known-bugs #181)
+    Manager::PlayerSlot* p = manager_.player(player);
+    if (!p || element < 0 || size_t(element) >= p->elements.size() || !p->elements[size_t(element)].used) return false;
+    const Target t = target(manager_, player, element);
+    if (t.object) logged(player, element, "visible", "0", set(t, "_visible", as::Value(0.0)));
+    return manager_.elementRemove(*p, element);
 }
 
 namespace {

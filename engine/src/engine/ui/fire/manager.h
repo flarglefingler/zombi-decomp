@@ -73,7 +73,8 @@ public:
     // 0x628A90: the element of that name, made in a free slot (or at the end) with its entry when
     // there's none (0x628CD0 finds an element by its entry's name); −1 without an instance
     i32 elementCreate(PlayerSlot& p, const std::string& name);
-    // 0x628C00
+    // 0x628C00: the slot freed (the element's destructor's hide, 0x70D150 -> 0xAB4E80, is the
+    // interface's: it has the runtime's property setter)
     bool elementRemove(PlayerSlot& p, i32 element);
     // The element's display object: null when it isn't valid (no entry, or no object in it,
     // 0xAB41E0)
