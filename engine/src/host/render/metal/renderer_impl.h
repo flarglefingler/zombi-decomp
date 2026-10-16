@@ -597,6 +597,10 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> forwardBasic[5];  // rabbids/basic.metal tech_Forward, by blend mode 1..4
     id<MTLRenderPipelineState> vertexTransparencyPass, vertexNoLightingPass, selfIllumPass;
     id<MTLRenderPipelineState> scenePass, downscale, bloomBrightpass, bloomBlur, postPass, flarePass, gammaPass;
+    // A display entry's view drawn into its rectangle (zd/core/display_view.metal) from displayTarget,
+    // the view rendered at the window's size (renderer.mm, encodeDisplayView)
+    id<MTLRenderPipelineState> displayViewPass;
+    id<MTLTexture> displayTarget;
     id<MTLTexture> gammaTarget;
     f32 displayGamma = 1.0f;
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
@@ -1385,6 +1389,15 @@ struct Renderer::Impl {
     void captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e, id<MTLTexture> target, const ViewSettings& vs,
                          FrameStats& stats);
     FrameStats encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h);
+    // A view of the level into `output` (0x47FD00 for a display entry): its settings, clip planes,
+    // sectors, sun, environment lights, scene and post chain. `display`: a later display entry's (the
+    // run-time visuals, the shadow levels and maps, the LOD levels as the main view left them)
+    void encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
+                    bool display, FrameStats& stats);
+    // A display entry with its own view (Renderer::Display::scene): its view with its masks and render
+    // parameters at the window's size into displayTarget, then drawn into its rectangle of `output`
+    void encodeDisplayView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Renderer::Display& d, u32 w,
+                           u32 h, FrameStats& stats);
 
     // The camera's clip planes (camera +0x118, +0x11C): the settings' camera block (group 0x10),
     // set every frame in encode. The camera's defaults (0x4A08B0) until the first frame.

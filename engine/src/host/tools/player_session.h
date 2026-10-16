@@ -233,6 +233,9 @@ public:
     // The render parameters' view 0 (the TV's) after the last frame's update (k3d/render_params_manager.h):
     // each parameter group's block and cross-fade, for the renderer (render::Renderer::setRenderParams)
     const k3d::RenderParamsManager::View& renderParams() const { return renderParams_.view(0); }
+    // A later display entry's (views 1 to 3, updated each frame for the views that make one: without
+    // the CAM view's flag 0x80)
+    const k3d::RenderParamsManager::View& renderParams(u32 index) const { return renderParams_.view(index); }
     // The level's objects with a gamecode instance (k3d::Scene::aiObjects): startSession loads those
     // whose class the gamecode implements into the world, after the kit's managers
     // (wor::Objects::loadLevel; the crouch areas and obstacles). `placed`: every object the level

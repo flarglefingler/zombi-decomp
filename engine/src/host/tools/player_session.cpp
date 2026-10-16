@@ -661,6 +661,10 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // The view's render parameters (0x607270 -> 0x6A6940, in the render's set-up of view 0) at TIME's
     // clock (DAT_00D93A58)
     renderParams_.viewUpdate(0, time_::TIME_Get());
+    // The later display entries' views (0x63C260 -> 0x607270 for each CAM view making one: without its
+    // flag 0x80), the minimap's picture in picture's
+    for (u32 v = 1; v < 4; v++)
+        if (const cam::View* view = cam::view(v); view && !(view->flags & 0x80)) renderParams_.viewUpdate(v, time_::TIME_Get());
     objects_.flush();
     // [I] The render's update of the registered K3D items (the run-time particle systems' steps,
     // 0x538420): after the flush, with the frame's dt

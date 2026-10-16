@@ -261,6 +261,16 @@ std::vector<render::Renderer::Display> pcPlayerDisplays(tools::PlayerSession& pl
         for (int i = 0; i < 4; i++) d.rect[i] = view->rect[i];
         d.fire = player.fireDrawn(i16(v));
         d.strViewport = v;
+        // Its own view of the level with a camera and masks something passes (the views manager's mode
+        // 5, the minimap's picture in picture; mode 1's −1 passes nothing): its camera, its displays and
+        // its render parameters' view
+        if (view->hasCamera && view->displayFlags != ~0u && view->displayFlags2 != ~0u) {
+            d.scene = true;
+            d.camera = playerCamera(player, v);
+            d.required = view->displayFlags ? view->displayFlags : 1u << v;
+            d.excluded = view->displayFlags2;
+            d.params = player.renderParams(v);
+        }
         out.push_back(std::move(d));
     }
     return out;
