@@ -142,6 +142,9 @@ public:
     // 0x101F68B0: the count of an ammunition type (100..111) over the slots in use and the holsters,
     // whatever the backpack; 0 for others
     i32 ammunitionTotal(i32 type) const;
+    // 0x101F6DD0: a weapon type's (1..0x55) rounds, its slots' counts over the slots in use and the
+    // holsters; −1 for others
+    i32 weaponRounds(i32 type) const;
     // 0x101F6E30: the count of a type: a quest item's the quest items' application's (0x10210B30;
     // 0 naked or without it), else over the slots in use and the holsters. ([I] The map pieces'
     // is the macro map's, 0x1021A260, which isn't mirrored: 0)

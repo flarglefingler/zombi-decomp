@@ -197,6 +197,17 @@ i32 AppInventory::ammunitionTotal(i32 type) const {
     return n;
 }
 
+i32 AppInventory::weaponRounds(i32 type) const {
+    // 0x101F6DD0
+    if (u32(type - 1) >= 0x55) return -1;
+    i32 n = 0;
+    for (i32 i = 0; i < nbSlot_; i++)
+        if (slots_[size_t(i)].type == type) n += slots_[size_t(i)].count;
+    for (i32 i = 0; i < nbHolster_; i++)
+        if (holsters_[size_t(i)].type == type) n += holsters_[size_t(i)].count;
+    return n;
+}
+
 i32 AppInventory::countOf(i32 type) const {
     // 0x101F6E30: a map piece (0x260..0x266, the campaign's) is the macro map's (0x102AAF10 →
     // 0x1021A260: [I] not mirrored, 0); a quest item (0x101F8530) the quest items' application's

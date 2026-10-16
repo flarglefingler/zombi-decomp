@@ -54,6 +54,13 @@ public:
     // 0x1024A320: the first instance's index that's a weapon (0..0x56), −1 none
     i32 firstWeapon() const;
     // m_InventoryItems' entry: its type and its pickup's object (SCR_ObjRefResolve), null when gone
+    // 0x1024A3A0: the instances whose type is within [lo, hi]
+    i32 countInRange(i32 lo, i32 hi) const {
+        i32 n = 0;
+        for (const auto& e : items_)
+            if (lo <= e.type && e.type <= hi) n++;
+        return n;
+    }
     i32 itemType(i32 index) const { return items_[size_t(index)].type; }
     i32 itemCount() const { return i32(items_.size()); }
     zd_OBJ* itemObject(i32 index) const;

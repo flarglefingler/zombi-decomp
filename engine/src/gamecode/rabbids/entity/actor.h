@@ -86,6 +86,8 @@ public:
     // vt+0x188 (0x10254E90): vt+0x184 and not m_KeepCadaver (+0x234) (BunnyActor's 0x10096010
     // adds the player's zombie's part, +0xE7A: never here)
     bool deathCounting() const { return deathClockOn() && !keepCadaver_; }
+    // +0x234 m_KeepCadaver: the body stays (the items' drop counts it, 0x102C9F40)
+    bool keepCadaver() const { return keepCadaver_; }
     // vt+0x18C (0x10254EC0): the death over: m_DeathDuration (vt+0x170) not negative and within
     // the time dead (the enemy manager then takes the zombie as a cadaver)
     bool deathOver() const { return 0.0f <= deathDuration() && deathDuration() <= timeDead_; }

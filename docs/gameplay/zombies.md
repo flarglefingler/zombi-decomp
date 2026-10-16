@@ -150,6 +150,7 @@ So **one spawner spawns per frame** across the level, and a spawner runs only wh
 type 0: actorObj = ccm.0x102BCBE0(m_ZombiActor, m_FamilySet, m_Template)
 type 1: actorObj = ccm.0x102BCC80(m_ZombiActor, m_ZombieSpecialType)
 items: BunnyActor+0xEDC = m_ItemPolicy; 1 or 2: each (type, qty) given (0x10095380)
+       (0 or 2: the zombie's start registers it with the items' drop, loot.md 6.1)
 EntityManager.0x102A70E0(entity, {this, 0x1023D390})      // the ready callback, next frame (3.2)
 
 0x102BCBE0: puppetObj = 0x102BCAB0(familySet, template)
