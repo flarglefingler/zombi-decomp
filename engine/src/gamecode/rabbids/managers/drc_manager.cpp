@@ -53,6 +53,7 @@ void DRCManager::zd_Reset() {
     // 0x102AFD30's mirrored part
     sounds_.init(object);  // 0x10039B30 (its list +0x454 untracked, 0x10039B10)
     ready_ = false;
+    jamActive_ = jamAny_ = false; jamSource_ = nullptr; jamMode_ = 0;
     hasBackpack_ = false;
     hasPrepperPad_ = false;
     current_ = -1;
@@ -252,7 +253,7 @@ void DRCManager::update(f32 dt) {
         callButtonsUpdate();  // 0x102AE350
         switchUpdate(dt);
         carouselUpdate();     // 0x102AD320
-        // (the jamming, 0x102AE7A0: [I] not mirrored)
+        jammingUpdate(); // 0x102AE7A0
         tutorialsUpdate();  // 0x102AE110
         tabInput();
     }

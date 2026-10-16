@@ -30,6 +30,8 @@ public:
     ~EntityManager() override;
     // vt+0x0C (0x102A77A0): the AI manager's +0x58
     void zd_Init() override;
+    // vt+0x10 (0x102A7B30): world reinit discards pending requests and destruction entries.
+    void zd_Reset() override;
 
     // [I] Through the AI manager's +0x58 (the gamecode's way); null without one
     static EntityManager* instance();

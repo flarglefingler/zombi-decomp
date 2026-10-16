@@ -58,6 +58,8 @@
 #include "rabbids/drc/app_weapon_level.h"
 #include "rabbids/drc/mission_recap.h"
 #include "rabbids/gpe/pickable_object.h"
+#include "rabbids/gpe/mine_trap.h"
+#include "rabbids/gpe/scanner/minimap_danger.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/gmat_manager.h"
@@ -244,7 +246,11 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     CCTV_Office::methodsRegister();
     registerClass<DRCManager>();                // 0x102AFF70
     DRCManager::methodsRegister();
-    registerClass<PickableObject>();            // 0x1016A100
+    registerClass<PickableObject>();
+    registerClass<MiniMap_Danger>();
+    registerClass<AI_Trap>();
+    registerClass<AI_MineTrap>();
+    AI_MineTrap::methodsRegister();            // 0x10166060: Exec_ActivateTrap
     registerClass<APPAim>();                    // 0x101DD630
     registerClass<APPQuestItems>();             // 0x10212300
     registerClass<APPMacroMap>();               // 0x10218430

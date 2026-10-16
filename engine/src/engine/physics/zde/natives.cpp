@@ -69,6 +69,11 @@ void ZDE_GlobalPosGet(zd_MDF* zde, core::Vec3* out) {
     if (const Modifier* m = zoneOf(zde); m && out) *out = m->globalPos();
 }
 
+i64 ZDE_TypeGet(zd_MDF* zde) {
+    const Modifier* m = zoneOf(zde);
+    return m ? m->zone().shape : 0xFF;
+}
+
 f32 ZDE_SizeGet(zd_MDF* zde) {
     const Modifier* m = zoneOf(zde);
     return m ? m->zone().size() : 0.0f;

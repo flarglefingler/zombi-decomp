@@ -17,8 +17,8 @@
 // the requests to open and close (+0x62B, +0x62A: Tab, the close keys), the switch that turns the
 // current application on and the others off, starts the player's behaviour 0x43 for a group-1
 // application and runs the present applications' updates every frame, and the inventory's enter
-// and exit events (+0x6E0). The GamePad's touch, its carousel and its call buttons, the jamming and
-// the FIRe elements aren't mirrored.
+// and exit events (+0x6E0). Jamming requests and their FIRe/sound consumer follow 0x102AC2E0 /
+// 0x102AE7A0. Remaining GamePad touch/display gaps are recorded in T90.
 namespace rabbids {
 
 class AI_InteractiveObjectCallback;
@@ -54,7 +54,7 @@ public:
 
     // vt+0x10 (0x102AFD30): its sound helper (+0x410) on its object, not ready, no backpack or
     // Prepper pad, the table emptied, no current application, no request. [I] Its other fields (the
-    // touch zones +0x5C8..+0x5D8, +0x610, the carousel, the jamming) aren't mirrored
+    // touch zones +0x5C8..+0x5D8, +0x610) aren't mirrored
     void zd_Reset() override;
     // vt+0x0C (0x102AFD00): the attach, the AIManager's +0x5C. [I] As the other managers', the
     // instance's init does it here (docs/deviations.md T24).
@@ -87,8 +87,7 @@ public:
     // vt+0x4C (0x102ACE00), from the AI manager's update: in the campaign, once ready (0x102AB000):
     // the backpack (0x102AE950), the Prepper pad (0x102AE9B0), the requests (0x102AEA00), the switch
     // (0x102AD010), the close by the keys (0x102AD320), the tutorials' states (0x102AE110), Tab
-    // (0x102AE1D0); then +0x6E0's events moved on. [I] The call buttons (0x102AE350) and the jamming
-    // (0x102AE7A0) aren't mirrored
+    // (0x102AE1D0), with call buttons (0x102AE350) and jamming (0x102AE7A0); then +0x6E0's events move on.
     void update(f32 dt);
 
     // 0x102AAB80: the AI instance of the listed object of that type (m_AvailableApplications'
@@ -134,8 +133,10 @@ public:
     // 0x102ACDC0 (behaviour 0x47's exit, 0x100F9FB0): when current, none current (−1) and the
     // scanner's exit (0x40, seen as 0x100: Test_ExitScanner)
     void scannerClose();
-    // +0x660: the pad jammed by a jammer (the jamming 0x102AE7A0). [I] Not mirrored: never
-    bool jammed() const { return false; }
+    // 0x102AC2E0 / 0x102AE7A0: current requests and the active application's jam state.
+    void jam(zd_OBJ* source, i32 type);
+    i32 jamMode() const { return jamMode_; } // +0x670, the mine beep's gate
+    bool jammed() const { return jamActive_; } // +0x660
     // +0x69C: dps_application_scanner on FIRe's player 4, which the scanner shows while it runs
     i32 scannerElement() const { return elements_[kScanner]; }
     static constexpr u32 kScannerEntering = 0x20, kScannerExiting = 0x40;
@@ -410,6 +411,11 @@ private:
     zd_BehaviourHandle backpack_;               // +0x66C
     bool groupOneOff_ = false;                  // +0x6C0
     f32 clickMaxDistance_ = 0;                  // m_DRCTouch_ClickMaxDistance (+0x50)
+    void jammingUpdate();
+    bool jamActive_ = false, jamAny_ = false; // +0x660/661
+    zd_OBJRef* jamSource_ = nullptr; // +0x664
+    f32 jamDistance_ = 0; // +0x668
+    i32 jamMode_ = 0; // +0x670
     bool minimapShown_ = false;                 // the minimap's +0xC4 (minimapActiveSet)
     // The minimap's +0x1E0: the game player's camera slot 1 its on took over (a reference to that
     // camera's object, 0x1000B810), given back at its off; none when the slot was empty

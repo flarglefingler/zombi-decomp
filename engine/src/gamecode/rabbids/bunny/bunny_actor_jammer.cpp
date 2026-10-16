@@ -2,6 +2,7 @@
 // away, her teleport points and draws, the torch's flicker (and every other zombie's clearing it),
 // whether the enemy manager still counts her.
 
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -52,8 +53,9 @@ void BunnyActor::jammerTorchUpdate(PlayableActor& player, f32 d, f32 dt) {
         player.jammerCurveClear();
         return;
     }
-    // (Within her radius, the DRC manager's jamming (0x102AC2E0 with her object and type): [I]
-    // not mirrored, the GamePad's applications aren't)
+    // 0x10094640 -> 0x100982E0 -> 0x102AC2E0, strict radius test.
+    if (d < jammerRadius_)
+        if (auto* drc = DRCManager::instance()) drc->jam(object, jammerType_);
     if (d <= jammerRadiusNotToFlick_) {
         player.jammerCurveClear();  // 0x10096300
     } else if (!player.jammerCurveRunning()) {  // 0x10097A20

@@ -25,6 +25,7 @@ class HumanPuppetFPS;
 class CAM_BaseCamera;
 class CAM_PlayableActorCamera;
 class Door;
+class MiniMap_Danger;
 class ActivatorEvent;
 class SaveManager;
 struct zd_View;
@@ -181,6 +182,11 @@ public:
 
     // [I] How the gamecode reaches the manager isn't traced: the one in the world.
     static PlayerManager* instance();
+    // 0x101F09F0 / 0x101F0AD0: unique object references in +0x1134's danger list.
+    void dangerAdd(zd_OBJ* object, MiniMap_Danger* danger);
+    void dangerRemove(zd_OBJ* object);
+    struct zd_Danger { zd_OBJRef* object; MiniMap_Danger* danger; };
+    const std::vector<zd_Danger>& dangers() const { return dangers_; }
 
     // --- The players, as the game flow makes and places them (rabbids/flow/game_flow.h) ---
     // 0x102DC5B0 (the direct start's enter): every active slot's player deleted and the counts
@@ -480,6 +486,7 @@ public:
     Options options;
 
 private:
+    std::vector<zd_Danger> dangers_;
     // 0x102D9470: the cinematic survivor made of the survivor's third-person template
     void cinePreview(zd_OBJ* cinePlayer, SaveManager& saves);
     void readActions();

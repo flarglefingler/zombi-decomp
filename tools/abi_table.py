@@ -298,6 +298,7 @@ ENTRIES = [
     (1843, 'void', 'zd_MDF* zde, const core::Vec3* size',
      "the zone's size (0x75E150: a sphere's radius size.x; a box's corners the centre -/+ size / 2), its body's shape rebuilt", None),
     (1845, 'void', 'zd_MDF* zde, i64 layer', "the zone's layer (+0x30; its body moved to it, 0x75E5D0)", None),
+    (1848, 'i64', 'zd_MDF* zde', "the zone shape byte +0x32 (0x80B1A0)", None),
     (1886, 'i64', 'zd_MDF* skeleton, i64 joint', "the skeleton has the bone (0x635660 != -1)", None),
     (1888, 'void', 'zd_MDF* skeleton, i64 joint, core::Mat4* out',
      "a bone's local matrix (against its parent), the identity for an unknown bone", '0x00717460'),

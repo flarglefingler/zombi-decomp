@@ -431,3 +431,13 @@ Sound (details in [formats/sound.md](formats/sound.md)):
 The HUD, menus and GamePad screens: FIRe's player draws the movies' display lists and text and runs their ActionScript, and in play its manager runs the `.fir`'s players with the gamecode's events (`engine/src/engine/ui/fire`, [formats/fire.md](formats/fire.md) 8). The HUD's prompts, gauges, crosshairs, ammunition and logs, the scanner, and the backpack's PC screen run. Left: the menus (and FIRe's `Localizer`), remaining gradients and filters, and FIRe's native tween (the credits).
 
 The engine runs skinned and animated models, scripts, sector-gated object updates and streaming. SCR end-to-end mission paths and unsupported native paths remain in [gameplay/flow/scripts.md](gameplay/flow/scripts.md) 6 (T107–T109).
+
+### Mine inspection
+
+`zd_player --mines` adds rows for mine objects: resource key, copy/apply flags, trap state, player-safe flag, pickup availability, fuse and world position. It observes the gamecode through `abi/tools.h`; it does not arm or trigger a mine. The placement, Gas Station, Catacombs and save checks are described in [gameplay/throwables.md](gameplay/throwables.md) 7.
+
+Startup fixture overrides (`--zapply` / `--play-zapply`, and the viewer's
+`--play-obj-apply`) also set the object's initial apply bit (and initial render
+bit for spawners), just as `--zplace` changes its initial transform. World reinit
+restores those file bits (`0x632250`); a startup override must survive that reset.
+The headless timed `--obj-apply` still changes only runtime state.

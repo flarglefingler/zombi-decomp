@@ -45,10 +45,9 @@ public:
     // The instance's first-apply call (ai::Model vt+0x18), then its update (vt+0x1C) with the
     // frame's dt.
     void apply(f32 dt) override;
-    // vt+0xA0 (0x7030C0, MDF_ControlRenderSet's or the object's rendered change, for a modifier
-    // with the render flag): its vt+0x40(1), then its callbacks of 0x16FFFF when rendered, 0x17FFFF
-    // when not. (Its vt+0x9C, 0x703080: 0x14FFFF / 0x15FFFF on an apply change, [I] isn't run: no
-    // mirrored hook expects it yet.)
+    // vt+0x9C, 0x703080: modifier apply callbacks 0x14FFFF/0x15FFFF.
+    void zd_ApplyChanged(bool applies, bool flag) override;
+    // vt+0xA0, 0x7030C0: stateChange(1), then 0x16FFFF/0x17FFFF.
     void zd_RenderChanged(bool render) override;
     std::unique_ptr<obj::Modifier> copy() const override;
 

@@ -24,6 +24,7 @@ i64 ZDE_OverlapSnPBvBvGetAllMdf(zd_MDF* zde, zd_MDF** out, i64 max);
 void ZDE_GlobalPosGet(zd_MDF* zde, core::Vec3* out);
 // 1842, 0x80AEE0 -> 0x75D390: a sphere's radius, a box's largest extent (unscaled)
 f32 ZDE_SizeGet(zd_MDF* zde);
+i64 ZDE_TypeGet(zd_MDF* zde); // 0x80B1A0
 // 1843 (0x80B030 -> 0x75E150): the zone's size (a sphere's radius size.x; a box's corners the centre
 // -/+ size / 2), then the modifier's vt+0x64 ([I] not mirrored: the stand-in world reads the shape
 // at each query)

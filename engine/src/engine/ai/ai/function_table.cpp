@@ -260,6 +260,7 @@ AIFunctionTable build() {
     t.ZDE_LayerSet = zde::ZDE_LayerSet;
     t.ZDE_OverlapSnPBvBvGetAllMdf = zde::ZDE_OverlapSnPBvBvGetAllMdf;
     t.ZDE_SizeGet = zde::ZDE_SizeGet;
+    t.ZDE_TypeGet = zde::ZDE_TypeGet;
     t.ZDE_SizeSet = zde::ZDE_SizeSet;
     // Melee (docs/gameplay/melee.md, stage 1)
     t.ACT_KitMerge = act::ACT_KitMerge;

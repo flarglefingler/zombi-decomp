@@ -16,7 +16,7 @@ Entity::Entity(const reflx::View& values, const char*) {
 
 void Entity::zd_Reset() {
     // 0x1025CE00: BeforeDestroy_CB hooked on the AI modifier with 0xEFFFF (0x1000B280). (ApplyOff_CB
-    // with 0x15FFFF isn't: the engine doesn't fire that event; docs/deviations.md T27)
+    // with 0x15FFFF is still unbound here; docs/deviations.md T27)
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroyRequested, modifier, &callbackBeforeDestroy);
     if (active_) {
         active_ = false;

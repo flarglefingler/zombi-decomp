@@ -287,3 +287,480 @@ The sixteen new cases consist of the eleven already listed above and these five 
 | `motion_overlap` | Text | Eleven sphere-overlap checks, all passing: primitive boundaries, shape count, result limits, masks and entity exclusion. |
 
 The focused comparison against the accepted implementation also keeps all seven explosive-zombie cases identical (four text checks and three renders), plus grenade hand/release renders and repeated throws. Addresses, measured prop movement and remaining T201 boundaries are in [throwables.md §6](throwables.md#6-grenade-piece-3). No baseline was updated after the full run. This branch is pushed for the lead to merge; main is unchanged by Codex.
+
+## Mines: reinit dependency and full-suite audit
+
+[V] Baseline: **`a34963a2`**, `origin/main` when this work began, built separately in
+`/tmp/zombi-mines-base-a34963a2/engine/build`. Its unfiltered baseline run
+completed **525 cases: 174 renders and 351 texts**, with scratch saves/config.
+The branch merged that main as `f329a26f`; the mine implementation uses its own
+`engine/build-audit`. No main checkout or baseline output is edited by the mine
+probes. The eight added cases are listed in [throwables.md §7](throwables.md#7-mines).
+
+### Dependency caught by the full check
+
+[V] File mines duplicate themselves in reset (`0x10167BF0`). World reinit deletes
+those unowned copies (`0x601BC0`), so the missing EntityManager reset exposed
+queued callbacks to deleted entities. The DLL's reset **`0x102A7B30`** frees
+requests, clears the entity map and empties its destruction list. Its callback
+check `0x102A68F0` checks the function pointer, not whether an owner still lives.
+The implementation now mirrors the reset and keeps a stable retained-object
+list while reset can append mine copies (`0x601B00` / `0x601E90`).
+
+The first broad check was **rejected**, not accepted as baseline drift: adding
+that manager reset alone made doors disappear and broke the bag/wake and outfit
+checks. An isolation build with just that reset disabled reproduced the old
+`pistol_aimed` image **pixel-for-pixel**. The cause was the paired engine omission
+in T130: only destroyed file objects regained their initial apply/render flags.
+Other entities stayed off after their old init, relying on the stale requests
+that the new reset correctly removed. **`0x632250` restores every retained
+object's file control**, before its reset/init. Mirroring that restoration fixes
+the missing entities; `door_rebirth`, `rebirth_wake` and its camera render again
+match main exactly. The incomplete run is not the final suite reported below.
+
+[V] The complete reset changes the direct-start warmup by one frame in
+`flow_session`: event `0xB` at B33 instead of B32; play at **B36 instead of B35**,
+with identical subsequent player rows. Fixed-input captures can therefore show
+one-frame differences in animation, particles, sound/random selection and later
+combat contacts. The host's initial update/reinit scheduling remains T130; this
+change does not claim to settle that wider ordering against retail.
+
+The restoration also exposed a **tool-fixture** dependency: startup `--zapply`
+and `--play-obj-apply` were runtime switches made before reinit, so their forced
+spawners/triggers were correctly switched back off. They now set the initial
+control bits in the test's in-memory objects, as `--zplace` already does for
+initial transforms. Timed headless `--obj-apply` remains a runtime switch. The
+Tower outfit probes complete again; the thunder strike capture returns to an
+**exact pixel match**, without any weather/script/rendering change.
+
+### Registration and renderer isolation
+
+[V] Registering `MiniMap_Danger` (`0x101F0CA0`, start `0x101F0BA0`) also lets the
+host's `Objects::loadLevel` take in placed objects carrying this class. In the
+Safe House these are `DAD035F0`, `DAD035F9` and `DAD03602` (two gas tanks and the
+small gas tank). The Front Gates data names `95D00D20` (gas tank), `95D00D2B` and
+`95D00F4D` (barrels), and `5F10C6E0` (C4 blocker). The barrels contain PAR modifiers
+`95D00D26` / `95D00F48`; they construct particle systems on world entry, even
+before emission. Thus the change includes their collision/zone components and
+changes the order of runtime particle-system creation. It does **not** implement
+their destructible class: that remains the later barrel/tank piece.
+
+Two scratch libraries isolated this from the reset dependency. With the old
+host reset and EntityManager reset disabled, 28 of 34 inspected captures exactly
+matched the old main baseline. The other six were `safehouse_collision_dynamic`,
+`weather_rain_scope`, `weather_wet_survivor`, `zombie_explosive`,
+`zombie_explosive_corpse` and `zombie_screamer_cry`. Disabling only the new danger
+class registration in that isolation build made **all six pixel-identical** to
+main. Repeated captures of unmodified main also matched exactly. These are not
+unexplained GPU nondeterminism or changes to weather/explosion shaders.
+
+The collision view gains the loaded objects' shapes. Particle-pattern changes
+expose the existing T42 seed limitation: runtime PAR systems use a creation
+counter (`Objects::zd_ParticleSeed`, `vfx::Modifier::enterWorld`) instead of the
+PC's shared random stream. The registration and component data are verified;
+bit-exact retail particle patterns are **not** claimed by this mine patch. T42
+remains open, and weather/particle code is unchanged.
+
+The same old-reset isolation reproduces the baseline's timed physics/event rows
+for `water_prop_float` and `water_corpse_float` exactly. Their small buoyancy and
+settling deltas therefore come from the reset/startup phase, not a water change.
+
+### Test fixture corrections
+
+[V] The reset changes which valid random trader head the fifth survivor selects.
+`survivor_look` had accepted only `05D19057/58`; the shipped skin-set 16 also names
+head material 15, `C5000890` (`ChCom_M_Head00_Skin_AS_H_AsiatMale_D.mta`). The check
+now accepts that human material only with head ID 9 / skin 16. It still requires
+human upper/lower materials, matching arms/body tint and bank binding, and the
+corpse's matching selected head. No outfit or material-selection code changed.
+The previously failing run was rerun after correcting this data-backed assertion.
+
+### Main update before submission
+
+[V] After the first complete comparison against `a34963a2`, origin/main advanced
+to **`96f8da71`** (EnemyManager start/reset, `0x10292110`). The branch merged it as
+**`b62a7913`**. Both the separate main baseline build and branch were rebuilt and
+the unfiltered full suites rerun. The final table below compares those two builds;
+the earlier isolation results explain the dependencies, not a substitute baseline.
+
+
+The later main **`c0dbb1b7`** (character-water and survivor-arms work) was merged
+as **`49b48be0`**. The only stash-restore conflict was the regression script's
+Python-check dispatch list; both `check_survivor_arms.py` and `check_mines.py`
+are retained. At the user's request the new baseline run was stopped to release
+machine resources; no additional suite or rebuild was started. Thus the complete
+results below belong to the **96f8da71 integration**, not to the final c0dbb1b7
+integration. The latter is source-integrated and whitespace/conflict-checked,
+but **not rebuilt or runtime-verified** in this submission. No incomplete new
+baseline is used. Barrels/gas-tank destruction is excluded from the remaining
+Codex scope; molotov/fire follows after the user's break.
+
+### Final result and cause key
+
+[V] **533 cases completed: 176 renders and 357 texts. Against the 525-case baseline, 206 match, 319 differ (55 renders and 264 texts), and 8 are new. No missing outputs or check assertions failed**. The comparison uses the unmodified `96f8da71` baseline,
+not a refreshed branch baseline. The full runner returns nonzero for the listed
+changes/new cases; that is not an assertion failure. Every existing difference
+is enumerated below. Text counts are removed/added lines, including moved rows.
+Render counts use the suite's >2-channel-difference metric and 300-pixel tolerance.
+
+- **N — newly registered danger instances:** `MiniMap_Danger` and the mine now
+  participate in the existing level loader. Coverage tallies increase; taking
+  those objects in also changes registration/initialisation order, including
+  diagnostic listing order and NavLink diagnostic token order. The data and
+  six-image isolation are above; no navigation/path-finding algorithm changed.
+- **R — paired reset:** `0x102A7B30` clears stale EntityManager requests and
+  `0x632250` restores retained file controls. Entities respawn through new
+  requests; startup completion, order of random draws, chosen zombie outfits,
+  initial puppet poses and later fixed-input contacts change. Particle, audio,
+  camera and HUD samples downstream change too. This does not change melee,
+  firearm, damage, ragdoll or movement algorithms. The trap-specific weapon
+  branch is restricted to types 302/303. The host initial-update timing is still
+  T130; these deltas are explained consequences, **not a claim that every
+  fixed-frame result has been verified against retail**.
+- **P — existing particle limits:** the creation-counter seed and runtime
+  update phase (T42). New particle instances and different event times produce
+  different deterministic patterns. No weather or particle shader edit.
+- **J — traced jamming dependency:** `0x100982E0` → `0x102AC2E0` → `0x102AE7A0`.
+  Mines read the pending jamming word. The consumer also hides/shows the DRC
+  interference element and plays its entry/exit sounds; this adds an initial
+  `dps_jam.visible = 0 refused` diagnostic when that movie element is absent.
+
+Large combat/camera differences are not hidden by moving the original inputs.
+In particular, `subway_grab` reaches a later lethal-grab state, and the old
+`zombie_half_head` image loses its specific half-head outcome because its strike
+contact changes. These two fixed-input images have less specific coverage now;
+the injected ragdoll/head-severing cases and the full check assertions still run.
+The retail attack-timing check from the accepted audit remains applicable.
+
+#### Render differences
+
+| Case | Difference | Cause / observed result |
+|---|---|---|
+| `bat_blood_on_cam` | 114809 pixels differ by more than 2 (max 245) | R/P: changed strike contacts and blood-particle placement; blood still follows the view. |
+| `bat_blood_on_cam_move` | 107995 pixels differ by more than 2 (max 101) | R/P: changed strike and blood pattern after moving; camera-follow path unchanged. |
+| `bat_blood_on_cam_turn` | 147353 pixels differ by more than 2 (max 161) | R/P: changed strike and blood pattern after turning; camera-follow path unchanged. |
+| `bat_concrete_mark` | 8129 pixels differ by more than 2 (max 104) | R: impact placement/random decal selection after startup reset. |
+| `corpse_push_mid` | 149970 pixels differ by more than 2 (max 131) | R: corpse contact/pose at the fixed capture frame. |
+| `crossbow_flight` | 7252 pixels differ by more than 2 (max 170) | R: random spread changes the bolt direction; flight remains present. |
+| `crossbow_scope_tv` | 34470 pixels differ by more than 2 (max 60) | R: target pose at the fixed scoped capture; scope composition retained. |
+| `crossbow_stuck_zombie` | 20977 pixels differ by more than 2 (max 152) | R: target pose and shot contact change the attached bolt position. |
+| `flare_burning` | 121097 pixels differ by more than 2 (max 229) | R/P: startup/physics phase and particle creation order change the resting flare plume. |
+| `grenade_blast` | 545666 pixels differ by more than 2 (max 221) | R/P: changed enemy selections, blast contacts, corpse pose and particle pattern; blast still runs. |
+| `palace_armored_helmet` | 34885 pixels differ by more than 2 (max 35) | R: fixed-frame armored puppet pose after reset. |
+| `pistol_aimed` | 6401 pixels differ by more than 2 (max 56) | R: fixed-frame puppet/idle pose; old-reset isolation is pixel-identical to baseline. |
+| `pistol_kick` | 9151 pixels differ by more than 2 (max 76) | R: fixed-frame recoil/target pose after reset. |
+| `pistol_magazine` | 5931 pixels differ by more than 2 (max 95) | R: fixed-frame reload pose after reset. |
+| `pistol_reloading` | 6258 pixels differ by more than 2 (max 144) | R: fixed-frame reload pose after reset. |
+| `pistol_slide` | 7103 pixels differ by more than 2 (max 40) | R: fixed-frame slide/hand pose after reset. |
+| `pistol_trail` | 9279 pixels differ by more than 2 (max 71) | R/P: shot spread and fixed-frame trail/impact placement. |
+| `prop_cone_pushed` | 544 pixels differ by more than 2 (max 13) | R: small fixed-frame contact/settling difference. |
+| `remington_scope_tv` | 34539 pixels differ by more than 2 (max 60) | R: target pose at the fixed scoped capture; scope composition retained. |
+| `rifle_bolt` | 4546 pixels differ by more than 2 (max 36) | R: fixed-frame bolt/hand and target pose after reset. |
+| `safehouse_card_door_half` | 2097 pixels differ by more than 2 (max 240) | R: fixed-frame door attachment/animation phase; attachment remains on the door. |
+| `safehouse_collision_dynamic` | 24076 pixels differ by more than 2 (max 245) | N/R: danger-bearing gas tanks enter the gamecode path; their collision overlay and startup poses change. |
+| `scanner_virucide_off_tv` | 6377 pixels differ by more than 2 (max 108) | R: target/scan pose at the fixed frame. |
+| `scanner_virucide_tv` | 70425 pixels differ by more than 2 (max 152) | R: changed target/scan pose and randomized virucide selection; scanner screen still renders. |
+| `subway_domino` | 237331 pixels differ by more than 2 (max 158) | R: changed initial zombies and subsequent hit/fall contacts. |
+| `subway_door_bash` | 1393 pixels differ by more than 2 (max 22) | R: fixed-frame door/zombie animation phase. |
+| `subway_grab` | 890160 pixels differ by more than 2 (max 231) | R: the unchanged 650-frame wait reaches the lethal bite and corpse view instead of the earlier grab pose; no input retiming hides it. |
+| `subway_shove` | 13201 pixels differ by more than 2 (max 148) | R: target pose/contact at the shove capture. |
+| `subway_vault` | 48530 pixels differ by more than 2 (max 72) | R: traversal pose at the fixed capture frame. |
+| `subway_zombie` | 14583 pixels differ by more than 2 (max 93) | R: changed random outfit and locomotion pose. |
+| `subway_zombie_close` | 18396 pixels differ by more than 2 (max 119) | R: changed random outfit and locomotion pose. |
+| `subway_zombie_puffs` | 25191 pixels differ by more than 2 (max 42) | R/P: changed puppet pose and footstep particle placement. |
+| `subway_zombie_putrefaction` | 216054 pixels differ by more than 2 (max 164) | R/P: changed puppet selection/pose and particle pattern. |
+| `survivor_body_far` | 206281 pixels differ by more than 2 (max 226) | R: changed nearby enemy position and inventory-camera pose after the teleport; survivor visual checks pass. |
+| `survivor_body_spawn` | 915280 pixels differ by more than 2 (max 239) | R: inventory-camera framing and nearby enemy phase change; body remains present and survivor lifecycle checks pass. |
+| `throwable_grenade_release` | 1837 pixels differ by more than 2 (max 14) | R: small fixed-frame release/hand-pose difference; grenade timing branch unchanged. |
+| `ui_pause_quit_play` | 4854 pixels differ by more than 2 (max 12) | R: quit-to-menu camera animation phase shifts with the game-entry timing; menu still returns. |
+| `video_safehouse_bob` | 35047 pixels differ by more than 2 (max 206) | R: fixed-frame cinematic puppet/scene phase; video path unchanged. |
+| `water_corpse_splash` | 48177 pixels differ by more than 2 (max 98) | R/P: body contact/splash phase and particle pattern; water implementation unchanged. |
+| `weather_rain_scope` | 42937 pixels differ by more than 2 (max 70) | N/P: new danger-bearing barrel PARs change runtime particle seed order; no-danger isolation exactly matches main. |
+| `weather_wet_survivor` | 4766 pixels differ by more than 2 (max 27) | N/P: runtime particle pattern after danger registration; no-danger isolation exactly matches main. |
+| `zombie_death_down` | 38700 pixels differ by more than 2 (max 162) | R: changed downed pose after different initial spawn/RNG state. |
+| `zombie_death_fall` | 45237 pixels differ by more than 2 (max 173) | R: changed fall pose after different initial spawn/RNG state. |
+| `zombie_explosive` | 265922 pixels differ by more than 2 (max 169) | N/P: explosion particle pattern; no-danger isolation exactly matches main. |
+| `zombie_explosive_corpse` | 76976 pixels differ by more than 2 (max 176) | N/P: lingering explosion particles; no-danger isolation exactly matches main. |
+| `zombie_finish_blow` | 520408 pixels differ by more than 2 (max 151) | R: changed target/finish contact and ensuing camera/body pose. |
+| `zombie_half_head` | 125190 pixels differ by more than 2 (max 245) | R: changed melee contact and enemy outcome; this fixed-input image no longer shows the old half-head pose. Other injected dismemberment cases remain. |
+| `zombie_head_off` | 118059 pixels differ by more than 2 (max 122) | R/P: changed puppet pose and blood placement; detached-head result remains. |
+| `zombie_in_splatter` | 256919 pixels differ by more than 2 (max 140) | R/P: changed puppet pose and particle pattern. |
+| `zombie_ladder_mid` | 10698 pixels differ by more than 2 (max 198) | R: fixed-frame climbing pose after startup reset; crossing check remains. |
+| `zombie_ragdoll_mid` | 394858 pixels differ by more than 2 (max 218) | R/P: different corpse/particle pose at frame 380; injected kill still captures a ragdoll, not a death screen. |
+| `zombie_ragdoll_rest` | 390119 pixels differ by more than 2 (max 122) | R/P: different settled corpse pose/framing at frame 600; player remains alive. |
+| `zombie_screamer_cry` | 93768 pixels differ by more than 2 (max 189) | N/P: scream particle pattern; no-danger isolation exactly matches main. |
+| `zombie_super` | 13701 pixels differ by more than 2 (max 58) | R: fixed-frame super puppet/idle pose. |
+| `zombie_wounds` | 58409 pixels differ by more than 2 (max 172) | R: changed target pose/strike outcome and wound location. |
+
+#### Text differences
+
+| Case | Lines − / + | Cause / observed result |
+|---|---:|---|
+| `arms_matanim` | −1 / +1 | N: gamecode tally 297→300 |
+| `auto_burst` | −23 / +23 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `auto_burst_empty` | −20 / +20 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `bat_concrete_impacts` | −36 / +36 | N; R: gamecode tally 297→300; effect records change with reinit/spawn order |
+| `bat_matanim` | −1 / +1 | N: gamecode tally 297→300 |
+| `bat_prop_knock` | −4 / +4 | N: gamecode tally 326→328; same warning set reordered |
+| `crossbow_world` | −8 / +8 | N; R: gamecode tally 318→321; Spread draw and wall hit/bolt direction change; speed remains 140 m/s. |
+| `crossbow_zombie` | −96 / +98 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, weapon/contact records, state/view samples change with reinit/spawn order |
+| `dialogs_rebirth_film` | −22 / +22 | N; R: gamecode tally 318→321; flow/sequence events change with reinit/spawn order |
+| `dialogs_rebirth_reminder` | −25 / +25 | N; R: gamecode tally 318→321; flow/sequence events, state/view samples change with reinit/spawn order |
+| `dialogs_safehouse` | −225 / +223 | N; R: gamecode tally 297→300; flow/sequence events, sound events, state/view samples change with reinit/spawn order |
+| `dialogs_subtitles` | −93 / +92 | N; R: gamecode tally 297→300; sound events, flow/sequence events change with reinit/spawn order |
+| `door_burst_player` | −162 / +163 | N; R: gamecode tally 318→321; door/interaction records, AI/puppet records, spawn records, weapon/contact records, state/view samples change with reinit/spawn order |
+| `door_hack_blink` | −7 / +7 | R: flow/sequence events change with reinit/spawn order |
+| `door_push_zombie` | −123 / +125 | N; R: gamecode tally 318→321; door/interaction records, AI/puppet records, spawn records, weapon/contact records change with reinit/spawn order |
+| `fade_title_airlock` | −10 / +10 | R: flow/sequence events, state/view samples change with reinit/spawn order |
+| `flare_attraction` | −280 / +285 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, weapon/contact records, state/view samples change with reinit/spawn order |
+| `flare_lifetime` | −504 / +482 | N; R: gamecode tally 297→300; effect records, sound events, weapon/contact records change with reinit/spawn order |
+| `flow_area_nightmare` | −22 / +22 | R: flow/sequence events, state/view samples, sound events change with reinit/spawn order |
+| `flow_area_subway` | −14 / +14 | N; R: gamecode tally 318→321; flow/sequence events change with reinit/spawn order |
+| `flow_nightmare_run` | −313 / +393 | R: flow/sequence events, spawn records, AI/puppet records, state/view samples, sound events change with reinit/spawn order |
+| `flow_seq_safehouse` | −12 / +12 | N; R: gamecode tally 297→300; flow/sequence events change with reinit/spawn order |
+| `flow_session` | −10 / +10 | N; R: gamecode tally 297→300; Boot event 0xB and play entry move one frame; subsequent player samples match. |
+| `freezer_carcass_walk` | −7 / +7 | N: gamecode tally 244→246; same warning set reordered |
+| `front_opening_generator` | −5 / +5 | R: Opening callback and loading-completion frames shift; final generator/flow transitions still complete. |
+| `grenade_damage` | −530 / +590 | N; R: gamecode tally 318→321; effect records, spawn records, AI/puppet records, sound events, weapon/contact records, body/physics samples, state/view samples change with reinit/spawn order |
+| `grenade_props` | −4 / +4 | N: gamecode tally 326→328; same warning set reordered |
+| `grenade_props_impulse` | −942 / +941 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, state/view samples, body/physics samples change with reinit/spawn order |
+| `hanged_man_pose` | −1 / +1 | N: gamecode tally 318→321 |
+| `horde_m03` | −26 / +26 | N; R: gamecode tally 278→281; flow/sequence events, weapon/contact records, state/view samples change with reinit/spawn order |
+| `hunter_reload_aim` | −1 / +1 | N: gamecode tally 297→300 |
+| `hunter_reload_both` | −31 / +31 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `hunter_reload_one` | −28 / +28 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `hunter_reload_sprint` | −1 / +1 | N: gamecode tally 297→300 |
+| `hunter_shots_reload` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_backpack` | −12 / +12 | N; R: gamecode tally 297→300; flow/sequence events change with reinit/spawn order |
+| `inventory_backpack_after_loot` | −11 / +11 | N; R: gamecode tally 297→300; Inventory-camera samples shift with reset/spawn timing. |
+| `inventory_backpack_displays` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_carousel` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `inventory_close_button` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_drag` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_drag_loot` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_give` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_keys` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `inventory_loot_log` | −4 / +5 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; HUD events change with reinit/spawn order |
+| `inventory_mouse_hold` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_pad_close` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_pickup` | −4 / +5 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; HUD events change with reinit/spawn order |
+| `inventory_pickup_floor` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_pickup_full` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `inventory_pickup_subway` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_pickup_upstairs` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_quest_items` | −8 / +8 | N; R: gamecode tally 297→300; flow/sequence events change with reinit/spawn order |
+| `inventory_rebirth` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_script_tests` | −10 / +10 | N; R: gamecode tally 297→300; flow/sequence events change with reinit/spawn order |
+| `inventory_touch` | −1 / +1 | N: gamecode tally 297→300 |
+| `inventory_wheel` | −15 / +16 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; weapon/contact records, HUD events change with reinit/spawn order |
+| `inventory_wheel_kept` | −1 / +1 | N: gamecode tally 297→300 |
+| `loading_text_airlock` | −24 / +25 | J; R: initial dps_jam hidden call; flow/sequence events, HUD events change with reinit/spawn order |
+| `loot_badge_door` | −7 / +7 | N; R: gamecode tally 297→300; door/interaction records change with reinit/spawn order |
+| `loot_body_punched` | −1506 / +1487 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples, weapon/contact records change with reinit/spawn order |
+| `m01_run` | −30 / +30 | N; R: gamecode tally 297→300; flow/sequence events, state/view samples change with reinit/spawn order |
+| `m02_safehouse` | −41 / +41 | N; R: gamecode tally 297→300; door/interaction records, flow/sequence events, AI/puppet records, state/view samples change with reinit/spawn order |
+| `m02_supermarket` | −3 / +3 | R: flow/sequence events change with reinit/spawn order |
+| `melee_miss` | −47 / +62 | N; R: gamecode tally 318→321; effect records, state/view samples, weapon/contact records change with reinit/spawn order |
+| `melee_zombie` | −925 / +1053 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, effect records, state/view samples, weapon/contact records change with reinit/spawn order |
+| `missions_complete` | −6 / +6 | N; R: gamecode tally 297→300; flow/sequence events, state/view samples change with reinit/spawn order |
+| `missions_generator` | −4 / +4 | N; R: gamecode tally 297→300; flow/sequence events, state/view samples change with reinit/spawn order |
+| `missions_nightmare` | −0 / +1 | J: initial dps_jam hidden call |
+| `motion_ragdoll_zcmd` | −503 / +513 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, body/physics samples, state/view samples change with reinit/spawn order |
+| `motion_zombie_bones` | −416 / +436 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, body/physics samples, state/view samples change with reinit/spawn order |
+| `pad_aim_fire` | −7 / +7 | N; R: gamecode tally 318→321; weapon/contact records change with reinit/spawn order |
+| `pad_crouch` | −1 / +1 | N: gamecode tally 378→381 |
+| `pad_door` | −8 / +9 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; HUD events, door/interaction records change with reinit/spawn order |
+| `pad_look` | −1 / +1 | N: gamecode tally 297→300 |
+| `pad_move` | −1 / +1 | N: gamecode tally 297→300 |
+| `pad_rumble` | −1 / +1 | N: gamecode tally 318→321 |
+| `pad_shove` | −1 / +1 | N: gamecode tally 297→300 |
+| `pad_sprint` | −1 / +1 | N: gamecode tally 297→300 |
+| `physics_rays` | −4 / +6 | N; R: gamecode tally 318→321; state/view samples, sound events change with reinit/spawn order |
+| `physics_rays_room` | −1 / +1 | N: gamecode tally 297→300 |
+| `pistol_body` | −99 / +94 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, weapon/contact records change with reinit/spawn order |
+| `pistol_critical` | −58 / +58 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, weapon/contact records, state/view samples change with reinit/spawn order |
+| `pistol_critical_forced` | −59 / +59 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, weapon/contact records, state/view samples change with reinit/spawn order |
+| `pistol_empty` | −31 / +31 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `pistol_far` | −43 / +45 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, weapon/contact records change with reinit/spawn order |
+| `pistol_headshots` | −140 / +140 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, weapon/contact records change with reinit/spawn order |
+| `pistol_prop_push` | −17 / +17 | N; R: gamecode tally 318→321; Spread draw and prop contact/impulse point change. |
+| `pistol_recoil` | −1 / +1 | N: gamecode tally 297→300 |
+| `pistol_reload` | −24 / +24 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `pistol_reload_auto` | −30 / +30 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `pistol_reload_hud` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `pistol_reload_none` | −1 / +1 | N: gamecode tally 297→300 |
+| `pistol_reload_sprint` | −1 / +1 | N: gamecode tally 297→300 |
+| `pistol_reload_sprint_late` | −1 / +1 | N: gamecode tally 297→300 |
+| `pistol_shot` | −13 / +13 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `pistol_shot_hud` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `pistol_zombie` | −61 / +61 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, weapon/contact records change with reinit/spawn order |
+| `pistol_zoom` | −11 / +11 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_aim_footsteps` | −46 / +45 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_aim_walk` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_barricade` | −30 / +31 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; state/view samples, sound events change with reinit/spawn order |
+| `player_barricade_remove` | −34 / +35 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; state/view samples, sound events change with reinit/spawn order |
+| `player_barricade_remove_display` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_barricade_remove_pad` | −34 / +34 | N; R: gamecode tally 297→300; state/view samples, sound events change with reinit/spawn order |
+| `player_bat_hud` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `player_bat_swing` | −22 / +22 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_battery_hud` | −5 / +6 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; HUD events change with reinit/spawn order |
+| `player_breath` | −92 / +92 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_commode` | −48 / +46 | N; R: gamecode tally 297→300; state/view samples, sound events change with reinit/spawn order |
+| `player_commode_door` | −55 / +54 | N; R: gamecode tally 297→300; door/interaction records, state/view samples, sound events change with reinit/spawn order |
+| `player_commode_locked` | −22 / +22 | N; R: gamecode tally 297→300; door/interaction records, state/view samples, sound events change with reinit/spawn order |
+| `player_corpse_push` | −735 / +799 | N; R: gamecode tally 318→321; body/physics samples, state/view samples change with reinit/spawn order |
+| `player_counter` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_crawl` | −1 / +1 | N: gamecode tally 378→381 |
+| `player_crouch_armed_sound` | −1 / +1 | N: gamecode tally 378→381 |
+| `player_crouch_cycles` | −1 / +1 | N: gamecode tally 378→381 |
+| `player_crouch_sound` | −1 / +1 | N: gamecode tally 378→381 |
+| `player_door` | −25 / +25 | N; R: gamecode tally 297→300; door/interaction records, state/view samples, sound events change with reinit/spawn order |
+| `player_door_back` | −20 / +19 | N; R: gamecode tally 297→300; door/interaction records, state/view samples, sound events change with reinit/spawn order |
+| `player_door_bar` | −56 / +57 | N; R: gamecode tally 318→321; door/interaction records, sound events, state/view samples change with reinit/spawn order |
+| `player_door_bash` | −16 / +16 | N; R: gamecode tally 297→300; door/interaction records, state/view samples, sound events change with reinit/spawn order |
+| `player_door_field` | −29 / +29 | N; R: gamecode tally 297→300; door/interaction records, sound events change with reinit/spawn order |
+| `player_door_hud` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `player_door_locked` | −28 / +27 | N; R: gamecode tally 297→300; door/interaction records, state/view samples, sound events change with reinit/spawn order |
+| `player_door_locked_hud` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `player_door_push` | −7 / +7 | N; R: gamecode tally 297→300; door/interaction records change with reinit/spawn order |
+| `player_fall_sound` | −5 / +5 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_footsteps` | −40 / +40 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_kneel_return` | −39 / +39 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_ladder` | −4 / +4 | N: gamecode tally 299→301; same warning set reordered |
+| `player_ladder_armed` | −4 / +4 | N: gamecode tally 299→301; same warning set reordered |
+| `player_ladder_down` | −4 / +4 | N: gamecode tally 299→301; same warning set reordered |
+| `player_landing` | −5 / +5 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_paf` | −53 / +53 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_paf_hud` | −4 / +5 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; HUD events change with reinit/spawn order |
+| `player_shelf_armed_sound` | −82 / +79 | N; R: gamecode tally 297→300; state/view samples, sound events change with reinit/spawn order |
+| `player_shelf_sound` | −48 / +46 | N; R: gamecode tally 297→300; state/view samples, sound events change with reinit/spawn order |
+| `player_shove` | −7 / +7 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_shove_hud` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `player_slide` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_slide_armed_sound` | −39 / +38 | N; R: gamecode tally 297→300; state/view samples, sound events change with reinit/spawn order |
+| `player_sprint` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_strafe` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_torch` | −23 / +23 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `player_torch_battery` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_torch_pause` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_torch_third` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_turn` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_vault` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_vault_armed_sound` | −39 / +38 | N; R: gamecode tally 297→300; state/view samples, sound events change with reinit/spawn order |
+| `player_vault_sound` | −35 / +34 | N; R: gamecode tally 297→300; state/view samples, sound events change with reinit/spawn order |
+| `player_walk` | −1 / +1 | N: gamecode tally 297→300 |
+| `player_wheel_sound` | −23 / +23 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `prop_cone_push` | −53 / +71 | N; R: gamecode tally 318→321; sound events, body/physics samples, state/view samples change with reinit/spawn order |
+| `prop_drum_push` | −21 / +20 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `prop_package_push` | −34 / +32 | N; R: gamecode tally 318→321; sound events change with reinit/spawn order |
+| `props_rest` | −26 / +27 | N; R: gamecode tally 318→321; sound events change with reinit/spawn order |
+| `props_support_subway` | −1 / +1 | N: gamecode tally 318→321 |
+| `props_support_supermarket` | −4 / +4 | N: gamecode tally 326→328; same warning set reordered |
+| `rifle_lee_shots` | −1 / +1 | N: gamecode tally 297→300 |
+| `rifle_shot_reload` | −37 / +37 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `rifle_shots` | −1 / +1 | N: gamecode tally 297→300 |
+| `scanner_container_hud` | −101 / +102 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; HUD events change with reinit/spawn order |
+| `scanner_hack` | −7 / +7 | R: door/interaction records, flow/sequence events change with reinit/spawn order |
+| `scanner_lowered_sound` | −25 / +24 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `scanner_pad_turn` | −1 / +1 | N: gamecode tally 297→300 |
+| `scanner_pick_during_scan` | −1 / +1 | N: gamecode tally 297→300 |
+| `scanner_pick_nearest` | −1 / +1 | N: gamecode tally 297→300 |
+| `scanner_pickup` | −1 / +2 | N; J: gamecode tally 297→300; initial dps_jam hidden call |
+| `scanner_script_scan_state` | −7 / +7 | N: same warning set reordered |
+| `scanner_virucide` | −8 / +1 | N; R: gamecode tally 318→321; Different post-reset zombie draws change the rolled virucide carriers. |
+| `scanner_virucide_hud` | −160 / +154 | N; J; R: gamecode tally 318→321; initial dps_jam hidden call; Different carriers and scan-label positions; also the new jamming visibility call. |
+| `scanner_zombie` | −1 / +1 | N: gamecode tally 297→300 |
+| `scope_crossbow` | −1 / +1 | N: gamecode tally 318→321 |
+| `scope_remington` | −1 / +1 | N: gamecode tally 318→321 |
+| `scope_remington_look` | −10 / +10 | N; R: gamecode tally 318→321; Random spread samples and the later incoming hit shift; scope state remains exercised. |
+| `scope_remington_set` | −7 / +7 | N; R: gamecode tally 318→321; weapon/contact records change with reinit/spawn order |
+| `scope_remington_sound` | −31 / +36 | N; R: gamecode tally 318→321; sound events change with reinit/spawn order |
+| `scope_remington_then_door_bar` | −1 / +1 | N: gamecode tally 318→321 |
+| `scope_then_barricade_remove` | −1 / +1 | N: gamecode tally 297→300 |
+| `scope_then_door_bar` | −1 / +1 | N: gamecode tally 318→321 |
+| `shotgun_benelli_reload` | −1 / +1 | N: gamecode tally 297→300 |
+| `shotgun_empty` | −24 / +24 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `shotgun_reload` | −38 / +38 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `shotgun_reload_aim` | −1 / +1 | N: gamecode tally 297→300 |
+| `shotgun_reload_sprint` | −1 / +1 | N: gamecode tally 297→300 |
+| `shotgun_shots` | −1 / +1 | N: gamecode tally 297→300 |
+| `sound_music_anxiety_pause` | −40 / +40 | N; R: gamecode tally 318→321; flow/sequence events, state/view samples change with reinit/spawn order |
+| `sound_music_death_rebirth` | −20 / +20 | N; R: gamecode tally 318→321; flow/sequence events change with reinit/spawn order |
+| `sound_music_nightmare_exit` | −2 / +2 | R: flow/sequence events change with reinit/spawn order |
+| `sound_propagation_door_closed` | −23 / +23 | N; R: gamecode tally 297→300; sound events change with reinit/spawn order |
+| `sound_propagation_door_open` | −29 / +29 | N; R: gamecode tally 297→300; door/interaction records, sound events change with reinit/spawn order |
+| `streaming_palace_kitchen` | −13 / +13 | R: door/interaction records, flow/sequence events change with reinit/spawn order |
+| `streaming_safehouse_m02` | −28 / +28 | N; R: gamecode tally 297→300; door/interaction records, flow/sequence events, AI/puppet records change with reinit/spawn order |
+| `strip_curtain_walk` | −7 / +7 | N: gamecode tally 244→246; same warning set reordered |
+| `throwable_flare_quickslot` | −132 / +141 | N; R: gamecode tally 297→300; sound events, weapon/contact records, body/physics samples, state/view samples change with reinit/spawn order |
+| `throwable_grenade_repeat` | −153 / +155 | N; R: gamecode tally 297→300; sound events, weapon/contact records, body/physics samples, state/view samples change with reinit/spawn order |
+| `throwable_molotov_flight` | −37 / +37 | N; R: gamecode tally 297→300; sound events, weapon/contact records, body/physics samples change with reinit/spawn order |
+| `ui_death_screen_exit` | −15 / +16 | N; J; R: gamecode tally 318→321; initial dps_jam hidden call; flow/sequence events, HUD events change with reinit/spawn order |
+| `ui_pause_dialog_gate` | −73 / +73 | N; R: gamecode tally 297→300; flow/sequence events, sound events change with reinit/spawn order |
+| `ui_pause_focus` | −10 / +10 | N; R: gamecode tally 297→300; flow/sequence events change with reinit/spawn order |
+| `ui_pause_navigation` | −10 / +11 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; flow/sequence events change with reinit/spawn order |
+| `ui_pause_quit_start` | −10 / +11 | N; J; R: gamecode tally 297→300; initial dps_jam hidden call; flow/sequence events change with reinit/spawn order |
+| `ui_pause_quit_top` | −11 / +11 | N; R: gamecode tally 297→300; flow/sequence events change with reinit/spawn order |
+| `ui_pause_sounds` | −17 / +17 | N; R: gamecode tally 297→300; flow/sequence events, sound events change with reinit/spawn order |
+| `water_corpse_float` | −159 / +159 | N; R: gamecode tally 412→415; Buoyancy samples/body settling shift with the startup frame; water code unchanged. |
+| `water_prop_float` | −11 / +11 | N; R: gamecode tally 412→415; Buoyancy samples/body settling shift with the startup frame; water code unchanged. |
+| `zombie_chase` | −64 / +64 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples change with reinit/spawn order |
+| `zombie_chase_breath` | −92 / +94 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, state/view samples change with reinit/spawn order |
+| `zombie_combo` | −150 / +161 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, weapon/contact records change with reinit/spawn order |
+| `zombie_contact` | −96 / +96 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples change with reinit/spawn order |
+| `zombie_crawl_shin` | −225 / +231 | N; R: gamecode tally 318→321; effect records, spawn records, AI/puppet records, weapon/contact records, state/view samples change with reinit/spawn order |
+| `zombie_crawl_vent` | −126 / +126 | N; R: gamecode tally 318→321; AI/puppet records, spawn records change with reinit/spawn order |
+| `zombie_cut_shin` | −136 / +158 | N; R: gamecode tally 318→321; effect records, spawn records, AI/puppet records, sound events, weapon/contact records change with reinit/spawn order |
+| `zombie_dead_body` | −24 / +26 | N; R: gamecode tally 318→321; spawn records, AI/puppet records change with reinit/spawn order |
+| `zombie_domino` | −184 / +190 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, state/view samples, weapon/contact records change with reinit/spawn order |
+| `zombie_door_bash` | −352 / +349 | N; R: gamecode tally 318→321; door/interaction records, AI/puppet records, spawn records, sound events change with reinit/spawn order |
+| `zombie_door_bash_barricaded` | −503 / +486 | N; R: gamecode tally 318→321; door/interaction records, AI/puppet records, spawn records, sound events, state/view samples change with reinit/spawn order |
+| `zombie_fight` | −986 / +1208 | N; R: gamecode tally 318→321; effect records, spawn records, AI/puppet records, sound events, state/view samples, weapon/contact records change with reinit/spawn order |
+| `zombie_finish` | −480 / +431 | N; R: gamecode tally 318→321; effect records, spawn records, AI/puppet records, sound events, state/view samples, weapon/contact records change with reinit/spawn order |
+| `zombie_finish_lying` | −90 / +93 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples, weapon/contact records change with reinit/spawn order |
+| `zombie_finish_offer` | −94 / +97 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples, weapon/contact records change with reinit/spawn order |
+| `zombie_finish_offer_getup` | −99 / +99 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, weapon/contact records, state/view samples change with reinit/spawn order |
+| `zombie_grab` | −299 / +286 | N; R: gamecode tally 318→321; Initial spawn/pose and committed-bite timing change; damage is retained, not suppressed for the fixture. |
+| `zombie_grab_pushed` | −487 / +481 | N; R: gamecode tally 318→321; Initial spawn/pose, shove contact and committed-bite timing change. |
+| `zombie_hearing` | −29 / +29 | N; R: gamecode tally 318→321; spawn records, AI/puppet records change with reinit/spawn order |
+| `zombie_items_drop` | −1 / +1 | R: Drop-registration frame shifts with reinit. |
+| `zombie_kill` | −159 / +164 | N; R: gamecode tally 318→321; effect records, spawn records, AI/puppet records, sound events, weapon/contact records change with reinit/spawn order |
+| `zombie_ladder_evolved` | −37 / +37 | N; R: gamecode tally 318→321; AI/puppet records, spawn records, state/view samples change with reinit/spawn order |
+| `zombie_ladder_plain` | −30 / +30 | N; R: gamecode tally 318→321; AI/puppet records, spawn records change with reinit/spawn order |
+| `zombie_look` | −187 / +187 | N; R: gamecode tally 318→321; AI/puppet records, spawn records, state/view samples change with reinit/spawn order |
+| `zombie_lose` | −121 / +121 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, state/view samples change with reinit/spawn order |
+| `zombie_lose_corner` | −270 / +270 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples change with reinit/spawn order |
+| `zombie_matanim` | −1 / +1 | N: gamecode tally 318→321 |
+| `zombie_outfit_materials` | −1 / +1 | R: Different valid random outfits change counted skin/material/tint selections; data assertions all pass. |
+| `zombie_puffs` | −72 / +91 | N; R: gamecode tally 318→321; effect records, spawn records, AI/puppet records change with reinit/spawn order |
+| `zombie_ragdoll_getup` | −193 / +193 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, body/physics samples, weapon/contact records, state/view samples change with reinit/spawn order |
+| `zombie_ragdoll_kill` | −406 / +422 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, body/physics samples, weapon/contact records, state/view samples change with reinit/spawn order |
+| `zombie_roam` | −67 / +67 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples change with reinit/spawn order |
+| `zombie_rumble_grab` | −13 / +12 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples change with reinit/spawn order |
+| `zombie_rumble_near` | −16 / +15 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples change with reinit/spawn order |
+| `zombie_rumble_smash` | −75 / +78 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, weapon/contact records, state/view samples change with reinit/spawn order |
+| `zombie_screamer_bus_filter` | −4 / +4 | N: gamecode tally 299→301; same warning set reordered |
+| `zombie_shove` | −113 / +115 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, state/view samples, weapon/contact records change with reinit/spawn order |
+| `zombie_shove_dead` | −112 / +119 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples, weapon/contact records change with reinit/spawn order |
+| `zombie_shove_lying` | −257 / +258 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples, weapon/contact records change with reinit/spawn order |
+| `zombie_smell` | −25 / +25 | N; R: gamecode tally 318→321; spawn records, AI/puppet records change with reinit/spawn order |
+| `zombie_spawn` | −132 / +132 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, state/view samples change with reinit/spawn order |
+| `zombie_torch` | −23 / +23 | N; R: gamecode tally 318→321; spawn records, AI/puppet records change with reinit/spawn order |
+| `zombie_type_evolved` | −1 / +1 | N: gamecode tally 346→352 |
+| `zombie_type_explosive` | −5 / +5 | N; R: gamecode tally 346→352; Effect destruction moves by one frame; explosion damage algorithm unchanged. |
+| `zombie_type_explosive_chain` | −1 / +1 | N: gamecode tally 346→352 |
+| `zombie_type_explosive_corpse` | −1 / +1 | N: gamecode tally 346→352 |
+| `zombie_type_explosive_head` | −1 / +1 | N: gamecode tally 346→352 |
+| `zombie_type_jammer` | −99 / +98 | J; R: Jammer interference loop and distance parameter now run, changing sound random consumption as well. |
+| `zombie_type_jammer_death` | −66 / +67 | J; R: Interference starts and exits on jammer death; subsequent randomized sound samples change. |
+| `zombie_type_screamer` | −112 / +112 | N; N/P: gamecode tally 299→301; same warning set reordered; Effect lifetime/particle sequence after danger-bearing objects enter; screamer implementation unchanged. |
+| `zombie_type_stuck` | −4 / +4 | N: gamecode tally 326→328; same warning set reordered |
+| `zombie_type_super` | −146 / +146 | N; R: gamecode tally 297→300; effect records, AI/puppet records, spawn records, weapon/contact records, state/view samples change with reinit/spawn order |
+| `zombie_type_super_death` | −95 / +96 | N; R: gamecode tally 297→300; effect records, AI/puppet records, spawn records, weapon/contact records change with reinit/spawn order |
+| `zombie_vault` | −109 / +109 | N; R: gamecode tally 318→321; AI/puppet records, spawn records, state/view samples change with reinit/spawn order |
+| `zombie_voices` | −58 / +55 | N; R: gamecode tally 318→321; spawn records, AI/puppet records, sound events, state/view samples change with reinit/spawn order |
+| `zombie_wound_rows` | −364 / +422 | N; R: gamecode tally 318→321; effect records, spawn records, AI/puppet records, weapon/contact records change with reinit/spawn order |
+
+#### New cases
+
+`mine_armed`, `mine_bullet`, `mine_catacombs`, `mine_gas_station`, `mine_hand`, `mine_place_return`, `mine_saves`, `mine_zombie`. Their assertions, observations and evidence are in throwables.md §7.

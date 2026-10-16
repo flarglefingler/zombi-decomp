@@ -9,9 +9,18 @@ namespace rabbids {
 EntityManager::EntityManager(const reflx::View&) {}
 
 EntityManager::~EntityManager() {
-    // 0x102A7B30: the requests freed
-    for (Request* r : requests_) delete r;
+    // 0x102A67C0: the same request/list cleanup as reset, then unlink the manager.
+    zd_Reset();
     if (AIManager* m = AIManager::instance(); m && m->entities() == this) m->entitiesSet(nullptr);
+}
+
+void EntityManager::zd_Reset() {
+    // 0x102A7B30, vtable 0x1034A4D8 +0x10: free requests, clear +0x34/+0x38,
+    // clear the entity map through 0x102A77B0, and empty the destruction list (+0x64).
+    for (Request* r : requests_) delete r;
+    requests_.clear();
+    map_.clear();
+    destroy_.clear();
 }
 
 void EntityManager::zd_Init() {
@@ -105,7 +114,7 @@ void EntityManager::readyNotice(Entity* e) {
 
 u32 EntityManager::callbacksRun(Request& r) {
     // 0x102A7310: for each ready entity its object reference into +0x198 (not kept here), the
-    // callback while it's valid (0x102A68F0), the request's done count, the entity out of the map
+    // callback when its function pointer is nonzero (0x102A68F0), the request's done count, the entity out of the map
     const std::vector<Entity*> ready = std::move(r.ready);
     r.ready.clear();
     for (Entity* e : ready) {

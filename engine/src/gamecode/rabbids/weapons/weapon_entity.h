@@ -447,6 +447,8 @@ protected:
     std::vector<zd_WeaponPafRecord> pafRecords_;  // +0x580 (count +0x584)
     u32 successfulShots_ = 0;          // +0x58C
     std::vector<Entity*> shotEntities_;  // +0x594 (count +0x598): the entities this shot's pafs reached
+    zd_OBJRef* placedTrap_ = nullptr; // +0x5A0, 0x10051DD0 / 0x10055F40
+    void trapPlace(); // 0x10055620, types 0x12E / 0x12F
     i32 handlingCategory_ = -1;        // +0x5A4
     bool moving_ = false;             // +0x5C8
     // The crosshair (the constructor 0x1004F100 clears +0x5F0...+0x600; the init sets the frames'

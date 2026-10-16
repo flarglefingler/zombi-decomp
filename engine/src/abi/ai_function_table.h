@@ -315,7 +315,9 @@ struct AIFunctionTable {
     void (*ZDE_SizeSet)(zd_MDF* zde, const core::Vec3* size);  // 1843, exe 0x80B030: the zone's size (0x75E150: a sphere's radius size.x; a box's corners the centre -/+ size / 2), its body's shape rebuilt
     void* zd_unused_1844_1844[1];
     void (*ZDE_LayerSet)(zd_MDF* zde, i64 layer);  // 1845, exe 0x80A1C0: the zone's layer (+0x30; its body moved to it, 0x75E5D0)
-    void* zd_unused_1846_1885[40];
+    void* zd_unused_1846_1847[2];
+    i64 (*ZDE_TypeGet)(zd_MDF* zde);  // 1848, exe 0x80B1A0: the zone shape byte +0x32 (0x80B1A0)
+    void* zd_unused_1849_1885[37];
     i64 (*SKL_BoneExists)(zd_MDF* skeleton, i64 joint);  // 1886, exe 0x714A90: the skeleton has the bone (0x635660 != -1)
     void* zd_unused_1887_1887[1];
     void (*SKL_LocalGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1888, exe 0x717460: a bone's local matrix (against its parent), the identity for an unknown bone
@@ -611,6 +613,7 @@ static_assert(offsetof(AIFunctionTable, ZDE_LocalPosGet) == 1839 * sizeof(void*)
 static_assert(offsetof(AIFunctionTable, ZDE_SizeGet) == 1842 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_SizeSet) == 1843 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ZDE_LayerSet) == 1845 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ZDE_TypeGet) == 1848 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_BoneExists) == 1886 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_LocalGet) == 1888 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));

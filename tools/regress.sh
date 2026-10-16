@@ -180,6 +180,8 @@ RENDERS=(
   "pistol_aimed||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
   "pistol_kick||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB;2~RMB+LMB;8~RMB"
   # Disposable weapons: inventory equip, the kit's hand poses, and the animation-signal release.
+  "mine_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 303,1 --play-input 60~.;1~WheelDown;120~.;45~RMB"
+  "mine_armed||--wog M11_GasStationSAS1toGasStation --play --play-profile rebirth --play-start -150,97.85,-2.1,0 --play-input 125~. --play-camera -145.5,96.2,-0.5,42,-35"
   "throwable_grenade_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 81,1 --play-input 60~.;1~WheelDown;120~.;45~RMB"
   "throwable_molotov_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 82,1 --play-input 60~.;1~WheelDown;120~."
   "throwable_flare_hand||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 85,1 --play-input 60~.;1~WheelDown;120~."
@@ -561,6 +563,12 @@ TEXTS=(
   "grenade_damage|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;450~. --every 20 --melee --sound --gore --motion Projectile_ --zombie Roaming_00"
   "grenade_props_impulse|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~pad:on;1~pad:on~WheelDown;90~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;300~pad:on --every 10 --motion Package --rumble --sound"
   "grenade_props|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;420~. --every 10 --melee --sound --motion PFB_GPE_PHY_OfficeChair.obj"
+  "mine_place_return|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 303,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;402~. --teleport 5,-83.73,1,57.914,90 --teleport 7,-83.73,-4.8,57.914,90 --every 10 --mines --inventory --melee --sound"
+  "mine_gas_station|zd_player --wog M11_GasStationSAS1toGasStation --profile rebirth --start -150,97.85,-2.1,0 --input 360~. --teleport 2,-143.74,97.85,-2.1,0 --every 10 --mines --melee --sound"
+  "mine_catacombs|zd_player --wog M13_ChurchSewertoChurchCatacombs --profile rebirth --start 26.5,43.7,-9.64,90 --input 90~.;45~E;225~. --teleport 3,42.03,43.43,-9.64,0 --every 10 --mines --inventory --interact --melee --sound"
+  "mine_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,1,55.5,90 --zplace Roaming_00,3.99,9,55.5,270 --omniscient Roaming_00 --zombie Roaming_00 --profile rebirth --give-item 303,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;500~. --teleport 4,3.99,-4,55.5,90 --every 10 --mines --melee --gore --sound"
+  "mine_bullet|zd_player --wog M11_GasStationSAS1toGasStation --start -147.5,97.8529,-2.1003,0 --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;1~.~0,114;60~RMB;2~RMB+LMB;150~. --every 10 --mines --melee --sound"
+  "mine_saves|check_mines.py"
   "flare_lifetime|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;4600~. --every 120 --melee --sound --gore"
   "flare_attraction|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;730~. --every 30 --melee --sound --zombie Roaming_00"
   "inventory_wheel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 60~.;1~WheelDown;100~.;45~RMB;2~RMB+LMB;30~RMB;2~RMB+LMB;30~RMB;20~.;1~WheelUp;80~.;1~WheelDown;100~. --every 10 --melee --inventory --hud"
@@ -832,7 +840,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py ]]; then
+    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_mines.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

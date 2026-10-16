@@ -251,7 +251,7 @@ int main(int argc, char** argv) {
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
-    bool motionRows = false, motionZombies = false;
+    bool motionRows = false, motionZombies = false, mineRows = false;
     std::string motionFilter;
     bool motionSupportRows = false;
     std::string motionSupportFilter;
@@ -523,6 +523,8 @@ int main(int argc, char** argv) {
         } else if (a == "--motion-support") {
             motionSupportRows = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionSupportFilter = argv[++i];
+        } else if (a == "--mines") {
+            mineRows = true;
         } else if (a == "--motion") {
             motionRows = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionFilter = argv[++i];
@@ -2471,6 +2473,17 @@ int main(int argc, char** argv) {
                                     frame, frame * dt, lib.nameOf(p.objectKey).c_str(), p.objectKey,
                                     p.transform.at(0, 3), p.transform.at(1, 3), p.transform.at(2, 3),
                                     p.transform.at(0, 1), p.transform.at(1, 1), p.sectors.count);
+            if (mineRows) {
+                for (const auto& object : player.objects().all()) {
+                    auto* o = object.get();
+                    zd_MineState m;
+                    if (o->destroyed || !player.mine(o, &m)) continue;
+                    const auto pos = o->zd_PosGet();
+                    std::printf("%6u %7.3f mine %s (%08X) copy %d apply %d state %d safe %d pickup %d fuse %.3f at %.4f,%.4f,%.4f\n",
+                                frame, frame*dt, lib.nameOf(o->key()).c_str(), o->key(), o->duplicated, int((o->control & obj::GameObject::kControlApplied) != 0),
+                                m.state, m.playerSafe, m.pickup, m.fuse, pos.x, pos.y, pos.z);
+                }
+            }
             if (motionRows) {
                 std::vector<const obj::GameObject*> puppets;
                 if (motionZombies)

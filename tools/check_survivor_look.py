@@ -191,7 +191,13 @@ def check_same_session_rebirths(folder):
     # The sector-gated spawners consume a different number of character draws. Both
     # human head skins and both upper-garment selections occur in this shipped outfit;
     # check the selected life and its corpse agree instead of fixing one RNG outcome.
-    head_material = re.search(r"\bmaterial (05D1905[78])/05D1904E/05D1904E\b", trader)
+    head_material = re.search(r"\bmaterial (05D1905[78]|C5000890)/05D1904E/05D1904E\b", trader)
+    # MNG_SkinSet_List set 16 -> material id 15 -> C5000890,
+    # ChCom_M_Head00_Skin_AS_H_AsiatMale_D.mta (human). Reinit's corrected
+    # request order can select this third variant. Keep its selected head/skin
+    # identity check, as well as the matching corpse check below.
+    if head_material and head_material[1] == "C5000890":
+        assert "head-id 9 accessory 0 - skin 16/" in trader, trader
     # The human trader's third-person part definitions name no garment sub-material
     # (m_SubTab, 0x1027AA10), so 0x10279D90 applies no garment material
     assert head_material and re.search(r"\bcloth 00000000/00000000\b", trader), trader

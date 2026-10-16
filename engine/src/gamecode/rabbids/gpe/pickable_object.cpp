@@ -21,7 +21,9 @@ constexpr i64 kGroup33 = 0x33, kGroup34 = 0x34;
 constexpr i64 kLayerActive = 0x10000001, kLayerCount = 0x10000002;
 }  // namespace
 
-PickableObject::PickableObject(const reflx::View& values) : Entity(values, kClassName) {
+PickableObject::PickableObject(const reflx::View& values) : PickableObject(values, kClassName) {}
+
+PickableObject::PickableObject(const reflx::View& values, const char* className) : Entity(values, className) {
     // 0x10168E60 with the reflected fields (0x1016A100). (m_Pickable_FireFrameItem, m_Pickable_Text,
     // the heal's ratio and probability and m_Pickable_Offset aren't read by
     // what's mirrored)
