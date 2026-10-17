@@ -8,6 +8,7 @@
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
@@ -736,9 +737,16 @@ ControlInput PlayerManager::controlInput() {
     const f32 mul = options.mouseMul();
     c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
     c.padSensitivity = options.padSensitivityCoef();
-    // 0x10004EA0: group 18's right stick. The actor's rotation controller applies the curves.
+    // 0x100EFA70 reads action 0x11 only in gameplay set 0. Its sole menu-set
+    // fallback is action 0x107 while application 7 is current (0x102ABD10).
+    // Reading the device unconditionally also rotated the actor while that same
+    // stick scrolled MissionRecap. The rotation controller still applies its curves.
+    const DRCManager* drc = DRCManager::instance();
+    const bool padLookAllowed = actionSet_ == 0 ||
+        (actionSet_ == 1 && drc && drc->current() == DRCManager::kSniper);
     core::Vec3 look;
-    if (g_io_Interface) g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
+    if (g_io_Interface && padLookAllowed)
+        g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
     c.padLook = {look.x, look.y};
     // 0x100EEBC0 / 0x100EFA70 only call their move/look input callbacks when
