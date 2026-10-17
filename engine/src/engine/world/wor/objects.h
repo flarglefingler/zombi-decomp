@@ -132,6 +132,9 @@ public:
     // ones a lookup by key finds (0xB88970); empty: not known (a world list's run), and every key is
     // found as before.
     void loadedObjectsSet(std::unordered_set<u32> keys) { loaded_ = std::move(keys); }
+    // Session groups requested alongside the state (0x1019DB90 -> 0x610F30).
+    // Keep them through state-only preloads; replace them when a request supplies its kits.
+    void loadedKitObjectsSet(std::unordered_set<u32> keys) { loadedKits_ = std::move(keys); }
     // Whether the loader's table holds an object of that key (0xB92EE0 -> 0xB88A00): one of the level
     // state's (above), or one the world loaded from that file (load: a kit's), or any when not known.
     // ZD_LOG_UNLOADED=1 logs each key it doesn't hold, once.
@@ -370,6 +373,7 @@ private:
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
     std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once
     std::vector<size_t> placedChildren_;  // only hierarchy members need their scene matrix updated
+    std::unordered_set<u32> loadedKits_;
     std::unordered_set<u32> loaded_;  // loadedObjectsSet's: the loader's objects (empty: not known)
     mutable std::unordered_set<u32> unloadedLogged_;  // ZD_LOG_UNLOADED's keys, once each
     void linkLevelHierarchy();

@@ -119,8 +119,15 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
 
 void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     const big::Library& library = objects_.library();
+    // 0x1019DB90 requests the character and voice groups with the level state.
+    // 0x610F30 / 0x60F430 retain the complete request; 0x6137F0 loads every
+    // group. Its templates must therefore pass the same 0x6DAB30 lookup as
+    // the state's objects, even when only the voice bank needs a live instance.
+    std::unordered_set<u32> held;
     std::set<u32> requested;
     for (u32 i = 0; i < count; i++) {
+        const auto objects = wor::loadedObjects(library, kits[i], false);
+        held.insert(objects.begin(), objects.end());
         for (u32 w : wor::worldsToLoad(library, kits[i])) {
             const auto bytes = library.read(w);
             if (!bytes) continue;
@@ -135,6 +142,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
             }
         }
     }
+    objects_.loadedKitObjectsSet(std::move(held));
     // 0x610FD0 drops the previous session's kit worlds when the next load no
     // longer names them. Keeping their SoundBankObject instances through
     // WOR_Reinit made each old zd_Init overwrite CharactersCyclingManager+0xF4

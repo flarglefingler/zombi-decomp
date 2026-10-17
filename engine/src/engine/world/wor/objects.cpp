@@ -685,7 +685,7 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
 bool Objects::loaderHolds(u32 key) const {
     // 0xB88A00: the loader's table, which holds what the state's loads made (wor::loadedObjects)
     if (!key) return false;
-    if (loaded_.empty() || loaded_.count(key)) return true;
+    if (loaded_.empty() || loaded_.count(key) || loadedKits_.count(key)) return true;
     for (const auto& o : objects_)
         if (o && o->key() == key && !o->duplicated && !o->destroyed) return true;
     if (core::debugTraces().unloaded && unloadedLogged_.insert(key).second)
