@@ -911,6 +911,9 @@ TEXTS=(
   # subway and in the supermarket, where the hanging bottles are static litter (known-bugs.md #104)
   "props_support_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --input 300~. --every 300 --motion-support PHY"
   "props_support_supermarket|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 202.0,183.0,2.2,194 --input 300~. --every 300 --motion-support PHY"
+  # SLib type-1 pitch insert (0x5F6B90): the scan-door beep is x3.174098, not the raw card sample.
+  "sound_door_hack_pitch|zd_sound --kit GPE_Door_Metal_Prepper_Beep.snk --item 2 --seconds 2.5 --every 1.033333 --render /tmp/zdecomp-regress-door-hack-pitch.wav"
+  "sound_pitch_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3 --seconds 2 --every 0.4 --render /tmp/zdecomp-regress-pitch-steps.wav"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
   # the Safe House loudspeaker's voices inherit their model set's aux sends: the room's reverb (aux 0) and aux 1

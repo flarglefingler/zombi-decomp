@@ -275,6 +275,7 @@ private:
     void userEvent(Instance& inst, SetPlay& sp, UserState& u, int event);
     void userApply(SetPlay& sp, const UserState& u);
     void updateUsers(Instance& inst, SetPlay& sp, int event);
+    f32 zd_PitchDraw(const Insert& insert);
     void stopSnapshot(Snapshot& s);
     void updateSnapshot(Instance& inst, Snapshot& s, f32 dt);
     void applyGains(Instance& inst);
@@ -306,6 +307,7 @@ private:
     InstanceId nextId_ = 1;
     u64 nextSetOrder_ = 1;
     u32 rng_ = 0x2545F491;
+    std::unordered_map<const Insert*, f32> pitchLast_;  // pitch resource +0x18, shared by its instances
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
     // The world pause: the levels paused (+0x68, 4 << level), and per level its fade (+0x48's bits
     // 0x10000000 << l fading out, 0x1000000 << l fading in), the time on its curve (+0x70) and its

@@ -51,6 +51,8 @@ struct Insert {
     u16 version = 0;
     u32 flags = 0;          // pan, 3D volume and user inserts
     u32 curveKey = 0;       // fade in / out, user and filter curves
+    // Type 1, 0x5FCB10: base ratio, random upper/lower factors.
+    f32 pitchRatio = 1, pitchMax = 1.02f, pitchMin = .98f;
     f32 duration = 0;       // fade in (3) / out (4): seconds
     Volume3d volume3d;      // type 6
     struct Pan {
@@ -74,7 +76,7 @@ struct Insert {
     u32 occlusionFrequency = 50;  // type 24, +0x18: floor for the SNF cutoff
     f32 smooth = 1;         // +0x1C mf_SmoothFactor: s += (x - s) * smooth, per update
 
-    static constexpr u16 kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24;
+    static constexpr u16 kPitch = 1, kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24;
     // User-insert flag bits (byte 2 and up), from 0x5CC0D0's handlers and 0x5CC650.
     static constexpr u32 kUserLiveOnStart = 0x10000;  // start (event 4) makes it live
     static constexpr u32 kUserStopReset = 0x20000;    // stop (event 2) deactivates it...

@@ -346,6 +346,8 @@ int listMusic(const big::Library& lib, snd::System& system) {
         }
         std::printf("\n");
         for (const snd::Insert& in : set->inserts) {
+            if (in.type == snd::Insert::kPitch)
+                std::printf("  pitch: ratio %.6f, random %.6f..%.6f\n", in.pitchRatio, in.pitchMin, in.pitchMax);
             if (in.isUser())
                 std::printf("    user source %u target %u flags %08X mask %X curve %s\n", in.userSource(), in.userTarget(),
                             in.flags, in.insertFlag, name(in.curveKey).c_str());
@@ -524,6 +526,8 @@ int main(int argc, char** argv) {
                             j < set->fileDescs.size() ? set->fileDescs[j].flags : 0);
         }
         for (const snd::Insert& in : set->inserts) {
+            if (in.type == snd::Insert::kPitch)
+                std::printf("  pitch: ratio %.6f, random %.6f..%.6f\n", in.pitchRatio, in.pitchMin, in.pitchMax);
             if (in.isUser())
                 std::printf("  user: source %u target %u flags %08X insertMask %08X curve %08X smooth %.3f\n",
                             in.userSource(), in.userTarget(), in.flags, in.insertFlag, in.curveKey, in.smooth);
