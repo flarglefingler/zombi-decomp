@@ -38,6 +38,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Live survivor, door and Pad regressions** (Owner: Codex, claimed 2026-10-17): survivor choices across six lives and the supplied save; scan-door blink audio (Brick Lane Markets entry); Pad right-stick focus; hammer pointer handback; missing previous-survivor zombie. Each fix has its own commit on `codex/survivor-live-fixes`. Save-record completion is a separate branch.
+
 ### Rendering
 - [x] **Inventory every pass of the original's frame** (Owner: Codex): the PC cache, exe calls, settings gates and Metal passes are checked in [formats/shader-audit.md](formats/shader-audit.md). It distinguishes active passes from the AO (its compute never drawn by ZOMBI, the "Rabbids" project's gate; its apply settings-gated) and cached but dormant remanence and blur variants; missing material families are listed there.
 - [x] **Check every existing Metal shader** (Owner: Codex) against its PC source and cache variants: corrected the BasicRabbids G-buffer dynamic bit and SkyMat layer-zero alpha; see [formats/shader-audit.md](formats/shader-audit.md). This check does not claim byte-for-byte comparison of every compiled variant or completion of unported material classes.
