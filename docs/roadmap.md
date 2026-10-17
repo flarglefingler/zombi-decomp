@@ -174,12 +174,15 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 ## Phase 3, on main: the definitive version
 
 Only after the milestone. Everything is behind options, and the faithful behaviour stays the default and regression-tested.
+The plans worked out so far are in [after-finishing/](after-finishing/README.md).
 - **Profiles:**
   - `pc`: the default, faithful;
   - `wiiu`: Wii U parity (sprint screen effects, damage camera shake, …), traced from dormant DRC code in the PC binaries or the user's Wii U dump in `references/ZombiU`;
   - `enhanced`: opt-in per-bug fixes and quality of life (better lighting, fixed water, the blood puddle, bolt-action and pump casings on every cycle (known-bugs #103), …).
 - **Settings:** trace how the main menu's Settings page is built and add our own settings (graphics options PC lacks, the profile, enhancements). Use the game's option list if it's data-driven; otherwise a runtime patch layer or a launcher. Never ship modified game files.
-- **The patch layer and mod support.**
+- **The patch layer and mod support:** [after-finishing/modding-suite.md](after-finishing/modding-suite.md).
+- **A co-op campaign,** on its own branch: [after-finishing/coop.md](after-finishing/coop.md).
+- **Performance and memory work,** held until the port is in a good state: [after-finishing/performance.md](after-finishing/performance.md).
 - **Achievements:** the Steam version's own, if the exe has them, which would make them faithful.
 - **More platforms:** shaders and the host layer.
 - **Phone or companion support** for the GamePad screens.

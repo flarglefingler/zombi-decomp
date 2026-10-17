@@ -39,6 +39,6 @@ How the code is organised and how work gets done, so the project stays readable 
 
 ## 6. Docs and commits
 
-- `docs/` is the spec. [engine.md](engine.md) covers the layout, tools and debug variables; `formats/` the file formats and algorithms; [player.md](player.md) the player; [known-bugs.md](known-bugs.md) the original bugs we reproduce; [deviations.md](deviations.md) every intended or temporary difference.
+- `docs/` is the spec. [engine.md](engine.md) covers the layout, tools and debug variables; `formats/` the file formats and algorithms; [player.md](player.md) the player; [known-bugs.md](known-bugs.md) the original bugs we reproduce; [deviations.md](deviations.md) every intended or temporary difference; `after-finishing/` our plans for after the faithful game is complete (plans, not specs of the original).
 - Keep the docs current in the same commit as the code.
 - Commit messages say what changed and why, with the verification numbers, and end with the co-author line in `CLAUDE.md`.
