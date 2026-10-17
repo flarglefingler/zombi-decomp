@@ -19,7 +19,7 @@ These are plans for work that begins only after the roadmap's milestone, "the fa
 |---|---|---|
 | [coop.md](coop.md) | A co-op campaign for friends over a LAN or Tailscale | its own branch off main |
 | [modding-suite.md](modding-suite.md) | Mounting mod content, a browser for the archives, editors, new content in standard formats | main (Phase 3's patch layer and mod support) |
-| [cleanup.md](cleanup.md) | One pass over the code: catch-all files and crowded folders split, test hooks out of the game, one copy of each helper, stand-ins and dead code gone, dense code made readable | main |
+| [cleanup.md](cleanup.md) | An uplift for the code and the docs with parity untouched: class folders, catch-all files split, test hooks out of the game, readable code that speaks for itself, big docs split by topic | main |
 | [performance.md](performance.md) | Performance and memory work, held back until the port is in a good state | main |
 
 The rest of Phase 3 is listed in [../roadmap.md](../roadmap.md): the `pc`, `wiiu` and `enhanced` profiles, the settings page, achievements, more platforms, and a phone or companion app for the GamePad screens. Each gets its own file here once someone plans it.
