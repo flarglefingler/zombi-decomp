@@ -182,8 +182,7 @@ The plans worked out so far are in [after-finishing/](after-finishing/README.md)
 - **Settings:** trace how the main menu's Settings page is built and add our own settings (graphics options PC lacks, the profile, enhancements). Use the game's option list if it's data-driven; otherwise a runtime patch layer or a launcher. Never ship modified game files.
 - **The patch layer and mod support:** [after-finishing/modding-suite.md](after-finishing/modding-suite.md).
 - **A co-op campaign,** on its own branch: [after-finishing/coop.md](after-finishing/coop.md).
-- **A code cleanup** (readability and organisation; output identical): [after-finishing/cleanup.md](after-finishing/cleanup.md).
-- **Usable by people, not only agents** (a start page, a glossary, a tour of the engine, how-to guides): [after-finishing/for-people.md](after-finishing/for-people.md).
+- **A code cleanup** (organisation, structure and readability; output identical): [after-finishing/cleanup.md](after-finishing/cleanup.md).
 - **Performance and memory work,** held until the port is in a good state: [after-finishing/performance.md](after-finishing/performance.md).
 - **Achievements:** the Steam version's own, if the exe has them, which would make them faithful.
 - **More platforms:** shaders and the host layer.
