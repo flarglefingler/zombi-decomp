@@ -27,6 +27,7 @@ def check(output):
         ("Ch_Gen_Mil_H_M_Reg_First", "Ch_Gen_Mil_H_M_Reg_Third"),
     )
     rows = looks(output)
+    previous = None
     for index, (first, third) in enumerate(templates):
         matching = [r for r in rows if r.startswith(f"survivor {index} ")
                     and f"first {first}.obj " in r and f"third {third}.obj " in r]
@@ -49,7 +50,14 @@ def check(output):
         first_skin = re.search(r" first-skin (\d+)/(\d+)", row).groups()
         assert first_skin == (fields[4], fields[5]), f"life {index + 1}: arms use another skin set"
         bound_voice(row)
+        if previous:
+            corpse = matching[-1].split(" corpse ", 1)[1]
+            old_body, old_head = previous
+            assert corpse.startswith(f"human body {old_body}.obj head {old_head} "), (
+                f"life {index + 1}: previous survivor did not spawn from its own kit: {corpse}")
+        previous = (third, re.search(r" head (\S+)", row)[1])
         print(f"ok  life {index + 1}: shipped family/template/head choices, matching body/arms skin and voice")
+    print("ok  all five previous survivors spawn with their recorded head and outfit")
 
 
 def main():

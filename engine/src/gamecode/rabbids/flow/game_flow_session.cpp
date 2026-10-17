@@ -150,9 +150,22 @@ void zd_GameFlow::loadingUpdate() {
                 voice = male;
             }
             kits.push_back(voice);
-            // (the dead survivor's zombie's character kit, 0x101BCD00: the save's record of a zombie on
-            // this map, [I] none without saves; the AI manager's +0x98 list with its +0x30 at 1, [I] that
-            // manager isn't loaded)
+            // 0x1019DB90 -> 0x101BCD00: the former survivor needs its own
+            // character group when its record belongs to this map. The new
+            // survivor's kit need not contain that outfit's templates.
+            if (const auto* record = sm ? sm->lastZombieForMap(mapId_) : nullptr) {
+                const reflx::View dna({}, &record->dna, {}, nullptr);
+                const i32 family = dna.structField("m_SpawnData").structField("m_Family")
+                                       .i32Field("m_value").value_or(0);
+                u32 oldCharacter = pm ? pm->wogOf(family) : 0;
+                if (!oldCharacter) {
+                    sm->lastZombieFamilySet(0xC, 0x38D018F8);  // 0x101BE8A0
+                    oldCharacter = casual;
+                }
+                kits.push_back(oldCharacter);
+            }
+            // The multiplayer AI manager's +0x98 list remains outside this
+            // single-player host (T88).
             {
                 zd_FlowEvent e{zd_FlowEvent::kNote};
                 std::snprintf(e.text, sizeof(e.text), "loading: the session's kits %08X %08X (the voice kit's index %d)",

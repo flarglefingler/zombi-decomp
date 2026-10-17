@@ -779,6 +779,18 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
                   : "death: the previous survivor's zombie recorded (not infected: a body)");
 }
 
+void SaveManager::lastZombieFamilySet(i32 family, u32 enumKey) {
+    // 0x101BE8A0 -> 0x102FE270: copy both words of the record's
+    // m_SpawnData.m_Family (+0xC58), leaving every other DNA choice intact.
+    Node& spawn = objectField(lastZombie_.dna, "m_SpawnData", "rabbids::Entity_ChoosenSpawnData_Extended");
+    Node& ref = objectField(spawn, "m_Family", "data::EnumRef");
+    setI32(ref, "m_value", family);
+    put32(field(ref, "m_enumKey", 0x27), enumKey);
+    Node& player = objectField(profile_, "player", "rabbids_save::Player");
+    Node& record = objectField(player, "lastZombie", "rabbids_save::PlayerZombie");
+    field(record, "CharacterDNA", 0x20).children = {lastZombie_.dna};
+}
+
 const SaveManager::LastZombie* SaveManager::lastZombieForMap(i32 map) const {
     // 0x101BCD00: a record is offered only in the map where the survivor died.
     return map && lastZombie_.map == map ? &lastZombie_ : nullptr;

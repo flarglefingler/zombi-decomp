@@ -158,6 +158,7 @@ public:
     // `infected`: the death's (0x101A03E0's second argument, the record's m_IsInfected +0xCB8)
     void lastZombieRecord(i32 map, core::Vec3 position, bool infected);
     const LastZombie* lastZombieForMap(i32 map) const;
+    void lastZombieFamilySet(i32 family, u32 enumKey);  // 0x101BE8A0
     void rebirth(bool useRebirthState);
     void gameOver();
     void deathRecap();

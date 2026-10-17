@@ -50,10 +50,42 @@ and matching `FFCCCCCC` head/body/arms tint. The original save was not written.
 The older `survivor_look` check passes its first three lives, voice, infected
 body and lifecycle assertions. Its trader assertion excluded a valid human
 Caucasian skin (`05D1904F`, skin set 12); that allowed choice is corrected.
-Its later trader-corpse assertion remains blocked by the previous-survivor
-kit omitted by game flow, the separate item 5 fix. `death_rebirth` and
+The separate item 5 correction below restores its trader-corpse assertion;
+all `survivor_look` assertions now pass. `death_rebirth` and
 `sound_music_death_rebirth` are identical to main's stored text baselines;
 `survivor_sequence` is a new case.
+
+### Missing former survivor after changing outfit families (2026-10-17)
+
+Reproduced deterministically in the same-process sequence: after the policeman
+or trader dies, the next survivor loads but the corpse never appears. The
+profile still contains the correct map, position, inventory and DNA. The
+failure is `0x10236ED0`'s outfit lookup: no requested world holds the former
+survivor's template once the current survivor changes character kits.
+
+The missing code was in loading, not a random chance or corpse cap.
+`0x1019DB90` calls `0x101BCD00`, which returns the last-survivor record only
+when GF+0xA8 is nonzero and matches its map. It appends that record's character
+kit after the current survivor and voice kits. If its family has no kit,
+`0x101BE8A0` → `0x102FE270` replaces the two-word family reference at +0xC58
+with `{12, 38D018F8}`, then requests the casual kit. Both paths are now mirrored.
+The old comment claiming there was no save record had outlived the save system.
+
+`0x10237C10` counts a local record without a random draw; its high-score
+comparison and network-record pruning do not discard the local record.
+`0x10237D60` handles the usual spawner/template/manager gates and dispatches
+the creation request. Those gates, `0x101A03E0`'s record-before-rebirth order,
+and `0x102373B0`'s position and loot handover were unchanged by this fix.
+A record for a different map is still not spawned, as `0x101BCD00` requires.
+
+Checks: `survivor_sequence` now additionally asserts every one of the five
+former survivors has its recorded head and outfit after the next life loads.
+`survivor_look` passes the separate infected-body and loot-mesh checks, as well
+as its trader corpse and same-process voice checks. Main's stored
+`survivor_look` baseline contains a failure at the policeman's outfit; the
+changed output replaces that failure with the remaining successful checks.
+The new sequence case adds its corpse assertion line. Saves and settings for all probes are isolated in scratch
+folders; no live save is changed.
 
 ### Survivor look across two rebirths (Codex, 2026-10-09)
 
