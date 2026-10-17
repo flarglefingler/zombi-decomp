@@ -539,3 +539,11 @@ Hits, shakes, breaking and destroying, the dust, navigation links, the AI's soun
 7. The body wrapper's shape vt+`0x68` (collision on/off).
 8. Whether the game initialises the level's sound field objects (`rabbids::SoundAreaForManager`) in the worlds' order, which decides which field is last in the sound manager's list and so which doors keep their bind (known-bugs #37).
 9. A configuration where a player alone ends a door's stop stuck (its DYN out of iterations): none found (stage 2's checks).
+
+### Hammer pointer handback (2026-10-17)
+
+[V] `APPMashing` closes through `0x1022F3A0` → `0x102ACD50`; modes 4/5 write the blocker result and finish. Its application deactivation uses `0x101CF350`, which toggles the keyboard's mouse hold through `0x10001BA0` / `0x100044E0` and restores action set 0. Independently, every player-controller update (`0x100F4380`) calls `0x10004500`: when the hold byte at keyboard +0x428 is set and the window is active, `SetCursorPos` puts the absolute pointer at the window rectangle's centre. These gamecode paths were already present.
+
+The SDL host used relative mode without updating its absolute pointer. SDL explicitly allows that coordinate to move while captured and restores it when releasing capture. The host now warps the absolute pointer to the client-window centre each captured frame and before releasing capture. SDL's relative-mode warp updates the absolute coordinate without generating look motion. This applies to all consumers of the traced hold, including the hammer, rather than inserting a special interaction reset. The existing Win32-to-host bridge remains T155.
+
+Checks: `player_barricade_remove_display` is byte-identical to the stored baseline (hold, application, camera and display transitions). A native SDL probe with a 320×240 window starts at (2,3), centres to (160,120), emits no synthetic motion event and immediately reads (160,120) after release, using the host frame's poll/capture/read order. The viewer builds; no full suite was run.
