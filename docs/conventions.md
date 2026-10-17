@@ -30,6 +30,13 @@ How the code is organised and how work gets done, so the project stays readable 
 - Module prefixes, class names and field names mirror the original (LyN modules, `rabbids::` classes, reflection field names).
 - Names we invent for unnamed functions get the `zd_` prefix. Names taken from the Just Dance 4 ELF are for structure only, never byte layouts.
 - No leaked Ubisoft source, and no game files in the repo (see the top of [fidelity.md](fidelity.md)).
+- **Write for a reader.** Mirroring a decompiled function means its logic and order, not packing it onto as few lines as possible. So:
+  - one statement per line;
+  - a blank line between a function's steps;
+  - lines of about 120 characters at most;
+  - a name or comment for a magic number or a run of unnamed arguments (what `-1, -1, 0` mean).
+
+  Don't reformat code you aren't otherwise changing: the whole-codebase pass waits until after the milestone, so open branches don't conflict ([after-finishing/cleanup.md](after-finishing/cleanup.md)).
 
 ## 5. Check before merging
 
