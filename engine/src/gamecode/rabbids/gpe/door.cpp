@@ -25,7 +25,7 @@ namespace rabbids {
 
 void Door::saveRecord() {
     // 0x101BFB20 -> 0x10156B20: state, one release bit per blocker, digicode number.
-    if (!saveOnState_ || !object) return;
+    if (!object) return;
     if (Universe* u = Universe::instance()) {
         SaveManager::DoorRecord r;
         r.state = initialState_;
@@ -287,7 +287,7 @@ void Door::zd_Init() {
         l.init(modifier);     // vt+0x10 (0x1016E250)
     }
     // 0x101BDFA0 -> 0x10156330: the state, release bits and the digicode's number.
-    if (saveOnState_ && object)
+    if (object)
         if (Universe* u = Universe::instance())
             if (auto r = u->saves().doorRead(object->zd_SaveKeyGet())) {
                 initialState_ = r->state;
@@ -423,8 +423,11 @@ void Door::zd_Update1(f32 dt) {
     updates_++;
     triedToOpen_ = triedToOpen_ < 2 ? 0 : triedToOpen_ - 1;
     const i32 mask = locksOnMask();
-    if (saveOnState_ && locksMask_ != mask) saveRecord();  // 0x101BFB20
+    const bool locksChanged = locksMask_ != mask;
     locksMask_ = mask;
+    // 0x10152090 -> 0x101BFB20: lock changes always write, including streaming doors.
+    // +0x680 gates open/closed state changes only (door_states.cpp).
+    if (locksChanged) saveRecord();
     if (near) {
         callback_->update(dt);  // cb vt+0x48 (0x1015D790)
         // The commode's and the bar's side (0x101529D0), for the barricades' prompt

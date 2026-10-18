@@ -126,6 +126,21 @@ continue and area round trips. The spawner run also checks the captured tutorial
 count and completed activator record. Multi-wave horde restore retains the DLL’s
 boolean conversion (known-bugs #213).
 
+[V] Brick Lane warehouse doors after death (2026-10-18): the shipped park hub
+`EFD03D7E` completes sequencer `EFD02E06`, which releases entrance door `EFD03637`.
+Opening the manhole completes `EFD042F9`, releasing exit door `EFD04305`. Both
+sequences save completion without an unlock in their bypass lists. Their doors
+must retain the release bits: DLL update `0x10152090` writes on a blocker-mask
+change through `0x101BFB20` → `0x10156B20`, regardless of `D+0x680`. That flag only
+gates open/closed position writes; streaming doors still restore locks through
+`0x101BDFA0` → `0x10156330` → `0x1016D600` before forcing the leaf closed.
+The host incorrectly used this flag to suppress every door write. The old CCTV
+check passed because it checked the saved scan but not the door. It now checks
+both the record and usable door after death, fresh-process continue and an area
+round trip; a second check opens the actual manhole and verifies the exit door.
+Existing saves already missing those release bits are not reconstructed by this
+fix; completed sequences do not replay their execution triggers on rescan.
+
 [V] Spawner persistence is driven by the actor's death delegate and the object's
 before-destroy callback (`0x1023D7F0`, `0x1023D7B0`), not by polling for an absent
 object. The callback removes its hooks, sets status 1, clears the zombie reference

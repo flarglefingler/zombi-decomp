@@ -21,12 +21,16 @@ def cctv(folder):
                  "--teleport", "16,-72.81,83.6,0.5,270",
                  "--input", "60 .;40 c;3 c 0,-10;257 c;300 .;120 .;40 c;160 c;14 c 0,-10;206 c;300 .;600 .",
                  "--paf", "0x1008001,1000,23", "--paf-count", "1",
-                 "--scanner", "--ressources", "--flow", "--every", "3000")
+                 "--scanner", "--ressources", "--flow", "--doors", "--every", "3000")
     assert "ressources scanned: 1" in result, "park CCTV scan did not finish"
     assert "flow enter 0x1b" in result, "death did not run its snapshot"
     profile = read_save(folder, "ZombiU_data_0", 2)
     hub = world_record(profile, 5, "hub", 0xEFD03D7E)
     assert value(hub, "scanned") == 1, "death lost the CCTV hub record"
+    # Streaming doors still save blocker changes (0x10152090); +0x680 gates only
+    # open/closed state writes. The completed scan sequence will not unlock again.
+    door = world_record(profile, 5, "doors", 0xEFD03637)
+    assert value(door, "unlockedBlockers") == 1, "death lost the warehouse entrance unlock"
     scanners = child(next(w for w in child(profile, "worlds").children
                           if value(child(w, "mapId"), "m_value") == 5), "scannerPickables")
     assert any(value(s, "state") == 2 for s in scanners.children), "completed scanner state missing"
@@ -39,7 +43,7 @@ def cctv(folder):
                   "--teleport", "8,-114,67.03,0.2,270",
                   "--teleport", "12,-72.81,83.6,0.5,270",
                   "--input", "780 .;40 c;14 c 0,-10;180 c;30 .",
-                  "--scanner", "--ressources", "--flow", "--every", "3000")
+                  "--scanner", "--ressources", "--flow", "--doors", "--every", "3000")
     (folder / "round-trip.log").write_text(resumed)
     assert resumed.count("area change ") == 2 and "not playing" not in resumed
     assert re.search(r"scanner PFB_GPE_CCTV_HUB_Park.*state 5", resumed), \
@@ -47,8 +51,37 @@ def cctv(folder):
     scanned = re.findall(r"ressources scanned:([^\n]*)", resumed)
     assert len(scanned) >= 4 and all(line.strip() == "1" for line in scanned[1:]), \
         f"scanned area lost during continue/streaming: {scanned}"
-    print("ok  CCTV: live scan, death snapshot, continue, area round trip, completed scan and map reveal")
+    doors = [line for line in resumed.splitlines()
+             if "door " in line and " GPE_Door_WoodCardLocker($EFD).obj " in line]
+    assert len(doors) >= 2 and all("enabled 1" in line and "locks 1 on 0" in line for line in doors), \
+        "warehouse entrance relocked on continue/area return"
+    print("ok  CCTV: scan, death, continue and area return preserve scan, map reveal and warehouse unlock")
 
+
+def warehouse_exit(folder):
+    # EFD042F9's saved sequence releases EFD04305 after the manhole is opened.
+    # Use the actual application-30 mashing interaction, then save by dying.
+    wog = "M02_SupermarketSASS"
+    start = "-41.9,104.2,0.0,300"
+    inputs = "30 .;20 0,12;5 .;1 e;40 .;" + "1 e;3 .;" * 32 + "600 ."
+    result = run(folder, "--wog", wog, "--start", start, "--profile", "rebirth",
+                 "--give-item", "520,1,0", "--give-item", "532,1,0", "--drc-level", "2,10",
+                 "--input", inputs, "--paf", "0x1008001,1000,8", "--paf-count", "1",
+                 "--macro-map", "--doors", "--seq", "--flow", "--every", "3000")
+    (folder / "unlock.log").write_text(result)
+    assert "flow enter 0x1b" in result, "warehouse death did not snapshot"
+    record = world_record(read_save(folder, "ZombiU_data_0", 2), 5, "doors", 0xEFD04305)
+    assert value(record, "unlockedBlockers") == 1, "manhole did not save the warehouse exit unlock"
+    resumed = run(folder, "--continue", "0", "--wog", wog, "--start", start,
+                  "--area-change", "M01M02_SafeHouseRoomSASS,1,2",
+                  "--area-change", wog + ",5,6", "--input", "600 .",
+                  "--doors", "--flow", "--every", "3000")
+    (folder / "round-trip.log").write_text(resumed)
+    doors = [line for line in resumed.splitlines()
+             if "door " in line and " GPE_Door_WoodCardLocker($EFD)_0.obj " in line]
+    assert len(doors) >= 2 and all("enabled 1" in line and "locks 1 on 0" in line for line in doors), \
+        "warehouse exit relocked on continue/area return"
+    print("ok  warehouse exit: manhole unlock survives death, continue and area return")
 
 
 def ladder(folder):
@@ -127,6 +160,7 @@ def main():
     assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and set ZD_PLAYER/ZD_DATA"
     with tempfile.TemporaryDirectory(prefix="zd-save-records-") as scratch:
         cctv(Path(scratch) / "cctv")
+        warehouse_exit(Path(scratch) / "warehouse-exit")
         ladder(Path(scratch) / "ladder")
         spawner(Path(scratch) / "spawner")
         horde(Path(scratch) / "horde")

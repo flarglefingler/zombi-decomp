@@ -319,7 +319,7 @@ private:
     bool streaming_ = false;        // +0x66C
     bool special_ = false;          // +0x678
     i32 specialId_ = -1;            // +0x67C
-    bool saveOnState_ = true;       // +0x680
+    bool saveOnState_ = true;       // +0x680: open/closed changes; lock saves remain enabled
     i32 locksMask_ = 0;             // +0x684
     bool damageTimerOn_ = false;    // +0x688
     f32 damageTimer_ = 0;           // +0x68C
