@@ -126,6 +126,7 @@ public:
     void levelLoadBegin();
     bool levelInitStep();
     void levelLoadEnd();
+    void levelInitFinish();
     // Every object the level placed (k3d::Scene::placedObjects), which levelObject takes in from.
     void setPlaced(const std::vector<k3d::SceneAiObject>* placed);
     // The objects the level state's load leaves in the loader's table (wor::loadedObjects), the only
@@ -341,7 +342,7 @@ private:
     obj::GameObject* enter(std::unique_ptr<obj::GameObject> o, const core::Mat4* world,
                            const std::function<void(obj::GameObject&)>& prepare = {}, bool deferInit = false);
     // The object's init (0x632250's part here): its modifiers', its rendered bit, its first changes.
-    void initialise(obj::GameObject& o);
+    void initialise(obj::GameObject& o, bool deferInit = false);
     // A level object taken into the world (loadLevel, levelObject): read (or the one levelObject
     // read before its turn), at its scene transform and volume, its COBs linked to the COB world's
     // instances, its visuals the scene's draws; during the level load's adds, its init left for the
@@ -391,6 +392,7 @@ private:
     std::vector<std::unique_ptr<obj::Modifier>> releasedModifiers_;  // modifierRelease's, until the flush
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
     std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
+    std::vector<u64> levelInitFinishes_;
     std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)
     std::vector<u32> worldOrder_;  // the worlds whose own modifiers were loaded (worldCount)
     std::unordered_set<u32> renderParamsWorlds_;  // the worlds whose render-parameter blocks were made

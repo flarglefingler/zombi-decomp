@@ -25,4 +25,11 @@ void SKL_GlobalHorizonGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);        
 void SKL_GlobalSightGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);            // 2005 (0x716850)
 i64 SKL_RankByChannelGet(zd_MDF* skeleton, i64 joint);                            // 2458 (0x71A870)
 
+void SKL_GlobalSet(zd_MDF* skeleton, i64 joint, const core::Mat4* matrix);
+void SKL_LocalSightGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);
+void SKL_LocalHorizonGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);
+void SKL_LocalRotationSet(zd_MDF* skeleton, i64 joint, const core::Mat4* matrix);
+void SKL_LocalBankingGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);
+void SKL_GlobalBankingGet(zd_MDF* skeleton, i64 joint, core::Vec3* out);
+
 }  // namespace skl

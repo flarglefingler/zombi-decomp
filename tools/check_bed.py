@@ -117,7 +117,7 @@ def main():
         print(f"ok  continued: SAVE from frame {prompt} under the hidden HUD (players {at:03X} until {shown}), "
               f"E during the wake-up ignored")
 
-        # A zombie in the bed's zone: "It's not safe to sleep!" for 1.5 s, no sleep, no file
+        # A zombie in the bed's zone refuses sleep. A later fatal attack can independently save.
         folder = base / "refused"
         out = run(folder, "--wog", SAFE_HOUSE, "--profile", "rebirth",
                   "--zplace", "LD_Spawner_Scripted_Roaming_00,-82.4,-5.6,57.92,180",
@@ -128,7 +128,12 @@ def main():
         hidden = [int(f) for f, on, t in shown if on == "0" and refusal and int(f) > refusal[0][0]]
         assert refusal and hidden, f"no refusal: {shown}"
         assert not sleeps(out) and "slept at a bed" not in out, "slept with a zombie in the zone"
-        assert not (folder / "save" / "ZombiU_data_0").exists(), "saved with a zombie in the zone"
+        if (folder / "save" / "ZombiU_data_0").exists():
+            deaths = frames(out, r"flow enter 0x1b")
+            assert deaths and deaths[0] > refusal[0][0], "save before the refused sleep/death"
+            profile = read_save(folder / "save", "ZombiU_data_0", 2)
+            state = child(child(profile, "player"), "state")
+            assert value(state, "newCharacter"), "non-rebirth save after refusal"
         print(f"ok  refused: \"It's not safe to sleep!\" at frame {refusal[0][0]}, hidden at {hidden[0]}, no sleep")
 
         # The Front Gates shelter twice: each sleep plays the cinematic's sound and saves, and the

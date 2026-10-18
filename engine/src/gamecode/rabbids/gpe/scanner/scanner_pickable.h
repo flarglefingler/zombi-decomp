@@ -51,8 +51,7 @@ public:
     bool mask(int i) const { return masks_[i]; }           // +0x48..+0x4B m_Mask_1000 .. m_Mask_0001
     i32 state() const { return state_; }  // +0xC8
     // 0x101E0800: the state; with `record`, for a CCTV hub or a blocker (types 0xC, 0xD and
-    // 0x101DA430's) in state 0, 2, 4 or 5, the save's scanner record (0x101C0160: [I] not mirrored,
-    // docs/deviations.md T90)
+    // 0x101DA430's) in state 0, 2, 4 or 5, the save's scanner record (0x101C0160)
     void stateSet(i32 state, bool record);
     // 0x101E0570: analysed (4 or 5)
     bool analysed() const { return state_ == kAnalysedOnce || state_ == kAnalysed; }

@@ -156,6 +156,8 @@
 // --motion-support [NAME] prints on each row every dynamic MOTION body of the run-time objects (as
 // --motion picks them) with the gap under its box to what the library's rays meet below it, FLOAT
 // past 2 cm (tools/motion_listing.h).
+// --c4, --mounted and --ladders inspect the live save-producing interactions without changing them.
+// --area-change WOG,MAP,T invokes the snapshot/loading request at T seconds for round-trip checks.
 // --sound-wav /tmp/check.wav writes the game's mixed audio during this scripted run for listening;
 // --sound-probe SET,x,y,z repeats a positioned set every 120 frames (or --sound-probe-every N)
 // so a door's closed/open filter can be compared with the same source. Keep WAVs outside the repo.
@@ -277,6 +279,9 @@ int main(int argc, char** argv) {
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
+    bool c4Rows = false;
+    bool ladderRows = false;
+    bool mountedRows = false;
     bool motionRows = false, motionZombies = false, mineRows = false, destructibleRows = false, explosionRows = false;
     std::string motionFilter;
     bool motionSupportRows = false;
@@ -414,6 +419,8 @@ int main(int argc, char** argv) {
         f32 start = 0, x = 0, y = 0, z = 0, yaw = 0;
     };
     std::vector<Teleport> teleports;
+    struct AreaChange { u32 state = 0; i32 map = 0; f32 time = 0; };
+    std::vector<AreaChange> areaChanges;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -520,6 +527,21 @@ int main(int argc, char** argv) {
             }
             item.object = v.substr(0, comma);
             objectApplies.push_back(std::move(item));
+        } else if (a == "--area-change") {
+            const std::string spec = value();
+            const size_t comma = spec.find(',');
+            AreaChange change;
+            if (comma == std::string::npos ||
+                std::sscanf(spec.c_str() + comma + 1, "%i,%f", &change.map, &change.time) != 2) {
+                std::fprintf(stderr, "--area-change needs WOG,MAP_ID,T\n");
+                return 2;
+            }
+            change.state = lib.keyByName(spec.substr(0, comma) + ".wog");
+            if (!change.state) {
+                std::fprintf(stderr, "--area-change: unknown level state\n");
+                return 2;
+            }
+            areaChanges.push_back(change);
         } else if (a == "--teleport") {
             Teleport t;
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f,%f", &t.start, &t.x, &t.y, &t.z, &t.yaw) != 5) {
@@ -571,6 +593,12 @@ int main(int argc, char** argv) {
         } else if (a == "--motion-support") {
             motionSupportRows = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionSupportFilter = argv[++i];
+        } else if (a == "--mounted") {
+            mountedRows = true;
+        } else if (a == "--ladders") {
+            ladderRows = true;
+        } else if (a == "--c4") {
+            c4Rows = true;
         } else if (a == "--mines") {
             mineRows = true;
         } else if (a == "--destructibles") {
@@ -842,6 +870,7 @@ int main(int argc, char** argv) {
     std::unique_ptr<snd::System> sound;
     std::unique_ptr<snd::SoundWorld> soundWorld;
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
+    player.setDeterministicSaveJobs(true);
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
                            &scene.autoEventObjects);
@@ -2731,6 +2760,47 @@ int main(int argc, char** argv) {
                                     frame, frame * dt, lib.nameOf(p.objectKey).c_str(), p.objectKey,
                                     p.transform.at(0, 3), p.transform.at(1, 3), p.transform.at(2, 3),
                                     p.transform.at(0, 1), p.transform.at(1, 1), p.sectors.count);
+            if (mountedRows) {
+                for (const auto& object : player.objects().all()) {
+                    zd_MountedWeaponState gun;
+                    if (object->destroyed || !player.mountedWeapon(object.get(), &gun)) continue;
+                    std::printf("%6u %7.3f mounted %08X apply %d ammo %d heat %.3f occupied %d fire %d callbacks %d/%d "
+                                "type %u point %.3f,%.3f,%.3f sight %.3f,%.3f,%.3f range %.3f angles %.1f/%.1f\n",
+                                frame, frame * dt, object->zd_SaveKeyGet(),
+                                int((object->control & obj::GameObject::kControlApplied) != 0), gun.ammunition, gun.heat,
+                                gun.occupied, gun.canFire, gun.enterEnabled, gun.exitEnabled, gun.interactionType,
+                                gun.point.x, gun.point.y, gun.point.z, gun.direction.x, gun.direction.y, gun.direction.z,
+                                gun.range, gun.angle, gun.allowedAngle);
+                }
+            }
+            if (ladderRows) {
+                for (const auto& object : player.objects().all()) {
+                    zd_LadderState ladder;
+                    if (object->destroyed || !player.ladder(object.get(), &ladder)) continue;
+                    std::printf("%6u %7.3f ladder %08X type %d bottom %d top-reach %d\n",
+                                frame, frame * dt, object->zd_SaveKeyGet(), ladder.type,
+                                ladder.bottomEnabled, ladder.topReach);
+                }
+            }
+            if (c4Rows) {
+                for (const auto& object : player.objects().all()) {
+                    zd_C4State wall;
+                    if (object->destroyed || !player.c4(object.get(), &wall)) continue;
+                    u32 collision = 0, visuals = 0;
+                    i32 rank = 0;
+                    for (const auto& modifier : object->modifiers()) {
+                        if ((modifier->type() == 0x14 || modifier->type() == 0x44) && modifier->applied())
+                            ++collision;
+                        if (modifier->type() == 3) {
+                            if (modifier->rendered()) visuals |= 1u << rank;
+                            ++rank;
+                        }
+                    }
+                    std::printf("%6u %7.3f c4 %08X exploded %d available %d prompt %d timer %.3f charge %d collision %u visuals %X\n",
+                                frame, frame * dt, object->zd_SaveKeyGet(), wall.exploded, wall.available,
+                                wall.prompt, wall.countdown, wall.charge != nullptr, collision, visuals);
+                }
+            }
             if (mineRows) {
                 for (const auto& object : player.objects().all()) {
                     auto* o = object.get();
@@ -2931,6 +3001,12 @@ int main(int argc, char** argv) {
                     const bool done = player.objectApply(lib, item.object, item.on != 0);
                     std::printf("%6u %7.3f object apply %s %s%s\n", frame, frame * dt,
                                 item.object.c_str(), item.on ? "on" : "off", done ? "" : " (no object)");
+                }
+            for (const AreaChange& change : areaChanges)
+                if (frame == u32(std::lround(change.time / dt))) {
+                    const bool done = player.testAreaChange(change.state, change.map);
+                    std::printf("%6u %7.3f area change %08X map %d: %s\n", frame, frame * dt,
+                                change.state, change.map, done ? "done" : "not in play");
                 }
             for (const Teleport& t : teleports)
                 if (frame == u32(std::lround(t.start / dt))) {

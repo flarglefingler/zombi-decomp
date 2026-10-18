@@ -10,6 +10,7 @@
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
+#include "rabbids/gpe/raven/gpe_raven.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
@@ -99,8 +100,8 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     // Its point. A zombie's (type 1; the candidate's object is its puppet's, whose rabbids::Puppet
     // 0x10140E70 finds): the puppet's Spine1 (bone 0x8F39FA4E) world matrix (0x10273E30) moved 0.2 m
     // along its horizon (MTH_M44TranslationGet, MTH_M44HorizonGet), at the torso. The others':
-    // 0x101E0000 toward the player (a destructible's own, 0x1004EA90 / 0x10181990: [I] the class isn't
-    // mirrored, docs/deviations.md T90), m_minDistance with m_overrideMinDistance, and a loot callback's
+    // 0x101E0000 toward the player (an animal's own, 0x1004EA90 / 0x10181990),
+    // m_minDistance with m_overrideMinDistance, and a loot callback's
     // animated parts out of the sight ray (0x10093150, 0x10177860)
     core::Vec3 pos;
     std::vector<zd_OBJ*> lootParts;
@@ -108,6 +109,7 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     const bool zombie = zombiePuppet && p && type == ScannerPickable::kZombie;  // (+0xE)
     if (!zombie) {
         pos = p ? p->point(false, player) : obj->zd_PosGet();
+        if (const auto* animal = instanceOf<GPE_Raven>(obj)) pos = animal->scanPoint();
         if (p && p->overrideMinDistance()) range2 = p->minDistance() * p->minDistance();
         if (const AI_InteractiveObjectCallback* l = instanceOf<AI_InteractiveObjectCallback>(obj)) l->partObjectsGet(lootParts);
     } else {

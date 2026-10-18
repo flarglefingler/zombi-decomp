@@ -9,7 +9,7 @@
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/dialog/dialog_manager.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"

@@ -40,12 +40,15 @@ public:
     struct Record {
         i32 id = 0;
         u8 triggered = 0;
+        u32 enumKey = 0;
     };
     void restore(const std::vector<Record>& records);
+    std::vector<Record> capture() const;  // 0x102F1E40: only templates 1 and 2, count truncated to a byte
 
 private:
     struct Tutorial {
         i32 id = 0;               // +0x00 m_TutorialId (data::EnumRef's m_value)
+        u32 enumKey = 0;
         i32 template_ = 0;        // +0x08 m_template: 1 once, 2 m_nbCanTrigger times, 3 always, 4 as 2
         u32 canTrigger = 0;       // +0x0C m_nbCanTrigger
         u32 oasisId = 0;          // +0x10 m_oasisId: the text's entry

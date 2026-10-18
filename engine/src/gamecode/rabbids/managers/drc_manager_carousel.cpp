@@ -358,6 +358,15 @@ void DRCManager::carouselSwitch() {
     carouselFrame_ = 0x33;
 }
 
+void DRCManager::fadeRestore() {
+    // 0x101DB420: unlike carouselSwitch, this writes frame 99 without adding one.
+    fade_ = 99.0f;
+    if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
+        fire->movieElementSetVisible(kPlayer, fadeEl_, true);
+        fire->movieElementGotoFrame(kPlayer, fadeEl_, 99, false);
+    }
+}
+
 void DRCManager::carouselUpdate() {
     // 0x102AD320
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

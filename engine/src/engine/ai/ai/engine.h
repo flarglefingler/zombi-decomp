@@ -19,6 +19,7 @@ public:
     const AIFunctionTable* zd_FunctionTableGet() override;
     Model* zd_ModelGet(zd_MDF* aiModifier) override;
     void zd_CallbackAdd(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) override;
+    void zd_CallbackRemove(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) override;
     void zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) override;
     void zd_WorldCallbacksRemove(zd_MDF* aiModifier) override;
     const char* zd_VersionGet() override { return "----"; }  // 0x6DAB80: PTR_DAT_00D32904 -> 0xC77D54

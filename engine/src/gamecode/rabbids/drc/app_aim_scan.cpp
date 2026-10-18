@@ -1,6 +1,9 @@
 // rabbids::APPAim's scan (mode 3, 0x101DBA40): the candidates, the focus, the scan's progress, its
 // analysis and result, and the sounds (docs/gameplay/scanner.md 4).
 #include "abi/io.h"
+#include "rabbids/managers/score_manager.h"
+#include "rabbids/managers/ressources_manager.h"
+#include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/drc/minimap/minimap.h"
@@ -294,8 +297,17 @@ void APPAim::scanUpdate(f32 dt) {
                     sounds_.play(oneShots_, item, object, 0, false, kNoFlags, -1, -1, 0);
                     if (p->type() == ScannerPickable::kCctvHubAnalysed && p->analysed()) {
                         // A CCTV hub analysed: item 1 of its object's sound kit (OBJ_MDFGet class 0x16, SND_Play);
-                        // (with the minimap, its notices and the statistics: [I] not mirrored)
                         if (zd_MDF* kit = ai.OBJ_MDFGet(p->object, 0x16, 0)) ai.SND_Play(kit, 1, p->object, 0);
+                        if (PlayerManager* pm = PlayerManager::instance()) {
+                            u8 last = 0, scanned = 0;
+                            if (const RessourcesManager* resources = RessourcesManager::instance())
+                                resources->scannedCount(&last, &scanned);  // 0x102C4420
+                            if (last == scanned)
+                                if (AchievementManager* achievements = AchievementManager::instance())
+                                    achievements->award(15);
+                            if (pm->player(0))
+                                if (ScoreManager* score = ScoreManager::instance()) score->award(0, ScoreManager::kHub);
+                        }
                     }
                 }
             }

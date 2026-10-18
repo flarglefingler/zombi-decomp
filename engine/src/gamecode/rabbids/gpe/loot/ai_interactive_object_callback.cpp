@@ -5,7 +5,7 @@
 #include <algorithm>
 
 #include "rabbids/drc/app_inventory.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/inventory/inventory.h"

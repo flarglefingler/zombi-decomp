@@ -47,6 +47,8 @@ add_library(zd_engine STATIC
   src/engine/data/big/lzo.cpp
   src/engine/data/big/archive.cpp
   src/engine/data/res/resource.cpp
+  src/engine/data/reflx/node_stream.cpp
+  src/engine/data/reflx/identifiable_services.cpp
   src/engine/video/bink/stream.cpp
   src/engine/video/bink/binkw32.cpp
   src/engine/video/bink/player.cpp
@@ -282,6 +284,7 @@ add_library(zd_engine STATIC
   src/engine/world/wor/objects.cpp
   src/engine/world/wor/loading.cpp
   src/engine/data/savegame/files.cpp
+  src/engine/data/savegame/jobs.cpp
   src/engine/world/wor/natives.cpp
   src/engine/world/wor/world_callbacks.cpp
   src/engine/world/wor/query_filters.cpp
@@ -538,6 +541,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_backpack.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_deep_water.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_scanner.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_mounted_weapon.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_interaction.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_crouch_in.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_crouched.cpp
@@ -605,7 +609,18 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/game_flow_level.cpp
   src/gamecode/rabbids/flow/flow_log.cpp
   src/gamecode/rabbids/flow/loading_manager.cpp
-  src/gamecode/rabbids/flow/save_manager.cpp
+  src/gamecode/rabbids/flow/save_manager/save_manager.cpp
+  src/gamecode/rabbids/flow/save_manager/save_manager_options.cpp
+  src/gamecode/rabbids/flow/save_manager/save_manager_player.cpp
+  src/gamecode/rabbids/flow/save_manager/save_manager_world.cpp
+  src/gamecode/rabbids/flow/save_manager/save_manager_records.cpp
+  src/gamecode/rabbids/flow/save_manager/save_record_nodes.cpp
+  src/gamecode/rabbids/flow/save_manager/save_manager_operations.cpp
+  src/gamecode/rabbids/save/record_constructors.cpp
+  src/gamecode/rabbids/save/record_read.cpp
+  src/gamecode/rabbids/save/records_options.cpp
+  src/gamecode/rabbids/save/records_profile.cpp
+  src/gamecode/rabbids/save/records_world.cpp
   src/gamecode/rabbids/flow/player_zombie_spawner.cpp
   src/gamecode/rabbids/flow/key_by_mission.cpp
   src/gamecode/rabbids/flow/map_overwriter.cpp
@@ -802,6 +817,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/interest_manager.cpp
   src/gamecode/rabbids/managers/items_drop_manager.cpp
   src/gamecode/rabbids/managers/ressources_manager.cpp
+  src/gamecode/rabbids/managers/achievement_manager/achievement_manager.cpp
   src/gamecode/rabbids/managers/score_manager.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_stimuli.cpp
   src/gamecode/rabbids/inventory/inventory.cpp
@@ -818,6 +834,14 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory_drag.cpp
   src/gamecode/rabbids/drc/app_inventory_use.cpp
   src/gamecode/rabbids/drc/app_inventory_throwables.cpp
+  src/gamecode/rabbids/drc/mounted_weapon/app_mounted_weapon.cpp
+  src/gamecode/rabbids/drc/mounted_weapon/app_mounted_weapon_animation.cpp
+  src/gamecode/rabbids/drc/mounted_weapon/app_mounted_weapon_camera.cpp
+  src/gamecode/rabbids/drc/mounted_weapon/app_mounted_weapon_control.cpp
+  src/gamecode/rabbids/drc/mounted_weapon/app_mounted_weapon_effects.cpp
+  src/gamecode/rabbids/drc/mounted_weapon/app_mounted_weapon_fire.cpp
+  src/gamecode/rabbids/drc/mounted_weapon/app_mounted_weapon_hud.cpp
+  src/gamecode/rabbids/drc/mounted_weapon/app_mounted_weapon_look.cpp
   src/gamecode/rabbids/drc/app_aim.cpp
   src/gamecode/rabbids/drc/app_aim_scanner.cpp
   src/gamecode/rabbids/drc/app_aim_scanner_hud.cpp
@@ -873,7 +897,15 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/minimap/nav_geometry_ghost.cpp
   src/gamecode/rabbids/gpe/minimap/minimap_sector.cpp
   src/gamecode/rabbids/gpe/minimap/minimap_danger.cpp
-  src/gamecode/rabbids/gpe/c4_wall.cpp
+  src/gamecode/rabbids/gpe/c4_wall/c4_wall.cpp
+  src/gamecode/rabbids/gpe/torch_light.cpp
+  src/gamecode/rabbids/gpe/raven/gpe_raven.cpp
+  src/gamecode/rabbids/gpe/raven/gpe_raven_damage.cpp
+  src/gamecode/rabbids/gpe/raven/gpe_raven_fall.cpp
+  src/gamecode/rabbids/gpe/raven/gpe_raven_pickup.cpp
+  src/gamecode/rabbids/gpe/mounted_weapon/mounted_weapon_target.cpp
+  src/gamecode/rabbids/gpe/mounted_weapon/mounted_weapon.cpp
+  src/gamecode/rabbids/gpe/mounted_weapon/mounted_weapon_heat.cpp
   src/gamecode/rabbids/gpe/minimap/minimap_area_text.cpp
   src/gamecode/rabbids/gpe/minimap/sonar_actor.cpp
   src/gamecode/rabbids/gpe/minimap/sonar_actor_mdl.cpp
@@ -953,7 +985,7 @@ target_include_directories(zd_play PRIVATE src/gamecode)  # reflx/: the profiles
 add_dependencies(zd_play rabbids)
 
 # Command-line tools for checking the engine against the Python tools.
-add_executable(zd_dump src/host/tools/dump.cpp)
+add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/save_stream_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
 add_executable(zd_scene src/host/tools/scene.cpp)

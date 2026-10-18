@@ -98,6 +98,8 @@ public:
     // 0x1025BCF0's lookup (0x100D14C0 with the category, no pick kept): the kit action `generic`
     // maps to, −1 without a map
     i32 genericLookup(i32 generic) const;
+    // vt+0x13C, 0x10273630: a variable in item 0, only while the requested action plays.
+    void actionVariableSet(i32 action, i32 variable, f32 value);
 
     // --- The category (+0x130) and its tree (+0x134) ---
     // FUN_102720B0: the category is `c`, or one of its ancestors in the tree is

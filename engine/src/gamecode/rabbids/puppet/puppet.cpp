@@ -42,6 +42,17 @@ i32 Puppet::genericLookup(i32 generic) const {
     return map ? map->lookup(u32(generic), category_, categoryParents_, nullptr) : -1;
 }
 
+void Puppet::actionVariableSet(i32 action, i32 variable, f32 value) {
+    // 0x10273630. Resolve once per call, as the virtual +0x148 does in the DLL.
+    const i32 resolved = actions_.resolve(action);
+    const auto& ai = *g_AIFunctionTable;
+    zd_MDF* kit = actions_.kit();
+    const i64 node = actions_.node();
+    if (ai.ACT_NodeActionGet(kit, 0, node) != resolved) return;
+    const i64 tree = ai.ACT_TreeGet(kit, node, 0);
+    if (ai.ACT_TreeVarExists(kit, tree, variable)) ai.ACT_TreeVarFloatSet(kit, tree, variable, value);
+}
+
 void Puppet::puppetReset() {
     // 0x10276570
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;

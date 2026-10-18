@@ -19,6 +19,8 @@ public:
     // vt+0x34 (0xC323A0): a sound's duration (s): its wave's (the sound's vt+0x14: a .set in play mode 7
     // its audio language's file, 0x5E4E80, else its first file that has one) frames (+0x64) over its rate
     // (+0x30); 0 without one
+    // vt+0x28 (0xC320B0): mute/unmute the four output buses (0x5DEA00).
+    virtual void zd_OutputMuteSet(bool mute) = 0;
     virtual f32 zd_SoundDurationGet(const zd_SLIB_Sound* sound) = 0;
     // vt+0x4C (0xC32510 -> 0x5CAD00): a switch variable's value for an owner (the kit whose
     // instances read it; 0 for a global variable), when there's a switch manager and variable < 0xFF.

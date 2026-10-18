@@ -5,6 +5,8 @@
 #include "rabbids/behaviours/player/behaviour_finish_him.h"
 #include "rabbids/behaviours/player/behaviour_interaction.h"
 #include "rabbids/behaviours/player/behaviour_ladder.h"
+#include "rabbids/behaviours/player/behaviour_mounted_weapon.h"
+#include "rabbids/gpe/mounted_weapon/mounted_weapon.h"
 #include "rabbids/behaviours/player/behaviour_obstacle.h"
 #include "rabbids/behaviours/player/behaviour_slide.h"
 #include "rabbids/behaviours/behaviour_table.h"
@@ -89,8 +91,16 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
             startDirect(h, std::move(b));
             break;
         }
-        case 7:
-        case 8:  // other templates (not mirrored)
+        case 8: {
+            // 0x100E0190: a mounted gun enters 0x5B; an occupied/unavailable one uses 0x34.
+            MountedWeapon* gun = instanceOf<MountedWeapon>(t->object);
+            if (gun && canDo(0x5B, true) && !isRunning(0x5B))
+                startDirect(h, std::make_unique<zd_BehaviourMountedWeapon>(t, gun));
+            else
+                startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
+            break;
+        }
+        case 7:  // corpse-bag interaction has its own path
             break;
         default:
             // A crouch area's type 2, a door's callback (0) and the others: 0x34 (0x100D8980), or

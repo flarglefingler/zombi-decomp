@@ -263,6 +263,9 @@ public:
     // The controller's input this frame: the keyboard and m_PadMapping_Xbox360Pad bindings,
     // keys over the move stick, the right look stick, and the mouse with the options.
     ControlInput controlInput();
+    // 0x100050A0 / 0x10196E70: action-17 axes without advancing the controller.
+    bool zd_LookStick(core::Vec3* out) const;
+    bool zd_LookMouse(core::Vec3* out) const;
     // The actions' states from the last controlInput(): the gameplay's (below 0x100) count only
     // while the controller's action set is 0 (0x1000A7B0: the action's group is the set). [I] The
     // sets' masks (+0x8 / +0xC per set) aren't mirrored: every action of the set's group counts.
@@ -360,6 +363,7 @@ public:
     // 0x40 moved, 0x80 hovered, 0x10000 touching; 0x40 also a press that went past 0.05
     static constexpr u32 kZones = 0x80;  // the zones (+0x254, 0x54 bytes each); 0x80 none
     u32 touchFlags() const { return touch_.flags; }
+    void zd_TouchFlagsAdd(u32 flags) { touch_.flags |= flags; }
     bool touching() const { return touch_.down; }               // +0x29
     f32 touchTime() const { return touch_.time; }               // +0x3398: since the press
     bool zd_PointerShown() const { return touch_.cursor; }      // +0x33A4
@@ -448,6 +452,7 @@ public:
     i32 inputType() const { return inputType_; }
     // +0x1000 m_LocalizationMenuBank: the owner of the menus' and prompts' texts (the RELOAD
     // prompt's, 0x100E6330)
+    u32 scoreToBite() const { return scoreToBite_; }  // +0x1020
     u32 localizationMenuBank() const { return localizationMenuBank_; }
     // The group of the device type's pad table holding the action (0x1012C800 / 0x1012C770 for
     // types 1, 2, 3, 0x1012F490 for 4, 0x1012F4E0 for 5: the groups in order, each one's actions
@@ -693,6 +698,7 @@ private:
     u32 rebirthCinePlayerModel_ = 0;         // m_KeyRebirthCinePlayerModel (+0x1024)
     i32 cineBackpackLevel_ = -1;              // tools: cineBackpackShow's last size
     zd_OBJ* preparedCinePlayer_ = nullptr;    // host guard for the extra createPlayer() start call
+    u32 scoreToBite_ = 0;                    // m_Uplay_ScoreToBite (+0x1020)
     u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
     u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)
     zd_SoundKitPlayer loadingSounds_;         // +0x11A4

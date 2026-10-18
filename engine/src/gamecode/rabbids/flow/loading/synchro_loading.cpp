@@ -2,7 +2,7 @@
 
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/loading_manager.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/missions/mission_manager.h"
 #include "rabbids/scripts/methods.h"

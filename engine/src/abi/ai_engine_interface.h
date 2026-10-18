@@ -45,6 +45,9 @@ public:
     // action kit this way). [I] The original finds the callback in the instance's class by the
     // name's hash (vt+0x20) and passes the class too; here the gamecode passes the function.
     virtual void zd_CallbackAdd(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) = 0;
+    // vt+0x54: remove a modifier callback. The host identifies it by owner and function instead
+    // of the PC registration token, as zd_CallbackAdd identifies the registered method (T86).
+    virtual void zd_CallbackRemove(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) = 0;
     // vt+0x4C (0x6DA230 -> 0x60C860): calls `callback` on the instance of `aiModifier` when the
     // world's frame runs its callbacks of `event` (1: after the physics step), from list `list`
     // (0x1000B220 hooks rabbids::Entity's AfterPhysics_CB with list 0, event 1). [I] As for vt+0x48,

@@ -43,6 +43,7 @@
 #include "vfx/modifier.h"
 #include "wor/loading.h"
 #include "savegame/files.h"
+#include "reflx/identifiable_services.h"
 #include "wor/objects.h"
 #include "wor/world_callbacks.h"
 
@@ -72,6 +73,7 @@ public:
     // hits (null for none). Throws core::LoadError.
     PlayerSession(const big::Library& library, cob::World* collision);
     ~PlayerSession();
+    void setDeterministicSaveJobs(bool on) { deterministicSaveJobs_ = on; }
 
     // The level state the boot loaded (the loader's current state: the --wog's key, or a world list's
     // first world [I]) and its worlds, whose own modifiers the session's start loads (in this order);
@@ -340,6 +342,12 @@ public:
     int spawnerApply(const big::Library& library, const std::string& name);
     // zd_player --mission: a mission exec (abi/tools.h zd_MissionAct, a test switch)
     bool missionAct(i32 action, i32 mission, i32 objective) { return tools_->zd_MissionAct(action, mission, objective); }
+    bool mountedWeapon(zd_OBJ* object, zd_MountedWeaponState* out) const {
+        return tools_->zd_MountedWeaponGet(object, out);
+    }
+    bool testAreaChange(u32 state, i32 map) { return tools_->zd_TestAreaChange(state, map); }
+    bool ladder(zd_OBJ* object, zd_LadderState* out) const { return tools_->zd_LadderGet(object, out); }
+    bool c4(zd_OBJ* object, zd_C4State* out) const { return tools_->zd_C4Get(object, out); }
     bool mine(zd_OBJ* object, zd_MineState* out) const { return tools_->zd_MineGet(object, out); }
     bool destructible(zd_OBJ* object, zd_DestructibleState* out) const { return tools_->zd_DestructibleGet(object, out); }
     bool explosion(zd_OBJ* object, zd_ExplosionState* out) const { return tools_->zd_ExplosionGet(object, out); }
@@ -472,6 +480,7 @@ private:
     std::vector<std::unique_ptr<motion::Modifier>> levelMotion_;  // setLevelMotion's
     std::vector<u32> levelMotionWorlds_;  // each one's world
     ai::ClassRegistrator classes_;
+    reflx::IdentifiableServices identifiableServices_{classes_};
     bootEnvironment::Implementation bootEnvironment_;
     lyn::UserManager users_;
     cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
@@ -479,6 +488,7 @@ private:
     k3d::RenderParamsManager renderParams_;
     wor::Objects objects_;
     wor::Loading loading_;  // loading::Interface
+    bool deterministicSaveJobs_ = false;
     savegame::Files saves_;  // savegame::SaveInterface, outside the repository
     std::unique_ptr<ai::Universe> universe_;
     u32 state_ = 0;

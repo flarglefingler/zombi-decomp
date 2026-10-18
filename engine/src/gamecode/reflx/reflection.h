@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "abi/reflx.h"
+#include "abi/reflx_value.h"
 #include "core/math.h"
 
 // Reflection data: the gamecode's tuning values, as fields of reflected classes. A `.reflx`
@@ -19,25 +20,6 @@ namespace reflx {
 
 // The field and class name hash (gamecode 0x1000B040).
 u32 hashName(std::string_view name);
-
-// One node of a file's KUHC tree.
-struct Node {
-    u32 hash = 0;
-    u8 type = 0;   // 0x00 bool, 0x02 u8, 0x05 i32, 0x06 u32, 0x10 f32, 0x20 struct, 0x28 object key,
-                   // 0x30 / 0x48 vec3, 0x31 curve key, 0x33 / 0x34 string, 0x35 vec4
-    u8 flags = 0;  // 0x04 a field, 0x08 a root class, 0x10 an array
-    size_t offset = 0;             // a value's byte offset in section 1 (keys resolve through the references)
-    std::vector<u8> value;         // a value's bytes
-    std::vector<Node> children;    // a struct's fields and base classes, or an array's struct elements
-    std::vector<size_t> elements;  // an array's packed elements: their offsets in section 1
-    size_t elementSize = 0;
-    std::array<u8, 13> arrayHeader{};  // preserve the shipped array's writer header
-
-    bool isStruct() const { return type == 0x20 && !(flags & 0x10); }
-    bool isArray() const { return (flags & 0x10) != 0; }
-    // A base class: a struct that isn't a field (the class's own node nests its bases first).
-    bool isBaseClass() const { return isStruct() && !(flags & 0x04); }
-};
 
 // A parsed .reflx or .rflxi.
 class File {
@@ -108,6 +90,10 @@ public:
     // A copy of the stored node, for the save manager's sparse reflected profile. The node may
     // contain only instance overrides; registered class defaults fill the other fields on load.
     const Node* rawNode() const { return instanceNode_ ? instanceNode_ : defaultsNode_; }
+    // Copy the values after the class defaults and instance have both been read. Struct
+    // fields retain defaults; a vector retains existing elements only when its count agrees
+    // (0x61FCC0 -> 0x704790, 0xBB14C0, 0xBB2570). Resource keys are resolved in the copy.
+    Node resolvedNode() const;
     // The byte size of a byte array field (0 without one)
     size_t bufferSize(std::string_view name) const;
 

@@ -42,14 +42,16 @@ The award exists; these callers don't call it yet [I, each noted at its site]:
 - the scanner's analysis (`0x101DBA40`, `rabbids/drc/app_aim_scan.cpp`): for a scanned target of type `0xD` when `0x101E0570` passes, after its sound (`OBJ_MDFGet(…, 0x16)`, `SND_Play`) and with the players list: event 4 for player 0 when it has a game player (`0x10024240(0)`) (and the platform's award `0xF`, §5);
 - **an objective's reward** (`0x102A8160(player, points)`: the same award with the points given instead of an event's): the mission manager's validation (`0x102E71B0`, "Objective reward") gives each active player the objective's own points (`+0x34` of its record), `rabbids/missions/mission_manager.cpp`; and the script's `Exec_AddSurvivorScorePoints` (`0x1001F420`) its argument to player 0.
 
-## 5. What isn't mirrored
+## 5. Achievements and external services
 
-The same code's platform and telemetry parts [I: not mirrored, nothing in the game reads them back]:
+The saved achievement mask is mirrored by `rabbids::AchievementManager` (`0x102B1770`): the kills’ 50, 100 and 200 thresholds (`0x102B13D0`), special weapon kills and qualifying head hits (`0x1025FDE0`, `0x10255510`), CCTV scan (`0x101DBA40`) and score threshold (`0x102A81E0`). A qualifying head hit awards index 3 without a fatal-hit test (known-bugs #214). The other producers and snapshot/restore calls are listed in [flow/saves.md](flow/saves.md), Save operations and achievement producers.
 
-- the achievements and awards: `0x102B13D0` (the kills' 50, 100 and 200) and `0x102B12E0` (weapon types 4 and `0x52`'s kills; a headshot's kill with the bat, the boots or a firearm, award 3, with `0x1019F8A0(7)`, which does nothing; the CCTV hack's `0xF`) on `g_award_ManagerInterface`;
-- `0x102A81E0` (after each award): the players list's `+0x1020` UbiServices' action (`0x102DCA50(1)`) and the award `0x10`;
-- **`rabbids::TrackingGlobalManager`** (`DAT_10395FF4`): `0x102E1280(kind, …)` counts the rendezvous tracking's events (the zombies killed by kind `0xB`..`0x12` or `0x20`, the grab's `0x13`, the shots `0x23` with `0x102E1170`'s weapon index, a letter's `0x1C`, an application's time on `0x24` with `0x102E10C0`'s slot, …), sent with the telemetry (`GAME_START`); it isn't an AI director, and no gameplay reads it;
-- `0x10272340` (the kill paf's), which does nothing.
+The external platform and telemetry parts remain separate (T128):
+
+- award delivery through `g_award_ManagerInterface` (`0x464D00` → `0x462F30`, Steam/UbiServices); the DLL updates its saved mask regardless of delivery success;
+- `0x102A81E0`’s players-list `+0x1020` UbiServices action (`0x102DCA50(1)`);
+- **`rabbids::TrackingGlobalManager`** (`DAT_10395FF4`): `0x102E1280(kind, …)` counts telemetry events; it is not an AI director and gameplay does not read it;
+- `0x10272340` and `0x1019F8A0(7)`, which do nothing.
 
 ## 6. In the engine
 

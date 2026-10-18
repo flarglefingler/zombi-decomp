@@ -11,6 +11,8 @@ class BasicGlobal final : public ai::Model {
 public:
     static constexpr const char* kClassName = "rabbids::BasicGlobal";
     explicit BasicGlobal(const reflx::View& values);
+    ~BasicGlobal() override;
+    static BasicGlobal* instance(); // DAT_10379DEC
     void zd_Reset() override;
 
 private:

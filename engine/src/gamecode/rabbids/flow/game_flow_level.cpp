@@ -5,7 +5,7 @@
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/scripts/activator_event.h"

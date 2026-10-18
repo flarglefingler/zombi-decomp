@@ -113,6 +113,9 @@ public:
     virtual bool lineOfSight() const { return true; }
     virtual bool acceptFinal(zd_Player*) const { return true; }
 
+    // vt+0xF4, 0x101613D0: remove this interaction before its owner is destroyed.
+    virtual void beforeDestroy();
+
     // State, for the manager, the behaviours and the tools
     u32 type() const { return type_; }      // +0x30 m_InteractiveTemplateType (the classes set it)
     bool enabled() const { return enabled_; }    // +0xA1

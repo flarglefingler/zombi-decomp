@@ -5,6 +5,8 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/flow/flow_log.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/gpe/door.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/ai_manager.h"
@@ -92,12 +94,23 @@ void ScannerPickable::zd_Update(f32 dt) {
     }
     time_ = time_ + dt;
     classify();  // 0x101E08D0
-    // 0x101DF590: once (+0xD4), the save's scanner record for a CCTV hub or a blocker (0x101BE5D0,
-    // whose state and +0xE5 it restores (0x101E0770) and which overrides m_LD_Marked_And_Analyzed:
-    // [I] no saves, docs/deviations.md T90); then m_LD_Marked_And_Analyzed: analysed (5), its result
-    // to run (+0xE5)
+    // 0x101DF590 -> 0x101BE5D0 -> 0x101E0770. A saved zero also overrides the LD default.
     if (!restoreRead_) {
-        if (ldMarkedAndAnalyzed_) {
+        bool saved = false;
+        if (type_ == kCctvHub || type_ == kCctvHubAnalysed || APPAim::blockerType(type_)) {
+            if (Universe* universe = Universe::instance()) {
+                if (const auto record = universe->saves().scannerRead(object->zd_SaveKeyGet())) {
+                    saved = true;
+                    if (*record <= 2) {
+                        const i32 previous = state_;
+                        state_ = *record == 0 ? kNone : (*record == 1 ? kDetected : kAnalysed);
+                        restored_ = *record != 0;
+                        if (state_ != previous) zd_ScannerLog(4, object, type_, state_);
+                    }
+                }
+            }
+        }
+        if (!saved && ldMarkedAndAnalyzed_) {
             state_ = kAnalysed;
             restored_ = true;
         }
@@ -125,11 +138,16 @@ void ScannerPickable::zd_Update(f32 dt) {
 }
 
 void ScannerPickable::stateSet(i32 state, bool record) {
-    // 0x101E0800 (the save's record, 0x101C0160, for a CCTV hub or a blocker in state 0, 2, 4 or 5:
-    // [I] not mirrored; the type 0xB statistics notice under it (0x102E1280(0x1E)) can't be reached)
-    (void)record;
-    if (state_ != state) zd_ScannerLog(4, object, type_, state);  // (tools)
+    // 0x101E0800: only hubs and blocker types, and only stable scan states, write a record.
+    if (state_ != state) zd_ScannerLog(4, object, type_, state);
     state_ = state;
+    if (!record || !(type_ == kCctvHub || type_ == kCctvHubAnalysed || APPAim::blockerType(type_))) return;
+    if (state != kNone && state != kDetected && state != kAnalysedOnce && state != kAnalysed) return;
+
+    // 0x101E07C0: 0 none, 1 detected, 2 analysed (both transient and persistent).
+    const u32 savedState = state == kDetected ? 1 : (analysed() ? 2 : 0);
+    if (Universe* universe = Universe::instance())
+        universe->saves().scannerWrite(object->zd_SaveKeyGet(), savedState);
 }
 
 void ScannerPickable::focusRelease() {

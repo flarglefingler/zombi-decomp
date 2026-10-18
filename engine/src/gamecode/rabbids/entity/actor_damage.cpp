@@ -7,6 +7,7 @@
 #include <cmath>
 
 #include "rabbids/entity/actor.h"
+#include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/behaviours/behaviour_death.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_explosion.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction_down.h"
@@ -204,9 +205,8 @@ void Actor::pafDispatch(const zd_Paf& paf) {
         // mirrored, as the death's own); with health left and a sender with a playable actor (vt+0xAC),
         // the kill's credit: the score's event 1 for its game player (+0x328's +0x1C, 0x102A80E0), the
         // paf's weapon type's handling category a kill more (0x10059710, 0x1019AB40), the game
-        // player's kills (+0x450) one more (the kills' awards 0x102B13D0 and weapon types 4 and 0x52's
-        // 0x102B12E0, and 0x10272340, which does nothing: [I] the platform's, not mirrored; docs/
-        // gameplay/score.md); then the entity manager's destroy list (0x102A7010): its object goes at
+        // player's kills (+0x450) one more, the kills' awards 0x102B13D0 and weapon types 4 and 0x52's
+        // 0x102B12E0 (0x10272340 does nothing); then the entity manager's destroy list (0x102A7010): its object goes at
         // the manager's next update, the health untouched, no death, no corpse
         if (0.0f < health_) {
             Entity* sender = paf.sender.get();  // 0x1025C1C0
@@ -218,8 +218,14 @@ void Actor::pafDispatch(const zd_Paf& paf) {
                     if (category != -1) gp->weaponXpAdd(u32(category), 1);
                 }
                 gp->kills++;
+                if (AchievementManager* manager = AchievementManager::instance()) {
+                    manager->killsCheck(gp->kills);  // 0x102B13D0
+                    if (paf.weaponType == 4) manager->award(5);
+                    else if (paf.weaponType == 0x52) manager->award(4);
+                }
             }
         }
+        deathCallbacksRun();  // 0x10095F80 -> vt+0x1B0, even without a death behaviour
         if (EntityManager* m = EntityManager::instance()) m->destroyAdd(this);
     } else if (t & 0x100) {
         b = hitBehaviour(paf);  // vt+0x120

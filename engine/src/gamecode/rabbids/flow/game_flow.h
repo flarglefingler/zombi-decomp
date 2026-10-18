@@ -74,6 +74,13 @@ public:
         display19_ = on;
     }
     bool loadingText() const { return display19_; }
+    // Its PlayerInterface vt+0x3C call is empty on PC (EXE 0xD0F818 -> 0x627F00).
+    void savingTextSet(bool on) {  // 0x101A14B0
+        if (display1A_ == on) return;
+        display1A_ = on;
+        displayDirty_ = true;
+        if (on && displayTimer_ == -1.0f) displayTimer_ = 0.0f;
+    }
 
     // The machine's dispatch (0x100144F0, now) and post (0x100144C0, at the next tick's drain)
     void dispatch(i32 event);

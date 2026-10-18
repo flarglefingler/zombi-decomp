@@ -56,14 +56,22 @@ void Modifier::instantiate(const wor::Objects& world) {
 }
 
 void Modifier::init() {
+    initReset();
+    initFinish();
+}
+
+void Modifier::initReset() {
     if (!model_ || initialised_) return;
     initialised_ = true;
-    // The object's init (0x632250 -> this modifier's vt+0x1C, 0x7032B0): the instance's vt+0x10,
-    // then its vt+0x14. [I] Where vt+0x14 is called isn't traced (0x702E20 / 0x61DAA0 call vt+0x34,
-    // +0x2C and +0xC); the door's init reads what its reset computes (its frame, its modifiers, its
-    // state machine stopped then started: docs/gpe/doors.md 4), so the reset comes first. The other
-    // classes have only one of the two (PlayableActor's reset isn't mirrored).
+    // 0x632250 -> modifier vt+0x1C (0x7032B0): only the model's reset.
     model_->zd_Reset();
+    initPending_ = true;
+}
+
+void Modifier::initFinish() {
+    if (!model_ || !initPending_) return;
+    initPending_ = false;
+    // 0x601880 -> 0x6A2FC0 -> 0x6E9680 -> modifier vt+0xCC (0x702F30).
     model_->zd_Init();
 }
 

@@ -246,6 +246,7 @@ bool PlayerSession::levelSwap(u32 state) {
     size_t modifiers = 0;
     for (u32 w : load)
         if (added.count(w)) modifiers += objects_.loadWorldModifiers(w, true);
+    objects_.levelInitFinish();
     LOG_INFO("loading: %zu level objects dropped (and %zu copies they made), %zu taken in, %zu world modifiers", gone,
              objects_.copiesDropped() - copies, taken, modifiers);
 
@@ -343,6 +344,7 @@ bool PlayerSession::levelSwapStep() {
             key = w;
             if (p.added.count(w)) p.modifiers += objects_.loadWorldModifiers(w, true);
         } else {
+            objects_.levelInitFinish();
             LOG_INFO("loading: %zu level objects dropped (and %zu copies they made), %zu taken in, %zu world modifiers",
                      p.gone, p.copies, p.taken, p.modifiers);
             state_ = p.state;

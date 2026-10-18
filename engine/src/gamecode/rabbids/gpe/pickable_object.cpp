@@ -4,7 +4,7 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/inventory/inventory.h"

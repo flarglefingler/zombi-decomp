@@ -1,4 +1,5 @@
 #include "rabbids/managers/score_manager.h"
+#include "rabbids/managers/achievement_manager/achievement_manager.h"
 
 #include <cstdlib>
 
@@ -42,8 +43,9 @@ void ScoreManager::award(i32 player, i32 event) {
     zd_Player* gp = pm ? pm->player(u32(player)) : nullptr;  // 0x102DBCF0, +0x10C8 + 8 × player
     if (!gp) return;  // ([I] the DLL reads and writes +0x458 of null)
     gp->score = gp->score + scoreIncrease_[size_t(event)];  // 0x1019A170, 0x1019A8D0
-    // (0x102A81E0: the UbiServices' action and the award past the players list's +0x1020: [I] the
-    // platform's, not mirrored)
+    // 0x102A81E0: threshold comes from PlayerManager +0x1020.
+    if (gp->score >= pm->scoreToBite())
+        if (AchievementManager* manager = AchievementManager::instance()) manager->award(16);
 }
 
 void ScoreManager::deathDialog() {

@@ -54,6 +54,7 @@ public:
     // version; the options menu's item 7 toggles it, 0x101A9BF0): the dialogues' subtitles hidden
     // (0x102988A0). [I] No profile or options menu here: the constructor's 1, English voices with English
     // texts; the tools' --subtitles clears it as the menu would
+    bool ammoUnlimited() const { return ammoUnlimited_; } // +0x1070 m_CheatMode_AmmoUnlimited
     bool subtitlesOff() const { return subtitlesOff_; }
     void subtitlesOffSet(bool off) { subtitlesOff_ = off; }
 
@@ -63,6 +64,7 @@ private:
     std::unique_ptr<zd_GameFlow> gameFlow_;
     u32 loadingCine_ = 0, introCine_ = 0;
     f32 minimumSavingDisplayDuration_ = 0;
+    bool ammoUnlimited_ = false;
     bool subtitlesOff_ = true;  // +0x10D5
 };
 

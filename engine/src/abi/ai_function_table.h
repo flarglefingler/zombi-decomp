@@ -248,7 +248,9 @@ struct AIFunctionTable {
     void* zd_unused_1146_1152[7];
     void (*OBJ_SightGet)(zd_OBJ* object, core::Vec3* out);  // 1153, exe 0x6D30D0: the transform's sight (+0x50, the block brought up to date first)
     void (*OBJ_SightInitGet)(zd_OBJ* object, core::Vec3* out);  // 1154, exe 0x6D3180: the initial transform's sight (+0x50)
-    void* zd_unused_1155_1209[55];
+    void* zd_unused_1155_1204[50];
+    i64 (*PAR_NumActiveGet)(zd_MDF* par);  // 1205, exe 0x7EDB00: sum of live particles across sub-systems; zero with no first sub-system
+    void* zd_unused_1206_1209[4];
     i64 (*PAR_SubFX_Geti)(i64 subFx, i64 param, i64 index);  // 1210, exe 0x7EE3F0: a sub-system's parameter (0x84A030: 0xE its emission over without particles, or dead)
     void* zd_unused_1211_1212[2];
     void (*PAR_SubFX_Seti)(i64 subFx, i64 param, i64 index, i64 value);  // 1213, exe 0x7EE810: sets a sub-system's parameter (0x84A950: 0x3A emitting, 0x3D stop)
@@ -262,7 +264,9 @@ struct AIFunctionTable {
     void* zd_unused_1475_1476[2];
     void (*SKL_GlobalTranslationGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1477, exe 0x716A30: a bone's world translation (0x6379F0); the object's position for an unknown bone
     void (*SKL_GlobalTranslationSet)(zd_MDF* skeleton, i64 joint, const core::Vec3* t);  // 1478, exe 0x716C50: a bone's world translation: its local's translation becomes t through its parent's world matrix (the object's for a root) inverted, its rotation kept; its children follow
-    void* zd_unused_1479_1498[20];
+    void* zd_unused_1479_1486[8];
+    void (*SKL_LocalRotationSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* matrix);  // 1487, exe 0x718490: copy a bone's local rotation, preserving translation and homogeneous components
+    void* zd_unused_1488_1498[11];
     void (*SKL_OwnerTranslationGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1499, exe 0x71A450: a bone's translation in the object's space; 0 for an unknown bone
     void (*SKL_OwnerTranslationSet)(zd_MDF* skeleton, i64 joint, const core::Vec3* t);  // 1500, exe 0x71A640: a bone's translation in the object's space (its local's, against its parent's); its children follow
     void* zd_unused_1501_1516[16];
@@ -334,7 +338,8 @@ struct AIFunctionTable {
     void (*SKL_GlobalGet)(zd_MDF* skeleton, i64 joint, core::Mat4* out);  // 1891, exe 0x7158E0: a bone's world matrix
     void (*SKL_LocalSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1892, exe 0x7189E0: a bone's local matrix; the owners recomputed at the next access, so its children follow
     void (*SKL_OwnerSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* m);  // 1893, exe 0x71A050: a bone's matrix in the object's space; its children follow
-    void* zd_unused_1894_1948[55];
+    void (*SKL_GlobalSet)(zd_MDF* skeleton, i64 joint, const core::Mat4* matrix);  // 1894, exe 0x7165F0: a bone's world matrix converted through its parent's inverse
+    void* zd_unused_1895_1948[54];
     void (*OBJ_VecLocalToGlobal)(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1949, exe 0x6D3CA0: a vector through the object's matrix, without its translation (scale included)
     void (*OBJ_VecGlobalToLocal)(zd_OBJ* object, const core::Vec3* v, core::Vec3* out);  // 1950, exe 0x6D3AB0: a vector into the object's axes: through its rotation transposed (0x478360), without its translation
     void* zd_unused_1951_1953[3];
@@ -346,10 +351,15 @@ struct AIFunctionTable {
     i64 (*ACT_ActionItemsNbGet)(zd_MDF* kit, i64 action);  // 1960, exe 0x7F6A30: the action's item count
     void* zd_unused_1961_1964[4];
     void (*ACT_CurActionNodeSet)(zd_MDF* kit, i64 node);  // 1965, exe 0x7F6D70: the component's current action node (+0x10B4)
-    void* zd_unused_1966_2003[38];
+    void* zd_unused_1966_1997[32];
+    void (*SKL_LocalHorizonGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1998, exe 0x717620: local horizon; zero for an unknown bone
+    void (*SKL_LocalSightGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 1999, exe 0x718B90: local sight; zero for an unknown bone
+    void (*SKL_LocalBankingGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 2000, exe 0x716EA0: local banking; zero for an unknown bone
+    void* zd_unused_2001_2003[3];
     void (*SKL_GlobalHorizonGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 2004, exe 0x715A90: a bone's world X axis (its world matrix's first row), zero for an unknown bone
     void (*SKL_GlobalSightGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 2005, exe 0x716850: a bone's world Y axis, its sight (its world matrix's second row), zero for an unknown bone
-    void* zd_unused_2006_2195[190];
+    void (*SKL_GlobalBankingGet)(zd_MDF* skeleton, i64 joint, core::Vec3* out);  // 2006, exe 0x715700: world banking; zero for an unknown bone
+    void* zd_unused_2007_2195[189];
     i64 (*EVE_GetCurrentFrameNumber)(zd_MDF* event);  // 2196, exe 0x772320: greatest running event-track frame (0x772320 -> 0x6FF0D0)
     void* zd_unused_2197_2249[53];
     void (*OBJ_MdfMergeById)(zd_OBJ* object, zd_OBJ* from, i64 type, i64 id);  // 2250, exe 0x6CFCD0: a copy of from's modifier of that class and ID inserted among the object's by class order (0x631C70)
@@ -587,6 +597,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_RenderRankSet) == 1126 * sizeof(void
 static_assert(offsetof(AIFunctionTable, OBJ_ScaleSet) == 1145 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SightGet) == 1153 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SightInitGet) == 1154 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, PAR_NumActiveGet) == 1205 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, PAR_SubFX_Geti) == 1210 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, PAR_SubFX_Seti) == 1213 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SCR_AddFilter) == 1329 * sizeof(void*));
@@ -595,6 +606,7 @@ static_assert(offsetof(AIFunctionTable, SKL_GlobalRotationGet) == 1473 * sizeof(
 static_assert(offsetof(AIFunctionTable, SKL_GlobalRotationSet) == 1474 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalTranslationGet) == 1477 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalTranslationSet) == 1478 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_LocalRotationSet) == 1487 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationGet) == 1499 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerTranslationSet) == 1500 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_InstanceIsPlaying) == 1517 * sizeof(void*));
@@ -636,6 +648,7 @@ static_assert(offsetof(AIFunctionTable, SKL_OwnerGet) == 1890 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalGet) == 1891 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_LocalSet) == 1892 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_OwnerSet) == 1893 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_GlobalSet) == 1894 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_VecLocalToGlobal) == 1949 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_VecGlobalToLocal) == 1950 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionCustomBitGet) == 1954 * sizeof(void*));
@@ -643,8 +656,12 @@ static_assert(offsetof(AIFunctionTable, ACT_ActionDurationGet) == 1956 * sizeof(
 static_assert(offsetof(AIFunctionTable, ACT_ActionExists) == 1957 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_ActionItemsNbGet) == 1960 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_CurActionNodeSet) == 1965 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_LocalHorizonGet) == 1998 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_LocalSightGet) == 1999 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_LocalBankingGet) == 2000 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalHorizonGet) == 2004 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SKL_GlobalSightGet) == 2005 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, SKL_GlobalBankingGet) == 2006 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, EVE_GetCurrentFrameNumber) == 2196 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_MdfMergeById) == 2250 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarFloatSet) == 2272 * sizeof(void*));

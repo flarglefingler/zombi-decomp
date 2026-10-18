@@ -2,6 +2,15 @@
 
 namespace ai {
 
+void ClassRegistrator::zd_RecordRegister(const reflx::zd_RecordDescriptor& record) {
+    records_.insert_or_assign(record.hash, record);
+}
+
+const reflx::zd_RecordDescriptor* ClassRegistrator::record(u32 hash) const {
+    const auto found = records_.find(hash);
+    return found == records_.end() ? nullptr : &found->second;
+}
+
 void ClassRegistrator::zd_ClassRegister(u32 hash, const char* name, reflx::zd_CreateFn create) {
     hashes_[hash] = name;
     byName_[name] = create;

@@ -1,5 +1,6 @@
 #include "reflx/reflection.h"
 
+#include <algorithm>
 #include <cstring>
 #include <span>
 #include <string>
@@ -66,6 +67,7 @@ size_t parseNode(std::span<const u8> data, size_t pos, Node& out) {
     out.hash = core::readU32(&data[pos]);
     out.type = data[pos + 4];
     out.flags = data[pos + 5];
+    out.attributes = core::readU16(&data[pos + 6]);
     const u32 size = core::readU32(&data[pos + 8]);
     if (!(size & 0x80000000u)) {  // a value
         if (pos + 12 + size > data.size()) throw core::LoadError("reflection: value past the end");
@@ -116,8 +118,8 @@ void appendNode(std::vector<u8>& out, const Node& node) {
     append32(out, node.hash);
     out.push_back(node.type);
     out.push_back(node.flags);
-    out.push_back(0x20);
-    out.push_back(0);
+    out.push_back(u8(node.attributes));
+    out.push_back(u8(node.attributes >> 8));
     append32(out, container ? 0x80000000u | u32(body.size()) : u32(node.value.size()));
     if (container) {
         append32(out, u32(node.children.size()));
@@ -165,6 +167,59 @@ const Node* findField(const Node& node, u32 hash) {
         if (c.isBaseClass())
             if (const Node* f = findField(c, hash)) return f;
     return nullptr;
+}
+
+namespace {
+Node resolvedCopy(const Node& source, const File* file) {
+    Node result = source;
+    const bool key = source.type == 0x27 || source.type == 0x28 || source.type == 0x31;
+    if (file && key) {
+        const size_t count = source.isArray() ? source.elements.size() : 1;
+        for (size_t i = 0; i < count; ++i) {
+            const size_t p = source.isArray() ? i * source.elementSize : 0;
+            if (p + 4 > result.value.size()) break;
+            const size_t offset = source.isArray() ? source.elements[i] : source.offset;
+            const u32 value = file->keyAt(offset, core::readU32(result.value.data() + p));
+            for (u32 b = 0; b < 4; ++b) result.value[p + b] = u8(value >> (8 * b));
+        }
+    }
+    for (size_t i = 0; i < source.children.size(); ++i)
+        result.children[i] = resolvedCopy(source.children[i], file);
+    return result;
+}
+
+void applyValues(Node& target, const Node& source) {
+    // 0xBB2570 destroys every old vector element when its length changes. Equal-length
+    // struct vectors read into their existing elements; scalar arrays replace their bytes.
+    if (source.isArray()) {
+        if (!source.children.empty() && source.children.size() == target.children.size()) {
+            for (size_t i = 0; i < source.children.size(); ++i)
+                applyValues(target.children[i], source.children[i]);
+            target.arrayHeader = source.arrayHeader;
+        } else {
+            target = source;
+        }
+        return;
+    }
+    if (!source.isStruct() || !target.isStruct() || source.hash != target.hash) {
+        target = source;
+        return;
+    }
+    // 0xBB14C0: only fields present in the stream overwrite the constructed/default value.
+    for (const Node& child : source.children) {
+        const auto found = std::find_if(target.children.begin(), target.children.end(), [&](const Node& old) {
+            return old.hash == child.hash && old.isBaseClass() == child.isBaseClass();
+        });
+        if (found == target.children.end()) target.children.push_back(child);
+        else applyValues(*found, child);
+    }
+}
+}  // namespace
+
+Node View::resolvedNode() const {
+    Node result = defaultsNode_ ? resolvedCopy(*defaultsNode_, defaults_.get()) : Node{};
+    if (instanceNode_) applyValues(result, resolvedCopy(*instanceNode_, instance_.get()));
+    return result;
 }
 
 View::View(std::shared_ptr<const File> instance, const Node* instanceNode, std::shared_ptr<const File> defaults,

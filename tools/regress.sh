@@ -66,6 +66,7 @@ echo "ok    include boundary"
 # opening, as a save made after it would (docs/engine.md, Direct starts); the cases that test the
 # opening itself pass --play-opening / --opening.
 RENDERS=(
+  "mounted_weapon_fire||--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-profile rebirth --play-start 0.1,28.27,-0.09,201.36 --play-zpaf 0x100032,1000,6,6,0.1,0.05,20 --play-input 90~.;1~E;5~LMB"
   "safehouse_map||--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "buckingham||--map /Buckingham_Palace/MAP_Topo/ --camera -310,79,7,78,0"
   "supermarket||--map /BrickLane_Supermarket/MAP_Topo/ --camera -70.6,82.3,4.3,99,18"
@@ -374,6 +375,9 @@ TEXTS=(
   # The death screen's recap, the rebirth, the previous survivor's zombie and loot, Survival
   # (docs/gameplay/flow/death.md); the zombies' outfit materials and tints (zombies.md 7.7)
   "death_rebirth|check_death.py"
+  "save_weapons|check_save_weapons.py"
+  "save_records|check_save_records.py"
+  "save_stream|zd_dump --check-save-stream"
   "zombie_outfit_materials|check_zombie_outfits.py"
   # The wake-up after the rebirth film, the cinematic survivor, the survivor's introduction and
   # the bug-out bag cinematic (death.md 3, 5, 6)
@@ -1022,7 +1026,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_wake_resume.py ]]; then
+    if [[ $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_wake_resume.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

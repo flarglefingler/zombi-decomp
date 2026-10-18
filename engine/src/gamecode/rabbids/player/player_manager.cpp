@@ -13,7 +13,7 @@
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/flow/loading_manager.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/random.h"
 #include "rabbids/drc/app_quest_items.h"
@@ -86,6 +86,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     youngAgeMax_ = m.i("m_YoungAgeMax");
     oldAgeMin_ = m.i("m_OldAgeMin");
     oldAgeMax_ = m.i("m_OldAgeMax");
+    scoreToBite_ = m.u("m_Uplay_ScoreToBite");  // registration 0x102DEA2C
     loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
     localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
     revealBlinkCurve_ = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
@@ -700,6 +701,26 @@ bool PlayerManager::menuStickRight(core::Vec3* out) const {
     if (actionSet_ != 1 || cinematicLocksInputs()) return false;
     if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 0 : 1);
     out->z = 0;
+    return true;
+}
+
+bool PlayerManager::zd_LookStick(core::Vec3* out) const {
+    // 0x100050A0, reached through action 0x11 and its group check (0x1000A7B0).
+    *out = {};
+    if (actionSet_ != 0 || cinematicLocksInputs()) return false;
+    if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 0 : 1);
+    if (options.invertY) out->y = -out->y;
+    out->z = 0;
+    return true;
+}
+
+bool PlayerManager::zd_LookMouse(core::Vec3* out) const {
+    // 0x10196E70(out, 1, 0x11). PC mouse availability is supplied by IO_MouseMove.
+    *out = {};
+    if (actionSet_ != 0 || cinematicLocksInputs()) return false;
+    g_AIFunctionTable->IO_MouseMove(out);
+    if (!options.invertMouse) out->y = -out->y;
+    *out = *out * options.mouseMul();
     return true;
 }
 

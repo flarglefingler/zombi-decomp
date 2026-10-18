@@ -13,6 +13,7 @@ class PadInterface final : public Interface {
 public:
     i32 zd_DrcPadIndex() const override { return -1; }  // 0xBA0A00
     i32 zd_XboxPadIndex() const override;
+    f32 zd_PadDeadZone() const override { return 0.1f; }
     bool zd_PadExists(i32 pad) const override;
     void zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const override;
     bool zd_PadInUse(i32 pad) const override;

@@ -2,7 +2,7 @@
 
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/tuning.h"
 

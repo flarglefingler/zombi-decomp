@@ -33,6 +33,7 @@ public:
     // (+0x24C, vt+0xFC), the base position the object's (+0x228), the timer −1 (+0x254) and its
     // user none (+0x250), the point's height m_PositionGlobal.z + m_Position.z (+0x1D8)
     void zd_Reset() override;
+    void beforeDestroy() override;  // 0x1015DA80
     // vt+0x48 (0x1015D790): the base's update (the registration, the input), then the point (+0x234)
     // and the direction (+0x240), then a timed text's countdown (+0x254)
     void update(f32 dt);
@@ -48,6 +49,7 @@ public:
     void enable(bool on) { enabledSet(on); }                 // +0xA1
     // The values a door's m_ForceInteractionParams writes (0x101574C0)
     void allowedAngleSet(f32 deg) { allowedAngle_ = deg; }           // +0xF8
+    void pointSet(core::Vec3 point) { position_ = point; }  // +0x234, GPE_Raven 0x101811D0
     void rangeSet(f32 range) { range_ = range; }                     // +0xFC
     void localPositionSet(core::Vec3 p) { localPosition_ = p; }      // +0x108
     void globalPositionSet(core::Vec3 p) { globalPosition_ = p; }    // +0x114

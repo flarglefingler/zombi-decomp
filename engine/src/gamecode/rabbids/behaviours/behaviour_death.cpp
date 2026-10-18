@@ -39,8 +39,11 @@ void zd_BehaviourDeath::enter(bool) {
 }
 
 i32 zd_BehaviourDeath::update(f32 dt, bool abort) {
-    // 0x10262D80 ((vt+0x184 / +0x1B0 once: [I] not mirrored), then the actor's dead update,
-    // vt+0x1AC)
+    // 0x10262D80: invoke the actor's death delegates once, when vt+0x184 allows the death clock.
+    if (!started_ && owner_->deathClockOn()) {
+        started_ = true;
+        owner_->deathCallbacksRun();
+    }
     owner_->deadUpdate(dt);
     Puppet* p = owner_->puppet();
     if (p) {

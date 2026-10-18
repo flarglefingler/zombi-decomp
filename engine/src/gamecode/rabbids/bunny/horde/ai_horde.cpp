@@ -3,6 +3,8 @@
 #include <cstdio>
 
 #include "rabbids/flow/flow_log.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/interfaces.h"
 
 namespace rabbids {
@@ -24,8 +26,19 @@ void AI_Horde::zd_Init() {
     for (Wave& w : waves_) w.bind(modifier);
     wavesReset();
     saveMask_ = 0;
-    // (with m_Horde_Save, 0x10171940: the save's mask, each of the first 32 waves in it running and
-    // finished, its count its total: [I] no horde records, docs/deviations.md T87)
+    // 0x10171940: the reader 0x101BE0D0 returns a boolean, so only bit zero survives in retail.
+    if (save_) {
+        if (Universe* universe = Universe::instance())
+            saveMask_ = universe->saves().hordeRead(object->zd_SaveKeyGet()) ? 1 : 0;
+        for (size_t i = 0; i < waves_.size() && i < 32; ++i) {
+            if (!(saveMask_ & (u32(1) << i))) continue;
+            Wave& wave = waves_[i];
+            wave.canBeRun = true;
+            wave.finished = true;
+            wave.canActivateNext = true;
+            wave.spawnedCount = wave.maxCount;
+        }
+    }
 }
 
 void AI_Horde::wavesReset() {
@@ -75,9 +88,17 @@ void AI_Horde::zd_Update(f32 dt) {
             zd_Log(-1, 5, 0, "");
         }
     }
-    // (with m_Horde_Save, 0x101719B0: the first 32 waves running or finished into the mask, the save's
-    // record (0x101BFB90) written when it changes: [I] no horde records, T87)
-    (void)save_;
+    // 0x101719B0: save finished waves or waves which may activate their successor.
+    if (save_) {
+        u32 mask = 0;
+        for (size_t i = 0; i < waves_.size() && i < 32; ++i)
+            if (waves_[i].finished || waves_[i].canActivateNext) mask |= u32(1) << i;
+        if (mask != saveMask_) {
+            saveMask_ = mask;
+            if (Universe* universe = Universe::instance())
+                universe->saves().hordeWrite(object->zd_SaveKeyGet(), mask);
+        }
+    }
 }
 
 void AI_Horde::zd_Log(i32 wave, i32 what, i32 enemy, const char* text) const {

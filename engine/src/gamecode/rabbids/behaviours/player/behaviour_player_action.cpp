@@ -1,4 +1,6 @@
 #include "rabbids/behaviours/player/behaviour_player_action.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/managers/achievement_manager/achievement_manager.h"
 
 #include "rabbids/entity/actor.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -26,10 +28,12 @@ void zd_BehaviourPlayerAction::exit(bool aborted) {
     // 0x100FA1C0: aborted, the action stopped (0x1025BFC0); the weapon raised with behaviour 0x48
     // (vt+0x12C, then 0x100E5870(1)). For action 500 with the player manager: the award manager's
     // award 6 (0x102B12E0(6, 1) on the game manager's +0x6C) and 0x1019F8A0, an empty function.
-    // [I] The awards (Uplay) aren't mirrored.
+    // The award also runs when this action is aborted.
     if (aborted)
         if (Puppet* p = owner_ ? owner_->puppet() : nullptr) p->stopAction(action_);
     if (actor_) actor_->raiseWeapon(true);
+    if (action_ == 500 && PlayerManager::instance())
+        if (AchievementManager* manager = AchievementManager::instance()) manager->award(6);
 }
 
 }  // namespace rabbids

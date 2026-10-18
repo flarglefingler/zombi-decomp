@@ -1,5 +1,8 @@
 #pragma once
 
+#include <deque>
+#include "rabbids/state_machine.h"
+
 #include <array>
 #include <map>
 #include <optional>
@@ -41,14 +44,10 @@ public:
     void init();                          // 0x101BCE60
     void update();                        // 0x101C0280
     bool busy() const;                     // 0x101BD0E0
-    // The machine as the menus read it. [I] Its states 5..7 (the start, GF state 9's event 6, the
-    // profiles' first listing) aren't mirrored: from init it's in state 6's subtree, idle 9, with the
-    // slots listed (docs/deviations.md T123)
-    bool active() const { return true; }   // 0x101BD090: state 6 or under (the game flow's 0x1019F660)
-    // 0x10013AC0(5) on +0xE70: in state 5 (the start, state 6's sibling; the bed's prompt
-    // 0x1017CAF0 asks). [I] Never, as above (T123)
-    bool starting() const { return false; }
-    bool listed() const { return true; }   // +0xF27 (universe +0xFCB): the slots listed (0x101AAB30)
+    void activate() { machine_.post(6); }  // 0x101BCAC0, GF 0x1019D2F0
+    bool active() const { return machine_.active(6); }  // 0x101BD090
+    bool starting() const { return machine_.active(5); }
+    bool listed() const { return listed_; }  // +0xF27
     bool listing() const;                  // 0x101BD1B0: a listing asked (+0xEC0) or running (0xB)
     bool erasing() const;                  // 0x101BD0A0: an erase asked (+0xEC4) or running (0xC)
     bool loadingProfile() const;           // 0x101BD160: a profile's read asked (+0xECC) or running (0xE)
@@ -119,8 +118,11 @@ public:
     std::vector<i32> keyBindings() const;
     void keyBindingsSet(const std::vector<i32>& slots);
     void optionsApply();
+    void tutorialsCapture();               // 0x101C0200 -> 0x102F1E40
+    void tutorialsRestore();               // 0x101BE730 -> 0x102F18E0
     void snapshot();                      // 0x101C0020
     void restore();                       // 0x101BE4F0
+    void missionsCapture();              // 0x101BFC40
     void missionsRestore();               // 0x101BE270, at MissionManager's init after WOR_Reinit
     void playerApply();                   // the player made at set-up after restore
     void questCapture();                  // 0x101C00E0 -> 0x10211320
@@ -218,11 +220,17 @@ public:
     // 0x101C0E70(map, key): the record of `key` in map `map`'s world (the profile's worlds in order;
     // the Safe House chest's for the resources manager), null without one
     const std::vector<LootItem>* lootReadMap(i32 map, u32 key) const;
-    // A CCTV hub's record (rabbids::HUB_CCTV): the current world's +0x98 list of {key, scanned}, which
-    // rabbids_save::World doesn't reflect: kept while the profile is in memory (a rebirth keeps it; a
-    // new game or a continue starts without)
+    // 0x101CAD00: World +0x98 is reflected as "hub", records {aiRef, scanned} (0x101CA6A0).
     void hubWrite(u32 key, bool scanned);  // 0x101C0220 (0x101B7550(key, 0x98): made on first use)
     bool hubScanned(u32 key) const;        // 0x101BE770
+    void c4Write(u32 key, bool exploded);                 // 0x101BFAA0
+    bool c4Exploded(u32 key) const;                       // 0x101BDF10
+    void mountedWeaponWrite(u32 key, i32 ammunition);      // 0x101BFC60
+    void mountedWeaponRead(u32 key, i32& ammunition) const; // 0x101BE290: leave unchanged without a record
+    void scannerWrite(u32 key, u32 state);                // 0x101C0160
+    std::optional<u32> scannerRead(u32 key) const;          // 0x101BE5D0
+    void hordeWrite(u32 key, u32 waves);                   // 0x101BFB90
+    bool hordeRead(u32 key) const;                        // 0x101BE0D0 (boolean, not the mask)
     // The resources manager's part of the profile (docs/gameplay/loot.md 8), each with the manager
     // (the AI manager's +0x9C): +0xD90 rabbids_save::RessourceDistribution (Profile +0x298:
     // ressourceDistribution, rabbids_save::Ressource {qty, ressourceType, mapId, areaId} as u32s;
@@ -248,25 +256,54 @@ public:
 
 private:
     struct World {
-        std::map<u32, SequencerRecord> sequencers;
-        std::map<u32, DoorRecord> doors;
-        std::map<u32, bool> spawners;
-        std::map<u32, bool> activators;
-        std::map<u32, bool> ladders;
-        std::map<u32, bool> pickups;
-        std::map<u32, std::vector<LootItem>> loots;
-        std::map<u32, u32> dialogs;
+        std::vector<std::pair<u32, SequencerRecord>> sequencers;
+        std::vector<std::pair<u32, DoorRecord>> doors;
+        std::vector<std::pair<u32, bool>> spawners;
+        std::vector<std::pair<u32, bool>> activators;
+        std::vector<std::pair<u32, bool>> ladders;
+        std::vector<std::pair<u32, bool>> pickups;
+        std::vector<std::pair<u32, std::vector<LootItem>>> loots;
+        std::vector<std::pair<u32, u32>> dialogs;
+        std::vector<std::pair<u32, bool>> c4Walls;
+        std::vector<std::pair<u32, i32>> mountedWeapons;
+        std::vector<std::pair<u32, bool>> hubs;
+        std::vector<std::pair<u32, u32>> scanners;
+        std::vector<std::pair<u32, u32>> hordes;
     };
     i32 currentMap() const;              // 0x101BCC80, GF+0xA8
     World* currentWorld();
     const World* currentWorld() const;
     void treeUpdate();
     void treeRead();
-    bool writeProfileFiles();
+    void profileFilesPrepare();
+    void machineBuild();
+    void operationEnter(i32 state);
+    void operationExit(i32 state);
+    void jobSuccess();
+    void jobFailure();
+    void jobsUpdate();
+    void jobsClear();
+    void globalDefaults();
+    void optionsCapture();
+    void globalApply();
+    void slotRead(u32 slot, const std::vector<u8>& payload);
+    void profileRead(const std::vector<u8>& payload);
+    void profileReadFailure();
+    struct Job {
+        enum Kind { Delay, Select, Configure, Reset, Begin, Commit, Read, Write, Enumerate, Delete } kind;
+        i32 id = 0;
+        i32 remaining = 7;
+        u32 result = 0;
+        std::string name;
+        std::vector<u8> payload;
+        std::vector<u8>* destination = nullptr;
+    };
+    void queue(Job::Kind kind, i32 id, const char* name = "", std::vector<u8>* buffer = nullptr);
+    void queueGlobalWrite(i32 firstId);
 
-    reflx::Node defaultProfile_, profile_, rebirthState_, global_;
-    std::map<i32, World> worlds_;         // one rabbids_save::World per map id
-    std::map<i32, reflx::Node> worldNodes_; // retain unmirrored world lists in a loaded profile
+    reflx::Node defaultProfile_, profile_, rebirthState_, global_, versus_;
+    std::vector<std::pair<i32, World>> worlds_;  // first-use order, 0x101BCB90
+    std::map<i32, reflx::Node> worldNodes_; // retain reflected metadata while updating each registered world list
     std::vector<MissionManager::SaveMission> missions_;
     PageLists gameManual_ = PageLists(5);  // +0xDB4
     PageLists notebook_ = PageLists(6);  // +0xE04
@@ -274,8 +311,6 @@ private:
     struct Ressource { i32 qty = 0, type = -1, mapId = 0, area = 0; };
     std::vector<Ressource> ressources_;
     std::vector<i32> scannedHubs_;
-    // The worlds' +0x98 hub records, by map (not reflected)
-    std::map<i32, std::map<u32, bool>> hubs_;
     QuestState quest_;
     // +0xD3C, the player's DRC_Level (rabbids_save::Player +0x23C, an i32): the game player's Prepper
     // pad level (+0x45C), which the snapshot takes (0x101BFD50 -> 0x1019A920) and the actor's set-up
@@ -291,8 +326,19 @@ private:
     u32 resumeWog_ = 0;
     i32 resumeMapId_ = 0;
     std::array<u32, 8> requests_{};       // +0xEB8..+0xED4, in machine priority order
-    i32 state_ = 9;                       // +0xE88's idle state
+    zd_StateMachine machine_;           // +0xE88, states 4..17
+    std::deque<Job> jobs_;               // +0xF0C
+    std::optional<Job> currentJob_;      // +0xF18
+    std::vector<u8> infoBuffer_, profileBuffer_;
+    std::vector<std::string> listedFiles_;
+    std::array<SlotInfo, 2> slotInfos_{};
+    bool globalLoaded_ = false;          // +0xF24
+    bool versusPresent_ = false, versusLoaded_ = false;
+    bool listed_ = false;                // +0xF27
     Running running_;
+    void soundOutputApply();  // 0x1018E9A0, options +0x40/+0x44/+0x48
+    i32 soundSnapshotIndex_ = -1;
+    i64 soundSnapshotInstance_ = -1;
     u32 slot_ = 0;                        // +0xEB4
     u32 progressionMasks_[3] = {};       // +0x314..+0x31C
     i32 family_ = 0, kind_ = 0, shape_ = -1, voice_ = -1;
