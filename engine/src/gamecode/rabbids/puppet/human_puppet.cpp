@@ -4,6 +4,7 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/matrix.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
@@ -12,6 +13,41 @@
 #include "rabbids/weapons/weapon_entity.h"
 
 namespace rabbids {
+
+void HumanPuppet::zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 lootAction) const {
+    // HumanPuppetFPS 0x10076000 / HumanPuppetThird 0x1007EBA0. Most actions stand one
+    // target-Y unit back; 0xE8 uses 0.3333. Loot uses the animation's root translation
+    // length and faces the target from the puppet's current position.
+    core::Vec3 offset{frame.m[4], frame.m[5], frame.m[6]};
+    if (action == 0xE8) {
+        offset = offset * 0.3333f;
+    } else if (action == 0x123 || action == 0x124 || action == 0x125 ||
+               action == lootAction || action == lootAction + 1) {
+        core::Mat4 sample;
+        actionBone(0x9BD6CFAB, lootAction, 0, 0.0f, sample);
+        const f32 length = std::sqrt(sample.m[12] * sample.m[12] + sample.m[13] * sample.m[13] +
+                                    sample.m[14] * sample.m[14]);
+        const core::Vec3 from = position();
+        core::Vec3 direction{frame.m[12] - from.x, frame.m[13] - from.y, 0.0f};
+        if (std::fabs(direction.x) > 1e-07f || std::fabs(direction.y) > 1e-07f) {
+            direction = direction * (1.0f / std::sqrt(direction.x * direction.x + direction.y * direction.y));
+            core::Vec3 axes[3];
+            frameRows(direction, {frame.m[8], frame.m[9], frame.m[10]}, axes);
+            // 0x10300440 copies the rotation, preserving the target translation.
+            for (int i = 0; i < 3; ++i) {
+                frame.m[i * 4] = axes[i].x;
+                frame.m[i * 4 + 1] = axes[i].y;
+                frame.m[i * 4 + 2] = axes[i].z;
+                frame.m[i * 4 + 3] = 0.0f;
+            }
+            frame.m[15] = 1.0f;
+            offset = direction * length;
+        }
+    }
+    frame.m[12] -= offset.x;
+    frame.m[13] -= offset.y;
+    frame.m[14] -= offset.z;
+}
 
 void HumanPuppet::humanFieldsRead(const reflx::View& humanBase) {
     Tuning t(humanBase, "rabbids::HumanPuppet");

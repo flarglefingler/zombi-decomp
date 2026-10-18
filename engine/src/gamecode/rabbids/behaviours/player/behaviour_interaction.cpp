@@ -126,8 +126,7 @@ void zd_BehaviourInteraction::walkIn() {
     // the look reset with +0x35), else at the template's point less its height facing against its
     // direction (its up the cross of the horizontal side and that). [I] The walk itself (the
     // steering toward the point with m_SpeedAtInteractionPosition, the orientation's turn, the
-    // obstacle and ground rays of the placement at the point, the puppet's vt+0x138 alignment)
-    // isn't mirrored: the point counts as reached (T93)
+    // final look adjustment) isn't mirrored: the point counts as reached (T93)
     if (placed_ || !template_->reachTeleport()) return;
     placed_ = true;
     PlayableActor& a = *actor_;
@@ -152,7 +151,55 @@ void zd_BehaviourInteraction::walkIn() {
         side = {k * d.y, k * -d.x, 0.0f};
     }
     const core::Vec3 up{side.y * d.z - side.z * d.y, side.z * d.x - side.x * d.z, side.x * d.y - side.y * d.x};
-    a.placeAt(pos, d, up, false, false, template_->needToResetAimOrientation(), false);
+    core::Mat4 target;
+    const core::Vec3 axes[] = {side, d, up, pos};
+    for (int i = 0; i < 4; ++i) {
+        target.m[i * 4] = axes[i].x;
+        target.m[i * 4 + 1] = axes[i].y;
+        target.m[i * 4 + 2] = axes[i].z;
+    }
+    // 0x101049C0 resolves the generic action, then calls the active puppet's vt+0x138.
+    if (HumanPuppet* p = a.puppet()) p->zd_InteractionFrameAdjust(target, p->genericLookup(template_->genericAction()));
+    pos = {target.m[12], target.m[13], target.m[14]};
+
+    // The teleport branch's two sphere sweeps (0x10062230 / 0x10064DA0): stop at
+    // an obstacle on the way in, then place the feet on the ground. World/context 0,
+    // one hit, query mask 0x1002; the DLL does not exclude the corpse or the player.
+    physics::Interface& physics = *g_physics_Interface;
+    auto* params = physics.zd_QueryParamsNew();
+    auto* sweep = physics.zd_SphereSweepNew();
+    params->zd_QueryMaskSet(0x1002, 0);
+    auto cast = [&](f32 radius, core::Vec3 origin, core::Vec3 delta, f32& distance) {
+        sweep->zd_Set(radius, &origin, &delta);
+        sweep->zd_Commit();
+        params->zd_Commit();
+        auto* result = physics.zd_CastSphereSweepWorld(0, physics.zd_WorldGet(0), sweep, 1, params);
+        physics.zd_QueriesRun(0);
+        bool hit = false;
+        if (result && result->zd_CountGet()) {
+            if (const auto* first = result->zd_HitGet(0)) {
+                distance = first->distance;
+                hit = true;
+            }
+        }
+        if (result) physics.zd_ResultRelease(result);
+        return hit;
+    };
+    const core::Vec3 from = a.object->zd_PosGet();
+    const core::Vec3 delta = pos - from;
+    f32 distance;
+    if (std::fabs(delta.x) > 1e-07f || std::fabs(delta.y) > 1e-07f || std::fabs(delta.z) > 1e-07f) {
+        const f32 length = std::sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
+        const core::Vec3 direction = delta * (1.0f / length);
+        if (cast(0.3f, {from.x, from.y, from.z + 1.0f}, delta, distance))
+            pos = from + direction * distance;
+    }
+    if (cast(0.2f, {pos.x, pos.y, pos.z + 1.0f}, {0.0f, 0.0f, -2.0f}, distance))
+        pos.z = (pos.z + 1.0f) - (distance + 0.2f);
+    physics.zd_QueryParamsRelease(params);
+    physics.zd_SphereSweepRelease(sweep);
+    a.placeAt(pos, {target.m[4], target.m[5], target.m[6]}, {target.m[8], target.m[9], target.m[10]},
+              false, false, template_->needToResetAimOrientation(), false);
 }
 
 i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {

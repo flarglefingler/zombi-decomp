@@ -26,6 +26,11 @@ class GenericActionMap;
 
 class HumanPuppetThird final : public HumanPuppet {
 public:
+    // vt+0x138 (0x1007EBA0): the loot action supplies the approach distance.
+    void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action) const override {
+        HumanPuppet::zd_InteractionFrameAdjust(frame, action, 0x102);
+    }
+
     static constexpr const char* kClassName = "rabbids::HumanPuppetThird";
 
     // The live puppet's values (0x10084230's fields over the class's defaults)

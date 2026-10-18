@@ -156,9 +156,36 @@ custom camera with `m_CameraActionDefault` and `m_CameraPivotDefault`; 4: `m_Cam
 the badge locker's `Loot_Position_Badge_Office`; 5 the custom camera with `m_CameraAction`), so the
 views swap the actor's puppet to the third person's, which plays the generic action (the badge
 locker's `0x1000025`: action 281, a loop until the close). The walk-in (`vt+0xA0`: 1.5 s) places the
-actor at once with `m_Reach_Teleport` (at `m_Reach_Waypoint`'s frame, or the point less its height
-facing against the direction). The exit (`0x100FA480`) asks the first person back and raises the
-weapon.
+actor at once with `m_Reach_Teleport`. A waypoint supplies its frame. Without one,
+`0x101049C0` builds a frame at the callback point less its height, facing against its direction,
+then calls the active puppet's vt+`0x138` with the resolved action:
+
+- `HumanPuppetFPS` (`0x10076000`) uses action `0x151` for loot actions `0x151/0x152`
+  and `0x123..0x125`; `HumanPuppetThird` (`0x1007EBA0`) uses `0x102` for
+  `0x102/0x103` and `0x123..0x125`.
+- Both sample bone `0x9BD6CFAB` at item 0, time 0 (`0x10273050`). The translation's
+  length supplies the approach distance. The target faces horizontally from the puppet's
+  current position toward the callback point, then moves back by that distance. Other
+  actions move back one target-Y unit (`0xE8`: 0.3333); a zero horizontal direction keeps
+  the original target-Y offset. `0x102FF6F0` builds the axes; `0x10300440` copies only
+  their rotation.
+- The teleport checks its path with a radius-0.3 sphere from the actor's position plus 1 m
+  in Z, then checks the ground with a radius-0.2 sphere swept down 2 m from the adjusted
+  target plus 1 m. Both use context/world 0, mask `0x1002`, one hit (`0x10064DA0`).
+  The first hit limits travel; the ground hit places the feet at target Z + 1 minus
+  (hit distance + 0.2).
+
+The shipped `Zombie_Actor_Loot.reflx` (`0x44D052AF`) requests teleport, position and orientation
+alignment, generic `0x1000008` and third-person camera action 700. The body callback itself
+remains the DLL's object-position target (`0x10098800`, `0x1009A930`); a full ragdoll supplies
+only the bone's height correction (`0x100986E0`), with the object following the hips
+(`0x102806F0`). The missing puppet adjustment previously put the player directly at the
+callback point facing the corpse's axis, rather than approaching from the player's side.
+The exit (`0x100FA480`) asks the first person back and raises the weapon.
+
+2026-10-18: the adjustment and teleport sweeps are mirrored. Build verification only at the
+user's request; live corpse looting from opposite sides and ordinary container placement
+remain to be checked. Non-teleport walking and final look interpolation remain T93.
 
 ### 4.1 The save and the dialogues (L3)
 
