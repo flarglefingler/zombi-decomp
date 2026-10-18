@@ -970,6 +970,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp src/gamecode/rabbids/managers/viewport_manager.cpp
                             src/gamecode/rabbids/camera/cam_playable_actor_camera_third.cpp src/gamecode/rabbids/camera/cam_playable_actor_camera_collision.cpp
                             src/gamecode/rabbids/camera/cam_playable_actor_camera_custom.cpp
+                            src/gamecode/rabbids/puppet/human_puppet.cpp
                             src/gamecode/rabbids/puppet/puppet_effects.cpp src/gamecode/rabbids/puppet/puppet_water.cpp src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
                             src/gamecode/rabbids/vfx/sfx_manager.cpp src/gamecode/rabbids/sound/sound_manager.cpp
                             src/gamecode/rabbids/vfx/character_vfx.cpp src/gamecode/rabbids/vfx/character_vfx_hits.cpp src/gamecode/rabbids/vfx/character_vfx_cut.cpp

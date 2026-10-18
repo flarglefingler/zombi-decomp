@@ -113,6 +113,8 @@ public:
     virtual f32 pitch() const = 0;
     // vt+0x108: the look, its up and the pitch set as they are
     virtual void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) = 0;
+    // vt+0x138: adjust an interaction target by its action's approach offset.
+    virtual void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action) const = 0;
     // vt+0x15C: the camera's frame (the first person's CamProp1, the third person's CamBox)
     virtual core::Mat4 headFrame() const = 0;
     // vt+0x168 / +0x16C / +0x170 / +0x174: the crouch's requests and the headroom test, the first
@@ -152,6 +154,9 @@ public:
     void steeringNoGravityFrame() { steeringMutable().noGravityFrame = true; }
 
 protected:
+    // Shared maths of 0x10076000 / 0x1007EBA0; the subclasses supply their loot action.
+    void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 lootAction) const;
+
     // 0x10071D10 (vt+0x54 of the survivors' puppets; the first-person one's 0x10074860 runs it
     // first): the base's signals (0x10271420), then its own lists. Mirrored: 0x177D (6013, the
     // weapon's re-fire) and 4001 (the camera's death flag). [I] Not mirrored: 0x1772 and 0x3F5 (the
