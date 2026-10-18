@@ -969,6 +969,8 @@ TEXTS=(
   "video_newgame_skip_sound|zd_player --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;150~.;1~Enter;300~W;100~. --front-end-frames 720 --sound"
   "ui_menu_credits_music|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Up;10~.;1~Enter;120~.;1~Esc;120~. --front-end-frames 600 --sound"
   "ui_menu_display_default|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Right;20~.;1~Delete;20~.;1~Esc;80~. --front-end-frames 560"
+  # Closing a popup must unregister its mouse hit target before hovering Display values.
+  "ui_menu_hover_after_popup|zd_player --front-end-input 29~.;1~Enter;40~.;1~Up;10~.;1~Enter;10~.;1~Esc;10~.;1~Up;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;60~.~1,1~pointer=0.40,0.55;1~Down;10~.;60~.~1,1~pointer=0.40,0.55 --front-end-frames 480"
   "ui_menu_hover_value|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~.~1,1~pointer=0.15,0.30;10~.~pointer=0.15,0.30;1~.~1,1~pointer=0.15,0.35;10~.~pointer=0.15,0.35;1~.~1,1~pointer=0.15,0.40;10~.~pointer=0.15,0.40;1~.~1,1~pointer=0.15,0.45;10~.~pointer=0.15,0.45;1~.~1,1~pointer=0.15,0.50;10~.~pointer=0.15,0.50;1~.~1,1~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.6,0.55;10~.~pointer=0.6,0.55;40~Right~pointer=0.6,0.55 --front-end-frames 500"
   "video_event_lists|zd_bink --event-lists-check"
   "video_event_play_all|zd_bink --event-play-all-check"
