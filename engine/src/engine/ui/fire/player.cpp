@@ -53,6 +53,10 @@ struct Player::Host : as::Host {
         return text ? as::Value(*text) : as::Value();
     }
     void dpsRegister(const std::string& name, DisplayObject& d) override { player.dps_.registerObject(name, d); }
+    void dpsUnregister(DisplayObject& d) override {
+        player.dps_.forget(d);  // 0xAC34D0: clear the entry's object and its back link
+        d.dpsUnlink();
+    }
     Player& player;
 };
 

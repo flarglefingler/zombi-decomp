@@ -50,6 +50,8 @@ public:
     // _fireDPSId set to a string (0xAFDFB0 case 0x18 -> 0xC3A150): the object registered under it
     // with the player (fire/dps_registry.h)
     virtual void dpsRegister(const std::string& name, DisplayObject& d) {}
+    // 0xAFDFB0 case 0x18 -> 0xC3A440: clear the old registration before any assignment.
+    virtual void dpsUnregister(DisplayObject& d) {}
 };
 
 class Runtime {

@@ -42,7 +42,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 - [x] **Finish save records and persistence (T86)** (Owner: Codex, completed 2026-10-18): registered save streams, operation machine, campaign capture/restore paths, C4 walls, mounted weapons and their dependencies. T86 retired; native service adaptations are T276 and external achievements remain T128. Evidence, targeted cases and baseline differences: [gameplay/flow/saves.md](gameplay/flow/saves.md#verification-2026-10-18). Branch `codex/save-records`.
 
-- [ ] **Options hover changes values without input** (Owner: Codex, claimed 2026-10-18): trace PC menu mouse routing and fix unintended adjustment while hovering; targeted menu checks only. Branch `codex/options-hover`.
+- [x] **Options hover changes values without input** (Owner: Codex, completed 2026-10-18): FIRe now unregisters `_fireDPSId` on undefined/empty assignments, as `0xAFDFB0` does. Closing a popup no longer leaves its mouse rectangle adjusting Options. Evidence and targeted checks: [gameplay/flow/front_end.md](gameplay/flow/front_end.md). Branch `codex/options-hover`.
 
 ### Rendering
 - [x] **Inventory every pass of the original's frame** (Owner: Codex): the PC cache, exe calls, settings gates and Metal passes are checked in [formats/shader-audit.md](formats/shader-audit.md). It distinguishes active passes from the AO (its compute never drawn by ZOMBI, the "Rabbids" project's gate; its apply settings-gated) and cached but dormant remanence and blur variants; missing material families are listed there.

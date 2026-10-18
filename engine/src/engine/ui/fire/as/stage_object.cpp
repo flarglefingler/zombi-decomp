@@ -279,9 +279,10 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
         case 13:
             d.setName(rt.toString(value));
             break;
-        case 24:  // _fireDPSId (0xAFDFB0 case 0x18): a string registers the object under it (0xC3A150)
+        case 24:  // 0xAFDFB0 case 0x18: unlink first, then register only a nonempty string
+            rt.host().dpsUnregister(d);  // 0xC3A440 -> 0xAC34D0, including undefined / empty assignments
             d.setFireDPSId(value.isString() ? value.string() : std::string());
-            if (value.isString()) rt.host().dpsRegister(value.string(), d);
+            if (value.isString() && !value.string().empty()) rt.host().dpsRegister(value.string(), d);
             break;
         default:
             break;  // read-only, or nothing in FIRe's player to change
