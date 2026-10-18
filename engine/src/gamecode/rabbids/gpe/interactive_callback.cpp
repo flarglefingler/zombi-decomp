@@ -68,6 +68,12 @@ void InteractiveCallback::zd_Reset() {
     pointHeight_ = globalPosition_.z + localPosition_.z;
 }
 
+void InteractiveCallback::beforeDestroy() {
+    // 0x1015DA80: clear the prompt while the manager is still alive, then unregister.
+    if (const AIManager* ai = AIManager::instance(); ai && ai->interactiveObjects()) promptOff();
+    InteractiveTemplate::beforeDestroy();
+}
+
 void InteractiveCallback::update(f32 dt) {
     // 0x1015D790
     InteractiveTemplate::zd_Update(dt);  // 0x10161300

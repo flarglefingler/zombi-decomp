@@ -144,6 +144,9 @@ public:
     i32 current() const { return current_; }
     // 0x102AC480 / 0x102ACBB0: the aim behaviour's held sniper Pad application.
     void sniperOpen();
+    void mountedWeaponOpen();  // 0x102ACA60
+    void mountedWeaponClose(); // 0x102ACD70
+    void fadeRestore();        // 0x101DB420: player 2's fade at frame 99
     // 0x102AC5F0: application 10's, when listed (+0x170; none in the PC data): current when its group
     // isn't 0, nothing is current or the current one's group is 0, and its vt+0x70(1)
     void tenOpen();

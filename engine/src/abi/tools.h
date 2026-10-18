@@ -600,6 +600,26 @@ struct zd_SurvivorLook {
     i32 cineHeadId = 0;
 };
 
+struct zd_MountedWeaponState {
+    i32 ammunition = 0;
+    f32 heat = 0;
+    bool occupied = false, canFire = false, enterEnabled = false, exitEnabled = false;
+    core::Vec3 point{}, direction{};
+    f32 range = 0, angle = 0, allowedAngle = 0;
+    u32 interactionType = 0;
+};
+
+struct zd_LadderState {
+    i32 type = -1;
+    bool bottomEnabled = false, topReach = false;
+};
+
+struct zd_C4State {
+    bool exploded = false, available = false, prompt = false;
+    f32 countdown = -1;
+    zd_OBJ* charge = nullptr;
+};
+
 struct zd_MineState {
     i32 state = 0;
     bool playerSafe = false, pickup = false;
@@ -649,6 +669,10 @@ public:
     // Headless save checks: a slot read before the session's first frame, and the bed's normal
     // callback path at a scripted frame. These calls are tools-only; the game uses its menu and
     // interactive-object manager.
+    // Direct-start tools run the retail user/global initialization before opening a world.
+    virtual void zd_SaveServiceStart() = 0;
+    virtual void zd_SaveServiceStep() = 0;
+    virtual bool zd_SaveServiceReady() = 0;
     virtual bool zd_SaveContinue(u32 slot) = 0;
     virtual void zd_TestSurvivalSet(bool on) = 0;
     // The new profile with a world record of map `map` marking a sequencer's sequence done, as a
@@ -661,6 +685,9 @@ public:
     // constructor, 0x102E5970, clears it): a direct start standing in for an arrival after a level's
     // play. After the kit's load
     virtual void zd_TestMissionPlayerTake() = 0;
+    // Tools-only area round-trip fixture: SynchroLoading::load's snapshot and
+    // level-change calls (0x101B46E0), with its no-ellipse mode 6.
+    virtual bool zd_TestAreaChange(u32 state, i32 mapId) = 0;
     virtual bool zd_BedUse(u32 objectKey) = 0;
     // Focused death check: hand the spawned previous survivor's loot to the inventory, as the
     // corpse callback does (John Doe immediately; a real survivor after the GamePad loot UI).
@@ -795,6 +822,9 @@ public:
     virtual zd_WeatherInfo zd_WeatherGet() = 0;
     virtual bool zd_WeatherSet(i32 target) = 0;
     // Tools only: inspect the mine state without changing its machine.
+    virtual bool zd_MountedWeaponGet(zd_OBJ* object, zd_MountedWeaponState* out) = 0;
+    virtual bool zd_LadderGet(zd_OBJ* object, zd_LadderState* out) = 0;
+    virtual bool zd_C4Get(zd_OBJ* object, zd_C4State* out) = 0;
     virtual bool zd_MineGet(zd_OBJ* object, zd_MineState* out) = 0;
     // Tools only: a generic destructible's and an explosion effect's state, nothing changed.
     virtual bool zd_DestructibleGet(zd_OBJ* object, zd_DestructibleState* out) = 0;

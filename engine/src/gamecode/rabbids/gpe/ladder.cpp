@@ -4,13 +4,16 @@
 #include <cmath>
 
 #include "rabbids/interfaces.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/gpe/destructible.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/tuning.h"
 
 namespace rabbids {
 
-Ladder::Ladder(const reflx::View& values) {
+Ladder::Ladder(const reflx::View& values)
+    : unfoldTrigger_(values.structField("m_TrigLadderUnfold")) {
     // 0x10174AB0: the callbacks (0x1015D4B0) from their structs
     Tuning t(values, kClassName);
     down_ = std::make_unique<InteractiveCallback>(values.structField("m_LadderDownCallback"));
@@ -25,6 +28,7 @@ Ladder::Ladder(const reflx::View& values) {
 
 void Ladder::zd_Reset() {
     // 0x10175410
+    unfoldTrigger_.bind(modifier);
     core::Mat4 m;
     object->zd_MatrixGetM44(&m);  // vt+0x3C
     bottom_ = m;
@@ -78,17 +82,31 @@ void Ladder::zd_Init() {
     // 0x10175250 -> 0x101BE130: type 3 alone restores its `unfold` record. The top
     // interaction is already completed and the bottom becomes usable before play resumes.
     if (type_ != 3 || !object) return;
-    Universe* universe = Universe::instance();
-    if (!universe || !universe->saves().ladderUnfolded(object->zd_SaveKeyGet())) return;
-    unfoldOnShoot_ = false;
-    up_->reachPositionSet(true);
-    down_->enable(true);
-    unfolding_ = false;
-    // 0x10175250 places both sliding parts at the ladder's base on restore.
-    const core::Vec3 base = object->zd_PosGet();
-    for (u32 key : partKeys_)
-        if (zd_OBJ* part = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr)
+    const Universe* universe = Universe::instance();
+    const bool saved = universe && universe->saves().ladderUnfolded(object->zd_SaveKeyGet());
+    if (saved) {
+        unfoldOnShoot_ = false;
+        up_->reachPositionSet(true);
+        down_->enable(true);
+        if (unfoldTrigger_.hasMethod()) unfoldTrigger_.run();
+    }
+    for (size_t i = 0; i < 2; ++i) {
+        zd_OBJ* part = partKeys_[i] ? g_ai_EngineInterface->zd_LevelObjectGet(partKeys_[i]) : nullptr;
+        if (!part) continue;
+        // 0x10161350: both callbacks exclude the two sliding parts from their sight test.
+        up_->exclusionAdd(part);
+        down_->exclusionAdd(part);
+        if (i == 1 && unfoldOnShoot_) {
+            if (auto* destructible = instanceOf<GPE_Destructible>(part)) {
+                // 0x10175250 installs 0x101750C0 -> 0x101751A0 on +0x1B8/+0x1C0.
+                destructible->destructionCallbackSet([this] { unfold(); });
+            }
+        }
+        if (saved) {
+            const core::Vec3 base = object->zd_PosGet();
             part->zd_PosSet(&base);
+        }
+    }
 }
 
 void Ladder::zd_Update(f32 dt) {
@@ -120,8 +138,8 @@ void Ladder::zd_Update(f32 dt) {
     }
     if (arrived == 2) {
         down_->enable(true);
+        if (unfoldTrigger_.hasMethod()) unfoldTrigger_.run();
         unfolding_ = false;
-        // m_TrigLadderUnfold is fired by 0x102FE8D0 here; triggers are not mirrored (T24).
     }
 }
 

@@ -35,3 +35,9 @@ With the backpack open (Tab), V twice turns the carousel to "3 - MY MISSIONS". T
 ## 5. Checks
 
 `mission_recap_missions` (`tools/check_mission_recap.py`): a bed save continued with GET PREPARED active; the recap's item, its selection, its two objectives' lines (the generator's active, the pad's done) and the description with the objectives' text; `dps_missionRecap` shown while the recap is current and hidden when C turns the carousel back. In the viewer the same save (and one with mission 2 activated before the bed, `zd_player --mission activate,2,1,0.1`) shows the missions' items, the selected one's objectives and description, S selecting the second.
+
+### Right-stick focus verification (2026-10-17)
+
+[V] The list's right stick is action `0x107` in menu action set 1. `0x100EFA70` reads the actor's action `0x11` only in set 0; when that vector is zero it permits the set-1 fallback only if `0x102ABD10(7)` says the sniper is current. Binding factory `0x10005210` makes the right-stick condition for binding group 18. The host had bypassed the action-set test by reading the pad directly in `PlayerManager::controlInput`; that read now has the traced gate. Mouse processing and the list's own right-stick input are unchanged. The existing unmirrored per-action masks remain a separate input gap.
+
+`pad_drc_focus` opens MY MISSIONS, holds both right-stick axes, and checks unchanged actor yaw/pitch; after closing the Pad the same horizontal input turns the actor. A second run opens sniper application 7 in set 1 and verifies that its view still turns. `pad_look` retains the gameplay check.

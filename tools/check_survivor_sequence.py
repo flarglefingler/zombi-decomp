@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Six lives in one process: session kits, outfit templates, heads and skin."""
+
+import os
+from pathlib import Path
+import re
+import tempfile
+
+from check_saves import DATA, child, run, value
+from check_survivor_look import bound_voice, looks
+from zombi.bfz import BfzLibrary
+from zombi.reflection import parse
+from zombi.resource import Resource
+
+
+def check(output):
+    lib = BfzLibrary(DATA)
+    # Mng_Player.reflx: 0x102D8FB0 advances through this database; 0x1026E3A0
+    # draws only from the selected entry's tables. Later heads are not fixed.
+    database = child(parse(Resource(lib.read(0xF6000B6D)).data)[0], "m_NameDatabase")
+    templates = (
+        ("Casual_First_H_M_Reg_Test", "Casual_Third_H_M_Reg_TEST"),
+        ("Casual_First_F_M_Reg", "Casual_Third_H_F_Reg"),
+        ("COP_H_M_First_Reg_Test", "COP_Third_H_M_Reg_Test"),
+        ("Trader_First_H_M_Reg", "Trader_Third_H_M_Reg_Test"),
+        ("Chav_First_H_F_Reg", "Chav_Third_H_F_Reg"),
+        ("Ch_Gen_Mil_H_M_Reg_First", "Ch_Gen_Mil_H_M_Reg_Third"),
+    )
+    rows = looks(output)
+    previous = None
+    for index, (first, third) in enumerate(templates):
+        matching = [r for r in rows if r.startswith(f"survivor {index} ")
+                    and f"first {first}.obj " in r and f"third {third}.obj " in r]
+        assert matching, f"life {index + 1}: missing matching first/third-person templates"
+        row = matching[-1].split(" corpse ", 1)[0]  # after the material-channel update, not during the load
+        fields = re.search(r"family (\d+) outfit (\d+).* head-id (\d+).* skin (\d+)/(\d+) material", row)
+        assert fields, row
+        spawn = child(database.children[index], "m_SpawnData")
+        for name, actual in zip(("m_FamilyTab", "m_TemplateTab", "m_HeadIdTab", "m_SkinSetTab",
+                                 "m_SkinColorTab"), map(int, fields.groups())):
+            allowed = [value(e, "m_value") for e in child(spawn, name).children]
+            if index and allowed and allowed != [0]:
+                assert actual in allowed, f"life {index + 1}: {name} {actual} outside {allowed}"
+        if index == 0:
+            assert tuple(map(int, fields.groups())) == (12, 1, 10518, 10, 13), row
+        sex = "F" if int(fields[2]) in (2, 4) else "M"
+        assert re.search(r" head ChGen_Nak_H_" + sex + r"_", row), row
+        head, upper, lower = re.search(r" tint (\w+)/(\w+)/(\w+)", row).groups()
+        assert head == upper == lower, f"life {index + 1}: mixed skin colours"
+        first_skin = re.search(r" first-skin (\d+)/(\d+)", row).groups()
+        assert first_skin == (fields[4], fields[5]), f"life {index + 1}: arms use another skin set"
+        bound_voice(row)
+        if previous:
+            corpse = matching[-1].split(" corpse ", 1)[1]
+            old_body, old_head = previous
+            assert corpse.startswith(f"human body {old_body}.obj head {old_head} "), (
+                f"life {index + 1}: previous survivor did not spawn from its own kit: {corpse}")
+        previous = (third, re.search(r" head (\S+)", row)[1])
+        print(f"ok  life {index + 1}: shipped family/template/head choices, matching body/arms skin and voice")
+    print("ok  all five previous survivors spawn with their recorded head and outfit")
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="zd-survivor-sequence-") as tmp:
+        folder = Path(tmp)
+        os.environ["ZD_CONFIG_DIR"] = str(folder / "config")
+        output = run(folder / "saves", "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                     "--start", "-11,-14.278,60.92,180", "--local-second", "37",
+                     "--paf", "0x400000,1000,8", "--paf-count", "5",
+                     "--input", "700 .;2 Enter;500 .;2 Enter;500 .;2 Enter;400 .;2 Enter;700 .;2 Enter;700 .",
+                     "--every", "1000", "--survivor-look")
+        check(output)
+
+
+if __name__ == "__main__":
+    main()

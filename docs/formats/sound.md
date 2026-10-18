@@ -103,13 +103,13 @@ The instance volume is `mi_Volume + round((VolRandomMax + 1 − VolRandomMin) ×
 
 ### Inserts
 
-The factory is `0x5E1250`; each class's Load is at its vtable + 8. The engine applies types 3, 4, 6 and the user inserts' volume and pitch targets; the others are parsed to stay in step.
+The factory is `0x5E1250`; each class's Load is at its vtable + 8. The engine applies types 1, 3, 4, 5, 6, 24 and the user inserts' volume and pitch targets; the others are parsed to stay in step.
 
-An insert instance gets events through its vtable + 4 (`0x5CC0D0` for user inserts): 0 init, 1 update (each frame, from the set's update `0x5C8A20`), 2 stop (`0x5C85F0` → `0x5C81A0(2)`), 4 start (`0x5C7980`), 5 (treated like 2 by `0x5C81A0`; its sender isn't traced). Its flags byte (`+4`, from the constructor) says which events it takes, bit `1 << event`: user inserts `0x17` (0, 1, 2, 4), type 1 `0x30` (4, 5).
+An insert instance gets events through its vtable + 4 (`0x5CC0D0` for user inserts): 0 init, 1 update (each frame, from the set's update `0x5C8A20`), 2 stop (`0x5C85F0` → `0x5C81A0(2)`), 4 start (`0x5C7980`), 5 (treated like 2 by `0x5C81A0`; its sender isn't traced). Its flags byte (`+4`, from the constructor) says which events it takes, bit `1 << event`: user inserts `0x17` (0, 1, 2, 4), type 1 `3` (0, 1); type 29 `0x30` (4, 5).
 
 | type | data | what |
 |---|---|---|
-| 1 | 3 × f32 (defaults 1.0, 1.02, 0.98) | not pitch: on start and end (`0x5F6DA0`) it registers the instance with a manager (`DAT_00D9C8F0`, `0x5D3130` / `0x5D32D0`) using the first word as a 16-bit mask and the second as a key; the third isn't read. Purpose UNVERIFIED. The footstep MODEL sets carry (0.891, 1.07, 0.92) |
+| 1 | 3 × f32: base, maximum, minimum (defaults 1.0, 1.02, 0.98) | **Pitch** [V]: factory `0x5E1250` → `0x5F6AD0`, load `0x5FCB10`, instance events `0x5F6B90`. Init stores base × draw; update multiplies the set pitch and clamps to 0.001..20. The footstep MODEL sets carry (0.891, 1.07, 0.92). |
 | 2 | 8, or 20 bytes from version 1 | UNVERIFIED |
 | 3 / 4 | curve key, [f32 duration] | **fade in / out** (`In_FastExp.crv`, `Out_FastExp.crv`, 2 s) |
 | 5 | version 0x1006: u32 flags, 2 × (8 + 4 floats), 2 × u32, 8 × u32 channel flags, 4 floats | **pan** (`0x5FB740`): per-channel positions, e.g. −1 / +1 for stereo beds |
@@ -120,6 +120,8 @@ An insert instance gets events through its vtable + 4 (`0x5CC0D0` for user inser
 | 25 | u32, [2 × u32] | UNVERIFIED |
 | 26 | 8 bytes, 2 × u32, 2 curve keys, `mt_Orientation`, mask | cone / orientation (`0x5FC770`) |
 | 27, 29 | none, 2 × u32 | UNVERIFIED |
+
+**Pitch** [V]. `0x5F6C10` draws between minimum and maximum and retains the previous draw on the resource (`+0x18`, initially 1). If the draw is within `min((max-min)/2, 0.03)` of the previous value, it draws again; a second close value becomes previous + separation, or previous − separation if that exceeds the maximum. Instances hold their own result and apply it in insert order. [I] The shared random table is still represented by the sound system's generator (T66). The Prepper door's `C2D041F6` has base **3.174098**, min=max=1: its `DDD00111` card-refusal sample must play at that pitch. The previous type-1 description incorrectly cited type 29's registration handler `0x5F6DA0`.
 
 **Fades.** The curves give dB: `In_FastExp.crv` goes from −100 dB to 0 over x = 0..1 (a Bezier segment), and the fade adds `round(curve(t / duration) × 100)` mB. Curves are `k3d::Curve` (`.crv`, loader `0xB61080`, evaluated by `0xB61450`); segment type 5 is a cubic Hermite with the sample's two tangents (`0xB618F0`).
 

@@ -9,7 +9,7 @@
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/main_menu/menu_input.h"
 #include "rabbids/flow/main_menu/menu_list.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/hud/fire_manager.h"
 #include "rabbids/interfaces.h"

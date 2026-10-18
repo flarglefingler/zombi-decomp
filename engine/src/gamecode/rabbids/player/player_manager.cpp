@@ -8,11 +8,12 @@
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/enum_object_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/flow/loading_manager.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/random.h"
 #include "rabbids/drc/app_quest_items.h"
@@ -85,6 +86,7 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     youngAgeMax_ = m.i("m_YoungAgeMax");
     oldAgeMin_ = m.i("m_OldAgeMin");
     oldAgeMax_ = m.i("m_OldAgeMax");
+    scoreToBite_ = m.u("m_Uplay_ScoreToBite");  // registration 0x102DEA2C
     loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
     localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
     revealBlinkCurve_ = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
@@ -702,6 +704,26 @@ bool PlayerManager::menuStickRight(core::Vec3* out) const {
     return true;
 }
 
+bool PlayerManager::zd_LookStick(core::Vec3* out) const {
+    // 0x100050A0, reached through action 0x11 and its group check (0x1000A7B0).
+    *out = {};
+    if (actionSet_ != 0 || cinematicLocksInputs()) return false;
+    if (g_io_Interface) g_io_Interface->zd_PadStick(out, player_.pad, options.leftHanded ? 0 : 1);
+    if (options.invertY) out->y = -out->y;
+    out->z = 0;
+    return true;
+}
+
+bool PlayerManager::zd_LookMouse(core::Vec3* out) const {
+    // 0x10196E70(out, 1, 0x11). PC mouse availability is supplied by IO_MouseMove.
+    *out = {};
+    if (actionSet_ != 0 || cinematicLocksInputs()) return false;
+    g_AIFunctionTable->IO_MouseMove(out);
+    if (!options.invertMouse) out->y = -out->y;
+    *out = *out * options.mouseMul();
+    return true;
+}
+
 ControlInput PlayerManager::controlInput() {
     // [I] Step the AI rumble manager once per player frame (docs/deviations.md T64); its exact
     // position in the original AI manager's update has not been recovered.
@@ -736,9 +758,16 @@ ControlInput PlayerManager::controlInput() {
     const f32 mul = options.mouseMul();
     c.mouse = {c.mouse.x * mul, c.mouse.y * mul};
     c.padSensitivity = options.padSensitivityCoef();
-    // 0x10004EA0: group 18's right stick. The actor's rotation controller applies the curves.
+    // 0x100EFA70 reads action 0x11 only in gameplay set 0. Its sole menu-set
+    // fallback is action 0x107 while application 7 is current (0x102ABD10).
+    // Reading the device unconditionally also rotated the actor while that same
+    // stick scrolled MissionRecap. The rotation controller still applies its curves.
+    const DRCManager* drc = DRCManager::instance();
+    const bool padLookAllowed = actionSet_ == 0 ||
+        (actionSet_ == 1 && drc && drc->current() == DRCManager::kSniper);
     core::Vec3 look;
-    if (g_io_Interface) g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
+    if (g_io_Interface && padLookAllowed)
+        g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);
     if (options.invertY) look.y = -look.y;  // 0x100050A0, after 0x10004860
     c.padLook = {look.x, look.y};
     // 0x100EEBC0 / 0x100EFA70 only call their move/look input callbacks when

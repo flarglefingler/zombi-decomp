@@ -115,6 +115,7 @@ public:
     // 0x1024A630: n rounds of the equipped weapon's ammunition moved into its slot (0x101F9240), the
     // ammunition's instance forgotten once none is left (0x1024A6C0); false without
     bool transfer(i32 n);
+    i32 mountedWeaponReload(i32 current, i32 capacity);  // 0x1024A2C0
     // 0x1024A6C0: the instance of `type` forgotten (its entry's type −1)
     void forget(i32 type);
     // 0x1024A7A0: the save's layout loaded (the application's 0x101F9610)

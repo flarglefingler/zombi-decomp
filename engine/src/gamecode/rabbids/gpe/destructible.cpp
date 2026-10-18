@@ -88,6 +88,12 @@ GPE_Destructible::GPE_Destructible(const reflx::View& v, const char* name) : Ent
     damageEffect_ = Tuning(v, kClassName).key("m_DamageEffectAtDestruction");
 }
 
+void GPE_Destructible::zd_Reset() {
+    // 0x10140190: the Entity reset, followed by the owner's destruction delegate reset.
+    Entity::zd_Reset();
+    destructionCallback_ = {};
+}
+
 void GPE_Destructible::zd_Start() {
     // 0x10140140
     Entity::zd_Start();  // 0x1025CA20
@@ -395,6 +401,7 @@ void GPE_Destructible_Gen::destroyNow() {
     // sound (Sound_OnDestruction, item 2 by default) with the kit, custom bit 0x100, then the six
     // trig_onDestruction triggers that have a method
     damageEffect(attacker_.get());
+    if (destructionCallback_) destructionCallback_();  // 0x1013FD60, before health and feedback
     hp_ = 0.0f;
     destructionFeedback_ = true;
     if (soundKit_) play(destructionSounds_, destructionSound_ == -1 ? 2 : destructionSound_);

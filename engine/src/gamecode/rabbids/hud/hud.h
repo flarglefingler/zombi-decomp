@@ -96,6 +96,8 @@ public:
     f32 lootAlpha() const { return lootAlpha_; }
     // 0x1012EFE0: displayWeaponEvent(the byte's "%d")
     void weaponDisplay(u8 shown);
+    // 0x10130DB0 with weapon 10, ammo type -1 and reserve 0 (mounted-gun caller 0x1020B970).
+    void mountedWeaponDisplay(i32 ammunition, i32 magazineSize, bool overheated);
     // 0x1012EC70: displayFadeEvent(the argument's "%d"): the sleep's enter sends 1, its stop 0
     // (0x100F81A0, 0x100FA230)
     void fadeDisplay(i32 on);

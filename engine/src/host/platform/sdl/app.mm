@@ -199,10 +199,21 @@ private:
         if (mouseFocus) SDL_HideCursor();
         else SDL_ShowCursor();
         const bool want = handler_.wantsMouseCapture() && focus;
-        if (want == captured_) return;
-        SDL_SetWindowRelativeMouseMode(window_, want);
+        // 0x10004500 centres the absolute pointer each held frame. Relative
+        // mode alone lets SDL's absolute coordinates drift to an edge; those
+        // coordinates become the DRC cursor when an interaction releases it.
+        // Warp while relative mode is on (no synthetic look motion), including
+        // the final held position before disabling it. SDL restores that
+        // position on release (SDL_SetRelativeMouseMode).
+        if (want && !captured_) SDL_SetWindowRelativeMouseMode(window_, true);
+        if (focus && (want || captured_)) {
+            int width = 0, height = 0;
+            SDL_GetWindowSize(window_, &width, &height);
+            SDL_WarpMouseInWindow(window_, float(width / 2), float(height / 2));
+        }
+        if (!want && captured_) SDL_SetWindowRelativeMouseMode(window_, false);
+        if (want != captured_) input_.rawMouseX = input_.rawMouseY = 0;
         captured_ = want;
-        input_.rawMouseX = input_.rawMouseY = 0;
     }
 
     // The text input (SDL's text events: dead keys, input methods) while the handler wants it

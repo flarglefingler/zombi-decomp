@@ -21,6 +21,7 @@
 // must give the mesh's own positions back. Prints the largest difference.
 
 #include <algorithm>
+#include "save_stream_check.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -399,6 +400,7 @@ int main(int argc, char** argv) {
     }
     big::Library lib(argv[1]);
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
+    if (std::strcmp(argv[2], "--check-save-stream") == 0) return tools::saveStreamCheck();
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);

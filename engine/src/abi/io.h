@@ -22,6 +22,8 @@ public:
     virtual i32 zd_DrcPadIndex() const = 0;
     // 0x10196F80 asks vt+0x20 for the Xbox pad's index (0xBA09D0: 0 if pad 0 exists, -1 if not).
     virtual i32 zd_XboxPadIndex() const = 0;
+    // vt+0x24, 0xBB3EF0: the interface threshold (+4), initialised to 0.1 by 0xBA0790.
+    virtual f32 zd_PadDeadZone() const = 0;
     // vt+0x2C / +0x30: 0xBB4A00 and 0xBB4260 -> 0xBB7940.
     virtual bool zd_PadExists(i32 pad) const = 0;
     virtual void zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const = 0;

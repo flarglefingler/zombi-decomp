@@ -2,7 +2,7 @@
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/loading_manager.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
@@ -70,8 +70,9 @@ zd_GameFlow::zd_GameFlow() {
     state(kUserWait, kBootScreens,
           [this](f32) {
               // 0x1019D2F0: all ten FIRe players off; SaveManager event 6
-              // (the save machine's state handler is still being mirrored).
+              // (0x101BCAC0).
               firePlayersOff();
+              if (Universe* u = Universe::instance()) u->saves().activate();
           }, {},
           [this](f32) {
               // 0x1019D2B0: event 0x19 once the EXE's boot sequence is done (bootEnvironment vt+0x38,

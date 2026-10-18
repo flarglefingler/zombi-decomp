@@ -1,7 +1,7 @@
 #include "rabbids/hud/hud_crosshair.h"
 
 #include "rabbids/interfaces.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 
 namespace rabbids {

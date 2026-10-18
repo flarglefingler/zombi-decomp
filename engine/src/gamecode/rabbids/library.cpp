@@ -27,6 +27,7 @@
 #include "rabbids/gpe/door.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/score_manager.h"
+#include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/ressources_manager.h"
@@ -48,7 +49,11 @@
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/gpe/minimap/minimap_area_text.h"
 #include "rabbids/gpe/minimap/minimap_danger.h"
-#include "rabbids/gpe/c4_wall.h"
+#include "rabbids/gpe/c4_wall/c4_wall.h"
+#include "rabbids/gpe/mounted_weapon/mounted_weapon.h"
+#include "rabbids/gpe/raven/gpe_raven.h"
+#include "rabbids/drc/mounted_weapon/app_mounted_weapon.h"
+#include "rabbids/gpe/torch_light.h"
 #include "rabbids/gpe/minimap/minimap_sector.h"
 #include "rabbids/gpe/minimap/nav_geometry_ghost.h"
 #include "rabbids/gpe/minimap/sonar_actor_mdl.h"
@@ -114,6 +119,7 @@
 #include "rabbids/weapons/weapon_entity_disposable.h"
 #include "rabbids/weapons/weapon_entity_hand_to_hand.h"
 #include "rabbids/weapons/weapon_puppet.h"
+#include "rabbids/save/records.h"
 
 namespace rabbids {
 
@@ -122,6 +128,7 @@ io::Interface* g_io_Interface = nullptr;
 ai::EngineInterface* g_ai_EngineInterface = nullptr;
 physics::Interface* g_physics_Interface = nullptr;
 reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface = nullptr;
+reflx::IdentifiableServicesInterface* g_reflx_IdentifiableServicesInterface = nullptr;
 LyNUserManagerInterface* g_LyNUserManagerInterface = nullptr;
 slib::ai* g_slib_ai = nullptr;
 snk::Interface* g_snk_Interface = nullptr;
@@ -150,6 +157,11 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     zd_InterfaceRegistry& registry = *context->registry;
     g_reflx_ClassRegistratorInterface =
         static_cast<reflx::ClassRegistratorInterface*>(registry.zd_InterfaceGet("reflx::ClassRegistratorInterface"));
+    g_reflx_IdentifiableServicesInterface = static_cast<reflx::IdentifiableServicesInterface*>(
+        registry.zd_InterfaceGet("reflx::IdentifiableServicesInterface"));
+    rabbids_save::zd_OptionsRecordsRegister();
+    rabbids_save::zd_ProfileRecordsRegister();
+    rabbids_save::zd_WorldRecordsRegister();
     g_ai_EngineInterface = static_cast<ai::EngineInterface*>(registry.zd_InterfaceGet("ai::EngineInterface"));
     g_io_Interface = static_cast<io::Interface*>(registry.zd_InterfaceGet("io::Interface"));
     g_physics_Interface = static_cast<physics::Interface*>(registry.zd_InterfaceGet("physics::Interface"));
@@ -219,6 +231,15 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<MiniMap_Danger>();            // 0x101F0CA0
     MiniMap_Danger::methodsRegister();
     registerClass<C4_Wall>();                   // 0x101837C0
+    C4_Wall::methodsRegister();
+    registerClass<MountedWeapon>();            // 0x1015B8B0
+    MountedWeapon::methodsRegister();
+    registerClass<MountedWeapon_Gun>();        // 0x1015C5E0
+    registerClass<AppMountedWeapon>();         // 0x1020D930
+    registerClass<GPE_Raven>();                // 0x10182C70
+    GPE_Raven::methodsRegister();
+    registerClass<GPE_TorchLight>();            // 0x10180960
+    GPE_TorchLight::methodsRegister();
     registerClass<MiniMap_AreaText>();          // 0x101F1EA0
     MiniMap_AreaText::methodsRegister();
     registerClass<SonarActorMdl>();             // 0x101F1570
@@ -241,6 +262,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<ItemsDropManager>();          // 0x102CB8F0
     registerClass<RessourcesManager>();         // 0x102C5270
     RessourcesManager::methodsRegister();
+    registerClass<AchievementManager>();        // 0x102B1770
     registerClass<ScoreManager>();              // 0x102A84C0
     registerClass<AI_Spawner_Template>();       // 0x1023DEF0
     registerClass<PlayerZombieSpawner>();       // 0x10237C10's update

@@ -11,6 +11,7 @@
 // fixed order. docs/player.md, Interactions.
 namespace rabbids {
 
+class AchievementManager;
 class CharactersCyclingManager;
 class DRCManager;
 class EnemyManager;
@@ -57,6 +58,9 @@ public:
     // +0x34: the updates counted so far (the paired actions start on a frame of it: 0x1025EC20,
     // 0x10091A60)
     u32 updates() const { return updates_; }
+
+    AchievementManager* achievements() const { return achievements_; }
+    void achievementsSet(AchievementManager* manager) { achievements_ = manager; }
 
     // +0x40, set by the manager's attach (its vt+0x0C, 0x102A5770)
     SoundManager* sound() const { return sound_; }
@@ -110,6 +114,7 @@ public:
     void ressourcesSet(RessourcesManager* m) { ressources_ = m; }
 
 private:
+    AchievementManager* achievements_ = nullptr;  // +0x6C
     u32 updates_ = 0;  // +0x34
     CharactersCyclingManager* characters_ = nullptr;  // +0x8C
     ItemsDropManager* itemsDrop_ = nullptr;           // +0xA0

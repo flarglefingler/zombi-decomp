@@ -170,6 +170,21 @@ void Modifier::globalRotationSet(u32 boneHash, const core::Mat4& m) {
     ownersValid_ = false;
 }
 
+void Modifier::globalSet(u32 boneHash, const core::Mat4& m) {
+    // 0x7165F0: ignore an unknown channel; otherwise invert the bone's parent world matrix.
+    const int b = skeleton_.find(boneHash);
+    if (b < 0) return;
+    const core::Mat4 world = owner() ? owner()->matrix : core::Mat4::identity();
+    const i32 parent = skeleton_.parents()[size_t(b)];
+    core::Mat4 p = world;
+    if (parent >= 0) {
+        if (!ownersValid_) ownersUpdate();
+        p = mth::mul(owners_[size_t(parent)], world);
+    }
+    locals_[size_t(b)] = mth::mul(m, mth::invertAffine(p));
+    ownersValid_ = false;
+}
+
 void Modifier::globalTranslationSet(u32 boneHash, core::Vec3 t) {
     // 0x716C50
     const int b = skeleton_.find(boneHash);

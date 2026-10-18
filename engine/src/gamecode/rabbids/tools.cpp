@@ -1,10 +1,13 @@
-#include "rabbids/gpe/mine_trap.h"
-#include "rabbids/gpe/destructible.h"
-#include "rabbids/projectiles/effect_explosion.h"
 // Tools only, not in the original DLL: the zd_rabbids_ToolsGet export (abi/tools.h), which
 // zd_player and zd_viewer use to stand in for the game flow and to show the gamecode's state.
 
 #include <algorithm>
+#include "rabbids/gpe/ladder.h"
+#include "rabbids/gpe/mine_trap.h"
+#include "rabbids/gpe/c4_wall/c4_wall.h"
+#include "rabbids/gpe/mounted_weapon/mounted_weapon.h"
+#include "rabbids/gpe/destructible.h"
+#include "rabbids/projectiles/effect_explosion.h"
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -35,7 +38,7 @@
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/player_zombie_spawner.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/interactive_bed.h"
 #include "rabbids/gpe/workbench.h"
@@ -80,6 +83,24 @@ zd_WaterState waterState(const Puppet& p) {
 
 class Tools final : public zd_RabbidsTools {
 public:
+    bool zd_MountedWeaponGet(zd_OBJ* object, zd_MountedWeaponState* out) override {
+        auto* weapon = instanceOf<MountedWeapon>(object);
+        if (!weapon || !out) return false;
+        weapon->zd_StateGet(out);
+        return true;
+    }
+    bool zd_LadderGet(zd_OBJ* object, zd_LadderState* out) override {
+        auto* ladder = instanceOf<Ladder>(object);
+        if (!ladder || !out) return false;
+        *out = {ladder->type(), ladder->down().enabled(), ladder->up().reachPosition()};
+        return true;
+    }
+    bool zd_C4Get(zd_OBJ* object, zd_C4State* out) override {
+        auto* wall = instanceOf<C4_Wall>(object);
+        if (!wall || !out) return false;
+        *out = {wall->exploded(), wall->available(), wall->promptEnabled(), wall->countdown(), wall->chargeObject()};
+        return true;
+    }
     bool zd_MineGet(zd_OBJ* object, zd_MineState* out) override {
         auto* mine = instanceOf<AI_MineTrap>(object);
         if (!mine || !out) return false;
@@ -497,6 +518,16 @@ public:
         const zd_GameFlow* flow = zd_GameFlow::instance();
         return flow ? flow->current() : -1;
     }
+    void zd_SaveServiceStart() override {
+        if (Universe* u = Universe::instance()) u->saves().activate();
+    }
+    void zd_SaveServiceStep() override {
+        if (Universe* u = Universe::instance()) u->saves().update();
+    }
+    bool zd_SaveServiceReady() override {
+        Universe* u = Universe::instance();
+        return u && u->saves().listed() && !u->saves().busy();
+    }
     bool zd_SaveContinue(u32 slot) override {
         Universe* u = Universe::instance();
         return u && u->saves().continueLoad(slot);
@@ -512,6 +543,13 @@ public:
     }
     void zd_TestMissionPlayerTake() override {
         if (MissionManager* mm = MissionManager::instance()) mm->zd_TestPlayerTake();
+    }
+    bool zd_TestAreaChange(u32 state, i32 mapId) override {
+        Universe* universe = Universe::instance();
+        if (!universe || universe->gameFlow().current() != 0x14) return false;
+        if (!universe->gameFlow().lifeEnded()) universe->saves().snapshot();
+        universe->gameFlow().levelChange(state, mapId, 6, true);
+        return true;
     }
     bool zd_BedUse(u32 objectKey) override {
         zd_OBJ* object = g_ai_EngineInterface ? g_ai_EngineInterface->zd_LevelObjectGet(objectKey) : nullptr;

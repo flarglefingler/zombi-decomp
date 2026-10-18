@@ -91,6 +91,10 @@ public:
     void animationPlay(i32 generic);
 
 private:
+    static void spawnedGone(ai::Model* owner);  // 0x1023D7B0, actor death or object deletion
+    static void beforeDestroy(ai::Model* owner); // 0x1023DB70
+    void callbacksRemove();
+    bool callbacksHooked_ = false;
     // 0x1023D390: the ready callback (the entity manager's, on its next update)
     static void readyCallback(ai::Model* owner, Entity* model, Entity* ready, i32 param);
     void ready(Entity* entity);

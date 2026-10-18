@@ -1,6 +1,7 @@
 #include "rabbids/entity/actor.h"
 
 #include <cmath>
+#include <algorithm>
 
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/curves.h"
@@ -75,6 +76,26 @@ void Actor::actorReset() {
     released_ = false;
     cheap_ = false;
     underWaterCurtain_ = false;
+}
+
+void Actor::deathCallbackAdd(ai::Model* owner, DeathCallback callback) {
+    // 0x102378E0 appends the delegate.
+    deathCallbacks_.push_back({owner, callback});
+}
+
+void Actor::deathCallbackRemove(ai::Model* owner, DeathCallback callback) {
+    // 0x10255A60 removes the matching delegate.
+    std::erase_if(deathCallbacks_, [&](const DeathDelegate& d) {
+        return d.owner == owner && d.callback == callback;
+    });
+}
+
+void Actor::deathCallbacksRun() {
+    // 0x10254210 copies the list, invokes it in order, then clears the actor's list.
+    const auto callbacks = deathCallbacks_;
+    for (const DeathDelegate& d : callbacks)
+        if (d.callback) d.callback(d.owner);
+    deathCallbacks_.clear();
 }
 
 void Actor::healthSet(f32 value, bool head, bool notify) {

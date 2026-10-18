@@ -16,7 +16,7 @@ namespace snd {
 class SlibAi final : public slib::ai {
 public:
     // The sound system; null (no sound: zd_player without --sound, screenshots) plays nothing.
-    void setSystem(System* system) { system_ = system; if (system_) system_->mixer().setMasterGain(outputGain_); }
+    void setSystem(System* system) { system_ = system; if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_); }
     System* system() const { return system_; }
 
     // --- slib::ai ---
@@ -36,9 +36,13 @@ public:
     void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) override;     // 0xC333E0
     void zd_ListenerObjectSet(u32 listener, zd_OBJ* object) override;                   // 0xC333C0
     void zd_EnvironmentListenerSet(zd_OBJ* object) override { environmentListener_ = object; }  // 0xC337B0
+    void zd_OutputMuteSet(bool mute) override {
+        outputMuted_ = mute;
+        if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);
+    }
     void zd_OutputVolumeSet(f32 linear) override {
         outputGain_ = std::clamp(linear, 0.0f, 1.0f);
-        if (system_) system_->mixer().setMasterGain(outputGain_);
+        if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);
     }
 
     // vt+0x38 (0xC32400): the switch variable a sound plays by (a multi-player's, SLib type 7;
@@ -60,6 +64,7 @@ public:
 private:
     System* system_ = nullptr;
     f32 outputGain_ = 1.0f;
+    bool outputMuted_ = false;
     struct zd_Listener {
         zd_OBJ* object = nullptr;
         core::Vec3 position{};

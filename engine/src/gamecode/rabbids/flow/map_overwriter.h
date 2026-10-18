@@ -52,6 +52,7 @@ private:
     KeyByMission rebirthWogByMission_;  // +0x48
     i32 mapType_ = 0;           // +0x58 m_MapType
     i32 weatherState_ = 0;      // m_WeatherManager_State
+    reflx::View achievements_;             // +0x144 m_AchievementManager_Struct
     LevelManager_Struct levelManager_;  // +0x94
     bool activateRTS_ = false;  // +0x154
     i32 gameModeType_ = 0;      // +0x158

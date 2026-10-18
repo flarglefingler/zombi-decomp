@@ -19,6 +19,8 @@ public:
     const reflx::zd_Method* zd_MethodGet(u32 classHash, u32 methodHash) override;
     void zd_EventTriggerRegister(reflx::zd_EventTriggerFn run) override { eventTrigger_ = run; }
     void zd_EventDialogueRegister(reflx::zd_EventDialogueFn run) override { eventDialogue_ = run; }
+    void zd_RecordRegister(const reflx::zd_RecordDescriptor& record) override;
+    const reflx::zd_RecordDescriptor* record(u32 hash) const;
     i32 eventTriggerRun(const u8* stock, u64 size, zd_OBJ* owner) const {
         return eventTrigger_ ? eventTrigger_(stock, size, owner) : -2;
     }
@@ -36,6 +38,7 @@ private:
     std::unordered_map<u32, std::unordered_map<u32, const reflx::zd_Method*>> methods_;
     reflx::zd_EventTriggerFn eventTrigger_ = nullptr;
     reflx::zd_EventDialogueFn eventDialogue_ = nullptr;
+    std::unordered_map<u32, reflx::zd_RecordDescriptor> records_;
 };
 
 }  // namespace ai

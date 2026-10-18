@@ -429,8 +429,12 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const cor
     return o;
 }
 
-void Objects::initialise(obj::GameObject& o) {
-    for (const auto& m : o.modifiers()) m->init();
+void Objects::initialise(obj::GameObject& o, bool deferInit) {
+    for (const auto& m : o.modifiers()) {
+        if (deferInit) m->initReset();
+        else m->init();
+    }
+    if (deferInit) levelInitFinishes_.push_back(o.zd_serial);
     // 0x632250 calls 0x632D10 to recompute the rendered bit from control +0x20,
     // then queues the initial state flags; 0x610AE0 flushes them through 0x63DB30.
     // The sniper sight's file has +0x40 set while +0x20 is clear: it must start hidden,
@@ -483,6 +487,17 @@ void Objects::levelLoadEnd() {
     while (levelInitStep()) {}
 }
 
+void Objects::levelInitFinish() {
+    // 0x601880 calls every world's 0x6A3030 before 0x6A2FC0 visits object modifiers.
+    const auto pending = std::move(levelInitFinishes_);
+    levelInitFinishes_.clear();
+    for (u64 serial : pending) {
+        obj::GameObject* object = loadedObjectBySerial(serial);
+        if (object && !object->destroyed)
+            for (const auto& modifier : object->modifiers()) modifier->initFinish();
+    }
+}
+
 void Objects::levelInit(obj::GameObject& o) {
     // 0x601E90: its father first while the father waits (+0xC's object, flag 0x10), then the object:
     // the flags 0x40000 and 0x80000, its init (0x632250); its placement (0x63E1E0) is made as it
@@ -490,7 +505,7 @@ void Objects::levelInit(obj::GameObject& o) {
     if (o.father && o.father->zd_initPending && !o.father->destroyed) levelInit(*o.father);
     if (!o.zd_initPending) return;
     o.zd_initPending = false;
-    initialise(o);
+    initialise(o, true);
 }
 
 size_t Objects::loadLevel(const std::vector<k3d::SceneAiObject>& objects) {
@@ -685,7 +700,7 @@ obj::GameObject* Objects::levelObject(u32 key, bool model) {
 bool Objects::loaderHolds(u32 key) const {
     // 0xB88A00: the loader's table, which holds what the state's loads made (wor::loadedObjects)
     if (!key) return false;
-    if (loaded_.empty() || loaded_.count(key)) return true;
+    if (loaded_.empty() || loaded_.count(key) || loadedKits_.count(key)) return true;
     for (const auto& o : objects_)
         if (o && o->key() == key && !o->duplicated && !o->destroyed) return true;
     if (core::debugTraces().unloaded && unloadedLogged_.insert(key).second)
@@ -1007,7 +1022,9 @@ void Objects::levelSet(cob::World* collision, const k3d::SectorSystem* sectors,
 void Objects::worldModifiersInit() {
     const std::vector<obj::Modifier*> pending = std::move(worldModifiersPending_);
     worldModifiersPending_.clear();
-    for (obj::Modifier* m : pending) m->init();
+    for (obj::Modifier* m : pending) m->initReset();
+    for (obj::Modifier* m : pending) m->initFinish();
+    levelInitFinish();
 }
 
 void Objects::pauseApply(i32 level) {
@@ -1109,10 +1126,10 @@ void Objects::worldFrameEnd() {
             for (const auto& m : o->modifiers()) m->zd_Reinit();
         // (the scene objects' sound kits and fields, the sound world's: 0x75F340, 0x738D50)
         if (soundObjectsReinit_) soundObjectsReinit_();
-        for (obj::GameObject* o : retained)
-            for (const auto& m : o->modifiers()) m->zd_ReinitInit();
         for (const auto& m : worldModifiers_) m->zd_Reinit();
         for (const auto& m : worldModifiers_) m->zd_ReinitInit();
+        for (obj::GameObject* o : retained)
+            for (const auto& m : o->modifiers()) m->zd_ReinitInit();
     }
 }
 

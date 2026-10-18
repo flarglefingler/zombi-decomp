@@ -126,12 +126,16 @@ public:
     void levelLoadBegin();
     bool levelInitStep();
     void levelLoadEnd();
+    void levelInitFinish();
     // Every object the level placed (k3d::Scene::placedObjects), which levelObject takes in from.
     void setPlaced(const std::vector<k3d::SceneAiObject>* placed);
     // The objects the level state's load leaves in the loader's table (wor::loadedObjects), the only
     // ones a lookup by key finds (0xB88970); empty: not known (a world list's run), and every key is
     // found as before.
     void loadedObjectsSet(std::unordered_set<u32> keys) { loaded_ = std::move(keys); }
+    // Session groups requested alongside the state (0x1019DB90 -> 0x610F30).
+    // Keep them through state-only preloads; replace them when a request supplies its kits.
+    void loadedKitObjectsSet(std::unordered_set<u32> keys) { loadedKits_ = std::move(keys); }
     // Whether the loader's table holds an object of that key (0xB92EE0 -> 0xB88A00): one of the level
     // state's (above), or one the world loaded from that file (load: a kit's), or any when not known.
     // ZD_LOG_UNLOADED=1 logs each key it doesn't hold, once.
@@ -338,7 +342,7 @@ private:
     obj::GameObject* enter(std::unique_ptr<obj::GameObject> o, const core::Mat4* world,
                            const std::function<void(obj::GameObject&)>& prepare = {}, bool deferInit = false);
     // The object's init (0x632250's part here): its modifiers', its rendered bit, its first changes.
-    void initialise(obj::GameObject& o);
+    void initialise(obj::GameObject& o, bool deferInit = false);
     // A level object taken into the world (loadLevel, levelObject): read (or the one levelObject
     // read before its turn), at its scene transform and volume, its COBs linked to the COB world's
     // instances, its visuals the scene's draws; during the level load's adds, its init left for the
@@ -370,6 +374,7 @@ private:
     const std::vector<k3d::SceneAiObject>* placed_ = nullptr;
     std::unordered_map<u32, size_t> placedIndex_;  // placed_'s first entry of each key, built once
     std::vector<size_t> placedChildren_;  // only hierarchy members need their scene matrix updated
+    std::unordered_set<u32> loadedKits_;
     std::unordered_set<u32> loaded_;  // loadedObjectsSet's: the loader's objects (empty: not known)
     mutable std::unordered_set<u32> unloadedLogged_;  // ZD_LOG_UNLOADED's keys, once each
     void linkLevelHierarchy();
@@ -387,6 +392,7 @@ private:
     std::vector<std::unique_ptr<obj::Modifier>> releasedModifiers_;  // modifierRelease's, until the flush
     std::vector<std::unique_ptr<obj::GameObject>> objects_;
     std::vector<std::unique_ptr<obj::Modifier>> worldModifiers_;  // the worlds' own (each world's +0x58 list)
+    std::vector<u64> levelInitFinishes_;
     std::vector<obj::Modifier*> worldModifiersPending_;  // loaded without their init (worldModifiersInit)
     std::vector<u32> worldOrder_;  // the worlds whose own modifiers were loaded (worldCount)
     std::unordered_set<u32> renderParamsWorlds_;  // the worlds whose render-parameter blocks were made

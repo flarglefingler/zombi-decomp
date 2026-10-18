@@ -50,6 +50,16 @@ void PlayableActor::noiseUpdate() {
 
 zd_OBJ* PlayableActor::flashLightObject() const { return flashLight_; }
 
+zd_OBJ* PlayableActor::torchHalo() const {
+    // 0x1020B900: resolve the reference held at +0xF5C.
+    return torchHalo_ ? g_AIFunctionTable->SCR_ObjRefResolve(torchHalo_) : nullptr;
+}
+
+zd_OBJ* PlayableActor::torchFlare() const {
+    // 0x1020B930: resolve the reference held at +0xF58.
+    return torchFlare_ ? g_AIFunctionTable->SCR_ObjRefResolve(torchFlare_) : nullptr;
+}
+
 bool PlayableActor::flashLightHighLit() const {
     // 0x10180670: the high beam's spot (+0xE88) lit (MDF_Getf of its parameter 1 over 0), else the
     // torch on (+0x950)

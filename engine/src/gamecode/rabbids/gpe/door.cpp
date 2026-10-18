@@ -10,7 +10,7 @@
 #include "rabbids/flow/loading/dyn_loading.h"
 #include "rabbids/flow/loading/synchro_loading.h"
 #include "rabbids/flow/loading_manager.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/gpe/minimap/nav_geometry_ghost.h"
 #include "rabbids/player/human_puppet_fps.h"

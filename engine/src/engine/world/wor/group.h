@@ -60,6 +60,7 @@ const std::vector<KitGroup>& kitGroups(const big::Library& lib);
 // the kit worlds MAP_kit names (the boot's load, 0x45B830; [I] kept by every state as the host keeps
 // them, T10). A lookup reads no file, so a key outside this set finds none (docs/gameplay/flow/
 // scripts.md 8). Empty when the key isn't a world group (a world list's run): not known.
-std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey);
+// includeFixedKits is false for the additional groups passed by the session loading request.
+std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey, bool includeFixedKits = true);
 
 }  // namespace wor

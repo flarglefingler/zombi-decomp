@@ -5,6 +5,7 @@
 #include "abi/ai_model.h"
 #include "rabbids/gpe/interactive_callback.h"
 #include "rabbids/sound/sound_kit_player.h"
+#include "rabbids/scripts/trigger.h"
 
 // rabbids::Ladder (hash 0x56D75758, size 0x688, registration 0x101757B0, constructor 0x10174AB0,
 // vtable 0x10333940; base rabbids::AIBasic; GPE_Ladder_*.obj, 37 in the game): a ladder with two
@@ -41,6 +42,7 @@ private:
     void unfold();
 
     std::unique_ptr<InteractiveCallback> down_, up_;
+    ai::Trigger unfoldTrigger_;  // +0x528 m_TrigLadderUnfold
     bool unfoldOnShoot_ = false;  // +0x520 m_UnfoldLadderOnShoot
     f32 barDistance_ = 0;         // +0x5AC m_LadderBarDistance
     f32 barOffset_ = 0;           // +0x5B0 m_LadderBarOffset

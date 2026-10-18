@@ -2,6 +2,7 @@
 
 #include "rabbids/flow/universe.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/game_manager.h"
@@ -41,6 +42,7 @@ void AIManager::zd_Init() {
     if (game_) game_->worldInit();
     if (sfx_) sfx_->reset();
     if (drc_) drc_->appsInit();
+    if (achievements_) achievements_->worldInit();
 }
 
 void AIManager::zd_Update(f32 dt) {
@@ -52,6 +54,7 @@ void AIManager::zd_Update(f32 dt) {
     if (interest_) interest_->update(dt);  // +0x50 (0x10296070)
     if (sound_) sound_->update(dt);  // +0x40 (after 0x1029FF80)
     if (drc_) drc_->update(dt);      // +0x5C (0x102ACE00)
+    if (achievements_) achievements_->update(dt);  // +0x6C
     if (interactiveObjects_) interactiveObjects_->update(dt);
     if (weather_) weather_->update(dt);  // +0x84, 0x102B9220
     if (music_) music_->update(dt);      // +0x88, 0x102BBB50

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "abi/ai_model.h"
+#include "abi/reflx_identifiable.h"
 #include "core/types.h"
 
 // Reflection across the engine / gamecode boundary (docs/formats/reflection.md).
@@ -90,6 +91,8 @@ public:
     virtual const zd_Method* zd_MethodGet(u32 classHash, u32 methodHash) = 0;
     virtual void zd_EventTriggerRegister(zd_EventTriggerFn run) = 0;
     virtual void zd_EventDialogueRegister(zd_EventDialogueFn run) = 0;
+    // vt+0x20's plain records and their registered fields (0x101C7030).
+    virtual void zd_RecordRegister(const zd_RecordDescriptor& record) = 0;
 
 protected:
     ~ClassRegistratorInterface() = default;

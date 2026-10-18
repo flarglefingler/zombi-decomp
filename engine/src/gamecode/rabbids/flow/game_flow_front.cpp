@@ -6,7 +6,7 @@
 #include <string>
 
 #include "rabbids/flow/main_menu/menu_input.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"

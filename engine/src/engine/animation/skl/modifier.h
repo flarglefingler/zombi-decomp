@@ -64,6 +64,8 @@ public:
     // of m × P⁻¹ (0x4B0EE0, copied by 0xB62580), its local translation kept, and the owners out of
     // date (+0x64 = 0; +0x65 = 1, [I] read by the job, not mirrored). Unknown bones are ignored.
     void globalRotationSet(u32 boneHash, const core::Mat4& m);
+    // 0x7165F0: the entire matrix against the parent world matrix, including translation.
+    void globalSet(u32 boneHash, const core::Mat4& m);
     // SKL_LocalGet (0x717460): the bone's local matrix (+0x3C; the animation job waited for,
     // 0x638D90), the identity (DAT_00DB9218) for an unknown bone.
     core::Mat4 local(u32 boneHash) const;

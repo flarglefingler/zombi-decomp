@@ -7,6 +7,7 @@
 #include "rabbids/gpe/door_blocker.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/pickable_object.h"
+#include "rabbids/gpe/raven/gpe_raven.h"
 #include "rabbids/gpe/scanner/minimap_objective.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"
@@ -120,8 +121,8 @@ void ScannerPickable::classify() {
         state_ = kAnalysed;
         return;
     }
-    // A destructible's AI (0x1004EA90, class 0xE6D23CD1, +0xE0; its +0xDC): [I] the class isn't
-    // mirrored (rabbids::GPE_Destructible_Gen), so never (docs/deviations.md T90)
+    // 0x1004EA90 asks for GPE_Raven, not GPE_Destructible_Gen.
+    if (instanceOf<GPE_Raven>(object)) destructible_ = true;
     if (destructible_ || destructibleAlt_) {
         if (type_ != kDestructible && type_ != kDestructibleAlt) type_ = kDestructible;
     } else if ((door_ = instanceOf<Door>(object))) {

@@ -2,7 +2,7 @@
 
 #include "rabbids/behaviours/player/behaviour_sleep.h"
 #include "rabbids/class_registration.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"

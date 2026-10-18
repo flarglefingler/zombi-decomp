@@ -73,6 +73,11 @@ void InteractiveTemplate::zd_Reset() {
     // aren't destroyed here, not mirrored)
 }
 
+void InteractiveTemplate::beforeDestroy() {
+    // 0x101613D0
+    if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
+}
+
 void InteractiveTemplate::zd_Update(f32 dt) {
     // AIBasic's vt+0x1C (0x10251910) -> vt+0x48 (0x10161300); vt+0x4C and +0x50 do nothing.
     // Registered once, on the first update ([I] the original dereferences the manager without a

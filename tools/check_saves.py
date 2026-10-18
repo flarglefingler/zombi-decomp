@@ -35,8 +35,8 @@ def value(node, name):
 
 def run(folder, *args, succeeds=True):
     result = subprocess.run([str(PLAYER), str(DATA), *args], cwd=ROOT,
-                            env={**os.environ, "ZD_SAVE_DIR": str(folder)},
-                            text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+                            env={**os.environ, "ZD_SAVE_DIR": str(folder), "ZD_CONFIG_DIR": str(folder / "config")},
+                            text=True, errors="backslashreplace", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if (result.returncode == 0) != succeeds:
         raise AssertionError(f"zd_player exit {result.returncode}: {result.stderr[-2500:]}\n{result.stdout[-2500:]}")
     return result.stdout
@@ -48,6 +48,9 @@ def read_save(folder, name, version):
     assert magic == 0x464D5453 and actual_version == version and size == len(data) - 16
     words = struct.unpack_from(f"<{size // 4}I", data, 16) if size >= 4 else ()
     assert checksum == sum(words) & 0xFFFFFFFF, f"{name}: checksum"
+    # 0xBB34A0: class kind 1, no field attributes. Resource roots use kind 2;
+    # the former host writer incorrectly reused that descriptor for save records.
+    assert struct.unpack_from("<I", data, 20)[0] == 0x420, f"{name}: save root descriptor"
     node, end = parse_node(data, 16)
     assert end == len(data), f"{name}: reflection payload length"
     return node
@@ -73,6 +76,14 @@ def main():
         info = read_save(folder, "ZombiU_info_0", 2)
         global_node = read_save(folder, "ZombiU_global", 8)
         assert profile.hash and info.hash and global_node.hash
+        # 0x101C7450's linked registrations are written in reverse by 0xBB34A0.
+        assert info.children[0].hash == child(info, "reserved2").hash
+        assert info.children[-1].hash == child(info, "version").hash
+        assert child(info, "score").type == 6, "ProfileInfo.score is a u32"
+        options = child(global_node, "options")
+        assert child(options, "keyBindings").count == 165, "PC fixed key-binding storage"
+        characters = child(child(profile, "playerManager"), "characters")
+        assert characters.type == 0x20, "CharacterSave must be a struct vector"
         state = child(child(profile, "player"), "state")
         assert value(state, "health") == 100.0
         inventory_items = child(child(state, "inventoryLayout"), "items").children

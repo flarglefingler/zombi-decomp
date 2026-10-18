@@ -12,6 +12,81 @@ Part 5 of [../flow.md](../flow.md) (conventions there). The death sequence, waki
 | Previous survivor | `0x101BFE90`, `0x101BCD00`, `0x10237C10`, `0x10236ED0`, `0x102DB3C0`, `0x102BD420`, `0x102BD4A0`, `0x102373B0` | The `_kit_PC_Puppet_Casual` zombie outfit manager is family+3 for an infected record. World reinit rearms the spawner. The body appears at the saved death position, with the old male DNA (its spawn data: shape, head, skin and materials) and items; a death that isn't an infection (a fall) leaves a body to loot, not a zombie. `Mng_Score.reflx` makes it evolved from score 500, super from 2000. |
 | Loot | `0x10177B70` → `0x10097C80`, and the default profile's fake John Doe record | John Doe hands over item 532 and his three items. A real corpse keeps its item/count records and can hand them over; the GamePad loot screen is [I] (T88). A melee weapon's `-1` count is retained. |
 
+### Session character kits (2026-10-17)
+
+The six-life regression exposed a loader-membership regression introduced by
+`24484d70`. The DNA was correct, but `ai::EngineInterface::zd_ObjectGet`
+(`0x6DAB30`, loader lookup `0xB92EE0` → `0xB88A00`) rejected the police,
+trader, chav and military templates: the host's held-object set contained the
+level state and fixed `MAP_kit`, but not the requested session kits. This made
+the policeman use the casual fallback and left the fifth woman's outfit/head
+assembly inconsistent.
+
+DLL `0x1019DB90` appends the survivor's character kit (`0x102DB6C0`) and voice
+kit to the request. EXE `0x610F30` → `0x60F430` retains the complete array;
+`0x6137F0` visits every requested group before world loading (`0x60E940`).
+The host now registers those groups' object lists, prefab members and table
+members alongside the level state's objects. A state-only preload preserves
+that set; the next kit request replaces it. Separate host sets remain the
+loader representation described in T10, not a change to survivor selection.
+
+Rechecked `0x101BB790` → `0x102D8FB0` → `0x1026E3A0`, the family/template
+lookup `0x102DB3C0` → `0x102BD420`, and the material application
+`0x1027A0C0` / `0x1027A270` / `0x10279D90` / `0x10279F80`. No changes to
+those selection or material functions were required. `Mng_Player.reflx`
+(`F6000B6D`) gives lives 1–6 family/template pairs **12/1, 12/2, 26/1,
+30/1, 22/2, 61/1**. The first three heads are fixed; later entries have
+allowed choices or defer to the outfit's head list. Repeated heads among
+compatible male entries are valid.
+
+`survivor_sequence` runs five deaths and all five confirmations in one
+process, checks all six loaded templates, the head against the database's
+allowed choices, and the matching first/third-person skin and voice bank.
+All assertions pass. `death_rebirth` passes its death, continue, inventory,
+corpse and Survival assertions. The supplied `broken-char5-zdecomp` save was
+copied to a scratch folder: its fifth survivor loads `Chav_First_H_F_Reg` /
+`Chav_Third_H_F_Reg`, female head 122, skin 200/13, material `C500527A`
+and matching `FFCCCCCC` head/body/arms tint. The original save was not written.
+The older `survivor_look` check passes its first three lives, voice, infected
+body and lifecycle assertions. Its trader assertion excluded a valid human
+Caucasian skin (`05D1904F`, skin set 12); that allowed choice is corrected.
+The separate item 5 correction below restores its trader-corpse assertion;
+all `survivor_look` assertions now pass. `death_rebirth` and
+`sound_music_death_rebirth` are identical to main's stored text baselines;
+`survivor_sequence` is a new case.
+
+### Missing former survivor after changing outfit families (2026-10-17)
+
+Reproduced deterministically in the same-process sequence: after the policeman
+or trader dies, the next survivor loads but the corpse never appears. The
+profile still contains the correct map, position, inventory and DNA. The
+failure is `0x10236ED0`'s outfit lookup: no requested world holds the former
+survivor's template once the current survivor changes character kits.
+
+The missing code was in loading, not a random chance or corpse cap.
+`0x1019DB90` calls `0x101BCD00`, which returns the last-survivor record only
+when GF+0xA8 is nonzero and matches its map. It appends that record's character
+kit after the current survivor and voice kits. If its family has no kit,
+`0x101BE8A0` → `0x102FE270` replaces the two-word family reference at +0xC58
+with `{12, 38D018F8}`, then requests the casual kit. Both paths are now mirrored.
+The old comment claiming there was no save record had outlived the save system.
+
+`0x10237C10` counts a local record without a random draw; its high-score
+comparison and network-record pruning do not discard the local record.
+`0x10237D60` handles the usual spawner/template/manager gates and dispatches
+the creation request. Those gates, `0x101A03E0`'s record-before-rebirth order,
+and `0x102373B0`'s position and loot handover were unchanged by this fix.
+A record for a different map is still not spawned, as `0x101BCD00` requires.
+
+Checks: `survivor_sequence` now additionally asserts every one of the five
+former survivors has its recorded head and outfit after the next life loads.
+`survivor_look` passes the separate infected-body and loot-mesh checks, as well
+as its trader corpse and same-process voice checks. Main's stored
+`survivor_look` baseline contains a failure at the policeman's outfit; the
+changed output replaces that failure with the remaining successful checks.
+The new sequence case adds its corpse assertion line. Saves and settings for all probes are isolated in scratch
+folders; no live save is changed.
+
 ### Survivor look across two rebirths (Codex, 2026-10-09)
 
 The save's player state holds the current `CharacterDNA` and name index. `0x102D8FB0` selects the next entry of `Mng_Player.obj`; `0x101BFE90` copies the old DNA, infection flag and backpack level into `lastZombie` **before** `0x101BB790` replaces the current state. The actor's `SetupPuppets` (`0x100E47B0`) gives that DNA's `m_SpawnData` to both outfit managers (`0x102DB3C0` → `0x102BD420`): the first-person arms and third-person body/head therefore derive from the same record. The host still runs the initial `SetupPuppets` before it binds camera slot 0, but now applies the cached third-person puppet's outfit while that puppet is unplaced in sector 0 (see below). The exact frame ordering of the DLL's queued actor callback and the host's synchronous spawn remains [I, T100]. The earlier `+0xF0` check was wrong: `0x10278D90` clears that material-channel pending flag after two updates. Reusing it as a setup flag rebuilt the body parts on later view switches, and a death switch could apply the next survivor's DNA to the dying one. Retail `0x100E47B0` calls `0x10278FD0` only for a newly made puppet. The voice index comes from the same player state; `CharactersCyclingManager` selects its sound bank (`0x102BD260`, with the kit request at `0x1019DB90`). The voice index is a 0–2 draw, not one of the first three survivors' fixed appearance fields. Fresh-process continue reads that saved state and yields the same body and voice.

@@ -6,7 +6,7 @@
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/hud/hud_hit_screen.h"
 #include "rabbids/interfaces.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/hud/string_format.h"
@@ -183,6 +183,14 @@ void zd_Hud::rebirthLogSend() {
 void zd_Hud::weaponDisplay(u8 shown) {
     // 0x1012EFE0
     event(firePlayer_, "displayWeaponEvent", {zd_FormatW(8, 7, "%d", i32(shown))});
+}
+
+void zd_Hud::mountedWeaponDisplay(i32 ammunition, i32 magazineSize, bool overheated) {
+    // 0x10130DB0's mounted-gun branch. 0x10130FD0 maps weapon 10 to icon 21;
+    // the count goes in the fifth argument, coloured by empty/full/part-filled.
+    const char* color = ammunition == 0 ? "#CC0000" : ammunition == magazineSize ? "#99FF00" : "#FFFFFF";
+    const std::string count = zd_FormatW(32, 31, "<font color=\"%s\">%.2d</font>", color, ammunition);
+    event(firePlayer_, "updateWeaponEvent", {"21", "", "0", overheated ? "1" : "0", count, "00"});
 }
 
 void zd_Hud::fadeDisplay(i32 on) {

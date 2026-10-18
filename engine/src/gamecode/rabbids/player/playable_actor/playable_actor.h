@@ -531,6 +531,10 @@ public:
 
     // --- The torch (playable_actor_flash_light.cpp; docs/player.md, Flashlight) ---
     zd_OBJ* flashLightObject() const;                          // +0xE68: the torch's object
+    void torchHaloSet(zd_OBJRef* effect) { torchHalo_ = effect; }   // 0x101806C0
+    void torchFlareSet(zd_OBJRef* effect) { torchFlare_ = effect; } // 0x10180740
+    zd_OBJ* torchHalo() const;
+    zd_OBJ* torchFlare() const;
     bool flashLightHighLit() const;                            // 0x10180670: the high beam lit
     bool flashLightOn() const { return displayFlashLight_; }  // +0x950 m_displayFlashLight
     bool flashLightHighBeam() const { return highBeam_; }     // +0xEA0
@@ -817,6 +821,8 @@ private:
     f32 minToOrange_ = 0;                        // +0xA74 m_flashLight_BatterieMinToOrange
     zd_MTH_tt_Curve* batteryBlinkCurve_ = nullptr;  // +0xA78 m_flashLight_BatterieBlink
     // State (the constructor 0x100D92A0 and the spawn 0x100E72C0)
+    zd_OBJRef* torchHalo_ = nullptr;   // +0xF5C
+    zd_OBJRef* torchFlare_ = nullptr; // +0xF58
     zd_OBJ* flashLight_ = nullptr;               // +0xE68: the torch, a copy of the template
     // The lights of the two beams and their base intensities (MDF_Getf param 1 at the spawn): the
     // spot, the third-person fill and the first-person fill. High: components 0, 1, 2 (+0xE88..,

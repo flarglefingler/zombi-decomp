@@ -369,6 +369,24 @@ std::vector<i32> AppInventory::skipped() const {
     return out;
 }
 
+i32 AppInventory::mountedWeaponReload(i32 current, i32 capacity) {
+    // 0x101F4350: stop on an empty matching stack; fully consumed stacks lose their type.
+    for (;;) {
+        const i32 index = findSlot(110, true);
+        if (index == -1) return current;
+        Slot& slot = slots_[size_t(index)];
+        if (slot.count < 1) return current;
+
+        const i32 needed = capacity - current;
+        if (needed < slot.count) {
+            slot.count -= needed;
+            return current + needed;
+        }
+        current += slot.count;
+        slot = Slot{};
+    }
+}
+
 i32 AppInventory::findSlot(i32 type, bool forward) const {
     // 0x101F6B20
     const std::vector<i32> skip = skipped();

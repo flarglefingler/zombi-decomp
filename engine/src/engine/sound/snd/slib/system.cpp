@@ -126,6 +126,7 @@ struct System::SetPlay {
     u32 panDrawChannels = 0;
     std::vector<Track> tracks;
     std::vector<UserState> users;         // the set's user inserts
+    std::vector<f32> pitchDraws;          // type-1 instances +0xC, in resource insert order
     bool admitted = false;                // 0x5C9030 has accepted this set instance
     u64 startOrder = 0;                   // +0x290 (start time), ordered within one frame
     Millibel userMb = 0;                  // this update's user-insert volume (+0x24)
@@ -1333,6 +1334,25 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
     }
 }
 
+// 0x5F6C10: two attempts to avoid the preceding draw, then an offset on either side.
+// The last draw belongs to the resource, not to a playing voice. [I] System::random uses
+// the host generator instead of DAT_00DB9360's shared table (deviations.md T66).
+f32 System::zd_PitchDraw(const Insert& in) {
+    f32& last = pitchLast_.try_emplace(&in, 1.0f).first->second;  // 0x5F6AD0
+    const f32 span = in.pitchMax - in.pitchMin;
+    const f32 separation = std::min(span * 0.5f, 0.03f);
+    f32 value = in.pitchMin + span * random();
+    if (std::fabs(last - value) <= separation) {
+        value = in.pitchMin + span * random();
+        if (std::fabs(last - value) <= separation) {
+            value = last + separation;
+            if (value > in.pitchMax) value = last - separation;
+        }
+    }
+    last = value;
+    return in.pitchRatio * value;
+}
+
 void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
     // +0x24 / +0x28 and the cutoffs +0x30 / +0x34 are rebuilt every update (0x5D5390 resets them to
     // 0, 1, 20 kHz and 50 Hz; the high-pass's 50 counts only in a high-pass mode, so 0 here)
@@ -1341,7 +1361,21 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
     sp.pitch = 1;
     sp.userLowCut = 20000;
     sp.userHighCut = 0;
-    for (UserState& u : sp.users) userEvent(inst, sp, u, event);
+    if (!sp.set) return;
+    if (event == 0) sp.pitchDraws.clear();
+    size_t userIndex = 0, pitchIndex = 0;
+    for (const Insert& in : sp.set->inserts) {
+        // 0x5C81A0 dispatches in resource order. Type 1 accepts only events 0/1
+        // (0x5F6AA0 flags 3); 0x5F6B90 stores once, then multiplies and clamps.
+        if (in.type == Insert::kPitch) {
+            if (event == 0) sp.pitchDraws.push_back(zd_PitchDraw(in));
+            else if (event == 1 && pitchIndex < sp.pitchDraws.size())
+                sp.pitch = std::clamp(sp.pitch * sp.pitchDraws[pitchIndex], 0.001f, 20.0f);
+            ++pitchIndex;
+        } else if (userIndex < sp.users.size() && sp.users[userIndex].in == &in) {
+            userEvent(inst, sp, sp.users[userIndex++], event);
+        }
+    }
 }
 
 // ---- Scene-mix snapshots ----

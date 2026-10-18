@@ -4,6 +4,7 @@
 // docs/gameplay/inventory.md 8.
 
 #include "rabbids/hud/hud.h"
+#include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/hud/string_format.h"
 #include "rabbids/interfaces.h"
@@ -36,8 +37,12 @@ void zd_Hud::lootAdd(const std::string& text, i32 kind, i32 type, i32 count) {
     // 0x1012D4C0
     const i32 levelUp = kind == kLevelUp ? 1 : kind == kReplacing ? count : 0;
     std::string name = text;
-    // A type: its name (0x10289010; types 133..135 first 0x102B1310: [I] not mirrored)
-    if (type != -1) name = GameManager::itemName(type);
+    // 0x1012D4C0 -> 0x102B1310: items 532..534, before resolving the name.
+    if (type != -1) {
+        if (u32(type - 532) < 3)
+            if (AchievementManager* manager = AchievementManager::instance()) manager->itemCheck(type);
+        name = GameManager::itemName(type);
+    }
     if (!lootShown_) {
         event(firePlayer_, "DisplayLogLootEvent", {zd_FormatW(8, 7, "%d", 1)});
         lootShown_ = true;

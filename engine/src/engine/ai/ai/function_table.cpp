@@ -168,6 +168,7 @@ AIFunctionTable build() {
     t.OBJ_OwnerGet = obj::OBJ_OwnerGet;
     t.MDF_Geti = obj::MDF_Geti;
     t.PAR_AreAllSubFXDead = vfx::PAR_AreAllSubFXDead;
+    t.PAR_NumActiveGet = vfx::PAR_NumActiveGet;
     t.PAR_SubFX_Seti = vfx::PAR_SubFX_Seti;
     t.PAR_SubFX_Geti = vfx::PAR_SubFX_Geti;
     t.OBJ_MDFGet = obj::OBJ_MDFGet;
@@ -184,6 +185,12 @@ AIFunctionTable build() {
     t.TIME_GetDT = time_::TIME_GetDT;
     t.SKL_OwnerGet = skl::SKL_OwnerGet;
     t.SKL_GlobalGet = skl::SKL_GlobalGet;
+    t.SKL_GlobalSet = skl::SKL_GlobalSet;
+    t.SKL_LocalSightGet = skl::SKL_LocalSightGet;
+    t.SKL_LocalHorizonGet = skl::SKL_LocalHorizonGet;
+    t.SKL_LocalRotationSet = skl::SKL_LocalRotationSet;
+    t.SKL_LocalBankingGet = skl::SKL_LocalBankingGet;
+    t.SKL_GlobalBankingGet = skl::SKL_GlobalBankingGet;
     t.SKL_OwnerSet = skl::SKL_OwnerSet;
     t.SKL_GlobalTranslationGet = skl::SKL_GlobalTranslationGet;
     t.SKL_GlobalTranslationSet = skl::SKL_GlobalTranslationSet;

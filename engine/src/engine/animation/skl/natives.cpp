@@ -116,4 +116,60 @@ i64 SKL_RankByChannelGet(zd_MDF* m, i64 joint) {
     return s ? s->skeleton().find(u32(joint)) : -1;
 }
 
+void SKL_GlobalSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
+    if (Modifier* s = obj::modifierOf<Modifier>(m, kComponent)) {
+        s->globalSet(u32(joint), *matrix);
+        s->zd_PosedSet();
+    }
+}
+
+void SKL_LocalSightGet(zd_MDF* m, i64 joint, core::Vec3* out) {
+    // 0x718B90: row Y of the local pose, zero for an unknown channel.
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    *out = {};
+    if (!s || s->skeleton().find(u32(joint)) == -1) return;
+    const core::Mat4 local = s->local(u32(joint));
+    *out = {local.m[4], local.m[5], local.m[6]};
+}
+
+void SKL_LocalHorizonGet(zd_MDF* m, i64 joint, core::Vec3* out) {
+    // 0x717620: resolve the local pose and return its X row, zero for an unknown channel.
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    *out = {};
+    if (!s || s->skeleton().find(u32(joint)) == -1) return;
+    const core::Mat4 local = s->local(u32(joint));
+    *out = {local.m[0], local.m[1], local.m[2]};
+}
+
+void SKL_LocalRotationSet(zd_MDF* m, i64 joint, const core::Mat4* matrix) {
+    // 0x718490 -> 0xB62580 copies only the nine rotation components.
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    if (!s || s->skeleton().find(u32(joint)) == -1) return;
+    core::Mat4 local = s->local(u32(joint));
+    for (int axis = 0; axis < 3; ++axis) {
+        for (int component = 0; component < 3; ++component)
+            local.m[axis * 4 + component] = matrix->m[axis * 4 + component];
+    }
+    s->localSet(u32(joint), local);
+    s->zd_PosedSet();
+}
+
+void SKL_LocalBankingGet(zd_MDF* m, i64 joint, core::Vec3* out) {
+    // 0x716EA0: row Z of the local pose.
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    *out = {};
+    if (!s || s->skeleton().find(u32(joint)) == -1) return;
+    const core::Mat4 local = s->local(u32(joint));
+    *out = {local.m[8], local.m[9], local.m[10]};
+}
+
+void SKL_GlobalBankingGet(zd_MDF* m, i64 joint, core::Vec3* out) {
+    // 0x715700: row Z of the global pose.
+    Modifier* s = obj::modifierOf<Modifier>(m, kComponent);
+    *out = {};
+    if (!s || s->skeleton().find(u32(joint)) == -1) return;
+    const core::Mat4 world = s->owner()->matrix * s->bone(u32(joint));
+    *out = {world.m[8], world.m[9], world.m[10]};
+}
+
 }  // namespace skl

@@ -1,5 +1,8 @@
 #include "rabbids/managers/tutorial_manager.h"
 
+#include "rabbids/flow/save_manager/save_manager.h"
+#include "rabbids/flow/universe.h"
+
 #include <cstdio>
 #include <string>
 
@@ -41,6 +44,7 @@ TutorialManager::TutorialManager(const reflx::View& values) {
         const reflx::View t = values.element("m_tutorialList", i);
         Tutorial tut;
         tut.id = zd_EnumValue(t, "m_TutorialId");
+        tut.enumKey = t.structField("m_TutorialId").u32Field("m_enumKey").value_or(0);
         tut.template_ = t.i32Field("m_template").value_or(0);
         tut.canTrigger = t.u32Field("m_nbCanTrigger").value_or(0);
         tut.oasisId = t.u32Field("m_oasisId").value_or(0);
@@ -61,9 +65,9 @@ void TutorialManager::zd_Init() {
     time_ = 0;
     shown_ = nullptr;
     windowEvent(false, "");
-    // 0x101BE730: the save manager's tutorial records (SM+0xD80) restored. [I] No saves: a new game's,
-    // none (docs/deviations.md T87)
-    restore({});
+    // 0x101BE730 -> 0x102F18E0: restore before any tutorial is offered.
+    if (Universe* universe = Universe::instance()) universe->saves().tutorialsRestore();
+    else restore({});
 }
 
 void TutorialManager::zd_Update(f32 dt) {
@@ -92,6 +96,16 @@ void TutorialManager::restore(const std::vector<Record>& records) {
         }
     }
     restored_ = true;
+}
+
+std::vector<TutorialManager::Record> TutorialManager::capture() const {
+    // 0x102F1E40: capture the whole list, preserving its order; template 4 is not persisted.
+    std::vector<Record> records;
+    for (const Tutorial& tutorial : tutorials_) {
+        if (tutorial.template_ == 1 || tutorial.template_ == 2)
+            records.push_back({tutorial.id, u8(tutorial.triggered), tutorial.enumKey});
+    }
+    return records;
 }
 
 bool TutorialManager::display(bool visible, i32 id, f32 time) {
@@ -124,13 +138,16 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
             time_ = 0;
         }
     };
-    // (0x101C0200, the save's record of the tutorials, after a count: [I] no saves)
+    auto record = [] {
+        if (Universe* universe = Universe::instance()) universe->saves().tutorialsCapture();
+    };
     switch (t->template_) {
         case 1:
             if (t->oasisId != 0xFFFFFFFFu) show();
             t->triggered++;
             t->canBeTriggered = false;
             timed();
+            record();
             return true;
         case 2:
         case 4:
@@ -139,6 +156,7 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
                 t->triggered++;
                 if (t->triggered == t->canTrigger) t->canBeTriggered = false;
                 timed();
+                record();
                 return true;
             }
             if (t->template_ == 4) t->canBeTriggered = false;

@@ -147,7 +147,7 @@ const std::vector<u32>& worldObjects(const big::Library& lib, u32 worldKey) {
 
 }  // namespace
 
-std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey) {
+std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey, bool includeFixedKits) {
     std::unordered_set<u32> out;
     auto bytes = lib.read(groupKey);
     if (!bytes) return out;
@@ -157,7 +157,8 @@ std::unordered_set<u32> loadedObjects(const big::Library& lib, u32 groupKey) {
         return out;
     }
     std::vector<u32> worlds = flatten(lib, groupKey, false);
-    for (u32 w : kitWorlds(lib)) worlds.push_back(w);
+    if (includeFixedKits)
+        for (u32 w : kitWorlds(lib)) worlds.push_back(w);
     for (u32 w : worlds)
         for (u32 key : worldObjects(lib, w)) out.insert(key);
     return out;

@@ -30,6 +30,7 @@ extern io::Interface* g_io_Interface;                                       // t
 extern ai::EngineInterface* g_ai_EngineInterface;                            // 0x1035C2E4
 extern physics::Interface* g_physics_Interface;                              // 0x1039A0B8
 extern reflx::ClassRegistratorInterface* g_reflx_ClassRegistratorInterface;  // 0x1035C2F8
+extern reflx::IdentifiableServicesInterface* g_reflx_IdentifiableServicesInterface;
 extern LyNUserManagerInterface* g_LyNUserManagerInterface;                   // 0x1039A0CC
 extern slib::ai* g_slib_ai;                                                  // 0x1039A0DC
 extern snk::Interface* g_snk_Interface;                                      // 0x1039A11C

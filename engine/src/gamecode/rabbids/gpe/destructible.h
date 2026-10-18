@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "abi/tools.h"
 #include "rabbids/entity/entity.h"
 #include "rabbids/paf.h"
@@ -15,11 +17,14 @@ namespace rabbids {
 // 0x1013FC40, vtable 0x1032F580; base rabbids::Entity): its destruction's damage effect
 // (m_DamageEffectAtDestruction, +0x1A8). Its owner (+0x1B0, a rabbids::GPE_Destructible_Group
 // that lists it: 0x10144C70 -> 0x10140120) is told of its destruction (0x1013FD60); no shipped
-// object is a GPE_Destructible_Group, and the callback +0x1C0 is only ever cleared.
+// object is a GPE_Destructible_Group. A shoot-down ladder installs the callback +0x1C0.
 class GPE_Destructible : public Entity {
 public:
     static constexpr const char* kClassName = "rabbids::GPE_Destructible";
     explicit GPE_Destructible(const reflx::View& v) : GPE_Destructible(v, kClassName) {}
+    void zd_Reset() override;
+    // +0x1B8/+0x1C0: the owner delegate invoked by 0x1013FD60.
+    void destructionCallbackSet(std::function<void()> callback) { destructionCallback_ = std::move(callback); }
     // vt+0x18 (0x10140140): the Entity's start (0x1025CA20), then the object's custom bit 4
     void zd_Start() override;
     // vt+0xD0 (0x1013FD50): every weapon but the boots (9)
@@ -33,6 +38,7 @@ protected:
     // under the first body's box centre, applied with `attacker` and started
     void damageEffect(Entity* attacker);
 
+    std::function<void()> destructionCallback_;
     u32 damageEffect_ = 0;  // +0x1A8 m_DamageEffectAtDestruction
 };
 

@@ -197,6 +197,8 @@ public:
     // 0x101F9240: n rounds of `ammo` moved stack by stack (the first first, 0x101F6710) into the
     // equipped slot, emptied stacks cleared
     void transfer(i32 ammo, i32 n);
+    // 0x101F4350: mounted-gun rounds from type 110 stacks, starting at the equipped slot.
+    i32 mountedWeaponReload(i32 current, i32 capacity);
     // 0x101F70A0 / 0x101F74B0: the next melee weapon's type from the equipped slot forward, the
     // previous gun's backward (wrapping, skipping the duplicate throwable stacks); −1 none
     i32 nextMelee() const;

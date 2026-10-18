@@ -341,6 +341,11 @@ bool Inventory::shotTaken() {
     return app_ && app_->shotTaken();
 }
 
+i32 Inventory::mountedWeaponReload(i32 current, i32 capacity) {
+    // 0x1024A2C0: no inventory application returns zero.
+    return app_ ? app_->mountedWeaponReload(current, capacity) : 0;
+}
+
 bool Inventory::transfer(i32 n) {
     // 0x1024A630: the equipped slot's type's ammunition (0x10053510), 100..111 only
     if (!app_) return false;

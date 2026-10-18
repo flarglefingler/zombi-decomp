@@ -5,6 +5,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/gpe/door.h"
+#include "rabbids/gpe/c4_wall/c4_wall.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/game_manager.h"
@@ -47,8 +48,9 @@ void ScannerPickable::mark(zd_OBJ* marked, i32 contents, zd_OBJ* target, i32 flo
     } else {
         if (t == kDoorHack) return;
         if (APPAim::blockerType(t)) {  // 0x101DA430
-            // (Type 0xE with its object's rabbids::C4_Wall (0x101DECA0, class 0xD59B5579) whose +0x2C4 is
-            // set: none. [I] The C4 walls aren't mirrored: never)
+            // 0x101DF190: an exploded C4 wall no longer has a blocker marker.
+            if (t == 0xE)
+                if (const C4_Wall* wall = instanceOf<C4_Wall>(object); wall && wall->exploded()) return;
             kind = 0xB;
         } else {
             switch (t) {

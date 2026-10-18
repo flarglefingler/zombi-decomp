@@ -79,10 +79,14 @@ public:
     // The object is complete (its creation, zd_OBJ::zd_Reinit): the AI modifier initialises its
     // instance, once.
     virtual void init() {}
+    // The load separates vt+0x1C from vt+0xCC: world managers finish before level objects.
+    // Only AI needs both phases; other modifiers keep their existing initialization.
+    virtual void initReset() { init(); }
+    virtual void initFinish() {}
     // The world's reinit (WOR_Reinit, 0x601880), on a world's own modifiers: vt+0x1C (0x6A2870, an
     // AI modifier's 0x7032B0: its instance's vt+0x10 and the first-apply call armed again), then,
-    // once every world's had that, vt+0xCC (0x6A3030, with the modifier's flag 0x40: [I] the
-    // instance's vt+0x14, as the universe's load calls vt+0x1C then vt+0xCC, 0x61E650). The others
+    // once every world's had that, vt+0xCC (0x6A3030, with the modifier's flag 0x40: the
+    // instance's vt+0x14, 0x702F30; the universe's load calls vt+0x1C then vt+0xCC, 0x61E650). The others
     // ignore them.
     virtual void zd_Reinit() {}
     virtual void zd_ReinitInit() {}
@@ -154,6 +158,7 @@ public:
     // Callbacks (ai::EngineInterface vt+0x48): `callback` runs on `aiModifier`'s instance when
     // this modifier runs the callbacks of `id`.
     void callbackAdd(u32 id, Modifier* aiModifier, ai::ModifierCallback callback);
+    void callbackRemove(u32 id, Modifier* aiModifier, ai::ModifierCallback callback);
     void callbacksRun(u32 id) const;
 
     zd_MDF* handle() { return reinterpret_cast<zd_MDF*>(this); }

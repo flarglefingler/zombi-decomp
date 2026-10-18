@@ -31,6 +31,8 @@
 #include "wor/group.h"
 #include "wor/world.h"
 #include "reflx/reflection.h"
+#include <chrono>
+#include <thread>
 
 namespace tools {
 
@@ -76,6 +78,8 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("io::Interface", static_cast<io::Interface*>(&pads_));
     registry_.add("physics::Interface", static_cast<physics::Interface*>(&physics_));
     registry_.add("reflx::ClassRegistratorInterface", static_cast<reflx::ClassRegistratorInterface*>(&classes_));
+    registry_.add("reflx::IdentifiableServicesInterface",
+                  static_cast<reflx::IdentifiableServicesInterface*>(&identifiableServices_));
     registry_.add("LyNUserManagerInterface", static_cast<LyNUserManagerInterface*>(&users_));
     registry_.add("slib::ai", static_cast<slib::ai*>(&slibAi_));
     registry_.add("snk::Interface", static_cast<snk::Interface*>(&snk_));
@@ -119,8 +123,15 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
 
 void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
     const big::Library& library = objects_.library();
+    // 0x1019DB90 requests the character and voice groups with the level state.
+    // 0x610F30 / 0x60F430 retain the complete request; 0x6137F0 loads every
+    // group. Its templates must therefore pass the same 0x6DAB30 lookup as
+    // the state's objects, even when only the voice bank needs a live instance.
+    std::unordered_set<u32> held;
     std::set<u32> requested;
     for (u32 i = 0; i < count; i++) {
+        const auto objects = wor::loadedObjects(library, kits[i], false);
+        held.insert(objects.begin(), objects.end());
         for (u32 w : wor::worldsToLoad(library, kits[i])) {
             const auto bytes = library.read(w);
             if (!bytes) continue;
@@ -135,6 +146,7 @@ void PlayerSession::kitBanksLoad(const u32* kits, u32 count) {
             }
         }
     }
+    objects_.loadedKitObjectsSet(std::move(held));
     // 0x610FD0 drops the previous session's kit worlds when the next load no
     // longer names them. Keeping their SoundBankObject instances through
     // WOR_Reinit made each old zd_Init overwrite CharactersCyclingManager+0xF4
@@ -163,6 +175,17 @@ void PlayerSession::startSession(const core::Mat4* start) {
         universe_ = std::make_unique<ai::Universe>(library, objects_);
         objects_.setUniverse(&universe_->modifier());
         universe_->init();
+        // Developer direct starts skip the front end's user-wait state. Run its
+        // save activation and jobs before any level object's restore callback.
+        tools_->zd_SaveServiceStart();
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(10);
+        while (!tools_->zd_SaveServiceReady()) {
+            saves_.zd_Update();
+            tools_->zd_SaveServiceStep();
+            if (std::chrono::steady_clock::now() >= deadline)
+                throw core::LoadError("save initialization did not finish");
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
     }
     // The menu reads the slot before the level's object init. Its records must be present when
     // saved doors, sequencers, spawners and pickups initialise below.
@@ -309,6 +332,10 @@ void PlayerSession::kitLoad(bool defaultBank) {
             flare->zd_MatrixSetM44(&m);
         }
         if (!loadKitObject(requireKey(library, "ScannerBlueLight.obj"))) LOG_WARN("player: no scanner blue light");
+        // Application 19 and its camera are the two AI modifiers of A6D0260A in the
+        // shipped kit; 0x102AB360 includes it in DRCManager's application table.
+        if (!loadKitObject(requireKey(library, "DRC_AppMountedWeapon.obj")))
+            LOG_WARN("player: no mounted weapon application");
         // DRC_AppSniper.obj (33004E28) holds APPAim in mode 1 and its display-1 CAM_BaseCamera;
         // the DRC manager lists it as application 7 (0x102AB360).
         if (!loadKitObject(requireKey(library, "DRC_AppSniper.obj"))) LOG_WARN("player: no sniper application");
@@ -641,6 +668,10 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
 }
 
 void PlayerSession::frameRun(f32 dt, const io::Input& input) {
+    // Headless runs otherwise execute hundreds of frames before the OS schedules a file worker.
+    // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
+    if (deterministicSaveJobs_) saves_.zd_WaitForWorker();
+    saves_.zd_Update();
     // [I] The unnumbered STR submissions of the last game frame dropped (T118): each lives one frame,
     // so a frame not rendered (an offscreen run's) leaves none of its pointers behind
     str::system().consumeTransient();

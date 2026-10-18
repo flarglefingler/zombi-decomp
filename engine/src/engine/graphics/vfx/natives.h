@@ -31,6 +31,7 @@ i64 subFxGeti(const Emitter& e, u32 param, i64 index);
 
 // 2645, 0x7ED360: every sub-system of the PAR modifier is dead (state 5); true without any
 i64 PAR_AreAllSubFXDead(zd_MDF* par);
+i64 PAR_NumActiveGet(zd_MDF* par);
 // 1213, 0x7EE810: the sub-FX setter on a handle (nothing for 0)
 void PAR_SubFX_Seti(i64 subFx, i64 param, i64 index, i64 value);
 // 1210, 0x7EE3F0: the sub-FX getter on a handle (0 for 0)

@@ -1,11 +1,12 @@
 #include "rabbids/missions/mission_manager.h"
+#include "rabbids/managers/achievement_manager/achievement_manager.h"
 
 #include <algorithm>
 #include <cstdio>
 
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/dialog/dialog_manager.h"
@@ -326,7 +327,7 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
     o.active = true;
     o.validated = false;
     if (!was) missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 1);
-    // (the save's snapshot of the missions, 0x101BFC40 -> 0x102E7850: [I] no saves)
+    if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     entryAdd(1, 1, o.missionIndex, o.index, delay);
     // (m_OasisRank_Voice >= 0: the Prepper's line through the dialogue manager, 0x10298830(the
     // menus' text owner, 2, 0, voice, 0, 0): [I] the dialogues aren't mirrored)
@@ -475,9 +476,20 @@ void MissionManager::objectiveComplete(s_objective& o) {
     o.active = false;
     o.validated = true;
     missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 5);
-    // (mission 5 objective 6, 7 / 6, 13 / 1, 15 / 1, 17 / 1, 19 / 1 by index: achievements and the
-    // stats, 0x102B12E0, 0x100F6510, 0x1019F8A0, 0x102DCA50: [I] not mirrored; the save's snapshot:
-    // [I] no saves)
+    // 0x102E83F0 compares the list indices (+0x48/+0x4C), not the enum IDs.
+    if (AchievementManager* achievements = AchievementManager::instance()) {
+        if (o.missionIndex == 5 && o.index == 6) achievements->award(8);
+        else if (o.missionIndex == 7 && o.index == 6) achievements->award(9);
+        else if (o.missionIndex == 13 && o.index == 1) achievements->award(10);
+        else if (o.missionIndex == 15 && o.index == 1) achievements->award(11);
+        else if (o.missionIndex == 17 && o.index == 1) achievements->award(12);
+        else if (o.missionIndex == 19 && o.index == 1) {
+            const Universe* universe = Universe::instance();
+            const SaveManager* saves = universe ? &universe->saves() : nullptr;
+            achievements->award(saves && saves->survivorMode() ? 19 : saves && saves->casual() ? 17 : 18);
+        }
+    }
+    if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     entryAdd(1, 0, o.missionIndex, o.index, 0.0f);
     playerFlags_ = 0x101;
     markerApply(o, false);
@@ -488,7 +500,7 @@ void MissionManager::missionComplete(s_mission& m) {
     // 0x102E82C0
     m.active = false;
     m.validated = true;
-    // (the save's snapshot: [I] no saves)
+    if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     completionMask(m);
     missionEntryAdd(0, m.index);
     playerFlags_ = 0x101;

@@ -4,7 +4,7 @@
 #include <utility>
 
 #include "rabbids/flow/flow_log.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/scripts/methods.h"

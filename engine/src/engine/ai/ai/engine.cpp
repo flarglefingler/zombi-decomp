@@ -27,6 +27,11 @@ void Engine::zd_CallbackAdd(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, Modifi
         obj::Modifier::from(modifier)->callbackAdd(id, obj::Modifier::from(aiModifier), callback);
 }
 
+void Engine::zd_CallbackRemove(zd_MDF* modifier, u32 id, zd_MDF* aiModifier, ModifierCallback callback) {
+    if (objects_.modifierHandleLive(modifier))
+        obj::Modifier::from(modifier)->callbackRemove(id, obj::Modifier::from(aiModifier), callback);
+}
+
 void Engine::zd_WorldCallbackAdd(zd_MDF* aiModifier, u32 list, u32 event, ModifierCallback callback) {
     // 0x6DA230 -> 0x60C860 on the world
     callbacks_.add(obj::Modifier::from(aiModifier), list, event, callback);

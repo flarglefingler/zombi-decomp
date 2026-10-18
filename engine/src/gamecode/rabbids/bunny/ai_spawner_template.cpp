@@ -7,7 +7,7 @@
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 
 namespace rabbids {
@@ -21,7 +21,10 @@ std::vector<AI_Spawner_Template*>& spawners() {
 
 const std::vector<AI_Spawner_Template*>& AI_Spawner_Template::zd_All() { return spawners(); }
 
-AI_Spawner_Template::~AI_Spawner_Template() { std::erase(spawners(), this); }
+AI_Spawner_Template::~AI_Spawner_Template() {
+    callbacksRemove();
+    std::erase(spawners(), this);
+}
 
 AI_Spawner_Template::AI_Spawner_Template(const reflx::View& values) {
     // 0x1023C600 (status −1, no zombie, not a horde's nor a screamer's) and the reflected fields
@@ -34,6 +37,7 @@ AI_Spawner_Template::AI_Spawner_Template(const reflx::View& values) {
 
 void AI_Spawner_Template::zd_Reset() {
     // 0x1023DD80
+    callbacksRemove();
     status_ = -1;
     zombieRef_ = nullptr;
     zombie_ = nullptr;
@@ -41,6 +45,8 @@ void AI_Spawner_Template::zd_Reset() {
     screamer_ = false;
     perceptionPending_ = false;  // +0x178
     if (g_AIFunctionTable->OBJ_IsDuplicated(object) != 0) save_ = false;  // its object's vt+0x84
+    g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &beforeDestroy);
 }
 
 void AI_Spawner_Template::zd_Init() {
@@ -163,20 +169,43 @@ void AI_Spawner_Template::ready(Entity* entity) {
         perceptionPending_ = false;
         if (BunnyActor* z = liveZombie()) z->omniscientSet(perceptionMode_, perceptionDuration_);
     }
-    // (the zombie's death hook, 0x1023D7F0 into the actor's +0x2E0, unless a horde's (+0x154), and
-    // CB_SpawnedObjDestroyed: [I] not mirrored)
+    // 0x1023D390 -> 0x1023D7F0: the same delegate handles death and object deletion.
+    if (!horde_ && zombie_) {
+        zombie_->deathCallbackAdd(this, &spawnedGone);
+        g_ai_EngineInterface->zd_CallbackAdd(zombie_->modifier, ai::kCallbackBeforeDestroy, modifier, &spawnedGone);
+        callbacksHooked_ = true;
+    }
+}
+
+void AI_Spawner_Template::callbacksRemove() {
+    // 0x1023DB70: unregister both sides while the spawned actor still exists.
+    if (callbacksHooked_ && zombieObject() && zombie_) {
+        zombie_->deathCallbackRemove(this, &spawnedGone);
+        g_ai_EngineInterface->zd_CallbackRemove(zombie_->modifier, ai::kCallbackBeforeDestroy, modifier, &spawnedGone);
+    }
+    callbacksHooked_ = false;
+}
+
+void AI_Spawner_Template::beforeDestroy(ai::Model* owner) {
+    static_cast<AI_Spawner_Template*>(owner)->callbacksRemove();
+}
+
+void AI_Spawner_Template::spawnedGone(ai::Model* owner) {
+    // 0x1023D7B0: a death is recorded immediately, not when a later frame notices a missing body.
+    auto& spawner = *static_cast<AI_Spawner_Template*>(owner);
+    spawner.callbacksRemove();
+    spawner.status_ = 1;
+    spawner.zombie_ = nullptr;
+    if (spawner.save_)
+        if (Universe* universe = Universe::instance())
+            universe->saves().spawnerWrite(spawner.object->zd_SaveKeyGet(), true);
 }
 
 void AI_Spawner_Template::post() {
     // 0x1023DBF0
     if (status_ < 0) return;
     if (!zombieObject()) {
-        const bool goneNow = status_ != 2;
         status_ = 2;
-        // 0x1023D7B0 -> 0x101C01E0 writes `dontRespawn` from the spawned object's destroy
-        // callback. [I] The callback is not mirrored; the first observed gone state writes it.
-        if (goneNow && save_ && object)
-            if (Universe* u = Universe::instance()) u->saves().spawnerWrite(object->zd_SaveKeyGet(), true);
         return;
     }
     if (zombie_ && zombie_->health() <= 0.0f) status_ = 1;  // (vt+0x180, reviving: never here)

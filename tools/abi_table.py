@@ -26,6 +26,16 @@ OUT = ROOT / 'engine/src/abi/ai_function_table.h'
 
 # (index, return type, parameters, what it does; exe native when abi_map.csv has none)
 ENTRIES = [
+    (1487, 'void', 'zd_MDF* skeleton, i64 joint, const core::Mat4* matrix',
+     "copy a bone's local rotation, preserving translation and homogeneous components", None),
+    (1998, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out', "local horizon; zero for an unknown bone", None),
+    (1205, 'i64', 'zd_MDF* par', "sum of live particles across sub-systems; zero with no first sub-system", '0x007edb00'),
+    (1894, 'void', 'zd_MDF* skeleton, i64 joint, const core::Mat4* matrix',
+     "a bone's world matrix converted through its parent's inverse", '0x007165f0'),
+    (1999, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out', "local sight; zero for an unknown bone", '0x00718b90'),
+    (2000, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out', "local banking; zero for an unknown bone", '0x00716ea0'),
+    (2006, 'void', 'zd_MDF* skeleton, i64 joint, core::Vec3* out', "world banking; zero for an unknown bone", '0x00715700'),
+
     (40, 'i64', 'zd_MDF* kit', "the current action node's finished byte (+0xAB), exe 0x7F7020", None),
     (41, 'i64', 'zd_MDF* kit', "the current action node's number (+0xA6), -1 for 0xFFFF, exe 0x7F71A0", None),
     (1585, 'void', 'const char16_t* text, const core::Vec3* position, i64 option, i64 viewport',

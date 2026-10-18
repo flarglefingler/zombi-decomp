@@ -1,5 +1,5 @@
-#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 
 #include "rabbids/behaviours/player/behaviour_backpack.h"
 #include "rabbids/class_registration.h"
@@ -407,6 +407,20 @@ void DRCManager::sniperOpen() {
     if (entries_[kSniper].group || current_ == -1 ||
         (0 <= current_ && current_ < kTypes && entries_[size_t(current_)].group))
         current_ = kSniper;
+}
+
+void DRCManager::mountedWeaponOpen() {
+    // 0x102ACA60: already current means no second activation.
+    constexpr i32 type = 19;
+    if (current_ == type) return;
+    zd_Entry& entry = entries_[type];
+    if (entry.group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = type;
+    entry.activeSet(true);
+}
+
+void DRCManager::mountedWeaponClose() {
+    // 0x102ACD70: the behaviour closes the application separately through the gun.
+    if (current_ == 19) current_ = -1;
 }
 
 void DRCManager::tenOpen() {

@@ -18,8 +18,10 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
     in.version = version;
     auto skipU32 = [&](size_t n) { r.skip(n * 4); };
     switch (type) {
-        case 1:  // 3 x u32 (values ~2.0, 1.02, 0.97: pitch?); not identified
-            skipU32(3);
+        case Insert::kPitch:  // 0x5FCB10, resource +0xC / +0x10 / +0x14
+            in.pitchRatio = r.readF32();
+            in.pitchMax = r.readF32();
+            in.pitchMin = r.readF32();
             break;
         case 2:
             skipU32(2);

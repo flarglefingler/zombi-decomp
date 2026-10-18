@@ -1,4 +1,5 @@
 #include "rabbids/flow/map_overwriter.h"
+#include "rabbids/managers/achievement_manager/achievement_manager.h"
 
 #include <cstdio>
 
@@ -39,6 +40,7 @@ MapOverwriter::MapOverwriter(const reflx::View& values) {
     mapType_ = values.i32Field("m_MapType").value_or(0);
     weatherState_ = values.i32Field("m_WeatherManager_State").value_or(0);
     levelManager_ = LevelManager_Struct(values.structField("m_LevelManager_Struct"));
+    achievements_ = values.structField("m_AchievementManager_Struct");
     activateRTS_ = values.boolField("m_activateRTS").value_or(false);
     gameModeType_ = values.i32Field("m_GameModeType").value_or(0);
     lifePool_ = values.i32Field("m_LifePool").value_or(-2);
@@ -93,8 +95,12 @@ void MapOverwriter::zd_Start() {
     // 0x10243BC0
     if (!applies_ || !priorityTake()) return;
     zd_GameFlow* flow = zd_GameFlow::instance();
-    // (the enemy manager's struct with m_EnemyManager_IsUsed, 0x102429E0 / 0x10243660; the achievements'
-    // 0x102428B0 / AI manager +0x6C vt+0x48: [I] not mirrored)
+    // 0x102428B0, then AIManager +0x6C vt+0x48. Independent of the enemy-manager flag.
+    if (AchievementManager* manager = AchievementManager::instance()) {
+        manager->structSet(achievements_);
+        manager->worldInit();
+    }
+    // (the enemy manager's struct with m_EnemyManager_IsUsed, 0x102429E0 / 0x10243660)
     if (flow->mapType() == 4) flow->mapTypeSet(gameModeType_);  // GF+0x88
     const bool multiplayer = (flow->flags() & zd_GameFlow::kFlagMultiplayer) != 0;
     if (multiplayer != activateRTS_) {

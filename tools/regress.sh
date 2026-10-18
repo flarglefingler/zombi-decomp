@@ -66,6 +66,7 @@ echo "ok    include boundary"
 # opening, as a save made after it would (docs/engine.md, Direct starts); the cases that test the
 # opening itself pass --play-opening / --opening.
 RENDERS=(
+  "mounted_weapon_fire||--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-profile rebirth --play-start 0.1,28.27,-0.09,201.36 --play-zpaf 0x100032,1000,6,6,0.1,0.05,20 --play-input 90~.;1~E;5~LMB"
   "safehouse_map||--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "buckingham||--map /Buckingham_Palace/MAP_Topo/ --camera -310,79,7,78,0"
   "supermarket||--map /BrickLane_Supermarket/MAP_Topo/ --camera -70.6,82.3,4.3,99,18"
@@ -367,12 +368,16 @@ RENDERS=(
 # name | tool and arguments (the data directory is added after the tool)
 TEXTS=(
   "survivor_look|check_survivor_look.py"
+  "survivor_sequence|check_survivor_sequence.py"
   # The first-person arms' skin colour from the DNA for survivors 1 to 9 (0x1027A0C0), the soldier's
   # arms included (known-bugs.md #135)
   "survivor_arms|check_survivor_arms.py"
   # The death screen's recap, the rebirth, the previous survivor's zombie and loot, Survival
   # (docs/gameplay/flow/death.md); the zombies' outfit materials and tints (zombies.md 7.7)
   "death_rebirth|check_death.py"
+  "save_weapons|check_save_weapons.py"
+  "save_records|check_save_records.py"
+  "save_stream|zd_dump --check-save-stream"
   "zombie_outfit_materials|check_zombie_outfits.py"
   # The wake-up after the rebirth film, the cinematic survivor, the survivor's introduction and
   # the bug-out bag cinematic (death.md 3, 5, 6)
@@ -442,6 +447,7 @@ TEXTS=(
   # Seven shipped SCR worlds dispatching their rules and natives for 30 seconds
   "scr_worlds|check_scr_worlds.py"
   "pad_move|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~pad:on;120~pad:ly=32767 --every 10"
+  "pad_drc_focus|check_drc_stick.py"
   "pad_look|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;60~pad:rx=32767;30~pad:on --every 10"
   "pad_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;300~pad:ly=32767~pad:ls;120~pad:ly=32767 --every 30"
   "pad_door|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~pad:on;2~pad:a;150~pad:on --every 30 --doors --interact --hud"
@@ -910,6 +916,9 @@ TEXTS=(
   # subway and in the supermarket, where the hanging bottles are static litter (known-bugs.md #104)
   "props_support_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --input 300~. --every 300 --motion-support PHY"
   "props_support_supermarket|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 202.0,183.0,2.2,194 --input 300~. --every 300 --motion-support PHY"
+  # SLib type-1 pitch insert (0x5F6B90): the scan-door beep is x3.174098, not the raw card sample.
+  "sound_door_hack_pitch|zd_sound --kit GPE_Door_Metal_Prepper_Beep.snk --item 2 --seconds 2.5 --every 1.033333 --render /tmp/zdecomp-regress-door-hack-pitch.wav"
+  "sound_pitch_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3 --seconds 2 --every 0.4 --render /tmp/zdecomp-regress-pitch-steps.wav"
   "sound_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3"
   "sound_filter_distance|zd_sound --inspect-set Wea_Imp_Bullet_Dirt"
   # the Safe House loudspeaker's voices inherit their model set's aux sends: the room's reverb (aux 0) and aux 1
@@ -1017,7 +1026,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_wake_resume.py ]]; then
+    if [[ $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_wake_resume.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

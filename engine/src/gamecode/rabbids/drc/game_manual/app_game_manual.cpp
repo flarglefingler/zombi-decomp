@@ -4,7 +4,7 @@
 #include <cstdio>
 
 #include "rabbids/class_registration.h"
-#include "rabbids/flow/save_manager.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/hud/hud_element.h"

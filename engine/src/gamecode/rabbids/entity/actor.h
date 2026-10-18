@@ -213,6 +213,11 @@ public:
     virtual i32 deathGeneric() const { return -1; }
     // vt+0x1A8: the death's start (behaviour 2's enter; the player's 0x100DD790)
     virtual void deathStart() {}
+    // +0x2DC delegates, 0x102378E0 / 0x10255A60; vt+0x1B0 (0x10254210) invokes a copy then clears.
+    using DeathCallback = void (*)(ai::Model*);
+    void deathCallbackAdd(ai::Model* owner, DeathCallback callback);
+    void deathCallbackRemove(ai::Model* owner, DeathCallback callback);
+    void deathCallbacksRun();
     // vt+0x1AC: the dead update, every frame of the death behaviour (0x10262D80; the player's
     // 0x100DDCC0). [I] The zombie's isn't mirrored
     virtual void deadUpdate(f32 dt) { (void)dt; }
@@ -302,6 +307,8 @@ protected:
     bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)
     // Behaviour 10; the armoured zombie's take overrides duration and damage.
     zd_BehaviourHandle burn_;        // +0x314
+    struct DeathDelegate { ai::Model* owner; DeathCallback callback; };
+    std::vector<DeathDelegate> deathCallbacks_;
     f32 burnDurationAfterDeath_ = 0; // +0x23C m_BurnDurationAfterDeath
     f32 burnDamageTimer_ = 0;        // +0x244 m_BurnDamageTimer
     f32 burnDuration_ = 0;            // +0x238 m_BurnDuration
