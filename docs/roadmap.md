@@ -46,6 +46,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 - [x] **Brick Lane CCTV doors after death** (Owner: Codex, 2026-10-18): corrected the streaming-door save gate from `0x10152090` / `0x10156B20`; blocker changes persist independently of open/closed-state saving. `check_save_records.py` checks both warehouse doors through death, continue and area return. Scan/hack/manhole text regressions remain identical. [Save evidence and existing-save limitation](gameplay/flow/saves.md#save-record-dependency-audit-2026-10-17). Branch `codex/brick-lane-cctv`.
 
+- [ ] **Corpse loot alignment** (Owner: Codex, claimed 2026-10-18): trace the corpse interaction target and player alignment; correct feet/root targeting only where the DLL and data establish the intended anchor. Branch `codex/corpse-loot-alignment`.
+
 ### Rendering
 - [x] **Inventory every pass of the original's frame** (Owner: Codex): the PC cache, exe calls, settings gates and Metal passes are checked in [formats/shader-audit.md](formats/shader-audit.md). It distinguishes active passes from the AO (its compute never drawn by ZOMBI, the "Rabbids" project's gate; its apply settings-gated) and cached but dormant remanence and blur variants; missing material families are listed there.
 - [x] **Check every existing Metal shader** (Owner: Codex) against its PC source and cache variants: corrected the BasicRabbids G-buffer dynamic bit and SkyMat layer-zero alpha; see [formats/shader-audit.md](formats/shader-audit.md). This check does not claim byte-for-byte comparison of every compiled variant or completion of unported material classes.
