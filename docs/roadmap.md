@@ -38,6 +38,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Held Molotov flame, unequip cleanup and idle sound** (Owner: Codex, claimed 2026-10-20): trace the puppet idle links, particle setup/visibility and sound kit; investigate the small wick flame and fire left behind when unequipping. Branch `codex/molotov-held-effects`.
+
 - [ ] **Bunker progression: bridge, doctor and Palace lift** (Owner: Codex, 2026-10-20): bridge group activity, placed lab figures, EVE action tracks/full-line dialogue and lift barrier initialization fixed. Natural doctor progression and lift entry/exit checks pass. Lift opening sound needs retail (the assigned bank has four null entries); intermittent one-leaf opening not reproduced. Evidence: [video.md](formats/video.md#bunker-doctor-and-laboratory-figures-2026-10-20), [doors.md](gpe/doors.md#bunker-palace-lift-collision-and-sound-audit-2026-10-20). Branch `codex/bunker-progression`.
 
 - [x] **Falling-rain regression** (Owner: Codex, 2026-10-20): fixed missing live camera-rain kit objects on indoor starts; reproduced with a scratch copy of the current save and checked shelter exit/underground streaming. [Evidence and checks](gameplay/weather.md#7-rain-kit-loading-and-underground-check-2026-10-20). Branch `codex/bunker-progression`.
