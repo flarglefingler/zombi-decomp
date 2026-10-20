@@ -237,9 +237,9 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     LightmapList lightmaps;
     std::vector<wor::World> worlds;
     // The kit worlds (MAP_kit.wog, which the mission states pull in through their Common group):
-    // their objects are templates the game clones and aren't placed, but their world modifiers
-    // are global render settings like any other's; _kit_RDP's Culling.rdp sets the camera's clip
-    // planes. They load first, like the Common group.
+    // most contain templates the game clones; some also contain live camera effects. Their world
+    // modifiers are global render settings like any other's; _kit_RDP's Culling.rdp sets the
+    // camera's clip planes. They load first, like the Common group.
     for (u32 worldKey : wor::kitWorlds(lib)) {
         if (std::find(worldKeys.begin(), worldKeys.end(), worldKey) != worldKeys.end()) continue;
         try {
@@ -249,6 +249,13 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             size_t lists = 0;
             LightmapList unused;
             collectWorldModifiers(lib, kit, unused, lists, scene.worldModifiers);
+            // MAP_kit loads this world before any area (0x45B830 -> 0x610FA0).
+            // These are live camera effects, not templates to duplicate. Some
+            // Front Gates states also name the world directly; shelter/Swamp
+            // starts do not. WeatherManager must resolve the same live objects
+            // in either case, before its init takes their references.
+            // [I, T10] The host still selects the required kit worlds here.
+            if (lib.nameOf(worldKey) == "_kit_VFX_camera_rain.wor") worlds.push_back(kit);
         } catch (const std::exception& e) {
             LOG_WARN("kit world %08X: %s", worldKey, e.what());
         }

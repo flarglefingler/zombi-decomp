@@ -79,6 +79,7 @@ RENDERS=(
   # heavy rain and on-lens emitters must change the image without moving it.
   "weather_rain_dry|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 0 --play-input 900~."
   "weather_rain_heavy|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-input 900~."
+  "weather_rain_shelter_exit|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatesSASshelter --play --play-start 14.645,24.218,0.122,180 --play-weather 2 --play-teleport 2,13.5,21.25,0.12,180 --play-teleport 4,10,20,0,180 --play-input 900~."
   # The same heavy rain through the Remington's scope: the DRC rain cone (gameplay/weather.md 3.1),
   # 0.4 m ahead of the scope's camera and scaled 7, as well as the player's cone
   "weather_rain_scope|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 10,20,0,180 --play-weather 2 --play-give WPN_Remington770_Entity,5,10 --play-input 900~.;80~RMB+Space"
@@ -448,6 +449,7 @@ TEXTS=(
   # continue with the perks
   "workbench_upgrade|check_workbench.py"
   "weather_phase|check_weather.py"
+  "weather_loading|check_weather_loading.py"
   "scr_resources|zd_scr --check"
   # The SCR VM's unit cases (docs/gameplay/flow/scripts.md 6): stack, calls, natives' selections,
   # status 3, narrow string pointers, cint (the natives on shipped objects: scr_resources)
@@ -1039,7 +1041,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_bunker.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py ]]; then
+    if [[ $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

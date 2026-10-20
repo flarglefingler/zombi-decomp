@@ -2715,6 +2715,26 @@ int main(int argc, char** argv) {
                             w.cone, w.inside, w.cameraRainSerial, int(w.cameraRainRendered),
                             w.cameraRainActiveLayers, w.cameraRainGroups, w.coneLightAlpha, w.coneHeavyAlpha,
                             w.onLensEmitterMask);
+                // Inspect the actual first-person draw layers, not only the manager's weather state.
+                u32 armsWet = 0, armsLayers = 0, weaponWet = 0, weaponLayers = 0;
+                for (const k3d::VisualItem& item : player.visualItems()) {
+                    if (!(item.drawMask & 0x100)) continue;
+                    for (const k3d::MatAnimDraw& material : item.matAnims) {
+                        for (const auto& layer : material.layers) {
+                            const std::string name = lib.nameOf(layer.mtaKey);
+                            if (name.find("Rain") == std::string::npos) continue;
+                            if (name.starts_with("VFX_Survivors_")) {
+                                ++armsLayers;
+                                armsWet += layer.active;
+                            } else if (name.starts_with("VFX_Weapons_")) {
+                                ++weaponLayers;
+                                weaponWet += layer.active;
+                            }
+                        }
+                    }
+                }
+                std::printf("%6u %7.3f weather fps rain layers arms %u/%u weapon %u/%u\n",
+                            frame, frame * dt, armsWet, armsLayers, weaponWet, weaponLayers);
                 // (the active third-person puppet's FX items while one runs)
                 if (w.thirdFxRunning > 0)
                     std::printf("%6u %7.3f weather third-person fx running %X kept %d/%d/%d\n", frame, frame * dt,
