@@ -6,12 +6,14 @@
 
 #include "include/CommonReg.h"
 
-// A box environment light's attenuation at a point (ComputeEnvLighting, the same box maths as
-// the deferred ps_Main_BoxEnv), with the view's environment intensity.
-static inline float envAttenuation(constant GpuLight& light, float envIntensity, float3 p) {
+// ComputeEnvLighting: 0x4CEA10 supplies the box's transform and near/far attenuation.
+// Forward shaders don't multiply by the view's deferred environment intensity. PC cache
+// SfxMat VS 0x6184021007C860AE (0xE626E, instructions +0x8DC..0xA14) and BasicRabbids VS
+// 0x61840000000930AD (0x53976, +0x67C..0x874) multiply this attenuation only by 4.
+static inline float envAttenuation(constant GpuLight& light, float3 p) {
     float3 d = (light.shadowViewProj * float4(p - light.position.xyz, 0.0)).xyz;
     float3 a = saturate((light.direction.xyz - abs(d)) / (light.direction.xyz - light.info.xyz));
-    return min(min(a.x, a.y), a.z) * envIntensity;
+    return min(min(a.x, a.y), a.z);
 }
 
 // The forward light constants: the renderer's light colour (as the deferred pass uses it).

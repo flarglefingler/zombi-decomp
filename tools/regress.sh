@@ -138,6 +138,12 @@ RENDERS=(
   "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
   "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontSwampSAS2 --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
   "swamp_crypt_gate_loaded||--wog M04M05_FrontSwamptoFrontGates --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
+  # Water visual audit: the same pool across its caustic sort boundary, and an actual
+  # flashlight toggle aimed at Front Underground's water (gameplay/water.md 8).
+  "water_visual_crypt_90||--wog M04M05_FrontSwamptoFrontSwampSAS2 --camera -88.5,-49.5,-4.9,90,-50 --time 10.56"
+  "water_visual_crypt_100||--wog M04M05_FrontSwamptoFrontSwampSAS2 --camera -88.5,-49.5,-4.9,100,-50 --time 10.56"
+  "water_visual_underground_torch_on|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontUndergroundtoFrontGates --play --play-torch-full --play-start -91,43,-7.97,180 --play-input 45~.;1~.~0,150;14~."
+  "water_visual_underground_torch_off|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontUndergroundtoFrontGates --play --play-torch-full --play-start -91,43,-7.97,180 --play-input 45~.;1~F~0,150;14~."
   "ravens_flat_outer_wall||--wog M08_RavensFlatSASStoRavensFlat --fov 60 --camera 112.160,22.437,6.271,68.9,23.4 --time 0.39"
   "ravens_arms_torch_on||--wog M08_RavensFlatSASStoRavensFlat --play --play-torch-full --play-start 112.16,22.437,4.7,69 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;45~RMB"
   "ravens_arms_torch_off||--wog M08_RavensFlatSASStoRavensFlat --play --play-torch-full --play-start 112.16,22.437,4.7,69 --play-give WPN_HandGunBrowningMP_Entity --play-input 60~.;2~F;60~.;45~RMB"

@@ -206,8 +206,8 @@ static inline ForwardVertexOut forwardVertex(float3 position, float3 normal, flo
         accumulateLighting(frame, lights, draw.forwardLights, draw.forwardCounts.x, draw.forwardCounts.y, world.xyz, n, true,
                            out.vtxLighting, out.lightDir);
         // DO_ENV_LIGHTING: ComputeEnvLighting x MAX_RGB10A2_RANGE
-        if (draw.forwardCounts.z) out.envAtt.x = envAttenuation(lights[draw.forwardCounts.z - 1], frame.lighting.y, world.xyz);
-        if (draw.forwardCounts.w) out.envAtt.y = envAttenuation(lights[draw.forwardCounts.w - 1], frame.lighting.y, world.xyz);
+        if (draw.forwardCounts.z) out.envAtt.x = envAttenuation(lights[draw.forwardCounts.z - 1], world.xyz);
+        if (draw.forwardCounts.w) out.envAtt.y = envAttenuation(lights[draw.forwardCounts.w - 1], world.xyz);
         out.envAtt *= kMaxRgb10a2Range;
     }
     return out;

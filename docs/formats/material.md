@@ -383,6 +383,11 @@ The compiled D3D9 shaders the game ships, keyed the way the key builders above b
 
 For example the swamp and river surfaces' forward pixel shader with both box environment lights and fog is key `0x8AE`, mask `0x0007004001407C86`.
 
+The corresponding water surface audit, including the forward environment factor correction,
+is in [gameplay/water.md §8](../gameplay/water.md#8-surface-rendering-audit-2026-10-20).
+Forward BasicRabbids and SplashRabbids multiply their box attenuation by 4, without the
+view's deferred environment-intensity factor (`0x4CEA10` and the cited PC VS entries).
+
 ## .tex (tag `TEX_`, v19)
 
 Loader: `zd_TEX_Load` (`0x54E8E0`) + `zd_TEX_LoadImageDesc` (`0x54E730`).

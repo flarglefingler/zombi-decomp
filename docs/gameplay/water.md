@@ -153,3 +153,38 @@ Needs retail: the bag-over-head look and its timing; a zombie's water walk speed
 **The flare and the molotov** [V DLL; deviations.md T200]: the projectiles' water test (`0x10044CC0`) asks their body 0 for its floating zone (body vt+`0x130`, `0x7257B0`, the engine's `zd_FloatingZoneGet`), and a flare or molotov in one is put out in flight (`0x100498B0`) and makes no effect (`0x10044F30`). The engine side answers it since 2026-10-15 (2.5), and the projectiles ask it since 2026-10-16 ([throwables.md](throwables.md) 9.4): from the front swamp's bank a flare (`flare_water_out`) and a molotov (`molotov_water_out`) reach the water 15 m out and are gone, with no flare and no fire. A projectile's body (group 18) is what enters the zone, so it also floats, splashes and ripples like a prop (2).
 
 **Rain on water** [V data, DLL]: neither the water ray nor the floating zones read the weather, and the weather manager reads no water. The water surfaces' own ripples (`VFX_Swamp_Water_Ripples.mta` in `VFX_Swamp_Water.mat`, the church's and catacombs' likewise, `VFX_Water_DoorRipple.mta`) are permanent layers (active, group 0), whatever the weather, and the surfaces' objects aren't in the weather's lists (the water ray's and the zones' code was scanned for the weather; every reader of the two water tests and of the puppet's water fields is listed in 3). What rain does to water in the data is the puddles': of the objects named for water, swamps, puddles, ripples or rivers, the 77 with a list flag are all `PFB_VFX_WaterPuddle*`, `PFB_VFX_OilPuddle*` and `VFX_Toilets_WaterPuddle*`, with `m_ListFlagInit` `0x20`, list 5, whose rain layers the weather manager switches ([weather.md](weather.md) 2); the rain's surface splashes (`.ssg`, [weather.md](weather.md) 4) spawn on their generators' own triangles and read no water either. Nothing is left to hook here.
+
+## 8. Surface rendering audit (2026-10-20)
+
+The reported flicker, darkening under the flashlight and loss of shine concern the shared
+renderer, including Front Underground and the crypt approach. **The report remains open.**
+The correction below is verified independently; it is not established as the cause of those
+symptoms.
+
+| Part | Result and evidence |
+|---|---|
+| Water materials | **Verified [V data].** Front Underground's `VFX_DarkWater*` uses dark-depth, surface and foam layers. The crypt uses `VFX_Swamp_Water_Surface`, separate caustics and the swamp's other layers. Both surface families use the BC5 `VFX_Distortion_Noise_01_NM` for their animated normal map and refraction. Their authored intensity, colour, animation and UV scales are unchanged. |
+| Normal and refraction calculations | **Verified for the sampled PC variant [V cache].** `fxlist_PC.fxl` PS key `0x8AE`, mask `0x0007004001407C86`, resolves to entry `0x1A22CA`: instructions `+0x4A4..0x57C` blend the two normal samples and reconstruct Z; `+0x7CC..0x8DC` distort the copied scene, reject shifted samples outside its alpha mask and composite with depth transparency. The port follows these operations. |
+| Flashlight response | **Verified shader equations [V cache, exe].** VS key `0x6184021007C860AE`, entry `0xE626E`, accumulates omni and spot colour/direction per vertex (`+0xAC4..0xD14`). The PS normalizes the interpolated direction, uses an unsaturated normal/direction dot for diffuse and the reflected view vector for specular. `0x4CF280` selects up to 3 omni, 6 spot and 2 environment lights; `0x4CEC70`, `0x4CEDD0`, `0x4CEEE0` supply the constants. A narrow beam can illuminate nearby opaque geometry much more strongly than the water. This does not establish that every live darkening report is original behaviour. |
+| Environment reflection factor | **Fixed [V cache, exe].** The forward shaders incorrectly multiplied box attenuation by the view's deferred environment intensity. `0x4CEA10` supplies box constants without that factor. The Sfx VS above (`+0x8DC..0xA14`) and BasicRabbids VS `0x61840000000930AD`, entry `0x53976` (`+0x67C..0x874`), multiply attenuation by the constant 4 alone. The shared forward helper now does the same. Deferred lighting retains its own factor. The measured Front Underground view's factor was 1, so this correction cannot explain that capture's appearance. |
+| Angle-dependent caustics | **Existing original behaviour, not a general diagnosis.** Bounding-centre sorting (`0x4D10D0`, `0x4A9F40`) and the crypt's overlapping layers are documented in [known-bugs.md #16](../known-bugs.md). Temporary solid-colour water draws at yaw 90° and 100° showed intact surface coverage. Those two views do not rule out flicker elsewhere. The temporary shader and draw logging were removed. |
+
+**Checks.** `water_visual_crypt_90` and `_100` capture the pool from
+`(-88.5, -49.5, -4.9)`, pitch −50°, at the same material time.
+`water_visual_underground_torch_on` and `_off` start at
+`(-91, 43, -7.97)`, yaw 180°, aim down with the same mouse input and differ by an actual
+flashlight toggle. The beam's three light objects were present only in the on capture's
+water light list. Saves/configuration are scratch directories.
+Against the pre-correction build, those four renders, `nursery_water` and
+`zombie_visor_armored` are pixel-identical (maximum channel difference 0). Only those six
+cases ran, with `-j 2`; no full suite. These views exercise the water and another user of
+the shared helper, but their unchanged output is not a demonstration that the live report
+is resolved. The removed multiplier is settled by the PC instructions above.
+
+**Needs retail / reproduction.** Compare a stationary water surface with the flashlight off/on,
+then turn slowly without walking, in Front Underground and at the crypt pool. Record the
+camera position and a short clip of the reported discontinuity. The tested shader equations
+do not close the renderer's existing gaps: forward light collection is still in scene/item
+order rather than the original sector traversal order, and forward sun lighting remains
+T190. No replacement water model, extra fill light, reordered water layers or specular
+boost was added.

@@ -254,8 +254,8 @@ static inline SfxVertexOut sfxVertex(SfxVertexIn in, constant FrameUniforms& fra
     // ComputeEnvLighting, x MAX_RGB10A2_RANGE
     out.envAtt = 0.0;
     if (f & kSfxBoxEnv) {
-        if (u.lightCounts.z) out.envAtt.x = envAttenuation(lights[u.lightCounts.z - 1], frame.lighting.y, world.xyz);
-        if (u.lightCounts.w) out.envAtt.y = envAttenuation(lights[u.lightCounts.w - 1], frame.lighting.y, world.xyz);
+        if (u.lightCounts.z) out.envAtt.x = envAttenuation(lights[u.lightCounts.z - 1], world.xyz);
+        if (u.lightCounts.w) out.envAtt.y = envAttenuation(lights[u.lightCounts.w - 1], world.xyz);
         out.envAtt *= kMaxRgb10a2Range;
     }
     return out;
