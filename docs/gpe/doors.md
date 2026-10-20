@@ -436,7 +436,7 @@ Checks: `door_minigames` / `tools/check_door_minigames.py` uses real Front Gates
 
 Targeted comparison against `8e64ab09`: `player_barricade_remove_display` and `_pad` identical. `player_barricade` adds the newly loaded lockpick application's two hide events at reset (`0x10208730`). `player_barricade_remove` adds the same events; its later duplicate hide is suppressed by the existing HUD log deduplication. No gameplay/sound differences in those four cases. New code generation advances the engine RNG as the DLL does, so cases using that generator may change outside this selection; no full suite was run.
 
-Retail check: compare lockpick rubbing/rumble strength at first activation. The PC feedback speed word's initialization remains T277; pin validation does not read it.
+[V exe + DLL] Initialization is zero: the AI modifier's instance allocator `0x704520` reads the registered class size, allocates it, calls `memset(instance, 0, size)`, and only then invokes the constructor. Both universe creation (`0x61E650`) and ordinary modifier creation (`0x7055B0` / `0x7062E0`) use it. `AppDoorPicking`'s constructor `0x10206F70` and PC update leave `+0x224` unchanged, so its feedback speed starts at zero; the initial mouse/stick interpolation words `+0x1E8/+0x1EC/+0x1F0` also start at zero. T277 now records only the invalid-template guard.
 
 ## 12. Implementation plan
 

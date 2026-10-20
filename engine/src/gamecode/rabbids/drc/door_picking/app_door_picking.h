@@ -46,7 +46,8 @@ private:
     f32 pointerBlend_ = 0, pointerAngle_ = 0, stickAngle_ = 0, angle_ = 0;
     bool moving_ = false;                          // +0x1F8
     size_t pin_ = 0;                              // +0x200
-    // [I] T277: the PC path reads +0x224 but does not assign it; deterministic initial zero.
+    // 0x704520 zeroes the entire AI instance before 0x10206F70 constructs it.
+    // The PC update reads +0x224 without changing that initial zero.
     f32 speed_ = 0, holdTime_ = 0, shake_ = 0;      // +0x224, +0x22C, +0x230
     zd_SoundKitPlayer sounds_;
     zd_SoundInstanceList feedbackSound_;

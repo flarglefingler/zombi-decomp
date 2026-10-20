@@ -48,7 +48,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 - [ ] **Corpse loot alignment** (Owner: Codex, claimed 2026-10-18): implemented the missing puppet approach adjustment (`0x10076000` / `0x1007EBA0`) and teleport sweeps (`0x101049C0`), retaining the traced corpse callback point. [gameplay/loot.md](gameplay/loot.md#4-open-looting-close). Built; user will verify live, regression deferred by request. Branch `codex/corpse-loot-alignment`.
 
-- [x] **Lockpicking and keypad doors** (Owner: Codex, 2026-10-20): applications 17/29, PC mouse/stick input, entry/exit actions, kit feedback, missing-tool refusal, generated codes and persisted unlocks. Real-door checks and two UI renders; [gpe/doors.md 11.6](gpe/doors.md#116-lockpick-and-keypad-applications-2026-10-20). Feedback initialization remains T277.
+- [x] **Lockpicking and keypad doors** (Owner: Codex, 2026-10-20): applications 17/29, PC mouse/stick input, entry/exit actions, kit feedback, missing-tool refusal, generated codes and persisted unlocks. Real-door checks and two UI renders; [gpe/doors.md 11.6](gpe/doors.md#116-lockpick-and-keypad-applications-2026-10-20). Feedback initialization verified against the exe's zeroing allocator (`0x704520`); T277 retains only the invalid-template guard.
 
 - [ ] **Lockpick initialization and mounted-gun live fixes** (Owner: Codex, claimed 2026-10-20): trace T277, initial gun visibility, and the shot/effect/damage path. Branch `codex/mounted-guns`.
 
