@@ -1486,6 +1486,8 @@ int main(int argc, char** argv) {
             for (int i = 0; i < 19; i++)
                 if (d.quest[i].type != -1) line += core::format(" %d:%d/%d", i, d.quest[i].type, d.quest[i].count);
         }
+        if (d.pickingPin >= 0) line += core::format(" | lockpick pin %d goal %.5f", d.pickingPin, d.pickingGoal);
+        if (d.keypadDigits >= 0) line += core::format(" | keypad digits %d accepted %d", d.keypadDigits, int(d.keypadAccepted));
         if (line == drcLast) return;
         drcLast = line;
         std::printf("%6u %7.3f drc %s\n", frame, frame * dt, line.c_str());
@@ -1888,6 +1890,7 @@ int main(int argc, char** argv) {
                 std::printf("%6u %7.3f door listed %s at %.3f,%.3f,%.3f sight %.4f,%.4f state %d enabled %d locks %d on %X\n", f, f * dt,
                             doorName(d.object).c_str(), m.at(0, 3), m.at(1, 3), m.at(2, 3), m.at(0, 1), m.at(1, 1), d.state, d.enabled ? 1 : 0, d.locks,
                             d.lockedMask);
+                if (d.keypadCode >= 0) std::printf("%6u %7.3f door code %s %04d\n", f, f * dt, doorName(d.object).c_str(), d.keypadCode);
             } else if (before->state != d.state || before->angle != d.angle || before->enabled != d.enabled ||
                        before->flags != d.flags) {
                 doorLine(f, d, before->state != d.state ? "state" : "moves");

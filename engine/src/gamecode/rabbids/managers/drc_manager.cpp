@@ -151,6 +151,17 @@ void DRCManager::appsInit() {
         elements_[m.at] = g_FIRe_FIRe_Interface ? g_FIRe_FIRe_Interface->zd_MovieElementCreate(m.player, m.name) : -1;
 }
 
+void DRCManager::applicationInputClear() {
+    touchClose_ = close_ = open_ = swipeLeft_ = swipeRight_ = false;
+}
+
+void DRCManager::callElementsShow(bool shown, bool includeBack) {
+    if (auto* fire = g_FIRe_FIRe_Interface) {
+        fire->movieElementSetVisible(2, callEl_, shown);
+        if (includeBack) fire->movieElementSetVisible(2, callBackEl_, shown);
+    }
+}
+
 void DRCManager::elementsShow(const DRCApplication* app) {
     // 0x102AF880
     FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface;

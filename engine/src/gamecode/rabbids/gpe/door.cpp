@@ -287,15 +287,30 @@ void Door::zd_Init() {
         l.init(modifier);     // vt+0x10 (0x1016E250)
     }
     // 0x101BDFA0 -> 0x10156330: the state, release bits and the digicode's number.
+    bool savedCode = false;
     if (object)
         if (Universe* u = Universe::instance())
             if (auto r = u->saves().doorRead(object->zd_SaveKeyGet())) {
+                savedCode = r->digicodeUnlockNumber >= 0;
                 initialState_ = r->state;
                 for (size_t i = 0; i < locks_.size() && i < 32; i++) {
                     locks_[i].saveUnlockedRestore((r->unlockedBlockers & (1u << i)) != 0);
                     if (locks_[i].type() == 9) locks_[i].digicodeUnlockNumberSet(r->digicodeUnlockNumber);
                 }
             }
+    // 0x101BDFA0: without a saved nonnegative code, draw once for every door, including
+    // doors without a keypad. Share that number among its negative type-9 blockers and save it.
+    if (!savedCode) {
+        const i32 code = i32(g_AIFunctionTable->MTH_IntRand(0, 10000));
+        bool assigned = false;
+        for (DoorBlocker& lock : locks_) {
+            if (lock.type() == 9 && lock.digicodeUnlockNumber() < 0) {
+                lock.digicodeUnlockNumberSet(code);
+                assigned = true;
+            }
+        }
+        if (assigned) saveRecord();
+    }
     // The barricade rule: with two or more barricade slots (type 4), or an active key card, card
     // lock, digicode, hack or padlock (types 7, 8, 9, 10, 3), every barricade slot is enabled when
     // none of those is active (and then usable more than once). The call to 0x1016CFE0 in the
@@ -438,8 +453,8 @@ void Door::zd_Update1(f32 dt) {
             if (l.type() == 5) commodeHere = lockSideHere(l);
             else if (l.type() == 6) barHere = lockSideHere(l);
         }
-        // Each lock's update (vt+0x48, 0x1016C0C0: [I] a commode's only, the others' interactions
-        // aren't mirrored) and whether its prompt is offered: active and not used up; a commode's
+        // Each lock's update (vt+0x48, 0x1016C0C0) and whether its prompt is offered:
+        // active and not used up; a commode's
         // also while on; the others only while the door is closed, a barricade's not with a commode
         // or a bar on this side
         bool commodeOn = false;

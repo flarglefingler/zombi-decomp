@@ -217,6 +217,7 @@ struct zd_DoorState {
     bool enabled = false;   // its callback's +0xA1 (it can be selected)
     i32 locks = 0;          // m_Locks' count
     i32 lockedMask = 0;     // the locks active and on
+    i32 keypadCode = -1;    // the type-9 blocker's assigned or restored code
     i32 fieldBind[2] = {-1, -1};  // D+0x620 / +0x624: its sound-field bind's UID on layers 0 and 1
     // The stops' zone queries (0x10152730): how many ran, the last one's objects in the zone and
     // stuck actors placed beside the door
@@ -476,6 +477,10 @@ struct zd_DrcInfo {
     i32 hotkeys[4] = {-1, -1, -1, -1};
     i32 current = -1, level = 0, actionSet = 0;
     u32 events = 0;
+    // Read-only lock minigame state for --drc.
+    i32 pickingPin = -1, keypadDigits = -1;
+    f32 pickingGoal = 0;
+    bool keypadAccepted = false;
     struct Entry {
         i32 type = -1, count = 0;
     } quest[19];

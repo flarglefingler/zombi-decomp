@@ -220,6 +220,10 @@ public:
     // (the inventory's dps_application_backpack and dps_application_backpack_all_items on player 2,
     // the quest items' dps_quest_items, …)
     void elementsShow(const DRCApplication* app);
+    // 0x102AC460, called when the lockpick opens: clear the pending pull/key requests.
+    void applicationInputClear();
+    // Direct FIRe visibility writes in 0x10207C80 and 0x1022D860 (+0x630, +0x634).
+    void callElementsShow(bool shown, bool includeBack);
     // The manager's FIRe elements (0x102AB360's end, vt+0x58 on their players)
     i32 backpackElement() const { return elements_[kBackpack]; }      // +0x698: dps_application_backpack
     i32 notebookElement() const { return elements_[kNotebookApp]; }   // +0x6B0: dps_notebook_application (player 1)

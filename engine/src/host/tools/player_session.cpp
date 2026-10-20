@@ -367,6 +367,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // and the slider's (DRC_AppSlider.obj, in _kit_interne, application 16), whose presence a key
         // card's use needs (docs/gpe/doors.md 11.1)
         if (!loadKitObject(requireKey(library, "DRC_AppSlider.obj"))) LOG_WARN("player: no slider application");
+        // _kit_PC_weapons: the lockpick (17) and keypad (29), listed by the DRC manager.
+        for (u32 key : {0x2CD00BF1u, 0x6E0004DCu})
+            if (!loadKitObject(key)) LOG_WARN("player: no door minigame %08X", key);
         // and the mashing's (DRC_AppMashing.obj, application 30), which a barricade's removal opens
         // (docs/gpe/doors.md 11.1)
         if (!loadKitObject(requireKey(library, "DRC_AppMashing.obj"))) LOG_WARN("player: no mashing application");

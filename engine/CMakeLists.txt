@@ -850,6 +850,10 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_aim_view.cpp
   src/gamecode/rabbids/drc/app_inventory_remove.cpp
   src/gamecode/rabbids/drc/app_slider.cpp
+  src/gamecode/rabbids/drc/door_picking/app_door_picking.cpp
+  src/gamecode/rabbids/drc/door_picking/app_door_picking_input.cpp
+  src/gamecode/rabbids/drc/digicode/app_digicode.cpp
+  src/gamecode/rabbids/drc/digicode/app_digicode_input.cpp
   src/gamecode/rabbids/drc/app_mashing.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/drc/app_character_id.cpp

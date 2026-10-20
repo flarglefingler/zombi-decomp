@@ -14,6 +14,8 @@
 #include <string>
 
 #include "abi/tools.h"
+#include "rabbids/drc/door_picking/app_door_picking.h"
+#include "rabbids/drc/digicode/app_digicode.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
@@ -502,6 +504,8 @@ public:
             s.enabled = d->callback().enabled();
             s.locks = i32(d->locks().size());
             s.lockedMask = d->lockedMask();
+            for (const DoorBlocker& lock : d->locks())
+                if (lock.type() == 9) s.keypadCode = lock.digicodeUnlockNumber();
             s.fieldBind[0] = d->fieldBind(0);
             s.fieldBind[1] = d->fieldBind(1);
             s.unstickRuns = d->zd_unstick().runs;
@@ -651,6 +655,14 @@ public:
         out.backpack = d->hasBackpack();
         out.prepperPad = d->hasPrepperPad();
         out.events = d->events();
+        if (auto* app = dynamic_cast<const AppDoorPicking*>(d->applicationAt(17)); app && app->on()) {
+            out.pickingPin = i32(app->zd_Pin());
+            out.pickingGoal = app->zd_Goal();
+        }
+        if (auto* app = dynamic_cast<const APPDigicode*>(d->applicationAt(29)); app && app->on()) {
+            out.keypadDigits = app->zd_Digits();
+            out.keypadAccepted = app->zd_Accepted();
+        }
         PlayerManager* m = PlayerManager::instance();
         if (const zd_Player* p = m ? m->slot(0) : nullptr) {
             out.level = p->drcLevel;

@@ -6,6 +6,7 @@
 #include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/digicode/app_digicode.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/managers/drc_manager.h"
@@ -30,6 +31,7 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     commodeSide_ = t.i("m_CommodeSide");
     commodeDistance_ = t.f("m_CommodeDistance");
     synchroOffset_ = t.f("m_CommodeSynchroOffset");
+    pickingTemplate_ = t.i("m_templateID");
     digicodeUnlockNumber_ = t.i("m_Digicode_UnlockNumber");
     // m_Visual (rabbids::DoorBlocker::BlockerStruct), stored as a one-element array
     reflx::View visual = values.structField("m_Visual");
@@ -171,11 +173,19 @@ void DoorBlocker::onSet(bool on) {
 }
 
 bool DoorBlocker::beginCheck(zd_Player* player) {
-    // 0x1016D660: +0x444 = 2; a barricade's checks (barricadeBegin); a commode (and every type but
-    // 3, 4 and 9) may always be used. ([I] The padlock's and the digicode's, 3 and 9, aren't: their
-    // callbacks are never offered)
+    // 0x1016D660: the tool check selects the entry action and whether to walk into third person.
     tries_ = 2;
     if (lockType_ == 4) return barricadeBegin(player);
+    if (lockType_ == 3 || lockType_ == 9) {
+        const DRCManager* drc = DRCManager::instance();
+        const AppInventory* inv = drc ? drc->inventory() : nullptr;
+        const bool available = lockType_ == 9 || (inv && inv->countOf(0x1F8) > 0);
+        const u32 action = available ? (lockType_ == 3 ? 0x1000001u : 0x100003Du) : 0;
+        callback_->genericActionSet(action);
+        callback_->savedActionSet(action);
+        callback_->needToUseThirdPersonViewSet(available);
+        callback_->reachPositionSet(available);
+    }
     return true;
 }
 
@@ -335,17 +345,16 @@ void DoorBlocker::useEnd(bool succeeded) {
 }
 
 void DoorBlocker::update(f32 dt) {
-    // 0x1016C0C0 (vt+0x48): a barricade's, a commode's, a bar's, a key card's and an attachment's
-    // (type 0: a bar's brackets) parts and, at its end, a hack's wait. [I] The other types' parts
-    // aren't: their callbacks are never updated
-    if (lockType_ == 0 || lockType_ == 4 || lockType_ == 5 || lockType_ == 6 || lockType_ == 7) {
+    // 0x1016C0C0 (vt+0x48): the mirrored locks' callbacks, minigame results and exit actions.
+    // Type 0 is a bar's attachment; the hack's wait runs at the end.
+    if (lockType_ == 0 || lockType_ == 3 || lockType_ == 4 || lockType_ == 5 || lockType_ == 6 || lockType_ == 7 || lockType_ == 9) {
         tries_ = tries_ < 2 ? 0 : tries_ - 1;
         callback_->update(dt);  // cb vt+0x48 (0x1015D790)
         if (placePending_ && enable_ == 1) {
             placePending_ = false;
             if (lockType_ == 5) commodePlace();  // (a key card has no visual to place)
             else if (lockType_ == 4) barricadePlace();
-            else if (lockType_ == 0 || lockType_ == 6) visualPlace();
+            else if (lockType_ == 0 || lockType_ == 3 || lockType_ == 6 || lockType_ == 9) visualPlace();
         }
         // The GamePad application's second flag (+0x3E0): cleared (with the callback's +0xAC, [I]
         // not kept). The GamePad's application the use went through (0x102AABF0): 0xE
@@ -353,7 +362,7 @@ void DoorBlocker::update(f32 dt) {
         // barricade or a bar (APPMashing), 0x10 for the others (AppSlider)
         if (appClosed_) appClosed_ = false;
         DRCManager* drc = DRCManager::instance();
-        const i32 appType = (lockType_ == 4 || lockType_ == 6) ? 0x1E : 0x10;
+        const i32 appType = lockType_ == 3 ? 17 : lockType_ == 9 ? 29 : (lockType_ == 4 || lockType_ == 6) ? 30 : 16;
         const DRCApplication* app = drc ? drc->applicationAt(0xE) : nullptr;
         if (!app && drc) app = drc->applicationAt(appType);
         // Its step once it's done (+0xD0's 1), with a use (+0x3E1) through it (+0x3E3), once
@@ -361,7 +370,11 @@ void DoorBlocker::update(f32 dt) {
         // nor rendered; else 0x100003A); a barricade being removed plays the removal's end
         // (0x1000036 succeeded, else 0x1000037) with only its planks' second visual rendered
         if (app && app->done() && used_ && f3E3_ && !f3E2_) {
-            if (lockType_ == 6) {
+            if (lockType_ == 3) {
+                callback_->genericActionSet(0x1000002);
+            } else if (lockType_ == 9) {
+                callback_->genericActionSet(0x100003E);
+            } else if (lockType_ == 6) {
                 callback_->genericActionSet(succeeded_ ? 0x1000039 : 0x100003A);
                 if (succeeded_) visualOff();  // (OBJ_ControlApplySet / RenderSet(m_Blocker, 0))
             } else if (lockType_ == 4 && on_) {
@@ -380,7 +393,11 @@ void DoorBlocker::update(f32 dt) {
                 useEnd(succeeded_);  // 0x1016E110
                 // (0x102ACBE0(the application, 1): none current when it is, the callback's +0xAC
                 // cleared, [I] not kept)
-                if (drc && (lockType_ == 4 || lockType_ == 6)) drc->currentClear(appType);
+                if (drc) drc->currentClear(appType);
+                if (lockType_ == 3 && textFailUnlock_.txdRank != -1 && !succeeded_) {
+                    const AppInventory* inv = drc ? drc->inventory() : nullptr;
+                    if (!inv || inv->countOf(0x1F8) == 0) failShow(true);
+                }
                 // A bar that held shows m_Text_FailUnlock ("Blocked Door") without the door's sound
                 if (textFailUnlock_.txdRank != -1 && !succeeded_ && lockType_ == 6) failShow(false);
                 if (textFailUnlock_.txdRank != -1 && !succeeded_ && (lockType_ == 7 || lockType_ == 4)) {
@@ -414,6 +431,27 @@ void DoorBlocker::activation() {
     used_ = true;               // (u16 +0x3E1 = 1)
     f3E2_ = false;
     switch (lockType_) {
+    case 3:
+    case 9: {
+        DRCManager* drc = DRCManager::instance();
+        const AppInventory* inv = drc ? drc->inventory() : nullptr;
+        f3E3_ = false;
+        succeeded_ = false;
+        const bool available = lockType_ == 3 ? inv && inv->countOf(0x1F8) > 0 : on_;
+        if (available && drc) {
+            f3E3_ = true;
+            const i32 type = lockType_ == 3 ? 17 : 29;
+            drc->applicationOpen(type);
+            if (DRCApplication* app = drc->applicationAt(type)) {
+                app->resultPointerSet(&succeeded_);
+                app->doneClear();
+                app->closedPointerSet(&appClosed_);
+                if (lockType_ == 3) app->zd_FieldC0Set(pickingTemplate_);
+                else if (auto* keypad = dynamic_cast<APPDigicode*>(app)) keypad->codeSet(digicodeUnlockNumber_);
+            }
+        }
+        break;
+    }
     case 7: {
         f3E3_ = true;
         Door* d = door();  // 0x100A6800 on +0x3D8
@@ -596,13 +634,12 @@ void DoorBlocker::commodePlace() {
 }
 
 void DoorBlocker::lateUpdate() {
-    // 0x1016E060: the callback's base, a commode's its visual's position and sight, the others' the
-    // door's object's; its enable, offered (+0x3D4) and not while a hack is armed and not done. [I] A
-    // commode's and a key card's only: the other types' callbacks aren't updated
+    // 0x1016E060: the commode's base follows its visual; the other mirrored interactions use
+    // the door's position and sight. Enable while offered (+0x3D4).
     zd_OBJ* o = nullptr;
     if (lockType_ == 5)
         o = blocker();
-    else if (lockType_ == 7 || lockType_ == 4 || lockType_ == 6)
+    else if (lockType_ == 3 || lockType_ == 7 || lockType_ == 4 || lockType_ == 6 || lockType_ == 9)
         o = door_;
     if (!o) return;
     callback_->baseSet(o->zd_PosGet(), o->zd_SightGet());  // +0x330 (cb+0x228), +0x324 (cb+0x21C)

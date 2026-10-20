@@ -154,6 +154,7 @@ public:
     }
 
 private:
+    i32 pickingTemplate_ = 0;  // +0xF8, m_templateID
     i32 digicodeUnlockNumber_ = -1;
     // 0x1016D660 (cb+0x188): may the player use it; a commode's always (+0x444 = 2). [I] The
     // padlock's, barricade's and digicode's checks (types 3, 4, 9) aren't.
