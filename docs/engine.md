@@ -79,6 +79,13 @@ Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` li
 
 Save diagnostics: `zd_player --c4` prints each wall’s fuse, charge, collision and visual state; `--mounted` prints ammunition, heat and interaction state; `--ladders` prints ladder type and both callback states. `--area-change WOG,MAP,SECONDS` requests the normal snapshot/loading path at a scripted time. `zd_dump --check-save-stream` checks registered reflection framing and read semantics. `save_records` and `save_weapons` use isolated saves to exercise live producers and fresh-process restoration; use `--only save_ -j 2` for these checks.
 
+For streamed figure placement, `zd_player --skin-placement NAME` reports the
+actual skin world translation of matching live draws at each `--every` sample.
+It is separate from `--placement`, which reports object/culling placement.
+The viewer's `--front-end-play` driver also accepts `--play-teleport T,x,y,z,yaw`
+and `--play-camera x,y,z,yaw,pitch` for its final capture, allowing a copied-save
+arrival to be captured while the asynchronous loader runs.
+
 ## Layout
 
 `engine/src` follows the original's split ([conventions.md](conventions.md), 1 and 2): the engine (`ZOMBI.exe`), the gamecode (`Rabbids.win32.f.dll`), the boundary between them, and the host that stands in for the exe's Windows and Direct3D layer.

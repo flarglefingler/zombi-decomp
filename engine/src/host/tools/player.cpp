@@ -265,6 +265,7 @@ int main(int argc, char** argv) {
     bool playerZombieRows = false;  // --player-zombie: the previous survivor's zombie (John Doe)
     bool hud = false;
     bool doors = false;
+    std::string skinPlacementFilter;  // --skin-placement NAME: actual skinned draw transform
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
@@ -567,6 +568,8 @@ int main(int argc, char** argv) {
             anim = true;
         } else if (a == "--doors") {
             doors = true;
+        } else if (a == "--skin-placement") {
+            skinPlacementFilter = value();
         } else if (a == "--placement") {
             placementFilter = value();
         } else if (a == "--commodes") {
@@ -2807,6 +2810,15 @@ int main(int argc, char** argv) {
                 std::printf("%6u %7.3f splashes packs %u live %u groups %zu clock %.3f views %zu\n", frame, frame * dt,
                             packs.zd_PackCount(), packs.zd_LiveSpriteCount(), packs.groups().size(), packs.clock(),
                             k3d::zd_GeneratorViews().size());
+            }
+            if (!skinPlacementFilter.empty()) {
+                for (const k3d::VisualItem& item : player.visualItems()) {
+                    const std::string name = lib.nameOf(item.objectKey);
+                    if (name.find(skinPlacementFilter) == std::string::npos || item.palette.empty()) continue;
+                    std::printf("%6u %7.3f skin placement %s at %.4f,%.4f,%.4f\n",
+                                frame, frame * dt, name.c_str(), item.skinTransform.at(0, 3),
+                                item.skinTransform.at(1, 3), item.skinTransform.at(2, 3));
+                }
             }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())

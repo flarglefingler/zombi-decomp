@@ -445,6 +445,10 @@ void Objects::initialise(obj::GameObject& o, bool deferInit) {
     o.zd_AppliedUpdate();
     o.zd_RenderedUpdate();
     o.stateChange(1);
+    // 0x632250 queues all initial changes before the modifiers' init callbacks.
+    // The later 0x610AE0 flush reaches SKL's 0x6382C0 with flag 2, placing its
+    // bound skins through TBL (0x69EBC0), including objects added by streaming.
+    changed(o, obj::GameObject::kInitChanges);
     for (const auto& m : o.modifiers()) {
         if (deferInit) m->initReset();
         else m->init();

@@ -67,6 +67,7 @@ echo "ok    include boundary"
 # opening itself pass --play-opening / --opening.
 RENDERS=(
   "bunker_doctor_first_round|ZD_HIDE_GAME_HUD=1|--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-start -33.2,-44,0,90 --play-input 240~. --play-camera -29,-44,1.6,90,0"
+  "bunker_doctor_streamed|ZD_HIDE_GAME_HUD=1|--wog M05_BunkerSASshelter --play --play-mission activate,6,1 --play-teleport 2,-21.761,-17.210,0,270 --play-teleport 8,-33.2,-44,0,90 --play-input 1200~. --play-camera -36.52,-42.4,1.584,0,0"
   "bunker_bridge_early|ZD_HIDE_GAME_HUD=1|--wog M06_BunkerHUBtoBunkerLabo --play --play-start -44.357,-5.732,-0.005,332.2 --play-input 30~. --play-camera -44.46,-5.68,1.58,332.2,-23.5"
   "bunker_bridge_collapse|ZD_HIDE_GAME_HUD=1|--wog M15_BunkerHUBtoBunkerLabo --play --play-give-item 535,1 --play-start -44.357,-5.732,-0.005,332.2 --play-input 60~. --play-camera -44.46,-5.68,1.58,332.2,-23.5"
   "mounted_weapon_idle||--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-profile rebirth --play-start 0.1,28.27,-0.09,201.36 --play-input 60~."

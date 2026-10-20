@@ -1778,6 +1778,13 @@ int main(int argc, char** argv) {
                 dt = frame == 1 ? 0.0f : f32(std::chrono::duration<double>(now - lastFrame).count());
                 lastFrame = now;
             }
+            for (const PlayTeleport& t : playTeleports)
+                if (frame == u32(std::lround(t.time / frontEndPlayDt))) {
+                    render::Camera target;
+                    target.position = {t.x, t.y, t.z};
+                    target.yaw = t.yaw * kDegToRad;
+                    playState.player->teleport(cameraStart(target));
+                }
             viewer.update(dt, in);
             const double updateMs =
                 std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - updateStart).count();
@@ -1865,7 +1872,17 @@ int main(int argc, char** argv) {
         if (!untilSeen)
             std::printf("front-end-play: no line with \"%s\" in %u frames after the script\n", frontEndPlayUntil.c_str(),
                         frontEndPlayUntilFrames);
-        const bool ok = renderer.renderToPng(viewer.camera(), width, height, screenshot);
+        render::Camera probeCamera = viewer.camera();
+        if (!playCameraArg.empty()) {
+            f32 yaw = 0, pitch = 0;
+            std::sscanf(playCameraArg.c_str(), "%f,%f,%f,%f,%f", &probeCamera.position.x,
+                        &probeCamera.position.y, &probeCamera.position.z, &yaw, &pitch);
+            probeCamera.look = {};
+            probeCamera.up = {};
+            probeCamera.yaw = yaw * kDegToRad;
+            probeCamera.pitch = pitch * kDegToRad;
+        }
+        const bool ok = renderer.renderToPng(probeCamera, width, height, screenshot);
         LOG_INFO("front-end-play: %s", ok ? screenshot.c_str() : "render failed");
         return ok ? 0 : 1;
     }

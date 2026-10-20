@@ -55,10 +55,41 @@ def lift(folder):
     print("ok  lift: both leaves open and close; player enters, leaves and enters again")
 
 
+def doctor_stream(folder):
+    # Begin in the shelter, without the lab figures. M06's DynLoading zone
+    # brings them in after startup's WOR_Reinit; inspect the draw transform,
+    # not only the table child's culling matrix or its rendered flag.
+    result = subprocess.run(
+        [str(PLAYER), str(DATA), "--wog", "M05_BunkerSASshelter",
+         "--mission", "activate,6,1,0.1",
+         "--teleport", "2,-21.761,-17.210,0,270",
+         "--teleport", "8,-33.2,-44,0,90",
+         "--input", "1200 .", "--every", "1200", "--flow",
+         "--skin-placement", "ChGen_Med"],
+        env={**os.environ, "ZD_SAVE_DIR": str(folder / "stream-saves"),
+             "ZD_CONFIG_DIR": str(folder / "stream-config")},
+        text=True, errors="backslashreplace", capture_output=True, check=True)
+    (folder / "doctor-stream.log").write_text(result.stdout + result.stderr)
+    assert "loading M06_BunkerHUBtoBunkerLabo.wog loaded" in result.stdout
+    rows = re.findall(r"1200\s+20\.000 skin placement (\S+) at ([^\n]+)", result.stdout)
+    assert len(rows) == 3, rows
+    for name, position in rows:
+        # CinePNJ_Doctor_S01's authored root, shared by its three bound skins.
+        actual = tuple(map(float, position.split(",")))
+        expected = (-29.426601, -40.05534, 1.97107)
+        assert all(abs(a - b) < 0.001 for a, b in zip(actual, expected)), (name, actual)
+    assert {name for name, _ in rows} == {
+        "ChGen_Med_H_M_Reg_FullBody00.obj",
+        "ChGen_Med_H_M_Reg_Head01_skA.obj",
+        "ChGen_Med_H_M_Reg_Hair01.obj"}
+    print("ok  doctor: streamed body, head and hair use the authored skin world transform")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-bunker-") as temp:
         doctor(Path(temp))
         lift(Path(temp))
+        doctor_stream(Path(temp))
 
 
 if __name__ == "__main__":

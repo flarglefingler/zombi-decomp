@@ -761,3 +761,33 @@ events, checks all six first-round voices and reaches mission 6 objective 2.
 `bunker_doctor_first_round` captures the doctor and the two laboratory bodies
 with the live action track. These are expected additions to the old renders,
 which omitted the figures.
+
+### Doctor missing after streaming (2026-10-20)
+
+[V EXE/live] The direct-start check above missed a second initialization bug.
+Loading the supplied mission-6 save directly placed the doctor correctly.
+Continuing the preceding shelter save, finishing the guard-room briefing and
+entering the laboratory streamed in the same figure with an identity skin
+world matrix. Body, head and hair had valid palettes and correct culling
+positions, so all three passed visibility checks while their vertices were
+drawn away from the laboratory.
+
+`0x601E90` initializes newly loaded objects through `0x632250`. Before calling
+the modifiers' initialization callbacks, that function queues change mask
+`0xFFFFFF7F`. Our loaded-object path omitted this queue; duplicates and world
+reinitialization already supplied it. The `0x610AE0` flush dispatches flag 2
+through `0x63DB30` to SKL `0x6382C0`, which supplies the object's world transform
+through `0x63DAC0`. TBL `0x69EBC0` forwards it to its skinned links. Restoring
+the initial queue fixes streamed figures without changing their authored
+positions, visibility, animation or script state.
+
+The copied-save live arrival reproduced an identity skin translation before
+the fix and `(-29.4266, -40.0553, 1.9711)` afterward for all three doctor
+skins; the corresponding before/after captures show him absent/present.
+`bunker_progression` now also starts outside the lab, activates mission 6,
+crosses its DynLoading zone and checks all three draw transforms.
+`bunker_doctor_streamed` captures that arrival: 13,571 pixels change with the
+doctor now drawn. Existing first-round doctor,
+early/collapsed bridge, mounted-gun idle, ragdoll mid/rest and scanner-lowered
+renders are pixel-identical. The two Bunker event-pose checks remain identical;
+the progression check adds one success line for the new streaming assertion.
