@@ -484,3 +484,31 @@ Not mirrored: deviations.md T37 (the paf types other than the hits, the camera o
   - The shove on the zombie (`zombie_shove`): paf `0x8000` (bone Spine, level 1) → `0x80025`, 101 or 102 `HIT_KICK_FRONT_HEAVY` (a variation pick; stance 35 then 0), thrown 2.3 m back, no damage.
   - The finishing blow on the crawler (`zombie_finish`: three pafs of 95 from the player 2.5 s apart (`--zpaf`, no critical's draw), then a walk up and the left mouse held while the blow is offered): 255, 160 (stance 0x22), 65 (112 `Combo_03`, a crawler, category 4) at 8.2 s, its offer coming and going with its head's ray (the walk up starts at 7.33 s, 440 frames in, since gore package 3 moved the random sequences: the crawler's offer ends sooner); the hold's 0.3 s; behaviour `0x53` at 9.42 s (32 `FinishHim`, 1.43 s with the bat; the body turned from −90° to −75° and pulled so that its `SnapBox1` sits on the head); the zombie frozen (state 8, `0x59`) and playing 439 `Interaction_FinishHim` (`0x3E`), whose list 5000 smashes the head at 10.0 s (`CUT(Head)` and the head smash, gore.md 4.2), the strike's sounds (`Wea_Mel_Bat_MoveX_Strike` 9.77 s, `Wea_Imp_Bat_Zmb_Head_Explo` and `Zmb_Gen_Sfx_BatHeadExploCrunch` 9.93 s); the end at 10.83 s kills it (paf `0x800000`, behaviour 9, health 65 → 0, death behaviour 2), the brain released. Render `zombie_finish_blow`: the bat on the crawler's head. (Before the zombies' attacks were merged in, the same blow followed four real swings, the fourth making the crawler; the attacks' draws now give a critical on the second.)
   - On a lying zombie (`zombie_finish_lying`: the pafs from 3.15 s (3.05 before gore package 3 moved the random sequences), the combo's knock-down at 4.82 s, health 90, lying pose 20, which has no `0x1000003`): the zombie doesn't react, so the player's behaviour smashes the head itself from ratio 0.3 on, every frame (the vt+`0x5C` calls: the first cuts the head and smashes it, `0x10267630` spawning once, the others find it done); the kill at 6.58 s. In pose 18 the zombie reacts as the crawler does.
+
+
+### Immediate aim during equip (2026-10-20)
+
+[V DLL] Weapon-switch update `0x10104290` ends the switch once aim is requested during
+`Weapon_TakeOut` (action 30). Its stop `0x100F8F40` starts aim behaviour 0x32 in mode 0.
+Aim enter `0x100F6AD0` requests action 51 (`TakeOutToAim`) and retains the take-out ratio.
+Update `0x100FA8F0` increments its blend by `dt * 3`, capped at 1, and calls the active
+puppet's vt+0x13C twice: action 51, variable 0 = `1-blend`, variable 1 = `blend`.
+`0x10273630` resolves the action and sets the variables on item 0's tree only when that
+action is playing and the variables exist.
+
+**Fixed:** the native behaviour calculated the blend but omitted those two virtual calls.
+The shipped action retained its default weights `1/0`, leaving the equip branch looping.
+It now calls the existing `Puppet::actionVariableSet` for both weights, on puppet kind 0,
+as the DLL does. No input delay, extra animation, or weapon-specific gate is added.
+
+[V data/run] The Browning's action 51 contains the take-out and aim branches
+([firearms.md](firearms.md) 8). Before the fix its tree was still `1/0` and action 51 at
+frame 300. After the fix, sampled weights progress through `0.6/0.4` and `0.1/0.9` and
+settle in held-aim action 42. `tools/check_equip_aim.py` (`player_equip_aim`) checks
+immediate aim with the pistol, cricket bat, AK47, grenade, molotov, flare and mine:
+all seven exercise action 51, blend both branches, then remain in held aim rather than
+restarting equip. Scratch save/config folders isolate each run.
+
+Targeted regressions against `636d1cb0`: `player_wheel_sound` identical (120 lines),
+`pistol_body` identical (168 lines), `player_bat_swing` identical (265 lines). The new
+check changes from a missing-blend assertion failure to seven passing cases. No full suite.

@@ -94,6 +94,12 @@ i32 zd_BehaviourAim::update(f32 dt, bool abort) {
         f32 b = dt * 3.0f + blend_;
         if (1.0f - b < 0.0f) b = 1.0f;
         blend_ = b;
+        // 0x100FA8F0: the active puppet's action 51 blends its take-out
+        // and aim branches through tree variables 0 and 1 (vt+0x13C, 0x10273630).
+        if (Puppet* active = p->puppetOfKind(0)) {
+            active->actionVariableSet(kTakeOutToAim, 0, 1.0f - blend_);
+            active->actionVariableSet(kTakeOutToAim, 1, blend_);
+        }
     }
     return kRunning;
 }
