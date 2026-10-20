@@ -50,6 +50,12 @@ Targeted checks against main `7581d91b`, scratch saves/config, two workers:
 - `hunter_shells` and `spit_on_cam_move`: pixel-identical. `hunter_reload_both`: identical, 524 lines. These cover cartridge control and the existing affine-follow particle path.
 - `molotov_wall`, `molotov_burn_zombie`, `molotov_water_out`: completed, but no local pre-change baselines existed; these are execution checks, not identical comparisons. No full suite was run.
 
+### Scanner handback follow-up (2026-10-20)
+
+[V] `Weapon_Entity` init `0x10059B80`, instructions `0x10059D28`–`0x10059D42`, stores its initial duplicated puppet in the first-person context at `+0x2F0` through `0x1000B810`, then sets that puppet's kind to 1. The host set the kind but omitted the context write. After the scanner's puppet swap, `0x10059200` therefore copied a fresh first-person puppet with an empty idle-effect reference, while the original retained the hidden flame. Re-equipping kept selecting the new copy. The context now retains the initial puppet, as the DLL does; no effect recreation or scanner-specific workaround is added.
+
+`molotov_held` now opens the level-2 scanner while holding the Molotov, releases C, then switches away and back. It fails at frame 540 on `49179925` (old flame hidden/unregistered), and passes after the fix: live particles, render registration and exactly one held-fire loop before scanning, after handback and after re-equip. Existing equip/unequip/throw assertions also pass. Targeted comparisons against `49179925`: `scanner_lowered_tv` pixel-identical; `hunter_reload_both` identical (524 lines). Scratch saves/config only; no full suite.
+
 ## 2. Input, release and inventory
 
 The PC controller's existing aim/shoot path (`0x100F1A90`, weapon tests `0x100EC270`) drives these weapons: RMB aims; LMB starts the throw. **Release of the projectile is an animation signal, not release of LMB.** No separate charge mechanic or preview arc was added: the traced controller/behaviour path does not request one. The projectile's trajectory-curve method (`0x1004A430`) is not evidence of a PC HUD arc by itself.

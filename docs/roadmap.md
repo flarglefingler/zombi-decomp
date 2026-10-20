@@ -38,7 +38,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
-- [ ] **Molotov flame after scanner use** (Owner: Codex, claimed 2026-10-20): reproduce the scanner handback and trace why the held effect fails to return, including re-equip. Branch `codex/molotov-held-effects`.
+- [x] **Molotov flame after scanner use** (Owner: Codex, 2026-10-20): restored the initial weapon-puppet context reference from `0x10059D28`, so scanner handback returns to the puppet owning the flame. Reproduced before the fix; scanner/re-equip lifetime checks pass, existing scanner render and shotgun reload match. [Evidence](gameplay/throwables.md#scanner-handback-follow-up-2026-10-20). Branch `codex/molotov-held-effects`.
 
 - [x] **Held Molotov flame, unequip cleanup and idle sound** (Owner: Codex, 2026-10-20): mirrored the EXE's translation-only particle follow, the DLL weapon-puppet control override and the held fire loop. Authored emission rate/size unchanged. Targeted lifetime, render, flight, cartridge and existing particle-follow checks are recorded in [throwables §1.1](gameplay/throwables.md#11-held-molotov-effects-and-sound). Branch `codex/molotov-held-effects`.
 

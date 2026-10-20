@@ -268,8 +268,12 @@ void Weapon_Entity::zd_Init() {
     if (puppet_) {
         boneHash_ = boneOfType(weaponType_);  // 0x1005F110 (the weapon puppet's +0x360)
         ejectBoneHash_ = ejectBoneOfType(weaponType_);
-        if (ai.OBJ_IsDuplicated(puppet_->object) != 0)
+        if (ai.OBJ_IsDuplicated(puppet_->object) != 0) {
+            // 0x10059D28..0x10059D42: retain the initial copy in context +0x2F0
+            // before setting its kind. SetupPuppets must return to this same puppet.
+            puppetsContext_[0] = puppet_->object;
             if (Weapon_Puppet* p = dynamic_cast<Weapon_Puppet*>(puppet_)) p->kindSet(1);  // +0x288
+        }
     }
     // (+0x692 = 1) The attack's copies (0x1004D570); the runtime values from the data: the capacity
     // (+0x4B0), the idle opening angle (+0x5D0), the penetration (+0x6B8), the move's angle (+0x5D4),

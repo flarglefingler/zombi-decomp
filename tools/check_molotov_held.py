@@ -30,6 +30,20 @@ def main():
         print("ok  unequip hides the flame and stops its loop; re-equip restores both")
         print("ok  throw hides the held flame and stops its loop")
 
+        log = run(Path(temporary), "--wog", WOG, "--profile", "rebirth", "--give-item", "82,1",
+                  "--drc-level", "2,10", "--input",
+                  "60 .;1 WheelDown;180 .;180 c;180 .;1 WheelDown;120 .;1 WheelDown;180 .",
+                  "--every", "30", "--particles", "MolotovOnFire", "--drc",
+                  "--sound-watch", "Wea_Def_Molotov_InHand_Fire_Lp.set")
+        assert "current 18 level 2" in log, "scanner did not open"
+        for frame in (180, 540, 840):
+            row = particle(frame)
+            assert "apply 1 render 1 registered 1" in row, (frame, row)
+            assert re.search(r"live [1-9]", row), (frame, row)
+            sound(frame, 1)
+        assert "render 0 registered 0" in particle(360)
+        print("ok  scanner handback and subsequent re-equip restore live flame and one fire loop")
+
 
 if __name__ == "__main__":
     main()
