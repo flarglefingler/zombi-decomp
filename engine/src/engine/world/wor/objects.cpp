@@ -28,6 +28,7 @@
 #include "mth/matrix.h"
 #include "obj/modifier_header.h"
 #include "obj/object.h"
+#include "obj/group/modifier.h"
 #include "k3d/render_params_manager.h"
 #include "rdp/modifier.h"
 #include "skl/modifier.h"
@@ -173,6 +174,17 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
                          e.what());
         };
         switch (ref.role) {
+            case obj::kComponentGroup:
+                try {
+                    auto bytes = library_.read(ref.key);
+                    if (!bytes) throw core::LoadError("group not in the archives");
+                    o->modifierAdd(std::make_unique<obj::GroupModifier>(ref.key, key,
+                        obj::parseGroup(res::Resource(std::move(*bytes)))));
+                } catch (const std::exception& e) {
+                    failed(e);
+                    o->modifierAdd(std::make_unique<obj::Modifier>(ref.role, ref.key, key));
+                }
+                break;
             case 0x34:  // CAM: ZOMBI.exe 0x6C9C50 / 0x767AA0
                 try {
                     o->modifierAdd(cam::Modifier::load(library_, ref.key, key));
@@ -430,6 +442,9 @@ obj::GameObject* Objects::enter(std::unique_ptr<obj::GameObject> read, const cor
 }
 
 void Objects::initialise(obj::GameObject& o, bool deferInit) {
+    o.zd_AppliedUpdate();
+    o.zd_RenderedUpdate();
+    o.stateChange(1);
     for (const auto& m : o.modifiers()) {
         if (deferInit) m->initReset();
         else m->init();
@@ -458,12 +473,17 @@ bool Objects::levelInitStep() {
         // The objects a reference read before their turn and no pass took in enter the world now, in
         // the scene's order, before the walk. [I] The exe's world adds every object of its worlds at
         // its own turn (the passes here take in a part of them: docs/deviations.md T22)
-        std::vector<std::pair<size_t, u32>> left;
-        for (const auto& [key, o] : levelAhead_)
-            if (o) left.emplace_back(placedIndex_.count(key) ? placedIndex_.at(key) : SIZE_MAX, key);
-        std::sort(left.begin(), left.end());
-        for (const auto& [index, key] : left)
-            if (index != SIZE_MAX && placed_) takeIn((*placed_)[index]);
+        while (!levelAhead_.empty()) {
+            std::vector<std::pair<size_t, u32>> left;
+            for (const auto& [key, o] : levelAhead_)
+                if (o) left.emplace_back(placedIndex_.count(key) ? placedIndex_.at(key) : SIZE_MAX, key);
+            if (left.empty()) break;
+            std::sort(left.begin(), left.end());
+            for (const auto& [index, key] : left) {
+                if (index != SIZE_MAX && placed_) takeIn((*placed_)[index]);
+                else levelAhead_.erase(key);
+            }
+        }
         levelAhead_.clear();
         linkLevelHierarchy();
         levelLoad_ = LevelLoad::Initialising;
@@ -546,7 +566,7 @@ size_t Objects::loadLevelZones(const std::vector<k3d::SceneAiObject>& objects) {
     return n;
 }
 
-size_t Objects::loadLevelEvents(const std::vector<k3d::SceneAiObject>& objects) {
+size_t Objects::loadLevelComponents(const std::vector<k3d::SceneAiObject>& objects) {
     size_t n = 0;
     for (const k3d::SceneAiObject& so : objects) {
         bool in = false;
@@ -782,7 +802,7 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         p.objectKey = o->key();
         p.transform = o->matrix;
         p.sectors = o->sectors;
-        p.lightsVisible = (o->control & obj::GameObject::kControlRender) != 0;
+        p.lightsVisible = (o->flags & obj::GameObject::kFlagLights) != 0;
         for (const auto& m : o->modifiers())
             if (const auto* l = dynamic_cast<const k3d::LightModifier*>(m.get()))
                 p.lightMultipliers.emplace_back(l->fileKey(), l->multiplier());
@@ -795,7 +815,7 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
         // 0x20, the scene's rule at load), is out of the visibility manager (0x63F550)
         for (const auto& m : o->modifiers())
             if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn()) {
-                if (!v->rendered() || !(o->control & obj::GameObject::kControlRender) || v->zd_DrawnAsItem())
+                if (!v->rendered() || !(o->flags & obj::GameObject::kFlagVisuals) || v->zd_DrawnAsItem())
                     p.hiddenVisuals.push_back(v->fileKey());
                 p.viewports.emplace_back(v->fileKey(), v->viewportVisibility());
             }

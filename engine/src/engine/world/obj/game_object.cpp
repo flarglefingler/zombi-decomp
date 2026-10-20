@@ -9,6 +9,7 @@
 namespace obj {
 
 GameObject::~GameObject() {
+    if (ref_) ref_->object = nullptr;
     for (const auto& m : modifiers_) world_.modifierForget(m.get());
 }
 
@@ -242,7 +243,9 @@ void GameObject::zd_ControlRenderSet(bool render) {
 void GameObject::zd_RenderedUpdate() {
     // 0x632D10
     bool rendered = (control & kControlRender) != 0;
-    // (the hierarchy fathers' loop, +0x60: [I] not mirrored)
+    // +0x60 follows containing GRP modifiers, not transform fathers.
+    for (const Modifier* g = group; g && rendered; g = g->owner()->group)
+        rendered = g->rendered() && (g->owner()->control & kControlRendered);
     for (const GameObject* o = this; o && (o->flags & kFlagTableShape) && rendered;) {
         o = o->zd_tableLink ? o->zd_tableLink->owner : nullptr;  // +0x58[0]
         if (!o) break;
@@ -259,16 +262,20 @@ void GameObject::zd_RenderedUpdate() {
 }
 
 void GameObject::zd_ControlApplySet(bool apply) {
-    // 0x6CD450 -> 0x632BA0 when bit 8 changes: 0x400 follows it (and the fathers', which these
-    // objects don't have); when 0x400 changes, 0x630A10(0x400, 0) hands each applied modifier
-    // (+0xC & 2) the change (vt+0x9C: the zones', 0x75CA50). ([I] Its event and the modifiers'
-    // vt+0xA4 aren't mirrored.)
+    // 0x6CD450 -> 0x632BA0 when the requested bit changes.
     const u32 before = control;
     control = apply ? (control | kControlApply) : (control & ~kControlApply);
-    if (before == control) return;
-    control = (control & kControlApply) ? (control | kControlApplied) : (control & ~kControlApplied);
+    if (before != control) zd_AppliedUpdate();
+}
+
+void GameObject::zd_AppliedUpdate() {
+    // 0x632BA0: each containing GRP must apply, as must its owner.
+    bool applies = (control & kControlApply) != 0;
+    for (const Modifier* g = group; g && applies; g = g->owner()->group)
+        applies = g->applied() && (g->owner()->control & kControlApplied);
+    const u32 before = control;
+    control = applies ? (control | kControlApplied) : (control & ~kControlApplied);
     if ((before & kControlApplied) == (control & kControlApplied)) return;
-    const bool applies = (control & kControlApplied) != 0;
     for (const auto& m : modifiers_)
         if (m->applied()) m->zd_ApplyChanged(applies, false);
 }
@@ -280,11 +287,14 @@ void GameObject::stateChange(u32 changes) {
         // Its lights and visuals show when it's asked to render (control 0x20, or the global
         // show-all bit, DAT_00D32724 +8 & 4) and nothing hides it: the hide-all bits (+0x18 &
         // 0xC000, 0x6B3310), control flag 0x1000 (which moves the visuals bit to 0x800000), a
-        // hierarchy father (+0x60) or group (+0x54) that doesn't show them, a table's owner that
-        // doesn't (below). [I] The show-all bit is taken as clear; the father's and the group's
-        // tests aren't mirrored (the hierarchy's only children, the hand-to-hand weapons' entities,
-        // WPN_Boots01_Entity and WPN_BaseballBat_Entity, have no lights or visuals).
+        // containing GRP (+0x60) or a table's owner that doesn't show them (below).
+        // [I] The show-all bit is taken as clear; the world's (+0x54) hide flag isn't mirrored.
         bool lights = (control & kControlRender) != 0, visuals = lights;
+        // 0x63DB30: the containing GRP's owner supplies the lights/visuals gates.
+        if (group && group->owner()) {
+            if (!group->rendered() || !(group->owner()->flags & kFlagLights)) lights = false;
+            if (!group->rendered() || !(group->owner()->flags & kFlagVisuals)) visuals = false;
+        }
         // A table's shape object (+0x18 & 0x200): its owner's (+0x58[0]) lights and visuals bits,
         // and its link's skeleton modifier (+0x58[1]) rendered (+0xC & 8)
         if ((flags & kFlagTableShape) && zd_tableLink && zd_tableLink->owner) {
@@ -336,13 +346,8 @@ void GameObject::volumeUpdate() {
 
 void GameObject::zd_ControlSet(u32 set, u32 clear) {
     // 0x6CD790
-    const u32 before = control;
     control = (control & ~clear) | set;
-    // 0x632BA0: 0x400 follows 0x8 (no fathers here)
-    control = (control & kControlApply) ? (control | kControlApplied) : (control & ~kControlApplied);
-    if ((before & kControlApplied) != (control & kControlApplied))
-        for (const auto& m : modifiers_)
-            if (m->applied()) m->zd_ApplyChanged((control & kControlApplied) != 0, false);
+    zd_AppliedUpdate();
     // 0x632D10
     zd_RenderedUpdate();
 }

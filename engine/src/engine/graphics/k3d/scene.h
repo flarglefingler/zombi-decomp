@@ -248,6 +248,7 @@ struct SceneAiObject {
     u32 controlFlags = 0;
     u8 sectoMask = 0;
     std::vector<u16> sectoExceptions;
+    bool hasGroup = false;  // GRP members inherit its runtime apply/render state
     bool renderedAtLoad = true;  // non-AI children kept hidden must stay hidden when their father moves
 };
 

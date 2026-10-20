@@ -13,8 +13,9 @@ Group parseGroup(const res::Resource& resource) {
     if (r.readU32() != 0xC0DEC0DE) throw core::LoadError("group without 0xC0DEC0DE header");
     const u16 mdfVersion = r.readU16();
     if (mdfVersion == 3) r.skip(2);
-    r.skip(4 + 2 + 2 + 4);  // flags, type, id, reference slot
     Group g;
+    g.flags = r.readU32();
+    r.skip(2 + 2 + 4);  // type, id, reference slot
     r.readU32();  // the group's own reference
     const u32 count = r.readU32();
     g.members.resize(count);

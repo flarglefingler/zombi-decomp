@@ -253,6 +253,7 @@ add_library(zd_engine STATIC
   src/engine/world/tbl/natives.cpp
   src/engine/world/obj/object.cpp
   src/engine/world/obj/group.cpp
+  src/engine/world/obj/group/modifier.cpp
   src/engine/data/txt/modifier.cpp
   src/engine/data/txt/text_file.cpp
   src/engine/data/txt/dialog_sdk.cpp

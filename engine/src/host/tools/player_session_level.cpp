@@ -282,8 +282,12 @@ std::vector<PlayerSession::LevelTake> PlayerSession::levelTakes(const std::vecto
     };
     mark(ai, LevelTake::Gamecode);
     mark(zones, LevelTake::Zone);
-    mark(events, LevelTake::Events);
+    mark(events, LevelTake::Components);
     mark(&props, LevelTake::Prop);
+    // 0x60D560 adds every world object. In the host's selective walk (T22),
+    // GRP must run even without AI: it installs and updates its members.
+    for (const auto& o : placed)
+        if (o.hasGroup) kind.try_emplace(o.objectKey, LevelTake::Components);
     std::vector<LevelTake> out;
     out.reserve(kind.size());
     std::unordered_set<u32> listed;
@@ -303,7 +307,7 @@ size_t PlayerSession::levelTake(const LevelTake& t, size_t counts[4]) {
     switch (t.kind) {
         case LevelTake::Gamecode: n = objects_.loadLevel({t.object}); break;
         case LevelTake::Zone: n = objects_.loadLevelZones({t.object}); break;
-        case LevelTake::Events: n = objects_.loadLevelEvents({t.object}); break;
+        case LevelTake::Components: n = objects_.loadLevelComponents({t.object}); break;
         case LevelTake::Prop: n = objects_.loadLevelBodies({t.object}); break;
     }
     counts[t.kind] += n;

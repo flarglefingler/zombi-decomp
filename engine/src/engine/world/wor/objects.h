@@ -105,8 +105,8 @@ public:
     // queries meet them (the zombies' crawl zones: BunnyPuppet's 0x1008DA80). [I] The game's world
     // runs every object of its worlds (docs/deviations.md T22). Returns how many were taken in.
     size_t loadLevelZones(const std::vector<k3d::SceneAiObject>& objects);
-    // Engine EVE objects with a play-on-load track, including those with no AI.
-    size_t loadLevelEvents(const std::vector<k3d::SceneAiObject>& objects);
+    // Placed engine components without AI: automatic EVE tracks and GRP membership.
+    size_t loadLevelComponents(const std::vector<k3d::SceneAiObject>& objects);
     // The level's objects whose MOTION component has a body that isn't static and that have no
     // gamecode instance (the props: packages, cones, carts, drums; keyframed shelves), taken in as
     // loadLevel takes its objects: their MOTION modifier makes its entity as it enters the world,

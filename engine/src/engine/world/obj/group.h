@@ -12,6 +12,7 @@
 namespace obj {
 
 struct Group {
+    u32 flags = 0;
     struct Member {
         u32 key = 0;   // .obj
         u32 flag = 0;

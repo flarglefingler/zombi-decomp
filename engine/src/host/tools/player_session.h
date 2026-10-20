@@ -515,7 +515,7 @@ private:
     // instance it implements, a zone, an event track that plays from the load or a MOTION body that
     // moves (docs/deviations.md T22), each once, at its turn
     struct LevelTake {
-        enum Kind : u8 { Gamecode, Zone, Events, Prop };
+        enum Kind : u8 { Gamecode, Zone, Components, Prop };
         k3d::SceneAiObject object;
         Kind kind = Gamecode;
     };

@@ -66,6 +66,8 @@ echo "ok    include boundary"
 # opening, as a save made after it would (docs/engine.md, Direct starts); the cases that test the
 # opening itself pass --play-opening / --opening.
 RENDERS=(
+  "bunker_bridge_early|ZD_HIDE_GAME_HUD=1|--wog M06_BunkerHUBtoBunkerLabo --play --play-start -44.357,-5.732,-0.005,332.2 --play-input 30~. --play-camera -44.46,-5.68,1.58,332.2,-23.5"
+  "bunker_bridge_collapse|ZD_HIDE_GAME_HUD=1|--wog M15_BunkerHUBtoBunkerLabo --play --play-give-item 535,1 --play-start -44.357,-5.732,-0.005,332.2 --play-input 60~. --play-camera -44.46,-5.68,1.58,332.2,-23.5"
   "mounted_weapon_idle||--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-profile rebirth --play-start 0.1,28.27,-0.09,201.36 --play-input 60~."
   "mounted_weapon_fire||--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-profile rebirth --play-start 0.1,28.27,-0.09,201.36 --play-zpaf 0x100032,1000,6,6,0.1,0.05,20 --play-input 90~.;1~E;5~LMB"
   "safehouse_map||--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"

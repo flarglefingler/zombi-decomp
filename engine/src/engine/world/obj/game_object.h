@@ -150,6 +150,7 @@ public:
     // zd_ControlApplySet / zd_ControlRenderSet do. (Bit 0x10000's 0x627F00 and bit 0x1000's
     // 0x63DB30(0x101) aren't mirrored: nothing sets them here.)
     void zd_ControlSet(u32 set, u32 clear);
+    void zd_AppliedUpdate();  // 0x632BA0: requested activity filtered through containing groups
     // OBJ_MdfMergeById (0x631C70): a copy of `from`'s modifier of that class and ID (0x633930) put
     // among this object's by class order (0x631E40: before the first component whose class sort
     // key, the class descriptor's +0x18, is greater). [I] The sort keys aren't traced: appended.
@@ -185,6 +186,7 @@ public:
     // world puts the child at local × father before the child applies (wor::Objects::pass), and a
     // father's matrix set places its children at once (zd_MatrixSetM44), the local the child's
     // matrix in the father's when it was set
+    Modifier* group = nullptr;  // +0x60: containing GRP modifier (0x7E0B40), not the transform father
     GameObject* father = nullptr;
     core::Mat4 hierarchyLocal;
     // Its children (+0x10's list, which 0x62F250 walks), in the order they were given it

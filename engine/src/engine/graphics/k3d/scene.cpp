@@ -281,6 +281,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
     std::vector<Loaded> objects;
     std::unordered_map<u32, size_t> byKey;
     std::unordered_set<u32> queued;
+    std::unordered_map<u32, std::pair<u32, u32>> groups;  // member -> owner, GRP flags
     // The kit's prefab groups first (wor::kitGroups: the Safe House chest; the kit loads at the boot,
     // before any map), their members after each, at the kit world's: drawn, collided with, their
     // MOTION and their gamecode instances the level's like any placed object's ([I] the kit's other
@@ -316,6 +317,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                         scene.groups++;
                         for (auto it = group.members.rbegin(); it != group.members.rend(); ++it) {
                             if (!it->key) continue;
+                            groups[it->key] = {objectKey, group.flags};
                             queue.push_back(it->key);
                             scene.groupMembers++;
                         }
@@ -382,6 +384,14 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             auto it = byKey.find(l.object.fatherKey);
             if (it != byKey.end() && it->second != i && !rendered(it->second)) l.rendered = 0;
         }
+        // 0x7E0B40 assigns the containing modifier (+0x60); 0x632D10
+        // requires both its render flag and its owner's rendered state.
+        if (l.rendered) {
+            if (auto g = groups.find(l.key); g != groups.end()) {
+                const auto parent = byKey.find(g->second.first);
+                if (!(g->second.second & 4) || (parent != byKey.end() && !rendered(parent->second))) l.rendered = 0;
+            }
+        }
         return l.rendered != 0;
     };
     // The run-time applied bit 0x400 an object's initialisation gives it: 0x632250 sets 0x8 from
@@ -398,6 +408,13 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         if (l.applied && l.object.fatherKey) {
             auto it = byKey.find(l.object.fatherKey);
             if (it != byKey.end() && it->second != i && !applied(it->second)) l.applied = 0;
+        }
+        // The corresponding activity chain (0x632BA0).
+        if (l.applied) {
+            if (auto g = groups.find(l.key); g != groups.end()) {
+                const auto parent = byKey.find(g->second.first);
+                if (!(g->second.second & 1) || (parent != byKey.end() && !applied(parent->second))) l.applied = 0;
+            }
         }
         return l.applied != 0;
     };
@@ -466,6 +483,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             placedObject.fatherKey = o.fatherKey;
             placedObject.hierarchyLocal = o.transform.matrix();
             placedObject.controlFlags = o.controlFlags;
+            placedObject.hasGroup = o.component(obj::kComponentGroup) != nullptr;
             placedObject.sectoMask = o.sectoMask;
             placedObject.sectoExceptions = o.sectoExceptions;
             placedObject.renderedAtLoad = !((!showHidden || !hideNames.empty()) && !rendered(li));

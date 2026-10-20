@@ -161,3 +161,11 @@ The object is allocated as 0x98 bytes.
 ## Next
 
 Object transforms, meshes, materials and textures are done: see [visual.md](visual.md) and [material.md](material.md).
+
+## Prefab group activity
+
+The GRP modifier (class 4, vtable `0xCA4228`) links each member's object `+0x60` to itself (`0x7E0B40`, `0x7569F0`). This is separate from the transform father. `0x632BA0` requires the member's requested apply bit, every containing group's applied modifier flag, and each group owner's effective apply bit. `0x632D10` performs the corresponding render test. The modifier forwards owner activity/render changes to its members (`0x756A80`, `0x756AF0`), explicit state refreshes (`0x756F00`) and viewport masks (`0x756E30`). `0x63DB30` gates member lights and visuals through the containing group's owner. The scene's initial visibility and collision use the same group chain, and the runtime loads placed groups and their members through the existing deferred object walk (T22).
+
+The Bunker collapse prefab `E6D08C5A` (`Passerelle_Destroy_Retake.obj`, `MBukPaBH_GEN.wor`) starts with control `0x12000C46`: applied, but not rendered. Its debris must stay hidden on the M06 visit. `SEQ_M15_Pont` (`AFD0E2AD`) enables it only after M15 objective 5 or possession of the doctor's eye (item 535). Previously the host expanded `.igr` members but discarded their group link, so the debris rendered immediately. The early and late `bunker_bridge_*` renders cover both states.
+
+Verification: `bunker_bridge_early` and `bunker_bridge_collapse` rendered and were inspected (new cases, no stored baseline); the pre-fix early capture reproduced the reported obstruction. Targeted `door_minigames` remained identical (5 output lines).
