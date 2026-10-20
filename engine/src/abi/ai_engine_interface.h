@@ -63,6 +63,8 @@ public:
     // update pauses while it isn't (0x1019EFF0). [I] The host's window focus stands in for the three
     // (docs/deviations.md T124)
     virtual bool zd_ApplicationActive() = 0;
+    // vt+0x80: special-door readiness by index. The PC slot (0xB84780) always returns true.
+    virtual bool zd_SpecialDoorReady(i32 index) = 0;
 
     // --- Stand-ins, not in the original's interface ([I], docs/deviations.md) ---
     // In the original the engine applies an object's .reflx to the instance itself and resolves

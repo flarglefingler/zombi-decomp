@@ -833,7 +833,7 @@ bool Door::specialGameState() const {
 bool Door::gateOk() {
     // 0x10153CD0: a streaming door's objects, one of them loaded (0x10153700), and the loader not
     // committing (the loading manager's 0x101B1FD0); a special door's engine state (ai::EngineInterface
-    // vt+0x80 with +0x67C + 1: [I] not mirrored, it refuses). Refused: the prompt hidden (cb vt+0x58(0))
+    // vt+0x80 with +0x67C + 1). Refused: the prompt hidden (cb vt+0x58(0)).
     auto refuse = [this] {
         callback_->promptShow(false);
         return false;
@@ -843,7 +843,7 @@ bool Door::gateOk() {
         Universe* u = Universe::instance();
         if (u && u->loading().committing()) return refuse();
     }
-    if (special_) return refuse();
+    if (special_ && !g_ai_EngineInterface->zd_SpecialDoorReady(specialId_ + 1)) return refuse();
     return true;
 }
 
@@ -854,7 +854,7 @@ bool Door::hackGateOk() const {
         Universe* u = Universe::instance();
         if (u && u->loading().committing()) return false;
     }
-    if (special_) return false;  // (ai::EngineInterface vt+0x80 with +0x67C + 1: [I] refused)
+    if (special_ && !g_ai_EngineInterface->zd_SpecialDoorReady(specialId_ + 1)) return false;
     return true;
 }
 

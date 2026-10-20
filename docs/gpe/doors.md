@@ -562,3 +562,27 @@ Hits, shakes, breaking and destroying, the dust, navigation links, the AI's soun
 The SDL host used relative mode without updating its absolute pointer. SDL explicitly allows that coordinate to move while captured and restores it when releasing capture. The host now warps the absolute pointer to the client-window centre each captured frame and before releasing capture. SDL's relative-mode warp updates the absolute coordinate without generating look motion. This applies to all consumers of the traced hold, including the hammer, rather than inserting a special interaction reset. The existing Win32-to-host bridge remains T155.
 
 Checks: `player_barricade_remove_display` is byte-identical to the stored baseline (hold, application, camera and display transitions). A native SDL probe with a 320×240 window starts at (2,3), centres to (160,120), emits no synthetic motion event and immediately reads (160,120) after release, using the host frame's poll/capture/read order. The viewer builds; no full suite was run.
+
+
+### 11.7 Subway keycard special-door gate (2026-10-20)
+
+[V DLL/data] `M03M04_SafeHouseRoomToSUB` contains `GPE_Door_WoodCardLocker($DAD)_0`
+(reflection `DAD01E66`) at (−10.252, 35.326, 50.348). Its type-7 lock requires badge
+524 and sets `m_SpecialDoor1`. The accepted-card path (`0x1016D960`, `0x1016E110`)
+correctly consumed the badge and switched the lock off; the subsequent opening guard
+(`0x10153CD0`, also `0x10152680` for hacking) was refused by our unimplemented special gate.
+
+[V exe] The engine interface's vtable is `0xC8FBA0`: slot +0x7C is `0x6DB3B0`, and
+slot +0x80 at `0xC8FC20` points to `0xB84780`. That function always returns AL=1,
+ignoring the door index. `ai::EngineInterface::zd_SpecialDoorReady` now mirrors this PC
+body, and both guards call it. This is not a bypass of the card, ordinary lock or streaming
+checks. The special-door waiting text remains unreachable through this PC readiness gate.
+
+[V run] `tools/check_subway_keycard.py` (`subway_keycard`) checks refusal without the
+badge, acceptance with badge 524, the 90-degree open state and walking through the
+collision at y=35.326. The original build accepted the badge but stayed in closed state 6;
+the fixed build reaches open state 12 at frame 118 and the player reaches y=36.882.
+Scratch save/config folders are used throughout.
+
+Targeted regressions against `636d1cb0`: `streaming_safehouse_m02` identical (178 lines),
+`door_minigames` identical (5 lines). No full suite.
