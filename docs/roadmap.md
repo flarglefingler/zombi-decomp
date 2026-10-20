@@ -38,6 +38,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Water surface rendering: flicker, flashlight and view-angle response** (Owner: Codex, claimed 2026-10-20): compare SplashRabbids water layers, forward lighting, refraction and draw ordering with the PC shader cache and EXE. Reported across Front Underground and the crypt approach, not one surface. Branch `codex/water-visuals`.
+
 - [x] **Doctor missing during live Bunker arrival** (Owner: Codex, 2026-10-20): reproduced from the copied shelter save; streamed skin transforms remained identity despite correct culling positions. Restored `0x632250`'s initial change queue, verified the copied-save capture and added a streaming draw-transform check/render. [Evidence](formats/video.md#doctor-missing-after-streaming-2026-10-20). Branch `codex/doctor-live-visibility`.
 
 - [x] **Molotov flame after scanner use** (Owner: Codex, 2026-10-20): restored the initial weapon-puppet context reference from `0x10059D28`, so scanner handback returns to the puppet owning the flame. Reproduced before the fix; scanner/re-equip lifetime checks pass, existing scanner render and shotgun reload match. [Evidence](gameplay/throwables.md#scanner-handback-follow-up-2026-10-20). Branch `codex/molotov-held-effects`.
