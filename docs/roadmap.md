@@ -52,6 +52,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 - [x] **Lockpick initialization and mounted-gun live fixes** (Owner: Codex, completed 2026-10-20): T277 initialization verified; initial gun skin placement and actor-launched bullet hit records fixed. Zombie damage, barrel explosion, wall impacts and ammunition persistence checked; [firearms verification](gameplay/firearms.md#mounted-gun-live-fixes-2026-10-20). Branch `codex/mounted-guns`.
 
+- [ ] **Subway keycard door and immediate equip/aim** (Owner: Codex, claimed 2026-10-20): trace the M03M04 Safe House subway keycard opening and weapon equip-to-aim transitions. Branch `codex/keycard-equip-aim`.
+
 ### Rendering
 - [x] **Inventory every pass of the original's frame** (Owner: Codex): the PC cache, exe calls, settings gates and Metal passes are checked in [formats/shader-audit.md](formats/shader-audit.md). It distinguishes active passes from the AO (its compute never drawn by ZOMBI, the "Rabbids" project's gate; its apply settings-gated) and cached but dormant remanence and blur variants; missing material families are listed there.
 - [x] **Check every existing Metal shader** (Owner: Codex) against its PC source and cache variants: corrected the BasicRabbids G-buffer dynamic bit and SkyMat layer-zero alpha; see [formats/shader-audit.md](formats/shader-audit.md). This check does not claim byte-for-byte comparison of every compiled variant or completion of unported material classes.
