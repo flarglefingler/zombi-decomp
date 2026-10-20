@@ -1450,25 +1450,25 @@ std::vector<eve::EventVideoFrame> Objects::eventVideoFrames() const {
 
 void Objects::renderUpdate(f32 dt, core::Vec3 viewBackward) {
     matAnimCommands_.run();
-    // [I] A level object's skinned visual follows its own skeleton (0x638050 binds it) once its
-    // bones are set, by the gamecode (the hung zombie's rope, 0x100867A0) or by its bone-linked
-    // MOTION bodies' write-back (the strip curtains, the carcasses): it's drawn as an item with
-    // that pose in place of its scene draw (zd_DrawnAsItem: visualItems, placements). Its skin is
-    // placed then (the skeleton's flag-2 change, 0x6382C0 -> 0x63DAC0), which the level's objects
-    // don't get at their first placement (wor::Objects::place)
+    // [I: T73] Level visuals normally use the scene's prebuilt draws. A material animation or a
+    // changed skeleton moves a visual onto the runtime item path. Place its skin before that
+    // first draw, even if no bone has moved: 0x632250 queues initial flag 2, delivered to
+    // the skeleton by 0x63DB30, then 0x6382C0 -> 0x63DAC0 places the skin.
     for (obj::GameObject* o : level_) {
         if (o->destroyed) continue;
-        skl::Modifier* posed = nullptr;
+        skl::Modifier* skeleton = nullptr;
         for (const auto& m : o->modifiers())
-            if (auto* s = dynamic_cast<skl::Modifier*>(m.get()); s && s->zd_Posed()) posed = s;
-        if (!posed) continue;
+            if (auto* s = dynamic_cast<skl::Modifier*>(m.get())) skeleton = s;
+        if (!skeleton) continue;
         bool fresh = false;
-        for (const auto& m : o->modifiers())
-            if (auto* v = dynamic_cast<k3d::VisualModifier*>(m.get()); v && v->zd_SceneDrawn() && v->skinned() && !v->zd_SkinPosed()) {
-                v->zd_SkinPosedSet();
-                fresh = true;
-            }
-        if (fresh) posed->stateChange(2);
+        for (const auto& m : o->modifiers()) {
+            auto* visual = dynamic_cast<k3d::VisualModifier*>(m.get());
+            if (!visual || !visual->zd_SceneDrawn() || !visual->skinned() || visual->zd_SkinPosed()) continue;
+            if (!skeleton->zd_Posed() && !visual->zd_DrawnAsItem()) continue;
+            visual->zd_SkinPosedSet();
+            fresh = true;
+        }
+        if (fresh) skeleton->stateChange(2);
     }
     for (const auto& o : objects_) {
         if (o->destroyed) continue;

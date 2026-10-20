@@ -973,3 +973,47 @@ Packages sized for one agent each, each with its check, merged one at a time aft
 - **The sounds**: the Warehouse variant in the Safe House's hall and living room, Indoor in the small rooms, a cross-fade in a doorway, the ambience and music dipping; a silent holster.
 - **The impacts**: sparks and a concrete hole on almost everything (glass and water included), splinters on wooden fences; at most 19–20 holes at once.
 - **The zombies**: one 20–30 m away in sight turns and runs to where the shot was fired; one next to the impact but out of the shot's reach doesn't react; two headshots or five body shots kill within 12 m.
+
+### Mounted-gun live fixes (2026-10-20)
+
+- **Fixed, verified: initial visibility.** `MountedWeapon::zd_Reset` (`0x1015B720`)
+  creates material-animation instances for visual submaterials 0 and 1. Our scene/runtime
+  split (T73) then draws the gun as a runtime item, but its skin had no initial placement
+  until a bone moved on interaction. The exe's object initialization (`0x632250`) queues
+  `0xFFFFFF7F`, including bit 2; dispatch `0x63DB30`, skeleton `0x6382C0` and modifier
+  propagation `0x63DAC0` place the skin. The runtime path now supplies that placement
+  before its first draw. No visibility override is added to the gun.
+- **Fixed, verified: bullet hit records.** Application 19's firing update (`0x1020CA20`)
+  uses `Projectile_Base::launchBy` (`0x10045570`), distinct from the handheld weapon
+  launch. We omitted the hit entity's object reference and body-part record, and wrote
+  world position/normal only for entity hits. `Effect_BulletImpact::apply` (`0x1003C820`)
+  rejects an entity hit without a valid reference. Every hit now stores point, normal and
+  surface; entity hits also store the body's kind/part, zero local position, hit-minus-body
+  position in the part's normal field, material, count 1, and entity object reference
+  (`0x10006150` → `0x100451F0`). The existing bullet, impact, damage and destructible
+  paths perform the response.
+- **Faithful, verified: shipped configuration and persistence.** Front Gates object
+  `DA9006BB` uses 297 rounds, damage 90, delay 0.08 s, `Projectile_Bullet` (`5AD02985`,
+  speed 400 m/s) and `Effect_BulletImpact` (`A6D006D0`). Opening `0x1020B220` reads
+  ammunition; closing `0x1020B7A0` writes it. No tuning or save fields changed.
+
+`tools/check_mounted_weapon.py` (`mounted_weapon_hits`) checks the skin's world placement
+before interaction, four actual 90-damage bullets reducing the placed zombie from 350 to
+zero health, wall hit positions, a bullet destroying barrel `95D00F4D` and starting
+`Effect_Zone_Explosion_RedBarrel`, then the existing fire/reload/Q/save/continue sequence.
+The barrel fixture removes attackers with `--zpaf`; the barrel itself receives only gunfire.
+All assertions pass in scratch save/config folders.
+
+Targeted comparison against `3987800b`, with `-j 2` only:
+
+| Case | Result and cause |
+|---|---|
+| `mounted_weapon_idle` (new render) | 22,690 pixels over tolerance, maximum difference 78: the gun now appears before interaction. |
+| `mounted_weapon_fire` | 6,229 pixels over tolerance, maximum difference 145: wall impacts now create sparks and their feedback; muzzle/casing/HUD still draw. |
+| `strip_curtain_swing` | Pixel-identical; another skinned level visual using runtime placement. |
+| `pistol_body` | Identical, 168 lines; the handheld projectile path is unchanged. |
+| `zombie_type_spitter` | Identical, 376 lines; the shared actor launch still handles the spitter case. |
+| `mounted_weapon_hits` (new check) | All assertions pass, including ammunition 377 after reload and fresh-process continue. |
+
+No new retail uncertainty is introduced. The scene/runtime routing remains the host
+adaptation recorded in T73; the old incomplete launch-hit record entry was removed from T65.

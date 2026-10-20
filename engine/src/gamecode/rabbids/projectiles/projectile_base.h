@@ -58,7 +58,8 @@ public:
     // normalised (+0x114, +0x120); the impact effect `effect` unless it has one (+0x104); the
     // start and the matrix (+0x12C, +0x150) from `matrix`; the velocity (+0x138); the speed at
     // life time 0; then a ray of `range` along the direction from the start (world 0, one hit,
-    // its puppet left out) whose hit on an entity fills the paf record
+    // its puppet left out). A hit fills the world point, normal and material; an entity
+    // hit also retains its object reference and body part (0x10045570).
     virtual void launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 range, const zd_ProjectileAttack& attack,
                           zd_OBJ* effect, core::Vec3 velocity, Entity* actor);
     // 0x100447F0: the damage curve (+0x19C) at a distance (−1: the distance flown, √+0x144), 1

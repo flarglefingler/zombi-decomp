@@ -170,7 +170,7 @@ Application 19 reads it on opening (`0x1020B220`) and writes it on closing
 (`0x1020B7A0`). The mounted application and gun are registered. `tools/check_save_weapons.py`
 checks entering, firing ten rounds, reloading ninety rounds from inventory, leaving
 with Q, recording 377 rounds and restoring that count on use after continue. A
-mounted firing render also checks the muzzle effect, casing and HUD. Reload `0x1024A2C0` → `0x101F4350` consumes type-110 inventory stacks,
+mounted firing render also checks the muzzle effect, casing and HUD. Those original checks covered ammunition and feedback, not target damage. Since 2026-10-20, `tools/check_mounted_weapon.py` additionally checks initial skin placement, actual bullet damage to a zombie and a barrel, world impact positions, and repeats the ammunition persistence check ([firearms.md](../firearms.md#mounted-gun-live-fixes-2026-10-20)). Reload `0x1024A2C0` → `0x101F4350` consumes type-110 inventory stacks,
 searching forward from the equipped slot. An empty matching stack stops the
 search; fully consumed stacks are cleared.
 

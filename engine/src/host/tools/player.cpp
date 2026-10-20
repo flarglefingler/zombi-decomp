@@ -2774,6 +2774,15 @@ int main(int argc, char** argv) {
                                 gun.occupied, gun.canFire, gun.enterEnabled, gun.exitEnabled, gun.interactionType,
                                 gun.point.x, gun.point.y, gun.point.z, gun.direction.x, gun.direction.y, gun.direction.z,
                                 gun.range, gun.angle, gun.allowedAngle);
+                    for (const auto& modifier : object->modifiers()) {
+                        const auto* visual = dynamic_cast<const k3d::VisualModifier*>(modifier.get());
+                        if (!visual || !visual->zd_ItemShown()) continue;
+                        const k3d::VisualItem item = visual->item();
+                        const core::Mat4& matrix = item.skinned ? item.skinTransform : item.transform;
+                        std::printf("%6u %7.3f mounted visual %08X skinned %d at %.3f,%.3f,%.3f\n",
+                                    frame, frame * dt, object->zd_SaveKeyGet(), item.skinned,
+                                    matrix.at(0, 3), matrix.at(1, 3), matrix.at(2, 3));
+                    }
                 }
             }
             if (ladderRows) {

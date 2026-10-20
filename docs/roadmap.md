@@ -50,7 +50,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 - [x] **Lockpicking and keypad doors** (Owner: Codex, 2026-10-20): applications 17/29, PC mouse/stick input, entry/exit actions, kit feedback, missing-tool refusal, generated codes and persisted unlocks. Real-door checks and two UI renders; [gpe/doors.md 11.6](gpe/doors.md#116-lockpick-and-keypad-applications-2026-10-20). Feedback initialization verified against the exe's zeroing allocator (`0x704520`); T277 retains only the invalid-template guard.
 
-- [ ] **Lockpick initialization and mounted-gun live fixes** (Owner: Codex, claimed 2026-10-20): trace T277, initial gun visibility, and the shot/effect/damage path. Branch `codex/mounted-guns`.
+- [x] **Lockpick initialization and mounted-gun live fixes** (Owner: Codex, completed 2026-10-20): T277 initialization verified; initial gun skin placement and actor-launched bullet hit records fixed. Zombie damage, barrel explosion, wall impacts and ammunition persistence checked; [firearms verification](gameplay/firearms.md#mounted-gun-live-fixes-2026-10-20). Branch `codex/mounted-guns`.
 
 ### Rendering
 - [x] **Inventory every pass of the original's frame** (Owner: Codex): the PC cache, exe calls, settings gates and Metal passes are checked in [formats/shader-audit.md](formats/shader-audit.md). It distinguishes active passes from the AO (its compute never drawn by ZOMBI, the "Rabbids" project's gate; its apply settings-gated) and cached but dormant remanence and blur variants; missing material families are listed there.

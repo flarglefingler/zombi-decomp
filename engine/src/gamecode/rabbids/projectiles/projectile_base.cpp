@@ -155,19 +155,28 @@ void Projectile_Base::launchBy(core::Vec3 dir, const core::Mat4& matrix, f32 ran
     phys.zd_QueriesRun(0);                                                            // vt+0xFC
     if (res && res->zd_CountGet() != 0) {
         const physics::zd_CastHit* h = res->zd_HitGet(0);
-        // The hit object's entity (0x1001AF10), or its puppet's actor (0x10140E70, +0xBC)
-        zd_OBJ* o = h ? h->zd_ObjectGet() : nullptr;
-        Entity* e = o ? instanceOf<Entity>(o) : nullptr;
-        if (o) {
-            if (Puppet* p = instanceOf<Puppet>(o)) e = p->entity();
-        }
-        if (e) {
-            // The record: its entity, position and normal. [I] The body part's bits, its local
-            // point and 0x100451F0 aren't mirrored (a hit within the range of the mouth: none at a
-            // spitter's distances)
-            record_.entity = e;                 // +0x1A4
-            record_.position = h->position;  // +0x1D0
-            record_.normal = h->normal;      // +0x1E0
+        // 0x10045570: every hit supplies the world point, normal and surface, including
+        // a wall without an Entity. Entity hits also keep the body part and object reference;
+        // Effect_BulletImpact::apply (0x1003C820) refuses an expired/missing reference.
+        record_.position = h->position;
+        record_.normal = h->normal;
+        record_.material = h->zd_MaterialGet();
+        zd_OBJ* hitObject = h->zd_ObjectGet();
+        if (Entity* entity = zd_HitEntity(hitObject)) {
+            const u8 kind = h->zd_BodyKindGet();
+            const u8 part = h->zd_ShapePartGet();
+            core::Vec3 bodyPosition = h->position;
+            if (zd_MDF* motion = ai.OBJ_MDFGet(hitObject, 0x44, kind))
+                if (physics::zd_Entity* bodies = phys.zd_EntityGet(motion))
+                    if (physics::zd_Body* body = bodies->zd_BodyGet(part)) body->zd_PositionGet(&bodyPosition);
+            record_.part.flags = zd_PafBodyPart::flagsOf(kind, part, true);
+            record_.part.position = {};
+            record_.part.normal = h->position - bodyPosition;
+            record_.part.material = record_.material;
+            record_.part.count = 1;
+            record_.entity = entity;
+            // 0x10006150 -> 0x100451F0: keep the entity object's reference, not the hit puppet's.
+            record_.objectRef = ai.OBJ_ObjRefGet(entity->object);
         }
     }
     if (res) phys.zd_ResultRelease(res);  // vt+0xB8
