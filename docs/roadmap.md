@@ -38,7 +38,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
-- [ ] **Bunker progression: bridge, doctor and Palace lift** (Owner: Codex, claimed 2026-10-20): trace premature bridge debris, the doctor/lab bodies and interrupted dialogue, and the lift's doors, collision barrier and sound against DLL/exe/data; fix with targeted checks. Branch `codex/bunker-progression`.
+- [ ] **Bunker progression: bridge, doctor and Palace lift** (Owner: Codex, 2026-10-20): bridge group activity, placed lab figures, EVE action tracks/full-line dialogue and lift barrier initialization fixed. Natural doctor progression and lift entry/exit checks pass. Lift opening sound needs retail (the assigned bank has four null entries); intermittent one-leaf opening not reproduced. Evidence: [video.md](formats/video.md#bunker-doctor-and-laboratory-figures-2026-10-20), [doors.md](gpe/doors.md#bunker-palace-lift-collision-and-sound-audit-2026-10-20). Branch `codex/bunker-progression`.
 
 - [ ] **Falling-rain regression** (Owner: Codex, queued 2026-10-20): ground splashes remain visible, but the camera-following rain cones no longer draw. Check their loading, activity and rendering after the Bunker work; branch `codex/bunker-progression`.
 

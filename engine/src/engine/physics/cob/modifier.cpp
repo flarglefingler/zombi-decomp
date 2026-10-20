@@ -26,6 +26,12 @@ void Modifier::appliedSet(bool on) {
     activeUpdate();
 }
 
+void Modifier::init() {
+    // COB vt+0x1C, 0x6B9D60 -> 0x63EBC0. A reinit restores the
+    // file's apply bit too; the loading lift's barrier starts disabled.
+    if (instance_) appliedSet((instance_->cob.mdfFlags & 1) != 0);
+}
+
 void Modifier::zd_ApplyChanged(bool applies, bool flag) {
     // 0x6B9830
     (void)applies;

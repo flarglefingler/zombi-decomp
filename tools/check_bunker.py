@@ -2,6 +2,7 @@
 """Bunker event actors, dialogue and progression through the live world."""
 
 import os
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -36,9 +37,28 @@ def doctor(folder):
     print("ok  doctor: all six first-round voices play; metadata bit 2 preserves full-line duration")
 
 
+def lift(folder):
+    result = subprocess.run(
+        [str(PLAYER), str(DATA), "--wog", "M06_BunkerHUBtoBunkerSAS3",
+         "--start", "5,-3.5,0,0", "--mission", "validate,6,1,0", "--doors", "--seq",
+         "--input", "180 .;120 W;180 S;240 .;180 W;120 .", "--every", "60"],
+        env={**os.environ, "ZD_SAVE_DIR": str(folder / "lift-saves"),
+             "ZD_CONFIG_DIR": str(folder / "config")},
+        text=True, errors="backslashreplace", capture_output=True, check=True)
+    for leaf in ("Left", "Right"):
+        states = re.findall(r"door state GPE_LiftDoor" + leaf + r".obj state (\d+)", result.stdout)
+        assert "12" in states and "6" in states, (leaf, states)
+    rows = [line.split() for line in result.stdout.splitlines()
+            if re.match(r"^\s*\d+\s+[\d.]+\s+\d+\s+\d+\s+[\d.]+\s", line)]
+    feet = {int(row[0]): float(row[5]) for row in rows}
+    assert feet[300] > 10 and feet[480] < 5 and feet[900] > 10, feet
+    print("ok  lift: both leaves open and close; player enters, leaves and enters again")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-bunker-") as temp:
         doctor(Path(temp))
+        lift(Path(temp))
 
 
 if __name__ == "__main__":

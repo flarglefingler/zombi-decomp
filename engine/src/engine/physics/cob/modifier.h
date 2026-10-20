@@ -27,6 +27,7 @@ public:
     // The COB world's instance of this component, null for none.
     void link(Instance* instance);
     Instance* instance() const { return instance_; }
+    void init() override;
 
     // The modifier's apply flag (+0xC & 2, MDF_ControlApplySet) is the instance's (cob::CobFile::
     // mdfFlags), which the DYN's candidates test (0x74F610).

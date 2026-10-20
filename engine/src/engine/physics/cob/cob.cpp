@@ -181,6 +181,11 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
             inst.coiKey = o.coiKey;
             inst.name = lib.nameOf(o.objectKey);
             inst.cob = parseCob(res::Resource(std::move(*bytes)));
+            // 0x6B9D60 -> 0x63EBC0: the loader sets runtime bits 2/8,
+            // then initialization derives them from the authored bits 1/4.
+            // Static COBs use these instances without a live Modifier.
+            inst.cob.mdfFlags = (inst.cob.mdfFlags & ~10u) |
+                                ((inst.cob.mdfFlags & 5u) << 1);
             inst.matrix = o.transform;
             inst.oldMatrix = o.transform;
             inst.controlFlags = o.controlFlags;

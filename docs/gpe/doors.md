@@ -586,3 +586,29 @@ Scratch save/config folders are used throughout.
 
 Targeted regressions against `636d1cb0`: `streaming_safehouse_m02` identical (178 lines),
 `door_minigames` identical (5 lines). No full suite.
+
+## Bunker Palace lift: collision and sound audit (2026-10-20)
+
+[V EXE/data] `SEQ_TimerForLoading` (`ADD288E5`, `Buckingham_CommonBunker`)
+owns the lift's temporary barrier, COB `ADD288F1`. Its authored modifier
+flags are `4`: rendered, **not applied**. COB initialization `0x6B9D60` calls
+`0x63EBC0`, which derives runtime apply/render bits 2/8 from authored bits
+1/4. The host had retained the loader's unconditional runtime bits instead,
+so this barrier blocked the open lift. Both scene collision instances and
+live COB initialization now perform that derivation. The existing loading
+sequence enables the barrier only when the lift switch starts loading.
+
+[V data/run] The outer/inner approach sequences unlock the left leaf and
+open both leaves after mission 6 objective 1. The right leaf's own sequence
+also follows the left leaf's opening/closed state. `bunker_progression`
+walks into the car, back out, then in again and checks both leaves' states.
+Previously the first walk stopped at x=8.460; it now crosses x=10 on each
+entry. The intermittent one-leaf symptom was not reproduced in this run.
+
+**Needs retail — opening sound.** The left leaf's kit `ADD1BC01` names
+`GPE_ElevatorA_Doors.snk` (`91D00860`), whose four entries are all null; the
+right leaf has no kit. The ordinary door opening sound request
+(`0x10155140`, item 2) consequently resolves no set (`0x1003A4C0`). The
+approach/open/close sequences contain no separate sound request. No sound
+has been substituted. Compare the first Bunker lift opening in retail; if
+it sounds, identify whether that comes from another environmental source.
