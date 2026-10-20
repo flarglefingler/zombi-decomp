@@ -38,6 +38,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Molotov flame after scanner use** (Owner: Codex, claimed 2026-10-20): reproduce the scanner handback and trace why the held effect fails to return, including re-equip. Branch `codex/molotov-held-effects`.
+
 - [x] **Held Molotov flame, unequip cleanup and idle sound** (Owner: Codex, 2026-10-20): mirrored the EXE's translation-only particle follow, the DLL weapon-puppet control override and the held fire loop. Authored emission rate/size unchanged. Targeted lifetime, render, flight, cartridge and existing particle-follow checks are recorded in [throwables §1.1](gameplay/throwables.md#11-held-molotov-effects-and-sound). Branch `codex/molotov-held-effects`.
 
 - [ ] **Bunker progression: bridge, doctor and Palace lift** (Owner: Codex, 2026-10-20): bridge group activity, placed lab figures, EVE action tracks/full-line dialogue and lift barrier initialization fixed. Natural doctor progression and lift entry/exit checks pass. Lift opening sound needs retail (the assigned bank has four null entries); intermittent one-leaf opening not reproduced. Evidence: [video.md](formats/video.md#bunker-doctor-and-laboratory-figures-2026-10-20), [doors.md](gpe/doors.md#bunker-palace-lift-collision-and-sound-audit-2026-10-20). Branch `codex/bunker-progression`.
