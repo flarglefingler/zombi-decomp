@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include "save_stream_check.h"
+#include "particle_follow_check.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -403,6 +404,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-save-stream") == 0) return tools::saveStreamCheck();
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
+    if (std::strcmp(argv[2], "--check-particle-follow") == 0) return tools::particleFollowCheck();
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);
     if (std::strcmp(argv[2], "--check-worlds") == 0) return checkWorlds(lib);
     if (std::strcmp(argv[2], "--check-texts") == 0) return checkTexts(lib);

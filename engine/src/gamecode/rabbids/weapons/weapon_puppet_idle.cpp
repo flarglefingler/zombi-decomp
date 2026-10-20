@@ -4,6 +4,22 @@
 
 namespace rabbids {
 
+void Weapon_Puppet::controlSet(bool apply, bool render) {
+    // 0x1005CDA0: the linked effects stay active if either control is on.
+    Puppet::controlSet(apply, render);
+    if (other_) other_->controlSet(apply, render);
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const int on = apply || render;
+    for (const zd_IdleEffect& link : idleEffects_) {
+        zd_OBJ* effect = link.instance ? ai.SCR_ObjRefResolve(link.instance) : nullptr;
+        if (!effect) continue;
+        ai.OBJ_ControlRenderSet(effect, on);
+        ai.OBJ_ControlApplySet(effect, on);
+    }
+    for (int i = 0; i < 4; ++i)
+        if (zd_OBJ* shell = zd_Cartridge(i)) ai.OBJ_ControlRenderSet(shell, on);
+}
+
 void Weapon_Puppet::idleEffectsCreate() {
     // 0x1005D080: only links with a nonzero pivot offset; create once, place at the
     // puppet position plus the offset, parent to the puppet, then apply and render.

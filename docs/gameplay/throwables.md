@@ -33,6 +33,23 @@ The existing weapon-context swap (`0x10059200`, `0x10053960` / `0x10057440`) cho
 
 The init also clears weapon byte `+0x692`; the base constructor/reset/init write it, but the DLL instruction scan found no reads. It is not represented by a new host flag.
 
+### 1.1 Held Molotov effects and sound
+
+[V] Rechecked 2026-10-20 against the DLL, EXE and shipped resources:
+
+- **Following the wick:** `580097E1` uses PAR `580097DF`, element flags `0x107`, and `Fire1.pam` (`580097EA`), flags `0x11004`. EXE `0x4E6FD0` has a separate `!0x40 && 0x1000` branch: add the emitter's translation delta to existing particles after motion, without rotating their velocity/acceleration. The host previously required both bits, leaving this flame behind in world space. The missing branch is now mirrored. The authored rate (7 particles/s), size and `(0,0,0.24)` link offset are unchanged; no extra flame was added. The existing both-bits affine-follow path remains intact ([VFX](../formats/vfx.md)).
+- **Putting it away:** weapon-puppet control override `0x1005CDA0` calls the base control, forwards to the linked puppet, sets idle effects' render/apply to `apply || render`, and sets the four cartridge references' render likewise. Previously only the base puppet was hidden: the idle effect remained registered after the weapon moved to the player's feet. This override is now implemented (T82(2) retired).
+- **Idle audio:** `0x10052CC0` clears `+0x690/+0x691`, plays item 11 into list `+0x67C`, then arms the loop. Update `0x100502C0` waits for that list to finish (`0x10039C30`), plays item 10 into `+0x668` through `Entity::playSound` (`0x1025C000`), and marks it playing. Disarming `0x10059120` and projectile launch `0x10051F40` stop the started loop (`0x1025C080` → `0x10274FF0`), play item 11 and clear both flags. The first-person kit `C2D01831` selects bank `C2D0181F`; item 10 is `C2D05069`, `Wea_Def_Molotov_InHand_Fire_Lp.set`, and item 11 is null. Thus the shipped loop starts on the next update; no ignition/extinguish sound was invented.
+
+Targeted checks against main `7581d91b`, scratch saves/config, two workers:
+
+- `particle_follow`: two assertions pass for translation-only follow versus world-space particles, including unchanged velocity under emitter rotation.
+- `molotov_held`: three assertions pass across equip, unequip, re-equip and throw: the idle effect is registered only while held, the authored rate/scale remain 7/1, and exactly one held loop starts/stops with it.
+- `throwable_molotov_hand` and new `throwable_molotov_hand_move`: inspected before/after renders. Respectively 12,793 and 170,721 pixels differ above tolerance (max 153/218). The moving capture previously shows detached flame away from a dark wick; now the flame follows the bottle.
+- `throwable_molotov_flight`: all non-sound lines identical. Audio adds the held loop at frame 102; subsequent randomized sound volumes change with its random draws. Launch, contacts, inventory and behaviour are unchanged.
+- `hunter_shells` and `spit_on_cam_move`: pixel-identical. `hunter_reload_both`: identical, 524 lines. These cover cartridge control and the existing affine-follow particle path.
+- `molotov_wall`, `molotov_burn_zombie`, `molotov_water_out`: completed, but no local pre-change baselines existed; these are execution checks, not identical comparisons. No full suite was run.
+
 ## 2. Input, release and inventory
 
 The PC controller's existing aim/shoot path (`0x100F1A90`, weapon tests `0x100EC270`) drives these weapons: RMB aims; LMB starts the throw. **Release of the projectile is an animation signal, not release of LMB.** No separate charge mechanic or preview arc was added: the traced controller/behaviour path does not request one. The projectile's trajectory-curve method (`0x1004A430`) is not evidence of a PC HUD arc by itself.

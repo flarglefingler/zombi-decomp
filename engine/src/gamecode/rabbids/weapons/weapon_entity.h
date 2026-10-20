@@ -524,6 +524,11 @@ protected:
     zd_SoundInstanceList tailSound_{{0}, 0};     // +0x634: the burst's tail (item 3)
     zd_SoundInstanceList continuousSound_{{0}, 0};  // +0x648: the looped shot (item 0)
     i32 continuousInstance_ = -1;                // +0x65C: the last continuous play's instance (0x1005EDB0)
+    zd_SoundInstanceList heldFireSound_{{0}, 0};  // +0x668: Molotov's fire loop, item 10
+    zd_SoundInstanceList heldFireTail_{{0}, 0};   // +0x67C: ignition / extinguish, item 11
+    bool heldFireArmed_ = false;                // +0x690
+    bool heldFirePlaying_ = false;              // +0x691
+    void heldFireStop();                        // shared by 0x10059120 and 0x10051F40
     u32 boneHash_ = u32(-1);           // the weapon puppet's +0x360 entry: its type's bone (0x1004D870)
     // The fire-arms'
     f32 criticalBonus_ = 0;            // +0x1F0 (m_Attack_Primary's +0x40): the press's critical

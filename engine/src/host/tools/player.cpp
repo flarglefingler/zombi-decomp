@@ -5,7 +5,7 @@
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
 //           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
 //           [--workbench NAME]
-//           [--splashes]
+//           [--splashes] [--particles name] [--sound-watch set]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
@@ -204,6 +204,7 @@
 #include "motion/mtn/modifier.h"
 #include "motion/physics_entity.h"
 #include "obj/game_object.h"
+#include "vfx/modifier.h"
 #include "core/log.h"
 #include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
 #include "k3d/scene.h"
@@ -381,6 +382,8 @@ int main(int argc, char** argv) {
     bool videoLog = false;    // --videos: active video targets and decoded frame times on each row
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
+    std::string soundWatch;  // --sound-watch: live instances of one sound set
+    std::string particleFilter;  // --particles: PAR objects matching this name
     bool splashLog = false;   // --splashes: the shape sprite generators' subsystems and the GPU sprite packs
     bool waterLog = false;    // --water: the player's (and with --zombies each zombie's) water
     struct WeatherSet { i32 target = 0; f32 start = 0; };
@@ -470,6 +473,11 @@ int main(int argc, char** argv) {
             waterLog = true;
         } else if (a == "--weather") {
             weatherLog = true;
+        } else if (a == "--sound-watch") {
+            soundWatch = value();
+            withSound = true;
+        } else if (a == "--particles") {
+            particleFilter = value();
         } else if (a == "--splashes") {
             splashLog = true;
         } else if (a == "--weather-set") {
@@ -2604,6 +2612,9 @@ int main(int argc, char** argv) {
                 sound->setListener(listener);
                 sound->update(dt);
             }
+            if (!soundWatch.empty() && rows && frame % u32(std::max(every, 1)) == 0)
+                std::printf("%6u %7.3f sound watch %s live %zu\n", frame, frame * dt, soundWatch.c_str(),
+                            sound->instances(lib.keyByName(soundWatch)).size());
             if (soundBuses && rows && frame % u32(std::max(every, 1)) == 0)
                 std::printf("%6u %7.3f sound buses zombie %d zombie-fx %d player-fx %d voice %d voices %zu streams %zu\n",
                             frame, frame * dt, sound->busLevel(16), sound->busLevel(17),
@@ -2753,6 +2764,27 @@ int main(int argc, char** argv) {
                                 std::printf("%6u %7.3f zombie %s water curtain %d copies %d\n", frame, frame * dt,
                                             objName(z.spawner).c_str(), z.underWaterCurtain ? 1 : 0, z.curtainFxCount);
                         }
+            }
+            if (!particleFilter.empty()) {
+                for (const auto& object : player.objects().all()) {
+                    const std::string name = lib.nameOf(object->key());
+                    if (object->destroyed || name.find(particleFilter) == std::string::npos) continue;
+                    for (const auto& modifier : object->modifiers()) {
+                        const auto* par = dynamic_cast<const vfx::Modifier*>(modifier.get());
+                        if (!par || !par->system()) continue;
+                        const vfx::ParticleSystem& system = *par->system();
+                        for (const vfx::Emitter& emitter : system.emitters)
+                            std::printf("%6u %7.3f particle %s parent %s apply %d render %d registered %d slot %u "
+                                        "state %d live %zu spawned %u rate %.3f scale %.3f pos %.3f,%.3f,%.3f\n",
+                                        frame, frame * dt, name.c_str(),
+                                        object->father ? lib.nameOf(object->father->key()).c_str() : "-",
+                                        int((object->control & obj::GameObject::kControlApply) != 0),
+                                        int((object->control & obj::GameObject::kControlRender) != 0), int(par->registered()),
+                                        emitter.element.slot, emitter.state, emitter.particles.size(), emitter.spawned,
+                                        emitter.def->nbPerSec * emitter.element.freqFactor, system.globalSize,
+                                        system.position.x, system.position.y, system.position.z);
+                    }
+                }
             }
             if (splashLog) {
                 // Each shape sprite generator in the world: in the render's update list, and per

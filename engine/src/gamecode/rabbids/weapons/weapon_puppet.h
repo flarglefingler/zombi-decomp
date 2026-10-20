@@ -44,6 +44,9 @@ public:
     // vt+0xFC: [I] not traced; the object's sight
     core::Vec3 look() override { return sight(); }
 
+    // vt+0x84 (0x1005CDA0): the weapon, its other puppet, idle effects and cartridges.
+    void controlSet(bool apply, bool render) override;
+
     // vt+0x94 (0x1005E880): the puppet of a kind: itself for 0 or its own kind (+0x288), else its
     // other puppet's answer, none without one
     Puppet* puppetOfKind(int kind) override {

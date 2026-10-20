@@ -41,8 +41,8 @@ public:
     // on; its own list off (+0x1C8), stopped and item 0x52 asked for (0x10274E90), as 0x10274FB0
     void stop();
     // vt+0x84 (0x1005CD60; the survivors' 0x10071BF0, rabbids/puppet/human_puppet.h): its object
-    // applied and rendered, or not (its actor's vt+0x54, 0x1025B820). [I] The weapons' puppets'
-    // 0x1005CDA0 (their parts' objects with them) isn't mirrored: this one
+    // applied and rendered, or not (its actor's vt+0x54, 0x1025B820). Weapon_Puppet's
+    // 0x1005CDA0 also controls its linked effects and cartridges.
     virtual void controlSet(bool apply, bool render);
     // vt+0x94 (0x1006DF50): the puppet of a kind (0 any, 1 first person, 2 third person): this one
     // (the first-person puppet's and the weapons' answer for their own kind only)

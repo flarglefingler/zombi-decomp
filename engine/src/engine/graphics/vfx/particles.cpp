@@ -280,15 +280,24 @@ namespace {
 // is spawned in the same step, to an earlier one in the next.
 void emitterStep(ParticleSystem& sys, Emitter& e, f32 dt) {
     const EmitterDef& d = *e.def;
-    // 0x4E6FD0: a .pam with 0x40 and 0x1000 carries existing particles through the
-    // emitter's change of frame. Newly spawned particles are already at the new matrix.
+    // 0x4E6FD0: PAM 0x1000 follows translation; with 0x40 it follows rotation too.
+    // Newly spawned particles are already at the current emitter position.
     // 0x4E6FD0 -> 0xB64930 compares the old and new emitter matrices at 1e-6.
     bool moved = false;
     for (int i = 0; i < 16; i++) moved |= std::fabs(e.matrix.m[i] - e.steppedMatrix.m[i]) > 1e-6f;
     core::Mat4 delta;
-    const bool follow = moved && (d.parFlags & (ParFlags::kLocalSpace | ParFlags::kFollowTranslation)) ==
-                                     (ParFlags::kLocalSpace | ParFlags::kFollowTranslation);
-    if (follow) delta = mth::mul(mth::invertAffine(e.steppedMatrix), e.matrix);
+    const bool follow = moved && (d.parFlags & ParFlags::kFollowTranslation);
+    if (follow) {
+        if (d.parFlags & ParFlags::kLocalSpace) {
+            delta = mth::mul(mth::invertAffine(e.steppedMatrix), e.matrix);
+        } else {
+            // 0x4E6FD0, !0x40 && 0x1000: add generator +0x498..+0x4A0 to position
+            // after motion. The Molotov's Fire1.pam uses precisely this branch.
+            delta = core::Mat4::identity();
+            for (int axis = 0; axis < 3; ++axis)
+                delta.m[12 + axis] = e.matrix.m[12 + axis] - e.steppedMatrix.m[12 + axis];
+        }
+    }
     e.steppedMatrix = e.matrix;
     // The spawn driver takes every queued record. With ParFlags::kTransferOnly the emitter never
     // emits on its own; InTransfert 2 (all shipped receivers) spawns one particle per record, the
@@ -696,7 +705,7 @@ bool updateParticle(ParticleSystem& sys, Emitter& e, Particle& p, f32 dt, const 
     const f32 scale = e.scale;  // the generator's +0x94: the .par's global size
     // 0x4E6FD0 rotates +0x40 and +0x7C before the motion, only on a matrix change
     // and only for particles which existed before this step.
-    if (movement && !p.fresh) {
+    if (movement && !p.fresh && (d.parFlags & ParFlags::kLocalSpace)) {
         p.vel = transformVector(*movement, p.vel);
         p.acc = transformVector(*movement, p.acc);
     }

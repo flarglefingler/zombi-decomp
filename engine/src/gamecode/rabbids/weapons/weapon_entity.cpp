@@ -349,6 +349,11 @@ f32 Weapon_Entity::footkickSpeed(f32 ratio, f32 strain) const {
 void Weapon_Entity::zd_Update1(f32 dt) {
     // 0x100502C0
     entityUpdate(dt);  // 0x1025B790
+    // 0x100502C0: begin the held Molotov loop after its ignition item finishes.
+    if (weaponType_ == 0x52 && heldFireArmed_ && !heldFirePlaying_ && !soundListPlaying(heldFireTail_)) {
+        Entity::playSound(10, heldFireSound_, -1, -1, 0);
+        heldFirePlaying_ = true;
+    }
     if (weaponType_ == 0x51 || weaponType_ == 0x52 || weaponType_ == 0x55 || weaponType_ == 0x12F) {
         // 0x100502C0: an interrupted, spent throwable's puppet is disabled.
         if (!throwableShown_ && puppet_ && clipEmpty()) puppet_->controlSet(false, false);
@@ -372,15 +377,15 @@ void Weapon_Entity::holsteredEnter() {
 
 void Weapon_Entity::armingEnter() {
     // vt+0xFC = 0x10052CC0: (+0x5A8 set) its puppets following its holder's (0x10059200); (the
-    // reload's state, +0x608, +0x690: [I] the reload's, not mirrored) the automatic re-fire disarmed (+0x4B9); the continuous fire's sounds
+    // reload's state, +0x608: [I] not mirrored) the automatic re-fire disarmed (+0x4B9); the continuous fire's sounds
     // forgotten, not stopped (+0x660 / +0x664 / +0x65C −1, +0x630 0); the holder's first-person puppet's object kept (+0x4D0) when the
     // owner is a player with a pad slot (its +0x328's +0x1C ≠ −1: the player always has one, T24),
     // else none; applied, and rendered without an owner or when it's the weapon its owner's playable
     // actor uses (vt+0x54 with vt+0x12C's +0xDE0 == this), after the HUD's crosshair
     // (crosshairArmed); before that the draw sound: vt+0x94 with item 4 (the weapon puppet's kit's
     // swap in: Wea_HandGun_Swap_In_Gen, Wea_Mel_Bat_SwapIn) into a list of its own, at the owner's
-    // playable actor's object (vt+0x12C's +0x1C, none without an owner). [I] The type 0x52's part
-    // isn't mirrored. Then the HUD's reload state (0x10053DB0) and, with an
+    // playable actor's object (vt+0x12C's +0x1C, none without an owner). Type 0x52 starts
+    // its ignition item and arms its fire loop (+0x690). Then the HUD's reload state (0x10053DB0) and, with an
     // owner's game player, its actor's inventory's equipped slot (0x1024A7E0(m_WeaponType),
     // docs/gameplay/inventory.md 4.1). Type 0xF, last: its puppet's shells made (0x1005DA00(2)),
     // +0x380 set and +0x374 too unless the clip is full (0x1005D3E0), all hidden (0x1005E5E0(0))
@@ -389,6 +394,7 @@ void Weapon_Entity::armingEnter() {
     autoRefireArmed_ = false;
     continuousInstance_ = -1;  // (+0x660 / +0x664, the binds' instances: never played here, [I] the binds)
     continuousSoundStarted_ = false;
+    heldFireArmed_ = heldFirePlaying_ = false;
     const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
     {
         zd_SoundInstanceList l{{0}, 0};  // 0x1000EEA0
@@ -403,6 +409,10 @@ void Weapon_Entity::armingEnter() {
     if (playable && playable->player())
         if (Inventory* inv = playable->inventory()) inv->equip(weaponType_);  // 0x1024A7E0
     controlSet(true, !owner_ || (playable && playable->weaponInUse() == this));
+    if (weaponType_ == 0x52) {
+        Entity::playSound(11, heldFireTail_, -1, -1, 0);  // 0x10052CC0, before the loop
+        heldFireArmed_ = true;
+    }
     if (weaponType_ == 0xF)
         if (Weapon_Puppet* p = cartridgePuppet()) {
             p->cartridges(2);
@@ -431,15 +441,23 @@ void Weapon_Entity::readyUpdate() {
 
 void Weapon_Entity::disarmingEnter() {
     // vt+0xF8 = 0x10059120: the HUD's crosshair (crosshairDisarmed); +0x5A8 set (1, as the arming's
-    // 0x10052CC0: only the interrupted throw's 0x1025E690 clears it); (the type 0x52's part: [I] not
-    // mirrored) hidden and not applied (vt+0x54 with 0, 0); type 0xF: its puppet's shells
+    // 0x10052CC0: only the interrupted throw's 0x1025E690 clears it); hidden and not applied (vt+0x54 with 0, 0); type 0xF: its puppet's shells
     // destroyed (0x1005DA00(3)); event 6 queued
     throwableShown_ = true;  // 0x10059120 (0x1005918C)
     crosshairDisarmed();
     controlSet(false, false);
+    heldFireStop();
     if (weaponType_ == 0xF)
         if (Weapon_Puppet* p = cartridgePuppet()) p->cartridges(3);
     machine_.post(kHolstered);
+}
+
+void Weapon_Entity::heldFireStop() {
+    // 0x10059120 / 0x10051F40: only a loop that was started takes this path.
+    if (weaponType_ != 0x52 || !heldFirePlaying_) return;
+    if (puppet_) soundListStop(heldFireSound_);  // 0x1025C080 -> 0x10274FF0
+    Entity::playSound(11, heldFireTail_, -1, -1, 0);
+    heldFireArmed_ = heldFirePlaying_ = false;
 }
 
 void Weapon_Entity::shotUpdate() {
@@ -696,7 +714,7 @@ bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
     // With m_Projectile_Obj ([I] its template read on demand: T37 (11)): the template moved to S
     // (its vt+0x1C), a copy there (OBJ_DuplicatePosSet) given the entity object's sight and banking
     // (vt+0x30), applied, rendered unless close, and launched (its AI's vt+0x80, 0x10045260). (Type
-    // 0x52's cartridge, +0x691: not the fire-arms here.)
+    // 0x52 then stops its held fire loop, +0x691.)
     zd_OBJ* tpl = projectileObj_ ? g_ai_EngineInterface->zd_ObjectGet(projectileObj_) : nullptr;
     if (tpl) {
         tpl->zd_PosSet(&s);
@@ -708,6 +726,7 @@ bool Weapon_Entity::pafSend(const zd_WeaponPafRecord& record) {
             ai.OBJ_ControlApplySet(b, 1);
             ai.OBJ_ControlRenderSet(b, close ? 0 : 1);
             if (bullet) bullet->launch(*this, record);
+            heldFireStop();  // 0x10051F40: the flame belongs to the projectile now
         }
     }
     return true;

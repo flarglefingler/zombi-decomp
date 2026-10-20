@@ -449,3 +449,7 @@ Startup fixture overrides (`--zapply` / `--play-zapply`, and the viewer's
 bit for spawners), just as `--zplace` changes its initial transform. World reinit
 restores those file bits (`0x632250`); a startup override must survive that reset.
 The headless timed `--obj-apply` still changes only runtime state.
+
+### Particle and sound lifetime probes
+
+`zd_player --particles NAME` lists matching live PAR objects at `--every` intervals: parent, requested apply/render, render registration, emitter state/count, authored rate/scale and position. `--sound-watch SET` enables sound and lists the live instances of the named set (include `.set`). These support the held Molotov's equip/unequip/throw check. `zd_dump DATA --check-particle-follow` checks the EXE's translation-only particle-follow branch independently of rendering.

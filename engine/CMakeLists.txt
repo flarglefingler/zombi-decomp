@@ -992,7 +992,7 @@ target_include_directories(zd_play PRIVATE src/gamecode)  # reflx/: the profiles
 add_dependencies(zd_play rabbids)
 
 # Command-line tools for checking the engine against the Python tools.
-add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/save_stream_check.cpp)
+add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
 add_executable(zd_scene src/host/tools/scene.cpp)
