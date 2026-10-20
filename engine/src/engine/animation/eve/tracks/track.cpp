@@ -1,6 +1,7 @@
 #include "eve/tracks/track.h"
 
 #include "eve/track_list.h"
+#include "eve/tracks/action.h"
 #include "eve/tracks/animation.h"
 #include "eve/tracks/camera_order.h"
 #include "eve/tracks/cina.h"
@@ -25,6 +26,7 @@ std::unique_ptr<EventTrack> makeEventTrack(const EventTrackRef& ref) {
         case 9: return std::make_unique<ParameterTrack>();
         case 10: return std::make_unique<SoundTrack>();
         case 12: return std::make_unique<CameraOrderTrack>();
+        case 13: return std::make_unique<ActionTrack>();
         case 17: return std::make_unique<AnimationTrack>();
         case 20: return std::make_unique<SnapshotTrack>();
         case 21:

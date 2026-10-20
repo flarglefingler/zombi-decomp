@@ -483,6 +483,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             placedObject.fatherKey = o.fatherKey;
             placedObject.hierarchyLocal = o.transform.matrix();
             placedObject.controlFlags = o.controlFlags;
+            placedObject.hasAnimation = o.component(14) != nullptr;
             placedObject.hasGroup = o.component(obj::kComponentGroup) != nullptr;
             placedObject.sectoMask = o.sectoMask;
             placedObject.sectoExceptions = o.sectoExceptions;

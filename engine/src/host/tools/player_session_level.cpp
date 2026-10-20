@@ -285,9 +285,10 @@ std::vector<PlayerSession::LevelTake> PlayerSession::levelTakes(const std::vecto
     mark(events, LevelTake::Components);
     mark(&props, LevelTake::Prop);
     // 0x60D560 adds every world object. In the host's selective walk (T22),
-    // GRP must run even without AI: it installs and updates its members.
+    // GRP installs its members; ANI drives placed skeleton/table figures.
+    // Both need initialization even with their apply/render bits initially off.
     for (const auto& o : placed)
-        if (o.hasGroup) kind.try_emplace(o.objectKey, LevelTake::Components);
+        if (o.hasGroup || o.hasAnimation) kind.try_emplace(o.objectKey, LevelTake::Components);
     std::vector<LevelTake> out;
     out.reserve(kind.size());
     std::unordered_set<u32> listed;

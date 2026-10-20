@@ -66,6 +66,7 @@ echo "ok    include boundary"
 # opening, as a save made after it would (docs/engine.md, Direct starts); the cases that test the
 # opening itself pass --play-opening / --opening.
 RENDERS=(
+  "bunker_doctor_first_round|ZD_HIDE_GAME_HUD=1|--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-start -33.2,-44,0,90 --play-input 240~. --play-camera -29,-44,1.6,90,0"
   "bunker_bridge_early|ZD_HIDE_GAME_HUD=1|--wog M06_BunkerHUBtoBunkerLabo --play --play-start -44.357,-5.732,-0.005,332.2 --play-input 30~. --play-camera -44.46,-5.68,1.58,332.2,-23.5"
   "bunker_bridge_collapse|ZD_HIDE_GAME_HUD=1|--wog M15_BunkerHUBtoBunkerLabo --play --play-give-item 535,1 --play-start -44.357,-5.732,-0.005,332.2 --play-input 60~. --play-camera -44.46,-5.68,1.58,332.2,-23.5"
   "mounted_weapon_idle||--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-profile rebirth --play-start 0.1,28.27,-0.09,201.36 --play-input 60~."
@@ -537,6 +538,7 @@ TEXTS=(
   # a barricade (gpe/doors.md 11.1): the Safe House door's front plank slot, Q without the hammer ("Need hammer"), with it
   # and no plank ("Need planks"), then with a plank: nailed (the plank taken, GPE_Door_BarricadeOn_Gen); the subway's
   # roamer then bashes its own door nailed on both sides: it bursts 24 s later than zombie_door_bash (2 x m_Overtime)
+  "bunker_progression|check_bunker.py"
   "door_minigames|check_door_minigames.py"
   "player_barricade|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1,100 --give-item 519,1,300 --teleport 0.5,-44.7,-11.08,57.932,180 --input 60~.;6~Q;174~.;6~Q;174~.;6~Q;60~. --every 6000 --hud --inventory --sound --interact"
   # the Safe House door's nailed back slot removed with the hammer: Q, the third-person removal and the GamePad's
@@ -1037,7 +1039,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py ]]; then
+    if [[ $tool == check_bunker.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py ]]; then
       local player_bin=$BIN/zd_player
       [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound

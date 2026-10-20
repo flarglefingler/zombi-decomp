@@ -250,7 +250,10 @@ The type-22 cue runner (`0x83B340` → `0x700CD0`) deserializes its KUHC
 Type 21 takes a different route: `0x841960` resolves the cue's `.oli` line
 and sends it through `0x463890`, then invokes its metadata trigger's method
 with the engine's 0x8C-byte stock (class `0xA423B612`). The stock's first
-word is the line key and `+0x14` is the cue duration; passing the reflected
+word is the line key and `+0x14` is the cue duration, or 10000 seconds when
+the metadata flags at `+0x3C` have bit `2` set (`0x841960`, constant
+`0x461C4000`). The doctor's first-round track sets that bit: limiting each
+voice to its cue boundary cut it short. Passing the reflected
 trigger itself to that method would leave `Exec_PlayCineDialog` idle. The
 host's engine/gamecode bridge now preserves these two calls separately.
 The intro list's type-22 cue at frame 4072 names
@@ -732,3 +735,29 @@ setting, including the event cue's rotation fraction (`0x6D1A00`).
 The five tracks start together through `EVE_PlayAll`; the delayed dialogue and
 stock tracks first apply at frames 930 and 4071 respectively. This checks the
 transport's cue boundaries, not the playback of their effects.
+
+## Bunker doctor and laboratory figures (2026-10-20)
+
+[V EXE/data] The early Bunker states already load `CBukBunker_Doc_RTC_CINE`
+(`9D900984`) and `CBukBunker_Doc02_RTC_CINE` (`9D900A92`). Their doctor and
+two laboratory bodies are placed ANI/SKL/TBL figures, not enemy spawners.
+The host's selective world walk omitted ANI-only objects, so their table
+initialization (`0x69EAC0` / `0x69EC70`) never bound their shapes to their
+skeletons. They now enter the live world and initialize through the same
+component path as other placed figures (the selective walk remains T22).
+
+[V EXE/data] The doctor's enabled action track is EVE type 13 (`0x83CB70`),
+not the disabled type-17 alternative in the same list. It selects the cue's
+action on the bound ACT modifier through `0x77BE50` only when its current
+NodeAction number differs. A nonzero start frame seeks to
+`(frame / 60) / totalPlayTime` unless the duration is −1. The version-4
+serializer (`0x83C970`) also stores play speed; this consumer does not use it.
+`CineEVT_RTC_Doc_S01_Enter` selects actions 1 and 27; ZoneC selects 2 and 19.
+The first-round dialogue metadata permits full voice durations as above;
+the DLL's `0x10298420` / `0x10298370` use the supplied time limit.
+
+Checks: `bunker_progression` enters the laboratory naturally, follows both
+events, checks all six first-round voices and reaches mission 6 objective 2.
+`bunker_doctor_first_round` captures the doctor and the two laboratory bodies
+with the live action track. These are expected additions to the old renders,
+which omitted the figures.

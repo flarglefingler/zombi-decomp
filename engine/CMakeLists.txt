@@ -89,6 +89,7 @@ add_library(zd_engine STATIC
   src/engine/animation/eve/natives.cpp
   src/engine/animation/eve/tracks/track.cpp
   src/engine/animation/eve/tracks/animation.cpp
+  src/engine/animation/eve/tracks/action.cpp
   src/engine/animation/eve/tracks/camera_order.cpp
   src/engine/animation/eve/tracks/cina.cpp
   src/engine/animation/eve/tracks/script.cpp
