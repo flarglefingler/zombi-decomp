@@ -40,6 +40,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 - [ ] **Bunker progression: bridge, doctor and Palace lift** (Owner: Codex, claimed 2026-10-20): trace premature bridge debris, the doctor/lab bodies and interrupted dialogue, and the lift's doors, collision barrier and sound against DLL/exe/data; fix with targeted checks. Branch `codex/bunker-progression`.
 
+- [ ] **Falling-rain regression** (Owner: Codex, queued 2026-10-20): ground splashes remain visible, but the camera-following rain cones no longer draw. Check their loading, activity and rendering after the Bunker work; branch `codex/bunker-progression`.
+
 - [x] **Live survivor, door and Pad regressions** (Owner: Codex, claimed 2026-10-17): survivor choices across six lives and the supplied save **fixed** (session kit membership, death.md); scan-door blink audio **fixed** (SLib type-1 pitch, scanner.md); Pad right-stick focus **fixed** (gameplay/scope action-set gate, mission_recap.md); hammer pointer handback **fixed** (SDL absolute recentring, gpe/doors.md); missing previous-survivor zombie **fixed** (request its character kit, death.md). Each fix has its own commit on `codex/survivor-live-fixes`. Save-record completion is a separate branch.
 
 - [x] **Finish save records and persistence (T86)** (Owner: Codex, completed 2026-10-18): registered save streams, operation machine, campaign capture/restore paths, C4 walls, mounted weapons and their dependencies. T86 retired; native service adaptations are T276 and external achievements remain T128. Evidence, targeted cases and baseline differences: [gameplay/flow/saves.md](gameplay/flow/saves.md#verification-2026-10-18). Branch `codex/save-records`.
