@@ -25,7 +25,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 - [x] **Documentation status and link sweep** (Owner: Codex): checked the status, paths, options, counts and open work against the current tree and history; docs-only change.
 
-- [ ] **ZOMBI Manager standalone modding suite** (Owner: Codex, claimed 2026-10-21): archive/type browser and portable diffuse-only asset, world, navigation and collision previews in `~/Desktop/zombiManager`; source readers audited here, implementation maintained separately.
+- [x] **ZOMBI Manager standalone foundation** (Owner: Codex, completed 2026-10-21): separate C++20/SDL3/ImGui/OpenGL app in `~/Desktop/zombiManager`, requested by the user before Phase 3. First-launch folder picker/TOML persistence, BFZ/type/key browser, reference/hex inspection, raw export and diffuse-only mesh/object/world, collision and nav previews. macOS desktop/headless builds pass; 82 extension samples pass, eight exports match the Python reader. Windows/Linux CI supplied but unrun. Sound playback and archive editing deferred for user review; engine code unchanged. Branch `codex/zombi-manager`.
 
 ## Phase 0: first thing
 

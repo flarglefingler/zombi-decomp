@@ -54,3 +54,13 @@ Claude or Codex builds it once the decomp is up to par with retail. It is also h
 - **The mod folder's layout:** keys only, or keys with readable names? And a manifest: its name, version, load order and the game version it needs.
 - **Conflicts:** what happens when two mods replace the same key, and how the settings page shows it.
 - **Where mods are switched on:** the game's settings page (Phase 3's settings item) or a launcher.
+
+## Standalone foundation — 2026-10-21
+
+The user explicitly requested starting a separate app now, outside the faithful engine, at `~/Desktop/zombiManager` (ZOMBI Manager). It snapshots the necessary traced format readers and uses C++20, SDL3, Dear ImGui and OpenGL 3.2; it has no dependency on the engine checkout or Metal. The decompilation's loader, renderer and gameplay behavior are unchanged.
+
+The first foundation opens an installation or Data folder, persists that choice in per-user TOML, inventories BFZ entries by archive/type/name/key, inspects resource references and raw bytes, exports unchanged entries, and previews diffuse textures, meshes/LODs, visual instances, objects, authored worlds/world groups, collision geometry and navigation layers. Model skins use their bind pose; world previews do not run scripts, streaming, lighting or gameplay. All resources remain browsable even without dedicated previews.
+
+macOS desktop/headless checks and 82 extension samples passed. Eight exported entries, including chained-table/cross-chunk cases, matched the independent Python reader byte for byte. Standalone `README.md`, `docs/READER_PROVENANCE.md` and `docs/VERIFICATION.md` contain the build, support matrix and limits. Windows/Linux build jobs are configured but have not run here.
+
+The user will review this foundation before sound playback (`.son`), insertion/repacking, binary editing and mod mounting. This does not claim completion of the Phase 3 suite or change the round-trip requirement for writers.
