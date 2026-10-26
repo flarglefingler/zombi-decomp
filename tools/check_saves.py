@@ -2,7 +2,7 @@
 """Game-flow package 8: isolated Safe House bed/save/continue checks.
 
 Uses the user's installed Data, stores save files under a temporary directory, and never
-adds game data to the repository. Run after building zd_player.
+adds game data to the repository. Run after building ZOMBI.app.
 """
 
 import os
@@ -19,7 +19,7 @@ from zombi.reflection import parse_node
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 WOG = "M01M02_SafeHouseRoomSASS"
 
 
@@ -34,11 +34,11 @@ def value(node, name):
 
 
 def run(folder, *args, succeeds=True):
-    result = subprocess.run([str(PLAYER), str(DATA), *args], cwd=ROOT,
+    result = subprocess.run([*HEADLESS, str(DATA), *args], cwd=ROOT,
                             env={**os.environ, "ZD_SAVE_DIR": str(folder), "ZD_CONFIG_DIR": str(folder / "config")},
                             text=True, errors="backslashreplace", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if (result.returncode == 0) != succeeds:
-        raise AssertionError(f"zd_player exit {result.returncode}: {result.stderr[-2500:]}\n{result.stdout[-2500:]}")
+        raise AssertionError(f"ZOMBI --headless exit {result.returncode}: {result.stderr[-2500:]}\n{result.stdout[-2500:]}")
     return result.stdout
 
 
@@ -57,7 +57,7 @@ def read_save(folder, name, version):
 
 
 def main():
-    assert PLAYER.is_file(), f"build zd_player first: {PLAYER}"
+    assert ZOMBI.is_file(), f"build ZOMBI.app first: {ZOMBI}"
     assert DATA.is_dir(), f"shipped Data missing: {DATA}"
     with tempfile.TemporaryDirectory(prefix="zd-save-check-") as tmp:
         folder = Path(tmp)

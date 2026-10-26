@@ -8,7 +8,7 @@ world reinit (0x1019DA00 -> WOR_Reinit -> 0x601880 -> 0x5C0D60 -> 0x5C3E60) rele
 when the player gets in, whether the video was skipped or ran to its end. The survivor's own sounds
 (footsteps, foley) play once in play.
 
-Runs the live window's own frames offscreen (zd_viewer --front-end-play, synchronous loads) with the
+Runs the live window's own frames offscreen (ZOMBI --front-end-play, synchronous loads) with the
 level emitters' log (ZD_SND_LOG) and the gamecode's sounds (--front-end-play-sounds): New Game's intro
 skipped, and run to its natural end; a Safe House door's area change in --play, its loading video
 skipped and run out. Uses the installed data and isolated temporary saves.
@@ -21,7 +21,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-VIEWER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player")).parent / "zd_viewer"
+from zombi_app import HEADLESS, ZOMBI
 
 SKIP = "29 .;1 Enter;40 .;1 Enter;60 .;1 Enter;40 .;1 Enter;150 .;1 Enter;300 W;100 ."
 NATURAL = "29 .;1 Enter;40 .;1 Enter;60 .;1 Enter;40 .;1 Enter;8900 .;300 W;100 ."
@@ -30,7 +30,7 @@ HORDE = "SND_Amb_Sfx_Horde_Spawn_Part1.obj plays"
 
 def run(folder, script, *args):
     folder.mkdir(parents=True, exist_ok=True)
-    result = subprocess.run([str(VIEWER), "--data", str(DATA), *args, "--front-end-play", script, "--front-end-play-sounds",
+    result = subprocess.run([str(ZOMBI), "--data", str(DATA), *args, "--front-end-play", script, "--front-end-play-sounds",
                              "--screenshot", str(folder / "end.png"), "--size", "320x180"],
                             cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": str(folder), "ZD_CONFIG_DIR": str(folder),
                                            "ZD_SND_LOG": "1"},
@@ -70,7 +70,7 @@ def check(name, lines, horde=True):
 
 
 def main():
-    assert VIEWER.is_file() and DATA.is_dir(), "build zd_viewer; set ZD_PLAYER (its folder) and ZD_DATA"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app; set ZD_ZOMBI and ZD_DATA"
     with tempfile.TemporaryDirectory(prefix="zd-loading-sounds-") as folder:
         root = Path(folder)
         check("New Game, the intro skipped", run(root / "skip", SKIP))

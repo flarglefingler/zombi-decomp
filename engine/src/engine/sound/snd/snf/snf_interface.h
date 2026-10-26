@@ -14,7 +14,7 @@ class SoundWorld;
 
 class SnfInterface final : public snf::Interface {
 public:
-    // The sound world the fields run in; null (no sound, or zd_player without --fields) gives no
+    // The sound world the fields run in; null (no sound, or the headless mode without --fields) gives no
     // field: no bind is found, none is current.
     void setWorld(SoundWorld* world) { world_ = world; }
 

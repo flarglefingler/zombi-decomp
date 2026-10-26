@@ -68,7 +68,7 @@ void PlayableActor::headshotBlood() {
     bloodOn_ = true;  // +0xF88
     bloodCount_ = 4;  // +0xF84
     e.to = bloodCount_;
-    zd_GoreLogAdd(e);  // (tools: zd_player --gore)
+    zd_GoreLogAdd(e);  // (tools: ZOMBI --headless --gore)
 }
 
 void PlayableActor::headshotBloodUpdate() {

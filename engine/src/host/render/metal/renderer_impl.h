@@ -1036,7 +1036,7 @@ struct Renderer::Impl {
     void updateSectors(const Camera& cam, const core::Mat4& vp, bool capture);
 
     // Shader libraries: one per shaders/<dir>/<name>.metal, as the game compiles each .fx on its
-    // own (CMakeLists.txt builds shaders/<dir>/<name>.metallib next to the executables). Each
+    // own (CMakeLists.txt builds shaders/<dir>/<name>.metallib in ZOMBI.app's Contents/Resources). Each
     // loads once, on its first function.
     std::string shaderDir;
     std::unordered_map<std::string, id<MTLLibrary>> shaderLibraries;

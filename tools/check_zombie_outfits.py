@@ -6,7 +6,7 @@ next to the spawners that make the rarer families (a spawner makes its zombie on
 (LD_SPW_Prison_001, BeefEater only: the red tunic), the revisited Palace's kitchen
 (SPW_Zombi_Cuisine_Crawl($AFD)_0/_1, Cook only), the Tower's sleeper by the grille
 (LD_SPW_Sleeper_Grille, Casual or RavenOfDee) and Spitalfields' CinePNJ_FATHER (Father only).
-Saves and diagnostic output stay outside the repo. ZD_PLAYER and ZD_DUMP can select an
+Saves and diagnostic output stay outside the repo. ZD_ZOMBI and ZD_DUMP can select an
 isolated build.
 """
 
@@ -22,7 +22,7 @@ import tempfile
 from check_saves import DATA, ROOT
 
 
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 # The runs' settings folder, never the user's (made fresh for each process)
 CONFIG = Path(tempfile.mkdtemp(prefix="zd-outfits-config-"))
 atexit.register(shutil.rmtree, CONFIG, True)
@@ -87,7 +87,7 @@ def table(resource, klass, array, fields, count):
 
 
 def main():
-    assert DATA.is_dir() and PLAYER.is_file() and DUMP.is_file(), "set ZD_DATA, ZD_PLAYER and ZD_DUMP"
+    assert DATA.is_dir() and ZOMBI.is_file() and DUMP.is_file(), "set ZD_DATA, ZD_ZOMBI and ZD_DUMP"
     skins = {}
     for row in table("MNG_SkinSet_List.reflx", "rabbids::EnumSkinSetManager", "m_SkinSetList",
                      ("m_SetId/m_value", "m_HeadId/m_value", "m_UpBodyId/m_value", "m_LowBodyId/m_value"), 24):
@@ -110,7 +110,7 @@ def main():
         for name, wog, spawners, start in runs:
             where = ["--start", start] if start else []
             where += ["--local-second", str(SECONDS[name])] if name in SECONDS else []
-            output = command(str(PLAYER), str(DATA), "--wog", wog, *where, "--outfits", "--zapply", spawners,
+            output = command(*HEADLESS, str(DATA), "--wog", wog, *where, "--outfits", "--zapply", spawners,
                              "--input", "100 .", "--every", "1000", save_dir=Path(tmp) / name)
             rows = [OUTFIT.search(line) for line in output.splitlines()]
             rows = [row.groups() for row in rows if row]

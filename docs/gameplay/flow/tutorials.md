@@ -51,4 +51,4 @@ The DRC manager keeps five GamePad tutorials' states (`+0x6C4..+0x6D4`, 0 at its
 
 ## 4. In the engine
 
-`zd_player --flow` prints the window's events (`flow tutorial shown: TEXT`, `flow tutorial hidden: TEXT`; the tools' log, not the original's). The Nightmare's route (`flow_nightmare_run`): hidden at the init (B0), tutorial 0 shown at 52 and hidden at 182, tutorial 1 shown at 363 and hidden at 664. The M01 run (`m01_run`): tutorial 12 (the radar) at objective 4 (1803), 2 (the bat) 1.5 s after the bat's pickup (2013), hidden 8 s after objective 5's validation (`SEQ_Default_TUTO_BASEBALL` 1, 2402).
+`ZOMBI --headless --flow` prints the window's events (`flow tutorial shown: TEXT`, `flow tutorial hidden: TEXT`; the tools' log, not the original's). The Nightmare's route (`flow_nightmare_run`): hidden at the init (B0), tutorial 0 shown at 52 and hidden at 182, tutorial 1 shown at 363 and hidden at 664. The M01 run (`m01_run`): tutorial 12 (the radar) at objective 4 (1803), 2 (the bat) 1.5 s after the bat's pickup (2013), hidden 8 s after objective 5's validation (`SEQ_Default_TUTO_BASEBALL` 1, 2402).

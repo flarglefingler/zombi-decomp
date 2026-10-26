@@ -1,4 +1,4 @@
-// zd_player <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
+// ZOMBI --headless <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
 //           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
@@ -176,7 +176,7 @@
 // (docs/deviations.md 7).
 // For checking the controller's numbers
 // (docs/player.md) without rendering. The player is the gamecode library's (librabbids.dylib,
-// next to the executable), run through the engine (tools/player_session.h).
+// in ZOMBI.app's Contents/Frameworks), run through the engine (tools/player_session.h).
 
 #include <algorithm>
 #include <unordered_map>
@@ -221,12 +221,13 @@
 #include "reflx/reflection.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
+#include "tools/player.h"
 #include "core/perf.h"
 #include "wor/group.h"
 
-int main(int argc, char** argv) {
+int headlessMain(int argc, char** argv) {
     if (argc < 2) {
-        std::fprintf(stderr, "usage: zd_player <Data dir> [--wog <level state> | world keys] [--input <script>] "
+        std::fprintf(stderr, "usage: ZOMBI --headless [<Data dir>] [--wog <level state> | world keys] [--input <script>] "
                              "[--fps 60] [--every N] [--start x,y,z,yawDeg] [--no-collision] [--torch] [--sound] [--breath] "
                              "[--anim] [--fields] [--sound-sources] [--interact] [--reports] [--player-zombie] [--doors] [--commodes] [--zombies] [--zombie NAME] [--omniscient NAME] [--crit-roll] [--look] [--hud] [--melee] "
                              "[--paf type,damage,period] [--give NAME[,clip,reserve]] [--gore]\n");
@@ -417,7 +418,7 @@ int main(int argc, char** argv) {
     struct ObjectApply { std::string object; i32 on = 0; f32 start = 0; };
     std::vector<ObjectApply> objectApplies;
     // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
-    // as zd_viewer's teleport (the feet at the point, the sight at the yaw): a test switch for a run
+    // as ZOMBI's teleport (the feet at the point, the sight at the yaw): a test switch for a run
     // through a level's trigger zones in order
     struct Teleport {
         f32 start = 0, x = 0, y = 0, z = 0, yaw = 0;

@@ -55,6 +55,6 @@ The external platform and telemetry parts remain separate (T128):
 
 ## 6. In the engine
 
-`rabbids/managers/score_manager.{h,cpp}` (`ScoreManager::award`, `instance`), `rabbids/player/player_manager.{h,cpp}` (`zd_Player::weaponXpAdd`), the credits in `rabbids/behaviours/behaviour_hit.cpp`, `rabbids/entity/actor_damage.cpp` (the kill paf) and `rabbids/behaviours/bunny/behaviour_grab.cpp`; the gear's and the perk's in `rabbids/drc/app_inventory_add.cpp`. `zd_player --score` prints the game player 0's score, kills, deaths and six weapon kills whenever one changes ([../engine.md](../engine.md)).
+`rabbids/managers/score_manager.{h,cpp}` (`ScoreManager::award`, `instance`), `rabbids/player/player_manager.{h,cpp}` (`zd_Player::weaponXpAdd`), the credits in `rabbids/behaviours/behaviour_hit.cpp`, `rabbids/entity/actor_damage.cpp` (the kill paf) and `rabbids/behaviours/bunny/behaviour_grab.cpp`; the gear's and the perk's in `rabbids/drc/app_inventory_add.cpp`. `ZOMBI --headless --score` prints the game player 0's score, kills, deaths and six weapon kills whenever one changes ([../engine.md](../engine.md)).
 
 `kill_credit` (`tools/check_kill_credit.py`) in the subway: new gear (the lock pick kit, 100) and a perk (50); four handgun kills: 10, 10, 10, then John Doe's 50 with the handgun's level 1's 50, the handgun's kills 1..4, the weapon level's "almost" after the third and the level gained with "LEVEL UP! Level 1" after the fourth; then a bat's kill (10, no weapon kill) and a kill paf's (10, a handgun kill).

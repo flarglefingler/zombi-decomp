@@ -34,7 +34,7 @@ from check_saves import child, read_save, value
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 
 BENCH = re.compile(r"^\s*(\d+)\s+[\d.]+ workbench bench (\d) on (\d) ended (\d) prompt (\d) \| app (\d) on (\d) close (\d) "
                    r"cur (-?\d+) kit (\d+) popup (\d) choice (\d) strip (\d+) \| weapons([^|]*)\| kits([^|]*)\| hand (-?\d+) "
@@ -48,10 +48,10 @@ QUEST = re.compile(r"^\s*(\d+)\s+[\d.]+ drc ready .*?\| quest (.*)$", re.M)
 
 def run(folder, *args):
     env = {**os.environ, "ZD_SAVE_DIR": str(folder / "save"), "ZD_CONFIG_DIR": str(folder / "config")}
-    result = subprocess.run([str(PLAYER), str(DATA), *args], cwd=ROOT, env=env, text=True, errors="replace",
+    result = subprocess.run([*HEADLESS, str(DATA), *args], cwd=ROOT, env=env, text=True, errors="replace",
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if result.returncode:
-        raise AssertionError(f"zd_player exit {result.returncode}: {result.stderr[-2500:]}")
+        raise AssertionError(f"ZOMBI --headless exit {result.returncode}: {result.stderr[-2500:]}")
     return result.stdout
 
 
@@ -74,7 +74,7 @@ def first(rows, test, what):
 
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and provide the shipped Data"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app and provide the shipped Data"
     with tempfile.TemporaryDirectory(prefix="zd-workbench-") as temp:
         folder = Path(temp)
         (folder / "save").mkdir()

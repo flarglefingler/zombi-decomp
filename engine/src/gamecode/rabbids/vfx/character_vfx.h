@@ -197,7 +197,7 @@ private:
     // 0x1026A790: each copy's link destroyed while it exists, the copy let go (an SFX_Particule-
     // AutoDestroy's stopped and left to die, 0x1011FDF0(1, 1), else destroyed); +0x355 cleared
     void curtainClear();
-    // A hook for the tools (zd_player --melee's effects) on the puppet: what isn't mirrored
+    // A hook for the tools (ZOMBI --headless --melee's effects) on the puppet: what isn't mirrored
     void hook(const char* what);
 
     // The reflected fields (0x1026BB30)

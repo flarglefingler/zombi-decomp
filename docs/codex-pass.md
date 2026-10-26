@@ -47,7 +47,7 @@ item only after checking the behavior described here.
 | CP04 | **Fixed — Codex, 2026-10-13** | **Pause mouse capture/background:** in-session FIRe background flag, released host pointer and `BasicGlobal` font initialization (`0x1018DF00`). User confirms background and pointer movement; the plus glyph is verified in the pause render. Resume restores capture. |
 | CP05 | **Cues fixed — Codex; world pause built — Claude (2026-10-15)** (its fade's application site [I], T127) | **Pause/options audio:** shared in-session bank routing and navigation/confirm/adjust/back/unpause calls are restored (`0x100099F0`, `0x101AD0E0`). The world's pause now pauses SLib's level 0 as the exe does: the world's sounds fade out over `0xB0D04267` and are held, the menu's cues (`us_Flags` `0x8`) go on, the resume fades them in ([formats/sound.md](formats/sound.md), The world's pause). |
 | CP06 | **Fixed — Codex, 2026-10-13** | **Cursor distortion:** 2D STR now follows the EXE's final batch flush after post/FIRe (`0x48E0D0` / `0x48DF00` / `0x47F5E0`). Left/centre/right glyph geometry is stable; mouse hover/click and backpack regressions are unchanged. Broader live hit accuracy remains CP14. See [formats/video.md](formats/video.md#decoder-and-render-paths). |
-| CP07 | **Fixed — Claude, 2026-10-14** (and the live `--play` window, 2026-10-15) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; zd_player no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
+| CP07 | **Fixed — Claude, 2026-10-14** (and the live `--play` window, 2026-10-15) | **Quit to menu breaks menu/Quit:** the return (`0x1E`, `0x1019F710` / `0x1019F7F0`) now ends the dialogues, closes the menu and turns FIRe's players off as the DLL does; the direct start spends the menu's first reset (`0x1019CF30`), so its return opens the top list; the headless mode no longer crashes on the rows after the player is gone. Play → menu → Quit: `ui_pause_quit_menu`. See the log. |
 | CP08 | **Black and handoff fixed — Claude, 2026-10-15** (the music and the loading text left: see the log) | **M00 exit video audio/loading:** the title's Bink has no audio track; its event holds the world paused (`Exec_SetGameInPause`, the world's sound held since CP05's world pause), fades to black at its frame 264 (`Exec_StartFade`, now the SFX manager's fade over the render parameters' FadeBlack) and stays black through the airlock's load (the SFX reset's black); M01 fades in over 2 s at its start. The title's audio is the escape music's outro (`rabbids::MusicPlayer`, not built: another agent's); the in-game "Loading" text is the polish pass's item 7. |
 | CP09 | **Fixed — Codex, 2026-10-13** | **Area door camera softlock:** instantiate the kit's loading cinematic (`0x1019D830`) and rewind retained EVE tracks (`0x6DFF10` → `0x6FF5E0`). Both Safe House/Brick Lane directions play and skip, a return trip restarts the movie, natural completion works, and walking moves the player camera afterward. See [gameplay/flow/streaming.md](gameplay/flow/streaming.md#area-door-cinematic-verification-cp09-2026-10-13). Kit loading remains T10; the cancel call site remains T121. |
 | CP10 | **Fixed — Claude, 2026-10-14** | **Bed wake-up:** trace camera, skeleton/root motion and visibility; complete sleep/wake must end outside the bed with movement restored. |
@@ -59,7 +59,7 @@ item only after checking the behavior described here.
 | CP16 | **Fixed — Claude, 2026-10-14** | **John Doe backpack cinematic:** verify survivor/bag visibility and animation for the full handover, beyond the inventory result. |
 | CP17 | **Resolved with CP09** | **General EVE reinit (T121):** the traced reset is required for repeated loading movies. The extended Nightmare check proves mission 19 objective 1 validates after the reset wake-up releases the world (frame 713, previously 431), then mission 1 objective 1 activates. The earlier short check mistook a delay for suppression. This closes the reinit portion of T121; its cancel call-site inference stays open. |
 | CP18 | Open — original task | **Remaining packages 9–10:** finish unverified cinematic consumers and end-to-end video routes, Uplay Rewards and credits animation in [roadmap.md](roadmap.md) and the video spec. |
-| CP19 | Open — original task | **One ZOMBI executable:** viewer/play app plus headless mode, separate dev tools, migrated regression/editor commands/docs; identical output required (roadmap item). |
+| CP19 | **Done — Claude, 2026-10-26** | **One ZOMBI executable:** viewer/play app plus headless mode, separate dev tools, migrated regression/editor commands/docs; identical output required (roadmap item). |
 | CP20 | **Fixed — Claude, 2026-10-14** | **Cinematic camera flag:** `0x10022B80` / `0x10022E90` set and clear GameFlow `+0x84` bit `0x200`; the port wrote an unread player field. |
 | CP21 | **Fixed — Claude, 2026-10-14** | **Activator outgame gate:** `0x1014DBF0`, `0x1014DA20`, `0x1014DAD0`, `0x1014E230`, `0x1014E330` skip the player manager's cinematic slot while flow bit 2 is set. |
 | CP22 | **Fixed — Claude, 2026-10-14** | **CinePj preview completeness:** `0x102D9470`'s voice kits, `RenderControlChange_CB`, old-position control, the bag level and `+0xF1`; T102 update. |
@@ -336,7 +336,7 @@ item only after checking the behavior described here.
 
 - **2026-10-14 — CP25 fixed.** `tools/regress.sh` runs `death_rebirth`
   (`check_death.py`), `zombie_outfit_materials` (`check_zombie_outfits.py`) and
-  `rebirth_wake` (`check_rebirth_wake.py`, new) with the build's `zd_player`,
+  `rebirth_wake` (`check_rebirth_wake.py`, new) with the build's headless mode,
   `zd_sound` and `zd_dump`; the checks make their own settings folders as
   well as save folders. `check_rebirth_wake.py` covers the cases asked for:
   the cinematic camera bit (a flow note at `0x10022B80`/`0x10022E90`, on and
@@ -368,7 +368,7 @@ item only after checking the behavior described here.
   `--opening` / `--play-opening` keep the opening: the Nightmare cases,
   `flow_session`, `flow_seq_safehouse`, the Safe House dialogues,
   `video_intro_text` and the two runs of `check_rebirth_wake.py`. Results
-  over the 182 zd_player Safe House cases (109 with `--start`): none puts
+  over the 182 headless Safe House cases (109 with `--start`): none puts
   the player in the bed against its script any more (the current base: 119
   do). Against the pre-Codex baselines (`out/regress/base-20261009`) the
   feet rows are identical in 81 of the 109 `--start` cases and in all 70
@@ -451,7 +451,7 @@ item only after checking the behavior described here.
   `PS4PrepperOnController` on (`ui_menu_display_default`). Not checked: the saved fullscreen in a
   windowed launch (the presentation call is traced, T115; the host window wasn't run).
 - **2026-10-14 — CP07.** Reproduced headlessly: a `--wog` session's pause → QUIT → Yes crashed
-  zd_player (its rows read the gone player's DYN, a tool bug), and after the fix opened the start
+  the headless mode (its rows read the gone player's DYN, a tool bug), and after the fix opened the start
   screen instead of the top list (the direct start, `0x1019CF30`, didn't run the menu's reset that
   spends its first one). The return's teardown also differed from `0x1019F710` / `0x1019F7F0`: no
   deferred pause, no dialogue end (`0x10298CC0`), the menu not closed and the menu's players set
@@ -505,7 +505,7 @@ item only after checking the behavior described here.
   switch, where the old schedule had 63 (not traced).
 - **2026-10-15 — CP07 in the live window.** The user's live test (play → pause → QUIT) froze the
   camera on the game's spot over the menu, and the menu's QUIT did nothing. Reproduced offscreen
-  with the window's own update (`zd_viewer --front-end-play`, new): in `--play` the viewer took its
+  with the window's own update (`ZOMBI --front-end-play`, new): in `--play` the viewer took its
   camera only from a live player, keeping the last one after the return to the front end, and only
   the plain boot's branch honoured the display's quit (`0x6D8DD0`). Both branches now show the views
   manager's camera when there's no player (the outgame's) and quit on the display's request
@@ -561,7 +561,7 @@ item only after checking the behavior described here.
   data: `CineEVT_M01_LumOff` (`SafeHouse_M01_GenOn_CINE.wor`, kind 0, not saved) starts while
   `GPE_Generator`'s custom bits are 0 and its SCR tracks clear `OBJ_ControlRenderSet` on its
   targets (lights, neons, flares); `CineEVT_M01_GenOn` turns them back on after the generator. A render-control trace
-  (zd_player) showed the same targets switched off on the direct start, M00's airlock (`--opening`)
+  (the headless mode) showed the same targets switched off on the direct start, M00's airlock (`--opening`)
   and the fresh New Game (`--front-end-opening-probe`), nothing switching them back before the
   generator, the Pad's pickup switching only `LD_OMNI_PrepperPAD` off, and the generator turning them
   on; the viewer's live loop through M00's airlock (synchronous and `--front-end-play-async`) renders
@@ -602,7 +602,7 @@ item only after checking the behavior described here.
   death exit's `0x1019EE40`, the activators' fades, FadeBlack off at the menu's start screen
   `0x101AEB30`): the title fades to black over 0.2 s with the `Map_FadeOut_Standard_ 2S` snapshot,
   stays black through the airlock's load (the SFX reset's black for mode 6), and M01's start
-  fades in over 2 s into the first-survival wake-up (`fade_title_airlock`, zd_player
+  fades in over 2 s into the first-survival wake-up (`fade_title_airlock`, the headless mode
   `--render-params`). The title's audio is the escape music: `SND_Music_Escape_Part2_Outro`
   (`rabbids::MusicPlayer`, started by `Test_PlayerTryToOpen` on the airlock door); no music player
   is built, so it's silent (handed to another agent). The "Loading" text over the black is the
@@ -611,7 +611,7 @@ item only after checking the behavior described here.
 - **2026-10-15 — the menu's start screen label after Pause → Quit (Claude, polish pass): not
   reproduced.** Seen earlier in a menu agent's own harness run (`--play`, worker loading), before the
   harness moved to the engine clock and the session kit came at the loading's request. On main
-  `aa7697c4`: `zd_viewer --wog M01M02_SafeHouseRoomSASS --play --front-end-play` (Esc, QUIT, Yes),
+  `aa7697c4`: `ZOMBI --wog M01M02_SafeHouseRoomSASS --play --front-end-play` (Esc, QUIT, Yes),
   synchronous and `--front-end-play-async`, with the window's wall-clock frame times
   (`--front-end-play-wall-dt`), a render every frame and the pointer over the start screen's button.
   Every run sends `displayStartScreenEvent` show then hide in the same frame (`--front-end-play-fire`);
@@ -624,6 +624,6 @@ item only after checking the behavior described here.
   loading, saving and debug pages' screens to the menu movie (`0x101A0D00`'s text part, `0x101A4420`,
   `0x101A48B0`, `0x101A6BC0`): the M00 exit's airlock load gets `displayLoadingScreenEvent(1, 0,
   "Loading...", 0)` at its loading's end and the full-screen variant 1.5 s later, then the hide once
-  the set-up starts (zd_viewer `--front-end-play-fire`). The movie's title sits under an empty mask
+  the set-up starts (ZOMBI's `--front-end-play-fire`). The movie's title sits under an empty mask
   sprite, which the engine's FIRe draws as hiding it, so it isn't seen yet; that and the full screen's
   view switch are deviation T168. The fades around the load were CP08's.

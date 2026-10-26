@@ -414,7 +414,7 @@ area-door movie starts at zero. The earlier short Nightmare check missed the
 later mission validation: with the wake-up event reset, its world pause delays
 `SEQ_Walkthrough_Mission_01` until frame 713 instead of 431. The extended
 `tools/check_area_cinematic.py` check confirms mission 19 objective 1 validates
-and mission 1 objective 1 activates. `zd_player --front-end-skip-probe` checks one
+and mission 1 objective 1 activates. `ZOMBI --headless --front-end-skip-probe` checks one
 video immediately before Enter, none in the skip frame, and playable M00
 state `0x14` with no video 100 frames later.
 The host's render-instance selection now applies both view words from
@@ -503,7 +503,7 @@ type-2 five-second image phase and type-4 handoff. The first names key
 `0xBC1F10` advances the table, calls `0xBC1DD0` to open each video and
 `0xBC1E10` to wait for completion or skip. The DLL flow's logo state 7
 (`0x1019D290`) merely posts event 6 once its `+0x84` bit `0x400` is clear;
-the boot videos therefore belong to the EXE's startup layer. The DLL's user wait (`0x1019D2B0`) asks `bootEnvironment::Interface` vt+`0x38` (`0xB95950`) whether the sequence is done: true without a sequence player (`+0xC`) or at the type-4 entry (`0xBC1ED0`); the engine's `bootEnvironment::Implementation` (named by the exe's string at `0xD11028`) answers from its `BootSequence` (the exe's name, given by `0xBC1B20`), which the viewer's retail boot hands it (none for zd_player).
+the boot videos therefore belong to the EXE's startup layer. The DLL's user wait (`0x1019D2B0`) asks `bootEnvironment::Interface` vt+`0x38` (`0xB95950`) whether the sequence is done: true without a sequence player (`+0xC`) or at the type-4 entry (`0xBC1ED0`); the engine's `bootEnvironment::Implementation` (named by the exe's string at `0xD11028`) answers from its `BootSequence` (the exe's name, given by `0xBC1B20`), which the viewer's retail boot hands it (none for the headless mode).
 The type-2 entry names `LaunchScreen.tex` (`0xCCC00C00`) and lasts five
 seconds. Its image alpha begins at zero, rises by 15 each update to 255,
 and falls by 15 after elapsed time passes four seconds (`0xBC1F10`).
@@ -515,7 +515,7 @@ player; the
 the type-4 handoff at frames 0, 482, 843 and 1144 at a 60 Hz host clock.
 The image alpha now changes by 15 on the EXE's 33 ms draw cadence, independent
 of the display's refresh rate. The renderer draws `LaunchScreen.tex` over the
-black boot target during this phase. `zd_viewer --data <Data> --boot-time 1|16
+black boot target during this phase. `ZOMBI --data <Data> --boot-time 1|16
 --screenshot <out.png>` captures the first logo or the launch image from the
 user's archive; the `video_boot_*` render cases check repeatability. The host's
 texture-coordinate flip and 16:9 fit are recorded as T114. A PC retail capture

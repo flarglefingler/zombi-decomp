@@ -152,7 +152,7 @@ public:
     // waiting in state 0xE: only for m_Reload_OneByOne; [I] the flags are 0)
     void shotEnd() { machine_.dispatch(9); }
     i32 clip() const { return clip_; }  // +0x4B4
-    // Tools only (docs/deviations.md 7, zd_player --give NAME,clip): the clip set, at most its
+    // Tools only (docs/deviations.md 7, ZOMBI --headless --give NAME,clip): the clip set, at most its
     // capacity; nothing for an endless clip
     void zd_ClipSet(i32 n) {
         if (clipCapacity_ != -1) clip_ = n < 0 ? 0 : n < clipCapacity_ ? n : clipCapacity_;
@@ -201,7 +201,7 @@ public:
     void aimingSet(bool on);
     // +0x5C8: the holder moved at the shot (Actor 0x10255FD0)
     void movingSet(bool on) { moving_ = on; }
-    // Tools (zd_player --melee): a press's hits (0x100576E0: the aim ray's origin, direction and
+    // Tools (ZOMBI --headless --melee): a press's hits (0x100576E0: the aim ray's origin, direction and
     // point +0x61C, the cone's half-angle +0x5CC in degrees, the two draws of the random table, the
     // bullet's direction and its ray's hit count, the critical's bonus +0x1F0, the hits list), then
     // its shot's paf records as the shooting enter sends them (`shot`), since the last take
@@ -328,7 +328,7 @@ public:
         f32 pathfindRadius = 0;
     };
     static std::vector<zd_Stimulus> zd_StimuliTake();
-    // Tools (zd_player --crit-roll): the critical's roll (0x10053AA0) taken as a success, the
+    // Tools (ZOMBI --headless --crit-roll): the critical's roll (0x10053AA0) taken as a success, the
     // table's draw still made
     static inline bool zd_criticalRollForced = false;
 

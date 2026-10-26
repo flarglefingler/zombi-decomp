@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-from check_saves import DATA, PLAYER, run
+from check_saves import DATA, HEADLESS, ZOMBI, run
 
 
 def looks(output):
@@ -235,7 +235,7 @@ def check_viewer_rebirth(folder):
     # This is the viewer's own scripted-play path. Before the actorless loading
     # frame was handled, ZD_PLAY_LOG dereferenced its missing puppet at frame 507;
     # the live Viewer::update and status used the same unguarded accessor.
-    viewer = PLAYER.with_name("zd_viewer")
+    viewer = ZOMBI
     assert viewer.is_file(), f"viewer build missing: {viewer}"
     env = dict(os.environ, ZD_SAVE_DIR=str(folder), ZD_PLAY_LOG="1")
     result = subprocess.run([
@@ -263,7 +263,7 @@ def fall(folder, continued=False):
 
 
 def main():
-    assert DATA.is_dir() and PLAYER.is_file(), "set ZD_DATA and ZD_PLAYER to the shipped data and build"
+    assert DATA.is_dir() and ZOMBI.is_file(), "set ZD_DATA and ZD_ZOMBI to the shipped data and build"
     with tempfile.TemporaryDirectory(prefix="zd-survivor-look-") as tmp:
         folder = Path(tmp)
         direct = folder / "direct-rebirth-loadout"

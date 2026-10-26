@@ -82,7 +82,7 @@ public:
     // rabbids::Projectile_Ray, 0x1003B810)
     virtual void end();
 
-    // Tools (zd_player --melee): the projectiles' launches and impacts since the last take
+    // Tools (ZOMBI --headless --melee): the projectiles' launches and impacts since the last take
     struct zd_Event {
         bool impact = false;
         zd_OBJ* object = nullptr;

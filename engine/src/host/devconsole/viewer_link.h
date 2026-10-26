@@ -26,7 +26,7 @@ class PlayerSession;
 
 namespace devconsole {
 
-// What zd_viewer hands the developer console once the level is loaded (docs/devconsole.md): what
+// What ZOMBI hands the developer console once the level is loaded (docs/devconsole.md): what
 // it reads (the overlay, getpos, probe) and drives (the renderer's debug settings, the play
 // session's test hooks). The console never reaches past these into the engine or the gamecode.
 struct ViewerLink {

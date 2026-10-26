@@ -77,7 +77,7 @@ public:
     // other linked object let go (+0x58 freed, +0x18 & ~0x100: its zd_tableLink)
     void zd_Teardown();
     skl::Modifier* zd_TableSkeleton() const override { return skeleton_; }  // +0x3C
-    // Tools: each link's bone hash, id and object, in the map's order (zd_player's survivor look)
+    // Tools: each link's bone hash, id and object, in the map's order (the headless mode's survivor look)
     template <class F> void zd_LinksVisit(F&& f) const {
         for (const auto& l : links_) f(l.channel, l.id, *l.object);
     }

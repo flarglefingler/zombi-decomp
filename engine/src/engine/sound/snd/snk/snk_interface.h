@@ -10,7 +10,7 @@ class System;
 
 class SnkInterface final : public snk::Interface {
 public:
-    // The sound system the banks come from; null (no sound: zd_player, screenshots) gives none.
+    // The sound system the banks come from; null (no sound: the headless mode, screenshots) gives none.
     void setSystem(System* system) { system_ = system; }
 
     // 0x6E5C40: the kit's bank of that index (the bank the System caches, as the handle).

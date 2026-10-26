@@ -7,14 +7,14 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from check_saves import DATA, PLAYER
+from check_saves import DATA, HEADLESS, ZOMBI
 
 
 def doctor(folder):
     # SEQ_M06_Start_Labo enters the doctor's first round, then ZoneC;
     # no direct EVE play or mission-completion fixture.
     result = subprocess.run(
-        [str(PLAYER), str(DATA), "--wog", "M06_BunkerDocLabSASStoBunkerDocLab",
+        [*HEADLESS, str(DATA), "--wog", "M06_BunkerDocLabSASStoBunkerDocLab",
          "--start", "-33.2,-44,0,90", "--input", "7200 .", "--every", "7200",
          "--seq", "--missions", "--sound"],
         env={**os.environ, "ZD_SAVE_DIR": str(folder / "saves"),
@@ -39,7 +39,7 @@ def doctor(folder):
 
 def lift(folder):
     result = subprocess.run(
-        [str(PLAYER), str(DATA), "--wog", "M06_BunkerHUBtoBunkerSAS3",
+        [*HEADLESS, str(DATA), "--wog", "M06_BunkerHUBtoBunkerSAS3",
          "--start", "5,-3.5,0,0", "--mission", "validate,6,1,0", "--doors", "--seq",
          "--input", "180 .;120 W;180 S;240 .;180 W;120 .", "--every", "60"],
         env={**os.environ, "ZD_SAVE_DIR": str(folder / "lift-saves"),
@@ -60,7 +60,7 @@ def doctor_stream(folder):
     # brings them in after startup's WOR_Reinit; inspect the draw transform,
     # not only the table child's culling matrix or its rendered flag.
     result = subprocess.run(
-        [str(PLAYER), str(DATA), "--wog", "M05_BunkerSASshelter",
+        [*HEADLESS, str(DATA), "--wog", "M05_BunkerSASshelter",
          "--mission", "activate,6,1,0.1",
          "--teleport", "2,-21.761,-17.210,0,270",
          "--teleport", "8,-33.2,-44,0,90",

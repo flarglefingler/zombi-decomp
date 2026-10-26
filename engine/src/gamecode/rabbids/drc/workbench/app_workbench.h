@@ -64,7 +64,7 @@ public:
     // workbench's update turns into its exit (0x1017E8A0)
     bool closeAsked() const { return closeAsked_; }
 
-    // Tools (zd_player --workbench)
+    // Tools (ZOMBI --headless --workbench)
     struct zd_WeaponLine {
         i32 type = -1;
         std::array<i32, 4> states{};  // the fire power's, the firing speed's, the precision's, the capacity's

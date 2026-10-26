@@ -62,7 +62,7 @@ public:
     const zd_ZombiTunning& tuning() const { return tuning_; }
     // Tool only: make this placed spawner's next zombie evolved before its ready callback.
     void zd_EvolvedForCheckSet() { tuning_.evolved = true; }
-    // Tools only (zd_player --zombies, rabbids/tools.cpp): the spawners alive, in the order they
+    // Tools only (ZOMBI --headless --zombies, rabbids/tools.cpp): the spawners alive, in the order they
     // were made. The DLL keeps no such list.
     static const std::vector<AI_Spawner_Template*>& zd_All();
 

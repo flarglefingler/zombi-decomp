@@ -46,7 +46,7 @@ void CharacterVFX::cut(u32 part) {
         if (x.part == part) s = &x;
     if (!s) return;
     cut_.insert(part);  // (0x10264B00 on +0x2CC)
-    zd_GoreEvent e;     // (tools: zd_player --gore)
+    zd_GoreEvent e;     // (tools: ZOMBI --headless --gore)
     e.kind = zd_GoreEvent::kCut;
     e.owner = puppet_->object;
     e.bone = part;

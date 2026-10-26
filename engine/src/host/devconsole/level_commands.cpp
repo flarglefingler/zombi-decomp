@@ -18,7 +18,7 @@ namespace devconsole {
 
 namespace {
 
-// zd_viewer's options that take a value (host/app/viewer.cpp's parser), so a restart can tell
+// ZOMBI's options that take a value (host/app/viewer.cpp's parser), so a restart can tell
 // their values from world keys
 const std::set<std::string> kValueOptions = {
     "--data", "--worlog", "--map", "--wog", "--screenshot", "--camera", "--path", "--replay", "--fov", "--frames", "--time",
@@ -28,7 +28,7 @@ const std::set<std::string> kValueOptions = {
 // The viewer's arguments without the options in `drop` (and their values); `dropWorlds`: without
 // the world keys given on their own either
 std::vector<std::string> without(const std::vector<std::string>& args, const std::set<std::string>& drop, bool dropWorlds) {
-    std::vector<std::string> out{args.empty() ? "zd_viewer" : args[0]};
+    std::vector<std::string> out{args.empty() ? "ZOMBI" : args[0]};
     for (size_t i = 1; i < args.size(); i++) {
         const std::string& a = args[i];
         const bool takesValue = kValueOptions.count(a) != 0 || (a == "--list-wogs" && i + 1 < args.size() && args[i + 1][0] != '-');
@@ -70,7 +70,7 @@ void registerLevelCommands(Console& console, const ViewerLink& link) {
         for (const std::string& a : console.restartArguments()) args.push_back(a);
         std::string line;
         for (size_t i = 1; i < args.size(); i++) line += " " + args[i];
-        console.printf(Level::Info, "restarting: zd_viewer%s", line.c_str());
+        console.printf(Level::Info, "restarting: ZOMBI%s", line.c_str());
         restartViewer(args);
     };
 

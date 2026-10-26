@@ -25,7 +25,7 @@ from check_saves import child, read_save, value
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 
 SAFE_HOUSE = "M01M02_SafeHouseRoomSASS"
 # The survivor kit's zone by the bed (LD_ZDE_Place_Holder_SurvivorKit), which switches the Safe House
@@ -39,11 +39,11 @@ ROW = re.compile(r"^\s*(\d+)\s+[\d.]+\s+\S+\s+\S+\s+\S+\s+(-?[\d.]+)\s+(-?[\d.]+
 
 
 def run(folder, *args, env=None):
-    result = subprocess.run([str(PLAYER), str(DATA), *args], cwd=ROOT,
+    result = subprocess.run([*HEADLESS, str(DATA), *args], cwd=ROOT,
                             env={**os.environ, "ZD_SAVE_DIR": str(folder / "save"),
                                  "ZD_CONFIG_DIR": str(folder / "config"), **(env or {})},
                             text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    assert result.returncode == 0, f"zd_player exit {result.returncode}: {result.stderr[-2000:]}"
+    assert result.returncode == 0, f"ZOMBI --headless exit {result.returncode}: {result.stderr[-2000:]}"
     return result.stdout + result.stderr
 
 
@@ -78,7 +78,7 @@ def summary(name, out):
 
 
 def main():
-    assert PLAYER.is_file(), f"build zd_player first: {PLAYER}"
+    assert ZOMBI.is_file(), f"build ZOMBI.app first: {ZOMBI}"
     with tempfile.TemporaryDirectory(prefix="zd-bed-check-") as temp:
         base = Path(temp)
 

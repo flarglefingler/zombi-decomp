@@ -6,7 +6,7 @@ backpack (Tab) and turns the carousel to the game manual (C). Checks:
   - the book: "start" and a blank page, then the four sections after the controls (the survival rules'
     11 pages, the Prepper pad's 2, the backpack's 7, the Safe House's 5), each page its template's frame
     and its title from the application's text, a blank page after a section that leaves the count odd,
-    then a blank page and "end": 32 pages, 31 printed (zd_player's --hud doesn't print an event the same
+    then a blank page and "end": 32 pages, 31 printed (the headless mode's --hud doesn't print an event the same
     as its player's last: the Safe House's blank page and the last one are one line);
   - the summary's four titles, then two empty ones, the first entry selected (frame 2);
   - E opens the first section on page 2, D turns to page 4 at the flip speed, R goes back to the summary;
@@ -23,21 +23,21 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 INPUT = "120 .;1 Tab;100 .;1 C;60 .;1 E;120 .;1 D;60 .;1 R;90 .;1 S;30 .;1 S;30 .;1 S;30 .;1 S;30 .;1 E;90 ."
 
 
 def run(folder, *args):
     env = {**os.environ, "ZD_SAVE_DIR": str(folder / "save"), "ZD_CONFIG_DIR": str(folder / "config")}
-    result = subprocess.run([str(PLAYER), str(DATA), *args], cwd=ROOT, env=env, text=True, errors="replace",
+    result = subprocess.run([*HEADLESS, str(DATA), *args], cwd=ROOT, env=env, text=True, errors="replace",
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if result.returncode:
-        raise AssertionError(f"zd_player exit {result.returncode}: {result.stderr[-2500:]}")
+        raise AssertionError(f"ZOMBI --headless exit {result.returncode}: {result.stderr[-2500:]}")
     return result.stdout
 
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and provide the shipped Data"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app and provide the shipped Data"
     with tempfile.TemporaryDirectory(prefix="zd-game-manual-") as temp:
         folder = Path(temp)
         (folder / "save").mkdir()

@@ -8,7 +8,7 @@
 #include "core/types.h"
 
 // The developer console's variables and commands: ours, not the game's (docs/devconsole.md). The
-// console is a tool of zd_viewer's (host/devconsole), like Source's; the two names it borrows from
+// console is a tool of ZOMBI's (host/devconsole), like Source's; the two names it borrows from
 // Source's console, ConVar and ConCommand, carry the zd_ prefix.
 namespace devconsole {
 

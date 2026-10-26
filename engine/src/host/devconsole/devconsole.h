@@ -5,10 +5,10 @@
 #include "devconsole/viewer_link.h"
 #include "platform/app.h"
 
-// zd_viewer's developer console (docs/devconsole.md): a Source-style console (` or ~ opens it),
+// ZOMBI's developer console (docs/devconsole.md): a Source-style console (` or ~ opens it),
 // console variables over the debug switches, dev commands over the play session's test hooks, a
 // debug overlay, +commands on the command line and an autoexec.cfg. Ours, not the game's: it lives
-// in host/devconsole, builds into zd_viewer only, and the viewer reaches it through this header
+// in host/devconsole, builds into ZOMBI only, and the viewer reaches it through this header
 // alone, in a few calls marked "devconsole:" (deleting the folder, its CMake line and those calls
 // leaves the viewer as it was). With the console closed and nothing set, it changes nothing the
 // viewer draws or prints.

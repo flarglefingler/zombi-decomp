@@ -15,17 +15,17 @@ from zombi.obj import parse as parse_obj
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 DOOR = re.compile(r"^\s*(\d+)\s+\S+ door (?:listed|moves|state) (.+?) (?:at [^ ]+ )?.*sight ([+-]?[\d.]+),([+-]?[\d.]+)")
 PLACEMENT = re.compile(r"^\s*(\d+)\s+\S+ placement .+? \(([0-9A-F]{8})\) at ([+-]?[\d.]+),([+-]?[\d.]+),([+-]?[\d.]+)")
 
 
 def run(save_dir, *args):
-    result = subprocess.run([str(PLAYER), str(DATA), *args], cwd=ROOT,
+    result = subprocess.run([*HEADLESS, str(DATA), *args], cwd=ROOT,
                             env={**os.environ, "ZD_SAVE_DIR": str(save_dir)},
                             text=True, capture_output=True)
     if result.returncode:
-        raise AssertionError(f"zd_player exited {result.returncode}: {result.stderr[-1200:]}")
+        raise AssertionError(f"ZOMBI --headless exited {result.returncode}: {result.stderr[-1200:]}")
     return result.stdout
 
 
@@ -77,7 +77,7 @@ def check(lib, save_dir, wog, start, card, door_name, door_key, child_key, save=
 
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and provide the shipped Data"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app and provide the shipped Data"
     lib = BfzLibrary(DATA)
     with tempfile.TemporaryDirectory(prefix="zd-door-child-") as temp:
         folder = Path(temp)

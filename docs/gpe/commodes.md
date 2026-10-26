@@ -114,7 +114,7 @@ Covered above for the doors (3.3, 5). For zombies [V calls; I purpose; stage 6 o
 
 - **Gamecode**: `rabbids/gpe/door_blocker.cpp` (the commode's init, update, late update, the switch; the other types' interactions still aren't, stage 4), `rabbids/behaviours/player/behaviour_commode.cpp` (behaviour `0x4C`: `zd_BehaviourCommode`), `StartInteraction`'s case 5 (`playable_actor_interaction.cpp`), the puppet's update delegate (`HumanPuppetFPS::updateDelegateSet`), the door's `commode()`, `openOrHidden()`, `closeFast()`, and its locks' update and late update.
 - **Engine**: `OBJ_VecGlobalToLocal` (1950, `0x6D3AB0`); the shelf is the level's object, which the world takes in when the lock names it (`ai::EngineInterface::zd_LevelObjectGet` → `wor::Objects::levelObject`, deviations.md T22), so its draws and COB follow it (T26); the scene keeps the draws of objects not rendered from load (`k3d::Scene::hiddenInstances`), which the renderer adds hidden until the object's placement shows them; the object loader skips unresolved references (`0x6E9850`), which gave the shelves an empty sound kit in front of their own; the rays' stand-in passes a moving level object's COB when its MOTION shapes don't answer the ray's mask (T8).
-- **Checks** (`zd_player --commodes`: each commode's shelf, position, sight, on, active, offered, enabled and in use, on the first frame and whenever they change; regress.sh's `player_commode`, `player_commode_door`, `player_commode_locked` and the render `safehouse_commode`):
+- **Checks** (`ZOMBI --headless --commodes`: each commode's shelf, position, sight, on, active, offered, enabled and in use, on the first frame and whenever they change; regress.sh's `player_commode`, `player_commode_door`, `player_commode_locked` and the render `safehouse_commode`):
 
 | Check | Result |
 |---|---|
@@ -123,6 +123,6 @@ Covered above for the doors (3.3, 5). For zombies [V calls; I purpose; stage 6 o
 | Aside again | Q on frame 233 (the body 0.23 m from the stand point): 360 `_Right_Begin` on 261, 361 on 292, the shelf from x −63.748 to −62.168 (frame 340), the lock off on 368, the shelf aside at (−62.2457, 7.1948) on 369 |
 | An open door | the door opened with E on 31 (Opened on 87), the player strafes to the shelf, Q on 159: the loop on 218 closes the door fast: Closing on 218 with `Close_Start`, Closed on 228 (10 frames; 41 at the normal speed) with `Close_Stop`; afterwards only "PUSH" is offered on that side |
 | The other side | `($150)_10` from (−6.4, −18.3) facing +Y, its shelf in front on the far side: "OPEN"; E on 31: `Handle_Shake` and "Locked Door" until 120 |
-| Unchanged | every existing render identical; every existing `zd_player` table identical but the load's warnings (36 fewer: the unresolved references no longer read) |
+| Unchanged | every existing render identical; every existing the headless mode table identical but the load's warnings (36 fewer: the unresolved references no longer read) |
 
 Not mirrored ([I], deviations.md T29): the trigger lists the switch runs, the save, the DRC apps, the soft collision, the shelf's MOTION bodies and zones, the other lock types' interactions (stage 4).

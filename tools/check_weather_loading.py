@@ -7,14 +7,14 @@ import re
 import subprocess
 import tempfile
 
-from check_saves import DATA, PLAYER
+from check_saves import DATA, HEADLESS, ZOMBI
 
 
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-weather-loading-") as temp:
         folder = Path(temp)
         run = subprocess.run(
-            [str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatesSASshelter",
+            [*HEADLESS, str(DATA), "--wog", "M04M05_FrontGatesSASshelter",
              "--give", "WPN_HandGunBrowningMP_Entity,13,30",
              "--weather-set", "2,1", "--weather", "--flow",
              "--teleport", "2,10,20,0,180",
@@ -49,7 +49,7 @@ def main():
             assert f"loading {world}.wog loaded" in run.stdout, world
         assert "area change" not in run.stdout
         swamp = subprocess.run(
-            [str(PLAYER), str(DATA), "--wog", "M04M05_FrontSwampSASS",
+            [*HEADLESS, str(DATA), "--wog", "M04M05_FrontSwampSASS",
              "--weather-set", "2,0", "--weather", "--flow",
              "--teleport", "2,-86.38,-66.91,-0.35,0",
              "--teleport", "6,10,20,0,180",

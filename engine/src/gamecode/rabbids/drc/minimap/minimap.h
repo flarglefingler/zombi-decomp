@@ -80,7 +80,7 @@ public:
     // inventory naked
     void levelRead();
 
-    // The minimap's state the tools print (zd_player --minimap)
+    // The minimap's state the tools print (ZOMBI --headless --minimap)
     bool zd_Visible() const { return visible_; }
     bool zd_Black() const { return blackShown_; }
     u32 zd_DotCount() const { return u32(dots_.size()); }

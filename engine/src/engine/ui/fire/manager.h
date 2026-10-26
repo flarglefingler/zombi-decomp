@@ -87,7 +87,7 @@ public:
     // Localizer.getText's texts for every player (fire/player.h)
     void setLocalizeHandler(std::function<std::optional<std::string>(const std::vector<std::string>&)> h);
     // getTimer from the engine's clock (a repeatable run: the tools' offline renders and
-    // zd_player) instead of FIRe's wall clock (docs/deviations.md T33)
+    // the headless mode) instead of FIRe's wall clock (docs/deviations.md T33)
     void useEngineClock(bool on);
 
 private:

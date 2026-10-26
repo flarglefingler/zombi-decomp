@@ -48,7 +48,7 @@ SaveManager* saves() {
     return u ? &u->saves() : nullptr;
 }
 
-// Tools only (zd_player --ressources): a record
+// Tools only (ZOMBI --headless --ressources): a record
 void ressourceLog(i32 a, i32 b, i32 c, zd_OBJ* object = nullptr) {
     zd_FlowEvent e;
     e.kind = zd_FlowEvent::kRessource;

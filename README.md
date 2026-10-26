@@ -6,7 +6,7 @@ A functionally accurate decompilation of **ZOMBI / ZombiU** (latest Steam releas
 ![AI function table](https://img.shields.io/badge/AI%20function%20table-239%2F377%20(86%25%20of%20calls)-blue)
 ![platform](https://img.shields.io/badge/platform-macOS%20%2F%20Metal-lightgrey)
 
-![Front Gates in zd_viewer](data/github/preview.png)
+![Front Gates in ZOMBI](data/github/preview.png)
 
 The LyN engine is reimplemented natively (C++20, Metal) from `ZOMBI.exe`. The game code is recovered from `Rabbids.win32.f.dll` into its own library, behind the same function table and interfaces the original uses. Behaviour is traced from the binaries and data, with addresses cited in the code. The original's bugs are reproduced ([docs/known-bugs.md](docs/known-bugs.md)), and every difference is logged ([docs/deviations.md](docs/deviations.md)). Progress is an estimate of the way to a game playable start to finish; the function table figure comes from `tools/abi_table.py --coverage`.
 
@@ -16,11 +16,12 @@ Needs macOS with Metal, CMake, Ninja, Python 3, and your own copy of the game in
 
 ```bash
 cmake -S engine -B engine/build -G Ninja && ninja -C engine/build
+ninja -C engine/build zombi_data   # once: an APFS clone of the game's Data into the app (no extra disk)
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-engine/build/zd_viewer
+open engine/build/ZOMBI.app
 ```
 
-With no arguments the viewer boots like the game: the logos, the start screen and the main menu, then New Game or Continue. A level can also be started directly, for example `engine/build/zd_viewer --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play`. In the viewer, `` ` `` opens the developer console. More in [docs/engine.md](docs/engine.md) and [docs/devconsole.md](docs/devconsole.md), and as VS Code tasks.
+The build makes one macOS app, `ZOMBI.app`. Opened plainly it boots like the game: the logos, the start screen and the main menu, then New Game or Continue. Without `zombi_data` it finds a `Data` folder next to the app, or asks for the game's Data folder on the first launch and remembers it. A level can also be started directly from the app's executable, for example `engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play`; `ZOMBI --headless` runs the player without a window for the regression checks. In the game, `` ` `` opens the developer console. More in [docs/engine.md](docs/engine.md) and [docs/devconsole.md](docs/devconsole.md), and as VS Code tasks.
 
 ## Status
 

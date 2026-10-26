@@ -42,7 +42,7 @@ public:
     void zd_RenderChanged(bool) override { stateChange(1); }
     // The K3D render's update of its item (0x538420 -> 0x538480): every sub-system steps by the
     // frame's dt, after a prewarm the first time. [I] The item's update runs for the registered
-    // items the render reaches; here every registered one steps once a frame (zd_player has no
+    // items the render reaches; here every registered one steps once a frame (the headless mode has no
     // render), and the first step's frame (the K3D item's creation) isn't traced.
     void zd_RenderUpdate(f32 dt) override;
 

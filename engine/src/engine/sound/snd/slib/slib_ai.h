@@ -15,7 +15,7 @@ namespace snd {
 
 class SlibAi final : public slib::ai {
 public:
-    // The sound system; null (no sound: zd_player without --sound, screenshots) plays nothing.
+    // The sound system; null (no sound: the headless mode without --sound, screenshots) plays nothing.
     void setSystem(System* system) { system_ = system; if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_); }
     System* system() const { return system_; }
 
@@ -58,7 +58,7 @@ public:
     // its position (SLib moves them with it; the ended ones are dropped).
     void update();
 
-    // Tools: the instances started since the last call (zd_player --sound).
+    // Tools: the instances started since the last call (ZOMBI --headless --sound).
     std::vector<System::InstanceId> takeStarted() { return std::exchange(started_, {}); }
 
 private:

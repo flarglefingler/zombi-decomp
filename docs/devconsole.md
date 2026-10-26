@@ -1,6 +1,6 @@
 # The developer console
 
-zd_viewer's Source-style console: our tool, not the game's (ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into zd_viewer only, never into the engine library or `librabbids.dylib`. With nothing set, it changes nothing the viewer draws or prints: `tools/regress.sh` against baselines from the build before it (2026-10-02) passes with all 52 renders at 0 pixels differing (largest difference 0) and all 99 texts identical.
+ZOMBI.app's Source-style console: our tool, not the game's (the retail ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into ZOMBI only, never into the engine library or `librabbids.dylib`. With nothing set, it changes nothing the viewer draws or prints: `tools/regress.sh` against baselines from the build before it (2026-10-02) passes with all 52 renders at 0 pixels differing (largest difference 0) and all 99 texts identical.
 
 ## The window
 
@@ -67,7 +67,7 @@ Mode 2 retains:
 - the build: `ZOMBI <commit> <its date>`, with `+changes` when tracked files differed from the commit. `build_info.cmake` runs at every build and rewrites `build/devconsole_generated/devconsole/build_info_generated.h` only when that changed, so only `build_info.cpp` recompiles; the console's window shows it at its bottom right too;
 - the frame rate and frame time (the live window's, smoothed over about 20 frames; an offscreen render has none);
 - the level state (`--wog`'s, or `--map`'s text);
-- in play, the player's feet, yaw (the sight's, degrees from +X) and pitch; its behaviour (the actor controller's leaf state, as zd_player's table has it, and the running behaviours); its health and maximum and stamina; the weapon in use (its entity's object) with a fire-arm's clip, capacity and reserve. Flying, the free camera's position, yaw and pitch, then the viewer's status line, one part per line (what the window title showed until 2026-10-02, when the window became just "ZOMBI"): the draws, the camera as `--camera` takes it (so a view can be reproduced), the speed, the camera's sector and how many it sees, the sound areas;
+- in play, the player's feet, yaw (the sight's, degrees from +X) and pitch; its behaviour (the actor controller's leaf state, as the headless mode's table has it, and the running behaviours); its health and maximum and stamina; the weapon in use (its entity's object) with a fire-arm's clip, capacity and reserve. Flying, the free camera's position, yaw and pitch, then the viewer's status line, one part per line (what the window title showed until 2026-10-02, when the window became just "ZOMBI"): the draws, the camera as `--camera` takes it (so a view can be reproduced), the speed, the camera's sector and how many it sees, the sound areas;
 - the zombies: the spawners' living and dead zombies, and the enemy manager's awake ragdolls and their cap (read four times a second: the list holds every spawner);
 - the game time (TIME's clock), and the timescale when it isn't 1.
 
@@ -178,15 +178,15 @@ The Source console's:
 
 ## Launch
 
-- **+commands.** On zd_viewer's command line, `+name value...` runs a command or sets a variable; its words run to the next word that starts with `+` or `--`, so put world keys before the +commands. `+set name value` is the same as `+name value` (Source's spelling), `+exec file` runs a config file. They run after the level loads, in order: in the live window on its first frame, in an offscreen run (`--screenshot`) before the frames are played or rendered (after the spawn with `--play`).
+- **+commands.** On ZOMBI's command line, `+name value...` runs a command or sets a variable; its words run to the next word that starts with `+` or `--`, so put world keys before the +commands. `+set name value` is the same as `+name value` (Source's spelling), `+exec file` runs a config file. They run after the level loads, in order: in the live window on its first frame, in an offscreen run (`--screenshot`) before the frames are played or rendered (after the spawn with `--play`).
 - **autoexec.cfg.** The config folder is `~/Library/Application Support/zdecomp/` (made when first needed; `ZD_CONFIG_DIR` to use another), outside the repository: never commit a user config. Its `autoexec.cfg` runs in the live window before the +commands. It never runs in an offscreen run, so a user's config can't change a render `tools/regress.sh` compares.
 - **Variables read at load.** Before the level loads, the console sets the variables flagged [restart] (`hide`, `show_hidden`...) that autoexec.cfg and the +commands set, so `+hide Door_01` works from the command line.
 - Commands run through one queue: a typed line's, the start-up's, and an exec'd file's (put first, before what followed `exec`), so a `wait` holds everything after it.
 - **exec** looks for its file as given (absolute, or from the working directory), then in the config folder, adding `.cfg` when the name has no extension.
 
 ```
-engine/build/zd_viewer --wog M01M02_SafeHouseRoomSASS --play +dev_overlay 2 +col_show 1
-engine/build/zd_viewer --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 +exec subway.cfg
+engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseRoomSASS --play +dev_overlay 2 +col_show 1
+engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 +exec subway.cfg
 ```
 
 ## Variables
@@ -280,7 +280,7 @@ Not done yet: `god` (no damage: the pafs reach the player inside the gamecode) a
 
 Everything is in `engine/src/host/devconsole/`. Outside it, the console is these lines, each marked `devconsole:`, and deleting the folder with them leaves the viewer as it was:
 
-- `engine/CMakeLists.txt`: the `include(src/host/devconsole/devconsole.cmake)` line, which builds `zd_devconsole` and links it into `zd_viewer`;
+- `engine/CMakeLists.txt`: the `include(src/host/devconsole/devconsole.cmake)` line, which builds `zd_devconsole` and links it into ZOMBI;
 - `engine/src/host/app/viewer.cpp`: the include of `devconsole/devconsole.h`; the console made first in `main` (it takes the +commands out of `argv`); `attach` once the level is loaded; `runStartup` twice in the offscreen path (after the spawn with `--play`, and before the frames); `wrap` around the viewer's handler for the live window (deleted, `platform::run` takes the viewer again); the viewer's `camera()` and `playing()` accessors (which can stay).
 
 Checked on 2026-10-02: a copy with the folder, the CMake line and those calls deleted builds, and its play render is byte-identical to the viewer's before the console.
@@ -293,7 +293,7 @@ General hooks the console uses, which stay meaningful without it:
 
 The engine (`engine/src/engine`), `core/`, the ABI and the gamecode aren't touched.
 
-The console works on what the viewer hands it (`devconsole/viewer_link.h`: the renderer, the library, the scene and assets, the collision world, the loaded worlds, the play session and its test hooks) and reads the engine through its modules' public headers (an object's name, TIME's clock, the `.nav` modifiers it loads for `nav_show`). It includes no gamecode header: the gamecode's state comes through the tools' interface (`abi/tools.h`), as zd_player's tables do.
+The console works on what the viewer hands it (`devconsole/viewer_link.h`: the renderer, the library, the scene and assets, the collision world, the loaded worlds, the play session and its test hooks) and reads the engine through its modules' public headers (an object's name, TIME's clock, the `.nav` modifiers it loads for `nav_show`). It includes no gamecode header: the gamecode's state comes through the tools' interface (`abi/tools.h`), as the headless mode's tables do.
 
 ## Later
 

@@ -6,7 +6,7 @@ import re
 import sys
 import tempfile
 
-from check_saves import DATA, PLAYER, run
+from check_saves import DATA, HEADLESS, ZOMBI, run
 from check_save_weapons import mounted
 
 
@@ -15,7 +15,7 @@ START = "0.1,28.27,-0.09,201.36"
 
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and set ZD_PLAYER/ZD_DATA"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app and set ZD_ZOMBI/ZD_DATA"
     with tempfile.TemporaryDirectory(prefix="zd-mounted-") as scratch:
         root = Path(scratch)
         # No injected damage: application 19 launches 90-damage bullets at this zombie.

@@ -36,7 +36,7 @@ void motionListFile(const big::Library& library, u32 mtnKey);
 void motionListLevel(const big::Library& library, const std::vector<k3d::SceneMotionObject>& objects,
                      const std::string& filter);
 
-// zd_player --motion: each MOTION body of the world's run-time objects (`filter`: those whose
+// ZOMBI --headless --motion: each MOTION body of the world's run-time objects (`filter`: those whose
 // object's name contains it), one line each: its object, index, kind, move state, the first
 // shape's group, its position, and for a bone-linked body the largest difference between its
 // matrix and its bone's world matrix (skeleton[bone] × object, SKL_GlobalGet); its move mode (m),
@@ -44,7 +44,7 @@ void motionListLevel(const big::Library& library, const std::vector<k3d::SceneMo
 void motionRows(const big::Library& library, const wor::Objects& objects, u32 frame, f32 time, const std::string& filter,
                 const std::vector<const obj::GameObject*>* only = nullptr);
 
-// zd_player --motion-support: each dynamic MOTION body of the world's run-time objects (rigid,
+// ZOMBI --headless --motion-support: each dynamic MOTION body of the world's run-time objects (rigid,
 // not keyframed, not a zone; `filter` as --motion's), one line each: its object, index, whether
 // it's asleep, its box's bottom and the gap under it to what the library's rays meet (five rays
 // down from just above its box's bottom: the centre and the corners drawn in by a tenth; the

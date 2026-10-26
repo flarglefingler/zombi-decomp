@@ -15,7 +15,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 WOG = "M04M05_FrontGatestoFrontGatesSASshelter"
 THUNDER = re.compile(r"^\s*(\d+)\s+[\d.]+ sound (Amb_Sfx_Thunder_[^ ]+\.set)", re.M)
 
@@ -23,7 +23,7 @@ THUNDER = re.compile(r"^\s*(\d+)\s+[\d.]+ sound (Amb_Sfx_Thunder_[^ ]+\.set)", r
 def run(start: str, zone: bool, saves: str, teleports: tuple[str, ...] = (),
         frames: int = 900, buses: bool = False, trace: bool = True,
         heavy_rain: bool = False) -> tuple[str, str]:
-    args = [str(PLAYER), str(DATA), "--wog", WOG, "--start", start,
+    args = [*HEADLESS, str(DATA), "--wog", WOG, "--start", start,
             "--input", f"{frames} .", "--every", "600" if buses else "900", "--sound"]
     if buses:
         args.append("--sound-buses")
@@ -42,7 +42,7 @@ def run(start: str, zone: bool, saves: str, teleports: tuple[str, ...] = (),
         env.pop("ZD_SCR_TRACE", None)
     result = subprocess.run(args, cwd=ROOT, text=True, capture_output=True, env=env)
     if result.returncode:
-        raise AssertionError(f"zd_player exited {result.returncode}: {result.stderr[-1200:]}")
+        raise AssertionError(f"ZOMBI --headless exited {result.returncode}: {result.stderr[-1200:]}")
     if "SCR " in result.stderr and "stopped at word" in result.stderr:
         raise AssertionError("an SCR instance stopped: " +
                              next(line for line in result.stderr.splitlines() if "stopped at word" in line))

@@ -16,15 +16,15 @@ from check_saves import child, read_save, value
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 
 
 def run(folder, *args):
-    result = subprocess.run([str(PLAYER), str(DATA), *args], cwd=ROOT,
+    result = subprocess.run([*HEADLESS, str(DATA), *args], cwd=ROOT,
                             env={**os.environ, "ZD_SAVE_DIR": str(folder / "save"),
                                  "ZD_CONFIG_DIR": str(folder / "config")},
                             text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-    assert result.returncode == 0, f"zd_player exit {result.returncode}: {result.stderr[-2000:]}"
+    assert result.returncode == 0, f"ZOMBI --headless exit {result.returncode}: {result.stderr[-2000:]}"
     return result.stdout
 
 

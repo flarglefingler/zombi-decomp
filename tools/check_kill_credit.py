@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The kills' credit and the score's events (docs/gameplay/score.md).
 
-Two runs in the subway (the Safe House's SUB to SAS state), zd_player --score tracing the game player's
+Two runs in the subway (the Safe House's SUB to SAS state), ZOMBI --headless --score tracing the game player's
 score, kills and weapon kills:
   1. the handgun given; new gear (the lock pick kit, 504) at frame 30 and a weapon perk (451) at frame 40;
      then four handgun bullets (weapon type 1, 400 damage) at the nearest zombie a second apart from 3 s.
@@ -25,7 +25,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 START = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "3.99,9,55.5,270", "--local-second", "4"]
 SCORE = re.compile(r"(\d+) +[\d.]+ player score (\d+) kills (\d+) deaths \d+ xp ([-\d ]+)$", re.M)
 
@@ -35,10 +35,10 @@ def run(folder, name, *args):
     save.mkdir(parents=True)
     config.mkdir(parents=True)
     env = {**os.environ, "ZD_SAVE_DIR": str(save), "ZD_CONFIG_DIR": str(config)}
-    result = subprocess.run([str(PLAYER), str(DATA), *START, *args], cwd=ROOT, env=env, text=True,
+    result = subprocess.run([*HEADLESS, str(DATA), *START, *args], cwd=ROOT, env=env, text=True,
                             errors="replace", stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     if result.returncode:
-        raise AssertionError(f"zd_player exit {result.returncode}: {result.stderr[-2500:]}")
+        raise AssertionError(f"ZOMBI --headless exit {result.returncode}: {result.stderr[-2500:]}")
     return result.stdout
 
 
@@ -47,7 +47,7 @@ def scores(out):
 
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and provide the shipped Data"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app and provide the shipped Data"
     with tempfile.TemporaryDirectory(prefix="zd-kill-credit-") as temp:
         folder = Path(temp)
         out = run(folder, "kills", "--give", "WPN_HandGunBrowningMP_Entity", "--give-item", "504,1,30",

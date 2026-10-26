@@ -14,7 +14,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 CASES = (
     ("M04M05_FrontGatestoFrontGatesSASshelter", "Start_Thunder", "Exec_PlaySnd"),
     ("M06_BunkerHUBtoBunkerLabo", "BackWithoutBook", "Test_MissionObjectiveIsActive"),
@@ -30,7 +30,7 @@ def main() -> None:
     with tempfile.TemporaryDirectory(prefix="zd-scr-worlds-") as saves:
         for world, rule, native in CASES:
             result = subprocess.run(
-                [str(PLAYER), str(DATA), "--wog", world, "--input", "1800 .", "--every", "1800"],
+                [*HEADLESS, str(DATA), "--wog", world, "--input", "1800 .", "--every", "1800"],
                 cwd=ROOT, capture_output=True, text=True, encoding="utf-8", errors="replace",
                 env={**os.environ, "ZD_SAVE_DIR": str(Path(saves) / world), "ZD_SCR_TRACE": "1"},
                 check=False,

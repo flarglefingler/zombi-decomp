@@ -70,7 +70,7 @@ void zd_PafListenersRegister();
 void zd_PafSend(zd_MDF* target, u32 type, core::Vec3 dir, f32 damage, f32 impulse, Entity* sender, core::Vec3 pos,
                 i32 weaponType, i32 f2C, i32 f30, const zd_PafBodyPart& part, zd_OBJRef* f50);
 
-// Tools: every paf sent, as it was sent (zd_player prints them), since the last take
+// Tools: every paf sent, as it was sent (the headless mode prints them), since the last take
 std::vector<zd_Paf> zd_PafsTake();
 
 }  // namespace rabbids

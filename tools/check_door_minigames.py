@@ -16,7 +16,7 @@ from check_save_records import world_record
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 GATES = "M04M05_FrontGatestoFrontGatesSASshelter"
 MARKET = "M02_SupermarketEXTtoSupermarketSAS1"
 PICK = ["--wog", GATES, "--teleport", "0.5,-31.3,7.5,-0.13,103"]
@@ -26,7 +26,7 @@ CODE = ["--wog", MARKET, "--teleport", "0.5,-160.2,94.7,0,0"]
 def run(folder, args, inputs, *extra):
     folder.mkdir(parents=True, exist_ok=True)
     env = {**os.environ, "ZD_SAVE_DIR": str(folder / "save"), "ZD_CONFIG_DIR": str(folder / "config")}
-    result = subprocess.run([str(PLAYER), str(DATA), *args, "--input", inputs,
+    result = subprocess.run([*HEADLESS, str(DATA), *args, "--input", inputs,
                              "--doors", "--drc", "--interact", "--sound", "--hud", "--every", "6000", *extra],
                             cwd=ROOT, env=env, text=True, errors="replace", capture_output=True)
     (folder / "run.log").write_text(result.stdout + result.stderr)

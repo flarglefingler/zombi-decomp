@@ -5,7 +5,7 @@
 
 #include "devconsole/parser.h"
 
-// zd_viewer's launch as the developer console sees it (docs/devconsole.md, Launch): the +commands
+// ZOMBI's launch as the developer console sees it (docs/devconsole.md, Launch): the +commands
 // on its command line, the user's config folder with autoexec.cfg, and a restart of the viewer with
 // other arguments (map, restart).
 namespace devconsole {
@@ -32,7 +32,7 @@ std::string configDir();
 // the config folder, with ".cfg" added when it has no extension. Empty when there's none.
 std::string findConfig(const std::string& name);
 
-// Replaces the process with zd_viewer started again (the same executable, the working directory
+// Replaces the process with ZOMBI started again (the same executable, the working directory
 // and environment kept, so the environment variables the console set carry over) with these
 // arguments. Returns only if it couldn't (logged).
 void restartViewer(const std::vector<std::string>& args);

@@ -8,7 +8,7 @@ import subprocess
 
 def player(*args: str) -> str:
     proc = subprocess.run(
-        [os.environ["ZD_PLAYER"], os.environ["ZD_DATA"],
+        [os.environ["ZD_ZOMBI"], "--headless", os.environ["ZD_DATA"],
          "--wog", "M12_NurserySAS1toNursery", *args],
         text=True, errors="replace", stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True,
     )

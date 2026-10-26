@@ -402,7 +402,7 @@ public:
     // (the inventory's use of a torch slot, 0x101F8B30, too)
     void flashLightSetOn(bool on, bool drain);
     // Tools only (docs/deviations.md 7): a weapon given through the inventory, as a save's layout
-    // loaded would hold it (zd_player / zd_viewer --give): its type's slot with `clip` rounds (−1:
+    // loaded would hold it (the headless mode / ZOMBI --give): its type's slot with `clip` rounds (−1:
     // full) and `reserve` rounds of its ammunition after it, the weapon selected and taken out at
     // once (the selection and the switch, 0x100E6BE0)
     bool zd_WeaponGive(u32 entityKey, i32 clip, i32 reserve);

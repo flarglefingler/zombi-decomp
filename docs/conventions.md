@@ -17,7 +17,7 @@ How the code is organised and how work gets done, so the project stays readable 
   - the gamecode (`engine/src/gamecode/rabbids`, its own shared library) is loaded by the engine at start-up like the DLL and gets the function table through one entry point;
   - the gamecode includes only the ABI headers (`engine/src/abi`), never engine internals. It reaches the engine only through the table and the interfaces there, as the original does. Something the gamecode needs that the original gets another way (the engine applies an object's reflection data itself, for one) goes in as a `zd_` stand-in on an existing interface, marked [I] and listed in [deviations.md](deviations.md).
 - **Gamecode-side systems live with the gamecode.** Reflection (`.reflx` / `.rflxi`, whose name hash is in the DLL) and the `rabbids::` classes belong to the gamecode library.
-- **Familiar names.** Table functions keep the game's names (`DYN_SpeedSet`), and gamecode classes keep theirs (`rabbids::HumanPuppetFPS`), so a function in our code maps onto what Ghidra shows. Status (2026-09-30): split. The gamecode is `librabbids.dylib`, which zd_player and zd_viewer load at start-up; its includes reach only `src/abi`, `src/core`, `src/gamecode/reflx` and `src/gamecode/rabbids`, and `tools/regress.sh` checks it ([engine.md](engine.md), The gamecode library).
+- **Familiar names.** Table functions keep the game's names (`DYN_SpeedSet`), and gamecode classes keep theirs (`rabbids::HumanPuppetFPS`), so a function in our code maps onto what Ghidra shows. Status (2026-09-30): split. The gamecode is `librabbids.dylib`, which ZOMBI's headless mode and window load at start-up; its includes reach only `src/abi`, `src/core`, `src/gamecode/reflx` and `src/gamecode/rabbids`, and `tools/regress.sh` checks it ([engine.md](engine.md), The gamecode library).
 
 ## 3. No silent guesses
 
@@ -40,7 +40,7 @@ How the code is organised and how work gets done, so the project stays readable 
 
 ## 5. Check before merging
 
-- `tools/regress.sh` renders the standard views and runs the headless checks (`zd_player`, `zd_physics`, `zd_sound`), then compares them with stored baselines: `tools/regress.sh --update` on a known-good build, then `tools/regress.sh` after a change. A change that should be pixel- or number-identical must come out identical. A change that's meant to differ says so in its commit, with the numbers.
+- `tools/regress.sh` renders the standard views and runs the headless checks (`ZOMBI --headless`, `zd_physics`, `zd_sound`), then compares them with stored baselines: `tools/regress.sh --update` on a known-good build, then `tools/regress.sh` after a change. A change that should be pixel- or number-identical must come out identical. A change that's meant to differ says so in its commit, with the numbers.
 - A change to one system also re-checks the systems around it: the player with collision on, rendering with sectors on, and so on. The yaw bug slipped through because turning with collision on wasn't checked.
 - The known run-to-run difference (some CrackDirt decals, a few pixels) is tolerated by the script's threshold until it's fixed.
 

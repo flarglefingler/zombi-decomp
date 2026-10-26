@@ -6,7 +6,7 @@ import re
 import sys
 import tempfile
 
-from check_saves import DATA, PLAYER, child, read_save, run, value
+from check_saves import DATA, HEADLESS, ZOMBI, child, read_save, run, value
 
 
 def world_record(profile, map_id, collection, owner):
@@ -78,7 +78,7 @@ def raven(folder):
 
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and set ZD_PLAYER/ZD_DATA"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app and set ZD_ZOMBI/ZD_DATA"
     with tempfile.TemporaryDirectory(prefix="zd-save-weapons-") as scratch:
         c4(Path(scratch) / "c4")
         mounted(Path(scratch) / "mounted")

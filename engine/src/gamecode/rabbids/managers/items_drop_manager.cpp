@@ -46,7 +46,7 @@ AI_InteractiveObjectCallback* zombieLoot(zd_OBJ* object) {
     return instanceOf<AI_InteractiveObjectCallback>(object);
 }
 
-// Tools only (zd_player --drops): a drop's record
+// Tools only (ZOMBI --headless --drops): a drop's record
 void dropLog(i32 a, zd_OBJ* object, i32 b, i32 c) {
     zd_FlowEvent e;
     e.kind = zd_FlowEvent::kDrop;

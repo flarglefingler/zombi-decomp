@@ -209,7 +209,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
     // 0x101AFEE0) and a continue's arrive with the manager fresh; any other direct start stands in for
     // an arrival after a level's play
     if (!continued && state_ != library.keyByName("M00_Nightmare.wog")) tools_->zd_TestMissionPlayerTake();
-    // zd_player --start, zd_viewer --play-start: the test switch, before the session's frames
+    // ZOMBI --headless --start, ZOMBI --play-start: the test switch, before the session's frames
     tools_->zd_PlayerStartSet(start);
 }
 

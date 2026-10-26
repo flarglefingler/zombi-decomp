@@ -10,7 +10,7 @@
 #include "devconsole/viewer_link.h"
 #include "platform/app.h"
 
-// The live window's side of the developer console (docs/devconsole.md, The window): zd_viewer's
+// The live window's side of the developer console (docs/devconsole.md, The window): ZOMBI's
 // handler wrapped, so the console sees the keys and the frame first. While the console is open the
 // viewer gets no input (the game runs on, its player standing still) and the mouse is released;
 // when it closes both come back. The start-up commands run on the first frame; pick and

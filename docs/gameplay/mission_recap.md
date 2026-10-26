@@ -34,7 +34,7 @@ With the backpack open (Tab), V twice turns the carousel to "3 - MY MISSIONS". T
 
 ## 5. Checks
 
-`mission_recap_missions` (`tools/check_mission_recap.py`): a bed save continued with GET PREPARED active; the recap's item, its selection, its two objectives' lines (the generator's active, the pad's done) and the description with the objectives' text; `dps_missionRecap` shown while the recap is current and hidden when C turns the carousel back. In the viewer the same save (and one with mission 2 activated before the bed, `zd_player --mission activate,2,1,0.1`) shows the missions' items, the selected one's objectives and description, S selecting the second.
+`mission_recap_missions` (`tools/check_mission_recap.py`): a bed save continued with GET PREPARED active; the recap's item, its selection, its two objectives' lines (the generator's active, the pad's done) and the description with the objectives' text; `dps_missionRecap` shown while the recap is current and hidden when C turns the carousel back. In the viewer the same save (and one with mission 2 activated before the bed, `ZOMBI --headless --mission activate,2,1,0.1`) shows the missions' items, the selected one's objectives and description, S selecting the second.
 
 ### Right-stick focus verification (2026-10-17)
 

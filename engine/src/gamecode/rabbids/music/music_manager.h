@@ -51,7 +51,7 @@ private:
 };
 
 // Tools only (rabbids/flow/flow_log.h, docs/deviations.md #7): a music request or its answer for
-// zd_player --music (zd_FlowEvent::kMusic)
+// ZOMBI --headless --music (zd_FlowEvent::kMusic)
 void zd_MusicLog(i32 music, i32 priority, i32 what, zd_OBJ* object = nullptr);
 
 }  // namespace rabbids

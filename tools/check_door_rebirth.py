@@ -19,7 +19,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 NAME = "GPE_Door_WoodSafehouse($DAD)_0.obj"
 LINE = re.compile(r"^\s*(\d+)\s+\S+ door (listed|state) " + re.escape(NAME) +
                   r" .*?sight ([+-]?[\d.]+),([+-]?[\d.]+) state (\d+)|"
@@ -28,17 +28,17 @@ LINE = re.compile(r"^\s*(\d+)\s+\S+ door (listed|state) " + re.escape(NAME) +
 
 
 def run(folder, *args):
-    result = subprocess.run([str(PLAYER), str(DATA), *args], cwd=ROOT,
+    result = subprocess.run([*HEADLESS, str(DATA), *args], cwd=ROOT,
                             env={**os.environ, "ZD_SAVE_DIR": str(folder / "save"),
                                  "ZD_CONFIG_DIR": str(folder / "config")},
                             text=True, capture_output=True)
     if result.returncode:
-        raise AssertionError(f"zd_player exited {result.returncode}: {result.stderr[-1200:]}")
+        raise AssertionError(f"ZOMBI --headless exited {result.returncode}: {result.stderr[-1200:]}")
     return result.stdout
 
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and provide the shipped Data"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app and provide the shipped Data"
     with tempfile.TemporaryDirectory(prefix="zd-door-rebirth-") as tmp:
         folder = Path(tmp)
         (folder / "save").mkdir()

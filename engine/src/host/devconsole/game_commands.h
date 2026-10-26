@@ -12,7 +12,7 @@
 
 // The dev game commands (docs/devconsole.md, Dev commands; docs/deviations.md 7): getpos, setpos,
 // give, noclip, timescale, zombie_omniscient, zombie_list. They change the game only through the
-// test hooks the play session already has for zd_viewer's --play-* options and the viewer's own
+// test hooks the play session already has for ZOMBI's --play-* options and the viewer's own
 // teleport (tools/player_session.h over abi/tools.h); none reaches into a gamecode class. god and
 // notarget aren't here: no such hook exists, and adding one means a tools hook in the gamecode.
 namespace devconsole {

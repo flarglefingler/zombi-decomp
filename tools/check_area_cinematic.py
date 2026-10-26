@@ -9,7 +9,7 @@ import math
 import re
 import tempfile
 
-from check_saves import DATA, PLAYER, run
+from check_saves import DATA, HEADLESS, ZOMBI, run
 
 START = ("--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "-34.17,-50.4,60.9,270",
          "--mission", "activate,2,1,0.1", "--every", "30", "--flow", "--view", "--videos", "--hud")
@@ -37,7 +37,7 @@ def moving_camera(text, first, last):
 
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player; set ZD_PLAYER and ZD_DATA"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app; set ZD_ZOMBI and ZD_DATA"
     with tempfile.TemporaryDirectory(prefix="zd-area-cine-") as folder:
         root = Path(folder)
         trip = run(root / "round-trip", *START, "--teleport", "6,-123.3,62.5,-4.25,0",

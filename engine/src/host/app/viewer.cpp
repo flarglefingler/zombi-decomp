@@ -1,42 +1,43 @@
-// zd_viewer: flies around ZOMBI levels.
+// ZOMBI's window (app/main.cpp): launched plainly, the game's boot (the logos, the start screen, the
+// menu); otherwise flies around ZOMBI levels, or plays one, or renders offscreen.
 //
-//   zd_viewer [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>
-//             [--all-slots]] [world key hex...]
-//             [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
-//             [--play --display 1] (capture the GamePad's camera and FIRe players)
-//             [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
-//             [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
-//              [--play-give weapon[,clip,reserve]] [--play-give-item type,count] [--play-profile rebirth|new]
-//              [--play-weather 0|1|2] (weather script call at play start, for captures)
-//              [--play-paf type,damage,period]
-//              [--play-continue slot] (load a saved survivor before this session starts)
-//              [--play-opening] (a scripted or --play-start run keeps M01's opening: docs/engine.md)
-//              [--play-generator] (such a run begins past M01's generator too: docs/engine.md)
-//              [--play-drc-level N] [--play-shortcut ID] [--play-mission ACTION,M,O]
-//              [--play-zpaf type,damage,weaponType,part,start,period,count]
-//              [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
-//              [--play-obj-apply name,0|1] (an object's apply control before the first frame)
-//              [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
-//             [--local-second N]
+//   ZOMBI [--data <Data dir>] [--map <path part> --worlog <Wor Descriptors.txt>] [--wog <level state>
+//         [--all-slots]] [world key hex...]
+//         [--screenshot out.png] [--size 1600x900] [--camera x,y,z,yawDeg,pitchDeg] [--fov degrees]
+//         [--play --display 1] (capture the GamePad's camera and FIRe players)
+//         [--frames N] [--time seconds] [--path "x,y,z,yaw,pitch;x,y,z,yaw,pitch"] [--replay cameras.txt]
+//         [--play [--play-input script] [--play-shots N] [--play-start x,y,z,yawDeg]
+//          [--play-give weapon[,clip,reserve]] [--play-give-item type,count] [--play-profile rebirth|new]
+//          [--play-weather 0|1|2] (weather script call at play start, for captures)
+//          [--play-paf type,damage,period]
+//          [--play-continue slot] (load a saved survivor before this session starts)
+//          [--play-opening] (a scripted or --play-start run keeps M01's opening: docs/engine.md)
+//          [--play-generator] (such a run begins past M01's generator too: docs/engine.md)
+//          [--play-drc-level N] [--play-shortcut ID] [--play-mission ACTION,M,O]
+//          [--play-zpaf type,damage,weaponType,part,start,period,count]
+//          [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
+//          [--play-obj-apply name,0|1] (an object's apply control before the first frame)
+//          [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
+//         [--local-second N]
 //   (--play-camera: the end of the play rendered from that free camera instead of the player's,
 //   with --fov's field of view when given: a close look at a zombie the play left somewhere)
 //   (--play-give WPN_BaseballBat_Entity: the weapon given at the spawn, a tools' stand-in for the
 //   pickup, docs/gameplay/melee.md 12; with ,clip,reserve its clip and a stand-in reserve, as
-//   zd_player's --give; --play-give-item (any number): zd_player's --give-item at the spawn, an item
+//   headless --give; --play-give-item (any number): headless --give-item at the spawn, an item
 //   given as a script's Exec_InventoryAddItem would; --play-paf: a paf to the player every period seconds, as
-//   zd_player's --paf; --play-zpaf: zd_player's --zpaf, pafs from the player to the nearest living
-//   zombie (any number); --play-zplace (any number): zd_player's --zplace, a zombie spawner moved before it
-//   spawns; --play-zapply (any number): zd_player's --zapply, a spawner started as a script would;
-//   --play-omniscient: zd_player's --omniscient, the spawners' zombies sent after the
-//   player as a script's omniscience would; --play-matanim: zd_player's --matanim, a material
+//   headless --paf; --play-zpaf: headless --zpaf, pafs from the player to the nearest living
+//   zombie (any number); --play-zplace (any number): headless --zplace, a zombie spawner moved before it
+//   spawns; --play-zapply (any number): headless --zapply, a spawner started as a script would;
+//   --play-omniscient: headless --omniscient, the spawners' zombies sent after the
+//   player as a script's omniscience would; --play-matanim: headless --matanim, a material
 //   animation channel switched on the nearest zombie or the weapon in use: test switches,
-//   docs/deviations.md 7; --play-drc-level: zd_player's --drc-level, the Prepper pad's level set at
+//   docs/deviations.md 7; --play-drc-level: headless --drc-level, the Prepper pad's level set at
 //   play, a test switch for the scanner without the kit's script; --play-shortcut (any number):
-//   zd_player's --shortcut, a manhole's shortcut discovered at play; --play-mission (any number):
-//   zd_player's --mission at play, before the items are given: a mission or objective activated,
+//   headless --shortcut, a manhole's shortcut discovered at play; --play-mission (any number):
+//   headless --mission at play, before the items are given: a mission or objective activated,
 //   validated, silenced or reset as a script's mission exec does)
-//   zd_viewer --list-wogs [text]   (every level state, or those whose name contains the text, and the
-//                                   worlds of one given by its exact name; docs/levels.md)
+//   ZOMBI --list-wogs [text]   (every level state, or those whose name contains the text, and the
+//                               worlds of one given by its exact name; docs/levels.md)
 //
 // Controls: drag to look, WASD to move, Q/E down/up, Shift for speed, scroll to change speed,
 // P saves the next 30 frames as displayed with their cameras (out/capture/<time>/; --replay
@@ -49,8 +50,6 @@
 // tools/player_session.h).
 //
 // Sound plays while flying (not with --screenshot); ZD_NO_SOUND=1 turns it off.
-
-#include <mach-o/dyld.h>
 
 #include <algorithm>
 #include <array>
@@ -96,6 +95,9 @@
 #include "render/renderer.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
+#include "app/bundle.h"
+#include "app/data_folder.h"
+#include "app/viewer.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
 #include "vfx/particles.h"
@@ -104,13 +106,6 @@
 namespace {
 
 constexpr f32 kDegToRad = 3.14159265f / 180.0f;
-
-std::filesystem::path executableDir() {
-    char buf[4096];
-    u32 size = sizeof(buf);
-    if (_NSGetExecutablePath(buf, &size) != 0) return ".";
-    return std::filesystem::canonical(buf).parent_path();
-}
 
 // "Wor Descriptors.txt" is a leftover build log shipped with the game; it maps world
 // keys to their original source paths (see docs/recon.md).
@@ -370,11 +365,11 @@ struct Play {
     core::Mat4 start;
     std::string give;        // --play-give: the weapon given at the first spawn
     std::vector<std::pair<i32, i32>> giveItems;  // --play-give-item: items given at the first spawn
-    i32 drcLevel = -1;       // --play-drc-level: the Prepper pad's level set at play (zd_player's --drc-level)
-    std::vector<i32> shortcuts;  // --play-shortcut: shortcuts discovered at play (zd_player's --shortcut)
-    std::vector<std::array<i32, 3>> missions;  // --play-mission: {action, mission, objective} (zd_player's --mission)
+    i32 drcLevel = -1;       // --play-drc-level: the Prepper pad's level set at play (the headless mode's --drc-level)
+    std::vector<i32> shortcuts;  // --play-shortcut: shortcuts discovered at play (the headless mode's --shortcut)
+    std::vector<std::array<i32, 3>> missions;  // --play-mission: {action, mission, objective} (headless --mission)
     i32 weatherState = -1;   // --play-weather: Exec_Stop/Light/HeavyWeather at play start
-    std::string profile;     // --play-profile: the save's state the first spawn loads (zd_player's --profile)
+    std::string profile;     // --play-profile: the save's state the first spawn loads (the headless mode's --profile)
     std::optional<u32> continueSlot;  // --play-continue: the save slot read before world init
     bool torchFull = false;  // --play-torch-full: lit, full battery for torch-specific captures
     bool opening = false;    // --play-opening: a scripted or --play-start run keeps the M01 opening
@@ -386,7 +381,7 @@ struct Play {
     std::vector<std::string> activators;  // --play-activator: live gamecode state machine
 };
 
-// --play-profile: the save's player state the first spawn loads into the inventory (zd_player's
+// --play-profile: the save's player state the first spawn loads into the inventory (the headless mode's
 // --profile; a tools stand-in for the save manager's, docs/deviations.md T71)
 void loadProfile(tools::PlayerSession& player, const big::Library& library, const std::string& name) {
     if (name.empty()) return;
@@ -434,7 +429,7 @@ bool startSession(Play& play, const render::Camera& camera) {
     }
     try {
         // A test run (a --play-start, a scripted --play-input) is a direct start past the M01
-        // opening, as zd_player's runs are (--play-opening keeps it; interactive play from the
+        // opening, as the headless mode's runs are (--play-opening keeps it; interactive play from the
         // level's start keeps it too): docs/engine.md, Direct starts
         const bool pastOpening = (play.haveStart || play.scripted) && !play.opening && !play.continueSlot;
         if (pastOpening) player.openingDoneSet();
@@ -829,10 +824,15 @@ private:
 
 }  // namespace
 
-int main(int argc, char** argv) {
+int viewerMain(int argc, char** argv, const char* windowTitle) {
     // devconsole: takes the +commands out of argv before the options are read (docs/devconsole.md)
     devconsole::DevConsole console(argc, argv);
-    std::string dataDir = "references/app_339230/depot_339231/Data";
+
+    // The plain boot (no options, as the Finder launches the app): the only run that may ask for
+    // the Data folder with a picker (app/data_folder.h)
+    const bool plainBoot = argc == 1;
+    std::string dataArg;  // --data
+    std::string dataDir;
     std::string worLog;
     bool worLogProvided = false;
     std::string mapPart, wogArg, screenshot, cameraArg, pathArg, replayArg, strTest;
@@ -849,7 +849,7 @@ int main(int argc, char** argv) {
     bool frontEndPlaySounds = false;    // --front-end-play-sounds: the sounds the gamecode starts
     bool frontEndPlayFire = false;      // --front-end-play-fire: the FIRe events the gamecode sends
     bool frontEndPlayWallDt = false;    // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
-    bool frontEndPlayFlow = false;      // --front-end-play-flow: the sequences and the missions (zd_player's --seq, --missions)
+    bool frontEndPlayFlow = false;      // --front-end-play-flow: the sequences and the missions (headless --seq, --missions)
     bool frontEndPlayPuppet = false;    // --front-end-play-puppet: the player's puppet's kind and views as they change
     bool frontEndPlayLive = false;      // --front-end-play-live-sounds: the sound instances alive at each state change
     // --front-end-play-until <text>: after the script, its last step's input again until a line the run
@@ -871,34 +871,34 @@ int main(int argc, char** argv) {
     bool play = false;      // --play: start as the player
     std::string playInput;  // --play-input (or ZD_PLAY_INPUT): a scripted input for --screenshot
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
-    std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (zd_player's --start)
+    std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (the headless mode's --start)
     struct PlayTeleport { f32 time, x, y, z, yaw; bool camera = false; };
-    std::vector<PlayTeleport> playTeleports;  // --play-teleport T,x,y,z,yawDeg (zd_player's --teleport)
-    std::string playGive;   // --play-give weapon (zd_player's --give)
-    std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (zd_player's --give-item)
-    i32 playDrcLevel = -1;  // --play-drc-level N (zd_player's --drc-level)
-    std::vector<i32> playShortcuts;  // --play-shortcut ID (zd_player's --shortcut)
-    std::vector<std::array<i32, 3>> playMissions;  // --play-mission ACTION,M,O (zd_player's --mission)
+    std::vector<PlayTeleport> playTeleports;  // --play-teleport T,x,y,z,yawDeg (the headless mode's --teleport)
+    std::string playGive;   // --play-give weapon (the headless mode's --give)
+    std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (the headless mode's --give-item)
+    i32 playDrcLevel = -1;  // --play-drc-level N (the headless mode's --drc-level)
+    std::vector<i32> playShortcuts;  // --play-shortcut ID (the headless mode's --shortcut)
+    std::vector<std::array<i32, 3>> playMissions;  // --play-mission ACTION,M,O (headless --mission)
     i32 playWeather = -1;   // --play-weather 0|1|2: weather script call at play start
-    std::string playProfile;  // --play-profile rebirth|new (zd_player's --profile)
+    std::string playProfile;  // --play-profile rebirth|new (the headless mode's --profile)
     std::optional<u32> playContinue;  // --play-continue slot
     bool playTorchFull = false;  // --play-torch-full: test fixture for torch captures
     bool playOpening = false;    // --play-opening: keep the M01 opening with a --play-start
     bool playGenerator = false;  // --play-generator: a direct start past M01's generator
-    std::string playOmniscient;  // --play-omniscient NAME (zd_player's --omniscient)
+    std::string playOmniscient;  // --play-omniscient NAME (the headless mode's --omniscient)
     std::string playCameraArg;   // --play-camera x,y,z,yawDeg,pitchDeg: the play's end from a free camera
-    std::vector<std::string> playZpaf;   // --play-zpaf (zd_player's --zpaf; any number)
-    std::vector<std::string> playZplace;  // --play-zplace (zd_player's --zplace)
-    std::vector<std::string> playZevolved;  // --play-zevolved (zd_player's --zevolved)
-    std::vector<std::string> playZapply;  // --play-zapply (zd_player's --zapply)
+    std::vector<std::string> playZpaf;   // --play-zpaf (the headless mode's --zpaf; any number)
+    std::vector<std::string> playZplace;  // --play-zplace (the headless mode's --zplace)
+    std::vector<std::string> playZevolved;  // --play-zevolved (the headless mode's --zevolved)
+    std::vector<std::string> playZapply;  // --play-zapply (the headless mode's --zapply)
     std::vector<std::string> playObjApply;
-    std::vector<std::string> playMatAnim;  // --play-matanim (zd_player's --matanim; any number)
+    std::vector<std::string> playMatAnim;  // --play-matanim (the headless mode's --matanim; any number)
     std::vector<std::string> playEvents;
     std::vector<std::string> playActivators;
-    u32 pafType = 0;        // --play-paf type,damage,period (zd_player's --paf)
+    u32 pafType = 0;        // --play-paf type,damage,period (the headless mode's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
-    u32 pafCount = 0;       // --play-paf-count N (zd_player's --paf-count; 0: unlimited)
-    // --local-second N (zd_player's); without it, the clock's second in play, as the game reads it
+    u32 pafCount = 0;       // --play-paf-count N (the headless mode's --paf-count; 0: unlimited)
+    // --local-second N (the headless mode's); without it, the clock's second in play, as the game reads it
     // (the characters manager's reseed, 0x102BD840), and 0 offscreen (--screenshot, --replay), so a
     // render is reproducible
     i32 localSecond = 0;
@@ -913,7 +913,7 @@ int main(int argc, char** argv) {
             }
             return argv[++i];
         };
-        if (a == "--data") dataDir = value();
+        if (a == "--data") dataArg = value();
         else if (a == "--worlog") { worLog = value(); worLogProvided = true; }
         else if (a == "--map") mapPart = value();
         else if (a == "--wog") wogArg = value();
@@ -1068,6 +1068,10 @@ int main(int argc, char** argv) {
         if (screenshot.empty()) screenshot = (std::filesystem::path(replayArg).parent_path() / "replay.png").string();
         if (startTime < 0) startTime = replay[0].clock;  // the clocks as the first frame saw them
     }
+    const app::DataPrompt dataPrompt = plainBoot ? app::DataPrompt::picker : app::DataPrompt::never;
+    dataDir = app::findDataFolder(dataArg, dataPrompt);
+    if (dataDir.empty()) return 1;
+
     // --map needs the descriptors beside the selected Data tree. Worktrees pass --data from the
     // main checkout, where the old cwd-relative default is absent; --worlog still overrides it.
     if (!worLogProvided)
@@ -1113,7 +1117,7 @@ int main(int argc, char** argv) {
         k3d::Assets bootAssets(library);
         k3d::Scene bootScene;
         void* bootDevice = platform::createMetalDevice();
-        render::Renderer bootRenderer(bootDevice, (executableDir() / "shaders").string());
+        render::Renderer bootRenderer(bootDevice, (app::resourcesDir() / "shaders").string());
         bootRenderer.setScene(bootScene, bootAssets);
         bootEnvironment::BootSequence startup(library);
         constexpr f32 tick = 1.0f / 60.0f;
@@ -1161,7 +1165,7 @@ int main(int argc, char** argv) {
              scene.groups, scene.hierarchyChildren, scene.helperMeshes);
 
     void* device = platform::createMetalDevice();
-    render::Renderer renderer(device, (executableDir() / "shaders").string());
+    render::Renderer renderer(device, (app::resourcesDir() / "shaders").string());
     renderer.setScene(scene, assets);
     if (!strTest.empty()) {
         const auto fontBytes = library.read(0xDB0110E3u);  // shipped FONTS.mat
@@ -1836,7 +1840,7 @@ int main(int argc, char** argv) {
                 say(core::format("front-end-play frame %u level %s", frame, library.nameOf(level).c_str()));
                 previousLevel = level;
             }
-            // The sequences as they complete and the missions' changes (zd_player's --seq and --missions)
+            // The sequences as they complete and the missions' changes (the headless mode's --seq and --missions)
             if (frontEndPlayFlow)
                 for (const zd_FlowEvent& e : playState.player->flowEvents()) {
                     if (e.kind == zd_FlowEvent::kSequence) {
@@ -1890,5 +1894,5 @@ int main(int argc, char** argv) {
     // devconsole: the console's handler around the viewer's
     platform::AppHandler& handler =
         console.wrap(viewer, [&viewer]() -> render::Camera& { return viewer.camera(); }, [&viewer] { return viewer.playing(); });
-    return platform::run("ZOMBI", width, height, device, handler);
+    return platform::run(windowTitle, width, height, device, handler);
 }

@@ -1,7 +1,8 @@
 {
   // Build and run tasks for the ZOMBI reimplementation (docs/engine.md, docs/devconsole.md).
   // Cmd+Shift+B builds; Terminal > Run Task... lists the rest. The run tasks build first.
-  // In the viewer: ` opens the developer console (help, find, give, setpos, nav_show...).
+  // The build makes engine/build/ZOMBI.app; "Play: the game" opens it plainly (the logos, the menu).
+  // In the game: ` opens the developer console (help, find, give, setpos, nav_show...).
   "version": "2.0.0",
   "options": { "cwd": "${workspaceFolder}" },
   "tasks": [
@@ -22,9 +23,24 @@
       "presentation": { "reveal": "always", "clear": true }
     },
     {
+      "label": "Play: the game",
+      "type": "shell",
+      "command": "open -W engine/build/ZOMBI.app",
+      "dependsOn": "Build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated" }
+    },
+    {
+      "label": "Clone the game data into ZOMBI.app (once)",
+      "type": "shell",
+      "command": "ninja -C engine/build zombi_data",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
       "label": "Play: Safe House subway with the bat",
       "type": "shell",
-      "command": "engine/build/zd_viewer --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity +dev_overlay 1",
+      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give WPN_BaseballBat_Entity +dev_overlay 1",
       "dependsOn": "Build",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }
@@ -32,7 +48,7 @@
     {
       "label": "Play: Safe House subway with a weapon...",
       "type": "shell",
-      "command": "engine/build/zd_viewer --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give ${input:weapon} +dev_overlay 1",
+      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start 2.62,5.89,55.6,-70 --play-give ${input:weapon} +dev_overlay 1",
       "dependsOn": "Build",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }
@@ -40,7 +56,7 @@
     {
       "label": "Play: any level...",
       "type": "shell",
-      "command": "engine/build/zd_viewer --wog ${input:wog} --play --play-give ${input:weapon} +dev_overlay 1",
+      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog ${input:wog} --play --play-give ${input:weapon} +dev_overlay 1",
       "dependsOn": "Build",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }
@@ -48,7 +64,7 @@
     {
       "label": "Fly: any level (free camera)...",
       "type": "shell",
-      "command": "engine/build/zd_viewer --wog ${input:wog} +dev_overlay 1",
+      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --wog ${input:wog} +dev_overlay 1",
       "dependsOn": "Build",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated" }
@@ -56,7 +72,7 @@
     {
       "label": "List level states...",
       "type": "shell",
-      "command": "engine/build/zd_viewer --list-wogs ${input:wogFilter}",
+      "command": "engine/build/ZOMBI.app/Contents/MacOS/ZOMBI --list-wogs ${input:wogFilter}",
       "problemMatcher": [],
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
     },

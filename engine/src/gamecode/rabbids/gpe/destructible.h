@@ -72,7 +72,7 @@ public:
     // TrigTest_PafThreshold (0x10143400): the health below m_Threshold percent of the total (at or
     // above it with m_InvertResult)
     bool threshold(f32 percent, bool invert) const;
-    // Tools only (zd_player --destructibles)
+    // Tools only (ZOMBI --headless --destructibles)
     void zd_StateGet(zd_DestructibleState* out) const;
 
 protected:

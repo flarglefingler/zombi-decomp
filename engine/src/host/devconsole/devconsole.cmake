@@ -1,5 +1,5 @@
-# zd_viewer's developer console (docs/devconsole.md): ours, not the game's. It builds into zd_viewer
-# only (never the engine library or librabbids), from engine/CMakeLists.txt's one include of this
+# ZOMBI's developer console (docs/devconsole.md): ours, not the game's. It builds into ZOMBI only
+# (never the engine library or librabbids), from engine/CMakeLists.txt's one include of this
 # file; deleting the folder, that include and the viewer's "devconsole:" calls removes it.
 set(ZD_DEVCONSOLE_DIR ${CMAKE_CURRENT_LIST_DIR})
 set(ZD_DEVCONSOLE_OBJC
@@ -34,9 +34,9 @@ add_custom_target(zd_devconsole_build_info
   COMMENT "" VERBATIM)
 add_dependencies(zd_devconsole zd_devconsole_build_info)
 set_source_files_properties(${ZD_DEVCONSOLE_DIR}/build_info.cpp PROPERTIES INCLUDE_DIRECTORIES ${ZD_DEVCONSOLE_GENERATED})
-# The engine's include roots and src/host; zd_viewer links the host's libraries (render, platform,
+# The engine's include roots and src/host; ZOMBI links the host's libraries (render, platform,
 # play) whose code it calls
 target_include_directories(zd_devconsole PRIVATE ${CMAKE_SOURCE_DIR}/src/host)
 target_link_libraries(zd_devconsole PRIVATE zd_engine "-framework AppKit" "-framework CoreText" "-framework Metal")
 set_source_files_properties(${ZD_DEVCONSOLE_OBJC} PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
-target_link_libraries(zd_viewer PRIVATE zd_devconsole)
+target_link_libraries(ZOMBI PRIVATE zd_devconsole)

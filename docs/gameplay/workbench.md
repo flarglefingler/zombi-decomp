@@ -95,7 +95,7 @@ The perks are the game player's bits (`+0x55`, [inventory.md](inventory.md), The
 - The listed weapons are the kit's models' values with the game player's bits, not instances made anew (`0x10053FF0`; T270, as T71 (3)).
 - The application's object's sound kits (`0x10039B30`) and its untracked list (`0x10039B10`) aren't kept: nothing plays them (T271).
 - Where the DLL reads without testing (the bench's update reading the application, the icons' update reading the selected kit with no kit made, the kits' count with no quest items' application, a listed object without a `Weapon_Entity`), the engine tests and does nothing (T272).
-- zd_player's `--workbench` and zd_viewer's `--play-mission` are tools-only (deviations.md 7).
+- the headless mode's `--workbench` and ZOMBI's `--play-mission` are tools-only (deviations.md 7).
 
 ## 9. Mirrored
 
@@ -103,5 +103,5 @@ The perks on the weapons (2): `rabbids/weapons/weapon_perk_for_upgrade.{h,cpp}`,
 
 ## 10. Checks
 
-- `workbench_upgrade` (`tools/check_workbench.py`, zd_player `--workbench AI_Workbench --hud --inventory --drc`): in the Safe House's room with the rebirth's loadout, a fire power and a clip capacity kit and the L9A1 out, no prompt before the Prepper pad's objective is validated, then the bench's; E: the application on, the L9A1's statistics and the kits' lines; E, E: the fire power fitted (the game player's bit, damage 77 → 88, the kit gone from the quest items, the state 3, the score unchanged); D, E: nothing with no firing speed kit (the refusal); D, E, E: the clip capacity fitted (the capacity 13 → 16, both L9A1 slots' maximum 16); Q: the close, the exit, the bench on again; R: the clip to 16; the bed's save (`weaponProgression`'s L9A1 with perks 0 and 2 on) and its continue (the L9A1 in hand with 88 and 16, the backpack's description).
-- `workbench_screen`, `workbench_popup`, `workbench_carousel` (renders, zd_viewer `--play-mission activate,1,7` with the pad given): the open screen, the confirmation popup, the carousel's switch to the second weapon.
+- `workbench_upgrade` (`tools/check_workbench.py`, the headless mode's `--workbench AI_Workbench --hud --inventory --drc`): in the Safe House's room with the rebirth's loadout, a fire power and a clip capacity kit and the L9A1 out, no prompt before the Prepper pad's objective is validated, then the bench's; E: the application on, the L9A1's statistics and the kits' lines; E, E: the fire power fitted (the game player's bit, damage 77 → 88, the kit gone from the quest items, the state 3, the score unchanged); D, E: nothing with no firing speed kit (the refusal); D, E, E: the clip capacity fitted (the capacity 13 → 16, both L9A1 slots' maximum 16); Q: the close, the exit, the bench on again; R: the clip to 16; the bed's save (`weaponProgression`'s L9A1 with perks 0 and 2 on) and its continue (the L9A1 in hand with 88 and 16, the backpack's description).
+- `workbench_screen`, `workbench_popup`, `workbench_carousel` (renders, ZOMBI's `--play-mission activate,1,7` with the pad given): the open screen, the confirmation popup, the carousel's switch to the second weapon.

@@ -29,7 +29,7 @@ public:
     void start() override;
     // vt+0x80 (0x10043320): event 8 queued (the end)
     void finish();
-    // Tools only (zd_player --explosions)
+    // Tools only (ZOMBI --headless --explosions)
     void zd_StateGet(zd_ExplosionState* out) const;
 
 private:

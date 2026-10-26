@@ -315,7 +315,7 @@ data asks for none).
 
 **The data** (`MNG_ItemsDrop.reflx`): the health's need 0.5 medicines and food, 0.3 ammunition, 0.1
 throwing weapons, 0.1 traps; the ammunition's 0.15, 0.6, 0.1, 0.15; the undefined 0.25, 0.4, 0.15, 0.2
-(the shooting weapons 0 in each); `m_NbMaxItemsbyZombie` 1 (the class's 2). `zd_player --drops` prints
+(the shooting weapons 0 in each); `m_NbMaxItemsbyZombie` 1 (the class's 2). `ZOMBI --headless --drops` prints
 the registrations, the decisions and the items given. Check: `zombie_items_drop`
 (`tools/check_items_drop.py`: a bed save's seen types (1, 6, 101) continued in the Palace, whose seven
 zombies register; at frame 359 the ammunition's need deals `101:2` to the special zombie and `101:6` to
@@ -323,8 +323,8 @@ another).
 
 ## 7. Checks
 
-`zd_player --loot NAME` prints each container's state and the inventory's looting. The badge
-locker: `zd_player <Data> --wog M01M02_SafeHouseRoomSASS --loot CasierHaut --interact --give-item 532,1
+`ZOMBI --headless --loot NAME` prints each container's state and the inventory's looting. The badge
+locker: `ZOMBI --headless <Data> --wog M01M02_SafeHouseRoomSASS --loot CasierHaut --interact --give-item 532,1
 --teleport 0.5,4.318,-20.2,60.932,-90` with an input of 60 idle frames, 6 with E, 300 idle: its enter callback enabled once the
 backpack is given; E starts behaviour `0x34`, the drawer opens (parts 1, then open), the inventory
 loots it with the entry `523:1/1`; about a second later the first-person action ends, the drawer
@@ -447,7 +447,7 @@ and sorts each list by its map (`0x102C22E0`, `0x102C21E0`: Visual C++'s `std::s
 areas: `0x102C5C10` / `0x102C4EF0`. So a continue hands out the saved deal with no new one, and a death
 deals again with whatever the player then holds.
 
-`zd_player --ressources` prints the deals, the resources taken, the areas scanned and each item a spawner
+`ZOMBI --headless --ressources` prints the deals, the resources taken, the areas scanned and each item a spawner
 gets, and the lists (weapons `type@area`, each map's items `type:qty@area`, the scanned areas, the macro
 map's place) when they change. Not mirrored: T161. Checks: `ressources_save` (`tools/check_ressources.py`:
 a Safe House bed save's 21 handgun rounds' items saved; continued in the supermarket, restored without a

@@ -11,7 +11,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
+from zombi_app import HEADLESS, ZOMBI
 ROW = re.compile(r"^\s*(\d+)\s+[\d.]+ weather present (\d) target (\d) value ([\d.]+) covered (\d) rain-param ([-\d.]+) outside-param ([-\d.]+) lists (\d+)/(\d+) cone ([\d.]+) inside ([\d.]+) cam (\d+)/(\d+)/(\d+)/(\d+) alpha ([\d.]+)/([\d.]+) lens ([0-9A-F]+)$")
 ZOMBIE_RAIN = re.compile(r"^\s*(\d+)\s+[\d.]+ zombie AI_SpawnT_Seq04_BuckDoor_A_0.obj rain channel (\d+) exposed (\d+) fx (\d+)$")
 
@@ -19,12 +19,12 @@ ZOMBIE_RAIN = re.compile(r"^\s*(\d+)\s+[\d.]+ zombie AI_SpawnT_Seq04_BuckDoor_A_
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-weather-save-") as saves:
         run = subprocess.run([
-            str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+            *HEADLESS, str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
             "--input", "780 .", "--every", "60", "--weather", "--sound",
             "--weather-set", "1,1", "--weather-set", "2,5", "--weather-set", "0,10",
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
         open_run = subprocess.run([
-            str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+            *HEADLESS, str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
             "--start", "10,20,0,0", "--input", "360 .", "--every", "60", "--weather", "--sound",
             "--weather-set", "2,1",
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
@@ -32,13 +32,13 @@ def main():
         for place, start in [("10,20,0,0", ["--start", "10,20,0,0"]),
                              ("14.645,24.218,0.122,0", [])]:
             zombie_runs.append(subprocess.run([
-                str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+                *HEADLESS, str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
                 *start, "--input", "180 .", "--every", "60", "--weather", "--weather-set", "2,1",
                 "--zombies", "--zombie", "AI_SpawnT_Seq04_BuckDoor_A_0",
                 "--zplace", "AI_SpawnT_Seq04_BuckDoor_A_0," + place,
             ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
         late_zombie = subprocess.run([
-            str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+            *HEADLESS, str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
             "--start", "10,20,0,0", "--input", "120 .", "--every", "60", "--weather", "--weather-set", "2,0",
             "--zombies", "--zombie", "LD_SPT_Seq_Gatling_B5",
             "--zplace", "LD_SPT_Seq_Gatling_B5,10,20,0,0", "--zapply", "LD_SPT_Seq_Gatling_B5",
@@ -46,7 +46,7 @@ def main():
         # The Remington's scope in heavy rain outside: its activation turns the DRC rain gate on
         # (0x101DB490 -> 0x102B8A60), the cone placed at the scope's camera scaled 7 (0x102B96F0)
         scoped = subprocess.run([
-            str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+            *HEADLESS, str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
             "--start", "10,20,0,0", "--give", "WPN_Remington770_Entity,5,10",
             "--input", "400 .;120 RMB+Space;60 RMB;60 .", "--every", "20", "--weather",
             "--weather-set", "2,1", "--drc",
@@ -57,12 +57,12 @@ def main():
         curtains = []
         for place in (["--zplace", "SPW_ZombieEating($E6D)_2,-3.44,44.65,-8.36,0"], []):
             curtains.append(subprocess.run([
-                str(PLAYER), str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--input", "60 .", "--every", "30",
+                *HEADLESS, str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--input", "60 .", "--every", "30",
                 "--weather", "--zombies", "--zombie", "SPW_ZombieEating($E6D)_2", *place,
             ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
         # The scope in one of BRQ's water curtains: the third-person puppet's curtain item (FX item 2)
         curtain_scope = subprocess.run([
-            str(PLAYER), str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--start", "-3.44,44.65,-7.5,0",
+            *HEADLESS, str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--start", "-3.44,44.65,-7.5,0",
             "--give", "WPN_Remington770_Entity,5,10", "--input", "60 .;120 RMB+Space;60 RMB;60 .",
             "--every", "20", "--weather", "--drc",
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
@@ -71,14 +71,14 @@ def main():
         walks = []
         for weather in (["--weather-set", "2,1"], []):
             walks.append(subprocess.run([
-                str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+                *HEADLESS, str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
                 "--start", "10,20,0,180", "--input", "300 .;240 W", "--every", "60", "--sound", *weather,
             ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
         # The surface splashes (formats/gpu_sprite.md): the six Front Gates shape sprite generators
         # of list 5, outdoors through light rain at 1 s and heavy at 5 s; 0x102BAF10 turns their
         # subsystems on by ID with the kit's splash curves' factors of their rates
         splash_run = subprocess.run([
-            str(PLAYER), str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
+            *HEADLESS, str(DATA), "--wog", "M04M05_FrontGatestoFrontGatesSASshelter",
             "--start", "10,20,0,180", "--input", "480 .", "--every", "60", "--splashes",
             "--weather-set", "1,1", "--weather-set", "2,5",
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
@@ -86,21 +86,21 @@ def main():
         # Exec_MdfActive reaches MDF_ControlApplySet -> kit vt+0x9C: its
         # positioned rain loop must stop and restart with the component.
         rain_kit = subprocess.run([
-            str(PLAYER), str(DATA), "--wog", "M04M05_FrontSwamptoFrontGates",
+            *HEADLESS, str(DATA), "--wog", "M04M05_FrontSwamptoFrontGates",
             "--start", "4,22,1,0", "--input", "180 .", "--every", "60",
             "--sound", "--fields", "--sound-sources",
             "--mdf-active", "SND_RainUnderContainer,22,0,1,0",
             "--mdf-active", "SND_RainUnderContainer,22,0,0,1",
             "--mdf-active", "SND_RainUnderContainer,22,0,1,2",
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
-    assert run.returncode == 0, f"zd_player exited {run.returncode}: {run.stderr[-1200:]}"
-    assert open_run.returncode == 0, f"exposed zd_player exited {open_run.returncode}: {open_run.stderr[-1200:]}"
+    assert run.returncode == 0, f"ZOMBI --headless exited {run.returncode}: {run.stderr[-1200:]}"
+    assert open_run.returncode == 0, f"exposed ZOMBI --headless exited {open_run.returncode}: {open_run.stderr[-1200:]}"
     for run_z in zombie_runs:
-        assert run_z.returncode == 0, f"zombie zd_player exited {run_z.returncode}: {run_z.stderr[-1200:]}"
+        assert run_z.returncode == 0, f"zombie ZOMBI --headless exited {run_z.returncode}: {run_z.stderr[-1200:]}"
     assert late_zombie.returncode == 0, f"late zombie exited {late_zombie.returncode}: {late_zombie.stderr[-1200:]}"
     assert rain_kit.returncode == 0, f"rain kit exited {rain_kit.returncode}: {rain_kit.stderr[-1200:]}"
-    assert splash_run.returncode == 0, f"splash zd_player exited {splash_run.returncode}: {splash_run.stderr[-1200:]}"
-    assert scoped.returncode == 0, f"scoped zd_player exited {scoped.returncode}: {scoped.stderr[-1200:]}"
+    assert splash_run.returncode == 0, f"splash ZOMBI --headless exited {splash_run.returncode}: {splash_run.stderr[-1200:]}"
+    assert scoped.returncode == 0, f"scoped ZOMBI --headless exited {scoped.returncode}: {scoped.stderr[-1200:]}"
     drc = {int(m[1]): m[2] for m in re.finditer(r"^\s*(\d+)\s+[\d.]+ weather drc (.*)$", scoped.stdout, re.M)}
     for frame in range(440, 600, 20):
         assert drc.get(frame) == "gate 1 rendered 1 layers 4 scale 7.000", f"scoped frame {frame}: DRC rain {drc.get(frame)}"
@@ -115,13 +115,13 @@ def main():
     for frame in range(100, 180, 20):
         assert curtain_third.get(frame) == "running 4 kept 0/0/3", f"curtain scope frame {frame}: {curtain_third.get(frame)}"
     for run_c in curtains:
-        assert run_c.returncode == 0, f"curtain zd_player exited {run_c.returncode}: {run_c.stderr[-1200:]}"
+        assert run_c.returncode == 0, f"curtain ZOMBI --headless exited {run_c.returncode}: {run_c.stderr[-1200:]}"
     curtain_rows = re.findall(r"^\s*(\d+)\s+[\d.]+ zombie SPW_ZombieEating\(\$E6D\)_2\.obj water curtain (\d) copies (\d)$",
                               curtains[0].stdout, re.M)
     assert curtain_rows == [("30", "1", "3"), ("60", "1", "3")], f"zombie under a water curtain: {curtain_rows}"
     assert "water curtain" not in curtains[1].stdout, "a zombie outside the curtain zones has their copies"
     for run_w in walks:
-        assert run_w.returncode == 0, f"walk zd_player exited {run_w.returncode}: {run_w.stderr[-1200:]}"
+        assert run_w.returncode == 0, f"walk ZOMBI --headless exited {run_w.returncode}: {run_w.stderr[-1200:]}"
     # (the walk foley also goes through 0x10274760, with its wet add; some foley plays come from
     # the animations' events, without one)
     plays = [re.findall(r"^\s*(\d+)\s+[\d.]+ sound (PC_Fs_Male_Walk_\S+) ", w.stdout, re.M) for w in walks]

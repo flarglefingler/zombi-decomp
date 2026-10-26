@@ -5,7 +5,7 @@
 
 #include "io/input.h"
 
-// A scripted input for offline runs of the player (zd_viewer --play --play-input, zd_player):
+// A scripted input for offline runs of the player (ZOMBI --play --play-input, the headless mode):
 // not the game's. Each step is the IO input (io/input.h) held for a number of frames. One step
 // per line, `frames [keys] [mouseX,mouseY] [pad:button] [pad:axis=value]`:
 //

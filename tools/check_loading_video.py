@@ -4,7 +4,7 @@
 The game flow's loading (0x1019E040) asks the loader for the level state and its loading screen
 (0x1019D7B0) starts the cinematic in the same frame; the exe's loader works on its own thread, so
 the state isn't loaded (0x101B2540) until well after the video's first frame. The live window loads
-on the loader's worker too; this runs its own frames offscreen (zd_viewer --front-end-play, paced
+on the loader's worker too; this runs its own frames offscreen (ZOMBI --front-end-play, paced
 at 60 Hz with the worker, --front-end-play-async) and checks that the video's first frame comes the
 frame after the loading screen's and the level commits only later, while the video plays: New Game's
 intro (M00) from the plain boot, and a Safe House door's area change in --play. A Continue from a
@@ -24,13 +24,12 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-PLAYER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player"))
-VIEWER = PLAYER.parent / "zd_viewer"
+from zombi_app import HEADLESS, ZOMBI
 
 
 def run(folder, until, *args):
     folder.mkdir(parents=True, exist_ok=True)
-    result = subprocess.run([str(VIEWER), "--data", str(DATA), *args, "--front-end-play-async",
+    result = subprocess.run([str(ZOMBI), "--data", str(DATA), *args, "--front-end-play-async",
                              "--front-end-play-until", until,
                              "--screenshot", str(folder / "end.png"), "--size", "320x180"],
                             cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": str(folder), "ZD_CONFIG_DIR": str(folder)},
@@ -55,7 +54,7 @@ def check(name, text, level):
 
 
 def main():
-    assert VIEWER.is_file() and DATA.is_dir(), "build zd_viewer; set ZD_PLAYER (its folder) and ZD_DATA"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app; set ZD_ZOMBI and ZD_DATA"
     with tempfile.TemporaryDirectory(prefix="zd-loading-video-") as folder:
         root = Path(folder)
         intro = run(root / "intro", "level M00_Nightmare.wog",
@@ -68,7 +67,7 @@ def main():
         # from the menu loads it with no loading cinematic: no state 0xE, the film after the load
         saved = root / "rebirth"
         saved.mkdir()
-        death = subprocess.run([str(PLAYER), str(DATA), "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+        death = subprocess.run([*HEADLESS, str(DATA), "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
                                 "--start", "-11,-14.278,60.92,180", "--paf", "0x1008001,1000,2", "--paf-count", "1",
                                 "--input", "500 .;2 Enter;300 ."],
                                cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": str(saved), "ZD_CONFIG_DIR": str(saved)},

@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
-project(zombi_engine LANGUAGES C CXX OBJCXX)
+# The version ZOMBI.app carries in its Info.plist: the reimplementation's own
+project(zombi_engine VERSION 0.1.0 LANGUAGES C CXX OBJCXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -34,8 +35,9 @@ target_link_libraries(zd_reflx PUBLIC zd_core)
 
 # The codec behind the original Bink call layer, built from a pinned, unmodified release.
 include(src/engine/video/bink/ffmpeg.cmake)
-# The demuxer and codecs live beside each build's executables. Imported dylibs
-# do not supply a build rpath to our tool targets on macOS.
+# The demuxer and codecs live beside the dev tools in the build directory (ZOMBI.app carries its
+# own copies, src/host/app/zombi_app.cmake). Imported dylibs do not supply a build rpath to our
+# tool targets on macOS.
 if(APPLE)
   set(CMAKE_BUILD_RPATH "@executable_path/ffmpeg/lib")
 endif()
@@ -472,8 +474,9 @@ set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/
                             src/engine/navigation/pilot/pathfinder_corners.cpp src/engine/navigation/navigation/path.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
-# The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib next
-# to the executables, which load it at start-up (ai/library.h). Its includes reach only src/abi,
+# The gamecode (rabbids::, Rabbids.win32.f.dll) as its own shared library, librabbids.dylib in
+# ZOMBI.app's Contents/Frameworks (src/host/app/zombi_app.cmake), which ZOMBI loads at start-up
+# (ai/library.h). Its includes reach only src/abi,
 # src/core, src/gamecode/reflx and src/gamecode/rabbids (docs/conventions.md, 2); it exports
 # rabbids_Library_start and the tools' zd_rabbids_ToolsGet.
 add_library(rabbids SHARED
@@ -984,14 +987,15 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_ik.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
-# What zd_player and zd_viewer share to run the player (tools only): the gamecode library loaded
+# What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded
 # and driven through the engine, and the scripted input.
 add_library(zd_play STATIC src/host/tools/player_session.cpp src/host/tools/player_session_level.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
 target_include_directories(zd_play PRIVATE src/gamecode)  # reflx/: the profiles' save states (--profile)
 add_dependencies(zd_play rabbids)
 
-# Command-line tools for checking the engine against the Python tools.
+# The dev-only command-line tools for checking the engine against the Python tools: built next to
+# the build directory's ffmpeg/lib, never part of ZOMBI.app.
 add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
@@ -999,9 +1003,6 @@ add_executable(zd_scene src/host/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/host/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_player src/host/tools/player.cpp)
-target_link_libraries(zd_player PRIVATE zd_play)
-target_include_directories(zd_player PRIVATE src/gamecode)  # read a continue slot's saved WOG before loading worlds
 add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)
@@ -1049,23 +1050,24 @@ target_link_libraries(zd_render PUBLIC zd_engine "-framework Metal" "-framework 
 # src/host/platform/sdl3.cmake), and the CoreAudio output.
 include(src/host/platform/sdl3.cmake)
 add_library(zd_platform STATIC src/host/platform/sdl/app.mm src/host/platform/sdl/keyboard.cpp
-            src/host/platform/sdl/gamepad.cpp src/host/platform/macos/audio.cpp)
+            src/host/platform/sdl/gamepad.cpp src/host/platform/sdl/folder_dialog.mm src/host/platform/macos/audio.cpp)
 target_link_libraries(zd_platform PUBLIC zd_engine PRIVATE SDL3::SDL3-static "-framework Metal" "-framework QuartzCore"
                       "-framework CoreGraphics" "-framework AudioToolbox" "-framework CoreAudio")
-set_source_files_properties(${ZD_RENDER_SOURCES} src/host/platform/sdl/app.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+set_source_files_properties(${ZD_RENDER_SOURCES} src/host/platform/sdl/app.mm src/host/platform/sdl/folder_dialog.mm
+                            PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 
-# The viewer. It loads the shader libraries from shaders/ next to the executable.
-add_executable(zd_viewer src/host/app/viewer.cpp)
-target_link_libraries(zd_viewer PRIVATE zd_render zd_platform zd_play)
+# The game: ZOMBI.app, its window and its headless mode (src/host/app/zombi_app.cmake). It loads
+# the shader libraries from its Contents/Resources/shaders.
+include(src/host/app/zombi_app.cmake)
 # The host's modules (app/, platform/, render/, tools/) are included from src/host.
-foreach(target zd_play zd_dump zd_scene zd_sound zd_player zd_physics zd_fire zd_nav zd_scr zd_bink zd_render zd_platform zd_viewer)
+foreach(target zd_play zd_dump zd_scene zd_sound zd_physics zd_fire zd_nav zd_scr zd_bink zd_render zd_platform)
   target_include_directories(${target} PRIVATE src/host)
 endforeach()
-# The developer console (ours, not the game's; docs/devconsole.md), built into zd_viewer only.
+# The developer console (ours, not the game's; docs/devconsole.md), built into ZOMBI only.
 include(src/host/devconsole/devconsole.cmake)
 # Shaders: laid out like the game's Shaders/ folders (docs/engine.md, Shaders). Like the game,
 # which compiles each .fx on its own, each .metal file becomes its own library,
-# shaders/<dir>/<name>.metallib next to the executables, so files can reuse entry-point names
+# shaders/<dir>/<name>.metallib in ZOMBI.app's Contents/Resources, so files can reuse entry-point names
 # (GM_ps_Main, FW_vs_Main, ...). -fpreserve-invariance with [[position, invariant]], like the
 # game's ISOLATE around its position transforms: an object's layers draw the same geometry through
 # different shaders and pipelines (a refracting SplashRabbids copy, then its other layers, which may
@@ -1076,9 +1078,9 @@ set(ZD_SHADER_LIBS)
 foreach(src ${ZD_SHADER_SOURCES})
   file(RELATIVE_PATH rel ${CMAKE_SOURCE_DIR}/shaders ${src})
   string(REGEX REPLACE "\\.metal$" "" name ${rel})
-  get_filename_component(dir ${CMAKE_BINARY_DIR}/shaders/${name} DIRECTORY)
+  get_filename_component(dir ${ZD_APP_RESOURCES}/shaders/${name} DIRECTORY)
   set(air ${CMAKE_BINARY_DIR}/shaders/air/${name}.air)
-  set(lib ${CMAKE_BINARY_DIR}/shaders/${name}.metallib)
+  set(lib ${ZD_APP_RESOURCES}/shaders/${name}.metallib)
   get_filename_component(airDir ${air} DIRECTORY)
   file(MAKE_DIRECTORY ${dir} ${airDir})
   add_custom_command(OUTPUT ${lib}
@@ -1089,4 +1091,4 @@ foreach(src ${ZD_SHADER_SOURCES})
   list(APPEND ZD_SHADER_LIBS ${lib})
 endforeach()
 add_custom_target(zd_shaders ALL DEPENDS ${ZD_SHADER_LIBS} SOURCES ${ZD_SHADER_SOURCES} ${ZD_SHADER_HEADERS})
-add_dependencies(zd_viewer zd_shaders)
+add_dependencies(ZOMBI zd_shaders)

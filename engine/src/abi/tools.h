@@ -3,11 +3,11 @@
 #include "abi/handles.h"
 #include "core/math.h"
 
-// Tools only, not the game's: what zd_player and zd_viewer need from the gamecode library to show
+// Tools only, not the game's: what ZOMBI's headless mode and window need from the gamecode library to show
 // the gamecode's state, and their test switches. The original DLL has no such export
 // (docs/deviations.md). The engine never uses it.
 
-// The player's gamecode state, for zd_player's table and the viewer's title.
+// The player's gamecode state, for the headless mode's table and the viewer's title.
 // A puppet's water state (rabbids::Puppet +0x28C..+0x2A4; docs/gameplay/water.md 3)
 struct zd_WaterState {
     bool inWater = false, deep = false;
@@ -112,7 +112,7 @@ struct zd_StimulusInfo {
     i32 priority = 0;
 };
 
-// A fire-arm's press and its shot (docs/gameplay/firearms.md 4.2), for zd_player --melee: the
+// A fire-arm's press and its shot (docs/gameplay/firearms.md 4.2), for ZOMBI --headless --melee: the
 // press's hits (its aim ray, cone, draws and bullet ray), then the shooting enter's paf records.
 struct zd_ShotRecordInfo {
     zd_OBJ* entity = nullptr;  // the entity's object (none: the environment)
@@ -136,7 +136,7 @@ struct zd_ShotInfo {
     zd_ShotRecordInfo records[8];
 };
 
-// A bullet's launch and impact (docs/gameplay/firearms.md 4.3, 4.4), for zd_player --melee (the
+// A bullet's launch and impact (docs/gameplay/firearms.md 4.3, 4.4), for ZOMBI --headless --melee (the
 // impact's effects: --gore).
 struct zd_BulletInfo {
     i32 kind = 0;              // 0 launched, 1 impact, 2 the arrow's in-flight sample
@@ -148,7 +148,7 @@ struct zd_BulletInfo {
     core::Vec3 velocity;       // a weapon launch's velocity (+0x138: a thrown item's; zero for the guns)
 };
 
-// A paf as it was sent (docs/gameplay/melee.md 5.2), for zd_player's lines.
+// A paf as it was sent (docs/gameplay/melee.md 5.2), for the headless mode's lines.
 struct zd_PafInfo {
     zd_OBJ* target = nullptr;  // the object of the modifier it was sent to
     zd_OBJ* sender = nullptr;  // the sender entity's object (none: null)
@@ -161,7 +161,7 @@ struct zd_PafInfo {
     u32 partMaterial = 0;
 };
 
-// An effect's event (docs/gameplay/gore.md 13), for zd_player --gore: an effect object spawned (a
+// An effect's event (docs/gameplay/gore.md 13), for ZOMBI --headless --gore: an effect object spawned (a
 // copy of a kit's template, rabbids::Puppet's 0x102728D0), an effect object's state change
 // (rabbids::SFX_ParticuleAutoDestroy: 5 stopped, 4 waiting to start, 3 alive, 2 decaying, 1 ending,
 // 0 done) and its destruction; an effect object's projector made, faded and released; an impact on
@@ -206,7 +206,7 @@ struct zd_GoreEvent {
     i32 channel = 0, region = 0, rank = -1;
 };
 
-// A door (rabbids::Door, docs/gpe/doors.md) as the tools show it: zd_player --doors.
+// A door (rabbids::Door, docs/gpe/doors.md) as the tools show it: ZOMBI --headless --doors.
 struct zd_DoorState {
     zd_OBJ* object = nullptr;
     i32 state = 0;          // D+0x69C: 6 closed, 8 waiting, 10 opening, 11 closing, 12 opened, 13 destroyed
@@ -225,7 +225,7 @@ struct zd_DoorState {
     i32 unstickFound = 0, unstickPlaced = 0;
 };
 
-// A loot container (rabbids::AI_InteractiveObjectCallback, docs/gameplay/loot.md), for zd_player
+// A loot container (rabbids::AI_InteractiveObjectCallback, docs/gameplay/loot.md), for the headless mode
 // --loot: its type, callbacks, parts, items, and whether the inventory application loots it.
 struct zd_LootState {
     zd_OBJ* object = nullptr;
@@ -245,7 +245,7 @@ struct zd_LootState {
     bool noMoreDialog = false; // +0x5A0
 };
 
-// A pickup (rabbids::PickableObject, docs/gameplay/inventory.md 7), for zd_player --pickups: its
+// A pickup (rabbids::PickableObject, docs/gameplay/inventory.md 7), for ZOMBI --headless --pickups: its
 // object (a copy for a dropped item), inventory type, count and maximum, picked, whether its AI
 // modifier applies.
 struct zd_PickupState {
@@ -259,7 +259,7 @@ struct zd_PickupState {
 };
 
 // One of the resources manager's entries (rabbids::RessourcesManager, docs/gameplay/loot.md 8), for
-// zd_player --ressources: a lost weapon (weapon, qty 1) or a local item, its map and area.
+// ZOMBI --headless --ressources: a lost weapon (weapon, qty 1) or a local item, its map and area.
 struct zd_RessourceState {
     bool weapon = false;
     i32 qty = 0;
@@ -268,7 +268,7 @@ struct zd_RessourceState {
     i32 area = 0;
 };
 
-// A door's commode (a rabbids::DoorBlocker of type 5, docs/gpe/commodes.md), for zd_player
+// A door's commode (a rabbids::DoorBlocker of type 5, docs/gpe/commodes.md), for the headless mode
 // --commodes.
 struct zd_CommodeState {
     zd_OBJ* door = nullptr;
@@ -281,7 +281,7 @@ struct zd_CommodeState {
 };
 
 // A zombie spawner (rabbids::AI_Spawner_Template, docs/gameplay/zombies.md 3.1) and the zombie it
-// made (rabbids::BunnyActor and its rabbids::BunnyPuppet), for zd_player --zombies.
+// made (rabbids::BunnyActor and its rabbids::BunnyPuppet), for ZOMBI --headless --zombies.
 struct zd_ZombieState {
     zd_OBJ* spawner = nullptr;
     bool applied = false;     // the spawner's object applies (its delay counts)
@@ -379,7 +379,7 @@ struct zd_ZombieState {
     u32 ragdollsAwake = 0, ragdollMax = 0, deadCount = 0, cadaverCount = 0;
 };
 
-// The game flow's and the level scripts' events (docs/gameplay/flow/plan.md 2: zd_player --flow,
+// The game flow's and the level scripts' events (docs/gameplay/flow/plan.md 2: ZOMBI --headless --flow,
 // --seq, --missions), in the order the gamecode made them.
 struct zd_FlowEvent {
     enum Kind : i32 {
@@ -458,7 +458,7 @@ struct zd_InventoryInfo {
     } items[64];
 };
 
-// The GamePad applications' manager's state (zd_player --drc): its readiness, the current
+// The GamePad applications' manager's state (ZOMBI --headless --drc): its readiness, the current
 // application, the game player's Prepper pad level, the controller's action set, the GamePad's
 // screen shown, the backpack and the Prepper pad, the player's behaviour 0x43 running, the
 // inventory's events (+0x6E0) and the quest items' entries
@@ -487,14 +487,14 @@ struct zd_DrcInfo {
 };
 
 // The game player 0's score (+0x458), kills (+0x450), the profile's deaths it was given (+0x454) and the
-// six weapon handling categories' kills (+0x00..+0x14): zd_player --score
+// six weapon handling categories' kills (+0x00..+0x14): ZOMBI --headless --score
 struct zd_PlayerScore {
     bool present = false;
     u32 score = 0, kills = 0, deaths = 0;
     i32 xp[6] = {};
 };
 
-// The workbench (docs/gameplay/workbench.md; zd_player --workbench NAME): the bench object's
+// The workbench (docs/gameplay/workbench.md; ZOMBI --headless --workbench NAME): the bench object's
 // rabbids::GPE_Workbench (on +0x2A1, +0x2A0, its callback's prompt shown), the GamePad's workbench
 // application (26: on, the close asked +0x17A, the current weapon +0xF4, the selected kit +0x1F8, the
 // popup +0x190 and its choice +0x194, the strip's weapon +0x318; each listed weapon's type and its fire
@@ -525,7 +525,7 @@ struct zd_WorkbenchInfo {
 // (+0x8B4), quick view (+0x8B5), travel chosen (+0x8B6), popup (+0x8AC) and its choice (+0x19C),
 // current place (+0x7B0), selection (+0x8BC), destination (+0x1444), scroll (+0x75C, +0x760), the
 // shelter (+0x7B4) and a bit per level of its visited, sewer and shelter flags (+0x1B4, +0x1CC,
-// +0x1D4 + 0x40 x level); zd_player --macro-map
+// +0x1D4 + 0x40 x level); ZOMBI --headless --macro-map
 struct zd_MacroMapInfo {
     bool present = false, travel = false, quickView = false, travelling = false, popup = false;
     i32 currentPlace = -1, selection = -1, destination = -1, popupChoice = 0, shelter = 0;
@@ -631,7 +631,7 @@ struct zd_MineState {
     f32 fuse = 0;
 };
 
-// A rabbids::GPE_Destructible_Gen's state (zd_player --destructibles; docs/gameplay/throwables.md
+// A rabbids::GPE_Destructible_Gen's state (ZOMBI --headless --destructibles; docs/gameplay/throwables.md
 // 10): its health (+0x1CC of +0x1C8), its machine (+0x6D8: 0 idle, 1 hit, 2 destruction, 3
 // removal), the flags (paffed +0x6B4, depleted +0x6B5, destroyed +0x6B6, destruction feedback
 // +0x6B7, first hit +0x6CC, removal after the action +0x6C4), the leak's (+0x6C8), the hit's
@@ -646,7 +646,7 @@ struct zd_DestructibleState {
     i32 reactType = -1;
 };
 
-// A rabbids::Effect_Explosion's state (zd_player --explosions): its machine's leaf state (6
+// A rabbids::Effect_Explosion's state (ZOMBI --headless --explosions): its machine's leaf state (6
 // waiting to start, 7 the molotov's falling fire, 8 the zone's life, 9 its end), the weapon type,
 // the wait (+0x214, +0x21C), the falling copy's position (+0x268), the zone's size (+0x240),
 // the persistent duration's clock (+0x168) and its copies (+0x22C)
@@ -664,7 +664,7 @@ class zd_RabbidsTools {
 public:
     // A test switch (docs/deviations.md 7): the game flow's start (state 0x13, 0x1019D320) places
     // player 0 with its feet at this matrix's position, facing its sight (Y), instead of at the level
-    // manager's player spawn (zd_player --start, zd_viewer --play-start), and the set-up makes the
+    // manager's player spawn (ZOMBI --headless --start, ZOMBI --play-start), and the set-up makes the
     // player even in a state whose worlds have no rabbids::MapOverwriter (which the game needs to
     // make one); null: the game's. Set before the session's first frame.
     virtual void zd_PlayerStartSet(const core::Mat4* start) = 0;
@@ -704,12 +704,12 @@ public:
     // how many (the rest dropped).
     virtual i32 zd_FlowEventsGet(zd_FlowEvent* out, i32 max) = 0;
     // A test switch (docs/deviations.md 7): a level script's mission exec, for a step the engine can't
-    // run yet (zd_player --mission): action 0 activates the objective (Exec_ActivateMissionObjective's
+    // run yet (ZOMBI --headless --mission): action 0 activates the objective (Exec_ActivateMissionObjective's
     // 0x1001E570), 1 validates it (0x10023F50), 2 validates the mission in silence (0x10023EE0), 3 the
     // objective in silence (0x10023FF0), 4 resets the mission (0x10021EC0); the method's result.
     virtual bool zd_MissionAct(i32 action, i32 mission, i32 objective) = 0;
     // A test switch (docs/deviations.md 7): the universe's subtitles option (+0x10D5) as the options
-    // menu's item 7 toggles it (zd_player --subtitles: shown); false without the universe
+    // menu's item 7 toggles it (ZOMBI --headless --subtitles: shown); false without the universe
     virtual bool zd_SubtitlesShow(bool show) = 0;
     // The viewer's teleport: as the game flow's start places the player, and the DYN stopped (no
     // fall speed carried over).
@@ -749,11 +749,11 @@ public:
     // A paf of `type`, `damage` and `weaponType` sent from the player to the living zombie nearest to it
     // (its body's rank-0 modifier, along the player's sight, at the body's head), with one body-part
     // record of kind 1 and part `part` (none when −1): a test switch standing in for a weapon's
-    // hit (zd_player --zpaf). False without a zombie.
+    // hit (ZOMBI --headless --zpaf). False without a zombie.
     virtual bool zd_ZombiePafSend(u32 type, f32 damage, i32 weaponType, i32 part) = 0;
     // A paf of `type`, `damage` and `weaponType` sent from the player to an object's rank-0
     // modifier, at the object's position along the player's sight, with no body-part record: a
-    // test switch standing in for a hit on a prop (zd_player --opaf). False without the player or
+    // test switch standing in for a hit on a prop (ZOMBI --headless --opaf). False without the player or
     // the modifier.
     virtual bool zd_ObjectPafSend(zd_OBJ* object, u32 type, f32 damage, i32 weaponType) = 0;
     // The pafs sent since the last call, at most `max` into `out`; how many (the rest dropped).
@@ -774,7 +774,7 @@ public:
     // many (the rest dropped).
     virtual i32 zd_GoreEventsGet(zd_GoreEvent* out, i32 max) = 0;
     // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
-    // set on the living zombie of a spawner, as a script would set it (zd_player --omniscient): a
+    // set on the living zombie of a spawner, as a script would set it (ZOMBI --headless --omniscient): a
     // test switch to send a zombie after the player through doors and links. False without one.
     virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
     virtual bool zd_ZombieSpawnerEvolvedSet(zd_OBJ* spawner) = 0;  // tool-only check setup
@@ -784,7 +784,7 @@ public:
     // channel calls (rabbids/managers/shape_manager.h: all regions, 0x7F, as the decay's start; region 4, as the
     // player's close headshot, 0x100DC660), 1 the weapon in use through the helper 0x1005C470 (its
     // weapon puppet's first visual, as 0x100DC660 does); switched on, the clock restarts (param 0x1C =
-    // 0). A test switch standing in for the gore's calls (zd_player --matanim; docs/deviations.md 7).
+    // 0). A test switch standing in for the gore's calls (ZOMBI --headless --matanim; docs/deviations.md 7).
     // How many levels (entries) it reached; -1 without the target.
     virtual i32 zd_MatAnimChannelSet(i32 target, i32 channel, bool on) = 0;
     // On the target the last set switched, while its channel is on: its clock, threshold and opacity
@@ -793,7 +793,7 @@ public:
     virtual bool zd_MatAnimChannelGet(f32 out[3]) = 0;
     // The weapons' head critical (0x10053AA0): its roll taken as a success (the table's draw still
     // made; its distance and the special zombies' test unchanged), a test switch standing in for a
-    // lucky roll (zd_player --crit-roll).
+    // lucky roll (ZOMBI --headless --crit-roll).
     virtual void zd_CriticalRollForce(bool on) = 0;
     // The save manager's current player state's inventory part, which the actor's first spawn applies
     // (0x100E2BD0 → 0x101BE380 → the load 0x101F9610); null: none (the inventory as its reset left it).
@@ -808,18 +808,18 @@ public:
     // inventory or when it doesn't fit
     virtual bool zd_InventoryItemGive(i32 type, i32 count) = 0;
     // The game player's Prepper pad level, as a script's ExecDRCUpgrade sets it (0x1001E300 ->
-    // 0x1019A820): zd_player --drc-level, a test switch standing in for the save's player state (the
+    // 0x1019A820): ZOMBI --headless --drc-level, a test switch standing in for the save's player state (the
     // scanner needs 2). False without the game player
     virtual bool zd_DrcLevelSet(i32 level) = 0;
     virtual zd_InventoryInfo zd_InventoryGet() = 0;
-    // The GamePad applications' manager's state (zd_player --drc)
+    // The GamePad applications' manager's state (ZOMBI --headless --drc)
     virtual zd_DrcInfo zd_DrcGet() = 0;
     virtual zd_PlayerScore zd_PlayerScoreGet() = 0;
     virtual zd_MacroMapInfo zd_MacroMapGet() = 0;
     // The workbench's state (zd_WorkbenchInfo) with the bench of that level object (0: none)
     virtual zd_WorkbenchInfo zd_WorkbenchGet(u32 benchKey) = 0;
     // A shortcut (the game manager's m_ShortcutMap item of that m_ShortcutId) discovered as a manhole's
-    // unlock discovers it (0x101B38D0): zd_player --shortcut, a test switch standing in for the save's
+    // unlock discovers it (0x101B38D0): ZOMBI --headless --shortcut, a test switch standing in for the save's
     // shortcuts. False without the game manager
     virtual bool zd_ShortcutDiscover(i32 shortcutId) = 0;
     // Tools-only weather probe and a script-equivalent state change for deterministic checks.

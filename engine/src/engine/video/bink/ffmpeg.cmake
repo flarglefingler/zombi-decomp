@@ -29,6 +29,10 @@ ExternalProject_Add(zd_ffmpeg
     ${ZD_FFMPEG_PREFIX}/lib/libavcodec.63.dylib
     ${ZD_FFMPEG_PREFIX}/lib/libavutil.61.dylib)
 
+# The dylibs the executables load at run time (their install names), which ZOMBI.app copies into
+# its Contents/Frameworks
+set(ZD_FFMPEG_RUNTIME libavformat.63.dylib libavcodec.63.dylib libavutil.61.dylib)
+
 foreach(part avformat avcodec avutil)
   add_library(zd_ffmpeg_${part} SHARED IMPORTED GLOBAL)
   set_target_properties(zd_ffmpeg_${part} PROPERTIES

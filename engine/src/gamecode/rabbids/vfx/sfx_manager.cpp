@@ -158,7 +158,7 @@ void SFXManager::impact(zd_OBJ* object, core::Vec3 position, core::Vec3 normal, 
     const u32 key = lookup(*table, material);
     zd_OBJ* t = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
     zd_OBJ* soundObject = nullptr;
-    zd_GoreEvent e;  // (tools: the impact recorded for zd_player --gore)
+    zd_GoreEvent e;  // (tools: the impact recorded for ZOMBI --headless --gore)
     e.kind = zd_GoreEvent::kImpact;
     e.position = position;
     e.axisZ = normal;

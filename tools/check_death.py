@@ -12,7 +12,7 @@ import struct
 import sys
 import tempfile
 
-from check_saves import DATA, PLAYER, child, read_save, run, value
+from check_saves import DATA, HEADLESS, ZOMBI, child, read_save, run, value
 
 
 def character(node):
@@ -23,7 +23,7 @@ def character(node):
 
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and set ZD_PLAYER/ZD_DATA"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app and set ZD_ZOMBI/ZD_DATA"
     with tempfile.TemporaryDirectory(prefix="zd-death-check-") as tmp, \
             tempfile.TemporaryDirectory(prefix="zd-death-config-") as config:
         os.environ["ZD_CONFIG_DIR"] = config  # never the user's settings

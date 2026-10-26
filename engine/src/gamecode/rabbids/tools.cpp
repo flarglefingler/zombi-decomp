@@ -1,5 +1,5 @@
 // Tools only, not in the original DLL: the zd_rabbids_ToolsGet export (abi/tools.h), which
-// zd_player and zd_viewer use to stand in for the game flow and to show the gamecode's state.
+// ZOMBI's headless mode and window use to stand in for the game flow and to show the gamecode's state.
 
 #include <algorithm>
 #include "rabbids/gpe/ladder.h"

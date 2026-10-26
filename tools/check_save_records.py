@@ -6,7 +6,7 @@ import re
 import sys
 import tempfile
 
-from check_saves import DATA, PLAYER, child, read_save, run, value
+from check_saves import DATA, HEADLESS, ZOMBI, child, read_save, run, value
 from check_save_weapons import world_record
 
 
@@ -157,7 +157,7 @@ def horde(folder):
     print("ok  hordes: nine wave records through death, continue and area round trip without spawning")
 
 def main():
-    assert PLAYER.is_file() and DATA.is_dir(), "build zd_player and set ZD_PLAYER/ZD_DATA"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app and set ZD_ZOMBI/ZD_DATA"
     with tempfile.TemporaryDirectory(prefix="zd-save-records-") as scratch:
         cctv(Path(scratch) / "cctv")
         warehouse_exit(Path(scratch) / "warehouse-exit")

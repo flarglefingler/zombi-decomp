@@ -2,7 +2,7 @@
 """A shelter save continued, quit during the Prepper's line, continued again (gameplay/flow/saves.md 5).
 
 The user's Front Gates shelter save (references/user-saves-20261016, copied into a temporary folder
-at run time; never into the repo) is continued from the live front end (zd_viewer --front-end-play,
+at run time; never into the repo) is continued from the live front end (ZOMBI --front-end-play,
 synchronous loads) with the loading video skipped:
   - the resume cinematic (CineEVT_RTC_BuckFG_Shelter) holds the TV's view from the set-up, so the
     actor's first puppets (0x100E2BD0 -> 0x100E47B0, at the spawn) are the third person's, seen in no
@@ -25,7 +25,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
-VIEWER = Path(os.environ.get("ZD_PLAYER", ROOT / "engine/build/zd_player")).parent / "zd_viewer"
+from zombi_app import HEADLESS, ZOMBI
 
 
 def common_checkout():
@@ -59,7 +59,7 @@ def wake(text, start, end, which):
 
 
 def main():
-    assert VIEWER.is_file() and DATA.is_dir(), "build zd_viewer; set ZD_PLAYER (its folder) and ZD_DATA"
+    assert ZOMBI.is_file() and DATA.is_dir(), "build ZOMBI.app; set ZD_ZOMBI and ZD_DATA"
     assert (SAVES / "ZombiU_data_0").is_file(), f"no user save in {SAVES} (ZD_USER_SAVES)"
     with tempfile.TemporaryDirectory(prefix="zd-wake-resume-") as tmp:
         saves = Path(tmp) / "saves"
@@ -68,7 +68,7 @@ def main():
             shutil.copyfile(SAVES / f, saves / f)
         before = {f.name: f.read_bytes() for f in saves.iterdir()}
         script = ";".join([CONTINUE, QUIT, AGAIN])
-        result = subprocess.run([str(VIEWER), "--data", str(DATA), "--front-end-play", script, "--front-end-play-sounds",
+        result = subprocess.run([str(ZOMBI), "--data", str(DATA), "--front-end-play", script, "--front-end-play-sounds",
                                  "--front-end-play-puppet", "--front-end-play-live-sounds",
                                  "--screenshot", str(Path(tmp) / "end.png"), "--size", "320x180"],
                                 cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": str(saves), "ZD_CONFIG_DIR": tmp},

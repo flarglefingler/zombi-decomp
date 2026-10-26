@@ -76,7 +76,7 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     const i64 bodies = ai.OBJ_MdfCountGetByType(o, kMotion);
     (void)bodies;
     zd_OBJRef* ref = ai.OBJ_ObjRefGet(o);
-    // (tools: the spawn recorded for zd_player --gore, rabbids/vfx/gore_log.h)
+    // (tools: the spawn recorded for ZOMBI --headless --gore, rabbids/vfx/gore_log.h)
     zd_GoreEvent e;
     e.kind = zd_GoreEvent::kSpawn;
     e.object = o;

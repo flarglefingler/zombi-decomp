@@ -100,7 +100,7 @@ public:
     bool corpseQuiet() const override { return ragdollIdle_ && effects_.quiet(); }
     // What the zombie's effects and hits call that isn't mirrored (the hole, the hat's ejection
     // 0x1008CA20), recorded
-    // for the tools (zd_player --melee's effects)
+    // for the tools (ZOMBI --headless --melee's effects)
     void zd_EffectHook(const char* what) { zd_effectHooks_.push_back(what); }
     std::vector<const char*> zd_EffectHooksTake() { return std::exchange(zd_effectHooks_, {}); }
 

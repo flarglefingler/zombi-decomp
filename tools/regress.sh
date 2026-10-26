@@ -15,7 +15,8 @@
 # Outputs go to out/regress/{base,new} (git-ignored). Images pass when at most ZD_REGRESS_PIXELS
 # pixels (default 300) differ by more than 2; text outputs must match exactly (timing lines
 # dropped). The data directory is ZD_DATA or references/app_339230/depot_339231/Data; the build
-# is ZD_BIN or engine/build.
+# is ZD_BIN or engine/build: its ZOMBI.app (the window's renders and the headless mode, `ZOMBI
+# --headless`) and the dev tools beside it (zd_sound, zd_physics, ...).
 set -u
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -26,7 +27,9 @@ if [[ -z ${ZD_DATA:-} && ! -d $DATA ]]; then
   COMMON_CHECKOUT=$(dirname "$(git rev-parse --git-common-dir)")
   [[ -d $COMMON_CHECKOUT/$DATA ]] && DATA=$COMMON_CHECKOUT/$DATA
 fi
-BIN=${ZD_BIN:-engine/build}  # ZD_BIN: another build directory (to check a build while the viewer runs)
+BIN=${ZD_BIN:-engine/build}  # ZD_BIN: another build directory (to check a build while the game runs)
+APP=$BIN/ZOMBI.app/Contents/MacOS/ZOMBI  # the game's executable, both modes (docs/engine.md, The ZOMBI app)
+[[ $APP == /* ]] || APP=$ROOT/$APP
 PYTHON=$ROOT/.venv/bin/python
 [[ -x $PYTHON ]] || PYTHON=$(dirname "$(git rev-parse --git-common-dir)")/.venv/bin/python
 MODE=new
@@ -61,8 +64,8 @@ fi
 echo "ok    include boundary"
 # each case overwrites only its own files, so --update --only NAME refreshes one baseline
 
-# name | environment | zd_viewer arguments (--screenshot and --size are added)
-# Scripted (--play-input) and --play-start runs, like every zd_player run, begin past the M01
+# name | environment | ZOMBI arguments (--screenshot and --size are added)
+# Scripted (--play-input) and --play-start runs, like every headless run, begin past the M01
 # opening, as a save made after it would (docs/engine.md, Direct starts); the cases that test the
 # opening itself pass --play-opening / --opening.
 RENDERS=(
@@ -380,7 +383,8 @@ RENDERS=(
   "streaming_palace_room||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -238.97,105.5,3.0,90 --play-input 30~.;2~E;150~."
 )
 
-# name | tool and arguments (the data directory is added after the tool)
+# name | tool and arguments (the data directory is added after the tool, or after
+# `ZOMBI --headless`, the game's headless mode)
 TEXTS=(
   "survivor_look|check_survivor_look.py"
   "survivor_sequence|check_survivor_sequence.py"
@@ -467,478 +471,478 @@ TEXTS=(
   "scr_frontgates_thunder|check_scr.py"
   # Seven shipped SCR worlds dispatching their rules and natives for 30 seconds
   "scr_worlds|check_scr_worlds.py"
-  "pad_move|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~pad:on;120~pad:ly=32767 --every 10"
+  "pad_move|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 60~pad:on;120~pad:ly=32767 --every 10"
   "pad_drc_focus|check_drc_stick.py"
-  "pad_look|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;60~pad:rx=32767;30~pad:on --every 10"
-  "pad_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;300~pad:ly=32767~pad:ls;120~pad:ly=32767 --every 30"
-  "pad_door|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~pad:on;2~pad:a;150~pad:on --every 30 --doors --interact --hud"
-  "pad_shove|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;5~pad:rt=255;90~pad:on --every 5 --melee"
-  "pad_aim_fire|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_HandGunBrowningMP_Entity --input 60~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;35~pad:lt=255 --every 10 --melee"
-  "pad_rumble|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;35~pad:lt=255;60~pad:on;2~pad:x;140~pad:on --every 1000 --rumble"
-  "pad_crouch|zd_player --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~pad:on;2~pad:a;120~pad:on;60~pad:ly=32767;120~pad:on;100~pad:ly=32767;60~pad:on --every 10 --interact"
-  "player_walk|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~.;120~W --every 10"
-  "player_strafe|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~D;60~A;60~W+D --every 10"
-  "player_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --input 540~W+LShift;300~W --every 30"
-  "player_turn|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.~10,0;30~W~10,0;30~.~0,100 --every 10"
-  "player_torch|zd_player --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~.;30~F;60~.;10~F;90~.;5~F;30~.~20,0 --every 5 --torch --sound"
-  "player_torch_battery|zd_player --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 250 --torch"
+  "pad_look|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;60~pad:rx=32767;30~pad:on --every 10"
+  "pad_sprint|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;300~pad:ly=32767~pad:ls;120~pad:ly=32767 --every 30"
+  "pad_door|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~pad:on;2~pad:a;150~pad:on --every 30 --doors --interact --hud"
+  "pad_shove|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 30~pad:on;5~pad:rt=255;90~pad:on --every 5 --melee"
+  "pad_aim_fire|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_HandGunBrowningMP_Entity --input 60~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;35~pad:lt=255 --every 10 --melee"
+  "pad_rumble|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~pad:on;45~pad:lt=255;2~pad:lt=255~pad:rt=255;35~pad:lt=255;60~pad:on;2~pad:x;140~pad:on --every 1000 --rumble"
+  "pad_crouch|ZOMBI --headless --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~pad:on;2~pad:a;120~pad:on;60~pad:ly=32767;120~pad:on;100~pad:ly=32767;60~pad:on --every 10 --interact"
+  "player_walk|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 60~.;120~W --every 10"
+  "player_strafe|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 60~D;60~A;60~W+D --every 10"
+  "player_sprint|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 540~W+LShift;300~W --every 30"
+  "player_turn|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 30~.~10,0;30~W~10,0;30~.~0,100 --every 10"
+  "player_torch|ZOMBI --headless --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~.;30~F;60~.;10~F;90~.;5~F;30~.~20,0 --every 5 --torch --sound"
+  "player_torch_battery|ZOMBI --headless --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 250 --torch"
   # the pause menu holds the torch (the game flow's +0x84 bit 0x10) and the inventory's torch counts the battery
-  "player_torch_pause|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 30~.;30~F;600~.;1~Esc;300~.;1~Esc;240~. --every 120 --torch --inventory"
+  "player_torch_pause|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 30~.;30~F;600~.;1~Esc;300~.;1~Esc;240~. --every 120 --torch --inventory"
   # the backpack's kneel puts the third-person puppet in: the torch at its Head with the third person's offsets, its fill
-  "player_torch_third|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --torch-full --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --torch"
+  "player_torch_third|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --torch-full --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --torch"
   # the kneel's return after looking down: the third person's puppet is the actor's, so no landing on the way back and the
   # backpack's end levels the view (vt+0x94(0)'s puppet in either person)
-  "player_kneel_return|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --torch-full --give-item 520,1,30 --give-item 532,1,40 --input 30~.~0,40;170~.;1~Tab;150~.;1~Tab;150~. --every 25 --sound"
-  "player_footsteps|zd_player --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --input 10~.;240~W --every 30 --sound"
-  "player_aim_footsteps|zd_player --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --give WPN_HandGunBrowningMP_Entity --input 80~.;240~W+RMB --every 20 --sound"
-  "player_landing|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.72,-5.064,59.373,91.65 --input 60~. --every 5 --sound"
-  "player_fall_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.72,-5.064,59.373,91.65 --input 60~. --every 5 --sound"
-  "player_vault_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -58.6,-2.37,57.913,0 --input 30~.;2~E;150~. --every 5 --interact --sound"
-  "player_crouch_sound|zd_player --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;120~.;60~W;120~.;100~W;60~. --every 10 --interact --sound"
-  "player_shelf_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -62.25,9.2,57.924,-90 --input 30~.;2~Q;200~.;2~Q;260~. --every 10 --commodes --interact --sound"
-  "player_wheel_sound|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 60~.;1~WheelDown;140~.;1~WheelUp;140~. --every 10 --inventory --sound"
-  "player_vault_armed_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -58.6,-2.37,57.913,0 --profile rebirth --input 80~.;2~E;150~. --every 20 --interact --sound"
-  "player_crouch_armed_sound|zd_player --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --profile rebirth --input 80~.;2~E;120~.;60~W;120~.;100~W;60~. --every 20 --interact --sound"
-  "player_shelf_armed_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -62.25,9.2,57.924,-90 --profile rebirth --input 80~.;2~Q;200~.;2~Q;260~. --every 20 --commodes --interact --sound"
-  "player_slide_armed_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -74.6,-1.0,57.913,90 --profile rebirth --input 80~.;2~E;150~. --every 20 --interact --sound"
-  "player_breath|zd_player --wog M01M02_SafeHouseRoomSASS --input 540~W+LShift;420~W;10~.~92,0;120~W+LShift;300~W --every 30 --breath"
-  "player_vault|zd_player --wog M01M02_SafeHouseRoomSASS --input 20~.;128~W;2~W+E;150~. --every 5 --interact"
-  "player_counter|zd_player --wog M01M02_SafeHouseRoomSASS --start -58.6,-2.37,57.913,0 --input 30~.;2~E;150~. --every 10 --interact"
-  "player_slide|zd_player --wog M01M02_SafeHouseRoomSASS --start -74.6,-1.0,57.913,90 --input 30~.;2~E;150~. --every 10 --interact"
-  "player_crawl|zd_player --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;120~.;60~W;120~.;100~W;60~. --every 10 --interact"
-  "player_ladder|zd_player --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --input 30~.;2~E;60~.;250~W;60~. --every 10 --interact"
-  "player_ladder_down|zd_player --wog M02_SupermarketEXTtoSupermarketSAS1 --start -27.2,106.665,4.05,180 --input 30~.;2~E;200~.;300~S;60~. --every 10 --interact"
-  "player_ladder_armed|zd_player --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --give WPN_HandGunBrowningMP_Entity --input 30~.;2~E;90~.;250~W;60~. --every 5 --interact --melee"
-  "player_ladder_unfold|zd_player --wog M06_PalacetoPalaceSAS1 --start -288.54,30.2,3.5,270 --input 10~.;1~.~0,300;20~.;2~E;80~. --every 10 --interact --sound"
-  "player_crouch_cycles|zd_player --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;60~S;300~. --every 30 --interact --sound"
-  "player_door|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 30 --doors --interact --sound"
-  "player_door_back|zd_player --wog M01M02_SafeHouseRoomSASS --start -74.3,11.156,57.922,180 --input 30~.;2~E;90~. --every 30 --doors --interact --sound"
-  "player_door_push|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;120~.;48~W;30~.;2~E;80~. --every 4 --doors --interact"
-  "player_door_locked|zd_player --wog M01M02_SafeHouseRoomSASS --start -44.7,-11.08,57.932,180 --input 30~.;2~E;150~. --every 30 --doors --interact --sound"
-  "player_commode|zd_player --wog M01M02_SafeHouseRoomSASS --start -62.25,9.2,57.924,-90 --input 30~.;2~Q;200~.;2~Q;260~. --every 10 --commodes --interact --sound"
-  "player_commode_door|zd_player --wog M01M02_SafeHouseRoomSASS --start -63.75,8.4,57.924,-90 --input 30~.;2~E;70~.;36~A;20~.;2~Q;250~. --every 30 --commodes --doors --interact --sound"
-  "player_commode_locked|zd_player --wog M01M02_SafeHouseRoomSASS --start -6.4,-18.3,60.913,90 --input 30~.;2~E;100~. --every 30 --commodes --doors --interact --sound"
-  "player_door_field|zd_player --wog M01M02_SafeHouseRoomSASS --start -76.6,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 60 --doors --fields"
-  "player_door_hud|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 60 --interact --hud"
-  "player_door_locked_hud|zd_player --wog M01M02_SafeHouseRoomSASS --start -44.7,-11.08,57.932,180 --input 30~.;2~E;150~. --every 60 --interact --hud"
-  "player_door_bash|zd_player --wog M01M02_SafeHouseRoomSASS --start -81,11.156,57.922,0 --input 10~.;48~W+LShift;2~W+LShift+E;30~W+LShift;30~. --every 30 --doors --interact --sound"
-  "zombie_spawn|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3,5,56.1,0 --input 300~. --every 60 --zombies"
-  "zombie_contact|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~.;90~W;30~. --every 5 --zombie Roaming_00"
-  "zombie_roam|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,-90 --local-second 34 --input 1000~. --every 30 --zombie Roaming_00"
-  "zombie_chase|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 600~. --every 20 --zombie Roaming_00"
-  "zombie_lose|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 45~.;50~A;300~. --every 15 --zombie Roaming_00 --breath"
-  "zombie_chase_breath|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 420~. --every 20 --zombie Roaming_00 --breath"
-  "zombie_lose_corner|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3,-10,55.5,180 --zplace Roaming_00,2,-8,55.5,190 --input 170~.;160~W;10~W~-46,0;140~W;900~. --every 15 --zombie Roaming_00"
-  "zombie_hearing|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-3,55.5,-90 --input 45~.;45~W+LShift;150~. --every 10 --zombie Roaming_00"
-  "zombie_torch|zd_player --torch-full --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-3,55.5,120.4 --input 30~F;150~. --every 10 --zombie Roaming_00"
-  "zombie_smell|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6,2,55.5,180 --input 180~. --every 10 --zombie Roaming_00"
-  "zombie_voices|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 300~. --every 60 --zombie Roaming_00 --sound"
-  "zombie_grab|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 900~. --every 30 --zombie Roaming_00 --melee --sound"
+  "player_kneel_return|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --torch-full --give-item 520,1,30 --give-item 532,1,40 --input 30~.~0,40;170~.;1~Tab;150~.;1~Tab;150~. --every 25 --sound"
+  "player_footsteps|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --input 10~.;240~W --every 30 --sound"
+  "player_aim_footsteps|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -49,1.5,57.913,0 --give WPN_HandGunBrowningMP_Entity --input 80~.;240~W+RMB --every 20 --sound"
+  "player_landing|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -83.72,-5.064,59.373,91.65 --input 60~. --every 5 --sound"
+  "player_fall_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -83.72,-5.064,59.373,91.65 --input 60~. --every 5 --sound"
+  "player_vault_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -58.6,-2.37,57.913,0 --input 30~.;2~E;150~. --every 5 --interact --sound"
+  "player_crouch_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;120~.;60~W;120~.;100~W;60~. --every 10 --interact --sound"
+  "player_shelf_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -62.25,9.2,57.924,-90 --input 30~.;2~Q;200~.;2~Q;260~. --every 10 --commodes --interact --sound"
+  "player_wheel_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 60~.;1~WheelDown;140~.;1~WheelUp;140~. --every 10 --inventory --sound"
+  "player_vault_armed_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -58.6,-2.37,57.913,0 --profile rebirth --input 80~.;2~E;150~. --every 20 --interact --sound"
+  "player_crouch_armed_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --profile rebirth --input 80~.;2~E;120~.;60~W;120~.;100~W;60~. --every 20 --interact --sound"
+  "player_shelf_armed_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -62.25,9.2,57.924,-90 --profile rebirth --input 80~.;2~Q;200~.;2~Q;260~. --every 20 --commodes --interact --sound"
+  "player_slide_armed_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -74.6,-1.0,57.913,90 --profile rebirth --input 80~.;2~E;150~. --every 20 --interact --sound"
+  "player_breath|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 540~W+LShift;420~W;10~.~92,0;120~W+LShift;300~W --every 30 --breath"
+  "player_vault|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 20~.;128~W;2~W+E;150~. --every 5 --interact"
+  "player_counter|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -58.6,-2.37,57.913,0 --input 30~.;2~E;150~. --every 10 --interact"
+  "player_slide|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -74.6,-1.0,57.913,90 --input 30~.;2~E;150~. --every 10 --interact"
+  "player_crawl|ZOMBI --headless --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;120~.;60~W;120~.;100~W;60~. --every 10 --interact"
+  "player_ladder|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --input 30~.;2~E;60~.;250~W;60~. --every 10 --interact"
+  "player_ladder_down|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -27.2,106.665,4.05,180 --input 30~.;2~E;200~.;300~S;60~. --every 10 --interact"
+  "player_ladder_armed|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --give WPN_HandGunBrowningMP_Entity --input 30~.;2~E;90~.;250~W;60~. --every 5 --interact --melee"
+  "player_ladder_unfold|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -288.54,30.2,3.5,270 --input 10~.;1~.~0,300;20~.;2~E;80~. --every 10 --interact --sound"
+  "player_crouch_cycles|ZOMBI --headless --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;2~E;90~.;40~S;60~.;60~S;300~. --every 30 --interact --sound"
+  "player_door|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 30 --doors --interact --sound"
+  "player_door_back|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -74.3,11.156,57.922,180 --input 30~.;2~E;90~. --every 30 --doors --interact --sound"
+  "player_door_push|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;120~.;48~W;30~.;2~E;80~. --every 4 --doors --interact"
+  "player_door_locked|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -44.7,-11.08,57.932,180 --input 30~.;2~E;150~. --every 30 --doors --interact --sound"
+  "player_commode|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -62.25,9.2,57.924,-90 --input 30~.;2~Q;200~.;2~Q;260~. --every 10 --commodes --interact --sound"
+  "player_commode_door|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -63.75,8.4,57.924,-90 --input 30~.;2~E;70~.;36~A;20~.;2~Q;250~. --every 30 --commodes --doors --interact --sound"
+  "player_commode_locked|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -6.4,-18.3,60.913,90 --input 30~.;2~E;100~. --every 30 --commodes --doors --interact --sound"
+  "player_door_field|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -76.6,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 60 --doors --fields"
+  "player_door_hud|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;150~.;2~E;60~. --every 60 --interact --hud"
+  "player_door_locked_hud|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -44.7,-11.08,57.932,180 --input 30~.;2~E;150~. --every 60 --interact --hud"
+  "player_door_bash|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -81,11.156,57.922,0 --input 10~.;48~W+LShift;2~W+LShift+E;30~W+LShift;30~. --every 30 --doors --interact --sound"
+  "zombie_spawn|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3,5,56.1,0 --input 300~. --every 60 --zombies"
+  "zombie_contact|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~.;90~W;30~. --every 5 --zombie Roaming_00"
+  "zombie_roam|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,-90 --local-second 34 --input 1000~. --every 30 --zombie Roaming_00"
+  "zombie_chase|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 600~. --every 20 --zombie Roaming_00"
+  "zombie_lose|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 45~.;50~A;300~. --every 15 --zombie Roaming_00 --breath"
+  "zombie_chase_breath|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 420~. --every 20 --zombie Roaming_00 --breath"
+  "zombie_lose_corner|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3,-10,55.5,180 --zplace Roaming_00,2,-8,55.5,190 --input 170~.;160~W;10~W~-46,0;140~W;900~. --every 15 --zombie Roaming_00"
+  "zombie_hearing|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-3,55.5,-90 --input 45~.;45~W+LShift;150~. --every 10 --zombie Roaming_00"
+  "zombie_torch|ZOMBI --headless --torch-full --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-3,55.5,120.4 --input 30~F;150~. --every 10 --zombie Roaming_00"
+  "zombie_smell|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6,2,55.5,180 --input 180~. --every 10 --zombie Roaming_00"
+  "zombie_voices|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 300~. --every 60 --zombie Roaming_00 --sound"
+  "zombie_grab|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 900~. --every 30 --zombie Roaming_00 --melee --sound"
   # A second zombie against the grabber (known-bugs #152): the grab excludes the zombies' bit but the puppet's
   # movement step (0x1008DA80) clears it with a root-motion blend of 0, so Roaming_01 pushes the grabber
-  "zombie_grab_pushed|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --zplace Roaming_01,3.6,9.2,55.5,60 --input 700~. --every 10 --zombie Roaming --melee"
-  "zombie_vault|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -10.5,-1.5,55.5,0 --input 900~. --every 20 --zombie Roaming_00 --omniscient Roaming_00"
-  "zombie_ladder_evolved|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zevolved Roaming_00 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
-  "zombie_ladder_plain|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
-  "zombie_door_bash|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11.0,-14.278,60.92,180 --input 2100~. --every 30 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
+  "zombie_grab_pushed|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --zplace Roaming_01,3.6,9.2,55.5,60 --input 700~. --every 10 --zombie Roaming --melee"
+  "zombie_vault|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -10.5,-1.5,55.5,0 --input 900~. --every 20 --zombie Roaming_00 --omniscient Roaming_00"
+  "zombie_ladder_evolved|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zevolved Roaming_00 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
+  "zombie_ladder_plain|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
+  "zombie_door_bash|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11.0,-14.278,60.92,180 --input 2100~. --every 30 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
   # the bathroom door opened (E) on the roamer while it bashes it: Opening's enter (0x10155140) hits the enemy on the
   # swing side (paf 0x8020, impulse 40, weapon 6): its pushed reaction (0x80025) knocks it back from the door
-  "door_push_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --input 2300~.;2~E;200~. --every 60 --zombie Roaming_00 --omniscient Roaming_00 --doors --melee --interact"
+  "door_push_zombie|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --input 2300~.;2~E;200~. --every 60 --zombie Roaming_00 --omniscient Roaming_00 --doors --melee --interact"
   # the roamer bursts the bathroom door open onto the player standing in its zone: the smash's hits (0x10154A90 with
   # +0x65D) on the human puppets, paf 0x8020 with m_damageToPlayerOnZombiSmashing (5): 100 -> 95
-  "door_burst_player|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.6,-14.278,60.92,180 --input 2600~. --every 60 --zombie Roaming_00 --omniscient Roaming_00 --doors --melee"
+  "door_burst_player|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.6,-14.278,60.92,180 --input 2600~. --every 60 --zombie Roaming_00 --omniscient Roaming_00 --doors --melee"
   # a barricade (gpe/doors.md 11.1): the Safe House door's front plank slot, Q without the hammer ("Need hammer"), with it
   # and no plank ("Need planks"), then with a plank: nailed (the plank taken, GPE_Door_BarricadeOn_Gen); the subway's
   # roamer then bashes its own door nailed on both sides: it bursts 24 s later than zombie_door_bash (2 x m_Overtime)
   "bunker_progression|check_bunker.py"
   "door_minigames|check_door_minigames.py"
-  "player_barricade|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1,100 --give-item 519,1,300 --teleport 0.5,-44.7,-11.08,57.932,180 --input 60~.;6~Q;174~.;6~Q;174~.;6~Q;60~. --every 6000 --hud --inventory --sound --interact"
+  "player_barricade|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 511,1,100 --give-item 519,1,300 --teleport 0.5,-44.7,-11.08,57.932,180 --input 60~.;6~Q;174~.;6~Q;174~.;6~Q;60~. --every 6000 --hud --inventory --sound --interact"
   # the Safe House door's nailed back slot removed with the hammer: Q, the third-person removal and the GamePad's
   # mashing (application 30, mode 4), filled by E pressed again and again (retail's, plan.md check 17; clicks in its
   # area fill it too, the render below); the gauge's top, the wait, the success: the planks off, the door opens
-  "player_barricade_remove|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --interact --drc --sound --hud"
+  "player_barricade_remove|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --interact --drc --sound --hud"
   # the same removal with the mouse moved while the mashing lets it go (the pointer's "+" shown): once the mashing
   # closes the minimap is back and its manager part (0x101CF790, type 0xB) turns the GamePad screen off the next
   # frame, so views 2 and 3 (and the "+" on view 3) leave the TV with the mouse held again
-  "player_barricade_remove_display|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;6~Q;150~.;3~pointer=0.45,0.5~2,1;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;100~pointer=0.5,0.5~1,1;200~. --every 6000 --drc --displays --mouse"
+  "player_barricade_remove_display|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;6~Q;150~.;3~pointer=0.45,0.5~2,1;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;100~pointer=0.5,0.5~1,1;200~. --every 6000 --drc --displays --mouse"
   # the crossbow's scope (application 7) closed, then the barricade's removal: the scope's close takes its camera out
   # of slot 1 at once (0x102ACBB0 -> 0x101D7EE0), so the minimap keeps none to give back and the mashing's views
   # (2 and 3) show, the removal's front shot on the TV
-  "scope_then_barricade_remove|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --give WPN_Crossbow_Entity,1,9 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;80~RMB+Space;1~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
+  "scope_then_barricade_remove|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --give WPN_Crossbow_Entity,1,9 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~.;80~RMB+Space;1~.;6~Q;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
   # the bar removed: E ("REMOVE BAR"), teleported to POS_AnimeRemoveBarF($DAD)_1, 0x1000038 in the third person,
   # the mashing (application 30, mode 5) filled by E, 0x1000039, the bar hidden and switched off, "OPEN"
   # the same with a pad (gpe/doors.md 11.1): B the slot's interaction, A the mashing's presses (action 0x103's pad source)
-  "player_barricade_remove_pad|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~pad:on;6~pad:B;150~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;300~pad:on --every 6000 --interact --drc --sound"
-  "player_door_bar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --input 60~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 60 --interact --doors --drc --sound"
+  "player_barricade_remove_pad|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 511,1 --teleport 0.5,-47.6,-11.08,57.932,0 --input 60~pad:on;6~pad:B;150~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;1~pad:A;3~pad:on;300~pad:on --every 6000 --interact --drc --sound"
+  "player_door_bar|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --input 60~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 60 --interact --doors --drc --sound"
   # the scope (application 7) closed, then the SUB's door bar removed (mode 5): with the scope's camera out of
   # slot 1 at its close (0x102ACBB0) the bar's mashing shows on views 2 and 3, and the minimap's manager part
   # turns the screen off the frame after the mashing closes
-  "scope_then_door_bar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --give WPN_Crossbow_Entity,1,9 --input 60~.;80~RMB+Space;1~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
-  "scope_remington_then_door_bar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;1~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
-  "zombie_door_bash_barricaded|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --give-item 511,1 --give-item 519,1 --input 60~.;6~Q;4200~. --every 600 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
-  "zombie_crawl_vent|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00"
-  "zombie_crawl_shin|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100,150,1,1,3,1,1 --input 900~. --every 30 --melee --gore"
-  "zombie_look|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00 --look"
-  "zombie_rumble_grab|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 900~pad:on --every 1000 --zombie Roaming_00 --rumble"
-  "zombie_rumble_near|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 586~pad:on;80~pad:on~S;400~pad:on --every 1000 --zombie Roaming_00 --rumble"
-  "zombie_rumble_smash|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,95,6,6,3,2.5,3 --input 440~pad:on;90~pad:on~W;5~pad:on;40~pad:on~LMB;220~pad:on --every 1000 --rumble"
-  "player_aim_walk|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,1,6 --input 80~.;60~RMB;120~RMB+W;20~. --every 10"
-  "zombie_dead_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,4.5,55.5,-90 --input 70~.;150~W --every 10 --zombie _4"
+  "scope_then_door_bar|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --give WPN_Crossbow_Entity,1,9 --input 60~.;80~RMB+Space;1~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
+  "scope_remington_then_door_bar|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 0.9,13.4,55.46,-90 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;1~.;2~E;150~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;1~E;3~.;300~. --every 6000 --drc --displays"
+  "zombie_door_bash_barricaded|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -12.2,-14.278,60.92,180 --give-item 511,1 --give-item 519,1 --input 60~.;6~Q;4200~. --every 600 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
+  "zombie_crawl_vent|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00"
+  "zombie_crawl_shin|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100,150,1,1,3,1,1 --input 900~. --every 30 --melee --gore"
+  "zombie_look|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 2.0,17.0,55.5,180 --zplace Roaming_00,-6,17,55.6,0 --input 900~. --every 15 --zombie Roaming_00 --omniscient Roaming_00 --look"
+  "zombie_rumble_grab|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 900~pad:on --every 1000 --zombie Roaming_00 --rumble"
+  "zombie_rumble_near|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 586~pad:on;80~pad:on~S;400~pad:on --every 1000 --zombie Roaming_00 --rumble"
+  "zombie_rumble_smash|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,95,6,6,3,2.5,3 --input 440~pad:on;90~pad:on~W;5~pad:on;40~pad:on~LMB;220~pad:on --every 1000 --rumble"
+  "player_aim_walk|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,1,6 --input 80~.;60~RMB;120~RMB+W;20~. --every 10"
+  "zombie_dead_body|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,4.5,55.5,-90 --input 70~.;150~W --every 10 --zombie _4"
   # the hanged man's object, Neck (its row's neck: in the body's space) and bodies (6 the head)
-  "hanged_man_pose|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.4,-28.2,63.95,180 --input 300~. --every 30 --zombie Hunged --motion zombie"
-  "zombie_puffs|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6.5,-1.5,55.5,124 --input 300~. --every 100 --zombie Roaming_00 --gore"
-  "bat_concrete_impacts|zd_player --wog M01M02_SafeHouseRoomSASS --start -83.7,-4.9,57.93,185 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;20~RMB --every 1000 --gore"
-  "zombie_matanim|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.284,1.427,55.6,45 --input 600~. --every 1000 --matanim zombie,0xB,1,1.5"
-  "arms_matanim|zd_player --wog M01M02_SafeHouseRoomSASS --input 900~. --every 1000 --matanim arms,0xE,1,1.5"
-  "bat_matanim|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;45~RMB;800~RMB --every 1000 --matanim weapon,0xE,1,1.5 --matanim weapon,0xE,0,12"
-  "player_paf|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 60 --paf 0x1008001,20,2 --sound"
-  "player_paf_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 720~. --every 120 --paf 0x1008001,20,2 --hud"
-  "player_battery_hud|zd_player --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 5000 --hud"
-  "player_bat_hud|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB;30~.;60~W;30~. --every 60 --hud"
-  "player_shove_hud|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.;5~LMB;90~.;60~W --every 60 --hud"
-  "player_shove|zd_player --wog M01M02_SafeHouseRoomSASS --input 30~.;5~LMB;90~. --every 5 --melee --sound"
-  "player_bat_swing|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB;30~. --every 4 --melee --sound"
-  "melee_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;30~. --every 60 --melee --zombies --gore"
-  "melee_miss|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,4.7,55.5,270 --local-second 4 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB --every 50 --melee --gore"
-  "zombie_fight|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --input 63~.;40~RMB;2~RMB+LMB;98~RMB;55~W+RMB;2~RMB+LMB;98~RMB;55~W+RMB;2~RMB+LMB;98~RMB;55~W+RMB;2~RMB+LMB;98~RMB;30~RMB~0,3;30~W+RMB;2~RMB+LMB;98~RMB;150~.~0,3;40~RMB;2~RMB+LMB;98~RMB;150~.;40~RMB;2~RMB+LMB;98~RMB;400~. --every 300 --melee --sound --gore"
-  "zombie_combo|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,3,0.55,4 --input 600~. --every 100 --melee --sound"
-  "zombie_kill|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,400,6,6,3,1,1 --input 480~. --every 120 --melee --sound --gore"
-  "zombie_cut_shin|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100,150,1,1,3,1,1 --input 300~. --every 100 --melee --sound --gore"
-  "zombie_shove|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --input 122~.;5~LMB;200~. --every 100 --melee --sound"
-  "zombie_domino|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming --zplace Roaming_01,4.45,1.0,55.5,100 --input 122~.;5~LMB;200~. --every 100 --melee --sound"
-  "zombie_finish|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,95,6,6,3,2.5,3 --input 440~.;90~W;5~.;40~LMB;220~. --every 60 --melee --interact --sound --gore"
-  "zombie_wound_rows|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,3,2.5,6 --input 1000~. --every 100 --melee --gore"
-  "zombie_finish_lying|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,65,6,6,3.15,0.55,4 --input 200~.;85~W;5~.;40~LMB;200~. --every 60 --melee --interact"
-  "zombie_finish_offer|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,65,6,6,3.15,0.55,4 --input 200~.;85~W;5~.;40~LMB;200~. --every 60 --melee --interact --anim"
-  "zombie_finish_offer_getup|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,9,0.55,4 --input 960~. --every 120 --melee --anim"
-  "zombie_shove_dead|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.1,-0.9,55.5,90 --local-second 11 --zombie _5 --input 130~.;20~.~0,20;5~LMB;150~. --every 10 --melee"
-  "zombie_shove_lying|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,65,6,6,3.15,0.55,4 --input 200~.;110~W;10~.~0,12;5~LMB;200~. --every 10 --melee --anim"
-  "zombie_sleeper_walk|zd_player --wog M06_PalacetoPalaceSAS1 --start -302.45,3.5,0.1,90 --input 10~.;90~W;60~. --every 5 --zombie GSalle --melee --anim"
-  "zombie_sleeper_shove|zd_player --wog M06_PalacetoPalaceSAS1 --start -309,6.0,0.1,0 --zpaf 0x8000,0,9,0,1.0,1,1 --input 200~. --every 10 --zombie GSalle --melee --anim"
-  "zombie_sleeper_bat|zd_player --wog M06_PalacetoPalaceSAS1 --start -309,6.0,0.1,0 --zpaf 0x100032,65,6,6,1.0,1,1 --input 300~. --every 10 --zombie GSalle --melee --anim"
-  "zombie_sleeper_bat_getup|zd_player --wog M06_PalacetoPalaceSAS1 --give WPN_BaseballBat_Entity --start -302.45,3.5,0.1,90 --input 20~.;20~W;40~RMB;2~RMB+LMB;98~RMB;120~. --every 10 --zombie GSalle --melee --anim"
+  "hanged_man_pose|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.4,-28.2,63.95,180 --input 300~. --every 30 --zombie Hunged --motion zombie"
+  "zombie_puffs|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 6.5,-1.5,55.5,124 --input 300~. --every 100 --zombie Roaming_00 --gore"
+  "bat_concrete_impacts|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -83.7,-4.9,57.93,185 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;20~RMB --every 1000 --gore"
+  "zombie_matanim|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.284,1.427,55.6,45 --input 600~. --every 1000 --matanim zombie,0xB,1,1.5"
+  "arms_matanim|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 900~. --every 1000 --matanim arms,0xE,1,1.5"
+  "bat_matanim|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;45~RMB;800~RMB --every 1000 --matanim weapon,0xE,1,1.5 --matanim weapon,0xE,0,12"
+  "player_paf|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 720~. --every 60 --paf 0x1008001,20,2 --sound"
+  "player_paf_hud|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 720~. --every 120 --paf 0x1008001,20,2 --hud"
+  "player_battery_hud|ZOMBI --headless --torch-full --wog M01M02_SafeHouseRoomSASS --input 30~F;22000~. --every 5000 --hud"
+  "player_bat_hud|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB;30~.;60~W;30~. --every 60 --hud"
+  "player_shove_hud|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 30~.;5~LMB;90~.;60~W --every 60 --hud"
+  "player_shove|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 30~.;5~LMB;90~. --every 5 --melee --sound"
+  "player_bat_swing|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB;30~. --every 4 --melee --sound"
+  "melee_zombie|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;2~RMB+LMB;98~RMB;30~. --every 60 --melee --zombies --gore"
+  "melee_miss|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,4.7,55.5,270 --local-second 4 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB --every 50 --melee --gore"
+  "zombie_fight|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --input 63~.;40~RMB;2~RMB+LMB;98~RMB;55~W+RMB;2~RMB+LMB;98~RMB;55~W+RMB;2~RMB+LMB;98~RMB;55~W+RMB;2~RMB+LMB;98~RMB;30~RMB~0,3;30~W+RMB;2~RMB+LMB;98~RMB;150~.~0,3;40~RMB;2~RMB+LMB;98~RMB;150~.;40~RMB;2~RMB+LMB;98~RMB;400~. --every 300 --melee --sound --gore"
+  "zombie_combo|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,3,0.55,4 --input 600~. --every 100 --melee --sound"
+  "zombie_kill|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,400,6,6,3,1,1 --input 480~. --every 120 --melee --sound --gore"
+  "zombie_cut_shin|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100,150,1,1,3,1,1 --input 300~. --every 100 --melee --sound --gore"
+  "zombie_shove|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --input 122~.;5~LMB;200~. --every 100 --melee --sound"
+  "zombie_domino|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming --zplace Roaming_01,4.45,1.0,55.5,100 --input 122~.;5~LMB;200~. --every 100 --melee --sound"
+  "zombie_finish|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,95,6,6,3,2.5,3 --input 440~.;90~W;5~.;40~LMB;220~. --every 60 --melee --interact --sound --gore"
+  "zombie_wound_rows|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,3,2.5,6 --input 1000~. --every 100 --melee --gore"
+  "zombie_finish_lying|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,65,6,6,3.15,0.55,4 --input 200~.;85~W;5~.;40~LMB;200~. --every 60 --melee --interact"
+  "zombie_finish_offer|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,65,6,6,3.15,0.55,4 --input 200~.;85~W;5~.;40~LMB;200~. --every 60 --melee --interact --anim"
+  "zombie_finish_offer_getup|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,9,0.55,4 --input 960~. --every 120 --melee --anim"
+  "zombie_shove_dead|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.1,-0.9,55.5,90 --local-second 11 --zombie _5 --input 130~.;20~.~0,20;5~LMB;150~. --every 10 --melee"
+  "zombie_shove_lying|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --zombie Roaming_00 --give WPN_BaseballBat_Entity --zpaf 0x100032,65,6,6,3.15,0.55,4 --input 200~.;110~W;10~.~0,12;5~LMB;200~. --every 10 --melee --anim"
+  "zombie_sleeper_walk|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -302.45,3.5,0.1,90 --input 10~.;90~W;60~. --every 5 --zombie GSalle --melee --anim"
+  "zombie_sleeper_shove|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -309,6.0,0.1,0 --zpaf 0x8000,0,9,0,1.0,1,1 --input 200~. --every 10 --zombie GSalle --melee --anim"
+  "zombie_sleeper_bat|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -309,6.0,0.1,0 --zpaf 0x100032,65,6,6,1.0,1,1 --input 300~. --every 10 --zombie GSalle --melee --anim"
+  "zombie_sleeper_bat_getup|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --give WPN_BaseballBat_Entity --start -302.45,3.5,0.1,90 --input 20~.;20~W;40~RMB;2~RMB+LMB;98~RMB;120~. --every 10 --zombie GSalle --melee --anim"
   # the special zombie types (docs/gameplay/zombie_types.md 14): the Palace's special bodies and their take; an evolved zombie;
   # an armored zombie's helmet hit off by the bat, and its attacks (punches, no grab); a spitter's spits
-  "zombie_types_palace|zd_player --wog M06_PalacetoPalaceSAS1 --start -300.54,51.6,6.0,90 --input 60~. --every 60 --zombies"
-  "zombie_type_evolved|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -196,-104,-20.3,180 --input 300~. --every 30 --zapply LD_SPW_Beach_000 --zombie LD_SPW_Beach_000 --omniscient LD_SPW_Beach_000 --melee"
-  "zombie_type_armored|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.85,78.5,6.0,270 --input 400~. --every 400 --zombie Feu_Armor --zpaf 0x100032,65,6,6,1.5,1.0,5 --melee --sound"
-  "zombie_type_armored_voice|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.85,78.5,6.0,270 --input 400~. --every 400 --zombie Feu_Armor --zpaf 0x100032,65,6,6,1.5,1.0,5 --melee --sound-filters"
-  "zombie_type_armored_attack|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.85,77.0,6.0,270 --input 900~. --every 90 --zombie Feu_Armor --melee"
-  "zombie_type_spitter|zd_player --wog M06_PalacetoPalaceSAS1 --start -307.6,49.5,6.0,270 --input 900~. --every 60 --zombie Spitter( --omniscient Spitter( --melee --sound --gore"
-  "zombie_type_explosive|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -206,-108,-20.3,90 --input 150~. --every 30 --zapply LD_SPW_Beach_00 --zombie LD_SPW_Beach_00 --zpaf 0x100,40,1,0,0.5,1,1 --melee --sound --gore"
-  "zombie_type_explosive_chain|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -206,-108,-20.3,90 --input 90~. --every 30 --zapply LD_SPW_Beach_002 --zapply LD_Spawner_Explosif --zplace LD_Spawner_Explosif,-202.9,-104.9,-20.5,0 --zombie Explo --zombie Beach_002 --zpaf 0x100,40,1,0,1.0,1,1 --melee --sound"
-  "zombie_type_explosive_head|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -206,-108,-20.3,90 --input 90~. --every 30 --zapply LD_SPW_Beach_002 --zombie LD_SPW_Beach_002 --zpaf 0x100,40,1,6,0.5,0.5,2 --melee --sound"
-  "zombie_type_super|zd_player --wog M01M02_SafeHouseRoomSASS --start -9,46.3,50.4,180 --input 420~. --every 60 --zapply SUPER_ZOMBIE --zombie SUPER --omniscient SUPER --melee --gore"
-  "zombie_type_super_death|zd_player --wog M01M02_SafeHouseRoomSASS --start -9,46.3,50.4,180 --input 180~. --every 60 --zapply SUPER_ZOMBIE --zombie SUPER --omniscient SUPER --zpaf 0x100,1000,1,0,1.5,1,1 --melee --gore"
-  "zombie_type_screamer|zd_player --wog M02_SupermarketEXTtoSupermarketSAS1 --start -19.5,90.0,0.05,90 --input 900~. --every 60 --zapply Spawn_Mission2_SuperScream --zombie Scream --omniscient SuperScream --melee --sound --gore"
-  "zombie_type_stuck|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 202.0,183.0,2.2,194 --input 120~.;150~W;90~.;200~S;160~. --every 60 --zapply Spawn_Mission_02UnderRideau --zombie UnderRideau --zpaf 0x100,77,1,0,5.0,1,1 --zpaf 0x100,400,1,0,10.0,1,1 --melee --sound"
-  "zombie_screamer_bus_filter|zd_player --wog M02_SupermarketEXTtoSupermarketSAS1 --start -19.5,90.0,0.05,90 --input 900~. --every 1000 --zapply Spawn_Mission2_SuperScream --zombie Scream --omniscient SuperScream --melee --sound --sound-filters"
-  "zombie_type_jammer|zd_player --wog M15_PalacetoPalaceSAS1 --start -302.6,103.5,9.5,90 --input 660~. --every 60 --zombie SPW_Zombie_Nurse.obj --omniscient SPW_Zombie_Nurse.obj --zpaf 0x100,400,1,0,1.0,10,1 --melee --sound --gore"
-  "zombie_type_jammer_death|zd_player --wog M15_PalacetoPalaceSAS1 --start -302.6,103.5,9.5,90 --input 420~. --every 60 --zombie SPW_Zombie_Nurse.obj --omniscient SPW_Zombie_Nurse.obj --zpaf 0x100,2000,1,0,1.0,10,1 --melee --sound --gore"
-  "zombie_type_explosive_corpse|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -206,-108,-20.3,90 --input 360~. --every 30 --zapply LD_SPW_Beach_002 --zapply LD_Spawner_Explosif --zplace LD_Spawner_Explosif,-202.9,-104.9,-20.5,0 --zombie Explo --zombie Beach_002 --zpaf 0x100,300,1,6,0.5,0.1,1 --zpaf 0x100,40,1,0,2.0,1,1 --melee --sound"
-  "pistol_shot|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;10~RMB;2~RMB+LMB;60~RMB --every 4 --melee --sound"
-  "pistol_shot_hud|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;10~RMB;2~RMB+LMB;60~RMB --every 1000 --hud"
-  "pistol_empty|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;30~RMB --every 6 --melee --sound"
-  "pistol_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 8 --give WPN_HandGunBrowningMP_Entity --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;60~RMB --every 20 --melee --zombie Roaming_00"
-  "crossbow_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 0 --give WPN_Crossbow_Entity,1,9 --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;100~RMB --every 10 --melee --zombie Roaming_00"
-  "crossbow_world|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,0 --give WPN_Crossbow_Entity,1,9 --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;100~RMB --every 10 --melee --ray-eye 80,30"
-  "scope_crossbow|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Crossbow_Entity,1,9 --input 60~.;80~RMB+Space;30~RMB;30~. --every 100 --drc"
-  "scope_remington|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;30~RMB;30~. --every 100 --drc"
-  "scope_remington_sound|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;30~RMB;30~. --every 1000 --drc --sound"
-  "scope_remington_set|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;60~RMB+Space;40~RMB+W;2~RMB+W+LMB;150~RMB+W;2~RMB+R;200~RMB;30~.;60~W --every 10 --drc --melee"
-  "scope_remington_look|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;60~RMB+Space;40~RMB+Space~0,-10;20~RMB+Space;30~RMB+Space~40,0;20~RMB+Space;2~RMB+Space+LMB;40~RMB+Space --every 10 --view --melee"
-  "pistol_headshots|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 8 --give WPN_HandGunBrowningMP_Entity --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;262~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00 --sound"
-  "pistol_body|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 0 --give WPN_HandGunBrowningMP_Entity --input 60~.;34~RMB~0,1;6~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;2~RMB~0,1;28~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00"
-  "pistol_critical|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.8,55.5,270 --local-second 14 --give WPN_HandGunBrowningMP_Entity --input 60~.;6~RMB~0,1;140~RMB;2~RMB+LMB;40~RMB --every 60 --melee --zombie Roaming_00"
-  "pistol_critical_forced|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.8,55.5,270 --local-second 0 --crit-roll --give WPN_HandGunBrowningMP_Entity --input 60~.;6~RMB~0,1;140~RMB;2~RMB+LMB;40~RMB --every 60 --melee --zombie Roaming_00"
-  "pistol_critical_jammer|zd_player --wog M15_PalacetoPalaceSAS1 --start -303.2,104.4,9.5,112.4 --crit-roll --give WPN_HandGunBrowningMP_Entity --input 20~.;6~RMB;42~RMB;2~RMB+LMB;60~RMB --every 30 --melee --zombie SPW_Zombie_Nurse.obj --omniscient SPW_Zombie_Nurse.obj"
-  "pistol_far|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,-12,55.5,90 --local-second 4 --give WPN_HandGunBrowningMP_Entity --input 60~.;8~RMB~0,1;32~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00"
-  "rifle_shot_reload|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_LeeEnfield_Entity,5,10 --input 80~.;40~RMB;2~RMB+LMB;140~RMB;10~.;300~R --every 10 --melee --sound"
-  "shotgun_reload|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,6 --input 80~.;500~R --every 10 --melee --sound"
-  "shotgun_benelli_reload|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_BenelliM4_Entity,5,6 --input 80~.;400~R --every 10 --melee"
-  "shotgun_reload_aim|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,6 --input 80~.;100~R;100~RMB;20~. --every 5 --melee"
-  "shotgun_shots|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,4,6 --input 80~.;40~RMB;2~RMB+LMB;100~RMB;2~RMB+LMB;100~RMB;2~RMB+LMB;100~RMB;2~RMB+LMB;60~RMB --every 5 --melee"
-  "rifle_shots|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_Remington770_Entity,5,5 --input 80~.;40~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;60~RMB --every 10 --melee"
-  "rifle_lee_shots|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_LeeEnfield_Entity,5,5 --input 80~.;40~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;60~RMB --every 10 --melee"
+  "zombie_types_palace|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -300.54,51.6,6.0,90 --input 60~. --every 60 --zombies"
+  "zombie_type_evolved|ZOMBI --headless --wog M10_TowerBeachtoTowerSAS1 --start -196,-104,-20.3,180 --input 300~. --every 30 --zapply LD_SPW_Beach_000 --zombie LD_SPW_Beach_000 --omniscient LD_SPW_Beach_000 --melee"
+  "zombie_type_armored|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -307.85,78.5,6.0,270 --input 400~. --every 400 --zombie Feu_Armor --zpaf 0x100032,65,6,6,1.5,1.0,5 --melee --sound"
+  "zombie_type_armored_voice|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -307.85,78.5,6.0,270 --input 400~. --every 400 --zombie Feu_Armor --zpaf 0x100032,65,6,6,1.5,1.0,5 --melee --sound-filters"
+  "zombie_type_armored_attack|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -307.85,77.0,6.0,270 --input 900~. --every 90 --zombie Feu_Armor --melee"
+  "zombie_type_spitter|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -307.6,49.5,6.0,270 --input 900~. --every 60 --zombie Spitter( --omniscient Spitter( --melee --sound --gore"
+  "zombie_type_explosive|ZOMBI --headless --wog M10_TowerBeachtoTowerSAS1 --start -206,-108,-20.3,90 --input 150~. --every 30 --zapply LD_SPW_Beach_00 --zombie LD_SPW_Beach_00 --zpaf 0x100,40,1,0,0.5,1,1 --melee --sound --gore"
+  "zombie_type_explosive_chain|ZOMBI --headless --wog M10_TowerBeachtoTowerSAS1 --start -206,-108,-20.3,90 --input 90~. --every 30 --zapply LD_SPW_Beach_002 --zapply LD_Spawner_Explosif --zplace LD_Spawner_Explosif,-202.9,-104.9,-20.5,0 --zombie Explo --zombie Beach_002 --zpaf 0x100,40,1,0,1.0,1,1 --melee --sound"
+  "zombie_type_explosive_head|ZOMBI --headless --wog M10_TowerBeachtoTowerSAS1 --start -206,-108,-20.3,90 --input 90~. --every 30 --zapply LD_SPW_Beach_002 --zombie LD_SPW_Beach_002 --zpaf 0x100,40,1,6,0.5,0.5,2 --melee --sound"
+  "zombie_type_super|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -9,46.3,50.4,180 --input 420~. --every 60 --zapply SUPER_ZOMBIE --zombie SUPER --omniscient SUPER --melee --gore"
+  "zombie_type_super_death|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -9,46.3,50.4,180 --input 180~. --every 60 --zapply SUPER_ZOMBIE --zombie SUPER --omniscient SUPER --zpaf 0x100,1000,1,0,1.5,1,1 --melee --gore"
+  "zombie_type_screamer|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -19.5,90.0,0.05,90 --input 900~. --every 60 --zapply Spawn_Mission2_SuperScream --zombie Scream --omniscient SuperScream --melee --sound --gore"
+  "zombie_type_stuck|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketIN --start 202.0,183.0,2.2,194 --input 120~.;150~W;90~.;200~S;160~. --every 60 --zapply Spawn_Mission_02UnderRideau --zombie UnderRideau --zpaf 0x100,77,1,0,5.0,1,1 --zpaf 0x100,400,1,0,10.0,1,1 --melee --sound"
+  "zombie_screamer_bus_filter|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -19.5,90.0,0.05,90 --input 900~. --every 1000 --zapply Spawn_Mission2_SuperScream --zombie Scream --omniscient SuperScream --melee --sound --sound-filters"
+  "zombie_type_jammer|ZOMBI --headless --wog M15_PalacetoPalaceSAS1 --start -302.6,103.5,9.5,90 --input 660~. --every 60 --zombie SPW_Zombie_Nurse.obj --omniscient SPW_Zombie_Nurse.obj --zpaf 0x100,400,1,0,1.0,10,1 --melee --sound --gore"
+  "zombie_type_jammer_death|ZOMBI --headless --wog M15_PalacetoPalaceSAS1 --start -302.6,103.5,9.5,90 --input 420~. --every 60 --zombie SPW_Zombie_Nurse.obj --omniscient SPW_Zombie_Nurse.obj --zpaf 0x100,2000,1,0,1.0,10,1 --melee --sound --gore"
+  "zombie_type_explosive_corpse|ZOMBI --headless --wog M10_TowerBeachtoTowerSAS1 --start -206,-108,-20.3,90 --input 360~. --every 30 --zapply LD_SPW_Beach_002 --zapply LD_Spawner_Explosif --zplace LD_Spawner_Explosif,-202.9,-104.9,-20.5,0 --zombie Explo --zombie Beach_002 --zpaf 0x100,300,1,6,0.5,0.1,1 --zpaf 0x100,40,1,0,2.0,1,1 --melee --sound"
+  "pistol_shot|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;10~RMB;2~RMB+LMB;60~RMB --every 4 --melee --sound"
+  "pistol_shot_hud|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;10~RMB;2~RMB+LMB;60~RMB --every 1000 --hud"
+  "pistol_empty|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;2~RMB+LMB;22~RMB;30~RMB --every 6 --melee --sound"
+  "pistol_zombie|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 8 --give WPN_HandGunBrowningMP_Entity --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;60~RMB --every 20 --melee --zombie Roaming_00"
+  "crossbow_zombie|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 0 --give WPN_Crossbow_Entity,1,9 --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;100~RMB --every 10 --melee --zombie Roaming_00"
+  "crossbow_world|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,0 --give WPN_Crossbow_Entity,1,9 --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;100~RMB --every 10 --melee --ray-eye 80,30"
+  "scope_crossbow|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Crossbow_Entity,1,9 --input 60~.;80~RMB+Space;30~RMB;30~. --every 100 --drc"
+  "scope_remington|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;30~RMB;30~. --every 100 --drc"
+  "scope_remington_sound|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;80~RMB+Space;30~RMB;30~. --every 1000 --drc --sound"
+  "scope_remington_set|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;60~RMB+Space;40~RMB+W;2~RMB+W+LMB;150~RMB+W;2~RMB+R;200~RMB;30~.;60~W --every 10 --drc --melee"
+  "scope_remington_look|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,7.3,55.5,270 --give WPN_Remington770_Entity,5,10 --input 60~.;60~RMB+Space;40~RMB+Space~0,-10;20~RMB+Space;30~RMB+Space~40,0;20~RMB+Space;2~RMB+Space+LMB;40~RMB+Space --every 10 --view --melee"
+  "pistol_headshots|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 8 --give WPN_HandGunBrowningMP_Entity --input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;262~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00 --sound"
+  "pistol_body|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,6.3,55.5,270 --local-second 0 --give WPN_HandGunBrowningMP_Entity --input 60~.;34~RMB~0,1;6~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;2~RMB~0,1;28~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;2~RMB~0,1;32~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00"
+  "pistol_critical|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.8,55.5,270 --local-second 14 --give WPN_HandGunBrowningMP_Entity --input 60~.;6~RMB~0,1;140~RMB;2~RMB+LMB;40~RMB --every 60 --melee --zombie Roaming_00"
+  "pistol_critical_forced|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.8,55.5,270 --local-second 0 --crit-roll --give WPN_HandGunBrowningMP_Entity --input 60~.;6~RMB~0,1;140~RMB;2~RMB+LMB;40~RMB --every 60 --melee --zombie Roaming_00"
+  "pistol_critical_jammer|ZOMBI --headless --wog M15_PalacetoPalaceSAS1 --start -303.2,104.4,9.5,112.4 --crit-roll --give WPN_HandGunBrowningMP_Entity --input 20~.;6~RMB;42~RMB;2~RMB+LMB;60~RMB --every 30 --melee --zombie SPW_Zombie_Nurse.obj --omniscient SPW_Zombie_Nurse.obj"
+  "pistol_far|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,-12,55.5,90 --local-second 4 --give WPN_HandGunBrowningMP_Entity --input 60~.;8~RMB~0,1;32~RMB;2~RMB+LMB;60~RMB --every 60 --melee --zombie Roaming_00"
+  "rifle_shot_reload|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_LeeEnfield_Entity,5,10 --input 80~.;40~RMB;2~RMB+LMB;140~RMB;10~.;300~R --every 10 --melee --sound"
+  "shotgun_reload|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,6 --input 80~.;500~R --every 10 --melee --sound"
+  "shotgun_benelli_reload|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_BenelliM4_Entity,5,6 --input 80~.;400~R --every 10 --melee"
+  "shotgun_reload_aim|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,6 --input 80~.;100~R;100~RMB;20~. --every 5 --melee"
+  "shotgun_shots|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,4,6 --input 80~.;40~RMB;2~RMB+LMB;100~RMB;2~RMB+LMB;100~RMB;2~RMB+LMB;100~RMB;2~RMB+LMB;60~RMB --every 5 --melee"
+  "rifle_shots|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_Remington770_Entity,5,5 --input 80~.;40~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;60~RMB --every 10 --melee"
+  "rifle_lee_shots|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_LeeEnfield_Entity,5,5 --input 80~.;40~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;150~RMB;2~RMB+LMB;60~RMB --every 10 --melee"
   # the fire modes' rumble and sounds (docs/gameplay/firearms.md 8.6): an automatic's held burst, its release and a
   # one-frame tap; an automatic emptied by a held burst, then pressed again; the pump shotgun's last round and dry click
-  "auto_burst|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_MP5_Entity,30,0 --input 60~pad:on;45~pad:lt=255;40~pad:lt=255~pad:rt=255;40~pad:lt=255;1~pad:lt=255~pad:rt=255;40~pad:lt=255;60~pad:on --every 20 --melee --sound --rumble"
-  "auto_burst_empty|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_AK47_Entity,5,0 --input 60~pad:on;45~pad:lt=255;60~pad:lt=255~pad:rt=255;20~pad:lt=255;2~pad:lt=255~pad:rt=255;30~pad:lt=255 --every 1000 --melee --sound --rumble"
-  "shotgun_empty|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,0 --input 80~pad:on;40~pad:lt=255;2~pad:lt=255~pad:rt=255;100~pad:lt=255;2~pad:lt=255~pad:rt=255;60~pad:lt=255 --every 1000 --sound --rumble"
-  "pistol_reload_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;10~R;40~.;60~W+LShift --every 5 --melee"
-  "pistol_reload_sprint_late|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;10~R;100~.;60~W+LShift --every 5 --melee"
-  "shotgun_reload_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,6 --input 80~.;10~R;120~.;60~W+LShift --every 5 --melee"
-  "hunter_reload_one|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,1,4 --input 80~.;300~R --every 5 --melee --sound"
-  "hunter_reload_both|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,0,4 --input 80~.;350~R --every 5 --melee --sound"
-  "hunter_reload_aim|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,0,4 --input 80~.;130~R;100~RMB;20~. --every 5 --melee"
-  "hunter_reload_sprint|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,0,4 --input 80~.;10~R;110~.;60~W+LShift --every 5 --melee"
-  "hunter_shots_reload|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,2,4 --input 80~.;40~RMB;2~RMB+LMB;60~RMB;2~RMB+LMB;60~RMB;10~.;350~R --every 5 --melee"
-  "pistol_reload|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;240~R;30~. --every 6 --melee --sound"
-  "pistol_reload_hud|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;240~R;30~. --every 1000 --hud"
-  "pistol_reload_auto|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,0,9 --input 60~.;40~RMB;2~RMB+LMB;300~RMB;30~. --every 6 --melee --sound"
-  "pistol_reload_none|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;60~R;30~. --every 30 --melee"
-  "inventory_rebirth|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~. --every 20 --melee --inventory --torch"
-  "inventory_give|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15 --give-item 1,8,30 --give-item 101,9,90 --give-item 6,1,120 --input 180~. --every 30 --melee --inventory"
+  "auto_burst|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_MP5_Entity,30,0 --input 60~pad:on;45~pad:lt=255;40~pad:lt=255~pad:rt=255;40~pad:lt=255;1~pad:lt=255~pad:rt=255;40~pad:lt=255;60~pad:on --every 20 --melee --sound --rumble"
+  "auto_burst_empty|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_AK47_Entity,5,0 --input 60~pad:on;45~pad:lt=255;60~pad:lt=255~pad:rt=255;20~pad:lt=255;2~pad:lt=255~pad:rt=255;30~pad:lt=255 --every 1000 --melee --sound --rumble"
+  "shotgun_empty|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,0 --input 80~pad:on;40~pad:lt=255;2~pad:lt=255~pad:rt=255;100~pad:lt=255;2~pad:lt=255~pad:rt=255;60~pad:lt=255 --every 1000 --sound --rumble"
+  "pistol_reload_sprint|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;10~R;40~.;60~W+LShift --every 5 --melee"
+  "pistol_reload_sprint_late|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;10~R;100~.;60~W+LShift --every 5 --melee"
+  "shotgun_reload_sprint|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_ShotGun01_Entity,1,6 --input 80~.;10~R;120~.;60~W+LShift --every 5 --melee"
+  "hunter_reload_one|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,1,4 --input 80~.;300~R --every 5 --melee --sound"
+  "hunter_reload_both|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,0,4 --input 80~.;350~R --every 5 --melee --sound"
+  "hunter_reload_aim|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,0,4 --input 80~.;130~R;100~RMB;20~. --every 5 --melee"
+  "hunter_reload_sprint|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,0,4 --input 80~.;10~R;110~.;60~W+LShift --every 5 --melee"
+  "hunter_shots_reload|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HunterShotGun_Entity,2,4 --input 80~.;40~RMB;2~RMB+LMB;60~RMB;2~RMB+LMB;60~RMB;10~.;350~R --every 5 --melee"
+  "pistol_reload|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;240~R;30~. --every 6 --melee --sound"
+  "pistol_reload_hud|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,9 --input 60~.;240~R;30~. --every 1000 --hud"
+  "pistol_reload_auto|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,0,9 --input 60~.;40~RMB;2~RMB+LMB;300~RMB;30~. --every 6 --melee --sound"
+  "pistol_reload_none|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;60~R;30~. --every 30 --melee"
+  "inventory_rebirth|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~. --every 20 --melee --inventory --torch"
+  "inventory_give|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 101,15 --give-item 1,8,30 --give-item 101,9,90 --give-item 6,1,120 --input 180~. --every 30 --melee --inventory"
   # Two single-item stacks: signal launches, bounce/rest, next grenade, then the bat.
-  "throwable_grenade_repeat|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 81,1 --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;140~.;45~RMB;2~RMB+LMB;300~. --every 10 --inventory --melee --motion Projectile_ --sound"
-  "throwable_molotov_flight|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;160~. --every 5 --inventory --melee --motion Projectile_ --sound"
+  "throwable_grenade_repeat|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 81,1 --give-item 81,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;140~.;45~RMB;2~RMB+LMB;300~. --every 10 --inventory --melee --motion Projectile_ --sound"
+  "throwable_molotov_flight|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;160~. --every 5 --inventory --melee --motion Projectile_ --sound"
   # The launch: 19 x the opening-angle curve at the view's pitch (0x1006B530: the owner's puppet's
   # sight, vt+0x2C), flown by MOTION's gravity (0,0,-20): a level flare lands ~13 m out.
-  "throwable_flare_range|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,-12,55.5,90 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;80~. --every 5 --melee --motion Projectile_"
+  "throwable_flare_range|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,-12,55.5,90 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;80~. --every 5 --melee --motion Projectile_"
   # Three flares thrown level, 20 degrees up and 20 down: the curve's three speeds.
-  "throwable_pitch_velocity|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --give-item 85,1 --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;100~.;10~.~0,-11;45~RMB;2~RMB+LMB;100~.;20~.~0,11;45~RMB;2~RMB+LMB;100~. --every 1000 --melee"
+  "throwable_pitch_velocity|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --give-item 85,1 --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;100~.;10~.~0,-11;45~RMB;2~RMB+LMB;100~.;20~.~0,11;45~RMB;2~RMB+LMB;100~. --every 1000 --melee"
   # Sprint held while aiming: no run while the aim is wanted (0x100ED280), so all three flares
   # leave the hand and are replaced, then the bat comes out (throwables.md 8).
-  "throwable_sprint_aim|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --give-item 85,1 --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~W+LShift+RMB;2~W+LShift+RMB+LMB;100~W+LShift+RMB;2~W+LShift+RMB+LMB;100~W+LShift+RMB;2~W+LShift+RMB+LMB;120~W+LShift+RMB;90~. --every 10 --melee --inventory"
+  "throwable_sprint_aim|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --give-item 85,1 --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~W+LShift+RMB;2~W+LShift+RMB+LMB;100~W+LShift+RMB;2~W+LShift+RMB+LMB;100~W+LShift+RMB;2~W+LShift+RMB+LMB;120~W+LShift+RMB;90~. --every 10 --melee --inventory"
   # The last flare with no other stack, bat or Browning (the new profile): the spent item stays
   # in use, empty hands and the RELOAD prompt, as 0x100E5060 leaves it (known-bugs.md #201).
-  "throwable_last_no_fallback|zd_player --wog M01M02_SafeHouseRoomSASS --profile new --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;200~. --every 30 --melee --inventory --hud"
+  "throwable_last_no_fallback|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile new --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;200~. --every 30 --melee --inventory --hud"
   # At 7 fps the throw's ratio steps 0.2857 -> 0.4286 over the flare's 0.3-0.4 release window:
   # no projectile, the flare kept (known-bugs.md #203, the original's frame order).
-  "throwable_release_low_fps|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --fps 7 --give-item 85,1 --input 7~.;1~WheelDown;14~.;7~RMB;1~RMB+LMB;21~RMB;14~. --every 1 --melee"
+  "throwable_release_low_fps|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --fps 7 --give-item 85,1 --input 7~.;1~WheelDown;14~.;7~RMB;1~RMB+LMB;21~RMB;14~. --every 1 --melee"
   # Backpack slot 3 -> quick slot 1; the inventory's selection timer needs time between moves.
-  "throwable_flare_quickslot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1 --give-item 532,1 --give-item 85,1 --input 200~.;1~Tab;100~.;1~D;420~.;1~S;20~.;1~1;20~.;1~Tab;150~.;1~1;100~.;45~RMB;2~RMB+LMB;160~. --every 10 --inventory --melee --motion Projectile_ --sound"
-  "grenade_damage|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;450~. --every 20 --melee --sound --gore --motion Projectile_ --zombie Roaming_00"
-  "grenade_props_impulse|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~pad:on;1~pad:on~WheelDown;89~pad:on;1~pad:on~0,200;45~pad:lt=255;2~pad:lt=255~pad:rt=255;300~pad:on --every 10 --motion Package --rumble --sound"
-  "grenade_props|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;420~. --every 10 --melee --sound --motion PFB_GPE_PHY_OfficeChair.obj"
+  "throwable_flare_quickslot|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1 --give-item 532,1 --give-item 85,1 --input 200~.;1~Tab;100~.;1~D;420~.;1~S;20~.;1~1;20~.;1~Tab;150~.;1~1;100~.;45~RMB;2~RMB+LMB;160~. --every 10 --inventory --melee --motion Projectile_ --sound"
+  "grenade_damage|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;450~. --every 20 --melee --sound --gore --motion Projectile_ --zombie Roaming_00"
+  "grenade_props_impulse|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 81,1 --input 60~pad:on;1~pad:on~WheelDown;89~pad:on;1~pad:on~0,200;45~pad:lt=255;2~pad:lt=255~pad:rt=255;300~pad:on --every 10 --motion Package --rumble --sound"
+  "grenade_props|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --profile rebirth --give-item 81,1 --input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;420~. --every 10 --melee --sound --motion PFB_GPE_PHY_OfficeChair.obj"
   # Molotovs, fire, burning, water and the props (docs/gameplay/throwables.md 9-11). A molotov
   # broken on the room's far wall 3.1 m up: its burning liquid falls 0.2 s a metre, then the 6 s fire
-  "molotov_wall|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;89~.;1~.~0,-60;45~RMB;2~RMB+LMB;720~. --every 15 --explosions --melee --sound"
+  "molotov_wall|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;89~.;1~.~0,-60;45~RMB;2~RMB+LMB;720~. --every 15 --explosions --melee --sound"
   # A molotov 2.7 m ahead in the subway: the player in its fire, a zombie set alight (the flinch, the
   # burn's ticks, its death by fire, the flames out after it, the BlackBurnt fade)
-  "molotov_burn_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;1200~. --every 30 --melee --gore --zombie Roaming_0 --explosions"
+  "molotov_burn_zombie|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;89~.;1~.~0,200;45~RMB;2~RMB+LMB;1200~. --every 30 --melee --gore --zombie Roaming_0 --explosions"
   # From the front swamp's bank: a flare and a molotov put out in the water (no flare, no fire)
-  "flare_water_out|zd_player --wog M04M05_FrontSwamptoFrontGates --start -115,-30,-4.9,180 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;300~. --every 4 --motion Projectile_ --explosions --sound"
-  "molotov_water_out|zd_player --wog M04M05_FrontSwamptoFrontGates --start -115,-30,-4.9,180 --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;300~. --every 4 --motion Projectile_ --explosions --sound"
+  "flare_water_out|ZOMBI --headless --wog M04M05_FrontSwamptoFrontGates --start -115,-30,-4.9,180 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;300~. --every 4 --motion Projectile_ --explosions --sound"
+  "molotov_water_out|ZOMBI --headless --wog M04M05_FrontSwamptoFrontGates --start -115,-30,-4.9,180 --profile rebirth --give-item 82,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;300~. --every 4 --motion Projectile_ --explosions --sound"
   # A swamp barrel shot twice with the Browning: 77 HP, its leak, the second shot, the RedBarrel fire
-  "barrel_shot|zd_player --wog M04M05_FrontSwamptoFrontGates --start -16,28.26,0,180 --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;1~.~0,75;60~RMB;2~RMB+LMB;20~RMB;2~RMB+LMB;600~. --every 20 --destructibles --explosions --melee --sound"
+  "barrel_shot|ZOMBI --headless --wog M04M05_FrontSwamptoFrontGates --start -16,28.26,0,180 --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;1~.~0,75;60~RMB;2~RMB+LMB;20~RMB;2~RMB+LMB;600~. --every 20 --destructibles --explosions --melee --sound"
   # The subway's gas tank shot once: 77 HP, 10 a second leaking, destroyed 2 s later, the TankGas
   # explosion on the player and two zombies, its minimap danger on and off
-  "tank_leak|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 8.44,-1,55.5,90 --give WPN_HandGunBrowningMP_Entity,3,0 --drc-level 2 --input 60~.;1~.~0,75;60~RMB;2~RMB+LMB;300~. --every 10 --destructibles --explosions --melee --sound --minimap"
+  "tank_leak|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 8.44,-1,55.5,90 --give WPN_HandGunBrowningMP_Entity,3,0 --drc-level 2 --input 60~.;1~.~0,75;60~RMB;2~RMB+LMB;300~. --every 10 --destructibles --explosions --melee --sound --minimap"
   # The Tower beach's barrel hit twice (--opaf): its fire sets off the gas tank 2.9 m away
-  "barrel_chain|zd_player --wog M10_TowerBeachtoTowerSAS1 --start -217.54,-63.5,-16,90 --opaf E4201952,0x101,77,1,1 --opaf E4201952,0x101,77,1,1.5 --input 600~. --every 30 --destructibles --explosions --melee --sound"
-  "mine_place_return|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 303,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;402~. --teleport 5,-83.73,1,57.914,90 --teleport 7,-83.73,-4.8,57.914,90 --every 10 --mines --inventory --melee --sound"
-  "mine_gas_station|zd_player --wog M11_GasStationSAS1toGasStation --profile rebirth --start -150,97.85,-2.1,0 --input 360~. --teleport 2,-143.74,97.85,-2.1,0 --every 10 --mines --melee --sound"
-  "mine_catacombs|zd_player --wog M13_ChurchSewertoChurchCatacombs --profile rebirth --start 26.5,43.7,-9.64,90 --input 90~.;45~E;225~. --teleport 3,42.03,43.43,-9.64,0 --every 10 --mines --inventory --interact --melee --sound"
-  "mine_zombie|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,1,55.5,90 --zplace Roaming_00,3.99,9,55.5,270 --omniscient Roaming_00 --zombie Roaming_00 --profile rebirth --give-item 303,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;500~. --teleport 4,3.99,-4,55.5,90 --every 10 --mines --melee --gore --sound"
-  "mine_bullet|zd_player --wog M11_GasStationSAS1toGasStation --start -147.5,97.8529,-2.1003,0 --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;1~.~0,114;60~RMB;2~RMB+LMB;150~. --every 10 --mines --melee --sound"
+  "barrel_chain|ZOMBI --headless --wog M10_TowerBeachtoTowerSAS1 --start -217.54,-63.5,-16,90 --opaf E4201952,0x101,77,1,1 --opaf E4201952,0x101,77,1,1.5 --input 600~. --every 30 --destructibles --explosions --melee --sound"
+  "mine_place_return|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 303,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;402~. --teleport 5,-83.73,1,57.914,90 --teleport 7,-83.73,-4.8,57.914,90 --every 10 --mines --inventory --melee --sound"
+  "mine_gas_station|ZOMBI --headless --wog M11_GasStationSAS1toGasStation --profile rebirth --start -150,97.85,-2.1,0 --input 360~. --teleport 2,-143.74,97.85,-2.1,0 --every 10 --mines --melee --sound"
+  "mine_catacombs|ZOMBI --headless --wog M13_ChurchSewertoChurchCatacombs --profile rebirth --start 26.5,43.7,-9.64,90 --input 90~.;45~E;225~. --teleport 3,42.03,43.43,-9.64,0 --every 10 --mines --inventory --interact --melee --sound"
+  "mine_zombie|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,1,55.5,90 --zplace Roaming_00,3.99,9,55.5,270 --omniscient Roaming_00 --zombie Roaming_00 --profile rebirth --give-item 303,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;500~. --teleport 4,3.99,-4,55.5,90 --every 10 --mines --melee --gore --sound"
+  "mine_bullet|ZOMBI --headless --wog M11_GasStationSAS1toGasStation --start -147.5,97.8529,-2.1003,0 --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;1~.~0,114;60~RMB;2~RMB+LMB;150~. --every 10 --mines --melee --sound"
   "mine_saves|check_mines.py"
-  "flare_lifetime|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;4600~. --every 120 --melee --sound --gore"
-  "flare_attraction|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;730~. --every 30 --melee --sound --zombie Roaming_00"
-  "inventory_wheel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 60~.;1~WheelDown;100~.;45~RMB;2~RMB+LMB;30~RMB;2~RMB+LMB;30~RMB;20~.;1~WheelUp;80~.;1~WheelDown;100~. --every 10 --melee --inventory --hud"
-  "inventory_wheel_kept|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 40~.;1~WheelDown;80~. --every 10 --melee --inventory"
-  "inventory_pickup|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --profile rebirth --input 30~.;40~E;560~. --every 30 --interact --inventory --hud"
-  "inventory_pickup_floor|zd_player --wog M01M02_SafeHouseRoomSASS --start 12.23,-12.30,55.5,0 --profile rebirth --input 20~.~0,26;30~.;40~E;30~. --every 30 --interact --inventory"
-  "inventory_pickup_subway|zd_player --wog M01M02_SafeHouseRoomSASS --start -11.45,37.12,50.35,0 --profile rebirth --input 20~.~0,26;30~.;40~E;30~. --every 30 --interact --inventory"
-  "inventory_pickup_upstairs|zd_player --wog M01M02_SafeHouseRoomSASS --start -44.91,-37.40,62.95,180 --profile rebirth --input 20~.~0,8;30~.;40~E;30~. --every 30 --interact --inventory"
-  "inventory_pickup_full|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --profile rebirth --give-item 202,1 --give-item 203,1 --give-item 204,1 --give-item 205,1 --give-item 206,1 --give-item 207,1 --give-item 208,1 --input 30~.;40~E;120~. --every 30 --interact --inventory --hud"
-  "inventory_script_tests|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 1,5,60 --input 360~. --every 360 --seq"
-  "inventory_quest_items|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
-  "inventory_backpack|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
+  "flare_lifetime|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;4600~. --every 120 --melee --sound --gore"
+  "flare_attraction|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 7,-7,55.5,90 --zplace Roaming_00,3.99,5,55.5,270 --profile rebirth --give-item 85,1 --input 60~.;1~WheelDown;90~.;45~RMB;2~RMB+LMB;730~. --every 30 --melee --sound --zombie Roaming_00"
+  "inventory_wheel|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 60~.;1~WheelDown;100~.;45~RMB;2~RMB+LMB;30~RMB;2~RMB+LMB;30~RMB;20~.;1~WheelUp;80~.;1~WheelDown;100~. --every 10 --melee --inventory --hud"
+  "inventory_wheel_kept|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 40~.;1~WheelDown;80~. --every 10 --melee --inventory"
+  "inventory_pickup|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --profile rebirth --input 30~.;40~E;560~. --every 30 --interact --inventory --hud"
+  "inventory_pickup_floor|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start 12.23,-12.30,55.5,0 --profile rebirth --input 20~.~0,26;30~.;40~E;30~. --every 30 --interact --inventory"
+  "inventory_pickup_subway|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -11.45,37.12,50.35,0 --profile rebirth --input 20~.~0,26;30~.;40~E;30~. --every 30 --interact --inventory"
+  "inventory_pickup_upstairs|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -44.91,-37.40,62.95,180 --profile rebirth --input 20~.~0,8;30~.;40~E;30~. --every 30 --interact --inventory"
+  "inventory_pickup_full|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --profile rebirth --give-item 202,1 --give-item 203,1 --give-item 204,1 --give-item 205,1 --give-item 206,1 --give-item 207,1 --give-item 208,1 --input 30~.;40~E;120~. --every 30 --interact --inventory --hud"
+  "inventory_script_tests|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 1,5,60 --input 360~. --every 360 --seq"
+  "inventory_quest_items|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 101,15,10 --give-item 520,1,30 --give-item 532,1,60 --give-item 101,3,90 --input 120~. --every 30 --seq --inventory --missions --mission activate,1,1,0.1"
+  "inventory_backpack|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 25 --drc --seq --anim"
   # a pad (docs/player.md, The pad): Back (group 4: action 25) opens the backpack, B (group 1: the menus' 0x119) closes it
-  "inventory_pad_close|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~pad:on;1~pad:Back;150~pad:on;1~pad:B;100~pad:on --every 50 --drc"
+  "inventory_pad_close|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~pad:on;1~pad:Back;150~pad:on;1~pad:B;100~pad:on --every 50 --drc"
   # the pad's double presses (groups 23 / 24, 0x10005B80 read before its update, docs/gameplay/inventory.md 9.4):
   # in the screen D-pad left makes the pistol quick slot 1 ("24"), left again a frame later quick slot 3
   # ("35"); in the game left twice takes quick slot 3's pistol out (action 13 the frame after action 11's)
-  "inventory_pad_quickslots|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;3~D;20~.;4~pad:on;3~pad:left;5~pad:on;3~pad:left;30~pad:on;1~Tab;100~.;4~pad:on;3~pad:left;5~pad:on;3~pad:left;100~pad:on --every 6000 --drc --inventory --hud"
+  "inventory_pad_quickslots|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;3~D;20~.;4~pad:on;3~pad:left;5~pad:on;3~pad:left;30~pad:on;1~Tab;100~.;4~pad:on;3~pad:left;5~pad:on;3~pad:left;100~pad:on --every 6000 --drc --inventory --hud"
   # the X (inventory.md 9.4, The close button): the left button pressed and released on the zone +0x5D0 closes the backpack
-  "inventory_close_button|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.75,0.24;5~LMB~pointer=0.75,0.24;60~pointer=0.75,0.24 --every 50 --drc --mouse"
+  "inventory_close_button|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.75,0.24;5~LMB~pointer=0.75,0.24;60~pointer=0.75,0.24 --every 50 --drc --mouse"
   # the carousel (inventory.md 9.4, The carousel): Tab, V twice (12 → 20 → 21), C three times (→ 20 → 12 → 32): the icons and titles
   # A dropped item put on the ground (0x100DEA90 -> 0x100DECD0, inventory.md 7.3): R on the Browning's rounds and on
   # the 870 (its drop sound, laid on its side), and the rounds left in the subway before its exit (gone with the area)
-  "inventory_drop_ammo|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;100~. --every 6000 --inventory --pickups Pick_Ammo"
-  "inventory_drop_gun|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 2,1,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;100~. --every 6000 --inventory --pickups Pick_Weapon --sound"
-  "inventory_drop_area|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --profile rebirth --start -34.17,-44.4,60.9,270 --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --teleport 8,-34.17,-50.4,60.9,270 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;150~.;2~E;240~.;2~Enter;200~. --every 6000 --pickups Pick_Ammo --flow"
-  "inventory_drop_leftover|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 101,18,30 --give-item 202,1,32 --give-item 203,1,34 --give-item 204,1,36 --give-item 205,1,38 --give-item 206,1,40 --give-item 207,1,42 --give-item 101,22,50 --give-item 101,18,55 --give-item 101,5,60 --input 120~. --every 6000 --inventory --pickups Pick_Ammo_Handgun"
+  "inventory_drop_ammo|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;100~. --every 6000 --inventory --pickups Pick_Ammo"
+  "inventory_drop_gun|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 2,1,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;100~. --every 6000 --inventory --pickups Pick_Weapon --sound"
+  "inventory_drop_area|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --profile rebirth --start -34.17,-44.4,60.9,270 --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --teleport 8,-34.17,-50.4,60.9,270 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;60~.;1~Tab;150~.;2~E;240~.;2~Enter;200~. --every 6000 --pickups Pick_Ammo --flow"
+  "inventory_drop_leftover|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 101,18,30 --give-item 202,1,32 --give-item 203,1,34 --give-item 204,1,36 --give-item 205,1,38 --give-item 206,1,40 --give-item 207,1,42 --give-item 101,22,50 --give-item 101,18,55 --give-item 101,5,60 --input 120~. --every 6000 --inventory --pickups Pick_Ammo_Handgun"
   # The resources manager (loot.md 8): the supermarket's deal at the first frame with an inventory, map 5's
   # two items handed to its spawners, the second picked up after the script made area 1 the macro map's place
-  "ressources_deliver|zd_player --wog M02_SupermarketEXTtoSupermarketSAS1 --profile rebirth --teleport 1,-101.175,59.6,0.05,90 --input 62~.;30~E;60~. --every 6000 --ressources --pickups Ammo_Handgun"
+  "ressources_deliver|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --profile rebirth --teleport 1,-101.175,59.6,0.05,90 --input 62~.;30~E;60~. --every 6000 --ressources --pickups Ammo_Handgun"
   # A death deals again; after the rebirth's map and the gauges, 4 s later, the CCTV log for 2 s
-  "ressources_death_log|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --profile rebirth --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;1900~. --every 6000 --ressources --hud"
+  "ressources_death_log|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --profile rebirth --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;1900~. --every 6000 --ressources --hud"
   # M02's park hub analysed by the scanner: its area (1) scanned for the manager
-  "ressources_hub_scanned|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --mission activate,2,4,0.1 --teleport 0.3,-130.0,61.0,-4.2,90 --teleport 12,-114.0,67.03,0.2,270 --teleport 16,-72.81,83.6,0.5,270 --input 60~.;40~c;3~c~0,-10;257~c;300~.;120~.;40~c;10~c~0,-10;200~c;300~. --every 3000 --scanner --ressources"
-  "inventory_carousel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~C;60~.;1~C;60~.;1~C;60~. --every 50 --drc --hud"
-  "inventory_mouse_hold|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
+  "ressources_hub_scanned|ZOMBI --headless --wog M02_SupermarketSAS1 --drc-level 2,10 --mission activate,2,4,0.1 --teleport 0.3,-130.0,61.0,-4.2,90 --teleport 12,-114.0,67.03,0.2,270 --teleport 16,-72.81,83.6,0.5,270 --input 60~.;40~c;3~c~0,-10;257~c;300~.;120~.;40~c;10~c~0,-10;200~c;300~. --every 3000 --scanner --ressources"
+  "inventory_carousel|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~C;60~.;1~C;60~.;1~C;60~. --every 50 --drc --hud"
+  "inventory_mouse_hold|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~.;1~Esc;60~.;1~Esc;60~. --every 100 --mouse --drc"
   # Tab after a loot: the loot's end (282) signals the first person (list 9001) on the third-person puppet, which the
   # swap back leaves off with that signal in its kit; at the backpack's kneel the puppet is the actor's again, its
   # signals ignored in the update it takes over in (0x10071CC0, +0x2F4) and its kit run in that pass (0x601010):
   # the kneel's camera stays in the third person (the anim line's cam offset), not back at the eye
-  "inventory_backpack_after_loot|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --teleport 0.5,4.318,-20.2,60.932,-90 --input 60~.;6~E;150~.;1~Tab;60~.;1~Tab;150~. --every 10 --drc --anim"
+  "inventory_backpack_after_loot|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --teleport 0.5,4.318,-20.2,60.932,-90 --input 60~.;6~E;150~.;1~Tab;60~.;1~Tab;150~. --every 10 --drc --anim"
   # the SUB's dead body looted with the roamer placed behind: its punch's prepare takes the puncher slot, which closes the
   # loot screen (0x101FD4B0 -> 0x102ACC70(0, 0), no exit), and its punch's paf starts the third-person hit, behaviour 7
   # (0x100E16D0), which aborts the loot's interaction: the kneel ends (34 gone from frame 642), no stuck kneel
-  "loot_body_punched|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -25.2,-12.6,60.95,270 --profile rebirth --give-item 520,1 --give-item 532,1 --zplace Roaming_00,-25.2,-8.5,60.95,270 --input 60~.;6~E;700~. --every 20 --drc --interact --melee"
-  "inventory_backpack_displays|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 100 --drc --displays"
-  "inventory_touch|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;3~pointer=0.46,0.51;2~LMB~pointer=0.46,0.51;3~LMB~pointer=0.5,0.52~5,1;2~pointer=0.5,0.52;20~pointer=0.5,0.52 --every 100 --mouse"
+  "loot_body_punched|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -25.2,-12.6,60.95,270 --profile rebirth --give-item 520,1 --give-item 532,1 --zplace Roaming_00,-25.2,-8.5,60.95,270 --input 60~.;6~E;700~. --every 20 --drc --interact --melee"
+  "inventory_backpack_displays|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;150~.;1~Tab;150~. --every 100 --drc --displays"
+  "inventory_touch|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~pointer=0.45,0.5;5~pointer=0.45,0.5~2,1;3~pointer=0.46,0.51;2~LMB~pointer=0.46,0.51;3~LMB~pointer=0.5,0.52~5,1;2~pointer=0.5,0.52;20~pointer=0.5,0.52 --every 100 --mouse"
   # the drag and drop with the mouse (inventory.md 9.4, *The drag and drop*): the torch to an empty slot, the ammunition
   # onto the pistol (13/13, 13 left), the pistol onto the bat in hand (refused), a click selecting the pistol and 1 its
   # quick slot, the pistol dropped below the slots (its quick slot cleared)
-  "inventory_drag|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,20,50 --input 200~.;1~Tab;100~pointer=0.431,0.522;10~LMB~pointer=0.431,0.522;10~LMB~pointer=0.530,0.608;3~pointer=0.530,0.608;20~pointer=0.480,0.608;10~LMB~pointer=0.480,0.608;10~LMB~pointer=0.480,0.522;3~pointer=0.480,0.522;20~pointer=0.480,0.522;10~LMB~pointer=0.480,0.522;10~LMB~pointer=0.431,0.608;3~pointer=0.431,0.608;20~pointer=0.480,0.522;2~LMB~pointer=0.480,0.522;5~pointer=0.480,0.522;2~1~pointer=0.480,0.522;20~pointer=0.480,0.522;10~LMB~pointer=0.480,0.522;10~LMB~pointer=0.5,0.8;3~pointer=0.5,0.8;20~pointer=0.5,0.8 --every 6000 --mouse --inventory"
+  "inventory_drag|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,20,50 --input 200~.;1~Tab;100~pointer=0.431,0.522;10~LMB~pointer=0.431,0.522;10~LMB~pointer=0.530,0.608;3~pointer=0.530,0.608;20~pointer=0.480,0.608;10~LMB~pointer=0.480,0.608;10~LMB~pointer=0.480,0.522;3~pointer=0.480,0.522;20~pointer=0.480,0.522;10~LMB~pointer=0.480,0.522;10~LMB~pointer=0.431,0.608;3~pointer=0.431,0.608;20~pointer=0.480,0.522;2~LMB~pointer=0.480,0.522;5~pointer=0.480,0.522;2~1~pointer=0.480,0.522;20~pointer=0.480,0.522;10~LMB~pointer=0.480,0.522;10~LMB~pointer=0.5,0.8;3~pointer=0.5,0.8;20~pointer=0.5,0.8 --every 6000 --mouse --inventory"
   # a locker's key card dragged onto the backpack (the quest items take it, the locker empty)
-  "inventory_drag_loot|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --input 60~.;6~E;150~.;5~pointer=0.431,0.522;10~LMB~pointer=0.431,0.522;10~LMB~pointer=0.30,0.48;2~pointer=0.30,0.48;30~pointer=0.30,0.48 --every 6000 --loot CasierHaut --drc --mouse --inventory"
-  "inventory_keys|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;20~.;3~A;20~.;1~1;40~.;3~D;20~.;3~W;20~.;1~2;20~.;1~Tab;100~.;1~2;60~. --every 25 --drc --inventory --hud"
-  "inventory_loot_log|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 101,5,10 --give-item 202,1,20 --give-item 6,1,30 --give-item 101,3,40 --give-item 203,1,50 --input 620~. --every 100 --inventory --hud"
-  "loot_badge_door|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --teleport 10,-33.8,-15.535,60.94,180 --input 60~.;6~E;200~.;6~E;100~.;2~Tab;240~.;60~.;6~E;200~. --every 6000 --loot CasierHaut --doors --interact --drc"
+  "inventory_drag_loot|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --input 60~.;6~E;150~.;5~pointer=0.431,0.522;10~LMB~pointer=0.431,0.522;10~LMB~pointer=0.30,0.48;2~pointer=0.30,0.48;30~pointer=0.30,0.48 --every 6000 --loot CasierHaut --drc --mouse --inventory"
+  "inventory_keys|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --give-item 101,15,50 --input 200~.;1~Tab;100~.;3~D;20~.;1~1;20~.;3~S;20~.;1~R;20~.;3~A;20~.;1~1;40~.;3~D;20~.;3~W;20~.;1~2;20~.;1~Tab;100~.;1~2;60~. --every 25 --drc --inventory --hud"
+  "inventory_loot_log|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 101,5,10 --give-item 202,1,20 --give-item 6,1,30 --give-item 101,3,40 --give-item 203,1,50 --input 620~. --every 100 --inventory --hud"
+  "loot_badge_door|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 532,1 --teleport 0.5,4.318,-20.2,60.932,-90 --teleport 10,-33.8,-15.535,60.94,180 --input 60~.;6~E;200~.;6~E;100~.;2~Tab;240~.;60~.;6~E;200~. --every 6000 --loot CasierHaut --doors --interact --drc"
   # the game flow (docs/gameplay/flow/plan.md 2): the session's start, the level scripts' sequences, the missions and their banners
-  "flow_session|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 30~. --every 30 --flow"
+  "flow_session|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --opening --input 30~. --every 30 --flow"
   # The render parameters (docs/formats/postprocess.md, Timed cross-fades): the Nightmare's world blocks (2 s fades)
   # cross-fading from the defaults as the level starts, the kit's applied ones at once
-  "render_params_nightmare|zd_player --wog M00_Nightmare --opening --input 200~. --every 200 --render-params"
+  "render_params_nightmare|ZOMBI --headless --wog M00_Nightmare --opening --input 200~. --every 200 --render-params"
   # The SFX manager's fades (docs/formats/postprocess.md, The fades): M00's exit, the title's fade to black (its frame
   # 264), black through the airlock's load (the reset's), M01's 2 s fade in at its start
-  "fade_title_airlock|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;700~. --every 700 --render-params --flow"
+  "fade_title_airlock|ZOMBI --headless --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;700~. --every 700 --render-params --flow"
   # the same airlock's load: the game flow's loading text on the menu movie at its loading's end, hidden at the
   # set-up (0x101A0D00 -> 0x101A4420 / 0x101A6BC0; docs/gameplay/flow/streaming.md 4, The loading text)
-  "loading_text_airlock|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;700~. --every 700 --hud --flow"
-  "flow_seq_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 600~. --every 600 --seq"
-  "flow_seq_nightmare_zone|zd_player --wog M00_Nightmare --start 46.32,-18.70,1.0,0 --opening --input 120~. --every 120 --seq"
-  "missions_nightmare|zd_player --wog M00_Nightmare --opening --input 720~. --every 720 --missions --hud"
-  "missions_generator|zd_player --wog M01M02_SafeHouseRoomSASS --input 660~. --every 660 --missions --mission activate,1,2,1 --custom-bits GPE_Generator,1,0,4"
-  "missions_complete|zd_player --wog M01M02_SafeHouseRoomSASS --input 420~. --every 420 --missions --mission activate,19,1,0.1"
-  "flow_area_nightmare|zd_player --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;720~. --every 30 --flow --missions --mdf-active 0xADD19835,0x45,1,1,2.5"
+  "loading_text_airlock|ZOMBI --headless --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;700~. --every 700 --hud --flow"
+  "flow_seq_safehouse|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --opening --input 600~. --every 600 --seq"
+  "flow_seq_nightmare_zone|ZOMBI --headless --wog M00_Nightmare --start 46.32,-18.70,1.0,0 --opening --input 120~. --every 120 --seq"
+  "missions_nightmare|ZOMBI --headless --wog M00_Nightmare --opening --input 720~. --every 720 --missions --hud"
+  "missions_generator|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 660~. --every 660 --missions --mission activate,1,2,1 --custom-bits GPE_Generator,1,0,4"
+  "missions_complete|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 420~. --every 420 --missions --mission activate,19,1,0.1"
+  "flow_area_nightmare|ZOMBI --headless --wog M00_Nightmare --start -21.87,-37.3,-40.1,270 --opening --input 30~.;2~E;720~. --every 30 --flow --missions --mdf-active 0xADD19835,0x45,1,1,2.5"
   "flow_area_cinematic|check_area_cinematic.py"
   "video_loading_async|check_loading_video.py"
   "video_loading_sounds|check_loading_sounds.py"
-  "flow_area_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -34.17,-50.4,60.9,270 --mission activate,2,1,0.1 --input 30~.;2~E;240~.;2~Enter;60~. --every 30 --flow --missions"
-  "streaming_palace_kitchen|zd_player --wog M06_PalacetoPalaceSAS1 --start -238.97,105.5,3.0,90 --input 30~.;40~S;30~.;40~W;2~E;150~. --every 30 --flow --doors"
-  "streaming_safehouse_m02|zd_player --wog M01M02_SafeHouseRoomSASS --start -48.5,1.4,57.9,0 --mission activate,2,1,0.1 --mission validate,2,1,0.5 --input 300~. --every 60 --flow --seq --missions --doors"
+  "flow_area_subway|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -34.17,-50.4,60.9,270 --mission activate,2,1,0.1 --input 30~.;2~E;240~.;2~Enter;60~. --every 30 --flow --missions"
+  "streaming_palace_kitchen|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -238.97,105.5,3.0,90 --input 30~.;40~S;30~.;40~W;2~E;150~. --every 30 --flow --doors"
+  "streaming_safehouse_m02|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -48.5,1.4,57.9,0 --mission activate,2,1,0.1 --mission validate,2,1,0.5 --input 300~. --every 60 --flow --seq --missions --doors"
   # package 6: the Nightmare through its trigger zones in order (its spawners' methods), the airlock, the Safe House.
   # At teleport 7 (the shaft's top) the fall cinematic starts action 505 (behaviour 0x23, frames 422-1058), which carries
   # the player down the shaft; the route waits for it and its weapon raise (to 1155), then goes on from teleport 8
   # at 20 s (the same points, 12 s later; E and the title's stand-in 12 s later too)
-  "flow_nightmare_run|zd_player --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 60 --flow --seq --missions --zombies --mdf-active 0xADD19835,0x45,1,1,31.5"
+  "flow_nightmare_run|ZOMBI --headless --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 60 --flow --seq --missions --zombies --mdf-active 0xADD19835,0x45,1,1,31.5"
   # The shaft entered on foot (two approaches, no teleport near it): the fall cinematic places the player, the airlock opens
   "nightmare_shaft|check_nightmare_shaft.py"
   # package 6: the Safe House's first dialogues with their voices (the radio's clicks, the scripts waiting on them), and the subtitles
-  "dialogs_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 2400~. --every 1200 --seq --missions --dialogs --sound"
-  "dialogs_subtitles|zd_player --wog M01M02_SafeHouseRoomSASS --opening --input 1200~. --every 1200 --dialogs --sound --subtitles"
+  "dialogs_safehouse|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --opening --input 2400~. --every 1200 --seq --missions --dialogs --sound"
+  "dialogs_subtitles|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --opening --input 1200~. --every 1200 --dialogs --sound --subtitles"
   # The rebirth film's line (CineEvt_RebirthVIDEO's cue at 564: CineTXT_Rebirth's rank 2, a variant group, sub 0)
-  "dialogs_rebirth_film|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;700~. --every 1200 --flow --dialogs"
+  "dialogs_rebirth_film|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;700~. --every 1200 --flow --dialogs"
   # The mission's reminder once the rebirth's wake-up hands the controls back (0x102E8B50 -> 0x102E72C0)
-  "dialogs_rebirth_reminder|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --mission activate,2,1,0.1 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;1300~. --every 3000 --flow --dialogs --missions"
+  "dialogs_rebirth_reminder|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --mission activate,2,1,0.1 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;1300~. --every 3000 --flow --dialogs --missions"
   # The death screen taken off the HUD_MENU movie at the death's exit (0x1019EE40 -> 0x101A6A40) and the jamming off
-  "ui_death_screen_exit|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;300~. --every 3000 --flow --hud"
-  "horde_m03|zd_player --wog M03M04_SafeHouseRoomSASS --start -74.01,10.3,57.91,0 --mission activate,3,1,0.1 --mission validate,3,1,0.2 --zpaf 0x100032,1000,6,6,16,1,40 --input 3100~. --every 600 --seq --missions"
+  "ui_death_screen_exit|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;300~. --every 3000 --flow --hud"
+  "horde_m03|ZOMBI --headless --wog M03M04_SafeHouseRoomSASS --start -74.01,10.3,57.91,0 --mission activate,3,1,0.1 --mission validate,3,1,0.2 --zpaf 0x100032,1000,6,6,16,1,40 --input 3100~. --every 600 --seq --missions"
   # package 6: M01 run through its objectives (the kit, the generator, the CCTV brief looked at, the previous tenant's
   # room, the bat, John Doe killed and looted (the bug-out bag), back to the room)
-  "m01_run|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 520,1,400 --custom-bits GPE_Generator,1,0,10 --teleport 20,-78.82,2.08,57.92,0 --teleport 30,-47.03,-7.8,57.91,0 --give-item 6,1,1920 --zpaf 0x100032,1000,6,6,34,1,1 --loot-zombie 38 --teleport 44,-78.82,2.08,57.92,0 --input 2700~. --every 900 --seq --missions --flow"
-  "m02_safehouse|zd_player --wog M01M02_SafeHouseRoomSASS --give-item 520,1,400 --custom-bits GPE_Generator,1,0,10 --teleport 20,-78.82,2.08,57.92,0 --teleport 30,-47.03,-7.8,57.91,0 --give-item 6,1,1920 --zpaf 0x100032,1000,6,6,34,1,1 --loot-zombie 38 --teleport 44,-78.82,2.08,57.92,0 --teleport 50,-36.65,-0.78,60.91,270 --teleport 52,-33.6,-15.5,60.94,180 --give-item 523,1,3500 --teleport 62,-34.17,-50.4,60.9,270 --input 3130~.;2~E;498~.;2~E;140~.;2~E;300~.;2~Enter;300~. --every 900 --seq --missions --flow --doors"
-  "m02_supermarket|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --mission activate,2,4,0.1 --teleport 0.3,-130.0,61.0,-4.2,90 --teleport 12,-114.0,67.03,0.2,270 --teleport 16,-72.81,83.6,0.5,270 --input 60~.;40~c;3~c~0,-10;257~c;300~.;120~.;40~c;10~c~0,-10;200~c;300~. --every 300 --scanner --missions --dialogs"
+  "m01_run|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 520,1,400 --custom-bits GPE_Generator,1,0,10 --teleport 20,-78.82,2.08,57.92,0 --teleport 30,-47.03,-7.8,57.91,0 --give-item 6,1,1920 --zpaf 0x100032,1000,6,6,34,1,1 --loot-zombie 38 --teleport 44,-78.82,2.08,57.92,0 --input 2700~. --every 900 --seq --missions --flow"
+  "m02_safehouse|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give-item 520,1,400 --custom-bits GPE_Generator,1,0,10 --teleport 20,-78.82,2.08,57.92,0 --teleport 30,-47.03,-7.8,57.91,0 --give-item 6,1,1920 --zpaf 0x100032,1000,6,6,34,1,1 --loot-zombie 38 --teleport 44,-78.82,2.08,57.92,0 --teleport 50,-36.65,-0.78,60.91,270 --teleport 52,-33.6,-15.5,60.94,180 --give-item 523,1,3500 --teleport 62,-34.17,-50.4,60.9,270 --input 3130~.;2~E;498~.;2~E;140~.;2~E;300~.;2~Enter;300~. --every 900 --seq --missions --flow --doors"
+  "m02_supermarket|ZOMBI --headless --wog M02_SupermarketSAS1 --drc-level 2,10 --mission activate,2,4,0.1 --teleport 0.3,-130.0,61.0,-4.2,90 --teleport 12,-114.0,67.03,0.2,270 --teleport 16,-72.81,83.6,0.5,270 --input 60~.;40~c;3~c~0,-10;257~c;300~.;120~.;40~c;10~c~0,-10;200~c;300~. --every 300 --scanner --missions --dialogs"
   # package 6, the scanner (docs/gameplay/scanner.md 8): after the kit (the pad's level 2), C held and the
   # view turned down onto a Safe House ammunition box (detected in 0.5 s, the HUD's scanner and tags); M02's
   # supermarket Prepper door scanned from SAS1, the view turned up onto it (analysed, the hack armed with the
   # Prepper's line, 5 s later hacked and open)
-  "scanner_pickup|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --give-item 520,1,30 --input 100~.;10~.~0,10;10~.;40~c;4~c~0,10;106~c;60~. --every 60 --scanner --hud"
+  "scanner_pickup|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --give-item 520,1,30 --input 100~.;10~.~0,10;10~.;40~c;4~c~0,10;106~c;60~. --every 60 --scanner --hud"
   # two Safe House wood planks half a metre apart (docs/gameplay/scanner.md 4): the first scanned, the view
   # turned onto the second, which takes the focus once nearer the centre (the scanned one is no longer
   # favoured once its scan is over); turned during the first's scan, that one keeps the focus until done
-  "scanner_pick_nearest|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;12~.~0,10;10~.;40~c;40~c;10~c~4,1;60~c --every 6000 --scanner"
-  "scanner_pick_during_scan|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;12~.~0,10;10~.;40~c;5~c;10~c~4,1;60~c --every 6000 --scanner"
+  "scanner_pick_nearest|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;12~.~0,10;10~.;40~c;40~c;10~c~4,1;60~c --every 6000 --scanner"
+  "scanner_pick_during_scan|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;12~.~0,10;10~.;40~c;5~c;10~c~4,1;60~c --every 6000 --scanner"
   # the Safe House room's zombie, the view on its torso (Spine1 + 0.2 m along its horizon, 0x101D8B20):
   # focused and detected at level 2 (the pickable's own point, at its feet, isn't the zombie's)
-  "scanner_zombie|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;40~c;45~c~-4,1;60~c --every 6000 --scanner"
+  "scanner_zombie|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,0 --give-item 520,1,30 --input 100~.;40~c;45~c~-4,1;60~c --every 6000 --scanner"
   # the virucide (docs/gameplay/scanner.md 4.1, 8, zombie_types.md 13): the auto-injector (507) held from the start,
   # empty as M06's pickup gives it (m_Pickable_CapacityCount 0), so the subway's zombies roll it at their spawn at
   # 0.4 + 0.05 x the registrations since the last carrier: the first roll counts ten (0.9) and a fourth without a
   # carrier would be past 1, so carriers whatever the random table gives; the scanner's opening lights them green
   # and, at level 3, the office zombie's analysis too when its own roll made it one
-  "scanner_virucide|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,0,0 --input 110~.;100~c;30~. --every 6000 --scanner"
+  "scanner_virucide|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,0,0 --input 110~.;100~c;30~. --every 6000 --scanner"
   # the pad raised and lowered with the sounds: the scanner's loop, and no landing once the actor's first-person
   # puppet is back (0x100DB340 reads the actor's puppet of kind 0, the third-person one while it's swapped in)
-  "scanner_lowered_sound|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;90~c;90~. --every 6000 --scanner --sound"
+  "scanner_lowered_sound|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;90~c;90~. --every 6000 --scanner --sound"
   # the scanner's HUD on an analysed container and zombie (0x101D9960, 0x101DA670, 0x101DA1B0): the subway's
   # locker ("Rack") at level 3, its contents' line "Key Card"; a virucide carrier, M06's lab patient (its spawner's
   # policy), "Infected (Virucide Positive)" with its loot's line "Empty"
-  "scanner_container_hud|zd_player --wog M01M02_SafeHouseRoomSASS --teleport 0.5,4.318,-20.2,60.932,-90 --drc-level 2,10 --drc-level 3,80 --input 60~.;40~c;30~c~0,10;60~c --every 6000 --scanner --hud"
-  "scanner_virucide_hud|zd_player --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --input 60~.;30~c;20~c~0,4;60~c;30~. --every 6000 --scanner --hud"
+  "scanner_container_hud|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --teleport 0.5,4.318,-20.2,60.932,-90 --drc-level 2,10 --drc-level 3,80 --input 60~.;40~c;30~c~0,10;60~c --every 6000 --scanner --hud"
+  "scanner_virucide_hud|ZOMBI --headless --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --input 60~.;30~c;20~c~0,4;60~c;30~. --every 6000 --scanner --hud"
   # the scripts' scanner tests (docs/gameplay/scanner.md 7): M06's lab, the doc's patient (SPW_ZombieAScanner)
   # analysed at level 3, Test_ZombieScanState (0x1023DAE0, m_ScanType 5) completes SEQ_M06_Retour_Labo's step 7
   # and validates the mission's objective 6
-  "scanner_script_scan_state|zd_player --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --input 60~.;30~c;20~c~0,4;200~c;30~. --every 6000 --scanner --missions"
+  "scanner_script_scan_state|ZOMBI --headless --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --input 60~.;30~c;20~c~0,4;200~c;30~. --every 6000 --scanner --missions"
   # the minimap's lists (docs/gameplay/minimap.md 2): the Safe House room's objectives listed at their start
   # and off as theirs aren't active, its four floors, its area texts; the player's floor -1 and its plan
   # rendered; M01's first objective listed as it's activated
-  "minimap_lists|zd_player --wog M01M02_SafeHouseRoomSASS --input 400~. --every 6000 --minimap"
+  "minimap_lists|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 400~. --every 6000 --minimap"
   # the minimap's manual sonar (minimap.md 4.4): the pad at level 2, T after the 3 s cycle: the sonar's
   # start, the zombie's dot and its sound, its end
-  "minimap_sonar|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --input 200~.;2~t;200~. --every 6000 --minimap"
+  "minimap_sonar|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --input 200~.;2~t;200~. --every 6000 --minimap"
   # the scanner's mark on the minimap (minimap.md 5): the virucide's carrier analysed at level 3 is marked;
   # the automatic sonar from level 3 (4.4)
-  "minimap_markers|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;150~. --every 6000 --minimap"
+  "minimap_markers|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --drc-level 3,105 --give-item 507,1,0 --input 110~.;100~c;150~. --every 6000 --minimap"
   # the same zombie scanned at level 2, where zombies are only detected: detected for good (state 2), its
   # mark the loot zombie's all the same (0x101DBA40 marks a persistent pickable whichever result, minimap.md 5)
-  "minimap_markers_detected|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --give-item 507,1,0 --input 110~.;100~c;150~. --every 6000 --minimap --scanner"
+  "minimap_markers_detected|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --give-item 507,1,0 --input 110~.;100~c;150~. --every 6000 --minimap --scanner"
   # the Safe House's manhole to the supermarket (macro_map_travel's input): the level change drops the Safe
   # House's floors, whose plans' destructors take their entries out by their gone references (0x102DCAD0),
   # and lists the supermarket's three floors alone (minimap.md 2)
-  "minimap_travel|zd_player --wog M01M02_SafeHouseRoomToSUB --start -77.91,-8.42,58.03,240 --give-item 520,1,0 --give-item 532,1,0 --drc-level 2,10 --shortcut 2,20 --input 30~.;20~0,10;5~.;1~e;60~.;20~pad:lx=32000;60~.;1~e;30~.;1~e;110~.;1~enter;300~. --every 6000 --minimap"
+  "minimap_travel|ZOMBI --headless --wog M01M02_SafeHouseRoomToSUB --start -77.91,-8.42,58.03,240 --give-item 520,1,0 --give-item 532,1,0 --drc-level 2,10 --shortcut 2,20 --input 30~.;20~0,10;5~.;1~e;60~.;20~pad:lx=32000;60~.;1~e;30~.;1~e;110~.;1~enter;300~. --every 6000 --minimap"
   # the opening's second objective's icon (minimap.md 4.5) following the player's walk (miniMapObj_0's
   # place each frame), its arrow (miniMapObjArrow_0) from the corridor's teleport, and back in the room the
   # arrow's element freed under the wrong name (#181) with its clip hidden (miniMapObjArrow_0.visible = 0)
-  "minimap_objective_arrow|zd_player --wog M01M02_SafeHouseRoomSASS --drc-level 2,10 --teleport 13.0,-62.0,-10.0,57.93,180 --teleport 14.0,-83.72,-5.06,57.91,100 --input 720~.;60~W;120~. --every 6000 --minimap --hud"
+  "minimap_objective_arrow|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --drc-level 2,10 --teleport 13.0,-62.0,-10.0,57.93,180 --teleport 14.0,-83.72,-5.06,57.91,100 --input 720~.;60~W;120~. --every 6000 --minimap --hud"
   # the macro map (docs/gameplay/flow/macro_map.md): macro_map_carousel Tab and V five times to "6 - MY
   # MAP" (application 24), the stick's scroll, Q's close
-  "macro_map_carousel|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;30~pad:ly=32000;30~.;1~q;60~. --every 6000 --macro-map --drc --hud"
+  "macro_map_carousel|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;30~pad:ly=32000;30~.;1~q;60~. --every 6000 --macro-map --drc --hud"
   # macro_map_unlock the supermarket's locked manhole ("UNLOCK SHORTCUT"): E opens the mashing (application
   # 30, mode 1), E mashed until it succeeds: the manhole unlocked (0x101B3AB0), the shortcut discovered (the
   # sewer flags of its levels), its prompt "TAKE SHORTCUT"
-  "macro_map_unlock|zd_player --wog M02_SupermarketSASS --start -41.9,104.2,0.0,300 --give-item 520,1,0 --give-item 532,1,0 --drc-level 2,10 --input 30~.;20~0,12;5~.;1~e;40~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;60~. --every 6000 --macro-map --drc --interact"
+  "macro_map_unlock|ZOMBI --headless --wog M02_SupermarketSASS --start -41.9,104.2,0.0,300 --give-item 520,1,0 --give-item 532,1,0 --drc-level 2,10 --input 30~.;20~0,12;5~.;1~e;40~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;1~e;3~.;60~. --every 6000 --macro-map --drc --interact"
   # macro_map_travel the Safe House's manhole (E: the travel), the supermarket's shortcut discovered
   # (--shortcut), the stick's pick of level 1, E's popup, E's yes, a second later the snapshot and the level
   # change in mode 3, the supermarket's arrival restoring the map's state (0x10214A30) before its script
   # sets the current place
-  "macro_map_travel|zd_player --wog M01M02_SafeHouseRoomToSUB --start -77.91,-8.42,58.03,240 --give-item 520,1,0 --give-item 532,1,0 --drc-level 2,10 --shortcut 2,20 --input 30~.;20~0,10;5~.;1~e;60~.;20~pad:lx=32000;60~.;1~e;30~.;1~e;110~.;1~enter;100~. --every 6000 --macro-map --flow --drc"
-  "scanner_pad_turn|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
-  "scanner_hack|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
+  "macro_map_travel|ZOMBI --headless --wog M01M02_SafeHouseRoomToSUB --start -77.91,-8.42,58.03,240 --give-item 520,1,0 --give-item 532,1,0 --drc-level 2,10 --shortcut 2,20 --input 30~.;20~0,10;5~.;1~e;60~.;20~pad:lx=32000;60~.;1~e;30~.;1~e;110~.;1~enter;100~. --every 6000 --macro-map --flow --drc"
+  "scanner_pad_turn|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -47.7,-11.41,57.93,180 --drc-level 2,10 --input 60~.;60~c;10~c~40,0;80~c --every 10 --view"
+  "scanner_hack|ZOMBI --headless --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;600~. --every 120 --scanner --doors --dialogs"
   # the same hack's blinking red lamps: a beep each second from the arming to the hack (SynchronizedBlink)
-  "door_hack_blink|zd_player --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;100~. --every 120 --scanner --seq --sound"
-  "pistol_zoom|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;40~. --every 2 --melee --sound"
-  "pistol_recoil|zd_player --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"
-  "physics_rays|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"
-  "physics_rays_room|zd_player --wog M01M02_SafeHouseRoomSASS --input 60~. --every 60 --ray-eye 60,40 --ray 60,-60,8,58.5,0,0,-2"
+  "door_hack_blink|ZOMBI --headless --wog M02_SupermarketSAS1 --drc-level 2,10 --teleport 0.3,-130.0,61.0,-4.2,90 --input 60~.;40~c;3~c~0,-10;257~c;100~. --every 120 --scanner --seq --sound"
+  "pistol_zoom|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;40~. --every 2 --melee --sound"
+  "pistol_recoil|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --give WPN_HandGunBrowningMP_Entity --input 60~.;40~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;18~RMB;2~RMB+LMB;60~RMB --every 3 --melee"
+  "physics_rays|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"
+  "physics_rays_room|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 60~. --every 60 --ray-eye 60,40 --ray 60,-60,8,58.5,0,0,-2"
   "motion_overlap|zd_physics --motion-overlap-check"
   "motion_check|zd_physics --motion-check"
   "motion_files|zd_physics --motion Fixed_Part_skeleton.mtn --motion PFB_GPE_PHY_DetergentDrum.mtn"
-  "motion_zombie_bones|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~. --every 35 --zombie Roaming_00 --motion Third_Z"
+  "motion_zombie_bones|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~. --every 35 --zombie Roaming_00 --motion Third_Z"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "motion_drop|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-drop --frames 400"
-  "motion_ragdoll_zcmd|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 300~. --every 10 --zombie Roaming_00 --zcmd 1:0x32,0;1:0x33,1.0 --motion zombie --sound"
-  "zombie_ragdoll_kill|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,400,6,6,9,1,1 --input 960~. --every 60 --melee --sound --motion zombie"
-  "zombie_ragdoll_getup|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,9,0.55,4 --input 960~. --every 120 --melee --motion zombie"
-  "player_corpse_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,6.5,55.5,270 --input 150~.;100~W;60~. --every 10 --motion Casual_Third_Z_M_Fat"
+  "motion_ragdoll_zcmd|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 300~. --every 10 --zombie Roaming_00 --zcmd 1:0x32,0;1:0x33,1.0 --motion zombie --sound"
+  "zombie_ragdoll_kill|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,400,6,6,9,1,1 --input 960~. --every 60 --melee --sound --motion zombie"
+  "zombie_ragdoll_getup|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,9,55.5,270 --local-second 4 --zombie Roaming_00 --zpaf 0x100032,65,6,6,9,0.55,4 --input 960~. --every 120 --melee --motion zombie"
+  "player_corpse_push|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.57,6.5,55.5,270 --input 150~.;100~W;60~. --every 10 --motion Casual_Third_Z_M_Fat"
   # The floating zones (docs/gameplay/water.md 2): the front swamp's props in the water at load
   # (their buoyancy, the zone's ripples), and a zombie killed in 1.2 m of water (its ragdoll's
   # entry, the splash's sound, the corpse floating up)
-  "water_prop_float|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 300~. --every 30 --motion Water"
-  "water_corpse_float|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 600~. --every 30 --motion Trader_Third --zplace Template(\$95D)_7,-124,-36,-7.6,90 --zpaf 0x100032,400,6,6,2,1,1 --sound"
+  "water_prop_float|ZOMBI --headless --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 300~. --every 30 --motion Water"
+  "water_corpse_float|ZOMBI --headless --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 600~. --every 30 --motion Trader_Third --zplace Template(\$95D)_7,-124,-36,-7.6,90 --zpaf 0x100032,400,6,6,2,1,1 --sound"
   # The characters' water (docs/gameplay/water.md 3-5): the player falls into 1.2 m of swamp water
   # (the splash, the ripple, the deep entry, behaviour 0x58 and the bag over the head) and wades
   # out east (the deep exit, the water footsteps by depth, the bag put back); a zombie wading
   # after it (its ripple, its hands' splashes, the water walk's speed); a BRQ water curtain's
   # water on the lens; a zombie killed in the swamp (its living ripple replaced by the blood under
   # the water at its death, held while it floats)
-  "water_player_deep|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,0 --input 240~.;300~W --every 15 --water --sound"
-  "water_zombie_wade|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 400~. --every 30 --water --zombie Template(\$95D)_7 --zplace Template(\$95D)_7,-124,-36,-7.6,90 --gore"
-  "water_lens_curtain|zd_player --wog MBukPaBRQ_TopoDAYNIGHT --start -3.44,44.65,-7.5,0 --input 240~. --every 20 --water"
-  "water_corpse_blood_fx|zd_player --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 1200~. --every 300 --water --zombie Template(\$95D)_7 --zplace Template(\$95D)_7,-124,-36,-7.6,90 --zpaf 0x100032,400,6,6,2,1,1 --gore"
+  "water_player_deep|ZOMBI --headless --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,0 --input 240~.;300~W --every 15 --water --sound"
+  "water_zombie_wade|ZOMBI --headless --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 400~. --every 30 --water --zombie Template(\$95D)_7 --zplace Template(\$95D)_7,-124,-36,-7.6,90 --gore"
+  "water_lens_curtain|ZOMBI --headless --wog MBukPaBRQ_TopoDAYNIGHT --start -3.44,44.65,-7.5,0 --input 240~. --every 20 --water"
+  "water_corpse_blood_fx|ZOMBI --headless --wog M04M05_FrontSwamptoFrontGates --start -126,-28,-5,270 --input 1200~. --every 300 --water --zombie Template(\$95D)_7 --zplace Template(\$95D)_7,-124,-36,-7.6,90 --zpaf 0x100032,400,6,6,2,1,1 --gore"
   "motion_chain|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain --frames 300"
   "motion_chain_powered|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-chain powered --frames 150"
   # the level's props (MOTION package 6): at rest from the start, pushed by the player's zone
-  "props_rest|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --input 600~. --every 60 --motion PHY --sound"
-  "prop_package_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion PFB_GPE_PHY_Package.obj --sound"
-  "prop_cone_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.50,6.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion WetFloorCone.obj --sound"
-  "prop_drum_push|zd_player --wog M01M02_SafeHouseRoomSASS --start -47.8,-5.77,57.92,180 --input 30~.;120~W;30~. --every 10 --motion DetergentDrum --sound"
-  "strip_curtain_walk|zd_player --wog M08_SupermarketEXTtoSupermarketIN --start 184.663,179.654,2.179,15.4 --input 30~.;90~W;120~. --every 20 --motion RideauPlastique"
-  "freezer_carcass_walk|zd_player --wog M08_SupermarketEXTtoSupermarketIN --start 203.418,187.850,2.180,121.5 --input 30~.;90~W;120~. --every 10 --motion RottenMeat_Base"
+  "props_rest|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --input 600~. --every 60 --motion PHY --sound"
+  "prop_package_push|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion PFB_GPE_PHY_Package.obj --sound"
+  "prop_cone_push|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -0.50,6.2,55.5,270 --input 30~.;90~W;60~. --every 10 --motion WetFloorCone.obj --sound"
+  "prop_drum_push|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -47.8,-5.77,57.92,180 --input 30~.;120~W;30~. --every 10 --motion DetergentDrum --sound"
+  "strip_curtain_walk|ZOMBI --headless --wog M08_SupermarketEXTtoSupermarketIN --start 184.663,179.654,2.179,15.4 --input 30~.;90~W;120~. --every 20 --motion RideauPlastique"
+  "freezer_carcass_walk|ZOMBI --headless --wog M08_SupermarketEXTtoSupermarketIN --start 203.418,187.850,2.180,121.5 --input 30~.;90~W;120~. --every 10 --motion RottenMeat_Base"
   # the weapons' hits on the props (MOTION package 7: the queries on MOTION's bodies): a pistol shot
   # pushes the package (0x1003C2E0), a bat swing knocks the office chair (0x100675AC)
-  "pistol_prop_push|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --give WPN_HandGunBrowningMP_Entity --input 60~.;32~RMB~0,5;6~RMB;2~RMB+LMB;60~RMB --every 10 --melee --motion PFB_GPE_PHY_Package.obj"
-  "bat_prop_knock|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB --every 10 --melee --gore --motion PFB_GPE_PHY_OfficeChair.obj"
+  "pistol_prop_push|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.72,5.2,55.5,270 --give WPN_HandGunBrowningMP_Entity --input 60~.;32~RMB~0,5;6~RMB;2~RMB+LMB;60~RMB --every 10 --melee --motion PFB_GPE_PHY_Package.obj"
+  "bat_prop_knock|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketIN --start 191.3,177.5,2.2,270 --give WPN_BaseballBat_Entity --input 60~.;40~RMB;2~RMB+LMB;100~RMB --every 10 --melee --gore --motion PFB_GPE_PHY_OfficeChair.obj"
   # what holds each prop at 5 s (--motion-support: FLOAT over nothing, SUNK into a surface), in the
   # subway and in the supermarket, where the hanging bottles are static litter (known-bugs.md #104)
-  "props_support_subway|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --input 300~. --every 300 --motion-support PHY"
-  "props_support_supermarket|zd_player --wog M02_SupermarketEXTtoSupermarketIN --start 202.0,183.0,2.2,194 --input 300~. --every 300 --motion-support PHY"
+  "props_support_subway|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --input 300~. --every 300 --motion-support PHY"
+  "props_support_supermarket|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketIN --start 202.0,183.0,2.2,194 --input 300~. --every 300 --motion-support PHY"
   # SLib type-1 pitch insert (0x5F6B90): the scan-door beep is x3.174098, not the raw card sample.
   "sound_door_hack_pitch|zd_sound --kit GPE_Door_Metal_Prepper_Beep.snk --item 2 --seconds 2.5 --every 1.033333 --render /tmp/zdecomp-regress-door-hack-pitch.wav"
   "sound_pitch_steps|zd_sound --kit 8B00FDA5 --item 0 --switch Material=Concrete --global 11=3 --seconds 2 --every 0.4 --render /tmp/zdecomp-regress-pitch-steps.wav"
@@ -954,47 +958,47 @@ TEXTS=(
   # a sorted sequence's stop (docs/formats/sound.md, Play modes): the Prepper pad's scanner loop stopped at 1.5 s
   # plays its StartStop set's stop file, HUD_DRC_Scanner_Stop_01, the empty slot's hold left by the mode flag 0x40
   "sound_sequence_stop|zd_sound --kit HUD_DRC_Scanner.snk --item 1 --seconds 2.5 --stop-at 1.5 --render /tmp/zdecomp-regress-sound-sequence-stop.wav"
-  "sound_propagation_door_closed|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
-  "sound_propagation_door_open|zd_player --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
+  "sound_propagation_door_closed|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
+  "sound_propagation_door_open|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
   # The music (docs/formats/sound.md, Music): the Nightmare's escape through flow_nightmare_run's
   # teleports, the exit door's outro at the E press; the subway's anxiety when the roamer sees the
   # player (the chill faded out under it), held by the pause menu and back; the death's music, the
   # recap's, and the rebirth's reinit ending it
-  "sound_music_nightmare_exit|zd_player --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 300 --music"
-  "sound_music_anxiety_pause|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 300~.;1~Esc;240~.;1~Esc;240~. --every 30 --music --flow"
-  "sound_music_death_rebirth|zd_player --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;700~. --every 120 --flow --music"
+  "sound_music_nightmare_exit|ZOMBI --headless --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 300 --music"
+  "sound_music_anxiety_pause|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 300~.;1~Esc;240~.;1~Esc;240~. --every 30 --music --flow"
+  "sound_music_death_rebirth|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;700~. --every 120 --flow --music"
   "video_decode|zd_bink"
   # The full-screen Bink worker (0x6AF890) at a 60 Hz clock: one late update skips frames, the last
   # frame's time ends the clip
   "video_bink_worker|zd_bink --worker-check LOGO_UBI_ZOMBIU.bik"
   # 0x842CB0 between keys (m_snapFlags 0x20) and copying a scale (0x10), on synthetic keys
   "video_eve_snapshot|zd_bink --snapshot-check"
-  "video_front_end_boot|zd_player --front-end-probe"
-  "video_front_end_skip|zd_player --front-end-skip-probe"
+  "video_front_end_boot|ZOMBI --headless --front-end-probe"
+  "video_front_end_skip|ZOMBI --headless --front-end-skip-probe"
   # CP02: a fresh New Game through M00's exit to the Safe House, the Prepper Pad taken, then the generator: the
   # generator's lights off until it runs, on after (the probe exits 1 otherwise)
-  "front_opening_generator|zd_player --front-end-opening-probe"
-  "video_front_end_start_music|zd_player --front-end-probe --front-end-frames 55 --sound"
-  "video_front_end_idle_camera|zd_player --front-end-idle-probe"
-  "video_front_end_options|zd_player --front-end-options-probe --front-end-frames 160"
-  "ui_cursor_mouse|zd_player --front-end-mouse-probe --front-end-frames 160"
-  "ui_pause_navigation|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Esc;60~.;1~Esc;30~.;30~W --flow --hud --every 20"
-  "ui_pause_sounds|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Enter;60~.;1~Right;20~.;1~Esc;60~.;1~Esc;60~.;1~Enter;30~.;1~Esc;30~.;1~Esc;30~.;30~W --sound --flow --every 20"
-  "ui_pause_quit_menu|zd_player --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;150~.;1~Enter;100~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~Enter;150~.;1~Up;20~.;1~Enter;30~.;1~Left;20~.;1~Enter;60~. --front-end-frames 760"
-  "ui_pause_quit_top|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~Enter;100~. --flow --every 100"
-  "ui_pause_quit_start|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~pad:Start;40~.;30~W --flow --hud --every 20"
-  "ui_pause_focus|zd_player --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;30~unfocused;30~. --flow --every 30"
-  "ui_pause_dialog_gate|zd_player --wog M01M02_SafeHouseRoomSASS --input 300~.;1~Esc;600~.;1~Esc;600~. --every 1500 --dialogs --sound --flow"
-  "video_front_end_remap|zd_player --front-end-remap-probe --front-end-frames 240"
-  "ui_menu_wrap|zd_player --front-end-input 29~.;1~Enter;40~.;1~Up;10~.;30~Down;20~.;1~Down;20~.~1,0~pointer=0.15,0.4;20~.~pointer=0.15,0.4 --front-end-frames 200"
-  "ui_menu_remap_clamp|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;300~Down;20~.;300~Up;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.02;20~. --front-end-frames 1400"
-  "ui_menu_slots_banner|zd_player --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Down;20~.;1~Up;20~.;1~Enter;20~.;1~Down;20~.;1~Left;20~.;1~Right;20~.;1~Left;20~.;1~Enter;40~. --front-end-frames 400 --sound"
-  "video_newgame_skip_sound|zd_player --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;150~.;1~Enter;300~W;100~. --front-end-frames 720 --sound"
-  "ui_menu_credits_music|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Up;10~.;1~Enter;120~.;1~Esc;120~. --front-end-frames 600 --sound"
-  "ui_menu_display_default|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Right;20~.;1~Delete;20~.;1~Esc;80~. --front-end-frames 560"
+  "front_opening_generator|ZOMBI --headless --front-end-opening-probe"
+  "video_front_end_start_music|ZOMBI --headless --front-end-probe --front-end-frames 55 --sound"
+  "video_front_end_idle_camera|ZOMBI --headless --front-end-idle-probe"
+  "video_front_end_options|ZOMBI --headless --front-end-options-probe --front-end-frames 160"
+  "ui_cursor_mouse|ZOMBI --headless --front-end-mouse-probe --front-end-frames 160"
+  "ui_pause_navigation|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Esc;60~.;1~Esc;30~.;30~W --flow --hud --every 20"
+  "ui_pause_sounds|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~.;1~Enter;60~.;1~Right;20~.;1~Esc;60~.;1~Esc;60~.;1~Enter;30~.;1~Esc;30~.;1~Esc;30~.;30~W --sound --flow --every 20"
+  "ui_pause_quit_menu|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;150~.;1~Enter;100~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~Enter;150~.;1~Up;20~.;1~Enter;30~.;1~Left;20~.;1~Enter;60~. --front-end-frames 760"
+  "ui_pause_quit_top|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~Enter;100~. --flow --every 100"
+  "ui_pause_quit_start|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;1~Esc;20~.;1~Up;20~.;1~Enter;20~.;1~Left;20~.;1~pad:Start;40~.;30~W --flow --hud --every 20"
+  "ui_pause_focus|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --input 120~.;30~unfocused;30~. --flow --every 30"
+  "ui_pause_dialog_gate|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 300~.;1~Esc;600~.;1~Esc;600~. --every 1500 --dialogs --sound --flow"
+  "video_front_end_remap|ZOMBI --headless --front-end-remap-probe --front-end-frames 240"
+  "ui_menu_wrap|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Up;10~.;30~Down;20~.;1~Down;20~.~1,0~pointer=0.15,0.4;20~.~pointer=0.15,0.4 --front-end-frames 200"
+  "ui_menu_remap_clamp|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;300~Down;20~.;300~Up;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.97;20~.;1~LMB~pointer=0.5,0.02;20~. --front-end-frames 1400"
+  "ui_menu_slots_banner|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Down;20~.;1~Up;20~.;1~Enter;20~.;1~Down;20~.;1~Left;20~.;1~Right;20~.;1~Left;20~.;1~Enter;40~. --front-end-frames 400 --sound"
+  "video_newgame_skip_sound|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Enter;60~.;1~Enter;40~.;1~Enter;150~.;1~Enter;300~W;100~. --front-end-frames 720 --sound"
+  "ui_menu_credits_music|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Up;10~.;1~Enter;120~.;1~Esc;120~. --front-end-frames 600 --sound"
+  "ui_menu_display_default|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Down;20~.;1~Right;20~.;1~Delete;20~.;1~Esc;80~. --front-end-frames 560"
   # Closing a popup must unregister its mouse hit target before hovering Display values.
-  "ui_menu_hover_after_popup|zd_player --front-end-input 29~.;1~Enter;40~.;1~Up;10~.;1~Enter;10~.;1~Esc;10~.;1~Up;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;60~.~1,1~pointer=0.40,0.55;1~Down;10~.;60~.~1,1~pointer=0.40,0.55 --front-end-frames 480"
-  "ui_menu_hover_value|zd_player --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~.~1,1~pointer=0.15,0.30;10~.~pointer=0.15,0.30;1~.~1,1~pointer=0.15,0.35;10~.~pointer=0.15,0.35;1~.~1,1~pointer=0.15,0.40;10~.~pointer=0.15,0.40;1~.~1,1~pointer=0.15,0.45;10~.~pointer=0.15,0.45;1~.~1,1~pointer=0.15,0.50;10~.~pointer=0.15,0.50;1~.~1,1~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.6,0.55;10~.~pointer=0.6,0.55;40~Right~pointer=0.6,0.55 --front-end-frames 500"
+  "ui_menu_hover_after_popup|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Up;10~.;1~Enter;10~.;1~Esc;10~.;1~Up;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;60~.~1,1~pointer=0.40,0.55;1~Down;10~.;60~.~1,1~pointer=0.40,0.55 --front-end-frames 480"
+  "ui_menu_hover_value|ZOMBI --headless --front-end-input 29~.;1~Enter;40~.;1~Down;10~.;1~Enter;60~.;1~Down;10~.;1~Down;10~.;1~Down;10~.;1~Enter;60~.;1~.~1,1~pointer=0.15,0.30;10~.~pointer=0.15,0.30;1~.~1,1~pointer=0.15,0.35;10~.~pointer=0.15,0.35;1~.~1,1~pointer=0.15,0.40;10~.~pointer=0.15,0.40;1~.~1,1~pointer=0.15,0.45;10~.~pointer=0.15,0.45;1~.~1,1~pointer=0.15,0.50;10~.~pointer=0.15,0.50;1~.~1,1~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.15,0.55;10~.~pointer=0.15,0.55;1~LMB~pointer=0.6,0.55;10~.~pointer=0.6,0.55;40~Right~pointer=0.6,0.55 --front-end-frames 500"
   "video_event_lists|zd_bink --event-lists-check"
   "video_event_play_all|zd_bink --event-play-all-check"
   "video_event_components|zd_bink --event-components-check"
@@ -1031,9 +1035,9 @@ run_render() {
   local e=(${=env})
   e=("${(@)e//\~/ }")
   if [[ -n $env ]]; then
-    env ZD_SAVE_DIR=$save_dir ${e[@]} $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+    env ZD_SAVE_DIR=$save_dir ${e[@]} $APP --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
   else
-    ZD_SAVE_DIR=$save_dir $BIN/zd_viewer --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+    ZD_SAVE_DIR=$save_dir $APP --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
   fi
   rm -rf "$save_dir"
   echo "rendered $name"
@@ -1052,13 +1056,16 @@ run_text() {
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
     if [[ $tool == check_molotov_held.py || $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py ]]; then
-      local player_bin=$BIN/zd_player
-      [[ $player_bin == /* ]] || player_bin=$ROOT/$player_bin
       local sound_bin=$BIN/zd_sound
       [[ $sound_bin == /* ]] || sound_bin=$ROOT/$sound_bin
       local dump_bin=$BIN/zd_dump
       [[ $dump_bin == /* ]] || dump_bin=$ROOT/$dump_bin
-      ZD_SAVE_DIR=$save_dir ZD_PLAYER=$player_bin ZD_SOUND=$sound_bin ZD_DUMP=$dump_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"
+      ZD_SAVE_DIR=$save_dir ZD_ZOMBI=$APP ZD_SOUND=$sound_bin ZD_DUMP=$dump_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"
+    elif [[ $tool == ZOMBI ]]; then
+      # ZOMBI --headless <Data> ...: the mode comes before the data directory
+      local mode=${rest[1]}
+      rest=(${rest[2,-1]})
+      ZD_SAVE_DIR=$save_dir $APP $mode $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
     else
       ZD_SAVE_DIR=$save_dir $BIN/$tool $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
     fi
