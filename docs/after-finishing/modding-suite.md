@@ -54,3 +54,12 @@ Claude or Codex builds it once the decomp is up to par with retail. It is also h
 - **The mod folder's layout:** keys only, or keys with readable names? And a manifest: its name, version, load order and the game version it needs.
 - **Conflicts:** what happens when two mods replace the same key, and how the settings page shows it.
 - **Where mods are switched on:** the game's settings page (Phase 3's settings item) or a launcher.
+
+## The direction after the milestone (2026-10-26)
+
+The user wants a real game editor once the decomp is done, rather than an archive manager. A trial .NET/Avalonia archive browser (ZOMBI Manager 2) was built and then deleted at the user's request: archive-level editing isn't how they want mods made.
+
+What it proved, for whoever builds the editor:
+- every one of the 531 PC archives reads back with identical contents after a rewrite;
+- the chunk checksum is a CRC-32 over byte-reversed 4-byte words (exe `0xC1ACB0`, not yet traced by us);
+- replacing a `.son` of a different size must also update `Data/SoundHeaders.bin`.
