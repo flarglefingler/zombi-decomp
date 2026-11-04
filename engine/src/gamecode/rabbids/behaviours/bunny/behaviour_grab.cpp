@@ -1,6 +1,9 @@
 #include "rabbids/behaviours/bunny/behaviour_grab.h"
 
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/enemy_manager.h"
+#include "rabbids/drc/app_inventory.h"
 #include "rabbids/behaviours/bunny/behaviour_paired_bunny.h"
 #include "rabbids/behaviours/player/behaviour_paired_player.h"
 #include "rabbids/behaviours/bunny/behaviour_play_generic.h"
@@ -16,10 +19,20 @@
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/puppet/soft_col.h"
+#include "rabbids/string_struct.h"
 
 namespace rabbids {
 
 namespace {
+
+constexpr i32 kAutoInjector = 0x1FB;
+constexpr u32 kCounterWithInjector = 4;
+constexpr u32 kCounterCrawler = 0x16;
+
+AppInventory* grabInventory() {
+    const DRCManager* manager = DRCManager::instance();
+    return manager ? manager->inventory() : nullptr;
+}
 
 // The managers' update count + 1 (DAT_1038D7B4 +0x34): both sides of a phase start on the next one
 u32 nextUpdate() {
@@ -72,12 +85,11 @@ void zd_BehaviourGrab::enter(bool resumed) {
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
     Puppet* zp = owner_->puppet();  // (+0xBC, vt+0x94(0))
     const bool crawling = zp && zp->category(4);  // 0x102720B0(4)
-    // The GamePad's struggle (application 0xC up, 0x102AABF0, with its element 0x1FB, 0x101F6E30):
-    // [I] the GamePad's applications aren't mirrored: none
-    constexpr bool kGamePad = false;
-    struggle_ = false;
-    if (!(bunny && bunny->jammer()))  // +0x478
-        struggle_ = (!crouchArea_ && crawling) ? true : kGamePad;
+    // 0x100A1BD0: the crawler has a counter without the injector outside a crouch area.
+    // Other non-jammer grabs allow a counter when the inventory has a dose.
+    const AppInventory* inventory = grabInventory();
+    const bool hasDose = inventory && inventory->countOf(kAutoInjector) > 0;
+    struggle_ = !(bunny && bunny->jammer()) && ((!crouchArea_ && crawling) || hasDose);
     lethal_ = !(pa && spared(*pa));
     bites_ = false;
     if (!struggle_) {
@@ -148,11 +160,19 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                 pair(*player, false, zombie, struggle_ ? 0x200045 : 0x200023, f, 5, false, nullptr);
             }
             if (struggle_) {
-                // The struggle's prompt: the localised text 0x9B (0x9C for a crawler; table 5,
-                // 0x1001E210) with the icon of action 4 (0x16 for a crawler outside a crouch area)
-                // for the controller's device type, 1 without one (0x1012F200, 0x1012E530(1, text,
-                // icon)). [I] The localised texts aren't mirrored: the prompt isn't shown.
-                prompt_ = true;
+                // 0x100A20A0: menu file 5, ranks 0x9B (injector) and 0x9C (crawler).
+                const PlayerManager* controller = pa->player() ? pa->player()->controller : nullptr;
+                if (zd_Hud* hud = zd_GameHud()) {
+                    StringStruct message;
+                    const PlayerManager* players = PlayerManager::instance();
+                    message.owner = players ? players->localizationMenuBank() : 0;
+                    message.txtRank = 5;
+                    message.txdRank = crawling ? 0x9C : 0x9B;
+                    const u32 action = !crouchArea_ && crawling ? kCounterCrawler : kCounterWithInjector;
+                    const i32 icon = controller ? zd_Hud::icon(controller->inputType(), action, 0) : 1;
+                    hud->activeTextSet(true, message.text(), icon);
+                    prompt_ = true;
+                }
             }
             phase_ = 3;
             thrownOff_ = false;
@@ -160,10 +180,15 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
         }
         case 3: {
             if (struggle_ && !thrownOff_) {
-                // The struggle (0x100A2600..0x100A2842): the press of action 4 (0x16 for a crawler)
-                // in the controller's window (its +0x250 mode 0 with flag 0x400000, its handlers
-                // +0x84 / +0x3C), or the GamePad's stick past 0.5 (+0x2D20). [I] Not mirrored: no
-                // press is seen, the struggle is lost.
+                // 0x100A2600–0x100A2842: the action in gameplay set 0, down and changed.
+                // [I] The separate +0x2D20 GamePad input is still being traced.
+                const PlayerManager* controller = pa->player() ? pa->player()->controller : nullptr;
+                const u32 action = !crouchArea_ && crawling ? kCounterCrawler : kCounterWithInjector;
+                thrownOff_ = controller && controller->held(action) && controller->changed(action);
+                if (thrownOff_ && prompt_) {
+                    if (zd_Hud* hud = zd_GameHud()) hud->activeTextSet(false, "", -1);
+                    prompt_ = false;
+                }
             }
             if (!paired_.ended()) return 0;
             if (zd_Hud* h = zd_GameHud()) h->activeTextSet(false, "", -1);  // 0x1012E530(0, "", −1)
@@ -186,9 +211,15 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                 return 0;
             }
             // Thrown off: (vt+0xA8(0) -> 0x100724C0(0): [I] not mirrored)
+            if (crouchArea_ || !crawling) {
+                // 0x100A20A0: the successful stab uses a dose and restarts carrier counting.
+                if (AppInventory* inventory = grabInventory()) {
+                    inventory->take(kAutoInjector, 1);
+                    if (EnemyManager* enemies = EnemyManager::instance()) enemies->registrationsReset();
+                }
+            }
             if (!crouchArea_) {
                 pair(zombie, true, *player, 0x200014, f, 4, true, &paired_);
-                // (the GamePad's application 0xC: its element 0x1FB, +0x278 = 0; none)
                 i32 g = 0x200014;
                 if (crawling) g = zombieDeep ? 0x200047 : 0x200015;
                 pair(*player, false, zombie, g, f, 5, true, nullptr);
