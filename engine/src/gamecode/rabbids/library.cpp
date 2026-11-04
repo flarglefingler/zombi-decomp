@@ -82,6 +82,7 @@
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/gpe/mine_trap.h"
 #include "rabbids/gpe/destructible.h"
+#include "rabbids/gpe/radar_jammer.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/gmat_manager.h"
@@ -186,6 +187,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_bootEnvironment_Interface =
         static_cast<bootEnvironment::Interface*>(registry.zd_InterfaceGet("bootEnvironment::Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
+    g_reflx_ClassRegistratorInterface->zd_TriggerStockRegister(&ai::zd_TriggerStockCreate);
     g_reflx_ClassRegistratorInterface->zd_EventTriggerRegister(&ai::zd_EventTriggerRun);
     g_reflx_ClassRegistratorInterface->zd_EventDialogueRegister(&ai::zd_EventDialogueRun);
     context->library = nullptr;  // (the DLL gives back its descriptor, 0x1039A0A8; nothing reads it here)
@@ -304,6 +306,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<RessourceSpawner>();          // 0x10239030
     registerClass<HUB_CCTV>();                  // 0x10251710
     registerClass<AI_Trap>();
+    registerClass<AI_Paffable>();                // 0x10134AE0
+    registerClass<RadarJammer>();                // 0x1017D300
     registerClass<GPE_Destructible>();         // 0x101401D0
     registerClass<GPE_Destructible_Gen>();     // 0x10143740
     GPE_Destructible_Gen::methodsRegister();

@@ -899,7 +899,7 @@ int headlessMain(int argc, char** argv) {
         player.setSound(sound.get());
     }
     // --fields: the level's sound world, whose binds the doors open and close
-    if (fields) {
+    if (fields || musicLog) {
         soundWorld = std::make_unique<snd::SoundWorld>(*sound, scene);
         player.setSoundWorld(soundWorld.get());
     }

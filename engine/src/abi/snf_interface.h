@@ -12,6 +12,10 @@ namespace snf {
 
 class Interface {
 public:
+    // vt+0xC (0x6E5AB0 -> 0x6DDBA0): the UID of the current area, or -1.
+    virtual i32 zd_AreaCurrentGet(zd_MDF* field, u32 layer) = 0;
+    // vt+0x14 (0x6E5AF0 -> 0x6DDBE0): the areas on each side of the current bind.
+    virtual bool zd_BindAreasGet(zd_MDF* field, u32 layer, i32 (&sides)[2]) = 0;
     // vt+0x10 (0x6E5AD0 -> 0x6DDCB0): the UID of the bind the listener is in on the layer, −1 when
     // it's in none (or the layer is past 1).
     virtual i32 zd_BindCurrentGet(zd_MDF* field, u32 layer) = 0;

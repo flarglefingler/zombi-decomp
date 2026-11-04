@@ -15,6 +15,39 @@ using namespace rabbids;
 
 namespace test {
 
+i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002E460 -> 0x10030E50: compare squared object distance. Without object 2,
+    // use the active player's first puppet.
+    zd_OBJ* first = nullptr;
+    zd_OBJ* second = nullptr;
+    f32 distance = 0.0f;
+    bool invert = false;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        first = stockObject(stock, 0x28);
+        second = stockObject(stock, 0x2C);
+        distance = stockFloat(stock, 0x14);
+        invert = stockWord(stock, 0) != 0;
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        first = paramObject(*v, "m_obj1");
+        second = paramObject(*v, "m_obj2");
+        distance = v->f32Field("m_distance").value_or(0);
+        invert = v->i32Field("m_invertTest").value_or(0) != 0;
+    }
+    if (!second) {
+        const PlayerManager* pm = PlayerManager::instance();
+        const zd_Player* gp = pm ? pm->player(0) : nullptr;
+        if (gp && gp->actor && gp->actor->puppet()) second = gp->actor->puppet()->object;
+    }
+    bool near = false;
+    if (first && second) {
+        const core::Vec3 offset = first->zd_PosGet() - second->zd_PosGet();
+        near = core::dot(offset, offset) < distance * distance;
+    }
+    return near != invert;
+}
+
 i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x100308F0 {m_Comparison +0, m_Number +4, m_EnemyType +8} (0x6DF44BED): the enemy manager's count
     // of the type (+0x194 + type × 4, the AI manager's +0x54) against m_Number: 0 equal, 1 above, 2

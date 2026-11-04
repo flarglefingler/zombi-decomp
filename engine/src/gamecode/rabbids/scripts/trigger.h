@@ -38,6 +38,7 @@ public:
     // (class 0xA423B612), bypassing the trigger parameter reader.
     i32 runCueStock(u32 lineKey, f32 cueDuration) const;
 
+    void resetState() { state_.reset(); }
     bool hasMethod() const { return method_ != nullptr; }  // +0x28
     u32 operation() const { return operation_; }           // m_operationId
     u32 objectKey() const { return objectKey_; }           // m_obj
@@ -71,6 +72,7 @@ private:
 // The EXE's EVE stock path (0x83B340 -> 0x700CD0): the engine owns the
 // serialized stock, while the DLL owns ai::Trigger and its reflected methods.
 // Registered with the engine's class registrator at DLL start.
+std::unique_ptr<reflx::zd_TriggerStock> zd_TriggerStockCreate(const reflx::zd_Resource& resource);
 i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner);
 i32 zd_EventDialogueRun(const u8* stock, u64 size, zd_OBJ* eventOwner,
                         u32 lineKey, f32 cueDuration);

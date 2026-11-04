@@ -173,7 +173,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
 }
 
 void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, fire::Player& player,
-                      const f32 rect[4]) {
+                      const f32 rect[4], const f32* clip) {
     cb_ = cb;
     target_ = target;
     width_ = w;
@@ -187,6 +187,14 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     rect_[1] = top;
     rect_[2] = right > left ? right - left : 0;
     rect_[3] = bottom > top ? bottom - top : 0;
+    scissor_ = {rect_[0], rect_[1], rect_[2], rect_[3]};
+    if (clip) {
+        const u32 x = std::max(left, edge(clip[0], w));
+        const u32 y = std::max(top, edge(clip[1], h));
+        const u32 xEnd = std::min(right, edge(clip[0] + clip[2], w));
+        const u32 yEnd = std::min(bottom, edge(clip[1] + clip[3], h));
+        scissor_ = {x, y, xEnd > x ? xEnd - x : 0, yEnd > y ? yEnd - y : 0};
+    }
     smoothAll_ = (player.flags() & 4) != 0;
     if (!stencil_ || stencil_.width != w || stencil_.height != h) {
         MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatStencil8 width:w
@@ -272,7 +280,7 @@ void FirePass::flush() {
         enc = [cb_ renderCommandEncoderWithDescriptor:p];
         enc.label = @"fire";
         // the view's rectangle: K3D keeps the viewport the whole target and scissors to it (0x4772B0)
-        [enc setScissorRect:(MTLScissorRect){rect_[0], rect_[1], rect_[2], rect_[3]}];
+        [enc setScissorRect:scissor_];
         [enc setCullMode:MTLCullModeNone];                                // CULLMODE NONE (0x4AB820)
         [enc setBlendColorRed:1 green:127.0f / 255 blue:0 alpha:1];      // D3DRS_BLENDFACTOR 0xFFFF7F00
     };
@@ -320,11 +328,11 @@ void FirePass::flush() {
 // debug overlays, into its output, as the exe draws its HUD players after 0x4B8BE0's post chain
 // and the cinematic bars (0x47FD00 -> 0x4C1050 -> 0x62A6D0)
 void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h,
-                                const std::vector<fire::Player*>& players, const f32 rect[4]) {
+                                const std::vector<fire::Player*>& players, const f32 rect[4], const f32* clip) {
     if (!firePass)
         firePass = std::make_unique<FirePass>(device, shaderLibrary("material/G0/basic_Rendering"),
                                               [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; });
-    for (fire::Player* p : players) firePass->encode(cb, output.colorAttachments[0].texture, w, h, *p, rect);
+    for (fire::Player* p : players) firePass->encode(cb, output.colorAttachments[0].texture, w, h, *p, rect, clip);
 }
 
 }  // namespace render

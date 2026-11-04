@@ -79,6 +79,37 @@ const Trigger* Trigger::from(const reflx::zd_MethodParams* p) {
     return p && p->classHash == kTriggerClass ? static_cast<const Trigger*>(p->data) : nullptr;
 }
 
+namespace {
+class TriggerStock final : public reflx::zd_TriggerStock {
+public:
+    explicit TriggerStock(const reflx::View& view) : trigger_(view) {}
+
+    i32 run(zd_OBJ* owner) override {
+        // 0x700CD0: resolve the target instance and call the loaded stock.
+        zd_MDF* ai = owner ? rabbids::g_AIFunctionTable->OBJ_MDFGet(owner, 0x45, 0) : nullptr;
+        trigger_.bind(ai);
+        return trigger_.run();
+    }
+
+    void reset() override { trigger_.resetState(); }  // 0x7AC660
+
+private:
+    Trigger trigger_;
+};
+}  // namespace
+
+std::unique_ptr<reflx::zd_TriggerStock> zd_TriggerStockCreate(const reflx::zd_Resource& resource) {
+    try {
+        const reflx::Reflected reflected(resource, nullptr);
+        const reflx::View view = reflected.view();
+        if (view.rawNode() && view.rawNode()->hash == kTriggerClass)
+            return std::make_unique<TriggerStock>(view);
+    } catch (const std::exception& e) {
+        LOG_WARN("sound trigger stock: %s", e.what());
+    }
+    return nullptr;
+}
+
 i32 zd_EventTriggerRun(const u8* stock, u64 size, zd_OBJ* eventOwner) {
     if (!stock || size < 16) return -2;
     try {

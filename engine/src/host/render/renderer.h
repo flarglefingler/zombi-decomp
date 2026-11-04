@@ -46,6 +46,7 @@ struct Camera {
     // An explicit orientation instead of yaw and pitch (the faces of an environment light's
     // capture): the camera looks along `look` with `up` up. Unused while `up` is zero.
     core::Vec3 look, up;
+    f32 aspect = 0;  // 0 uses the render target's aspect
 
     core::Vec3 forward() const;
     core::Vec3 right() const;

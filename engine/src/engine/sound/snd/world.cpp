@@ -4,7 +4,10 @@
 #include <cmath>
 #include <cstdio>
 
+#include "ai/class_registrator.h"
 #include "core/log.h"
+#include "obj/game_object.h"
+#include "wor/objects.h"
 #include "k3d/visual/visual.h"
 #include "snd/snf/bind_shape.h"
 
@@ -41,6 +44,7 @@ struct SoundWorld::Emitter {
     u32 componentKey = 0;
     std::string name;
     SoundKit kit;
+    std::unique_ptr<reflx::zd_TriggerStock> triggers[SoundKit::TriggerCount];
     core::Mat4 transform;
     core::Vec3 position;
     core::Vec3 axes[3];
@@ -223,7 +227,8 @@ void SoundWorld::playerReset(Emitter& e) {
     e.stopTimer = 0;
     if (e.kit.limitKind() == 0 || e.kit.limitKind() == 3) e.playCount = 0;
     if ((e.kit.stopMode & 0xFF0000) == 0 || (e.kit.stopMode & 0xFF0000) == 0x30000) e.stopCount = 0;
-    // (its zones' condition graphs reset, 0x7AC660 / 0x7AC8F0: none run here)
+    for (auto& trigger : e.triggers)
+        if (trigger) trigger->reset();  // 0x7AC660 / 0x7AC8F0
 }
 
 void SoundWorld::reinit() {
@@ -334,8 +339,21 @@ size_t SoundWorld::autoEmitters() const {
     }));
 }
 
+i32 SoundWorld::runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const {
+    if (!objects_) return -2;
+    auto& trigger = e.triggers[slot];
+    if (!trigger) {
+        const SoundKit::TriggerStock& stock = e.kit.triggers[slot];
+        if (stock.bytes.empty()) return -2;
+        const reflx::zd_Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(), stock.refs.size()};
+        trigger = objects_->classes().triggerStock(resource);
+        if (!trigger) return -2;
+    }
+    return trigger->run(objects_->loadedObject(e.objectKey));
+}
+
 // Play conditions (0x6E1770).
-bool SoundWorld::playCondition(const Emitter& e) const {
+bool SoundWorld::playCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
     bool c = false;
     switch (k.mode()) {
@@ -343,7 +361,10 @@ bool SoundWorld::playCondition(const Emitter& e) const {
         case SoundKit::ActivatedWithControl: return (e.signals & 1) != 0;
         case SoundKit::Activated: return (e.signals & 4) != 0;
         case SoundKit::OnceAtStart: return e.playCount == 0;
-        case SoundKit::Condition: return false;  // needs gamecode (a KUHC graph)
+        case SoundKit::Condition: {
+            const i32 result = runTrigger(e, SoundKit::PlayTest);
+            return result >= 0 && ((result != 0) != k.inverted());
+        }
         case SoundKit::Zone:
             // The activator (the player, or a micro) stands in for the listener here.
             if (k.playZone >= e.zones.size()) return false;
@@ -356,7 +377,7 @@ bool SoundWorld::playCondition(const Emitter& e) const {
 }
 
 // Stop conditions (0x6E19C0): the mirror, with the deactivation bits.
-bool SoundWorld::stopCondition(const Emitter& e) const {
+bool SoundWorld::stopCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
     const bool inverted = (k.stopMode & 0xFF00) == 0x100;
     switch (k.stopModeByte()) {
@@ -368,6 +389,10 @@ bool SoundWorld::stopCondition(const Emitter& e) const {
             if (k.stopZone >= e.zones.size()) return false;
             const bool c = e.zones[k.stopZone].contains(e.transform, listener_.position);
             return inverted ? !c : c;
+        }
+        case SoundKit::Condition: {
+            const i32 result = runTrigger(e, SoundKit::StopTest);
+            return result >= 0 && ((result != 0) != inverted);
         }
         case SoundKit::MixState: return inverted;
         default: return false;
@@ -381,6 +406,7 @@ void SoundWorld::playKit(Emitter& e) {
                                      [&](System::InstanceId id) { return !system_.playing(id); }),
                       e.instances.end());
     if (e.instances.size() >= e.kit.maxInstance) return;
+    runTrigger(e, SoundKit::PlayExec);  // 0x6E0C20: before starting the sound, result ignored
     PlayParams p;
     p.positioned = true;
     p.position = e.position;
@@ -433,6 +459,7 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
         if (stopCondition(e)) {
             e.stopTimer += dt;
             if (k.stopDelay <= e.stopTimer) {
+                runTrigger(e, SoundKit::StopExec);  // 0x6E15C0, result ignored
                 stopKit(e);
                 e.stopCount++;
                 e.state = 5;
@@ -651,6 +678,24 @@ void SoundWorld::bindOpenSet(u32 objectKey, u32 layer, i32 uid, f32 level) {
         if (const SoundField::Bind* s = f->field.shapeOf(layer, b)) f->open[s] = bindShapeOpenLevel(level);
         return;
     }
+}
+
+i32 SoundWorld::areaCurrent(u32 objectKey, u32 layer) const {
+    // 0x6DDBA0
+    const Field* f = field(objectKey);
+    if (!f || layer > 1) return -1;
+    const Field::LayerState& state = f->layers[layer];
+    return state.state == 1 ? state.area : -1;
+}
+
+bool SoundWorld::bindAreas(u32 objectKey, u32 layer, i32 (&sides)[2]) const {
+    // 0x6DDBE0: the first two area slots are the two sides of the bind.
+    const Field* f = field(objectKey);
+    if (!f || layer > 1 || f->layers[layer].state != 2) return false;
+    const auto [first, second] = f->sides[layer][size_t(f->layers[layer].bind)];
+    sides[0] = first;
+    sides[1] = second;
+    return first != -1 || second != -1;
 }
 
 i32 SoundWorld::bindCurrent(u32 objectKey, u32 layer) const {

@@ -240,6 +240,7 @@ RENDERS=(
   # minimap's camera at the TV's bottom right, the player's icon and the floors' indicator over it;
   # minimap_pip_sonar the manual sonar's wave and a zombie's dot (minimap.md 4.4)
   "minimap_pip||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 120~."
+  "minimap_pip_tall||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 120~. --size 1200x800"
   "minimap_pip_sonar||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 200~.;2~t;24~."
   # minimap_pip_doors the subway's bathroom door the roaming zombie hits (as zombie_door_bash) red on its
   # hit's frame (MINI_MAP_ITEM's mc_door_attack), the other doors' bars; minimap_pip_marker the office's loot
@@ -874,6 +875,8 @@ TEXTS=(
   # the same zombie scanned at level 2, where zombies are only detected: detected for good (state 2), its
   # mark the loot zombie's all the same (0x101DBA40 marks a persistent pickable whichever result, minimap.md 5)
   "minimap_markers_detected|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -3.31,-17.5,60.95,270 --drc-level 2,10 --give-item 507,1,0 --input 110~.;100~c;150~. --every 6000 --minimap --scanner"
+  # The Gas Station device jams on approach. One Browning hit destroys it and clears the static.
+  "minimap_radio_jammer|ZOMBI --headless --wog M11_GasStationSAS1toGasStation --start -158,97.16,-2.1,180 --give WPN_HandGunBrowningMP_Entity,3,0 --input 60~.;1~.~0,150;60~RMB;2~RMB+LMB;180~. --drc-level 2,10 --give-item 520,1 --give-item 532,1 --every 60 --sound --bullets --ray-eye 119,5"
   # the Safe House's manhole to the supermarket (macro_map_travel's input): the level change drops the Safe
   # House's floors, whose plans' destructors take their entries out by their gone references (0x102DCAD0),
   # and lists the supermarket's three floors alone (minimap.md 2)
@@ -966,7 +969,11 @@ TEXTS=(
   # teleports, the exit door's outro at the E press; the subway's anxiety when the roamer sees the
   # player (the chill faded out under it), held by the pause menu and back; the death's music, the
   # recap's, and the rebirth's reinit ending it
-  "sound_music_nightmare_exit|ZOMBI --headless --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 300 --music"
+  "sound_music_nightmare_exit|ZOMBI --headless --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 300 --music --sound-sources"
+  # Open the alarm door from the street, then place the player in the warehouse sound-field area.
+  "sound_music_supermarket|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketIN --start 16.55,109.55,1,90 --teleport 8,202,183,2.2,194 --input 75~.;2~E;700~. --every 60 --music --seq --interact --sound-sources"
+  # The shipped object volumes drive the vending machine and metal junk sounds.
+  "sound_trigger_nightmare_foley|ZOMBI --headless --wog M00_Nightmare --opening --teleport 3,1.155,-6.207,-33.299,0 --teleport 5,-21.777,-26.785,-40.176,0 --input 450~. --every 60 --sound-sources"
   "sound_music_anxiety_pause|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -5.01,8.13,55.5,-20 --input 300~.;1~Esc;240~.;1~Esc;240~. --every 30 --music --flow"
   "sound_music_death_rebirth|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;700~. --every 120 --flow --music"
   "video_decode|zd_bink"
@@ -1037,9 +1044,9 @@ run_render() {
   local e=(${=env})
   e=("${(@)e//\~/ }")
   if [[ -n $env ]]; then
-    env ZD_SAVE_DIR=$save_dir ${e[@]} $APP --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+    env ZD_SAVE_DIR=$save_dir ${e[@]} $APP --data $DATA --size 1280x720 ${a[@]} --screenshot $OUT/$name.png > $OUT/$name.log 2>&1
   else
-    ZD_SAVE_DIR=$save_dir $APP --data $DATA ${a[@]} --screenshot $OUT/$name.png --size 1280x720 > $OUT/$name.log 2>&1
+    ZD_SAVE_DIR=$save_dir $APP --data $DATA --size 1280x720 ${a[@]} --screenshot $OUT/$name.png > $OUT/$name.log 2>&1
   fi
   rm -rf "$save_dir"
   echo "rendered $name"

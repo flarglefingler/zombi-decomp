@@ -36,6 +36,11 @@
 
 namespace tools {
 
+void PlayerSession::setSoundWorld(snd::SoundWorld* world) {
+    snf_.setWorld(world);
+    if (world) world->setObjects(&objects_);
+}
+
 namespace {
 
 std::vector<u8> readFile(const big::Library& library, u32 key) {

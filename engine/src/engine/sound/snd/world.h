@@ -23,12 +23,15 @@
 //    ambience bank item of the area under the listener, and blends two areas' beds by the
 //    listener's position inside a door (bind), steepened by the bind's open level, which the
 //    gamecode's doors set through snf::Interface (snd/snf/snf_interface.h).
+namespace wor { class Objects; }
+
 namespace snd {
 
 class SoundWorld {
 public:
     SoundWorld(System& system, const k3d::Scene& scene);
     ~SoundWorld();
+    void setObjects(wor::Objects* objects) { objects_ = objects; }
 
     // A streaming commit keeps the same object instances for worlds still named by the
     // next state (0x610FD0 -> 0x60EC90). Keep their active kit/field players too;
@@ -68,6 +71,8 @@ public:
     // kept on its shape (+0x60, clamped to 0..1); a layer-0 bind shares its layer-1 bind's shape.
     void bindOpenSet(u32 objectKey, u32 layer, i32 uid, f32 level);
     // vt+0x10 (0x6DDCB0): the UID of the bind the listener is in on the layer, −1 otherwise.
+    i32 areaCurrent(u32 objectKey, u32 layer) const;
+    bool bindAreas(u32 objectKey, u32 layer, i32 (&sides)[2]) const;
     i32 bindCurrent(u32 objectKey, u32 layer) const;
     // vt+0x18 (0x6DDD10): the layer's progression through its bind (+0x58, as the last frame left it).
     f32 progression(u32 objectKey, u32 layer) const;
@@ -97,8 +102,10 @@ private:
     void updateField(Field& f);
     u32 occlusionFrequency(core::Vec3 source) const;
     Field* field(u32 objectKey) const;  // the field the scene's object carries
-    bool playCondition(const Emitter& e) const;
-    bool stopCondition(const Emitter& e) const;
+    i32 runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const;
+    bool playCondition(Emitter& e) const;
+    bool stopCondition(Emitter& e) const;
+    wor::Objects* objects_ = nullptr;
     void playKit(Emitter& e);
     void stopKit(Emitter& e);
     // 0x813BE0: the player's instances destroyed, its signals | 5, its state 0 (a once-limited kit's

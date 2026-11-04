@@ -49,6 +49,16 @@ i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
     return s && s->analysed() ? 1 : 0;
 }
 
+i32 blueLightMsgLDIsAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002DFE0 -> 0x10030310: the message object uses the same analyzed states
+    // as other scanner pickables, but the parameter is m_Object.
+    const auto stock = methodStock(p);
+    const reflx::View* v = methodParams(p);
+    zd_OBJ* o = !stock.empty() ? stockObject(stock, 0x28) : v ? paramObject(*v, "m_Object") : nullptr;
+    const ScannerPickable* pickable = o ? instanceOf<ScannerPickable>(o) : nullptr;
+    return pickable && pickable->analysed();
+}
+
 i32 objectIsScannerMarked(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x10032BD0 {m_ObjectToScan}: the object's ScannerPickable detected or analysed for good
     // (0x101E05B0: 2 or 5); false without one

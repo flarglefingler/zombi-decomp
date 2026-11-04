@@ -88,10 +88,14 @@ void CAM_View3Dto2D(i64 viewport, const core::Vec3* position, core::Vec3* out) {
         *out = {2147483648.0f, 2147483648.0f, depth};
         return;
     }
-    constexpr f32 kWidth = 1280.0f, kHeight = 720.0f;  // [I]
-    const f32 scale = (kHeight * 0.5f) / std::tan(v->focal * 0.5f);
-    *out = {(kWidth * 0.5f + scale * (x * (1.0f / depth))) / kWidth,
-            (kHeight * 0.5f + scale * (y * (1.0f / depth))) / kHeight, depth};
+    // 0x48C7A0: divide by depth, then the view's pixel width and height.
+    // [I] The host fits view 1 to the 854 × 480 HUD_MENU_COMMANDER stage (T282).
+    // Other views still use their logical 1280 × 720 display here (T69).
+    const f32 width = viewport == 1 ? 854.0f : 1280.0f;
+    const f32 height = viewport == 1 ? 480.0f : 720.0f;
+    const f32 scale = (height * 0.5f) / std::tan(v->focal * 0.5f);
+    *out = {(width * 0.5f + scale * (x * (1.0f / depth))) / width,
+            (height * 0.5f + scale * (y * (1.0f / depth))) / height, depth};
 }
 
 bool View3Dto2DRect(i64 viewport, core::Vec3 lo, core::Vec3 hi, const core::Mat4& m, core::Vec3* min, core::Vec3* max) {

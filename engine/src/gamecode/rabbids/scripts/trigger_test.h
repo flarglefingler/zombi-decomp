@@ -25,6 +25,7 @@ public:
 namespace test {
 i32 alwaysTrue(ai::Model*, const reflx::zd_MethodParams*);          // 0x101CB1F0
 i32 alwaysFalse(ai::Model*, const reflx::zd_MethodParams*);         // 0x1005D250
+i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams*);   // 0x10033C10
 i32 timer(ai::Model*, const reflx::zd_MethodParams*);               // 0x10034540
 i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams*);       // 0x10032030
 i32 objMultipleCustomBits(ai::Model*, const reflx::zd_MethodParams*);  // 0x100320F0
@@ -41,11 +42,13 @@ i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams*);                // 
 i32 playerResumeSavedGame(ai::Model*, const reflx::zd_MethodParams*);        // 0x10033AA0
 i32 playerComeFromShortcut(ai::Model*, const reflx::zd_MethodParams*);       // 0x10033880
 // (rabbids/scripts/trigger_test_inventory.cpp)
+i32 isLooting(ai::Model*, const reflx::zd_MethodParams*);       // 0x10030DB0
 i32 enterInventory(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030AB0
 i32 exitInventory(ai::Model*, const reflx::zd_MethodParams*);   // 0x10030BC0
 // (rabbids/scripts/trigger_test_dialog.cpp)
 i32 isDialogFinished(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030CC0
 // (rabbids/scripts/trigger_test_actors.cpp)
+i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams*);       // 0x10030E50
 i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams*);     // 0x100308F0
 i32 isOnePlayerAlive(ai::Model*, const reflx::zd_MethodParams*);  // 0x10031080
 i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams*);     // 0x100324B0
@@ -55,6 +58,7 @@ i32 enterScanner(ai::Model*, const reflx::zd_MethodParams*);             // 0x10
 i32 exitScanner(ai::Model*, const reflx::zd_MethodParams*);              // 0x10030BE0
 i32 scanObject(ai::Model*, const reflx::zd_MethodParams*);               // 0x10034140
 i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams*);  // 0x10032A90
+i32 blueLightMsgLDIsAnalyzed(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030310
 i32 objectIsScannerMarked(ai::Model*, const reflx::zd_MethodParams*);    // 0x10032BD0
 i32 isAutoInjectorIsFull(ai::Model*, const reflx::zd_MethodParams*);     // 0x10030C50
 }  // namespace test

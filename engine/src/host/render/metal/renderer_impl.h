@@ -1223,7 +1223,7 @@ struct Renderer::Impl {
     static constexpr f32 kFullRect[4] = {0, 0, 1, 1};
     // The players over the frame in a view's rectangle of the window (x, y, width, height)
     void encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h,
-                    const std::vector<fire::Player*>& players, const f32 rect[4]);
+                    const std::vector<fire::Player*>& players, const f32 rect[4], const f32* clip = nullptr);
     id<MTLRenderPipelineState> strPipeline;
     // STR's 2D text of a viewport in its view's rectangle (view 0's: the whole window)
     void encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h, u32 viewport = 0,

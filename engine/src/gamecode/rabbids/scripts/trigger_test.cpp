@@ -20,8 +20,11 @@ reflx::zd_Method g_methods[] = {
     {"Test_OBJ_CustomBits", 0, 0, &test::objCustomBits},                 // 0x1002E6D0
     {"Test_OBJ_MultipleCustomBits", 0, 0, &test::objMultipleCustomBits}, // 0x1002E700
     {"Test_ObjIsOnScreen", 0, 0, &test::objIsOnScreen},                  // 0x1002E730
+    {"Test_SNF_ActivatorInArea", 0, 0, &test::snfActivatorInArea},        // 0x1002EA30
+    {"Test_IsNearEnough", 0, 0, &test::isNearEnough},                     // 0x1002E460
     {"Test_Timer", 0, 0, &test::timer},                                  // 0x1002EB20
     {"Test_EnemiesNumber", 0, 0, &test::enemiesNumber},                  // 0x1002E190
+    {"Test_IsLooting", 0, 0, &test::isLooting},                            // 0x1002E430
     {"Test_EnterInventory", 0, 0, &test::enterInventory},              // 0x1002E1F0
     {"Test_ExitInventory", 0, 0, &test::exitInventory},                // 0x1002E2B0
     {"Test_MissionObjectiveIsActive", 0, 0, &test::missionObjectiveIsActive},        // 0x1002E610
@@ -32,6 +35,7 @@ reflx::zd_Method g_methods[] = {
     {"Test_ExitScanner", 0, 0, &test::exitScanner},                                  // 0x1002E2E0
     {"Test_ScanObject", 0, 0, &test::scanObject},                                    // 0x1002EA60
     {"Test_ObjectIsScannerAnalyzed", 0, 0, &test::objectIsScannerAnalyzed},          // 0x1002E790
+    {"Test_BlueLight_MsgLD_IsAnalyzed", 0, 0, &test::blueLightMsgLDIsAnalyzed},     // 0x1002DFE0
     {"Test_ObjectIsScannerMarked", 0, 0, &test::objectIsScannerMarked},              // 0x1002E7F0
     {"Test_IsAutoInjectorIsFull", 0, 0, &test::isAutoInjectorIsFull},                // 0x1002E370
     {"Test_ObjectInBlueLightRange", 0, 0, &test::objectInBlueLightRange},            // 0x1002E760

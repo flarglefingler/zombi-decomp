@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "abi/ai_model.h"
 #include "abi/reflx_identifiable.h"
 #include "core/types.h"
@@ -57,6 +59,16 @@ using zd_MethodFn = i32 (*)(ai::Model* instance, const zd_MethodParams* params);
 // this bridge with the class table when the gamecode library starts; it keeps
 // the event engine independent of the DLL's reflection reader.
 using zd_EventTriggerFn = i32 (*)(const u8* stock, u64 size, zd_OBJ* eventOwner);
+// A serialized ai::Trigger owned by an engine component (0x7AC550 / 0x700CD0).
+// [I] The original registers its reflection class and invokes the stock in place.
+class zd_TriggerStock {
+public:
+    virtual ~zd_TriggerStock() = default;
+    virtual i32 run(zd_OBJ* owner) = 0;
+    virtual void reset() = 0;
+};
+using zd_TriggerStockFn = std::unique_ptr<zd_TriggerStock> (*)(const zd_Resource& resource);
+
 // EVE type 21 calls its bound method with the engine's 0x8C-byte cue stock
 // (0x841960), rather than with the reflected trigger itself.
 using zd_EventDialogueFn = i32 (*)(const u8* triggerStock, u64 triggerSize,
@@ -90,6 +102,7 @@ public:
     // class's own methods are found
     virtual const zd_Method* zd_MethodGet(u32 classHash, u32 methodHash) = 0;
     virtual void zd_EventTriggerRegister(zd_EventTriggerFn run) = 0;
+    virtual void zd_TriggerStockRegister(zd_TriggerStockFn create) = 0;
     virtual void zd_EventDialogueRegister(zd_EventDialogueFn run) = 0;
     // vt+0x20's plain records and their registered fields (0x101C7030).
     virtual void zd_RecordRegister(const zd_RecordDescriptor& record) = 0;

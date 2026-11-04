@@ -27,7 +27,7 @@ public:
     // The player's display over the target (the frame's output, w x h), in the command buffer, in
     // a view's rectangle of it (CAM_ViewRectSet's x, y, width, height; {0, 0, 1, 1} the whole)
     void encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, fire::Player& player,
-                const f32 rect[4]);
+                const f32 rect[4], const f32* clip);
 
     // fire::RenderDevice
     void displaySize(u32& width, u32& height) const override;
@@ -70,6 +70,7 @@ private:
     // The view's rectangle in the target's pixels (0x48CDA0: each edge round(size x r + 0.5)), left,
     // top, width, height
     u32 rect_[4] = {0, 0, 0, 0};
+    MTLScissorRect scissor_{};
     id<MTLTexture> target_ = nil;
     u32 width_ = 0, height_ = 0;
     bool smoothAll_ = false;  // the player's flag 4: every bitmap smoothed (0x4BF700)

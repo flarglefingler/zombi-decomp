@@ -3,6 +3,7 @@
 // trigger (the struct path, param[2] 0xA423B612, isn't taken: the view is always the trigger's);
 // without parameters it returns 0.
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <vector>
@@ -91,6 +92,45 @@ i32 timer(ai::Model*, const reflx::zd_MethodParams* p) {
     if (done) result = true;
     if (s.invert) result = !result;
     return result ? 1 : 0;
+}
+
+i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002EA30 -> 0x10033C10. Test the additional fields, then the primary one.
+    std::vector<zd_OBJ*> fields;
+    std::vector<i32> areas;
+    u32 layer = 0;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        layer = stockWord(stock, 0);
+        for (size_t i = 0; i < 4; ++i) {
+            fields.push_back(stockObject(stock, 0x2C + i * 4));
+            areas.push_back(i32(stockWord(stock, 4 + i * 4)));
+        }
+        fields.push_back(stockObject(stock, 0x28));
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        layer = v->u32Field("m_colID").value_or(0);
+        fields = paramObjects(*v, "m_additionalSNF");
+        fields.push_back(paramObject(*v, "m_toSNF"));
+        for (size_t i = 0; i < v->arraySize("m_area"); ++i) {
+            if (const auto area = v->keyElement("m_area", i)) areas.push_back(i32(*area));
+        }
+    }
+
+    for (zd_OBJ* field : fields) {
+        if (!field) continue;
+        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(field, 0x17, 0);
+        if (!m) continue;
+        i32 area = g_snf_Interface->zd_AreaCurrentGet(m, layer);
+        if (area == -1) {
+            i32 sides[2];
+            if (g_snf_Interface->zd_BindCurrentGet(m, layer) == -1 ||
+                !g_snf_Interface->zd_BindAreasGet(m, layer, sides)) continue;
+            area = sides[g_snf_Interface->zd_ProgressionGet(m, layer) > 0.5f];
+        }
+        if (std::find(areas.begin(), areas.end(), area) != areas.end()) return 1;
+    }
+    return 0;
 }
 
 i32 objCustomBits(ai::Model*, const reflx::zd_MethodParams* p) {

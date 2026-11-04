@@ -18,6 +18,10 @@ public:
     void zd_MethodRegister(u32 classHash, const reflx::zd_Method* method) override;
     const reflx::zd_Method* zd_MethodGet(u32 classHash, u32 methodHash) override;
     void zd_EventTriggerRegister(reflx::zd_EventTriggerFn run) override { eventTrigger_ = run; }
+    void zd_TriggerStockRegister(reflx::zd_TriggerStockFn create) override { triggerStock_ = create; }
+    std::unique_ptr<reflx::zd_TriggerStock> triggerStock(const reflx::zd_Resource& resource) const {
+        return triggerStock_ ? triggerStock_(resource) : nullptr;
+    }
     void zd_EventDialogueRegister(reflx::zd_EventDialogueFn run) override { eventDialogue_ = run; }
     void zd_RecordRegister(const reflx::zd_RecordDescriptor& record) override;
     const reflx::zd_RecordDescriptor* record(u32 hash) const;
@@ -36,6 +40,7 @@ private:
     std::unordered_map<u32, std::string> hashes_;
     std::unordered_map<std::string, reflx::zd_CreateFn> byName_;
     std::unordered_map<u32, std::unordered_map<u32, const reflx::zd_Method*>> methods_;
+    reflx::zd_TriggerStockFn triggerStock_ = nullptr;
     reflx::zd_EventTriggerFn eventTrigger_ = nullptr;
     reflx::zd_EventDialogueFn eventDialogue_ = nullptr;
     std::unordered_map<u32, reflx::zd_RecordDescriptor> records_;

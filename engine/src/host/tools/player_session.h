@@ -277,7 +277,7 @@ public:
     void setSound(snd::System* system);
     // The sound world whose fields the gamecode's doors open and close (snf::Interface); null: no
     // field (the doors find no bind). The caller updates it after each frame.
-    void setSoundWorld(snd::SoundWorld* world) { snf_.setWorld(world); }
+    void setSoundWorld(snd::SoundWorld* world);
     // Tools: the sound instances the gamecode started since the last call.
     std::vector<snd::System::InstanceId> takeStartedSounds() { return slibAi_.takeStarted(); }
     // The gamecode's state, and an action held in the last frame (abi/tools.h).

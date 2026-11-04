@@ -2,6 +2,8 @@
 // encodeScene) and the offscreen renders. Renderer::Impl is declared in renderer_impl.h, and its
 // other parts are in the files next to this one, by subsystem.
 #include "render/metal/renderer_impl.h"
+#include "fire/draw.h"
+#include "fire/player.h"
 #include "str/system.h"
 
 #import <CoreGraphics/CoreGraphics.h>
@@ -388,9 +390,27 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     // its FIRe players, then its STR viewport's 2D text (the same order as view 0's: 0x47FD00's scene and
     // FIRe, then 0x47F5E0's 2D batch)
     for (const Renderer::Display& d : displays) {
-        if (d.scene) encodeDisplayView(cb, frameOutput, d, w, h, stats);
-        if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect);
-        encodeStr(cb, frameOutput, w, h, d.strViewport, d.rect);
+        Renderer::Display content = d;
+        const bool fitMap = d.scene && d.strViewport == 1 && !d.fire.empty();
+        if (fitMap) {
+            // [I, T282] Map geometry and STR share the authored FIRe stage's bounds.
+            // 0x4772B0 scissors to the display rectangle, and 0xADF8F0 fits its stage.
+            // Apply the same fit when the native drawable is taller or wider than the stage.
+            const fire::Rect& stage = d.fire.front()->movie().stage();
+            const fire::Matrix fit = fire::stageMatrix(stage, w, h);
+            const f32 x = stage.xMin * fit.a + fit.tx;
+            const f32 y = stage.yMin * fit.d + fit.ty;
+            const f32 width = (stage.xMax - stage.xMin) * fit.a;
+            const f32 height = (stage.yMax - stage.yMin) * fit.d;
+            content.rect[0] += d.rect[2] * x / w;
+            content.rect[1] += d.rect[3] * y / h;
+            content.rect[2] *= width / w;
+            content.rect[3] *= height / h;
+            content.camera.aspect = (width * d.rect[2]) / (height * d.rect[3]);
+        }
+        if (content.scene) encodeDisplayView(cb, frameOutput, content, w, h, stats);
+        if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect, fitMap ? content.rect : nullptr);
+        encodeStr(cb, frameOutput, w, h, d.strViewport, content.rect);
     }
     str::system().consumeTransient();  // the frame's transient STR submissions drawn (T118)
     if (frameOutput != output) {
@@ -439,7 +459,8 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     // The view's sectors first: its light lists hold only the lights of the sectors it reaches
     // (the environment lights' too)
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
-    updateSectors(cam, core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar) * cam.view(), display);
+    const f32 aspect = cam.aspect > 0 ? cam.aspect : f32(w) / f32(std::max(h, 1u));
+    updateSectors(cam, core::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar) * cam.view(), display);
     depthCull.distance = 0;
     // The view's sun, and its shadow buffer's cascades drawn with the other shadow buffers before
     // the scene (0x4B3F30; sun.mm). The captures below are views of their own without it.
@@ -556,7 +577,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // Each view picks its own LOD levels (the collection calls the visuals' update), measured
     // with the camera's field of view (camera +0x84), which a capture doesn't change
     updateLods(cam.position, viewFovY);
-    core::Mat4 proj = core::Mat4::perspective(cam.fovY, f32(w) / f32(std::max(h, 1u)), clipNear, clipFar);
+    const f32 aspect = cam.aspect > 0 ? cam.aspect : f32(w) / f32(std::max(h, 1u));
+    core::Mat4 proj = core::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar);
     vp = proj * cam.view();
     setPassViewProj(proj, cam.view());
     copyMatrix(vp, fu.viewProj);

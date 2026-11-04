@@ -1,5 +1,7 @@
 #include "snd/snk/kit.h"
 
+#include <cstring>
+
 #include "k3d/light.h"  // readModifierHeader
 
 namespace snd {
@@ -33,6 +35,20 @@ SoundKit parseSoundKit(const res::Resource& resource) {
         isMicro = r.readU8() == 1;
         value = r.readU32();
     };
+    // 0x7AC550: read the KUHC archive and retain its reference relocations.
+    auto trigger = [&](SoundKit::TriggerSlot slot) {
+        const size_t start = r.pos();
+        const u8* header = r.take(16);
+        if (std::memcmp(header, "KUHC", 4) != 0) throw core::LoadError("sound kit: invalid trigger stock");
+        const size_t size = core::readU32(header + 8) & 0x7FFFFFFFu;
+        r.skip(size);
+        auto& stock = k.triggers[slot];
+        stock.bytes.assign(header, header + 16 + size);
+        for (const res::Ref& ref : resource.refs()) {
+            if (!ref.resolvedByLoader() && start <= ref.role && ref.role < r.pos())
+                stock.refs.push_back({ref.key, ref.flags, u32(ref.role - start)});
+        }
+    };
     bool stopIsMicro = true;
     u32 stopActivator = 0;
     switch (k.mode()) {
@@ -40,16 +56,16 @@ SoundKit parseSoundKit(const res::Resource& resource) {
             k.playZone = r.readU32();  // mpt_PlayerData->mu_PlayActivationZde
             activator(k.playActivatorIsMicro, k.playActivator);
             break;
-        case SoundKit::Condition:  // KUHC condition graph (0x7AC550): not parsed
-            return k;
+        case SoundKit::Condition:
+            trigger(SoundKit::PlayTest);
+            break;
         case SoundKit::MixState:
             k.playArg = r.readU32();
             break;
         default:
             break;
     }
-    k.playCondition = r.readU8() != 0;  // an extra condition graph
-    if (k.playCondition) return k;
+    if (r.readU8() != 0) trigger(SoundKit::PlayExec);
     k.playDelay = r.readF32();
     k.playLimit = r.readU16();          // mu_PlayLimit
     k.stopLimit = r.readU16();          // mu_StopLimit
@@ -60,14 +76,15 @@ SoundKit parseSoundKit(const res::Resource& resource) {
             activator(stopIsMicro, stopActivator);
             break;
         case SoundKit::Condition:
-            return k;
+            trigger(SoundKit::StopTest);
+            break;
         case SoundKit::MixState:
             r.readU32();
             break;
         default:
             break;
     }
-    if (r.readU8() != 0) return k;      // stop condition graph
+    if (r.readU8() != 0) trigger(SoundKit::StopExec);
     k.stopDelay = r.readF32();
     k.localizerMode = r.readU16();      // mu_LocalizerMode
     k.localizerFlag = r.readU16();      // mu_LocalizerFlag

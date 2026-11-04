@@ -2,6 +2,7 @@
 
 #include <vector>
 
+#include "abi/reflx.h"
 #include "core/math.h"
 #include "res/resource.h"
 
@@ -42,7 +43,12 @@ struct SoundKit {
     u32 playArg = 0;             // mode 7: the group index
     bool playActivatorIsMicro = true;  // 0x846F50: u8 1 = a micro (mu_MicId), else an object
     u32 playActivator = 0;
-    bool playCondition = false;  // a KUHC graph follows (not parsed)
+    struct TriggerStock {
+        std::vector<u8> bytes;
+        std::vector<reflx::zd_Reference> refs;
+    };
+    enum TriggerSlot { PlayTest, PlayExec, StopTest, StopExec, TriggerCount };
+    TriggerStock triggers[TriggerCount];
     f32 playDelay = 0;           // seconds (player +0x10)
     u16 playLimit = 0;           // mu_PlayLimit
     u16 stopLimit = 0;           // mu_StopLimit
@@ -52,7 +58,7 @@ struct SoundKit {
     u16 localizerMode = 0;       // mu_LocalizerMode: 0 static at the object, 1 follows it...
     u16 localizerFlag = 0;
     u32 maxInstance = 0;         // mu_MaxInstance
-    bool complete = false;       // the player data was read to its end (no condition graph)
+    bool complete = false;       // the player data was read to its end
 
     u8 mode() const { return u8(playMode & 0xFF); }
     u8 stopModeByte() const { return u8(stopMode & 0xFF); }
