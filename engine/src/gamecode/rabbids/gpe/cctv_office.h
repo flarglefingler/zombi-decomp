@@ -1,6 +1,6 @@
 #pragma once
 
-#include "abi/ai_model.h"
+#include "rabbids/gpe/interactive_callback.h"
 #include "reflx/reflection.h"
 
 // rabbids::CCTV_Office (hash 0xC2C09DCB, size 0x2A8, registration 0x10183570, constructor 0x10183530,
@@ -8,9 +8,7 @@
 // SafeHouse_Common, its one object), an interactive callback (m_UseCCTVCallback, +0x30: a
 // rabbids::InteractiveCallback, the third-person view and camera mode 4 at LD_IA_CCTV_CAM_LD_Position)
 // through which the player watches the CCTV hubs on the GamePad's CCTV application (27). The scripts
-// switch it on and off (Exec_CCTV_Apply). [I] The callback (init 0x101834A0 with its begin, use and
-// end hooks 0x10183410, 0x10183430, 0x10183470; update 0x10183320 with the CCTV application's +0x155)
-// isn't mirrored: no prompt, no use (docs/deviations.md T89). docs/gameplay/flow/scripts.md 2.
+// switch it on and off (Exec_CCTV_Apply). docs/gameplay/flow/macro_map.md.
 namespace rabbids {
 
 class CCTV_Office final : public ai::Model {
@@ -21,6 +19,11 @@ public:
     // 0x10183570's methods (vt+0x28): Exec_CCTV_Apply (0x10183250 -> 0x10183370). (Its
     // BeforeDestroy_InteractiveTemplate_CB, 0x1017E870, an engine callback: not registered)
     static void methodsRegister();
+    void zd_Init() override;
+    void zd_Update(f32 dt) override;
+
+private:
+    InteractiveCallback callback_;  // +0x30 m_UseCCTVCallback
 };
 
 }  // namespace rabbids

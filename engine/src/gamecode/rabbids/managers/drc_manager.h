@@ -44,6 +44,7 @@ public:
         kQuestItems = 20,
         kMacroMap = 24,
         kWorkbenchApplication = 26,
+        kCctvApplication = 27,
         kMashingApplication = 30
     };
     static constexpr i32 kTypes = 0x21;
@@ -167,6 +168,8 @@ public:
     void workbenchOpen();
     // 0x102ACDE0 (a workbench's end, 0x1017E930): with it present, none current when it's current
     void workbenchClose();
+    void cctvOpen();   // 0x102AC640
+    void cctvClose();  // 0x102ACC30
     // +0x684 / +0x688: dps_workbench and dps_back_workbench on FIRe's player 1; +0x630 dps_call (player 2's)
     i32 workbenchElement() const { return elements_[kWorkbench]; }
     i32 callElement() const { return callEl_; }

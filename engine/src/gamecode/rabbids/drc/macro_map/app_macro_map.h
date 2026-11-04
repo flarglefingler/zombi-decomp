@@ -232,7 +232,7 @@ private:
         i32 level = 0;  // m_MacroMapLevel
     };
 
-    f32 quickViewModeDuration_ = 0;           // +0xD8 m_QuickViewModeDuration
+    i32 quickViewModeDuration_ = 0;           // +0xD8 m_QuickViewModeDuration
     std::vector<MapLevel> mapIdToLevel_;      // +0xDC m_MapIdToLevel
     std::array<i32, kLevels> levelToMapId_{}; // +0xEC m_LevelToMapId (EnumRefs' values)
     std::vector<NewArea> areas_;              // +0x18C m_areaList (+0x190, count +0x194)

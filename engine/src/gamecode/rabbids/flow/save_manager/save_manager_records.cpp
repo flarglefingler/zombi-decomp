@@ -123,8 +123,9 @@ void SaveManager::treeUpdate() {
     i32sSet(unlocked, shortcuts_);
     // Profile +0x298 (0x101C7840): rabbids_save::RessourceDistribution's ressourceDistribution, each a
     // rabbids_save::Ressource (0x101C7730: qty +0, ressourceType +4, mapId +8, areaId +0xC, u32s);
-    // its deeLettersUnlocked (+0x10, a bool) as read
+    // deeLettersUnlocked (+0x10) is the CCTV filter unlocked by Exec_CCTV_UnlockDeeLetters.
     Node& distribution = objectField(profile_, "ressourceDistribution", "rabbids_save::RessourceDistribution");
+    setBool(distribution, "deeLettersUnlocked", deeLettersUnlocked_);
     Node& ressources = array(distribution, "ressourceDistribution");
     for (const Ressource& r : ressources_) {
         Node n = makeNode("rabbids_save::Ressource", 0x20, 4);
@@ -325,6 +326,7 @@ void SaveManager::treeRead() {
         shortcuts_.push_back(i32(shortcuts.keyElement("unlockedShortcuts", i).value_or(0)));
     ressources_.clear();
     const reflx::View distribution = p.structField("ressourceDistribution");
+    deeLettersUnlocked_ = distribution.boolField("deeLettersUnlocked").value_or(false);
     for (size_t i = 0, n = distribution.arraySize("ressourceDistribution"); i < n; i++) {
         const reflx::View r = distribution.element("ressourceDistribution", i);
         ressources_.push_back({i32(r.u32Field("qty").value_or(0)), i32(r.u32Field("ressourceType").value_or(0)),

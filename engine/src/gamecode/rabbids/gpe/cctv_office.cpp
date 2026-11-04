@@ -1,14 +1,43 @@
 #include "rabbids/gpe/cctv_office.h"
 
+#include "rabbids/drc/cctv/app_cctv.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/scripts/methods.h"
 
 namespace rabbids {
 
-CCTV_Office::CCTV_Office(const reflx::View&) {
-    // 0x10183530 ([I] its callback, m_UseCCTVCallback, isn't read: not mirrored)
+CCTV_Office::CCTV_Office(const reflx::View& values)
+    : callback_(values.structField("m_UseCCTVCallback")) {}  // 0x10183530
+
+void CCTV_Office::zd_Init() {
+    // 0x101834A0, with the begin, use and end delegates at 0x10183410/30/70.
+    callback_.objectSet(object, modifier);
+    callback_.zd_Reset();
+    callback_.beginCheckSet([this](zd_Player*) {
+        callback_.genericActionSet(0x1000011);
+        return true;
+    });
+    callback_.activationSet([this] {
+        callback_.genericActionSet(0x100003B);
+        if (DRCManager* drc = DRCManager::instance()) drc->cctvOpen();
+    });
+    callback_.endSet([](bool) {
+        if (DRCManager* drc = DRCManager::instance()) drc->cctvClose();
+    });
+}
+
+void CCTV_Office::zd_Update(f32 dt) {
+    // 0x10183320: the app's close request changes the running interaction's action.
+    callback_.update(dt);
+    const DRCManager* drc = DRCManager::instance();
+    const auto* app = drc ? dynamic_cast<const APP_CCTV*>(drc->applicationAt(DRCManager::kCctvApplication)) : nullptr;
+    if (app && app->closeAsked()) callback_.genericActionSet(0x100003C);
+    // vt+0x50 (0x101832C0): keep the desk position and enable the embedded template.
+    if (object) callback_.basePositionSet(object->zd_PosGet());
+    callback_.enable(true);
 }
 
 namespace {

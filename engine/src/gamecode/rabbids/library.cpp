@@ -73,6 +73,7 @@
 #include "rabbids/drc/app_mashing.h"
 #include "rabbids/drc/door_picking/app_door_picking.h"
 #include "rabbids/drc/digicode/app_digicode.h"
+#include "rabbids/drc/cctv/app_cctv.h"
 #include "rabbids/drc/workbench/app_workbench.h"
 #include "rabbids/drc/game_manual/app_game_manual.h"
 #include "rabbids/drc/notebook/app_notebook.h"
@@ -323,6 +324,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<AppDoorPicking>();           // 0x102088F0
     registerClass<APPDigicode>();              // 0x1022F0B0
     registerClass<APPMashing>();                // 0x102303B0
+    registerClass<APP_CCTV>();                   // 0x10228C40
+    APP_CCTV::methodsRegister();
     registerClass<APPWorkbench>();              // 0x10222B70
     registerClass<MissionRecap>();              // 0x1020FB80
     registerClass<APPWeaponLevel>();            // 0x10210450

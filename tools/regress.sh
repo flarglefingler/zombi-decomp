@@ -889,6 +889,8 @@ TEXTS=(
   "minimap_objective_arrow|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --drc-level 2,10 --teleport 13.0,-62.0,-10.0,57.93,180 --teleport 14.0,-83.72,-5.06,57.91,100 --input 720~.;60~W;120~. --every 6000 --minimap --hud"
   # the macro map (docs/gameplay/flow/macro_map.md): macro_map_carousel Tab and V five times to "6 - MY
   # MAP" (application 24), the stick's scroll, Q's close
+  # The shipped M09 OUT FROM CCTV sequence completes 18.2 at app 27's closing state.
+  "cctv_office_mission|ZOMBI --headless --wog M09_SafeHouseRoomSASS --profile rebirth --drc-level 3,5 --give-item 520,1,5 --give-item 532,1,5 --mission activate,18,2,0.25 --teleport 8,-79,2.14,57.95,0 --input 540~.;1~E;150~.;1~Q;260~. --interact --drc --seq --missions --every 6000"
   "macro_map_carousel|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --profile rebirth --give-item 520,1,30 --give-item 532,1,40 --input 200~.;1~Tab;100~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;1~V;60~.;30~pad:ly=32000;30~.;1~q;60~. --every 6000 --macro-map --drc --hud"
   # macro_map_unlock the supermarket's locked manhole ("UNLOCK SHORTCUT"): E opens the mashing (application
   # 30, mode 1), E mashed until it succeeds: the manhole unlocked (0x101B3AB0), the shortcut discovered (the

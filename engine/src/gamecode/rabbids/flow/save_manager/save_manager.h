@@ -249,6 +249,8 @@ public:
     // the manual's readiness (0x101BE080 -> 0x102344D0). docs/gameplay/game_manual.md
     void gameManualCapture(const class APPGameManual* app);
     void gameManualRestore(class APPGameManual* app) const;
+    bool deeLettersUnlocked() const { return deeLettersUnlocked_; }  // 0x101BDF70
+    void deeLettersUnlock() { deeLettersUnlocked_ = true; }           // 0x101BFAC0
     void ressourcesCapture();    // 0x101C0100 -> 0x102C5C90
     void ressourcesRestore();    // 0x101BE570 -> 0x102C4F70
     void scannedHubsCapture();   // 0x101C0130 -> 0x102C5C10
@@ -310,6 +312,7 @@ private:
     // +0xD90's list and +0xDA4's areas (written to the tree by treeUpdate, read by treeRead)
     struct Ressource { i32 qty = 0, type = -1, mapId = 0, area = 0; };
     std::vector<Ressource> ressources_;
+    bool deeLettersUnlocked_ = false;  // RessourceDistribution +0x10
     std::vector<i32> scannedHubs_;
     QuestState quest_;
     // +0xD3C, the player's DRC_Level (rabbids_save::Player +0x23C, an i32): the game player's Prepper

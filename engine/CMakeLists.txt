@@ -862,6 +862,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/digicode/app_digicode.cpp
   src/gamecode/rabbids/drc/digicode/app_digicode_input.cpp
   src/gamecode/rabbids/drc/app_mashing.cpp
+  src/gamecode/rabbids/drc/cctv/app_cctv.cpp
   src/gamecode/rabbids/drc/app_quest_items.cpp
   src/gamecode/rabbids/drc/app_character_id.cpp
   src/gamecode/rabbids/drc/app_weapon_level.cpp

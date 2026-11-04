@@ -25,6 +25,7 @@ reflx::zd_Method g_methods[] = {
     {"Test_Timer", 0, 0, &test::timer},                                  // 0x1002EB20
     {"Test_EnemiesNumber", 0, 0, &test::enemiesNumber},                  // 0x1002E190
     {"Test_IsLooting", 0, 0, &test::isLooting},                            // 0x1002E430
+    {"Test_AppsState", 0, 0, &test::appsState},                        // 0x1002DF50
     {"Test_EnterInventory", 0, 0, &test::enterInventory},              // 0x1002E1F0
     {"Test_ExitInventory", 0, 0, &test::exitInventory},                // 0x1002E2B0
     {"Test_MissionObjectiveIsActive", 0, 0, &test::missionObjectiveIsActive},        // 0x1002E610

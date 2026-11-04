@@ -6,7 +6,6 @@
 namespace rabbids {
 
 namespace {
-constexpr i32 kCctvApp = 27;  // the CCTV application (DRC_AppCCTV)
 }  // namespace
 
 APPMacroMap* DRCManager::macroMap() const {
@@ -25,7 +24,7 @@ void DRCManager::macroMapTravelOpen(zd_OBJ* manhole) {
 void DRCManager::macroMapQuickView(i32 level) {
     // 0x102AC930
     quickViewAsked_ = true;
-    if (current_ == kCctvApp) current_ = -1;
+    if (current_ == kCctvApplication) current_ = -1;
     if (entries_[kMacroMap].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0)
         current_ = kMacroMap;
     if (APPMacroMap* map = macroMap()) map->quickViewSet(true, level);  // 0x102159B0
@@ -42,7 +41,7 @@ void DRCManager::macroMapQuickViewClose() {
     // 0x102ACCA0
     quickViewAsked_ = false;
     if (current_ == kMacroMap) current_ = -1;
-    if (entries_[kCctvApp].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kCctvApp;
+    if (entries_[kCctvApplication].group != 0 || current_ == -1 || entries_[size_t(current_)].group != 0) current_ = kCctvApplication;
 }
 
 bool DRCManager::macroMapTravelling() const {

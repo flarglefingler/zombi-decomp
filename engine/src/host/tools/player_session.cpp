@@ -381,6 +381,8 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // and the workbench's (DRC_AppWorkbench.obj, in _kit_PC_weapons, application 26), which a
         // workbench's use opens (docs/gameplay/workbench.md 4)
         if (!loadKitObject(requireKey(library, "DRC_AppWorkbench.obj"))) LOG_WARN("player: no workbench application");
+        // The same kit holds app 27, opened by the desk through the DRC manager (0x102AC640).
+        if (!loadKitObject(requireKey(library, "DRC_AppCCTV.obj"))) LOG_WARN("player: no CCTV application");
         // and the backpack's carousel's other applications of group 1 (docs/gameplay/inventory.md 9.4,
         // The carousel), by the DRC manager's listed objects: the mission recap (DRC_AppMissionRecap.obj,
         // 21), the identity card (DRC_APPCharacterID.obj, 22), the weapons' levels

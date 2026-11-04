@@ -117,6 +117,12 @@ public:
     // 0x102C4EF0: the bindings of these areas scanned
     void scannedRestore(const std::vector<i32>& areas);
 
+    struct WeaponMap {
+        i32 mapId = 0, type = -1, area = 0;
+    };
+    // 0x10225E70: the CCTV uses the area's undiscovered placed weapons if there are no rerolled guns.
+    const std::vector<WeaponMap>& placedWeapons() const { return weaponByMap_; }
+
     // Tools: the lists
     bool dealt() const { return dealt_; }
     const std::vector<Weapon>& weapons() const { return weapons_; }
@@ -148,9 +154,6 @@ private:
     // The reflected fields
     std::array<u32, 4> categories_{};                   // +0x30 m_global_cat_distribution
     std::array<std::vector<GlobalEntry>, 4> global_;    // +0x40 m_global_distribution
-    struct WeaponMap {
-        i32 mapId = 0, type = -1, area = 0;
-    };
     std::vector<WeaponMap> weaponByMap_;                // +0x80 m_weapon_by_map
     std::vector<Binding> bindings_;                     // +0x90 m_HUB_Maps_Binding
     zd_MTH_tt_Curve* ammoQuantityCurve_ = nullptr;      // +0xA0 m_AmmoQuantity_Curve

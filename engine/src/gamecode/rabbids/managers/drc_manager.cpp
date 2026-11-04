@@ -461,6 +461,19 @@ void DRCManager::mashingClose() {
     if (entries_[kMashingApplication].present && current_ == kMashingApplication) current_ = -1;
 }
 
+void DRCManager::cctvOpen() {
+    // 0x102AC640
+    zd_Entry& entry = entries_[kCctvApplication];
+    if (!entry.present) return;
+    applicationOpen(kCctvApplication);
+    entry.activeSet(true);
+}
+
+void DRCManager::cctvClose() {
+    // 0x102ACC30
+    if (entries_[kCctvApplication].present && current_ == kCctvApplication) current_ = -1;
+}
+
 void DRCManager::workbenchOpen() {
     // 0x102ACB50
     zd_Entry& e = entries_[kWorkbenchApplication];

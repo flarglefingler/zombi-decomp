@@ -16,7 +16,7 @@ namespace rabbids {
 APPMacroMap::APPMacroMap(const reflx::View& values) : DRCApplication(values) {
     // 0x10212E90 and the reflected fields (0x10218430); the scrolls' and the navigation's tables are
     // the constructor's constants (app_macro_map_tables.h)
-    quickViewModeDuration_ = values.f32Field("m_QuickViewModeDuration").value_or(0.0f);
+    quickViewModeDuration_ = values.i32Field("m_QuickViewModeDuration").value_or(0);
     for (size_t i = 0, n = values.arraySize("m_MapIdToLevel"); i < n; i++) {
         const reflx::View e = values.element("m_MapIdToLevel", i);
         mapIdToLevel_.push_back({zd_EnumValue(e, "m_MapId"), e.i32Field("m_MacroMapLevel").value_or(0)});

@@ -32,6 +32,18 @@ i32 enterInventory(ai::Model*, const reflx::zd_MethodParams*) {
     return drc && (drc->events() & DRCManager::kInventoryEntered) ? 1 : 0;
 }
 
+i32 appsState(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002DF50 -> 0x10030220: the selected application's m_status, with an optional
+    // comparison against an APP_Radar target at +0x298 (type 17, [I] unmirrored).
+    const reflx::View* values = methodParams(p);
+    if (!values) return 1;
+    const i32 type = values->i32Field("m_apps").value_or(0);
+    const i32 status = values->i32Field("m_state").value_or(0);
+    const DRCManager* drc = DRCManager::instance();
+    const DRCApplication* app = drc ? drc->applicationAt(type) : nullptr;
+    return app && app->status() == status;
+}
+
 i32 exitInventory(ai::Model*, const reflx::zd_MethodParams*) {
     // 0x10030BC0: bit 10
     const DRCManager* drc = DRCManager::instance();
