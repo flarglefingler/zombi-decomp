@@ -126,6 +126,7 @@ AIFunctionTable build() {
     t.DYN_ZDMLocalPosGet = dyn::DYN_ZDMLocalPosGet;
     t.DYN_ZDMLocalPosSet = dyn::DYN_ZDMLocalPosSet;
     t.DYN_ZDMSizeGet = dyn::DYN_ZDMSizeGet;
+    t.DYN_ZDMSizeSet = dyn::DYN_ZDMSizeSet;
     t.IO_KeyboardKeyPressed = io::IO_KeyboardKeyPressed;
     t.IO_MouseButtonPressed = io::IO_MouseButtonPressed;
     t.IO_MouseMove = io::IO_MouseMove;

@@ -173,8 +173,10 @@ private:
     void deathScreen(bool continueShown);  // 0x101A3D30
     // 0x101A03E0(kind, infected): the zombies' kills give (0, 1), the death state (0x1019EB40) the
     // actor's kind (vt+0x158: 2 killed by 0x210000, else 1) and infection (vt+0x154: killed by
-    // 0x1210000), the playable actor's own (0x100ED727) (2, 0); once in a life. [I] Only the death
-    // state's call is mirrored (a grab's kill type, 0x1008001, gives the same infection)
+    // 0x1210000), the playable actor's own (0x100ED727) (2, 0); once in a life. [I] The ordinary grab still
+    // records through the death state (its 0x1008001 kill type gives the same infection)
+    friend class zd_BehaviourCrouchGrab;
+    friend class zd_BehaviourLadderGrab;
     void deathBookkeeping(i32 kind, bool infected);
     // 0x1019CA30 (0xC's enter): the session's death bookkeeping and rebirth state cleared, the rule
     // back to 0x6F, the death's trigger list emptied

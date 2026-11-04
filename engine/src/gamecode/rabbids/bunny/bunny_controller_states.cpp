@@ -1,7 +1,9 @@
 #include <cmath>
+#include <limits>
 
 #include "core/log.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/behaviours/bunny/behaviour_environment_grab.h"
 #include "rabbids/behaviours/bunny/behaviour_grab.h"
 #include "rabbids/behaviours/bunny/behaviour_punch.h"
 #include "rabbids/behaviours/bunny/behaviour_wait_upright.h"
@@ -16,6 +18,8 @@
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/curves.h"
+#include "rabbids/gpe/crouch_area.h"
+#include "rabbids/gpe/ladder.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/random.h"
 
@@ -465,22 +469,22 @@ void zd_BunnyController::engageDecide() {
             facing = fy * fi * s.y * si + fx * fi * s.x * si + fi * 0.0f * si * 0.0f;
         }
         const bool crawling = body && body->category(4);
+        PlayableActor* player = nullptr;
         bool hitOk = false, canGrab = false;
         if (tgt->type() == 0x15) {
             hitOk = static_cast<Actor*>(tgt)->alive();  // the target's +0x1B4 > 0
             // 0x100DCF70: [I] the player's grab and punch slots (PA+0xE4F, +0xE50, +0xE54, +0xE60)
             // aren't mirrored: free, nothing takes them before the attack's states (package 9)
             canGrab = true;
-            // (the crouch area's and the ladder's geometry: [I] the player is in neither here)
             // Then the anxious voice (0x100B38E6): the target's actor (vt+0xAC), its playable actor
             // (vt+0x12C), 0x100B2DA0 with this zombie's actor
-            if (Entity* ta = tgt->zd_ActorGet())
-                if (auto* pa = dynamic_cast<PlayableActor*>(ta->zd_PlayableGet())) pa->zd_EnemyAttackFeedback(actor_);
+            if (Entity* ta = tgt->zd_ActorGet()) player = dynamic_cast<PlayableActor*>(ta->zd_PlayableGet());
+            if (player) player->zd_EnemyAttackFeedback(actor_);
         }
         // The spitter (0x100B38FC, bunny_controller_spit.cpp)
         if (engageSpit(tgt, d, crawling, hitOk)) return;
         if (canGrab) {
-            // (the crouch-area and ladder grabs, events 0x1E / 0x21 / 0x22 / 0x23: not in reach)
+            if (player && hitOk && player->attackable(actor_.object) && tryEnvironmentGrab(*player, crawling)) return;
             if (actor_.prepareGrabDistance() <= d || !hitOk || facing <= 0.7f ||
                 actor_.avoidHeightMinPunch() <= std::fabs(dz)) {
                 if (actor_.isRunning(0x1D)) return;
@@ -915,6 +919,77 @@ void zd_BunnyController::prepareGrabUpdate() {
         return;
     }
     machine_.dispatch(8);
+}
+
+bool zd_BunnyController::tryEnvironmentGrab(PlayableActor& player, bool crawling) {
+    // 0x100B3500–0x100B3C91: the crouch area and both ladder endpoints.
+    const auto& limits = actor_.environmentGrabDistances();
+    const core::Vec3 zombie = actor_.object->zd_PosGet();
+    const core::Vec3 feet = player.object->zd_PosGet();
+    const core::Vec3 delta = feet - zombie;
+    const f32 distance = core::length(delta);
+    if (player.inCrouchArea() && !crawling && distance < limits.crouch) {
+        const CrouchArea* area = player.crouchAreaIn();
+        if (area && !area->noZombieGrab() &&
+            core::dot(area->object->zd_SightGet(), area->object->zd_PosGet() - zombie) > 0.0f) {
+            machine_.dispatch(0x1E);
+            return true;
+        }
+    }
+    Ladder* ladder = player.ladder();
+    if (!ladder) return false;
+    const core::Vec3 sight = ladder->object->zd_SightGet();
+    core::Vec3 bottom = ladder->down().point();
+    core::Vec3 top = ladder->up().point();
+    bottom.z -= ladder->down().pointHeight();
+    top.z -= ladder->up().pointHeight();
+    const core::Vec3 atBottom = zombie - bottom, atTop = zombie - top;
+    const f32 far = std::numeric_limits<f32>::max();
+    const f32 playerTop = std::abs(atTop.z) < 1.0f ? core::length(feet - top) : far;
+    const f32 playerBottom = std::abs(atBottom.z) < 1.0f ? core::length(feet - bottom) : far;
+    if (playerTop < limits.topPlayer && core::dot(sight, atTop) >= -0.2f && core::length(atTop) < limits.topZombie) {
+        machine_.dispatch(0x21);
+        return true;
+    }
+    if (crawling) return false;
+    if (playerBottom < limits.bottomPlayer && core::dot(sight, atBottom) <= 0.2f &&
+        core::length(atBottom) < limits.bottomZombie) {
+        machine_.dispatch(0x22);
+        return true;
+    }
+    if (playerBottom > limits.middleFromBottom && playerTop > limits.middleFromTop &&
+        distance < limits.middleZombie && delta.z > 0.7f * distance) {
+        machine_.dispatch(0x23);
+        return true;
+    }
+    return false;
+}
+
+void zd_BunnyController::environmentGrabStart(i32 event) {
+    Entity* targetEntity = target(false);
+    Entity* entity = targetEntity ? targetEntity->zd_ActorGet() : nullptr;
+    auto* player = entity ? dynamic_cast<PlayableActor*>(entity->zd_PlayableGet()) : nullptr;
+    if (!player || !player->alive()) return;
+    if (!handle_.null()) handleKill(false);
+    if (event == 0x1E) {
+        auto grab = std::make_unique<zd_BehaviourCrouchGrab>();
+        grab->targetSet(player);
+        start(std::move(grab));
+        return;
+    }
+    auto grab = std::make_unique<zd_BehaviourLadderGrab>();
+    grab->targetSet(player);
+    auto kind = zd_BehaviourLadderGrab::Top;
+    if (event == 0x22) {
+        Puppet* p = player->puppet();
+        Puppet* z = actor_.puppet();
+        if (!p || !z) return;
+        const f32 side = core::dot(p->object->zd_XAxisGet(), z->position() - p->position());
+        kind = side < 0.0f ? zd_BehaviourLadderGrab::BottomLeft : zd_BehaviourLadderGrab::BottomRight;
+    }
+    if (event == 0x23) kind = zd_BehaviourLadderGrab::Middle;
+    grab->kindSet(kind);
+    start(std::move(grab));
 }
 
 void zd_BunnyController::grabStart() {

@@ -90,7 +90,17 @@ public:
     const Zdm& zdm(size_t i) const { return zdms_[i]; }
     void zdmFlagsSet(size_t i, u8 set, u8 clear) { zdms_[i].flags = u8((zdms_[i].flags | set) & ~clear); }
     void zdmLocalPosSet(size_t i, core::Vec3 p) { zdms_[i].center = p; }
-    void zdmSizeSet(size_t i, f32 r) { zdms_[i].radius = r; }
+    void zdmSizeSet(size_t i, core::Vec3 size) {
+        Zdm& z = zdms_[i];
+        switch (z.type) {
+            case Zdm::Sphere: z.radius = size.x; break;
+            case Zdm::Box:
+                z.min = z.center - size * 0.5f;
+                z.max = z.center + size * 0.5f;
+                break;
+            case Zdm::Ellipsoid: z.radii = size; break;
+        }
+    }
     // The objects it doesn't collide with (the modifier's list, +0x2AC / count +0x2B0; DYN_UnColAdd
     // / Remove): added at the end (0x74D940), removed by moving the last one into its place
     // (0x74E4B0), tested by the broadphase's pairs (0x74F610 in 0x7B8F60). Here the objects' keys:

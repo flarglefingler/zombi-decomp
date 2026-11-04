@@ -42,6 +42,15 @@ BunnyActor::BunnyActor(const reflx::View& values)
     distanceToLaunch_ = t.f("m_DistanceToLaunchFirstattack");
     margeToLaunch_ = t.f("m_MargeToLaunchFirstattack");
     avoidHeightMinGrab_ = t.f("m_AvoidHeightMin_Grab");
+    // 0x1009BF30: crouch-area and ladder attack thresholds.
+    environmentGrabDistances_ = {t.f("m_DistanceThresholdForCrouchGrab"),
+                                 t.f("m_DistanceThresholdForLadderUpGrab"),
+                                 t.f("m_DistanceThresholdForPlayerToLadderUpGrab"),
+                                 t.f("m_DistanceThresholdForLadderDownGrab"),
+                                 t.f("m_DistanceThresholdForPlayerToLadderDownGrab"),
+                                 t.f("m_DistanceThresholdForLadderGrab"),
+                                 t.f("m_DistanceThresholdForPlayerToLadderDownForMidGrab"),
+                                 t.f("m_DistanceThresholdForPlayerToLadderUpForMidGrab")};
     prepareGrabDistance_ = t.f("m_DistanceThresholdForPrepareGrab");
     forbiddenGrabAngle_ = t.f("m_ForbiddenGrabAngle");
     avoidHeightMinPunch_ = t.f("m_AvoidHeightMin_Punch");

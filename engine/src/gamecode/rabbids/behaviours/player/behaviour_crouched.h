@@ -14,6 +14,7 @@ class CrouchArea;
 class zd_BehaviourCrouched final : public zd_Behaviour {
 public:
     i32 id() const override { return 0x46; }
+    void keepWeaponLowered() { raise_ = false; }  // 0x100F64F0
     void enter(bool resumed) override;        // 0x100F7070
     i32 update(f32 dt, bool abort) override;  // 0x100FDAA0
     void exit(bool aborted) override;         // 0x100F92D0

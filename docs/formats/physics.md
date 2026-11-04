@@ -625,7 +625,7 @@ Global 0x1035C308; call-site counts from `data/abi_map.csv` [V].
   | `DYN_ReportGetV` / `ReportGetI` | 8 / 4 |
   | `DYN_ZDMLocalPosSet` / `LocalPosGet` | 8 / 7 (`LocalPosGet`, `0x7B60B0`: the record's +4, the centre, for every type) |
   | `DYN_ZDMTypeGet` | 8 |
-  | `DYN_ZDMSizeGet` / `SizeSet` | 7 / 3 (`SizeGet`, `0x7B6430` → `0x74F680`: a sphere's radius, a box's largest side, an ellipsoid's largest radius, −1 past the last) |
+  | `DYN_ZDMSizeGet` / `SizeSet` | 7 / 3 (`SizeGet`, `0x7B6430` → `0x74F680`: a sphere's radius, a box's largest side, an ellipsoid's largest radius, −1 past the last. `SizeSet`, `0x7B6600` → `0x74E6A0`, takes a size vector and changes the radius, extents about the centre, or radii, respectively) |
   | `DYN_FrictionGet` / `FrictionSet` | 4 / 2 |
   | `DYN_ZDMFlagsGet` | 4 |
   | `DYN_GravitySet`, `DYN_TractionSet`, `DYN_HasGroundReport`, `DYN_HasWallReport` | 3 each |

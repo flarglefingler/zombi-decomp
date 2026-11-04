@@ -5,6 +5,7 @@
 #include "rabbids/behaviours/bunny/behaviour_delayed_action.h"
 #include "rabbids/behaviours/bunny/behaviour_finish_him_freeze.h"
 #include "rabbids/behaviours/bunny/behaviour_generic_action.h"
+#include "rabbids/behaviours/bunny/behaviour_environment_grab.h"
 #include "rabbids/behaviours/bunny/behaviour_grab.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_explosion.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction_down.h"
@@ -73,8 +74,8 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x1F, nullptr, 3, 0x13, 0x13);
         table.add(0x24, &make<zd_BehaviourDelayedAction>, 2, 0x00, 0xB7);  // the start's
         table.add(0x39, &make<zd_BehaviourGrab>, 4, 0x00, 0xB7);  // the grab-bite (0x10091110)
-        table.add(0x52, nullptr, 4, 0x00, 0xB7);
-        table.add(0x5C, nullptr, 4, 0x00, 0xB4);
+        table.add(0x52, &make<zd_BehaviourCrouchGrab>, 4, 0x00, 0xB7);
+        table.add(0x5C, &make<zd_BehaviourLadderGrab>, 4, 0x00, 0xB4);
         table.add(0x3B, &prepare<0x3B>, 3, 0x13, 0x12);  // the prepare grab (0x10091330)
         table.add(0x3D, &make<zd_BehaviourPairedBunny>, 4, 0x00, 0xB7);  // the paired action (0x10091270)
         table.add(0x3E, &make<zd_BehaviourPlayGeneric>, 5, 0x00, 0x02);  // a generic action once (0x10090EF0)

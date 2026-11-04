@@ -40,6 +40,7 @@ public:
     // +0xC8 (0x10179B50): the base's lock, then the actor in the area (0x100DD6C0)
     void use(zd_Player* player) override;
 
+    bool noZombieGrab() const { return noZombieGrab_; }
     // +0x140: the crouch volume (the zone with ID 0), which Crouched finds the player's area by
     zd_MDF* crouchZone() const { return zone0_; }
 
@@ -50,7 +51,7 @@ private:
     f32 angle_ = 0;                 // +0xDC m_Angle (deg, the full cone)
     bool onlyInZde_ = false;        // +0xE0 m_InteractionOnlyInZDE
     StringStruct text_;             // +0xE4 m_Text
-    bool noZombieGrab_ = false;     // +0xF8 m_NoZombieGrab (the zombies', not mirrored)
+    bool noZombieGrab_ = false;     // +0xF8 m_NoZombieGrab
     core::Vec3 frameX_, frameY_, frameZ_;  // +0xFC, +0x10C, +0x11C: the area's frame
     core::Vec3 anchor_;             // +0x12C
     zd_MDF* zoneF_ = nullptr;       // +0x13C: the zone with ID 0xF

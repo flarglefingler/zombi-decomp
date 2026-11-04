@@ -45,6 +45,7 @@ i64 DYN_ZDMFlagsGet(zd_MDF* dyn, i64 zdm);
 void DYN_ZDMGlobalPosGet(zd_MDF* dyn, i64 zdm, core::Vec3* position);
 void DYN_ZDMLocalPosGet(zd_MDF* dyn, i64 zdm, core::Vec3* center);  // 442
 f32 DYN_ZDMSizeGet(zd_MDF* dyn, i64 zdm);                          // 444
+void DYN_ZDMSizeSet(zd_MDF* dyn, i64 zdm, const core::Vec3* size);   // 445
 void DYN_ZDMLocalPosSet(zd_MDF* dyn, i64 zdm, const core::Vec3* center);
 
 }  // namespace dyn

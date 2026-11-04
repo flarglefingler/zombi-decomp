@@ -71,10 +71,10 @@ void zd_BunnyController::init() {
     m.transitionAdd(4, 0x1E, 0x20);
     m.transitionAdd(5, 0x13, 0x14);
     m.transitionAdd(0x13, 0x14, 0x15, {}, [this](f32) { grabStart(); });  // (action 0x100B0510: beh 0x39)
-    m.transitionAdd(5, 0x14, 0x1E);     // (action 0x100B0640: beh 0x52)
-    m.transitionAdd(5, 0x14, 0x21);     // (action 0x100B0BB0: beh 0x5C)
-    m.transitionAdd(5, 0x14, 0x22);     // (action 0x100B07C0: beh 0x5C)
-    m.transitionAdd(5, 0x14, 0x23);     // (action 0x100B0A20: beh 0x5C)
+    m.transitionAdd(5, 0x14, 0x1E, {}, [this](f32) { environmentGrabStart(0x1E); });  // 0x100B0640
+    m.transitionAdd(5, 0x14, 0x21, {}, [this](f32) { environmentGrabStart(0x21); });  // 0x100B0BB0
+    m.transitionAdd(5, 0x14, 0x22, {}, [this](f32) { environmentGrabStart(0x22); });  // 0x100B07C0
+    m.transitionAdd(5, 0x14, 0x23, {}, [this](f32) { environmentGrabStart(0x23); });  // 0x100B0A20
     m.transitionAdd(5, 0x1D, 0x1F);
     m.transitionAdd(0x11, 0x1F, 0x24);
     m.transitionAdd(5, 0x1A, 0x1A);

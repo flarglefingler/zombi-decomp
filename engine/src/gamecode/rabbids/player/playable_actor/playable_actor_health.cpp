@@ -51,6 +51,11 @@ f32 PlayableActor::fallDamageOf(f32 height) const {
     return evalCurve(fallDamageCurve_, height, 0.0f);  // 0x10011490
 }
 
+f32 PlayableActor::ladderGrabFallDamage(f32 bottomZ) const {
+    // 0x100A4800: multiply the puppet's world Z before subtracting the ladder's Z.
+    return puppet() ? fallDamageOf(fallHeightFactorInGrab_ * puppet()->position().z - bottomZ) : 0.0f;
+}
+
 void PlayableActor::fallDamage() {
     // 0x100DB340, after the landing: on the ground (vt+0xCC: the puppet's vt+0x164), the damage of
     // the height fallen since the reference (+0x304), when above 0.0001, as a paf of type 0x400000

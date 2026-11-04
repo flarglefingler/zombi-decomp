@@ -96,7 +96,8 @@ struct AIFunctionTable {
     void (*DYN_ZDMLocalPosGet)(zd_MDF* dyn, i64 zdm, core::Vec3* center);  // 442, exe 0x7B60B0: a shape's centre, object space; out untouched past the last
     void (*DYN_ZDMLocalPosSet)(zd_MDF* dyn, i64 zdm, const core::Vec3* center);  // 443, exe 0x7B6280: a shape's centre, object space
     f32 (*DYN_ZDMSizeGet)(zd_MDF* dyn, i64 zdm);  // 444, exe 0x7B6430: a shape's size: a sphere's radius, a box's largest extent, an ellipsoid's largest radius; -1 past the last
-    void* zd_unused_445_446[2];
+    void (*DYN_ZDMSizeSet)(zd_MDF* dyn, i64 zdm, const core::Vec3* size);  // 445, exe 0x7B6600
+    void* zd_unused_446_446[1];
     i64 (*DYN_ZDMTypeGet)(zd_MDF* dyn, i64 zdm);  // 447, exe 0x7B69D0: the ZDM's shape type (byte 0 of its 0x28-byte record), -1 past the last
     void* zd_unused_448_450[3];
     i64 (*EVE_IsTrackRunning)(zd_MDF* event, i64 track);  // 451, exe 0x7725C0: event track running bit, except disabled flag 0x1000 (0x7725C0)
@@ -501,6 +502,7 @@ static_assert(offsetof(AIFunctionTable, DYN_ZDMGlobalPosGet) == 441 * sizeof(voi
 static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosGet) == 442 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMLocalPosSet) == 443 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMSizeGet) == 444 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_ZDMSizeSet) == 445 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ZDMTypeGet) == 447 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, EVE_IsTrackRunning) == 451 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, EVE_PlayAll) == 452 * sizeof(void*));

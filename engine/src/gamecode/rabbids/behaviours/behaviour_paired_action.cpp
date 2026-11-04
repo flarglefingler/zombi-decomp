@@ -2,7 +2,9 @@
 
 #include <cmath>
 
+#include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/entity/actor.h"
+#include "rabbids/puppet/human_puppet.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/entity/entity_command.h"
 #include "rabbids/interfaces.h"
@@ -78,14 +80,16 @@ bool tilt(const Puppet& ground, bool noLift, core::Vec3 from, core::Vec3 to, cor
 }  // namespace
 
 void zd_BehaviourPairedAction::configure(i32 generic, const Entity* partner, u32 update, i32 reference, i32 align,
-                                         bool done) {
-    // 0x100A3360 (+0x60..+0x9C the frame: the identity, DAT_1035C090, in every call; +0xA4 = 1, 1, 1)
+                                         bool done, const core::Mat4& fixedFrame, f32 verticalScale) {
+    // 0x100A3360 (+0x60..+0x9C the fixed alignment frame; +0xA4 = 1, 1, 1 by default)
     generic_ = generic;
     partner_ = partner ? g_AIFunctionTable->OBJ_ObjRefGet(partner->object) : nullptr;
     update_ = update;
     reference_ = reference;
     align_ = align;
     done_ = done;
+    fixedFrame_ = fixedFrame;
+    verticalScale_ = verticalScale;
 }
 
 i32 zd_BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)(void*)) {
@@ -120,8 +124,11 @@ i32 zd_BehaviourPairedAction::pairedUpdate(bool abort, bool player, void (*hook)
             break;
         default: break;
     }
-    // (In states 1 and 2, the puppet's steering (vt+0xD4) +0x220..+0x228 = +0xA4..+0xAC: 1, 1, 1,
-    // the scale its per-frame reset (0x10280C20) also sets.)
+    // In states 1 and 2, pass the paired action's vertical root-motion scale to the steering.
+    if (state_ == 1 || state_ == 2) {
+        if (auto* human = dynamic_cast<HumanPuppet*>(p)) human->steeringMutable().rootMotionVerticalScaleSet(verticalScale_);
+        if (auto* enemy = dynamic_cast<BaseEnemy_Puppet*>(p)) enemy->steeringMutable().rootMotionVerticalScaleSet(verticalScale_);
+    }
     return abort ? 3 : r;
 }
 
@@ -253,7 +260,7 @@ bool zd_BehaviourPairedAction::align() {
                 frame_ = mulRows(frame_, rotationAbout(row(mo, 3), axis, angle));
             return true;
         }
-        case 6: frame_ = core::Mat4{}; return true;  // +0x60, the identity
+        case 6: frame_ = fixedFrame_; return true;  // +0x60
         default: return false;
     }
 }

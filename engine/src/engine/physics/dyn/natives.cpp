@@ -194,6 +194,12 @@ f32 DYN_ZDMSizeGet(zd_MDF* m, i64 zdm) {
     return -1.0f;
 }
 
+void DYN_ZDMSizeSet(zd_MDF* m, i64 zdm, const core::Vec3* size) {
+    // 0x7B6600 -> 0x74E6A0: resize the shape about its stored centre.
+    Dyn* d = of(m);
+    if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmSizeSet(size_t(zdm), *size);
+}
+
 void DYN_ZDMLocalPosSet(zd_MDF* m, i64 zdm, const core::Vec3* center) {
     Dyn* d = of(m);
     if (d && zdm >= 0 && size_t(zdm) < d->zdmCount()) d->zdmLocalPosSet(size_t(zdm), *center);

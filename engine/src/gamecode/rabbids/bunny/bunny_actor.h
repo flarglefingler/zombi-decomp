@@ -264,6 +264,13 @@ public:
     // zombie (+0xD25), else 1
     f32 doorBreakRate() const;
     // The attack's decision's values (0x100B3160)
+    struct EnvironmentGrabDistances {
+        f32 crouch;
+        f32 topZombie, topPlayer;
+        f32 bottomZombie, bottomPlayer;
+        f32 middleZombie, middleFromBottom, middleFromTop;
+    };
+    const EnvironmentGrabDistances& environmentGrabDistances() const { return environmentGrabDistances_; }
     f32 prepareGrabDistance() const { return prepareGrabDistance_; }  // +0xB6C m_DistanceThresholdForPrepareGrab
     f32 avoidHeightMinGrab() const { return avoidHeightMinGrab_; }    // +0xB60 m_AvoidHeightMin_Grab
     f32 avoidHeightMinPunch() const { return avoidHeightMinPunch_; }  // +0xBB8 m_AvoidHeightMin_Punch
@@ -462,6 +469,7 @@ private:
     f32 distanceToLaunch_ = 0;   // +0x5B0
     f32 margeToLaunch_ = 0;      // +0x5B4
     f32 avoidHeightMinGrab_ = 0; // +0xB60
+    EnvironmentGrabDistances environmentGrabDistances_{};  // +0xB80..0xB9C
     f32 prepareGrabDistance_ = 0;  // +0xB6C
     f32 forbiddenGrabAngle_ = 0; // +0xBA8
     f32 avoidHeightMinPunch_ = 0;  // +0xBB8

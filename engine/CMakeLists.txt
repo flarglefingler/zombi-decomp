@@ -696,6 +696,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_punch.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_wait_upright.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_grab.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_environment_grab.cpp
   src/gamecode/rabbids/behaviours/behaviour_paired_action.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_paired_bunny.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_paired_player.cpp

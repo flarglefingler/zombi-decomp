@@ -66,6 +66,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     damageable_ = true;
     healthMaxStory_ = t.f("m_HealthMax_Story");
     sleepTime_ = t.f("m_SleepTime");
+    fallHeightFactorInGrab_ = t.f("m_Fall_HeightFactorInGrab");
     fallDamageCurve_ = curveGet(t.key("m_Fall_DamageFromHeight"));
     crouchSpeedFactor_ = t.f("m_Crouch_SpeedFactor");
     firstMoveSpeed_ = t.f("m_FoleyWalkFirstMoveSpeed");

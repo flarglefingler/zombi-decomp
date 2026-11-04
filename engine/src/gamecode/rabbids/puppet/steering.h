@@ -103,6 +103,8 @@ public:
     // FUN_10280A50: the speed clamped to maxSpeed() (× m_StrafeSpeedCurve of the direction's dot with
     // the body's sight, when there's one).
     void clampToMaxSpeed();
+    void rootMotionVerticalScaleSet(f32 scale) { mbVerticalScale_ = scale; }
+
     // FUN_10280320 (from 0x1027FAF0, after the clamp): the root motion. With the puppet's custom
     // flags (`bits`, its vt+0x118) 0x2000 the magic box's move (`mbMove()`, its vt+0x11C: this
     // frame's, in the world's axes) gives the horizontal direction, with 0x4000 the horizontal
@@ -279,6 +281,7 @@ private:
     f32 sightScale_ = 1;       // +0x218 (1 from the constructor; the zombies' prepares write it)
     bool rootMotionOff_ = false;  // +0x21C
     f32 mbTurnBlend_ = 1;      // +0x234: the magic box's turn's share (1 each frame)
+    f32 mbVerticalScale_ = 1.0f;
     f32 mbTimeScale_ = 1;      // +0x238: the magic box's move's time scale (1 each frame)
 };
 

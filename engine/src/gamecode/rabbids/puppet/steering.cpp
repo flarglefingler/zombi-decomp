@@ -179,6 +179,7 @@ void Steering::afterAnim(f32 dt) {
         rootMotion(dt, bits, blend, [&] { return puppet_->mbMove(); });
     }
     rootMotionOff_ = false;
+    mbVerticalScale_ = 1.0f;
     ragdollFollow(dt);
     applyToDyn(dyn_, dt, puppet_->object, puppet_->groundTimer(), puppet_->customFlags());
 }
@@ -735,7 +736,7 @@ void Steering::rootMotionApply(f32 dt, u32 bits, f32 blend, core::Vec3 mb) {
     // The move's scale (+0x220..+0x228, 1 each frame) and the time scale (+0x238): over dt; the
     // time scale back to 1
     const f32 k = mbTimeScale_ / dt;
-    const core::Vec3 mbv = mb * k;
+    const core::Vec3 mbv{mb.x * k, mb.y * k, mb.z * mbVerticalScale_ * k};
     mbTimeScale_ = 1.0f;
     // Plus the soft collision's push (+0x1EC / +0x1F0) the steering's own share keeps
     const f32 hx = push_.x * (1.0f - blend) + mbv.x, hy = push_.y * (1.0f - blend) + mbv.y;

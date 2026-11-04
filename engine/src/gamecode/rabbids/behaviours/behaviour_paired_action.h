@@ -17,7 +17,7 @@
 // waiting, 1 playing, 2 played), +0xC the partner (its object's reference), +0x10 the frame the
 // alignment aims at, +0x50 the generic action, +0x54 the update to start on, +0x58 the reference
 // bone (0..3), +0x5C the alignment's mode (3 by default), +0x60 a fixed frame (mode 6; the
-// identity), +0xA0 done once played, +0xA4 the root motion's scale (1, 1, 1).
+// identity by default), +0xA0 done once played, +0xA4 the root motion's scale (1, 1, 1).
 namespace rabbids {
 
 class Entity;
@@ -25,9 +25,9 @@ class Entity;
 class zd_BehaviourPairedAction : public zd_Behaviour {
 public:
     i32 id() const override { return 0x3D; }
-    // 0x100A3360(generic, partner, update, reference, align, frame, done): the frame is the
-    // identity in every call traced
-    void configure(i32 generic, const Entity* partner, u32 update, i32 reference, i32 align, bool done);
+    // 0x100A3360(generic, partner, update, reference, align, frame, done)
+    void configure(i32 generic, const Entity* partner, u32 update, i32 reference, i32 align, bool done,
+                   const core::Mat4& fixedFrame = {}, f32 verticalScale = 1.0f);
 
     i32 generic() const { return generic_; }       // +0x50
     u32 startUpdate() const { return update_; }    // +0x54
@@ -70,6 +70,8 @@ protected:
     u32 update_ = 0;                 // +0x54
     i32 reference_ = 0;              // +0x58
     i32 align_ = 3;                  // +0x5C
+    core::Mat4 fixedFrame_;        // +0x60
+    f32 verticalScale_ = 1.0f;     // +0xAC
     bool done_ = true;               // +0xA0
 };
 

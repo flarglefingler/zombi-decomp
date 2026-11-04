@@ -123,6 +123,8 @@ private:
     void punchExit();           // 0x100B68D0
     void prepareGrabEnter();    // 0x13: 0x100B8030
     void prepareGrabUpdate();   // 0x100B54F0
+    bool tryEnvironmentGrab(PlayableActor& player, bool crawling);
+    void environmentGrabStart(i32 event);
     void grabStart();           // 0x100B0510: the transition 0x13 -> 0x14's action
     void grabEnter();           // 0x14: 0x100B7C60
     // 0x1D, the spitter's spit (bunny_controller_spit.cpp): 0x100B8A30, 0x100B5EE0 (no exit)
