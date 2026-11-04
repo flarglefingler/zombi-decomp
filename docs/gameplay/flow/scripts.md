@@ -407,3 +407,70 @@ a separate playthrough check.
   `0x10148E80 → 0x10148C80`. The mover owns the bank and the moving object supplies the
   position. The drawer's existing book handoff replay now emits `GPE_DocDrawer_Open`,
   `GPE_DocDrawer_Close`, then `GPE_DocDrawer_Open` as the drawer reopens.
+
+## Sondra’s Swamp encounter
+
+[V DLL/data] The live Swamp actor is `95D00CCB Sondra_H_F.obj` in
+`PFB_Sondra($95D)`. Its `rabbids::Sondra` instance is `95D00CCC`, with 37
+interest points and action kit `44D0605E`. The Tower actor `E4201305`
+has 22 points and its own kit. The Swamp cinematic uses the separate
+`A6D03152 CineSondra_H_F_swamp.obj` and `A6D03155` event tracks. The
+live actor had no registered class, so its skeleton never left the bind pose
+and its rifle never fired.
+
+- `0x1018CF40` registers `rabbids::Sondra` (hash `0x8E6582C1`).
+  `0x10188900` builds a current action node. `0x10188CB0` dispatches idle,
+  snipe, entry into strafe, strafe and entry back into snipe. Idle
+  (`0x10186B20`) latches the point’s trigger, waits `m_timerBefore`,
+  resolves live zombies through their spawners (`0x1023CEF0`), and waits
+  while the player is within the authored safety radius of an explosive
+  target. `0x10187600` advances past validated points and returns to
+  timed-out points. `0x10187300` handles the optional idle look loop.
+- `0x10187740` fires once at action signal `0x3E9` or at action end. An
+  explosive target gets a PAF of type `0x101`, damage 2000 and impulse 10
+  (`0x10010780`). A regular zombie gets the direct forced-head hit
+  behaviour (`0x10092E50 → 0x102626A0 → 0x10253F60`). The separate
+  `rabbids::SoundAction` modifier reads list 2000 (`0x1024D780`), including
+  its sound channel (AI native 2705, DLL call at `0x1024D9EA`).
+- `0x10186960`, `0x101874D0` and `0x10188490` advance the travel actions
+  across the waypoint’s plane. The action’s magic box drives the DYN
+  (`0x10187F90`). `SEQSAVE_LD_Sondra_Explo` checks both initial spawners
+  for death before applying the cinematic. The EVE tracks control the live
+  and cinematic actors. The live action node resumes the route after the
+  cinematic.
+- `0x101885B0` copies the rifle and laser. `0x10188DB0 → 0x10187AC0`
+  updates them at the end of the object pass. The rifle follows
+  `RightProp1`; the beam starts at the rifle’s muzzle plus the authored
+  offset and takes the first hit within 250 m (mask `0x10801`, excluding
+  Sondra and her rifle). The beam uses `LensFlare_Snipe.gfx` and its normal
+  EFF line draw. The EXE’s type-2 width and colour writes go through
+  `0x75C440 → 0x5316D0 → 0x531640 → 0x52F790` and
+  `0x75C490 → 0x531850 → 0x531730`. Sondra sets red and 0.01 m. The
+  `Snipe_Update` SCR elsewhere also writes this component class.
+- [I, T287] The full procedural arm and spine aim solve at `0x10188DB0`
+  remains open. The shipped actions drive her pose and grip, and the
+  traced target direction drives the beam during target tracking.
+  The host uses the existing zombie eye point for the explosive target’s
+  puppet position (`0x1008D6E0` reads its cached `+0x9DC` vector).
+
+The `sondra_swamp_encounter` check applies the entry volume that M09’s camp
+objective enables, then enters it and the first position volume. It checks
+both explosive deaths, zero player shots, the sniper cue, the cinematic
+dialogue, and over 10 m of live movement after handoff. The two Swamp renders
+capture the beam before the first shot and Sondra’s pose after the cinematic.
+A continuous campaign run and the Tower evacuation fight remain retail
+comparison points.
+
+The focused comparison against `c53373ce` keeps the CCTV mission handoff
+and the SCR world smoke checks identical. The four `zombie_type_explosive`
+cases and `barrel_chain` differ only in the Tower Beach diagnostic count.
+It now runs 437 of 454 gamecode objects, up from 436, because the live Sondra
+instance registers. Their combat, damage, sound and mission traces match.
+
+The live actor starts at Z 3.8333 and the cinematic actor at Z 3.8673, well
+above the player in the Swamp. The brief gap above the walkway is a separate
+retail check. At frame 300 the live actor’s root was 0.495 m above the
+collision surface, and at frame 360 it was 0.361 m above. By frame 420 it
+settled to within 1 mm. None of the five Swamp actions sets the vertical
+magic-box bit `0x8000` read by `0x10187F90`. Compare the first strafe into
+snipe and both shots with retail before changing the actor’s height.

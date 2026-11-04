@@ -61,6 +61,7 @@ i64 ACT_CurSignalInvokingActionGet(zd_MDF* kit, i64 list, i64 index);           
 i64 ACT_CurSignalSoundIdGet(zd_MDF* kit, i64 list, i64 index);                             // 38
 i64 ACT_CurSignalSoundIsStopOnOut(zd_MDF* kit, i64 list, i64 index);                       // 2701
 i64 ACT_CurSignalSoundModifierRankGet(zd_MDF* kit, i64 list, i64 index);                   // 2702
+i64 ACT_CurSignalSoundChannelGet(zd_MDF* kit, i64 list, i64 index);                        // 2705
 i64 ACT_CurSignalSoundBankGet(zd_MDF* kit, i64 list, i64 index);                           // 2718
 
 }  // namespace act

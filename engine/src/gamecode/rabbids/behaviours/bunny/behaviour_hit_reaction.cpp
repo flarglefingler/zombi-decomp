@@ -54,6 +54,14 @@ void zd_BehaviourHitReaction::initHit(const zd_Paf& paf, bool b) {
     headForced_ = false;
 }
 
+void zd_BehaviourHitReaction::initSniperHit(core::Vec3 position, core::Vec3 direction) {
+    init(2000.0f, 10.0f, 0, false, true, position, direction, -1, {});
+    headForced_ = true;
+    armourHit_ = false;
+    turnLeft_ = 0.0f;
+    b8B_ = false;
+}
+
 void zd_BehaviourHitReaction::enter(bool resumed) {
     // 0x10260650
 #pragma clang fp contract(off)

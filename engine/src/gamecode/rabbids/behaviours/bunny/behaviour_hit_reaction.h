@@ -26,6 +26,8 @@ public:
     // 0x10262650 (the zombie's 0x10254630 passes b = 1): zd_BehaviourHit::init, +0x90 = 0, +0x89 /
     // +0x8A cleared
     void initHit(const zd_Paf& paf, bool b);
+    // 0x102626A0, Sondra: the forced head reaction without a dispatched PAF.
+    void initSniperHit(core::Vec3 position, core::Vec3 direction);
 
     // What the enter found, for the tools
     u32 bone() const { return bone_; }        // +0x84: the hit bone's hash

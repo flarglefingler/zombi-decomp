@@ -36,6 +36,8 @@ public:
     EffectModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const LineEffect> file);
     static std::unique_ptr<EffectModifier> load(const big::Library& library, u32 key, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override;
+    void zd_Seti(u64 key, i64 value) override;
+    void zd_Setf(u64 key, f32 value) override;
     bool zd_Setv(u64 key, const core::Vec3& value) override;
     void stateChange(u32 flags) override;
     void zd_RenderChanged(bool) override { stateChange(1); }

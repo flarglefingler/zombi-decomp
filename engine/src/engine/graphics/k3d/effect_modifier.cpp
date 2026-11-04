@@ -64,6 +64,16 @@ std::unique_ptr<obj::Modifier> EffectModifier::copy() const {
     return result;
 }
 
+void EffectModifier::zd_Seti(u64 key, i64 value) {
+    // 0x75C490 -> 0x531850, command 0x200C00 -> 0x531730.
+    if (u16(key) == 100) current_.color = u32(value);
+}
+
+void EffectModifier::zd_Setf(u64 key, f32 value) {
+    // 0x75C440 -> 0x5316D0, command 0x200C00 -> 0x531640 -> 0x52F790.
+    if (u16(key) == 100) current_.width = value;
+}
+
 bool EffectModifier::zd_Setv(u64 key, const core::Vec3& value) {
     // 0x75C4B0 → 0x531930 enqueues command 0x200C00/1. The render command
     // consumer 0x4DB690 → 0x5318A0 → 0x52F7D0 updates the line's A/B/Z.

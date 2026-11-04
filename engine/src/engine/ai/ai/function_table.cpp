@@ -226,6 +226,7 @@ AIFunctionTable build() {
     t.ACT_CurSignalSoundIdGet = act::ACT_CurSignalSoundIdGet;
     t.ACT_CurSignalSoundIsStopOnOut = act::ACT_CurSignalSoundIsStopOnOut;
     t.ACT_CurSignalSoundModifierRankGet = act::ACT_CurSignalSoundModifierRankGet;
+    t.ACT_CurSignalSoundChannelGet = act::ACT_CurSignalSoundChannelGet;
     t.ACT_CurSignalSoundBankGet = act::ACT_CurSignalSoundBankGet;
     t.SND_InstanceParamSet = snd::SND_InstanceParamSet;
     // The doors (docs/gpe/doors.md, stage 1)

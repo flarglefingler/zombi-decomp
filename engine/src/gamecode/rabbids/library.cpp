@@ -60,6 +60,7 @@
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/interactive_objects.h"
 #include "rabbids/gpe/mover/ai_mover.h"
+#include "rabbids/sondra/sondra.h"
 #include "rabbids/gpe/ladder.h"
 #include "rabbids/gpe/obstacle_low.h"
 #include "rabbids/managers/characters_cycling_manager.h"
@@ -127,6 +128,8 @@
 #include "rabbids/save/records.h"
 
 namespace rabbids {
+
+void zd_SoundActionRegister();
 
 const ai::AIFunctionTable* g_AIFunctionTable = nullptr;
 io::Interface* g_io_Interface = nullptr;
@@ -219,6 +222,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     InteractiveObjects::methodsRegister();
     registerClass<AI_Mover>();  // 0x1014A270
     AI_Mover::methodsRegister();
+    registerClass<Sondra>();  // 0x1018CF40
+    zd_SoundActionRegister();
     registerClass<CrouchArea>();                // 0x10179DC0
     registerClass<InteractiveBed>();            // 0x1017CCB0
     registerClass<GPE_Workbench>();             // 0x1017EAA0

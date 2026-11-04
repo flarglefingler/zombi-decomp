@@ -522,6 +522,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/characters_cycling_manager.cpp
   src/gamecode/rabbids/sound/sound_bank_object.cpp
   src/gamecode/rabbids/sound/sound_kit_player.cpp
+  src/gamecode/rabbids/sound/sound_action.cpp
   src/gamecode/rabbids/managers/gmat_manager.cpp
   src/gamecode/rabbids/player/human_puppet_fps_footsteps.cpp
   src/gamecode/rabbids/puppet/puppet_signals.cpp
@@ -565,6 +566,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/interactive_objects_manager.cpp
   src/gamecode/rabbids/gpe/interactive_objects.cpp
   src/gamecode/rabbids/gpe/mover/ai_mover.cpp
+  src/gamecode/rabbids/sondra/sondra.cpp
   src/gamecode/rabbids/gpe/interactive_template.cpp
   src/gamecode/rabbids/gpe/crouch_area.cpp
   src/gamecode/rabbids/gpe/obstacle_low.cpp

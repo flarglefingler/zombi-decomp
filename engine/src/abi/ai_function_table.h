@@ -428,7 +428,7 @@ struct AIFunctionTable {
     i64 (*ACT_CurSignalSoundModifierRankGet)(zd_MDF* kit, i64 list, i64 index);  // 2702, exe 0x7F9880: a crossed sound signal's m_mdfRank (the sound kit's rank)
     i64 (*TBL_LinkExists)(zd_MDF* table, i64 link);  // 2703, exe 0x73A380: the link exists
     i64 (*MATANIM_TestType)(i64 inst, i64 level, const char* typeName);  // 2704, exe ?: whether a material-animation layer is of the named class (weather excludes K3D_material_Refraction from opacity)
-    void* zd_unused_2705_2705[1];
+    i64 (*ACT_CurSignalSoundChannelGet)(zd_MDF* kit, i64 list, i64 index);  // 2705: m_channel
     void (*MATANIM_AddProjDesc)(i64 inst, i64 level, const zd_TextureProjectorDesc* desc, i64 rank, u64 attach);  // 2706, exe 0x7D4EA0: a projection added to a layer (the render list's command 12, 0x7D4910 -> 0x4EAF80 -> 0x499A30: a level past the last is refused, the layer's vt+0x8C, which only K3D_material_Projector has, 0x4FD980: four slots, the oldest replaced, the projector's matrix taken into the bone `rank`'s space with attach); the rank and attach read as 32-bit
     void* zd_unused_2707_2710[4];
     i64 (*ACT_TreeVarExists)(zd_MDF* kit, i64 tree, i64 key);  // 2711, exe 0x801750: the tree has that variable (0 or 1)
@@ -706,6 +706,7 @@ static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundIsStopOnOut) == 2701 *
 static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundModifierRankGet) == 2702 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_LinkExists) == 2703 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_TestType) == 2704 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, ACT_CurSignalSoundChannelGet) == 2705 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_AddProjDesc) == 2706 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, ACT_TreeVarExists) == 2711 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MATANIM_CreateInstanceAnimSpec) == 2715 * sizeof(void*));

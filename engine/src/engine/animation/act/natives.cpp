@@ -389,6 +389,12 @@ i64 ACT_CurSignalSoundModifierRankGet(zd_MDF* kit, i64 list, i64 index) {
     return s ? i64(s->signal->id) : 0;
 }
 
+i64 ACT_CurSignalSoundChannelGet(zd_MDF* kit, i64 list, i64 index) {
+    // Table slot 2705, called by SoundAction at DLL 0x1024D9EA.
+    const zd_CurSignal* signal = curSignalOf(kit, list, index);
+    return signal ? i64(signal->signal->channel) : 0;
+}
+
 i64 ACT_CurSignalSoundBankGet(zd_MDF* kit, i64 list, i64 index) {
     // 0x7F8F70: the sound data's +8, m_soundBank
     const zd_CurSignal* s = curSignalOf(kit, list, index);

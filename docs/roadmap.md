@@ -38,7 +38,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
-- [ ] **Sondra’s Swamp encounter** (Owner: Codex, claimed 2026-11-04). Trace the M09/M10 sniper encounter, the explosive zombie kills and Sondra’s handoff out of the cinematic.
+- [ ] **Sondra’s Swamp encounter** (Owner: Codex, claimed 2026-11-04). The Swamp’s two explosive kills, sniper cue, muzzle laser and live route after the cinematic are checked. [The trace and open aim/Tower checks](gameplay/flow/scripts.md#sondras-swamp-encounter) are recorded under T287.
 
 - [x] **Safe House CCTV after Ravens Flat** (Owner: Codex, 2026-11-04). The authored desk interaction opens the shipped CCTV panel. Pins open the two-second map preview. The M09 sequencer advances on app 27’s closing state. Checked on the reported save and in `cctv_office_mission`. [Trace and checks](gameplay/flow/macro_map.md#9-safe-house-cctv-and-the-letters-of-dee).
 
