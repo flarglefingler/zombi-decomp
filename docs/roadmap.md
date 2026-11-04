@@ -38,6 +38,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Save slot isolation** (Owner: Codex): reproduce Normal to Survival carryover of unlocks, shelter flags and survivor cycling, then trace the profile and session boundaries.
+
 - [ ] **Water surface rendering: flicker, flashlight and view-angle response** (Owner: Codex, claimed 2026-10-20): corrected an extra forward environment-intensity multiplier against the PC cache; sampled normal, refraction and flashlight equations verified. Front Underground's tested multiplier is 1, so the broader live report remains open; exact discontinuity/retail comparison needed. Added water angle and flashlight captures. [Audit and limits](gameplay/water.md#8-surface-rendering-audit-2026-10-20). Branch `codex/water-visuals`.
 
 - [x] **Doctor missing during live Bunker arrival** (Owner: Codex, 2026-10-20): reproduced from the copied shelter save; streamed skin transforms remained identity despite correct culling positions. Restored `0x632250`'s initial change queue, verified the copied-save capture and added a streaming draw-transform check/render. [Evidence](formats/video.md#doctor-missing-after-streaming-2026-10-20). Branch `codex/doctor-live-visibility`.
