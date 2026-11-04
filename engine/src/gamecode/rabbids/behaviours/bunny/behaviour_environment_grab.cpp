@@ -165,7 +165,8 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
             phase_ = 4;
             return kRunning;
         case 4:
-            spared_ = hitImmune(*target);
+            // 0x100A4101: phase 3 set +0x5D, so the opposite-side struggle releases the player.
+            spared_ = opposite_ || hitImmune(*target);
             pair(*target, (opposite_ ? 0x20002D : 0x20002A) - i32(spared_), 0, 6, 6, spared_);
             if (!spared_)
                 if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(1, false);  // 0x100A4217

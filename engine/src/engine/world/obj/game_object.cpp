@@ -78,7 +78,14 @@ GameObject* GameObject::duplicate(const core::Mat4* transform) {
 zd_OBJ* GameObject::zd_Duplicate(bool) { return duplicate(); }
 
 void GameObject::zd_MatrixSetM44(const core::Mat4* m) {
-    matrix = *m;
+    // 0x710F00 -> 0x62F880(1, 1) -> 0x62EC80: retain an explicit world move in father space.
+    zd_HierarchyMatrixSet(*m);
+    if (father && (hierarchyFlags & 0x10000) == 0)
+        hierarchyLocal = mth::mul(matrix, mth::invertAffine(father->matrix));
+}
+
+void GameObject::zd_HierarchyMatrixSet(const core::Mat4& world) {
+    matrix = world;
     // 0x62F880 -> 0x62F3F0(0): pending flag 2, the object queued for the flush (0x60CEB0).
     // [I] The DYN's own moves of its owner (dyn::Dyn::apply) don't note a change here; only
     // objects with lights react to one yet.
@@ -93,7 +100,7 @@ void GameObject::zd_MatrixSetM44(const core::Mat4* m) {
     for (GameObject* c : children) {
         if (c->destroyed) continue;
         const core::Mat4 cm = mth::mul(c->hierarchyLocal, matrix);
-        c->zd_MatrixSetM44(&cm);
+        c->zd_HierarchyMatrixSet(cm);
     }
 }
 
@@ -118,10 +125,6 @@ void GameObject::zd_PosSet(const core::Vec3* p) {
     m.at(1, 3) = p->y;
     m.at(2, 3) = p->z;
     zd_MatrixSetM44(&m);
-
-    // 0x62EC80 -> 0x4E41F0: retain the explicitly moved child's transform in its father's space.
-    if (father && (hierarchyFlags & 0x10000) == 0)
-        hierarchyLocal = mth::mul(matrix, mth::invertAffine(father->matrix));
 }
 
 void GameObject::zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) {

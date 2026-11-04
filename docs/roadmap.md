@@ -38,7 +38,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
-- [ ] **Live encounter and input follow-ups** (Owner: Codex, claimed 2026-11-04). Verify Palace crawlspace grab and survivor death, Front Gates container scare, Ravens Flat lift and Bunker lift sound, lab drawer sound, GPE mouse focus and Virucide scan highlight.
+- [ ] **Live encounter and input follow-ups** (Owner: Codex, claimed 2026-11-04). Ravens Flat reclose, ascent and arrival, Front Gates container rotation, Palace vent push-off, lab drawer endpoint sounds and stale mouse touch after pause are checked. The two elevator sounds were also confirmed in live play. The Palace's exact paired pose spacing and the original one-off mouse lock still need live checks. The persistent corpse highlight is PC bug #216. See [the mover audit](gameplay/flow/scripts.md#live-movers-in-m04-m06-and-m08-2026-11-04) and `live_encounters`.
 
 - [ ] **Minimap presentation and jamming audit** (Owner: Codex, claimed 2026-11-04). Fixed native-aspect projection and clipping against the HUD stage, and implemented the placed radio jammer's range and hit paths. The 3:2 render and Gas Station destruction checks repeat exactly. Fast-turn icon timing, brightness and exact PC composition still need retail comparison. See [the audit](gameplay/minimap.md#presentation-audit-2026-11-04).
 

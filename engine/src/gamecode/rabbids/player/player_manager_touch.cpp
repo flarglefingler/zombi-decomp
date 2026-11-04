@@ -56,6 +56,11 @@ void PlayerManager::zd_TouchMouse(f32 x, f32 y, i32 event) {
         const core::Vec3 d{t.last.x - t.start.x, t.last.y - t.start.y, t.last.z - t.start.z};
         if (touchLength(d) < clickMaxDistance()) t.flags |= 0x100;
         return;
+    } else if (event == 8 && t.down && !g_AIFunctionTable->IO_MouseButtonPressed(1)) {
+        // [I, T285] The host can consume the release while the play update is paused.
+        // Release the pending touch without generating a click on the current UI.
+        t.flags = (t.flags & ~0x600u) | 0x800;
+        t.down = false;
     } else if (!t.down) {
         // Neither, not touching: a hover (0x2000) when the mouse moved while it isn't held
         // (0x10001BA0: the keyboard input's +0x428 clear)

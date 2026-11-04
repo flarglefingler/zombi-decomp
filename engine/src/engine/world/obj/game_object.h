@@ -51,6 +51,7 @@ public:
     // 0x710F00 -> 0x62F880: the matrix, and the change noted for the flush (0x62F3F0: pending
     // flag 2), which hands it to the modifiers before the frame renders (wor::Objects::flush).
     void zd_MatrixSetM44(const core::Mat4* m) override;
+    void zd_HierarchyMatrixSet(const core::Mat4& world);
     bool zd_ControlRenderGet() const override { return (control & kControlRender) != 0; }  // 0x710B90
     void zd_ControlRenderSet(bool render) override;
     zd_OBJ* zd_Duplicate(bool flag) override;

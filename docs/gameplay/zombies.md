@@ -437,6 +437,15 @@ Exit: the zombie's paired action killed unless it ended; the prompt cleared; a b
 **PC counter inputs** [V DLL + headless]. `0x100A1BD0` enables a counter for a crawler outside a crouch area or when the inventory has a dose of item 507, with the jammer excluded. `0x100A20A0` displays file 5 rank `0x9B` or `0x9C`, reads action 4 or `0x16` in gameplay set 0, and consumes a dose only on the successful injector branch (`0x101F4450`). The `grab_counter` check enters both paired sequences with the subway roamer, confirms the prompt, counter kill, and the distinct dose counts. The separate `+0x2D20` input remains unmirrored [I, T40].
 
 **Crouch-area grab (`0x52`)**. In `0x100B3160`, a live target in a crouch area can be grabbed by a standing zombie within `m_DistanceThresholdForCrouchGrab` (2 m in `46D0258E`) on the approach side, unless the area has `m_NoZombieGrab`. Event `0x1E` starts the behaviour (`0x100B0640`). Enter and stop (`0x100A3810`, `0x100A39F0`) shrink ZDM 0 to 80% at the origin and restore its size and centre. Update `0x100A3C50` selects the entry by the actors' facing and approach side, and aligns both reference bones to the area matrix. The player's crouch suppresses weapon raise (`0x100F64F0`), then the pairs play the struggle and the bite or push-off. The bite (`0x100A4570`) uses `m_DamageFirstattack`. The lethal branch records the death at `0x100A4217` before the hit signal.
+The completed-struggle byte `+0x5D` is set before phase 4. At
+`0x100A40EB–0x100A4101`, that byte and the no-bite latch `+0x5C` spare the player
+when the zombie and player originally faced opposite ways. The ordinary same-facing
+bite still calls `0x101A03E0(1, 0)` before damage, so its former survivor is recorded
+without infection [V DLL]. At the reported Palace vent, the restored branch plays
+player actions 405, 406 and 407, releases the player at full health and never starts
+action 408. Killing the attacker then switches the score from fear entry 26 to outro 27.
+The exact pose spacing in the user's screenshot still needs a paired retail capture.
+
 
 **Ladder grab (`0x5C`)**. `0x100B3160` tests the ladder's endpoint distances, height and facing. A zombie below a player in mid-climb can grab when their separation meets the authored limits at `+0xB94..+0xB9C`. The top, bottom and middle events (`0x21`, `0x22`, `0x23`) configure the behaviour at `0x100B0BB0`, `0x100B07C0`, and `0x100B0A20`. Update `0x100A4D90` waits for the enter action's ratio, hands the player off from the climb (`0x100F6500`), and starts its three pairs. The top uses the ladder's last rung frame (`0x101750D0`) and reference 1. Bottom and middle use the player's paired reference. The middle release scales the actions' vertical MagicBox travel by their authored endpoints (`0x10273190`) and uses the player's fall damage curve (`0x100E77D0`). The pair or exit (`0x100A4B30`) restores the player collision and removes the ladder from the actors' exclusion lists. The headless `grab_counter` case exercises the crouch-area bite and top, bottom and middle ladder grabs through the real interaction prompts. The two existing counter checks still use the ordinary grab.
 

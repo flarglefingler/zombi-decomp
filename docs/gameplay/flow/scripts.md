@@ -357,7 +357,7 @@ registered at `0x1014A270`. `Exec_Move` (`0x10147D70` →
 `0x101482A0`) reads the requested flag, stores it at `+0x247`,
 and calls `0x10148B90` when set. `Test_IsOver` (`0x10147E00` →
 `0x10148E00`) tests the active mover path's completion. The class and
-its update are now mirrored for distance translation (T278).
+its distance-translation update is mirrored (T278).
 
 [V DLL, data] `0x10149A10` prepares the configured entries (or the
 owner for an empty list). `0x101487F0` transforms the authored
@@ -382,3 +382,27 @@ collects both items with **PICK UP**. The sonar upgrades the Pad to
 level 3, the injector is empty, and step 6 completes. The Circus
 sequences use the same mover class. The full Circus encounter remains
 a separate playthrough check.
+
+### Live movers in M04, M06 and M08 (2026-11-04)
+
+- **Front Gates container [V DLL/data].** `Zombie_Container` drives the same encounter at
+  `-27.807,-19.443,-0.119`. The stinger `SND_Seq03_ZombieOpenDoor` already plays after the
+  sound-kit trigger audit. `Ld_Seq03_Container_DoorA_1` has a −130° local Z leg at 200°/s.
+  The mover now applies the incremental rotation (`0x101491B0 → 0x10149800 → 0x10301500`)
+  and counts the completed leg. The probe checks its final heading, the stinger and all
+  three spawner activations.
+- **Ravens Flat lift [V DLL/data].** `SEQ_Default_ASCMotion_and_DoorsInt($A1)` runs the cabin
+  door reclose movers. The main sequence waits for their `Test_IsOver` before it starts the
+  cabin's 24 m translation. `0x10148470` captures the target and waypoint frames.
+  `0x10148FE0` samples the old elapsed fraction, slerps rotation and interpolates translation.
+  It snaps to the waypoint and completes the leg when the clock passes the duration
+  (`0x101482F0`). The door leaves are cabin children. The EXE's explicit matrix setter
+  (`0x710F00 → 0x62F880(1, 1) → 0x62EC80`) retains the changed child matrix relative to
+  its father. Hierarchy placement derives the world matrix from that local without
+  replacing it [I, T281]. In the probe, both sets of leaves reclose, the cabin and player
+  rise 24 m, the lift loop plays and the arrival sequence opens the doors. The probe uses
+  the shipped buttons and places the player in the cabin and within the arrival volume.
+- **Lab drawer [V DLL/data].** The mover switches its two endpoint sound lists through
+  `0x10148E80 → 0x10148C80`. The mover owns the bank and the moving object supplies the
+  position. The drawer's existing book handoff replay now emits `GPE_DocDrawer_Open`,
+  `GPE_DocDrawer_Close`, then `GPE_DocDrawer_Open` as the drawer reopens.

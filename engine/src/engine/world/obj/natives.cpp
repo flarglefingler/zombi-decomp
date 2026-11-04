@@ -95,9 +95,10 @@ core::Mat4 rotationBlock(const GameObject& o) { return o.father ? o.hierarchyLoc
 void rotationBlockSet(GameObject& o, core::Mat4 m) {
     if (o.father) {
         o.hierarchyLocal = m;
-        m = mth::mul(m, o.father->matrix);
+        o.zd_HierarchyMatrixSet(mth::mul(m, o.father->matrix));
+    } else {
+        o.zd_MatrixSetM44(&m);
     }
-    o.zd_MatrixSetM44(&m);
 }
 
 }  // namespace

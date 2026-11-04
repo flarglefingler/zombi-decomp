@@ -1227,7 +1227,7 @@ void Objects::pass(f32 dt) {
                     o->zd_FatherSet(nullptr);
                 } else {
                     const core::Mat4 m = mth::mul(o->hierarchyLocal, o->father->matrix);
-                    o->zd_MatrixSetM44(&m);
+                    o->zd_HierarchyMatrixSet(m);
                 }
             }
             applying_ = o->zd_serial;
