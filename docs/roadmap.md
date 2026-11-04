@@ -38,6 +38,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Safe House CCTV after Ravens Flat** (Owner: Codex, claimed 2026-11-04). Trace the placed CCTV interaction and its objective handoff after returning with Dee’s letters.
+
 - [x] **Survivor gear and rebirth identity audit** (Owner: Codex, 2026-11-04). Restored the worn and held backpack tiers, the authored syringe and weapon-lowering signals, and the active survivor DNA. Verified six lives and fresh-process continue. Reset the minimap's timer so a saved CCTV scan reveals the floor after the ghost registers. [Identity and order](gameplay/flow/death.md#active-identity-and-survivor-order-audit), [backpack](gameplay/inventory.md#9-the-backpack-tab), [CCTV](gameplay/flow/saves.md).
 
 - [ ] **Live encounter and input follow-ups** (Owner: Codex, claimed 2026-11-04). Ravens Flat reclose, ascent and arrival, Front Gates container rotation, Palace vent push-off, lab drawer endpoint sounds and stale mouse touch after pause are checked. The two elevator sounds were also confirmed in live play. The Palace's exact paired pose spacing and the original one-off mouse lock still need live checks. The persistent corpse highlight is PC bug #216. See [the mover audit](gameplay/flow/scripts.md#live-movers-in-m04-m06-and-m08-2026-11-04) and `live_encounters`.
