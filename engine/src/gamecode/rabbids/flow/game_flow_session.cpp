@@ -411,7 +411,11 @@ void zd_GameFlow::frontEndLoadEnter() {
     display20_ = true;
     g_AIFunctionTable->WOR_PauseApply(0, 0, 0, 0);
     g_AIFunctionTable->WOR_PauseApply(0, 0, 1, 0);
-    if (LoadingManager* lm = loadingManager()) lm->request(lm->outgameWog(), 1, false);
+    if (LoadingManager* lm = loadingManager()) {
+        // 0x1019F710 -> 0x101B24A0: empty the session kit list before handing off to outgame.
+        lm->kitsSet({});
+        lm->request(lm->outgameWog(), 1, false);
+    }
     if (DialogManager* dm = DialogManager::instance()) dm->cineEnd();
 }
 

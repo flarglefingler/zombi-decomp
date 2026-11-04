@@ -8,7 +8,7 @@ void Loading::zd_Request(const u32* keys, u32 count) {
     // 0x6E42D0 -> 0x610F30(keys, count, 1, 1): keys[0] the state, the rest the session's kits
     if (count == 0) return;
     if (requested_) requested_(keys[0]);
-    if (kits_ && count > 1) kits_(keys + 1, count - 1);
+    if (kits_) kits_(keys + 1, count - 1);  // an empty request also replaces the previous kit list
     const u32 state = keys[0];
     if (!states_.empty() && states_[0] == state) {
         // [I] The state is loaded: its kits are the tools' (docs/deviations.md T10), so nothing loads

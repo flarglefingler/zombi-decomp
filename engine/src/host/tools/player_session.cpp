@@ -65,7 +65,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     physics_.setObjects(&objects_);
     loading_.setSwap([this](u32 state) { return levelSwap(state); });  // the loader's commit
     loading_.setKits([this](const u32* kits, u32 count) {
-        sessionKitsAsked_ = true;
+        if (count != 0) sessionKitsAsked_ = true;
         kitBanksLoad(kits, count);
     });
     // A request for another state once one is loaded (the outgame's, at the boot): a session's (the

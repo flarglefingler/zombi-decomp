@@ -322,3 +322,23 @@ inputs; it does not bypass gamecode job transitions or delay polls. The live
 viewer retains asynchronous polling. These platform/test scheduling adaptations
 are covered by T276. Baselines should be refreshed for the nine differing cases
 above; this audit does not claim that unrelated cases were run.
+
+### Save slot isolation audit
+
+- **Outgame kit handoff [V].** The quit state's `0x1019F710` passes an empty
+  kit list to `0x101B24A0` before requesting the outgame world.
+  `0x101B2040` hands the state and kit keys to the loader. The port now
+  makes that empty request and passes it to the existing host kit replacement
+  callback, including when the request contains only the outgame key.
+  A focused loader probe failed before the correction at the empty-kit
+  outgame commit and passed afterward, including the next kit request.
+- **Shortcut state [V].** `0x101BB750` copies the default profile on New
+  Game. Both `0x101BE4F0` and `0x101BE6B0` restore discovered shortcuts
+  through `0x101B3430`, which returns without changing the manager when the
+  saved list is empty. The retail session lifetime must be settled before
+  changing that restore rule.
+- **Remaining reproduction.** Switch from an advanced Normal slot to a fresh
+  Survival slot in one process and compare its manhole and shelter flags
+  against a fresh process. Compare survivor cycling separately on a Normal
+  slot with prior deaths. The kit handoff correction alone does not establish
+  that any of those reports is resolved.
