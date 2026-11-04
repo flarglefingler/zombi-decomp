@@ -564,6 +564,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/basic_global.cpp
   src/gamecode/rabbids/gpe/interactive_objects_manager.cpp
   src/gamecode/rabbids/gpe/interactive_objects.cpp
+  src/gamecode/rabbids/gpe/mover/ai_mover.cpp
   src/gamecode/rabbids/gpe/interactive_template.cpp
   src/gamecode/rabbids/gpe/crouch_area.cpp
   src/gamecode/rabbids/gpe/obstacle_low.cpp

@@ -59,6 +59,7 @@
 #include "rabbids/gpe/minimap/sonar_actor_mdl.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/interactive_objects.h"
+#include "rabbids/gpe/mover/ai_mover.h"
 #include "rabbids/gpe/ladder.h"
 #include "rabbids/gpe/obstacle_low.h"
 #include "rabbids/managers/characters_cycling_manager.h"
@@ -213,6 +214,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<InteractiveObjectsManager>(); // 0x102B69D0
     registerClass<InteractiveObjects>();        // 0x101603A0
     InteractiveObjects::methodsRegister();
+    registerClass<AI_Mover>();  // 0x1014A270
+    AI_Mover::methodsRegister();
     registerClass<CrouchArea>();                // 0x10179DC0
     registerClass<InteractiveBed>();            // 0x1017CCB0
     registerClass<GPE_Workbench>();             // 0x1017EAA0

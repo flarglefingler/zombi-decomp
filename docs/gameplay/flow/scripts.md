@@ -357,4 +357,21 @@ registered at `0x1014A270`. `Exec_Move` (`0x10147D70` →
 `0x101482A0`) reads the requested flag, stores it at `+0x247`,
 and calls `0x10148B90` when set. `Test_IsOver` (`0x10147E00` →
 `0x10148E00`) tests the active mover path's completion. The class and
-its update are still unimplemented in the port.
+its update are now mirrored for distance translation (T278).
+
+[V DLL, data] `0x10149A10` prepares the configured entries (or the
+owner for an empty list). `0x101487F0` transforms the authored
+direction by each object's starting axes and normalizes it before
+forming the endpoint. `0x101481B0 → 0x10148E80 → 0x10149370` advances
+each live object's position by speed × dt, clamps at the endpoint and
+updates the leg counter, reverse speed and endpoint delay. The object
+position setter also updates attached children. Both lab movers are
+one 0.25 m leg at 0.5 m/s. The Circus cage movers use the same branch
+with their own target lists and distances.
+
+The `check_bunker.py` drawer check supplies the book, uses the real
+**GIVE THE BOOK** interaction, and checks the open, closed and reopened
+placements through the equipment step. The old binary left the
+drawer stationary in the sequence probe. The new binary also passes
+the existing doctor and lift checks. Circus play and equipment pickup
+after the drawer opens remain to be exercised.

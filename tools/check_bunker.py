@@ -85,11 +85,34 @@ def doctor_stream(folder):
     print("ok  doctor: streamed body, head and hair use the authored skin world transform")
 
 
+def lab_drawer(folder):
+    # Bring the book fixture to the drawer and use its real interaction.
+    # The shipped sequence closes and reopens it before the equipment pickup.
+    result = subprocess.run(
+        [*HEADLESS, str(DATA), "--wog", "M06_BunkerDocLabSASStoBunkerDocLab",
+         "--start", "-35.59,-42.89,0,270", "--give-item", "527,1",
+         "--placement", "LeterBox", "--interact", "--seq",
+         "--input", "50 .;1 . 0,165;25 .;3 E;2121 .", "--every", "30"],
+        env={**os.environ, "ZD_SAVE_DIR": str(folder / "drawer-saves"),
+             "ZD_CONFIG_DIR": str(folder / "drawer-config")},
+        text=True, errors="backslashreplace", capture_output=True, check=True)
+    rows = re.findall(r"placement LeterBoxdrawer01\.obj \(CB10056C\) at (-?[\d.]+),", result.stdout)
+    positions = [float(x) for x in rows]
+    assert len(positions) >= 3, positions
+    assert abs(min(positions) - positions[0] + 0.25) < 0.001, positions
+    assert 'prompt "GIVE THE BOOK"' in result.stdout
+    assert abs(positions[-1] - min(positions)) < 0.001, positions
+    assert any(abs(x - positions[0]) < 0.001 for x in positions[6:60]), positions
+    assert "SEQ_M06_Retour_Labo.obj 5 complete" in result.stdout
+    print("ok  lab drawer: M06 closes it by 0.25 m and reopens it at the equipment step")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-bunker-") as temp:
         doctor(Path(temp))
         lift(Path(temp))
         doctor_stream(Path(temp))
+        lab_drawer(Path(temp))
 
 
 if __name__ == "__main__":
