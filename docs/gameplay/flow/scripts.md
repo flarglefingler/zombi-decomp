@@ -341,3 +341,20 @@ The Front Gates sound check runs the shipped thunder rules for 130 seconds under
 | `PFB_GPE_JumpOver_10`, `COL_JumpOver` and their `$AFD` copies (the Palace's jump-overs) | `m_CollisionExclusionObject` | `COL_Nursery_B2_Muret` (`AFD0818D`, `BrkLnNur_Topo_LD`) | a null in the exclusion list, as the wall isn't there to exclude: nothing changes |
 
 Checks: `tools/check_bed.py` (`bed_sleep`): the Front Gates sleep's end with `--dialogs` and `ZD_LOG_UNLOADED`: the lookup of `CineTXT_Rebirth` finds none and no line plays.
+
+### M06 lab drawer trace (2026-11-04)
+
+[V data] `SEQ_M06_Retour_Labo` step 2 enables the interaction on
+`LeterBoxdrawer01` when the player carries item 527. The drawer's
+interaction uses `AI_Mover_OpenTiroir` and sets custom bit 1. Steps
+3–5 consume the book, call `Exec_Move` on `AI_Mover_CloseTiroir`,
+then enable the auto-sonar upgrade and auto-injector pickups and open
+the drawer again. Step 10 separately waits on `Test_IsAutoInjectorIsFull`
+after the player scans and kills the patient.
+
+[V DLL] The mover is `rabbids::AI_Mover`, class `0xDE59D95A`,
+registered at `0x1014A270`. `Exec_Move` (`0x10147D70` →
+`0x101482A0`) reads the requested flag, stores it at `+0x247`,
+and calls `0x10148B90` when set. `Test_IsOver` (`0x10147E00` →
+`0x10148E00`) tests the active mover path's completion. The class and
+its update are still unimplemented in the port.

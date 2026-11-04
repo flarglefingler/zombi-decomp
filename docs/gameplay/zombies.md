@@ -1023,3 +1023,20 @@ What only the real game can settle about losing the player, the crawl, the ladde
 11. **The same zombies every time?** The picks that read the gamecode's table (the outfit, the shape, the head, the skins, the hair) depend on every draw since the game started, and only the families, variants and hats change with the clock's second (7.7). In the Palace and the bunker every spawner has one family, so the engine gives each of their zombies the same look at every launch (`ZOMBI --headless --outfits`, the seconds 0 to 19: one look per spawner). In the game: quit to the desktop, start, load the Palace checkpoint (M06) and note the first guards' heads and hair (the red-tunic ScotGuards in the hall, the blue BeefEaters); do it again; then die and reload without quitting. Expected by the trace: the same after each fresh start (if nothing before the level draws differently), different after a reload in the same session.
 12. **Skin tones.** Look at a dozen of the Palace's guards and the bunker's soldiers: the game should show different skins (pale, African, Asian, a thin face) and tints on the same uniform (7.7, the skin sets). The engine now applies the shipped material and tint picks (7.7, the live visual check); note how varied they are, and whether the civilians' clothes change colour within one outfit (the textile colours).
 13. **The OmegaGuards' heads.** In the bunker, look closely at the OmegaGuards (`Ch_Gen_Ome_Z_M_Reg_Third`): half of them (the second body, `Ch_Gen_Ome_Z0_M_Reg`) keep their body's own head under the picked one, since that body hangs it on `Head` and the set-up hides the one on `Neck` (known-bugs.md #94). Note any flickering face or doubled features.
+
+### Ladder traversal follow-up (2026-11-04)
+
+[V] In the existing `zombie_ladder_evolved` setup, a per-frame headless
+capture shows the zombie in category 3, action 492, moving from z 60.92
+to z 64.63 while its horizontal sight component changes from about
+−0.98 to −0.76. Gravity and the feet sphere already have a category-3
+gate in `0x1027FB50`. The NET frame is a separate gap. With crossing
+state 4, `0x100A8BA0` sets sight/up from the normalized incoming
+waypoint segment and the planar link direction, instead of the normal
+waypoint bisector. Type `0x10` uses the incoming segment for sight.
+Type `0x20` uses the planar direction for sight. The signs follow
+`+0x2D0`, written at `0x100A84D1` / `0x100A84E9` on the height
+comparison of the NET endpoints. A scratch build applying this branch
+alone introduced substantial yaw drift in the same probe. That change
+was discarded. The NET waypoint state and its handoff to steering still
+need to be matched before applying the frame rule.
