@@ -16,14 +16,19 @@ def serum(folder):
               "--zplace", "SPW_ZombieAScanner,-35.59,-44.25,0,90",
               "--give-item", "507,0,0", "--zpaf", "0x100032,1000,6,6,1,0.5,1",
               "--input", "64 .;1 Q;6 .;" + "1 E;1 .;" * 14 + "400 .",
-              "--interact", "--inventory", "--every", "15", "--anim", "--drc")
+              "--interact", "--inventory", "--every", "15", "--anim", "--drc", "--skin-placement", "GPE_Syringe")
     assert re.search(r'drc .*quest 0:507/0', log), "empty injector fixture did not load"
     assert 'interact prompt "Acquire Virucide"' in log
     assert re.search(r'drc .*current 30 ', log), "corpse use did not open APPMashing"
     assert re.search(r'drc .*quest 0:507/1', log), "the extraction did not award a dose"
     assert "anim act 291 " in log and "anim act 292 " in log, "extraction actions did not play"
     assert re.search(r'interact prompt "" beh \[(?:12 3C|3C 12)\]', log.partition("anim act 292 ")[2]), "control did not return"
-    print("ok  Virucide: the M06 corpse prompt opens mashing, fills the injector and completes the extraction")
+    # The extraction tracks keep the copy on the animated RightProp1 and
+    # release it as soon as the signal window ends.
+    syringe = re.findall(r"^\s*(\d+)\s+\S+ skin placement GPE_Syringe\.obj at ([^\n]+)", log, re.MULTILINE)
+    assert syringe and int(syringe[0][0]) < 100 and int(syringe[-1][0]) < 350, syringe
+    assert len({position for _, position in syringe}) > 5, "syringe did not move with the third-person pose"
+    print("ok  Virucide: the corpse prompt fills the injector and its third-person syringe follows the extraction")
 
 
 def doctor_eye(folder):

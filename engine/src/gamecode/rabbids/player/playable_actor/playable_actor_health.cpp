@@ -192,10 +192,10 @@ void PlayableActor::deathStart() {
     }
     if (attached && camera_) camera_->thirdPersonRequest(0);
     p->playAction(death, false, false, 0);  // 0x1025BF60(a, 0, 0)
-    // (the puppet's vt+0xE0(6, 0): [I] not traced) The view mode 2 over 0.2 s (vt+0x1C8); (the
-    // weapon in use's vt+0x15C, the HUD: not mirrored)
+    // (The puppet's vt+0xE0(6, 0): [I] not traced.) View mode 2 over 0.2 s (vt+0x1C8).
     p->viewModeSet(2, 0.2f);
-    // (The weapon in use's vt+0x15C: not mirrored.) Last, the HUD's active text sent as it is with
+    // The held weapon's vt+0x15C is empty (0x101FFEF0). The authored action signal 1012
+    // handles lowering in HumanPuppet::humanSignals. Last, the HUD's active text sent with
     // `visible` 2 (0x1012EEE0(0, 0); with the game flags' bit 6, 0x1012E530(0, "", −1) first)
     if (zd_Hud* h = zd_GameHud()) h->activeTextSend(0, false);
 }

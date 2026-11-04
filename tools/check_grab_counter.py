@@ -29,11 +29,17 @@ def expect_actions(log, *actions):
 def crouch_grab(folder):
     log = run(folder, "--wog", "M01M02_SafeHouseRoomToSUB", "--start", "-5.2,18.268,55.6,0",
               "--zplace", "Roaming_00,-6.1,18.27,55.6,0", "--zombie", "Roaming_00", "--omniscient", "Roaming_00",
-              "--input", "30 .;2 E;130 .;60 W;200 .", "--every", "5", "--interact", "--anim")
+              "--local-second", "37", "--input", "30 .;2 E;130 .;60 W;450 .", "--every", "5",
+              "--interact", "--anim", "--flow", "--hud")
     assert 'prompt "CROUCH IN"' in log and "beh 0x52" in log
     after = expect_actions(log, 400, 401, 403, 245)
     assert " 02 " in after, "crouch-area bite did not start death"
-    print("ok  Crouch-area grab: the aligned grab and bite play from the Subway crouch area")
+    # 0x100A4217 prepares the next profile during the bite, before 0x1019EB40
+    # opens the recap. Both HUD events must still name the active survivor.
+    replacement = log.index("rebirth: player state replaced")
+    recap = [line for line in log[replacement:].splitlines() if "displayDeadCampaignScreenEvent" in line]
+    assert len(recap) == 2 and all("Nathaniel KING is one of THEM now..." in line for line in recap), recap
+    print("ok  Crouch-area grab: the aligned bite plays and both death recaps name the same active survivor")
 
 
 def ladder_grab(folder, top):

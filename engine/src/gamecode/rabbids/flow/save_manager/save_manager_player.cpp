@@ -148,9 +148,11 @@ void SaveManager::restore() {
     // 0x101BE4F0 -> 0x101BE380: the profile is read before the loading state's set-up creates
     // the actor. Its inventory and health are applied when that new actor is made.
     if (!hasProfile_) return;
-    if (PlayerManager* pm = PlayerManager::instance()) pm->zd_InventoryStateSet(&inventory_);
-    if (PlayerManager* pm = PlayerManager::instance(); pm && !usedCharacters_.empty())
-        pm->survivorUsedSet(usedCharacters_);
+    if (PlayerManager* pm = PlayerManager::instance()) {
+        pm->zd_InventoryStateSet(&inventory_);
+        if (zd_Player* slot = pm->player(0)) slot->dnaSet(characterDna());  // 0x101BE380 -> 0x101BE800
+        if (!usedCharacters_.empty()) pm->survivorUsedSet(usedCharacters_);
+    }
     // With the game manager, its shortcuts from +0xD50 (0x101B3430)
     if (GameManager* gm = GameManager::instance()) gm->shortcutsRestore(shortcuts_);
     if (AchievementManager* manager = AchievementManager::instance())

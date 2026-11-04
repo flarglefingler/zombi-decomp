@@ -4,9 +4,10 @@
 import os
 from pathlib import Path
 import re
+import struct
 import tempfile
 
-from check_saves import DATA, child, run, value
+from check_saves import DATA, child, read_save, run, value
 from check_survivor_look import bound_voice, looks
 from zombi.bfz import BfzLibrary
 from zombi.reflection import parse
@@ -60,6 +61,31 @@ def check(output):
     print("ok  all five previous survivors spawn with their recorded head and outfit")
 
 
+def check_wrap(folder):
+    # Keep the used flags earned by the preceding six lives and jump the
+    # selection cursor to the last shipped entry in this disposable save.
+    profile = read_save(folder, "ZombiU_data_0", 2)
+    flags = child(child(profile, "playerManager"), "characters").children
+    assert len(flags) == 29 and all(value(flag, "seen") for flag in flags[:3])
+    dna = child(child(child(profile, "player"), "state"), "character")
+    name = child(dna, "name")
+    assert name.value == 5
+    path = folder / "ZombiU_data_0"
+    data = bytearray(path.read_bytes())
+    struct.pack_into("<I", data, name.off, len(flags) - 1)
+    checksum = sum(struct.unpack_from(f"<{(len(data) - 16) // 4}I", data, 16))
+    struct.pack_into("<I", data, 4, checksum & 0xFFFFFFFF)
+    path.write_bytes(data)
+
+    run(folder, "--continue", "0", "--local-second", "37", "--input", "2200 .",
+        "--paf", "0x400000,1000,30", "--paf-count", "1", "--flow", "--every", "2200")
+    after = read_save(folder, "ZombiU_data_0", 2)
+    next_dna = child(child(child(after, "player"), "state"), "character")
+    assert value(next_dna, "name") == 3, "roster wrap should skip the three already-used starter entries"
+    print("ok  roster wrap after continue skips the three used non-reusable survivors")
+
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-survivor-sequence-") as tmp:
         folder = Path(tmp)
@@ -70,6 +96,7 @@ def main():
                      "--input", "700 .;2 Enter;500 .;2 Enter;500 .;2 Enter;400 .;2 Enter;700 .;2 Enter;700 .",
                      "--every", "1000", "--survivor-look")
         check(output)
+        check_wrap(folder / "saves")
 
 
 if __name__ == "__main__":

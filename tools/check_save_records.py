@@ -43,11 +43,16 @@ def cctv(folder):
                   "--teleport", "8,-114,67.03,0.2,270",
                   "--teleport", "12,-72.81,83.6,0.5,270",
                   "--input", "780 .;40 c;14 c 0,-10;180 c;30 .",
-                  "--scanner", "--ressources", "--flow", "--doors", "--every", "3000")
+                  "--scanner", "--ressources", "--flow", "--doors", "--minimap", "--every", "3000")
     (folder / "round-trip.log").write_text(resumed)
     assert resumed.count("area change ") == 2 and "not playing" not in resumed
     assert re.search(r"scanner PFB_GPE_CCTV_HUB_Park.*state 5", resumed), \
         "round-tripped hub did not restore its analysed state"
+    returned = resumed.split("area change ")[-1]
+    restored = returned.index("scanner PFB_GPE_CCTV_HUB_Park")
+    registered = returned.index("minimap floor 0 added: LD_AI_MiniMap_ManagerLevel0.obj", restored)
+    revealed = returned.index("minimap marker PFB_GPE_CCTV_HUB_Park", restored)
+    assert registered < revealed and "minimap LD_AI_MiniMap_ManagerLevel0.obj rendered" in returned
     scanned = re.findall(r"ressources scanned:([^\n]*)", resumed)
     assert len(scanned) >= 4 and all(line.strip() == "1" for line in scanned[1:]), \
         f"scanned area lost during continue/streaming: {scanned}"

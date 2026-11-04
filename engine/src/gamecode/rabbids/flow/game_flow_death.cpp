@@ -115,10 +115,7 @@ void zd_GameFlow::deathEnter() {
     const PlayableActor* actor = players ? players->actor() : nullptr;
     const u32 by = actor ? actor->killedBy() : 0;
     deathInfected_ = (by & 0x1210000) != 0;
-    if (const Universe* u = Universe::instance()) {
-        deathBestBefore_ = u->saves().deathBestScore();
-        deathName_ = players ? players->survivorName(u->saves().characterDna()) : std::string{};
-    }
+    if (const Universe* u = Universe::instance()) deathBestBefore_ = u->saves().deathBestScore();
     if (rule_ & 0x40) {
         if (g_FIRe_FIRe_Interface) {
             const char* jamming[] = {"1"};
@@ -161,7 +158,7 @@ void zd_GameFlow::deathScreen(bool continueShown) {
     if (kind != 2) {
         // 0x102FDC20 formats the localized string with 0x102DA810's name.
         const size_t format = subtitle.find("%ls");
-        if (format != std::string::npos) subtitle.replace(format, 3, deathName_);
+        if (format != std::string::npos) subtitle.replace(format, 3, pm->survivorName(slot->dna()));
     }
     const u32 seconds = u32(slot->playTime);
     char clock[24];

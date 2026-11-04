@@ -34,7 +34,7 @@ def main():
                      "--give", "WPN_HandGunBrowningMP_Entity,6,9",
                      "--input", "500 .;2 Enter;100 W;75 .", "--every", "20",
                      "--paf", "0x1008001,1000,2", "--paf-count", "1",
-                     "--flow", "--hud", "--sound", "--inventory",
+                     "--flow", "--hud", "--sound", "--inventory", "--melee",
                      "--loot-zombie", "9.3")
         assert "flow event 0x15 posted" in result and "flow enter 0x1b" in result
         recap = re.search(r"(?:B)?(\d+) flow death: recap score (\d+) best (\d+) deaths (\d+)", result)
@@ -42,6 +42,9 @@ def main():
         assert re.search(r'\b123\s+\S+ hud 8 displayDeadCampaignScreenEvent\("1",', result)
         assert re.search(r'\b304\s+\S+ hud 8 displayDeadCampaignScreenEvent\("1",.*"CONTINUE"\)', result)
         assert "flow level change: ADD190F0, map 1, mode 2" in result
+        # FPS_DTH_W00_Hit's signal 1012 lowers the Browning at death.
+        held = re.findall(r"melee hp .*dead ([01]).*weapon WPN_HandGunBrowningMP_Entity\.obj st (\d+)", result)
+        assert ("0", "9") in held and {state for dead, state in held if dead == "1"} == {"6"}, held
         # 0x10095790/0x10253CB0 stop a zombie's controller and behaviours
         # while CineEvt_RebirthVIDEO has m_LockNPCs set. The animation's
         # movement signals must not emit roaming/footstep sounds over the Bink,

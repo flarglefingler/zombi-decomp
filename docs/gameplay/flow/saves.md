@@ -141,6 +141,16 @@ round trip; a second check opens the actual manhole and verifies the exit door.
 Existing saves already missing those release bits are not reconstructed by this
 fix; completed sequences do not replay their execution triggers on rescan.
 
+[V] **Front Gates map after death or area return.** The copied live save retained
+both the scanned hub `ADD25F81` and its scanner state 2 under map 2. In the old
+host `0x101DFB80` could finish the restored scan before
+`LD_AI_MiniMapHUBF_ManagerLevel0` registered, so the map stayed hidden. The
+player-manager reset (`0x102DDC30`) now clears `+0x1110` as on PC. The
+restored scan waits through the one-second guard and `0x101E04B0` can reveal
+the registered floor. The same copied save now shows the Front Gates floor on
+return. The Brick Lane round-trip check also asserts registration before the
+restored marker and verifies that the park floor renders.
+
 [V] Spawner persistence is driven by the actor's death delegate and the object's
 before-destroy callback (`0x1023D7F0`, `0x1023D7B0`), not by polling for an absent
 object. The callback removes its hooks, sets status 1, clears the zombie reference

@@ -153,10 +153,12 @@ struct zd_Player {
     zd_View* view = nullptr;
     PlayableActor* actor = nullptr;             // +0x44
     i32 localIndex = 0;                         // +0x48
-    // +0x3E8: the save's player character record's +0x18 (0x101BE800 copies the record into +0x3D0..),
-    // which a dialogue reads as the text file to take, the second for a woman's survivor (0x1017ACD0,
-    // [I] what the value is). No saves: 0
-    u32 characterWoman = 0;
+    // +0x3D0, 0x101BE800: this life owns a copy of the profile's PlayerDna.
+    reflx::Node characterDna;
+    void dnaSet(const reflx::View& source);
+    reflx::View dna() const { return reflx::View({}, &characterDna, {}, nullptr); }
+    // +0x3E8: the gender bit in CharacterIdInfos, used by the dialogue and quest screens.
+    bool characterWoman() const { return dna().structField("idInfos").boolField("m_IsWoman").value_or(false); }
     // +0x45C: the Prepper pad's level (0..5; 0 until the pad is given: the DRC manager opens no
     // application without it, 0x102AA510), which the save's player DRC_Level restores (0x1019A420) and
     // the scripts' ExecDRCUpgrade sets (docs/gameplay/inventory.md 13)
@@ -184,7 +186,7 @@ public:
     explicit PlayerManager(const reflx::View& manager);
     ~PlayerManager() override;
     static void methodsRegister();  // 0x102DE340: Exec_GetPlayerObject
-    // vt+0x10 (0x102DDC30): [I] of the players' and lists' reset, only the keyboard's: its action
+    // vt+0x10 (0x102DDC30): resets the minimap's elapsed time and the keyboard's action
     // table filled once (0x100016A0 for each slot's actions, +0x10B0) with the keyboard's layout
     // (0x10001C90), then the keys' names sent to FIRe's movies (0x10001E90)
     void zd_Reset() override;

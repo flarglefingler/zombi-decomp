@@ -73,7 +73,7 @@ void APPCharacterID::activeSet(bool on) {
     const u32 score = player_->score;
     // The game player's identity (+0x3D0, 0x101BE800's copy of the save's PlayerDna): its name
     // (0x102DA810), job (0x102DA720), age (0x102DA650) and sex (0x102DA680)
-    const reflx::View dna = universe->saves().characterDna();
+    const reflx::View dna = player_->dna();
     cardSend(pm->survivorName(dna), pm->survivorJob(dna), PlayerManager::survivorAge(dna), pm->survivorSex(dna),
              score, player_->kills, player_->deaths, score < high ? high : score);
     if (manager_) manager_->elementsShow(this);  // 0x102AF880

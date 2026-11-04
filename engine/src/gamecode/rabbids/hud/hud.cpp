@@ -152,10 +152,8 @@ void zd_Hud::rebirthLogSend() {
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* player = pm ? pm->player(0) : nullptr;  // 0x102DBCF0(0), slot +0x10C8
     if (!player || player->state != 0 || !player->actor) return;  // 0x102DB610(.., 4)
-    const Universe* universe = Universe::instance();
-    if (!universe) return;
     // The slot's DNA copy (+0x3D0, 0x101BE800's from the save's player state)
-    const reflx::View dna = universe->saves().characterDna();
+    const reflx::View dna = player->dna();
     const i32 s = i32(player->playTime);  // cvttsd2si of +0x448
     const std::string time = zd_FormatW(0x10, 0xF, "%02d:%02d:%02d", s / 3600, (s / 60) % 60, s % 60);
     StringStruct text;

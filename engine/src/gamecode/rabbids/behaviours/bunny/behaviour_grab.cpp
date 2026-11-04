@@ -9,6 +9,8 @@
 #include "rabbids/behaviours/bunny/behaviour_play_generic.h"
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/class_registration.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/entity/entity_command.h"
 #include "rabbids/managers/game_manager.h"
@@ -28,6 +30,10 @@ namespace {
 constexpr i32 kAutoInjector = 0x1FB;
 constexpr u32 kCounterWithInjector = 4;
 constexpr u32 kCounterCrawler = 0x16;
+
+void syringeHold(PlayableActor& actor, bool hold) {
+    if (auto* puppet = instanceOf<HumanPuppetFPS>(actor.puppetContextObject(0))) puppet->syringeHoldSet(hold);
+}
 
 AppInventory* grabInventory() {
     const DRCManager* manager = DRCManager::instance();
@@ -79,8 +85,7 @@ void zd_BehaviourGrab::enter(bool resumed) {
     PlayableActor* pa = player ? dynamic_cast<PlayableActor*>(player->zd_PlayableGet()) : nullptr;  // vt+0x12C
     if (pa) {
         if (pa->inCrouchArea()) crouchArea_ = true;  // vt+0x134
-        // (vt+0xA8(0) -> 0x100724C0(1): the first-person puppet's +0x2ED, which holds its weapon's
-        // show off: [I] not mirrored)
+        syringeHold(*pa, true);  // 0x100A1CC7 -> 0x100724C0(1)
     }
     auto* bunny = dynamic_cast<BunnyActor*>(owner_);
     Puppet* zp = owner_->puppet();  // (+0xBC, vt+0x94(0))
@@ -94,8 +99,8 @@ void zd_BehaviourGrab::enter(bool resumed) {
     bites_ = false;
     if (!struggle_) {
         bites_ = true;
-        // (with +0x1C, 0x101A03E0(0, 1) on the game flow: the death's sequence, the rebirth; [I]
-        // not mirrored, as the player's death's part, docs/deviations.md)
+        if (zd_GameFlow* flow = zd_GameFlow::instance(); lethal_ && flow)
+            flow->deathBookkeeping(0, true);  // 0x100A1BD0 -> 0x101A03E0(0, 1)
     }
     if (zp)
         if (sharedLib::SoftCol* s = zp->softColGet()) s->excludedSet(6, 0);  // vt+0xE0, 0x100130C0(6, 0)
@@ -206,11 +211,12 @@ i32 zd_BehaviourGrab::update(f32, bool abort) {
                     pair(*player, false, zombie, 0x200025, f, 4, false, nullptr);
                 }
                 bites_ = true;
-                // (with +0x1C, 0x101A03E0(0, 1): [I] not mirrored, as at the enter)
+                if (zd_GameFlow* flow = zd_GameFlow::instance(); lethal_ && flow)
+                    flow->deathBookkeeping(0, true);  // 0x100A20A0 -> 0x101A03E0(0, 1)
                 phase_ = 4;
                 return 0;
             }
-            // Thrown off: (vt+0xA8(0) -> 0x100724C0(0): [I] not mirrored)
+            syringeHold(*pa, false);  // 0x100A29A3
             if (crouchArea_ || !crawling) {
                 // 0x100A20A0: the successful stab uses a dose and restarts carrier counting.
                 if (AppInventory* inventory = grabInventory()) {
@@ -355,7 +361,7 @@ void zd_BehaviourGrab::exit(bool aborted) {
         }
         prompt_ = false;
         if (bites_ && !bitten_) bite(*player);
-        // (vt+0xA8(0) -> 0x100724C0(0): [I] not mirrored)
+        syringeHold(*pa, false);  // 0x100A2012
         // Aborted with the player alive: a paired action with no partner started on the player
         // (0x100A1970(−1, none, 0, 0, 5, the identity, 1)), which displaces its own and fails at
         // once, so its exit lets the grab go

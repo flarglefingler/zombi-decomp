@@ -74,6 +74,11 @@ PlayerManager* g_instance = nullptr;
 
 void PlayerManager::methodsRegister() { rabbids::methodsRegister(kClassName, g_scrMethods); }
 
+void zd_Player::dnaSet(const reflx::View& source) {
+    const reflx::Node* dna = source.rawNode();
+    characterDna = dna ? *dna : reflx::Node{};
+}
+
 PlayerManager::PlayerManager(const reflx::View& mng) {
     // 0x102D75F0: DAT_103952F4
     g_instance = this;
@@ -526,6 +531,7 @@ bool PlayerManager::createPlayer() {
     const SaveManager* saves = &Universe::instance()->saves();
     actor->survivorAppearanceSet(saves->family(), saves->kind(), survivorSpawnData());
     // Slot 0's player (0x102D93A0's chain), which the actor points back to (+0x328).
+    player_.dnaSet(saves->characterDna());
     player_.controller = this;
     player_.actor = actor;
     actor->setPlayer(&player_);

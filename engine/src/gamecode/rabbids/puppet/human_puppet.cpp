@@ -88,7 +88,7 @@ void HumanPuppet::humanInit() {
         if (hammer_) hammer_->zd_ControlRenderSet(false);
     }
     syringeShown_ = false;
-    f2ED_ = false;
+    keepSyringeShown_ = false;
     syringeLink_ = -1;
 }
 
@@ -174,6 +174,9 @@ void HumanPuppet::humanSignals() {
     signalsPlay();
     autoRefireSignals();
     cameraSignals();
+    if (signalNow(0x3F4))
+        if (PlayableActor* actor = playableActor()) actor->lowerWeapon(-1.0f);  // 0x100E5A40
+    syringeSignals();
 }
 
 void HumanPuppet::autoRefireSignals() {
@@ -202,6 +205,50 @@ void HumanPuppet::cameraSignals() {
         if (ai.ACT_CurSignalFlagsGet(kit, 0xFA1, i) & 1) cam->deadSet(ai.ACT_CurSignalIdIdGet(kit, 0xFA1, i) != 0);
 }
 
+void HumanPuppet::syringeSignals() {
+    // 0x10071D10: the first nonnegative action in list 6011, visibility from list 6004.
+    zd_MDF* kit = actions_.kit();
+    if (!syringe_ || !kit) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    i32 action = -1;
+    const i64 n = ai.ACT_CurNumSignalsGet(kit, 0x177B);
+    for (i64 i = 0; i < n && action < 0; i++) action = i32(ai.ACT_CurSignalIdIdGet(kit, 0x177B, i));
+    syringeSet(ai.ACT_CurNumSignalsGet(kit, 0x1774) > 0, action);
+}
+
+void HumanPuppet::syringeHoldSet(bool hold) {
+    for (HumanPuppet* puppet = this; puppet; puppet = puppet->other_) puppet->keepSyringeShown_ = hold;
+}
+
+void HumanPuppet::syringeSet(bool show, i32 action) {
+    // 0x10072040: show on RightProp1, turning the identity about Y and then X by -pi/2.
+    if (!show) {
+        if (!syringeShown_ || keepSyringeShown_) return;
+        syringeShown_ = false;
+        if (!syringe_) return;
+        syringe_->zd_ControlApplySet(false);
+        syringe_->zd_ControlRenderSet(false);
+        boneUnlink(syringeLink_);
+        return;
+    }
+    if (!syringeShown_) {
+        syringeShown_ = true;
+        if (!syringe_) return;
+        syringe_->zd_ControlApplySet(true);
+        syringe_->zd_ControlRenderSet(true);
+        core::Mat4 grip = core::Mat4::identity();
+        grip.at(0, 0) = grip.at(1, 1) = grip.at(2, 2) = 0.0f;
+        grip.at(2, 0) = grip.at(0, 1) = grip.at(1, 2) = 1.0f;
+        syringeLink_ = boneLink(syringe_, 0x9820BF06, &grip);
+        if (zd_MDF* kit = g_AIFunctionTable->OBJ_MDFGet(syringe_, 0xF, 0)) g_AIFunctionTable->ACT_CurSet(kit, 0, 0);
+    }
+    if (syringe_ && action >= 0) {
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        if (zd_MDF* kit = ai.OBJ_MDFGet(syringe_, 0xF, 0); kit && ai.ACT_CurGet(kit) != action)
+            ai.ACT_CurSet(kit, action, 0);
+    }
+}
+
 void HumanPuppet::viewportSet(u32 value, u32 mask) {
     // 0x100726C0
     viewportMask_ = (viewportMask_ & ~mask) | (value & mask);
@@ -225,9 +272,8 @@ void HumanPuppet::stateFrom(Puppet& oldPuppet) {
     viewModeSet(old->viewMode(), 0.0f);
     old->effectsReset();  // vt+0x1C4
     if (syringe_) {
-        // vt+0x1BC: +0x2ED; [I] 0x100724C0 (with an other puppet) and 0x10072040 (+0x2EC's state
-        // replayed) aren't mirrored (docs/deviations.md T82 (3))
-        f2ED_ = old->f2ED_;
+        syringeHoldSet(old->keepSyringeShown_);
+        syringeSet(old->syringeShown_, -1);
     }
     targetSet(old->target());  // vt+0x110
     setGait(old->gait());      // vt+0x90 (0x100DF6B0: itself) -> vt+0x1A4, then vt+0x1A0

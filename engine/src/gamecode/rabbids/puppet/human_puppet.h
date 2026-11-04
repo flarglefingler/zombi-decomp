@@ -89,6 +89,7 @@ public:
     // syringe's and the hammer's copies (+0x2E0, +0x2E4, +0x2E8), none without
     zd_OBJ* backpackObject() const { return backpack_; }
     zd_OBJ* syringeObject() const { return syringe_; }
+    void syringeHoldSet(bool hold);  // 0x100724C0: keep the prop when its visibility signal ends
     zd_OBJ* hammerObject() const { return hammer_; }
     // The actor it's the puppet of, as a playable one (vt+0xAC -> vt+0x12C), none for another
     PlayableActor* playableActor() const;
@@ -158,10 +159,8 @@ protected:
     void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 lootAction) const;
 
     // 0x10071D10 (vt+0x54 of the survivors' puppets; the first-person one's 0x10074860 runs it
-    // first): the base's signals (0x10271420), then its own lists. Mirrored: 0x177D (6013, the
-    // weapon's re-fire) and 4001 (the camera's death flag). [I] Not mirrored: 0x1772 and 0x3F5 (the
-    // actor's +0xE4F and +0xE58), 0x3F4 (the weapon lowered, 0x100E5A40(−1)), and 0x177B / 0x1774
-    // (the syringe shown and its action, 0x10072040)
+    // first): the base's signals (0x10271420), then its own lists. [I] Lists 0x1772 and 0x3F5
+    // (the actor's +0xE4F and +0xE58) are unmirrored.
     void humanSignals();
 
     int gait_ = 0;  // +0x2B0
@@ -175,7 +174,7 @@ protected:
     zd_OBJ* syringe_ = nullptr;     // +0x2E4
     zd_OBJ* hammer_ = nullptr;      // +0x2E8
     bool syringeShown_ = false;     // +0x2EC (0x10072040)
-    bool f2ED_ = false;             // +0x2ED
+    bool keepSyringeShown_ = false;             // +0x2ED
     i32 syringeLink_ = -1;          // +0x2F0: the syringe's table link
     u32 takenOver_ = 0xFFFFFFFFu;   // +0x2F4: the AI manager's update count at stateFrom (−1 at first)
     i32 hammerLink_ = -1;           // +0x2F8: the hammer's table link (the third person's)
@@ -185,6 +184,8 @@ protected:
 
 private:
     void autoRefireSignals();  // 0x10071D10's 0x177D part
+    void syringeSignals();
+    void syringeSet(bool show, i32 action);  // 0x10072040
     void cameraSignals();      // 0x10071D10's 4001 part
 };
 

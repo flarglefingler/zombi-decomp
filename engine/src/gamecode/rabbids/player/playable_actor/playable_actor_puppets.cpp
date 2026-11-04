@@ -227,16 +227,25 @@ void PlayableActor::puppetChanged(Puppet* old) {
 }
 
 void PlayableActor::backpackShow() {
-    // 0x100E35F0: the puppet's (vt+0xA8(0): its vt+0x94(0)) outfit's backpack part (body part 8)
-    // shown while the quest items hold a backpack (0x102AAF70 -> 0x10210AD0 ≥ 0). [I] Its size's
-    // material level (0x1027B660(8, 0, size)) and the backpack copy's (vt+0x1B8's visual,
-    // MATANIM_SetInt 0x10000001) aren't mirrored
+    // 0x100E35F0: update both the outfit's worn backpack and the puppet's separate search prop.
     HumanPuppet* p = puppet();
     if (!p) return;
     const DRCManager* drc = DRCManager::instance();
     const APPQuestItems* q = drc ? drc->questItems() : nullptr;
     const i32 size = q ? q->backpack() : -1;
-    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) shapes->zd_PartsShow(8, size >= 0);
+    if (Shape_Manager* shapes = instanceOf<Shape_Manager>(p->object)) {
+        shapes->zd_PartsShow(8, size >= 0);
+        if (size >= 0) shapes->zd_PartMaterialLevelSet(8, 0, size);
+    }
+    if (size < 0) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* bag = p->backpackObject();
+    zd_MDF* visual = bag ? ai.OBJ_MDFGet(bag, 3, 0) : nullptr;
+    const i64 anim = visual ? ai.MATANIM_CreateInstanceAnim(visual, 0) : 0;
+    if (anim) {
+        ai.MATANIM_SetInt(anim, -1, 0x10000001, 0);
+        ai.MATANIM_SetInt(anim, size, 0x10000001, 1);
+    }
 }
 
 }  // namespace rabbids

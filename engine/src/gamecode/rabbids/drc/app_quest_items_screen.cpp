@@ -75,7 +75,7 @@ void APPQuestItems::initEventSend() const {
     if (inv) line = zd_FormatW(0x20, 0x1F, "%s %i", StringStruct::textOf(inv->object, 0, 0x16, 0).c_str(), inv->slotCount());
     const i32 type = entries_[kBackpack].type;  // (+0x178)
     i32 picture = type == 0x215 ? 2 : type == 0x216 ? 3 : 1;
-    if (player_ && player_->characterWoman) picture += 3;  // (the game player's +0x3E8)
+    if (player_ && player_->characterWoman()) picture += 3;  // (the game player's +0x3E8)
     event("initQuestItemEvent", {line, "", zd_FormatW(0x20, 0x1F, "%d", picture)});
 }
 

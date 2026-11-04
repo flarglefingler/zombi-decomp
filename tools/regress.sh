@@ -246,7 +246,7 @@ RENDERS=(
   # hit's frame (MINI_MAP_ITEM's mc_door_attack), the other doors' bars; minimap_pip_marker the office's loot
   # zombie scanned at level 3, its mark (mc_zombieloot); minimap_pip_travel the supermarket after the Safe
   # House's manhole, its three floors in the indicator (minimap.md 2, 4.6, 5, 7)
-  "minimap_pip_doors||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -11.0,-14.278,60.92,180 --play-omniscient Roaming_00 --play-drc-level 2 --play-input 2276~."
+  "minimap_pip_doors||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -11.0,-14.278,60.92,180 --play-omniscient Roaming_00 --play-drc-level 2 --local-second 37 --play-input 1643~."
   "minimap_pip_marker||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-drc-level 3,105 --play-give-item 507,1,0 --play-input 110~.;100~c;150~."
   "minimap_pip_travel||--wog M01M02_SafeHouseRoomToSUB --play --play-generator --play-torch-full --play-start -77.91,-8.42,58.03,240 --play-give-item 520,1 --play-give-item 532,1 --play-drc-level 2 --play-shortcut 2 --play-input 30~.;20~0,10;5~.;1~e;60~.;20~pad:lx=32000;60~.;1~e;30~.;1~e;110~.;1~enter;200~."
   # minimap_pip_arrow the opening's second objective followed as the player walks, off the map at the
@@ -269,6 +269,7 @@ RENDERS=(
   # Tab with a backpack (docs/gameplay/inventory.md 9.3, 9.4): the inventory screen over the kneel, the
   # third-person puppet with its bag seen from the custom camera
   "inventory_backpack_open||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;1~Tab;120~."
+  "inventory_backpack_large||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-profile rebirth --play-give-item 520,1 --play-give-item 534,1 --play-input 200~.;1~Tab;120~."
   # The direct-start rebirth-loadout fixture uses the first survivor's saved DNA. This is the
   # user's exact subway boot, with FIRe hidden for an unobstructed identity check.
   "survivor_direct_arms|ZD_HIDE_GAME_HUD=1 ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-profile rebirth --play-give-item 520,1 --play-give-item 532,1 --play-input 200~.;45~RMB"
