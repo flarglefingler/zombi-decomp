@@ -31,8 +31,7 @@ bool BunnyActor::finishHimOffered() const { return finishHim_ && finishHim_->ena
 void BunnyActor::finishHimReset() {
     // 0x1009B940's part: the callback's modifier the actor's (+0x680 = +0x20), its object
     // (0x1015E270), its reset (vt+0x10), then its delegates (+0x168..+0x1A8: this and the method).
-    // The loot's (+0xE5C, 0x10093150: the object's rabbids::AI_InteractiveObjectCallback). [I] The
-    // second callback (+0x8D0, its delegates 0x10098B50 and 0x10097AE0) isn't mirrored.
+    // The loot's (+0xE5C, 0x10093150: the object's rabbids::AI_InteractiveObjectCallback).
     loot_ = instanceOf<AI_InteractiveObjectCallback>(object);
     InteractiveCallback& cb = *finishHim_;
     cb.objectSet(object, modifier);
@@ -99,7 +98,7 @@ void BunnyActor::finishHimRefresh() {
             phys.zd_RayRelease(ray);
         }
     }
-    lootRefresh(point, on);  // (bunny_actor_loot.cpp)
+    virucideCallbackRefresh(lootRefresh(point, on));
     cb.enable(on);
 }
 

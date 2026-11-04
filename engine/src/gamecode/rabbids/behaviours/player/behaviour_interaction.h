@@ -1,5 +1,7 @@
 #pragma once
 
+#include <memory>
+
 #include "core/math.h"
 #include "rabbids/behaviours/behaviour.h"
 
@@ -17,13 +19,16 @@ class InteractiveTemplate;
 
 class zd_BehaviourInteraction : public zd_Behaviour {
 public:
-    explicit zd_BehaviourInteraction(InteractiveTemplate* t = nullptr) : template_(t) {}
+    explicit zd_BehaviourInteraction(InteractiveTemplate* t = nullptr);
     i32 id() const override { return 0x34; }
     // 0x100E27C0: the template (+0x10) and its object's reference (+0xC)
-    void templateSet(InteractiveTemplate* t) { template_ = t; }
+    void templateSet(InteractiveTemplate* t);
     void enter(bool resumed) override;        // 0x100F8520
     i32 update(f32 dt, bool abort) override;  // 0x101049C0
     void exit(bool aborted) override;         // 0x100FA480
+
+protected:
+    InteractiveTemplate* interactionTemplate() const { return templateLife_.expired() ? nullptr : template_; }
 
 private:
     void viewMode(bool on);  // 0x100F6450
@@ -34,6 +39,7 @@ private:
 
     i32 state_ = 0;                          // +8: 0 the walk-in, 1 the action, 2 done
     bool placed_ = false;                    // (the walk-in's teleport done)
+    std::weak_ptr<const char> templateLife_;
     InteractiveTemplate* template_ = nullptr;  // +0x10 (+0xC its object)
     i32 generic_ = -1;                       // +0x14: the generic action asked for
     bool viewMode_ = false;                  // +0x18: the view mode 2 set (signal list 1009)
@@ -49,6 +55,19 @@ class zd_BehaviourInteraction35 final : public zd_BehaviourInteraction {
 public:
     explicit zd_BehaviourInteraction35(InteractiveTemplate* t = nullptr) : zd_BehaviourInteraction(t) {}
     i32 id() const override { return 0x35; }
+};
+
+// 0x56, vtable 0x1031ACB8: the corpse extraction's walk-in and changing generic actions.
+class zd_BehaviourExtractVirucide final : public zd_BehaviourInteraction {
+public:
+    explicit zd_BehaviourExtractVirucide(InteractiveTemplate* t = nullptr, bool doctor = false)
+        : zd_BehaviourInteraction(t), doctor_(doctor) {}
+    i32 id() const override { return 0x56; }
+    void enter(bool resumed) override;  // 0x100F7460
+    void exit(bool aborted) override;   // 0x100F94D0
+
+private:
+    bool doctor_;
 };
 
 }  // namespace rabbids

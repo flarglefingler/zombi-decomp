@@ -2,6 +2,7 @@
 // use, the current interaction, whether the manager may select for the actor.
 
 #include "rabbids/behaviours/player/behaviour_commode.h"
+#include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/behaviours/player/behaviour_finish_him.h"
 #include "rabbids/behaviours/player/behaviour_interaction.h"
 #include "rabbids/behaviours/player/behaviour_ladder.h"
@@ -100,8 +101,12 @@ void PlayableActor::startInteraction(InteractiveTemplate* t) {
                 startDirect(h, std::make_unique<zd_BehaviourInteraction>(t));
             break;
         }
-        case 7:  // corpse-bag interaction has its own path
+        case 7: {
+            // 0x100E0190 → 0x100D8790 / 0x100E2710: extraction, with the zombie's doctor flag.
+            const auto* zombie = t->object ? instanceOf<BunnyActor>(t->object) : nullptr;
+            startDirect(h, std::make_unique<zd_BehaviourExtractVirucide>(t, zombie && zombie->d2e()));
             break;
+        }
         default:
             // A crouch area's type 2, a door's callback (0) and the others: 0x34 (0x100D8980), or
             // 0x35 (0x100D89E0) with the template's vt+0xE8, the template set on it (0x100E27C0)

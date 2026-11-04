@@ -5,7 +5,10 @@
 // rabbids/gpe/scanner/scanner_pickable_result.cpp). docs/gameplay/zombie_types.md 13.
 #include "rabbids/bunny/bunny_actor.h"
 
+#include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/gpe/interactive_callback.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/managers/drc_manager.h"
@@ -55,6 +58,63 @@ void BunnyActor::virucideRoll() {
     virucide_ = g_zd_RandomTable.next() < chance;
     if (virucide_ && em) em->registrationsReset();
     if (virucide_) zd_ScannerLog(8, object, 0);  // (tools)
+}
+
+void BunnyActor::virucideCallbackReset() {
+    // 0x1009B940: the callback shares the zombie's object and the finishing blow's final sight test.
+    serum_->objectSet(object, modifier);
+    serum_->zd_Reset();
+    if (serum_->type() == 7) {
+        serum_->textSet(serumText_);
+        serum_->buttonSet(1);
+        serum_->genericActionSet(0x100002F);
+    }
+    serum_->lastTestSet([this](zd_Player* p) { return finishHimLastTest(p); });
+    serum_->beginCheckSet([this](zd_Player*) {
+        // 0x10098B50: a full injector refuses a serum extraction, with the scanner's message.
+        const DRCManager* drc = DRCManager::instance();
+        const AppInventory* inventory = drc ? drc->inventory() : nullptr;
+        const APPQuestItems* quest = drc ? drc->questItems() : nullptr;
+        if (doctor_ || !quest || !quest->has(kAutoInjector) || !inventory || inventory->countOf(kAutoInjector) <= 0)
+            return true;
+        ai::Model* scanner = drc->application(0x12);
+        if (!scanner || !scanner->object) return true;
+        StringStruct message;
+        message.owner = scanner->object->zd_SaveKeyGet();
+        message.txtRank = 1;
+        message.txdRank = 0x1B;
+        serum_->timedTextShow(message, 1.5f);
+        return false;
+    });
+    serum_->enable(false);
+}
+
+void BunnyActor::virucideDoctorSetup() {
+    // 0x100994A0: use the doctor's eye text, button 0 and the eye-extraction action.
+    serum_->textSet(eyeText_);
+    serum_->buttonSet(0);
+    serum_->savedActionSet(0x1000032);
+    serum_->genericActionSet(0x1000032);
+}
+
+void BunnyActor::virucideCallbackRefresh(bool lootable) {
+    // 0x1009A930: the corpse's pivot (as opposed to the finishing blow's eye), with the
+    // reflected point offset applied by the callback. The doctor's loot takes precedence.
+    serum_->baseSet(object->zd_PosGet(), object->zd_SightGet());
+    serum_->pointHeightSet(0.0f);
+    const BaseEnemy_Puppet* puppet = body();
+    const bool enabled = virucide_ && !alive() && serum_->busyValue() < 0.0f &&
+                         (!doctor_ || !lootable);
+    serum_->enable(enabled && (!puppet || puppet->entity() == this));
+}
+
+void BunnyActor::virucideExtractionResult(bool success) {
+    // 0x10096050 / 0x10096090: only a successful extraction consumes this carrier's gland.
+    if (doctor_)
+        serum_->genericActionSet(success ? 0x1000033 : 0x1000034);
+    else
+        serum_->genericActionSet(success ? 0x1000030 : 0x1000031);
+    if (success) virucide_ = false;
 }
 
 }  // namespace rabbids

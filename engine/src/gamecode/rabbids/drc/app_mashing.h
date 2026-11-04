@@ -55,17 +55,13 @@ public:
     void zd_Update(f32 dt) override;
     // vt+0x94 (0x1022F3A0), each update of the closing phase: not done, the manager's current
     // application none if it's this (0x102ACD50); a barricade or bar (4, 5): its result flag (+0xB8)
-    // the success, done (+0xD0's 1). ([I] Modes 1..3's ends, 0x10212C40's vt+0xF8 and the doctor's
-    // 0x10096050 / 0x10096090: no such use here)
+    // the success, done (+0xD0's 1). Modes 1–3 give the result to the target's generic action
+    // (0x10212C40's vt+0xF8 for the manhole, 0x10096050 / 0x10096090 for extraction).
     void closingPhase(f32 dt) override;
 
     // 0x102304C0 (the manager's 0x102ACA00): the mode (+0xE4), the presses (+0xF4) and the target
     // object (+0xEC)
-    void setup(i32 mode, i32 presses, zd_OBJ* target) {
-        mode_ = mode;
-        presses_ = presses;
-        target_ = target;
-    }
+    void setup(i32 mode, i32 presses, zd_OBJ* target);
     f32 gauge() const { return gauge_; }   // +0xFC (tools)
     i32 result() const { return result_; } // +0xE8: 1 succeeded, 2 given up (tools)
 
@@ -80,7 +76,7 @@ private:
     void* hudDrc_ = nullptr;      // +0xDC: the HUD's GamePad part (the game manager's HUD +0xD8)
     i32 mode_ = 0;                // +0xE4
     i32 result_ = 0;              // +0xE8
-    zd_OBJ* target_ = nullptr;    // +0xEC (0x1000B810)
+    zd_OBJRef* target_ = nullptr;    // +0xEC (0x1000B810)
     bool started_ = false;        // +0xF0
     i32 presses_ = 0;             // +0xF4
     f32 timer_ = -1.0f;           // +0xF8: the wait after the gauge's top, −1 none

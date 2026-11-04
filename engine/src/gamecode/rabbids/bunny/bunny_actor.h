@@ -1,5 +1,6 @@
 #pragma once
 
+#include "rabbids/string_struct.h"
 #include <memory>
 #include <vector>
 
@@ -177,6 +178,7 @@ public:
     // holds a dose, else m_StartProbaIfAutoInjectorEmpty + m_StartProbaByZombie × the enemy manager's
     // registrations since the last carrier (+0x278, reset by a carrier)
     void virucideRoll();
+    void virucideExtractionResult(bool success);  // 0x10096050 / 0x10096090
     // 0x102373B0 / 0x10178170: the previous survivor's inventory on the loot callback.
     struct PlayerZombieLootItem { i32 type = -1, count = 0; };
     void playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items);
@@ -440,7 +442,7 @@ private:
     // unless the doctor's (+0xD2E); a corpse's point at its bone 0x1630ABF4's height once fully
     // ragdolled (0x100986E0). The finishing blow's enable (`finishOn`) also needs the loot's enter
     // callback not in use
-    void lootRefresh(const core::Vec3& finishPoint, bool& finishOn);
+    bool lootRefresh(const core::Vec3& finishPoint, bool& finishOn);
     bool finishHimTest(zd_Player* player) const;
     bool finishHimLastTest(zd_Player* player) const;
     bool finishHimBegin();
@@ -602,6 +604,12 @@ private:
     f32 helmetDamage_ = 0;       // +0x4F4 m_Armored_HeadShotDamage
     f32 helmetMax_ = 0;          // +0x4F0 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet
     zd_LastHit lastHit_;
+    void virucideCallbackReset();
+    void virucideCallbackRefresh(bool lootable);
+    void virucideDoctorSetup();
+    std::unique_ptr<InteractiveCallback> serum_;  // +0x8D0 m_takeSerumCallback
+    StringStruct serumText_;
+    StringStruct eyeText_;  // m_Text_ExtractDoctorEye
     std::unique_ptr<InteractiveCallback> finishHim_;  // +0x660 m_finishHimCallback
     std::vector<zd_OBJRef*> pushed_;  // +0xE64: the objects a push window has pushed (references)
 };

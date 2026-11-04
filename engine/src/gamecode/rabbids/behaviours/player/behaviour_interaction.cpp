@@ -5,6 +5,7 @@
 #include "rabbids/camera/cam_mode_params.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/interactive_template.h"
@@ -29,9 +30,17 @@ bool signalCrossed(HumanPuppet& p, i64 list, i64 id) {
 }
 }  // namespace
 
+zd_BehaviourInteraction::zd_BehaviourInteraction(InteractiveTemplate* t) { templateSet(t); }
+
+void zd_BehaviourInteraction::templateSet(InteractiveTemplate* t) {
+    template_ = t;
+    templateLife_ = t ? t->zd_Life() : std::weak_ptr<const char>{};
+}
+
 void zd_BehaviourInteraction::enter(bool) {
     // 0x100F8520
     PlayableActor& a = *actor_;
+    template_ = interactionTemplate();
     state_ = 0;
     viewMode_ = false;
     timer_ = template_ && template_->reachPosition() ? 1.5f : 0.0f;  // vt+0xA0: the walk-in's time
@@ -207,6 +216,7 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
     PlayableActor& a = *actor_;
     const AIManager* am = AIManager::instance();
     const InteractiveObjectsManager* m = am ? am->interactiveObjects() : nullptr;
+    template_ = interactionTemplate();
     if (!template_ || !template_->object || !m || !m->registered(template_) || template_->cancelled()) {
         if (template_) template_->cancelledClear();
         return kAborted;
@@ -256,6 +266,7 @@ void zd_BehaviourInteraction::exit(bool aborted) {
     // 0x1000009's 0x100E0770: [I] not mirrored)
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
+    template_ = interactionTemplate();
     if (template_) {
         template_->endUse(aborted);
         if (p)
@@ -270,6 +281,18 @@ void zd_BehaviourInteraction::exit(bool aborted) {
     p = a.puppet();
     if (p) p->softColGet()->excludedSet(0, 6);
     if (viewMode_ && p) p->viewModeSet(0, 0.2f);
+}
+
+void zd_BehaviourExtractVirucide::enter(bool resumed) {
+    zd_BehaviourInteraction::enter(resumed);
+    if (InteractiveTemplate* t = interactionTemplate())
+        if (DRCManager* drc = DRCManager::instance()) drc->mashingOpen(doctor_ ? 2 : 3, t->object);
+}
+
+void zd_BehaviourExtractVirucide::exit(bool aborted) {
+    zd_BehaviourInteraction::exit(aborted);
+    if (aborted)
+        if (DRCManager* drc = DRCManager::instance()) drc->mashingClose();
 }
 
 }  // namespace rabbids

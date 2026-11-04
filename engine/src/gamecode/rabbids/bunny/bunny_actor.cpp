@@ -84,6 +84,9 @@ BunnyActor::BunnyActor(const reflx::View& values)
     speedCategory_ = speedCategoryInit_;
     // (m_WhichController is 0 in Zombie_Actor.reflx and the class: the default controller)
     damageable_ = true;  // +0x2F8 (0x10093625): its update dispatches its pafs
+    serum_ = std::make_unique<InteractiveCallback>(values.structField("m_takeSerumCallback"));
+    serumText_ = serum_->text();
+    eyeText_ = StringStruct(values, "m_Text_ExtractDoctorEye");
     finishHim_ = std::make_unique<InteractiveCallback>(values.structField("m_finishHimCallback"));  // +0x660
 }
 
@@ -133,6 +136,7 @@ void BunnyActor::zd_Reset() {
     virucideRolled_ = false;
     virucidePolicy_ = 0;
     // The finishing blow's callback (+0x660), then its eye-point part (0x1009A930)
+    virucideCallbackReset();
     finishHimReset();
     // The health: +0x2C0 × the difficulty's coefficient (vt+0xE0 = 0x10097500 -> 0x10255280)
     f32 coef = 1.0f;  // [I] Normal: no game flow (Easy +0xAFD: m_Health_EasyCoef; Survivor +0xAFE: m_Health_SurvivorCoef)
@@ -141,6 +145,7 @@ void BunnyActor::zd_Reset() {
 
 void BunnyActor::teardown() {
     // 0x10097E10
+    serum_->beforeDestroy();
     if (EnemyManager* m = EnemyManager::instance()) m->unregisterEnemy(object);  // the AI manager's +0x54
     sonar_.unregister();  // 0x101F12C0
     puppetRelease();  // 0x1025C270
@@ -227,7 +232,8 @@ void BunnyActor::zd_Update1(f32 dt) {
         perceptionUpdate(dt);  // vt+0x204 (0x10258C60)
     }
     finishHim_->update(dt);  // +0x660 vt+0x48 (0x1015D790)
-    // (the second callback +0x8D0 and the sniff pose 0x100957C0: [I] not mirrored.) Out of a push
+    serum_->update(dt);  // +0x8D0 vt+0x48
+    // The sniff pose 0x100957C0 is [I] unmirrored. Out of a push
     // window the pushed list forgotten, in one the neighbours pushed (0x100953D0)
     if (pushedId < 0)
         pushed_.clear();

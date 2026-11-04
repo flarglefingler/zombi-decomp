@@ -86,6 +86,7 @@ public:
     // +0x13C: the prompt's text (0x10098A10 copies the struct in)
     void textSet(const StringStruct& s) { text_ = s; }
     const StringStruct& text() const { return text_; }
+    void buttonSet(i32 button) { button_ = button; }  // +0xD0
     // 0x1015E020: the prompt shown again (with its new text), or the secondary display's
     void promptRefresh();
     // 0x1015DAA0: offered: a user while the game manager's HUD has no active text (0x1012F9B0), or

@@ -25,16 +25,16 @@ void BunnyActor::lootAdd(i32 type, i32 count) {
     if (AI_InteractiveObjectCallback* c = instanceOf<AI_InteractiveObjectCallback>(object)) c->add(type, count);
 }
 
-void BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
+bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
     // 0x1009A930's loot part (the game flags' bit 6, the versus modes': T18, 0)
-    if (!loot_ || !object) return;
+    if (!loot_ || !object) return false;
     const core::Vec3 sight = object->zd_SightGet();  // vt+0x2C
     loot_->basesSet(fakePlayerZombie_ ? finishPoint : object->zd_PosGet(), sight);  // 0x10098800
     BaseEnemy_Puppet* p = body();
     const bool down = p && (p->category(2) || p->category(1));
-    // (+0x8D0's timed text, vt+0xE0, must be over: [I] the second callback isn't mirrored, none runs)
-    const bool e8b = decaying_; // 0x10095F60
-    const bool lootable = !(0.0f < health() || e8b || (jammer_ && !jammerDeathHandled_) || !down);
+    // The serum callback's timed message (vt+0xE0) takes precedence.
+    const bool lootable = !alive() && !decaying_ && (!jammer_ || jammerDeathHandled_) &&
+                          down && serum_->busyValue() < 0.0f;
     if (!doctor_) g_AIFunctionTable->MDF_ControlApplySet(loot_->modifier, lootable ? 1 : 0);
     if (lootable && !fakePlayerZombie_ && p->ragdollFull()) {
         // The corpse's point at the bone's height over the object (its m_PositionGlobal, x and y 0)
@@ -44,6 +44,7 @@ void BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
         loot_->pointOffsetSet({0.0f, 0.0f, dz});  // 0x100986E0
     }
     finishOn = finishOn && !loot_->enterCallback().inUse();  // 0x10161CB0
+    return lootable;
 }
 
 }  // namespace rabbids

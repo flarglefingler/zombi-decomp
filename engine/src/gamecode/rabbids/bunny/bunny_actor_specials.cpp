@@ -196,10 +196,9 @@ void BunnyActor::specialsTake(const zd_ZombiTunning& t) {
             screamerVfxIn_ = screamerVfx_;
         }
     }
-    // The doctor (+0xD2E); its eye's text (m_Text_ExtractDoctorEye into +0xA0C, +0x9A0 = 0) and
-    // the serum callback's generics (+0x8D0 vt+0xFC / 0xF8 with 0x1000032): [I] the serum callback
-    // isn't mirrored (the auto-injector, the inventory), nor the extraction (the GamePad)
+    // The doctor (+0xD2E) substitutes the eye's prompt, button and animation.
     doctor_ = t.doctor;
+    if (doctor_) virucideDoctorSetup();
 }
 
 void BunnyActor::evolvedSet(bool on) {

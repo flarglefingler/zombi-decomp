@@ -1,4 +1,6 @@
 #include "rabbids/class_registration.h"
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/drc/app_inventory.h"
 #include "rabbids/flow/loading/shortcut_loading.h"
 #include "rabbids/drc/app_mashing.h"
 
@@ -37,6 +39,13 @@ APPMashing::APPMashing(const reflx::View& values) : DRCApplication(values) {
 }
 
 APPMashing::~APPMashing() = default;
+
+void APPMashing::setup(i32 mode, i32 presses, zd_OBJ* target) {
+    // 0x102304C0 retains an OBJ reference, not the object pointer.
+    mode_ = mode;
+    presses_ = presses;
+    target_ = target ? g_AIFunctionTable->OBJ_ObjRefGet(target) : nullptr;
+}
 
 bool APPMashing::ready() {
     // 0x1022F4E0
@@ -128,15 +137,20 @@ void APPMashing::zd_Update(f32 dt) {
     if (!asked) {
         if (timer_ != -1.0f) {
             // The wait after the top: past 0.7 s, succeeded and closed (vt+0xA0); mode 1: its target's
-            // manhole (0x1001E210 -> 0x10212C40) unlocked (0x101B3AB0). ([I] Modes 2 / 3's items,
-            // 0x101F3720(0x217 / 0x1FB, 1, 1): no such use here)
+            // manhole (0x1001E210 -> 0x10212C40) unlocked (0x101B3AB0).
+            // Modes 2/3 add the eye or a dose through the inventory (0x101F3720).
             timer_ = timer_ + dt;
             if (0.7f < timer_) {
                 result_ = 1;
                 closingStart(dt);  // vt+0xA0
                 timer_ = -1.0f;
-                if (mode_ == 1)
-                    if (ShortcutLoading* s = target_ ? instanceOf<ShortcutLoading>(target_) : nullptr) s->unlock();
+                if (mode_ == 1) {
+                    zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
+                    if (ShortcutLoading* s = target ? instanceOf<ShortcutLoading>(target) : nullptr) s->unlock();
+                } else if (mode_ == 2 || mode_ == 3) {
+                    if (AppInventory* inventory = manager_ ? manager_->inventory() : nullptr)
+                        inventory->add(mode_ == 2 ? 0x217 : 0x1FB, core::Mat4::identity(), 1, 1);
+                }
             }
         } else {
             const f32 before = gauge_;
@@ -224,8 +238,15 @@ void APPMashing::closingPhase(f32 dt) {
     if (manager_) manager_->mashingClose();  // 0x102ACD50
     if (mode_ == 1) {
         // The target's manhole (0x10212C40) told its generic action: 0x100002A succeeded, else 0x100002B
-        if (ShortcutLoading* s = target_ ? instanceOf<ShortcutLoading>(target_) : nullptr)
+        zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
+        if (ShortcutLoading* s = target ? instanceOf<ShortcutLoading>(target) : nullptr)
             s->animToPlaySet(result_ == 1 ? 0x100002A : 0x100002B);  // (vt+0xF8)
+        return;
+    }
+    if (mode_ == 2 || mode_ == 3) {
+        zd_OBJ* target = target_ ? g_AIFunctionTable->SCR_ObjRefResolve(target_) : nullptr;
+        if (BunnyActor* zombie = target ? instanceOf<BunnyActor>(target) : nullptr)
+            zombie->virucideExtractionResult(result_ == 1);  // 0x10096050 / 0x10096090
         return;
     }
     if (mode_ == 4 || mode_ == 5) {
