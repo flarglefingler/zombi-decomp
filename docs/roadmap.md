@@ -38,6 +38,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Live encounter and input follow-ups** (Owner: Codex, claimed 2026-11-04). Verify Palace crawlspace grab and survivor death, Front Gates container scare, Ravens Flat lift and Bunker lift sound, lab drawer sound, GPE mouse focus and Virucide scan highlight.
+
 - [ ] **Minimap presentation and jamming audit** (Owner: Codex, claimed 2026-11-04). Fixed native-aspect projection and clipping against the HUD stage, and implemented the placed radio jammer's range and hit paths. The 3:2 render and Gas Station destruction checks repeat exactly. Fast-turn icon timing, brightness and exact PC composition still need retail comparison. See [the audit](gameplay/minimap.md#presentation-audit-2026-11-04).
 
 - [ ] **Music manager and sound trigger audit** (Owner: Codex, claimed 2026-11-04). Traced the music priority/stop paths, restored serialized sound-kit triggers and registered every method named by the shipped music players. The Supermarket alarm and warehouse outro, Nightmare's second horde, and vending-machine and junk foley pass focused checks. The continuous retail route, shutter slide and remaining sound-kit methods stay open. See [the audit](formats/sound.md#music-and-sound-trigger-verification-2026-11-04).
