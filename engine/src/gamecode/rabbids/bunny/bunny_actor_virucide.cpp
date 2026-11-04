@@ -98,14 +98,15 @@ void BunnyActor::virucideDoctorSetup() {
 }
 
 void BunnyActor::virucideCallbackRefresh(bool lootable) {
-    // 0x1009A930: the corpse's pivot (as opposed to the finishing blow's eye), with the
-    // reflected point offset applied by the callback. The doctor's loot takes precedence.
+    // 0x1009ACD0–0x1009AF76: use the corpse pivot and the callback's reflected offset.
     serum_->baseSet(object->zd_PosGet(), object->zd_SightGet());
     serum_->pointHeightSet(0.0f);
     const BaseEnemy_Puppet* puppet = body();
-    const bool enabled = virucide_ && !alive() && serum_->busyValue() < 0.0f &&
-                         (!doctor_ || !lootable);
-    serum_->enable(enabled && (!puppet || puppet->entity() == this));
+    const auto* carrier = puppet ? dynamic_cast<const BunnyActor*>(puppet->entity()) : nullptr;
+    // 0x1008DE20 -> 0x100974D0: the body's linked actor carries Virucide. A timed
+    // message or a doctor with an eligible loot pose also reaches the enable store.
+    serum_->enable(virucide_ && !alive() &&
+                   (serum_->busyValue() >= 0.0f || (carrier && carrier->virucide()) || (doctor_ && lootable)));
 }
 
 void BunnyActor::virucideExtractionResult(bool success) {
