@@ -188,6 +188,7 @@ public:
     // matrix in the father's when it was set
     Modifier* group = nullptr;  // +0x60: containing GRP modifier (0x7E0B40), not the transform father
     GameObject* father = nullptr;
+    u32 hierarchyFlags = 0;  // the hierarchy's +0xC
     core::Mat4 hierarchyLocal;
     // Its children (+0x10's list, which 0x62F250 walks), in the order they were given it
     std::vector<GameObject*> children;

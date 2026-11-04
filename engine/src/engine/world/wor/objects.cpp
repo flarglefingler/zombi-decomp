@@ -144,6 +144,7 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     o->customBitsInit = file.customBitsInit;  // +0x1C
     o->customBits = file.customBitsInit;      // +0x20 from mu32_CustomBitsInit (+0x1C), 0x632250
     o->listFlagInit = file.listFlagInit;
+    o->hierarchyFlags = file.hierarchyFlags;
     o->dynamicState = file.dynamicState;
     o->sectoMask = file.sectoMask;
     o->sectoExceptions = file.sectoExceptions;

@@ -369,9 +369,16 @@ position setter also updates attached children. Both lab movers are
 one 0.25 m leg at 0.5 m/s. The Circus cage movers use the same branch
 with their own target lists and distances.
 
-The `check_bunker.py` drawer check supplies the book, uses the real
-**GIVE THE BOOK** interaction, and checks the open, closed and reopened
-placements through the equipment step. The old binary left the
-drawer stationary in the sequence probe. The new binary also passes
-the existing doctor and lift checks. Circus play and equipment pickup
-after the drawer opens remain to be exercised.
+The sonar upgrade is both a child of the drawer and a target in the
+mover's own list. `ZOMBI.exe` `0x710F40 → 0x62FBE0 → 0x62EC80` saves
+a moved child's world transform in its father's space. With the old
+host setter the sonar lost its own move when the father placed it
+again. After the fix its final X is −35.635 m instead of −35.510 m,
+where the interaction ray hit `LeterBox.obj` above the pickup.
+
+The `check_bunker.py` drawer check supplies the book and Prepper Pad
+level 2, uses **GIVE THE BOOK**, checks the drawer's placements, and
+collects both items with **PICK UP**. The sonar upgrades the Pad to
+level 3, the injector is empty, and step 6 completes. The Circus
+sequences use the same mover class. The full Circus encounter remains
+a separate playthrough check.

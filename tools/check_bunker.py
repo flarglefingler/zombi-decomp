@@ -87,12 +87,13 @@ def doctor_stream(folder):
 
 def lab_drawer(folder):
     # Bring the book fixture to the drawer and use its real interaction.
-    # The shipped sequence closes and reopens it before the equipment pickup.
+    # The shipped sequence closes and reopens it before both equipment pickups.
     result = subprocess.run(
         [*HEADLESS, str(DATA), "--wog", "M06_BunkerDocLabSASStoBunkerDocLab",
-         "--start", "-35.59,-42.89,0,270", "--give-item", "527,1",
-         "--placement", "LeterBox", "--interact", "--seq",
-         "--input", "50 .;1 . 0,165;25 .;3 E;2121 .", "--every", "30"],
+         "--start", "-35.59,-42.89,0,270", "--give-item", "527,1", "--drc-level", "2,10",
+         "--placement", "LeterBox", "--interact", "--seq", "--drc",
+         "--input", "50 .;1 . 0,165;25 .;3 E;2090 .;1 . 0,85;90 .;3 E;120 .;3 E;100 .",
+         "--every", "30"],
         env={**os.environ, "ZD_SAVE_DIR": str(folder / "drawer-saves"),
              "ZD_CONFIG_DIR": str(folder / "drawer-config")},
         text=True, errors="backslashreplace", capture_output=True, check=True)
@@ -104,7 +105,9 @@ def lab_drawer(folder):
     assert abs(positions[-1] - min(positions)) < 0.001, positions
     assert any(abs(x - positions[0]) < 0.001 for x in positions[6:60]), positions
     assert "SEQ_M06_Retour_Labo.obj 5 complete" in result.stdout
-    print("ok  lab drawer: M06 closes it by 0.25 m and reopens it at the equipment step")
+    assert "SEQ_M06_Retour_Labo.obj 6 complete" in result.stdout
+    assert re.search(r"quest .*520/3 .*507/0", result.stdout), "the sonar upgrade and empty injector were not awarded"
+    print("ok  lab drawer: give the book, close and reopen the drawer, then collect the sonar upgrade and injector")
 
 
 def main():

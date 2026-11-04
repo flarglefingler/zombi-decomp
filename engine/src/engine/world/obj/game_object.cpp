@@ -112,13 +112,16 @@ void GameObject::zd_HierarchyLeave() {
 }
 
 void GameObject::zd_PosSet(const core::Vec3* p) {
-    // 0x710F40 -> zd_OBJ_SetPosition(p, 1, 1): a matrix set's change, its children placed. [I] Its
-    // flags' other work (the DYN's flag, the child's own local, 0x62EC80) isn't mirrored.
+    // 0x710F40 -> 0x62FBE0: set the world position and place the children.
     core::Mat4 m = matrix;
     m.at(0, 3) = p->x;
     m.at(1, 3) = p->y;
     m.at(2, 3) = p->z;
     zd_MatrixSetM44(&m);
+
+    // 0x62EC80 -> 0x4E41F0: retain the explicitly moved child's transform in its father's space.
+    if (father && (hierarchyFlags & 0x10000) == 0)
+        hierarchyLocal = mth::mul(matrix, mth::invertAffine(father->matrix));
 }
 
 void GameObject::zd_XAxisBankingSet(const core::Vec3* xAxis, const core::Vec3* banking) {
