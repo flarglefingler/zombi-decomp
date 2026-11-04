@@ -342,3 +342,31 @@ above; this audit does not claim that unrelated cases were run.
   against a fresh process. Compare survivor cycling separately on a Normal
   slot with prior deaths. The kit handoff correction alone does not establish
   that any of those reports is resolved.
+
+**Live slot-switch probe (2026-11-04).** With scratch saves and configuration,
+the offscreen live app started a Normal session in `M02_SupermarketSASS`, used
+the manhole's mashing app, and showed **TAKE SHORTCUT**. Pause → Quit loaded
+`_kit_outgame.wog`. The Campaign picker then selected empty Survival and
+committed `M00_Nightmare.wog` in the same process. LLDB observed the same
+`GameManager` at the pre-unlock and outgame world inits. Shortcut 2 was false
+before the unlock and true at outgame init. This proves the live unlock
+survives the host's return to the menu. It does not prove it survives into
+play in the new profile. The run reached Survival's intro. A separate run
+that pressed Escape to skip it stopped in `ViewportManager::frameEnd` on
+`v.camera->viewObject()` after the video closed. Shelter and survivor state
+were not observed across the full switch.
+
+**Save trace follow-up [V].** The profile-read callback `0x101BDCF0` reads the
+selected payload into the active profile through `0x101B7D30`. The load
+operation's exit `0x101BF9E0` frees its temporary entries through
+`0x101BB5A0` and clears its request counter. Survival selection
+(`0x101BE8F0`) sets the mode byte on the newly copied profile. The save's
+survivor usage writer `0x101BFD30 → 0x102DC8F0` rebuilds the array from the
+live name database, and the next pick `0x102D8FB0` uses those live flags.
+The trace has not located a retail clear of those flags at the slot boundary.
+
+One independent mismatch surfaced in New Game: `0x101BB750` calls
+`0x101BDDF0` after copying the default profile. It sets count and capacity
+to 99 for torch types `0x1F6` and `0x1F7`. The port's New Game currently
+copies the profile without that call. The corrupt-save fallback and rebirth
+already call the helper. This remains separate from slot isolation.
