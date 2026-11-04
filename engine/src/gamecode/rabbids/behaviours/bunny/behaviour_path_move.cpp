@@ -352,8 +352,21 @@ void zd_BehaviourPathMove::command() {
         k = 1.0f / std::sqrt(out.y * out.y + out.x * out.x + out.z * out.z);
         out = {out.x * k, out.y * k, out.z * k};
         core::Vec3 s = vecSlerp(in, out, 0.5f, true);
-        const core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
-        if (cur_.isLink == 1) {
+        core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
+        if (crossing_ == 4 && netNodes_.size() >= 2) {
+            // 0x100A8BA0: wall and ladder NETs exchange which axis follows the incoming
+            // segment. The direction bit was set by the entry leg (0x100A84D1 / 0x100A84E9).
+            const bool ascending = netNodes_[1]->zd_PosGet().z > netNodes_[0]->zd_PosGet().z;
+            const core::Vec3 planar = netDirection_;
+            if (linkType_ == 0x10) {
+                s = in;
+                up = planar * (ascending ? -1.0f : 1.0f);
+            } else {
+                const f32 sign = ascending ? 1.0f : -1.0f;
+                s = planar * sign;
+                up = in * sign;
+            }
+        } else if (cur_.isLink == 1) {
             // At a link's start: along the link, in the plane (0x100A75A0)
             const core::Vec3 d = linkDir();
             s = {d.x, d.y, 0.0f};

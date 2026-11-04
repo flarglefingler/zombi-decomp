@@ -218,7 +218,10 @@ void zd_BehaviourPathMove::linkSkipOpen() {
     if (!walkable(info.type, state)) {
         if (Crossable_Gen* crossing = Crossable_Gen::byClientId(cur_.linkClientId))
             netNodes_ = crossing->nodePath(cur_.pos, next_.pos);  // 0x1014C3D0
-        if (!netNodes_.empty()) linkType_ = i32(info.type);
+        if (!netNodes_.empty()) {
+            linkType_ = i32(info.type);
+            netDirection_ = linkDir();
+        }
         atLink_ = true;
         return;
     }
@@ -269,7 +272,10 @@ void zd_BehaviourPathMove::netAdvance() {
         if (p && netAction_ >= 0) p->stopAction(netAction_);
         netAction_ = -1;
         action_ = -1;
-        netCurrent_ = netNodes_[1];
+        // 0x100A831E–0x100A8359: keep the old node as the incoming waypoint before
+        // advancing. The approach waypoint is outside the ladder and tilts its climb frame.
+        p0_ = netCurrent_->zd_PosGet();
+        netCurrent_ = netNext_;
         netNext_ = nullptr;
         linkStep_ = 5;
         crossing_ = 4;

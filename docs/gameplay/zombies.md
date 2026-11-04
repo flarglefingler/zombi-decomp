@@ -1028,17 +1028,22 @@ What only the real game can settle about losing the player, the crawl, the ladde
 
 ### Ladder traversal follow-up (2026-11-04)
 
-[V] In the existing `zombie_ladder_evolved` setup, a per-frame headless
-capture shows the zombie in category 3, action 492, moving from z 60.92
-to z 64.63 while its horizontal sight component changes from about
-−0.98 to −0.76. Gravity and the feet sphere already have a category-3
-gate in `0x1027FB50`. The NET frame is a separate gap. With crossing
-state 4, `0x100A8BA0` sets sight/up from the normalized incoming
-waypoint segment and the planar link direction, instead of the normal
-waypoint bisector. Type `0x10` uses the incoming segment for sight.
-Type `0x20` uses the planar direction for sight. The signs follow
-`+0x2D0`, written at `0x100A84D1` / `0x100A84E9` on the height
-comparison of the NET endpoints. A scratch build applying this branch
-alone introduced substantial yaw drift in the same probe. That change
-was discarded. The NET waypoint state and its handoff to steering still
-need to be matched before applying the frame rule.
+Gravity and the feet sphere already follow the category-3 gate in
+`0x1027FB50`. The NET frame is separate. In crossing state 4,
+`0x100A8BA0` uses the incoming segment as sight for type `0x10`
+and as up for type `0x20`. The other axis is the planar link direction
+from `0x100A75A0`. The signs follow the NET direction bit written at
+`0x100A84D1` / `0x100A84E9`. `0x100A831E–0x100A8359` stores the
+previous NET node as the origin of the incoming segment. The host holds
+the link's planar direction when it discovers the link [I, T280], before
+its path points advance onto the destination floor.
+
+The `zombie_ladder_evolved` case reaches the same climb positions but
+holds sight at (−1, 0) from about frame 400. The previous sight's
+horizontal component was −0.75927 while the zombie climbed. The
+`zombie_ladder_mid` render changes around the body as the climb stays
+upright. The plain zombie cannot take the same ladder in
+`zombie_ladder_plain`, whose only text change was the three additional
+AI movers in the startup count. The current exit still needs a
+comparison with retail. The climb orientation change does not cover
+the player's ladder-grab behaviours.
