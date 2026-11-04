@@ -38,6 +38,10 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Minimap presentation and jamming audit** (Owner: Codex, claimed 2026-11-04). Trace marker movement, clipping and the radio jammer paths against the PC DLL and assets.
+
+- [ ] **Music manager and sound trigger audit** (Owner: Codex, claimed 2026-11-04). Verify combat and horde cues, Supermarket transition, and Nightmare movement and area triggers.
+
 - [x] **Virucide, zombie grabs and ladder stability, and the doctor’s containment box** (Owner: Codex). The M06 and M15 corpse interactions award serum or the doctor’s eye through the mashing app. The crouch-area and ladder grabs use their PC pairs, and the evolved zombie’s climb retains the link frame. The M06 drawer closes, reopens and yields both pickups. See [the grabs](gameplay/zombies.md#44-the-states-v), [the doctor](gameplay/zombie_types.md) and [the lab drawer](gameplay/flow/scripts.md#m06-lab-drawer-trace-2026-11-04). The remaining mover modes are in T278.
 
 - [ ] **Water surface rendering: flicker, flashlight and view-angle response** (Owner: Codex, claimed 2026-10-20): corrected an extra forward environment-intensity multiplier against the PC cache; sampled normal, refraction and flashlight equations verified. Front Underground's tested multiplier is 1, so the broader live report remains open; exact discontinuity/retail comparison needed. Added water angle and flashlight captures. [Audit and limits](gameplay/water.md#8-surface-rendering-audit-2026-10-20). Branch `codex/water-visuals`.
