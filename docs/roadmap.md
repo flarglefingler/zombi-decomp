@@ -40,6 +40,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 - [ ] **Sondra’s Swamp encounter** (Owner: Codex, claimed 2026-11-04). The Swamp’s two explosive kills, sniper cue, muzzle laser and live route after the cinematic are checked. [The trace and open aim/Tower checks](gameplay/flow/scripts.md#sondras-swamp-encounter) are recorded under T287.
 
+- [ ] **Sondra’s Swamp wall route and aim** (Owner: Codex, claimed 2026-11-04). Reproduce the fall during the later waypoints and trace the aim callback.
+
 - [x] **Safe House CCTV after Ravens Flat** (Owner: Codex, 2026-11-04). The authored desk interaction opens the shipped CCTV panel. Pins open the two-second map preview. The M09 sequencer advances on app 27’s closing state. Checked on the reported save and in `cctv_office_mission`. [Trace and checks](gameplay/flow/macro_map.md#9-safe-house-cctv-and-the-letters-of-dee).
 
 - [x] **Survivor gear and rebirth identity audit** (Owner: Codex, 2026-11-04). Restored the worn and held backpack tiers, the authored syringe and weapon-lowering signals, and the active survivor DNA. Verified six lives and fresh-process continue. Reset the minimap's timer so a saved CCTV scan reveals the floor after the ghost registers. [Identity and order](gameplay/flow/death.md#active-identity-and-survivor-order-audit), [backpack](gameplay/inventory.md#9-the-backpack-tab), [CCTV](gameplay/flow/saves.md).
