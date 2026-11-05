@@ -38,6 +38,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Corpse decay, ragdoll management and Tower catacomb encounters** (Owner: Codex, claimed 2026-11-05). Trace corpse retirement, decay and ragdoll caps; reproduce the lethal/floating Tower crouch grab and the silent tomb sleeper at the reported M10 coordinates. Each correction gets its own commit and targeted checks.
+
 - [x] **Player shove audit** (Owner: Codex, completed 2026-11-05). Reproduced a second shove sweeping backwards after moving and turning. Restored `0x1025B790`'s missing entity/puppet distance check; isolated how `36eab750` exposed the omission. Audited input through zombie reactions. Four equipped/unarmed replays pass; 17 existing targeted cases, including three renders, are identical. [Evidence and remaining limits](gameplay/melee.md#431-shove-audit-and-the-stale-direction-regression-2026-11-05).
 
 - [x] **Safe House electrical sparks and misplaced or inverted props** (Owner: Codex, completed 2026-11-04). Mirrored the `GFX_LightAnim` emitter-frequency curves and the visual instance axis reflections. Both Safe House wires burst, and the Front Gates net and air conditioner and Bunker lab cabinet show their authored placements. Fourteen targeted cases compared with main `15912b00`, with each change recorded in [VFX](formats/vfx.md#electrical-sparks) and [visuals](formats/visual.md). The earlier-mission zombie passage under the net remains a live-play check.
