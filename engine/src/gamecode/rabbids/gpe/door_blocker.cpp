@@ -43,6 +43,10 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
     textLock_ = StringStruct(values, "m_Text_Lock");
     textUnlock_ = StringStruct(values, "m_Text_Unlock");
     textFailUnlock_ = StringStruct(values, "m_Text_FailUnlock");
+    for (size_t i = 0, n = values.arraySize("trig_exec_lock"); i < n; ++i)
+        lockExec_.emplace_back(values.element("trig_exec_lock", i));
+    for (size_t i = 0, n = values.arraySize("trig_exec_unlock"); i < n; ++i)
+        unlockExec_.emplace_back(values.element("trig_exec_unlock", i));
     prepperHackTrigTest_ = ai::Trigger(values.structField("m_PrepperHack_trigTest"));
     prepperHackDialogInit_ = t.i("m_PrepperHack_dialogInit");
     prepperHackDialogEnd_ = t.i("m_PrepperHack_dialogEnd");
@@ -51,6 +55,8 @@ DoorBlocker::DoorBlocker(const reflx::View& values) {
 void DoorBlocker::init(zd_MDF* owner) {
     // 0x1016E250
     prepperHackTrigTest_.bind(owner);
+    for (ai::Trigger& trigger : lockExec_) trigger.bind(owner);
+    for (ai::Trigger& trigger : unlockExec_) trigger.bind(owner);
     InteractiveCallback& cb = *callback_;
     // The callback on the door's object: its AI modifier none (+0x128), its object and initial
     // frame the door's (0x1015E270), its reset (vt+0x10); the begin and activation delegates
@@ -158,14 +164,17 @@ void DoorBlocker::visualOff() {
 }
 
 void DoorBlocker::onSet(bool on) {
-    // 0x1016DE80 ([I] the trigger lists trig_exec_lock (+0x3B4) and trig_exec_unlock (+0x3C4),
-    // run through 0x102FE8D0, aren't: the trigger system isn't there)
+    // 0x1016DE80: the changed state runs its trigger list before storing m_IsOn.
     if (on_ != on) {
         if (!on_) {
-            callback_->textSet(textUnlock_);  // switched on: m_Text_Unlock, trig_exec_lock
+            callback_->textSet(textUnlock_);
+            for (const ai::Trigger& trigger : lockExec_)
+                if (trigger.hasMethod()) trigger.run();
         } else {
             usedOnce_ = true;               // +0x3E5
-            callback_->textSet(textLock_);  // switched off: m_Text_Lock, trig_exec_unlock
+            callback_->textSet(textLock_);
+            for (const ai::Trigger& trigger : unlockExec_)
+                if (trigger.hasMethod()) trigger.run();
         }
     }
     on_ = on;

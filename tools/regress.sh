@@ -532,6 +532,7 @@ TEXTS=(
   "player_door_back|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -74.3,11.156,57.922,180 --input 30~.;2~E;90~. --every 30 --doors --interact --sound"
   "player_door_push|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;120~.;48~W;30~.;2~E;80~. --every 4 --doors --interact"
   "player_door_locked|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -44.7,-11.08,57.932,180 --input 30~.;2~E;150~. --every 30 --doors --interact --sound"
+  "church_shelf_climb|ZOMBI --headless --wog M13_ChurchSewerSAS1toChurchSewer --start 45.097,41.202,-8.525,270 --input 60~.;2~Q;470~.;45~W;60~.;2~E;200~. --teleport 8.5,45.125,40.1,-8.525,270 --interact --commodes --every 30 --anim"
   "player_commode|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -62.25,9.2,57.924,-90 --input 30~.;2~Q;200~.;2~Q;260~. --every 10 --commodes --interact --sound"
   "player_commode_door|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -63.75,8.4,57.924,-90 --input 30~.;2~E;70~.;36~A;20~.;2~Q;250~. --every 30 --commodes --doors --interact --sound"
   "player_commode_locked|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -6.4,-18.3,60.913,90 --input 30~.;2~E;100~. --every 30 --commodes --doors --interact --sound"
