@@ -1060,3 +1060,25 @@ upright. The plain zombie cannot take the same ladder in
 AI movers in the startup count. The current exit still needs a
 comparison with retail. The climb orientation change does not cover
 the player's ladder-grab behaviours.
+
+#### Tower dock ladder
+
+The two-node NET follower queues the action for the current node at
+`0x100A86EC`. Leaving that node plays the queued action (`+0x2EC` to
+`+0x2F4`, `0x100A7E40`) and installs the next node with its own queued
+action. `0x100A8BA0` uses the queued action's MagicBox displacement to
+position the next approach. For the upper node of a type `0x20` ladder
+it uses the exit action's vertical displacement, bounded by the
+projection onto the incoming segment and the segment's length
+(`0x100A68A0`). Leaving the upper node clears state 4 before playing
+out the exit. `0x100A9B60` requests a fresh path once the exit action
+ends.
+
+The previous host played the entry while still approaching the bottom
+node, then climbed to the full top height before playing the exit.
+On the Tower dock beside the Remington, `zombie_ladder_tower_dock`
+reproduces both failures. While action 492 plays, the fixed climb holds
+the authored horizontal sight (−0.96059, 0.27798). Action 491 brings the
+zombie onto the dock at about Z −18.3 instead of rising to −16.3.
+The Safe House evolved climb and its mid-climb render change for the
+same approach and exit timing. The plain zombie case is identical.

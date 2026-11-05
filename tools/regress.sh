@@ -551,6 +551,7 @@ TEXTS=(
   "zombie_vault|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -10.5,-1.5,55.5,0 --input 900~. --every 20 --zombie Roaming_00 --omniscient Roaming_00"
   "zombie_ladder_evolved|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zevolved Roaming_00 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
   "zombie_ladder_plain|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -38.48,-35.52,65.1,0 --zplace Roaming_00,-38.48,-35.52,61.0,0 --zombie Roaming_00 --omniscient Roaming_00 --input 1200~. --every 100"
+  "zombie_ladder_tower_dock|ZOMBI --headless --wog M10_TowerSAS1toTowerBeach --start -252.45,-114.8,-18.3,340 --zplace LD_SPW_SuperZ,-250.8,-115.3,-21.0,160 --zevolved LD_SPW_SuperZ --omniscient LD_SPW_SuperZ --zombie LD_SPW_SuperZ --input 540~. --every 20"
   "zombie_door_bash|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11.0,-14.278,60.92,180 --input 2100~. --every 30 --zombie Roaming_00 --omniscient Roaming_00 --doors --sound"
   # the bathroom door opened (E) on the roamer while it bashes it: Opening's enter (0x10155140) hits the enemy on the
   # swing side (paf 0x8020, impulse 40, weapon 6): its pushed reaction (0x80025) knocks it back from the door

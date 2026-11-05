@@ -143,7 +143,6 @@ void zd_BehaviourPathMove::request() {
     linkType_ = -1;
     netNodes_.clear();
     netCurrent_ = netNext_ = nullptr;
-    netPhase_ = 0;
     advance();
     if (more_ && cur_.isLink != 1) {
         advance();
@@ -168,7 +167,11 @@ void zd_BehaviourPathMove::fetch() {
 void zd_BehaviourPathMove::advance() {
     // 0x100A7E40: a NET's node object at +0x298 takes priority over the next path point.
     atLink_ = false;  // +0x2BC
-    if (netPhase_ != 0) {
+    if (netCurrent_) {
+        if (cur_.isLink == 1 && !claim()) {
+            state_ = 2;
+            return;
+        }
         netAdvance();
         command();
         return;
@@ -192,7 +195,7 @@ void zd_BehaviourPathMove::advance() {
             if (cur_.isLink == 1) linkSkipOpen();
         }
     }
-    if (!netNodes_.empty() && netPhase_ == 0 && cur_.isLink != 1) netAdvance();
+    if (!netNodes_.empty()) netAdvance();
     command();  // 0x100A8BA0
 }
 
@@ -335,7 +338,7 @@ void zd_BehaviourPathMove::command() {
         }
         // To the waypoint within 0.3 arriving at the cruise speed, the last within 0.01 stopping
         f32 radius = 0.01f, arrive = 0.0f;
-        if (more_ && (cur_.isLink != 1 || crossing_ == 4)) {
+        if ((more_ || netCurrent_) && (cur_.isLink != 1 || crossing_ == 4)) {
             radius = netCurrent_ ? 0.05f : 0.3f;
             zd_CommandSpeed s = command_.speed;  // 0x10259FC0, 0x10259E90
             s.resolve(a.maxSpeed());             // 0x1025AA20
@@ -408,6 +411,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
         }
         // After a NET's crossing (+0x2F8 3 or 4) the path asked for again
         if (crossing_ == 0 && (linkStep_ == 3 || linkStep_ == 4)) {
+            if (BaseEnemy_Puppet* p = puppet(); p && p->category(3)) p->categorySet(2);
             request();
             return;
         }
@@ -418,11 +422,7 @@ void zd_BehaviourPathMove::follow(f32 dt, bool playing, f32* blend) {
         // 0x102566B0: the object's sight and the puppet's)
         if (reached && atLink_) reached = a.facing(work_.sight.dir, 0.008726646f);
         if (reached) {
-            if (netPhase_ != 0) {
-                advance();
-                return;
-            }
-            if (more_) {
+            if (netCurrent_ || more_) {
                 advance();
                 return;
             }

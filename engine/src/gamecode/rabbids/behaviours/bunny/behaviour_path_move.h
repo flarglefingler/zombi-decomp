@@ -111,7 +111,6 @@ protected:
     i32 linkStep_ = 0;               // +0x2F8: the link's step (the actor's vt+0xF8's sub)
     std::vector<zd_OBJ*> netNodes_;  // +0x2C0: the NET crossing's node objects
     core::Vec3 netDirection_;        // planar link direction before the host path advances past the link
-    i32 netPhase_ = 0;               // 0 enter, 1 traverse, 2 exit, 3 done for a two-node ladder
     zd_OBJ* netCurrent_ = nullptr;   // +0x298
     zd_OBJ* netNext_ = nullptr;      // +0x2A0
 };
