@@ -261,7 +261,7 @@ public:
     // The object pass (0x601010): every object in the world by apply rank (in the order they
     // came in, within a rank), each applying its modifiers (obj::GameObject::apply); then the
     // listeners of flag 0x2000 (0x4632E0).
-    void pass(f32 dt);
+    void pass(f32 dt, bool loadingSession);
     // After the passes (0x610BE0): every object's old transform becomes its current one, which
     // the next DYN apply sweeps from.
     void endFrame();

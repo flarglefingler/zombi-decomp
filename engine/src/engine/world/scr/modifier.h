@@ -26,6 +26,7 @@ public:
     const Runtime* runtime() const { return runtime_.get(); }
     // Its live variables (+0x104), null before init
     std::vector<u8>* globals() { return runtime_ ? &runtime_->globalsMutable() : nullptr; }
+    bool started() const { return started_; }
     const TickResult& lastResult() const { return lastResult_; }
 
 private:
@@ -33,6 +34,7 @@ private:
     Environment env_;
     std::unique_ptr<Runtime> runtime_;
     TickResult lastResult_;
+    bool started_ = false;
     bool stopped_ = false;
 };
 

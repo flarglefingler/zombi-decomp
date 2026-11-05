@@ -536,5 +536,74 @@ dispatches were observed in the same runs with `ZD_SND_LOG=1`.
 The greeting comes from `Sondra_Bunker` in `M10_Dialog.eru` (`E42002C0`).
 `LD_Test_ActorPivotInBV` waits for `LD_ZDE_Enter_Bunker` (`E420040C`), then
 the rule waits two seconds and calls `LD_PlayDialog` with `DIAL_M10` rank 14.
-`tower_nerve_centre` observes that line and its rank-15 follow-up from the
-authored volume. The approach through the vent remains a separate check.
+On the way in, `Spawn_Bouh` in `M10_Labyrinth.eru` runs
+`OBJ_RejoinAndOrient` (EXE `0x6D0BA0 → 0x6D0C20`) to move the live
+`BCD008C0 VFX_Zombies_WaterRise` to the spawner. That placement is in
+`_kit_VFX_characters.wor`. The host previously kept only its template,
+so the failed lookup halted the whole M10 SCR modifier, including the
+greeting and evac rules. The placement now loads with the fixed kit
+[I, T10]. `tower_nerve_centre` opens the second glyph wall, walks into
+the scare, then places the player in the authored greeting volume.
+The particles emit and the welcome plays. A separate start in the greeting
+volume also played the rank-15 follow-up.
+
+
+### Tower helicopter and rooftop evacuation
+
+`Thames_Mission_Gen.wor` owns the live `110004C3 Helico` and its
+`E4200579` SCR instance. Init track `E420057D` hides the helicopter with
+`SCR_Helico_Activate(0)`, using `OBJ_ControlApplySet` (`0x6CD3D0`)
+and `OBJ_ControlRenderSet` (`0x6CD620`). It then changes to
+`E42008F6 Mission_Helico_Script`. `SEQ_Mission_Helico` selects the M10
+or M17 branch. In M10, the catacombs exit volume `110004BA` starts
+`SEQ_Zombie_Traitor`. That sequencer's actions set bit 1 on
+`11000509 LD_ZDE_Helico_Start` through `Exec_OBJ_MultipleCustomBitsSet`
+(DLL `0x10021520`). This releases the approach track and enables the
+helicopter's signal-6 sound kit. The other aircraft asset,
+`E4201F4F BrokenHelico`, starts hidden and belongs to the crash sequencer.
+
+The host could run the init track before the deferred session reset
+(`0x1019DA00 → WOR_Reinit`). The reset restores authored apply and render
+flags (`0x601880 → 0x601CF0 → 0x632250`) while retaining the SCR track.
+That put the helicopter back at its parked placement and restarted the
+rotor loops. PC's world pass skips the modifiers of a world whose
+loading bit is set (`0x601010`, set by `0x60E420`, cleared by
+`0x60D9F0`). The host's sliced commit now holds the first tick of new SCR
+instances through the session reset [I, T289]. Running tracks in
+retained worlds continue with their existing state.
+
+`tower_helicopter_before_flight` captures the former parked aircraft's
+view. `tower_helicopter_stream` checks arrival from the Swamp, and
+`tower_helicopter_approach` enters the catacombs exit volume and defeats
+the wave through the gameplay damage path. The live root then leaves its
+parked coordinates and the rotor kit plays. A sound-source probe can
+still observe the authored kit briefly during the loading frames,
+before the init track disables it. M17's branch selection was checked
+in isolation. The complete M17 flight and extraction remain unchecked.
+
+`M10_Evac.eru` starts the initial zombies from `E420011B` and waits
+for the player in `E4200DD9` to start the rooftop waves. Its
+`Nb_Zombies` rule reads the seven spawners via `LD_Zombi_StatusGet`.
+`Spawn_Evac_Tower` sets bits on `WP_Helico_12` and `WP_Helico_14`
+after the kill/timer and clear-zone tests. `tower_rooftop_waves`
+exercises both volumes and all seven kills, including the delayed
+third rooftop spawn and the `SEQ_ClearZone` completion.
+
+
+The targeted comparison against `2c1e0cf9` has these differences:
+
+- `zombie_ladder_tower_dock` follows the corrected ladder action and exit.
+- `tower_bunker_code` enables and completes the formerly blocked scan.
+  `tower_decipher` still reaches level 4 and adds the kit load to its log.
+- Both `tower_glyph_*` cases add their live particles. The helicopter's
+  idle loop is gone from the sound-source reports after the loading frames.
+- `tower_helicopter_before_flight` loses the parked aircraft.
+  `tower_helicopter_stream` and `tower_helicopter_approach` lose its early
+  loop during play, and the approach still starts its movement and music.
+- `tower_nerve_centre` adds the scare particles and the welcome, and the
+  unresolved rejoin error disappears.
+- `tower_rooftop_waves` still clears all seven spawns. The kit inventory
+  appears in its log and the Prepper sequencer finishes a frame later.
+- `missions_nightmare` and `flow_area_nightmare` only add the fixed kit
+  world and its object count. `scr_frontgates_thunder` and the three
+  `sondra_swamp` cases compare identical.

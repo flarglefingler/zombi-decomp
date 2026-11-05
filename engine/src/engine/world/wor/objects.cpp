@@ -1158,12 +1158,19 @@ void Objects::worldFrameEnd() {
     }
 }
 
-void Objects::pass(f32 dt) {
+void Objects::pass(f32 dt, bool loadingSession) {
     // 0x601010: for the main world (+8 & 1) the AI universe first (0x61DDA0: its modifier's apply),
     // whatever the pause; then (unless the engine's own pause, 0x5FE9D0) every world's own modifiers
     // (0x6A21D0: each applied one's apply, then its after-apply callbacks), then the objects
     { core::perf::Scope scope(core::perf::Universe); if (universe_) universe_->apply(dt); }
     for (const auto& m : worldModifiers_) {
+        // 0x601010 skips a world's modifiers while its load flag (+0x58 & 4)
+        // is set (0x60E420 / 0x60D9F0). [I, T289] With the host's sliced
+        // commit, hold a fresh SCR instance through the session's deferred
+        // reinit, which restores authored object flags and transforms.
+        if (loadingSession || reinit_)
+            if (const auto* script = dynamic_cast<const scr::Modifier*>(m.get()); script && !script->started())
+                continue;
         m->apply(dt);
         m->callbacksRun(ai::kCallbackAfterApply);
     }

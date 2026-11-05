@@ -435,6 +435,11 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // gamecode copies (the footsteps' puffs, the blood, the impacts; [I] docs/deviations.md T42).
         // (A template that can't be read is logged.)
         for (const char* w : {"_kit_VFX_characters.wor", "_kit_VFX_weapons.wor"}) objects_.loadTemplateWorld(requireKey(library, w));
+        // M10_Labyrinth's Spawn_Bouh repositions this placed kit object
+        // (OBJ_RejoinAndOrient, 0x6D0BA0), then applies and renders it.
+        // The original boots its world through MAP_kit. [I, T10] Take in
+        // the placement as well as the kit's templates.
+        loadKitObject(requireKey(library, "VFX_Zombies_WaterRise.obj"));
         // MAP_kit's slot-0 groups include the persistent loading cinematics
         // (0x611920 / 0x613670). The flow's 0x1019D830 expects a live AI
         // instance for m_EllipseList, not an unloaded object model. The host
@@ -700,7 +705,11 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // signals that ended), the listeners of event 0x1000000 (0x463950: the views take their
     // cameras' matrices) and the objects' changes (0x610AE0: the torch's lights follow it). docs/player.md, Objects
     // and frame order. [I] The other events (2, 6, 3, 4: nothing hooks them) aren't run.
-    { core::perf::Scope scope(core::perf::ObjectPass); objects_.pass(dt); }
+    // 0x1019DA00 requests WOR_Reinit at the end of session loading. The
+    // direct-start state (0x11) enters that same loading branch.
+    const i32 flowState = tools_->zd_FlowStateGet();
+    const bool loadingSession = (flowState >= 0xD && flowState <= 0xF) || flowState == 0x11;
+    { core::perf::Scope scope(core::perf::ObjectPass); objects_.pass(dt, loadingSession); }
     { core::perf::Scope scope(core::perf::ObjectEnd); objects_.endFrame(); }
     // The physics (0x647E00(1)): MOTION's worlds step (motion/physics.h) unless the world's pause
     // stopped them (+0x20 / +0x21), then the queries the gamecode queued in the asynchronous

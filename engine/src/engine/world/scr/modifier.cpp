@@ -16,12 +16,14 @@ void Modifier::init() {
     if (!runtime_) runtime_ = std::make_unique<Runtime>(program_, &env_);
     else runtime_->reset();
     runtime_->setSectionInactive([this](u16 sector) { return env_.sectionInactive(sector); });
+    started_ = false;
     stopped_ = false;
     lastResult_ = {};
 }
 
 void Modifier::apply(f32 dt) {
     if (!applied() || !runtime_ || stopped_) return;
+    started_ = true;
     std::vector<u32> previous;
     if (core::debugTraces().scr)
         for (const auto& state : runtime_->rules().entries()) previous.push_back(state.flags);

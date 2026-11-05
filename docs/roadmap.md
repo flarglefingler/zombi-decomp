@@ -38,7 +38,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
-- [ ] **Tower of London progression and encounter follow-ups** (Owner: Codex, claimed 2026-11-04). Trace M10/M17 helicopter and rooftop waves, the Decipher Pad upgrade, the Tower ladder climb, the nerve-centre welcome, and glyph wall feedback.
+- [ ] **Tower of London progression and encounter follow-ups** (Owner: Codex, claimed 2026-11-04). The dock climb, Decipher upgrade and bunker code, both glyph walls, the nerve-centre greeting, and the M10 approach and rooftop waves have targeted replays. The continuous campaign route and M17 extraction remain to be checked.
 
 - [ ] **Sondra’s Swamp encounter** (Owner: Codex, claimed 2026-11-04). The Swamp’s two explosive kills, sniper cue, muzzle laser and live route after the cinematic are checked. [The trace and remaining Tower check](gameplay/flow/scripts.md#sondras-swamp-encounter) are in the scripts guide.
 
