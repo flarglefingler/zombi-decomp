@@ -54,11 +54,18 @@ void zd_BehaviourScriptedMove::enter(bool resumed) {
 }
 
 i32 zd_BehaviourScriptedMove::update(f32 dt, bool abort) {
-    // 0x100ADD30. [I] The cut on a hit (the phase's m_Phase_CutAnimOnHit with the actor's +0x308)
-    // and the phase's trigger (m_Trigger_ToCheck, 0x102FE8D0) aren't mirrored: no hit is flagged,
-    // the phases of the subway have no trigger
+    // 0x100ADD30: cut on a dispatched hit; a trigger either throughout the move or
+    // after reaching the destination and beginning its wait animation.
     if (abort) return kAborted;
-    return zd_BehaviourMoveAndPlay::update(dt, false);  // 0x100AA6B0
+    const zd_ScriptPhase* ph = phaseOf(owner_, phaseIndex_);
+    if (!ph) return zd_BehaviourMoveAndPlay::update(dt, false);
+    const bool hit = ph->cutAnimOnHit && owner_->pafThisFrame();
+    if (!ph->checkAtDestination && ph->trigger.hasMethod() && ph->trigger.run() != 0) return kDone;
+    if (hit) return kDone;
+
+    const i32 result = zd_BehaviourMoveAndPlay::update(dt, false);  // 0x100AA6B0
+    if (result == kRunning && phase_ == 3 && ph->trigger.hasMethod() && ph->trigger.run() != 0) return kDone;
+    return result;
 }
 
 void zd_BehaviourScriptedMove::exit(bool aborted) {

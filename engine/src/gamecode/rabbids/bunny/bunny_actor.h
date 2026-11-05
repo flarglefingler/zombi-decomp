@@ -44,7 +44,7 @@ struct zd_ScriptPhase {
     f32 speed = 0;                     // +0xC m_Move_Speed
     std::vector<i32> waitAnims;        // +0x10 m_Wait_Anim
     bool checkAtDestination = false;   // +0x20 m_Trigger_CheckAtDestination
-    bool hasTrigger = false;           // +0x28 m_Trigger_ToCheck (its tests: +0x50)
+    ai::Trigger trigger;              // +0x28 m_Trigger_ToCheck (method at +0x50)
     bool cutAnimOnHit = false;         // +0xA8 m_Phase_CutAnimOnHit
     bool ragdoll = false;              // +0xA9 m_Ragdoll
 };

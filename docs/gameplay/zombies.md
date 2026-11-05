@@ -452,6 +452,29 @@ The floating body's separate error was the centre passed to `DYN_ZDMLocalPosSet`
 
 **Death** (the Entity, not the brain) [V]: the Entity update (`0x10253210`, while `+0x2F8`, which `BunnyActor`'s constructor `0x100933C0` sets) sees health 0 (vt+`0x114`, `0x1006D5A0`: the health or the head health at 0) and starts **behaviour 2** (die; class `0x1031A388`, factory `0x1000D9D0`) directly when it may (`0x1025DA60` forced), the time dead `+0x2F4` at 0; its enter (`0x10262980`) sets the health 0, calls the actor's vt+`0x1A8` (the zombie's `0x10095D50`: the stimuli meant for it dropped, `0x102959F0`; run-time control bit `0x40000` cleared on both objects) and switches the puppet's soft collision off (6.5), and it runs until aborted. The subway's dead bodies get there from their scripted phase (health 0 with a dead stance, 4.4 Specials): the death aborts the phase's behaviour, the brain goes to `0x12` and stays (`CanDo(0x17)` fails while the death holds channel 1), so the detector no longer runs; after `m_DeathDuration` (6 s) behaviour 3 (decay, `m_DecayDuration`) unless the cadaver is kept; the enemy manager moves dead zombies to its cadaver list (at most 8, 2 "non-cheap"). The death behaviours abort the brain's handle.
 
+**M11 window phases (2026-11-05) [V].** `AI_Spawner_Template::SpanwerScriptedPhases`
+(`0x1023EA20`, 0xA0 bytes) contains a destination reference, stance, one wait-animation scalar,
+destination/trigger gate, cut-on-hit byte and ragdoll byte. `BunnyActor::tuningTake` (`0x100994A0`)
+converts every entry to the actor's 0xB0-byte phase, retaining the destination/trigger and supplying
+move speed 2.0 and a one-element animation list. Previously only the list's count was read, so
+spawners using it lost their entire sequence. The single-stance path is unchanged.
+`0x100ADD30` tests the dispatched-hit latch and the phase trigger before the move, or in wait
+state 3 after the move. These paths now run too; the loop trigger and item-custom-bit path remain
+in T40.
+
+`M11_GasStationSAS2toGasStation`'s `SPW_Zombie_Window($AFD)` starts at
+(−92.5713, 100.3718, 3.1506). Its two stance-0 entries name `0x07000001` and `0x07000002`,
+which the existing generic map resolves to actions 624 and 625. `SEQ_Window($AFD)` applies the
+spawner, stops the chill/scream sound, breaks the glass after 0.5 s, and requests fear music 66
+after another second ([sound.md](../formats/sound.md), M11 window chill). From the reported alley
+approach, `spitalfields_window_encounter` checks the airborne arc above z=4, landing below z=0.5,
+action 625's pause/get-up and pursuit after both phases, with 350 health throughout. The render
+`spitalfields_window_jump` captures action 624 among the bursting glass. General uncommanded
+falls are a separate Actor/behaviour path; these two authored animations do not replace it.
+Against main `e12d954c`, the jump render changes 8,687 pixels by more than 2 (maximum 235),
+showing the previously idle zombie in its jump. All nine surrounding cases are identical:
+four `zombie_sleeper_` checks, two `zombie_ragdoll_` checks and both ragdoll renders, plus `tower_tomb`.
+
 **Specials**: wolf traps; the jammer, screamer, spitter, explosive, armored, evolved, super and stuck zombies and the doctor are [zombie_types.md](zombie_types.md); the scripted phases (`m_ScriptPhases`: move to `m_Move_DestObj` at `m_Move_Speed`, play a wait animation, loop by a trigger).
 
 ### 4.5 Speed category, rage and running [V]

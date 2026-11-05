@@ -52,6 +52,7 @@ void AI_Spawner_Template::zd_Reset() {
 void AI_Spawner_Template::zd_Init() {
     // 0x1023DC60
     self_ = g_AIFunctionTable->OBJ_ObjRefGet(object);
+    for (auto& phase : tuning_.scriptedPhases) phase.trigger.bind(modifier);
     if (save_ && object)
         if (Universe* u = Universe::instance(); u && u->saves().spawnerDontRespawn(object->zd_SaveKeyGet()))
             status_ = 2;  // saved `dontRespawn`: this template must not spawn again

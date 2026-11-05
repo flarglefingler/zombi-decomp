@@ -18,7 +18,18 @@ zd_ZombiTunning zd_ZombiTunning::read(const reflx::View& v) {
     t.animation = v.i32Field("Animation").value_or(-1);
     t.ragdoll = v.boolField("m_Ragdoll").value_or(false);
     t.scriptedPhase = v.i32Field("m_ScriptedPhase").value_or(0);
-    t.scriptedPhases = v.arraySize("m_SciptedPhasesList");
+    for (size_t i = 0, n = v.arraySize("m_SciptedPhasesList"); i < n; i++) {
+        const reflx::View phase = v.element("m_SciptedPhasesList", i);
+        ScriptedPhase p;
+        p.destination = phase.keyField("m_Move_DestObj").value_or(0);
+        p.stance = phase.i32Field("m_stance").value_or(-1);
+        p.animation = phase.i32Field("m_Wait_Anim").value_or(-1);
+        p.checkAtDestination = phase.boolField("m_Trigger_CheckAtDestination").value_or(false);
+        p.trigger = ai::Trigger(phase.structField("m_Trigger_ToCheck"));
+        p.cutAnimOnHit = phase.boolField("m_Phase_CutAnimOnHit").value_or(false);
+        p.ragdoll = phase.boolField("m_Ragdoll").value_or(false);
+        t.scriptedPhases.push_back(std::move(p));
+    }
     t.scriptedPhaseMode = v.i32Field("m_ScriptedPhaseMode").value_or(0);
     t.omniscient = v.i32Field("Omniscient").value_or(0);
     t.perceptionCapacity = v.u32Field("m_PerceptionCapacity").value_or(0);

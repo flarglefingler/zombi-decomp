@@ -523,7 +523,8 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
     // doctor's blocks (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md)
     specialsTake(t);
     // The scripted phases (m_ScriptPhases, +0x5C4): with m_ScriptedPhase 0 and a stance, one phase
-    // {Stance, [Animation], m_Ragdoll}; else the list's ([I] not mirrored: flag 0x40000000)
+    // {Stance, [Animation], m_Ragdoll}; else convert every 0xA0-byte spawner entry to
+    // a 0xB0-byte actor entry, with speed 2.0 and the single wait animation in its list.
     phases_.clear();
     if (t.scriptedPhase == 0) {
         if (t.stance != -1) {
@@ -532,6 +533,21 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
             if (t.animation != -1) ph.waitAnims.push_back(t.animation);
             ph.ragdoll = t.ragdoll;
             phases_.push_back(ph);
+        }
+    } else {
+        for (const auto& source : t.scriptedPhases) {
+            zd_ScriptPhase ph;
+            if (source.destination)
+                if (zd_OBJ* dest = g_ai_EngineInterface->zd_LevelObjectGet(source.destination))
+                    ph.destination = g_AIFunctionTable->OBJ_ObjRefGet(dest);
+            ph.stance = source.stance;
+            ph.speed = 2.0f;  // 0x100994A0: local_b8 = 0x40000000
+            ph.waitAnims.push_back(source.animation);
+            ph.checkAtDestination = source.checkAtDestination;
+            ph.trigger = source.trigger;
+            ph.cutAnimOnHit = source.cutAnimOnHit;
+            ph.ragdoll = source.ragdoll;
+            phases_.push_back(std::move(ph));
         }
     }
     // The rope (m_Constraint, +0xDD4: the hung zombie's): every ragdoll body's sleep thresholds

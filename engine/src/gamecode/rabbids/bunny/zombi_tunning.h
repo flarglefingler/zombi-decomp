@@ -4,6 +4,7 @@
 
 #include "core/math.h"
 #include "reflx/reflection.h"
+#include "rabbids/scripts/trigger.h"
 
 // rabbids::AI_Spawner_Template::ZombiTunning (registration 0x1023EBD0, 0x10C bytes): a spawner's
 // zombie, its zombi_type (+0x34), which the spawn reads (0x1023CF20) and the zombie takes
@@ -12,6 +13,16 @@
 namespace rabbids {
 
 struct zd_ZombiTunning {
+    // 0x1023EA20: rabbids::AI_Spawner_Template::SpanwerScriptedPhases (0xA0 bytes).
+    struct ScriptedPhase {
+        u32 destination = 0;
+        i32 stance = -1;
+        i32 animation = -1;
+        bool checkAtDestination = false;
+        ai::Trigger trigger;
+        bool cutAnimOnHit = false;
+        bool ragdoll = false;
+    };
     i32 speedCategory = 0;          // +0x00 m_SpeedCategory
     bool radarJammer = false;       // +0x04 m_RadarJammer_Enabled (an int)
     i32 jammerType = 3;             // +0x08 m_JammerType
@@ -24,7 +35,7 @@ struct zd_ZombiTunning {
     i32 animation = -1;             // +0x30 Animation
     bool ragdoll = false;           // +0x34 m_Ragdoll
     i32 scriptedPhase = 0;          // +0x38 m_ScriptedPhase
-    size_t scriptedPhases = 0;      // +0x3C m_SciptedPhasesList's count (the list isn't read yet)
+    std::vector<ScriptedPhase> scriptedPhases;  // +0x3C m_SciptedPhasesList
     i32 scriptedPhaseMode = 0;      // +0x4C m_ScriptedPhaseMode (the zombie's +0xD7C: the phases loop)
     i32 omniscient = 0;             // +0x50 Omniscient
     u32 perceptionCapacity = 0;     // +0x54 m_PerceptionCapacity (overwritten by the ready callback)

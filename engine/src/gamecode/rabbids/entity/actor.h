@@ -252,6 +252,7 @@ public:
     f32 burnDurationAfterDeath() const { return burnDurationAfterDeath_; }
     f32 burnDamageTimer() const { return burnDamageTimer_; }
     f32 burnDamageAmount() const { return burnDamageAmount_; }
+    bool pafThisFrame() const { return pafFrame_; }  // +0x308, tested by 0x100ADD30
 
 protected:
     // The reset's part (0x10256AC0, after the Entity's 0x1025CE00): the maximum health from
