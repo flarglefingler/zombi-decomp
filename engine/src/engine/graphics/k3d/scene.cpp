@@ -479,7 +479,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             }
             // MOTION components (role 68) likewise, for the rays' surface stand-in (motion/world.h)
             for (const res::Ref* mtn : o.components(obj::kComponentMotion))
-                scene.motionObjects.push_back({objectKey, mtn->key, world, l.worldKey});
+                scene.motionObjects.push_back({objectKey, mtn->key, world, l.worldKey, applied(li)});
             // AI components (role 69) likewise, for the objects the engine's world runs
             // and every one, for the objects the gamecode names (wor::Objects::levelObject)
             const ObjectVolume volume = objectVolume(assets, o);

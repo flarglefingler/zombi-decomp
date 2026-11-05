@@ -57,6 +57,10 @@ void MotionBody::create(PhysicsEntity& entity) {
     // 0x741160: bound both ways
     wrapper_ = &w;
     w.motionBody = this;
+    // 0x741160: binding the wrapper also sets its applied bit from the modifier and
+    // its object's vt+0x68 (0x710B60). An initially disabled object need not produce
+    // a later apply-change notification, so the creation path must set it here.
+    w.setApplied(owner_.applied() && (!owner_.owner() || owner_.owner()->zd_ControlAppliedGet()));
     applyProperties();
     if (data_.type == Body::Repulsive && data_.repulsive) {
         // 0x73E8C0's tail: the strength (vt+0x138) and rotation factor (vt+0x140), all round (the

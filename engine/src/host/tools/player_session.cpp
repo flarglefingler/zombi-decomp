@@ -627,7 +627,11 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
                 continue;
             }
             const auto levelStart = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
-            levelMotion_.push_back(motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform));
+            auto placed = motion::Modifier::level(library, o.mtnKey, o.objectKey, o.transform);
+            // 0x741160: object-less static placements carry the same initial apply state
+            // as the object that would own the modifier (T22).
+            placed->zd_ApplyChanged(o.applied, false);
+            levelMotion_.push_back(std::move(placed));
             if (profile) {
                 const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - levelStart).count();
                 if (ms >= 5.0) LOG_INFO("ZD_LOAD_PROFILE MOTION entity %08X: %.1f ms", o.mtnKey, ms);

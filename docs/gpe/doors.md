@@ -612,3 +612,30 @@ right leaf has no kit. The ordinary door opening sound request
 approach/open/close sequences contain no separate sound request. No sound
 has been substituted. Compare the first Bunker lift opening in retail; if
 it sounds, identify whether that comes from another environmental source.
+
+
+### M11 entrance bullet blocker (2026-11-05)
+
+The opening door at `−160.690,75.015,−1.849` in
+`M11_GasStationSAS2toGasStation` was moving correctly. The first firearm
+query hit `AFD08644 PFB_GPE_Shelves($AFD)_0`, an initially disabled shelf
+in the doorway, 1.47 m from the probe. Its COB and visual were off; its
+MOTION wrappers incorrectly started applied. EXE `0x741160` binds a body
+wrapper and calls `0x7403F0` with the modifier's apply bit and the owner's
+vt+0x68 (`0x710B60`, runtime control 0x400). Body creation now copies that
+state before applying its properties. Object-less static placements
+also carry their initial composed apply state through the host's T22
+load path. The later `0x7503F0` change gate and wake policy are unchanged.
+
+`door_bullets` opens the real door, probes before/after and fires the
+pistol: the closed door is the first hit; after opening, the first hit is
+over 6 m away in the room. There is no shelf hit. Targeted physics-ray,
+door-push, glyph, ragdoll, shove, grab, finishing-blow, throwable and mine
+checks were compared with main `e12d954c`. Existing renders are exact.
+Every existing gameplay row is identical. Three audio logs differ:
+`mine_bullet` and `mine_gas_station` lose the disabled armored-hat
+friction at frames 23/43; their later sound random draws change.
+`mine_zombie` has two extra detergent-drum contact sounds during its
+explosion and subsequent sound draws change. Removing audio event rows
+makes each of these three outputs identical; this follows the corrected
+initial body participation, rather than a change to mine damage or AI.

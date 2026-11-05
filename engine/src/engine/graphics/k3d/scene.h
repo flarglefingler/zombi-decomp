@@ -231,6 +231,7 @@ struct SceneMotionObject {
     u32 mtnKey = 0;
     core::Mat4 transform;  // the object's world transform
     u32 worldKey = 0;      // the world that listed it (a prefab group's member: the group's world)
+    bool applied = true;  // 0x632250: object's initial apply state, including its fathers
 };
 
 // An object with a gamecode instance (component class 69, .ai), for the engine's world
