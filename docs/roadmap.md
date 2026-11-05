@@ -38,6 +38,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
+- [ ] **Player shove audit** (Owner: Codex, claimed 2026-11-04). Trace input, action signals, the boots weapon, contact queries and zombie hit reactions. Reproduce inconsistent shoves and correct differences from the DLL and data.
+
 - [x] **Safe House electrical sparks and misplaced or inverted props** (Owner: Codex, completed 2026-11-04). Mirrored the `GFX_LightAnim` emitter-frequency curves and the visual instance axis reflections. Both Safe House wires burst, and the Front Gates net and air conditioner and Bunker lab cabinet show their authored placements. Fourteen targeted cases compared with main `15912b00`, with each change recorded in [VFX](formats/vfx.md#electrical-sparks) and [visuals](formats/visual.md). The earlier-mission zombie passage under the net remains a live-play check.
 
 - [ ] **Tower of London progression and encounter follow-ups** (Owner: Codex, claimed 2026-11-04). The dock climb, Decipher upgrade and bunker code, both glyph walls, the nerve-centre greeting, and the M10 approach and rooftop waves have targeted replays. The continuous campaign route and M17 extraction remain to be checked.
