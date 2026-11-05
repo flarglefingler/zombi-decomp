@@ -127,6 +127,17 @@ struct Visual {
 
 Visual parseVisual(const res::Resource& resource);  // throws core::LoadError
 
+// 0x4D1B70 -> 0x4D11E0: on each new object matrix, the visual's
+// instanceFlags bits 1, 2 and 4 negate its local X, Y and Z axes.
+inline core::Mat4 visualTransform(core::Mat4 matrix, u32 instanceFlags) {
+    for (int axis = 0; axis < 3; ++axis) {
+        if (!(instanceFlags & (1u << axis))) continue;
+        for (int row = 0; row < 3; ++row)
+            matrix.at(row, axis) = -matrix.at(row, axis);
+    }
+    return matrix;
+}
+
 // Visual instance (.vii, tag VIS, version 40 everywhere): one placement's draw settings.
 // Loader zd_VIS_LoadCallback (0x7DCEB0); format notes in docs/formats/visual.md.
 struct VisualInstance {

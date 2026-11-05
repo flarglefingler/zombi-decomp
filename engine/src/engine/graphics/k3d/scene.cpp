@@ -684,7 +684,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 inst.instanceFlags = vi->instanceFlags;
                 vi->instanceColorRgba(inst.instanceColor);
                 std::copy(vi->extra, vi->extra + 3, inst.extraParam);
-                inst.transform = world;
+                inst.transform = visualTransform(world, vi->instanceFlags);
                 inst.sectors = sectors;
                 // The .vii's own material list replaces the mesh's (zd_VIS_LoadCallback 0x7DCEB0).
                 // zd_MAT_Load (0x54B2B0) keeps a null in an empty slot; with no material there are

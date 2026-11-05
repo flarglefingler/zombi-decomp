@@ -545,6 +545,7 @@ struct DrawItem {
     int layer = 0;
     u8 zList = 3;            // the .vii's u8_ZList: the transparent list sorts by it first
     u8 cull = 0;             // 0 none, 1 back faces, 2 back faces of a mirrored instance (0x5A8540)
+    u8 mirrorAxes = 0;      // .vii bits 1, 2 and 4, reapplied when a scene item moves
     u8 lightMask = 0xFF;     // the .vii's light mask, for picking forward lights
     bool castsShadow = true; // the .vii's draw mask 0x400000
     u8 spotShadow = 0;       // how it reaches the spot shadow maps: 0 not, 1 the mesh's depth batch, 2 its material

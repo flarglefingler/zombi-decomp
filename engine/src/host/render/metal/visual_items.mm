@@ -92,7 +92,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
 
         // The render instance's matrix: the binding's (the skeleton's object's) for a skinned draw
         // (0x529FF0 -> the Skin modifier's vt+0x34, 0x51A490), else the item's (0x4D3E70)
-        const core::Mat4 model = skinned ? it.skinTransform : it.transform;
+        const core::Mat4 visual = k3d::visualTransform(it.transform, vi.instanceFlags);
+        const core::Mat4& model = skinned ? it.skinTransform : visual;
         DrawUniforms du{};
         copyMatrix(model, du.model);
         du.features2[0] = rm.hasColor ? 1 : 0;  // USE_RLI1
@@ -112,7 +113,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         // -0.60 to 0.70, where their bind pose spans z 1.16 to 1.53, y -0.14 to 0.12): culled by
         // the bind pose's bounds, the arms vanished in the vault while the animation held them in
         // front of the camera.
-        const core::Mat4& cullMatrix = it.transform;
+        const core::Mat4& cullMatrix = visual;
         const k3d::RenderMesh::Volume& vol = it.volume;
         // ([I] A mesh without a stored volume, none of the first-person parts, takes its vertices'
         // bounds.)

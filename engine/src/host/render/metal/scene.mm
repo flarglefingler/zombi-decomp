@@ -158,6 +158,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 DrawItem item{&gm, &gm.parts[p], mat, lightmap ? lightmap : white, du, center, radius, inst.objectKey, mtaKey, layer};
                 item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
+                item.mirrorAxes = u8(inst.instanceFlags & 7u);
                 item.hidden = inst.hiddenAtLoad;
                 item.viewports = inst.viewportVisibility;
                 item.meshKey = meshKey;
@@ -233,6 +234,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 DrawItem item{&gm, &gm.parts[p], mat, white, du, center, radius, inst.objectKey, mtaKey, 0};
                 item.precompGroup = inst.precompGroup;
                 item.viiKey = inst.viiKey;
+                item.mirrorAxes = u8(inst.instanceFlags & 7u);
                 item.hidden = inst.hiddenAtLoad;
                 item.viewports = inst.viewportVisibility;
                 item.meshKey = meshKey;
@@ -255,7 +257,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
 // at its instance's bounds centre for a dynamic object (0x529FF0 samples the probe cloud for the
 // visual instance every update; the scene's assembly did it once, scene.cpp), and its LOD set's
 // box (0x4DBA70).
-void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& m) {
+void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& objectMatrix) {
+    const core::Mat4 m = k3d::visualTransform(objectMatrix, d.mirrorAxes);
     copyMatrix(m, d.uniforms.model);
     if (!assets) return;
     if (auto mesh = d.meshKey ? assets->mesh(d.meshKey) : nullptr) {
