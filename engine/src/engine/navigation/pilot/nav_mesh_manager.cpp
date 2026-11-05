@@ -1,6 +1,7 @@
 #include "pilot/nav_mesh_manager.h"
 
 #include "core/log.h"
+#include "pilot/actor_manager.h"
 #include "res/resource.h"
 
 namespace pilot {
@@ -12,12 +13,15 @@ constexpr f32 kFltMax = 3.40282347e+38f;
 NavMeshManager::NavMeshManager() = default;
 NavMeshManager::~NavMeshManager() = default;
 
+u64 NavMeshManager::actorRevision() const { return actors_ ? actors_->revision() : 0; }
+
 u64 NavMeshManager::load(res::Reader& r) {
     // 0x40B8D0: the mesh made and loaded (0x427570), then registered in its slot (0x40C6D0; [I] the
     // post-load building, 0x42B590 / 0x42C5F0 / 0x40BBD0, and the partitioners' insertion aren't
     // reproduced: docs/formats/nav.md 6)
     try {
         std::unique_ptr<NavMesh> m = NavMesh::load(r, *this);
+        m->actorsSet(actors_);
         const u64 id = m->id();
         byIndex_[m->index()] = std::move(m);
         return id;
@@ -93,8 +97,7 @@ void NavMeshManager::query(const PathEndpoint& e, std::vector<const NavMesh*>* o
     const f32 r = e.radius;
     for (const auto& m : byIndex_) {
         if (!m || m->layer() != e.layer) continue;
-        const Vec4& lo = m->boundsMin();
-        const Vec4& hi = m->boundsMax();
+        const auto [lo, hi] = m->worldBounds();
         auto overlaps = [r](f32 s0, f32 s1, f32 l, f32 h) {
             return std::fmax(s0, s1) >= l - r && std::fmin(s0, s1) <= h + r;
         };

@@ -203,7 +203,7 @@ bool PlayerSession::levelSwap(u32 state) {
     // their own modifiers, initialised (as the boot's load, after the objects)
     for (u32 w : load) {
         if (!added.count(w)) continue;
-        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_)) {
+        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_, true)) {
             navModifiers_.push_back(std::move(m));
             navWorlds_.push_back(w);
         }
@@ -288,7 +288,7 @@ std::vector<PlayerSession::LevelTake> PlayerSession::levelTakes(const std::vecto
     // GRP installs its members; ANI drives placed skeleton/table figures.
     // Both need initialization even with their apply/render bits initially off.
     for (const auto& o : placed)
-        if (o.hasGroup || o.hasAnimation) kind.try_emplace(o.objectKey, LevelTake::Components);
+        if (o.hasGroup || o.hasAnimation || o.hasNavigationActor) kind.try_emplace(o.objectKey, LevelTake::Components);
     std::vector<LevelTake> out;
     out.reserve(kind.size());
     std::unordered_set<u32> listed;

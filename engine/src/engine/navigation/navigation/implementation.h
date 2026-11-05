@@ -7,15 +7,15 @@
 
 #include "abi/navigation.h"
 #include "pilot/global_nav_links_manager.h"
+#include "pilot/actor_manager.h"
 #include "pilot/nav_mesh_manager.h"
 #include "pilot/pathfinder.h"
 
 // navigation::Implementation (0x70 bytes, constructor 0xB99A30, vtable 0xD1242C; its registry entry
 // 0xD91F84, "navigation::Implementation" for "navigation::Interface"): the gamecode's navigation.
 // Its constructor makes Pilot's managers (0x403980): the NavMeshManager, the Pathfinder and the
-// GlobalNavLinksManager ([I] the ActorManager and the thread pool aren't made: no actor moves a
-// navmesh here, and the paths are synchronous). The .nav world modifiers register their meshes and
-// links with it through navigation::EditorImplementation.
+// GlobalNavLinksManager and ActorManager ([I] the thread pool is not made: paths are synchronous).
+// The .nav world modifiers register their meshes and links through navigation::EditorImplementation.
 namespace navigation {
 
 class Path;
@@ -34,6 +34,8 @@ public:
     bool zd_LinkStateGet(u64 id, u16* state) override;
     u64 zd_LinkIdNext() override { return u64(nextLinkId_++); }
 
+    pilot::ActorManager& actors() { return actors_; }
+    const pilot::ActorManager& actors() const { return actors_; }
     pilot::NavMeshManager& meshes() { return meshes_; }
     const pilot::NavMeshManager& meshes() const { return meshes_; }
     pilot::Pathfinder& pathfinder() { return pathfinder_; }
@@ -47,6 +49,7 @@ public:
 private:
     // A client's first link and its layer (the calls by client id), null without one
     const pilot::NavLink* firstLink(u64 id, u8* layer) const;
+    pilot::ActorManager actors_;        // DAT_00DF831C
     pilot::NavMeshManager meshes_;      // DAT_00DF8320
     pilot::Pathfinder pathfinder_;      // DAT_00DF8318
     pilot::GlobalNavLinksManager links_;  // DAT_00DF8314

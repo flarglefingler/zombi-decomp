@@ -6,7 +6,10 @@
 
 namespace navigation {
 
-Implementation::Implementation() : pathfinder_(meshes_) { meshes_.linksSet(&links_); }
+Implementation::Implementation() : pathfinder_(meshes_) {
+    meshes_.linksSet(&links_);
+    meshes_.actorsSet(&actors_);
+}
 Implementation::~Implementation() = default;
 
 zd_Path* Implementation::zd_PathNew() {

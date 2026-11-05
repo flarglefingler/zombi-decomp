@@ -29,7 +29,7 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 key, n
 }
 
 std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const big::Library& library, u32 worldKey,
-                                                           navigation::EditorImplementation& editor) {
+                                                           navigation::EditorImplementation& editor, bool deferAttach) {
     std::vector<std::unique_ptr<Modifier>> out;
     try {
         auto bytes = library.read(worldKey);
@@ -53,7 +53,8 @@ std::vector<std::unique_ptr<Modifier>> Modifier::loadWorld(const big::Library& l
         LOG_WARN("world %08X (%s): %s", worldKey, library.nameOf(worldKey).c_str(), e.what());
     }
     for (auto& m : out) m->afterLoading();
-    for (auto& m : out) m->attach();
+    if (!deferAttach)
+        for (auto& m : out) m->attach();
     return out;
 }
 
@@ -65,6 +66,8 @@ void Modifier::afterLoading() {
 }
 
 void Modifier::attach() {
+    if (attached_) return;
+    attached_ = true;
     // 0x7691C0: from version 16 the navlinks (0x76A570)
     if (file_.version > 15)
         for (navigation::zd_LinkDescriptor d : file_.navlinks) {

@@ -1,0 +1,32 @@
+#pragma once
+
+#include "nav/nmob.h"
+#include "obj/modifier.h"
+
+namespace big { class Library; }
+namespace navigation { class EditorImplementation; }
+
+namespace nav {
+
+// NMOB object modifier, vtable 0xCA64D8 (constructor 0x76BC90).
+class zd_NmobModifier final : public obj::Modifier {
+public:
+    zd_NmobModifier(u32 key, u32 object, Nmob file);
+    ~zd_NmobModifier() override;
+    static std::unique_ptr<zd_NmobModifier> load(const big::Library& library, u32 key, u32 object);
+    std::unique_ptr<obj::Modifier> copy() const override;
+    void enterWorld() override;
+    void init() override;
+    void stateChange(u32 flags) override;
+    void zd_ApplyChanged(bool on, bool flag) override;
+
+private:
+    void place();
+    Nmob file_;
+    navigation::EditorImplementation* editor_ = nullptr;
+    bool registered_ = false;
+    bool active_ = false;
+    core::Mat4 frame_;
+};
+
+}  // namespace nav

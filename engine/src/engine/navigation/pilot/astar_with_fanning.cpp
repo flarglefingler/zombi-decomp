@@ -54,8 +54,8 @@ int AStarWithFanning::init(const PathRequest& req, const NavIndex& start, const 
     goalTri_ = end.tri;
     goalWorld_ = end.pos;
     goalLocal_ = goalWorld_;
-    // [I] a moving mesh's frame (0x419B80) isn't applied: the goal stays the world's
     frameMesh_ = mesh && mesh->isMoving() ? mesh->index() : 0xFFFF;
+    if (mesh && mesh->isMoving()) goalLocal_ = mesh->toLocal(goalWorld_);
     nodes_.reset();  // 0x41A550
     open_.reset();
     return pushStart(req, start, result);
@@ -201,7 +201,7 @@ int AStarWithFanning::turnAt(AStarNode* existing, AStarNode* parent, const NavMe
     n->f = f;
     n->g = parent->g + c;
     n->pos = point;
-    n->posWorld = point;  // [I] a static mesh's frame
+    n->posWorld = mesh.toWorld(point);
     n->flags &= u8(~kApexFlag);
     n->vertex = (u32(mesh.index()) << 16) | 0xFFFF;
     n->pointTri = next;
@@ -231,7 +231,7 @@ int AStarWithFanning::turnAtVertex(AStarNode* existing, AStarNode* parent, const
     n->g = g;
     n->f = f;
     n->pos = point;
-    n->posWorld = point;
+    n->posWorld = mesh.toWorld(point);
     n->flags &= u8(~kApexFlag);
     n->vertex = (u32(mesh.index()) << 16) | (i32(vertex) < 0 ? 0xFFFF : (vertex & 0xFFFF));
     n->pointTri = next;
@@ -286,7 +286,7 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
                 n->g = g;
                 n->f = h + g;
                 n->pos = point;
-                n->posWorld = point;
+                n->posWorld = mesh.toWorld(point);
                 n->flags &= u8(~kApexFlag);
                 n->vertex = (u32(mesh.index()) << 16) | 0xFFFF;
                 n->pointTri = next;
@@ -312,7 +312,7 @@ int AStarWithFanning::expandStart(AStarNode* node, const NavMesh& mesh, const Ve
         n->g = g;
         n->f = h + g;
         n->pos = point;
-        n->posWorld = point;
+        n->posWorld = mesh.toWorld(point);
         n->flags &= u8(~kApexFlag);
         n->vertex = (u32(mesh.index()) << 16) | (v & 0xFFFF);
         n->pointTri = next;
@@ -330,9 +330,10 @@ int AStarWithFanning::expandTriangle(AStarNode* node, const NavMesh& mesh, const
         return buildPath(result, node) ? 1 : 4;
     }
     // 0x41A320: the goal in this mesh's frame (a static mesh: the world's)
-    if (!mesh.isMoving() && frameMesh_ != 0xFFFF) {
-        frameMesh_ = 0xFFFF;
-        goalLocal_ = goalWorld_;
+    const u16 frame = mesh.isMoving() ? mesh.index() : 0xFFFF;
+    if (frame != frameMesh_) {
+        frameMesh_ = frame;
+        goalLocal_ = mesh.toLocal(goalWorld_);
     }
     for (u32 edge = 0; edge < 3; edge++) {
         const int r = expandEdge(node, mesh, tri, edge, req);
@@ -404,10 +405,10 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         if ((req.start.surface & u32(farMesh->kind())) == 0) continue;
         // ([I] every loaded mesh is active, vt+0)
         if (avoided(req, farSide.tri)) continue;
-        // A point link (kind 0) on static meshes: the near and far ends' points
+        // 0x435BE0: the near end in this mesh, both ends through their own frames.
         const Vec4& P = nearSide.p0;
-        const Vec4& Pw = nearSide.p0;
-        const Vec4& Q = farSide.p0;
+        const Vec4 Pw = mesh.toWorld(nearSide.p0);
+        const Vec4 Q = farMesh->toWorld(farSide.p0);
         const f32 c1 = filter_->cost(node->pos, P);
         const f32 g = node->g + c1;
         const f32 lc = filter_->cost(Pw, Q);  // vt+0x10 (0x413CB0 → vt+0xC)
@@ -455,8 +456,10 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
         if (!t) return 3;
     }
     const Vec4& A = link->side[far].p0;
-    const Vec4& B = link->side[far].p0;
-    const Vec4& C = link->side[side].p0;
+    const NavMesh* farMesh = meshes_.meshOf(farTri);
+    const NavMesh* nearMesh = meshes_.meshOf(link->side[side].tri);
+    const Vec4 B = farMesh->toWorld(link->side[far].p0);
+    const Vec4 C = nearMesh ? nearMesh->toWorld(link->side[side].p0) : link->side[side].p0;
     const f32 lc = filter_->cost(C, B);
     const f32 g = ln->g + lc;
     const f32 h = filter_->estimate(B, goalWorld_);

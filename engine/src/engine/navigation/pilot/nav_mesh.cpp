@@ -148,7 +148,7 @@ Vec4 NavMesh::normal(u16 tri) const {
 }
 
 void NavMesh::place(const core::Mat4& owner) {
-    if (vertices_.empty()) return;
+    if (vertices_.empty() || isMoving()) return;
     for (Vertex& v : vertices_) v.pos = Vec4::from(owner.transformPoint(v.pos.xyz()));
     for (Triangle& t : triangles_) t.centre = Vec4::from(owner.transformPoint(t.centre.xyz()));
     min_ = max_ = vertices_[0].pos;

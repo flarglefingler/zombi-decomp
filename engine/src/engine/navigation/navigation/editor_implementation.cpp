@@ -34,7 +34,7 @@ void EditorImplementation::destroyStatic(const std::vector<u64>& ids) {
 bool EditorImplementation::isValid(u64 id) const {
     if (gone_.count(id)) return true;
     const pilot::NavMesh* m = navigation_.meshes().mesh(id);
-    return m && m->actorId() == -1;
+    return m && (m->actorId() == -1 || navigation_.actors().frame(m->actorId()));
 }
 
 void EditorImplementation::release(const std::vector<u64>& ids) {
@@ -45,5 +45,17 @@ void EditorImplementation::release(const std::vector<u64>& ids) {
 }
 
 bool EditorImplementation::navLinkAdd(const zd_LinkDescriptor& desc) { return navigation_.linkMake(desc); }  // vt+0x60 -> 0xB9A5F0
+
+bool EditorImplementation::actorAdd(u16 id, const void* owner, const core::Mat4& frame) {
+    return navigation_.actors().add(id, owner, frame);
+}
+
+void EditorImplementation::actorRemove(u16 id, const void* owner) {
+    navigation_.actors().remove(id, owner);
+}
+
+void EditorImplementation::actorPlace(u16 id, const void* owner, const core::Mat4& frame) {
+    navigation_.actors().place(id, owner, frame);
+}
 
 }  // namespace navigation

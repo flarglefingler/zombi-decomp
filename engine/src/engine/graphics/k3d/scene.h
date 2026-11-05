@@ -250,6 +250,7 @@ struct SceneAiObject {
     u8 sectoMask = 0;
     std::vector<u16> sectoExceptions;
     bool hasAnimation = false;  // placed ANI must initialize and run even without AI
+    bool hasNavigationActor = false;  // NMOB must register before navigation Attach
     bool hasGroup = false;  // GRP members inherit its runtime apply/render state
     bool renderedAtLoad = true;  // non-AI children kept hidden must stay hidden when their father moves
 };

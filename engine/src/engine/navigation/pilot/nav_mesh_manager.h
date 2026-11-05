@@ -17,9 +17,13 @@ class Reader;
 // pathfinder's portals are.
 namespace pilot {
 
+class ActorManager;
+
 class NavMeshManager {
 public:
     NavMeshManager();
+    void actorsSet(const ActorManager* actors) { actors_ = actors; }
+    u64 actorRevision() const;
     ~NavMeshManager();
 
     // vt+8 (0x40B8D0): a navmesh read from a .nav's Pilot blob and registered. Its id, or ~0 when
@@ -73,6 +77,7 @@ private:
 
     std::vector<std::unique_ptr<NavMesh>> byIndex_;  // +0x1C, null once destroyed
     std::unordered_map<u64, u16> indices_;
+    const ActorManager* actors_ = nullptr;
     GlobalNavLinksManager* links_ = nullptr;  // (the exe's singleton, DAT_00DF8314)
 };
 

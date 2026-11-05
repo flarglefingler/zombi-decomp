@@ -32,7 +32,8 @@ public:
     // run, as the world's load does (0x60E2F0: vt+0xC0 then vt+0xC4). A .nav that can't be read is
     // logged and skipped.
     static std::vector<std::unique_ptr<Modifier>> loadWorld(const big::Library& library, u32 worldKey,
-                                                            navigation::EditorImplementation& editor);
+                                                            navigation::EditorImplementation& editor,
+                                                            bool deferAttach = false);
 
     // vt+0xC0 (0x769160): the owner resolved, the meshes placed by its matrix (EditorInterface
     // vt+0x3C/+0x58; the Nursery's master owner is not at the origin, docs/formats/nav.md), and
@@ -60,6 +61,7 @@ private:
     navigation::EditorImplementation& editor_;
     std::vector<u64> ids_;  // +0x8C
     core::Mat4 ownerTransform_;
+    bool attached_ = false;
     bool loaded_ = false;   // +0xA8
 };
 

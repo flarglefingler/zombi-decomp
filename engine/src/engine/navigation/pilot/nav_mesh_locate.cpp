@@ -14,8 +14,7 @@ namespace {
 constexpr f32 kFltMax = 3.40282347e+38f;
 constexpr f32 kEps = 9.99999997e-07f;  // 0xD25058
 
-// 0x42C8B0: the endpoint made ready for one mesh. [I] Every loaded mesh is active (+4); moving
-// meshes' frames aren't applied (nav_mesh.h).
+// 0x42C8B0: the endpoint made ready for one mesh. [I] Every loaded mesh is active (+4).
 bool prepare(const NavMesh& mesh, PathEndpoint* e) {
     if (!(e->surface & u32(mesh.kind()))) return false;  // the mesh's kind (+0x11C) against the surface
     if (mesh.triangleCount() == 0) return false;        // vt+0x68
@@ -23,6 +22,10 @@ bool prepare(const NavMesh& mesh, PathEndpoint* e) {
     e->pos = e->pos - e->dir * e->backlength;
     e->length = e->backlength + e->length;
     e->backlength = 0;
+    if (mesh.isMoving()) {
+        e->pos = mesh.toLocal(e->pos);
+        e->dir = mesh.directionToLocal(e->dir);
+    }
     return true;
 }
 
@@ -247,7 +250,7 @@ bool NavMesh::locate(const PathEndpoint& endpoint, NavIndex* out, bool allowNear
     } else if (allowNear && locateNearest(e, out, &candidates)) {
         found = true;  // +0x34 left as the caller had it
     }
-    if (found) out->pos = out->posLocal;  // [I] a static mesh's frame is the world's
+    if (found) out->pos = toWorld(out->posLocal);
     return found;
 }
 
@@ -255,7 +258,7 @@ bool NavMesh::locateNear(const PathEndpoint& endpoint, NavIndex* out) const {
     // 0x4282A0
     PathEndpoint e = endpoint;
     if (!prepare(*this, &e) || !locateNearest(e, out, nullptr)) return false;
-    out->pos = out->posLocal;
+    out->pos = toWorld(out->posLocal);
     return true;
 }
 

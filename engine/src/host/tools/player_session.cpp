@@ -98,6 +98,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     registry_.add("bootEnvironment::Interface", static_cast<bootEnvironment::Interface*>(&bootEnvironment_));
     wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     objects_.setRenderParams(&renderParams_);
+    objects_.setNavigationEditor(&navEditor_);
     // The texture projectors' manager, registered under the name "Interface" (0x609110)
     registry_.add("Interface", static_cast<K3D_TextureProjectorManager*>(&projectors_));
     // FIRe's manager from the kit world _kit_fixe's FireGlobalMng.obj, whose FIR modifier holds
@@ -646,7 +647,7 @@ void PlayerSession::setLevelMotion(const big::Library& library, const std::vecto
 void PlayerSession::loadNavigation(const std::vector<u32>& worldKeys) {
     const big::Library& library = objects_.library();
     for (u32 w : worldKeys)
-        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_)) {
+        for (auto& m : nav::Modifier::loadWorld(library, w, navEditor_, true)) {
             navModifiers_.push_back(std::move(m));
             navWorlds_.push_back(w);
         }
@@ -687,6 +688,9 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
 }
 
 void PlayerSession::frameRun(f32 dt, const io::Input& input) {
+    // [I] T31: finish NAV Attach once the selective host load has created NMOB actors.
+    // The EXE does both in its world loading walk before the first play frame.
+    for (auto& modifier : navModifiers_) modifier->attach();
     // Headless runs otherwise execute hundreds of frames before the OS schedules a file worker.
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
     if (deterministicSaveJobs_) saves_.zd_WaitForWorker();

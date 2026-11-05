@@ -51,10 +51,12 @@ void Pathfinder::portals(const PathResult& result, u32 first, u32 last, const Ve
     out->clear();
     auto make = [&](u32 tri, u32 beyond, const Vec4& a, const Vec4& b) {
         Portal p;
-        p.a = p.aLocal = a;
-        p.b = p.bLocal = b;
+        p.aLocal = a;
+        p.bLocal = b;
         const NavMesh* m = meshes_.meshOf(tri);
-        p.normal = m ? m->normal(u16(tri)) : Vec4{0, 0, 1, 0};
+        p.a = m ? m->toWorld(a) : a;
+        p.b = m ? m->toWorld(b) : b;
+        p.normal = m ? m->directionToWorld(m->normal(u16(tri))) : Vec4{0, 0, 1, 0};
         p.tri = beyond;
         return p;
     };
@@ -200,14 +202,19 @@ bool Pathfinder::corners(const PathResult& result, f32* length, std::vector<Path
             linkExit(result, i, points);
         }
         i++;
-        // The next run starts at the last point (a moving mesh's through its frame: [I] none here)
+        // 0x405460: the next run starts at the last point through its mesh frame.
         startLocal = points->back().pos;
-        startWorld = startLocal;
+        const NavMesh* mesh = meshes_.meshOf(points->back().tri);
+        startWorld = mesh ? mesh->toWorld(startLocal) : startLocal;
     }
     // 0x4181D0: the length, segment by segment
     f32 sum = 0;
     for (size_t k = 0; k + 1 < points->size(); k++) {
-        const Vec4 d = (*points)[k + 1].pos - (*points)[k].pos;
+        const auto worldPoint = [&](const PathPoint& p) {
+            const NavMesh* mesh = meshes_.meshOf(p.tri);
+            return mesh ? mesh->toWorld(p.pos) : p.pos;
+        };
+        const Vec4 d = worldPoint((*points)[k + 1]) - worldPoint((*points)[k]);
         sum = std::sqrt(dot(d, d)) + sum;
     }
     *length = sum;

@@ -221,6 +221,7 @@
 #include "reflx/reflection.h"
 #include "tools/input_script.h"
 #include "tools/player_session.h"
+#include "tools/navigation_listing.h"
 #include "tools/player.h"
 #include "core/perf.h"
 #include "wor/group.h"
@@ -267,6 +268,7 @@ int headlessMain(int argc, char** argv) {
     bool hud = false;
     bool doors = false;
     std::string skinPlacementFilter;  // --skin-placement NAME: actual skinned draw transform
+    bool navActors = false;  // --nav-actors: moving mesh frames, projection and path points
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
@@ -572,6 +574,8 @@ int headlessMain(int argc, char** argv) {
             doors = true;
         } else if (a == "--skin-placement") {
             skinPlacementFilter = value();
+        } else if (a == "--nav-actors") {
+            navActors = true;
         } else if (a == "--placement") {
             placementFilter = value();
         } else if (a == "--commodes") {
@@ -2848,6 +2852,7 @@ int headlessMain(int argc, char** argv) {
                                 item.skinTransform.at(1, 3), item.skinTransform.at(2, 3));
                 }
             }
+            if (navActors) tools::navigationListing(player.navigation(), frame, dt);
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())
                     if (lib.nameOf(p.objectKey).find(placementFilter) != std::string::npos)

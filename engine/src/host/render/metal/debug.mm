@@ -267,7 +267,9 @@ void Renderer::Impl::setNavMesh(const pilot::NavMeshManager* meshes, const std::
 
 bool Renderer::Impl::ensureNavMesh() {
     if (!navMeshes) return false;
-    if (navBuiltLayer == i64(debug.navLayer)) return true;
+    const u64 actorRevision = navMeshes->actorRevision();
+    if (navBuiltLayer == i64(debug.navLayer) && navActorRevision == actorRevision) return true;
+    navActorRevision = actorRevision;
     navBuiltLayer = debug.navLayer;
     const pilot::NavMeshManager* meshes = navMeshes;
     const std::vector<core::Vec3>& path = navPathPoints;
@@ -289,7 +291,7 @@ bool Renderer::Impl::ensureNavMesh() {
             else if (t.areaType != 0) rgb[0] = 170, rgb[1] = 60, rgb[2] = 220;
             else if (t.mask != 1) rgb[0] = 255, rgb[1] = 150, rgb[2] = 40;
             for (u32 k : t.v) {
-                const pilot::Vec4& p = m->vertex(k);
+                const pilot::Vec4 p = m->toWorld(m->vertex(k));
                 vertices.push_back({{p.x, p.y, p.z}, {rgb[0], rgb[1], rgb[2], 255}});
             }
             triangles++;

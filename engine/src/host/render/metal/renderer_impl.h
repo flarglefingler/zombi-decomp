@@ -1210,6 +1210,7 @@ struct Renderer::Impl {
     // they're drawn, and again for another layer or path
     const pilot::NavMeshManager* navMeshes = nullptr;
     std::vector<core::Vec3> navPathPoints;
+    u64 navActorRevision = 0;
     i64 navBuiltLayer = -1;  // the layer navMesh holds, -1 none
     CollisionMesh navMesh, navPath;
     void setNavMesh(const pilot::NavMeshManager* meshes, const std::vector<core::Vec3>& path);

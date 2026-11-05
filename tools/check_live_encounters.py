@@ -51,7 +51,10 @@ def ravens(folder):
         assert any(abs(float(x) - 129.2698) < 0.001 and float(z) == -9 for x, z in rows)
         assert any(abs(float(x) - 129.2698) < 0.001 and float(z) == 15 for x, z in rows)
         assert abs(float(rows[-1][0]) - 129.2698) > 0.5 and float(rows[-1][1]) == 15
-    assert re.search(r"^\s*2220\s+37\.000\s+\d+\s+\d+\s+[\d.]+\s+[-\d.]+\s+[-\d.]+\s+15.001\s", log, re.M)
+    arrival = re.search(r"^\s*2220\s+37\.000\s+\d+\s+\d+\s+[\d.]+\s+[-\d.]+\s+[-\d.]+\s+([-\d.]+)\s", log, re.M)
+    # Shaft zombies now navigate onto the car; their soft collision changes the
+    # player's last millimetre of floor contact. Still require the upper floor.
+    assert arrival and abs(float(arrival[1]) - 15) < 0.01
     assert "kit SND_GPE_Elevator_Lift.obj GPE_ElevatorB_Lp.set" in log
     assert "SEQ_Default_OpenDoors_ArriveeAsc.obj 0 complete" in log
     print("ok  Ravens Flat: both doors reclose, player rides up 24 m, arrival doors open")

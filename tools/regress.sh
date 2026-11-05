@@ -1064,6 +1064,7 @@ TEXTS=(
   "fire_draws|zd_fire --movie HUD --draws"
   "fire_run_all|zd_fire --run-all 300"
   "fire_run_prompt|zd_fire --run HUD --frames 2 --event setInitalizeEvent 0 0 --event setKeyMappingEvent 2 E --event displayActiveTextEvent 1 0 OPEN '' '' '' --frames 1 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 7 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 10 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --get mc_cross_hud.cross_hud.button_down.easing --event displayActiveTextEvent 0 0 '' '' '' '' --frames 15 --get mc_cross_hud.cross_hud.button_down._y --get mc_cross_hud.cross_hud.button_down._alpha --get mc_cross_hud.cross_hud._visible"
+  "nav_moving_lift|check_moving_navigation.py"
   "nav_check|zd_nav --check"
   "nav_paths|zd_nav --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --path 3.992,2.135,56.021:-20,8,61.3 --path 3.992,2.135,56.021:-60,-5,58.5 --path -60,-5,58.5:-27.8,12.55,61.3 --path 3.992,2.135,56.021:25,-20,52 --project 25,-20,55 --project 0,0,60 --tris"
   "nav_sweep|zd_nav --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --sweep 300"
@@ -1078,9 +1079,9 @@ run_render() {
   local e=(${=env})
   e=("${(@)e//\~/ }")
   if [[ -n $env ]]; then
-    env ZD_SAVE_DIR=$save_dir ${e[@]} $APP --data $DATA --size 1280x720 ${a[@]} --screenshot $OUT/$name.png > $OUT/$name.log 2>&1
+    env ZD_SAVE_DIR=$save_dir ZD_CONFIG_DIR=$save_dir/config ${e[@]} $APP --data $DATA --size 1280x720 ${a[@]} --screenshot $OUT/$name.png > $OUT/$name.log 2>&1
   else
-    ZD_SAVE_DIR=$save_dir $APP --data $DATA --size 1280x720 ${a[@]} --screenshot $OUT/$name.png > $OUT/$name.log 2>&1
+    ZD_SAVE_DIR=$save_dir ZD_CONFIG_DIR=$save_dir/config $APP --data $DATA --size 1280x720 ${a[@]} --screenshot $OUT/$name.png > $OUT/$name.log 2>&1
   fi
   rm -rf "$save_dir"
   echo "rendered $name"
@@ -1098,19 +1099,19 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_zombie_fall.py || $tool == check_window_encounter.py || $tool == check_window_audio.py || $tool == check_door_bullets.py || $tool == check_tower_audio.py || $tool == check_helicopter_attachments.py || $tool == check_tower_tomb.py || $tool == check_corpses.py || $tool == check_shove.py || $tool == check_molotov_held.py || $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_virucide.py || $tool == check_grab_counter.py || $tool == check_live_encounters.py || $tool == check_sondra.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py ]]; then
+    if [[ $tool == check_moving_navigation.py || $tool == check_zombie_fall.py || $tool == check_window_encounter.py || $tool == check_window_audio.py || $tool == check_door_bullets.py || $tool == check_tower_audio.py || $tool == check_helicopter_attachments.py || $tool == check_tower_tomb.py || $tool == check_corpses.py || $tool == check_shove.py || $tool == check_molotov_held.py || $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_virucide.py || $tool == check_grab_counter.py || $tool == check_live_encounters.py || $tool == check_sondra.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py ]]; then
       local sound_bin=$BIN/zd_sound
       [[ $sound_bin == /* ]] || sound_bin=$ROOT/$sound_bin
       local dump_bin=$BIN/zd_dump
       [[ $dump_bin == /* ]] || dump_bin=$ROOT/$dump_bin
-      ZD_SAVE_DIR=$save_dir ZD_ZOMBI=$APP ZD_SOUND=$sound_bin ZD_DUMP=$dump_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"
+      ZD_SAVE_DIR=$save_dir ZD_CONFIG_DIR=$save_dir/config ZD_ZOMBI=$APP ZD_SOUND=$sound_bin ZD_DUMP=$dump_bin ZD_DATA=$DATA $PYTHON tools/$tool 2> $OUT/$name.stderr | grep -v -E "$filter"
     elif [[ $tool == ZOMBI ]]; then
       # ZOMBI --headless <Data> ...: the mode comes before the data directory
       local mode=${rest[1]}
       rest=(${rest[2,-1]})
-      ZD_SAVE_DIR=$save_dir $APP $mode $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
+      ZD_SAVE_DIR=$save_dir ZD_CONFIG_DIR=$save_dir/config $APP $mode $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
     else
-      ZD_SAVE_DIR=$save_dir $BIN/$tool $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
+      ZD_SAVE_DIR=$save_dir ZD_CONFIG_DIR=$save_dir/config $BIN/$tool $DATA ${rest[@]} 2> $OUT/$name.stderr | grep -v -E "$filter"
     fi
     grep -v -E "$filter" $OUT/$name.stderr
   } > $OUT/$name.txt

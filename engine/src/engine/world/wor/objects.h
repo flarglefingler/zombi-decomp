@@ -30,6 +30,7 @@ class EmitterDefs;
 struct ParticleItem;
 }
 namespace snd { class System; }
+namespace navigation { class EditorImplementation; }
 namespace k3d { class RenderParamsManager; }
 
 // The world's game objects at run time: the models loaded by key (templates the gamecode copies,
@@ -50,6 +51,8 @@ public:
 
     const big::Library& library() const { return library_; }
     const ai::ClassRegistrator& classes() const { return classes_; }
+    void setNavigationEditor(navigation::EditorImplementation* editor) { navigationEditor_ = editor; }
+    navigation::EditorImplementation* navigationEditor() const { return navigationEditor_; }
     void setEventSound(snd::System* sound) { eventSound_ = sound; }
     snd::System* eventSound() const { return eventSound_; }
     // The level's collision objects, which the DYNs collide with (null for none). The COBs of the
@@ -357,6 +360,7 @@ private:
     void place(obj::GameObject& o, bool changes = false) const;
 
     const big::Library& library_;
+    navigation::EditorImplementation* navigationEditor_ = nullptr;
     snd::System* eventSound_ = nullptr;
     const ai::ClassRegistrator& classes_;
     ai::Curves curves_;

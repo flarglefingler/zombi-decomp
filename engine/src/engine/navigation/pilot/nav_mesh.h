@@ -3,6 +3,7 @@
 #include <array>
 #include <memory>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "pilot/nav_index.h"
@@ -18,6 +19,7 @@ class Reader;
 namespace pilot {
 
 class NavMeshManager;
+class ActorManager;
 
 // A triangle (0x30 bytes in memory, 0x4342D0).
 struct Triangle {
@@ -44,9 +46,14 @@ public:
     u8 layer() const { return layer_; }           // +0x1F8
     i32 actorId() const { return actorId_; }      // +0x114 (vt+0x18)
     i32 kind() const { return kind_; }            // +0x11C (vt+0x20)
-    // vt+0x10 (0x42B170): it moves with an actor (or its kind is 2 or 4). [I] Moving meshes'
-    // transforms (the actor's matrix, 0x42B440) aren't applied: the shipped static mesh's owner
-    // is placed at load, while moving actors still need a live transform (docs/deviations.md).
+    // vt+0x10 (0x42B170): it moves with an actor (or its kind is 2 or 4).
+    void actorsSet(const ActorManager* actors) { actors_ = actors; }
+    core::Mat4 frame() const;  // vt+0x14, 0x42ADE0: actor frame, then kind-2/4 local frame
+    Vec4 toWorld(Vec4 point) const;
+    Vec4 toLocal(Vec4 point) const;
+    Vec4 directionToWorld(Vec4 direction) const;
+    Vec4 directionToLocal(Vec4 direction) const;
+    std::pair<Vec4, Vec4> worldBounds() const;
     bool isMoving() const { return actorId_ != -1 || kind_ == 2 || kind_ == 4; }
     f32 agentRadius() const { return agentRadius_; }  // +0x1E8
     f32 agentHeight() const { return agentHeight_; }  // +0x1EC
@@ -94,6 +101,7 @@ private:
     bool passable(const Triangle& t, const PathEndpoint& e) const;
     bool hitTriangle(bool vertical, u16 tri, const PathEndpoint& e, NavIndex* out) const;
 
+    const ActorManager* actors_ = nullptr;
     u32 version_ = 0;
     u64 id_ = 0;
     u16 index_ = 0xFFFF;
