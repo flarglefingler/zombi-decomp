@@ -1395,8 +1395,8 @@ void System::stopSnapshot(Snapshot& s) {
 
 // 0x5DBF40 then 0x5DFB20 per group: the fade in / on / fade out state, a weight (the linear
 // gain of the instance's volume plus the fade), and each group's level times the weight added
-// to that bus. Groups flagged as overriding (0x5DF0B0), group inserts, aux sends, near / far
-// and per-file overrides aren't applied.
+// to that bus. Overriding groups (0x5DF0B0), non-filter group inserts and per-file overrides
+// aren't applied.
 void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
     if (s.state == 0) return;
     if (s.timer != 0) {
@@ -1435,7 +1435,16 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
             ending = done;
             break;
     }
-    s.weight = mbToLinear(clampMb(i64(inst.params.volume) + s.fade));
+    i64 volume = i64(inst.params.volume) + s.fade;
+    if (mix.nearFar) {
+        // 0x5DBB80, called by 0x5DBF40 before its final weight: the loudest micro's
+        // linear near/far distance ramp, converted to mB. There is one FPS micro here.
+        const f32 distance = core::length(listener_.position - inst.params.position);
+        if (distance > mix.near)
+            volume += distance < mix.far ? linearToMb((mix.far - distance) / (mix.far - mix.near))
+                                        : kSilence;
+    }
+    s.weight = mbToLinear(clampMb(volume));
     for (const SceneMix::Group& g : mix.groups) {
         if (!g.defined) continue;
         if (!(g.flags & 1)) busOffsets_[g.id] += clampMb(roundAway(f32(g.level) * s.weight));

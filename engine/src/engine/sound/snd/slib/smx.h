@@ -68,7 +68,7 @@ struct SceneMix {
     u32 priority = 0x80;        // tag 6 mu_Priority (+0x24): which override wins
     f32 time = 0;               // tag 9 mf_Time (+0x28): the snapshot stops itself after this; 0 never
     u16 flags = 0;              // tag 12 (& 0x3F9C)
-    bool nearFar = false;       // tag 13 (+0x44): mf_Near / mf_Far weight by distance (not applied)
+    bool nearFar = false;       // tag 13 (+0x44): mf_Near / mf_Far weight by distance (0x5DBB80)
     f32 near = 5, far = 10;
     u32 excludedFiles = 0;      // tag 14 mu_ExcludedFileCount (+0x50)
     u32 mixFiles = 0;           // tag 17 mu_MixFileCount (+0x58): per-file overrides (not applied)
