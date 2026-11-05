@@ -79,6 +79,8 @@ RENDERS=(
   "buckingham||--map /Buckingham_Palace/MAP_Topo/ --camera -310,79,7,78,0"
   "supermarket||--map /BrickLane_Supermarket/MAP_Topo/ --camera -70.6,82.3,4.3,99,18"
   "frontgates||--wog M04M05_FrontGatestoFrontGatesSASshelter --camera 2.3,23.5,2.4,90,0"
+  "safehouse_wire_sparks_burst|ZD_HIDE_GAME_HUD=1|--wog M09_SafeHouseRoomSASS --play --play-start -64.493,-3.892,57.914,37.5 --play-input 12~. --play-camera -64.493,-3.892,59.514,37.5,-1"
+  "safehouse_wire_sparks_quiet|ZD_HIDE_GAME_HUD=1|--wog M09_SafeHouseRoomSASS --play --play-start -64.493,-3.892,57.914,37.5 --play-input 118~. --play-camera -64.493,-3.892,59.514,37.5,-1"
   "mirrored_props_tarp||--wog M09M10_FrontSwamptoFrontGates --camera -61.832,-29.694,1.58,132.8,10"
   "mirrored_props_vent||--wog M09M10_FrontSwamptoFrontGates --camera -39.830,-26.152,1.58,150.6,26.9"
   "mirrored_props_cabinet||--wog M08_BunkerDocLabSASStoBunkerDocLab --camera -37.400,-41.640,1.584,207.9,-24.4"
@@ -394,6 +396,7 @@ RENDERS=(
 # name | tool and arguments (the data directory is added after the tool, or after
 # `ZOMBI --headless`, the game's headless mode)
 TEXTS=(
+  "safehouse_wire_sparks|ZOMBI --headless --wog M09_SafeHouseRoomSASS --start -64.493,-3.892,57.914,37.5 --input 240~. --particles Spark_Blue_Light_AI --sound --every 10"
   "survivor_look|check_survivor_look.py"
   "survivor_sequence|check_survivor_sequence.py"
   # The first-person arms' skin colour from the DNA for survivors 1 to 9 (0x1027A0C0), the soldier's

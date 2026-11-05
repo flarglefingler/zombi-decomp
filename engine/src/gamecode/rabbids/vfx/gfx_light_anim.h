@@ -25,6 +25,19 @@ public:
     void stop();                         // 0x1013C600: capture the first light's multiplier
 
 private:
+    struct EmitterParams {
+        i32 id = 0;
+        zd_MTH_tt_Curve* frequency = nullptr;
+        f32 time = 0;
+    };
+    struct FxEmitters {
+        u32 objectKey = 0;
+        zd_OBJRef* object = nullptr;
+        std::vector<EmitterParams> emitters;
+    };
+
+    bool fxUpdate(f32 dt, bool start);
+    bool emitterUpdate(zd_MDF* par, EmitterParams& emitter, f32 dt) const;
     void decayUpdate(f32 dt);             // 0x1013BDA0 / 0x1013C390
     zd_MTH_tt_Curve* curves_[4] = {};    // multiplier, colour, near, far
     f32 time_[4] = {};                   // +0x19C..+0x1A8
@@ -40,6 +53,7 @@ private:
     zd_SoundInstanceList sound_;        // +0x130
     zd_SoundKitPlayer sounds_;          // +0x144
     f32 duration_ = -1;                 // +0x1AC (0x1013B950)
+    std::vector<FxEmitters> fx_;        // +0xF4 m_FXs
     std::vector<u32> lightTemplates_;   // +0x38
     std::vector<zd_OBJRef*> copies_;    // +0x110
     std::vector<zd_MDF*> lights_;       // +0x188

@@ -1,6 +1,7 @@
 #include "rabbids/vfx/gfx_light_anim.h"
 
 #include <cmath>
+#include <utility>
 
 #include "rabbids/curves.h"
 #include "rabbids/interfaces.h"
@@ -24,8 +25,18 @@ GFX_LightAnim::GFX_LightAnim(const reflx::View& values) {
     curves_[1] = curveGet(t.key("m_Activate_LightColor"));
     curves_[2] = curveGet(t.key("m_Activate_NearLight"));
     curves_[3] = curveGet(t.key("m_Activate_FarLight"));
-    // [I] The colour curve's MTH_ColorCurve / LIG_ColorSet and m_FXs' PAR path remain to be
-    // mirrored; both shipped flash instances leave them empty (deviations.md T67).
+    // [I] The colour curve's MTH_ColorCurve / LIG_ColorSet remain T67.
+    for (size_t i = 0, n = values.arraySize("m_FXs"); i < n; ++i) {
+        const reflx::View v = values.element("m_FXs", i);
+        FxEmitters fx;
+        fx.objectKey = v.keyField("m_FX_Object").value_or(0);
+        for (size_t j = 0, count = v.arraySize("m_FX_EmitterParams"); j < count; ++j) {
+            const reflx::View emitter = v.element("m_FX_EmitterParams", j);
+            const i32 id = emitter.i32Field("m_EmitterId").value_or(0);
+            fx.emitters.push_back({id, curveGet(emitter.keyField("m_FrequencyCurve").value_or(0)), 0.0f});
+        }
+        fx_.push_back(std::move(fx));
+    }
     const size_t count = values.arraySize("m_Lights_Objects");
     for (size_t i = 0; i < count; i++)
         if (const auto key = values.keyElement("m_Lights_Objects", i); key && *key) lightTemplates_.push_back(*key);
@@ -80,6 +91,8 @@ void GFX_LightAnim::zd_Start() {
         }
     }
     if (zd_MDF* light = ai.OBJ_MDFGet(object, 9, 0)) lights_.push_back(light);
+
+    fxUpdate(0.0f, true);
 }
 
 void GFX_LightAnim::zd_Update(f32 dt) {
@@ -127,6 +140,48 @@ void GFX_LightAnim::zd_Update(f32 dt) {
             }
         }
     }
+    if (!fxUpdate(dt, false)) curvesFinished_ = false;
+}
+
+bool GFX_LightAnim::fxUpdate(f32 dt, bool start) {
+    // 0x1013CCE0 binds each FX object's first PAR and samples with dt=0.
+    // 0x1013BDA0 visits the same live references after the light curves.
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    bool finished = true;
+    for (FxEmitters& fx : fx_) {
+        zd_OBJ* target = nullptr;
+        if (start) {
+            if (fx.objectKey) target = g_ai_EngineInterface->zd_LevelObjectGet(fx.objectKey);
+            fx.object = target ? ai.OBJ_ObjRefGet(target) : nullptr;
+        } else if (fx.object) {
+            target = ai.SCR_ObjRefResolve(fx.object);
+        }
+        if (!target) continue;
+        zd_MDF* par = ai.OBJ_MDFGet(target, 10, 0);
+        if (!par) continue;
+        for (EmitterParams& emitter : fx.emitters) {
+            if (start) emitter.time = 0.0f;
+            if (!emitterUpdate(par, emitter, dt)) finished = false;
+        }
+    }
+    return finished;
+}
+
+bool GFX_LightAnim::emitterUpdate(zd_MDF* par, EmitterParams& emitter, f32 dt) const {
+    // 0x1013C760 uses the curve's own clock and looks up the emitter
+    // by subsystem ID (the authored ID plus one), rather than by slot.
+    if (!emitter.frequency) return true;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (emitter.time <= ai.MTH_FloatCurveMaxXGet(emitter.frequency)) {
+        emitter.time += dt;
+        const f32 frequency = ai.MTH_FloatCurve(emitter.frequency, emitter.time);
+        const i64 sub = ai.MDF_Geti(par, 0x34, i64(emitter.id) + 1);
+        ai.PAR_SubFX_Setf(sub, 0x1E, 0x1E, frequency);
+        return false;
+    }
+    if (!loop_) return true;
+    emitter.time = 0.0f;
+    return false;
 }
 
 void GFX_LightAnim::stop() {

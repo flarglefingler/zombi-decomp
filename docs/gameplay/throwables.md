@@ -124,7 +124,7 @@ Against piece 1 (`d8726359`), `tools/regress.sh --only flare` runs six cases:
 - New `flare_lifetime`: an 80 s run completes. Release frame 215, rest/ignition frame 273; the persistent particle effect stops spawning after its 14 s duration and finishes its remaining particles at frame 1254. Sound logs contain the throw, rolling contacts, close ignition and loop.
 - New `flare_attraction`: the zombie changes from chasing the player to brain state 6, target point `(6.137,-5.165,55.536)` at the resting flare, and returns to player-directed behavior after its 10 s stimulus expires. Its navigation and perception code are unchanged.
 
-Needs retail: compare perceived flare brightness, smoke density and attraction timing with the same dry-land throw. Water puts the flare out (§9.4). Colour curves and the generic `GFX_LightAnim::m_FXs` branch remain T67; the flare does not use them. Section 6 covers grenades; §8 records the untested molotov/fire implementation.
+Needs retail: compare perceived flare brightness, smoke density and attraction timing with the same dry-land throw. Water puts the flare out (§9.4). Colour curves remain T67. The flare uses neither those nor the `GFX_LightAnim::m_FXs` list ([VFX](../formats/vfx.md#electrical-sparks)). Section 6 covers grenades; §8 records the untested molotov/fire implementation.
 
 ## 6. Grenade (piece 3)
 

@@ -38,7 +38,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
-- [ ] **Safe House electrical sparks and misplaced or inverted props** (Owner: Codex, claimed 2026-11-04). Trace the spark bursts and the Front Gates tarp and vents and Palace Underground cabinets.
+- [x] **Safe House electrical sparks and misplaced or inverted props** (Owner: Codex, completed 2026-11-04). Mirrored the `GFX_LightAnim` emitter-frequency curves and the visual instance axis reflections. Both Safe House wires burst, and the Front Gates net and air conditioner and Bunker lab cabinet show their authored placements. Fourteen targeted cases compared with main `15912b00`, with each change recorded in [VFX](formats/vfx.md#electrical-sparks) and [visuals](formats/visual.md). The earlier-mission zombie passage under the net remains a live-play check.
 
 - [ ] **Tower of London progression and encounter follow-ups** (Owner: Codex, claimed 2026-11-04). The dock climb, Decipher upgrade and bunker code, both glyph walls, the nerve-centre greeting, and the M10 approach and rooftop waves have targeted replays. The continuous campaign route and M17 extraction remain to be checked.
 

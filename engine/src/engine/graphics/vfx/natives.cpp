@@ -89,6 +89,14 @@ i64 PAR_AreAllSubFXDead(zd_MDF* par) {
     return !m || m->allDead() ? 1 : 0;
 }
 
+void PAR_SubFX_Setf(i64 subFx, i64 param, i64, f32 value) {
+    // 0x7EE6B0 -> 0x84A7E0 queues 0x200C01/3. 0x490B50 dispatches
+    // 0x4E9A30, which writes +0x38 for parameter 0x1E. [I, T42] As with
+    // the PAR flags, the host applies the write before its particle step.
+    if ((param & 0xFFFF) == 0x1E)
+        if (Emitter* e = emitterOf(subFx)) e->element.freqFactor = value;
+}
+
 void PAR_SubFX_Seti(i64 subFx, i64 param, i64 index, i64 value) {
     // 0x7EE810 -> 0x84A950. (The DLL passes a 32-bit sub-system pointer sign-extended; here the
     // handle is the 64-bit pointer MDF_Geti gave.)

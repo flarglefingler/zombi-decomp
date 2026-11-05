@@ -170,6 +170,7 @@ AIFunctionTable build() {
     t.MDF_Geti = obj::MDF_Geti;
     t.PAR_AreAllSubFXDead = vfx::PAR_AreAllSubFXDead;
     t.PAR_NumActiveGet = vfx::PAR_NumActiveGet;
+    t.PAR_SubFX_Setf = vfx::PAR_SubFX_Setf;
     t.PAR_SubFX_Seti = vfx::PAR_SubFX_Seti;
     t.PAR_SubFX_Geti = vfx::PAR_SubFX_Geti;
     t.OBJ_MDFGet = obj::OBJ_MDFGet;

@@ -253,7 +253,8 @@ struct AIFunctionTable {
     i64 (*PAR_NumActiveGet)(zd_MDF* par);  // 1205, exe 0x7EDB00: sum of live particles across sub-systems; zero with no first sub-system
     void* zd_unused_1206_1209[4];
     i64 (*PAR_SubFX_Geti)(i64 subFx, i64 param, i64 index);  // 1210, exe 0x7EE3F0: a sub-system's parameter (0x84A030: 0xE its emission over without particles, or dead)
-    void* zd_unused_1211_1212[2];
+    void* zd_unused_1211;
+    void (*PAR_SubFX_Setf)(i64 subFx, i64 param, i64 index, f32 value);  // 1212, exe 0x7EE6B0
     void (*PAR_SubFX_Seti)(i64 subFx, i64 param, i64 index, i64 value);  // 1213, exe 0x7EE810: sets a sub-system's parameter (0x84A950: 0x3A emitting, 0x3D stop)
     void* zd_unused_1214_1328[115];
     void (*SCR_AddFilter)(i64 filter, i64 a, i64 b, i64 c, i64 d);  // 1329, exe 0x667E20: a filter queued in the world's query context for the next zone or ray query (0x63C7C0)
@@ -601,6 +602,7 @@ static_assert(offsetof(AIFunctionTable, OBJ_SightGet) == 1153 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, OBJ_SightInitGet) == 1154 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, PAR_NumActiveGet) == 1205 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, PAR_SubFX_Geti) == 1210 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, PAR_SubFX_Setf) == 1212 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, PAR_SubFX_Seti) == 1213 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SCR_AddFilter) == 1329 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SCR_ObjRefResolve) == 1381 * sizeof(void*));
