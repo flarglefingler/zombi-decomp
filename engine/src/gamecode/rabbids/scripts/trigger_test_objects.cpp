@@ -232,13 +232,6 @@ bool inZone(zd_OBJ* bv, core::Vec3 at) {
     return false;
 }
 
-// 0x10031540: the life type (0 any; else the object's AI being a rabbids::Puppet with an actor: 1 dead,
-// 2 alive, its health +0x1B4). [I] The player's puppet stands for the pivot's AI, alive
-bool lifeOk(i32 lifeType, f32 health) {
-    if (lifeType == 0) return true;
-    return (0.0f < health) == (lifeType == 2);
-}
-
 // 0x10031540 on an AI instance: the life type 0, or the instance not a rabbids::Puppet (0x83535F61)
 // with an actor (+0xBC, vt+0xAC), or its actor's health (+0x1B4) above 0 for 2, at most 0 for 1
 bool instanceLifeOk(ai::Model* instance, i32 lifeType) {
@@ -363,44 +356,41 @@ i32 pivotInBV(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // The zone: m_bv, else the instance's own object (+0x1C: a loading object's zone)
     zd_OBJ* bv = s.bv ? g_AIFunctionTable->OBJ_IsLoaded(s.bv) : nullptr;
     if (!bv && instance) bv = instance->object;
-    // 0x1002FCC0. Mode 0: the pivot is player m_KeyObject's (0, or 1 the commander's: none in single
-    // player) puppet's object (its actor's +0xBC, vt+0x94(0): the puppet itself, +0x1C); without one, false
+    // 0x1002FCC0 selects the player puppet for keys 0 and 1 in mode 0,
+    // or the puppet templates for key types 0 and 1 in mode 1.
+    // Other keys keep the reflected pivot. With no pivot it leaves the
+    // state bytes alone. 0x10033600 still tests and inverts those bytes.
+    zd_OBJ* pivot = nullptr;
     bool inside = false;
     if (s.mode == 0) {
-        zd_OBJ* pivot = nullptr;
-        f32 health = 0.0f;
-        if (s.keyObject == 0)
+        if (s.keyObject == 0 || s.keyObject == 1) {
             if (PlayerManager* pm = PlayerManager::instance())
-                if (zd_Player* pl = pm->slot(0); pl && pl->actor)
-                    if (HumanPuppet* puppet = pl->actor->puppet()) {
+                if (zd_Player* pl = pm->player(s.keyObject); pl && pl->actor)
+                    if (HumanPuppet* puppet = pl->actor->puppet())
                         pivot = puppet->object;
-                        health = pl->actor->health();
-                    }
-        if (!pivot) return 0;
-        inside = bv && inZone(bv, pivot->zd_PosGet()) && lifeOk(s.lifeType, health);
+        } else if (s.pivot) {
+            pivot = g_AIFunctionTable->OBJ_IsLoaded(s.pivot);
+        }
+        if (pivot)
+            inside = bv && inZone(bv, pivot->zd_PosGet()) && instanceLifeOk(aiAt(pivot, 0), s.lifeType);
     } else if (s.mode == 1) {
-        // Mode 1: the key type's pivot, the player's first-person puppet's object (0xA8D00496,
-        // Puppet_HM_First.obj) for 0, the zombies' (0x8AD01CA0, Zombie_puppet.obj) for 1, m_pivot for 2
-        // (ai::EngineInterface vt+0x18, kept in a static); without one, false. Then the zone's objects:
-        // the pivot's classes (2), else the puppets of the key type
-        zd_OBJ* pivot = nullptr;
         if (s.keyType == 0)
             pivot = g_ai_EngineInterface->zd_ObjectGet(0xA8D00496u);
         else if (s.keyType == 1)
             pivot = g_ai_EngineInterface->zd_ObjectGet(0x8AD01CA0u);
         else if (s.pivot)
             pivot = g_AIFunctionTable->OBJ_IsLoaded(s.pivot);
-        if (!pivot) return 0;
-        inside = s.keyType == 2 ? zoneHasPivotClass(pivot, bv, s.lifeType)
-                                : zoneHasPuppet(s.keyType, bv, s.lifeType, s.includeZombiePlayer);
-    } else {
-        return 0;
+        if (pivot)
+            inside = s.keyType == 2 ? zoneHasPivotClass(pivot, bv, s.lifeType)
+                                    : zoneHasPuppet(s.keyType, bv, s.lifeType, s.includeZombiePlayer);
     }
-    s.isEnter = inside && !s.oldValue;
-    s.isExit = !inside && s.oldValue;
-    s.isOutside = !inside;
-    s.isInside = inside;
-    s.oldValue = inside;
+    if (pivot) {
+        s.isEnter = inside && !s.oldValue;
+        s.isExit = !inside && s.oldValue;
+        s.isOutside = !inside;
+        s.isInside = inside;
+        s.oldValue = inside;
+    }
     bool r = false;
     switch (s.state) {
         case 0: r = s.isEnter; break;

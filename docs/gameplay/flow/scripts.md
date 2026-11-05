@@ -515,3 +515,26 @@ rises. The shipped `95D00CC9` DYN is a single 0.3 m sphere with its centre
 vertical magic-box bit `0x8000` read by `0x10187F90`. The actor returned to
 the walkway at 8, 15, 30, 60 and 120 FPS. Compare the rise and the reported
 fall during the first walk with retail before changing the collision path.
+
+
+### Tower glyph walls and the nerve-centre greeting
+
+`SEQ_Scan` and `SEQ_Scan_2` test their own glyph's scanner mark and run
+`Exec_GaoControlFlagSet` (DLL `0x100201C0`, mode 1) for the wall, particles
+and sound. They activate the wall's EVE modifier through `Exec_MdfActive`
+(`0x10020F40`). The two dormant particle objects `D2D00552` and `D2D00565`
+are placed in `_kit_VFX_objects.wor`, a boot world loaded through
+`0x45B830 → 0x610FA0` and added by `0x60D560`. They must be live objects
+for the DLL's activation lookup. The host includes that world in its
+selective kit load [I, T10]. Both sound objects use a signal-6 kit for
+`GPE_Doors_WallGate_Open.set` in `MTha_M10_CallForEvac_SND.wor`.
+
+`tower_glyph_first` and `tower_glyph_second` exercise the shipped scans and
+show the corresponding PAR emitter register and emit. Both sound-kit
+dispatches were observed in the same runs with `ZD_SND_LOG=1`.
+
+The greeting comes from `Sondra_Bunker` in `M10_Dialog.eru` (`E42002C0`).
+`LD_Test_ActorPivotInBV` waits for `LD_ZDE_Enter_Bunker` (`E420040C`), then
+the rule waits two seconds and calls `LD_PlayDialog` with `DIAL_M10` rank 14.
+`tower_nerve_centre` observes that line and its rank-15 follow-up from the
+authored volume. The approach through the vent remains a separate check.

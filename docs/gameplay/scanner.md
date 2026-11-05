@@ -90,3 +90,18 @@ On the TV HUD (FIRe's player 4, `HUD.fir`), through the HUD's GamePad part: `sca
 Checks: `sound_door_hack_pitch` renders three beeps outside the repository, each logging ×3.1741; `sound_pitch_steps` checks the same insert alongside footstep user pitch. `door_hack_blink` checks the unchanged kit-item/curve timing. Sound logs can change in wave duration, pitch, subsequent random choices and voice counts wherever shipped sets contain this insert.
 
 Targeted results against the checkout's saved baselines: `door_hack_blink` has identical non-sound lines, item choices and event frames; its changed levels follow the extra pitch draws. `player_footsteps` has identical non-sound lines; levels change and the cable spark restarts on frame 196 rather than 197 (set file selection/pitched lifetime). The two new WAV cases have no prior baseline; the door logs three ×3.1741 beeps, and the footstep case combines fixed-instance random pitch with the evolving speed-user pitch. No full suite was run.
+
+
+### Tower of London code behind the shelf
+
+The code decal `E4200205 Code_PorteBunker` is a type `0x4B` scanner target. Its
+`SEQ_CodeBunker` (`E42019A9`) uses two `Test_PivotInBV` predicates with
+mode 0, key object 2, an empty pivot, and opposite inversion flags. The DLL
+helper `0x1002FCC0` leaves the cached state bytes alone when the pivot is
+absent. Its caller `0x10033600` still selects and inverts the requested
+state. This lets the inverted branch enable the scanner component.
+
+`tower_bunker_code` moves the shipped shelf and scans the revealed code to
+state 5. The separate `1100011A Dee_Cypher` pickup is type `0x4D`. The
+`tower_decipher` case scans it and observes the Pad's level changing from 3
+to 4.

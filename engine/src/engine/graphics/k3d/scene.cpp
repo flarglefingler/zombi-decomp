@@ -255,7 +255,12 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             // starts do not. WeatherManager must resolve the same live objects
             // in either case, before its init takes their references.
             // [I, T10] The host still selects the required kit worlds here.
-            if (lib.nameOf(worldKey) == "_kit_VFX_camera_rain.wor") worlds.push_back(kit);
+            // _kit_VFX_objects also contains placed objects that scripts apply
+            // in place (e.g. the glyph doors' dust). Respect their authored
+            // load flags and transforms, just as for the camera effects.
+            const std::string name = lib.nameOf(worldKey);
+            if (name == "_kit_VFX_camera_rain.wor" || name == "_kit_VFX_objects.wor")
+                worlds.push_back(kit);
         } catch (const std::exception& e) {
             LOG_WARN("kit world %08X: %s", worldKey, e.what());
         }
