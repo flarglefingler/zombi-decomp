@@ -204,7 +204,6 @@ void PlayableActor::zd_Update(f32 dt) {
     landing(dt);
     fallDamage();
     actorUpdate(dt);
-    fallReferenceUpdate();
     breathe();
     // (+0xC60 / +0xC64: [I] not mirrored.) With no network replica (+0x18): the hit indicators
     // (0x100DF7B0: copies of m_HitIndicators_TemplateObject, HIT_DIR.obj, turned toward each hit

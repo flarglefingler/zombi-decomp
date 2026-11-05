@@ -675,6 +675,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/entity/entity.cpp
   src/gamecode/rabbids/entity/actor.cpp
   src/gamecode/rabbids/entity/actor_damage.cpp
+  src/gamecode/rabbids/entity/actor_fall.cpp
   src/gamecode/rabbids/entity/actor_burn.cpp
   src/gamecode/rabbids/entity/actor_corpse.cpp
   src/gamecode/rabbids/paf.cpp
@@ -682,6 +683,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/shape_manager_channels.cpp
   src/gamecode/rabbids/behaviours/behaviour_action.cpp
   src/gamecode/rabbids/behaviours/behaviour_hit.cpp
+  src/gamecode/rabbids/behaviours/behaviour_hit_landing.cpp
+  src/gamecode/rabbids/behaviours/bunny/behaviour_fall.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_hit_reaction.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_hit_reaction_ragdoll.cpp
   src/gamecode/rabbids/bunny/hit_action_map.cpp

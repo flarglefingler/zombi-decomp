@@ -233,6 +233,10 @@ public:
         speed = groundSpeed_;
         return true;
     }
+    // 0x102727A0: first wall report, followed by the ground report at the caller.
+    bool wallContact(core::Vec3& normal, core::Vec3& speed) const;
+    // 0x10272BA0: airborne reaction permitted outside climbs and protected actions.
+    bool canFall() const;
     f32 animationSpeed() const { return speed_; }  // +0x264 (vt+0xAC, 0x1005E8F0)
     // vt+0xB4 (0x1005E9D0): at rest, its speed (vt+0xAC) at most 1e−7 (BunnyPuppet's 0x1008D780
     // asks its ragdoll first); behaviour 9's end and the actors' vt+0x74 (0x10054340) ask it

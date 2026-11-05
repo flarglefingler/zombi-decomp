@@ -261,10 +261,10 @@ protected:
     // The Entity's update as the actors run it (0x10253210, from their vt+0x48): the Entity's own
     // (0x1025B790); while the actor takes damage (+0x2F8), the queued pafs dispatched and the
     // death started; the combo's timers counted down. [I] The ground material's damage
-    // (0x10255B50, m_GMat_Check), the electrified handle +0x318, the fall's start and the effects'
-    // timers (0x10255AC0) aren't mirrored; the fall's reference is the player's (PlayableActor::
-    // fallReferenceUpdate, called after)
+    // (0x10255B50, m_GMat_Check), the electrified handle +0x318 and the effects'
+    // timers (0x10255AC0) aren't mirrored; falls follow in fallUpdate
     void actorUpdate(f32 dt);
+    void fallUpdate(f32 dt);  // 0x1025395C: airborne/landing behaviours and reference height
     // 0x10255510: a paf by its type: 0x1000 (an explosion) behaviour 0xF, 0x80000 a kill that
     // takes the actor away (vt+0x1A4, the entity manager's destroy list), 0x100 / 0x8000 / 0x2000
     // / 0x100000 / 0x20000 / 0x10000 the hit behaviour (vt+0x120), started directly. [I] 0x400,
@@ -303,6 +303,9 @@ protected:
     bool useHeadHealth_ = false;      // +0x1BC m_UseHeadHealth
     bool revive_ = false;             // +0x2C4: the zombie's reset sets it, its finishing blow clears it
     f32 maxHealth_ = 0;               // +0x2C0
+    f32 ignoreImpactDuration_ = 0;   // +0x278 IGNORE_IMPACT_TIMER
+    f32 minFallSpeed_ = 0;            // +0x27C MIN_FALL_SPEED
+    f32 ignoreImpactTimer_ = 0;       // +0x300
     f32 fallReference_ = 0;           // +0x304: the object's height when last on the ground or rising
     bool damageable_ = false;         // +0x2F8: the constructors of the player (0x100DA147) and the zombie (0x10093625) set it
     bool keepCadaver_ = false;        // +0x234 m_KeepCadaver (the zombies' tuning sets it too)

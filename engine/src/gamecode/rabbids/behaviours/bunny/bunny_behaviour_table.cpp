@@ -1,4 +1,6 @@
 #include "rabbids/behaviours/bunny/behaviour_chase.h"
+#include "rabbids/behaviours/bunny/behaviour_fall.h"
+#include "rabbids/behaviours/behaviour_hit_landing.h"
 #include "rabbids/behaviours/bunny/behaviour_burn.h"
 #include "rabbids/behaviours/behaviour_decay.h"
 #include "rabbids/behaviours/behaviour_death.h"
@@ -61,9 +63,9 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x0B, &make<zd_BehaviourBurnDeath>, 5, 0x06, 0x06);
         table.add(0x0C, nullptr, 5, 0x02, 0x02);
         table.add(0x0D, nullptr, 5, 0x06, 0x06);
-        table.add(0x0E, nullptr, 5, 0x06, 0x06);
+        table.add(0x0E, &make<zd_BehaviourHitLanding>, 5, 0x06, 0x06);
         table.add(0x0F, &make<zd_BehaviourHitExplosion>, 5, 0x06, 0x06);  // an explosion's hit (0x10090D70)
-        table.add(0x15, nullptr, 4, 0x12, 0x12);
+        table.add(0x15, &make<zd_BehaviourFall>, 4, 0x12, 0x12);
         table.add(0x51, &generic<0x51>, 6, 0x16, 0x10);
         table.add(0x04, nullptr, 2, 0x03, 0x03);
         table.add(0x05, nullptr, 3, 0x08, 0x08);

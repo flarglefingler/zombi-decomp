@@ -15,6 +15,8 @@ Actor::Actor(const reflx::View& values, const char* className)
     : Entity(values.base("rabbids::Entity"), className), table_(&zd_PlayerBehaviourTable()) {
     // 0x10256C10: the reflected fields this code reads
     health_ = values.f32Field("m_Health").value_or(0.0f);
+    ignoreImpactDuration_ = values.f32Field("IGNORE_IMPACT_TIMER").value_or(0);
+    minFallSpeed_ = values.f32Field("MIN_FALL_SPEED").value_or(0);
     headHealth_ = values.f32Field("m_HeadHealth").value_or(0.0f);
     useHeadHealth_ = values.boolField("m_UseHeadHealth").value_or(false);
     pathFindRecomputeCoef_ = curveGet(values.keyField("m_PathFindRecomputeCoef").value_or(0));
@@ -72,6 +74,7 @@ void Actor::actorReset() {
     // +0x310 (under a water curtain) cleared
     maxHealth_ = health_;
     fallReference_ = 0;
+    ignoreImpactTimer_ = 0;
     timeDead_ = 0;
     released_ = false;
     cheap_ = false;

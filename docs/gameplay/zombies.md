@@ -475,6 +475,29 @@ Against main `e12d954c`, the jump render changes 8,687 pixels by more than 2 (ma
 showing the previously idle zombie in its jump. All nine surrounding cases are identical:
 four `zombie_sleeper_` checks, two `zombie_ragdoll_` checks and both ragdoll renders, plus `tower_tomb`.
 
+**Uncommanded falls (2026-11-05) [V].** Actor's common update (`0x10253210`,
+`0x1025395C..0x10253B40`) reads the wall and ground reports, starts behaviour `0x15` for
+standing/crawling/lying actors without ground contact once downward speed reaches `MIN_FALL_SPEED`,
+and starts landing `0xE` on contact after `IGNORE_IMPACT_TIMER`. These reflected fields are
+registered by `0x10256C30`. Water deeper than 0.1 m, climbs and protected actions suppress the
+fall start (`0x10273F90`, `0x10272BA0`). Both factories must exist and have all their channels in
+the actor's mask (`0x102527F0`, `0x10252830`). The player's table has neither slot; its landing
+sound/damage code is unchanged, with reference-height maintenance now in the common update.
+
+The zombie factory `0x10090E80` creates vtable `0x103244E0`. Its enter `0x10091670` only sets
+category 1: it does **not** start an extra airborne clip. Update `0x100917D0` keeps that category
+and commands a horizontal sight/up frame. Landing factory `0x10090CE0`, configure `0x102627C0`
+and enter `0x10261630` apply the supplied damage/impulse (both zero from this update), choose
+front/back generic `0x8002C/0x8002D` from surface velocity against sight, and use the common hit
+completion. Fully ragdolled puppets remain lying instead; dead enemies also emit the normal's
+blood splash. No new damage curve or invented fall clip is supplied.
+
+`zombie_high_fall` drops the regular subway roamer 6.5 m: falling `0x15`, landing `0xE` / action
+163, then get-up 421, with 350 health throughout. Compared with main `e12d954c`, the four sleeper
+checks, two ragdoll checks/two renders, Tower tomb and player landing check remain identical;
+the authored M11 window encounter still passes. Moving-platform navigation is a separate engine
+path ([nav.md](../formats/nav.md) 4), not a special case of these reactions.
+
 **Specials**: wolf traps; the jammer, screamer, spitter, explosive, armored, evolved, super and stuck zombies and the doctor are [zombie_types.md](zombie_types.md); the scripted phases (`m_ScriptPhases`: move to `m_Move_DestObj` at `m_Move_Speed`, play a wait animation, loop by a trigger).
 
 ### 4.5 Speed category, rage and running [V]

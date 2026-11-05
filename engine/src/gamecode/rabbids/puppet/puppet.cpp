@@ -422,4 +422,21 @@ bool Puppet::hasAction(i32 action, bool withItems) const {
     return exists && 0 < g_AIFunctionTable->ACT_ActionItemsNbGet(kit, action);
 }
 
+bool Puppet::wallContact(core::Vec3& normal, core::Vec3& speed) const {
+    // 0x102727A0
+    if (!g_AIFunctionTable->DYN_HasWallReport(dyn_)) return false;
+    g_AIFunctionTable->DYN_ReportGetV(dyn_, 0, 0, 1, &normal);
+    g_AIFunctionTable->DYN_ReportGetV(dyn_, 0, 0, 4, &speed);
+    return true;
+}
+
+bool Puppet::canFall() const {
+    // 0x10272BA0
+    const u32 flags = customFlags();
+    if (category(3)) return false;
+    if (flags & 0x8000)
+        if (!actions_.zd_NotPlaying(actions_.action()) || actions_.b2()) return false;
+    return true;
+}
+
 }  // namespace rabbids

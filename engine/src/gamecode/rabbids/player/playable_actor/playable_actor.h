@@ -625,7 +625,6 @@ private:
     // playable_actor_landing.cpp: 0x100DB340's landing (the air time, the ground ray, the fall's
     // height as sound global 10, the Land_SWITCH item) and 0x10253210's fall reference
     void landing(f32 dt);
-    void fallReferenceUpdate();
     // playable_actor_health.cpp: 0x100DB340's heartbeat (the start of every frame) and its fall's
     // damage (after the landing)
     void heartbeat();

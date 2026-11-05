@@ -153,9 +153,8 @@ void Actor::actorUpdate(f32 dt) {
                 }
             }
         }
-        // (the falls' starts and the fall reference: the player's, PlayableActor::
-        // fallReferenceUpdate)
     }
+    fallUpdate(dt);
     // (0x10255AC0, the effects' timers: not mirrored.) The combo's timers
     if (0.0f < comboTime_) {
         comboTime_ = comboTime_ - dt;
