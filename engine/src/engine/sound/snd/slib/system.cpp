@@ -115,6 +115,7 @@ struct System::UserState {
 
 struct System::SetPlay {
     u32 key = 0;
+    Propagation::Probe propagation;  // 0x5CFBA0: belongs to the requesting set, including SMP children
     // The world pause: the levels whose fade it takes (+4's 4 << l, set by a level's pause, 0x5C4070),
     // its pause flags (+0x18: 4 << l a level's hold, 0x800 SND_InstancePause; it isn't updated while
     // any is set, 0x5C24E0) and the levels it's exempt from (its resource's flags +0xA: 0x8 level 0,
@@ -175,7 +176,6 @@ struct System::Instance {
     InstanceId id = 0;
     u32 key = 0;  // the resource it plays (+8)
     PlayParams params;
-    Propagation::Probe propagation;
     std::vector<SetPlay> sets;
     std::vector<Snapshot> snapshots;
     std::vector<MultiGroup> multiGroups;
@@ -1535,10 +1535,11 @@ void System::applyGains(Instance& inst) {
                 lowpass = std::min(lowpass, std::clamp(fieldHz, filter->occlusionFrequency, 20000u));
             }
         }
-        if (filter && inst.params.positioned) {
-            // 0x5F5612 -> 0x5CF1F0: the propagation probe's +0x1D0, clamped to the
+        if (filter && (filter->insertFlag & Insert::kFilterPropagation) && inst.params.positioned) {
+            // 0x5F5250 opts this set into propagation; 0x5F5612 -> 0x5CF1F0
+            // reads its probe's +0x1D0, clamped to the
             // filter insert's floor, then the lesser cutoff wins (0x5F52A0).
-            lowpass = std::min(lowpass, std::clamp(inst.propagation.cutoff,
+            lowpass = std::min(lowpass, std::clamp(sp.propagation.cutoff,
                                                    filter->occlusionFrequency, 20000u));
         }
         // The user inserts' cutoffs (0x5CB710 into +0x30 / +0x34): the lowest low-pass and the
@@ -1736,7 +1737,11 @@ void System::update(f32 dt) {
         }
         inst.lastPosition = inst.params.position;
         if (inst.params.positioned)
-            propagation_.step(inst.propagation, listener_.position, inst.params.position, dt);
+            for (SetPlay& sp : inst.sets) {
+                const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
+                if (!sp.finished && filter && (filter->insertFlag & Insert::kFilterPropagation))
+                    propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
+            }
         if (inst.stopping && !inst.sets.empty()) {
             inst.stopAge += dt;
             if (inst.stopAge >= inst.stopDuration) {

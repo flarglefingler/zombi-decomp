@@ -10,7 +10,7 @@ namespace physics { class Interface; }
 namespace navigation { class Interface; }
 
 // SLib's propagation object (0x5C1DF0, update 0x5CD310). A positioned instance has one
-// probe: a 0.07 s ray from the listener to the source, followed only when blocked by two
+// probe when its type-24 filter requests 0x40000000 (0x5F5250): a 0.07 s ray from the listener to the source, followed only when blocked by two
 // paths on navigation layer 7. Its output +0x1D0 is a low-pass cutoff read by 0x5CF1F0.
 namespace snd {
 
