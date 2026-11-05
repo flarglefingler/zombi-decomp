@@ -34,6 +34,7 @@ BunnyActor::BunnyActor(const reflx::View& values)
     startProbaByZombie_ = t.f("m_StartProbaByZombie");
     healthEasyCoef_ = t.f("m_Health_EasyCoef");
     healthSurvivorCoef_ = t.f("m_Health_SurvivorCoef");
+    smellDistanceOffset_ = t.f("m_SmellDistanceOffset");
     roamingRadius_ = t.f("m_RoamingRadius");
     roamingRadiusAfterAttack_ = t.f("m_RoamingRadiusAfterAttack");
     roamingCenter_ = t.v("m_RoamingCenter");
@@ -115,9 +116,10 @@ bool BunnyActor::deathClockOn() const {
 }
 
 void BunnyActor::corpseSet(bool cheap) {
-    // 0x10095FD0: the Actor's (0x10254CC0); (made cheap with a body whose +0xAAC is set, its sound
-    // list +0xA84 stopped: 0x1008D770, 0x1008D9F0, never set here)
+    // 0x10095FD0: the Actor first, then stop proximity smell sound when made cheap.
     Actor::corpseSet(cheap);
+    if (auto* puppet = dynamic_cast<BunnyPuppet*>(body()); cheap && puppet && puppet->smellSoundOn())
+        puppet->smellSoundStop();
 }
 
 void BunnyActor::zd_Reset() {
@@ -243,8 +245,8 @@ void BunnyActor::zd_Update1(f32 dt) {
     }
     finishHim_->update(dt);  // +0x660 vt+0x48 (0x1015D790)
     serum_->update(dt);  // +0x8D0 vt+0x48
-    // The sniff pose 0x100957C0 is [I] unmirrored. Out of a push
-    // window the pushed list forgotten, in one the neighbours pushed (0x100953D0)
+    smellSoundUpdate();  // 0x100957C0
+    // Out of a push window the pushed list is forgotten; in one, push neighbours (0x100953D0).
     if (pushedId < 0)
         pushed_.clear();
     else

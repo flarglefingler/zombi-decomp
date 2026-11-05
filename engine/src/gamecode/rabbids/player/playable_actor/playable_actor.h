@@ -156,6 +156,7 @@ public:
     void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
     void shakeAdd(i32 action, i32 channel, f32 duration, bool unique);  // 0x100E31B0
     void shakeUpdate();  // 0x100E34D0
+    f32 smellDistance() const { return smellDistance_; }  // +0x8C8, read by 0x100957C0
     CAM_PlayableActorCamera* camera() const { return camera_; }  // +0xBC4
     void setManager(PlayerManager* manager) { manager_ = manager; }
     PlayerManager* manager() const { return manager_; }

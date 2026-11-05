@@ -127,11 +127,24 @@ public:
     void lootSoundStart() { playSound(waterDepthOver(0.1f) ? 0x38 : 0x34, lootSounds_, -1, -1, 0); }
     void lootSoundStop() { soundListStop(lootSounds_); }
 
+    // 0x1008D770 / 0x1008D8B0 / 0x1008D9F0: proximity smell sound, item 6 of kit 0.
+    bool smellSoundOn() const { return smellSoundOn_; }
+    void smellSoundStart() {
+        playSoundAt(6, smellSounds_, object, -1, -1, 0);
+        smellSoundOn_ = true;
+    }
+    void smellSoundStop() {
+        soundListStop(smellSounds_);
+        smellSoundOn_ = false;
+    }
+
     // 0x1008D940: the hung zombie's rope (its actor's m_Constraint object, +0xA68) and the rope's
     // skeleton (OBJ_MDFGet(rope, 6, 0), +0xA6C); null for none
     void ropeSet(zd_OBJ* rope);
 
 private:
+    zd_SoundInstanceList smellSounds_;  // +0xA84
+    bool smellSoundOn_ = false;         // +0xAAC
     // The listener the puppet registers with the user manager (+0xA40, vtable 0x10323C28): its event
     // 0x2000 (the object pass's end), vt+0x40 = 0x101FFEF0, an empty return (a zombie's water ray
     // runs after the physics instead, 0x100867A0)

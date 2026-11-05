@@ -88,6 +88,7 @@ void BunnyPuppet::zd_Init() {
     standRoom_ = true;                                   // +0xAC8 (a 16-bit 1: +0xAC9 0)
     crawlZone_ = false;
     forcedCategory_ = -1;                                // +0xACC
+    smellSoundOn_ = false;                               // +0xAAC, 0x1008E180
 }
 
 void BunnyPuppet::zd_Start() {

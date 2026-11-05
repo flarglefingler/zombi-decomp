@@ -19,7 +19,7 @@
 // scripted phases, what its brain reads of it (rabbids/bunny/bunny_controller.h), its hits and the
 // finishing blow's callback (docs/gameplay/melee.md 5.3, 6), the special types' tuning (bunny_actor_
 // specials.cpp, docs/gameplay/zombie_types.md; their own parts: deviations.md T65). Its loot and serum
-// callbacks, the auto-injector and the sniff pose aren't mirrored (docs/deviations.md T32, T38).
+// callbacks and the auto-injector aren't mirrored (docs/deviations.md T32, T38).
 // docs/gameplay/zombies.md 2, 4.
 namespace physics {
 class zd_Joint;
@@ -85,6 +85,7 @@ public:
     void decayStart() override; // 0x10095F60
     void playerZombieKilled();  // 0x10098600: once, clear the local former-survivor record
     bool decaying() const { return decaying_; } // +0xE8B
+    void smellSoundUpdate();  // 0x100957C0: proximity smell sound, after perception and interaction callbacks
     // +0xD18 (a screamer's spawn)
     void screamerSpawnedSet() { screamerSpawned_ = true; }
 
@@ -367,7 +368,7 @@ public:
     bool deathClockOn() const override;
     bool deathCounting() const override;  // 0x10096010: retain the former survivor while loot remains
     // vt+0x1A0 (0x10095FD0): the Actor's (0x10254CC0), then, made cheap, its puppet's sound list
-    // +0xA84 stopped when +0xAAC (0x1008D770, 0x1008D9F0: [I] neither is mirrored, never set)
+    // +0xA84 stopped when +0xAAC (0x1008D770, 0x1008D9F0)
     void corpseSet(bool cheap) override;
     f32 maxSpeed() const override;       // vt+0x64 (0x10097490 -> the puppet's vt+0xA4)
     bool blocked(bool walls, bool actors, bool strict) const override;  // vt+0x17C (0x100974B0)
@@ -504,6 +505,7 @@ private:
     // State
     std::unique_ptr<zd_BunnyController> controller_;  // +0x2F0
     i32 speedCategory_ = 0;      // +0x46C
+    f32 smellDistanceOffset_ = 0;  // +0xC88 m_SmellDistanceOffset
     f32 roamingRadius_ = 0;      // +0xC10
     bool firstAttackPunch_ = true;  // +0xD2C
     f32 rage_ = 0;               // +0xE40

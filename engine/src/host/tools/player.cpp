@@ -2635,9 +2635,17 @@ int headlessMain(int argc, char** argv) {
                 sound->setListener(listener);
                 sound->update(dt);
             }
-            if (!soundWatch.empty() && rows && frame % u32(std::max(every, 1)) == 0)
-                std::printf("%6u %7.3f sound watch %s live %zu\n", frame, frame * dt, soundWatch.c_str(),
-                            sound->instances(lib.keyByName(soundWatch)).size());
+            if (!soundWatch.empty() && rows && frame % u32(std::max(every, 1)) == 0) {
+                const auto instances = sound->instances(lib.keyByName(soundWatch));
+                std::printf("%6u %7.3f sound watch %s live %zu\n", frame, frame * dt,
+                            soundWatch.c_str(), instances.size());
+                for (auto id : instances)
+                    for (const auto& voice : sound->voices(id))
+                        if (!voice.snapshot)
+                            std::printf("%6u %7.3f sound watched voice %s: %s %d mB bus %u:%d user %d low-pass %u Hz\n",
+                                        frame, frame * dt, soundWatch.c_str(), lib.nameOf(voice.waveKey).c_str(),
+                                        voice.level, voice.bus, sound->busLevel(voice.bus), voice.userVolume, voice.lowpass);
+            }
             if (soundBuses && rows && frame % u32(std::max(every, 1)) == 0)
                 std::printf("%6u %7.3f sound buses zombie %d zombie-fx %d player-fx %d voice %d voices %zu streams %zu\n",
                             frame, frame * dt, sound->busLevel(16), sound->busLevel(17),

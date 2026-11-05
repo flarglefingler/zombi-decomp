@@ -73,7 +73,7 @@ The fixed part's DYN (`zd_dump --dyn`): 5 iterations, wall cosine 0.6971 (overwr
 
 1. The world's `rabbids::AIManager` (before every object): the managers, among them the entity manager (spawns and placements), the enemy manager (5.9) and the interest manager (stimuli decay, 5.8).
 2. **The actor** (rank 30; vt+`0x1C` = `0x10251910` → vt+`0x48` / +`0x4C` / +`0x50`):
-   - vt+`0x48` `0x10094AC0`: the speed category drawn once when 0, the sleeper switch, the rage, the eye point, the **Entity update** (`0x10253210`: the move command reset, the queued damage, the death chain), the **detector** when the brain asked for it last frame (5.2), the interactive callbacks (the finishing blow's), the sniff pose, the special types' timers;
+   - vt+`0x48` `0x10094AC0`: the speed category drawn once when 0, the sleeper switch, the rage, the eye point, the **Entity update** (`0x10253210`: the move command reset, the queued damage, the death chain), the **detector** when the brain asked for it last frame (5.2), the interactive callbacks (the finishing blow's), the proximity sound (`0x100957C0`), the special types' timers;
    - vt+`0x4C` `0x10257C80` → `0x10253CB0`: when the AI may think (vt+`0x130`), the **controller's tick** (the brain, 4.2), then the **behaviour manager** (the same as the player's);
    - vt+`0x50` `0x10094640`: the command resolved into the puppet's target (`0x102531D0`), the special types' sounds and flicker.
 3. **The puppet** (rank 31), in its component order:
@@ -619,7 +619,7 @@ best → detector: +0x41C position, +0x434 type, +0x438 priority, heard; an emit
 
 **The player's noise** (`0x100DC590`, every frame on the ground from `0x100DB340`): target r = `m_Stimuli_AudioDistanceOnRun` (8 m) while the gait is running; else the `GMatManager`'s `m_AudioStimulusData` for the game material under the actor (`Entity+0x2B8`, refreshed every 0.5 s by a ray): only GMat 20 "Glasses" (broken glass) has one, `Verre Brisé.crv` of speed / max speed (up to 13 m); 0 elsewhere. The stimulus' radius moves 20 % of the way to r each frame (path radius to 0.3 r; frame-rate dependent). **So walking and crouching make no noise except on broken glass, running is heard within 8 m, and footsteps and landings emit nothing.**
 
-**Smell** works through the same selection (radius 4: a clear ray within 4 m, or a path under 4 m). With nothing perceived, a zombie within `m_Stimuli_SmellDistance` (+ `m_SmellDistanceOffset` 3 m once started) of a player takes a sniffing pose (`0x100957C0`) [V code; "sniff" I].
+**Smell** works through the same selection (radius 4: a clear ray within 4 m, or a path under 4 m). The separate `0x100957C0` routine makes no animation request: with nothing perceived (or when dead), it starts kit 0 item 6 while within a living player's `m_Stimuli_SmellDistance`, keeping it until outside that radius plus `m_SmellDistanceOffset` (3 m). `0x1008D8B0` / `0x1008D9F0` start/stop the puppet's list `+0xA84` and latch `+0xAAC`; `0x10095FD0` also stops it when made cheap. The shipped basic kits' item 6 is `Zmb_Gen_Sfx_Flys_X05.set` (corpse flies), not a sniff pose or the Tower prison's placed breathing source. Mirrored and checked by `corpse_lifecycle`: approach, leave and return [V].
 
 ### 5.9 The enemy manager's update (`0x10292D70`) [V; replaces the summary in [../player.md](../player.md), Stamina and breathing]
 

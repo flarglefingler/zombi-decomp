@@ -69,11 +69,25 @@ def former_survivor(folder):
     print("ok  former survivor: clock waits for loot; kill clears location/inventory/score and survives save/continue")
 
 
+def proximity_sound(folder):
+    log = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+              "--start", "40,40,55.5,90", "--teleport", "2,4.1,-0.9,55.5,90",
+              "--teleport", "5,40,40,55.5,90", "--teleport", "14,4.1,-0.9,55.5,90",
+              "--input", "1020 .", "--every", "60", "--sound",
+              "--sound-watch", "Zmb_Gen_Sfx_Flys_X05.set")
+    rows = {int(frame): int(count) for frame, count in re.findall(
+        r"^\s*(\d+)\s+\S+ sound watch Zmb_Gen_Sfx_Flys_X05.set live (\d+)$", log, re.M)}
+    assert rows[60] == 0 and rows[240] > 0 and rows[720] == 0 and rows[960] == 1, rows
+    assert "Amb_Sfx_Animal_FlyX05_" in log, "kit item 6 did not produce a decoded fly voice"
+    print("ok  corpse proximity sound: starts near, stops far, restarts on return without duplicate loops")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-corpses-") as temp:
         folder = Path(temp)
         overflow(folder / "overflow")
         former_survivor(folder / "survivor")
+        proximity_sound(folder / "sound")
 
 
 if __name__ == "__main__":
