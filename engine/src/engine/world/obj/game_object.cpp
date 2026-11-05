@@ -87,8 +87,6 @@ void GameObject::zd_MatrixSetM44(const core::Mat4* m) {
 void GameObject::zd_HierarchyMatrixSet(const core::Mat4& world) {
     matrix = world;
     // 0x62F880 -> 0x62F3F0(0): pending flag 2, the object queued for the flush (0x60CEB0).
-    // [I] The DYN's own moves of its owner (dyn::Dyn::apply) don't note a change here; only
-    // objects with lights react to one yet.
     if (inWorld_) world_.changed(*this, 2);
     // 0x62F880's last argument (vt+0x40 0x710F00, zd_OBJ_SetPosition and 0x62FA40 pass 1) ->
     // 0x62F250(1): each child's block out of date (+0x18 | 0x8000000) and its matrix change

@@ -148,6 +148,17 @@ The 22 missions are listed in [campaign.md](campaign.md) 3 (19 campaign missions
 - **Tests** read `m_active` / `m_validated` (`Test_MissionIsActive`, `…IsValidated`, `Test_MissionObjectiveIsActive`, `…IsValidated`).
 - **Saving** (`0x102E7850` into `SM+0xD60`, the profile's `missionProgression`: per mission {`missionId`, `active`, `validated`, `objectives` [{`objectiveId`, `active`, `validated`}]}) and the restore at the init (`0x102E8A60` → `0x101BE270`).
 
+**Ravens Flat’s first objective.** The Pad displays the saved objective’s
+validation byte at `+0x39` (`0x1020E4B0 → 0x1012BE10`). In the reported
+profile, M08 objective 1 was still active and unvalidated, while 2–6 were
+validated. A scratch Continue reproduced those six checkboxes. The
+`EFD042BC LD_ZDE_SpawnM08ZombiSM($EFD)_1` volume in
+`ADD120DD MBrkLnSM_M08_RavensFlat_LD.wor` checks the player’s pivot
+(`0x10033600`) near (−28.05, 122.18, −0.03) and validates (8, 1) through
+`0x10023F50 → 0x102E71B0`. Activating M08 and entering that volume after
+the M08 Supermarket world streamed in validated it in the headless probe.
+Which route skipped the check in the reported playthrough is unverified.
+
 **The banners** (`0x102E7A60`, `0x102E7B90`, `0x102E7E50`, the update's end): an entry (0x24 bytes: kind 0 a mission's, 1 an objective's; phase 1 activated, 0 validated, 2 going off; the mission's and objective's indices; a "superseded" flag; its time, duration and start delay) goes on the missions' queue (`+0x8C`) or the objectives' (`+0x9C`); a validation supersedes the same mission's or objective's activation still queued (its time jumps to 999). Once the flow's bit 0 has been set for a second and the game manager has a HUD, the recap is shown (`displayRecapEvent` "1" … "0", the sound kit's item 1) while either queue holds something and hidden (… "0", item 2) when both are empty; one queue's first entry steps at a time (`+0xAC`: the missions' when set), the other's when it's empty: its events once (`displayRecapObjectiveEvent` for an objective, with item 3 at its "on", and the mission's line with `displayRecapSubEvent`, "on", "validate", then "off" / "offToutNu"; the mission's line not sent "off" when the next entry is the same mission's), its time while the HUD's gauges show, then its going off (the deactivation's duration, 0.5 s) unless it's superseded or (an activation) **while the player has no backpack** (`0x102E6FF0`: the DRC manager without `0x102AC010`'s backpack or multiplayer bit, so an activation's banner stays up until its validation supersedes it); over, it leaves its queue and the turn passes. The lines are the mission texts' file (the player manager's `m_LocalizationMenuBank`'s file 2: the mission's `m_OasisRank_Name`, the objective's `m_OasisRank_Text`, sub-entry 0).
 
 **In the engine** (package 3, [plan.md](plan.md) 2): `rabbids::MissionManager` (`rabbids/missions/`: the data, the init and reset, activate, validate, in silence, reset, the tests, the update's chaining and mission 18's letters, the completion's progression mask in the save manager's stand-in; the banners, `mission_display.cpp`, through the HUD's recap events, `hud/hud_recap.cpp`), the mission methods of `sharedLib::TriggerExec` and `TriggerTest` (`rabbids/scripts/trigger_*_missions.cpp`) and `KeyByMission`'s pick (`0x101B1B70`, `0x101B1F40`, `rabbids/flow/key_by_mission.cpp`). What isn't mirrored (the save, the AI director, the voices, the scores and achievements, the GamePad's recap and map): [../../deviations.md](../../deviations.md) T76. `ZOMBI --headless --missions` prints the missions' changes and the banners.
@@ -447,19 +458,48 @@ and its rifle never fired.
   `0x75C440 → 0x5316D0 → 0x531640 → 0x52F790` and
   `0x75C490 → 0x531850 → 0x531730`. Sondra sets red and 0.01 m. The
   `Snipe_Update` SCR elsewhere also writes this component class.
-- [I, T287] The full procedural arm and spine aim solve at `0x10188DB0`
-  remains open. The shipped actions drive her pose and grip, and the
-  traced target direction drives the beam during target tracking.
-  The host uses the existing zombie eye point for the explosive target’s
-  puppet position (`0x1008D6E0` reads its cached `+0x9DC` vector).
+- The wait at a movement point (`0x10186B20`) turns the actor’s sight
+  toward banking × horizontal travel by `elapsed / (m_timerBefore + 0.001)`.
+  `0x10186960` sets the perpendicular sight directly during the entry action.
+  `0x10187F90` passes the full magic-box turn to `OBJ_Rotate_FromTo`
+  (`0x6D21B0 → 0x6D1D60`) when the item sets bit `0x1000`.
+- `0x10188DB0` solves the pose before placing the rifle and laser. Action
+  item bit `0x20` enables the solve and ramps its blend at 10/s. The 1.2 rad
+  aim cone (`0x10300CD0`) is measured around the actor’s sight. The solver
+  measures yaw and then pitch in the `RightShoulderProp1` frame, applies the
+  reflected curves to the spine, shoulders and head, and solves both
+  hand chains toward the turned prop frames (`0x10011F70`, 20 passes,
+  0.01 m). On leaving the aim action it blends the cached joint transforms
+  back to the animation at 10/s. `RightProp1` is a child of `RightHand` in
+  `H_M_reg_Skelet.skn`.
+- `0x1008D6E0` returns the translation of the cached Spine matrix, written
+  to `+0x9AC` by `SKL_GlobalGet(0x530EC1CB)` at `0x1008695C–0x1008697B`.
+  Sondra uses that point to track explosive zombies and apply the shot;
+  ordinary live targets use the actor’s eye. The laser uses the cached aim
+  direction during interest-point tracking and the rifle’s sight otherwise.
+  The first hit’s object is cached by `0x10187ED0 → 0x1000B810`.
+  The idle handler compares that reference with the target’s puppet or
+  the direct explosive object (`0x10186DCC–0x10186E0F`) before starting a
+  shot. The cache is consumed in the next update.
+- The rifle used the moved object matrix while the body’s skin still used
+  a previous transform. The EXE publishes DYN contacts and rotation through
+  `0x7BEC80 → 0x62F880 / 0x62FA40`, and the resulting change places
+  the skin (`0x6382C0 → 0x63DAC0`). At the pre-cinematic capture the two
+  paths previously put the same hand 0.81 m apart. They now agree.
 
 The `sondra_swamp_encounter` check applies the entry volume that M09’s camp
-objective enables, then enters it and the first position volume. It checks
-both explosive deaths, zero player shots, the sniper cue, the cinematic
-dialogue, and over 10 m of live movement after handoff. The two Swamp renders
-capture the beam before the first shot and Sondra’s pose after the cinematic.
-A continuous campaign run and the Tower evacuation fight remain retail
+objective enables, then enters it and the first position volume. At 15 and
+60 FPS it checks both explosive deaths, zero player shots, the sniper cue,
+the cinematic dialogue, and over 10 m of movement without leaving the wall.
+The Swamp renders capture the beam before the first shot and the pose after
+the cinematic. A continuous campaign run and the Tower fight remain retail
 comparison points.
+
+Against `875335a7`, the pre-shot render changes with the tracked aim and
+synchronised skin placement. The post-cinematic render also samples a
+different pose because the laser-hit check delays both shots. The two
+zombie ragdoll traces, four ladder traces and `cctv_office_mission` are
+identical.
 
 The focused comparison against `c53373ce` keeps the CCTV mission handoff
 and the SCR world smoke checks identical. The four `zombie_type_explosive`
@@ -467,10 +507,11 @@ cases and `barrel_chain` differ only in the Tower Beach diagnostic count.
 It now runs 437 of 454 gamecode objects, up from 436, because the live Sondra
 instance registers. Their combat, damage, sound and mission traces match.
 
-The live actor starts at Z 3.8333 and the cinematic actor at Z 3.8673, well
-above the player in the Swamp. The brief gap above the walkway is a separate
-retail check. At frame 300 the live actor’s root was 0.495 m above the
-collision surface, and at frame 360 it was 0.361 m above. By frame 420 it
-settled to within 1 mm. None of the five Swamp actions sets the vertical
-magic-box bit `0x8000` read by `0x10187F90`. Compare the first strafe into
-snipe and both shots with retail before changing the actor’s height.
+The live actor starts at Z 3.8333 and the cinematic actor at Z 3.8673.
+The live actor rises by up to 0.68 m before the cinematic at 60 FPS. The
+DYN reports show wall contacts on the edge at Y −27.5973, Z 4.6066 as it
+rises. The shipped `95D00CC9` DYN is a single 0.3 m sphere with its centre
+0.3 m up, and ControlZ is clear. None of the five Swamp actions sets the
+vertical magic-box bit `0x8000` read by `0x10187F90`. The actor returned to
+the walkway at 8, 15, 30, 60 and 120 FPS. Compare the rise and the reported
+fall during the first walk with retail before changing the collision path.

@@ -348,6 +348,10 @@ old = startOld                                               // 0x62FA10
 
 - The integration (0x7C0BB0, 0x7C0850, 0x7C03A0), per axis with F = mass·gravity + traction: speed `F/k − (F/k − v0)·e` with `e = exp((−k·dt)/m)`, or `(F/m)·dt + v0` where k is 0; position `(p0 + (dt/k)·F) + (((e − 1)·m)/k)·((1/k)·F − v0)`, or `(p0 + ((dt·dt)/(m·2))·F) + v0·dt`. Flag 1 (kinematic): speed unchanged, `p0 + v0·dt`. Flag 2 (local frame) turns F and v into the object's frame first; the engine doesn't do flag 2.
 - `lastDisp` is measured from the old transform, not from where the frame started.
+- A contact transform or restored rotation goes through the object change queue
+  (`0x62F880` / `0x62FA40` → `0x62F3F0`). The host publishes the final changed
+  matrix through the object setter [I, T288]. Its flush updates the owner's
+  skin placement (`0x6382C0 → 0x63DAC0`) as well as linked transforms.
 - The world sets old := current for every object after the apply pass (0x610BE0), so the next frame sweeps from where this one ended.
 - The player's flags have 0x40, so the resting and tiny-move shortcuts never apply to it.
 

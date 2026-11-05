@@ -73,6 +73,8 @@ public:
     void pendingSightSet(core::Vec3 s) { pendingSight_ = s; }
     // vt+0xF0 (0x1008D630): the head's position, the translation of its matrix cached after the
     // physics (+0x99C)
+    // BunnyPuppet vt+0x1A0 (0x1008D6E0): the cached Spine matrix's translation.
+    core::Vec3 spinePosition() const { return {spineMatrix_.m[12], spineMatrix_.m[13], spineMatrix_.m[14]}; }
     core::Vec3 headPosition() const { return {headMatrix_.m[12], headMatrix_.m[13], headMatrix_.m[14]}; }
     // vt+0xF4 (0x1008D5A0): that matrix (+0x96C), the finishing blow's anchor
     const core::Mat4& headMatrix() const { return headMatrix_; }

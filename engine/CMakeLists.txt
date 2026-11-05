@@ -567,6 +567,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/interactive_objects.cpp
   src/gamecode/rabbids/gpe/mover/ai_mover.cpp
   src/gamecode/rabbids/sondra/sondra.cpp
+  src/gamecode/rabbids/sondra/sondra_aim.cpp
   src/gamecode/rabbids/gpe/interactive_template.cpp
   src/gamecode/rabbids/gpe/crouch_area.cpp
   src/gamecode/rabbids/gpe/obstacle_low.cpp
@@ -992,6 +993,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/vfx/character_vfx.cpp src/gamecode/rabbids/vfx/character_vfx_hits.cpp src/gamecode/rabbids/vfx/character_vfx_cut.cpp
                             src/gamecode/rabbids/weapons/weapon_puppet_cartridges.cpp
                             src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_ik.cpp
+                            src/gamecode/rabbids/sondra/sondra_aim.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded
