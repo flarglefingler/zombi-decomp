@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Real Tower keypad and glyph scans, and the shipped evacuation music intro."""
+
+from pathlib import Path
+import re
+import tempfile
+
+from check_door_minigames import code_input
+from check_saves import run
+
+
+WORLD = "M10_TowerCastleInteriortoTowerEXT"
+
+
+def voices(log, sound):
+    return [(int(frame), wave, int(level)) for frame, wave, level in re.findall(
+        r"^\s*(\d+)\s+\S+ sound watched voice " + re.escape(sound) + r": (\S+) (-?\d+) mB", log, re.M)]
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="zombi-tower-audio-") as temporary:
+        folder = Path(temporary)
+        args = ("--wog", WORLD, "--start", "-247,-52.8,-22,0", "--doors", "--every", "60")
+        survey = run(folder / "survey", *args, "--input", "60 .")
+        code = int(re.search(r"door code GPE_Door_MetalCodeLockerHeavy.obj (\d+)", survey)[1])
+        sound = "Amb_Sfx_Tower_Bell_Lp.set"
+        bell = run(folder / "bell", *args, "--input", "60 .;6 E;60 .;" + code_input(code) + "360 .",
+                   "--drc", "--sound-sources", "--sound-watch", sound)
+        assert "keypad digits 4 accepted 1" in bell
+        heard = voices(bell, sound)
+        assert heard and heard[0][0] == 240, heard
+        assert all(wave == "Amb_Sfx_Tower_Bell_Lp.PC.son" and level > -2000 for _, wave, level in heard), heard
+        print("ok  nerve-centre keypad unlock starts the authored bell loop, audible on the following sampled tick")
+
+        sound = "GPE_Doors_WallGate_Open.set"
+        for index, start in enumerate(("-235.55,-35.75,-24.85,270", "-257.15,-48.66,-26.15,180"), 1):
+            wall = run(folder / f"wall{index}", "--wog", WORLD, "--start", start,
+                       "--mission", "activate,10,4,0", "--drc-level", "3,1",
+                       "--input", "60 .;5 . 0,10;200 c;120 .", "--every", "15",
+                       "--sound-sources", "--sound-watch", sound)
+            heard = voices(wall, sound)
+            assert heard and heard[0][0] == 165, heard
+            assert all(wave == "GPE_Doors_WallGate_Open.PC.son" and level > -2000 for _, wave, level in heard), heard
+        print("ok  both glyph scans start their wall-opening wave at frame 165, above -20 dB")
+
+        sound = "Mus_Escape_Tower_M10_Lp.set"
+        music = run(folder / "music", "--wog", WORLD, "--start", "-238.28,-49.87,-20,90",
+                    "--mission", "activate,10,8,0", "--teleport", "2,-220,-59,-16.8,90",
+                    "--zpaf", "0x100,5000,1,6,2.25,0.2,25", "--input", "1440 .",
+                    "--music", "--sound-sources", "--sound-watch", sound, "--every", "120")
+        heard = voices(music, sound)
+        assert heard and all(wave == "Mus_Extract_Tower_Intro.PC.son" for _, wave, _ in heard), heard
+        assert heard[0][2] < -9000 and heard[-1][2] == -2034, heard
+        assert "asks for music 50 priority 110" in music
+        print("ok  evacuation starts the 36.43-second intro and follows its authored 15-second fade to -20.34 dB")
+
+
+if __name__ == "__main__":
+    main()

@@ -533,6 +533,27 @@ selective kit load [I, T10]. Both sound objects use a signal-6 kit for
 show the corresponding PAR emitter register and emit. Both sound-kit
 dispatches were observed in the same runs with `ZD_SND_LOG=1`.
 
+The 2026-11-05 audio replay checks the decoded wave as well as the kit
+dispatch. Both scans start `GPE_Doors_WallGate_Open.PC.son` at frame 165
+of the fixture, at −933/−934 mB. The distant `Focus_Chill` scene mixes
+previously suppressed these bus-2 sounds by another 2416 mB; the
+`0x5DBB80` distance-weight correction also restores these openings.
+
+`91D021DB SND_Bell` tests the nerve-centre keypad door `E42010A8` with
+`Test_DoorIsUnlocked` (`0x101517B0` → `0x10156C30`). Its kit starts
+`Amb_Sfx_Tower_Bell_Lp.set`; it stops when `11000509 LD_ZDE_Helico_Start`
+has custom bit 1. In the real-keypad replay, unlocking at 3.4 seconds
+starts the bell before the next sample at 4 seconds, at −1333 mB.
+`SND_Music_Escape` tests that same helicopter-start bit and requests music
+50 at priority 110, without a delay (`MusicPlayer`, `0x10250520`). The
+set begins with `Mus_Extract_Tower_Intro.PC.son` (36.43 seconds), followed
+by the evacuation loop. Its authored `In_FastExp.crv` fade takes **15
+seconds**. The approach replay decodes the intro immediately, fading
+from −9374 mB at 6 seconds to −2034 mB at 20 seconds. `tower_audio`
+protects these starts, decoded waves and levels. No new start delay or
+volume override was added; exact listening/timing on the continuous
+retail route remains a comparison for the user.
+
 The greeting comes from `Sondra_Bunker` in `M10_Dialog.eru` (`E42002C0`).
 `LD_Test_ActorPivotInBV` waits for `LD_ZDE_Enter_Bunker` (`E420040C`), then
 the rule waits two seconds and calls `LD_PlayDialog` with `DIAL_M10` rank 14.
