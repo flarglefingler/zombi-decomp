@@ -29,17 +29,28 @@ def expect_actions(log, *actions):
 def crouch_grab(folder):
     log = run(folder, "--wog", "M01M02_SafeHouseRoomToSUB", "--start", "-5.2,18.268,55.6,0",
               "--zplace", "Roaming_00,-6.1,18.27,55.6,0", "--zombie", "Roaming_00", "--omniscient", "Roaming_00",
-              "--local-second", "37", "--input", "30 .;2 E;130 .;60 W;450 .", "--every", "5",
+              "--local-second", "37", "--input", "30 .;2 E;130 .;60 W;450 .", "--zpaf", "0x100,1000,1,6,7.1,0,1", "--every", "5",
               "--interact", "--anim", "--flow", "--hud")
     assert 'prompt "CROUCH IN"' in log and "beh 0x52" in log
-    after = expect_actions(log, 400, 401, 403, 245)
-    assert " 02 " in after, "crouch-area bite did not start death"
-    # 0x100A4217 prepares the next profile during the bite, before 0x1019EB40
-    # opens the recap. Both HUD events must still name the active survivor.
-    replacement = log.index("rebirth: player state replaced")
-    recap = [line for line in log[replacement:].splitlines() if "displayDeadCampaignScreenEvent" in line]
-    assert len(recap) == 2 and all("Nathaniel KING is one of THEM now..." in line for line in recap), recap
-    print("ok  Crouch-area grab: the aligned bite plays and both death recaps name the same active survivor")
+    after = expect_actions(log, 400, 401, 402)
+    assert "displayDeadCampaignScreenEvent" not in log, "first crouch-area struggle killed the player"
+    assert re.search(r"beh \[(?![^\]]*3D)[^\]]*12[^\]]*\]", after), "crouch-area grab did not release the player"
+    print("ok  Crouch-area grab: entry, struggle and push-off; first completed struggle is nonlethal")
+
+
+def tower_grab(folder):
+    log = run(folder, "--wog", "M10_TowerBeachtoTowerCastleInterior",
+              "--start", "-211.809,-66.940,-20,91.1", "--input", "30 .;2 E;300 W;150 .",
+              "--zpaf", "0x100,1000,1,6,6.1,0,1", "--every", "15", "--zombie", "SleeperTraitor_002_Grab",
+              "--interact", "--anim", "--melee", "--flow")
+    after = expect_actions(log, 400, 401, 402)
+    assert "displayDeadCampaignScreenEvent" not in log and "dead 1 heart" not in log
+    assert "anim act 403 " not in log, "Tower struggle selected the bite"
+    heights = [float(z) for z in re.findall(
+        r"zombie LD_SPW_SleeperTraitor_002_Grab.obj st 0 at [-\d.]+,[-\d.]+,([-\d.]+)", log)]
+    assert heights and all(abs(z + 20) < 0.02 for z in heights), heights
+    assert re.search(r"melee hp 100.000/100.0 dead 0 .*beh \[(?![^\]]*3D)[^\]]*12[^\]]*\]", after)
+    print("ok  Tower catacomb grab: nonlethal push-off, zombie stays at floor height, control restored")
 
 
 def ladder_grab(folder, top):
@@ -84,6 +95,7 @@ def main():
             print(f"ok  {prompt}: player survives and zombie dies. Injector dose {'kept' if crawler else 'used'}.")
 
         crouch_grab(folder / "crouch")
+        tower_grab(folder / "tower")
         ladder_grab(folder / "top", True)
         ladder_grab(folder / "bottom", False)
         ladder_middle(folder / "middle")

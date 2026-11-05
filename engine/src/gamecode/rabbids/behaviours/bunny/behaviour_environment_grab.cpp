@@ -99,7 +99,7 @@ void zd_BehaviourEnvironmentGrab::feed() {
 void zd_BehaviourCrouchGrab::enter(bool resumed) {
     phase_ = 1;
     spared_ = true;
-    bitten_ = opposite_ = false;
+    bitten_ = opposite_ = struggleStarted_ = false;
     radius_ = -1.0f;
     if (resumed) target_ = nullptr;
     excludeGrabCollision(*owner_, true);
@@ -111,7 +111,9 @@ void zd_BehaviourCrouchGrab::enter(bool resumed) {
     if (radius_ < 0.0f) return;
     ai.DYN_ZDMLocalPosGet(dyn, 0, &center_);
     const f32 r = 0.8f * radius_;
-    const core::Vec3 size{r, r, r}, origin{};
+    const core::Vec3 size{r, r, r};
+    // 0x100A3810: local_20/local_1C/local_18 form (0, 0, r), keeping the sphere above the feet.
+    const core::Vec3 origin{0.0f, 0.0f, r};
     ai.DYN_ZDMSizeSet(dyn, 0, &size);
     ai.DYN_ZDMLocalPosSet(dyn, 0, &origin);
 }
@@ -162,11 +164,12 @@ i32 zd_BehaviourCrouchGrab::update(f32, bool abort) {
     switch (phase_) {
         case 3:
             pair(*target, opposite_ ? 0x20002B : 0x200028, 0, 6, 6, false);
+            struggleStarted_ = true;  // 0x100A3C50, phase 3, +0x5D
             phase_ = 4;
             return kRunning;
         case 4:
-            // 0x100A4101: phase 3 set +0x5D, so the opposite-side struggle releases the player.
-            spared_ = opposite_ || hitImmune(*target);
+            // 0x100A40EB..0x100A411C: +0x5C && +0x5D, independent of the facing flag +0x5F.
+            spared_ = (spared_ && struggleStarted_) || hitImmune(*target);
             pair(*target, (opposite_ ? 0x20002D : 0x20002A) - i32(spared_), 0, 6, 6, spared_);
             if (!spared_)
                 if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(1, false);  // 0x100A4217

@@ -39,6 +39,7 @@ private:
     core::Vec3 center_;
     f32 radius_ = -1.0f;
     bool opposite_ = false;
+    bool struggleStarted_ = false;  // +0x5D, set when phase 3 starts the struggle pair
 };
 
 class zd_BehaviourLadderGrab final : public zd_BehaviourEnvironmentGrab {
