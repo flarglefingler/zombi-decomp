@@ -282,6 +282,7 @@ int headlessMain(int argc, char** argv) {
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
+    bool corpseRows = false;  // --corpses: actors retained after their spawners report death
     bool c4Rows = false;
     bool ladderRows = false;
     bool mountedRows = false;
@@ -589,6 +590,8 @@ int headlessMain(int argc, char** argv) {
             soundBuses = withSound = true;
         } else if (a == "--zombies") {
             zombies = true;
+        } else if (a == "--corpses") {
+            corpseRows = true;
         } else if (a == "--outfits") {
             zombies = outfits = true;
         } else if (a == "--zombie") {
@@ -2561,6 +2564,22 @@ int headlessMain(int argc, char** argv) {
     // After each frame: the logs of what it did, and (with `rows`, the script's frames) the rows due
     auto afterFrame = [&](u32 frame, bool rows) {
         if (rows) printFlow(i32(frame));
+        if (rows && corpseRows && frame % u32(std::max(1, every)) == 0) {
+            const auto corpses = player.corpses();
+            std::printf("%6u %7.3f corpses %zu\n", frame, frame * dt, corpses.size());
+            for (const zd_ZombieState& corpse : corpses) {
+                std::printf("%6u %7.3f corpse %s at %.3f,%.3f,%.3f apply %d/%d dead %.3f keep %d "
+                            "cheap %d released %d decaying %d material %.3f/%.3f/%.3f ragdoll %02X "
+                            "awake %u/%u dead %u cadavers %u effects %s\n",
+                            frame, frame * dt, objName(corpse.puppet).c_str(),
+                            corpse.position.x, corpse.position.y, corpse.position.z,
+                            corpse.actorApplies, corpse.puppetApplies, corpse.timeDead, corpse.keepCadaver,
+                            corpse.cheap, corpse.released, corpse.decaying, corpse.decayClock,
+                            corpse.decayOpacity, corpse.decayThreshold, corpse.ragdollFlags,
+                            corpse.ragdollsAwake, corpse.ragdollMax, corpse.deadCount, corpse.cadaverCount,
+                            corpse.effects);
+            }
+        }
         inventoryCheck(frame);
         drcCheck(frame);
         scoreCheck(frame);

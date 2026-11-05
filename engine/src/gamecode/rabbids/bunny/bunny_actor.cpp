@@ -126,6 +126,7 @@ void BunnyActor::zd_Reset() {
     actorReset();
     detectorReset();
     decaying_ = false; // 0x1009B940, +0xE8B
+    playerZombieKilled_ = false;  // +0xE7B
     // Its own state (the special types' objects, the damage types, the callbacks: [I] not
     // mirrored): +0xE54 = 1, +0xD2C = 1, +0xE44 / +0xE58 = 0
     idleExtra_ = 1.0f;
@@ -277,7 +278,7 @@ void BunnyActor::deathStart() {
             p->effects().screamerAuraStop();
             p->effects().screamBurstStop();
         }
-    // (the player's zombie's 0x10098600: [I] its package)
+    if (playerZombie_ && !deadStance_ && !reviving()) playerZombieKilled();  // 0x10095D50
     ai.OBJ_ControlSet(object, 0, 0x40000);
     if (puppet_) ai.OBJ_ControlSet(puppet_->object, 0, 0x40000);
 }

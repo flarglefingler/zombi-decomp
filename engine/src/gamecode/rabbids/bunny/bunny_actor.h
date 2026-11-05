@@ -83,6 +83,7 @@ public:
     AI_InteractiveObjectCallback* loot() const { return loot_; }
     bool decayAllowed() const override; // 0x10095C40
     void decayStart() override; // 0x10095F60
+    void playerZombieKilled();  // 0x10098600: once, clear the local former-survivor record
     bool decaying() const { return decaying_; } // +0xE8B
     // +0xD18 (a screamer's spawn)
     void screamerSpawnedSet() { screamerSpawned_ = true; }
@@ -364,6 +365,7 @@ public:
     // vt+0x184 (0x10095CC0): a jammer's +0xCC1; a dead stance's (+0xE8A) once its puppet is fully
     // ragdolled (+0x282; without a puppet at once); else at once
     bool deathClockOn() const override;
+    bool deathCounting() const override;  // 0x10096010: retain the former survivor while loot remains
     // vt+0x1A0 (0x10095FD0): the Actor's (0x10254CC0), then, made cheap, its puppet's sound list
     // +0xA84 stopped when +0xAAC (0x1008D770, 0x1008D9F0: [I] neither is mirrored, never set)
     void corpseSet(bool cheap) override;
@@ -594,6 +596,7 @@ private:
     bool stuck_ = false;             // +0xE78
     bool fakePlayerZombie_ = false;  // +0xE79
     bool playerZombie_ = false;      // +0xE7A
+    bool playerZombieKilled_ = false; // +0xE7B, 0x10098600
     // +0xEB8: its sonar entry, registered at its start (0x1009B4D0 -> 0x101F10D0), kept at its place and
     // detectable while alive and its puppet not in category 6 by its command update (0x1009AFF0), out
     // when it's killed (0x10097500), at its teardown (0x10097E10) and its end (0x10093C00)

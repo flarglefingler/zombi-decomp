@@ -319,6 +319,17 @@ public:
         out.resize(size_t(tools_->zd_ZombiesGet(out.data(), i32(out.size()))));
         return out;
     }
+    // Include corpses no longer held by their spawners, using the world's live objects.
+    std::vector<zd_ZombieState> corpses() const {
+        std::vector<zd_ZombieState> out;
+        for (const auto& object : objects_.all()) {
+            if (object->destroyed) continue;
+            zd_ZombieState state;
+            if (tools_->zd_ZombieInspect(object.get(), &state) && state.health <= 0)
+                out.push_back(state);
+        }
+        return out;
+    }
     std::vector<zd_ZombieState> playerZombies() const {
         std::vector<zd_ZombieState> out(16);
         out.resize(size_t(tools_->zd_PlayerZombiesGet(out.data(), i32(out.size()))));

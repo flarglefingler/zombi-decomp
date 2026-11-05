@@ -38,7 +38,7 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 ## Phase 1: verify and finish what exists
 
-- [ ] **Corpse decay, ragdoll management and Tower catacomb encounters** (Owner: Codex, claimed 2026-11-05). Trace corpse retirement, decay and ragdoll caps; reproduce the lethal/floating Tower crouch grab and the silent tomb sleeper at the reported M10 coordinates. Each correction gets its own commit and targeted checks.
+- [ ] **Corpse decay, ragdoll management and Tower catacomb encounters** (Owner: Codex, claimed 2026-11-05). Trace corpse retirement, decay and ragdoll caps; reproduce the lethal/floating Tower crouch grab and the silent tomb sleeper at the reported M10 coordinates. Corpse lifecycle audit and former-survivor loot/record clear implemented and checked (zombies.md 5.9). Tower grab and sleeper remain in progress. Each correction gets its own commit and targeted checks.
 
 - [x] **Player shove audit** (Owner: Codex, completed 2026-11-05). Reproduced a second shove sweeping backwards after moving and turning. Restored `0x1025B790`'s missing entity/puppet distance check; isolated how `36eab750` exposed the omission. Audited input through zombie reactions. Four equipped/unarmed replays pass; 17 existing targeted cases, including three renders, are identical. [Evidence and remaining limits](gameplay/melee.md#431-shove-audit-and-the-stale-direction-regression-2026-11-05).
 

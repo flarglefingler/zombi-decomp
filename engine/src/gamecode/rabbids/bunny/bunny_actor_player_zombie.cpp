@@ -1,6 +1,10 @@
 #include "rabbids/bunny/bunny_actor.h"
 
 #include "rabbids/class_registration.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/flow/save_manager/save_manager.h"
+#include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/managers/drc_manager.h"
@@ -8,6 +12,17 @@
 #include "rabbids/puppet/puppet.h"
 
 namespace rabbids {
+
+void BunnyActor::playerZombieKilled() {
+    // 0x10098600. Offline actors have no network identity (+0xC98..+0xCA0 are -1, T93).
+    if (playerZombieKilled_) return;
+    playerZombieKilled_ = true;
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (!playerZombie_ || (flow && flow->lifeEnded())) return;
+    if (Universe* universe = Universe::instance()) universe->saves().lastZombieClear();
+    if (DRCManager* drc = DRCManager::instance())
+        if (APPMacroMap* map = drc->macroMap()) map->zombiePlaceSet(true);
+}
 
 void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombieLootItem>& items) {
     // 0x102373B0: the fake John Doe takes 0x10098870's 100-health stuck-zombie path; the body's

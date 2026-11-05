@@ -351,6 +351,24 @@ void SaveManager::lastZombieRecord(i32 map, core::Vec3 position, bool infected) 
                   : "death: the previous survivor's zombie recorded (not infected: a body)");
 }
 
+void SaveManager::lastZombieClear() {
+    // 0x101BDE40: +0xC18 map, +0xC20..28 position, +0xC2C inventory,
+    // +0xCB0 score, +0xCBC zombified map and +0xCC4 state (DAT_1037C864 = 0).
+    // DNA, backpack level, infection and fake flags are retained.
+    lastZombie_.map = 0;
+    lastZombie_.position = {};
+    lastZombie_.inventory.clear();
+    lastZombie_.score = 0;
+    Node& player = objectField(profile_, "player", "rabbids_save::Player");
+    Node& zombie = objectField(player, "lastZombie", "rabbids_save::PlayerZombie");
+    setI32(objectField(zombie, "world", "data::EnumRef"), "m_value", 0);
+    setVec3(zombie, "position", {});
+    array(objectField(zombie, "inventory", "rabbids_save::InventoryContent"), "items");
+    setU32(zombie, "ScoreWhenDead", 0);
+    setI32(objectField(player, "zombifiedMapId", "data::EnumRef"), "m_value", 0);
+    setKey(player, "zombifiedWog", 0);
+}
+
 void SaveManager::lastZombieFamilySet(i32 family, u32 enumKey) {
     // 0x101BE8A0 -> 0x102FE270: copy both words of the record's
     // m_SpawnData.m_Family (+0xC58), leaving every other DNA choice intact.

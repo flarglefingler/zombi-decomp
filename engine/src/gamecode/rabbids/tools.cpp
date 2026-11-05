@@ -926,6 +926,21 @@ public:
         return n;
     }
 
+    bool zd_ZombieInspect(zd_OBJ* object, zd_ZombieState* out) override {
+        const BunnyActor* actor = instanceOf<BunnyActor>(object);
+        if (!actor || !out) return false;
+        *out = zd_ZombieState{};
+        zombieFill(*out, actor);
+        out->decaying = actor->decaying();
+        out->keepCadaver = actor->keepCadaver();
+        if (Puppet* puppet = actor->puppet()) {
+            out->decayClock = puppet->channelFloatGet(0xB, 0x1C);
+            out->decayOpacity = puppet->channelFloatGet(0xB, 0x1E);
+            out->decayThreshold = puppet->channelFloatGet(0xB, 0x1D);
+        }
+        return true;
+    }
+
     i32 zd_PlayerZombiesGet(zd_ZombieState* out, i32 max) override {
         const ai::AIFunctionTable& ai = *g_AIFunctionTable;
         i32 n = 0;

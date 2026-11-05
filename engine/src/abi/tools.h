@@ -376,6 +376,8 @@ struct zd_ZombieState {
     u32 ragdollFlags = 0;
     f32 timeDead = 0;
     bool cheap = false, released = false;
+    bool decaying = false, keepCadaver = false;
+    f32 decayClock = 0, decayOpacity = 0, decayThreshold = 0;
     u32 ragdollsAwake = 0, ragdollMax = 0, deadCount = 0, cadaverCount = 0;
 };
 
@@ -840,6 +842,9 @@ public:
     // current place (+0x7B0, the area a resource is taken in; -1 without the macro map) in `place`
     virtual i32 zd_RessourcesGet(zd_RessourceState* out, i32 max, i32* areas, i32 maxAreas, i32* scanned, bool* dealt,
                                  i32* place) = 0;
+
+    // Inspect an actor after its spawner has released it on death (headless --corpses).
+    virtual bool zd_ZombieInspect(zd_OBJ* object, zd_ZombieState* out) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

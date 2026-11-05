@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "rabbids/entity/actor_detector.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
@@ -169,6 +170,14 @@ void EnemyManager::cadaversUpdate() {
         const bool cheap = a->cheapAllowed() && maxNonCheapCadavers_ <= full;  // 0x10254F20
         a->corpseSet(cheap);  // vt+0x1A0
         if (!cheap) full++;
+        // 0x10293864: only versus play retires a cadaver by m_AutoDeathTimer.
+        const zd_GameFlow* flow = zd_GameFlow::instance();
+        if (flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer) && a->autoDeathOver()) {
+            a->corpseSet(false);
+            a->releasedSet(true);
+            it = cadavers_.erase(it);
+            continue;
+        }
         ++it;
     }
 }
