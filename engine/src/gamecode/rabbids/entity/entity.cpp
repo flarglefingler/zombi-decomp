@@ -124,10 +124,16 @@ void Entity::zd_Update(f32 dt) {
 
 void Entity::entityUpdate(f32) {
     // 0x1025B790. 0x1025B980: active while the object and the AI modifier apply; a change calls
-    // vt+0xB8 / vt+0xBC (nothing for the doors). Then the move command's reset (0x10259F00). (The
-    // puppet's distance check, vt+0xB0 beyond 0.5 m, isn't mirrored.)
+    // vt+0xB8 / vt+0xBC (nothing for the doors), then reset the move command (0x10259F00).
+    // In follow mode 0, resynchronise a puppet more than 0.5 m from its entity (vt+0xB0).
     activeUpdate();
     command_.reset();
+
+    if (puppet_ && followMode_ == 0) {
+        const core::Vec3 delta = object->zd_PosGet() - puppet_->object->zd_PosGet();
+        if (core::dot(delta, delta) > 0.25f)
+            puppetPlace(true, false, true);
+    }
 }
 
 void Entity::activeUpdate() {

@@ -137,9 +137,9 @@ At full stamina the swing plays at 0.80–1.10× (F = 0.45), exhausted 0.51–1.
 ```
 enter 0x100F7B50: PA+0xE64 = max(…, m_TimePushBack_Invicibility 0.5); action 46 (212 in a crouch area); PlayAction
 update 0x101001D0:
-    state 0: wait for the boots' shooting state → 1
+    state 0: wait until the boots' shot isn't running → 1
     state 1: the first frame list 1001 is live (P+0x144): the boots' Shoot with m_Attack_Push from its aim matrix
-             (the camera's), the hits list handed to the boots; then, once, voice 46 ONO_EFF_PUSHBACK when it hit
+             (0x10057500), the hits list handed to the boots; then, once, voice 46 ONO_EFF_PUSHBACK when it hit
     state 2: done when 46 has played (1 when it hit, else 2)
     every frame: speed = (C(ratio) − 1)(1 − st) + 1 (C = the bat's m_Footkick_AnimSpeedRatioCurve);
                  the move and rotation lists += hthCoefFromTime_Move / _Rotate(time);
@@ -181,7 +181,59 @@ The bat's **zone** (`A9D00265`, a box on the player's feet frame: x ±0.7, y −
 
 ### 4.3 The push's sweep (`0x100676F0`, attack 1) [V]
 
-While the boots' list 1001 is live: a capsule from the boots' zone (`A8D00182`: radius = half its height (0.167), half-length = half its width (0.23), from its back face, pitched by the view clamped to ±0.4 rad), swept 1.41 m forward, at most 5 hits, no two-entity cap, a line of sight from 1.5 m above each; the environment takes `m_Effect_PafImpulse` (15) [V; the 90° turn's axis I].
+While the boots' list 1001 is live: a capsule from the boots' zone (`A8D00182`: radius = half its height (0.167), half-length = half its width (0.23), from its back face, pitched by the view clamped to ±0.4 rad), swept 1.41 m forward, at most 5 hits, no two-entity cap, a line of sight from 1.5 m above each; the environment takes `m_Effect_PafImpulse` (15). The capsule frame exchanges X and Z with a positive quarter turn about Y before pitching [V, `0x100676F0`].
+
+### 4.3.1 Shove audit and the stale direction regression (2026-11-05)
+
+**Fixed [V DLL/run].** `Entity::entityUpdate` (`0x1025B790`) first updates activity and
+resets the command, then checks its puppet in follow mode 0. If the squared distance
+between their objects exceeds **0.25**, it calls vt+`0xB0(1, 0, 1)`:
+`puppetPlace(true, false, true)`. That places the puppet at the entity with its sight
+and up, cutting the move (`0x1025C910` → `0x10275080`). The port omitted this branch
+since `9ad9fc3d`. The boots are a separate entity/puppet pair, shared by shoves with
+every held weapon; their positions could remain separated after the player moved.
+
+Commit `36eab750` preserved a child's own world-matrix changes in its father's space
+(`0x710F40` → `0x62FBE0` → `0x62EC80`, T281). This exposed the omission: the boots'
+after-physics follow (`0x1025B140`) could retain the old puppet's orientation in the
+child entity. A later shove played visibly but swept backwards and sent no paf to
+the zombie in front. Restoring the original distance check corrects both position
+and orientation. As a historical isolation check, removing only `36eab750`'s local
+matrix retention also restored the second shove; the final fix keeps that retention.
+
+The audited path and the gates retained from the original [V]:
+
+| Part | Evidence | Result |
+|---|---|---|
+| Input and boots | `0x100F1A90`, creation `0x100E2BD0` | PC left mouse without aim, or the pad's push action, arms the front-kick weapon. The input buffer, interaction-tap gate, cooldown, crouch/deep-water checks and behaviour permissions remain. |
+| Action and shot | `0x100F7B50`, `0x101001D0`, `0x100F97A0` | Behaviour `0x2B`, action 46/212, one shot on the human puppet's cached list 1001, only while boots are ready; disarm on exit. The held weapon supplies its speed curve, not the hit volume. |
+| Weapon machine | `0x100514A0`, `0x10051190`, `0x10055320`, `0x100660D0` | Attack 1 runs the boots' action; each target gets one paf per shot. Events are dispatched synchronously; no delayed disarm/arm race was reproduced. |
+| Contact and visibility | `0x100676D0`, `0x100676F0`, `0x732740` | Five nearest capsule hits with mask `0x52801`; owner puppets ignored, bodies deduplicated, parts 8/10 excluded. The target must accept weapon type 9 and pass the `0x40801` sight ray. No extra range or fallback hit was added. |
+| Paf delivery | `0x10065AF0`, `0x10010780`, `0x102529E0`, `0x10254000`, `0x10253210` | Type `0x8000`, zero damage, primary impulse 65, weapon type 9; queued on the target's actor and dispatched through `0x10255510`. The wall impulse is separately 15. |
+| Zombie reaction | `0x10097F20`, `0x10095BF0`, `0x10254630`, `0x10260650`, `0x10096850` | Standing targets enter behaviour 7 and the authored kick reaction/root motion. Downed and ragdolled targets follow their existing branches. Combo/no-animation timers and behaviour priorities remain; the domino window rejects `0x8002`/`0x8004`, not the player's plain `0x8000`. |
+| Displacement | `0x1027FAF0` → `0x10280320` | The standing reaction's animation moves the zombie; this fix adds no direct velocity or teleport to the target. |
+
+`tools/check_shove.py` (`player_shove_turn`) shoves Subway `Roaming_00`, relocates the
+player to the second roamer and reverses facing, then shoves again. Main `c52187db`
+sweeps along −Y on both attacks and fails the second-hit assertion. With the fix,
+the second sweep is +Y and `Roaming_01` receives one zero-damage paf and enters
+behaviour 7. The check covers unarmed, pistol, bat and grenade. The unarmed/pistol/bat
+hits occur at 2.317 and 6.617 s; the grenade's different action timing gives 2.433 and
+6.733 s. Separate first-encounter probes at 10, 15, 20, 30, 60 and 120 FPS each hit.
+Scratch saves and settings isolate every run.
+
+Targeted comparison against `c52187db`, two jobs at a time: `--only shove`,
+`zombie_grab`, `melee_zombie`, `pistol_zombie`, `zombie_ragdoll` and `molotov_held`.
+All **17 existing cases are identical**, including the three renders
+`subway_shove`, `zombie_ragdoll_mid` and `zombie_ragdoll_rest` (zero changed pixels).
+The only difference is `player_shove_turn`: the old build's missing-second-hit
+assertion becomes the four passing encounter checks above. No full suite was run.
+
+**Limits:** this identifies and fixes a reproduced native regression, not every
+possible retail refusal to shove. The weapon puppet's base movement step
+(`0x102751C0`, T37 (9)) remains unmirrored; the omitted entity resynchronization is
+sufficient for this reproduced failure. The existing combo, range, visibility and
+high-priority behaviour refusals are preserved.
 
 ### 4.4 What a hit records [V]
 
