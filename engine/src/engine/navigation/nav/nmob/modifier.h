@@ -1,6 +1,7 @@
 #pragma once
 
 #include "nav/nmob.h"
+#include "nav/nmob/delayed_placement.h"
 #include "obj/modifier.h"
 
 namespace big { class Library; }
@@ -27,6 +28,8 @@ private:
     bool registered_ = false;
     bool active_ = false;
     core::Mat4 frame_;
+    zd_DelayedPlacement delayed_;
+    bool hasMeshes_ = false;
 };
 
 }  // namespace nav

@@ -121,7 +121,8 @@ actual skin world translation of matching live draws at each `--every` sample.
 It is separate from `--placement`, which reports object/culling placement.
 `--nav-actors` reports each moving navmesh’s actor frame, triangle projection and
 ABI path points at each `--every` sample; `nav_moving_lift` checks Ravens Flat’s
-authored lift interactions, shaft drops and an area round trip.
+authored lift interactions, shaft drops and an area round trip. `zd_nav --nmob-delay-check`
+checks the delayed refresh’s time/error thresholds, matrix comparison and reset.
 The viewer's `--front-end-play` driver also accepts `--play-teleport T,x,y,z,yaw`
 and `--play-camera x,y,z,yaw,pitch` for its final capture, allowing a copied-save
 arrival to be captured while the asynchronous loader runs.

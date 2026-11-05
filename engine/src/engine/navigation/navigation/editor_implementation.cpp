@@ -46,6 +46,13 @@ void EditorImplementation::release(const std::vector<u64>& ids) {
 
 bool EditorImplementation::navLinkAdd(const zd_LinkDescriptor& desc) { return navigation_.linkMake(desc); }  // vt+0x60 -> 0xB9A5F0
 
+bool EditorImplementation::actorHasMeshes(u16 id) const {
+    // 0xB9F440 -> NavMeshManager vt+0x78: any registered mesh with this actor id.
+    for (const pilot::NavMesh* mesh : navigation_.meshes().meshes())
+        if (mesh->actorId() == id) return true;
+    return false;
+}
+
 bool EditorImplementation::actorAdd(u16 id, const void* owner, const core::Mat4& frame) {
     return navigation_.actors().add(id, owner, frame);
 }

@@ -1,6 +1,7 @@
 #include "nav/nmob/modifier.h"
 
 #include <cstdlib>
+#include <chrono>
 
 #include "big/archive.h"
 #include "navigation/editor_implementation.h"
@@ -9,6 +10,17 @@
 #include "wor/objects.h"
 
 namespace nav {
+namespace {
+const auto kSystemStart = std::chrono::steady_clock::now();
+
+f32 systemTime() {
+    // 0x462670: elapsed high-resolution wall-clock seconds since process startup.
+    // The platform replacement uses steady_clock instead of QueryPerformanceCounter.
+    return std::chrono::duration<f32>(std::chrono::steady_clock::now() - kSystemStart).count();
+}
+
+}  // namespace
+
 
 zd_NmobModifier::zd_NmobModifier(u32 key, u32 object, Nmob file)
     : obj::Modifier(kNmobClass, key, object), file_(file) {}
@@ -51,22 +63,32 @@ void zd_NmobModifier::enterWorld() {
 
 void zd_NmobModifier::init() {
     // 0x76BFC0 -> 0x76C700 / 0x76CA70. Reinit restores the current frame too.
+    if (!owner()) return;
     active_ = registered_ && file_.affectedLayerMask && applied() && owner()->zd_ControlAppliedGet();
+    delayed_.reset(owner()->matrix);
     if (active_) {
         frame_ = owner()->matrix;
         editor_->actorPlace(file_.id, this, frame_);
     }
+    hasMeshes_ = editor_ && editor_->actorHasMeshes(file_.id);  // 0xB9F440
 }
 
 void zd_NmobModifier::place() {
-    // 0x76CA70 -> 0x76C5B0: exact frame placement precedes delayed obstacle updates.
+    // 0x76CA70: actors with riding meshes place their exact frame first (0x76C5B0).
     if (!registered_ || !owner()) return;
-    frame_ = owner()->matrix;
-    editor_->actorPlace(file_.id, this, frame_);
+    if (hasMeshes_) {
+        frame_ = owner()->matrix;
+        editor_->actorPlace(file_.id, this, frame_);
+    }
+    // 0x76CC10 refreshes the spatial entries only after its error/time tests.
+    // Pilot's 0x40C950 -> 0x40CAC0 removes/reinserts actor-owned meshes;
+    // our candidate scan reads their live transformed bounds instead (T31).
+    if (active_ && delayed_.take(owner()->matrix, systemTime(), file_))
+        editor_->actorPlace(file_.id, this, delayed_.frame());
 }
 
 void zd_NmobModifier::stateChange(u32 flags) {
-    if (flags & 2) place();  // vt+0x40, 0x76BE80
+    if (flags & 2) place();  // vt+0x38, 0x76BE80
 }
 
 void zd_NmobModifier::zd_ApplyChanged(bool on, bool) {
@@ -74,8 +96,5 @@ void zd_NmobModifier::zd_ApplyChanged(bool on, bool) {
     if (on && !active_) init();
     else if (!on) active_ = false;
 }
-
-// 0x76CC10's delayed obstacle cutting/repair is distinct from the exact actor frame.
-// [I] T31: it is not mirrored yet; timing/error fields remain read in Nmob's file.
 
 }  // namespace nav

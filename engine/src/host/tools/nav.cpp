@@ -13,6 +13,7 @@
 //                           its retry's)
 //   --project x,y,z         a position put on the navmesh (the path object's +0x30)
 //   --meshes                every registered mesh with its triangles' and vertices' counts
+//   --nmob-delay-check      NMOB delayed-frame thresholds and reset
 //   --check                 every .nav and .nmo in the archives read (the totals tools/zombi/nav.py
 //                           prints)
 //   --tris                  with --path, the corridor's triangles' vertices
@@ -36,6 +37,7 @@
 #include "navigation/path.h"
 #include "pilot/nav_mesh_manager.h"
 #include "wor/group.h"
+#include "tools/nav_nmob_check.h"
 
 namespace {
 
@@ -114,9 +116,10 @@ int main(int argc, char** argv) {
     if (argc < 2) {
         std::fprintf(stderr,
                      "usage: zd_nav <Data dir> [--wog <state>] [world keys] [--path x,y,z:x,y,z]... [--layer L] "
-                     "[--radius R] [--no-partial] [--project x,y,z]... [--meshes] [--check] [--tris]\n");
+                     "[--radius R] [--no-partial] [--project x,y,z]... [--meshes] [--check] [--tris] [--nmob-delay-check]\n");
         return 2;
     }
+    if (argc == 3 && std::string(argv[2]) == "--nmob-delay-check") return tools::nmobCheck();
     const std::string dataDir = argv[1];
     std::string wog;
     std::vector<u32> worlds;

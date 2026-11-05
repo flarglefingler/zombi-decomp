@@ -7,7 +7,7 @@
 // 0x76C890): the Pilot actor an object is, which the navmeshes of the same actor id ride (the Ravens
 // Flat elevator's two in BrickLane_CommonRavensFlat.nav; docs/formats/nav.md 4). At AfterLoading
 // (0x76C700) it makes the actor (EditorInterface vt+0x28) and pushes its object's matrix (vt+0x3C).
-// [I] Read only: Pilot's ActorManager isn't made, so no mesh rides an actor here (docs/deviations.md).
+// The live modifier and its delayed spatial refresh are in nav/nmob/.
 namespace nav {
 
 constexpr u16 kNmobClass = 0x51;

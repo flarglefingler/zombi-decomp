@@ -22,6 +22,7 @@ public:
     explicit EditorImplementation(Implementation& navigation) : navigation_(navigation) {}
 
     // Actor lifecycle: vt+0x28/0x2C/0x3C, 0xB9FB10 / 0xBA0290 / 0xB9FAD0.
+    bool actorHasMeshes(u16 id) const;  // vt+0x30, 0xB9F440
     bool actorAdd(u16 id, const void* owner, const core::Mat4& frame);
     void actorRemove(u16 id, const void* owner);
     void actorPlace(u16 id, const void* owner, const core::Mat4& frame);

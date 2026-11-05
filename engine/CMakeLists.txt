@@ -150,6 +150,7 @@ add_library(zd_engine STATIC
   src/engine/navigation/nav/modifier.cpp
   src/engine/navigation/nav/nmob.cpp
   src/engine/navigation/nav/nmob/modifier.cpp
+  src/engine/navigation/nav/nmob/delayed_placement.cpp
   src/engine/navigation/pilot/actor_manager.cpp
   src/engine/navigation/pilot/nav_mesh_frame.cpp
   src/engine/physics/motion/mtn/file.cpp
@@ -1023,7 +1024,7 @@ add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listi
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
-add_executable(zd_nav src/host/tools/nav.cpp)
+add_executable(zd_nav src/host/tools/nav.cpp src/host/tools/nav_nmob_check.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)
 add_executable(zd_scr src/host/tools/scr.cpp)
 target_link_libraries(zd_scr PRIVATE zd_engine)
