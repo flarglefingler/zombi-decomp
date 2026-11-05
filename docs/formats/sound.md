@@ -616,3 +616,22 @@ Needing gamecode or scripts:
 
 - **Wall and door obstruction:** when the PC build is available, hold the listener and a repeatable positioned source at the same places in a room, compare an open doorway with a closed one and a solid wall at a matched distance, and record whether the change is level, high-frequency cutoff, or both. Keep the source and camera orientation fixed. The traced engine path now filters behind a wall and closed Safe House door; the retail recording remains useful to validate its timing and the path result, especially where a segment navlink is involved.
 - **Pan matrix:** play a repeatable positioned mono sound at equal radius directly ahead, to each side and behind the listener. Compare both channel levels and any centre attenuation with the engine's output. This checks the remaining per-channel matrix from `0x5F2BB0` and `0x5F2EA0`.
+
+
+### M11 window scare: deactivation stop mode (2026-11-05)
+
+`SEQ_Window($AFD)` starts the window zombie and disables
+`CE9005C3 SND_Chill_ZmbFallWindow` on entering the courtyard volume.
+This source plays `Amb_Sfx_FireChillFlat.set`, including the scream heard
+before the scare. Its kit has play mode 2 and stop mode 6. EXE `0x75EFC0`
+reads **player +0x20**, the stop mode, before stepping `0x6E0240` on a
+deactivation signal. The host incorrectly inspected the play mode,
+leaving this loop running after its owner stopped updating. The callback
+now uses the stop mode, including its existing ten-step reset limit.
+
+`spitalfields_window_audio` approaches from the reported coordinates.
+The source is live through frame 140, the sequence disables it at 142,
+and the next sample at 160 has no voice. The glass follows 0.5 seconds
+later; the fear MusicPlayer requests music 66 after its authored one-second
+delay. Existing `sound_trigger_nightmare_foley`, `ambience_area_boundaries`
+and `weather_loading` outputs are identical to main `e12d954c`.

@@ -199,11 +199,13 @@ void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, 
             e.signals |= 4;
             e.applied = true;
         } else {
-            // 0x75EFC0: mode 5/6 players step their 0x6E0240 state machine
+            // 0x75EFC0 reads player +0x20, the stop mode, not the play mode.
+            // Stop modes 5/6 step their 0x6E0240 state machine
             // through the stop signal before the component stops updating.
             if (flag) e.signals = 2;
             e.signals = 8;
-            if (e.kit.mode() == SoundKit::ActivatedWithControl || e.kit.mode() == SoundKit::Activated) {
+            if (e.kit.stopModeByte() == SoundKit::ActivatedWithControl ||
+                e.kit.stopModeByte() == SoundKit::Activated) {
                 for (int i = 0; i < 10; ++i) {
                     updateEmitter(e, 0);
                     if (e.state == 7 || e.state == 4 || e.state == 0 || e.state == 1) break;
