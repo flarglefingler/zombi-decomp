@@ -1291,6 +1291,7 @@ struct Renderer::Impl {
     void encodeBloom(QuadPass& quadPass, const ViewSettings& vs);
     id<MTLTexture> rawTexture(u32 texKey, k3d::Assets& assets);
     id<MTLTexture> restoredDirt(u32 texKey, k3d::Assets& assets);
+    void placeLensFlare(GpuLensFlare& flare, const core::Mat4& matrix);
     void setLensFlares(const k3d::Scene& scene, k3d::Assets& assets);
     bool encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, const Camera& cam,
                           u32 w, u32 h);

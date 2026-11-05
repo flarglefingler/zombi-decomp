@@ -98,6 +98,22 @@ id<MTLTexture> Renderer::Impl::restoredDirt(u32 texKey, k3d::Assets& assets) {
     return restored;
 }
 
+void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const core::Mat4& matrix) {
+    // 0x63F550(change 2) -> 0x4C2B90: the visual item's current matrix. The flare's
+    // source and C13AC0 occlusion box both use it, including for a moving hierarchy child.
+    flare.position = matrix.transformPoint({0, 0, 0});
+    for (int i = 0; i < 8; i++) {
+        const core::Vec3 corner{(i & 1) ? flare.flare->boxMax[0] : flare.flare->boxMin[0],
+                                (i & 2) ? flare.flare->boxMax[1] : flare.flare->boxMin[1],
+                                (i & 4) ? flare.flare->boxMax[2] : flare.flare->boxMin[2]};
+        const core::Vec3 world = matrix.transformPoint(corner);
+        flare.box[i][0] = world.x;
+        flare.box[i][1] = world.y;
+        flare.box[i][2] = world.z;
+        flare.box[i][3] = 1;
+    }
+}
+
 void Renderer::Impl::setLensFlares(const k3d::Scene& scene, k3d::Assets& assets) {
     flares.clear();
     flareSectors.clear();
@@ -111,13 +127,7 @@ void Renderer::Impl::setLensFlares(const k3d::Scene& scene, k3d::Assets& assets)
         g.lnsKey = sf.lnsKey;
         g.registered = sf.registered;
         g.intensity = sf.flare->intensity;
-        g.position = sf.position;
-        for (int i = 0; i < 8; i++) {
-            core::Vec3 c{(i & 1) ? sf.flare->boxMax[0] : sf.flare->boxMin[0], (i & 2) ? sf.flare->boxMax[1] : sf.flare->boxMin[1],
-                         (i & 4) ? sf.flare->boxMax[2] : sf.flare->boxMin[2]};
-            core::Vec3 w = sf.transform.transformPoint(c);
-            g.box[i][0] = w.x, g.box[i][1] = w.y, g.box[i][2] = w.z, g.box[i][3] = 1;
-        }
+        placeLensFlare(g, sf.transform);
         for (const k3d::LensFlare::Element& e : sf.flare->elements) {
             g.sprites.push_back(e.texture ? texture(e.texture, assets) : nil);
             id<MTLTexture> dirt = nil;

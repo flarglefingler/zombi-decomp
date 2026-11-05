@@ -346,6 +346,8 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
             for (size_t index : it->second) {
                 if (index >= flares.size()) continue;
                 GpuLensFlare& g = flares[index];
+                placeLensFlare(g, p.transform);
+                flareSectors[index] = p.sectors;
                 for (const k3d::ObjectPlacement::LensFlareState& s : p.lensFlares)
                     if (s.lnsKey == g.lnsKey) {
                         g.registered = s.registered;
