@@ -53,6 +53,7 @@ i32 resetMission(ai::Model*, const reflx::zd_MethodParams*);                    
 i32 validateMissionInSilence(ai::Model*, const reflx::zd_MethodParams*);          // 0x10023EE0
 i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::zd_MethodParams*); // 0x10023FF0
 // (rabbids/scripts/trigger_exec_inventory.cpp)
+i32 inventoryRemoveItem(ai::Model*, const reflx::zd_MethodParams*);  // 0x10020DD0
 i32 inventoryAddItem(ai::Model*, const reflx::zd_MethodParams*);  // 0x10020C60
 i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams*);        // 0x1001E300
 // (rabbids/scripts/trigger_exec_shortcuts.cpp)

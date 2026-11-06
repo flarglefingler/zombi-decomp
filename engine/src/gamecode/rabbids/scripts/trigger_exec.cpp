@@ -22,6 +22,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_DuplicateObj", 0, 0, &exec::duplicateObj},                          // 0x1001B670
     {"Exec_PlaySnd", 0, 0, &exec::playSnd},                                    // 0x1001BA60
     {"Exec_StartFade", 0, 0, &exec::startFade},                                // 0x1001BD00
+    {"Exec_InventoryRemoveItem", 0, 0, &exec::inventoryRemoveItem},            // 0x1001B8B0
     {"Exec_InventoryAddItem", 0, 0, &exec::inventoryAddItem},                  // 0x1001B850
     {"Exec_SwitchPlayerFlashLightMode", 0, 0, &exec::switchPlayerFlashLightMode},  // 0x1001BDF0
     {"Exec_StartPlayerAction", 0, 0, &exec::startPlayerAction},                // 0x1001BD30
