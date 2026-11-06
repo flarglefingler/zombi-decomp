@@ -25,6 +25,8 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 - [x] **Documentation status and link sweep** (Owner: Codex): checked the status, paths, options, counts and open work against the current tree and history; docs-only change.
 
+- [ ] **Documentation cleanup and branch retirement** (Owner: Codex, claimed 2026-11-06): audit current status and links, trim historical/redundant prose, replace the README and retire merged branches/worktrees. Docs/assets only; no gameplay regression run.
+
 ## Phase 0: first thing
 
 - [x] **Preserve the blood puddle** (Owner: Claude). `0x10265610` is mirrored in `rabbids::CharacterVFX` (`gamecode/rabbids/vfx/character_vfx_hits.cpp`, `CharacterVFX::puddle`), called from the update (`0x1026AC20`) after the mouth's timer, as the original does:
