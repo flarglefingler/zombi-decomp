@@ -143,7 +143,12 @@ bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
     zd_Player* player = scarePlayer();
     if (!done) {
         if (f0C_ <= 1 || !player) return false;
-        const core::Mat4 frame = puppet->boneOrIdentity(0x9FD413BF);
+        // 0x10273DD0 uses SKL_GlobalGet, not the owner-space
+        // 0x10273E90 helper. A missing bone leaves the identity frame.
+        core::Mat4 frame;
+        const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+        if (ai.SKL_BoneExists(puppet->skeleton(), i64(i32(0x9FD413BF))) != 0)
+            ai.SKL_GlobalGet(puppet->skeleton(), i64(i32(0x9FD413BF)), &frame);
         APPAim* app = scanner();
         if (app) {
             if (!app->shown()) playersVisible(false);

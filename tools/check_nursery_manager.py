@@ -26,6 +26,28 @@ def main():
         assert re.search(r"interact prompt .*beh \[3C 12\]", log), "movement did not return"
         print("ok  Nursery manager: search plays BOUH 584 and its scream, finishes death, releases the camera and scanner")
 
+        scanned = run(Path(scratch) / "scanner", "--wog", "M12_NurserySAS1toNursery",
+                      "--start", "38.714,178.232,-20.097,194",
+                      "--zplace", "Nursery_,3000,3000,0,0",
+                      "--zplace", "Nurse.obj,37.2,178.3,-20.097,0", "--zapply", "Nurse.obj",
+                      "--zpaf", "0x100032,10000,6,6,0.2,0.1,1", "--drc-level", "4,10",
+                      "--input", "420 .;1 . 0,270;300 c+LMB;180 .", "--every", "15",
+                      "--anim", "--scanner", "--zombie", "Nurse.obj", "--melee", "--sound")
+        assert "scanner focus Zombie_Actor.obj" in scanned, "fixture missed the corpse"
+        assert re.search(r"zombie SPW_Zombie_Nurse\.obj act 584 .*beh \[02\]", scanned)
+        assert "Zmb_Nrs_N1_Vox_Booh_Scream_Expire_Tv.set" in scanned
+        assert re.search(r"zombie SPW_Zombie_Nurse\.obj act -1 .*brain 0xFFFFFFFF", scanned)
+        assert "scanner closed" in scanned and not re.search(r"melee hp .* dead 1 ", scanned)
+        # 0x10273DD0 reads a global bone frame. During action 353 the camera
+        # must stay in the lab with the corpse, rather than near world origin.
+        rows = re.findall(r"^\s*(\d+)\s+[\d.]+\s+14\s+2\s+[\d.]+\s+"
+                          r"[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+"
+                          r"([-\d.]+)\s+([-\d.]+)\s+([-\d.]+)", scanned, re.M)
+        scare_views = [(float(x), float(y), float(z)) for frame, x, y, z in rows if 480 <= int(frame) <= 600]
+        assert scare_views and all(30 < x < 45 and 170 < y < 185 and -22 < z < -15
+                                   for x, y, z in scare_views), scare_views
+        print("ok  Nursery manager: scanner starts BOUH, its world-space camera stays in the lab, and control returns")
+
 
 if __name__ == "__main__":
     main()
