@@ -146,6 +146,7 @@ public:
     DRCManager* manager() const { return manager_; }  // +0x94
     i32 type() const { return type_; }                // +0xC8
     bool on() const { return on_; }                   // +0xA4
+    bool shown() const { return (flags_ & 0x10) != 0; }  // +0xD0's shown phase
     bool isReady() const { return (flags_ & 2) != 0; }
     bool done() const { return (flags_ & 1) != 0; }   // +0xD0's 1
     i32 status() const { return status_; }            // m_status (+0x60)

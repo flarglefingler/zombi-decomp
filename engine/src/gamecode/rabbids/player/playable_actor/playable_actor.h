@@ -390,6 +390,11 @@ public:
     SpoolableAction& spoolableAction(size_t i) { return spoolableActions_[i]; }
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
+    // 0x10263490: override one torch update with this world frame.
+    void zd_FlashLightMatrixSet(const core::Mat4& frame) {
+        savedMatrix_ = frame;
+        overrideMatrix_ = true;
+    }
     void flashLightLoad(bool on, f32 battery);
     // 0x100E2650: `count` the count of the torch's slots in the GamePad's inventory (application
     // 0xC): its type on (0x1F7) when a slot holds it (0x101F6B20 forward), else off (0x1F6); every

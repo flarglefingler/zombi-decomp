@@ -338,6 +338,8 @@ public:
     void jammerFinishedSet() { cc1_ = true; }
     void jammerSearchedSet() { jammerSearched_ = true; }  // (the loot's begin check, 0x10177B70)
     void jammerDeathHandledSet() { jammerDeathHandled_ = true; }
+    core::Vec3 jammerTorchOffset() const { return jammerTorchOffset_; }
+    core::Vec3 jammerTorchRotations() const { return jammerTorchRotations_; }
     bool jammerNeedBooh() const { return jammerNeedBooh_; }
     // +0xD2C: the next attack is the first (cleared by the punch state's exit, 0x100B68D0)
     void firstAttackClear() { firstAttackPunch_ = false; }
@@ -548,6 +550,8 @@ private:
     bool explodeOnMembersShoot_ = false;  // +0x4D4 m_Explosif_ExplodeOnMembersShoot
     bool explodeOnPush_ = false;     // +0x4D5 m_Explosif_ExplodeOnPush
     f32 explosifStopSound_ = 0;      // +0x4E4 m_Explosif_DistanceToStopSound
+    core::Vec3 jammerTorchOffset_{};     // +0x4B4 m_JammerFlashLight_OffsetPos
+    core::Vec3 jammerTorchRotations_{};  // +0x4C0 m_JammerFlashLight_OffsetRotations
     f32 jammerDamageBeforeTeleport_ = 0;  // +0x484 m_JammerDamageBeforeTeleport
     f32 jammerPointsRadiusMin_ = 0;  // +0x498 m_JammerTeleportPointsRadiusMin
     f32 jammerRadiusNotToFlick_ = 0; // +0x4A0 m_JammerRadiusNotToFlick

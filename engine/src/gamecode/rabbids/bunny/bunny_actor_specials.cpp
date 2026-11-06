@@ -17,6 +17,8 @@ namespace rabbids {
 void BunnyActor::specialsRead(const reflx::View& values) {
     // The fields of the registration 0x1009BF30 the take reads
     Tuning t(values, kClassName);
+    jammerTorchOffset_ = t.v("m_JammerFlashLight_OffsetPos");
+    jammerTorchRotations_ = t.v("m_JammerFlashLight_OffsetRotations");
     jammerStats_ = {t.f("m_JammerHealth"), t.f("m_Jammer_HeadShot"), t.f("m_JammerDamageFirstattack_Punch")};
     explosifStats_ = {t.f("m_Explosif_Health"), t.f("m_Explosif_HeadShot"), t.f("m_Explosif_DamageFirstattack_Punch")};
     armoredStats_ = {t.f("m_Armored_Health"), t.f("m_Armored_HeadShot"), t.f("m_Armored_DamageFirstattack_Punch")};

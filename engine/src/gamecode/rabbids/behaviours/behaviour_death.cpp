@@ -8,6 +8,17 @@
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/puppet/soft_col.h"
 
+#include "rabbids/camera/cam_base_camera.h"
+#include "rabbids/camera/cam_playable_actor_camera.h"
+#include "rabbids/drc/app_aim.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/viewport_manager.h"
+#include "rabbids/matrix.h"
+#include "rabbids/player/human_puppet_fps.h"
+#include "rabbids/player/player_manager.h"
+
 namespace rabbids {
 
 void zd_BehaviourDeath::enter(bool) {
@@ -15,7 +26,8 @@ void zd_BehaviourDeath::enter(bool) {
     owner_->healthSet(0.0f, false, true);  // vt+0xE0(0, 0, 1)
     state_ = 0;
     f0C_ = -1;
-    f50_ = 0.0f;
+    scannerCamera_ = nullptr;
+    jammerCamera_ = core::Mat4{};
     owner_->deathStart();  // vt+0x1A8
     started_ = false;
     // The enemy puppet's (vt+0xA4) blood mouth stopped (its m_CharacterVFX's 0x10265500)
@@ -25,7 +37,7 @@ void zd_BehaviourDeath::enter(bool) {
     // A jammer (her object's rabbids::BunnyActor, 0x10049490, +0x478): her puppet's action stopped
     // (0x1025BFC0) and her BoohDeath played (0x1025BF90(0x10001E, 0, 1)), the actor following its
     // puppet (+0x1A4 = 2), her first puppet in category 2 (vt+0x94(0)'s vt+0x120), the phase 1
-    // (+8). (+0x10, the BOUH camera's matrix, the identity (0x10044650): not kept, the BOUH isn't)
+    // (+8). The saved BOUH camera frame starts at identity (+0x10).
     auto* jammer = instanceOf<BunnyActor>(owner_->object);
     if (owner_->enemyPuppet() && jammer && jammer->jammer()) {
         if (Puppet* p = owner_->puppet()) {
@@ -52,23 +64,25 @@ i32 zd_BehaviourDeath::update(f32 dt, bool abort) {
             s->bitsSet(8, 0);    // 0x10012CC0(8, 0)
         }
     }
-    // The jammer's phase 1 (+8), with her object's rabbids::ScannerPickable (0x1001B0F0; nothing
-    // happens without one): once her BoohDeath is over (0x1025BEA0) her death is handled (+0xCC3),
-    // and without m_Jammer_NeedBooh (+0xCC4) finished: the actor's follow (+0x1A4) and
-    // m_DeathDuration (+0x228) 0, +0xCC1 and +0xCC3 set, her first puppet in category 2, the
-    // phase 0. Scanned (+0xC1) or searched (+0xCC2), one without NeedBooh finishes at once; a
-    // NeedBooh one plays the BOUH (0x10001F, the player's camera on her CamProp1, phase 2): [I] not
-    // mirrored, the scanner and the loot's check aren't (docs/known-bugs.md #92)
-    if (state_ == 1 && owner_->enemyPuppet()) {
+    // 0x10262D80: a NeedBooh jammer waits for a scan/search, plays the
+    // scare through CamProp1, then marks her death finished and starts decay.
+    if (state_ > 0 && owner_->enemyPuppet()) {
         auto* jammer = instanceOf<BunnyActor>(owner_->object);
         const auto* scan = instanceOf<ScannerPickable>(owner_->object);
         if (scan && jammer) {
             bool finished = false;
-            if (!jammer->jammerDeathHandled() && p && p->actions().genericDone(0x10001E)) {
-                finished = !jammer->jammerNeedBooh();
-                jammer->jammerDeathHandledSet();
+            if (state_ == 1) {
+                if (!jammer->jammerDeathHandled() && p && p->actions().genericDone(0x10001E)) {
+                    finished = !jammer->jammerNeedBooh();
+                    jammer->jammerDeathHandledSet();
+                }
+                if (scan->scanning() || jammer->jammerSearched()) {
+                    if (!jammer->jammerNeedBooh()) finished = true;
+                    else jammerStart(*jammer);
+                }
+            } else if (state_ == 2) {
+                finished = jammerUpdate(*jammer);
             }
-            if ((scan->scanning() || jammer->jammerSearched()) && !jammer->jammerNeedBooh()) finished = true;
             if (finished) {
                 owner_->followModeSet(0);
                 owner_->deathDurationSet(0.0f);
@@ -81,6 +95,99 @@ i32 zd_BehaviourDeath::update(f32 dt, bool abort) {
     }
     if (p && p->signalNow(0x1776)) p->categorySet(2);  // signal list 6006
     return abort ? kAborted : kRunning;
+}
+
+namespace {
+zd_Player* scarePlayer() {
+    // 0x102DB610(…, 4): the active state-0 game player whose actor exists.
+    PlayerManager* manager = PlayerManager::instance();
+    zd_Player* player = manager ? manager->slot(0) : nullptr;
+    return player && player->state == 0 && player->actor ? player : nullptr;
+}
+APPAim* scanner() {
+    DRCManager* manager = DRCManager::instance();
+    return manager ? dynamic_cast<APPAim*>(manager->applicationAt(0x12)) : nullptr;
+}
+void playersVisible(bool shown) {
+    if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->firePlayersSet(shown ? 0x3F7 : 0x240);
+}
+}  // namespace
+
+void zd_BehaviourDeath::jammerStart(BunnyActor& jammer) {
+    // 0x10262D80, phase 1. The scanner's own camera stays displayed while
+    // scanning; a search instead temporarily uses that camera in slot 1.
+    if (Puppet* puppet = owner_->puppet()) puppet->playGenericAction(0x10001F, false, true, 0);
+    if (zd_Player* player = scarePlayer()) {
+        APPAim* app = scanner();
+        if (app && !app->shown()) {
+            scannerCamera_ = player->cameras[1];
+            player->cameraSet(1, instanceOf<CAM_BaseCamera>(app->object));
+            if (player->cameras[1]) player->cameras[1]->displayTarget = 2;
+            if (ViewportManager* views = ViewportManager::instance()) views->layout();
+        }
+        if (Puppet* puppet = player->actor->puppet()) puppet->playAction(0x161, false, false, 0);
+        if (CAM_PlayableActorCamera* camera = player->actor->camera())
+            camera->object->zd_MatrixGetM44(&jammerCamera_);
+    }
+    jammer.jammerDeathHandledSet();
+    f0C_ = -1;
+    state_ = 2;
+}
+
+bool zd_BehaviourDeath::jammerUpdate(BunnyActor& jammer) {
+    // 0x10262D80, phase 2. The first two updates let the new action's
+    // skeleton settle before reading its CamProp1 (0x9FD413BF).
+    ++f0C_;
+    Puppet* puppet = owner_->puppet();
+    const bool done = puppet && puppet->actions().genericDone(0x10001F);
+    zd_Player* player = scarePlayer();
+    if (!done) {
+        if (f0C_ <= 1 || !player) return false;
+        const core::Mat4 frame = puppet->boneOrIdentity(0x9FD413BF);
+        APPAim* app = scanner();
+        if (app) {
+            if (!app->shown()) playersVisible(false);
+            app->object->zd_MatrixSetM44(&frame);
+        }
+        PlayableActor& actor = *player->actor;
+        if (CAM_PlayableActorCamera* camera = actor.camera()) {
+            if (f0C_ < 3) {
+                zd_CamModeParams params;
+                params.camMode = 3;
+                params.angle = zd_MatrixAngles(frame);
+                params.offset = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - actor.puppet()->object->zd_PosGet();
+                camera->thirdPersonRequest(params);
+            } else {
+                camera->zd_GlobalFrameSet(frame, true);
+            }
+            core::Mat4 torch = frame;
+            const core::Vec3 offset = jammer.jammerTorchOffset();
+            const core::Vec3 rotations = jammer.jammerTorchRotations();
+            const core::Vec3 position = torch.transformPoint(offset);
+            torch.m[12] = position.x;
+            torch.m[13] = position.y;
+            torch.m[14] = position.z;
+            rotateLocalZ(torch, rotations.z);
+            rotateLocalX(torch, rotations.x);
+            rotateLocalY(torch, rotations.y);
+            actor.zd_FlashLightMatrixSet(torch);
+        }
+        return false;
+    }
+    if (player) {
+        if (CAM_PlayableActorCamera* camera = player->actor->camera()) {
+            APPAim* app = scanner();
+            if (app && !app->shown()) {
+                camera->firstPersonRequest(true);
+                playersVisible(true);
+                player->cameraSet(1, scannerCamera_);
+                if (ViewportManager* views = ViewportManager::instance()) views->layout();
+            } else {
+                camera->zd_GlobalFrameSet(jammerCamera_, true);
+            }
+        }
+    }
+    return true;
 }
 
 void zd_BehaviourDeath::exit(bool) {
