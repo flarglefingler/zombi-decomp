@@ -507,3 +507,11 @@ M01's scripts wait on them: the Prepper pad's (520) in `SEQ_Default_TUTO_Prepper
 [V] The missing `Exec_InventoryRemoveItem` registration left delivered quest items in the gear application. A read-only copy of the reported pre-Vikram save retains book 527 and letters 528, already occupying two of the three mission slots. The shipped M06 book handoff and M08 letters handoff explicitly remove those types; M11's medicine handoff removes 505 and the Safe House refuelling interaction removes 531. No mission-state callback or extra inventory capacity was added. Existing saves are not silently rewritten.
 
 [V] `mission_items` fills all three mission slots, gives the book through the real M06 drawer interaction, checks that only the book is removed and that the next mission item fits. Its second replay uses the actual M11 petrol pickup `AFD09EEC`, which awards item 531 and completes objective 6 through `SEQ_Mission11_13`'s `Test_IsItemInInventory`. The full copied-save Vikram → Nursery → return route remains to be checked; this fixture does not prove that an already affected save has recovered.
+
+[V save/runtime] The copied pre-Vikram profile validates M06 objective 8 and M08
+objective 6, yet its two mission-item entries still hold 527 and 528. An uncommitted
+test copy removes only those entries (type −1/count 0, STMF checksum recomputed);
+the original save is unchanged. Continuing this copy accepts the shopping list 517
+and medicine 505, and the actual `SEQ_Mission11_13` trade-volume test removes 505
+and completes objective 3. Those items were supplied by the fixture: this is a
+capacity/handoff check, not a replay of the complete Vikram/Nursery journey.
