@@ -48,6 +48,15 @@ def main():
                                    for x, y, z in scare_views), scare_views
         print("ok  Nursery manager: scanner starts BOUH, its world-space camera stays in the lab, and control returns")
 
+        fight = run(Path(scratch) / "senses", "--wog", "M12_NurserySAS1toNursery",
+                    "--start", "38.714,178.232,-20.097,176",
+                    "--zplace", "Nursery_,3000,3000,0,0",
+                    "--zplace", "Nurse.obj,37.2,178.3,-20.097,0", "--zapply", "Nurse.obj",
+                    "--input", "360 .", "--every", "60", "--zombie", "Nurse.obj", "--melee")
+        assert re.search(r"brain SPW_Zombie_Nurse\.obj .*tgt PC_Actor\.obj .*det 0x100", fight)
+        assert re.search(r"melee hp (?:70|50)\.000/100\.0 dead 0", fight), "manager never attacked"
+        print("ok  Nursery manager: without a forced hit or omniscience, detects the nearby player and deals damage")
+
 
 if __name__ == "__main__":
     main()

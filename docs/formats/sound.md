@@ -657,3 +657,17 @@ and the next sample at 160 has no voice. The glass follows 0.5 seconds
 later; the fear MusicPlayer requests music 66 after its authored one-second
 delay. Existing `sound_trigger_nightmare_foley`, `ambience_area_boundaries`
 and `weather_loading` outputs are identical to main `e12d954c`.
+
+#### Nursery fan and thunder replay (2026-11-05)
+
+[V data/runtime] `CINEGPE_Curtain.obj` (`BFD011AB`) starts `Amb_Sfx_FanOnBlinds_LP.set`
+(`8B01135A`) on track 1 of `BFD0122B.tre`. The separate `SND_Fan` emitter has play mode 0;
+starting it too would duplicate the cinematic sound. The existing EVE sound consumer
+(`0x839CD0`) plays the fan loop. `BrkLnNur_A_Mission01.ins` (`0804A57C`) runs
+`SCR_Thunder_Scripted.eru` / `Thunder_Aller`: the entry zone `0804A59E`, room zone
+`AFD087AD` and vault zone `0804A599` dispatch `LD_Exec_PlaySnd` to `SND_Lightning`
+(`8B0111C6`, bank `Sfx_Thunder_Inside.snk`). Its kit contains the interior distant and
+crack sets. `nursery_environment` enters those zones and observes them at frames
+0, 241 and 511 (the vault has the authored half-second delay), and checks the fan's
+EVE start. These paths already play; no replacement fan or thunder trigger was added.
+Retail listening remains the comparison for perceived volume and timing.
