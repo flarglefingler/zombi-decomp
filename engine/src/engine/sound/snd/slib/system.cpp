@@ -1491,16 +1491,22 @@ void System::applyGains(Instance& inst) {
         i64 mb = i64(sp.volume) + inst.params.volume + inst.frameVolume + fade(inst, sp) + clampMb(sp.userMb) + pauseFade(sp.levelBits);
         if (sp.set) mb += busLevel(sp.set->group);
         f32 wetSend = 0;
-        if (sp.set) {
-            if (sp.set->auxSends[0].present) wetSend += mbToLinear(sp.set->auxSends[0].level);
-            u32 group = sp.set->group;
-            for (int depth = 0; depth < 16; depth++) {
-                if (const auto it = busReverbSends_.find(group); it != busReverbSends_.end())
-                    wetSend += it->second.gain;
-                const SceneMix::Group* g = sceneMix_.find(group);
-                if (!g || g->output >= 0x80000000u || g->output == group) break;
-                group = g->output;
-            }
+        if (sp.set && sp.set->auxSends[0].present) {
+            // 0x5CA040: a group send cannot introduce a slot absent from the set.
+            // Override replaces the set send; otherwise their levels add in mB.
+            const auto group = reverbBus_.groupSend(sceneMix_, sp.set->group);
+            const auto& source = sp.set->auxSends[0];
+            auto sendLevel = [&](const auto& send) {
+                if (!(send.flags & 4) || !inst.params.positioned) return send.level;
+                const auto c = curve(send.curveKey);
+                if (!c) return send.level;
+                // 0x5C9F10 / 0x5E10A0: loudest micro's distance curve, in dB.
+                const f32 distance = core::length(inst.params.position - listener_.position);
+                return roundAway(c->evaluate(std::clamp(distance, c->minX, c->maxX)) * 100.0f);
+            };
+            const i64 level = group.present && (group.flags & 1) ? sendLevel(group)
+                : i64(sendLevel(source)) + (group.present ? group.level : 0);
+            wetSend = mbToLinear(clampMb(level));
         }
         if (is3d) {
             mb += attenuation(v3->volume3d, inst.params.position, inst.params.axes, listener_.position, config_.rolloff);
@@ -1627,7 +1633,7 @@ void System::update(f32 dt) {
     }
     // Snapshots first, so every voice this frame hears the buses they set.
     busOffsets_.clear();
-    busReverbSends_.clear();
+    reverbBus_.begin(sceneMix_);
     busLowpasses_.clear();
     for (auto& ip : instances_) {
         if (ip->ended || ip->pending) continue;
@@ -1635,69 +1641,12 @@ void System::update(f32 dt) {
             if (s.pauseFlags) continue;  // held (0x5C24E0 skips it): no update, no contribution
             updateSnapshot(*ip, s, dt);
             if (!s.mix || s.state == 0 || s.weight <= 0) continue;
-            // 0x5DFB20 registers each group send with the snapshot's priority. [I] Equal
-            // priority room sends are summed with their fade weights during a doorway blend.
-            for (const SceneMix::Group& g : s.mix->groups) {
-                if (!g.defined || !g.auxSends[0].present) continue;
-                ActiveAuxSend& active = busReverbSends_[g.id];
-                if (s.mix->priority < active.priority) continue;
-                if (s.mix->priority > active.priority) active.gain = 0;
-                active.priority = s.mix->priority;
-                active.gain += s.weight * mbToLinear(g.auxSends[0].level);
-            }
+            reverbBus_.contribute(*s.mix, s.weight);
         }
     }
-    // 0x5DDF90 chooses a scene-mix aux preset by priority, blending two room presets of
-    // the same type as their sound-field snapshot weights crossfade. Slot 0 is reverb.
-    ReverbSettings room;
-    room.roomFilterHz = room.decaySec = room.density = room.roomSize = 0;
-    u32 priority = 0;
-    f32 totalWeight = 0;
-    f32 delayWeighted = 0;
-    for (const auto& ip : instances_) {
-        if (ip->ended) continue;
-        for (const Snapshot& s : ip->snapshots) {
-            if (s.pauseFlags || !s.mix || !s.mix->reverb[0].defined || s.state == 0 || s.weight <= 0) continue;
-            const u32 p = s.mix->priority;
-            if (room.enabled && p < priority) continue;
-            if (!room.enabled || p > priority) {
-                room = {};
-                room.roomFilterHz = room.decaySec = room.density = room.roomSize = 0;
-                priority = p;
-                totalWeight = 0;
-                delayWeighted = 0;
-            }
-            const SceneMix::ReverbPreset& preset = s.mix->reverb[0];
-            const f32 w = s.weight;
-            room.enabled = true;
-            totalWeight += w;
-            room.wetGain += w * mbToLinear(preset.wetLevel());
-            room.reflectionsDelayMs += u32(w * preset.reflectionsDelay());
-            delayWeighted += w * f32(preset.words[2] & 0xff);
-            room.roomFilterHz += w * preset.roomFilterFreq();
-            room.roomMainDb += w * preset.roomFilterMain();
-            room.roomHFDb += w * preset.roomFilterHF();
-            room.reflectionsDb += w * preset.reflectionsGain();
-            room.reverbDb += w * preset.reverbGain();
-            room.decaySec += w * preset.decayTime();
-            room.density += w * preset.density();
-            room.roomSize += w * preset.roomSize();
-        }
-    }
-    if (room.enabled && totalWeight > 0) {
-        const f32 inv = 1.0f / totalWeight;
-        room.reflectionsDelayMs = u32(f32(room.reflectionsDelayMs) * inv);
-        room.reverbDelayMs = u8(std::clamp(roundAway(delayWeighted * inv), 0, 85));
-        room.roomFilterHz *= inv;
-        room.roomMainDb *= inv;
-        room.roomHFDb *= inv;
-        room.reflectionsDb *= inv;
-        room.reverbDb *= inv;
-        room.decaySec *= inv;
-        room.density *= inv;
-        room.roomSize *= inv;
-    }
-    mixer_.setReverb(room);
+    mixer_.setReverb(reverbBus_.update(dt, sceneMix_, [this](u32 key) {
+        return key ? curve(key) : nullptr;
+    }));
     for (auto& ip : instances_) {
         Instance& inst = *ip;
         if (inst.ended) continue;

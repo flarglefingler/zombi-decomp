@@ -329,6 +329,7 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/set.cpp
   src/engine/sound/snd/slib/smp.cpp
   src/engine/sound/snd/slib/smx.cpp
+  src/engine/sound/snd/slib/aux_bus.cpp
   src/engine/sound/snd/slib/attenuation.cpp
   src/engine/sound/snd/slib/pan.cpp
   src/engine/sound/snd/slib/category.cpp

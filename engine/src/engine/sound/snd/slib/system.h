@@ -13,6 +13,7 @@
 #include "core/math.h"
 #include "k3d/curve.h"
 #include "snd/snk/kit.h"
+#include "snd/slib/aux_bus.h"
 #include "snd/slib/category.h"
 #include "snd/slib/mixer.h"
 #include "snd/slib/pan.h"
@@ -95,6 +96,8 @@ public:
     const big::Library& library() const { return lib_; }
     Mixer& mixer() { return mixer_; }
     const SceneMix& sceneMix() const { return sceneMix_; }
+    const SceneMix::ReverbPreset& zd_ReverbPreset() const { return reverbBus_.preset(); }
+    SceneMix::Group::AuxSend zd_ReverbSend(u32 group) const { return reverbBus_.groupSend(sceneMix_, group); }
     const Config& config() const { return config_; }
     const SwitchVariables& switchVariables() const { return variables_; }
 
@@ -322,11 +325,7 @@ private:
     f32 gameParams_[32] = {};
     std::vector<SwitchEntry> switches_;
     std::unordered_map<u32, i64> busOffsets_;  // group id -> mB from snapshots, this frame
-    struct ActiveAuxSend {
-        u32 priority = 0;
-        f32 gain = 0;
-    };
-    std::unordered_map<u32, ActiveAuxSend> busReverbSends_;  // slot 0, by group id
+    AuxBus reverbBus_;
     struct ActiveBusLowpass {
         u32 priority = 0;
         u32 frequency = 20000;

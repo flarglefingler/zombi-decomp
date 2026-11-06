@@ -29,7 +29,9 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
                     if (version != 2) return false;
                     r.skip(19 * 4);
                     break;
-                case 0xEA57: break;  // 0x5F9490: the word after the tag is i_Vol
+                case 0xEA57:  // 0x5F9490 -> 0x5ED230: i_Vol replaces parameter word 0
+                    reverb->words[0] = version;
+                    break;
                 default: return false;
             }
         } else if (type == 0) {
@@ -77,7 +79,7 @@ void readNames(std::span<const u8> data, size_t from, SceneMix& mix) {
 
 // An aux send (0x5F6EA0): u32 version, u32 flags, i32 level, [version < 2] u32, curve key,
 // [version < 2] u32.
-SceneMix::Group::AuxSend readAuxSend(res::Reader& r) {
+SceneMix::Group::AuxSend readAuxSend(res::Reader& r, const res::Resource& resource) {
     SceneMix::Group::AuxSend send;
     send.present = true;
     const u32 version = r.readU32();
@@ -85,13 +87,14 @@ SceneMix::Group::AuxSend readAuxSend(res::Reader& r) {
     if (version == 0) send.flags = u32(send.flags & 2 ? 1 : 0) | u32(send.flags & 0x20 ? 2 : 0);
     send.level = Millibel(r.readU32());
     if (version < 2) r.skip(4);
-    send.curveKey = r.readU32();
+    const size_t curveAt = r.pos();
+    send.curveKey = resource.keyAt(curveAt, r.readU32());
     if (version < 2) r.skip(4);
     return send;
 }
 
 // A group definition (0x5F7000). False when an insert's payload can't be sized.
-bool readGroup(res::Reader& r, SceneMix::Group& g) {
+bool readGroup(res::Reader& r, const res::Resource& resource, SceneMix::Group& g) {
     const u32 version = r.readU32();
     g.defined = true;
     g.id = r.readU32();
@@ -128,7 +131,7 @@ bool readGroup(res::Reader& r, SceneMix::Group& g) {
         g.inserts.push_back(std::move(in));
     }
     for (int aux = 0; aux < 4; aux++) {
-        if (r.readU32() != 0) g.auxSends[aux] = readAuxSend(r);
+        if (r.readU32() != 0) g.auxSends[aux] = readAuxSend(r, resource);
     }
     if (version != 0) g.flags = r.readU32();
     return true;
@@ -179,7 +182,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                     send.present = true;
                     send.flags = r.readU32();
                     send.level = Millibel(r.readU32());
-                } else send = readAuxSend(r);
+                } else send = readAuxSend(r, resource);
                 if (slot < 4) group(index).auxSends[slot] = send;
                 break;
             }
@@ -194,7 +197,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
             case 6: mix.priority = r.readU32(); break;
             case 7: mix.blendCurve = key(); break;
             case 8:  // group definition
-                if (!readGroup(r, group(r.readU32()))) walking = false;
+                if (!readGroup(r, resource, group(r.readU32()))) walking = false;
                 break;
             case 9: mix.time = r.readF32(); break;
             case 10: {  // group names
