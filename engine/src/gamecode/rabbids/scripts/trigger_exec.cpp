@@ -22,6 +22,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_DuplicateObj", 0, 0, &exec::duplicateObj},                          // 0x1001B670
     {"Exec_PlaySnd", 0, 0, &exec::playSnd},                                    // 0x1001BA60
     {"Exec_StartFade", 0, 0, &exec::startFade},                                // 0x1001BD00
+    {"Exec_InventoryRemoveItem", 0, 0, &exec::inventoryRemoveItem},            // 0x1001B8B0
     {"Exec_InventoryAddItem", 0, 0, &exec::inventoryAddItem},                  // 0x1001B850
     {"Exec_SwitchPlayerFlashLightMode", 0, 0, &exec::switchPlayerFlashLightMode},  // 0x1001BDF0
     {"Exec_StartPlayerAction", 0, 0, &exec::startPlayerAction},                // 0x1001BD30
@@ -38,6 +39,7 @@ reflx::zd_Method g_methods[] = {
     {"ExecDRCUpgrade", 0, 0, &exec::drcUpgrade},                               // 0x1001B190
     {"Exec_ShortcutLoadingLocking", 0, 0, &exec::shortcutLoadingLocking},     // 0x1001BCA0 -> 0x10022AF0
     {"Exec_ResetScanState", 0, 0, &exec::resetScanState},                      // 0x1001BB80
+    {"Exec_ForcePlayerMoves_Set", 0, 0, &exec::forcePlayerMovesSet},           // 0x1001B700
     {"Exec_ForcePlayerDyn", 0, 0, &exec::forcePlayerDyn},                      // 0x1001B6D0
     {"Exec_ActivatorEventLockInputs", 0, 0, &exec::activatorEventLockInputs}, // 0x1001B3A0 -> 0x1001ED60
     {"Exec_ActivatorEventLockPlayer", 0, 0, &exec::activatorEventLockPlayer}, // 0x1001B3D0 -> 0x1001EE00

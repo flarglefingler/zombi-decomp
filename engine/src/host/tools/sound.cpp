@@ -395,7 +395,8 @@ int main(int argc, char** argv) {
     bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, probeSources = false,
          sourceOnly = false;
     bool source2d = false;
-    bool scanPan = false, probePropagation = false, music = false;
+    bool scanPan = false, probePropagation = false, music = false, probeReverb = false;
+    std::vector<std::string> snapshots;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
     ItemOptions item;
@@ -429,6 +430,8 @@ int main(int argc, char** argv) {
         else if (a == "--inspect-set") inspectSet = value();
         else if (a == "--scan-pan") scanPan = true;
         else if (a == "--probe-propagation") probePropagation = true;
+        else if (a == "--probe-reverb") probeReverb = true;
+        else if (a == "--snapshot") snapshots.push_back(value());
         else if (a == "--inspect-mix") inspectMix = value();
         else if (a == "--scan-environment") scanEnvironment = true;
         else if (a == "--scan-fields") scanFields = true;
@@ -752,6 +755,20 @@ int main(int argc, char** argv) {
     std::printf("%zu objects, %zu with sound components\n", scene.objectCount, scene.soundObjects.size());
     snd::SoundWorld world(system, scene);
     world.setSourceOnly(sourceOnly);
+    // Diagnostic snapshots use the same instance/fade path as sound-field room mixes.
+    for (const std::string& entry : snapshots) {
+        const auto comma = entry.find_last_of(',');
+        const std::string name = entry.substr(0, comma);
+        const f32 weight = comma == std::string::npos ? 1.0f : std::strtof(entry.c_str() + comma + 1, nullptr);
+        const u32 key = findByName(lib, name, ".smx");
+        if (!key) {
+            std::fprintf(stderr, "no snapshot %s\n", name.c_str());
+            return 2;
+        }
+        snd::PlayParams params;
+        params.volume = snd::linearToMb(weight);
+        system.play(key, u32(snd::SlibType::SceneMix), params);
+    }
     if (list) world.list();
     if (probeFields) {
         for (const core::Vec3& p : parsePath(pathArg)) {
@@ -830,6 +847,16 @@ int main(int argc, char** argv) {
         }
         const std::string st = world.status();
         if ((b + 1) % 15 == 0) {
+            if (probeReverb) {
+                const auto& p = system.zd_ReverbPreset();
+                std::printf("  reverb: active %d wet %d reflection %u late %u decay %.4f\n",
+                            p.defined, p.wetLevel(), p.reflectionsDelay(), p.words[2] & 255, p.decayTime());
+                for (u32 bus : {2u, 16u, 30u, 35u}) {
+                    const auto send = system.zd_ReverbSend(bus);
+                    std::printf("  reverb bus %u: present %d flags %X level %d\n", bus,
+                                send.present, send.flags, send.level);
+                }
+            }
             f64 rms = 0;
             for (f32 s : mix) rms += f64(s) * s;
             rms = std::sqrt(rms / mix.size());

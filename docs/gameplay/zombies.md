@@ -1133,3 +1133,16 @@ the authored horizontal sight (−0.96059, 0.27798). Action 491 brings the
 zombie onto the dock at about Z −18.3 instead of rising to −16.3.
 The Safe House evolved climb and its mid-climb render change for the
 same approach and exit timing. The plain zombie case is identical.
+
+### Front Gates lockpick horde replay (2026-11-05)
+
+[V data/runtime] `LD_SPT_Seq_Gatling_A1/A2/A3` initially spawn without player detection.
+`SEQ_Gatling1stSpawn` (`95D019E1`) and `SEQSAV_LD_Seq_Gatling` (`95D00D5B`)
+hand off to `Exec_ChangeZombiPerception` (`0x1023CA30`, actor `0x10257E80`).
+The first three remain blind until the player enters the next zone, one takes damage,
+or the authored 45-second timer expires. This is distinct from just taking the lockpick.
+`horde_trigger` follows the lockpick/first-spawn/next-zone route and checks that all
+three switch from no target/detection to the player, detection `0x100` and walking
+behaviour `0x1D`. The route completes those transitions without a code change. Later
+waves and a live encounter that stays inactive after that handoff remain separate
+reproduction checks; no unconditional horde wake-up was added.

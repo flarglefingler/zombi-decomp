@@ -1,6 +1,7 @@
 // sharedLib::TriggerExec's execs on the players: the torch's script modes, a scripted action and
 // a sound on a player (docs/gameplay/flow/scripts.md 2).
 #include <memory>
+#include <cmath>
 
 #include "rabbids/behaviours/behaviour_manager.h"
 #include "rabbids/behaviours/player/behaviour_player_action.h"
@@ -8,6 +9,7 @@
 #include "rabbids/player/player_manager.h"
 #include "rabbids/scripts/methods.h"
 #include "rabbids/scripts/trigger_exec.h"
+#include "rabbids/vector.h"
 
 namespace sharedLib {
 
@@ -68,6 +70,46 @@ i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams* p) {
         zd_BehaviourHandle h;
         actor->startDirect(h, std::make_unique<zd_BehaviourPlayerAction>(action));
     }
+    return 1;
+}
+
+i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams* params) {
+    // 0x1001B700 -> 0x1001FF30, ForcePlayerMoves (0x48BA4E85).
+    // Event tracks call this every frame; they merge into +0x1010 rather
+    // than moving or teleporting the actor directly.
+    zd_OBJ* mover = nullptr;
+    zd_OBJ* targeter = nullptr;
+    bool onlyInFront = false;
+    if (const auto stock = methodStock(params); !stock.empty()) {
+        mover = stockObject(stock, 0x28);
+        targeter = stockObject(stock, 0x2C);
+        onlyInFront = (stockWord(stock, 0) & 0xFF) != 0;
+    } else {
+        const reflx::View* values = methodParams(params);
+        if (!values) return 0;
+        mover = paramObject(*values, "m_Object_Mover");
+        targeter = paramObject(*values, "m_Object_Targeter");
+        onlyInFront = values->boolField("m_Target_HeadLookAtOnlyWhenTargeterIsInFront").value_or(false);
+    }
+    PlayableActor* actor = playerActor(0);
+    if (!actor || !actor->puppet()) return 0;
+
+    zd_EntityCommand command;
+    if (mover) {
+        command.goToObject(mover, 0.0001f);  // 0x38D1B717
+        command.speed.factor2(1.0f);
+    }
+    if (targeter) {
+        command.sight.object(targeter);
+        const core::Vec3 direction = targeter->zd_PosGet() - actor->eye();
+        const core::Vec3 sight = actor->object->zd_SightGet();
+        const bool nonzero = std::fabs(direction.x) > 1e-7f || std::fabs(direction.y) > 1e-7f ||
+                             std::fabs(direction.z) > 1e-7f;
+        if (!onlyInFront || (nonzero && core::dot(sight, direction) > 0.0f)) {
+            command.look.direction(vecSlerp(actor->puppet()->look(), direction, 0.1f, true));  // 0x103006B0
+        }
+    }
+    actor->zd_ForcedMoveSet(command);
     return 1;
 }
 

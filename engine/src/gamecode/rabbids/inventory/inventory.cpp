@@ -368,6 +368,13 @@ void Inventory::forget(i32 type) {
         }
 }
 
+void Inventory::remove(i32 type, i32 index) {
+    // 0x1024A710. indexOf is 0x1024A360; a quest item usually has no
+    // inventory instance, but its application removal still runs.
+    if (index >= 0 && size_t(index) < items_.size()) items_[size_t(index)].type = -1;
+    if (app_) app_->itemRemove(type);
+}
+
 void Inventory::load(const zd_InventoryLayout& layout) {
     // 0x1024A7A0
     if (app_) app_->load(layout);

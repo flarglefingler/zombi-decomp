@@ -239,6 +239,8 @@ private:
     // gate 0x10152680) ends it (0x1016D080); the hack's time (+0x440) counted
     void hackUpdate(f32 dt);
 
+    std::vector<ai::Trigger> lockExec_;    // +0x3B4 trig_exec_lock
+    std::vector<ai::Trigger> unlockExec_;  // +0x3C4 trig_exec_unlock
     ai::Trigger prepperHackTrigTest_;   // +0x70 m_PrepperHack_trigTest
     i32 prepperHackDialogInit_ = -1;    // +0xF0 m_PrepperHack_dialogInit
     i32 prepperHackDialogEnd_ = -1;     // +0xF4 m_PrepperHack_dialogEnd

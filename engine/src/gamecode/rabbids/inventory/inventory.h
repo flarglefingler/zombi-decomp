@@ -118,6 +118,8 @@ public:
     i32 mountedWeaponReload(i32 current, i32 capacity);  // 0x1024A2C0
     // 0x1024A6C0: the instance of `type` forgotten (its entry's type −1)
     void forget(i32 type);
+    // 0x1024A710: forget the entry at index, then remove type from the application.
+    void remove(i32 type, i32 index);
     // 0x1024A7A0: the save's layout loaded (the application's 0x101F9610)
     void load(const zd_InventoryLayout& layout);
     // 0x1024A7E0: the weapon type armed made the equipped slot (0x101FA450)

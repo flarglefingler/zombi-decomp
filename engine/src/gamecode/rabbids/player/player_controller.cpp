@@ -14,7 +14,7 @@ namespace rabbids {
 namespace {
 // The machine's states (0x100EC890)
 enum : i32 {
-    kRoot = 4, kNoPad = 6, kLadder = 7, kLocked = 8, kExplore = 0xB, kIdle = 0xC, kIdleSlowing = 0xD,
+    kRoot = 4, kNoPad = 6, kLadder = 7, kLocked = 8, kForcedMove = 9, kExplore = 0xB, kIdle = 0xC, kIdleSlowing = 0xD,
     kIdleStopped = 0xE, kWalk = 0xF, kRun = 0x10, kCrouchIn = 0x11,
 };
 // The explore's events (FUN_100144F0)
@@ -23,14 +23,14 @@ enum : i32 { kEventWalk = 6, kEventRun = 7, kEventIdle = 8, kEventCrouchIn = 9 }
 
 zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     // 0x100EC890: the states, root first (a parent's first child its default), then the
-    // transitions in the order they're added (the order a state tries them). [I] States 9 (the
-    // actor's +0x1010 mode, behaviour 0x19) and 0xA (the fall, behaviour 0x29) and their transitions
-    // aren't mirrored: neither behaviour is.
+    // transitions in the order they're added (the order a state tries them). [I] The
+    // fall state 0xA (behaviour 0x29) and its transitions aren't mirrored.
     auto exit = [this](f32) { subStateExit(); };
     machine_.stateAdd(kRoot, -1);
     machine_.stateAdd(kNoPad, kRoot);
     machine_.stateAdd(kLadder, kRoot, [this](f32) { ladderEnter(); }, exit, [this](f32 dt) { ladderUpdate(dt); });
     machine_.stateAdd(kLocked, kRoot, {}, {}, [this](f32 dt) { lockedUpdate(dt); });
+    machine_.stateAdd(kForcedMove, kRoot, {}, {}, [this](f32) { forcedMoveUpdate(); });
     machine_.stateAdd(kExplore, kRoot, {}, [this](f32) { exploreExit(); }, [this](f32 dt) { exploreUpdate(dt); });
     machine_.stateAdd(kIdle, kExplore);
     machine_.stateAdd(kIdleSlowing, kIdle);
@@ -59,8 +59,21 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     machine_.transitionAdd(kExplore, kCrouchIn, kEventCrouchIn);
     machine_.transitionAdd(kExplore, kRun, kEventRun);
     machine_.transitionAdd(kIdleSlowing, kIdleStopped, kTick, [this] { return stopped(); });
+    // 0x100EDA40 / 0x100ED7B0: a queued event command takes control;
+    // hand it back once the queue and behaviour 0x19 are both gone.
+    machine_.transitionAdd(kExplore, kForcedMove, kTick, [this] { return actor_.zd_ForcedMovePending(); });
+    machine_.transitionAdd(kForcedMove, kExplore, kTick,
+                          [this] { return !actor_.zd_ForcedMovePending() && !actor_.isRunning(0x19); });
     // 0x10014660: started (leaf 6, the first child of the root)
     machine_.start();
+}
+
+void zd_PlayerController::forcedMoveUpdate() {
+    // 0x100EE240: local handles are released after the resumable start.
+    const bool pending = actor_.zd_ForcedMovePending();
+    if (pending ? !actor_.canDo(0x19, false) : !actor_.isRunning(0x19)) return;
+    zd_BehaviourHandle handle;
+    actor_.startResumable(handle, pending ? 0x19 : 0x1A);
 }
 
 void zd_PlayerController::update(f32 dt, const ControlInput& in) {

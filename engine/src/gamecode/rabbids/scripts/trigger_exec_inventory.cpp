@@ -3,6 +3,8 @@
 // (0x101BB530, [I] not mirrored), whose answer none reads.
 
 #include "rabbids/inventory/inventory.h"
+#include "rabbids/drc/app_inventory.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/scripts/methods.h"
@@ -28,6 +30,25 @@ i32 inventoryAddItem(ai::Model*, const reflx::zd_MethodParams* p) {
     zd_Player* gp = pm && 0 <= player && player < 4 ? pm->slot(player) : nullptr;
     Inventory* inv = gp && gp->actor ? gp->actor->inventory() : nullptr;
     if (inv && inv->fits(type, count)) inv->add(type, count, -1, true);
+    return 1;
+}
+
+i32 inventoryRemoveItem(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1001B8B0 -> 0x10020DD0. Same parameter struct as add; m_Count
+    // is read into the block but never consumed. The two itemRemove calls
+    // are intentional: the second is inside Inventory::remove (0x1024A710).
+    const auto stock = methodStock(p);
+    const reflx::View* values = methodParams(p);
+    if (stock.empty() && !values) return 0;
+    const i32 player = !stock.empty() ? i32(stockWord(stock, 0)) : values->i32Field("m_PlayerId").value_or(0);
+    const i32 type = !stock.empty() ? i32(stockWord(stock, 4)) : values->i32Field("m_ItemType").value_or(0);
+    PlayerManager* players = PlayerManager::instance();
+    zd_Player* gamePlayer = players && player >= 0 && player < 4 ? players->slot(player) : nullptr;
+    if (!gamePlayer || !gamePlayer->actor) return 1;
+
+    DRCManager* drc = DRCManager::instance();
+    if (AppInventory* inventory = drc ? drc->inventory() : nullptr) inventory->itemRemove(type);
+    if (Inventory* inventory = gamePlayer->actor->inventory()) inventory->remove(type, inventory->indexOf(type));
     return 1;
 }
 

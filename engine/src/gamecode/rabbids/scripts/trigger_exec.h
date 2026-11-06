@@ -53,6 +53,7 @@ i32 resetMission(ai::Model*, const reflx::zd_MethodParams*);                    
 i32 validateMissionInSilence(ai::Model*, const reflx::zd_MethodParams*);          // 0x10023EE0
 i32 validateMissionObjectiveInSilence(ai::Model*, const reflx::zd_MethodParams*); // 0x10023FF0
 // (rabbids/scripts/trigger_exec_inventory.cpp)
+i32 inventoryRemoveItem(ai::Model*, const reflx::zd_MethodParams*);  // 0x10020DD0
 i32 inventoryAddItem(ai::Model*, const reflx::zd_MethodParams*);  // 0x10020C60
 i32 drcUpgrade(ai::Model*, const reflx::zd_MethodParams*);        // 0x1001E300
 // (rabbids/scripts/trigger_exec_shortcuts.cpp)
@@ -68,6 +69,7 @@ i32 forceItemHasBeenSeen(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001F
 i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022F90
 i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams*);           // 0x10022D20
 i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams*);            // 0x10022D90
+i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams*);         // 0x1001FF30
 i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams*);              // 0x1001FE40
 // The event-track cinematic controls (0x1001EAC0..0x1001EE00).
 i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams*);

@@ -42,7 +42,7 @@ struct zd_CommandSpeed {
 // An orientation part (the sight +0x58, the look +0x8C; 0x10259F80 resets one): −1 / 0 the
 // default, 1 a direction (+4), 2 a point to face (+0x10), 3 an entity (+0x2C, an object reference:
 // its object's position for a sight, its eye, vt+0x5C, for a look); 4 an object (+0x30, not used
-// here). Its up (+0x1C) and exact byte (+0x28) are copied by every merge (0x10259CA0).
+// here until a script supplies one). Its up (+0x1C) and exact byte (+0x28) are copied by every merge (0x10259CA0).
 struct zd_CommandOrientation {
     i32 type = -1;
     core::Vec3 dir;
@@ -50,6 +50,8 @@ struct zd_CommandOrientation {
     core::Vec3 up{0, 0, 1};  // DAT_1035C0E8
     bool exact = false;
     zd_OBJRef* entityRef = nullptr;  // +0x2C
+    zd_OBJRef* objectRef = nullptr;  // +0x30
+    void object(zd_OBJ* target);     // 0x1025A530
     void direction(core::Vec3 d) {  // 0x1025A4C0
         type = 1;
         dir = d;
@@ -75,6 +77,8 @@ struct zd_EntityCommand {
     core::Vec3 move;                // +0x34: the relative move (type 2)
     f32 entityRadius = 0;           // +0x40: an entity's arrival radius (type 3)
     zd_OBJRef* entityRef = nullptr; // +0x44: the entity's object reference (type 3)
+    f32 objectRadius = 0;          // +0x48: an object's arrival radius (type 4)
+    zd_OBJRef* objectRef = nullptr; // +0x4C
     i32 f50 = -1, f54 = -1;         // +0x50 / +0x54 (the walk and run set +0x50 = 2)
     zd_CommandOrientation sight;    // +0x58
     zd_CommandOrientation look;     // +0x8C
@@ -102,6 +106,7 @@ struct zd_EntityCommand {
     }
     // 0x1025A380: go to an entity within `radius` (its object's reference; none without one)
     void goToEntity(const Entity* e, f32 radius);
+    void goToObject(zd_OBJ* object, f32 radius);  // 0x1025A3D0
     // 0x10259AE0 on +0x40: the entity of a type 3 target, null when gone
     Entity* targetEntity() const { return zd_EntityOfRef(entityRef); }
     // 0x10259B90: the target's position: a go-to's point, an entity's object's position (zero when

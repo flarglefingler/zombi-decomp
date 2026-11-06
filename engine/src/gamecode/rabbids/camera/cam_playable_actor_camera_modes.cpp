@@ -20,6 +20,13 @@ constexpr i64 kSignalThirdPerson = 9000, kSignalFirstPerson = 9001;
 
 }  // namespace
 
+void CAM_PlayableActorCamera::zd_GlobalFrameSet(const core::Mat4& frame, bool setPosition) {
+    // 0x10194570 -> 0x102FF000.
+    globalAngle_ = zd_MatrixAngles(frame);
+    if (setPosition && target_ && target_->puppet())
+        globalOffset_ = core::Vec3{frame.m[12], frame.m[13], frame.m[14]} - target_->puppet()->object->zd_PosGet();
+}
+
 void CAM_PlayableActorCamera::firstPersonRequest(bool noBlend) {
     // 0x101935F0
     request_ = 1;

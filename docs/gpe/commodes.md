@@ -125,4 +125,21 @@ Covered above for the doors (3.3, 5). For zombies [V calls; I purpose; stage 6 o
 | The other side | `($150)_10` from (−6.4, −18.3) facing +Y, its shelf in front on the far side: "OPEN"; E on 31: `Handle_Shake` and "Locked Door" until 120 |
 | Unchanged | every existing render identical; every existing the headless mode table identical but the load's warnings (36 fewer: the unresolved references no longer read) |
 
-Not mirrored ([I], deviations.md T29): the trigger lists the switch runs, the save, the DRC apps, the soft collision, the shelf's MOTION bodies and zones, the other lock types' interactions (stage 4).
+Not mirrored ([I], deviations.md T29): the save, the DRC apps, the soft collision, the shelf's MOTION bodies and zones, the other lock types' interactions (stage 4).
+
+### Church sewer shelf (2026-11-05)
+
+[V] `DoorBlocker::onSet` (`0x1016DE80`) runs `trig_exec_lock` or
+`trig_exec_unlock` before storing the new `m_IsOn`, including switches made
+by a restored save (`0x1016D600`). Both lists are reflected at `0x1016E730`.
+They were parsed neither at load nor at the switch. The Church sewer's fake
+door `53D021CE` uses its unlock list to enable `53D0275D`
+(`PFB_GPE_JumpOver($53D)_2`, ClimbOver) and disable the crawl area; its lock
+list reverses those controls. No change to the obstacle's selection geometry.
+
+`church_shelf_climb` pushes the shelf at the reported location, approaches
+its front, selects “CLIMB ON”, runs action 233 and returns to movement.
+The old build never offers that climb. Existing `player_commode*` cases
+remain identical (317, 280 and 94 lines). The new case has no previous baseline;
+its output verifies the prompt, action 233 and return to movement. Targeted
+checks only, scratch saves/config.

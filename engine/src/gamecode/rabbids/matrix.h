@@ -446,6 +446,15 @@ inline void sightAngles(core::Vec3 s, f32* yaw, f32* pitch) {
     *yaw = signedAngle(n, {0.0f, 1.0f, 0.0f}, {0.0f, 0.0f, 1.0f});  // DAT_1035C0DC, DAT_1035C0E8
 }
 
+// 0x102FF000: Euler angles of the three rotation rows. The SSE atan2 wrapper
+// takes its numerator in xmm0 and denominator in xmm1 (0x102FF01C..0x102FF0AF).
+inline core::Vec3 zd_MatrixAngles(const core::Mat4& m) {
+    if (std::fabs(m.m[2]) > 0.999f)
+        return {f32(std::atan2(-double(m.m[9]), double(m.m[5]))), m.m[2] * 1.5707964f, 0};
+    return {f32(std::atan2(double(m.m[6]), double(m.m[10]))), -std::asin(m.m[2]),
+            f32(std::atan2(double(m.m[1]), double(m.m[0])))};
+}
+
 // 0x102FF2B0: the rotation of the Euler angles e (an angle within 1e−7 of zero, or a NaN, taken
 // as cos 1 and sin 0; else cosf, sinf): X = (c2 c1, s2 c1, −s1), Y = ((s1 s0) c2 − s2 c0,
 // (s1 s0) s2 + c2 c0, c1 s0), Z = ((s1 c0) c2 + s2 s0, (s1 c0) s2 − c2 s0, c1 c0); no translation

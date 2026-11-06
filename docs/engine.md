@@ -116,6 +116,8 @@ Debug environment variables: `ZD_DEBUG_VIEW=1` precomputed lighting only, `2` li
 
 Save diagnostics: `ZOMBI --headless --c4` prints each wall’s fuse, charge, collision and visual state; `--mounted` prints ammunition, heat and interaction state; `--ladders` prints ladder type and both callback states. `--area-change WOG,MAP,SECONDS` requests the normal snapshot/loading path at a scripted time. `zd_dump --check-save-stream` checks registered reflection framing and read semantics. `save_records` and `save_weapons` use isolated saves to exercise live producers and fresh-process restoration; use `--only save_ -j 2` for these checks.
 
+Sound room diagnostics: `zd_sound --snapshot NAME[,WEIGHT]` plays an extra shipped scene-mix snapshot through SLib's normal instance/fade path. `--probe-reverb` prints the resolved slot-0 preset and bus sends during a WAV render. `sound_room_mix` checks weighted room registration in both orders; WAVs go to a temporary directory.
+
 For streamed figure placement, `ZOMBI --headless --skin-placement NAME` reports the
 actual skin world translation of matching live draws at each `--every` sample.
 It is separate from `--placement`, which reports object/culling placement.

@@ -59,6 +59,10 @@ public:
     // 0x10193610: mode 2 with these parameters.
     void thirdPersonRequest(const zd_CamModeParams& params);
 
+    // 0x10194570: a world camera frame becomes the global mode's angles and,
+    // when requested, its offset from the target's puppet.
+    void zd_GlobalFrameSet(const core::Mat4& frame, bool setPosition);
+
     // 0x10191E10: the player's death (+0xB4): when it becomes set, the death's sound and music.
     void deadSet(bool dead);
     bool dead() const { return dead_; }

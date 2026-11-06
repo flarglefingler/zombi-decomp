@@ -201,6 +201,17 @@ public:
     core::Vec3 rawLook() const { return rawLook_; }
     // 0x100F5A50: the walk's command (the move ×0.5 while Crouched 0x46 runs, the turn and the look)
     void walkCommand();
+    // 0x10024290 / +0x1010: event tracks merge a command for this frame;
+    // behaviour 0x19 submits it, then frees it (0x10100E90).
+    void zd_ForcedMoveSet(const zd_EntityCommand& command) {
+        if (!forcedMove_) forcedMove_ = std::make_unique<zd_EntityCommand>(command);
+        else forcedMove_->merge(command);
+    }
+    bool zd_ForcedMovePending() const { return bool(forcedMove_); }
+    void zd_ForcedMoveApply() {
+        commandSubmit(forcedMove_ ? *forcedMove_ : zd_EntityCommand{});
+        forcedMove_.reset();
+    }
     // 0x100F6020: the run's command
     void runCommand();
     // 0x100E0780: the gait (the running zoom's curve follows it)
@@ -390,6 +401,11 @@ public:
     SpoolableAction& spoolableAction(size_t i) { return spoolableActions_[i]; }
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
+    // 0x10263490: override one torch update with this world frame.
+    void zd_FlashLightMatrixSet(const core::Mat4& frame) {
+        savedMatrix_ = frame;
+        overrideMatrix_ = true;
+    }
     void flashLightLoad(bool on, f32 battery);
     // 0x100E2650: `count` the count of the torch's slots in the GamePad's inventory (application
     // 0xC): its type on (0x1F7) when a slot holds it (0x101F6B20 forward), else off (0x1F6); every
@@ -565,6 +581,7 @@ protected:
     i32 rank() const override { return 10; }
 
 private:
+    std::unique_ptr<zd_EntityCommand> forcedMove_;  // +0x1010
     // The listener the actor registers with the user manager (+0x378, vtable 0x10329508): its
     // event 0x2000 (vt+0x40, 0x100E7C30) runs the torch's update with TIME's dt.
     struct FlashLightUser final : zd_LyNUser {

@@ -35,6 +35,7 @@
 #include "rabbids/behaviours/player/behaviour_stamina_refill.h"
 #include "rabbids/behaviours/player/behaviour_stand_still.h"
 #include "rabbids/behaviours/player/behaviour_walk.h"
+#include "rabbids/behaviours/player/behaviour_forced_move.h"
 #include "rabbids/behaviours/player/behaviour_weapon_current.h"
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
 
@@ -65,7 +66,8 @@ constexpr Entry kEntries[] = {
     {0x12, 1, 0x11, 0x10, &make<zd_BehaviourArms>},  // the arms' locomotion action
     {0x13, 2, 0x40, 0x40, &make<zd_BehaviourArmsAim>},  // the arms while aiming (0x100D84B0)
     {0x18, 3, 0x03, 0x02, &make<zd_BehaviourWalk>},
-    {0x19, 5, 0x03, 0x02, nullptr}, {0x1A, 5, 0x02, 0x02, nullptr},
+    {0x19, 5, 0x03, 0x02, &make<zd_BehaviourForcedMove>},
+    {0x1A, 5, 0x02, 0x02, &make<zd_BehaviourForcedMoveEnd>},
     {0x1B, 3, 0x01, 0x02, &make<zd_BehaviourStandStill>},
     {0x1C, 3, 0x01, 0x10, nullptr}, {0x20, 4, 0x41, 0x40, &make<zd_BehaviourShoot>},  // the shot (0x100EB5A0)
     {0x21, 5, 0x01, 0x40, &make<zd_BehaviourShootRelease>},  // a continuous attack's release (0x1000DAA0)
