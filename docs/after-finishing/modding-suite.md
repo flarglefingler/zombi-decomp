@@ -13,10 +13,10 @@ Claude or Codex builds it once the decomp is up to par with retail. It is also h
 ## What we already have
 
 - **The game's data.** It sits in `.bfz` archives (`Data/Gen_Common_*.lin.bfz` and the level archives), read by our bfz library. `zd_dump <Data> <key>` dumps one entry by its key.
-- **Readers for every format the game uses:**
+- **Runtime readers include:**
   - the worlds and objects;
   - meshes, materials and textures;
-  - MOTION's animations, skeletons and physics;
+  - animations, skeletons and MOTION physics;
   - sound;
   - FIRe movies;
   - texts (`.txd`).

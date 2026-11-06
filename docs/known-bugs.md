@@ -1,8 +1,6 @@
 # Known bugs in the original game
 
-Bugs we've noticed while reimplementing. They are **not fixed** during phase 1. See [fidelity.md](fidelity.md).
-
-Once we get to fixing them, each fix moves to [deviations.md](deviations.md).
+Original-game bugs identified during reconstruction. The notes record whether each is reproduced, unverified or deliberately changed. Intentional fixes are listed in [deviations.md](deviations.md); see [fidelity.md](fidelity.md).
 
 | # | What happens | Where (file / function / address) | Severity | Notes |
 |---|---|---|---|---|
@@ -12,7 +10,7 @@ Once we get to fixing them, each fix moves to [deviations.md](deviations.md).
 | 4 | A lens flare's visibility settles below its intensity. Each frame the renderer eases the stored visibility toward the occlusion result, then multiplies the stored value by the flare's intensity (`v = ((target − v) · smoothing + v) · intensity`), so the intensity compounds. A flare at intensity 0.8 with smoothing 0.25 shows at 0.8 on its first frame, then settles at 0.5. The easing is also per frame, so it runs faster at higher frame rates. | `0xC13C60` (`+0x84`, `+0x3C`, `+0x4C`) | Visual, minor | The engine does the same. |
 | 5 | Bloom feedback does nothing temporal: with `+0x14` on, the brightpass is drawn into last frame's bloom with a blend factor, but the target is cleared just before (`Clear` at `0x4BB114`), so it only scales the brightpass by `+0x5C`. | `0x4BAC30` | Visual, minor | The engine does the same (4 settings use it). |
 | 6 | When the colour remap is excluded by the PostProcessMask, the code clears the keys of slot 9's object (box blur, `post+0x364`) instead of the remap's own. | `0x4B9120`, at `0x4B9604` | Visual, only with mask objects | The engine doesn't draw mask objects yet. |
-| 7 | Two render-settings sources with the same top priority for a group restart that group's transition every frame; the last one wins, and if its fade time isn't 0 the group stays frozen at the previous output. | `0x6A6940` | Visual, only on ties | The engine lets the later source win at once. |
+| 7 | Two render-settings sources with the same top priority for a group restart that group's transition every frame; the last one wins, and if its fade time isn't 0 the group stays frozen at the previous output. | `0x6A6940` | Visual, only on ties | Reproduced by `k3d::RenderParamsManager::update` (`render_params_manager.cpp`); interrupted-fade output differs as recorded in deviations.md T165. |
 | 8 | TAA's cross-fade blends its three values with `(1/b)·from + b·to` instead of `(1 − b)·from + b·to`. No shipped settings use TAA. | `0x6A9430` | None in practice | |
 | 9 | Zoom blur extended probably darkens on PC: it averages one unpacked sample (the pixel) with fifteen packed (colour / 4) ones. No shipped settings use it; not checked at runtime. | `postprocess_main.fx`, `ENABLE_ZOOMBLUREXTENDED` | None in practice | |
 | 10 | SplashRabbids sample the lightmap at the diffuse UVs: `GetPrecompLightingAndShadow` gets `f4_TexCoords01`, so a lightmapped SfxMat draw (G-buffer, or lit forward) reads its lightmap with the texture's tiling and scroll. The PC shader cache has these variants (e.g. blobs `0x3F86E`, `0x3FC5A`, `0x4496E`: `texld … v1, s9` with the same register as the diffuse). Some lit water and blend-0 dirt cards are lightmapped. | `rabbids/SfxMat.fx`, `GM_ps_Main` / `FW_ps_Main` | Visual | The engine does the same. |

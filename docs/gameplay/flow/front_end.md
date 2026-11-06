@@ -98,4 +98,9 @@ The play update (`0x1019EFF0`) runs the menu's overlays (`0x101B0190`) every fra
 
 ## 8. In the engine
 
-`rabbids/flow/main_menu/`: `main_menu.cpp` (the machine, the start screen, the top menu, the pause, the music), `main_menu_options.cpp`, `main_menu_slots.cpp`, `menu_input.cpp` (`0x10009A60`), `menu_list.cpp` (the list, the transition frame, the value strip, the popup). What isn't mirrored is listed in [../../deviations.md](../../deviations.md) (T117 the pause's availability gates, T122 the menu's own controller, T124 the application's activity, T128 UbiServices, T129 the slot erase). Checks: `video_front_end_*`, `ui_cursor_*`, `ui_pause_*` and the `ui_menu_*` cases (`ZOMBI --headless --front-end-input`, [../../engine.md](../../engine.md)).
+`rabbids/flow/main_menu/`: `main_menu.cpp` (the machine, the start screen, the top menu, the pause, the music), `main_menu_options.cpp`, `main_menu_slots.cpp`, `menu_input.cpp` (`0x10009A60`), `menu_list.cpp` (the list, the transition frame, the value strip, the popup). Remaining host/platform differences are listed in [../../deviations.md](../../deviations.md). Checks: `video_front_end_*`, `ui_cursor_*`, `ui_pause_*` and the `ui_menu_*` cases (`ZOMBI --headless --front-end-input`, [../../engine.md](../../engine.md)).
+
+Remaining retail checks include the reported additional pre-Return music track
+(no distinct PC cue has been established), native-launch fullscreen/VSync
+presentation, and live pointer hit accuracy. These are separate from the traced
+menu music and list/input paths above.

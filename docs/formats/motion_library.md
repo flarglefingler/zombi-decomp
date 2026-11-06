@@ -1,6 +1,6 @@
 # MOTION's library: step, solver, collision, queries
 
-The rigid-body library inside ZOMBI.exe (`0x87xxxx`–`0x95xxxx`) that "Physics Main World" and "Physics Zde World" run on. The `.mtn` format, the engine's layer above the library (entities, bodies, effectors, the bones), the ragdolls and the implementation plan are in [motion.md](motion.md); the character collision (COB / DYN), which doesn't use this library, is in [physics.md](physics.md).
+The rigid-body library inside ZOMBI.exe (`0x87xxxx`–`0x95xxxx`) that "Physics Main World" and "Physics Zde World" run on. The `.mtn` format, the engine's layer above the library (entities, bodies, effectors, the bones), the ragdolls and verification are in [motion.md](motion.md); the character collision (COB / DYN), which doesn't use this library, is in [physics.md](physics.md).
 
 **Conventions.** [V] read in the code or the bytes, [I] inferred, with the reason. Addresses are ZOMBI.exe's. `mot_*` names are proposed for the library's functions, `zd_*` for the engine's (none applied in Ghidra). "Body" here is the library's rigid body (`0x8801F0`) or static body (`0x878D90`), not the engine's wrapper.
 

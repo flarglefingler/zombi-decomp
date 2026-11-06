@@ -28,7 +28,7 @@ Three places credit a kill to its player:
 
 - **The hit** (the end of `rabbids::zd_BehaviourHit`'s apply, `0x1025FDE0`) [V]: after the damage done (vt+`0x164`), with the attacker a player's playable actor (the sender's vt+`0xAC`), a kill (`+0x81`), the owner a zombie (`0x10049490`: its object's `rabbids::BunnyActor`), outside the versus modes (the game flags' bit 6, taken as 0, T18) and the attacker's game player (`+0x328`): the score's event 7 for a former survivor's zombie, else 2 for a special one, else 1 (`0x10024280` → `0x102A80E0` with the game player's `+0x1C`); the paf's weapon type (`+0x48`) its handling category (`0x10009250` → `0x10059710`, [firearms.md](firearms.md) 12) a kill more (`0x1019AB40`, §3); the game player's kills (`+0x450`) one more.
 - **The kill paf** (`0x80000`, the dispatch `0x10255510`) [V]: an actor killed outright and taken away; with health left (`0 < +0x1B4`) and a sender with a playable actor (vt+`0xAC`): event 1 (never 2 or 7), the weapon kills (the paf's weapon type, `+0x28`, its category unless −1) and the kill count as the hit's; no versus test.
-- **The grab's thrown-off kill** (`0x100A3440`, the bite) [V]: a struggle won kills the grabber; with the player alive (`+0x1B4`) and its game player: events 7 / 2 / 1 as the hit's and the kill count, no weapon kill, no versus test. [I] The struggle's press isn't mirrored yet ([zombies.md](zombies.md), the grab), so this credit is not reached.
+- **The grab's thrown-off kill** (`0x100A3440`, the bite) [V]: a struggle won kills the grabber; with the player alive (`+0x1B4`) and its game player: events 7 / 2 / 1 as the hit's and the kill count, no weapon kill, no versus test. The counter input and kill path are implemented ([zombies.md](zombies.md), the grab).
 
 ## 3. The weapon kills and the level gained
 
@@ -36,10 +36,9 @@ Three places credit a kill to its player:
 
 ## 4. Not wired yet
 
-The award exists; these callers don't call it yet [I, each noted at its site]:
+The award exists; these callers do not call it yet [I, noted at their sites]. CCTV analysis already calls event 4 after its sound (`0x101DBA40`, `rabbids/drc/app_aim_scan.cpp`):
 
 - the shortcut's discovery (`0x101B38D0`, `rabbids/managers/game_manager_shortcuts.cpp`): event 3 for each active player (`0x102DBCF0`, the slot's `+0x10C8` set);
-- the scanner's analysis (`0x101DBA40`, `rabbids/drc/app_aim_scan.cpp`): for a scanned target of type `0xD` when `0x101E0570` passes, after its sound (`OBJ_MDFGet(…, 0x16)`, `SND_Play`) and with the players list: event 4 for player 0 when it has a game player (`0x10024240(0)`) (and the platform's award `0xF`, §5);
 - **an objective's reward** (`0x102A8160(player, points)`: the same award with the points given instead of an event's): the mission manager's validation (`0x102E71B0`, "Objective reward") gives each active player the objective's own points (`+0x34` of its record), `rabbids/missions/mission_manager.cpp`; and the script's `Exec_AddSurvivorScorePoints` (`0x1001F420`) its argument to player 0.
 
 ## 5. Achievements and external services

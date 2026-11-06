@@ -1,6 +1,6 @@
 # Recon: ZOMBI (PC, Steam depot 339231)
 
-First pass, 2026-09-29. Everything here was found by static analysis, without running the game.
+Binary identities, the engine/gamecode ABI and archive structure. Behavioural implementation specs live in the format and gameplay guides.
 
 ## Binaries
 
@@ -84,12 +84,13 @@ Output: `data/abi_map.csv`, regenerated with `python tools/abi_map.py <depot> da
 - Wor archives are named `Wor_<KEY>_<part>.lin.bfz`, where KEY is the world key from the build log ("Wor Descriptors.txt" in ZOMBI-Manager). All 486 Wor archive keys appear in that log. Maps are split into layers: `_LA` level art/geometry, `_LD` level design, `_LGT` lighting, `_SND` sound, `_VFX` effects, plus `_Common`.
 - Most common types: `.tex` 59k, `.tdt` 43k, `.obj` 42k, `.vii` 28k, `.son` 27k, `.mta`/`.mtn` 19k, `.geo` 17k, `.mat` 9k, `.set` 9k, `.ai` 8.2k, `.reflx` 8.2k.
 
-## Open questions / next steps
-1. Load both binaries into Ghidra (headless) and apply `abi_map.csv` names automatically.
-2. Handle the other 173 registration sites so the remaining ~170 names resolve.
-3. Find out what `.ai` and `.reflx` files are. They probably bind world objects to gamecode classes, which is the link between the data and the DLL.
-4. Read the exe's bfz loader: the chunk checksum algorithm (needed for repacking).
-5. Work out what Ai2Cpp output looks like in the DLL: how one generated "AI model" is laid out, and how regular it is.
+## Tooling
+
+`tools/abi_map.py` reconstructs the registration map, `tools/abi_table.py --coverage` reports implemented
+DLL-facing calls, and `tools/ghidra/` applies names to the reference binaries. Reflection and AI instance
+binding are documented in [formats/reflection.md](formats/reflection.md); SCR/Ai2Cpp behaviour is covered
+in [gameplay/flow/scripts.md](gameplay/flow/scripts.md). Archive reading is implemented in `big/` and
+`tools/zombi/bfz.py`; repacking is outside the runtime.
 
 ## Just Dance 4 Wii ELF
 

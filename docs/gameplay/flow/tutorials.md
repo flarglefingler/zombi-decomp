@@ -19,7 +19,7 @@ Run time: `+0x44` restored from the save, `+0x48` the shown tutorial's duration 
 
 The data: ids 0–18 in order; templates 1 but ids 3 and 9 (3) and 15 and 17 (2, twice each); id 2 has template 1 with `m_nbCanTrigger` 2 (unread by template 1); id 11 and 14 have no text (`m_oasisId` −1), id 18 entry 0; ids 8 and 10 share entry 232, 12 and 16 entry 231, 13 and 17 entry 233.
 
-**Init** (vt+`0x14`, `0x102F1770`): not restored, the duration −1, the time 0, no tutorial; the window hidden (`DisplayTutoWindowEvent("0", "")`); then the save manager's tutorial records (`0x101BE730`: `SM+0xD80`'s `{id, …, count}`) restored (`0x102F18E0`): each record's tutorial (by id) takes its count, template 1 can show again only with a count of 0, template 2 while the count is below `m_nbCanTrigger`; restored (`+0x44` 1). [I] The save manager keeps no tutorial records yet: none are restored (docs/deviations.md T87).
+**Init** (vt+`0x14`, `0x102F1770`): not restored, the duration −1, the time 0, no tutorial; the window hidden (`DisplayTutoWindowEvent("0", "")`); then the save manager's tutorial records (`0x101BE730`: `SM+0xD80`'s `{id, …, count}`) restored (`0x102F18E0`): each record's tutorial (by id) takes its count, template 1 can show again only with a count of 0, template 2 while the count is below `m_nbCanTrigger`; restored (`+0x44` 1). [V] TutorialManager capture/restore is wired to SaveManager's tutorial records ([saves.md](saves.md)).
 
 **Update** (vt+`0x1C`, `0x102F17E0`): once restored and with a duration, the time gains dt; at the duration the duration goes back to −1 and the window is hidden (`"0"`, `""`).
 
@@ -40,8 +40,6 @@ The text is the manager's object's TXT modifier's file 0, entry `m_oasisId`, sub
 ## 2. The scripts [V]
 
 `Exec_DisplayTutorial` (`0x102F1200` → `0x102F16F0`) {`m_visible`, `m_tutorialId` (an EnumRef), `m_time`}: the display, its result (1 when shown). 49 calls in the data's triggers, 39 in 14 sequencers: the Nightmare's (`SEQ_Default_Tuto` shows tutorial 0, moving and looking, and 1, running; `SEQ_Dialogue_M00ZombsAhead`, `SEQ_LookAtDRC`), 25 in M01a's (`SEQ_Default_TUTO_Scan`, `_HANDGUN`, `_BASEBALL`, `_BASEBALL_Mainhall`, `_BaCKPACK`, `SEQ_NewTuts`, `SEQ_Dialogue_M01($DAD)`), the supermarket's hint zones and two of M11 and M15.
-
-The DLL's other users of the manager, not mirrored [I] (docs/deviations.md T87): `0x102AE110` (the display), `0x100DD790` (the death's start), `0x1012DAD0`, `0x1012E9F0` (the HUD) and `0x102AB000` read the global.
 
 ## 3. The GamePad's tutorials [V]
 

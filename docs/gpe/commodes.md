@@ -63,11 +63,11 @@ The callback on the **door's** object (`0x1015E270`: its object `cb+0x1C`, its i
 
 For a commode the callback's base is the **shelf's** position and sight (`cb+0x228`, `cb+0x21C`; the other types use the door's object), so its point is the shelf's position + `m_Position` through the door's initial frame (`m_InteractivePositionUpdate` 0): 0.4 m out from the shelf toward the room and 1.4 m up; its direction the shelf's sight turned by `m_Direction` 180°: the room side. Its enable (`cb+0xA1`) is `L+0x3D4`, which the door's update writes: for a commode, active (`0x1016CFE0`: enabled and not `L+0x430`) and not used up (`m_UseOneTime` 0 on all), **whether the door is open or not** (the other types only while it's closed).
 
-A commode that's on is a lock that's on ([doors.md](doors.md) 11.1): the door won't open (`0x10155680`), its own callback is disabled on the shelf's side (`0x101556F0`, the side test against the shelf), E from the other side gives `m_Text_LockedOtherSide` and item 10 (`0x10155760`), and an opening door's switch-off of its locks (`0x10155F40`) spares it. The door's navigation link is enabled while a commode is on (`0x1014C760`, for the NPCs: stage 6).
+A commode that's on is a lock that's on ([doors.md](doors.md) 11.1): the door won't open (`0x10155680`), its own callback is disabled on the shelf's side (`0x101556F0`, the side test against the shelf), E from the other side gives `m_Text_LockedOtherSide` and item 10 (`0x10155760`), and an opening door's switch-off of its locks (`0x10155F40`) spares it. The door's navigation link is enabled while a commode is on (`0x1014C760`, for the NPCs).
 
 ### 3.4 Save
 
-The save's door state (`0x101BDFA0` → `0x10156330` → `0x1016D600` per lock): a commode whose saved bit is set is enabled, switched to the opposite of its initial state, and `L+0x430` = "initially off": no longer active, the broken shelf shown in front of the door [V code; I: what the bit means]. No save here.
+The save's door state (`0x101BDFA0` → `0x10156330` → `0x1016D600` per lock): a commode whose saved bit is set is enabled, switched to the opposite of its initial state, and `L+0x430` = "initially off": no longer active, the broken shelf shown in front of the door [V code; I: what the bit means]. The door record restores this through `DoorBlocker::saveUnlockedRestore`.
 
 ## 4. The use [V]
 
@@ -102,7 +102,7 @@ The player keeps the body's own view (the begin's placement and the loop's root 
 
 ## 6. What it changes for doors and zombies
 
-Covered above for the doors (3.3, 5). For zombies [V calls; I purpose; stage 6 of [doors.md](doors.md)]: the door's damage bookkeeping is cleared during a push, a door with its commode on stays shut (the lock blocks it; a zombie's smash goes through `0x10153D40`'s damage, whose strength (`0x10152ED0`) is −1 with a lock on that isn't a barricade), and the navigation link reflects it. The shelf's zones (`ShelvesL` / `R`) and its MOTION bodies (a kinematic mesh: props and shots) aren't read by any of this code.
+Covered above for the doors (3.3, 5). For zombies [V calls; I purpose; [doors.md](doors.md) 11.5]: the door's damage bookkeeping is cleared during a push, a door with its commode on stays shut (the lock blocks it; a zombie's smash goes through `0x10153D40`'s damage, whose strength (`0x10152ED0`) is −1 with a lock on that isn't a barricade), and the navigation link reflects it. The shelf's zones (`ShelvesL` / `R`) and its MOTION bodies (a kinematic mesh: props and shots) aren't read by any of this code.
 
 ## 7. Not the commodes [V]
 
@@ -112,20 +112,19 @@ Covered above for the doors (3.3, 5). For zombies [V calls; I purpose; stage 6 o
 
 ## 8. In the engine
 
-- **Gamecode**: `rabbids/gpe/door_blocker.cpp` (the commode's init, update, late update, the switch; the other types' interactions still aren't, stage 4), `rabbids/behaviours/player/behaviour_commode.cpp` (behaviour `0x4C`: `zd_BehaviourCommode`), `StartInteraction`'s case 5 (`playable_actor_interaction.cpp`), the puppet's update delegate (`HumanPuppetFPS::updateDelegateSet`), the door's `commode()`, `openOrHidden()`, `closeFast()`, and its locks' update and late update.
-- **Engine**: `OBJ_VecGlobalToLocal` (1950, `0x6D3AB0`); the shelf is the level's object, which the world takes in when the lock names it (`ai::EngineInterface::zd_LevelObjectGet` → `wor::Objects::levelObject`, deviations.md T22), so its draws and COB follow it (T26); the scene keeps the draws of objects not rendered from load (`k3d::Scene::hiddenInstances`), which the renderer adds hidden until the object's placement shows them; the object loader skips unresolved references (`0x6E9850`), which gave the shelves an empty sound kit in front of their own; the rays' stand-in passes a moving level object's COB when its MOTION shapes don't answer the ray's mask (T8).
-- **Checks** (`ZOMBI --headless --commodes`: each commode's shelf, position, sight, on, active, offered, enabled and in use, on the first frame and whenever they change; regress.sh's `player_commode`, `player_commode_door`, `player_commode_locked` and the render `safehouse_commode`):
+`engine/src/gamecode/rabbids/gpe/door_blocker.cpp` mirrors the commode's
+placement, callback, switch and saved state.
+`rabbids/behaviours/player/behaviour_commode.cpp` implements behaviour `0x4C`;
+`playable_actor_interaction.cpp` selects it for type 5. The puppet update delegate
+moves the shelf with `SnapBox1`. Scene placement and collision follow the shelf's
+object; see T22 and T26 for the host representations, and T29 for the remaining
+matrix/callback-state differences.
 
-| Check | Result |
-|---|---|
-| Placement | at the first frame the Safe House's three shelves are placed: `($150)_10`'s in front at (−6.3987, −16.6222, 60.9131), `($DAD)`'s aside at (−62.2457, 7.1948, 57.9244), `($DAD)_0`'s aside at (−65.4936, 19.9681, 57.9468), facing their doors |
-| In front | from (−62.25, 9.2) facing −Y: "PUSH" from frame 3; Q on frame 31: `0x4C` pending on 31, running on 32 with 49 `Weapon_TakeIn`; at the stand point on 59: 363 `Interaction_Pull_Left_Begin` and `Move_Start`; the body on the shelf from 62 (feet (−62.303, 8.100, 57.924)); 364 `_Left_Loop` and `Move_Lp` on 90, the shelf following from x −62.2457 to −63.6926 (frame 135); 365 `_Left_End` on 136; done on 162; the lock on and 30 `Weapon_TakeOut` on 163, the shelf at its place (−63.7457, 7.1948) on 164; "PUSH" again from 164. A landing (1.1 cm) on 138 |
-| Aside again | Q on frame 233 (the body 0.23 m from the stand point): 360 `_Right_Begin` on 261, 361 on 292, the shelf from x −63.748 to −62.168 (frame 340), the lock off on 368, the shelf aside at (−62.2457, 7.1948) on 369 |
-| An open door | the door opened with E on 31 (Opened on 87), the player strafes to the shelf, Q on 159: the loop on 218 closes the door fast: Closing on 218 with `Close_Start`, Closed on 228 (10 frames; 41 at the normal speed) with `Close_Stop`; afterwards only "PUSH" is offered on that side |
-| The other side | `($150)_10` from (−6.4, −18.3) facing +Y, its shelf in front on the far side: "OPEN"; E on 31: `Handle_Shake` and "Locked Door" until 120 |
-| Unchanged | every existing render identical; every existing the headless mode table identical but the load's warnings (36 fewer: the unresolved references no longer read) |
-
-Not mirrored ([I], deviations.md T29): the save, the DRC apps, the soft collision, the shelf's MOTION bodies and zones, the other lock types' interactions (stage 4).
+`player_commode`, `player_commode_door` and `player_commode_locked` check
+moving the shelf in both directions, closing an open door before blocking it,
+and refusal from the other side. `safehouse_commode` renders the interaction.
+`ZOMBI --headless --commodes` reports shelf placement, lock state and callback
+selection. Saves use the door's blocker bits ([doors.md](doors.md) 11.4).
 
 ### Church sewer shelf (2026-11-05)
 
@@ -139,7 +138,4 @@ list reverses those controls. No change to the obstacle's selection geometry.
 
 `church_shelf_climb` pushes the shelf at the reported location, approaches
 its front, selects “CLIMB ON”, runs action 233 and returns to movement.
-The old build never offers that climb. Existing `player_commode*` cases
-remain identical (317, 280 and 94 lines). The new case has no previous baseline;
-its output verifies the prompt, action 233 and return to movement. Targeted
-checks only, scratch saves/config.
+The blocker trigger lists enable the climb after the shelf moves.

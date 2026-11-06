@@ -40,7 +40,7 @@ frame. Six shipped subtype-1 textures name the video on a CCTV screen:
 | `Screen_safehouse05.tex` | `MB_M02_HackTheBox_CCTV_tex.PC.bik` |
 | `CCTV_Guard.tex` | `ZmbDRC_CCTV_RoomGuard.PC.bik` |
 
-**[V] Video orientation (CP01, 2026-10-13).** `0x4B7F60` draws to the
+**[V] Video orientation.** `0x4B7F60` draws to the
 window and calls `0x4B7B30(1)`; `0x4B8060` draws to the supplied texture and
 calls `0x4B7B30(0)`. For YCrCb, that selects `tech_YCrCb_To_RGB_flip` and
 `tech_YCrCb_To_RGB`, respectively. The PC cache's file-4 VS keys `0x0184`
@@ -50,17 +50,7 @@ the same. `0x4B7B30` normalizes the colour/alpha boxes supplied by
 `0x4DA1A0`; all six shipped subtype-1 TEX files store zero boxes, which
 select the full plane `(0,0,1,1)`.
 
-The Metal renderer formerly used the window orientation for both targets.
-It now selects a separate texture vertex entry with the recovered opposite
-Y direction. This applies to every Bink material texture, including the
-Safe House and bunker monitors, without editing meshes or their UVs.
-Event frames are uploaded when assigned to the texture, so an offscreen
-capture sees the current EVE frame even without another renderer clock tick.
-Previously those captures could keep the default clip's first frame.
-The `video_safehouse_cctv_portrait` render samples the running introduction
-at three seconds; the existing event/activator and bunker screen renders
-cover the other texture paths. Full-screen video/boot renders stay unchanged.
-No new inferred behavior is introduced.
+The Metal renderer selects separate window and texture vertex entries with these opposite Y directions. Event frames upload when assigned to their texture, including offscreen captures. `video_safehouse_cctv_portrait` and the event/activator and bunker-screen renders cover these paths.
 
 The EXE registers `K3D_VideoPlayer_*` SCR operations in `0x6C2D50` (queue with
 key `0x03F5FFFF`, play `0x0406FFFF`, stop `0x0407FFFF`, pause `0x0408FFFF`, finished
@@ -441,7 +431,7 @@ callers, among them the keyboard action reader `0x10006980`, the weapon
 controller `0x100F1A90`, the per-player input sampler `0x10197080` and the
 GamePad applications, so retail takes no action while an event locks the
 inputs (the rebirth film from its session's enter, the wake-ups). The host
-gates every action read on it too (CP27): use, attack, reload, the torch and
+gates every action read on it too: use, attack, reload, the torch and
 the backpack do nothing under the rebirth film or a wake-up.
 
 `CineEvt_RebirthVIDEO` has a reflected `Test_PlayerRebirth` start trigger with
@@ -455,9 +445,7 @@ event's type-1 script cue uses `0x00010016`, which is the sound-kit class 22's
 `SND_Play` registration (`0x80CDC0`: class ID + `0x10000`, script wrapper
 `0x811C80`, native `0x811E80`). The evaluator now pops its item, owner and
 flags, consumes the selected sound modifier and routes the call to the same
-SLib/SNK native as gamecode. The isolated rebirth event no longer stops at
-this cue; the other event-track families and trigger methods still need their
-run-time consumers before the cinematic is complete.
+SLib/SNK native as gamecode. The rebirth cue uses that shared sound path; the track-family consumers are described under Event transport below.
 
 All 200 shipped `ActivatorEvent` instances have `m_Start_Fade.m_Way = 0`
 and `m_Stop_Fade.m_Way = 0`. The state machine's fade states therefore cross
@@ -597,7 +585,7 @@ shows the plus at the fixture's centre. LyN hides the OS cursor over its
 client window (`0x45B590`/`0x45BDB0`), which SDL mirrors. The transient
 string lifetime is [I, T118].
 
-**Pause presentation (CP04).** `0x100065B3..0x1000660E` supplies
+**Pause presentation.** `0x100065B3..0x1000660E` supplies
 `displaySoloMultiEvent`'s background argument from GameFlow `+0x84` bit 0
 (in session); `0x101AFAD0` preserves it through menu transitions unless the
 Uplay skin is selected. The shipped movie selects frame 3 for that background.
@@ -614,7 +602,7 @@ only mirrors its font binding. Direct-start loading of `_global.obj` follows
 the existing kit stand-in (T10). The pause root, Options, centred cursor and
 pause/back/resume navigation have focused regressions. [V DLL/data]
 
-**Pause/Options cues (CP05).** `0x101AD0E0` calls the shared
+**Pause/Options cues.** `0x101AD0E0` calls the shared
 `0x100099F0` router with item 0 on movement, 2 on confirm (including Resume),
 and 3 on Esc/back before `0x101AD5F0` posts the resume event. The quit
 confirmation also uses 0/2; cancelling that popup with Esc is silent.
@@ -628,14 +616,10 @@ Options now uses the same router, including adjustments, key remapping and
 Back. Missing call sites were restored for remap selection/exit
 (`0x101A8850`), controls/credits Back (`0x101A93E0`, `0x101A98CD`), and
 display-change notice dismissal (`0x101A9BF0`). Options' return-camera
-branch (`0x101ACE80..0x101ACE9C`) is outgame-only, requests transition 7
-once and plays item 6 on success. The pause sound probe adds exactly eight
-cues with every pre-existing line unchanged; a stereo WAV outside the repo
-contains the move/select/adjust/back and both resume paths. Front-end Options
-and mouse probes are unchanged. This fixes cue routing, not the separate
-report about abrupt world-audio fades, which remains open in CP05.
+branch (`0x101ACE80..0x101ACE9C`) is outgame-only, requests transition 7 once and plays item 6 on success. Pause/Options sound probes cover movement, selection, adjustment, Back and both resume paths. The report about abrupt world-audio fades remains an open retail check.
 
-**Cursor draw order (CP06).** `0x4802C0` queues the 2D text before the
+
+**Cursor draw order.** `0x4802C0` queues the 2D text before the
 scene via `0x4AA9A0(view,1,0)`. That call sets batch flag 1;
 `0x48E0D0` stores it, and `0x48DF00` rejects it during the early
 `0x48E550(0,0,0)` flush. After `0x47FD00` has completed post-processing
@@ -646,16 +630,7 @@ previously drew them into HDR before post, exposing the cursor to bloom,
 refraction and chromatic aberration. This is the shared 2D STR route,
 not a cursor-specific shader exception. [V EXE]
 
-Three `ui_cursor_*` renders put the pointer at normalized X 0.08, 0.5
-and 0.92 with Y 0.5. At 1280×720 the corrected glyph occupies the same
-24×22 bounds at all three positions; moving it changes only those glyph
-rectangles, with a pixel-identical background. The old/new captures differ
-by 1,659 / 6,846 / 7,584 pixels above the suite threshold, respectively:
-the old displaced/colour-split glyph and its post effects disappear and
-the unprocessed glyph replaces them. The mouse hover/click probe still
-opens Options (25 identical lines); the backpack text check (113 lines)
-and render are unchanged. These focused checks do not close CP14's
-remaining live hit-region verification.
+The `ui_cursor_*` renders check left, centre and right positions against a fixed background; mouse and backpack probes cover their shared draw path. Live hit-region verification is separate from draw-order parity.
 
 The PC menu's mouse row hit test is in `Rabbids.win32.f.dll`
 `0x10007F70`. It asks FIRe for each `dps_mainmenu_itemN` rectangle through
@@ -700,8 +675,7 @@ through their PC serializers. This reaches type-2/3/4 control points
 (`0x83DAF0`/`0x83F3F0`/`0x840160` → `0x858B80`), type-7/8/9 curves
 (`0x83C140`), camera orders (`0x845750`, `0x844160`, `0x844A60`),
 type-13 animation actions (`0x83C970`), and snapshot offset transforms
-(`0x843CA0` → `0x51A400`). This check establishes boundaries and references;
-their run-time effects still need the corresponding handlers.
+(`0x843CA0` → `0x51A400`). This check establishes boundaries and references; it does not establish behavioral parity for each track consumer.
 
 ## Event transport
 
@@ -715,10 +689,7 @@ applies the current cue through `+0x38`, moves at the serialized frame delay,
 loops at flag `0x200`, and calls `+0x54` to stop a completed track. `0x795490`
 seeks by cue and local time without executing passed cues. The last cue is a
 terminal marker. `eve::EventTransport` keeps this common timing and exposes the
-per-type apply and stop callbacks; its sound, video, dialogue, camera, script,
-and world-action consumers are still being connected. `0x770B90` gives a
-running sound track special synchronization treatment, which must be retained
-when those consumers are installed.
+per-type apply and stop callbacks. `eve/tracks/` supplies sound, video, dialogue, camera, script, animation and world-action consumers, installed before the modifier advances. The separate running-sound synchronization branch at `0x770B90` still needs a behavioral check.
 
 The EVE AI-table functions currently mirrored are indices 451
 (`IsTrackRunning`, `0x7725C0`), 452 (`PlayAll`, `0x772760`), 453
@@ -781,13 +752,4 @@ through `0x63DAC0`. TBL `0x69EBC0` forwards it to its skinned links. Restoring
 the initial queue fixes streamed figures without changing their authored
 positions, visibility, animation or script state.
 
-The copied-save live arrival reproduced an identity skin translation before
-the fix and `(-29.4266, -40.0553, 1.9711)` afterward for all three doctor
-skins; the corresponding before/after captures show him absent/present.
-`bunker_progression` now also starts outside the lab, activates mission 6,
-crosses its DynLoading zone and checks all three draw transforms.
-`bunker_doctor_streamed` captures that arrival: 13,571 pixels change with the
-doctor now drawn. Existing first-round doctor,
-early/collapsed bridge, mounted-gun idle, ragdoll mid/rest and scanner-lowered
-renders are pixel-identical. The two Bunker event-pose checks remain identical;
-the progression check adds one success line for the new streaming assertion.
+`bunker_progression` starts outside the lab, activates mission 6, crosses its DynLoading zone and checks all three draw transforms. `bunker_doctor_streamed` captures that arrival; `bunker_doctor_first_round` covers the direct-start action track.

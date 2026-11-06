@@ -1,6 +1,6 @@
 # ZOMBI decompilation / native reimplementation
 
-A faithful native macOS/Metal reimplementation of ZOMBI (ZombiU PC, Ubisoft 2012, LyN engine). The engine is reimplemented from `ZOMBI.exe`; the gamecode (`Rabbids.win32.f.dll`, `rabbids::` classes) is recovered functionally and kept behind the same engine/gamecode boundary the original has.
+A faithful native macOS/Metal reimplementation of the PC release of ZOMBI (Ubisoft, LyN engine). The engine is reimplemented from `ZOMBI.exe`; the gamecode (`Rabbids.win32.f.dll`, `rabbids::` classes) is recovered functionally and kept behind the same engine/gamecode boundary the original has.
 
 ## Read first
 

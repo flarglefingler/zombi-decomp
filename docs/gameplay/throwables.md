@@ -41,20 +41,17 @@ The init also clears weapon byte `+0x692`; the base constructor/reset/init write
 - **Putting it away:** weapon-puppet control override `0x1005CDA0` calls the base control, forwards to the linked puppet, sets idle effects' render/apply to `apply || render`, and sets the four cartridge references' render likewise. Previously only the base puppet was hidden: the idle effect remained registered after the weapon moved to the player's feet. This override is now implemented (T82(2) retired).
 - **Idle audio:** `0x10052CC0` clears `+0x690/+0x691`, plays item 11 into list `+0x67C`, then arms the loop. Update `0x100502C0` waits for that list to finish (`0x10039C30`), plays item 10 into `+0x668` through `Entity::playSound` (`0x1025C000`), and marks it playing. Disarming `0x10059120` and projectile launch `0x10051F40` stop the started loop (`0x1025C080` → `0x10274FF0`), play item 11 and clear both flags. The first-person kit `C2D01831` selects bank `C2D0181F`; item 10 is `C2D05069`, `Wea_Def_Molotov_InHand_Fire_Lp.set`, and item 11 is null. Thus the shipped loop starts on the next update; no ignition/extinguish sound was invented.
 
-Targeted checks against main `7581d91b`, scratch saves/config, two workers:
-
-- `particle_follow`: two assertions pass for translation-only follow versus world-space particles, including unchanged velocity under emitter rotation.
-- `molotov_held`: three assertions pass across equip, unequip, re-equip and throw: the idle effect is registered only while held, the authored rate/scale remain 7/1, and exactly one held loop starts/stops with it.
-- `throwable_molotov_hand` and new `throwable_molotov_hand_move`: inspected before/after renders. Respectively 12,793 and 170,721 pixels differ above tolerance (max 153/218). The moving capture previously shows detached flame away from a dark wick; now the flame follows the bottle.
-- `throwable_molotov_flight`: all non-sound lines identical. Audio adds the held loop at frame 102; subsequent randomized sound volumes change with its random draws. Launch, contacts, inventory and behaviour are unchanged.
-- `hunter_shells` and `spit_on_cam_move`: pixel-identical. `hunter_reload_both`: identical, 524 lines. These cover cartridge control and the existing affine-follow particle path.
-- `molotov_wall`, `molotov_burn_zombie`, `molotov_water_out`: completed, but no local pre-change baselines existed; these are execution checks, not identical comparisons. No full suite was run.
+Checks: `particle_follow` covers translation-only versus world-space particles;
+`molotov_held` covers equip/unequip/re-equip/throw, authored rate/scale and one
+held-fire loop. `throwable_molotov_hand_move` captures the flame following the wick.
+These are host fixtures; retail flame density and timing still need comparison.
 
 ### Scanner handback follow-up (2026-10-20)
 
 [V] `Weapon_Entity` init `0x10059B80`, instructions `0x10059D28`–`0x10059D42`, stores its initial duplicated puppet in the first-person context at `+0x2F0` through `0x1000B810`, then sets that puppet's kind to 1. The host set the kind but omitted the context write. After the scanner's puppet swap, `0x10059200` therefore copied a fresh first-person puppet with an empty idle-effect reference, while the original retained the hidden flame. Re-equipping kept selecting the new copy. The context now retains the initial puppet, as the DLL does; no effect recreation or scanner-specific workaround is added.
 
-`molotov_held` now opens the level-2 scanner while holding the Molotov, releases C, then switches away and back. It fails at frame 540 on `49179925` (old flame hidden/unregistered), and passes after the fix: live particles, render registration and exactly one held-fire loop before scanning, after handback and after re-equip. Existing equip/unequip/throw assertions also pass. Targeted comparisons against `49179925`: `scanner_lowered_tv` pixel-identical; `hunter_reload_both` identical (524 lines). Scratch saves/config only; no full suite.
+`molotov_held` also opens/releases the level-2 scanner, switches away/back and
+checks particles, render registration and exactly one held-fire loop after each handback.
 
 ## 2. Input, release and inventory
 
@@ -90,18 +87,14 @@ Fire and explosions are in §6 and §9–11. Still pending: the throw statistics
 
 ## 4. Checks
 
-Starting code: `c9d3af0422d853fbb0b50f356b61497885caba20`. Build: `engine/build-fire` in the `codex/fire-explosives` worktree. All probes use scratch save/config directories.
-
-Focused existing baselines: `inventory_wheel`, `inventory_wheel_kept`, `zombie_type_spitter`. New text cases: `throwable_grenade_repeat`, `throwable_molotov_flight`, `throwable_flare_quickslot`. New renders: `throwable_grenade_hand`, `throwable_molotov_hand`, `throwable_flare_hand`, `throwable_grenade_release`. Outputs are outside version control, under `out/regress` or `/tmp`.
-
-The former build rejected the disposable class in `--give`; the new cases intentionally cover previously unavailable weapons. Expected changes when these items are present: hand/weapon draws, throw sounds, inventory consumption/switches, moving MOTION projectiles, and their existing impact effects. Results against the starting code:
-
-- `inventory_wheel` and `inventory_wheel_kept`: identical (1,625 and 78 lines).
-- `zombie_type_spitter`: all non-sound lines identical. Contact sound events differ after the apply-state fix (Palace chair and armoured-hat friction/impact); subsequent random sound choices also shift. This is an expected baseline change, not an identical result.
-- All seven new cases ran. Hand renders were inspected; the grenade release shows the airborne object leaving the animated hand. The grenade lands, bounces and sleeps; the second stack is selected after the first throw, then the bat after the second. The flare quick-slot case launches at frame 1,080 and replaces the spent item; the molotov reaches the floor at frame 245.
-- Comparing the new cases before and after the MOTION callback: the three held-item renders are identical; the release render changes 2,363 pixels above tolerance (maximum channel delta 13) with the corrected projectile position/shadow. Flight/contact text, ensuing effect positions and contact sounds change accordingly. These are development comparisons, not pre-existing main baselines.
-
-No solver or collision-response algorithm was changed. After the merge was reverted, the requested [full regression audit](throwables-regression-audit.md) against `94e0469b` ran all 490 cases: 332 existing cases match, 147 differ for the individually documented causes, and 11 are new. The audit also corrected light-copy operation order and the sound helper list argument against `0x1013CCE0` / `0x1013C960`. Still needed live: confirm the hands and throw timing with the PC controls, wheel and quick slots. The later pieces must check the effects and their full lifetimes before this pass can claim them faithful.
+`throwable_grenade_repeat`, `throwable_molotov_flight` and
+`throwable_flare_quickslot` cover inventory consumption/replacement and flight.
+The held-item and grenade-release renders capture hands and the airborne object.
+The MOTION apply callback mirrors `0x7503F0` / `0x7403F0`; its activation and
+contact-sound consequences are specified in [../formats/motion.md](../formats/motion.md),
+Apply changes. The solver was not changed by the throwable integration.
+All probes use isolated save/config directories; decoded game assets and captures
+remain outside version control.
 
 ## 5. Flare (piece 2)
 
@@ -114,17 +107,14 @@ No solver or collision-response algorithm was changed. After the merge was rever
 - `0x1003EE70` enables material 0's layer 1 halfway through its duration. At the end `0x1003F220` stops loop audio and particle emitters, and calls the light stop `0x1013C600`. The light fades by multiplying its captured multiplier by **0.75 per update** (`0x1013C390`). The spent flare remains for another **60 s** (`0x1003EDF0`).
 - Shared `GFX_LightAnim`: `0x1013CCE0` positions external lights at effect position minus direction times offset length; it does not subtract offset components. `0x1013BDA0` applies the duration branch before curves. The multiplier/near/far routines (`0x1013C960`, `0x1013CB50`, `0x1013C840`) reset looping clocks without sampling on that frame and stop resampling completed nonloops. Kit item 0 and multiplier parameter `0x6E`, plus item 1 on the multiplier's zero-to-nonzero transition, now follow the DLL. This also restores existing electric-cable sounds; random audio choices downstream can consequently differ.
 
-### Piece 2 checks
+### Checks and retail comparisons
 
-Against piece 1 (`d8726359`), `tools/regress.sh --only flare` runs six cases:
-
-- `throwable_flare_hand`: pixel-identical.
-- `throwable_flare_quickslot`: all non-sound lines identical. Sound differences are the newly active GFX light kits, ensuing random audio choices, projectile flight audio and flare ignition/loop.
-- New `flare_burning` and `flare_expired`: inspected at 6 s and 25 s, respectively. The first shows the flare, lit floor and smoke; the second has no flare light or smoke.
-- New `flare_lifetime`: an 80 s run completes. Release frame 215, rest/ignition frame 273; the persistent particle effect stops spawning after its 14 s duration and finishes its remaining particles at frame 1254. Sound logs contain the throw, rolling contacts, close ignition and loop.
-- New `flare_attraction`: the zombie changes from chasing the player to brain state 6, target point `(6.137,-5.165,55.536)` at the resting flare, and returns to player-directed behavior after its 10 s stimulus expires. Its navigation and perception code are unchanged.
-
-Needs retail: compare perceived flare brightness, smoke density and attraction timing with the same dry-land throw. Water puts the flare out (§9.4). Colour curves remain T67. The flare uses neither those nor the `GFX_LightAnim::m_FXs` list ([VFX](../formats/vfx.md#electrical-sparks)). Section 6 covers grenades; §8 records the untested molotov/fire implementation.
+`flare_burning`, `flare_expired` and `flare_lifetime` cover light/particle/audio
+start and expiry. `flare_attraction` follows the zombie's interest target until
+the 10 s stimulus expires; `throwable_flare_quickslot` exercises launch and replacement.
+Compare perceived brightness, smoke density and attraction timing against retail.
+Water extinguishing is §9.4. Colour curves remain T67; this flare uses neither
+those nor `GFX_LightAnim::m_FXs` ([../formats/vfx.md](../formats/vfx.md#electrical-sparks)).
 
 ## 6. Grenade (piece 3)
 
@@ -140,19 +130,18 @@ Needs retail: compare perceived flare brightness, smoke density and attraction t
 
 ### Checks and remaining boundaries
 
-Against the accepted piece-2/audit build, focused `--only grenade`, `--only explosive` and `--only motion_overlap`:
+`grenade_damage` checks the 4 s fuse and shared damage/gore path;
+`grenade_props` checks the excluded office-chair mask;
+`grenade_props_impulse` checks package-prop wake/impulse and the controller's
+hurt pulse. `grenade_blast` captures the flash, debris and damaged zombie.
+`motion_overlap` checks query masks, per-shape results, caps and ignored entities.
+The `zombie_type_explosive` cases exercise the same explosion path.
 
-- Held grenade and release renders: identical; repeated throws: identical (444 lines).
-- `grenade_damage`: launch frame 216, blast frame 456 (4 s), damage/gore output unchanged. Four added cardboard impact/friction events at frame 456 come from the newly impulsed props; two subsequent zombie sound volumes change with the sound random draws. No other text differs.
-- `grenade_props`: identical (365 lines). The group-12 office chair is deliberately excluded by the original mask, even while the player receives blast damage.
-- New `grenade_props_impulse`: group-1 packages asleep at frame 450 wake at the blast. One moves from `(1.20960,-2.31868,55.45029)` to `(1.11119,-2.25400,55.45026)` by frame 460; a second from `(0.35040,-7.02361,55.46828)` to `(0.14492,-7.02289,55.46755)`. A connected simulated pad receives the blast's existing hurt pulse at frame 459: low motor 15728, 300 ms.
-- New `grenade_blast`: inspected at frame 470 with an unobstructed camera, showing flash-lit walls, smoke/debris and the dismembered falling zombie. The preliminary development camera looked into geometry; the final input/view replaces that unusable capture. Its difference from that local preliminary baseline (913,656 pixels above tolerance) is a fixture change, not a rendering-code change.
-- All seven explosive-zombie cases match: four text cases (`zombie_type_explosive`, `_head`, `_chain`, `_corpse`) and three renders (`zombie_explosive`, `_corpse`, `zombie_hair_explosive`).
-- New `motion_overlap`: 11 checks pass (sphere tangent/outside, box corner/face, capsule end, per-shape results, maximum count, any-hit, query/material masks and ignored entity).
-
-[I] T201 records overlap-query limits: existing broadphase order (T52), missing mesh/type-7 overlap pairs (T60), and the contact-report flag-8 branch. The grenade uses flags 0. Null current-action nodes return safe values in the two ACT natives. Burning selected by the shared explosion behavior remains the subsequent fire piece; this commit does not claim to complete it. Needs retail/live check: the same dry-land throw's timing, sound/flash and response, plus the physical controller's hurt pulse.
-
-The full suite then completed **495 cases: 164 renders and 331 texts**, with no missing outputs. Against the preserved reverted-main baseline `94e0469b`: **332 match, the same 147 accepted-audit cases differ, and 16 are new**. Only the two requested ragdoll fixture changes alter the existing render comparison metrics; no additional existing case becomes different. Every differing existing case and the new grenade cases are enumerated in the [audit's full-suite follow-up](throwables-regression-audit.md#grenade-full-suite-follow-up). This is an explained-differences result, not an identical pass.
+[I] T201 retains broadphase ordering, missing mesh/type-7 overlap pairs and the
+contact-report flag-8 branch; the grenade uses flags 0. Null action nodes return
+safe values in the two ACT natives. Retail comparison remains for timing,
+sound/flash, prop response and the physical controller's hurt pulse. Shared
+explosion ignition is implemented in §§9–11, not a future grenade-only path.
 
 ## 7. Mines
 
@@ -301,15 +290,12 @@ are recorded boundaries, not alternative mine gameplay.
   checks that no planted-copy pickup record is written and no planted copy
   survives the reload.
 
-These runs use isolated save/config directories. The full-suite comparison and
-all differing cases are recorded in [the regression audit](throwables-regression-audit.md).
+These cases use isolated save/config directories.
 
 
 ### Shared-manager integration (2026-10-15)
 
-[V] GitHub `origin/main` was `c0dbb1b7`; local main `accf89fe` contains the
-minimap and resources-manager merges. Both are integrated. Main's jammer
-implementation remains authoritative: `0x102AE7A0` sets the interference's
+[V] Mine jamming uses the shared DRCManager implementation: `0x102AE7A0` sets the interference's
 position, rather than restarting its timeline, and resolves the live scanner
 application. Its `0x100982E0` caller retains the two `jam` calls. The mine's
 `0x10166B20` gate reads the same pending mask (+0x670) before the consumer clears
@@ -324,13 +310,6 @@ Neither manager calls the other's cleanup, and EnemyManager's start is not
 also called from EntityManager reset or world reinit. The separate destructor
 cleanup is retained. This verifies that pair's lifecycle order; T130's broader
 host scheduling limit remains. No second manager reset was introduced.
-
-[V] The old Codex worktrees and temporary baseline worktrees were removed in the
-preceding cleanup (about 11.8 GiB); the current fire-explosives worktree remains.
-Checks for this integration are limited to the requested six groups at `-j 2`;
-results and individual differences follow in the regression audit. Water
-extinguishing is the next fire piece, using `zd_FloatingZoneGet`; barrels and
-gas tanks remain excluded.
 
 ## 8. Holding and throwing: the live report (2026-10-16)
 
@@ -394,40 +373,16 @@ items'; the guns' and the spitter's lines are unchanged).
 
 ### Checks
 
-Build `engine/build-throw` (RelWithDebInfo), against the main checkout's baselines, which an
-unmodified build of the same commit reproduces exactly (all eight existing `throwable_` cases).
-Only the requested groups ran (`--only throwable_`, `flare_`, `mine_`, `inventory_wheel`, `-j 2`):
-
-- `throwable_flare_hand`, `_grenade_hand`, `_molotov_hand`: identical (0 pixels). The held items and
-  hands are unchanged.
-- `throwable_grenade_release`: 5,966 pixels over tolerance (maximum 36): at the capture frame the
-  grenade, at 18.9 m/s, has already left the view that the 5.7 m/s one was still crossing. The hand
-  pose is unchanged.
-- `throwable_grenade_repeat`, `_molotov_flight`, `_flare_quickslot`: identical up to each launch,
-  then the new `bullet velocity` line (18.8915, 18.9165, 19.4278 m/s) and the flights differ. The
-  replacements, the next item and the bat follow as before.
-- New: `throwable_flare_range` (13.0–13.5 m), `throwable_pitch_velocity` (the table above),
-  `throwable_sprint_aim` (3 launches; the unmodified build launches none), `throwable_last_no_fallback`
-  (#201; the stuck state identical to the unmodified build's, only the flight differs),
-  `throwable_release_low_fps` (#203; identical to the unmodified build's).
-- `flare_burning`, `flare_expired`: the flare now rests at the room's far end by the dishwasher
-  (about (−84.2, 7.9)), so both cameras moved there (`--play-camera -84.2,4.5,59.5,90,-25`, from
-  −83.7,−5.0); inspected: at 6 s the flare, its lit floor and smoke; at 25 s neither.
-- `flare_attraction`: the zombie still turns to brain state 6, its target point now the flare's rest
-  at (6.104, −1.202, 55.530). `flare_lifetime`: identical up to the launch.
-- `mine_` (8 cases), `inventory_wheel`, `inventory_wheel_kept`: identical.
-- After merging main (`0aa9878c`) every throwable output is byte-identical to the run before it;
-  `mine_zombie` and `flare_attraction` then also move one subway zombie's ragdoll line from frame 74
-  to 78 (1.2 s, before any throw): main's object-pass change (`f111f830`), not this one.
-
-Not run here (outside the requested groups) and expected to change with the launch speed: the
-`grenade_` cases (in `grenade_damage`'s fixture the zombie still dies, 252.96 damage) and any fire
-or molotov case that throws.
+`throwable_flare_range`, `throwable_pitch_velocity` and `throwable_sprint_aim`
+cover range, pitch and sprint/aim handoff. `throwable_last_no_fallback` and
+`throwable_release_low_fps` reproduce original bugs #201 and #203.
+The hand/release renders and repeated-throw cases cover the same launch path;
+flare, mine and grenade cases exercise the shared result. The older per-build
+flight and baseline comparison diary is retained in git history.
 
 ## 9. Molotov and fire
 
-[V] Implemented by Codex (2026-10-16, unbuilt), then built, re-read against the DLL and checked
-(Claude, 2026-10-16). Flight, equip and throw are the disposable path (§2–4, §8).
+[V] Flight, equip and throw use the disposable path (§§2–4, §8); impact and burning use the shared effect/actor classes below.
 
 ### 9.1 Impact, falling liquid and zone [V]
 
@@ -526,19 +481,20 @@ See §11.5 for the whole round's runs and every changed case.
 
 ## 10. Decay and the molotov's trail
 
-### 10.1 Corpse decay and ashes [V code; not reached in the checks]
+### 10.1 Corpse decay and ashes [V]
 
 | Path | DLL | Mirrored |
 |---|---|---|
 | Scheduled | `0x10253210` (`0x102538DC`–`0x10253942`), factory `0x1010C290` | The death over, no revival (vt+`0x180`), vt+`0x178` false (Actor and BunnyActor), vt+`0x19C` and the table's slot 3 allowed: behaviour **3**, resumable, priority 6, channels and blocked `0xBF`. |
-| Allowed | `0x10254C30`, BunnyActor `0x10095C40` | Released by the enemy manager's cadaver cap (`+0x2C5`), the finishing blow's (`+0x660`) and the loot's enter callback (`+0x68`) not in use; the serum's (`+0x8D0`) has no mirror (T38) and counts as idle. |
+| Allowed | `0x10254C30`, BunnyActor `0x10095C40` | Released by the enemy manager's cadaver cap (`+0x2C5`), the finishing blow's (`+0x660`) and the loot's enter callback (`+0x68`) not in use; the serum's (`+0x8D0`) use state also gates release ([loot.md](loot.md)). |
 | Enter | `0x10262B30` | The first puppet's soft collision off (vt+`0xE0` → `0x10012C80(0)`); its MTN 0 not applied, the other MTNs' bodies' query flags 0 (body vt+`0xA0`, `0x728DA0`); its zones (`0x13`) not applied; a literal 7 s; vt+`0x1B8`. |
 | BunnyActor's vt+`0x1B8` | `0x10095F60` (bytes) | `+0xE8B` set (read by the loot, the finishing blow and the hiss), CharacterVFX's decay. |
 | Update, exit | `0x10263440`, `0x10262D50`, `0x1006D370` | vt+`0x1BC`; done at 0; exit: the enemy puppet's effects reset (vt+`0x18C`: `0x1008D920` → `+0x5D4` = 100, `0x100D01A0` → `0x10274510` + CharacterVFX's clear), then the entity manager's destroy list. |
 | CharacterVFX | `0x10265D90`, `0x102661A0`, `0x10266160`, `0x1026AE00` | As Codex wrote it; re-read, matching (the hit, splash, mouth, puddle, burn, head, explosion, jammer, ghost, super, spitter, screamer and curtain cleanup in the DLL's order; channel B on, `0x1C` = 0; the template at the bone's frame; Hips alignment against the ragdoll's contact normal, entity vt+`0x80` → `+0xDC` report `+0x6C`). |
 
-Not reached by the checks: no case releases a corpse (the cap is `ms_MaxCadaverCount`, 8; the
-subway's pre-dead zombies keep theirs). Electrified variants stay with T65.
+`corpse_lifecycle` (`tools/check_corpses.py`) now exercises overflow release, seven-second
+decay, material opacity/threshold, effect removal, the eight-cadaver cap and authored
+keep-cadaver bodies ([zombies.md](zombies.md) §5.9). Electrified variants remain T65.
 
 ### 10.2 The molotov's trail [V]
 
@@ -548,8 +504,7 @@ it failed with "TRG: expected XMen type 4" (the warning is gone from `throwable_
 
 ## 11. Barrels, gas tanks and the explosions' fire
 
-[V] Implemented by Codex (unbuilt), corrected and checked (Claude, 2026-10-16). Code:
-`rabbids/gpe/destructible.*`.
+[V] Code: `rabbids/gpe/destructible.*`.
 
 ### 11.1 The classes
 
@@ -608,104 +563,21 @@ T204: the kick prompt of a push-only prop (`m_ReactPafType` 0: the HUD's "Kick!"
 held through the Entity's handle, not the DLL's pointer. The triggers bind at the object's init
 (T70).
 
-### 11.5 Checks (2026-10-16)
+### 11.5 Checks
 
-Build `engine/build-fire`; baselines from an unmodified build of main `9ddf3c4a`, regenerated for
-the requested groups only (the branch's: `throwable_`, `flare_`, `molotov`, `fire_`, `mine_`,
-`barrel`, `tank`, `explos`, `grenade_`, `gs_`, `minimap_`, `water_`; the opening's:
-`flow_seq_safehouse`, `front_opening_generator`, `safehouse_`, `m01_run`, `flow_area_nightmare`,
-`flow_nightmare_run`, `flow_session`, `dialogs_safehouse`, `dialogs_subtitles`, `missions_`; `-j 2`,
-scratch saves and config). 114 cases: 48 identical (`safehouse_generator_off`,
-`safehouse_arrival_dark` among them), 66 differ, for the causes below. A run with the Gen class's
-registration taken out (`fire_new_nogen`, the first round against `061fe838`) separated causes 1
-and 2; the same build with the direct starts' mission fixture switched off and on separated cause 3.
+- `molotov_wall` and `molotov_burn_zombie`: impact fire, burning behavior/damage,
+  death and effects; `flare_water_out` / `molotov_water_out`: floating-zone extinction.
+- `barrel_shot` / `barrel_fire`: health loss, leak and six-second RedBarrel fire.
+- `tank_leak`: periodic leak damage, TankGas explosion, player/zombie damage and
+  minimap danger lifetime.
+- `barrel_chain`: barrel fire triggers a nearby gas tank, with impulses on another prop.
+- `grenade_damage`, `grenade_props_impulse`, `mine_zombie` and
+  `zombie_type_explosive`: shared explosions can start burning.
 
-**New cases** (no main counterpart; each run twice, identical): `molotov_wall`,
-`molotov_burn_zombie`, `flare_water_out`, `molotov_water_out` (§9), `barrel_shot` (the swamp
-barrel: 90 → 13 at the first Browning shot, its idle fire, its leak, the second shot, the RedBarrel
-fire 6 s), `barrel_fire` (render, inspected: the fire burning where the barrel stood),
-`tank_leak` (the subway tank: 13 HP after the shot at frame 122, a 10-HP dose at frame 190 and 247,
-destroyed at 4.1 s, the TankGas explosion's `0x1204` pafs to the player (50) and two zombies, its
-danger on the minimap from the hit to the explosion), `barrel_chain` (`--opaf` on the Tower
-beach's barrel: its RedBarrel fire's `0x200` pafs (50) set off the gas tank 2.9 m away 1 s later;
-the explosions push the third barrel).
-
-**The grenade cases re-aimed** (inputs only, in both builds): `grenade_damage`, `grenade_blast`,
-`grenade_props_impulse` and `grenade_props` look down 200 units before the aim (one mouse step):
-at that pitch the full-speed throw (§8) leaves at 8.1 m/s and lands 2.7 m out as the 5.7 m/s
-throw they were written for did (the subway: (5.67, −4.70), 8.3 m from the gas tank, which stays
-out of the 6 m blast; the zombie takes 222 at 3.7 m; the packages are within the 7.5 m impulse
-radius; in the supermarket the player takes 50 and the group-12 office chair stays asleep).
-
-**Cause 1, the fire work** (differs with the Gen class out too): `throwable_molotov_flight` (the
-molotov's fire now starts, its loop and `Explo_Flame_Far` at frame 259; the TRG warning gone; the
-later random sound choices shift); `mine_catacombs`, `mine_gas_station`, `mine_zombie`,
-`zombie_type_explosive`, `grenade_damage`, `grenade_props_impulse` (an explosion's burn roll,
-`0x10254B40`, now sets a zombie alight: `VFX_Zombies_Generic_Burning`, its forearms',
-`Zmb_Gen_Sfx_Burning_Lp`, the burn's ticks).
-
-**Cause 2, the props are entities** (identical with the Gen class out): the levels with Gen
-objects (the Safe House's three tanks, the front swamp's tank and two barrels, the Tower beach's,
-the Brick Lane supermarket's) now run their resets, inits and starts; each init queues the
-entity's spawn (`0x10143460` → `0x1025CAA0` → `0x102A70E0`), and the entity manager's five units a
-update (`0x102A71F0`) make the boot's set-up end a frame later (the flow's event `0xB` at B34
-instead of B33 in the Safe House), so every later spawn, the AI's first updates and their random
-draws move: the throw's cone draws (`throwable_flare_range`'s press: 0.14635 / 0.42554 instead
-of 0.95425 / 0.69955) and so the flights of `throwable_flare_quickslot`, `_flare_range`,
-`_grenade_release` (384 pixels), `_grenade_repeat`, `_last_no_fallback`, `_pitch_velocity`,
-`_sprint_aim`, `flare_attraction`, `flare_lifetime`, `flare_burning` (the flare comes to rest
-under the table: 310,777 pixels), `grenade_blast` (787,088 pixels; the blast and the dismembered
-zombie both there), `mine_place_return`; the B-frames of `dialogs_rebirth_film`,
-`dialogs_rebirth_reminder`, `dialogs_safehouse`, `dialogs_subtitles`, `minimap_lists`,
-`minimap_markers`, `minimap_sonar`, `minimap_pip` (6,540), `minimap_pip_sonar` (32,013),
-`grenade_props` (a dialogue 2 frames earlier); the swamp's `water_corpse_blood` (1,915),
-`water_corpse_blood_after` (2,029), `water_corpse_blood_fx`, `water_corpse_float`,
-`water_player_deep`, `water_prop_float`; the Tower beach's `zombie_explosive` (4,482),
-`zombie_explosive_corpse` (334), `zombie_type_explosive_corpse`.
-Also in this round: the boot's frames alone (the same lines, at other frames) in
-`flow_seq_safehouse`, `front_opening_generator` (the New Game's Safe House: play at 9567 instead of
-9566; the generator lights the room as on main), `flow_area_nightmare`, `flow_session`, `m01_run`,
-`streaming_safehouse_m02` (play after 37 frames instead of 36), `missions_complete`,
-`missions_generator`, `minimap_lists`, `minimap_objective_arrow`; `flow_nightmare_run` (the Safe
-House's arrival spawns its zombies in another order, so their outfits and idle categories draw
-other values); `safehouse_card_door_half` (1,684 pixels of far specks), `safehouse_collision_dynamic`
-(17,712: the subway zombies' poses, play at B43 instead of B38), `video_safehouse_bob` (34,452: the
-cinematic a frame on); `minimap_travel` (the travel's loading counts: two copies fewer dropped, one
-object more taken in, not traced further). And the props' own dangers: `GPE_Destructible_Gen`'s
-update (`0x10141B30`) applies its `MiniMap_Danger` only while it's hit, so an untouched barrel or tank
-is no longer on the dangers (main lists them from the data's own apply, [minimap.md](minimap.md)):
-`minimap_markers`, `minimap_markers_detected`, `minimap_sonar` lose the gas tanks' "on the dangers"
-lines, and `minimap_pip_doors` (26,671), `minimap_pip_marker` (29,652), `minimap_pip_arrow` (8,532),
-`minimap_pip_travel` (5,915) their red rings (with the boot's other moves: in `minimap_pip_doors` the
-roaming zombie bashes the door at the capture, its dust and the barricade's prompt; in
-`minimap_pip_marker` the office zombie wears another outfit).
-
-**Cause 3, the direct starts' mission fixture** ([deviations.md](../deviations.md) T205; the same
-build with it off, then on): the validations that come before play now hold, each with its
-`HUD_TV_Com_Objective_Completed` (`0x102E71B0`'s first call), whose instance's draws of the shared
-random table move the later sounds' levels by a millibel and some later random choices. In the Gas
-Station, mission 11's objective 1: `mine_bullet` alone, and `mine_gas_station` (with mission 11's
-next objective's `HUD_TV_Com_Objective_New` at 333). In the subway's state (play at B43), the
-walkthrough's (19, 1) at B36: `tank_leak` (one sound more, at frame 0), `dialogs_rebirth_reminder`
-("B36 mission 19 objective 1 validated"), and with the `--profile rebirth` runs `mine_zombie`,
-`flare_attraction`, `grenade_damage`, `grenade_props_impulse` two sounds: the walkthrough's and
-`LD_MissionObj_SEQ_M01`'s sequence 12's (the objective already validated, no line). In the Safe
-House room the walkthrough validates at B36 as on main; its `--profile rebirth` runs
-(`mine_place_return`, `molotov_wall`, `throwable_molotov_flight`, `throwable_flare_quickslot`,
-`throwable_grenade_repeat`, `flare_lifetime`) gain sequence 12's sound, which main runs at B35,
-before play, and refuses.
-
-**The opening** (`dialogs_safehouse`, `dialogs_subtitles`): `SEQ_Walkthrough_Mission_01`'s first
-sequence executes 0.5 s after the reinit (B36), whatever the flow's state; its
-`Exec_ValidateMissionObjective(19, 1)` needs the mission manager's `+0xB4`, which the manager's
-update takes (`0x102E8B50`: the DRC manager's application 21) only once the flow is in play, and
-keeps. With the tanks the set-up ends a frame later (play at B37), and a direct start's fresh
-manager refused the validation, so `LD_Seq_COmmon`'s sequence 18 ('GENERATOR AT M00',
-`Test_MissionObjectiveIsValidated(19, 1)`) never activated the generator's AI modifier. The DLL
-orders nothing between the two (the exe's set-up runs the sequencers as ours does, its frames at the
-wall clock's time): the game comes to the Safe House with `+0xB4` from M00's play, and the
-validation holds however long the set-up takes (`front_opening_generator`'s New Game; the live
-window's asynchronous load through the airlock validates 8 and 22 frames into the set-up, before
-play). The direct starts now begin with `+0xB4` as such an arrival holds it
-([deviations.md](../deviations.md) T205): the walkthrough validates at B36 again, as on main, and
-`LD_Seq_COmmon` 18 follows.
+The original integration added Gen entities to the boot spawn queue, changing
+setup timing and downstream random draws. Its direct-start fixture is T205:
+mission validation must see the application pointer that a normal M00 arrival
+already retains. `front_opening_generator` checks the real New Game arrival;
+`safehouse_arrival_dark` and `safehouse_generator_off` cover the unlit room.
+Untouched destructibles are absent from minimap dangers until their hit state
+applies the marker (`0x10141B30`). Historical per-case baseline diffs are in git history.

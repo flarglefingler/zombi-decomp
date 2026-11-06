@@ -1,12 +1,11 @@
-# PC shader audit (2026-10-07)
+# PC shader cache reference
 
 This is the source and cache check for the Metal shaders in `engine/shaders/`. The PC depot's
 `Shaders/*.fx` and `*.fxh` describe the intended equations and pass interfaces;
 `Cache/fxlist_PC.fxl` is the authority for the combinations the PC build compiled. The cache has
 1,838 shader entries, of which 574 refer to identical bytecode, across 34 of the 52 files in
 `FxDescription_PC.fxd`. A cache entry proves that a variant was compiled; it does **not** prove
-that a particular level draws it. The existing [shader map](../engine.md#shaders) names all 42
-current shader source files (28 `.metal`, 14 headers) and their counterparts or host-only roles.
+that a particular level draws it. The existing [shader map](../engine.md#shaders) names the shader source files and their counterparts or host-only roles.
 This audit checked that map, the relevant define gates, render bindings and pass order. It did
 not disassemble and compare all 1,838 bytecode entries instruction by instruction.
 
@@ -132,18 +131,6 @@ source code.
 | [V] SelfIllum, guard-room screen | `0x4F5230` registers file 29 technique 0. The exe's draw setup `0x4F56B0` loads diffuse and optional mask textures, sets tone-map only from the view's `+0x264`, and `0x4F58B7` enables UV transform only when the mapper has active modifiers. Its pixel constants at `0x4F579A`–`0x4F5836` multiply diffuse **alpha** by `+0x58`, mask colour by `+0x9C × +0xA0`; `0x4F583D` gates opacity clipping by `+0x7C`, `+0x5C` and blend state. `Cinescreen_RoomGuard.mta` has no mask, no opacity clip and no UV transform: file-29 technique-0 plain VS `0x001D` (or `0x018400000000001D` with mesh RLI/compressed position), PS `0x081D` (plus the PC RGB10A2 bit). `ZD_PICK` at `-3.2,-20,2.2,90,0` lists its forward layer. Its `CCTV_Guard.tex` is a Bink animated texture (`0x54E8E0` → `0x4DA240`); the current render shows a decoded frame instead of the former white screen. |
 | [V] Parser continuation | `0x49B100`, `0x4F6E00` and `0x4F5980` now consume all shipped fields of their classes: `Glass.mta` reaches its later PixelLitTransparency layer, `LD_Crystal.mta` reaches its later layer, and `Cinescreen_RoomGuard.mta` reaches its SplashRabbids layer. `zd_dump --check-materials`: 3,945 parsed, zero failures, 3,850 complete to their exact last byte; remaining stops are other classes outside this port. |
 
-[V] Regression against starting commit `b69da4c`: all 170 `--texts` cases
-matched; all 92 `--renders` cases passed. Ninety renders were pixel identical
-on the first run. `gs_park_ao` differed by 2 pixels (maximum channel difference
-3) and matched exactly on repeat. `gs_park_ao_lyngame` differed by 14 pixels
-(maximum 7) in a grass-edge band at x 803–905, y 601–609. A fresh build of
-**the starting commit** rendered that AO view pixel-identically to this branch,
-including those 14 pixels; the saved baseline capture was the varying image.
-Neither difference came from the material ports.
-
-The fifteen hidden CCTV screens' script reveals are separate work (the GPUSprite rain
-splashes are drawn since 2026-10-15). The guard-room capture makes the video dependency visible rather
-than substituting an invented frame.
 [V] All nine shipped SelfIllum layers have blend state 27 (`0x1B`), no mask, no opacity
 test and no UV modifier (`zd_dump --check-materials` material sweep); the same
 plain material variant covers the script-revealed screens once they are activated.
@@ -164,24 +151,4 @@ records the trace, the source equations, settings fields and sample-pattern limi
 
 ## Verification
 
-Built with `ninja -C engine/build-check`. Captured the pre-change branch's 60 render baselines
-and added an AO-on baseline for the new `gs_park_ao` case. The final
-`ZD_BIN=engine/build-check tools/regress.sh` run passed all 61 render views and 123 headless
-gameplay checks. The standard gas-station view resolves AO off at group priority 216;
-its capture is pixel-identical before and after the AO pass. `ZD_FORCE_AO=0.55` on the same
-1280×720 view runs the gated pass and changes 8,573 pixels by more than two 8-bit levels.
-The shader corrections changed only a handful of pixels in the standard views, so the
-comparison rules out a broad visual regression; source and cache analysis above establishes the
-corrected conditions. No live Windows retail capture was available for image-level parity testing.
-
-Review (2026-10-07), against baselines from `42937ca` (before the shadow, shader and AO commits),
-62 renders and 123 headless checks: every headless check is identical. The images that differ are
-the three volumetric views (`swamp_crypt_shaft`, `swamp_crypt_gate_loaded`,
-`ravens_flat_outer_wall`) and seventeen Safe House subway, weapon and Ravens Flat views
-(`pistol_*`, `rifle_bolt`, `subway_*`, `zombie_*`, `bat_blood_on_cam`, `ravens_flat_disco_room`;
-up to about 2,300 pixels; five more change under the 300-pixel threshold), all from the light-start caster traversal: with `ZD_NO_SECTORS=1`
-the before and after images of `pistol_aimed` and `ravens_flat_disco_room` are pixel-identical,
-and `ZD_LOG_SECTORS=1` shows each spot's map now starting in its own sector. The dynamic-bit and
-sky-alpha corrections change no standard image. `gs_park_ao` and `gs_park_ao_lyngame` differ by
-design (the forced switch). The review's own AO changes leave the 60 standard renders bit-identical to `eafe1da`'s;
-only the two forced-AO views change.
+`zd_dump --check-materials` checks resource boundaries; `ZD_PICK` identifies live material variants. The `gs_park_ao` / `gs_park_ao_lyngame` cases exercise the forced AO switches, and the volumetric/sector views cover light-start caster traversal. No live Windows retail capture has established image-level parity for every shader variant.

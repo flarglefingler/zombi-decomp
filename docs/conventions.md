@@ -1,6 +1,6 @@
 # Code conventions
 
-How the code is organised and how work gets done, so the project stays readable and doesn't turn into guesswork. [fidelity.md](fidelity.md) covers what the game must look, sound and play like; this covers the code and the process. Agreed on 2026-09-30.
+How the code is organised and how work gets done, so the project stays readable and doesn't turn into guesswork. [fidelity.md](fidelity.md) covers what the game must look, sound and play like; this covers the code and the process.
 
 ## 1. Split by responsibility, along the game's own seams
 
@@ -17,7 +17,7 @@ How the code is organised and how work gets done, so the project stays readable 
   - the gamecode (`engine/src/gamecode/rabbids`, its own shared library) is loaded by the engine at start-up like the DLL and gets the function table through one entry point;
   - the gamecode includes only the ABI headers (`engine/src/abi`), never engine internals. It reaches the engine only through the table and the interfaces there, as the original does. Something the gamecode needs that the original gets another way (the engine applies an object's reflection data itself, for one) goes in as a `zd_` stand-in on an existing interface, marked [I] and listed in [deviations.md](deviations.md).
 - **Gamecode-side systems live with the gamecode.** Reflection (`.reflx` / `.rflxi`, whose name hash is in the DLL) and the `rabbids::` classes belong to the gamecode library.
-- **Familiar names.** Table functions keep the game's names (`DYN_SpeedSet`), and gamecode classes keep theirs (`rabbids::HumanPuppetFPS`), so a function in our code maps onto what Ghidra shows. Status (2026-09-30): split. The gamecode is `librabbids.dylib`, which ZOMBI's headless mode and window load at start-up; its includes reach only `src/abi`, `src/core`, `src/gamecode/reflx` and `src/gamecode/rabbids`, and `tools/regress.sh` checks it ([engine.md](engine.md), The gamecode library).
+- **Familiar names.** Table functions keep the game's names (`DYN_SpeedSet`), and gamecode classes keep theirs (`rabbids::HumanPuppetFPS`), so a function in our code maps onto what Ghidra shows. The gamecode is `librabbids.dylib`, which ZOMBI's headless mode and window load at start-up; its includes reach only `src/abi`, `src/core`, `src/gamecode/reflx` and `src/gamecode/rabbids`, and `tools/regress.sh` checks it ([engine.md](engine.md), The gamecode library).
 
 ## 3. No silent guesses
 
@@ -48,4 +48,4 @@ How the code is organised and how work gets done, so the project stays readable 
 
 - `docs/` is the spec. [engine.md](engine.md) covers the layout, tools and debug variables; `formats/` the file formats and algorithms; [player.md](player.md) the player; [known-bugs.md](known-bugs.md) the original bugs we reproduce; [deviations.md](deviations.md) every intended or temporary difference; `after-finishing/` our plans for after the faithful game is complete (plans, not specs of the original).
 - Keep the docs current in the same commit as the code.
-- Commit messages say what changed and why, with the verification numbers, and end with the co-author line in `CLAUDE.md`.
+- Commit messages say what changed and why, with the verification numbers, and use the author attribution described in [AGENTS.md](../AGENTS.md).

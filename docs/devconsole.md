@@ -1,6 +1,6 @@
 # The developer console
 
-ZOMBI.app's Source-style console: our tool, not the game's (the retail ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into ZOMBI only, never into the engine library or `librabbids.dylib`. With nothing set, it changes nothing the viewer draws or prints: `tools/regress.sh` against baselines from the build before it (2026-10-02) passes with all 52 renders at 0 pixels differing (largest difference 0) and all 99 texts identical.
+ZOMBI.app's Source-style console: our tool, not the game's (the retail ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into ZOMBI only, never into the engine library or `librabbids.dylib`. With the console and overlays disabled, it adds no drawing to the game.
 
 ## The window
 
@@ -67,7 +67,7 @@ Mode 2 retains:
 - the build: `ZOMBI <commit> <its date>`, with `+changes` when tracked files differed from the commit. `build_info.cmake` runs at every build and rewrites `build/devconsole_generated/devconsole/build_info_generated.h` only when that changed, so only `build_info.cpp` recompiles; the console's window shows it at its bottom right too;
 - the frame rate and frame time (the live window's, smoothed over about 20 frames; an offscreen render has none);
 - the level state (`--wog`'s, or `--map`'s text);
-- in play, the player's feet, yaw (the sight's, degrees from +X) and pitch; its behaviour (the actor controller's leaf state, as the headless mode's table has it, and the running behaviours); its health and maximum and stamina; the weapon in use (its entity's object) with a fire-arm's clip, capacity and reserve. Flying, the free camera's position, yaw and pitch, then the viewer's status line, one part per line (what the window title showed until 2026-10-02, when the window became just "ZOMBI"): the draws, the camera as `--camera` takes it (so a view can be reproduced), the speed, the camera's sector and how many it sees, the sound areas;
+- in play, the player's feet, yaw (the sight's, degrees from +X) and pitch; its behaviour (the actor controller's leaf state, as the headless mode's table has it, and the running behaviours); its health and maximum and stamina; the weapon in use (its entity's object) with a fire-arm's clip, capacity and reserve. Flying, the free camera's position, yaw and pitch, then the viewer's status line, one part per line: the draws, the camera as `--camera` takes it (so a view can be reproduced), the speed, the camera's sector and how many it sees, the sound areas;
 - the zombies: the spawners' living and dead zombies, and the enemy manager's awake ragdolls and their cap (read four times a second: the list holds every spawner);
 - the game time (TIME's clock), and the timescale when it isn't 1.
 
@@ -105,36 +105,10 @@ Mode 4 uses compact status; mode 5 also draws the performance panels.
 
 The values come through what the play session already exposes (`zd_PlayerState`, `zd_ZombieState` from the tools' interface, the puppet's matrix, the engine's objects' names and TIME), never the gamecode's internals.
 
-Checks (2026-10-13): the viewer builds; the default-off `ui_pause_cursor`
-regression matches its starting build exactly. Offscreen status/entity captures
-and a live CPU/frame-history capture exercise the host modes with isolated saves.
-The follow-up overlap fix has a data-free check for coincident targets, stable
-priority after small movements and text changes, near/far camera projection,
-returning from screen edges, window resizing, capacity and expiry. The 2026-10-14
-anchor correction also checks the same subway zombie from 3.5 m and 8.1 m; the
-default-off pause render remains pixel-identical (0 differing pixels, max 0):
+Data-free checks: `tools/check_overlay_labels.cpp` covers anchor projection, overlap and expiry;
+`tools/check_overlay_groups.cpp` covers group selection and scaling. See their source for build commands.
 
-```
-c++ -std=c++17 -Iengine/src -Iengine/src/host tools/check_overlay_labels.cpp -o /tmp/zd-label-check
-/tmp/zd-label-check
-```
-
-Mode 5 and near-edge zombie captures also pass; the default-off pause capture
-remains pixel-identical. This is a developer tool change, with no retail rendering
-or gameplay edits.
-
-Checks (2026-10-14): numeric/group compatibility, invalid selections, scale bounds
-and the existing placement check pass. Captures cover `profiler,zombinfo` at 0.75,
-separate console/overlay fonts, and a live size change with CPU timing. The
-default-off `ui_pause_cursor` still matches exactly (zero pixels changed).
-
-```sh
-c++ -std=c++17 -Iengine/src -Iengine/src/host tools/check_overlay_groups.cpp \
-  engine/src/host/devconsole/registry.cpp -o /tmp/zd-overlay-groups
-/tmp/zd-overlay-groups
-```
-
-An in-process play area change refreshes the overlay's WOG name and the console's scene, collision and loaded-world references at the loader commit. `nav_show` and `col_show` rebuild their debug geometry from the new play-session navigation and collision; a previous `nav_path` clears because its endpoints belonged to the old world. This follows the session's `0x60E420` scene commit and `0x60E2F0` navigation registration, rather than the initial `--wog` snapshot. The offscreen Palace SAS transition check starts in `M06_PalacetoPalaceSAS1`, crosses its door, and captures `M06_PalaceSASStoPalaceSAS1` with the newly loaded collision at `/tmp/zd-scr-area-overlay.png`.
+An in-process play area change refreshes the overlay's WOG name and the console's scene, collision and loaded-world references at the loader commit. `nav_show` and `col_show` rebuild their debug geometry from the new play-session navigation and collision; a previous `nav_path` clears because its endpoints belonged to the old world. This follows the session's `0x60E420` scene commit and `0x60E2F0` navigation registration, rather than the initial `--wog` snapshot.
 
 ## Collision overlay
 
@@ -152,20 +126,8 @@ transforms are composed each enabled frame, so movement, shape changes, rebirth
 and removal do not leave cached shapes behind. No physics state is changed.
 Geometry collection/upload runs only while `col_show` is enabled.
 
-The data-free check covers all five shape types against their physics bounds,
-local/body transforms, moving and disabled bodies, and entity removal:
-
-```sh
-c++ -std=c++20 -Iengine/src -Iengine/src/host -Iengine/src/engine/physics \
-  tools/check_collision_overlay.cpp engine/src/host/render/debug_collision.cpp \
-  engine/build/libzd_engine.a engine/build/libzd_core.a -o /tmp/zd-collision-overlay
-/tmp/zd-collision-overlay
-```
-
-`safehouse_collision_dynamic` captures the subway's live shapes. The existing
-`safehouse_collision` and default-off `ui_pause_cursor` captures remain exactly
-unchanged. Dedicated captures also exercise labels without connector lines and
-separate console/overlay sizes.
+`tools/check_collision_overlay.cpp` checks shape bounds, transforms, activation and removal.
+The `safehouse_collision_dynamic` render covers live shapes.
 
 ## Syntax
 
@@ -283,7 +245,6 @@ Everything is in `engine/src/host/devconsole/`. Outside it, the console is these
 - `engine/CMakeLists.txt`: the `include(src/host/devconsole/devconsole.cmake)` line, which builds `zd_devconsole` and links it into ZOMBI;
 - `engine/src/host/app/viewer.cpp`: the include of `devconsole/devconsole.h`; the console made first in `main` (it takes the +commands out of `argv`); `attach` once the level is loaded; `runStartup` twice in the offscreen path (after the spawn with `--play`, and before the frames); `wrap` around the viewer's handler for the live window (deleted, `platform::run` takes the viewer again); the viewer's `camera()` and `playing()` accessors (which can stay).
 
-Checked on 2026-10-02: a copy with the folder, the CMake line and those calls deleted builds, and its play render is byte-identical to the viewer's before the console.
 
 General hooks the console uses, which stay meaningful without it:
 

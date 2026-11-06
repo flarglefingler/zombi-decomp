@@ -1,6 +1,6 @@
 # Physics and collision (COB, DYN, ZDE; MOTION)
 
-How ZOMBI collides and moves things, researched for engine milestone 1 (walking the Safe House). The rigid-body engine (MOTION) has its own pages, [motion.md](motion.md) (the format, the engine's layer, the ragdolls, the plan) and [motion_library.md](motion_library.md) (its in-house library); the player controller that drives DYN, the torch and the player's sounds are in [../player.md](../player.md). The appendix at the end has the collision queries (ray natives, `physics::Interface`), the full game-material tables and the ZDE zones in more detail.
+How ZOMBI collides and moves things. The rigid-body engine (MOTION) has its own pages, [motion.md](motion.md) (the format, the engine's layer and ragdolls) and [motion_library.md](motion_library.md) (its in-house library); the player controller that drives DYN, the torch and the player's sounds are in [../player.md](../player.md). The appendix at the end has the collision queries (ray natives, `physics::Interface`), the full game-material tables and the ZDE zones in more detail.
 
 **Conventions**
 - **[V]** means checked against code, bytes or data. **[I]** means inferred.
@@ -771,68 +771,20 @@ The COB, RAY, ZDE and `physics::Interface` names are in the appendix; the MOTION
 
 ## 8. Open questions
 
-1. ~~Which player object spawns?~~ Answered by the player research: the survivor model with `Player_Fixed_Part_First`'s modifiers (`0x102BC930`), so the fixed part's DYN (flags 0/4/4) and `Puppet_HM_First($38D)_1.reflx` (walk 3.0, run 4.9 m/s, accel 12, decel 18.5; the other Steering values as below) apply.
-2. ~~The swept-sphere core 0xBBA750.~~ Answered (2.4): Wild Magic 2's moving triangle–sphere test with LyN's 666 and 667 codes; every sub-test transcribed and implemented.
-3. ~~The mesh reaper.~~ Answered (2.4, Max step): it walks up the wall across the adjacency until a floor-like triangle (normal z > √(1 − MaxStep²)) or a rise of r; implemented.
-4. **Broadphase box.** How the SnP reference's box is sized for a DYN (JD4 `ABBoxCoords__3DYN`) and inflated along the sweep. With a fast move it could miss a COB; the engine takes every overlapping COB (deviations.md #5). The pair order, which breaks ties between COBs, is unknown too.
-5. **The rest of the Steering layer**: wanted velocity, accel/decel, crouch state numbers 4 and 7. This belongs to the movement research.
-6. **Frame order.** That the Steering AI update runs before the apply pass is inferred from the pass order in 0x603290, not traced to the exact AI tick.
-7. **Mesh flags.** The meanings of the `.geo` element flags 0x80 / 0x20 (per-triangle bytes) and of the 18 bytes per triangle the PC loader skips.
-8. ~~**Library query masks**: how they match `m_queriesFlags`~~: traced ([motion_library.md](motion_library.md) 9.2: any-mask, all-mask, the materials' masks); the bits' names are still open.
-9. ~~**Body type 2 and move modes**; the solver iteration count and the sleep thresholds~~: traced (keyframed at creation, move modes 0–3, 8 velocity iterations, sleeping 0.5 s / 0.5 / 0.5: [motion.md](motion.md) 1c, 4.3; [motion_library.md](motion_library.md) 2.2, 6).
-10. **Sector activity for collision.** 0x602FE0 counts an object in sectors as active only when one of its sectors is (sector +0x244, and the world's +0x8B58 overrides). What sets it (the camera's sectors, `ViD_SectoUpdateApply` scripts) isn't traced; the engine counts every object as active.
-11. **The report's turn** (0x7BBF60's other branch): a shape off the object's Z axis turns the object about the contact before the first ground contact. Not traced (no shipped `.dyn` needs it).
-12. ~~The reaper parameters' initial values.~~ The globals are reset (0x63D1E0) by 0x607920 at start-up, and after every `RAY_ReaperCast`, `RAY_MeshReaperCast` and DYN use [V: its callers], so the rules the DYN doesn't set have their reset values.
+- **Broadphase box.** How the SnP reference's box is sized for a DYN (JD4 `ABBoxCoords__3DYN`) and inflated along the sweep. The engine takes every overlapping COB; the original's pair order, which breaks ties between COBs, is unknown (deviations.md #5).
+- **Frame order.** The Steering AI update before the apply pass is inferred from `0x603290`, not traced to the exact AI tick.
+- **Mesh flags.** The meanings of the `.geo` element flags 0x80 / 0x20 (per-triangle bytes) and of the 18 bytes per triangle the PC loader skips.
+- **Sector activity for collision.** `0x602FE0` counts an object as active only when one of its sectors is (sector `+0x244`, world override `+0x8B58`). The world object's activation is mirrored, but `cob::World` and the COB modifier's collision activity still use only the apply/control flags, without this sector test.
+- **Moving-ground parenting.** A ground report on a COB whose modifier has flag `0x20000` should parent the DYN character to it. That branch remains unimplemented (`dyn/dyn.cpp`); the pre-pass moving-COB carry in 2.4 is separate.
+- **The report's turn** (`0x7BBF60`'s other branch): a shape off the object's Z axis turns the object about the contact before the first ground contact. Not traced; no shipped `.dyn` needs it.
 
-## 9. Suggested implementation order
+## 9. Engine modules
 
-Done (2026-09-30): 1, 3, 4 (the superset of overlapping boxes), 5's harness in `zd_physics`, 6, and 7's pre-pass carry (which no shipped COB triggers, 2.4). Not done: 2, COBs that follow their object, the lift parenting, 8, 9.
+`engine/src/engine/physics/cob` loads collision instances, materials and transforms; `dyn` implements character collision, analytic integration, swept tests, report selection, response and moving-ground carry. `zde` implements zone resources and queries. `motion` and `mot` implement rigid bodies and their library ([motion.md](motion.md) 10). The player's Steering/controller state belongs to [player.md](../player.md).
 
-The module layout follows LyN: `engine/src/engine/physics/cob`, `dyn`, `motion`, and later `zde`.
+## 10. Verification
 
-1. **COB (data).**
-   - Load `.coi` (§1.2).
-   - Extend the `.geo` reader to the per-triangle material table and the octree (§1.3). Brute force gives the same result, so the octree can wait.
-   - Add the material lists (`.gml`/`.gms`, §1.4) and the default material.
-   - World-space triangle access with the object matrix.
-   - Test it by drawing the COBs over the Safe House (LD `ADD10603` + Common `ADD09BF6` + LA racks) with a debug view.
-2. **COB ray** (`RAY_CastWorld` semantics, §3.2), for debugging and later scripts. It's cheap once 1 exists.
-3. **DYN core**, bit-faithful:
-   - `.dyn` loader and ctor defaults;
-   - forces and analytic integration (§2.3, 0x7C0BB0/0x7C0850/0x7C03A0);
-   - swept sphere–triangle with the 1 mm skin and the 666/667 cases;
-   - report build, classification, selection;
-   - the velocity response with the friction model;
-   - the RecCount loop;
-   - ControlZ and stop-on-reverse.
-
-   Run it once per frame with the frame dt, after the player-controller update and before the camera.
-4. **Broadphase.** Start with "all COBs whose world AABB overlaps the swept box of the ZDM set". Swap in an SnP only if profiling asks for it, since the pair set is a superset either way.
-5. **Player glue.** A stand-in for `rabbids::Steering`'s DYN step (§2.6) with the reflx values:
-   - friction (10,10,1), gravity −9.81, MinSpeed and MinTraction 0.1, TimeToStop 1, MaxStep 0.3, WallCos cos 47°, RecCount 10;
-   - flags 0x40|0x200, crossable 0x40000002;
-   - SpeedSet(wanted.xy, v.z).
-
-   Crouch disables ZDM 1. Read the values from the reflection files, never typed in.
-6. **MaxStep reaper.** Needed for steps and stairs. Reverse 0x6B87A0 first (open question 3).
-7. **Moving COBs.** ~~COB instances that follow their object's matrix, and `MDF_ControlApplySet` on a COB~~ done for the level objects the engine's world runs (the doors: [../gpe/doors.md](../gpe/doors.md), 12; `cob/modifier.h`). Left: lifts, parenting on a ground report with modifier flag 0x20000. The pre-pass carry is there but never moves anything with the shipped data (2.4).
-8. **ZDE**: `.zde` loader, and point/box overlap for zone triggers. Scripts need it more than walking does.
-9. **MOTION**: the library is traced ([motion_library.md](motion_library.md)), so it's reimplemented, not replaced by another; the staged plan, ragdolls first, is [motion.md](motion.md) 11.
-
-## 10. Verified in the engine
-
-`zd_physics <Data> --wog M01M02_SafeHouseRoomSASS` ([../engine.md](../engine.md)) builds the level's COBs and runs the player's DYN (`Puppet_HM_First($38D)_0.dyn`) with what `rabbids::Steering` sets every frame (2.6), dt 1/60. Results (2026-09-30):
-
-- **The data.** 83 COBs, 11,269 triangles, 3,072 octree nodes: the LD and LA worlds' 30 and `SafeHouse_Common`'s 53. `DEC_MAP_SafeHouse_MC_Home` has 2,400 triangles and 733 nodes, `_Inside` 809 and 251, `_crossablepart` 26 triangles and crossable 0x2. Every one is type 0, active, unscaled; three (`DEC_TOPO_Subway_*`) name `GMat_Sound.gms`, none a `.gml`.
-- **Standing at `Player_Start_LD`** (feet −83.720, −5.064, 57.913): the floor there (`MC_Home_Inside`, triangle 7/81) is at 57.91342, so the start is 0.42 mm inside it. The first frame takes a 666 (embedded) contact, which puts the foot sphere 1 mm above the floor (57.91442); from then on every frame ends there, with a "no move" ground report and speed 0.
-- **A 1 m drop** from 58.91442: free fall with v = −9.81(1 − e^−t) (−0.1621 m/s after one frame, −3.7599 after 29), landing on frame 29 at 57.91442 with speed 0 (the ground response removes the normal part, then the reverse test stops it), a ground report, and resting after.
-- **Walls.** Walking −X at 3 m/s stops at x = −84.73623 against the wall at −85.13722 (the sphere's 0.4 m plus the 1 mm skin), with a wall report on `MC_Home_Inside` 6/76; walking −Y stops at y = −6.19086 (wall at −6.59186).
-- **Sliding.** Walking +X meets a wall at n = (−0.462, 0.887) and slides along it at (2.351, 1.235) m/s, the tangential part of (3, 0); walking (−2.5, 1.5) into the −X wall keeps the y part (1.496 m/s) and rounds the corner after it. The small upward speed while walking (0.0066–0.0075 m/s) is the 1 mm skin tilting the floor's response normal (2.4, Report).
-- **A 0.19 m step** (`COL_SAS_SubwaySewer`, floor 42.651, ledge 42.843): walking +Y from (−44.0, 12.9) the sphere meets the front edge of the ledge's top face on frame 6, an edge contact of an up-facing face (667) with the riser's wall contact dropped by MaxStep, and rises over 8 frames (0.13 s) to 42.8434, walks the ledge and falls off its far side.
-- **A 0.37 m box** (`MC_Home` 1/614–625): walking into its side stops the player at the wall (report on 1/623, the top edge 0.37 above the feet), not climbed.
-- **Crossing.** Jumping over the counter under `_crossablepart` (from (−59.2, −1.5), feet 59.10, at 3 m/s +X): with the player's mask 0x40000002 the sphere lands on the counter at 59.052, walks through the slab's volume and falls off the far side; with an NPC's 0x80000001 the slab's side stops it and it slides down to the floor on the near side.
-- **The octree walk** against every triangle one by one (`ZD_DYN_BRUTE=1`): the same positions and speeds in every run; only the triangle named in a report differs where two triangles give the same contact on a shared edge.
-- ZOMBI's image is unchanged without `ZD_SHOW_COLLISION` (the same screenshots as before the change; one Safe House view alternates between two images from run to run with or without the change, the pre-existing decal nondeterminism).
+`zd_physics <Data> --wog M01M02_SafeHouseRoomSASS` runs the player's DYN with the reflected Steering parameters at fixed dt ([engine.md](../engine.md)). The checks cover embedded starts and the 1 mm skin, free fall, wall stops/sliding, steps below and above MaxStep, crossable masks, and moving collision. `ZD_DYN_BRUTE=1` compares the octree walk against every triangle; equal shared-edge contacts can name different triangles while producing the same position and speed. The MOTION checks are listed separately in [motion.md](motion.md) 11.
 
 ## Appendix: queries, COB details, game materials, zones
 
@@ -1037,7 +989,7 @@ Call form: `iface->vt[q](ctx, world, shape, maxHits, params)`. `ctx` = query con
 
 Result API: `vt+0x10` whether the cast hit, `vt+0x14` count, `vt+0x18/+0x1C(i)` hit. The zombies' lines of sight (`0x10258600`, [../gameplay/zombies.md](../gameplay/zombies.md) 5.3) cast with maxHits 0 and read only `vt+0x10`; in the library a capacity of 0 is an "any hit" test that stops at the first hit found and keeps no record [V: [motion_library.md](motion_library.md) 9.2], as the engine's does (MOTION package 7). The hits are sorted by distance, an equal distance before the ones already kept. Cast hit (`FUN_007348A0`): `+4` the engine's entity (its vt+4 the `.mtn` modifier), `+8` the engine's body wrapper, `+0xC` the engine's shape wrapper, `+0x10` the shape's index, `+0x14` the triangle (original index) or a hull's face (−1 for primitives), `+0x18` the material's +0x10, `+0x1C` vec3 position, `+0x28` vec3 normal, `+0x34` f32 the distance in metres along the cast [V]. Hit methods: `+0x14` → owner **OBJ** (`0x734760`: `body->vt[4]()+0x20`), `+0x18` body object, `+0x0C` material value (`0x7347D0` → `FUN_00645540`: for mesh shapes (type 5) the triangle's material slot in the body's material list → `+0x20`), `+0x10` the game material (`0x7346F0` → `0x645210`), `+0x08` triangle material index (`FUN_00645760`).
 
-**In the engine** (`physics/queries.cpp`): vt+`0x2C` answers a MOTION component's entity (`motion::PhysicsEntity`, its bodies `motion::PhysicsBody`: [motion.md](motion.md) 4) when MOTION runs, vt+`0x10C` its manager's `RagdollMaxCount` (5), vt+`0x5C` / `0x70` make and delete a point-to-point joint between two MOTION bodies (the hung zombie's rope, [motion.md](motion.md) 6); without MOTION's manager (the tools that don't run it) the cap is 0 and the entities are stand-ins whose effector commands do nothing and whose bodies' matrices (vt+`0x7C`) are their bones' [I] (deviations.md T37, T59 (1)); rays (vt+`0x84`; a ray's length, `+0x1C`, √ of the delta's squared length as `0x645E00` keeps it, which the finishing blow's sweeps read directly: `zd_Ray::zd_LengthGet` [I]), sphere sweeps (vt+`0x8C`) and capsule sweeps (vt+`0x94`, the shape vt+`0xCC` / `0xD0` with the setter vt+`0xC`: axis, radius, half-length, centre, unit direction, length, in the order the melee tests push them [I]) queue in their context and run at vt+`0xFC`. A ray, a sphere sweep and a capsule sweep (since MOTION package 7) are the library's on the bodies of its world ([motion_library.md](motion_library.md) 9, `mot/queries/`): every shape whose query flags answer its mask, at the bodies' own poses, the hits nearest first and at most the cast's count (the pistol's bullet asks for 3, [../gameplay/firearms.md](../gameplay/firearms.md) 4.2), a cast with room for no hit the any-hit test; the ignore list by MOTION entity (params vt+`0xC`, `0x732740`); each hit with its body wrapper, its object (its MTN modifier's, or for a level component the world doesn't run, the level object or its stand-in, T22), its body's kind (the MTN's rank among its object's, `0x72DE40` → `0x7510C0`), its body's index (the part, `0x725990`), its shape, its surface (vt+`0xC`, `0x645540`) and its game material (vt+`0x10`, `0x7346F0` → `0x645210`: the shape's `+0x10`, a mesh triangle's layer-0 id in its `.geo`'s per-triangle game materials, `0x645280`). `ZOMBI --headless --ray` / `--ray-eye` cast probes through it (the regression's `physics_rays`: from the eye in the Safe House subway the roaming zombie's head, body 6, sound 37, game material 19, 1.13 m out, before the tunnel's far end; along the floor two shapes of another zombie; down, the floor with its game material).
+**In the engine** (`physics/queries.cpp`): vt+`0x2C` answers a MOTION component's entity (`motion::PhysicsEntity`, its bodies `motion::PhysicsBody`: [motion.md](motion.md) 4) when MOTION runs, vt+`0x10C` its manager's `RagdollMaxCount` (5), vt+`0x5C` / `0x70` make and delete a point-to-point joint between two MOTION bodies (the hung zombie's rope, [motion.md](motion.md) 6); without MOTION's manager (the tools that don't run it) the cap is 0 and the entities are stand-ins whose effector commands do nothing and whose bodies' matrices (vt+`0x7C`) are their bones' [I] (deviations.md T37, T59); rays (vt+`0x84`; a ray's length, `+0x1C`, √ of the delta's squared length as `0x645E00` keeps it, which the finishing blow's sweeps read directly: `zd_Ray::zd_LengthGet` [I]), sphere sweeps (vt+`0x8C`) and capsule sweeps (vt+`0x94`, the shape vt+`0xCC` / `0xD0` with the setter vt+`0xC`: axis, radius, half-length, centre, unit direction, length, in the order the melee tests push them [I]) queue in their context and run at vt+`0xFC`. A ray, a sphere sweep and a capsule sweep (since MOTION package 7) are the library's on the bodies of its world ([motion_library.md](motion_library.md) 9, `mot/queries/`): every shape whose query flags answer its mask, at the bodies' own poses, the hits nearest first and at most the cast's count (the pistol's bullet asks for 3, [../gameplay/firearms.md](../gameplay/firearms.md) 4.2), a cast with room for no hit the any-hit test; the ignore list by MOTION entity (params vt+`0xC`, `0x732740`); each hit with its body wrapper, its object (its MTN modifier's, or for a level component the world doesn't run, the level object or its stand-in, T22), its body's kind (the MTN's rank among its object's, `0x72DE40` → `0x7510C0`), its body's index (the part, `0x725990`), its shape, its surface (vt+`0xC`, `0x645540`) and its game material (vt+`0x10`, `0x7346F0` → `0x645210`: the shape's `+0x10`, a mesh triangle's layer-0 id in its `.geo`'s per-triangle game materials, `0x645280`). `ZOMBI --headless --ray` / `--ray-eye` cast probes through it (the regression's `physics_rays`: from the eye in the Safe House subway the roaming zombie's head, body 6, sound 37, game material 19, 1.13 m out, before the tunnel's far end; along the floor two shapes of another zombie; down, the floor with its game material).
 
 #### A.3.3 DLL usage [V: a scan of the DLL]
 Offsets used: +0x84 ray-world 40×, +0x80 ray-body 4×, +0x8C sphere-sweep 4×, +0x94 capsule-sweep 1×, +0x9C box-sweep 1×, +0xA4 sphere-overlap 5×, +0xB4 box-overlap 1×; no capsule overlap, no body-variant sweeps/overlaps.

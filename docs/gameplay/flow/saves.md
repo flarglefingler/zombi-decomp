@@ -75,19 +75,15 @@ The serialised classes (the engine's reflection writer, `reflx::IdentifiableServ
 
 **The inventory in the save**: the player state's `inventoryLayout` is the backpack application's slots one to one ({`type`, `count`, `countMax`}, 10 slots and 6 holsters; [../firearms.md](../firearms.md) 2.3: `AppInventory`'s 30 slots of `0x1C`, the load `0x101F9610` clamping each), `inventoryState.currentItem` the equipped item; the dead survivor's zombie carries an `InventoryContent` (`items` [{`type`, `count`}]); the quest items are separate (`questItemsState`).
 
-### Mirrored in package 8 (2026-10-08)
+### Implemented capture and restore
 
-| Path | Evidence | Current check |
-|---|---|---|
-| Default profile, bed snapshot, resume state | `0x101BB750`, `0x101C0020`, `0x101BFC20`, `0x100F5150` | `tools/check_saves.py`: health and torch refill, state and inventory in the file and after a fresh-process continue |
-| Sequence records and bypasses | `0x101C0190`, `0x101BE640`, `0x10248CA0`, `0x1024E330` | The combined Safe House run holds seven records; a fixture marking the walkthrough sequencer complete confirms the restore path runs at boot (`B0`). The bypass lists run from that path; their individual world changes still need a targeted case. |
-| Doors, spawners, pickups, ladder | `0x101BFB20`/`0x101BDFA0`, `0x101C01E0`, `0x101BFCA0`/`0x101BE310`, `0x101BFBB0`/`0x101BE130` | The same bed save restores the open door and taken pickup in a new process; ladder's type-3 `unfold` and spawner's `dontRespawn` are wired, live restore checks still needed |
-| Loot containers and their dialogues | `0x101BFBD0`/`0x101BE180`, `0x101BFAF0`; `rabbids_save::LootInventory` `0x101CA8B0`, `rabbids_save::DialogByMission` `0x101CA4E0` | `tools/check_saves.py`: the looted badge locker's empty record, and the locker still empty after a fresh-process continue ([../loot.md](../loot.md) 4.1) |
-| Quest items and backpack | `0x101C00E0` → `0x10211320`, `0x101BE550` → `0x102111E0`; `rabbids_save::QuestItemsState` registration `0x101B6F20` | The two item arrays and `backPackItem` are captured and restored; a fresh-process backpack check is in `tools/check_saves.py` |
-| The macro map and the shortcuts | `0x101BFD50` → `0x101BFC00` → `0x10214E90`, `0x101BE380` → `0x101BE220` → `0x10214A30`; `rabbids_save::MacromapState` `0x101B6AF0`; `0x101B34A0` / `0x101B3430` (`SM+0xD50`, `rabbids_save::Shortcuts` `0x101C7980`); the summary's `visitedLevelParts` `0x101BF100` | `tools/check_saves.py`: the Safe House visited and its shelter in the file and after a fresh-process continue; `macro_map_travel`: the record taken at the shortcut's travel and loaded at the arrival ([macro_map.md](macro_map.md) 6) |
-| Files and operation counters | `0xBC3470`/`0xBC3420`, `0x101BBC70`, `0x101C0280` | The three named files, their STMF versions and checksums round-trip; a corrupted checksum is rejected |
+The registered records and their producer/restore paths are covered by the
+dependency audit below. `tools/check_saves.py` covers bed snapshots, refill,
+resume state, inventory/quest items, map/shortcuts, empty loot and STMF checksums;
+the record-specific checks add death, area round trips and fresh-process continue.
+T86 is retired; native transport and legacy-save migration remain T276.
 
-A sequencer's record holds a sequence's bit when its `m_Save` (`+0x56`) and `m_SequenceComplete` (`+0x54`) are set (`0x10248D30`), so a sequence restored complete at the init (`0x10248CA0`) is saved again; the profile's byte arrays (`details`, `characters`) survive the in-memory round trip of a death's snapshot and the rebirth's state replacement (CP29).
+A sequencer's record holds a sequence's bit when its `m_Save` (`+0x56`) and `m_SequenceComplete` (`+0x54`) are set (`0x10248D30`), so a sequence restored complete at the init (`0x10248CA0`) is saved again; the profile's byte arrays (`details`, `characters`) survive the in-memory round trip of a death's snapshot and the rebirth's state replacement.
 
 The Mac save directory is `~/Library/Application Support/zdecomp/saves` (or `ZD_SAVE_DIR` for an isolated run). Both the STMF envelope and the registered reflection stream are traced; file operations run on a native worker and publish completion at the frame poll. See the dependency audit below. The Mac path, old native-save migration and deterministic values for uninitialized PC fields are host adaptations (T276); they do not alter the record producers.
 
@@ -304,31 +300,15 @@ boolean-read quirk. A retail spot check can kill one saved and one unsaved
 spawner, leave the area, return and compare their respawns.
 
 
-### Verification (2026-10-18)
+### Verification
 
-Baseline: a separate build of `17315c4a` (contains main `ae2009f0`). Only affected
-cases were run, with at most two workers and scratch save/config folders; no full
-suite. The viewer, player and dump tools build. The five `check_saves.py` checks,
-C4/mounted/raven checks (3), CCTV/ladder/spawner/horde record checks (4), and the
-registered-stream check pass. `mounted_weapon_fire` records the mounted view.
-
-The 14 existing headless cases reviewed have these results:
-
-| Cases | Result / baseline cause |
-|---|---|
-| `death_rebirth`, `notebook_newspaper`, `game_manual_book`, `quest_items_screen`, `bed_sleep` | Identical summaries; all assertions pass. The bed-refusal fixture now permits a later death's save, checks its `newCharacter` record, and still rejects any sleep. The zombie kills the player at frame 597 after refusal at 541. |
-| `inventory_lost_items` | Assertions pass; the restored bag and banner occur six frames earlier because loading waits on the traced operation machine rather than the former artificial save timer. Bag trajectory and recovered items match. |
-| `ressources_save` | Assertions pass; the two continued spawners draw type-101 stacks of 3 and 6 instead of 2 and 2. Restored deal and scanned flags match; the corrected world/object init ordering changes the shared random draw sequence. |
-| `kill_credit` | Assertions pass; selected zombie appearances differ after the init-order correction. Score, kill counts, weapon XP and level timing are identical. |
-| `horde_m03` | All nine waves finish at the same frames and both objective sequences complete. Randomly chosen appearances, resulting hit positions and one grounded spawn height differ. Twenty formerly absent gamecode instances now run (the newly registered dependencies); the old late voice-bank load is absent. |
-| `scanner_hack` | Scan/door output identical. Loader diagnostics include 17 newly registered instances and omit the old late voice-bank load. |
-| `player_footsteps` | Movement rows and player footstep timing/materials match. Initial TV sound snapshot is now applied (`0x1018E9A0`); gain/random sound variants and zombie incidental sounds differ with that snapshot and corrected initialization. Twenty additional gamecode instances run. |
-| `sound_music_death_rebirth` | Music transitions retain their event frames. The initial TV snapshot shifts instance IDs and gains; world init changes tutorial order and the next randomized voice choice. Rebirth loading ends six frames earlier, shifting subsequent idle/footstep/breath samples and tutorial timing. The saved template's `newCharacter` is now cleared through the normal start path. |
-| `video_front_end_options`, `video_front_end_remap` | Menu events identical; start-screen readiness moves from frame 6 to 24 because the registered save operation and job polls now run. |
+The save checks cover registered-stream framing, operation counters/jobs,
+C4/mounted/raven dependencies, CCTV/ladder/spawner/horde records and producer
+capture/restore. `tools/check_mounted_weapon.py` also checks target damage and
+initial visuals (§dependency audit), rather than ammunition alone.
 
 Headless tools wait for a dispatched file worker before advancing the next
-simulated frame. This prevents scheduler timing from swallowing fixed-frame test
-inputs; it does not bypass gamecode job transitions or delay polls. The live
-viewer retains asynchronous polling. These platform/test scheduling adaptations
-are covered by T276. Baselines should be refreshed for the nine differing cases
-above; this audit does not claim that unrelated cases were run.
+simulated frame, keeping fixed-frame input deterministic while preserving the
+operation machine and completion poll. Live play retains asynchronous polling
+(T276). Historical init-order, sound-snapshot and loading-frame baseline changes
+are in git history; they are not current save-format limitations.
