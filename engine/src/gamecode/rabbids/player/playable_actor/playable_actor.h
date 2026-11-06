@@ -201,6 +201,17 @@ public:
     core::Vec3 rawLook() const { return rawLook_; }
     // 0x100F5A50: the walk's command (the move ×0.5 while Crouched 0x46 runs, the turn and the look)
     void walkCommand();
+    // 0x10024290 / +0x1010: event tracks merge a command for this frame;
+    // behaviour 0x19 submits it, then frees it (0x10100E90).
+    void zd_ForcedMoveSet(const zd_EntityCommand& command) {
+        if (!forcedMove_) forcedMove_ = std::make_unique<zd_EntityCommand>(command);
+        else forcedMove_->merge(command);
+    }
+    bool zd_ForcedMovePending() const { return bool(forcedMove_); }
+    void zd_ForcedMoveApply() {
+        commandSubmit(forcedMove_ ? *forcedMove_ : zd_EntityCommand{});
+        forcedMove_.reset();
+    }
     // 0x100F6020: the run's command
     void runCommand();
     // 0x100E0780: the gait (the running zoom's curve follows it)
@@ -570,6 +581,7 @@ protected:
     i32 rank() const override { return 10; }
 
 private:
+    std::unique_ptr<zd_EntityCommand> forcedMove_;  // +0x1010
     // The listener the actor registers with the user manager (+0x378, vtable 0x10329508): its
     // event 0x2000 (vt+0x40, 0x100E7C30) runs the torch's update with TIME's dt.
     struct FlashLightUser final : zd_LyNUser {

@@ -54,6 +54,7 @@ void mergeOrientation(zd_CommandOrientation& to, const zd_CommandOrientation& fr
             to.point = from.point;
             break;
         case 3: to.entity(zd_EntityOfRef(from.entityRef)); break;  // 0x10259C10, 0x1025A4E0
+        case 4: to.object(g_AIFunctionTable->SCR_ObjRefResolve(from.objectRef)); break;  // 0x1025A530
         default: break;
     }
     to.up = from.up;
@@ -83,6 +84,12 @@ void zd_CommandOrientation::entity(const Entity* e) {
     entityRef = e ? g_AIFunctionTable->OBJ_ObjRefGet(e->object) : nullptr;
 }
 
+void zd_CommandOrientation::object(zd_OBJ* target) {
+    // 0x1025A530
+    type = 4;
+    objectRef = target ? g_AIFunctionTable->OBJ_ObjRefGet(target) : nullptr;
+}
+
 void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool look) {
     // 0x1025A630
     switch (type) {
@@ -103,11 +110,14 @@ void zd_CommandOrientation::resolve(core::Vec3 origin, core::Vec3 fallback, bool
             type = 1;
             return;
         }
-        case 3: {
+        case 3:
+        case 4: {
             // The entity's object's position (a sight) or its eye (a look, vt+0x5C); without it
             // (1, 0, 0) (DAT_1035C0D0), normalised (the default when zero)
             core::Vec3 d{1, 0, 0};
-            if (const Entity* e = zd_EntityOfRef(entityRef)) {
+            if (type == 4) {
+                if (zd_OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(objectRef)) d = object->zd_PosGet() - origin;
+            } else if (const Entity* e = zd_EntityOfRef(entityRef)) {
                 const core::Vec3 p = look ? e->eye() : e->object->zd_PosGet();
                 d = {p.x - origin.x, p.y - origin.y, p.z - origin.z};
             }
@@ -132,11 +142,20 @@ void zd_EntityCommand::goToEntity(const Entity* e, f32 radius) {
     entityRadius = radius;
 }
 
+void zd_EntityCommand::goToObject(zd_OBJ* object, f32 radius) {
+    // 0x1025A3D0
+    targetType = 4;
+    objectRef = object ? g_AIFunctionTable->OBJ_ObjRefGet(object) : nullptr;
+    objectRadius = radius;
+}
+
 core::Vec3 zd_EntityCommand::targetPosition() const {
     // 0x10259B90
     if (targetType == 1) return targetPos;
     if (targetType == 3)
         if (const Entity* e = targetEntity()) return e->object->zd_PosGet();
+    if (targetType == 4)
+        if (zd_OBJ* object = g_AIFunctionTable->SCR_ObjRefResolve(objectRef)) return object->zd_PosGet();
     return {};
 }
 
@@ -164,6 +183,7 @@ void zd_EntityCommand::merge(const zd_EntityCommand& c) {
             move = c.move;
             break;
         case 3: goToEntity(c.targetEntity(), c.entityRadius); break;  // 0x100A09A0, 0x1025A380
+        case 4: goToObject(g_AIFunctionTable->SCR_ObjRefResolve(c.objectRef), c.objectRadius); break;
         default: break;
     }
     if (c.f50 != -1) f50 = c.f50;
@@ -197,9 +217,10 @@ void zd_EntityCommand::resolveTarget(core::Vec3 pos, f32 maxSpeed) {
             targetSpeed.type = 1;
             break;
         case 3:
+        case 4:
             // An entity: its object's position (zero when gone), its radius, arriving at 0
             targetPos = targetPosition();
-            targetRadius = entityRadius;
+            targetRadius = targetType == 3 ? entityRadius : objectRadius;
             targetType = 1;
             targetSpeed.value = 0;
             targetSpeed.type = 1;

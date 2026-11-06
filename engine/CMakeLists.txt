@@ -543,6 +543,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/behaviour_table.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_arms.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_arms_aim.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_forced_move.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_walk.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_stand_still.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_run.cpp
