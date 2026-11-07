@@ -29,6 +29,8 @@ The user reports reaching the **ending cinematic** as of 2026-11-07. Credits sti
 
 ## Campaign and live verification
 
+- [ ] **Credits and final-mission presentation** (Owner: Codex, claimed 2026-11-07): trace and complete credits, the Bunker RQ screamer disappearance VFX, Panacea USB transform and download-monitor visibility. User handles visual retail comparison; isolated saves and targeted checks only.
+
 - [x] **Former survivor corpse retirement** (Owner: Codex, claimed 2026-11-07): restored the DLL's loot-open/close and damage retirement callbacks. `survivor_corpse_retirement` reproduces the old duplication and checks real looting, area return, bed save/continue, untouched bodies and damage. John Doe persistence and adjacent ragdoll checks remain identical.
 
 - [ ] **Crossbow headshot attachments** (Owner: Codex, claimed 2026-11-07): corrected the DLL's local-X-axis insertion and neck-origin branch; headshot retention, loot count and settled placement pass targeted checks. The intermittent absent-bolt report remains a live comparison; the checked corpse keeps its bolt.
