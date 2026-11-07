@@ -29,6 +29,8 @@ The user reports continuous campaign progress up to **Save the Girl (M13)** as o
 
 ## Campaign and live verification
 
+- [ ] **Former survivor corpse retirement** (Owner: Codex, claimed 2026-11-07): trace looting, record clearing and area return/continue after an uninfected death; reproduce the Tower inventory duplication on isolated saves.
+
 - [ ] **Crossbow headshot attachments** (Owner: Codex, claimed 2026-11-07): corrected the DLL's local-X-axis insertion and neck-origin branch; headshot retention, loot count and settled placement pass targeted checks. The intermittent absent-bolt report remains a live comparison; the checked corpse keeps its bolt.
 
 - [x] **Letters and world interaction fixes** (Owner: Codex, claimed 2026-11-06): acquired-page counts, collection objectives, doctor delivery and save/continue (`dee_letters`); retained bolt removal on loot and hanging-rope decapitation cleanup (`corpse_attachments`); authored Palace fire damage (`palace_fire`); third-person torch apply-off propagation (`torch_handoff`). Existing crossbow retention was reproduced; the intermittent missing-bolt report was not. Targeted checks only (`-j 2`).
