@@ -943,6 +943,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/viewport_manager_display.cpp
   src/gamecode/rabbids/gpe/pickable_object.cpp
   src/gamecode/rabbids/gpe/trap.cpp
+  src/gamecode/rabbids/gpe/zone_paf/zone_paf.cpp
   src/gamecode/rabbids/gpe/ai_paffable.cpp
   src/gamecode/rabbids/gpe/radar_jammer.cpp
   src/gamecode/rabbids/gpe/destructible.cpp

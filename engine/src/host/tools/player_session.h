@@ -340,7 +340,9 @@ public:
     void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
     // ZOMBI --headless --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
-    bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType) { return tools_->zd_ObjectPafSend(object, type, damage, weaponType); }
+    bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) {
+        return tools_->zd_ObjectPafSend(object, type, damage, weaponType, part);
+    }
     // ZOMBI --headless --zplace, ZOMBI --play-zplace: the zombie spawners whose object's name contains
     // `name` moved to `pos`, facing `yawDeg` (degrees from +X, up Z), before they spawn: the
     // spawner reads its object's position and sight when it spawns (0x1023D390). A test switch
@@ -403,7 +405,9 @@ public:
     bool inventoryProfile(const big::Library& library, const std::string& name);
     // The console's give_item, ZOMBI --headless --give-item: an item given as a script's
     // Exec_InventoryAddItem gives it (abi/tools.h)
-    bool inventoryItemGive(i32 type, i32 count) { return tools_->zd_InventoryItemGive(type, count); }
+    bool inventoryItemGive(i32 type, i32 count, i32 countMax = -1) {
+        return tools_->zd_InventoryItemGive(type, count, countMax);
+    }
     bool drcLevelSet(i32 level) { return tools_->zd_DrcLevelSet(level); }
     zd_InventoryInfo inventory() const { return tools_->zd_InventoryGet(); }
     zd_DrcInfo drc() const { return tools_->zd_DrcGet(); }

@@ -127,8 +127,9 @@ obj::GameObject* Modifier::objectCopy(obj::GameObject& model) {
     copy->dynamicState = owner->dynamicState;
     copy->sectors = owner->sectors;
     skeleton_->bind(*copy);
-    // The second initialisation (0x632250, the link made) recomputes its rendered bit (0x632D10):
-    // rendered only while this table's owner is
+    // The second initialisation (0x632250, the link made) recomputes its effective apply
+    // and render bits (0x632BA0, 0x632D10), following the table owner.
+    copy->zd_AppliedUpdate();
     copy->zd_RenderedUpdate();
     return copy;
 }
@@ -266,6 +267,12 @@ void Modifier::viewportVisibilitySet(u32 value, u32 mask) {
     // 0x69EE80
     for (const Link& l : links_)
         if (l.object) l.object->viewportVisibilitySet(value, mask);
+}
+
+void Modifier::zd_ApplyChanged(bool, bool) {
+    // vt+0x9C (0x69E880): shape links only; free links retain their own apply control.
+    for (const Link& l : links_)
+        if (!(l.type & 1)) l.object->zd_AppliedUpdate();
 }
 
 void Modifier::zd_RenderChanged(bool) {

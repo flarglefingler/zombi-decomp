@@ -83,6 +83,7 @@
 #include "rabbids/drc/mission_recap/mission_recap.h"
 #include "rabbids/gpe/pickable_object.h"
 #include "rabbids/gpe/mine_trap.h"
+#include "rabbids/gpe/zone_paf/zone_paf.h"
 #include "rabbids/gpe/destructible.h"
 #include "rabbids/gpe/radar_jammer.h"
 #include "rabbids/inventory/inventory.h"
@@ -311,6 +312,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<PickableObject>();            // 0x1016A100
     registerClass<RessourceSpawner>();          // 0x10239030
     registerClass<HUB_CCTV>();                  // 0x10251710
+    registerClass<GPE_ZonePaf>();  // 0x101857A0
+    GPE_ZonePaf::methodsRegister();
     registerClass<AI_Trap>();
     registerClass<AI_Paffable>();                // 0x10134AE0
     registerClass<RadarJammer>();                // 0x1017D300

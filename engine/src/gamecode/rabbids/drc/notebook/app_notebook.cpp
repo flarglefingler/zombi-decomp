@@ -160,6 +160,16 @@ void APPNotebook::pageOfItem(i32 type, i32* pageId, u32* pageKey) {
         *pageId = type - 0x260 + 1;
 }
 
+bool APPNotebook::letterAcquired(i32 type) const {
+    // 0x1021A260: resolve the inventory type to a page, then search m_letterDeeList only.
+    i32 id = 0;
+    u32 key = 0;
+    pageOfItem(type, &id, &key);
+    for (const Page& page : lists_[kDee])
+        if (page.pageId == id && page.pageKey == key) return page.acquired;
+    return false;
+}
+
 std::array<std::vector<std::pair<i32, u32>>, APPNotebook::kLists> APPNotebook::capture() const {
     // 0x1021A540 -> 0x1021A4A0: each list's acquired pages (the byte 1), its saved list emptied first
     std::array<std::vector<std::pair<i32, u32>>, kLists> out;

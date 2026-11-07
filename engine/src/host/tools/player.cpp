@@ -2,7 +2,7 @@
 //           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
-//           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
+//           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
 //           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
 //           [--workbench NAME]
 //           [--splashes] [--particles name] [--sound-watch set]
@@ -114,7 +114,7 @@
 // areas.
 // --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
-// count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
+// count/countMax, the item instances' types). --give-item type,count[,frame[,capacityMax]] (any number) gives an item
 // before that frame (0 by default) as a script's Exec_InventoryAddItem does (abi/tools.h).
 // --workbench NAME prints the workbench whenever its state changes (docs/gameplay/workbench.md): the
 // bench object NAME's rabbids::GPE_Workbench (on, its use ended, its prompt offered), the GamePad's
@@ -270,6 +270,7 @@ int headlessMain(int argc, char** argv) {
     std::string skinPlacementFilter;  // --skin-placement NAME: actual skinned draw transform
     bool navActors = false;  // --nav-actors: moving mesh frames, projection and path points
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
+    std::string objectStateFilter;  // --object-state NAME: effective apply/render state of live objects
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
     bool pickups = false;
@@ -284,6 +285,7 @@ int headlessMain(int argc, char** argv) {
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
+    bool corpseAttachments = false;  // --corpse-attachments: retained bolts and hanging rope
     bool corpseRows = false;  // --corpses: actors retained after their spawners report death
     bool c4Rows = false;
     bool ladderRows = false;
@@ -316,7 +318,7 @@ int headlessMain(int argc, char** argv) {
         std::string name;
         u32 type = 0;
         f32 damage = 0, start = 0;
-        i32 weapon = -1;
+        i32 weapon = -1, part = -1;
     };
     std::vector<OPaf> opafs;
     std::string give;
@@ -361,7 +363,7 @@ int headlessMain(int argc, char** argv) {
     bool displaysLog = false;   // --displays
     bool firePlayersLog = false;  // --fire-players
     struct ItemGive {
-        i32 type = -1, count = 1;
+        i32 type = -1, count = 1, countMax = -1;
         u32 frame = 0;
     };
     std::vector<ItemGive> itemGives;  // --give-item
@@ -578,6 +580,8 @@ int headlessMain(int argc, char** argv) {
             navActors = true;
         } else if (a == "--placement") {
             placementFilter = value();
+        } else if (a == "--object-state") {
+            objectStateFilter = value();
         } else if (a == "--commodes") {
             commodes = true;
         } else if (a == "--loot" && i + 1 < argc) {
@@ -594,6 +598,8 @@ int headlessMain(int argc, char** argv) {
             soundBuses = withSound = true;
         } else if (a == "--zombies") {
             zombies = true;
+        } else if (a == "--corpse-attachments") {
+            corpseAttachments = true;
         } else if (a == "--corpses") {
             corpseRows = true;
         } else if (a == "--outfits") {
@@ -669,8 +675,8 @@ int headlessMain(int argc, char** argv) {
             const size_t comma = v.find(',');
             OPaf o;
             if (comma == std::string::npos ||
-                std::sscanf(v.c_str() + comma + 1, "%i,%f,%i,%f", reinterpret_cast<int*>(&o.type), &o.damage, &o.weapon,
-                            &o.start) != 4) {
+                std::sscanf(v.c_str() + comma + 1, "%i,%f,%i,%f,%i", reinterpret_cast<int*>(&o.type), &o.damage, &o.weapon,
+                            &o.start, &o.part) < 4) {
                 std::fprintf(stderr, "--opaf needs NAME,type,damage,weaponType,start (e.g. PFB_GPE_GazTank.obj,0x101,77,1,2)\n");
                 return 2;
             }
@@ -771,7 +777,7 @@ int headlessMain(int argc, char** argv) {
             workbenchName = value();
         } else if (a == "--give-item") {
             ItemGive g;
-            std::sscanf(value().c_str(), "%d,%d,%u", &g.type, &g.count, &g.frame);
+            std::sscanf(value().c_str(), "%d,%d,%u,%d", &g.type, &g.count, &g.frame, &g.countMax);
             itemGives.push_back(g);
         } else if (a == "--render-params") {
             renderParamsLog = true;
@@ -2584,6 +2590,15 @@ int headlessMain(int argc, char** argv) {
                             corpse.effects);
             }
         }
+        if (rows && corpseAttachments && frame % u32(std::max(1, every)) == 0) {
+            for (const zd_ZombieState& corpse : player.corpses()) {
+                if (!corpse.hanging && !corpse.stuckBolts) continue;
+                std::printf("%6u %7.3f attachments %s bolts %d live %d rendered %d loot %d hanging %d rope %d\n",
+                            frame, frame * dt, objName(corpse.puppet).c_str(), corpse.stuckBolts,
+                            corpse.liveBolts, corpse.visibleBolts, corpse.boltLootCount,
+                            corpse.hanging, corpse.ropeVisible);
+            }
+        }
         inventoryCheck(frame);
         drcCheck(frame);
         scoreCheck(frame);
@@ -2853,6 +2868,19 @@ int headlessMain(int argc, char** argv) {
                 }
             }
             if (navActors) tools::navigationListing(player.navigation(), frame, dt);
+            if (!objectStateFilter.empty()) {
+                for (const auto& object : player.objects().all()) {
+                    if (object->destroyed) continue;
+                    const std::string name = lib.nameOf(object->key());
+                    if (name.find(objectStateFilter) == std::string::npos) continue;
+                    const core::Vec3 position = object->zd_PosGet();
+                    std::printf("%6u %7.3f object-state %s copy %d applied %d rendered %d at %.4f,%.4f,%.4f\n",
+                                frame, frame * dt, name.c_str(), int(object->duplicated),
+                                int((object->control & obj::GameObject::kControlApplied) != 0),
+                                int((object->control & obj::GameObject::kControlRendered) != 0),
+                                position.x, position.y, position.z);
+                }
+            }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())
                     if (lib.nameOf(p.objectKey).find(placementFilter) != std::string::npos)
@@ -3030,7 +3058,7 @@ int headlessMain(int argc, char** argv) {
                             target = object.get();
                             break;
                         }
-                    const bool sent = target && player.objectPaf(target, op.type, op.damage, op.weapon);
+                    const bool sent = target && player.objectPaf(target, op.type, op.damage, op.weapon, op.part);
                     std::printf("%6u %7.3f opaf %s type 0x%X dmg %.1f wt %d%s\n", frame, frame * dt, op.name.c_str(), op.type,
                                 op.damage, op.weapon, sent ? "" : " (not sent)");
                 }
@@ -3068,7 +3096,7 @@ int headlessMain(int argc, char** argv) {
             // --give-item: the items given before their frame
             for (const ItemGive& g : itemGives)
                 if (g.frame == frame) {
-                    const bool ok = player.inventoryItemGive(g.type, g.count);
+                    const bool ok = player.inventoryItemGive(g.type, g.count, g.countMax);
                     std::printf("%6u %7.3f give item %d count %d%s\n", frame, frame * dt, g.type, g.count, ok ? "" : " refused");
                 }
             // --mission, --custom-bits: at `start`, before the frame

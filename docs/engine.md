@@ -145,6 +145,8 @@ Sound room diagnostics: `zd_sound --snapshot NAME[,WEIGHT]` plays an extra shipp
 For streamed figure placement, `ZOMBI --headless --skin-placement NAME` reports the
 actual skin world translation of matching live draws at each `--every` sample.
 It is separate from `--placement`, which reports object/culling placement.
+`--object-state NAME` reports matching live objects' copy flag, effective apply/render bits and
+world position; `torch_handoff` uses it to check third-person effect cleanup.
 `--nav-actors` reports each moving navmesh’s actor frame, triangle projection and
 ABI path points at each `--every` sample; `nav_moving_lift` checks Ravens Flat’s
 authored lift interactions, shaft drops and an area round trip. `zd_nav --nmob-delay-check`
@@ -512,3 +514,5 @@ The headless timed `--obj-apply` still changes only runtime state.
 `ZOMBI --headless --particles NAME` lists matching live PAR objects at `--every` intervals: parent, requested apply/render, render registration, emitter state/count, authored rate/scale and position. `--sound-watch SET` enables sound and lists the live instances of the named set (include `.set`) and their decoded wave, total level, bus level, user volume and low-pass cutoff. These support the held Molotov's equip/unequip/throw check. `zd_dump DATA --check-particle-follow` checks the EXE's translation-only particle-follow branch independently of rendering.
 
 `ZOMBI --headless --corpses --every N` inspects live dead actors even after their spawners release them. It prints death/keep/cheap/release state, putrefaction clock/opacity/threshold, ragdoll flags and the manager counts. `tools/check_corpses.py` checks overflow and the former-survivor loot/save gate using scratch saves.
+
+Headless `--give-item type,count[,frame[,capacityMax]]` optionally supplies the pickup’s capacity maximum to `Inventory::add`; omitted, it keeps the template lookup (`-1`).

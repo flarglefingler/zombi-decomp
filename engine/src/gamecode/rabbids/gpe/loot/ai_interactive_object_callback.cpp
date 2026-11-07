@@ -4,6 +4,8 @@
 
 #include <algorithm>
 
+#include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
@@ -223,14 +225,22 @@ bool AI_InteractiveObjectCallback::add(i32 type, i32 count) {
 }
 
 bool AI_InteractiveObjectCallback::remove(i32 i) {
-    // 0x10178060. (A bolt, 0x68, out of a body: 0x100985A0 on the object's BunnyActor, its bolts
-    // detached: [I] not mirrored, T93.) With m_HUB's object loaded, the resources manager told
+    // 0x10178060. A bolt, 0x68, out of a body: 0x100985A0 on the object's BunnyActor.
+    // With m_HUB's object loaded, the resources manager told
     // (0x10169670: the AI manager's +0x9C, 0x102C4D80(type, count)); the entry out (0x102C4290)
     if (i < 0 || entryCount() <= i) return false;
+    if (items_[size_t(i)].type == 0x68)
+        if (BunnyActor* body = instanceOf<BunnyActor>(object)) body->boltLootRemove(items_[size_t(i)].count);
     if (hubKey_ && g_ai_EngineInterface->zd_LevelObjectGet(hubKey_))
         if (RessourcesManager* m = RessourcesManager::instance()) m->taken(items_[size_t(i)].type, items_[size_t(i)].count);
     items_.erase(items_.begin() + i);
     return true;
+}
+
+void AI_InteractiveObjectCallback::bodyDetached() {
+    // 0x10096850 calls each callback's vt+0xFC, not the active animation setter.
+    enter_->savedActionSet(0x1000008);
+    exit_->savedActionSet(0x1000009);
 }
 
 void AI_InteractiveObjectCallback::zd_CountTake(i32 i, i32 n) {

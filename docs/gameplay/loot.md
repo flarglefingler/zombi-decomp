@@ -467,3 +467,9 @@ the run without the manager); the mission items' package changes none; new cases
 the four `weather_*`), 10 by the chest now drawn by the CCTV desk at the Safe House start's right edge
 (`bat_raised`, `bat_blood`, `bat_arms_blood`, `hud_health_hit`, `hunter_shells`, `safehouse_play`,
 `spit_on_cam_move`, the three `throwable_*_hand`).
+
+### Corpse attachments [V, 2026-11-07]
+
+Removing a type-104 loot entry calls `BunnyActor::boltLootRemove(count)` (`0x10178060` → `0x100985A0`). Each retained round destroys the first resolving projectile (`CharacterVFX`, `0x10268A90`) and decrements the actor’s bolt count. Expired references remain until the effects’ ordinary clear. A partial stack reduction (`0x101F9550`) does not run this removal path.
+
+A hanging corpse’s fatal cutting head hit (`0x10096850`) disables the constraint’s MOTION, restores the search callbacks’ saved generics, hides/releases the rope object, clears the puppet’s neck follower and stops its current generic before invoking death callbacks. `corpse_attachments` checks a real crossbow shot followed by a backpack drag and the subway hanging corpse’s head cut. Headless `--corpse-attachments` reports live/rendered bolt counts and rope visibility; `--opaf` accepts an optional final body-part index for an exact hit.

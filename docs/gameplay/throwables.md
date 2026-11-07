@@ -581,3 +581,11 @@ already retains. `front_opening_generator` checks the real New Game arrival;
 `safehouse_arrival_dark` and `safehouse_generator_off` cover the unlit room.
 Untouched destructibles are absent from minimap dangers until their hit state
 applies the marker (`0x10141B30`). Historical per-case baseline diffs are in git history.
+
+## Authored fire volumes [V, 2026-11-07]
+
+`rabbids::GPE_ZonePaf` (class `0x1C69805D`, registration `0x101857A0`, init `0x101856A0`, update `0x10185090`) drives the Palace and other placed fires independently of projectile explosions. It gathers every class-0x13 ZDE on its object. While active, each zone queries up to 20 overlaps with filters `0x10001(0x13)` / `0x90001(0xD)` (`0x10185220`). Each target has a cooldown of `1 / m_CountPafBySeconde` (one second for a nonpositive frequency).
+
+A puppet whose entity is player type `0x15` uses `m_Damage_Radius_PCOnly` or `m_Constant_Damage_ifpc`; others use `m_Damage_Radius` or `m_Constant_Damage`. Curve distance is horizontal. Positive damage sends PAF `0x200`, direction the fire object’s banking, position its origin, no sender, weapon or impulse. The active pass precedes lifetime expiry and cooldown aging. `Exec_ActivateZonePaf` (`0x10185190`) sets `m_On`, optionally replaces the lifetime and restarts its clock without clearing cooldowns; `Test_ZonePafIsActivate` (`0x10185210`) returns the flag. SCR stock offsets are 0, 4 and 0x14.
+
+The shipped Palace room’s overlapping `IA_Fire` volumes start active, with player damage 10, other damage 50, two hits/second and unlimited lifetime. The door volumes override player damage to 35 / 65. `palace_fire` checks the overlapping volumes’ cadence and fatal exposure, then entry/exit without damage outside the authored bounds.

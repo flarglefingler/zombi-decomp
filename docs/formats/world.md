@@ -160,6 +160,12 @@ The object is allocated as 0x98 bytes.
 
 ## Prefab group activity
 
+Table shape copies also follow their owner's effective apply bit (`0x632BA0`); when the owner is
+itself linked, its skeleton must apply too. TBL's apply-change callback (`0x69E880`, vt+`0x9C`)
+recomputes each shape copy's state, delivering AI apply-on/off callbacks through `0x703080`.
+Free table links are excluded. Shape creation (`0x6A0760` → `0x632250`) recomputes apply and render
+after establishing the owner link.
+
 The GRP modifier (class 4, vtable `0xCA4228`) links each member's object `+0x60` to itself (`0x7E0B40`, `0x7569F0`). This is separate from the transform father. `0x632BA0` requires the member's requested apply bit, every containing group's applied modifier flag, and each group owner's effective apply bit. `0x632D10` performs the corresponding render test. The modifier forwards owner activity/render changes to its members (`0x756A80`, `0x756AF0`), explicit state refreshes (`0x756F00`) and viewport masks (`0x756E30`). `0x63DB30` gates member lights and visuals through the containing group's owner. The scene's initial visibility and collision use the same group chain, and the runtime loads placed groups and their members through the existing deferred object walk (T22).
 
 The Bunker collapse prefab `E6D08C5A` (`Passerelle_Destroy_Retake.obj`, `MBukPaBH_GEN.wor`) starts with control `0x12000C46`: applied, but not rendered. Its debris must stay hidden on the M06 visit. `SEQ_M15_Pont` (`AFD0E2AD`) enables it only after M15 objective 5 or possession of the doctor's eye (item 535). Previously the host expanded `.igr` members but discarded their group link, so the debris rendered immediately. The early and late `bunker_bridge_*` renders cover both states.

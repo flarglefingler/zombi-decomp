@@ -20,6 +20,15 @@ void BunnyActor::boltLootAdd() {
     if (loot_) loot_->add(kBolt, 1);
 }
 
+void BunnyActor::boltLootRemove(i32 count) {
+    // 0x100985A0: one retained projectile destroyed per removed round, bounded by +0xE90.
+    for (; count != 0; --count) {
+        if (boltLootCount_ == 0) continue;
+        if (BaseEnemy_Puppet* puppet = body()) puppet->effects().projectileRemove();
+        --boltLootCount_;
+    }
+}
+
 void BunnyActor::lootAdd(i32 type, i32 count) {
     // 0x10095380 (0x10093150 on its object, vt+0x54)
     if (AI_InteractiveObjectCallback* c = instanceOf<AI_InteractiveObjectCallback>(object)) c->add(type, count);

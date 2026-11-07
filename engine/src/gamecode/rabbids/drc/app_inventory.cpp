@@ -7,6 +7,7 @@
 
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
 #include "rabbids/drc/app_quest_items.h"
+#include "rabbids/drc/notebook/app_notebook.h"
 #include "rabbids/hud/hud_bag_item.h"
 #include "rabbids/hud/hud_element.h"
 #include "rabbids/interfaces.h"
@@ -239,10 +240,13 @@ void AppInventory::capacityRefresh(i32 type) {
 }
 
 i32 AppInventory::countOf(i32 type) const {
-    // 0x101F6E30: a map piece (0x260..0x266, the campaign's) is the macro map's (0x102AAF10 →
-    // 0x1021A260: [I] not mirrored, 0); a quest item (0x101F8530) the quest items' application's
-    // when not naked (0x102AAF70 → 0x10210B30), else 0
-    if (u32(type - 0x260) < 7) return 0;
+    // 0x101F6E30: Dee letters (0x260..0x266) use the notebook's acquired page, even while naked.
+    // Other quest items use APPQuestItems while dressed (0x102AAF70 -> 0x10210B30), else 0.
+    if (u32(type - 0x260) < 7) {
+        const DRCManager* drc = DRCManager::instance();
+        const auto* notebook = drc ? dynamic_cast<APPNotebook*>(drc->applicationAt(25)) : nullptr;
+        return notebook && notebook->letterAcquired(type) ? 1 : 0;
+    }
     switch (type) {
         case 0x1C3: case 0x1C4: case 0x1C5: case 0x1C6: case 0x1C7: case 0x1C8: case 0x1F8: case 0x1F9:
         case 0x1FA: case 0x1FB: case 0x1FD: case 0x1FF: case 0x200: case 0x203: case 0x204: case 0x205:

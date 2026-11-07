@@ -437,13 +437,19 @@ public:
                    nullptr);
         return true;
     }
-    bool zd_ObjectPafSend(zd_OBJ* object, u32 type, f32 damage, i32 weaponType) override {
+    bool zd_ObjectPafSend(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!object || !m || !m->actor() || !m->puppet()) return false;
         zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(object, 0);
         if (!target) return false;
+        zd_PafBodyPart record;
+        if (part >= 0) {
+            record.flags = zd_PafBodyPart::flagsOf(1, u8(part), true);
+            record.position = object->zd_PosGet();
+            record.count = 1;
+        }
         zd_PafSend(target, type, m->puppet()->sight(), damage, 0.0f, m->actor(), object->zd_PosGet(), weaponType, 0, 0,
-                   zd_PafBodyPart{}, nullptr);
+                   record, nullptr);
         return true;
     }
     bool zd_ZombieOmniscientSet(zd_OBJ* spawner) override {
@@ -617,13 +623,13 @@ public:
         Universe* u = Universe::instance();
         return u && u->saves().zd_TestProfileSelect(rebirth);
     }
-    bool zd_InventoryItemGive(i32 type, i32 count) override {
+    bool zd_InventoryItemGive(i32 type, i32 count, i32 countMax) override {
         // Exec_InventoryAddItem's body (0x10020C60; the save's 0x101BB530 first: [I] not mirrored)
         PlayerManager* m = PlayerManager::instance();
         PlayableActor* a = m ? m->actor() : nullptr;
         Inventory* inv = a ? a->inventory() : nullptr;
         if (!inv || !inv->fits(type, count)) return false;  // 0x1024A290
-        inv->add(type, count, -1, true);                      // 0x1024A1C0
+        inv->add(type, count, countMax, true);                // 0x1024A1C0
         return true;
     }
     bool zd_DrcLevelSet(i32 level) override {
@@ -998,10 +1004,18 @@ public:
             }
             s.hits = a->zd_lastHit().count;
             s.boltLootCount = a->boltLootCount();
+            s.hanging = a->zd_Hanging();
+            s.ropeVisible = a->zd_RopeObject() && ai.OBJ_IsRender(a->zd_RopeObject());
             s.underWaterCurtain = a->underWaterCurtain();
             if (const BaseEnemy_Puppet* body = a->body()) s.water = waterState(*body);
             if (const BaseEnemy_Puppet* body = a->body()) {
                 s.stuckBolts = i32(body->effects().stuckProjectileCount());
+                for (size_t i = 0; i < body->effects().stuckProjectileCount(); ++i) {
+                    if (zd_OBJ* bolt = body->effects().stuckProjectileObject(i)) {
+                        ++s.liveBolts;
+                        if (ai.OBJ_IsRender(bolt)) ++s.visibleBolts;
+                    }
+                }
                 s.rainChannel = body->effects().rainChannel();
                 s.rainVisible = body->effects().rainVisible();
                 s.rainFxCount = body->effects().rainFxCount();
