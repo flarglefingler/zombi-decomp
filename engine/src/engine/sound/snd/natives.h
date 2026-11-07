@@ -24,8 +24,8 @@ void SND_InstanceStop(i64 instance);                              // 0x811360 ->
 void SND_InstanceParamSet(i64 instance, i64 id, f32 value);        // 0x8109A0 -> slib::ai vt+0x88
 void SND_Stop(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);    // 0x812470 -> 0x812880 -> slib::ai vt+0x14
 
-// SND_Play's stack wrapper (0x811C80), which the sound kits' component 22 registers for the
-// scripts (0x80CDC0: 0x00010016)
+// SND_Play/SND_Stop stack wrappers (0x811C80/0x8121C0), which component 22 registers
+// for scripts (0x80CDC0: 0x00010016/0x00020016)
 void zd_ScrRegister(scr::Registry& registry);
 
 }  // namespace snd

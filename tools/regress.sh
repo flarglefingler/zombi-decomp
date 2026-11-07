@@ -399,6 +399,7 @@ RENDERS=(
 # `ZOMBI --headless`, the game's headless mode)
 TEXTS=(
   "circus_campaign|check_circus.py"
+  "circus_cage_sound|ZOMBI --headless --wog M14_ChurchCircustoChurchCatacombs --start 113.178,12.096,-0.6,270 --input 900~. --sound-watch GPE_Cage01_lp.set --seq --every 60"
   "safehouse_wire_sparks|ZOMBI --headless --wog M09_SafeHouseRoomSASS --start -64.493,-3.892,57.914,37.5 --input 240~. --particles Spark_Blue_Light_AI --sound --every 10"
   "survivor_look|check_survivor_look.py"
   "survivor_sequence|check_survivor_sequence.py"

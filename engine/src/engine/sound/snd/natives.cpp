@@ -72,6 +72,23 @@ void zd_ScrRegister(scr::Registry& r) {
         e.pushWord(u32(SND_Play(selected ? selected->handle() : nullptr, item, source, flags)));
         return scr::NativeResult{};
     });
+    // 0x80CDC0 registers SND_Stop as 0x20000 + component 22; 0x8121C0 consumes the same
+    // three stack arguments and selected modifier as SND_Play, then pushes its native's zero.
+    r.add(0x00020016, [](scr::Evaluator& e) {
+        scr::Environment* env = e.environment();
+        if (!env) return scr::NativeResult::stop("SCR sound has no world host");
+        const u32 flags = e.popWord();
+        const u32 owner = e.popWord();
+        const u32 item = e.popWord();
+        const u32 kit = e.takeModifier();
+        obj::Modifier* selected = env->modifier(kit);
+        if (kit && !selected) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
+        obj::GameObject* source = owner ? env->object(owner) : nullptr;
+        if (owner && !source) return scr::NativeResult::stop("SCR sound modifier or owner is unresolved");
+        SND_Stop(selected ? selected->handle() : nullptr, item, source, flags);
+        e.pushWord(0);
+        return scr::NativeResult{};
+    });
 }
 
 }  // namespace snd

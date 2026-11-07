@@ -439,6 +439,13 @@ The gamecode reaches SLib through the `slib::ai` interface (`DAT_00DF81FC`, vtab
 | (`SND_InstancePause` / `Resume`, the dialogues') | +0x6C / +0x70 (`0xC32950` / `0xC32A10`) | the instance's flag `0x800` set (`0x5D5470`) or cleared (`0x5D5930`) | `System::pause` / `resume`: the instance's voices paused in the mixer [I] |
 | (`SND_InstancePosSet`, the dialogues') | +0x9C (`0xC32C10`) | the instance's position (its vt+0x1C) | `System::setPosition` |
 
+[V EXE/data] Sound-kit SCR opcode `0x00020016` is registered by `0x80CDC0` to wrapper
+`0x8121C0` and native `0x812470`. It consumes item, owner and flags, restores the selected
+modifier to the frame's default, calls the same `SND_Stop` above and pushes zero. The Circus
+cage cinematics use it to stop `GPE_Cage01_lp` after moving. `circus_cage_sound` checks the
+real cinematic's loop lifetime: at 60 Hz it is playing at frame 720 and stopped by 780;
+without this opcode it was still playing at 900, with an unsupported-opcode warning.
+
 **The player's helper** (`HumanPuppetFPS` +0x148; its init `0x10039B30` takes the object's sound kits, type `0x16`, with the IDs 0 to count − 1 through `OBJ_MdfCountGetByType` and `OBJ_MDFGetByID`, in that order: a kit's rank is its place among them): `FUN_10039F00` / `FUN_1003A1C0` play a kit's item into an **instance list** (`{data, count, capacity, item}`):
 - if the list holds that item and anything in it still plays (`FUN_10039C30`, `SND_InstanceIsPlaying`), nothing starts;
 - otherwise the switch is set on the kit (`slib::ai` +0x4C, when the variable and the value are both ≥ 0);
