@@ -10,6 +10,7 @@
 #include "fire/as/action_queue.h"
 #include "fire/as/extended_events.h"
 #include "fire/as/intervals.h"
+#include "fire/as/tween/tweens.h"
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
 #include "fire/as/timeline_scripts.h"
@@ -99,6 +100,7 @@ void Player::advance(f32 dt) {
     if (!rate) return;
     const u32 period = 0x3E80000u / (rate << 8);
     if (!nextFrameMs_) nextFrameMs_ = period;
+    if (runtime_) runtime_->tweens().advance(*runtime_, dt);  // 0xAC0F80, before timeline frames
     clockUs_ += u64(std::llround(f64(dt) * 1e6));
     const u32 now = u32(clockUs_ / 1000);
     if (now - lastFrameMs_ < nextFrameMs_ - lastFrameMs_) return;

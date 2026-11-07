@@ -137,7 +137,23 @@ The gamecode duplicates the one-shots of the kits' template worlds (`_kit_VFX_ch
 - **The sub-systems** (`+0x2C`, `+0x198` of them: one per slot of the `.par`, the empty slots null): `MDF_Geti` (657, `0x7531D0` → vt+`0x88`, `0x7ECAB0`, the key `param | index << 16`) answers 0x32 their count, 0x34 the first subsystem with ID `index` (`0x75A0A0`), and 0x33 the slot's sub-system, the handle `PAR_SubFX_Seti` / `Geti` take (1213 / 1210, `0x7EE810` / `0x7EE3F0` → `0x84A950` / `0x84A030`); 0x35..0x37 the selected one (`+0x30`, never set here). `MDF_Seti` (vt+`0x7C`, `0x7ECF40`) hands any other parameter to every sub-system's setter. The setter's 0x3A turns emission (element flag 4) on, restarting the generator (render command `0x100C01` type 0, `0x490420`) when it was off, or off; 0x3D stops it (flag 4 cleared, the stop request 8 set: its emission ends and it dies with its last particle); 0x38 the visible bit 1; 0x3E flag `0x400`, whose clear tests the flag clear first and so never clears it (known-bugs.md #63). The flags go through the render command queue (`0x490C60` → `0x477AF0`), which runs at the next render's start, before the steps. The getter's 0xE answers the emission over without particles, or dead. `PAR_AreAllSubFXDead` (2645, `0x7ED360`): every non-null sub-system's state is 5 (true without any).
 - **The natives the effects use**: `OBJ_DuplicatePosSet` (2411, `0x6CE340`: `OBJ_Duplicate` with the model's transform block at a position), `OBJ_BankingSet` (1062, `0x6CD210` → `0xB63390`: Z the banking, Y the sight, both normalised, X = Y × Z (Y.x + 1 when that's within 1e-7 of zero) normalised, then Y = Z × X; the position kept, `0x62FA40`).
 
-The engine (`engine/src/engine/graphics/vfx/modifier.cpp`, `natives.cpp`): the copy's sub-systems are made from its `.par` when it enters the world, every element with a `.pam` (those without flag `0x4` wait), and step once a frame after the flush of the objects' changes (`wor::Objects::renderUpdate`) with the frame's dt, after their prewarm the first time; the tools hand the registered ones to the renderer (`Renderer::setRuntimeParticles`), which draws them after the scene's systems. [I] (deviations.md T42): the step's frame and the prewarm of a new system, the steps of items the render doesn't reach (here every registered one steps, as the headless mode has no render), the random seeds (a counter per system), the modifier's flag `0x40`, the generator's restart and the setter's other parameters.
+The engine (`engine/src/engine/graphics/vfx/modifier.cpp`, `natives.cpp`): the copy's sub-systems are made from its `.par` when it enters the world, every element with a `.pam` (those without flag `0x4` wait), and step once a frame after the flush of the objects' changes (`wor::Objects::renderUpdate`) with the frame's dt, after their prewarm the first time; the tools hand the registered ones to the renderer (`Renderer::setRuntimeParticles`), which draws them after the scene's systems. [I] (deviations.md T42): the step's frame and the prewarm of a new system, the steps of items the render doesn't reach (here every registered, applied one whose owner applies steps, as the headless mode has no render), the random seeds (a counter per system), the modifier's flag `0x40`, the generator's restart and the setter's other parameters.
+
+**Apply-gated level effects [V].** `0x759960` admits a PAR to the update list only with its
+modifier apply bit and its owner's effective apply bit; `0x759680` updates that membership.
+The embedded render item (`+0x40`) owns the list entry (`+0x70`, `0x4DC540`); `0x48D630` calls
+its update at vt+0x5C (`0x538420` → `0x538480`). An unapplied PAR must not simulate just because
+it renders. Scene-only PARs without apply/render header bits are likewise not self-starting;
+a later script reference resolves their world object (T22) and activates its runtime modifier.
+
+In `M15_BunkerHUBtoBunkerRQ`, `SEQSAV_M15` applies the nurse disappearance PAR `E6D0866D`
+on object `E6D08670` when the disappearance zone is entered. Previously it had already
+expired at load. The keyboard's trigger applies `VFX_Loading($E6D)` (`E6D0812C`) and
+`VFX_Loading` (`AF002036`), whose PAR headers are render-only. Their authored `Barredeloading`,
+`Loading` and transfer-only `Complet` emitters change display state after ten seconds.
+Previously permanent scene copies were running beside the script-driven effects.
+`bunker_final_presentation` delays both activations and checks the burst and monitor states.
+
 
 ### Electrical sparks
 

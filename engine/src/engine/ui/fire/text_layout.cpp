@@ -171,7 +171,24 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
     const EditTextDef& def = field.def();
     TextFormat base = defaultFormat(field);
     applyFormat(base, field.newFormat());  // the default for the text (setNewTextFormat, textColor)
-    std::vector<TextParagraph> paragraphs = field.html() ? parseHtmlText(field.text(), base) : plainText(field.text(), base);
+    std::vector<TextParagraph> paragraphs = field.html() ? parseHtmlText(field.text(), base,
+        [&](const std::string& selector, TextFormat& format) {
+            const auto found = field.styles().find(selector);
+            if (found == field.styles().end()) return;
+            const auto& style = found->second;
+            if (style.font) format.font = *style.font;
+            if (style.size) format.size = *style.size;
+            if (style.color) format.color = *style.color;
+            if (style.bold) format.bold = *style.bold;
+            if (style.italic) format.italic = *style.italic;
+            if (style.underline) format.underline = *style.underline;
+            if (style.align) format.align = *style.align;
+            if (style.leading) format.leading = *style.leading;
+            if (style.letterSpacing) format.letterSpacing = *style.letterSpacing;
+            if (style.leftMargin) format.leftMargin = *style.leftMargin;
+            if (style.rightMargin) format.rightMargin = *style.rightMargin;
+            if (style.indent) format.indent = *style.indent;
+        }) : plainText(field.text(), base);
     for (TextParagraph& p : paragraphs) {  // over the text there is (setTextFormat, textColor)
         applyFormat(p.format, field.currentFormat());
         for (TextRun& r : p.runs) applyFormat(r.format, field.currentFormat());

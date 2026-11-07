@@ -396,7 +396,12 @@ void MotionBody::writeBack() {
     if (data_.linkedEntityType == 0) {
         obj::GameObject* o = owner_.owner();
         if (!o) return;
-        o->zd_MatrixSetM44(&w);  // 0x62FA40(W, 1, 1)
+        // 0x740540 calls the rotation setter, not the full matrix setter.
+        // 0x62FA40 -> 0x4B5EF0 keeps the authored scale (the USB is 0.01).
+        const core::Vec3 axes[3] = {{w.m[0], w.m[1], w.m[2]},
+                                     {w.m[4], w.m[5], w.m[6]},
+                                     {w.m[8], w.m[9], w.m[10]}};
+        o->zd_RotationSet(axes);
         const core::Vec3 t{w.m[12], w.m[13], w.m[14]};
         o->zd_PosSet(&t);  // 0x62FBE0(W.T, 1, 1)
     } else if (data_.linkedEntityType == 1) {

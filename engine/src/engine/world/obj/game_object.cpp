@@ -46,6 +46,8 @@ void GameObject::apply(f32 dt) {
 GameObject* GameObject::duplicate(const core::Mat4* transform) {
     GameObject* o = world_.add(std::make_unique<GameObject>(world_, key_, true));
     o->matrix = transform ? *transform : matrix;
+    o->scale = scale;  // 0x633320 copies the transform block, including scale.
+    o->scaled = scaled;
     o->initMatrix = initMatrix;  // [I] the block's initial copy (+0x90) taken as copied with it
     o->duplicated = true;        // 0x633320 with OBJ_Duplicate's flag 1: +0x18 | 0x10000000
     o->applyRank = applyRank;
@@ -196,23 +198,23 @@ void GameObject::zd_RotationSet(const core::Vec3 (&axes)[3]) {
     // the drawn matrix (+0x00) the scale times them (0x4B5C50, 0x4B0EE0); the position kept, a
     // matrix change (0x62F3F0(0)), the children placed
     core::Mat4 m = matrix;
-    const f32 s[3] = {scale.x, scale.y, scale.z};
     for (int c = 0; c < 3; c++) {
         core::Vec3 a = axes[c];
-        if (scaled) a = a * s[c];
         m.at(0, c) = a.x;
         m.at(1, c) = a.y;
         m.at(2, c) = a.z;
+    }
+    if (scaled) {
+        const core::Mat4 rotation = m;
+        mth::mul3x3(m, scale, rotation);
     }
     zd_MatrixSetM44(&m);
 }
 
 core::Vec3 GameObject::axis(int c) const {
     // The rotation's row c (the block's +0x40 + 0x10 x c), without the scale
-    core::Vec3 a{matrix.at(0, c), matrix.at(1, c), matrix.at(2, c)};
-    const f32 s[3] = {scale.x, scale.y, scale.z};
-    if (scaled && s[c] != 0.0f) a = a * (1.0f / s[c]);
-    return a;
+    const core::Mat4 rotation = scaled ? mth::mul(mth::invertAffine(scale), matrix) : matrix;
+    return {rotation.at(0, c), rotation.at(1, c), rotation.at(2, c)};
 }
 
 void GameObject::zd_ScaleSet(core::Vec3 s) {
@@ -229,10 +231,13 @@ void GameObject::zd_ScaleSet(core::Vec3 s) {
     const core::Vec3 axes[3] = {axis(0), axis(1), axis(2)};
     if (std::fabs(s.x - 1.0f) < 0.0001f && std::fabs(s.y - 1.0f) < 0.0001f && std::fabs(s.z - 1.0f) < 0.0001f) {
         scaled = false;
-        scale = {1.0f, 1.0f, 1.0f};
+        scale = core::Mat4::identity();
     } else {
         scaled = true;
-        scale = s;
+        scale = core::Mat4::identity();
+        scale.m[0] = s.x;
+        scale.m[5] = s.y;
+        scale.m[10] = s.z;
     }
     zd_RotationSet(axes);
     if (inWorld_) world_.changed(*this, 0x10);

@@ -96,6 +96,10 @@ The play update (`0x1019EFF0`) runs the menu's overlays (`0x101B0190`) every fra
 
 `0x101AF840(on)`: `SND_Mus_StartScreen($91D).obj` (`8B0108E4`, `_kit_fixe`), its sound kit. On, unless its instance (`+0xA4`) still plays, item 0 (item 1 with the online skin) plays following that object (`SND_Play` flags 0). Off, the instance stops, then whatever of items 0 and 1 still follows the object (`SND_Stop`, [../../formats/sound.md](../../formats/sound.md)). The start screen's entry starts it with parameter `0xA9` at 0; the top menu sets 1, the slots 2, the options 0. Choosing a slot stops it; the credits swap it for item 2 (`0x101AB600`: the music off, item 2 on unless `+0xA4` plays; off, item 2's instances stopped with `SND_Stop` and the music on again).
 
+The credits use the shipped roll and its native FIRe tweens/styles ([FIRe](../../formats/fire.md),
+Native credits tweens). Menu credits retain their existing Back and completion routes;
+campaign credits use the separate game-flow state ([campaign](campaign.md)).
+
 ## 8. In the engine
 
 `rabbids/flow/main_menu/`: `main_menu.cpp` (the machine, the start screen, the top menu, the pause, the music), `main_menu_options.cpp`, `main_menu_slots.cpp`, `menu_input.cpp` (`0x10009A60`), `menu_list.cpp` (the list, the transition frame, the value strip, the popup). Remaining host/platform differences are listed in [../../deviations.md](../../deviations.md). Checks: `video_front_end_*`, `ui_cursor_*`, `ui_pause_*` and the `ui_menu_*` cases (`ZOMBI --headless --front-end-input`, [../../engine.md](../../engine.md)).

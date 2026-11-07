@@ -1,6 +1,7 @@
 #pragma once
 
 #include <optional>
+#include <unordered_map>
 #include <string>
 
 #include "fire/display_list/display_object.h"
@@ -54,6 +55,13 @@ public:
     void setCurrentFormat(const Format& f);  // merged over the current text
     void setNewFormat(const Format& f);      // merged into the default
 
+    // CSS selectors applied by the HTML parser (0xB1B230).
+    const std::unordered_map<std::string, Format>& styles() const { return styles_; }
+    void setStyles(std::unordered_map<std::string, Format> styles) {
+        styles_ = std::move(styles);
+        ++revision_;
+    }
+
     // The field's rectangle (twips), the tag's until a script sets _width or _height (Flash
     // resizes a text field's rectangle rather than scaling its text)
     const Rect& bounds() const { return bounds_; }
@@ -67,6 +75,7 @@ private:
     AutoSize autoSize_ = kNone;
     bool wordWrap_ = false, multiline_ = false;
     Format currentFormat_, newFormat_;
+    std::unordered_map<std::string, Format> styles_;
     Rect bounds_;
 };
 

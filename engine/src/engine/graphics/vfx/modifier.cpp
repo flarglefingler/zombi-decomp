@@ -11,12 +11,10 @@ namespace vfx {
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const ParticleSystemDef> def)
     : obj::Modifier(kComponent, fileKey, objectKey), def_(std::move(def)) {
-    // Its init (vt+0x1C 0x759960, from the object's init 0x632250) starts with 0x63EBC0: the apply
-    // flag (+0xC & 2) the header's bit 0, the render flag (+0xC & 8) its bit 2. The explosive
-    // barrels' BarrelOnFire systems have neither, so they stay out until the gamecode renders
-    // them, which nothing does (rabbids::GPE_Destructible_Gen never asks for its PAR). [I] What
-    // the apply flag gates in 0x759960 (the item +0x70 in or out of the list 0x48D6C0 / 0x48D720)
-    // isn't modelled: a registered system steps (zd_RenderUpdate)
+    // 0x759960 -> 0x63EBC0: header bit 0 becomes apply, bit 2 render.
+    // The particle item (+0x40) is its own update callback's owner (+0x70/+0x98,
+    // 0x4DC540). 0x759960/0x759680 put it in the 0x48D630 update list only
+    // while both the modifier and its owner apply.
     appliedSet((def_->modifierFlags & 1) != 0);
     renderedSet((def_->modifierFlags & 4) != 0);
 }
@@ -55,7 +53,9 @@ void Modifier::stateChange(u32 changes) {
 }
 
 void Modifier::zd_RenderUpdate(f32 dt) {
-    if (!registered_ || !system_) return;
+    if (!registered_ || !system_ || !applied()) return;
+    const obj::GameObject* o = owner();
+    if (!o || !(o->control & obj::GameObject::kControlApplied)) return;
     if (!started_) {
         // [I] The first update: its prewarm (mf32_SimTimeInit, in steps of at most 1/30 s), as the
         // scene's systems have theirs at the load

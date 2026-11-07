@@ -69,9 +69,9 @@ public:
     core::Mat4 matrix;  // the world matrix (the transform block at +0x74)
     // The block's scale (its flag +0x8C bit 1, the scale matrix in its drawn +0x00 times the
     // rotation rows at +0x40), which OBJ_ScaleSet gives (zd_ScaleSet): `matrix`'s axes are the
-    // rotation's times these while `scaled`. The rotation setters keep it (zd_RotationSet), the
+    // rotation's times this while `scaled`. The rotation setters keep it (zd_RotationSet), the
     // axis getters leave it out.
-    core::Vec3 scale{1.0f, 1.0f, 1.0f};
+    core::Mat4 scale = core::Mat4::identity();
     bool scaled = false;
     // 0x62FA40: the rotation's three axes set, times the scale (the position kept)
     void zd_RotationSet(const core::Vec3 (&axes)[3]);

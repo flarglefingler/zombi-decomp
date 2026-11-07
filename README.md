@@ -13,7 +13,7 @@ The current port runs on **macOS with Metal**. Other platforms are not supported
 
 ## Status
 
-The current playthrough reaches the **ending cinematic**. Credits still hang, so a complete start-to-finish run is not yet verified. Combat, exploration, inventory, saves, rebirth and mission progression run; fidelity checks remain in progress.
+The current playthrough reaches the **ending cinematic**. Credits and the handoff to the final Tower mission are implemented; a complete start-to-finish run still awaits live verification. Combat, exploration, inventory, saves, rebirth and mission progression run; fidelity checks remain in progress.
 
 The percentages above measure the reconstructed AI function table: **261 of the 377 functions called by the DLL**, covering **4,467 of 5,015 call sites**. They are not an estimate of overall game completion.
 

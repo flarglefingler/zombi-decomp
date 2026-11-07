@@ -11,6 +11,7 @@
 #include "fire/as/conversions.h"
 #include "fire/as/extended_events.h"
 #include "fire/as/intervals.h"
+#include "fire/as/tween/tweens.h"
 #include "fire/as/stage_object.h"
 #include "fire/movie.h"
 #include "fire/display_list/movie_clip.h"
@@ -22,7 +23,8 @@ Runtime::Runtime(Host& host, u8 swfVersion)
       swfVersion_(swfVersion),
       queue_(std::make_unique<ActionQueue>()),
       extendedEvents_(std::make_unique<ExtendedEvents>()),
-      intervals_(std::make_unique<Intervals>()) {
+      intervals_(std::make_unique<Intervals>()),
+      tweens_(std::make_unique<Tweens>()) {
     if (const char* t = std::getenv("ZD_FIRE_TRACE")) traceLevel_ = std::atoi(t);
     installBuiltins(*this);
 }
@@ -233,6 +235,7 @@ size_t Runtime::collect(const std::function<void(Tracer&)>& roots) {
         queue_->trace(t);
         extendedEvents_->trace(t);
         intervals_->trace(t);
+        tweens_->trace(t);
         roots(t);
     });
 }

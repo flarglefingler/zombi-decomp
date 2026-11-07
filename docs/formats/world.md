@@ -90,6 +90,10 @@ The host reconstructs its sector table on an area load (T80 (2)), where `0x60E42
 Section 1, in order: `mu32_ControlFlags`, `mu32_CustomBitsInit`, `mu32_SpecialFlags`, `mu8_SpecialObject`, `mu8_DynamicState`, `mu8_SectoMask`, `mu8_SectoExceptionNbr` + that many `i16`, `m_ListFlagInit` (u16), `mh_Prefab_Grp`, `mh_Prefab_OriginalObj`, `mu32_LayerID`, `mu8_ApplyPrio`, `mu8_ApplyAlwaysPrio`, `mu32_ColorTrace`, `mu32_NumTrace`, `mf32_SizeTrace`, `mu8_generateNavmeshLayerMask`, `mau16_Secto[8]`, 0x40 legacy bytes (read and discarded), then:
 
 - **Transform**, 0x90 bytes, identical to the in-memory block at `obj+0x74`: `_data.getTransform()` (4x4), `_data.getRotation()` (4x4), `_data.getTranslation()` (vec3), u32. When the world was loaded with a position offset, the loader adds it to the translation. The u32 (`+0x8C`) bit 0 marks a scaled block: `+0x00` is then the scale matrix times the rotation at `+0x40` (`0x62FD60` → `0x4B0D20`), which the rotation sets keep (`0x62FA40` → `0x4B5EF0`: the scale taken out with `0x4B5C50` and put back on the new rotation) and the axis getters (`+0x40`, `+0x50`, `+0x60`) leave out. `OBJ_ScaleSet` (1145, `0x6D2AC0`) sets a diagonal one; within 1e-4 of the identity it clears the bit (`0x62FD20`).
+  Runtime loading now retains this scale and copies it with the transform (`0x51A400`,
+  `0x633320`). MOTION's object-linked write-back uses the rotation setter, not a full matrix
+  replacement (`0x740540`). This keeps `PFB_Pick_USB` (`E6D0598C`) at its authored 0.01 scale;
+  `object_scale` checks the live matrix after physics.
 - **Hierarchy**: u32 `c`. If it's nonzero, `m_ref.m_key` (parent object key) and `mpt_Hierarchy->u32_Flags` follow.
 - `u32_Nb`: number of components. It always equals the number of references without flag `0x10000000`.
 

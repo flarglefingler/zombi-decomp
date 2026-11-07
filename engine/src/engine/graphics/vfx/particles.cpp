@@ -212,6 +212,13 @@ ParticleWorld::ParticleWorld(const k3d::Scene& scene, k3d::Assets& assets) {
             auto bytes = lib.read(sp.parKey);
             if (!bytes) throw core::LoadError("not in any archive");
             const ParticleSystemDef def = parseParticleSystem(res::Resource(std::move(*bytes)));
+            // 0x759960: a PAR without its apply flag is not self-starting.
+            // A script that later applies it resolves the level object and runs
+            // its Modifier; do not also start a permanent scene copy here.
+            if ((def.modifierFlags & 5) != 5) {
+                skippedScripted++;
+                continue;
+            }
             bool emitting = false;
             for (const ParticleElement& el : def.elements) emitting |= (el.flags & ElementFlags::kEmitting) != 0;
             if (!emitting) {

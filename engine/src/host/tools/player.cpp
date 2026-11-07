@@ -270,6 +270,7 @@ int headlessMain(int argc, char** argv) {
     std::string skinPlacementFilter;  // --skin-placement NAME: actual skinned draw transform
     bool navActors = false;  // --nav-actors: moving mesh frames, projection and path points
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
+    bool objectTransform = false;  // --object-transform NAME adds matrix axis lengths
     std::string objectStateFilter;  // --object-state NAME: effective apply/render state of live objects
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
@@ -580,6 +581,9 @@ int headlessMain(int argc, char** argv) {
             navActors = true;
         } else if (a == "--placement") {
             placementFilter = value();
+        } else if (a == "--object-transform") {
+            objectTransform = true;
+            objectStateFilter = value();
         } else if (a == "--object-state") {
             objectStateFilter = value();
         } else if (a == "--commodes") {
@@ -2879,6 +2883,16 @@ int headlessMain(int argc, char** argv) {
                                 int((object->control & obj::GameObject::kControlApplied) != 0),
                                 int((object->control & obj::GameObject::kControlRendered) != 0),
                                 position.x, position.y, position.z);
+                    if (objectTransform) {
+                        f32 lengths[3];
+                        for (int axis = 0; axis < 3; ++axis) {
+                            const core::Vec3 v{object->matrix.at(0, axis), object->matrix.at(1, axis),
+                                               object->matrix.at(2, axis)};
+                            lengths[axis] = core::length(v);
+                        }
+                        std::printf("%6u %7.3f object-transform %s lengths %.6f,%.6f,%.6f\n",
+                                    frame, frame * dt, name.c_str(), lengths[0], lengths[1], lengths[2]);
+                    }
                 }
             }
             if (!placementFilter.empty())

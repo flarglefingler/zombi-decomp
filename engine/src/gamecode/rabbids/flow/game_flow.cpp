@@ -163,7 +163,8 @@ zd_GameFlow::zd_GameFlow() {
     m.transitionAdd(kLifeEnd, kRoundEnd, 0x1A);
     state(kDeathScreen, kLifeEnd, [this](f32) { deathEnter(); }, [this](f32) { deathExit(); },
           [this](f32 dt) { deathUpdate(dt); });
-    state(kCredits, kLifeEnd, {}, {}, {});      // [I] 0x1019E6B0 / 0x1019E7F0 / 0x1019E560 (package 13)
+    state(kCredits, kLifeEnd, [this](f32) { creditsEnter(); }, [this](f32) { creditsExit(); },
+          [this](f32 dt) { creditsUpdate(dt); });
     state(kRoundEnd, kInSession, {}, {}, {});   // [I] 0x1019E500 / 0x1019E4B0
     m.transitionAdd(kRoundEnd, kFrontEndLoad, 0x14);
     state(kFrontEndLoad, kRoot, [this](f32) { frontEndLoadEnter(); },

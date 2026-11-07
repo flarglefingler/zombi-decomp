@@ -398,6 +398,8 @@ add_library(zd_engine STATIC
   src/engine/ui/fire/as/display_bounds.cpp
   src/engine/ui/fire/as/extended_events.cpp
   src/engine/ui/fire/as/intervals.cpp
+  src/engine/ui/fire/as/tween/tweens.cpp
+  src/engine/ui/fire/as/tween/ease.cpp
   src/engine/ui/fire/as/timeline_scripts.cpp
   src/engine/ui/fire/as/builtins/builtins.cpp
   src/engine/ui/fire/as/builtins/object_class.cpp
@@ -622,6 +624,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/game_flow_players.cpp
   src/gamecode/rabbids/flow/game_flow_session.cpp
   src/gamecode/rabbids/flow/game_flow_death.cpp
+    src/gamecode/rabbids/flow/game_flow_credits.cpp
   src/gamecode/rabbids/flow/game_flow_rebirth_rules.cpp
   src/gamecode/rabbids/flow/game_flow_level.cpp
   src/gamecode/rabbids/flow/flow_log.cpp

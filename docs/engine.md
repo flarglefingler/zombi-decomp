@@ -516,3 +516,6 @@ The headless timed `--obj-apply` still changes only runtime state.
 `ZOMBI --headless --corpses --every N` inspects live dead actors even after their spawners release them. It prints death/keep/cheap/release state, putrefaction clock/opacity/threshold, ragdoll flags and the manager counts. `tools/check_corpses.py` checks overflow and the former-survivor loot/save gate using scratch saves.
 
 Headless `--give-item type,count[,frame[,capacityMax]]` optionally supplies the pickup’s capacity maximum to `Inventory::add`; omitted, it keeps the template lookup (`-1`).
+
+`ZOMBI --headless --object-transform NAME` adds live matrix axis lengths to the
+`--object-state` listing, for authored-scale and physics write-back checks.
