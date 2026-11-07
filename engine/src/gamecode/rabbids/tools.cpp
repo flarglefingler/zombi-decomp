@@ -617,13 +617,13 @@ public:
         Universe* u = Universe::instance();
         return u && u->saves().zd_TestProfileSelect(rebirth);
     }
-    bool zd_InventoryItemGive(i32 type, i32 count) override {
+    bool zd_InventoryItemGive(i32 type, i32 count, i32 countMax) override {
         // Exec_InventoryAddItem's body (0x10020C60; the save's 0x101BB530 first: [I] not mirrored)
         PlayerManager* m = PlayerManager::instance();
         PlayableActor* a = m ? m->actor() : nullptr;
         Inventory* inv = a ? a->inventory() : nullptr;
         if (!inv || !inv->fits(type, count)) return false;  // 0x1024A290
-        inv->add(type, count, -1, true);                      // 0x1024A1C0
+        inv->add(type, count, countMax, true);                // 0x1024A1C0
         return true;
     }
     bool zd_DrcLevelSet(i32 level) override {

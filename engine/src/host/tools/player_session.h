@@ -403,7 +403,9 @@ public:
     bool inventoryProfile(const big::Library& library, const std::string& name);
     // The console's give_item, ZOMBI --headless --give-item: an item given as a script's
     // Exec_InventoryAddItem gives it (abi/tools.h)
-    bool inventoryItemGive(i32 type, i32 count) { return tools_->zd_InventoryItemGive(type, count); }
+    bool inventoryItemGive(i32 type, i32 count, i32 countMax = -1) {
+        return tools_->zd_InventoryItemGive(type, count, countMax);
+    }
     bool drcLevelSet(i32 level) { return tools_->zd_DrcLevelSet(level); }
     zd_InventoryInfo inventory() const { return tools_->zd_InventoryGet(); }
     zd_DrcInfo drc() const { return tools_->zd_DrcGet(); }

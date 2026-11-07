@@ -2,7 +2,7 @@
 //           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
-//           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame]]
+//           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
 //           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
 //           [--workbench NAME]
 //           [--splashes] [--particles name] [--sound-watch set]
@@ -114,7 +114,7 @@
 // areas.
 // --inventory prints the inventory at the spawn and whenever it changes (the slots in use, the equipped
 // slot, the current type and its slot, naked, the backpack, every non-empty slot as slot:type
-// count/countMax, the item instances' types). --give-item type,count[,frame] (any number) gives an item
+// count/countMax, the item instances' types). --give-item type,count[,frame[,capacityMax]] (any number) gives an item
 // before that frame (0 by default) as a script's Exec_InventoryAddItem does (abi/tools.h).
 // --workbench NAME prints the workbench whenever its state changes (docs/gameplay/workbench.md): the
 // bench object NAME's rabbids::GPE_Workbench (on, its use ended, its prompt offered), the GamePad's
@@ -361,7 +361,7 @@ int headlessMain(int argc, char** argv) {
     bool displaysLog = false;   // --displays
     bool firePlayersLog = false;  // --fire-players
     struct ItemGive {
-        i32 type = -1, count = 1;
+        i32 type = -1, count = 1, countMax = -1;
         u32 frame = 0;
     };
     std::vector<ItemGive> itemGives;  // --give-item
@@ -771,7 +771,7 @@ int headlessMain(int argc, char** argv) {
             workbenchName = value();
         } else if (a == "--give-item") {
             ItemGive g;
-            std::sscanf(value().c_str(), "%d,%d,%u", &g.type, &g.count, &g.frame);
+            std::sscanf(value().c_str(), "%d,%d,%u,%d", &g.type, &g.count, &g.frame, &g.countMax);
             itemGives.push_back(g);
         } else if (a == "--render-params") {
             renderParamsLog = true;
@@ -3068,7 +3068,7 @@ int headlessMain(int argc, char** argv) {
             // --give-item: the items given before their frame
             for (const ItemGive& g : itemGives)
                 if (g.frame == frame) {
-                    const bool ok = player.inventoryItemGive(g.type, g.count);
+                    const bool ok = player.inventoryItemGive(g.type, g.count, g.countMax);
                     std::printf("%6u %7.3f give item %d count %d%s\n", frame, frame * dt, g.type, g.count, ok ? "" : " refused");
                 }
             // --mission, --custom-bits: at `start`, before the frame

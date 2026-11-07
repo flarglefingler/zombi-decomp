@@ -74,6 +74,7 @@ public:
     // 0x1021A0E0: the page of a letter of Dee (0x260..0x266: 1..7) or of a piece of the Queen's
     // letters (0x25A..0x25F: 0x15..0x1A), key 0x6E001435; another type 0 (no page)
     static void pageOfItem(i32 type, i32* pageId, u32* pageKey);
+    bool letterAcquired(i32 type) const;  // 0x1021A260: only the Dee list, matched by page enum
 
     // The profile's part (the save manager's +0xE04, rabbids_save::Notebook): each list's acquired
     // pages (0x1021A540 -> 0x1021A4A0) and their restore (0x1021A420 -> 0x1021A3B0: a saved page of

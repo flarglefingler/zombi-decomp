@@ -808,7 +808,7 @@ public:
     // then 0x1024A1C0(type, count, −1, 1): the loot popup's line, the slots, a weapon taken out when
     // nothing is equipped): the console's give_item (docs/devconsole.md). False without the player's
     // inventory or when it doesn't fit
-    virtual bool zd_InventoryItemGive(i32 type, i32 count) = 0;
+    virtual bool zd_InventoryItemGive(i32 type, i32 count, i32 countMax = -1) = 0;
     // The game player's Prepper pad level, as a script's ExecDRCUpgrade sets it (0x1001E300 ->
     // 0x1019A820): ZOMBI --headless --drc-level, a test switch standing in for the save's player state (the
     // scanner needs 2). False without the game player

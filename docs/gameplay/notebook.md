@@ -37,6 +37,8 @@ Two paths call it:
 - **`Exec_AddNewNotebookPage`** (`0x10219030` → `0x1021A070`, `NewNotebookPageParam` {`_PageId`}): a trigger's parameter gives the page; a script's stock call its first word, with the default key. In the data, 11 pickups call it from their `m_PickedUpExecTriggers` (`tools/level_scripts.py --methods`): the seven newspapers (`PFB_Pick_Collectible_Newpaper01` .. `07`, pages 14..20), the chronicle (`Quest_Chronicle`, 27), Dee's seventh letter (`LetterOfDee_07`, 28), the tarot card (`CardTarot`, 29) and the sand letters' card (`CardSandLetters01`, 31). These pickups are of type 601 (`0x259`), which the inventory's add refuses ([inventory.md](inventory.md) 3): the page and its log line are all they leave.
 - **The inventory's add** (`0x101F31E0`) of a map piece, not naked: the item's page (`0x1021A0E0`: a letter of Dee `0x260`..`0x266` → pages 1..7, a piece of the Queen's letters `0x25A`..`0x25F` → `0x15`..`0x1A`, key `0x6E001435`; any other type page 0, which no list holds), through the DRC manager's notebook (`0x102AAF10`).
 
+**Letter counts** (`0x101F6E30` → `0x1021A260`): types 608..614 read their acquired page in `m_letterDeeList`, including while naked. The physical quest entry is aggregate type 536; it is not the individual letter count. Mission 18 objectives 3..8 use these page queries; its seventh aggregate letter unlocks objective 9 (`0x102E80D0`). The doctor’s shipped `SEQSAV_M99` drawer sequence removes the seven aggregate items, plays his event and validates delivery.
+
 So pages 30 and 32 have no giver in the PC data: no trigger asks for them, and the item path gives only 1..7 and 21..26.
 
 ## 4. The save [V]
@@ -70,3 +72,5 @@ Then the entries' elements updated while on the summary, `selectScrapbookEvent(s
 ## 7. Checks
 
 `notebook_newspaper` (`tools/check_notebook.py`): in the Safe House's room with the pad and the bag, the newspaper by the safe picked up (the newspapers' loot log line), the bed's save holding page 14 of `0x6E001435` in `m_newspapersList` and nothing else; the save continued, Tab, C, C: the book is "start", "news_0", "end" with the newspapers' summary entry alone, E turns to page 2, E opens the popup with the newspaper's text in five pieces, E closes it.
+
+`dee_letters` (`tools/check_dee_letters.py`) checks all seven acquisitions, individual objective completion, delivery unlock, bed save/continue and the real doctor drawer handoff. The developer give fixture accepts an optional capacity maximum to match the placed letters’ value of 1.
