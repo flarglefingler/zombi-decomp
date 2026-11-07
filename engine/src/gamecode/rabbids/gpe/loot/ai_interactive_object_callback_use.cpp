@@ -163,7 +163,7 @@ void AI_InteractiveObjectCallback::enterActivate() {
         if (!drc) return;
         drc->lootOpen(this);  // 0x102AC8C0
     }
-    // (A body's 0x10099060: its searched state and the previous survivor's save, [I] T93)
+    if (BunnyActor* bunny = instanceOf<BunnyActor>(object)) bunny->zd_PlayerCorpseSearched();  // 0x10177E6D
     if (!noMoreDialog_) {
         dialogPlay();  // 0x10178420
         noMoreDialog_ = true;
@@ -229,7 +229,7 @@ void AI_InteractiveObjectCallback::exitActivate() {
             u->saves().lootWrite(object->zd_SaveKeyGet(), saved);
         }
     }
-    // (A body's 0x10099060: [I] T93)
+    if (bunny) bunny->zd_PlayerCorpseSearched();  // 0x101776FD, after the optional loot snapshot
 }
 
 void AI_InteractiveObjectCallback::closeByApp(zd_Player* player) {

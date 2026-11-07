@@ -87,6 +87,9 @@ public:
     bool decayAllowed() const override; // 0x10095C40
     void decayStart() override; // 0x10095F60
     void playerZombieKilled();  // 0x10098600: once, clear the local former-survivor record
+    void zd_PlayerCorpseSearched();  // 0x10099060: retire an already-dead survivor when searched
+    void damageDone(Actor* attacker, f32 damage, bool killed) override;  // vt+0x164, 0x10097F00
+    void zd_PafBatchEnd(f32 damage) override;  // vt+0x168, 0x100974E0
     bool decaying() const { return decaying_; } // +0xE8B
     void smellSoundUpdate();  // 0x100957C0: proximity smell sound, after perception and interaction callbacks
     // +0xD18 (a screamer's spawn)

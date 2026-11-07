@@ -201,6 +201,9 @@ public:
     virtual void damageDone(Actor* attacker, f32 damage, bool killed) {
         (void)attacker, (void)damage, (void)killed;
     }
+    // vt+0x168: the largest queued PAF damage, once after a nonempty dispatch batch.
+    // The player's 0x1019F8A0 is empty; BunnyActor's 0x100974E0 retires a former survivor's body.
+    virtual void zd_PafBatchEnd(f32 damage) { (void)damage; }
     // vt+0x140: the reaction a hit plays (the player's 0x100DF5C0: generic 0x80000, no sound; the
     // zombie's 0x10096850)
     virtual void hitAction(const zd_Paf& paf, zd_HitReaction& r) {

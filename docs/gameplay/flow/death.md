@@ -277,4 +277,27 @@ title/airlock/wake-up route, the unlit room omni, and Survival's separate game-o
 
 Not reproduced in `john_doe_persistence`: a real lethal PAF, corpse loot, an M02 Supermarket area round trip, a bed save and a fresh-process continue keep him absent. `BunnyActor::playerZombieKilled` (`0x10098600`, called by death `0x10095D50`) clears the last-zombie record through `0x101BDE40`; `PlayerZombieSpawner` (`0x10237C10`) then finds no matching map through `0x101BCD00`. The check inspects the saved zero map and empty corpse inventory. The live report remains open: retain a save before the return if he appears again; this fixture accelerates the kill and area changes, rather than replaying every M02 objective.
 
+### Uninfected former-survivor retirement [V DLL]
+
+Death `0x10095D50` skips retirement for an already-dead stance (`+0xE8A`). Instead,
+loot-open `0x10177D70` and loot-close `0x10177610` call `0x10099060`: former survivor
+`+0xE7A` and dead stance `+0xE8A` enter the one-shot `0x10098600`. Damage callbacks
+`0x10097F00` (vt+0x164) and `0x100974E0` (vt+0x168) use the same guards. Actor
+`0x10253210` calls vt+0x168 with the largest PAF damage after a nonempty dispatch batch.
+
+`0x101BDE40` clears the cached and persisted last-zombie map, position, inventory,
+score and zombified-player location. It does not empty the live loot container:
+opening the screen retires the record before any item is taken. Mode-2 spawning
+`0x10236ED0` sets `keepCadaver`, so retirement does not force the visible body to
+disappear on a new timeout. With the saved map cleared, `0x101BCD00` prevents another
+spawn on area return or continue.
+
+These search and damage calls were missing. Before the fix, a real loot drag emptied
+the container, but an area round trip recreated the body with its medkit; the next
+save still held the old map and inventory. The user's copied Tower record has the
+same uninfected-body condition. `survivor_corpse_retirement` checks looting, area
+return, bed save and fresh-process continue, plus an untouched-body control and
+damage retirement. The separate infected-kill `john_doe_persistence` check remains
+unchanged.
+
 **Airborne fatal-fall fallback [V]:** controller `0x100ED9B0` tests the authored minimum drop and the fall-damage curve against health, then `0x100ED710` calls bookkeeping `(2, 0)` directly before behavior `0x29`. It never posts the normal death-screen event: the live actor keeps falling with action 10 while its saved state already belongs to the next survivor. This is not a world-Z kill plane. The zombie actor (`0x10094AC0` → `0x10253210`), controller (`0x100B2E20`), and enemy manager (`0x10292D70`) have no equivalent fatal-height bookkeeping branch in the audited paths; their existing behavior `0x15` (`0x10091670` / `0x100917D0`) supplies the airborne pose and rights it, with landing handled by `0x10261630`. No zombie kill plane is added. `fatal_fall` covers the player fallback; `zombie_high_fall` covers zombie airborne/landing recovery.
