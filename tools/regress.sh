@@ -246,6 +246,7 @@ RENDERS=(
   # (a plain zombie's roll is the table's: docs/gameplay/scanner.md 8); scanner_virucide_off_tv the subway's office
   # zombie with no auto-injector held, without which no roll makes a carrier: none lit
   "scanner_corpse_closed||--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-start -35.59,-42.89,0,270 --play-zplace SPW_ZombieAScanner,-35.59,-44.25,0,90 --play-give-item 507,0,0 --play-drc-level 4,10 --play-zpaf 0x100032,1000,6,6,1,.5,1 --play-input 300~.;1~.~0,180;120~c;120~."
+  "scanner_corpse_closed_pc|ZD_PC_SCANNER_CORPSES=1|--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-start -35.59,-42.89,0,270 --play-zplace SPW_ZombieAScanner,-35.59,-44.25,0,90 --play-give-item 507,0,0 --play-drc-level 4,10 --play-zpaf 0x100032,1000,6,6,1,.5,1 --play-input 300~.;1~.~0,180;120~c;120~."
   "scanner_virucide_tv||--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-torch-full --play-teleport 0.5,-42.4,-42.3,0.1,254 --play-drc-level 2,10 --play-input 60~.;30~c;20~c~0,4"
   "scanner_virucide_off_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 110~.;40~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
