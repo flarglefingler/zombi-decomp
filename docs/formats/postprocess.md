@@ -235,7 +235,7 @@ What an object writes (`refraction_3DPass.fx`): its distortion map's xy, the mas
 ## Not implemented yet
 
 - **Remanence** (slot 6): a half-size accumulation buffer blended each frame; 2 settings (`Eye`, `_kit_PC_character_Blood`).
-- **Zoom blur** (slot 8) is implemented: `0x51E9B0` downsamples to quarter size, supplies centre (`+0x1C0/+0x1C4`), strength × 0.015 (`+0x1C8`) and opacity capped at 1 (`+0x1CC`) to the shipped `postprocess_main.fx` six-tap `PS_ComputeZoomBlur`. Its RGB stays packed until `PS_Main` unpacks and blends by the result alpha, after DOF and before bloom. `0x51EBA0` requires strength and opacity > 0.01; group `0x4000` blends the four values through `0x6A5160` → `0x6A96E0`. The Circus knockout animates its strength through `MDF_Setf 0x643`; the scanner also uses it.
+- **Zoom blur** (slot 8) is implemented: `0x51E9B0` downsamples to quarter size, supplies centre (`+0x1C0/+0x1C4`), strength × 0.015 (`+0x1C8`) and opacity capped at 1 (`+0x1CC`) to the shipped `postprocess_main.fx` six-tap `PS_ComputeZoomBlur` (point-clamped source reads). Its RGB stays packed until `PS_Main` unpacks and blends by the result alpha, after DOF and before bloom. `0x51EBA0` requires strength and opacity > 0.01; group `0x4000` blends the four values through `0x6A5160` → `0x6A96E0`. DOF near-ramp setters are `0x3EC/0x3ED` (settings `+0x314/+0x318`, post `+0xF4/+0xF8`); `0x3EB/0x3EE` address the unused second parameter pair. The Circus knockout animates its strength through `MDF_Setf 0x643`; the scanner also uses it.
 - Box blur (slot 9), digital glitch (slot 10), zoom blur extended (slot 12) and TAA (slot 13): no shipped settings. Shake (slot 11) needs a runtime mask no data sets.
 
 ## Lens flares (`.lns`, component class 83)

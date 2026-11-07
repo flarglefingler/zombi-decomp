@@ -62,14 +62,14 @@ static float remapChannel(constant FrameUniforms& frame, float c, int channel) {
 // Shipped postprocess_main.fx, PS_ComputeZoomBlur; parameters set by 0x51E9B0.
 fragment float4 PS_ComputeZoomBlur(QuadOut in [[stage_in]],
                                   constant BloomPass& pass [[buffer(2)]],
-                                  texture2d<float> source [[texture(0)]],
-                                  sampler samp [[sampler(0)]]) {
+                                  texture2d<float> source [[texture(0)]]) {
+    constexpr sampler pointClamp(filter::nearest, address::clamp_to_edge);
     const half2 step = half(pass.params.z) * (half2(in.uv) - half2(pass.params.xy));
     half2 uv = half2(in.uv);
-    half4 color = half4(source.sample(samp, float2(uv)));
+    half4 color = half4(source.sample(pointClamp, float2(uv)));
     for (int i = 1; i < 6; ++i) {
         uv -= step;
-        color += half4(source.sample(samp, float2(uv)));
+        color += half4(source.sample(pointClamp, float2(uv)));
     }
     return float4(float3(color.rgb * half(1.0 / 6.0)), pass.params.w);
 }

@@ -40,8 +40,8 @@ void Modifier::zd_Setf(u64 key, f32 value) {
         // 0x7AA910 writes these fields directly; the view reads the live block each frame.
         case 0x3E9: settings_.post.dofBlurSpread = value; break;  // +0x328
         case 0x3EA: settings_.post.dofBorder = value; break;      // +0x32C
-        case 0x3EB: settings_.post.dofNear[0] = value; break;     // +0x310
-        case 0x3EC: settings_.post.dofNear[1] = value; break;     // +0x314
+        case 0x3EC: settings_.post.dofNear[0] = value; break;     // +0x314
+        case 0x3ED: settings_.post.dofNear[1] = value; break;     // +0x318
         case 0x3EF: settings_.post.dofFar[0] = value; break;      // +0x320
         case 0x3F0: settings_.post.dofFar[1] = value; break;      // +0x324
         case 0x4B1: settings_.post.vignetteStrength = value; break;  // +0x4F8
