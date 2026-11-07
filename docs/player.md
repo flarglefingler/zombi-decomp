@@ -634,6 +634,12 @@ elif pending and TIME_Get() > t0 + HighBeamToggleHoldTime (0.25 s):
 
 The input comes after the intensity in the same function, so a switch shows from the next frame's update: a tap released on frame N leaves the lights lit on frame N and dark from N + 1. "Just pressed" is the action's own edge test (its history at `+0x250`, vt+`0x20`).
 
+The third-person accessory's `GPE_TorchLight` creates the cone `5800ACBA` and flare `5800ACC5`
+(`0x101800C0`). Its apply-off callback (`0x10180530`) hides both when the third-person puppet
+becomes inactive. The engine's table-owner apply propagation must deliver that callback; skipping
+the inactive table alone leaves both effects visible at their last position. `torch_handoff` checks
+the high-beam backpack handoff and subsequent first-person movement.
+
 ### Shadow [V]
 
 Both spots take the regular spot shadow path ([formats/lighting.md](formats/lighting.md), Spot shadow maps).

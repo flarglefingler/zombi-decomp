@@ -270,6 +270,7 @@ int headlessMain(int argc, char** argv) {
     std::string skinPlacementFilter;  // --skin-placement NAME: actual skinned draw transform
     bool navActors = false;  // --nav-actors: moving mesh frames, projection and path points
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
+    std::string objectStateFilter;  // --object-state NAME: effective apply/render state of live objects
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
     bool pickups = false;
@@ -579,6 +580,8 @@ int headlessMain(int argc, char** argv) {
             navActors = true;
         } else if (a == "--placement") {
             placementFilter = value();
+        } else if (a == "--object-state") {
+            objectStateFilter = value();
         } else if (a == "--commodes") {
             commodes = true;
         } else if (a == "--loot" && i + 1 < argc) {
@@ -2865,6 +2868,19 @@ int headlessMain(int argc, char** argv) {
                 }
             }
             if (navActors) tools::navigationListing(player.navigation(), frame, dt);
+            if (!objectStateFilter.empty()) {
+                for (const auto& object : player.objects().all()) {
+                    if (object->destroyed) continue;
+                    const std::string name = lib.nameOf(object->key());
+                    if (name.find(objectStateFilter) == std::string::npos) continue;
+                    const core::Vec3 position = object->zd_PosGet();
+                    std::printf("%6u %7.3f object-state %s copy %d applied %d rendered %d at %.4f,%.4f,%.4f\n",
+                                frame, frame * dt, name.c_str(), int(object->duplicated),
+                                int((object->control & obj::GameObject::kControlApplied) != 0),
+                                int((object->control & obj::GameObject::kControlRendered) != 0),
+                                position.x, position.y, position.z);
+                }
+            }
             if (!placementFilter.empty())
                 for (const k3d::ObjectPlacement& p : player.placements())
                     if (lib.nameOf(p.objectKey).find(placementFilter) != std::string::npos)

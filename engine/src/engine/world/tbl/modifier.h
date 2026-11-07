@@ -62,6 +62,8 @@ public:
     // vt+0x4C (0x69EAA0): +0x68, which becomes the owner's volume (0x63DB30 flag 4), so it's
     // placed by its outfit's box (0x63E1E0)
     std::optional<k3d::ObjectVolume> zd_Volume() const override { return box_; }
+    // vt+0x9C (0x69E880): recompute each shape link's effective apply bit (0x632BA0).
+    void zd_ApplyChanged(bool apply, bool force) override;
     // vt+0xA0 (0x69E920, its object's render bit changed: 0x630B40): vt+0x40(1), then each shape
     // link's object's rendered bit recomputed (0x632D10), which follows this table's owner's
     void zd_RenderChanged(bool render) override;

@@ -277,6 +277,14 @@ void GameObject::zd_AppliedUpdate() {
     bool applies = (control & kControlApply) != 0;
     for (const Modifier* g = group; g && applies; g = g->owner()->group)
         applies = g->applied() && (g->owner()->control & kControlApplied);
+    // 0x632BA0: shape copies also follow their table owner's effective apply bit and,
+    // when that owner is itself linked, its skeleton's apply flag.
+    for (const GameObject* o = this; o && (o->flags & kFlagTableShape) && applies;) {
+        o = o->zd_tableLink ? o->zd_tableLink->owner : nullptr;
+        if (!o) break;
+        const Modifier* skeleton = o->zd_tableLink ? o->zd_tableLink->skeleton : nullptr;
+        if ((skeleton && !skeleton->applied()) || !(o->control & kControlApplied)) applies = false;
+    }
     const u32 before = control;
     control = applies ? (control | kControlApplied) : (control & ~kControlApplied);
     if ((before & kControlApplied) == (control & kControlApplied)) return;
