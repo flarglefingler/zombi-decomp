@@ -37,6 +37,7 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     v.effects = pp.effects;
     const bool grade = (pp.effects & 0x10) != 0, noiseOn = (pp.effects & 0x20) != 0;
     v.saturation = grade && std::fabs(1.0f - pp.saturation) > 1.0f / 255.0f ? pp.saturation : 1.0f;
+    std::copy(pp.zoomBlur, pp.zoomBlur + 4, v.zoomBlur);
     v.noise = noiseOn && pp.noise > 1.0f / 255.0f ? pp.noise : 0.0f;
     std::copy(pp.bloomThreshold, pp.bloomThreshold + 4, v.bloomThreshold);
     v.bloomWeight = pp.bloomWeight;
@@ -265,6 +266,12 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
         effect(0x4);
         break;
     }
+    case Group::kZoomBlur: {  // 0x6A5160 -> 0x6A96E0
+        const ViewSettings &f = side(from, 0x100), &t = side(to, 0x100);
+        for (int i = 0; i < 4; ++i) out.zoomBlur[i] = lerp(f.zoomBlur[i], t.zoomBlur[i], b);
+        effect(0x100);
+        break;
+    }
     case Group::kGrade: {  // 0x487E20 + the LUT builder 0x51F140
         const ViewSettings &f = side(from, 0x10), &t = side(to, 0x10);
         out.saturation = lerp(f.saturation, t.saturation, b);
@@ -451,7 +458,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
         break;
     }
     default: {  // claimed with the neutral values, effect off
-        static const u32 effectOf[][2] = {{Group::kDof, 0x4},        {Group::kNoise, 0x20},
+        static const u32 effectOf[][2] = {{Group::kZoomBlur, 0x100}, {Group::kDof, 0x4},        {Group::kNoise, 0x20},
                                           {Group::kVignette, 0x4000}, {Group::kFullscreenColor, 0x8000},
                                           {Group::kChromatic, 0x10000}, {Group::kRefraction, 0x8}};
         const ViewSettings n = neutralSettings();
@@ -470,7 +477,7 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
 // happen when scripts switch world modifiers, so there are none here.
 ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
     static const u32 kGroups[] = {Group::kColours,  Group::kFog,     Group::kAo,           Group::kCamera, Group::kBloom,
-                                  Group::kDof,      Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
+                                  Group::kDof,      Group::kZoomBlur, Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
                                   Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction};
     const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     const ViewSettings neutral = neutralSettings();

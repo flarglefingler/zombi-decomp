@@ -50,6 +50,7 @@ struct FrameUniforms {
     f32 fogCoef[4];         // bloomDepthFogParams.curveCoefDir
     f32 fogOffset[4];       // bloomDepthFogParams.curveOffset
     f32 fogParams[4];       // bloomDepthFogParams.params: saturation, bloom merge scale, density, strength
+    f32 zoomBlur[4];        // x: ENABLE_ZOOMBLUR
     f32 dof[4];             // x: 1 = ENABLE_DOF
     f32 fullscreen[4];      // f4_FullscreenColorParams: rgba / 255 (a = 0: off)
     f32 aaWeights[4];       // ED_ps_Param: xyz normalised luminance weights, w threshold
@@ -269,6 +270,7 @@ struct ViewSettings {
     } remapCurves;
     f32 remapLut[16][3] = {};
     id<MTLTexture> vignette = nil;  // f4_VignettingParams: y = 1/2w, z = -(c - w)/2w, w = strength
+    f32 zoomBlur[4] = {0.5f, 0.5f, 0, 0};
     f32 vignetteStrength = 0, vignetteCenter = 0.5f, vignetteWidth = 0.5f;
     f32 bloomThreshold[4] = {0.75f, 0.75f, 0.75f, 0.65f};
     f32 bloomWeight = 1, bloomAlphaWeight = 1, bloomAspect = 1;
@@ -327,6 +329,7 @@ constexpr u32 kAo = 0x8;             // separate from material RGBAO maps
 constexpr u32 kCamera = 0x10;          // clip planes and object distances (+0xD4..+0xF8)
 constexpr u32 kBloom = 0x80;           // also the depth fog, radius and feedback
 constexpr u32 kDof = 0x100;
+constexpr u32 kZoomBlur = 0x4000;
 constexpr u32 kRefraction = 0x200;     // effect bit 0x8 and the flags +0x16C
 constexpr u32 kAntiAliasing = 0x40;     // enables slot 1 from settings +0x1DC, not the mask bit
 constexpr u32 kFullscreenColor = 0x8000000;
@@ -626,7 +629,7 @@ struct Renderer::Impl {
     id<MTLTexture> tvViewCopy;
     id<MTLTexture> gammaTarget;
     f32 displayGamma = 1.0f;
-    id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur;
+    id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur, zoomBlurPass;
     id<MTLRenderPipelineState> aaPass, postPassHdr, chromaticPass, fogPass, skyPass;
     id<MTLComputePipelineState> flareVisibilityPass;
     id<MTLComputePipelineState> dirtRestorePass;  // cs_restore_lens_dirt
@@ -930,6 +933,7 @@ struct Renderer::Impl {
     id<MTLTexture> halfRT;
     id<MTLTexture> aaRT, postRT;     // the post chain's pass 0 (AA) and pass 1 outputs when more passes follow
     id<MTLTexture> bloomRT[3];       // quarter size: downscaled scene, then the brightpass/blur ping-pong
+    id<MTLTexture> zoomBlurRT;   // quarter size, packed scene RGB and opacity
     id<MTLTexture> dofRT, dofTempRT; // half size: DOF_result, DOF_temp
     id<MTLTexture> lensRT;           // half size: lens flares (0x4BAC30's po_TempBloomTex)
     u32 bloomWidth = 0, bloomHeight = 0;

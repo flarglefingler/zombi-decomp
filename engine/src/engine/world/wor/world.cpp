@@ -88,7 +88,7 @@ PostProcessSettings readPost(res::Reader& r) {
     if (v > 0x19) p.refractionFlags = r.readU32();  // +0x16C
     if (v > 6) r.skip(12);
     if (v > 7) p.noise = r.readF32();
-    if (v > 0xC) r.skip(16);
+    if (v > 0xC) readVec4(r, p.zoomBlur);
     if (v > 0xD) r.skip(16);
     if (v > 0xF) r.skip(28);
     if (v > 0x11) {

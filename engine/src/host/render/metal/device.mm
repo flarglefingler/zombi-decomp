@@ -231,6 +231,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     downscale = makePipeline(quad, fn("postprocess/postprocess_downscale", "PS_Downscale2x2"), {kPackedFormat}, noDepth, nil);
     bloomBrightpass = makePipeline(quad, fn("postprocess/postprocess_bloom", "PS_BloomBrightpass"), {kLdrFormat}, noDepth, nil);
     bloomBlur = makePipeline(quad, fn("postprocess/postprocess_utils", "PS_LogBlur"), {kLdrFormat}, noDepth, nil);
+    zoomBlurPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_ComputeZoomBlur"), {kLdrFormat}, noDepth, nil);
     dofFirst = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_FirstPass"), {kLdrFormat}, noDepth, nil);
     aaPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_EdgeSmooth"), {kHdrFormat}, noDepth, nil);
     {
@@ -552,6 +553,7 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
     dofTempRT = makeTarget(kLdrFormat, hw, hh);
     bloomWidth = std::max(hw / 2, 1u);
     bloomHeight = std::max(hh / 2, 1u);
+    zoomBlurRT = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
     bloomRT[0] = makeTarget(kPackedFormat, bloomWidth, bloomHeight);
     bloomRT[1] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
     bloomRT[2] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);

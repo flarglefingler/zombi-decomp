@@ -389,6 +389,9 @@ RENDERS=(
   "zombie_floating_head||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -300.54,51.6,6.0,90 --play-input 40~. --fov 55 --play-camera -296.1289,35.3711,7.4,-135,0"
   "door_lockpick_view||--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-teleport 0.5,-31.3,7.5,-0.13,103 --play-give-item 504,1 --play-input 60~.;6~E;40~.;30~LMB~pointer=0.5763,0.555"
   "door_keypad_view||--wog M02_SupermarketEXTtoSupermarketSAS1 --play --play-teleport 0.5,-160.2,94.7,0,0 --play-input 60~.;6~E;80~."
+  # Authored float curves, world RDP links and the eyelid vignette during the Nightmare chute.
+  "cinematic_blink_closed||--wog M00_Nightmare --play --play-opening --play-teleport 7,-2.81,-25.82,0.7,180 --play-input 580~."
+  "cinematic_blink_open||--wog M00_Nightmare --play --play-opening --play-teleport 7,-2.81,-25.82,0.7,180 --play-input 635~."
   "flow_area_cinematic_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -34.17,-50.4,60.9,270 --play-input 30~.;2~E;148~."
   "flow_arrival_supermarket||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -34.17,-50.4,60.9,270 --play-input 30~.;2~E;240~.;2~Enter;60~."
   # the Palace kitchen's back door opened on the storage room its open streamed in (M06_PalaceSASStoPalace)
@@ -832,6 +835,8 @@ TEXTS=(
   "flow_session|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --opening --input 30~. --every 30 --flow"
   # The render parameters (docs/formats/postprocess.md, Timed cross-fades): the Nightmare's world blocks (2 s fades)
   # cross-fading from the defaults as the level starts, the kit's applied ones at once
+  "cinematic_params_fall|zd_bink --event-param-check CineEVT_RTC_MNm__M01_Nightmare_Fall MNm__M01_Nightmare_Fall_CINE.wor 1,144,154,201,342,439,445"
+  "cinematic_params_capture|zd_bink --event-param-check CineEVT_RTC_CBrkLnChurch_MeetChavs CBrkLnChurch_MeetChavs_RTC_CINE.wor 1,150,300,450,600,750,900"
   "render_params_nightmare|ZOMBI --headless --wog M00_Nightmare --opening --input 200~. --every 200 --render-params"
   # The SFX manager's fades (docs/formats/postprocess.md, The fades): M00's exit, the title's fade to black (its frame
   # 264), black through the airlock's load (the reset's), M01's 2 s fade in at its start

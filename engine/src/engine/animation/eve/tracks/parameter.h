@@ -9,9 +9,8 @@
 // bits 1-15; the object's modifier of that class and rank, 0x6FE970 -> 0x6339A0) through its
 // vt+0x80 MDF_Setf (u32_Param1 the parameter). The Safe House's generator events set the room's
 // render-parameter volume's precomputed-light groups this way. [I] Only the float (type 7) is set:
-// the colour's (vt+0x7C) and the vector's (vt+0x84) aren't mirrored, nor a modifier found by ID or
-// a world's (the track flags 0x20 / 0x40), nor cue flag 0x100's curve over the fraction (a fixed
-// curve from (0, 0) to (1, 1)) (docs/deviations.md T170).
+// the colour's (vt+0x7C) and the vector's (vt+0x84) aren't mirrored, nor cue flag 0x100's
+// curve over the fraction (a fixed curve from (0, 0) to (1, 1)) (docs/deviations.md T170).
 namespace eve {
 
 class ParameterTrack final : public EventTrack {
