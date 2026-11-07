@@ -116,8 +116,8 @@ void Actor::pafsDispatch() {
         }
         pafReceive(p);  // vt+0x160
     }
-    // (vt+0x168 with the largest damage: the player's 0x1019F8A0 does nothing, the zombie's
-    // 0x100974E0 only for a player's zombie; [I] not called)
+    // 0x10253210: +0x308 records a nonempty batch; vt+0x168 receives +0x30C's maximum.
+    if (pafFrame_) zd_PafBatchEnd(pafMax_);
 }
 
 void Actor::actorUpdate(f32 dt) {

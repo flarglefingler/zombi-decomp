@@ -13,6 +13,22 @@
 
 namespace rabbids {
 
+void BunnyActor::zd_PlayerCorpseSearched() {
+    // 0x10099060: the ordinary death hook skips a scripted dead stance (+0xE8A).
+    // Opening/closing its loot instead retires that former survivor's saved record.
+    if (playerZombie_ && deadStance_) playerZombieKilled();
+}
+
+void BunnyActor::damageDone(Actor*, f32, bool) {
+    // 0x10097F00: the three arguments are ignored; the same two actor flags gate retirement.
+    if (playerZombie_ && deadStance_) playerZombieKilled();
+}
+
+void BunnyActor::zd_PafBatchEnd(f32) {
+    // 0x100974E0: retire an already-dead survivor after receiving a PAF as well as after a search.
+    if (playerZombie_ && deadStance_) playerZombieKilled();
+}
+
 void BunnyActor::playerZombieKilled() {
     // 0x10098600. Offline actors have no network identity (+0xC98..+0xCA0 are -1, T93).
     if (playerZombieKilled_) return;
