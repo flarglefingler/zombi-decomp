@@ -57,8 +57,7 @@ public:
     // the inventory (+0x90C) from the actor when none; the letter's timer (+0x9FC) counted down to
     // 0; the screen's layout (0x101FCC40), drag and drop (0x101FD700), keys (0x101FA990), the loot
     // list (0x101FD4B0), the touch zones (0x101F39A0) and state (0x101F4790); first, the key guide
-    // (vt+0x64). [I] Not the DRC manager's tutorials' states (+0x6C8 / +0x6D4) or the naked medicine
-    // slots (0x101FF6A0)
+    // (vt+0x64). [I] Not the DRC manager's tutorials' states (+0x6C8 / +0x6D4).
     void zd_Update(f32 dt) override;
     // vt+0x64 (0x101FD160, app_inventory_icons.cpp), the key guide while on: looting from the
     // loot's side, slot 0 the take (3) when there's room (an empty slot, a stack of the type below
@@ -230,6 +229,8 @@ public:
     i32 currentSlot() const { return currentSlot_; } // +0x8F4
     i32 hotkey(i32 index) const { return index >= 0 && index < 4 ? hotkeys_[size_t(index)] : -1; }
     i32 emptySlots() const { return emptySlots_; }   // +0x138
+    // 0x101F6480: confiscate into loot, discard basic weapons/torch, clear weapon instances.
+    void setNaked(bool naked, zd_OBJ* loot);
     bool naked() const { return naked_; }            // +0x9DC
     void inventorySet(Inventory* inventory) { inventory_ = inventory; }  // +0x90C
     Inventory* inventory() const { return inventory_; }

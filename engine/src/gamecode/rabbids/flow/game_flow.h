@@ -5,6 +5,8 @@
 #include "abi/handles.h"
 #include "core/types.h"
 #include "rabbids/state_machine.h"
+#include "rabbids/flow/key_by_mission.h"
+#include "rabbids/scripts/trigger.h"
 #include "rabbids/flow/main_menu/main_menu.h"
 
 // The game flow (the universe's +0x10CC, rabbids::Universe; 0x128 bytes made by 0x1019B040, no RTTI
@@ -107,6 +109,10 @@ public:
     void mapTypeSet(i32 t) { mapType_ = t; }
     // 0x101A0BA0: the rebirth rule (+0xE0) from a rule number's bits (0x102439D0)
     void ruleSet(u32 bits) { rule_ = bits; }
+    void rebirthRuleSet(i32 rule);  // 0x102439D0: authored rule number to flags
+    void rebirthOverrideSet(i32 mapId, const KeyByMission& states);  // 0x101A0BD0
+    void deathTriggersSet(std::vector<ai::Trigger> triggers);       // 0x101A0B70
+    void specificRebirthCancel();  // 0x1019CB80 -> 0x1019CB20
 
     // FIRe's players (0x1019F8E0, 0x101A0990, 0x101A0940): rabbids/flow/game_flow_players.cpp
     void firePlayersOff();
@@ -227,7 +233,9 @@ private:
     bool deathInfected_ = false;
     i32 mapId_ = 0;               // +0xA8 (an EnumRef: its value)
     u32 stateToLoad_ = 0;         // +0xB0: the level state to load
-    u32 rebirthState_ = 0;        // +0xB4
+    i32 rebirthMapId_ = 0;        // +0xB4: EnumRef, 0 means LoadingManager's default
+    KeyByMission rebirthStates_; // +0xBC
+    std::vector<ai::Trigger> deathTriggers_;  // +0xE4
     i32 priority_ = 0;            // +0xD4
     bool loadFlagD8_ = false;     // +0xD8: the unpause's flag at loading's exit
     bool loadFlagD9_ = false;     // +0xD9

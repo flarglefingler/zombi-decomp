@@ -16,18 +16,6 @@ namespace {
 // DAT_1035EC94: the map type of the session (MapOverwriter's m_MapType at its init)
 i32 g_mapType = 0;
 
-// 0x102439D0: a rebirth rule's number to its bits (0x101A0BA0: GF+0xE0); others leave the rule
-void ruleSet(i32 rule) {
-    zd_GameFlow* flow = zd_GameFlow::instance();
-    if (!flow) return;
-    switch (rule) {
-        case 1: flow->ruleSet(0x75); break;
-        case 2: flow->ruleSet(0xA3); break;
-        case 3: flow->ruleSet(0x2F); break;
-        case 4: flow->ruleSet(0x4F); break;
-        default: break;
-    }
-}
 }  // namespace
 
 MapOverwriter::MapOverwriter(const reflx::View& values) {
@@ -68,8 +56,10 @@ void MapOverwriter::zd_Init() {
     if (!activateRTS_) {
         // (0x1029F730 on the AI manager's +0x60 with m_Mission_Forced2 and m_priority: [I] not loaded)
         if (mapId_ != 0) flow->mapIdSet(mapId_);  // GF+0xA8 (0x102FE270), the async downloads' 0x102EDAB0 [I]
-        // (m_RebirthMapId with m_RebirthWogByMission: 0x101A0BD0, GF+0xB4: [I] package 7)
-        ruleSet(rebirthRule_);  // 0x102439D0
+        // 0x10243DE4: only a non-null map and nonempty state table replace the existing override.
+        if (rebirthMapId_ && !rebirthWogByMission_.keys.empty())
+            flow->rebirthOverrideSet(rebirthMapId_, rebirthWogByMission_);  // 0x101A0BD0
+        flow->rebirthRuleSet(rebirthRule_);  // 0x102439D0
     } else {
         // The RTS branch (the asymmetric multiplayer's worlds): the viewport manager's limits
         // (0x102D32F0, 0x102D32B0, 0x102D32E0, 0x102D3320, 0x102D3300: [I] not mirrored), then the level

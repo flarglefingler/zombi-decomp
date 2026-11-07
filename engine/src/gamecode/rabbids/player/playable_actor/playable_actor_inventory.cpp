@@ -71,6 +71,11 @@ void PlayableActor::selectWeapon(i32 type, bool forward) {
     switchWeapon();        // 0x100E6890
 }
 
+void PlayableActor::weaponRemove(i32 index) {
+    // 0x100E66C0
+    if (weaponIndex_ == index && weaponIndex_ >= 0) selectWeapon(-1, true);
+}
+
 void PlayableActor::selectNextMelee() {
     // 0x100E6B20
     if (!inventory_) return;

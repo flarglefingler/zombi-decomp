@@ -378,6 +378,8 @@ public:
     // 0x100E6BE0: a type's weapon selected (its instance's weapon, the clip from its slot, the
     // current type, PA+0xDD0 / +0xDCC / +0xDDC / +0xDD8), then the switch (0x100E6890)
     void selectWeapon(i32 type, bool forward);
+    // 0x100E66C0: lower the selected weapon before its inventory instance is removed.
+    void weaponRemove(i32 index);
     // 0x100E6B20 / 0x100E6B80: the next melee weapon's / previous gun's selection (the first weapon
     // first, 0x1024A320, when none was ever selected)
     void selectNextMelee();

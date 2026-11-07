@@ -99,3 +99,28 @@ So a campaign ends at the main menu after M17 with the profile marked `gameover`
 ## 5. What a session loads besides the level states
 
 Every state nests its region's Common group, which pulls `MAP_kit.wog` and about 30 `_kit_*` template worlds ([../../formats/world.md](../../formats/world.md), World groups); `_kit_interne` holds the managers (`Mng_Mission`, `Mng_Entity`, `Mng_Enemy`, `PlayerZombieSpawner`…) and `Dominapse_TrigTest` / `Dominapse_TrigExec`, `_kit_fixe` the player manager and `Triggers.obj` (`60006592`): the objects the `sharedLib::TriggerTest` / `TriggerExec` triggers name (`Triggers` in 3,144 of the sequencers' triggers, the `Dominapse_` ones in 338). The loading state adds the survivor's kits (streaming.md 4). `_kit_outgame.wog` (`44D02A7F`: 6 worlds in slot 0, 23 prefetched) is the front end's; going back to it drops the session's worlds.
+
+## 6. Circus progression verification
+
+[V DLL/data] `MBrkLnCh_M14_SaveYourArse_LD` drives M14's arena. `SEQ_Zone1_1ereVague`
+confiscates inventory through `Exec_InventorySetNaked` (`0x101F6480`; [inventory](../inventory.md) §13).
+`SEQ_Mission_14` sets special rebirth rule 1 (`0x10022910`), map 6 and
+`M14_ChurchCircustoChurchCatacombs`; recovering the backpack cancels it (`0x1019CB80`).
+
+The bus-side gate does not wait on Boris's dialogue. `ACT_LiftDoor_Stage2` waits for
+Church_5 (`53D06101`), Church_7, Church_8 and Church_Explosif_1 to report dead/gone
+(`Test_SpawnerTemplateStatusGet`, `0x1023D8F0`). It activates the closing dialogue and,
+three seconds later, starts `AI_Mover_ExitZone1` (`0x101482A0`) and the next three spawners.
+The mover raises `CG_FenceTowardsArena2` 4.5 metres at 0.5 m/s. The preceding sequencers
+are `SEQ_Zone1_2emeVague` and `SEQ_Zone1_3emeVague`; all their authored enemies must die.
+
+`circus_campaign` enters the arena, uses its pistol pickup, accelerates only the kills,
+checks both areas' waves, measures the gate's full rise, plays Boris's gate-opening line
+(`VO_ACT2_M14_FD_24_KINGB_MEG_0009713`), presses the final button and recovers the bag.
+Inventory removal/rebirth were missing and are now implemented. The reported live gate stall
+and missing Boris lines were not reproduced by this route; no wave condition was bypassed or changed.
+
+Open follow-ups: ladder-knockout and Nightmare-chute blackout/blur; Nightmare death-to-title
+and the dark Safe House; John Doe returning after Supermarket/save-load. The scanner's retained
+green corpse channels are original PC behavior ([known bug 216](../../known-bugs.md)); the
+Nursery BOUH scanner presentation still needs a retail comparison ([zombie types](../zombie_types.md)).

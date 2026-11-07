@@ -59,10 +59,22 @@ i32 hasObjectInHolsters(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
-// (Exec_InventorySetNaked, 0x101F2AE0 → 0x101F6480 {isNaked, the loot box}: the items moved into a
-// loot box's container, behaviour 0x27: [I] not registered, the containers aren't mirrored; its one
-// use is M14's, docs/gameplay/inventory.md 13)
+i32 inventorySetNaked(ai::Model* instance, const reflx::zd_MethodParams* p) {
+    // 0x101F2AE0 -> 0x101F6480; NakedParam (0x22239986), or SCR's raw stock.
+    auto* app = dynamic_cast<AppInventory*>(instance);
+    if (!app) return 0;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        app->setNaked(stockWord(stock, 0) != 0, stockObject(stock, 0x28));
+    } else {
+        const reflx::View* view = methodParams(p);
+        if (!view) return 0;
+        app->setNaked(view->boolField("isNaked").value_or(false), paramObject(*view, "loot"));
+    }
+    return 1;
+}
+
 reflx::zd_Method g_methods[] = {
+    {"Exec_InventorySetNaked", 0, 0, &inventorySetNaked},
     {"Test_IsItemInInventory", 0, 0, &isItemInInventory},
     {"Test_LetterOfDee_JustPicked", 0, 0, &letterOfDeeJustPicked},
     {"Test_HasWeaponInHand", 0, 0, &hasWeaponInHand},

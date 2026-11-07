@@ -2,6 +2,7 @@
 // stacks and new slots) and the fit (0x101F8620). docs/gameplay/inventory.md 6.2, 6.3. The game
 // flags' bit 6 (the versus modes) is taken as 0, the campaign's (docs/deviations.md T18).
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/flow/game_flow.h"
 
 #include <cmath>
 
@@ -57,11 +58,12 @@ i32 AppInventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMa
     const bool mapPiece = type == 0x218 || (600 < type && type < 0x267);  // bVar1 (campaign)
     if (naked_ && quest && (type == 0x214 || type == 0x215 || type == 0x216)) {
         // A backpack while naked: dressed again, with the bat and the torch (0x101F76A0, the
-        // identity), and 0x1019CB80 ([I] the game player's, not mirrored)
+        // identity), and the specific rebirth rule cancelled (0x1019CB80)
         naked_ = false;
         const core::Mat4 identity = core::Mat4::identity();
         place(6, 1, -1, true, false, identity);
         place(0x1F6, 1, 99, true, false, identity);
+        if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->specificRebirthCancel();
     }
     // A letter of Dee (0x218): the timer Test_LetterOfDee_JustPicked reads (+0x9FC = 1)
     if (type == 0x218) letterTimer_ = 1;

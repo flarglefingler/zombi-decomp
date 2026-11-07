@@ -28,7 +28,7 @@ public:
     // spawns (0x10286B50); then the player manager's m_ForceUseNetworkPlayer (+0x44 = 1) and its HUD
     // flags (the d-pad's bit 2, and 4), DAT_1035EC94 the map type.
     // [I] Not mirrored: the AI director's (0x1029F730, 0x1029F290), the async download manager's
-    // (0x102EDAB0), the rebirth state (0x101A0BD0, package 7), the RTS branch (m_activateRTS), the
+    // (0x102EDAB0), the RTS branch (m_activateRTS), the
     // sound propagation and the GMat debug (slib::ai vt+0x12C, +0x4C), the Buddha cheat, the
     // weather (m_WeatherManager_State: 0x102B91D0 / 0x102B8700 / 0x102B8570)
     void zd_Init() override;

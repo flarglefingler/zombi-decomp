@@ -48,9 +48,11 @@ void zd_GameFlow::sessionSetUpExit() {
 
 void zd_GameFlow::sessionReset() {
     // 0x1019CA30: +0xD4 = 0, the rebirth state (+0xBC, 0x1001D840; +0xB4) cleared, +0x14 = 0, the
-    // rule 0x6F, the death's triggers (+0xE8, 0x80 bytes each, their vt+0) destroyed ([I] none here)
+    // rule 0x6F, the death's triggers (+0xE8, 0x80 bytes each, their vt+0) destroyed
     priority_ = 0;
-    rebirthState_ = 0;
+    rebirthMapId_ = 0;
+    rebirthStates_ = {};
+    deathTriggers_.clear();
     lifeEnded_ = false;
     rule_ = 0x6F;
 }

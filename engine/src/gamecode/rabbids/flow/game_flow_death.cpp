@@ -54,13 +54,16 @@ void inventoryHotkeysReset() {
 
 void zd_GameFlow::deathBookkeeping(i32, bool infected) {
     // 0x101A03E0: once in a life, and never for multiplayer. The Buddha and online guards are
-    // not reachable in this local session. Scripted death triggers and map pins are [I] gaps.
+    // not reachable in this local session. Map pins remain an [I] gap.
     if (lifeEnded_ || (flags_ & kFlagMultiplayer)) return;
     Universe* universe = Universe::instance();
     SaveManager* saves = universe ? &universe->saves() : nullptr;
     const PlayerManager* players = PlayerManager::instance();
     const PlayableActor* actor = players ? players->actor() : nullptr;
     if (!saves || !actor) return;
+    for (const ai::Trigger& trigger : deathTriggers_)
+        if (trigger.hasMethod()) trigger.run();  // 0x101A03E0, before the inventory snapshot
+
     if (rule_ & 1) {
         // 0x1019A150; 0x10288EA0 can move a death inside a ProhibitedPlayerZombie zone to that
         // zone's object. The zones' class is not mirrored yet, so keep the measured position [I].
@@ -90,8 +93,8 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
     if (rule_ & 1) {
         saves->rebirth((rule_ & 0x80) == 0);  // 0x101BB790(1, !bit7)
         const LoadingManager& loading = universe->loading();
-        const u32 state = rebirthState_ ? rebirthState_ : loading.rebirthWogByMission().key();
-        const i32 map = loading.rebirthMapId();
+        const u32 state = rebirthMapId_ ? rebirthStates_.key() : loading.rebirthWogByMission().key();
+        const i32 map = rebirthMapId_ ? rebirthMapId_ : loading.rebirthMapId();
         saves->resumeSet(state, map);  // 0x101BFC20
     } else {
         saves->gameOver();  // 0x101BFB60(1)

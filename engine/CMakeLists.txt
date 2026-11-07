@@ -621,6 +621,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/game_flow_players.cpp
   src/gamecode/rabbids/flow/game_flow_session.cpp
   src/gamecode/rabbids/flow/game_flow_death.cpp
+  src/gamecode/rabbids/flow/game_flow_rebirth_rules.cpp
   src/gamecode/rabbids/flow/game_flow_level.cpp
   src/gamecode/rabbids/flow/flow_log.cpp
   src/gamecode/rabbids/flow/loading_manager.cpp
@@ -648,6 +649,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec.cpp
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
   src/gamecode/rabbids/scripts/trigger_exec_events.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_rebirth.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
   src/gamecode/rabbids/scripts/trigger_test_actors.cpp
@@ -848,6 +850,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/drc/app_inventory_load.cpp
   src/gamecode/rabbids/drc/app_inventory_loot.cpp
   src/gamecode/rabbids/drc/app_inventory_methods.cpp
+  src/gamecode/rabbids/drc/app_inventory_naked.cpp
   src/gamecode/rabbids/drc/app_inventory_screen.cpp
   src/gamecode/rabbids/drc/app_inventory_icons.cpp
   src/gamecode/rabbids/drc/app_inventory_keys.cpp
@@ -955,6 +958,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_puppets.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_switch.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_weapon_current.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_weapon_clear.cpp
 )
 target_include_directories(rabbids PRIVATE ${ZD_GAMECODE_INCLUDE})
 target_link_libraries(rabbids PRIVATE zd_reflx zd_core)

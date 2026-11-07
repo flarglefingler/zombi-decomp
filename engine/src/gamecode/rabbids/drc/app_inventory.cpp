@@ -108,7 +108,13 @@ void AppInventory::zd_Update(f32 dt) {
     touchZones();  // 0x101F39A0
     screenUpdate(dt);  // 0x101F4790
     letterTimer_ = std::max(letterTimer_ - dt, 0.0f);
-    // (0x101FF6A0: naked, the medicine slots' use: [I] the containers' package, never naked here)
+    // 0x101FF6A0: without a backpack, medicines in the first twelve slots are used automatically.
+    if (naked_) {
+        for (i32 i = 0; i < 12; ++i) {
+            const i32 type = slots_[size_t(i)].type;
+            if ((0xC9 <= type && type <= 0xD0) || (0xD3 <= type && type <= 0xD5)) use(i, false);
+        }
+    }
 }
 
 bool AppInventory::ready() {

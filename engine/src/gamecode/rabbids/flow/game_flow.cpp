@@ -186,7 +186,9 @@ void zd_GameFlow::init() {
     display15_ = display16_ = display17_ = display1C_ = false;
     mapId_ = 0;           // +0xA8 (the EnumRef cleared: 0x1001D840 on +0xBC's, [I] the map's)
     stateToLoad_ = 0;     // +0xB0
-    rebirthState_ = 0;    // +0xB4
+    rebirthMapId_ = 0;
+    rebirthStates_ = {};
+    deathTriggers_.clear();
     machine_.reset();     // 0x100143D0: the machine stopped (the exits to state 2) ...
     machine_.start();     // ... and started (0x10014660)
     // (0x101FFEF0: nothing; +0xF4, +0xFC..+0x10C, +0x120: [I] not read here)
