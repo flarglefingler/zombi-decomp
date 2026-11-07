@@ -4,6 +4,7 @@
 #include "fire/as/builtins/builtins.h"
 #include "fire/as/function.h"
 #include "fire/as/runtime.h"
+#include "fire/as/tween/tweens.h"
 
 namespace fire::as {
 
@@ -32,8 +33,7 @@ void installFireGlobals(Runtime& rt, Object* global) {
         rt.error("ASClass.register isn't implemented");
         return Value();
     });
-    // fire.utils.Tween and FireTween: FIRe's native tweens (begin, finish, duration, point1,
-    // point2...: 0xB10610), used by the credits only. [I] Not implemented
+    // 0xB10610 / 0xB10A10: the same native constructor in both namespaces.
     Object* fire = rt.makeObject();
     global->define("fire", Value(fire), kDontEnum);
     Object* utils = rt.makeObject();
@@ -41,9 +41,8 @@ void installFireGlobals(Runtime& rt, Object* global) {
     // HUD_MENU's getText wrapper calls fire.utils.Localizer.getText, the
     // namespace exported by FIRe's bootstrap (0xAF9170 / 0xB10030).
     utils->define("Localizer", Value(localizer));
-    auto tween = [](Runtime& rt, const Value& thisVal, Args) -> Value {
-        rt.error("FireTween (FIRe's native tween, 0xB10610) isn't implemented");
-        return thisVal;
+    auto tween = [](Runtime& rt, const Value& self, Args args) -> Value {
+        return rt.tweens().construct(rt, self, args);
     };
     utils->define("Tween", Value(static_cast<Object*>(rt.makeNative(tween, tween, rt.makeObject()))));
     global->define("FireTween", Value(static_cast<Object*>(rt.makeNative(tween, tween, rt.makeObject()))), kDontEnum);

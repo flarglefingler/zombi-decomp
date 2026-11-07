@@ -2,6 +2,7 @@
 // 6getNewTextFormat,6setNewTextFormat,6getDepth,7replaceText,..." and AsBroadcaster.initialize;
 // the field's properties in its object, text_field_properties.h). Ruffle's text_field.rs (MIT) read
 // for the properties' conversions.
+#include <cstdlib>
 #include <cmath>
 
 #include "fire/as/builtins/builtins.h"
@@ -65,7 +66,7 @@ TextField* fieldOf(const Value& thisVal) {
 bool isTextFieldProperty(const std::string& n) {
     static const char* kNames[] = {"text",   "htmlText", "html",       "autoSize",  "wordWrap",   "multiline", "textWidth",
                                    "textHeight", "textColor", "length", "scroll",   "maxscroll", "bottomScroll", "hscroll",
-                                   "maxhscroll", "embedFonts", "type"};
+                                   "maxhscroll", "embedFonts", "type", "styleSheet"};
     for (const char* k : kNames)
         if (n == k) return true;
     return false;
@@ -89,6 +90,8 @@ bool getTextFieldProperty(Runtime& rt, TextField& f, const std::string& n, Value
     } else if (n == "textWidth" || n == "textHeight") {
         const TextLayout& l = rt.host().layout(f);
         out = Value(std::trunc(f64(n == "textWidth" ? l.textWidth : l.textHeight)));
+    } else if (n == "styleSheet") {
+        out = rt.objectFor(f)->get(rt, "__zd_stylesheet");
     } else if (n == "textColor") {
         Rgba c = f.def().color;
         if (f.newFormat().color) c = *f.newFormat().color;
@@ -130,6 +133,36 @@ bool setTextFieldProperty(Runtime& rt, TextField& f, const std::string& n, const
         f.setWordWrap(rt.toBoolean(v));
     } else if (n == "multiline") {
         f.setMultiline(rt.toBoolean(v));
+    } else if (n == "styleSheet") {
+        // 0xB278F0 cases 0x3B/0x3C -> 0xB1D380: retain the sheet and reparse the field.
+        // [I, T33] Copy supported styles at assignment; later sheet mutation is not mirrored.
+        rt.objectFor(f)->define("__zd_stylesheet", v, kDontEnum);
+        std::unordered_map<std::string, TextField::Format> styles;
+        if (Object* sheet = v.object()) {
+            for (const auto& [name, property] : sheet->properties().entries()) {
+                if (!name.starts_with("__zd_style_")) continue;
+                Object* style = property.value.object();
+                if (!style) continue;
+                TextField::Format format;
+                auto string = [&](const char* key) { return rt.toString(style->get(rt, key)); };
+                if (style->has(rt, "fontFamily")) format.font = string("fontFamily");
+                if (style->has(rt, "fontSize")) format.size = std::strtof(string("fontSize").c_str(), nullptr);
+                if (style->has(rt, "color")) {
+                    const std::string color = string("color");
+                    const u32 rgb = u32(std::strtoul(color.c_str() + (color.starts_with("#") ? 1 : 0), nullptr, 16));
+                    format.color = Rgba{u8(rgb >> 16), u8(rgb >> 8), u8(rgb), 255};
+                }
+                if (style->has(rt, "fontWeight")) format.bold = string("fontWeight") == "bold";
+                if (style->has(rt, "fontStyle")) format.italic = string("fontStyle") == "italic";
+                if (style->has(rt, "textDecoration")) format.underline = string("textDecoration") == "underline";
+                if (style->has(rt, "textAlign")) {
+                    const std::string align = string("textAlign");
+                    format.align = align == "center" ? 2 : align == "right" ? 1 : align == "justify" ? 3 : 0;
+                }
+                styles.emplace(name.substr(11), std::move(format));
+            }
+        }
+        f.setStyles(std::move(styles));
     } else if (n == "textColor") {
         const u32 rgb = toUint32(rt.toNumber(v));
         TextField::Format fmt;
@@ -193,7 +226,7 @@ void installTextFieldClass(Runtime& rt, Object* global) {
             return Value();
         });
     }
-    // TextField.StyleSheet (the credits): [I] a holder for setStyle / getStyle, not applied
+    // TextField.StyleSheet: the credits supply their CSS through setStyle; 0xB1B230 consumes it.
     Object* sheetProto = rt.makeObject();
     NativeFunction* sheet = rt.makeNative(nullptr, [](Runtime& rt, const Value& thisVal, Args) -> Value { return thisVal; }, sheetProto);
     ctor->define("StyleSheet", Value(static_cast<Object*>(sheet)), kDontEnum);

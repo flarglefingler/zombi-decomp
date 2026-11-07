@@ -312,7 +312,27 @@ ZD_FIRE=HUD ZD_FIRE_RUN="frames 2;event setInitalizeEvent 0,0;event setKeyMappin
 
 **The menu movie's own text lookup** [V]: `HUD_MENU.feu`'s `getText` calls `fire.utils.Localizer.getText`. The brightness illustration asks for `"5 264 0"`, `"5 265 0"` and `"5 271 0"`; its `GammaDisplay.displayGamma` puts those strings in `text_intro`, `text_content` and `text_pc_msg`. FIRe's native `0xB10030` forwards to the host (`0xB079D0`). The DLL's `rabbids::FireLocalizer` at `0x1024F640` splits the three decimal numbers, takes the player manager's menu text owner at `+0x1000`, and calls `0x10010D10` for the TXT file, entry and sub-entry. No object holds a FireLocalizer: the FIR modifier's localizer (`0x710380`, at its init `0x71B250`) makes one by name, `"<AI_LibrariesList's first>::FireLocalizer"` (`0x61E310`), on its own AI modifier (`0x708130`, `0x7081F0`), and its lookup (`0x7103D0` → `0x7101B0` → `0x708280`) asks that instance's vt+`0x3C` for the localizer (its `+0x30`) and calls its vt+4; without one it looks the id's hash up in the exe's own text lists. The engine does the same (`fire::Localizer`, made from the class's `rabbids_FireLocalizer.rflxi` once the gamecode has registered its classes; `ai::Model::zd_FireLocalizerGet`, `FIRe::Localizer`); the exe's own lists aren't mirrored. In the shipped English data the three lines begin “For a better game experience”, “When setting the luminosity” and “(Only applicable in Full Screen)”.
 
-**Left** (each logged as a script error if a movie reaches it): FIRe's native tween (`FireTween`, `fire.utils.Tween`: the credits), `ASClass.register`, script masks (`setMask`, drawn as no mask), the MovieClip methods no movie calls (`hitTest`, `getBounds`, `localToGlobal`, the drawing API, `createTextField`, `loadMovie`…), TextField's character methods; `sort` / `sortOn` are plain stable sorts. `htmlText` reads back as it was set, not regenerated from the formats [I]; formats set by `setTextFormat` cover the whole text [I].
+**Native credits tweens [V].** `0xB10610` (`FireTween`, also `fire.utils.Tween` through
+`0xB10A10`) takes a display object, property, easing, begin/end, duration, two Bezier controls,
+yoyo and an optional ExtendedEvents completion name. `0xC393B0` / `0xAC3A60` queue a native
+record; `0xAC5310` advances it before the timeline (`0xAC0F80`), replacing a tween on the same
+object/property (`0xAC5010`). Completion is strict elapsed > duration (`0xAC4A20`), dispatches
+before the terminal property write (`0xAC4660`) and either removes the tween or reverses its
+endpoints. Releasing a retained looping tween cancels it (`0xB105E0`, `0xAC5130`). The property
+table at `0xCFD57C` has position, scale, alpha, size, rotation and eight colour components;
+`0xD2150C` has fourteen easings (linear, regular, strong, back, bounce and Bezier,
+`0xAC3FF0`, `0xACC500`–`0xACC890`). Native alpha clamps to 0–1; alpha and scale map to AS
+percentages (`0xACCE40`, `0xACD230`). The shipped credits' own script scrolls and sends
+`CreditsFinished`; no replacement roll or duration is supplied by the host.
+
+**Credits text styles [V].** The field's `styleSheet` accessor (`0xB278F0` cases 0x3B/0x3C,
+setter `0xB1D380`) retains the sheet and reparses HTML. The span parser (`0xB1B770` case 0x14)
+looks up a dot-prefixed class (`0xB1B230`) and applies its TextFormat (`0xB25D80`, `0xB25CD0`).
+`HUD_MENU.feu` supplies `.Name`, `.Subtitle` and `.Title` with FetteMitD, sizes 25/30/35 and
+white/red text. The host copies supported style fields when the sheet is assigned [I, T33];
+general CSS parsing and later mutation remain outside this implementation.
+
+**Left** (each logged as a script error if a movie reaches it): `ASClass.register`, script masks (`setMask`, drawn as no mask), the MovieClip methods no movie calls (`hitTest`, `getBounds`, `localToGlobal`, the drawing API, `createTextField`, `loadMovie`…), TextField's character methods; `sort` / `sortOn` are plain stable sorts. `htmlText` reads back as it was set, not regenerated from the formats [I]; formats set by `setTextFormat` cover the whole text [I].
 
 ### 8.6 In the game frame (stage 4)
 
@@ -333,6 +353,6 @@ The engine runs FIRe as the exe does in play, and the HUD's gamecode drives it a
 6. Whether a keyboard player in the campaign can ever be type 5 (`0x1019CD10` switches to 5 only when `io::Interface` vt+`0x10` returns 1, which the exe's `0xBA0970` never does: 2 or 3).
 7. The asymmetric multiplayer's keyboard player: its E prompt goes to `MessageBase` with button 5, whose key is `_controls[5]`, which no `setKeyMappingEvent` to player 4 sets (only 1, 2, 4, 7), so the cap would read "5" [I: not checked in the game; multiplayer isn't in scope].
 9. The lines' alignment (`0xB11930`) and wrapping, `autoSize`, the stroke (fill kind 3), the gradient ramp's image (the host factory `0xAB3880`), the text quads' x clip and when it applies, the font's `+0x4E` (state `+0x2F`, which stops the colour's CPU multiply for text).
-10. The ActionScript runtime's untraced parts (8.5): the order of the timelines in `0xAF5620`'s list (`+0x5B4`) and where a new clip enters it, how a timeline-placed clip's constructor is queued, the path from a "Send" fscommand2 (`0xB00FC0`, which answers −1) to the host's callback (`0x70F460`, which hands the listeners the arguments after the command, 3), FIRe's native tween (`0xB10610`), the "Startup" event `0xAF5620` sends through ExtendedEvents on a player's first frame when the host's flags 0x10 and 0x40 are set.
+10. The ActionScript runtime's untraced parts (8.5): the order of the timelines in `0xAF5620`'s list (`+0x5B4`) and where a new clip enters it, how a timeline-placed clip's constructor is queued, the path from a "Send" fscommand2 (`0xB00FC0`, which answers −1) to the host's callback (`0x70F460`, which hands the listeners the arguments after the command, 3), the "Startup" event `0xAF5620` sends through ExtendedEvents on a player's first frame when the host's flags 0x10 and 0x40 are set.
 11. What sets a movie's flag 8, which the advance needs (`0x62A9A0`; taken as its load), and what the players' flag `0x80` and the movies' flag 2 do (the game's start sets the one and clears the other for every player, `0x1019F8E0`).
 12. Where the universe's AI (the game flow, whose in-game state updates the HUD) runs in the object pass: taken as the first of the worlds' AIs, before `_kit_interne`'s AIManager (`0x601010` → `0x6A21D0`), so a prompt shown in a frame is sent the next.

@@ -154,7 +154,8 @@ private:
 
 }  // namespace
 
-std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextFormat& defaultFormat) {
+std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextFormat& defaultFormat,
+                                         const StyleLookup& style) {
     Builder b(defaultFormat);
     std::vector<TextFormat> stack{defaultFormat};
     std::vector<std::string> open;  // the tags whose formats are on the stack
@@ -191,6 +192,11 @@ std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextForm
                 continue;
             }
             TextFormat f = stack.back();
+            // 0xB1B770: element style, then a span class via 0xB1B230 (a dot-prefixed selector).
+            if (style) {
+                style(t.name, f);
+                if (const std::string* name = t.attribute("class")) style("." + *name, f);
+            }
             if (t.name == "font") {
                 if (auto v = t.attribute("face")) f.font = *v;
                 if (auto v = t.attribute("size")) {

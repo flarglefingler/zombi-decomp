@@ -87,6 +87,7 @@ public:
     // The machine's dispatch (0x100144F0, now) and post (0x100144C0, at the next tick's drain)
     void dispatch(i32 event);
     void post(i32 event);
+    void launchCredits();  // 0x10020F00: ending flag, then event 0x1B
     // 0x10013B30: the machine's current (leaf) state is `state`
     bool currentIs(i32 state) const { return machine_.currentIs(state); }
     i32 current() const { return machine_.leaf(); }
@@ -173,6 +174,9 @@ private:
     void loadingCineExit();         // 0x1019D7F0
     void loadingCineUpdate();       // 0x1019D710
     // The end of a life (rabbids/flow/game_flow_death.cpp).
+    void creditsEnter();  // 0x1019E6B0
+    void creditsExit();   // 0x1019E7F0
+    void creditsUpdate(f32 dt);  // 0x1019E560
     void deathEnter();              // 0x1019EB40
     void deathExit();               // 0x1019EE40
     void deathUpdate(f32 dt);       // 0x1019E870
@@ -229,6 +233,9 @@ private:
     u32 flags_ = 0;               // +0x84
     i32 mapType_ = 4;             // +0x88
     f32 clock_ = 0;               // +0x94: the flow's clock since the session began
+    bool creditsEnding_ = false;  // +0x9C
+    f32 creditsTime_ = 0;         // +0xA0
+    i32 creditsFinished_ = 0;     // +0xA4
     f32 deathTime_ = 0;           // +0x98: the death screen's timer
     u32 deathBestBefore_ = 0;
     bool deathInfected_ = false;

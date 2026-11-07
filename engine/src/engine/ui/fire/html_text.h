@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <functional>
 #include <vector>
 
 #include "fire/swf/records.h"
@@ -35,7 +36,9 @@ struct TextParagraph {
 
 // HTML parsed over the field's default format (its tag's font, size, colour, alignment, margins,
 // indent and leading)
-std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextFormat& defaultFormat);
+using StyleLookup = std::function<void(const std::string&, TextFormat&)>;
+std::vector<TextParagraph> parseHtmlText(const std::string& html, const TextFormat& defaultFormat,
+                                         const StyleLookup& style = {});
 // Plain text (a field without HTML): '\r' and '\n' end paragraphs
 std::vector<TextParagraph> plainText(const std::string& text, const TextFormat& defaultFormat);
 

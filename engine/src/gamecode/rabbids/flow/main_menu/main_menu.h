@@ -103,6 +103,8 @@ public:
     bool zd_PopupChoice() const { return popupChoice_; }        // +0x226
     void zd_PopupChoiceSet(bool second) { popupChoice_ = second; }
 
+    void creditsMusicSet(bool on);  // 0x101AB600, also called by GameFlow credits
+
 private:
     // main_menu.cpp
     void startScreenEnter();   // 0x101AEB30
@@ -177,7 +179,7 @@ private:
     void creditsEnter();       // 0x101A9960
     void creditsExit();        // 0x101A9AA0
     void creditsUpdate();      // 0x101A98A0
-    void creditsMusicSet(bool on);  // 0x101AB600
+
     void rewardsEnter();       // 0x101AF670
     void rewardsShow();        // 0x101AF340
     void rewardsUpdate();      // 0x101AF3F0

@@ -32,6 +32,7 @@ class ArrayObject;
 class ExtendedEvents;
 class StageObject;
 class Intervals;
+class Tweens;
 
 // What the runtime asks of the player it runs in (fire::Player)
 class Host {
@@ -125,6 +126,7 @@ public:
 
     ExtendedEvents& extendedEvents() { return *extendedEvents_; }
     Intervals& intervals() { return *intervals_; }
+    Tweens& tweens() { return *tweens_; }
     // The four global registers (StoreRegister outside DefineFunction2)
     Value globalRegisters[4];
     // The last constant pool defined: a block's code starts with it (Flash keeps it between
@@ -166,6 +168,7 @@ private:
     std::unique_ptr<ActionQueue> queue_;
     std::unique_ptr<ExtendedEvents> extendedEvents_;
     std::unique_ptr<Intervals> intervals_;
+    std::unique_ptr<Tweens> tweens_;
     std::unordered_map<std::string, Value> registered_;
     std::unordered_set<std::string> errorsSeen_;
     std::vector<std::string> errorList_;

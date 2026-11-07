@@ -91,7 +91,15 @@ Between missions the areas load their **`REVISIT_…` states** (169: `REVISIT_` 
 ## 4. The end [V data, code]
 
 - **M16** (Load out): leaving the Safe House by one of the subway's airlock exits with objective 1 done validates objective 2 and applies `CineEVT_BK_PrepperEnd` (`SEQ_LD_Mission16_SAS1..3`, `MSafeHouseSu_TopoSAS1..3_LD`). That `rabbids::ActivatorEvent` (in `CineBK_PrepperEnd.wor`, nested in every Safe House state through `SafeHouse_Common.wog`) plays the Prepper's ending and, when it stops, runs `Exec_LaunchCredits`: `GF+0x84` |= `0x8000`, event `0x1B` → state `0x1C`, **the credits**.
-- **The credits** (`0x1019E6B0`): `displayCreditsEvent` to FIRe's players 7 and 8, the world paused. Their update (`0x1019E560`) ends on a confirm, or by itself once the movie has sent its `CreditsFinished` fscommand and a countdown has run out (500 minus `GF+0x94`, which is the flow's clock since the session began, not since the credits: so at once [I: whether anything resets `GF+0x94`]); then, with `0x8000`: the save's snapshot (`0x101C0020`), `GF+0xDC` = 7, and **`M17_TowerSAS1.wog`** (`ADD19E04`, map 10) loaded through event 9. Without it (credits from elsewhere) back to the front end (`0x101A0760`).
+- **The credits** (`0x1019E6B0`): `displayCreditsEvent` to FIRe's players 7 and 8, the world paused. Their update (`0x1019E560`) ends on a confirm, or by itself once the movie has sent its `CreditsFinished` fscommand and a countdown has run out (500 minus `GF+0x94`, which is the flow's clock since the session began, not since the credits: the port preserves that clock subtraction); then, with `0x8000`: the save's snapshot (`0x101C0020`), `GF+0xDC` = 7, and **`M17_TowerSAS1.wog`** (`ADD19E04`, map 10) loaded through event 9. Without it (credits from elsewhere) back to the front end (`0x101A0760`).
+
+Credits are implemented in `game_flow_credits.cpp`: `0x1019E6B0` shows players 7/8, switches
+music (`0x101AB600`) and pauses world level 0; `0x1019E7F0` hides both, restores music and
+unpauses. `Exec_LaunchCredits` (`0x1001B8E0` → `0x10020F00`) is registered and sets the ending
+flag before posting 0x1B. `credits_campaign` runs both shipped language branches to their own
+completion, checks Survival confirm-to-menu, then plays the Prepper ending through its stop
+trigger and confirms credits into `ADD19E04`, map 10, mode 7. Visual retail comparison remains open.
+
 - **M17** (Evacuate London) is played with `GF+0xE0` = 4 (set-up `0x1019E370`: `GF+0xDC` 7), whose bit 0 is clear: **no rebirth**, a death there is the end (death.md 2). `SEQ_Dialog_Death` plays the end video `CineEVT_BK_FinalEVAC_EndVideo` when the player's health reaches 0 (a dialogue line by whether the inventory holds item 522); at the helicopter `SEQ_Dialog_Final` plays `CineEVT_Outro_EvacFinal` ("Success End" with item 522, "Fail End" without). Both cinematics' stop runs **`Exec_SaveAndGoToMainMenu`** (`0x10022080`: the snapshot, the profile marked over `0x101BFB60(0)`, a save request `0x101BE7D0`, then `0x101A0760`: event `0x14` → state `0x1E` → the main menu). Item 522 is the panacea [I: its name; M15 "Retrieve Panacea"].
 
 So a campaign ends at the main menu after M17 with the profile marked `gameover`; the main menu then offers no continue [I: the menu's test of `gameover` isn't traced]. Retail check: plan.md 3, item 1.
