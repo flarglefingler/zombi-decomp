@@ -4,6 +4,8 @@
 
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/universe.h"
+#include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/missions/mission_manager.h"
 #include "rabbids/scripts/methods.h"
 #include "rabbids/scripts/trigger_test.h"
@@ -47,6 +49,21 @@ i32 missionObjectiveIsValidated(ai::Model*, const reflx::zd_MethodParams* p) {
     MissionManager* mm = MissionManager::instance();
     if (!v || !mm) return 0;
     return mm->objectiveValidated(zd_EnumValue(*v, "m_mission"), zd_EnumValue(*v, "m_objective")) ? 1 : 0;
+}
+
+i32 gameflowOutro(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x10030C20: only GameFlow +0x84 bit 3; the trigger's m_Invert is not read.
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    return flow && (flow->flags() & 8u) ? 1 : 0;
+}
+
+i32 isSurvivorMode(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x10031200 -> 0x101BD280: missing parameters give true; m_invertTest negates the mode.
+    const reflx::View* v = methodParams(p);
+    if (!v) return 1;
+    const Universe* universe = Universe::instance();
+    const bool survival = universe && universe->saves().survivorMode();
+    return survival != v->boolField("m_invertTest").value_or(false);
 }
 
 i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams* p) {

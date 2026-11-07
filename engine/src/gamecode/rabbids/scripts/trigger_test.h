@@ -38,6 +38,8 @@ i32 missionObjectiveIsActive(ai::Model*, const reflx::zd_MethodParams*);     // 
 i32 missionObjectiveIsValidated(ai::Model*, const reflx::zd_MethodParams*);  // 0x100317C0
 i32 missionIsValidated(ai::Model*, const reflx::zd_MethodParams*);           // 0x100316F0
 i32 missionIsActive(ai::Model*, const reflx::zd_MethodParams*);              // 0x10031690
+i32 gameflowOutro(ai::Model*, const reflx::zd_MethodParams*);                // 0x10030C20
+i32 isSurvivorMode(ai::Model*, const reflx::zd_MethodParams*);               // 0x10031200
 i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams*);                // 0x10033A30
 i32 playerResumeSavedGame(ai::Model*, const reflx::zd_MethodParams*);        // 0x10033AA0
 i32 playerComeFromShortcut(ai::Model*, const reflx::zd_MethodParams*);       // 0x10033880

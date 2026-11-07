@@ -8,7 +8,9 @@
 namespace rabbids {
 
 void zd_GameFlow::rebirthRuleSet(i32 rule) {
-    // 0x102439D0 -> 0x101A0BA0. Unknown numbers leave the current rule alone.
+    // 0x102439D0 -> 0x101A0BA0. Survival keeps its rule; unknown numbers leave it alone.
+    const Universe* universe = Universe::instance();
+    if (universe && universe->saves().survivorMode()) return;
     switch (rule) {
         case 1: rule_ = 0x75; break;
         case 2: rule_ = 0xA3; break;

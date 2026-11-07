@@ -120,7 +120,8 @@ checks both areas' waves, measures the gate's full rise, plays Boris's gate-open
 Inventory removal/rebirth were missing and are now implemented. The reported live gate stall
 and missing Boris lines were not reproduced by this route; no wave condition was bypassed or changed.
 
-Open follow-ups: ladder-knockout and Nightmare-chute blackout/blur; Nightmare death-to-title
-and the dark Safe House; John Doe returning after Supermarket/save-load. The scanner's retained
+Nightmare death-to-title and the dark Safe House are checked by `nightmare_death`
+([death](death.md), Nightmare death route). Open follow-ups: ladder-knockout and
+Nightmare-chute blackout/blur; John Doe returning after Supermarket/save-load. The scanner's retained
 green corpse channels are original PC behavior ([known bug 216](../../known-bugs.md)); the
 Nursery BOUH scanner presentation still needs a retail comparison ([zombie types](../zombie_types.md)).

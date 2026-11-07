@@ -158,7 +158,7 @@ zd_GameFlow::zd_GameFlow() {
     m.transitionAdd(kOverlay, kPlay, 0x13);
     m.transitionAdd(kOverlay, kMainMenu, 0x1C);
     m.transitionAdd(kOverlay, kPause, 0xD);
-    state(kLifeEnd, kInSession, {}, {}, {});  // [I] the exit 0x1019E860
+    state(kLifeEnd, kInSession, [this](f32) { flags_ |= 8u; }, {}, {});  // 0x1019E860; exit 0x1019F8A0
     m.transitionAdd(kLifeEnd, kFrontEndLoad, 0x14);
     m.transitionAdd(kLifeEnd, kRoundEnd, 0x1A);
     state(kDeathScreen, kLifeEnd, [this](f32) { deathEnter(); }, [this](f32) { deathExit(); },

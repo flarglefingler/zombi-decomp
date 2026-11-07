@@ -40,6 +40,8 @@ reflx::zd_Method g_methods[] = {
     {"Test_ObjectIsScannerMarked", 0, 0, &test::objectIsScannerMarked},              // 0x1002E7F0
     {"Test_IsAutoInjectorIsFull", 0, 0, &test::isAutoInjectorIsFull},                // 0x1002E370
     {"Test_ObjectInBlueLightRange", 0, 0, &test::objectInBlueLightRange},            // 0x1002E760
+    {"Test_GameflowOutro", 0, 0, &test::gameflowOutro},                            // 0x1002E340
+    {"Test_IsSurvivorMode", 0, 0, &test::isSurvivorMode},                          // 0x1002E550
     {"Test_IsOnePlayerAlive", 0, 0, &test::isOnePlayerAlive},                        // 0x1002E4F0
     {"Test_PlayerRebirth", 0, 0, &test::playerRebirth},                              // 0x1002E9A0
     {"Test_PlayerResumeSavedGame", 0, 0, &test::playerResumeSavedGame},              // 0x1002E9D0

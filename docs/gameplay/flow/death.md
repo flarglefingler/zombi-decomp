@@ -260,3 +260,15 @@ The player manager (`Mng_Player.obj`, `_kit_fixe`; registration `0x102DE340`): `
 The replacement guard in `0x101BB790`, the 29-entry selection in `0x102D8FB0` and the used flags copied by `0x101BFD30 → 0x102DC8F0` explain legitimate skips. Shipped entries 0–2 are the only non-reusable entries. A fresh campaign starts with entry 0 marked used, then advances to 1 and 2. After the list wraps, all three can be skipped once marked used. `tools/check_survivor_sequence.py` checks the first six consecutive lives and all five previous survivors. A separate scratch fixture moves the cursor to the last entry while retaining the used flags from those six lives. Continue and the next death select entry 3. The look and death checks exercise a fresh-process continue, skin and voice selection, and the new life's inventory. An unexpected skip before wrap was not reproduced.
 
 `0x100DD790` calls the weapon's vt+`0x15C`, which resolves to the empty `0x101FFEF0` in the base, hand-to-hand and disposable vtables. Weapon removal follows authored signal 1012 in `0x10071D10 → 0x100E5A40(-1)`. The shipped `FPS_DTH_W00_Hit.PC.trl` (`0A10443F`) emits it from the start and the armed grab entry `FPS_GRBD_W01_STD_Enter.PC.trl` (`97D024B1`) emits it at 0.2 s.
+
+### Nightmare death route [V DLL/data]
+
+The life-end parent enters at `0x1019E860` by setting GameFlow flag 8. The shipped
+`SEQ_SpawnsEvent_LD` tests `Test_GameflowOutro` (`0x1002E340` → `0x10030C20`, that flag,
+no inversion) and `Test_IsSurvivorMode` (`0x1002E550` → `0x10031200`, inverted by
+`m_invertTest`). Outside Survival it activates `CineEvt_TITRE`; that event's ending
+activates `GPE_DoorSAS_Loading`'s AI, which loads the Safe House in mode 6. M00's
+MapOverwriter selects rule 2 (`0xA3`), so death replaces the survivor without a recap
+confirmation. The rule setter itself ignores changes in Survival (`0x101A0BA0`).
+These two tests and the parent entry were missing. `nightmare_death` checks the real
+title/airlock/wake-up route, the unlit room omni, and Survival's separate game-over path.
