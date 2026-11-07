@@ -425,7 +425,8 @@ void eventBindings(const big::Library& lib, std::string_view name) {
     }
     for (size_t i = 0; i < event->component().timeline.tracks.size(); ++i) {
         const auto& track = event->component().timeline.tracks[i];
-        if (track.type == 23 || track.type == 12 || track.type == 14 || track.type == 2 || track.type == 17 || track.type == 7)
+        if (track.type == 23 || track.type == 12 || track.type == 14 || track.type == 2 ||
+            track.type == 17 || track.type == 7 || track.type == 22)
             std::cout << "track " << i << " type " << unsigned(track.type)
                       << " object " << track.objectIndex << " flags " << std::hex << track.flags
                       << " modifier " << track.modifier << " param " << track.param1

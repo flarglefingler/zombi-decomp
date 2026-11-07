@@ -238,11 +238,14 @@ RENDERS=(
   "crossbow_stuck_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;15~RMB"
   "crossbow_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;80~RMB+Space"
   "remington_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Remington770_Entity,5,10 --play-input 60~.;80~RMB+Space"
+  "nursery_booh_scan||--wog M12_NurserySAS1toNursery --play --play-start 38.714,178.232,-20.097,194 --play-zplace Nursery_,3000,3000,0,0 --play-zplace Nurse.obj,37.2,178.3,-20.097,0 --play-zapply Nurse.obj --play-zpaf 0x100032,10000,6,6,0.2,0.1,1 --play-drc-level 4,10 --play-input 420~.;1~.~0,270;60~c+LMB"
+  "nursery_booh_search||--wog M12_NurserySAS1toNursery --play --play-start 38.714,178.232,-20.097,176 --play-zplace Nursery_,3000,3000,0,0 --play-zplace Nurse.obj,37.2,178.3,-20.097,0 --play-zapply Nurse.obj --play-zpaf 0x100032,10000,6,6,0.2,0.1,1 --play-drc-level 4,10 --play-input 420~.;2~E;70~."
   "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
   # a virucide carrier lit green by the scanner's opening (its Shape_Manager's channels 0x20 / 0x21): M06's lab
   # patient, SPW_ZombieAScanner, a carrier by its spawner's m_VirucidePolicy 1, so whatever the random table gives
   # (a plain zombie's roll is the table's: docs/gameplay/scanner.md 8); scanner_virucide_off_tv the subway's office
   # zombie with no auto-injector held, without which no roll makes a carrier: none lit
+  "scanner_corpse_closed||--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-start -35.59,-42.89,0,270 --play-zplace SPW_ZombieAScanner,-35.59,-44.25,0,90 --play-give-item 507,0,0 --play-drc-level 4,10 --play-zpaf 0x100032,1000,6,6,1,.5,1 --play-input 300~.;1~.~0,180;120~c;120~."
   "scanner_virucide_tv||--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-torch-full --play-teleport 0.5,-42.4,-42.3,0.1,254 --play-drc-level 2,10 --play-input 60~.;30~c;20~c~0,4"
   "scanner_virucide_off_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 110~.;40~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
@@ -390,6 +393,7 @@ RENDERS=(
   "door_lockpick_view||--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-teleport 0.5,-31.3,7.5,-0.13,103 --play-give-item 504,1 --play-input 60~.;6~E;40~.;30~LMB~pointer=0.5763,0.555"
   "door_keypad_view||--wog M02_SupermarketEXTtoSupermarketSAS1 --play --play-teleport 0.5,-160.2,94.7,0,0 --play-input 60~.;6~E;80~."
   # Authored float curves, world RDP links and the eyelid vignette during the Nightmare chute.
+  "cinematic_capture_blur||--wog M13_ChurchCatacombstoChurchCircus --play --play-event CineEVT_RTC_CBrkLnChurch_MeetChavs --play-input 750~."
   "cinematic_blink_closed||--wog M00_Nightmare --play --play-opening --play-teleport 7,-2.81,-25.82,0.7,180 --play-input 580~."
   "cinematic_blink_open||--wog M00_Nightmare --play --play-opening --play-teleport 7,-2.81,-25.82,0.7,180 --play-input 635~."
   "flow_area_cinematic_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -34.17,-50.4,60.9,270 --play-input 30~.;2~E;148~."
@@ -835,6 +839,7 @@ TEXTS=(
   "flow_session|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --opening --input 30~. --every 30 --flow"
   # The render parameters (docs/formats/postprocess.md, Timed cross-fades): the Nightmare's world blocks (2 s fades)
   # cross-fading from the defaults as the level starts, the kit's applied ones at once
+  "cinematic_church_tracks|zd_bink --event-bindings CineEVT_RTC_RebirthChurch"
   "cinematic_params_fall|zd_bink --event-param-check CineEVT_RTC_MNm__M01_Nightmare_Fall MNm__M01_Nightmare_Fall_CINE.wor 1,144,154,201,342,439,445"
   "cinematic_params_capture|zd_bink --event-param-check CineEVT_RTC_CBrkLnChurch_MeetChavs CBrkLnChurch_MeetChavs_RTC_CINE.wor 1,150,300,450,600,750,900"
   "render_params_nightmare|ZOMBI --headless --wog M00_Nightmare --opening --input 200~. --every 200 --render-params"

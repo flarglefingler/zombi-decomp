@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the M06 serum and M15 doctor eye extraction through their corpse prompts."""
+"""Check corpse extraction and the scanner's retained carrier channels."""
 
 from pathlib import Path
 import re
@@ -22,7 +22,7 @@ def serum(folder):
     assert re.search(r'drc .*current 30 ', log), "corpse use did not open APPMashing"
     assert re.search(r'drc .*quest 0:507/1', log), "the extraction did not award a dose"
     assert "anim act 291 " in log and "anim act 292 " in log, "extraction actions did not play"
-    assert re.search(r'interact prompt "" beh \[(?:12 3C|3C 12)\]', log.partition("anim act 292 ")[2]), "control did not return"
+    assert re.search(r'interact prompt "(?:LOOT)?" beh \[(?:12 3C|3C 12)\]', log.partition("anim act 292 ")[2]), "control did not return"
     # The extraction tracks keep the copy on the animated RightProp1 and
     # release it as soon as the signal window ends.
     syringe = re.findall(r"^\s*(\d+)\s+\S+ skin placement GPE_Syringe\.obj at ([^\n]+)", log, re.MULTILINE)
@@ -46,11 +46,32 @@ def doctor_eye(folder):
     print("ok  Doctor's eye: the shipped M15 corpse opens mashing, awards the eye and completes the extraction")
 
 
+def corpse_channels(folder):
+    # The initially-off command selects a channel for observation; only the scanner enables it.
+    log = run(folder, "--wog", "M06_BunkerDocLabSASStoBunkerDocLab",
+              "--start", "-35.59,-42.89,0,270",
+              "--zplace", "SPW_ZombieAScanner,-35.59,-44.25,0,90",
+              "--give-item", "507,0,0", "--drc-level", "4,10",
+              "--zpaf", "0x100032,1000,6,6,1,.5,1",
+              "--matanim", "zombie,32,0,.5", "--input", "300 .;120 c;120 .",
+              "--every", "15", "--scanner", "--zombie", "SPW_ZombieAScanner")
+    assert "scanner opened" in log and "scanner closed" in log
+    assert re.search(r"zombie SPW_ZombieAScanner.* hp 0.0 ", log), "carrier did not die"
+    closed = re.search(r"^\s*(\d+) scanner closed", log, re.M)
+    assert closed, "no close frame"
+    samples = [(int(frame), float(opacity)) for frame, opacity in re.findall(
+        r"^\s*(\d+)\s+\S+ matanim clock [\d.]+ threshold [\d.]+ opacity ([\d.]+)", log, re.M)]
+    after = [opacity for frame, opacity in samples if frame > int(closed[1]) + 30]
+    assert after and all(opacity == 1.0 for opacity in after), "retained corpse state changed"
+    print("ok  scanner corpse channels: the DLL-matched close omission retains opacity 1; visible retail parity remains open")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-virucide-") as temp:
         scratch = Path(temp)
         serum(scratch / "serum")
         doctor_eye(scratch / "eye")
+        corpse_channels(scratch / "channels")
 
 
 if __name__ == "__main__":

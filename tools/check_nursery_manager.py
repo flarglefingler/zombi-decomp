@@ -37,6 +37,7 @@ def main():
         assert re.search(r"zombie SPW_Zombie_Nurse\.obj act 584 .*beh \[02\]", scanned)
         assert "Zmb_Nrs_N1_Vox_Booh_Scream_Expire_Tv.set" in scanned
         assert re.search(r"zombie SPW_Zombie_Nurse\.obj act -1 .*brain 0xFFFFFFFF", scanned)
+        assert "anim act 353 " in scanned and "1A201643:" in scanned, "first-person Scanner_Scary did not play"
         assert "scanner closed" in scanned and not re.search(r"melee hp .* dead 1 ", scanned)
         # 0x10273DD0 reads a global bone frame. During action 353 the camera
         # must stay in the lab with the corpse, rather than near world origin.
