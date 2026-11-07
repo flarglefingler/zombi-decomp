@@ -272,3 +272,7 @@ MapOverwriter selects rule 2 (`0xA3`), so death replaces the survivor without a 
 confirmation. The rule setter itself ignores changes in Survival (`0x101A0BA0`).
 These two tests and the parent entry were missing. `nightmare_death` checks the real
 title/airlock/wake-up route, the unlit room omni, and Survival's separate game-over path.
+
+### John Doe returning after M02: reproduction check
+
+Not reproduced in `john_doe_persistence`: a real lethal PAF, corpse loot, an M02 Supermarket area round trip, a bed save and a fresh-process continue keep him absent. `BunnyActor::playerZombieKilled` (`0x10098600`, called by death `0x10095D50`) clears the last-zombie record through `0x101BDE40`; `PlayerZombieSpawner` (`0x10237C10`) then finds no matching map through `0x101BCD00`. The check inspects the saved zero map and empty corpse inventory. The live report remains open: retain a save before the return if he appears again; this fixture accelerates the kill and area changes, rather than replaying every M02 objective.
