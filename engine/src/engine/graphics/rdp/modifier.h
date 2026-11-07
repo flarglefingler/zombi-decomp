@@ -30,8 +30,8 @@ public:
     void prepare() override;
     // vt+0x80 (0x7AA910): params 0x67 and 0x68 the fade-in and fade-out (+8, +0xC), 0x6E..0x71 the
     // precomputed light's group factors (+0xB0..+0xBC), 0x72 the environment intensity (+0xC0).
-    // [I] Its other parameters (the colours, the fog, the post's values) aren't mirrored: the
-    // renderer keeps the file's (deviations.md T165)
+    // DOF, vignette, noise and radial-blur floats are also live. [I] The remaining fields
+    // aren't mirrored (deviations.md T165).
     void zd_Setf(u64 key, f32 value) override;
     // vt+0x1C (0x7475B0) at the world's reinit: the copy of the settings back (flag 0x10000), then
     // the header's flags again (0x63EBC0: applied from bit 0)

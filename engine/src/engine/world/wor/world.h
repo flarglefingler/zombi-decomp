@@ -66,6 +66,7 @@ struct PostProcessSettings {
     // Refraction (slot 3, group 0x200): bit 1 adds REFRACTION_MASK (0x51F0A0), bit 3 draws the
     // perturbation texture at half size, sampled bilinear (0x51EEB0, 0x51F0E0). Shipped: 0 or 2.
     u32 refractionFlags = 0;        // +0x16C
+    f32 zoomBlur[4] = {0.5f, 0.5f, 0, 0};  // +0x1C0..+0x1CC: centre, strength, opacity (0x51E9B0)
     f32 noise = 0;                  // +0x174: f4_NoiseParams = (noise / 4, -noise / 8)
     u32 fullscreenFlags = 1;        // +0x2E4: bit 2 ignores the PostProcessMask
     u32 fullscreenColor = 0;        // +0x2E8: bytes R, G, B, A; the effect runs when non-zero

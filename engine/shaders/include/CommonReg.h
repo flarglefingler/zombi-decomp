@@ -32,6 +32,7 @@ struct FrameUniforms {
     float4 fogCoef;    // bloomDepthFogParams.curveCoefDir
     float4 fogOffset;  // bloomDepthFogParams.curveOffset
     float4 fogParams;  // bloomDepthFogParams.params: saturation, bloom merge scale, density, strength
+    float4 zoomBlur;   // x: ENABLE_ZOOMBLUR
     float4 dof;        // x: 1 = ENABLE_DOF
     float4 fullscreen; // f4_FullscreenColorParams: rgba (a = 0: off)
     float4 aaWeights;  // xyz: normalised edge luminance weights, w: threshold

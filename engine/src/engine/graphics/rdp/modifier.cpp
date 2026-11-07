@@ -7,6 +7,7 @@ Modifier::Modifier(u32 fileKey, u32 worldKey, u32 headerFlags, const wor::Render
     : obj::Modifier(kType, fileKey, worldKey), headerFlags_(headerFlags), settings_(settings), fileSettings_(settings),
       manager_(manager) {
     block_.key = fileKey;
+    block_.settings = &settings_;
     block_.priority = settings.priority;
     block_.viewports = settings.viewports;
     block_.groups = settings.groups;
@@ -35,6 +36,20 @@ void Modifier::zd_Setf(u64 key, f32 value) {
             settings_.precompGroups[(key & 0xFFFF) - 0x6E] = value;
             break;
         case 0x72: settings_.envIntensity = value; break;               // +0xC0
+        // Settings +0x220 is the post-process object (0x48A200 -> 0x4D4180).
+        // 0x7AA910 writes these fields directly; the view reads the live block each frame.
+        case 0x3E9: settings_.post.dofBlurSpread = value; break;  // +0x328
+        case 0x3EA: settings_.post.dofBorder = value; break;      // +0x32C
+        case 0x3EC: settings_.post.dofNear[0] = value; break;     // +0x314
+        case 0x3ED: settings_.post.dofNear[1] = value; break;     // +0x318
+        case 0x3EF: settings_.post.dofFar[0] = value; break;      // +0x320
+        case 0x3F0: settings_.post.dofFar[1] = value; break;      // +0x324
+        case 0x4B1: settings_.post.vignetteStrength = value; break;  // +0x4F8
+        case 0x4B2: settings_.post.vignetteCenter = value; break;    // +0x4FC
+        case 0x4B3: settings_.post.vignetteWidth = value; break;     // +0x500
+        case 0x641: case 0x642: case 0x643: case 0x644:
+            settings_.post.zoomBlur[(key & 0xFFFF) - 0x641] = value; break;  // +0x3E0..+0x3EC
+        case 0x515: settings_.post.noise = value; break;            // +0x394
         default: break;
     }
 }

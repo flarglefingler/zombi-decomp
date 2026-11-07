@@ -1,6 +1,8 @@
 // rabbids::APPAim's scanner (mode 3): its levels, its activation, its look, its opening and closing,
 // the focus (docs/gameplay/scanner.md 3).
 #include <cmath>
+#include <cstdlib>
+#include <cstring>
 
 #include "rabbids/camera/cam_base_camera.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
@@ -299,6 +301,13 @@ void APPAim::scannerClosing() {
     if (const EnemyManager* em = EnemyManager::instance()) {
         std::vector<Entity*> zombies;
         em->entitiesOfType(9, zombies);
+        // Deviation 12: clear the same corpse channels opening enabled. Visible retail parity
+        // remains open (#216); this switch restores the DLL's live-list-only close exactly.
+        const char* pcCorpses = std::getenv("ZD_PC_SCANNER_CORPSES");
+        if (!pcCorpses || std::strcmp(pcCorpses, "1") != 0) {
+            em->deadActorsAppend(zombies);
+            em->cadaverActorsAppend(zombies);
+        }
         for (Entity* z : zombies) {
             Puppet* body = z->puppet() ? z->puppet()->puppetOfKind(0) : nullptr;
             if (Shape_Manager* shapes = body && body->object ? instanceOf<Shape_Manager>(body->object) : nullptr) {

@@ -20,9 +20,7 @@ void ParameterTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
     const EventTrackRef& ref = file.timeline.tracks[track];
     if (ref.type != 7 || cue + 1 >= ref.cues.size()) return;
     // 0x6FE970: the bound object's modifier of the class and rank the track names (+0xC); none: nothing
-    if (!(ref.modifier & 1) || (ref.flags & 0x60)) return;
-    obj::GameObject* target = event.targetObject(track);
-    obj::Modifier* modifier = target ? target->modifier(ref.modifier >> 17, (ref.modifier & 0xFFFF) >> 1) : nullptr;
+    obj::Modifier* modifier = event.linkedModifier(track);
     if (!modifier) return;
     // The cue and the one after it: cue 0 after the last before the terminal marker
     const EventCueRef& now = ref.cues[cue];

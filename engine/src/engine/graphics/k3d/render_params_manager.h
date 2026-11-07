@@ -13,6 +13,8 @@
 // starts a timed cross-fade when the group's source changes: over the new source's fade-in when the
 // priority rose or held, over the old one's fade-out when it fell. The resolved values and their
 // blends are the renderer's (Renderer::setRenderParams).
+namespace wor { struct RenderSettings; }
+
 namespace k3d {
 
 class RenderParamsManager {
@@ -28,6 +30,7 @@ public:
         u8 viewports = 0xFF;
         u32 groups = 0;
         f32 fadeIn = 0, fadeOut = 0;
+        const wor::RenderSettings* settings = nullptr;  // live settings owned by the RDP modifier (+0x2C)
     };
     // One group's cross-fade in a view (+0xED0 + group * 0xC: the block, the start, the duration).
     // [I] `from` is the block the group showed before: the exe blends from a copy of the view's

@@ -59,6 +59,21 @@ static float remapChannel(constant FrameUniforms& frame, float c, int channel) {
     return mix(frame.remap[i0][channel], frame.remap[i1][channel], t - float(i0));
 }
 
+// Shipped postprocess_main.fx, PS_ComputeZoomBlur; parameters set by 0x51E9B0.
+fragment float4 PS_ComputeZoomBlur(QuadOut in [[stage_in]],
+                                  constant BloomPass& pass [[buffer(2)]],
+                                  texture2d<float> source [[texture(0)]]) {
+    constexpr sampler pointClamp(filter::nearest, address::clamp_to_edge);
+    const half2 step = half(pass.params.z) * (half2(in.uv) - half2(pass.params.xy));
+    half2 uv = half2(in.uv);
+    half4 color = half4(source.sample(pointClamp, float2(uv)));
+    for (int i = 1; i < 6; ++i) {
+        uv -= step;
+        color += half4(source.sample(pointClamp, float2(uv)));
+    }
+    return float4(float3(color.rgb * half(1.0 / 6.0)), pass.params.w);
+}
+
 // PS_Main (tech_Main)
 fragment float4 PS_Main(QuadOut in [[stage_in]],
                         constant FrameUniforms& frame [[buffer(1)]],
@@ -70,6 +85,7 @@ fragment float4 PS_Main(QuadOut in [[stage_in]],
                         depth2d<float> depth [[texture(5)]],
                         texture2d<float> dofTex [[texture(6)]],
                         texture2d<float> perturbation [[texture(7)]],
+                        texture2d<float> zoomBlurTex [[texture(9)]],
                         sampler samp [[sampler(0)]],
                         sampler clampSamp [[sampler(1)]],
                         sampler wrapSamp [[sampler(2)]]) {
@@ -104,6 +120,12 @@ fragment float4 PS_Main(QuadOut in [[stage_in]],
     if (frame.dof.x > 0.0) {
         float4 d = dofTex.sample(wrapSamp, uv);
         color = mix(color, d.rgb, 2.0 * abs(d.a - 0.5));
+    }
+
+    // ENABLE_ZOOMBLUR: the quarter-size result holds packed RGB and the effect's opacity.
+    if (frame.zoomBlur.x > 0.0) {
+        const float4 z = zoomBlurTex.sample(wrapSamp, uv);
+        color = mix(color, z.rgb * kMaxRgb10a2Range, z.a);
     }
 
     // ENABLE_BLOOM: a screen blend, plus half the blurred luminance

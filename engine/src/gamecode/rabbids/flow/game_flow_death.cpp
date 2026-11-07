@@ -76,7 +76,7 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
             saves->lastZombieRecord(mapId_, position, infected);  // 0x101BFE90
             if (map) map->zombiePlaceSet(false);                  // 0x10215980(0): the current place
         } else if (rule_ & 0x10) {
-            // (0x101BDE40: [I] not mirrored)
+            saves->lastZombieClear();  // 0x101A03E0 -> 0x101BDE40, before the snapshot
             if (map) map->zombiePlaceSet(true);  // 0x10215980(1): none
         }
         if ((rule_ & 2) && map) map->shelterSet(0);  // 0x10215A10(0): the Safe House

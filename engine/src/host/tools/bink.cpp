@@ -19,6 +19,7 @@
 #include "obj/game_object.h"
 #include "obj/object.h"
 #include "res/resource.h"
+#include "rdp/modifier.h"
 #include "skl/modifier.h"
 #include "snd/slib/system.h"
 #include "wor/objects.h"
@@ -337,7 +338,7 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
 // ("N" or "N,M,..." ascending).
 void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dataDir,
                        std::string_view name, std::string_view frameList,
-                       bool skeletons = false, bool sounds = false) {
+                       bool skeletons = false, bool sounds = false, std::string_view paramsWorld = {}) {
     std::vector<int> samples;
     for (size_t at = 0; at <= frameList.size();) {
         const size_t comma = std::min(frameList.find(',', at), frameList.size());
@@ -351,6 +352,7 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
     if (sounds) sound = std::make_unique<snd::System>(lib, dataDir, false);
     wor::Objects world(lib, classes);
     if (sound) world.setEventSound(sound.get());
+    if (!paramsWorld.empty()) world.loadWorldModifiers(lib.keyByName(std::string(paramsWorld)), true, true);
     obj::GameObject* object = world.load(key);
     if (!object) throw std::runtime_error("event object failed to load");
     auto* event = dynamic_cast<eve::EventModifier*>(object->modifier(obj::kComponentEvents, 0));
@@ -363,6 +365,18 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
     for (; frame < frames; ++frame) {
         event->advance(1.0f / 60.0f);
         if (sound) sound->update(1.0f / 60.0f);
+    }
+    if (!paramsWorld.empty()) {
+        std::unordered_set<u32> shown;
+        for (size_t i = 0; i < event->component().timeline.tracks.size(); ++i) {
+            auto* params = dynamic_cast<rdp::Modifier*>(event->linkedModifier(i));
+            if (!params || !shown.insert(params->fileKey()).second) continue;
+            const auto& post = params->settings().post;
+            std::cout << name << " frame " << frames << " params " << lib.nameOf(params->fileKey())
+                      << " applied " << params->applied() << " vignette " << post.vignetteCenter
+                      << " dof " << post.dofBlurSpread << " zoom " << post.zoomBlur[2] << '\n';
+        }
+        continue;
     }
     if (sound) std::cout << name << " frame " << frames << " sound instances " << sound->instanceCount() << '\n';
     if (sounds && !skeletons) continue;
@@ -411,9 +425,11 @@ void eventBindings(const big::Library& lib, std::string_view name) {
     }
     for (size_t i = 0; i < event->component().timeline.tracks.size(); ++i) {
         const auto& track = event->component().timeline.tracks[i];
-        if (track.type == 23 || track.type == 12 || track.type == 14 || track.type == 2 || track.type == 17)
+        if (track.type == 23 || track.type == 12 || track.type == 14 || track.type == 2 ||
+            track.type == 17 || track.type == 7 || track.type == 22)
             std::cout << "track " << i << " type " << unsigned(track.type)
                       << " object " << track.objectIndex << " flags " << std::hex << track.flags
+                      << " modifier " << track.modifier << " param " << track.param1
                       << std::dec << " cues " << track.cues.size() << '\n';
         if (track.type == 17) {
             const res::Resource& list = event->component().trackList;
@@ -693,8 +709,8 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 }  // namespace
 
 int main(int argc, char** argv) {
-    if (argc < 2 || argc > 5) {
-            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";
+    if (argc < 2 || argc > 6) {
+            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --event-param-check event world.wor frames | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";
         return 2;
     }
     try {
@@ -739,6 +755,8 @@ int main(int argc, char** argv) {
             cinaPlaybackCheck(lib, argv[1], argv[3], argv[4], true);
         } else if (argc == 5 && std::string_view(argv[2]) == "--event-sound-check") {
             cinaPlaybackCheck(lib, argv[1], argv[3], argv[4], false, true);
+        } else if (argc == 6 && std::string_view(argv[2]) == "--event-param-check") {
+            cinaPlaybackCheck(lib, argv[1], argv[3], argv[5], false, false, argv[4]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-bindings") {
             eventBindings(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--animation-signals") {

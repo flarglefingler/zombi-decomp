@@ -238,11 +238,15 @@ RENDERS=(
   "crossbow_stuck_zombie||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,6.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;14~RMB~0,1;26~RMB;2~RMB+LMB;15~RMB"
   "crossbow_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Crossbow_Entity,1,9 --play-input 60~.;80~RMB+Space"
   "remington_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Remington770_Entity,5,10 --play-input 60~.;80~RMB+Space"
+  "nursery_booh_scan||--wog M12_NurserySAS1toNursery --play --play-start 38.714,178.232,-20.097,194 --play-zplace Nursery_,3000,3000,0,0 --play-zplace Nurse.obj,37.2,178.3,-20.097,0 --play-zapply Nurse.obj --play-zpaf 0x100032,10000,6,6,0.2,0.1,1 --play-drc-level 4,10 --play-input 420~.;1~.~0,270;60~c+LMB"
+  "nursery_booh_search||--wog M12_NurserySAS1toNursery --play --play-start 38.714,178.232,-20.097,176 --play-zplace Nursery_,3000,3000,0,0 --play-zplace Nurse.obj,37.2,178.3,-20.097,0 --play-zapply Nurse.obj --play-zpaf 0x100032,10000,6,6,0.2,0.1,1 --play-drc-level 4,10 --play-input 420~.;2~E;70~."
   "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
   # a virucide carrier lit green by the scanner's opening (its Shape_Manager's channels 0x20 / 0x21): M06's lab
   # patient, SPW_ZombieAScanner, a carrier by its spawner's m_VirucidePolicy 1, so whatever the random table gives
   # (a plain zombie's roll is the table's: docs/gameplay/scanner.md 8); scanner_virucide_off_tv the subway's office
   # zombie with no auto-injector held, without which no roll makes a carrier: none lit
+  "scanner_corpse_closed||--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-start -35.59,-42.89,0,270 --play-zplace SPW_ZombieAScanner,-35.59,-44.25,0,90 --play-give-item 507,0,0 --play-drc-level 4,10 --play-zpaf 0x100032,1000,6,6,1,.5,1 --play-input 300~.;1~.~0,180;120~c;120~."
+  "scanner_corpse_closed_pc|ZD_PC_SCANNER_CORPSES=1|--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-start -35.59,-42.89,0,270 --play-zplace SPW_ZombieAScanner,-35.59,-44.25,0,90 --play-give-item 507,0,0 --play-drc-level 4,10 --play-zpaf 0x100032,1000,6,6,1,.5,1 --play-input 300~.;1~.~0,180;120~c;120~."
   "scanner_virucide_tv||--wog M06_BunkerDocLabSASStoBunkerDocLab --play --play-torch-full --play-teleport 0.5,-42.4,-42.3,0.1,254 --play-drc-level 2,10 --play-input 60~.;30~c;20~c~0,4"
   "scanner_virucide_off_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -3.31,-17.5,60.95,270 --play-drc-level 2,10 --play-input 110~.;40~c"
   "scanner_lowered_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c;90~."
@@ -389,6 +393,10 @@ RENDERS=(
   "zombie_floating_head||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -300.54,51.6,6.0,90 --play-input 40~. --fov 55 --play-camera -296.1289,35.3711,7.4,-135,0"
   "door_lockpick_view||--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-teleport 0.5,-31.3,7.5,-0.13,103 --play-give-item 504,1 --play-input 60~.;6~E;40~.;30~LMB~pointer=0.5763,0.555"
   "door_keypad_view||--wog M02_SupermarketEXTtoSupermarketSAS1 --play --play-teleport 0.5,-160.2,94.7,0,0 --play-input 60~.;6~E;80~."
+  # Authored float curves, world RDP links and the eyelid vignette during the Nightmare chute.
+  "cinematic_capture_blur||--wog M13_ChurchCatacombstoChurchCircus --play --play-event CineEVT_RTC_CBrkLnChurch_MeetChavs --play-input 750~."
+  "cinematic_blink_closed||--wog M00_Nightmare --play --play-opening --play-teleport 7,-2.81,-25.82,0.7,180 --play-input 580~."
+  "cinematic_blink_open||--wog M00_Nightmare --play --play-opening --play-teleport 7,-2.81,-25.82,0.7,180 --play-input 635~."
   "flow_area_cinematic_mid||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-start -34.17,-50.4,60.9,270 --play-input 30~.;2~E;148~."
   "flow_arrival_supermarket||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -34.17,-50.4,60.9,270 --play-input 30~.;2~E;240~.;2~Enter;60~."
   # the Palace kitchen's back door opened on the storage room its open streamed in (M06_PalaceSASStoPalace)
@@ -398,6 +406,9 @@ RENDERS=(
 # name | tool and arguments (the data directory is added after the tool, or after
 # `ZOMBI --headless`, the game's headless mode)
 TEXTS=(
+  "fatal_fall|check_fatal_fall.py"
+  "nightmare_death|check_nightmare_death.py"
+  "nightmare_death_route|ZOMBI --headless --wog M00_Nightmare --opening --paf 0x1008001,1000,4 --paf-count 1 --input 3000~. --flow --seq --videos --inventory --hud --sound --every 300"
   "circus_campaign|check_circus.py"
   "circus_cage_sound|ZOMBI --headless --wog M14_ChurchCircustoChurchCatacombs --start 113.178,12.096,-0.6,270 --input 900~. --sound-watch GPE_Cage01_lp.set --seq --every 60"
   "safehouse_wire_sparks|ZOMBI --headless --wog M09_SafeHouseRoomSASS --start -64.493,-3.892,57.914,37.5 --input 240~. --particles Spark_Blue_Light_AI --sound --every 10"
@@ -830,6 +841,9 @@ TEXTS=(
   "flow_session|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --opening --input 30~. --every 30 --flow"
   # The render parameters (docs/formats/postprocess.md, Timed cross-fades): the Nightmare's world blocks (2 s fades)
   # cross-fading from the defaults as the level starts, the kit's applied ones at once
+  "cinematic_church_tracks|zd_bink --event-bindings CineEVT_RTC_RebirthChurch"
+  "cinematic_params_fall|zd_bink --event-param-check CineEVT_RTC_MNm__M01_Nightmare_Fall MNm__M01_Nightmare_Fall_CINE.wor 1,144,154,201,342,439,445"
+  "cinematic_params_capture|zd_bink --event-param-check CineEVT_RTC_CBrkLnChurch_MeetChavs CBrkLnChurch_MeetChavs_RTC_CINE.wor 1,150,300,450,600,750,900"
   "render_params_nightmare|ZOMBI --headless --wog M00_Nightmare --opening --input 200~. --every 200 --render-params"
   # The SFX manager's fades (docs/formats/postprocess.md, The fades): M00's exit, the title's fade to black (its frame
   # 264), black through the airlock's load (the reset's), M01's 2 s fade in at its start
@@ -855,6 +869,7 @@ TEXTS=(
   # at 20 s (the same points, 12 s later; E and the title's stand-in 12 s later too)
   "flow_nightmare_run|ZOMBI --headless --wog M00_Nightmare --opening --teleport 3,46.3,-19.46,1.73,180 --teleport 4,27.0,-18.9,-0.09,180 --teleport 5,20.2,-18.85,-0.09,180 --teleport 6,0.9,-30.6,1.4,180 --teleport 7,-2.81,-25.82,0.7,180 --teleport 20,-0.4,-23.9,-29.4,180 --teleport 21,-3.0,-24.65,-29.8,90 --teleport 22,-0.76,-7.76,-32.16,180 --teleport 23,-17.4,-7.8,-36.7,180 --teleport 24,-22.0,-11.7,-36.7,270 --teleport 25,-21.9,-16.8,-36.7,270 --teleport 26,-22.4,-23.5,-40.1,270 --teleport 27,-22.3,-26.3,-40.1,270 --teleport 28,-22.3,-33.0,-40.1,270 --teleport 29,-21.87,-37.3,-40.1,270 --input 1770~.;2~E;900~. --every 60 --flow --seq --missions --zombies --mdf-active 0xADD19835,0x45,1,1,31.5"
   # The shaft entered on foot (two approaches, no teleport near it): the fall cinematic places the player, the airlock opens
+  "john_doe_persistence|check_john_doe_persistence.py"
   "nightmare_shaft|check_nightmare_shaft.py"
   # package 6: the Safe House's first dialogues with their voices (the radio's clicks, the scripts waiting on them), and the subtitles
   "dialogs_safehouse|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --opening --input 2400~. --every 1200 --seq --missions --dialogs --sound"
@@ -1110,7 +1125,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_circus.py || $tool == check_nursery_environment.py || $tool == check_horde_trigger.py || $tool == check_room_mix.py || $tool == check_nursery_approach.py || $tool == check_mission_items.py || $tool == check_nursery_manager.py || $tool == check_audio_propagation_flags.py || $tool == check_moving_navigation.py || $tool == check_zombie_fall.py || $tool == check_window_encounter.py || $tool == check_window_audio.py || $tool == check_door_bullets.py || $tool == check_tower_audio.py || $tool == check_helicopter_attachments.py || $tool == check_tower_tomb.py || $tool == check_corpses.py || $tool == check_shove.py || $tool == check_molotov_held.py || $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_virucide.py || $tool == check_grab_counter.py || $tool == check_live_encounters.py || $tool == check_sondra.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py ]]; then
+    if [[ $tool == check_fatal_fall.py || $tool == check_john_doe_persistence.py || $tool == check_nightmare_death.py || $tool == check_circus.py || $tool == check_nursery_environment.py || $tool == check_horde_trigger.py || $tool == check_room_mix.py || $tool == check_nursery_approach.py || $tool == check_mission_items.py || $tool == check_nursery_manager.py || $tool == check_audio_propagation_flags.py || $tool == check_moving_navigation.py || $tool == check_zombie_fall.py || $tool == check_window_encounter.py || $tool == check_window_audio.py || $tool == check_door_bullets.py || $tool == check_tower_audio.py || $tool == check_helicopter_attachments.py || $tool == check_tower_tomb.py || $tool == check_corpses.py || $tool == check_shove.py || $tool == check_molotov_held.py || $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_virucide.py || $tool == check_grab_counter.py || $tool == check_live_encounters.py || $tool == check_sondra.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py ]]; then
       local sound_bin=$BIN/zd_sound
       [[ $sound_bin == /* ]] || sound_bin=$ROOT/$sound_bin
       local dump_bin=$BIN/zd_dump

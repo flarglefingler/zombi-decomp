@@ -551,6 +551,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_stamina_refill.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_after_raise.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_backpack.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_fatal_fall.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_deep_water.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_scanner.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_mounted_weapon.cpp

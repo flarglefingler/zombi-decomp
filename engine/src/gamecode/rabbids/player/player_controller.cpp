@@ -4,6 +4,7 @@
 
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -14,7 +15,8 @@ namespace rabbids {
 namespace {
 // The machine's states (0x100EC890)
 enum : i32 {
-    kRoot = 4, kNoPad = 6, kLadder = 7, kLocked = 8, kForcedMove = 9, kExplore = 0xB, kIdle = 0xC, kIdleSlowing = 0xD,
+    kRoot = 4, kNoPad = 6, kLadder = 7, kLocked = 8, kForcedMove = 9, kFall = 0xA,
+    kExplore = 0xB, kIdle = 0xC, kIdleSlowing = 0xD,
     kIdleStopped = 0xE, kWalk = 0xF, kRun = 0x10, kCrouchIn = 0x11,
 };
 // The explore's events (FUN_100144F0)
@@ -23,8 +25,7 @@ enum : i32 { kEventWalk = 6, kEventRun = 7, kEventIdle = 8, kEventCrouchIn = 9 }
 
 zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     // 0x100EC890: the states, root first (a parent's first child its default), then the
-    // transitions in the order they're added (the order a state tries them). [I] The
-    // fall state 0xA (behaviour 0x29) and its transitions aren't mirrored.
+    // transitions in the order they're added (the order a state tries them).
     auto exit = [this](f32) { subStateExit(); };
     machine_.stateAdd(kRoot, -1);
     machine_.stateAdd(kNoPad, kRoot);
@@ -38,6 +39,8 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     machine_.stateAdd(kWalk, kExplore, [this](f32) { walkState(); }, exit, [this](f32) { walkState(); });
     machine_.stateAdd(kRun, kExplore, {}, exit, [this](f32) { runState(); });
     machine_.stateAdd(kCrouchIn, kExplore, {}, exit, [this](f32) { crouchInState(); });
+
+    machine_.stateAdd(kFall, kRoot, [this](f32) { fallEnter(); });
 
     // 0x100ED930 / 0x100ED900: the player has a pad (its +0x34) and an actor. [I] The player's slot
     // always does once made.
@@ -64,8 +67,21 @@ zd_PlayerController::zd_PlayerController(PlayableActor& actor) : actor_(actor) {
     machine_.transitionAdd(kExplore, kForcedMove, kTick, [this] { return actor_.zd_ForcedMovePending(); });
     machine_.transitionAdd(kForcedMove, kExplore, kTick,
                           [this] { return !actor_.zd_ForcedMovePending() && !actor_.isRunning(0x19); });
+    // 0x100ED9B0: start the fatal-fall fallback only when its behavior may run.
+    machine_.transitionAdd(kExplore, kFall, kTick, [this] {
+        return actor_.fatalFall() && actor_.canDo(0x29, false);
+    });
+    // 0x100ED790: return once behavior 0x29 is no longer running.
+    machine_.transitionAdd(kFall, kExplore, kTick, [this] { return !actor_.isRunning(0x29); });
     // 0x10014660: started (leaf 6, the first child of the root)
     machine_.start();
+}
+
+void zd_PlayerController::fallEnter() {
+    // 0x100ED710: record the life now, without posting the normal death-screen event.
+    if (zd_GameFlow* flow = zd_GameFlow::instance()) flow->deathBookkeeping(2, false);
+    zd_BehaviourHandle handle;
+    actor_.startResumable(handle, 0x29);
 }
 
 void zd_PlayerController::forcedMoveUpdate() {

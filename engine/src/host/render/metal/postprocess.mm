@@ -137,7 +137,16 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         source = aaRT;
     }
     // Slot 17's downscale runs when bloom or DOF needs it (effect flag 0x20000).
-    if (fu.bloom[0] > 0 || fu.dof[0] > 0) encodeDownscale(quadPass, source);
+    if (fu.bloom[0] > 0 || fu.dof[0] > 0 || fu.zoomBlur[0] > 0) encodeDownscale(quadPass, source);
+    if (fu.zoomBlur[0] > 0) {
+        // Slot 8, 0x51E9B0: quarter-size packed source, six taps, opacity capped at 1.
+        BloomPassUniforms p{};
+        p.params[0] = vs.zoomBlur[0];
+        p.params[1] = vs.zoomBlur[1];
+        p.params[2] = vs.zoomBlur[2] * 0.01f * 1.5f;
+        p.params[3] = std::min(vs.zoomBlur[3], 1.0f);
+        quadPass(zoomBlurRT, zoomBlurPass, bloomRT[0], &p, nil, "post: zoom blur");
+    }
     if (fu.dof[0] > 0) encodeDof(quadPass, vs);
     if (fu.bloom[0] > 0) {
         encodeBloom(quadPass, vs);
@@ -154,7 +163,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
         fu.refraction[1] = (vs.refractionFlags & 2) ? 1.0f : 0.0f;  // REFRACTION_MASK
     }
     // Chromatic aberration is its own last pass (0x522120) unless nothing else runs.
-    const bool mainEffects = fu.bloom[0] > 0 || fu.dof[0] > 0 || fu.post[3] > 0 || fu.post[0] != 1.0f ||
+    const bool mainEffects = fu.zoomBlur[0] > 0 || fu.bloom[0] > 0 || fu.dof[0] > 0 || fu.post[3] > 0 || fu.post[0] != 1.0f ||
                              fu.post[1] != 0.0f || fu.vignette[3] > 0 || fu.fullscreen[3] > 0 || fu.refraction[0] > 0;
     const bool chromaticPassOn = fu.chromatic[3] > 0 && mainEffects;
     if (chromaticPassOn) fu.chromatic[2] = 1.0f;
@@ -178,6 +187,7 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     [enc setFragmentTexture:postDepth atIndex:5];
     [enc setFragmentTexture:dofRT atIndex:6];
     [enc setFragmentTexture:perturbationRT atIndex:7];
+    [enc setFragmentTexture:zoomBlurRT atIndex:9];
     [enc setFragmentSamplerState:pointWrapSampler atIndex:0];
     [enc setFragmentSamplerState:clampSampler atIndex:1];
     [enc setFragmentSamplerState:linearWrapSampler atIndex:2];

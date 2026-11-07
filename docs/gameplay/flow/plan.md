@@ -38,7 +38,7 @@ retail run; do not infer them from a host fixture:
 
 - **End game:** what Continue offers after M17's helicopter; whether the credits
   end by timer or button; both endings with/without item 522; death after the
-  credits and the M14 arena's church wake-up (original bug #205).
+  credits and the M14 arena's church wake-up (checked by `circus_campaign`; the stale teleport track is disabled, retired #205).
 - **Saving/loading:** quit just after an airlock without sleeping, continue from
   a bed or death, and compare loading/ellipse/rebirth films and prompts. A retail
   STMF header/payload sample would check cross-reader compatibility; no game

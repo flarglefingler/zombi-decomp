@@ -4,6 +4,7 @@
 #include <array>
 
 #include "rabbids/behaviours/player/behaviour_after_raise.h"
+#include "rabbids/behaviours/player/behaviour_fatal_fall.h"
 #include "rabbids/behaviours/player/behaviour_aim.h"
 #include "rabbids/behaviours/player/behaviour_aim_end.h"
 #include "rabbids/behaviours/player/behaviour_arms.h"
@@ -75,7 +76,7 @@ constexpr Entry kEntries[] = {
     {0x22, 3, 0x11, 0x10, &make<zd_BehaviourReload>},  // the reload (0x100EB500)
     {0x23, 5, 0x10, 0x10, &make<zd_BehaviourPlayerAction>},  // a scripted action (0x1000E040, Exec_StartPlayerAction)
     {0x25, 4, 0x11, 0x10, &make<zd_BehaviourWeaponSwitch>},  // the weapon switch (0x1000E120)
-    {0x26, 3, 0x11, 0x10, &make<zd_BehaviourWeaponCurrent>}, {0x27, 3, 0x11, 0x10, &make<zd_BehaviourWeaponClear>}, {0x29, 5, 0x11, 0x12, nullptr},  // 0x29: the fall
+    {0x26, 3, 0x11, 0x10, &make<zd_BehaviourWeaponCurrent>}, {0x27, 3, 0x11, 0x10, &make<zd_BehaviourWeaponClear>}, {0x29, 5, 0x11, 0x12, &make<zd_BehaviourFatalFall>},  // 0x1000CD00
     {0x2A, 5, 0x01, 0x00, nullptr}, {0x2B, 4, 0x11, 0x90, &make<zd_BehaviourPush>},  // 0x2B: the push (0x100EB6F0)
     {0x2D, 3, 0x13, 0x92, &make<zd_BehaviourRun>},
     {0x2E, 3, 0x00, 0x10, nullptr}, {0x2F, 4, 0x03, 0x02, nullptr},  // 0x2F: the U-turn

@@ -670,6 +670,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         fu.fogParams[3] = be.fogStrength;  // x +0xD8, the cross-fade weight (1 when settled)
         fu.bloom[2] = 1.0f;
     }
+    // 0x51EBA0: strength and opacity must both exceed 0.01.
+    fu.zoomBlur[0] = (vs.effects & 0x100) && vs.zoomBlur[2] > 0.01f && vs.zoomBlur[3] > 0.01f ? 1.0f : 0.0f;
     fu.dof[0] = (vs.effects & 0x4) ? 1.0f : 0.0f;  // the DOF test (0x521BE0) always passes
     std::copy(vs.fog.color, vs.fog.color + 3, fu.worldFog);  // also the smog colour
     // Smog (0x4BE2E0 / 0x4BE060): when the settings allow it and a smog volume is in view
@@ -1259,7 +1261,19 @@ void Renderer::setTextureProjectors(const std::vector<k3d::TextureProjector>& pr
     impl_->setTextureProjectors(projectors);
 }
 void Renderer::setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements) { impl_->setObjectPlacements(placements); }
-void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) { impl_->renderParams = view; }
+void Renderer::setRenderParams(const k3d::RenderParamsManager::View& view) {
+    impl_->renderParams = view;
+    // 0x6A6940 consumes the source blocks' current settings, including MDF_Setf curves.
+    // Loading the scene once must not freeze a world's RDP at its serialized values.
+    if (!impl_->assets) return;
+    std::unordered_set<u32> updated;
+    for (const auto* block : view.source) {
+        if (!block || !block->settings || !updated.insert(block->key).second) continue;
+        for (auto& source : impl_->sources)
+            if (!source.volume && source.key == block->key)
+                source.settings = impl_->resolveSettings(*block->settings, *impl_->assets);
+    }
+}
 
 void Renderer::setCollision(const cob::World* world) { impl_->setCollision(world); }
 void Renderer::setDynamicCollision(const mot::World* world) { impl_->dynamicCollisionWorld = world; }
