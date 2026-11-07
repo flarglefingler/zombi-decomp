@@ -10,8 +10,8 @@
 
 // The PAR modifier (component class 10, .par; vtable 0xCA44C0) of a run-time object (wor/objects.h):
 // its sub-systems (+0x2C, +0x198 of them, one per slot of the .par: the elements, each a
-// generator), which run while the modifier's K3D item is registered, that is while its object
-// shows its visuals (0x7E9C00 flag 1). A copy the gamecode duplicates from a kit's template (an
+// generator). Its update-list membership follows the object's and modifier's apply flags
+// (0x759960 / 0x759680); its render registration follows the visual flags (0x7E9C00). A copy the gamecode duplicates from a kit's template (an
 // effect object, rabbids::SFX_ParticuleAutoDestroy) thus starts emitting once the gamecode applies
 // and renders it, its elements flagged 0x4 at once, as the scene's self-starting systems do; the
 // gamecode stops and restarts its sub-systems (MDF_Seti, PAR_SubFX_Seti: vfx/natives.h) and waits
@@ -31,7 +31,7 @@ public:
 
     // In the world (a copy OBJ_Duplicate made): its sub-systems made from the .par at its object's
     // matrix, every element with a .pam (those without flag 0x4 wait for the gamecode), not stepped
-    // until registered.
+    // until applied and registered.
     void enterWorld() override;
     // vt+0x40 (0x7E9C00): flag 2 the object's matrix handed to each sub-system (0x849990: the
     // emitters' matrices, object × element); flag 1 the item registered while the object shows its

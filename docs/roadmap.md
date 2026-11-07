@@ -29,7 +29,7 @@ The user reports reaching the **ending cinematic** as of 2026-11-07. Credits sti
 
 ## Campaign and live verification
 
-- [ ] **Credits and final-mission presentation** (Owner: Codex, claimed 2026-11-07): native FIRe credits scrolling/styles, completion/confirm and M17 handoff are implemented (`credits_campaign`). Bunker RQ disappearance VFX, USB scale and download-monitor states are being checked. User handles visual retail comparison.
+- [x] **Credits and final-mission presentation** (Owner: Codex, 2026-11-07): native FIRe credits scrolling/styles, completion/confirm and M17 handoff; Bunker RQ disappearance VFX, USB scale and download-monitor states. `credits_campaign`, `object_scale` and `bunker_final_presentation` pass. User handles visual retail comparison.
 
 - [x] **Former survivor corpse retirement** (Owner: Codex, claimed 2026-11-07): restored the DLL's loot-open/close and damage retirement callbacks. `survivor_corpse_retirement` reproduces the old duplication and checks real looting, area return, bed save/continue, untouched bodies and damage. John Doe persistence and adjacent ragdoll checks remain identical.
 
