@@ -139,6 +139,15 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     auto o = std::make_unique<obj::GameObject>(*this, key, inWorld);
     // (a child's transform is relative to its father's; the objects loaded here have none [I])
     o->matrix = file.transform.matrix();
+    // 0x51A400 retains the drawn matrix, unscaled rotation and scaled flag.
+    // 0x4B5C50 extracts the full scale matrix, preserving reflected axes too.
+    o->scaled = (file.transform.flags & 1) != 0;
+    if (o->scaled) {
+        core::Mat4 drawn = o->matrix;
+        drawn.m[12] = drawn.m[13] = drawn.m[14] = 0;
+        const auto rotation = core::Mat4::fromRowAxes(file.transform.rotation, {0, 0, 0});
+        o->scale = mth::mulRigidInverse(drawn, rotation);
+    }
     o->initMatrix = o->matrix;  // the block's initial copy (+0x90), kept with control flag 0x80
     o->applyRank = file.applyPrio;
     o->renderRank = file.applyAlwaysPrio;

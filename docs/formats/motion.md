@@ -404,7 +404,7 @@ a bone-linked body with a parent:  the bones from its bone's father up to (not i
     their bind local matrix back (0x740E40: skl+0x3C ← the skeleton's bind locals; skl+0x64 = 0, +0x65 = 1)
 write-back (0x741D70), skipped in mode 3, in mode 1 outside a pose blend, and in mode 0 asleep and not bone-linked:
     W = the physics matrix (0x73F400)
-    linked 0: the object's matrix and position ← W
+    linked 0: the object's rotation ← W's axes (0x740540 → 0x62FA40), preserving scale; position ← W.T
     linked 1: skl.local[bone] = W × inverse(P), P = the world matrix of the bone's skeleton father (0x637A70, or the
               object's for the skeleton's root; the inverse inlined as AnimLocal's)         // 0x73C930
 ```
