@@ -493,6 +493,7 @@ public:
     // +0xC8C: the ladder the player is on (0x100E0750 / 0x100E0760); vt+0x138 (0x100E0670): on one
     Ladder* ladder() const { return ladder_; }
     f32 ladderGrabFallDamage(f32 bottomZ) const;
+    bool fatalFall() const;  // 0x100E7BF0 / 0x100ED9B0: airborne height and lethal curve damage
     void ladderSet(Ladder* l) { ladder_ = l; }
     // +0xC74: the move stick on a ladder after its dead zone; +0xC80: the look offsets (yaw, pitch
     // in rad, through the view tweaks' ladder curves); both from the controller's state 7
@@ -708,6 +709,7 @@ private:
     i32 bloodChannel_ = 0;                  // +0xF90
     f32 healthMaxStory_ = 0;                          // +0x37C m_HealthMax_Story
     f32 sleepTime_ = 0;                               // +0x384 m_SleepTime
+    f32 fallToDeathMinHeight_ = 0.0f;  // +0x8F0 m_Fall_ToDeathMinHeight
     f32 fallHeightFactorInGrab_ = 0.0f;  // +0x8F4
     zd_MTH_tt_Curve* fallDamageCurve_ = nullptr;      // +0x8E8 m_Fall_DamageFromHeight
     zd_SoundInstanceList heartbeat_;                  // +0xD2C (its item +0xD3C)

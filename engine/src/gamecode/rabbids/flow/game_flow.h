@@ -181,6 +181,7 @@ private:
     // actor's kind (vt+0x158: 2 killed by 0x210000, else 1) and infection (vt+0x154: killed by
     // 0x1210000), the playable actor's own (0x100ED727) (2, 0); once in a life. [I] The ordinary grab still
     // records through the death state (its 0x1008001 kill type gives the same infection)
+    friend class zd_PlayerController;
     friend class zd_BehaviourGrab;
     friend class zd_BehaviourCrouchGrab;
     friend class zd_BehaviourLadderGrab;

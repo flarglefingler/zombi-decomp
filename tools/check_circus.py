@@ -18,9 +18,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix="zombi-circus-") as scratch:
         root = Path(scratch)
         # Teleports select the authored arena and pickups; only the hits accelerate combat.
-        # No sequencer status or gate flags are forced.
+        # No sequencer status or gate flags are forced. The button ray fixture is below the
+        # walkable floor: return to the known arena floor after pressing, before the next pickup.
         waves = run(root / "waves", *ENTRY, "--teleport", "8,99.5,12,-0.6,270",
-                    "--teleport", "50,131.22,6.45,-0.6,90", "--teleport", "55,137.389,14,-0.6,270",
+                    "--teleport", "50,131.22,6.45,-0.6,90", "--teleport", "50.2,99.5,12,-0.6,270",
+                    "--teleport", "55,137.389,14,-0.6,270",
                     "--zpaf", "0x100032,10000,6,6,12,0.3,130",
                     "--input", "540 .;1 . 0,65;20 .;3 E;2438 .;3 E;295 .;1 . 0,15;20 .;3 E;756 .;2 Enter;1100 .",
                     "--paf", "0x1008001,1000,64", "--paf-count", "1", "--flow",

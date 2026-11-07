@@ -56,6 +56,13 @@ f32 PlayableActor::ladderGrabFallDamage(f32 bottomZ) const {
     return puppet() ? fallDamageOf(fallHeightFactorInGrab_ * puppet()->position().z - bottomZ) : 0.0f;
 }
 
+bool PlayableActor::fatalFall() const {
+    // 0x100E7BF0, then 0x100ED9B0: no ground contact, minimum drop, damage >= current health.
+    if (!puppet() || puppet()->onGround()) return false;
+    const f32 height = fallReference_ - object->zd_PosGet().z;
+    return fallToDeathMinHeight_ <= height && healthOf(false) <= fallDamageOf(height);
+}
+
 void PlayableActor::fallDamage() {
     // 0x100DB340, after the landing: on the ground (vt+0xCC: the puppet's vt+0x164), the damage of
     // the height fallen since the reference (+0x304), when above 0.0001, as a paf of type 0x400000

@@ -41,6 +41,7 @@ private:
     void walkState();              // 0xF's enter and update (0x100EE020)
     void runState();               // 0x10's update (0x100EE100)
     void crouchInState();          // 0x11's update (0x100ED620)
+    void fallEnter();             // 0x100ED710: fatal-fall bookkeeping and behavior 0x29
     void forcedMoveUpdate();       // 9's update (0x100EE240)
     void lockedUpdate(f32 dt);     // 8's update (0x100EE2B0)
     void subStateExit();           // 0x100EDAE0: the handle released
