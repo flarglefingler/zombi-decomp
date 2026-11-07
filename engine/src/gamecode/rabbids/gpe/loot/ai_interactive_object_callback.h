@@ -106,6 +106,7 @@ public:
     void closeByApp(zd_Player* player);
     const InteractiveCallback& enterCallback() const { return *enter_; }
     const InteractiveCallback& exitCallback() const { return *exit_; }
+    void bodyDetached();  // 0x10096850: restore ordinary body-search generics after decapitation
     // 0x10098800 (a body's, every update): both callbacks' bases (+0x228, +0x21C) set, no longer
     // the object's (+0x5AC cleared)
     void basesSet(core::Vec3 position, core::Vec3 direction) {

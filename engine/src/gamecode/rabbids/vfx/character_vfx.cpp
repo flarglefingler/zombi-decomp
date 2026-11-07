@@ -368,6 +368,16 @@ zd_OBJ* CharacterVFX::stuckProjectileObject(size_t i) const {
     return i < stuckProjectiles_.size() ? g_AIFunctionTable->SCR_ObjRefResolve(stuckProjectiles_[i].object) : nullptr;
 }
 
+void CharacterVFX::projectileRemove() {
+    // 0x10268A90: expired references stay in the list; select the first live one.
+    for (const StuckProjectile& projectile : stuckProjectiles_) {
+        if (zd_OBJ* bolt = g_AIFunctionTable->SCR_ObjRefResolve(projectile.object)) {
+            g_AIFunctionTable->OBJ_DestroyRequest(bolt);
+            return;
+        }
+    }
+}
+
 void CharacterVFX::update(f32 dt) {
     // 0x1026AC20 (see the header for what isn't mirrored)
     decayUpdate();  // 0x102661A0

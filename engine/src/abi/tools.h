@@ -347,6 +347,8 @@ struct zd_ZombieState {
     u32 hits = 0;
     i32 boltLootCount = 0;  // BunnyActor+0xE90, inventory type 104
     i32 stuckBolts = 0;
+    i32 liveBolts = 0, visibleBolts = 0;
+    bool hanging = false, ropeVisible = false;
     core::Vec3 firstBoltPosition;
     u32 lastHitBone = 0;
     f32 lastHitDamage = 0;
@@ -757,7 +759,7 @@ public:
     // modifier, at the object's position along the player's sight, with no body-part record: a
     // test switch standing in for a hit on a prop (ZOMBI --headless --opaf). False without the player or
     // the modifier.
-    virtual bool zd_ObjectPafSend(zd_OBJ* object, u32 type, f32 damage, i32 weaponType) = 0;
+    virtual bool zd_ObjectPafSend(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) = 0;
     // The pafs sent since the last call, at most `max` into `out`; how many (the rest dropped).
     virtual i32 zd_PafsGet(zd_PafInfo* out, i32 max) = 0;
     // A weapon given to the player: a copy of the weapon entity's template (an object key, e.g.

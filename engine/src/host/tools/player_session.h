@@ -340,7 +340,9 @@ public:
     void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
     // ZOMBI --headless --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
-    bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType) { return tools_->zd_ObjectPafSend(object, type, damage, weaponType); }
+    bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) {
+        return tools_->zd_ObjectPafSend(object, type, damage, weaponType, part);
+    }
     // ZOMBI --headless --zplace, ZOMBI --play-zplace: the zombie spawners whose object's name contains
     // `name` moved to `pos`, facing `yawDeg` (degrees from +X, up Z), before they spawn: the
     // spawner reads its object's position and sight when it spawns (0x1023D390). A test switch

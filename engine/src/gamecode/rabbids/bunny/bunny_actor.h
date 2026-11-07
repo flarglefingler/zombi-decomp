@@ -76,7 +76,10 @@ public:
     // AI_InteractiveObjectCallback (+0xE5C's vt+0x54, 0x10177000) per successfully attached bolt;
     // +0xE90 counts them
     void boltLootAdd();
+    void boltLootRemove(i32 count);  // 0x100985A0
     i32 boltLootCount() const { return boltLootCount_; }
+    bool zd_Hanging() const { return tuning_.constraint != 0; }
+    zd_OBJ* zd_RopeObject() const { return ropeObject_; }
     // 0x10095380: `count` of `type` added to its loot (+0xE5C's vt+0x54), the spawner's items
     void lootAdd(i32 type, i32 count);
     // +0xE5C: the object's rabbids::AI_InteractiveObjectCallback (0x10093150 at the reset)

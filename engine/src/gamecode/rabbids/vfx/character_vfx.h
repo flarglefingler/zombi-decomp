@@ -147,6 +147,7 @@ public:
     void boneStick(u32 bone) { stuck_.insert(bone); }
     // 0x10269250: retain a crossbow projectile on the hit bone and follow its skeleton/table.
     bool projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 hit, bool cut);
+    void projectileRemove();  // 0x10268A90: destroy the first retained projectile whose reference resolves
     size_t stuckProjectileCount() const { return stuckProjectiles_.size(); }
     zd_OBJ* stuckProjectileObject(size_t i) const;
 

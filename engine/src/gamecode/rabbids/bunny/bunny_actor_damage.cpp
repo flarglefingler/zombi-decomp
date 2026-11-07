@@ -6,6 +6,7 @@
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/weapons/weapon_entity.h"
@@ -67,10 +68,19 @@ void BunnyActor::hitAction(const zd_Paf& paf, zd_HitReaction& r) {
     bool decap = false;
     if (r.cut && r.dead && r.headshot) {
         decap = true;
-        // (With a rope, m_Constraint's object +0xDD4: its MOTION off, the +0xE5C parts' generics
-        // 0x1000008 / 0x1000009, the rope's object +0xEF0 hidden and released, the body's rope
-        // cleared (0x1008D940(0)), the current generic stopped (0x1025BFE0), vt+0x1B0. [I] Not
-        // mirrored: the hung zombie's head shot off leaves its rope)
+        // 0x10096850: release the hanging body's visual attachment as well as its MOTION constraint.
+        const auto& ai = *g_AIFunctionTable;
+        if (zd_OBJ* constraint = g_ai_EngineInterface->zd_LevelObjectGet(tuning_.constraint)) {
+            if (zd_MDF* motion = ai.OBJ_MDFGet(constraint, 0x44, 0)) ai.MDF_ControlApplySet(motion, 0);
+            if (loot_) loot_->bodyDetached();
+            if (ropeObject_) {
+                ai.OBJ_ControlRenderSet(ropeObject_, 0);
+                if (auto* puppet = dynamic_cast<BunnyPuppet*>(enemyPuppet())) puppet->ropeSet(nullptr);
+            }
+            ropeObject_ = nullptr;
+            if (puppet_) puppet_->stopGenericAction(puppet_->actions().generic());
+            deathCallbacksRun();  // vt+0x1B0 -> 0x10254210
+        }
     }
     auto* body = dynamic_cast<BaseEnemy_Puppet*>(enemyPuppet());  // vt+0xA4
     const bool back = !r.front;
