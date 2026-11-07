@@ -126,6 +126,14 @@ else unless weapon type 9 (the push):
         not armour and animate: SPLASH(pos, dir, tilted)
 ```
 
+Crossbow insertion (`0x10269250`) uses the neck origin directly for `Neck`; other bones blend
+the projected hit with the bone's horizon. With the reaction's gore flag, `0x102696BF–0x10269771`
+reads the first three floats of `SKL_LocalGet` (the local X axis), transforms them by the bone's
+global rotation and subtracts 0.23 times that direction before calculating the link offset.
+These are rotation components, not the local translation. `crossbow_head_attachment` checks a
+real lethal headshot through corpse settling; `crossbow_head_corpse` captures its placement.
+The intermittent live report of an absent bolt still needs comparison at the affected corpse.
+
 `CUT`, `HIT_SFX` and `SPLASH` are `CharacterVFX` methods on the enemy puppet's `+0x5D4` (`0x102663C0`, `0x10267A00`, `0x102657C0`). Corrections for [melee.md](melee.md) 5.3 and 8: `0x10267A00` is this hit effect (particles, hole, wound), not "the impulse and ragdoll"; within it `0x10267F70` is the hole (empty on PC, 7.3), not a wound decal, and `0x10271400` hands the wound to the `Shape_Manager` (every hit on a mapped bone, channel `0xF` for a heavy one), not a bone impulse. Two other hit-family enters call them too: `0x10261630` (`SPLASH` at the zombie's own position along −dir, untilted, when it kills) and `0x10261830` (`HIT_SFX` with level 1 and `Spine`) [V; which behaviours they enter is the hit reactions' work].
 
 ### 3.2 The hit effect, `0x10267A00` [V]

@@ -322,41 +322,46 @@ bool CharacterVFX::projectileStick(zd_OBJRef* projectile, u32 bone, core::Vec3 h
     core::Mat4 boneMatrix;
     ai.SKL_GlobalGet(skeleton_, i64(u64(bone)), &boneMatrix);
     const core::Vec3 origin{boneMatrix.m[12], boneMatrix.m[13], boneMatrix.m[14]};
-    core::Vec3 horizon;
-    ai.SKL_GlobalHorizonGet(skeleton_, i64(u64(bone)), &horizon);
-    const core::Vec3 delta{hit.x - origin.x, hit.y - origin.y, hit.z - origin.z};
-    const f32 along = horizon.x * delta.x + horizon.y * delta.y + horizon.z * delta.z;
-    const core::Vec3 projected{origin.x + horizon.x * along, origin.y + horizon.y * along,
-                               origin.z + horizon.z * along};
-    const core::Vec3 sight = bolt->zd_SightGet();
-    const f32 back = -(delta.x * sight.x + delta.y * sight.y + delta.z * sight.z);
-    const core::Vec3 plane{hit.x + sight.x * back, hit.y + sight.y * back, hit.z + sight.z * back};
-    f32 projectedWeight = 0.55f, hitWeight = 0.45f, tip = 0.1f;
-    // 0x1026946F / 0x10269533 / 0x102694D6: limb, shoulder and torso groups.
-    switch (bone) {
-        case 0x060DF401u: case 0x863D09FCu: case 0x8023796Du:
-        case 0x89B93A80u: case 0x7257A1AAu:
-            projectedWeight = 0.85f; hitWeight = 0.15f; tip = 0.2f; break;
-        case 0x757F1291u: case 0x6BB3F727u: case 0x176183F0u: case 0xEB830ADAu:
-            projectedWeight = 0.7f; hitWeight = 0.3f; tip = 0.15f; break;
-        default: break;
+    core::Vec3 pos = origin;
+    // 0x10269250: Neck uses the bone origin directly; the other bones project the hit.
+    if (bone != 0x8023796Du) {
+        core::Vec3 horizon;
+        ai.SKL_GlobalHorizonGet(skeleton_, i64(u64(bone)), &horizon);
+        const core::Vec3 delta{hit.x - origin.x, hit.y - origin.y, hit.z - origin.z};
+        const f32 along = horizon.x * delta.x + horizon.y * delta.y + horizon.z * delta.z;
+        const core::Vec3 projected{origin.x + horizon.x * along, origin.y + horizon.y * along,
+                                   origin.z + horizon.z * along};
+        const core::Vec3 sight = bolt->zd_SightGet();
+        const f32 back = -(delta.x * sight.x + delta.y * sight.y + delta.z * sight.z);
+        const core::Vec3 plane{hit.x + sight.x * back, hit.y + sight.y * back, hit.z + sight.z * back};
+        f32 projectedWeight = 0.55f, hitWeight = 0.45f, tip = 0.1f;
+        // 0x1026946F / 0x10269533 / 0x102694D6: limb, shoulder and torso groups.
+        switch (bone) {
+            case 0x060DF401u: case 0x863D09FCu:
+            case 0x89B93A80u: case 0x7257A1AAu:
+                projectedWeight = 0.85f; hitWeight = 0.15f; tip = 0.2f; break;
+            case 0x757F1291u: case 0x6BB3F727u: case 0x176183F0u: case 0xEB830ADAu:
+                projectedWeight = 0.7f; hitWeight = 0.3f; tip = 0.15f; break;
+            default: break;
+        }
+        pos = {tip * sight.x + projectedWeight * projected.x + hitWeight * plane.x,
+               tip * sight.y + projectedWeight * projected.y + hitWeight * plane.y,
+               tip * sight.z + projectedWeight * projected.z + hitWeight * plane.z};
     }
-    const core::Vec3 pos{tip * sight.x + projectedWeight * projected.x + hitWeight * plane.x,
-                         tip * sight.y + projectedWeight * projected.y + hitWeight * plane.y,
-                         tip * sight.z + projectedWeight * projected.z + hitWeight * plane.z};
     ai.OBJ_PosSetCut(bolt, &pos);
     const i64 link = ai.TBL_LinkCreate(table_, i64(u64(bone)), bolt);
     if (link == -1) return false;
     core::Mat4 world;
     bolt->zd_MatrixGetM44(&world);
     if (cut) {
-        // 0x1026967F: a cut bone draws the bolt another 0.23 m inward along the local frame.
+        // 0x102696BF–0x10269771: the first three floats of SKL_LocalGet are the local X axis,
+        // transformed by the global bone rotation for the extra 0.23 m displacement.
         core::Mat4 local;
         ai.SKL_LocalGet(skeleton_, i64(u64(bone)), &local);
         for (int row = 0; row < 3; ++row)
-            world.m[12 + row] -= 0.23f * (local.m[12] * boneMatrix.m[row] +
-                                          local.m[13] * boneMatrix.m[4 + row] +
-                                          local.m[14] * boneMatrix.m[8 + row]);
+            world.m[12 + row] -= 0.23f * (local.m[1] * boneMatrix.m[4 + row] +
+                                          local.m[0] * boneMatrix.m[row] +
+                                          local.m[2] * boneMatrix.m[8 + row]);
     }
     const core::Mat4 offset = mulRows(world, inverseRows(boneMatrix));
     ai.TBL_LinkOffsetSet(table_, link, &offset);

@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+"""A real lethal headshot retains its bone-linked bolt through corpse settling."""
+from pathlib import Path
+import re
+import tempfile
+
+from check_saves import run
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="zd-crossbow-head-") as scratch:
+        log = run(Path(scratch), "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
+                  "--start", "3.99,6.3,55.5,270", "--local-second", "0",
+                  "--give", "WPN_Crossbow_Entity,1,9",
+                  "--input", "60 .;14 RMB 0,1;26 RMB;2 RMB+LMB;220 .",
+                  "--every", "30", "--melee", "--corpse-attachments", "--object-state", "Projectile_Arrow")
+        assert re.search(r"paf to Chav_Third_Z_M_Fat.obj .* wt 4 part kind 1 part 6 ", log), "not a headshot"
+        retained = [line for line in log.splitlines() if "attachments Chav_Third_Z_M_Fat.obj" in line]
+        assert len(retained) >= 6 and all("bolts 1 live 1 rendered 1 loot 1" in row for row in retained), retained
+        positions = re.findall(r"^\s*300\s+\S+ object-state Projectile_Arrow.obj copy 1 applied 1 rendered 1 at (\S+)",
+                               log, re.M)
+        assert positions == ["2.7088,1.8024,55.6330"], positions
+        print("ok  lethal headshot: one live rendered bolt and one loot round remain after the corpse settles")
+        print("ok  settled head attachment: DLL local-X-axis insertion, at 2.7088,1.8024,55.6330")
+
+
+if __name__ == "__main__":
+    main()
