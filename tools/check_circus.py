@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import tempfile
 
-from check_saves import run
+from check_saves import child, read_save, run, value
 
 WOG = "M14_ChurchCircustoChurchCatacombs"
 ENTRY = ("--wog", WOG, "--start", "99.5,12,-0.6,270", "--profile", "rebirth",
@@ -55,7 +55,23 @@ def main():
         assert "level change: ADD19F85, map 6, mode 2" in death, "arena rebirth went to another map"
         assert death.count("flow enter 0x14") == 2, "arena rebirth did not return to play"
         assert "death: the previous survivor's zombie recorded" not in death, "rule 0x75 incorrectly left a survivor zombie"
+        saved = read_save(root / "death", "ZombiU_data_0", 2)
+        old = child(child(saved, "player"), "lastZombie")
+        assert value(child(old, "world"), "m_value") == 0, "arena death retained an earlier survivor zombie"
         print("ok  arena death: authored rule 0x75 rebirths at the church, without an old-survivor zombie")
+
+        # The arena must also discard an older zombie, rather than merely omit recording this death.
+        previous = root / "previous"
+        run(previous, "--wog", "M01M02_SafeHouseRoomSASS", "--bed-use", "WP_LD_Trigg_REST,1",
+            "--input", "360 .")
+        profile = read_save(previous, "ZombiU_data_0", 2)
+        assert value(child(child(child(profile, "player"), "lastZombie"), "world"), "m_value") == 1
+        run(previous, "--continue", "0", "--wog", WOG, "--start", "99.5,12,-0.6,270",
+            "--mission", "activate,14,1,0.1", "--teleport", "2,113.178,12.096,-0.6,270",
+            "--paf", "0x1008001,1000,6", "--paf-count", "1", "--input", "600 .;2 Enter;1000 .")
+        profile = read_save(previous, "ZombiU_data_0", 2)
+        assert value(child(child(child(profile, "player"), "lastZombie"), "world"), "m_value") == 0
+        print("ok  arena death clears an earlier survivor zombie before writing the new profile")
 
         resumed = run(root / "death", "--continue", "0", "--input", "120 .", "--every", "120",
                       "--loot", "MilitaryBox", "--flow")
