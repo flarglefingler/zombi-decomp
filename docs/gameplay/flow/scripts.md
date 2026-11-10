@@ -191,7 +191,7 @@ topo sound world) applies `SND_Rumble` on any lockpick the same way. `Test_LockP
 application's `+0x234` (a level: zero from the allocator, −1 from its reset `0x10208730`) equals `m_levelID`
 and, when `m_door` names an object the world has, the application's `+0x298` (an object reference, cleared by
 the constructor) is that object. **Nothing writes either field** (`+0x234` is read only here; `+0x298` only here, by the
-sibling tests and by `Test_AppsState`'s type-17 branch, `0x1002FCA0`), so the two calls of the data are false in retail: M01's `CineEVT_RTC_FallCorpse` (also needs
+sibling tests and by `Test_AppsState`'s type-17 branch, `0x1002FCA0`), so the two calls of the data are false in retail: the Nursery's `CineEVT_RTC_FallCorpse` (world `BrKLnNur_A_M01_FallCorpse_RTC_CINE`) (also needs
 a zone, level 2) and M11's `SEQ_SPW_Zombie_Porte` (level 0, door `PFB_GPE_Door_Metal01_6($AFD)_0`, which would make
 `SPW_Zombie_Jardin_Explosif` see the player) never fire (known-bugs #220). Implemented in
 `rabbids/scripts/trigger_test_door_picking.cpp`.
