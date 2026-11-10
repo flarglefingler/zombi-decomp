@@ -313,6 +313,12 @@ public:
     // +0xE4F, written every frame by the human puppets' signals (0x10071D10): signal list 6002 live
     // (the shove, the melee swing's loose part, the weapon's select-out and the throwables' shot)
     void heldSet(bool held) { held_ = held; }
+    // +0xE58: signal list 1013 is live (0x10071D10): the throw's and the mine's release windows. The
+    // update (0x100DB340) shows the weapon in hand's object only while it's clear
+    void weaponHiddenSet(bool hidden) { weaponHidden_ = hidden; }
+    // 0x100DB340's step after the spoolable timers: the weapon in hand's puppet's object not rendered
+    // while +0xE58 is set (and rendered again when it's clear)
+    void weaponRenderFollow();
     // +0xE50 / +0xE54: the zombie that holds its grabber / puncher slot (0x1000B810's handle; null
     // for none)
     zd_OBJ* grabber() const;
@@ -638,6 +644,7 @@ private:
     bool avoided_ = false;         // +0xE4C: the dodge succeeded (the push in the window, [I] its writer isn't traced)
     bool avoidWindow_ = false;     // +0xE4D
     bool held_ = false;            // +0xE4F: signal list 6002 is live (0x10071D10)
+    bool weaponHidden_ = false;    // +0xE58: signal list 1013 is live (0x10071D10)
     zd_OBJRef* grabber_ = nullptr; // +0xE50
     zd_OBJRef* puncher_ = nullptr; // +0xE54
     f32 sinceGrab_ = 0;            // +0xE60: the time since the last grab (0x100DB340 adds dt)

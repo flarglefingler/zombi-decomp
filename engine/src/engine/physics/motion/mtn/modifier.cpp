@@ -144,8 +144,13 @@ void Modifier::init() {
     if (!entity_) return;
     if (owner()) skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, 0));  // 0x752120
     entity_->activationFrame = Physics::instance() ? Physics::instance()->frame() : 0;
-    for (auto& b : bodies_) b->resetToTarget();  // 0x740350
+    resetBodiesToTargets();
     addToWorld();
+}
+
+void Modifier::resetBodiesToTargets() {
+    // 0x7508E0
+    for (auto& b : bodies_) b->resetToTarget();  // 0x740350
 }
 
 void Modifier::zd_ApplyChanged(bool applies, bool flag) {

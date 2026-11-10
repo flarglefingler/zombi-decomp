@@ -5,12 +5,15 @@
 
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/random.h"
 
 namespace rabbids {
 
 namespace {
 constexpr i64 kSounds = 2000;     // the sound signals
 constexpr i64 kFootsteps = 0x3EA; // 1002: footsteps (an id: a footstep type) or surface sounds
+constexpr i64 kStopTimer = 0x3EB; // 1003: the action's random stop timer
+constexpr i64 kRumble = 7000;     // the pad rumble's descriptor id
 }  // namespace
 
 void Puppet::signalsPlay() {
@@ -86,6 +89,17 @@ void Puppet::signalsPlay() {
             surfaceSoundPlay(soundId, pos, rank);
         }
     }
+    // List 1003: a signal of the puppet's kit action beginning (flag 1) arms the action's random stop
+    // timer (+0xF8) with the signal's length times the shared random table's next entry; the request
+    // (0x10273880) counts it down and stops the action at 0. The shipped lists are the zombies' hit
+    // reactions (ZMB_HIT_STD_Ft_Body_Med var2 / var3), their window and barricade landings
+    const i64 timers = ai.ACT_CurNumSignalsGet(kit, kStopTimer);
+    for (i64 i = 0; i < timers; i++) {
+        if (i32(ai.ACT_CurSignalInvokingActionGet(kit, kStopTimer, i)) != kitAction) continue;
+        if (!(u32(ai.ACT_CurSignalFlagsGet(kit, kStopTimer, i)) & 1)) continue;
+        const f32 length = ai.ACT_CurSignalLengthGet(kit, kStopTimer, i);
+        actions_.timerSet(length * g_zd_RandomTable.next());
+    }
     // Lists 1001 and 1008: live (flags +0x144 / +0x145): a hit's window (the push's shot,
     // rabbids/behaviours/player/behaviour_push.h) and [I] 1008's reader isn't traced
     hitSignal_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3E9);
@@ -120,10 +134,11 @@ void Puppet::signalsPlay() {
     const i64 n5 = ai.ACT_CurNumSignalsGet(kit, 5000);
     for (i64 i = 0; i < n5; i++)
         if (u32(ai.ACT_CurSignalFlagsGet(kit, 5000, i)) & 1) effectSignal(i32(ai.ACT_CurSignalIdIdGet(kit, 5000, i)));
-    // Not mirrored yet (none of them in the walk, the idle or the rush): list 1003 (the action's
-    // random stop timer, +0xF8), 7000 (vt+0x60); and
-    // 0x10071D10's lists (0x1772, 0x3F5, 0x177D, 0x3F4, 0x177B, 0x1774) that set the actor's flags
-    // (its 0xFA1, the camera's death flag, and 0x10074860's 6000 are the first-person puppet's)
+    // List 7000: a signal beginning (flag 1) hands its id to vt+0x60 (the first-person puppet's pad rumble)
+    const i64 n7000 = ai.ACT_CurNumSignalsGet(kit, kRumble);
+    for (i64 i = 0; i < n7000; i++)
+        if (u32(ai.ACT_CurSignalFlagsGet(kit, kRumble, i)) & 1) rumbleSignal(i32(ai.ACT_CurSignalIdIdGet(kit, kRumble, i)));
+    // (0x10071D10's lists, 0x10074860's 6000 and the others are the survivors' puppets': human_puppet.cpp)
 }
 
 void Puppet::signalSoundsForget() {

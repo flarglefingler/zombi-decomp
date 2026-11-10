@@ -144,7 +144,7 @@ PlayableActor* HumanPuppetFPS::actor() const {
     return static_cast<PlayableActor*>(actor_);
 }
 
-void HumanPuppetFPS::effectSignal(i32 id) {
+void HumanPuppetFPS::rumbleSignal(i32 id) {
     // 0x100747E0 -> actor vt+0x14C (0x100E7890): only id 0 supplies a descriptor.
     if (id == 0)
         if (PlayableActor* a = actor()) a->rumbleDefault();

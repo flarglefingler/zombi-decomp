@@ -503,6 +503,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/tools.cpp
   src/gamecode/rabbids/puppet/steering.cpp
   src/gamecode/rabbids/player/human_puppet_fps.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_effects.cpp
   src/gamecode/rabbids/player/human_puppet_fps_idle_variations.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_effects.cpp
