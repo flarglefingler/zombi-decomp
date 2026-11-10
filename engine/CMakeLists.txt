@@ -801,6 +801,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/horde/wave.cpp
   src/gamecode/rabbids/bunny/horde/enemy_in_wave.cpp
   src/gamecode/rabbids/bunny/horde/enemy_in_wave_spawn.cpp
+  src/gamecode/rabbids/bunny/horde/enemy_in_wave_filter.cpp
   src/gamecode/rabbids/bunny/bunny_actor.cpp
   src/gamecode/rabbids/bunny/bunny_actor_links.cpp
   src/gamecode/rabbids/bunny/base_enemy_puppet.cpp
@@ -828,6 +829,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_burn.cpp
   src/gamecode/rabbids/behaviours/behaviour_decay.cpp
   src/gamecode/rabbids/bunny/bunny_actor_decay.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_difficulty.cpp
   src/gamecode/rabbids/bunny/bunny_actor_sound.cpp
   src/gamecode/rabbids/vfx/character_vfx_decay.cpp
   src/gamecode/rabbids/projectiles/projectile_throwing.cpp

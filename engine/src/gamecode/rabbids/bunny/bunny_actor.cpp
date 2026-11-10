@@ -11,6 +11,7 @@
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/curves.h"
+#include "rabbids/flow/save_manager/profile_difficulty.h"
 #include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/gpe/interactive_callback.h"
@@ -34,6 +35,11 @@ BunnyActor::BunnyActor(const reflx::View& values)
     startProbaByZombie_ = t.f("m_StartProbaByZombie");
     healthEasyCoef_ = t.f("m_Health_EasyCoef");
     healthSurvivorCoef_ = t.f("m_Health_SurvivorCoef");
+    punchEasyCoef_ = t.f("m_DamageFirstAttack_Punch_EasyCoef");
+    punchSurvivorCoef_ = t.f("m_DamageFirstAttack_Punch_SurvivorCoef");
+    forceFirstPunchSurvivor_ = t.b("m_ForceFirstPunch_Survivor");
+    helmetMaxEasy_ = t.f("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy");
+    helmetMaxSurvivor_ = t.f("m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor");
     smellDistanceOffset_ = t.f("m_SmellDistanceOffset");
     roamingRadius_ = t.f("m_RoamingRadius");
     roamingRadiusAfterAttack_ = t.f("m_RoamingRadiusAfterAttack");
@@ -57,6 +63,8 @@ BunnyActor::BunnyActor(const reflx::View& values)
     avoidHeightMinPunch_ = t.f("m_AvoidHeightMin_Punch");
     punchDamage_ = t.f("m_DamageFirstattack_Punch");
     punchCurve_ = curveGet(t.key("m_CurveToPunchFromPlayerHealth"));
+    punchCurveEasy_ = curveGet(t.key("m_CurveToPunchFromPlayerHealth_Easy"));
+    punchCurveSurvivor_ = curveGet(t.key("m_CurveToPunchFromPlayerHealth_Survivor"));
     distanceFarSee_ = t.f("m_DistanceFarSee");
     habituationTime_ = t.f("m_TimeBeforeDecrementProba");
     habituationRate_ = t.f("m_ProbaDecrementation");
@@ -150,9 +158,9 @@ void BunnyActor::zd_Reset() {
     // The finishing blow's callback (+0x660), then its eye-point part (0x1009A930)
     virucideCallbackReset();
     finishHimReset();
-    // The health: +0x2C0 × the difficulty's coefficient (vt+0xE0 = 0x10097500 -> 0x10255280)
-    f32 coef = 1.0f;  // [I] Normal: no game flow (Easy +0xAFD: m_Health_EasyCoef; Survivor +0xAFE: m_Health_SurvivorCoef)
-    healthSet(maxHealth() * coef, false, true);
+    // The health: +0x2C0 × the difficulty's coefficient (vt+0xE0 = 0x10097500 -> 0x10255280): Easy
+    // (+0xAFD) m_Health_EasyCoef, Survivor (+0xAFE) m_Health_SurvivorCoef, else 1 (bunny_actor_difficulty.cpp)
+    healthSet(maxHealth() * healthCoefficient(), false, true);
 }
 
 void BunnyActor::teardown() {
@@ -436,10 +444,10 @@ i32 BunnyActor::turnGeneric(core::Vec3 direction, bool alerted, f32* turn, f32* 
 
 bool BunnyActor::forcePunch(bool lethal) const {
     // 0x100B2D30: a grab needs the first attack done (or Survivor without
-    // m_ForceFirstPunch_Survivor: [I] no game flow, never Survivor), a jammer's punch lethal, an
+    // m_ForceFirstPunch_Survivor), a jammer's punch lethal, an
     // explosive's m_Explosif_CanGrab and a helmeted armored zombie's m_Armored_CanGrab
     // (docs/gameplay/zombie_types.md 4.5, 6.1)
-    const bool survivorNoForce = false;
+    const bool survivorNoForce = zd_ProfileSurvivor() && !forceFirstPunchSurvivor_;  // 0x101BD280, +0xBFC
     const bool grabAllowed = (survivorNoForce || !firstAttackPunch_) && (!jammer_ || lethal) &&
                              (!explosive_ || explosifCanGrab_) && (!(armour_ & 1) || armoredCanGrab_);
     return !grabAllowed;
@@ -605,8 +613,8 @@ void BunnyActor::tuningTake(const zd_ZombiTunning& t) {
         }
     // 0x100975C0: the link types, an evolved or super zombie's included
     linkTypesSet();
-    // The health, as the reset's (0x10097500 with +0x2C0 × the coefficient)
-    healthSet(maxHealth() * 1.0f, false, true);
+    // The health, as the reset's (0x10097500 with +0x2C0 × the coefficient, 0x100994A0's end)
+    healthSet(maxHealth() * healthCoefficient(), false, true);
 }
 
 }  // namespace rabbids

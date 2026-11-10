@@ -4,8 +4,40 @@
 
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/bunny/bunny_actor.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/interfaces.h"
+#include "rabbids/managers/viewport_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/puppet/puppet.h"
 
 namespace rabbids {
+
+void zd_BehaviourChase::chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_Puppet& puppet) {
+    // 0x100A0B90, after the first switch to category 2 (0x100D01D0): voice item 7 on the puppet's
+    // own list (0x10274E90) when the target's actor (vt+0xAC) has its third-person puppet in
+    // (vt+0x94(2)) or is off the screen of its game player's main view (CAM_View3Dto2D at the
+    // zombie's position: behind the camera, or past the screen's left or right edge; the height
+    // isn't tested), and not in versus play (game flag bit 6) with an owner of type 0x23
+    Entity* actor = target.zd_ActorGet();
+    if (!actor) return;
+    bool offScreen = false;
+    Puppet* targetPuppet = actor->puppet();
+    if (targetPuppet && targetPuppet->puppetOfKind(2)) {
+        offScreen = true;
+    } else {
+        const auto* playable = dynamic_cast<PlayableActor*>(actor);
+        const zd_Player* gamePlayer = playable ? playable->player() : nullptr;
+        if (!gamePlayer || !gamePlayer->view) return;
+        const core::Vec3 zombiePosition = owner.object->zd_PosGet();
+        core::Vec3 screen{};
+        g_AIFunctionTable->CAM_View3Dto2D(gamePlayer->view->index, &zombiePosition, &screen);
+        offScreen = screen.z < 0.0f || screen.x < 0.0f || 1.0f < screen.x;
+    }
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const bool versus = flow && (flow->flags() & zd_GameFlow::kFlagMultiplayer) && owner.type() == 0x23;
+    if (offScreen && !versus) puppet.playSound(7, puppet.ownSounds(), -1, -1, 0);
+}
 
 i32 zd_BehaviourChase::update(f32 dt, bool abort) {
     // 0x100A0B90
@@ -27,12 +59,7 @@ i32 zd_BehaviourChase::update(f32 dt, bool abort) {
         speedCategory_ = 2;
     else if (a->normalRadius() < d)
         speedCategory_ = 1;
-    if (speedCategory_ != cat && p->speedCategorySet(speedCategory_)) {
-        // The first switch to 2 near a playable target off its screen (CAM_View3Dto2D through the
-        // player's camera; the target's third-person puppet, vt+0x94(2), counts as off), unless the
-        // game flag bit 6 with an actor of type 0x23: voice item 7 (0x10274E90). [I] Not mirrored:
-        // CAM_View3Dto2D isn't implemented.
-    }
+    if (speedCategory_ != cat && p->speedCategorySet(speedCategory_)) chaseVoiceAt(*a, *target, *p);
     return r;
 }
 

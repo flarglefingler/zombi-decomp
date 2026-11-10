@@ -11,6 +11,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/weapons/weapon_entity.h"
 
 namespace rabbids {
 
@@ -273,7 +274,14 @@ void EnemyManager::update(f32 dt) {
     g_slib_ai->zd_InstanceParamSet(0, 0x98, f32(alive_.size()));  // global 2: the alive registered
     g_slib_ai->zd_InstanceParamSet(0, 0x99, f32(threats));        // global 3: the threats
     g_slib_ai->zd_SwitchSet(nullptr, 7, threats != 0 ? 1 : 0);    // MC_State: 1 Stress, 0 Normal
-    g_slib_ai->zd_SwitchSet(nullptr, 9, 0);                       // Weapon_Level ([I] above)
+    // Weapon_Level (switch 9): the handling level (0x1019ABE0, the game player's kills in the weapon's
+    // category) of the weapon player 0's actor holds (+0xDE0, category +0x5A4), else 0
+    u32 weaponLevel = 0;
+    if (players)
+        if (const Weapon_Entity* weapon = p0->actor->weaponInHand())
+            if (const zd_Player* gamePlayer = p0->actor->player())
+                weaponLevel = gamePlayer->weaponLevel(u32(weapon->handlingCategory()));
+    g_slib_ai->zd_SwitchSet(nullptr, 9, i32(weaponLevel));
     cadaversUpdate();
 }
 

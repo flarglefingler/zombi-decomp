@@ -60,7 +60,9 @@ void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombie
     fakePlayerZombie_ = fake;
     if (fake) {
         stuckSet(true, 1);
-        healthSet(100.0f, false, true);  // 0x10098870, normal mode
+        // 0x10098870: the maximum health 100, the health that × the difficulty's coefficient
+        maxHealth_ = 100.0f;
+        healthSet(healthCoefficient() * maxHealth_, false, true);
     }
     if (AI_InteractiveObjectCallback* c = instanceOf<AI_InteractiveObjectCallback>(object)) {
         std::vector<AI_InteractiveObjectCallback::Saved> saved;

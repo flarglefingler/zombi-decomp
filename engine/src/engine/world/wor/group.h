@@ -35,6 +35,13 @@ WorldGroup parseWorldGroup(const res::Resource& resource);  // throws core::Load
 // rooms behind doors).
 std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey, bool allSlots = false);
 
+// The worlds of the zombie kit a level state names: the `_kit_ZombiePuppet_<area>.wog` group in its
+// tree (through its common wog: SafeHouse_Common, Buckingham_CommonFront...), flattened, in the group's
+// order. Each area's kit holds the managers of the families its zombies may be (and the heads,
+// accessories, colours and materials every area shares); worldsToLoad leaves the group out. Empty for a
+// state without one (docs/gameplay/zombies.md 7.7, Per level).
+std::vector<u32> zombieKitWorlds(const big::Library& lib, u32 groupKey);
+
 // The kit worlds every level state also loads (MAP_kit.wog, flattened): templates the game
 // clones, and the global render modifiers of _kit_RDP (Culling.rdp: the camera's clip planes)
 // and _kit_PC_character.

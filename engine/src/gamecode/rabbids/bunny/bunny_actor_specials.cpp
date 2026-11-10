@@ -212,7 +212,7 @@ void BunnyActor::evolvedSet(bool on) {
     speedCategory_ = 3;
     rage_ = 1.0f;
     headshotMultiplierSet(evolveStats_.headshot);
-    healthSet(1.0f * maxHealth_, false, true);  // 0x100967E0, Normal difficulty
+    healthSet(healthCoefficient() * maxHealth_, false, true);  // 0x100967E0
     linkTypesSet();  // our cached 0x100975C0 result now includes the climbing links
 }
 
@@ -229,7 +229,7 @@ void BunnyActor::superZombieSet(bool on) {
         if (auto* bp = dynamic_cast<BunnyPuppet*>(p)) bp->superMapSet();
         p->effects().superLookStart();
     }
-    healthSet(1.0f * maxHealth_, false, true);  // 0x100967E0, Normal difficulty
+    healthSet(healthCoefficient() * maxHealth_, false, true);  // 0x100967E0
     linkTypesSet();
 }
 

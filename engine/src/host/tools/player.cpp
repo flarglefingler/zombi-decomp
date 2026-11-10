@@ -1,5 +1,5 @@
 // ZOMBI --headless <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
+//           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--switches] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
@@ -8,7 +8,7 @@
 //           [--splashes] [--particles name] [--sound-watch set] [--sound-spans set[,set...]] [--shakes]
 //           [--script-methods]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
-//           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
+//           [--continue SLOT] [--bed-use NAME,T] [--survival] [--chicken] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
 //           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--pickups NAME] [--water]
 //           [--ressources] [--score] [--arms]
@@ -26,6 +26,8 @@
 // out and end) and prints each one it starts ("frame sound set level"); --sound-filters (implies
 // --sound) adds, after the frame's sound update, the user inserts' low-pass of each sound started
 // that frame (a zombie's helmet, instance parameter 10, muffles its voice: docs/formats/sound.md);
+// --switches (implies --sound) adds a line per row with the enemy manager's sound switches, MC_State and
+// Weapon_Level (docs/gameplay/zombies.md 5.9).
 // --breath (implies --sound) adds a line per row with the stamina's low flag, the actor's breath
 // list (its item, whether it plays, its instance parameter 5), the Stamina and MC_State switches,
 // the wall bump's latch and the breath's voices (level and wave), and a line whenever the breath
@@ -93,7 +95,9 @@
 // spawn applies the save manager's (docs/gameplay/inventory.md 3.3; a tools stand-in, docs/deviations.md
 // T71): the rebirth's m_RebirthState (the bat out, the Browning with 6), the new game's m_DefaultProfile.
 // --survival chooses the new profile's Survival mode before the first set-up (the unmirrored menu's
-// selection). --loot-zombie T invokes the previous-survivor corpse's item handover at T seconds for
+// selection); --chicken its Chicken (Easy) difficulty, the menu's other choice (0x101BE870): the
+// zombies' health and punches and the player's stamina take their Easy values (docs/gameplay/zombies.md
+// 2.4). --loot-zombie T invokes the previous-survivor corpse's item handover at T seconds for
 // a focused check without the GamePad loot screen (gameplay/flow/death.md, T88).
 // A run (without --continue) begins past the M01 opening, as a save made after it would
 // (docs/engine.md, Direct starts): the first-survival wake-up doesn't play and John Doe's
@@ -267,6 +271,7 @@ int headlessMain(int argc, char** argv) {
     core::Vec3 soundProbePosition;
     u32 soundProbeEvery = 120;
     bool breath = false;
+    bool switches = false;   // --switches: the enemy manager's sound switches (MC_State, Weapon_Level)
     bool anim = false;
     bool interact = false;
     bool renderParamsLog = false;  // --render-params: each parameter group's block and cross-fade as it changes
@@ -362,6 +367,7 @@ int headlessMain(int argc, char** argv) {
     std::string profile;    // --profile
     i32 continueSlot = -1;  // --continue: load a saved profile before the first game-flow frame
     bool survival = false;   // --survival: the menu's Survival profile choice
+    bool chicken = false;    // --chicken: the menu's Chicken (Easy) difficulty choice
     bool opening = false;    // --opening: the run keeps the M01 opening
     bool generator = false;  // --generator: the direct start begins past M01's generator too
     struct BedUse { std::string name; f32 start = 0; };
@@ -797,6 +803,8 @@ int headlessMain(int argc, char** argv) {
             continueSlot = std::atoi(value().c_str());
         } else if (a == "--survival") {
             survival = true;
+        } else if (a == "--chicken") {
+            chicken = true;
         } else if (a == "--opening") {
             opening = true;
         } else if (a == "--generator") {
@@ -881,6 +889,8 @@ int headlessMain(int argc, char** argv) {
             soundProbeEvery = std::max(1, std::atoi(value().c_str()));
         } else if (a == "--breath") {
             breath = withSound = true;
+        } else if (a == "--switches") {
+            switches = withSound = true;
         } else if (a == "--start") {
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f", &startX, &startY, &startZ, &startYaw) != 4) {
                 std::fprintf(stderr, "--start needs x,y,z,yawDeg\n");
@@ -1557,6 +1567,7 @@ int headlessMain(int argc, char** argv) {
         return 2;
     }
     if (survival) player.testSurvivalSet(true);
+    if (chicken) player.testChickenSet(true);
     // Again after the profile fixtures, which make the new profile again
     if (pastOpening) player.openingDone();
     // --zplace: the spawners moved before the session's first frame (a test switch)
@@ -1856,6 +1867,10 @@ int headlessMain(int argc, char** argv) {
             std::printf("%6s breath low %d item %d playing %d p5 %.4f Stamina %u MC_State %u bump %d%s\n", "", p.staminaLow ? 1 : 0,
                         p.breathItem, id && sound->playing(id) ? 1 : 0, sound->instanceParam(id, 5), sound->switchValue(0, 10),
                         sound->switchValue(0, 7), p.wallBumped ? 1 : 0, voices.c_str());
+        }
+        if (switches && sound) {
+            // The enemy manager's switches (global: owner 0): MC_State (7), Weapon_Level (9)
+            std::printf("%6s switches MC_State %u Weapon_Level %u\n", "", sound->switchValue(0, 7), sound->switchValue(0, 9));
         }
         if (melee) {
             // The health, then the weapon in use and the front kick: their machines' states, their

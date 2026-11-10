@@ -2,6 +2,7 @@
 
 #include <strings.h>
 
+#include <algorithm>
 #include <functional>
 #include <mutex>
 #include <optional>
@@ -69,6 +70,32 @@ std::vector<u32> flatten(const big::Library& lib, u32 groupKey, bool skipKits, b
 
 std::vector<u32> worldsToLoad(const big::Library& lib, u32 groupKey, bool allSlots) {
     return flatten(lib, groupKey, true, allSlots);
+}
+
+std::vector<u32> zombieKitWorlds(const big::Library& lib, u32 groupKey) {
+    std::vector<u32> worlds;
+    std::unordered_set<u32> visited;
+    std::function<void(u32)> visit = [&](u32 key) {
+        if (!visited.insert(key).second) return;
+        auto bytes = lib.read(key);
+        if (!bytes) return;
+        try {
+            const WorldGroup g = parseWorldGroup(res::Resource(std::move(*bytes)));
+            for (const WorldGroup::Entry& e : g.entries) {
+                if (!e.group) continue;
+                if (lib.nameOf(e.key).find("_kit_ZombiePuppet") != std::string::npos) {
+                    for (u32 w : flatten(lib, e.key, false))
+                        if (std::find(worlds.begin(), worlds.end(), w) == worlds.end()) worlds.push_back(w);
+                } else {
+                    visit(e.key);
+                }
+            }
+        } catch (const std::exception& e) {
+            LOG_WARN("world group %08X (%s): %s", key, lib.nameOf(key).c_str(), e.what());
+        }
+    };
+    visit(groupKey);
+    return worlds;
 }
 
 const std::vector<KitGroup>& kitGroups(const big::Library& lib) {

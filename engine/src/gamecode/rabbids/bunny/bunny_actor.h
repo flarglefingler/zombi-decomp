@@ -59,8 +59,8 @@ public:
     // vt+0x10 (0x1009B940): the ActorDetector's reset (0x10259420 -> the Actor's 0x10256AC0 -> the
     // Entity's 0x1025CE00: its ranks 30, vt+0xC4 = 0x100A09B0), its own state (+0xE54 = 1, +0xD2C =
     // 1), then the health: the maximum (+0x2C0) × m_Health_EasyCoef in Easy, × m_Health_SurvivorCoef
-    // in Survivor (the game flow's bytes +0xAFD / +0xAFE, 0x101BD080 / 0x101BD280), else × 1
-    // (vt+0xE0). [I] No game flow: Normal (docs/deviations.md T5).
+    // in Survivor (the profile's bytes +0xAFD / +0xAFE, 0x101BD080 / 0x101BD280), else × 1
+    // (vt+0xE0; healthCoefficient)
     void zd_Reset() override;
     // vt+0x14 (0x102562C0, the Actor's): the Entity's init (0x1025CAA0), vt+0x104 (0x10097960: the
     // zombies' table, mask 0xBF), +0x2B0..+0x2B8 = −1
@@ -122,13 +122,13 @@ public:
     // The armour (the armored zombies', docs/gameplay/zombie_types.md 4): m_Armored (+0x4F8: 1
     // head, 2 spine, 4 forearms, 8 legs; the reset clears it and the helmet's damage, the take sets it),
     // m_Armored_ArmorFactor (+0x4E8), the helmet's damage (+0x4F4) and its maximum
-    // (0x10260200: Easy +0xBE8, Survivor +0xC00, else +0x4F0; [I] Normal)
+    // (0x10260200: Easy +0xBE8, Survivor +0xC00, else +0x4F0)
     u32 armoured() const { return armour_; }
     void armourClear(u32 bits) { armour_ &= ~bits; }
     f32 armorFactor() const { return armorFactor_; }
     f32 helmetDamage() const { return helmetDamage_; }
     void helmetDamageAdd(f32 d) { helmetDamage_ = d + helmetDamage_; }
-    f32 helmetMax() const { return helmetMax_; }
+    f32 helmetMax() const;  // 0x10260200
     // +0xD2E, the doctor (the tuning's m_bIsDoctor)
     bool d2e() const { return doctor_; }
     // --- The special types (bunny_actor_specials.cpp; docs/gameplay/zombie_types.md) ---
@@ -285,10 +285,15 @@ public:
     f32 forbiddenGrabAngle() const { return forbiddenGrabAngle_; }    // +0xBA8 m_ForbiddenGrabAngle
     f32 distanceToLaunch() const { return distanceToLaunch_; }        // +0x5B0 m_DistanceToLaunchFirstattack
     f32 margeToLaunch() const { return margeToLaunch_; }              // +0x5B4 m_MargeToLaunchFirstattack
-    // 0x10096730: m_DamageFirstattack_Punch (+0xBC8) × the difficulty's coefficient ([I] Normal: 1)
-    f32 punchDamage() const { return punchDamage_; }
-    // The punch's chance by the target's health (+0xBD0, Easy +0xBD8, Survivor +0xBEC: [I] Normal)
-    zd_MTH_tt_Curve* punchCurve() const { return punchCurve_; }
+    // 0x100967E0: the health's coefficient of the profile's difficulty (0x101BD080 / 0x101BD280):
+    // m_Health_EasyCoef (+0xBE0) in Easy, m_Health_SurvivorCoef (+0xBF4) in Survivor, else 1
+    f32 healthCoefficient() const;
+    // 0x10096730: m_DamageFirstattack_Punch (+0xBC8) × the difficulty's coefficient: Easy
+    // m_DamageFirstAttack_Punch_EasyCoef (+0xBE4), Survivor ..._SurvivorCoef (+0xBF8), else 1
+    f32 punchDamage() const;
+    // The punch's chance by the target's health (0x100B3160): +0xBD0 m_CurveToPunchFromPlayerHealth,
+    // in Easy ..._Easy (+0xBD8), in Survivor ..._Survivor (+0xBEC)
+    zd_MTH_tt_Curve* punchCurve() const;
     // 0x100B2D30: the attack must be a punch (the first one, +0xD2C, unless Survivor without
     // m_ForceFirstPunch_Survivor; a jammer's that wouldn't kill; an explosive or armored zombie
     // that can't grab)
@@ -475,6 +480,11 @@ private:
     i32 speedCategoryInit_ = 0;  // m_SpeedCategory as the data has it
     f32 healthEasyCoef_ = 1;     // +0xBE0 m_Health_EasyCoef
     f32 healthSurvivorCoef_ = 1; // +0xBF4 m_Health_SurvivorCoef
+    f32 punchEasyCoef_ = 1;      // +0xBE4 m_DamageFirstAttack_Punch_EasyCoef
+    f32 punchSurvivorCoef_ = 1;  // +0xBF8 m_DamageFirstAttack_Punch_SurvivorCoef
+    bool forceFirstPunchSurvivor_ = false;  // +0xBFC m_ForceFirstPunch_Survivor
+    f32 helmetMaxEasy_ = 0;      // +0xBE8 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Easy
+    f32 helmetMaxSurvivor_ = 0;  // +0xC00 m_Armored_HeadShotDamageMaxBeforeRemoveHelmet_Survivor
     f32 aggressiveRadius_ = 0;   // +0x588
     f32 normalRadius_ = 0;       // +0x58C
     f32 distanceToLaunch_ = 0;   // +0x5B0
@@ -486,6 +496,8 @@ private:
     f32 avoidHeightMinPunch_ = 0;  // +0xBB8
     f32 punchDamage_ = 0;        // +0xBC8 m_DamageFirstattack_Punch
     zd_MTH_tt_Curve* punchCurve_ = nullptr;  // +0xBD0 m_CurveToPunchFromPlayerHealth
+    zd_MTH_tt_Curve* punchCurveEasy_ = nullptr;      // +0xBD8 m_CurveToPunchFromPlayerHealth_Easy
+    zd_MTH_tt_Curve* punchCurveSurvivor_ = nullptr;  // +0xBEC m_CurveToPunchFromPlayerHealth_Survivor
     f32 roamingRadiusAfterAttack_ = 0;  // +0xC14
     core::Vec3 roamingCenter_;   // +0xC1C
     f32 distanceFarSee_ = 0;     // +0xC28
