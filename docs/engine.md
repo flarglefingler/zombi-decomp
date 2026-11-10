@@ -515,6 +515,8 @@ The headless timed `--obj-apply` still changes only runtime state.
 
 `ZOMBI --headless --corpses --every N` inspects live dead actors even after their spawners release them. It prints death/keep/cheap/release state, putrefaction clock/opacity/threshold, ragdoll flags and the manager counts. `tools/check_corpses.py` checks overflow and the former-survivor loot/save gate using scratch saves.
 
+`zd_dump <Data dir> KEY|NAME...` prints each file's name, size and hash (a name instead of a hex key is looked up); a `.mta` also lists its layers (class, version, group, header and class flags, sub-material key, and for SplashRabbids the blend mode, textures, curves, self-illumination and clock period), a `.mat` its entries' keys and names, a `.lig` its light. `ZOMBI --headless --scanner-channels` (it implies `--scanner`) adds the scanner's Virucide channel traffic: for each zombie lit by the opening, which enemy-manager list it came from (alive, dead or cadaver), and at the close whether the close cleared it or left it lit (`ZD_PC_SCANNER_CORPSES=1`); `tools/check_virucide.py` uses it ([gameplay/scanner.md](gameplay/scanner.md) 4.1, deviation #12).
+
 Headless `--give-item type,count[,frame[,capacityMax]]` optionally supplies the pickup’s capacity maximum to `Inventory::add`; omitted, it keeps the template lookup (`-1`).
 
 `ZOMBI --headless --object-transform NAME` adds live matrix axis lengths to the

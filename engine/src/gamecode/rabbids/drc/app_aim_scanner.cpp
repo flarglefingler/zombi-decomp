@@ -270,9 +270,12 @@ void APPAim::scannerOpening() {
     if (const EnemyManager* em = EnemyManager::instance()) {
         std::vector<Entity*> zombies;
         em->entitiesOfType(9, zombies);
+        const size_t aliveCount = zombies.size();
         em->deadActorsAppend(zombies);
+        const size_t deadEnd = zombies.size();
         em->cadaverActorsAppend(zombies);
-        for (Entity* z : zombies) {
+        for (size_t i = 0; i < zombies.size(); i++) {
+            Entity* z = zombies[i];
             Puppet* body = z->puppet() ? z->puppet()->puppetOfKind(0) : nullptr;  // +0xBC vt+0x94(0)
             Shape_Manager* shapes = body && body->object ? instanceOf<Shape_Manager>(body->object) : nullptr;
             if (!shapes) continue;
@@ -281,6 +284,7 @@ void APPAim::scannerOpening() {
                 shapes->channelSet(0x20, true, 0x7F);
                 shapes->channelSet(0x21, true, 0x7F);
                 zd_ScannerLog(7, carrier->object, 0);  // (tools)
+                zd_ScannerLog(11, carrier->object, i < aliveCount ? 0 : i < deadEnd ? 1 : 2);  // (tools: its list)
             }
         }
     }
@@ -301,16 +305,24 @@ void APPAim::scannerClosing() {
     if (const EnemyManager* em = EnemyManager::instance()) {
         std::vector<Entity*> zombies;
         em->entitiesOfType(9, zombies);
+        const size_t aliveCount = zombies.size();
         // Deviation 12: clear the same corpse channels opening enabled. Visible retail parity
         // remains open (#216); this switch restores the DLL's live-list-only close exactly.
         const char* pcCorpses = std::getenv("ZD_PC_SCANNER_CORPSES");
-        if (!pcCorpses || std::strcmp(pcCorpses, "1") != 0) {
-            em->deadActorsAppend(zombies);
-            em->cadaverActorsAppend(zombies);
-        }
-        for (Entity* z : zombies) {
+        const bool dllCloseOnly = pcCorpses && std::strcmp(pcCorpses, "1") == 0;
+        em->deadActorsAppend(zombies);
+        const size_t deadEnd = zombies.size();
+        em->cadaverActorsAppend(zombies);
+        for (size_t i = 0; i < zombies.size(); i++) {
+            Entity* z = zombies[i];
             Puppet* body = z->puppet() ? z->puppet()->puppetOfKind(0) : nullptr;
             if (Shape_Manager* shapes = body && body->object ? instanceOf<Shape_Manager>(body->object) : nullptr) {
+                // (tools: which list the zombie came from, and whether its Virucide channel was on)
+                const i32 list = i < aliveCount ? 0 : i < deadEnd ? 1 : 2;
+                const bool lit = shapes->zd_ChannelOn(0x20) || shapes->zd_ChannelOn(0x21);
+                const bool cleared = list == 0 || !dllCloseOnly;  // the DLL's loop is the live list (0x101D74B0)
+                if (lit) zd_ScannerLog(cleared ? 9 : 10, z->object, list);
+                if (!cleared) continue;
                 shapes->channelSet(0x20, false, 0x7F);
                 shapes->channelSet(0x1F, false, 0x7F);
                 shapes->channelSet(0x21, false, 0x7F);
