@@ -63,9 +63,13 @@ Node read(std::span<const u8> bytes, size_t& cursor, u32 depth) {
         std::copy_n(bytes.begin() + cursor, 13, node.arrayHeader.begin());
         const u32 count = core::readU32(bytes.data() + cursor + 4);
         const u32 dimension = bytes[cursor + 8];
-        const u32 dimensionSize = core::readU32(bytes.data() + cursor + 9);
-        if (dimension != 1 || count != dimensionSize)
-            throw core::LoadError("reflection: unsupported array dimensions");
+        // The vector reader (0xBB2570) reads the dimension byte and then skips one 4-byte size whatever the
+        // byte says, without comparing it with the count; the fixed arrays' reader (0xBB2200) skips one
+        // size per dimension. The writers (0xBB31B0, 0xBB3070) give a vector one dimension of its count. A
+        // vector an earlier host wrote empty has a dimension byte of 0 and its size word (the user's
+        // shelter save's empty SequencerLD.details): read as retail reads it. More than one dimension is a
+        // fixed multi-dimensional array, which no registered save record has.
+        if (dimension > 1) throw core::LoadError("reflection: unsupported array dimensions");
         cursor += 13;
         if (children == 0) {
             if (count && (end - cursor) % count) throw core::LoadError("reflection: invalid array stride");
