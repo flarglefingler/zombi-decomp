@@ -82,6 +82,12 @@ void EventTransport::update(f32 dt, const ApplyCue& apply, const StopTrack& stop
         if (!running(i)) continue;
         const EventTrackRef& track = timeline_.tracks[i];
         TrackState& state = states_[i];
+        // 0x770770 only advances a track whose cue count (the track's vt+0x4C, 0x840D50: its +0x30 count) isn't
+        // zero: an empty track keeps the running flag it was given (EVE_PlayAll, the play-on-load bit) for good, so
+        // EVE_IsTrackRunning stays true for it. The crows' and rats' events (CineEVT_RTC_raven02, 08, 11, 12 of the
+        // supermarket) have an empty position track as their track 0, the one ActivatorEvent::trackFinished
+        // (0x1014E0B0) watches: they stay in their event state, and their other tracks play
+        if (track.cues.empty()) continue;
         if (track.cues.size() < 2) { stopTrack(i, stop); continue; }
         f32 left = std::max(dt, 0.0f);
         size_t transitions = 0;
