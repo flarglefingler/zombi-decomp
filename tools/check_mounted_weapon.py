@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Mounted gun placement and real bullet impacts, with isolated save/config folders."""
 
+import os
 from pathlib import Path
 import re
 import sys
@@ -12,6 +13,10 @@ from check_save_weapons import mounted
 
 WORLD = "M04M05_FrontGatestoFrontGatesSASshelter"
 START = "0.1,28.27,-0.09,201.36"
+
+# The outcome rides on a fixed run of the gamecode's random draws (the bullets' spread decides which body
+# part each one meets, and a head hit is 270, not 90): the arms' idle variation would draw from it (docs/engine.md).
+os.environ["ZD_NO_IDLE_VARIATIONS"] = "1"
 
 
 def main():
