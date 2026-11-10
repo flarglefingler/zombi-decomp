@@ -57,7 +57,7 @@
 // target, the point and its stimulus, the scripted phase, the path move, the detector, the rage,
 // the speed category). docs/gameplay/zombies.md. --zombie NAME (implies --zombies) keeps the lines
 // of the spawners whose object's name contains NAME.
-// --outfits (implies --zombies) adds a line when a spawner's zombie appears with the rest of its
+// --outfits (implies --zombies) adds a line when a spawner's zombie appears (alive, or lying dead) with the rest of its
 // body's look (the Shape_Manager's picks, docs/gameplay/zombies.md 7.7): its outfit's object, the
 // head's skin set and colour, the upper and lower bodies' materials and colours, the hat shown.
 // --zplace NAME,x,y,z,yawDeg (implies --zombies; any number) moves the spawners whose object's
@@ -2428,7 +2428,10 @@ int headlessMain(int argc, char** argv) {
                         z.actorRank, objName(z.puppet).c_str(), z.puppetApplies ? 1 : 0, z.puppetRank, z.family, z.outfit,
                         z.shape, z.variant, z.head, objName(z.headObject).c_str(), z.accessory, z.health, z.maxHealth,
                         z.speedCategory, z.registered ? 1 : 0);
-            if (outfits && z.status == 0 && z.puppet) {
+            // A spawner that lies its zombie dead (stances 18, 23 and 32: the Tower beach's RavenOfDee corpse) has its
+            // first status 1, never 0: its look is listed when it first appears
+            const bool appeared = !before || before->status == -1;
+            if (outfits && z.puppet && (z.status == 0 || (z.status == 1 && appeared))) {
                 const auto head = visibleMaterial(z.headObject, 0), upper = visibleMaterial(z.upperObject, 0),
                            lower = visibleMaterial(z.lowerObject, 0),
                            upperCloth = visibleMaterial(z.upperObject, 1), lowerCloth = visibleMaterial(z.lowerObject, 1);

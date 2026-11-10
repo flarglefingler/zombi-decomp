@@ -20,6 +20,8 @@ void EntityManager::zd_Reset() {
     for (Request* r : requests_) delete r;
     requests_.clear();
     map_.clear();
+    for (Request* r : abandoned_) delete r;
+    abandoned_.clear();
     destroy_.clear();
 }
 
@@ -69,6 +71,19 @@ bool EntityManager::cancel(ai::Model* owner, Callback fn) {
         found = true;
     }
     return found;
+}
+
+void EntityManager::entityRemove(Entity* entity) {
+    // 0x102A6EC0: the first request whose entity it is
+    for (auto it = requests_.begin(); it != requests_.end(); ++it) {
+        if ((*it)->entity != entity) continue;
+        abandoned_.push_back(*it);
+        requests_.erase(it);
+        break;
+    }
+    // (0x102A7A80, 0x102A7910) the map's entry, then the destroy list's
+    map_.erase(entity);
+    std::erase(destroy_, entity);
 }
 
 void EntityManager::destroyAdd(Entity* entity) {
