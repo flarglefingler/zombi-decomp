@@ -5,7 +5,7 @@
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
 //           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
 //           [--workbench NAME]
-//           [--splashes] [--particles name] [--sound-watch set]
+//           [--splashes] [--particles name] [--sound-watch set] [--sound-spans set[,set...]]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
@@ -391,6 +391,13 @@ int headlessMain(int argc, char** argv) {
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
     std::string soundWatch;  // --sound-watch: live instances of one sound set
+    // --sound-spans: the frames at which each named set starts and stops being heard (its live
+    // instance count's changes), so a check can tell that two voices overlapped
+    struct SoundSpan {
+        std::string set;
+        size_t live = 0;
+    };
+    std::vector<SoundSpan> soundSpans;
     std::string particleFilter;  // --particles: PAR objects matching this name
     bool splashLog = false;   // --splashes: the shape sprite generators' subsystems and the GPU sprite packs
     bool waterLog = false;    // --water: the player's (and with --zombies each zombie's) water
@@ -483,6 +490,14 @@ int headlessMain(int argc, char** argv) {
             weatherLog = true;
         } else if (a == "--sound-watch") {
             soundWatch = value();
+            withSound = true;
+        } else if (a == "--sound-spans") {
+            std::string list = value();
+            for (size_t from = 0; from <= list.size();) {
+                const size_t comma = std::min(list.find(',', from), list.size());
+                if (comma > from) soundSpans.push_back({list.substr(from, comma - from), 0});
+                from = comma + 1;
+            }
             withSound = true;
         } else if (a == "--particles") {
             particleFilter = value();
@@ -1267,6 +1282,7 @@ int headlessMain(int argc, char** argv) {
                     case 0: return core::format("dialog %s over", line.c_str());
                     case 3: return core::format("subtitle shown: %s", e.text);
                     case 4: return "subtitle hidden";
+                    case 5: return core::format("dialog %s plays direct: %s", line.c_str(), e.text);
                     default: return "";
                 }
             }
@@ -2668,6 +2684,13 @@ int headlessMain(int argc, char** argv) {
                             std::printf("%6u %7.3f sound watched voice %s: %s %d mB bus %u:%d user %d low-pass %u Hz\n",
                                         frame, frame * dt, soundWatch.c_str(), lib.nameOf(voice.waveKey).c_str(),
                                         voice.level, voice.bus, sound->busLevel(voice.bus), voice.userVolume, voice.lowpass);
+            }
+            for (SoundSpan& span : soundSpans) {
+                const size_t live = sound->instances(lib.keyByName(span.set)).size();
+                if (live != span.live)
+                    std::printf("%6u %7.3f sound span %s live %zu -> %zu\n", frame, frame * dt, span.set.c_str(),
+                                span.live, live);
+                span.live = live;
             }
             if (soundBuses && rows && frame % u32(std::max(every, 1)) == 0)
                 std::printf("%6u %7.3f sound buses zombie %d zombie-fx %d player-fx %d voice %d voices %zu streams %zu\n",

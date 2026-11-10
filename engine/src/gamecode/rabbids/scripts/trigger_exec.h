@@ -11,8 +11,9 @@
 // scripts.md 2). The methods are its class's records in the class registrator; each forwards to a body
 // that decodes its parameters (the trigger's m_fileBuffer) and acts. Their families:
 // rabbids/scripts/trigger_exec_objects.cpp (the objects', the teleports, the sounds, the fade),
-// rabbids/scripts/trigger_exec_missions.cpp (the missions') and
-// rabbids/scripts/trigger_exec_inventory.cpp (the inventory's and the Prepper pad's).
+// rabbids/scripts/trigger_exec_missions.cpp (the missions'),
+// rabbids/scripts/trigger_exec_inventory.cpp (the inventory's and the Prepper pad's) and
+// rabbids/scripts/trigger_exec_dialog.cpp (the voice played beside the dialogue manager's).
 namespace sharedLib {
 
 class TriggerExec final : public ai::Model {
@@ -87,6 +88,8 @@ i32 startRebirthLoading(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022E
 i32 renderParamActivate(ai::Model*, const reflx::zd_MethodParams*);  // 0x10021E40
 i32 startCinematicCamera(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022B80
 i32 stopCinematicCamera(ai::Model*, const reflx::zd_MethodParams*);   // 0x10022E90
+// (rabbids/scripts/trigger_exec_dialog.cpp)
+i32 dialDirectPlay(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001F5D0
 }  // namespace exec
 
 }  // namespace sharedLib

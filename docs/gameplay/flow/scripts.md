@@ -101,6 +101,16 @@ reflected `m_ActivatorEvent` and boolean fields. A Safe House rebirth event
 now dispatches its first LockInputs cue; the intro's first dialogue cue
 dispatches `Exec_PlayCineDialog`. The host ABI representation is [I, T113].
 
+The event lists' triggers aren't in section 2's counts, which are the AI instances': the 250
+`.tre` lists hold 298 bound type-21 / type-22 triggers of 29 methods (plus 320 empty ones), and
+`tools/level_scripts.py --methods` doesn't read them. One is called from nowhere else:
+`Exec_DialDirectPlay` (`0x1001B550` → `0x1001F5D0`), the Circus outbreak's two overlapping
+screams ([dialogues.md](dialogues.md) 3, 8), unregistered until 2026-11-09. Three more that only
+event lists name are still unregistered (T75): `Exec_ShakeCamOfPlayer` (10 cues, the Front
+Gates' two napalm events), `Exec_TeleportObjectToPlayerBone` (2: `CineEVT_RTC_MBrkLnRF__M08_RavensFlat`,
+`CineEVT_RTC_MNm__M01_Nightmare_Fall`) and `rabbids::PlayerManager`'s `Exec_UnlockUplayEndGame`
+(2, the ending's videos).
+
 Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequence). The largest: `LD_MissionObj_SEQ_M01` (21 sequences), `SEQ_Walkthrough_Mission_01`.
 
 ## 4. The other trigger owners [V data]

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""M14 confiscation, authored waves/gate, bag recovery and special rebirth; isolated state."""
+"""M14 confiscation, authored waves/gate, bag recovery, special rebirth and the ending's voices; isolated state."""
 
 from pathlib import Path
 import re
@@ -13,6 +13,73 @@ ENTRY = ("--wog", WOG, "--start", "99.5,12,-0.6,270", "--profile", "rebirth",
          "--give-item", "103,12,0", "--mission", "activate,14,1,0.1",
          "--teleport", "2,113.178,12.096,-0.6,270")
 
+# The ending's voices (docs/gameplay/flow/dialogues.md 8). The outbreak event's cue frames are its
+# track list's: the cinematic lines (type 21) and the two Exec_DialDirectPlay cues (type 22).
+ENDING = ("VO_ACT2_M14_FD_32_KINGB_MEG_0009724", "VO_ACT2_M14_FD_34_TIMCH_MEG_0012462",
+          "VO_ACT2_M14_FD_35_KINGB_MEG_0012463")
+TIM, SARAH_CINE = "VO_ACT2_M14_FD_36_TIMCH_MEG_0009729", "VO_ACT2_M14_FD_37_SARAH_MEG_0009731"
+BORIS_CINE, SARAH = "VO_ACT2_M14_FD_38_KINGB_MEG_0009732", "VO_ACT2_M14_FD_39_SARAH_MEG_0009733"
+OUTBREAK_SOUND = "Evt_ChurchArena_OutBreak"
+OUTBREAK_CUES = ((TIM, 59), (SARAH_CINE, 142), (BORIS_CINE, 394), (SARAH, 832))
+WAVES = ("--teleport", "8,99.5,12,-0.6,270", "--teleport", "50,131.22,6.45,-0.6,90",
+         "--teleport", "50.2,99.5,12,-0.6,270", "--teleport", "55,137.389,14,-0.6,270",
+         "--zpaf", "0x100032,10000,6,6,12,0.3,130")
+
+
+def spans(log, name):
+    """The (first frame, last frame) of each stretch in which the set has a live instance."""
+    out, start = [], None
+    for frame, old, new in re.findall(rf"^ *(\d+) +[\d.]+ sound span {name}\.set live (\d+) -> (\d+)$", log, re.M):
+        if old == "0":
+            start = int(frame)
+        if new == "0" and start is not None:
+            out.append((start, int(frame)))
+            start = None
+    assert start is None, f"{name} still plays when the run ends"
+    return out
+
+
+def outbreak(root):
+    """The ending without the scripted death: the lines up to the outbreak, then its four voices."""
+    watched = ",".join(f"{name}.set" for name in (TIM, SARAH_CINE, BORIS_CINE, SARAH, OUTBREAK_SOUND))
+    log = run(root / "outbreak", *ENTRY, *WAVES,
+              "--input", "540 .;1 . 0,65;20 .;3 E;2438 .;3 E;295 .;1 . 0,15;20 .;3 E;756 .;2 Enter;1560 .",
+              "--every", "120", "--seq", "--sound", "--dialogs", "--sound-spans", watched)
+
+    def frame(pattern, what):
+        found = re.search(rf"^ *(\d+) .*{pattern}", log, re.M)
+        assert found, f"{what} did not happen"
+        return int(found.group(1))
+
+    order = [frame(rf"dialog {name}\.oli plays \(priority 0\)", name) for name in ENDING]
+    assert order == sorted(order), order
+    start = frame(r"seq SEQSAV_M14Dials_FIN2emeVagueWolfTraps\.obj 3 complete", "the outbreak sequence")
+    assert start > order[-1], (start, order)
+    print("ok  the ending's sequencer lines play in order (Boris, Tim, Boris), then the outbreak event starts")
+
+    live = {}
+    for name, cue in OUTBREAK_CUES:
+        stretches = spans(log, name)
+        assert len(stretches) == 1, f"{name}: played {len(stretches)} times"
+        begin, end = stretches[0]
+        assert abs(begin - (start + cue)) <= 2, f"{name}: starts {begin - start} frames in, its cue is at {cue}"
+        assert end - begin >= 60, f"{name}: cut after {end - begin} frames"
+        live[name] = (begin, end)
+    assert f"dialog {TIM}.oli plays direct" in log and f"dialog {SARAH}.oli plays direct" in log
+    assert f"dialog {TIM}.oli plays (" not in log and f"dialog {SARAH}.oli plays (" not in log
+    assert len(spans(log, OUTBREAK_SOUND)) == 1, "the outbreak event's own sound"
+    print("ok  the outbreak plays its four voices at their cues: Tim and Sarah direct, Sarah and Boris as cinematic lines")
+
+    # Exec_DialDirectPlay doesn't go through the dialogue manager: Tim is still screaming when
+    # Sarah's cinematic line starts, and Sarah's second line plays over Boris's.
+    assert live[TIM][0] < live[SARAH_CINE][0] < live[TIM][1], (live[TIM], live[SARAH_CINE])
+    assert live[BORIS_CINE][0] < live[SARAH][0] < live[SARAH][1] < live[BORIS_CINE][1], (live[BORIS_CINE], live[SARAH])
+    # The manager's own lines still take turns: Boris's cinematic line follows Sarah's.
+    assert live[SARAH_CINE][1] <= live[BORIS_CINE][0], (live[SARAH_CINE], live[BORIS_CINE])
+    print(f"ok  overlap: Tim {live[TIM][0] - start}..{live[TIM][1] - start} over Sarah from {live[SARAH_CINE][0] - start}; "
+          f"Sarah {live[SARAH][0] - start}..{live[SARAH][1] - start} inside Boris "
+          f"{live[BORIS_CINE][0] - start}..{live[BORIS_CINE][1] - start} (frames from the event's start)")
+
 
 def main():
     with tempfile.TemporaryDirectory(prefix="zombi-circus-") as scratch:
@@ -20,10 +87,7 @@ def main():
         # Teleports select the authored arena and pickups; only the hits accelerate combat.
         # No sequencer status or gate flags are forced. The button ray fixture is below the
         # walkable floor: return to the known arena floor after pressing, before the next pickup.
-        waves = run(root / "waves", *ENTRY, "--teleport", "8,99.5,12,-0.6,270",
-                    "--teleport", "50,131.22,6.45,-0.6,90", "--teleport", "50.2,99.5,12,-0.6,270",
-                    "--teleport", "55,137.389,14,-0.6,270",
-                    "--zpaf", "0x100032,10000,6,6,12,0.3,130",
+        waves = run(root / "waves", *ENTRY, *WAVES,
                     "--input", "540 .;1 . 0,65;20 .;3 E;2438 .;3 E;295 .;1 . 0,15;20 .;3 E;756 .;2 Enter;1100 .",
                     "--paf", "0x1008001,1000,64", "--paf-count", "1", "--flow",
                     "--every", "120", "--inventory", "--seq", "--sound", "--dialogs", "--missions",
@@ -84,6 +148,8 @@ def main():
         assert re.search(r"level change: [0-9A-F]+, map 1, mode 2", waves), "recovery kept the arena override"
         assert "death: the previous survivor's zombie recorded" in waves
         print("ok  recovering the bag cancels the arena rule: the next death records a zombie and returns to Safe House")
+
+        outbreak(root)
 
 
 if __name__ == "__main__":
