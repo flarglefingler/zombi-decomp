@@ -1,10 +1,15 @@
 """Compares tools/regress.sh's outputs with the baselines: images by pixel difference, text exactly."""
 import difflib
 import pathlib
+import re
 import sys
 
 import numpy as np
 from PIL import Image
+
+# The load note that counts the zombie kit's managers (23 for every level state before 2026-11-10, now the
+# state's own kit: docs/gameplay/zombies.md 7.7, Per level) isn't a behaviour; old baselines keep their form.
+IGNORED = re.compile(r"player: \d+ of the zombies' kit managers")
 
 
 def main():
@@ -48,6 +53,7 @@ def main():
             continue
         # (the data's names are Latin-1 here and there: a Palace shelf is "Etag\xe8res")
         x, y = b.read_text(errors="replace").splitlines(), n.read_text(errors="replace").splitlines()
+        x, y = [l for l in x if not IGNORED.match(l)], [l for l in y if not IGNORED.match(l)]
         if x == y:
             print(f"ok    {b.stem}: identical ({len(x)} lines)")
             continue
