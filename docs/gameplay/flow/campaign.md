@@ -125,6 +125,9 @@ are `SEQ_Zone1_2emeVague` and `SEQ_Zone1_3emeVague`; all their authored enemies 
 `circus_campaign` enters the arena, uses its pistol pickup, accelerates only the kills,
 checks both areas' waves, measures the gate's full rise, plays Boris's gate-opening line
 (`VO_ACT2_M14_FD_24_KINGB_MEG_0009713`), presses the final button and recovers the bag.
+A second run without the scripted death checks the ending's voices: the outbreak event's two
+`Exec_DialDirectPlay` lines (Tim's and Sarah's screams) overlap its cinematic lines
+([dialogues](dialogues.md) 8).
 Inventory removal/rebirth were missing and are now implemented. The reported live gate stall
 and missing Boris lines were not reproduced by this route; no wave condition was bypassed or changed.
 

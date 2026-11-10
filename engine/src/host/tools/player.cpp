@@ -5,7 +5,8 @@
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
 //           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
 //           [--workbench NAME]
-//           [--splashes] [--particles name] [--sound-watch set]
+//           [--splashes] [--particles name] [--sound-watch set] [--sound-spans set[,set...]] [--shakes]
+//           [--script-methods]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
@@ -391,6 +392,16 @@ int headlessMain(int argc, char** argv) {
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
     std::string soundWatch;  // --sound-watch: live instances of one sound set
+    bool shakeLog = false;    // --shakes: the camera action list and the camera kit's action, on change
+    bool scriptMethods = false;  // --script-methods: the gamecode's registered script methods, then exit
+    i32 shakeLast[3] = {0, 0, -2};
+    // --sound-spans: the frames at which each named set starts and stops being heard (its live
+    // instance count's changes), so a check can tell that two voices overlapped
+    struct SoundSpan {
+        std::string set;
+        size_t live = 0;
+    };
+    std::vector<SoundSpan> soundSpans;
     std::string particleFilter;  // --particles: PAR objects matching this name
     bool splashLog = false;   // --splashes: the shape sprite generators' subsystems and the GPU sprite packs
     bool waterLog = false;    // --water: the player's (and with --zombies each zombie's) water
@@ -481,8 +492,20 @@ int headlessMain(int argc, char** argv) {
             waterLog = true;
         } else if (a == "--weather") {
             weatherLog = true;
+        } else if (a == "--script-methods") {
+            scriptMethods = true;
+        } else if (a == "--shakes") {
+            shakeLog = true;
         } else if (a == "--sound-watch") {
             soundWatch = value();
+            withSound = true;
+        } else if (a == "--sound-spans") {
+            std::string list = value();
+            for (size_t from = 0; from <= list.size();) {
+                const size_t comma = std::min(list.find(',', from), list.size());
+                if (comma > from) soundSpans.push_back({list.substr(from, comma - from), 0});
+                from = comma + 1;
+            }
             withSound = true;
         } else if (a == "--particles") {
             particleFilter = value();
@@ -905,6 +928,16 @@ int headlessMain(int argc, char** argv) {
                            &scene.autoEventObjects);
     player.loadNavigation(worlds);
     player.setLevelMotion(lib, scene.motionObjects);
+    if (scriptMethods) {
+        // What tools/level_scripts.py --methods --registered compares the data's calls with
+        std::vector<std::string> lines;
+        for (const auto& [classHash, methods] : player.objects().classes().methods())
+            for (const auto& [methodHash, method] : methods)
+                lines.push_back(core::format("script method %08X %08X %s", classHash, methodHash, method->name));
+        std::sort(lines.begin(), lines.end());
+        for (const std::string& line : lines) std::printf("%s\n", line.c_str());
+        return 0;
+    }
     // --music alone plays the sounds without printing the gamecode's (their Material column reads a
     // switch by an owner's address, which a run can reuse)
     const bool soundStarts = withSound;
@@ -1267,6 +1300,7 @@ int headlessMain(int argc, char** argv) {
                     case 0: return core::format("dialog %s over", line.c_str());
                     case 3: return core::format("subtitle shown: %s", e.text);
                     case 4: return "subtitle hidden";
+                    case 5: return core::format("dialog %s plays direct: %s", line.c_str(), e.text);
                     default: return "";
                 }
             }
@@ -2625,6 +2659,14 @@ int headlessMain(int argc, char** argv) {
             if (player.matAnimChannelGet(v))
                 std::printf("%6u %7.3f matanim clock %.4f threshold %.4f opacity %.4f\n", frame, frame * dt, v[0], v[1], v[2]);
         }
+        if (shakeLog) {
+            const zd_PlayerState shaken = player.state();
+            const i32 now[3] = {shaken.shakeCount, shaken.shakeAction, shaken.cameraKitAction};
+            if (now[0] != shakeLast[0] || now[1] != shakeLast[1] || now[2] != shakeLast[2])
+                std::printf("%6u %7.3f shakes %d first action %d camera kit action %d\n", frame, frame * dt, now[0], now[1],
+                            now[2]);
+            for (int i = 0; i < 3; i++) shakeLast[i] = now[i];
+        }
         if (melee) pafsCheck(frame);
         if (!probes.empty()) probesCheck(frame);
         if (gore) {
@@ -2668,6 +2710,13 @@ int headlessMain(int argc, char** argv) {
                             std::printf("%6u %7.3f sound watched voice %s: %s %d mB bus %u:%d user %d low-pass %u Hz\n",
                                         frame, frame * dt, soundWatch.c_str(), lib.nameOf(voice.waveKey).c_str(),
                                         voice.level, voice.bus, sound->busLevel(voice.bus), voice.userVolume, voice.lowpass);
+            }
+            for (SoundSpan& span : soundSpans) {
+                const size_t live = sound->instances(lib.keyByName(span.set)).size();
+                if (live != span.live)
+                    std::printf("%6u %7.3f sound span %s live %zu -> %zu\n", frame, frame * dt, span.set.c_str(),
+                                span.live, live);
+                span.live = live;
             }
             if (soundBuses && rows && frame % u32(std::max(every, 1)) == 0)
                 std::printf("%6u %7.3f sound buses zombie %d zombie-fx %d player-fx %d voice %d voices %zu streams %zu\n",

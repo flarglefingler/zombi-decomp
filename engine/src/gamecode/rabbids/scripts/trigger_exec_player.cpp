@@ -1,10 +1,12 @@
 // sharedLib::TriggerExec's execs on the players: the torch's script modes, a scripted action and
 // a sound on a player (docs/gameplay/flow/scripts.md 2).
-#include <memory>
 #include <cmath>
+#include <cstdio>
+#include <memory>
 
 #include "rabbids/behaviours/behaviour_manager.h"
 #include "rabbids/behaviours/player/behaviour_player_action.h"
+#include "rabbids/flow/flow_log.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/scripts/methods.h"
@@ -156,6 +158,118 @@ i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams* p) {
         bank = v->i32Field("m_soundBank").value_or(0);
     }
     if (PlayableActor* actor = playerActor(id)) actor->playItem(sound, bank);
+    return 1;
+}
+
+i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1001BC70 -> 0x10022A00 {playerId, animation, duration}: the SCR stock's words 0 and 4
+    // and its float at +0x14, else the trigger's struct (class 0x21CEB97F, cached at the
+    // trigger's +0x70); 0 without parameters. With that player's actor (0x102DB320), its camera
+    // action list takes the animation on channel 8 for the duration, duplicates allowed
+    // (0x100E31B0(animation, 8, duration, 0)). 1 whether or not the player exists.
+    u32 id = 0;
+    i32 animation = 0;
+    f32 duration = 0.0f;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        id = stockWord(stock, 0);
+        animation = i32(stockWord(stock, 4));
+        duration = stockFloat(stock, 0x14);
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        id = u32(v->i32Field("playerId").value_or(0));
+        animation = v->i32Field("animation").value_or(0);
+        duration = v->f32Field("duration").value_or(0.0f);
+    }
+    constexpr i32 kScriptChannel = 8;
+    if (PlayableActor* actor = playerActor(id)) {
+        actor->shakeAdd(animation, kScriptChannel, duration, false);
+
+        zd_FlowEvent e{zd_FlowEvent::kNote};  // (tools)
+        std::snprintf(e.text, sizeof(e.text), "shake cam of player %u: animation %d for %.3f s", id, animation,
+                      f64(duration));
+        zd_FlowLogAdd(e);
+    }
+    return 1;
+}
+
+i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1001BE80 -> 0x10023600, TeleportObjectToPlayerBoneParam (class 0x915DA8BB, registration
+    // 0x10027590: m_Object +0, m_Bone +8, m_RotationOffset +0xC, m_PositionOffset +0x18). The SCR
+    // stock holds the object at +0x28, the bone at +4, the vector the body uses at +0x50 and the
+    // other one at +0x5C. 0 without parameters, the object, player 0 or its puppet.
+    //
+    // The body reads only m_PositionOffset (its local at -0x18; m_RotationOffset's, at -0x24, is
+    // written and never read): scaled by -pi/180 it's the three angles, and the scaled values
+    // are then the offset along the bone's axes (docs/known-bugs.md #-NEW-vo-1). Both vectors are
+    // zero in the two shipped cues.
+    zd_OBJ* object = nullptr;
+    u32 bone = 0;
+    core::Vec3 offset;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        object = stockObject(stock, 0x28);
+        bone = stockWord(stock, 4);
+        offset = {stockFloat(stock, 0x50), stockFloat(stock, 0x54), stockFloat(stock, 0x58)};
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        object = paramObject(*v, "m_Object");
+        bone = u32(v->i32Field("m_Bone").value_or(0));
+        offset = v->vec3Field("m_PositionOffset").value_or(core::Vec3{});
+    }
+    if (!object) return 0;
+
+    // Player 0 (0x102DBCF0(0), the manager's +0x10C8), its actor's puppet (+0xBC) of kind 0
+    PlayableActor* actor = playerActor(0);
+    HumanPuppet* puppet = actor ? actor->puppet() : nullptr;
+    Puppet* body = puppet ? puppet->puppetOfKind(0) : nullptr;
+    if (!body) return 0;
+
+    // The bone's world matrix, the puppet's object's without that bone (0x10273E30)
+    core::Mat4 boneMatrix;
+    body->boneMatrixGet(bone, &boneMatrix);
+
+    constexpr f32 kMinusDegrees = -0.017453292f;  // DAT_1031CAD4
+    const f32 angle[3] = {offset.x * kMinusDegrees, offset.y * kMinusDegrees, offset.z * kMinusDegrees};
+
+    // The matrix's rows in the DLL's memory are its axes and its translation: Mat4::m in fours
+    core::Mat4 out = boneMatrix;  // 0x1000C8C0
+    f32* axisX = &out.m[0];
+    f32* axisY = &out.m[4];
+    f32* axisZ = &out.m[8];
+    f32 turned[3];
+
+    // About X: Z' = Z cos - Y sin (kept aside), Y = Z sin + Y cos
+    f32 c = std::cos(angle[0]);
+    f32 s = std::sin(angle[0]);
+    for (int i = 0; i < 3; i++) {
+        turned[i] = axisZ[i] * c - axisY[i] * s;
+        axisY[i] = axisZ[i] * s + axisY[i] * c;
+    }
+
+    // About Y: Z = Z' cos + X sin, X' = X cos - Z' sin (kept aside)
+    c = std::cos(angle[1]);
+    s = std::sin(angle[1]);
+    for (int i = 0; i < 3; i++) {
+        const f32 x = axisX[i] * c - turned[i] * s;
+        axisZ[i] = turned[i] * c + axisX[i] * s;
+        turned[i] = x;
+    }
+
+    // About Z: Y = Y cos - X' sin, X = X' cos + Y sin
+    c = std::cos(angle[2]);
+    s = std::sin(angle[2]);
+    for (int i = 0; i < 3; i++) {
+        const f32 y = axisY[i];
+        axisY[i] = y * c - turned[i] * s;
+        axisX[i] = turned[i] * c + y * s;
+    }
+
+    // The translation moved along the bone's own axes by the same scaled values
+    for (int i = 0; i < 3; i++)
+        out.m[12 + i] += boneMatrix.m[4 + i] * angle[1] + boneMatrix.m[i] * angle[0] + boneMatrix.m[8 + i] * angle[2];
+
+    object->zd_MatrixSetM44(&out);  // the object's vt+0x40
     return 1;
 }
 
