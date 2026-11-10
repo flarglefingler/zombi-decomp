@@ -39,9 +39,10 @@ public:
     AppInventory* application() const { return app_; }
 
     // 0x1024A110 / 0x1024A1C0: an item added (the template's stack size or clip for countMax −1 or
-    // a weapon or ammunition type; the application's add, then the type's instance)
-    void add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax, bool flag);
-    void add(i32 type, i32 count, i32 countMax, bool flag);
+    // a weapon or ammunition type; the application's add, then the type's instance). The DLL returns
+    // nothing; the count the application placed (0 without it) is returned for the tools
+    i32 add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax, bool flag);
+    i32 add(i32 type, i32 count, i32 countMax, bool flag);
     // 0x1024A290: `count` of `type` fits
     bool fits(i32 type, i32 count) const;
     // 0x10249EC0: the instance of `type` (its index in m_InventoryItems): the existing one, else the

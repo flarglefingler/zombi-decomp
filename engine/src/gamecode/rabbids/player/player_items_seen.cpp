@@ -1,8 +1,14 @@
 // The game player's items seen (+0x50): docs/gameplay/inventory.md 13.
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/player/player_manager.h"
 
 namespace rabbids {
+
+namespace {
+constexpr u32 kFlowMultiplayer = 0x40;  // GF+0x84 bit 6
+}  // namespace
 
 i32 zd_Player::seenSlot(i32 item) {
     // 0x1019A2E0: the types' ranges packed one after the other
@@ -29,11 +35,14 @@ void zd_Player::itemSeen(i32 item, bool notice) {
             const bool first = !seenItems[slot].seen;
             seenItems[slot].seen = true;
             seenItems[slot].item = item;
-            // The first time with the notice, outside the game flow's flag 0x40 (GF+0x84): the player
-            // manager's line for the item (0x102DC330: its {item, rank} table +0x100C, the line through
-            // the dialogue manager's 0x10298830). [I] Not mirrored (docs/deviations.md T89)
-            (void)first;
-            (void)notice;
+            // The first time with the notice, outside multiplayer (GF+0x84 bit 6): the players list's line
+            // for the item (0x102DC330), which the dialogue manager plays
+            if (first && notice) {
+                Universe* universe = Universe::instance();
+                const bool multiplayer = universe && (universe->gameFlow().flags() & kFlowMultiplayer);
+                if (!multiplayer)
+                    if (PlayerManager* manager = PlayerManager::instance()) manager->itemDiscoveryPlay(item);
+            }
         }
         // A weapon (1..0x16): its ammunition seen too, without the notice
         if (u32(item - 1) > 0x15) return;

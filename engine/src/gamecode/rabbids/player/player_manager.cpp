@@ -101,6 +101,13 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     scoreToBite_ = m.u("m_Uplay_ScoreToBite");  // registration 0x102DEA2C
     loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
     localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
+    for (size_t i = 0, n = mng.arraySize("m_ItemDiscoveryDialogs"); i < n; i++) {
+        const reflx::View row = mng.element("m_ItemDiscoveryDialogs", i);  // +0x1008, 8 bytes a row
+        ItemDiscoveryDialog dialog;
+        dialog.itemType = row.i32Field("m_ItemType").value_or(0);
+        dialog.txdRank = row.i32Field("m_TxdRank").value_or(0);
+        itemDiscoveryDialogs_.push_back(dialog);
+    }
     revealBlinkCurve_ = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
         const reflx::View w = mng.element("m_WogList", i);
