@@ -50,6 +50,9 @@ i32 appsState(ai::Model*, const reflx::zd_MethodParams*);        // 0x10030220
 i32 exitInventory(ai::Model*, const reflx::zd_MethodParams*);   // 0x10030BC0
 // (rabbids/scripts/trigger_test_sound.cpp)
 i32 soundSignal(ai::Model*, const reflx::zd_MethodParams*);  // 0x1002EAC0
+// (rabbids/scripts/trigger_test_door_picking.cpp)
+i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams*);    // 0x10030A00
+i32 lockPickUnlockLevel(ai::Model*, const reflx::zd_MethodParams*);  // 0x100315C0
 // (rabbids/scripts/trigger_test_dialog.cpp)
 i32 isDialogFinished(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030CC0
 // (rabbids/scripts/trigger_test_actors.cpp)

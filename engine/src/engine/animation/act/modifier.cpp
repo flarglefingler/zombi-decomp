@@ -55,7 +55,7 @@ void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
     // 0x8062D0
     // A model (a kit world's object, deviations T42 (1)) never enters the world here, so its table was
     // never built; the exe's kit worlds are real worlds whose components initialise, 0x75B9C0 filling the
-    // table from the kit. The source's slots come from its kit in that case [I, T-NEW-fauna-1]: the
+    // table from the kit. The source's slots come from its kit in that case [I, T293]: the
     // ravens' merge of 0x32 to 0x37 (0x10182930) from AnimalResource_Raven gives the shot raven's
     // corpse its death actions.
     const bool modelTable = !source.tableBuilt_ && source.kit_;

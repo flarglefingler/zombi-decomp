@@ -21,6 +21,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_Teleport", 0, 0, &exec::teleport},                                  // 0x1001BE20
     {"Exec_TeleportSight", 0, 0, &exec::teleportSight},                        // 0x1001BEB0
     {"Exec_OBJ_MultipleCustomBitsSet", 0, 0, &exec::objMultipleCustomBitsSet}, // 0x1001BA30
+    {"Exec_SendPaf", 0, 0, &exec::sendPaf},                                    // 0x1001BBE0 -> 0x10022130
     {"Exec_DuplicateObj", 0, 0, &exec::duplicateObj},                          // 0x1001B670
     {"Exec_PlaySnd", 0, 0, &exec::playSnd},                                    // 0x1001BA60
     {"Exec_StartFade", 0, 0, &exec::startFade},                                // 0x1001BD00

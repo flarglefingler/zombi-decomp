@@ -28,6 +28,8 @@ reflx::zd_Method g_methods[] = {
     {"Test_AppsState", 0, 0, &test::appsState},                        // 0x1002DF50
     {"Test_EnterInventory", 0, 0, &test::enterInventory},              // 0x1002E1F0
     {"Test_ExitInventory", 0, 0, &test::exitInventory},                // 0x1002E2B0
+    {"Test_EnterDoorPicking", 0, 0, &test::enterDoorPicking},          // 0x1002E1C0 -> 0x10030A00
+    {"Test_LockPickUnlockLevel", 0, 0, &test::lockPickUnlockLevel},    // 0x1002E580 -> 0x100315C0
     {"Test_MissionObjectiveIsActive", 0, 0, &test::missionObjectiveIsActive},        // 0x1002E610
     {"Test_MissionObjectiveIsValidated", 0, 0, &test::missionObjectiveIsValidated},  // 0x1002E640
     {"Test_MissionIsValidated", 0, 0, &test::missionIsValidated},                    // 0x1002E5E0
