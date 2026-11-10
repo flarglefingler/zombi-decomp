@@ -72,6 +72,12 @@ public:
     // 0x1014C3D0: the NET node objects between a start and destination on opposite ends.
     std::vector<zd_OBJ*> nodePath(core::Vec3 start, core::Vec3 destination) const;
 
+    // vt+0x60 (0x1014C6A0): the navigation's link enabled or not (Exec_NavLinkEnable); false without one
+    bool linkEnableSet(bool on);
+    // 0x1014CA40's methods (vt+0x28; rabbids/gpe/crossable_gen_methods.cpp): Exec_NavLinkEnable and
+    // Exec_ChangeLinkType, the two the data names
+    static void methodsRegister();
+
     // 0x1014C170: the link of a client id, from the registry (0x1014C1B0, DAT_10372704)
     static Crossable_Gen* byClientId(u64 id);
 

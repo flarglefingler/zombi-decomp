@@ -1,6 +1,8 @@
 #include "rabbids/managers/interest_manager.h"
 
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 #include "rabbids/entity/actor_detector.h"
 #include "rabbids/managers/ai_manager.h"
@@ -53,14 +55,17 @@ void InterestManager::emit(core::Vec3 position, f32 life, f32 radius, f32 pathRa
     // 0x10295490
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (emitter) {
-        const zd_OBJRef* ref = ai.OBJ_ObjRefGet(emitter);  // 0x10296000
-        for (const auto& [k, s] : stimuli_)
-            if (s.type == type && s.emitter == ref) return;
+        if (exists(emitter, type)) return;  // 0x10296000
     } else {
         for (const auto& [k, s] : stimuli_)  // 0x10295F40
             if (s.type == type && s.position.x == position.x && s.position.y == position.y && s.position.z == position.z)
                 return;
     }
+    static const bool trace = std::getenv("ZD_INTEREST_TRACE") != nullptr;  // tools: each stimulus added
+    if (trace)
+        std::fprintf(stderr, "interest type 0x%X at %.3f,%.3f,%.3f life %.2f radius %.2f path %.2f priority %d follow %d\n",
+                     type, f64(position.x), f64(position.y), f64(position.z), f64(life), f64(radius), f64(pathRadius),
+                     priority, follow ? 1 : 0);
     Stimulus s;  // 0x10295060 (tickets −1)
     s.position = position;
     s.life = life;
@@ -73,6 +78,15 @@ void InterestManager::emit(core::Vec3 position, f32 life, f32 radius, f32 pathRa
     s.onlyFor = onlyFor ? ai.OBJ_ObjRefGet(onlyFor) : nullptr;
     s.tickets = -1;
     stimuli_.emplace(priority, std::move(s));  // 0x10294DD0: after the equal keys
+}
+
+bool InterestManager::exists(zd_OBJ* emitter, u32 type) const {
+    // 0x10296000: some stimulus (the tree is not empty) of that emitter's handle and type
+    if (stimuli_.empty() || !emitter) return false;
+    const zd_OBJRef* ref = g_AIFunctionTable->OBJ_ObjRefGet(emitter);
+    for (const auto& [k, s] : stimuli_)
+        if (s.type == type && s.emitter == ref) return true;
+    return false;
 }
 
 void InterestManager::remove(zd_OBJ* emitter, u32 type) {

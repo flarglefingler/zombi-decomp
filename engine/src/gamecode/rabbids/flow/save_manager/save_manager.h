@@ -94,6 +94,10 @@ public:
     // which 0x101BDEC0 reads at the event's init (0x1014E500: the event over and bypassed)
     void zd_TestActivatorDone(i32 map, u32 key);
     void easyModeSet(bool on);               // 0x101BE870: normal slot's Chicken choice
+    // 0x101BB520 (Exec_AllowFriendZombies): the profile's allowFriendZombies (Profile+7, SM+0xAFF) set.
+    // Nothing in the offline port reads it (the friend zombies are the network's, T93)
+    void allowFriendZombiesSet();
+    bool allowFriendZombies() const;         // the profile's allowFriendZombies
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
     struct SlotInfo {
         bool present = false;

@@ -440,6 +440,9 @@ int headlessMain(int argc, char** argv) {
     };
     std::vector<MdfActive> mdfActives;
     struct ObjectApply { std::string object; i32 on = 0; f32 start = 0; };
+    // --eval-triggers OBJECT,T,PERIOD[,EXEC[,SEQUENCE]]: a sequencer's activation (or execution) triggers run from T every PERIOD seconds
+    struct EvalTriggers { std::string object; f32 start = 0, period = 0; i32 execution = 0, sequence = -1; };
+    std::vector<EvalTriggers> evalTriggers;
     std::vector<ObjectApply> objectApplies;
     // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
     // as ZOMBI's teleport (the feet at the point, the sight at the yaw): a test switch for a run
@@ -567,6 +570,18 @@ int headlessMain(int argc, char** argv) {
             }
             m.object = v.substr(0, comma);
             mdfActives.push_back(m);
+        } else if (a == "--eval-triggers") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            EvalTriggers item;
+            if (comma == std::string::npos ||
+                std::sscanf(v.c_str() + comma + 1, "%f,%f,%d,%d", &item.start, &item.period, &item.execution,
+                            &item.sequence) < 2 || item.period <= 0.0f) {
+                std::fprintf(stderr, "--eval-triggers needs OBJECT,T,PERIOD[,EXEC[,SEQUENCE]]\n");
+                return 2;
+            }
+            item.object = v.substr(0, comma);
+            evalTriggers.push_back(std::move(item));
         } else if (a == "--obj-apply") {
             const std::string v = value();
             const size_t comma = v.find(',');
@@ -3280,6 +3295,16 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f object apply %s %s%s\n", frame, frame * dt,
                                 item.object.c_str(), item.on ? "on" : "off", done ? "" : " (no object)");
                 }
+            for (const EvalTriggers& item : evalTriggers) {
+                const u32 first = u32(std::lround(item.start / dt));
+                const u32 period = std::max(1u, u32(std::lround(item.period / dt)));
+                if (frame >= first && (frame - first) % period == 0) {
+                    const i32 passed = player.sequencerTriggersRun(lib, item.object, item.sequence, item.execution != 0);
+                    std::printf("%6u %7.3f eval %s triggers %s: %d passed%s\n", frame, frame * dt,
+                                item.execution ? "execution" : "activation", item.object.c_str(), passed,
+                                passed == -2 ? " (no object)" : (passed == -1 ? " (no sequencer)" : ""));
+                }
+            }
             for (const AreaChange& change : areaChanges)
                 if (frame == u32(std::lround(change.time / dt))) {
                     const bool done = player.testAreaChange(change.state, change.map);

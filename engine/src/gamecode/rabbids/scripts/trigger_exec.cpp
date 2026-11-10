@@ -59,6 +59,10 @@ reflx::zd_Method g_methods[] = {
     {"Exec_DialDirectPlay", 0, 0, &exec::dialDirectPlay},              // 0x1001B550 -> 0x1001F5D0
     {"Exec_ShakeCamOfPlayer", 0, 0, &exec::shakeCamOfPlayer},          // 0x1001BC70 -> 0x10022A00
     {"Exec_TeleportObjectToPlayerBone", 0, 0, &exec::teleportObjectToPlayerBone},  // 0x1001BE80 -> 0x10023600
+    {"Exec_AddLinearImpulse", 0, 0, &exec::addLinearImpulse},                  // 0x1001B400 -> 0x1001EEA0
+    {"Exec_ActivatorAddInterestingPointForZombie", 0, 0, &exec::activatorAddInterestingPointForZombie},  // 0x1001B250
+    {"Exec_AllowFriendZombies", 0, 0, &exec::allowFriendZombies},              // 0x1001B490 -> 0x1001F490
+    {"Exec_ResetPlayerHealthAndFlashLight", 0, 0, &exec::resetPlayerHealthAndFlashLight},  // 0x1001BB50
 };
 }  // namespace
 

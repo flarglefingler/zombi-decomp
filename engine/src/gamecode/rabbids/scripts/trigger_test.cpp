@@ -43,6 +43,12 @@ reflx::zd_Method g_methods[] = {
     {"Test_GameflowOutro", 0, 0, &test::gameflowOutro},                            // 0x1002E340
     {"Test_IsSurvivorMode", 0, 0, &test::isSurvivorMode},                          // 0x1002E550
     {"Test_IsOnePlayerAlive", 0, 0, &test::isOnePlayerAlive},                        // 0x1002E4F0
+    {"Test_PlayerHealthRatio", 0, 0, &test::playerHealthRatio},                      // 0x1002E940
+    {"Test_IsFlashLightDisplayed", 0, 0, &test::isFlashLightDisplayed},              // 0x1002E3D0
+    {"Test_CheckInputs", 0, 0, &test::checkInputs},                                  // 0x1002E040
+    {"Test_CheckIsShooting", 0, 0, &test::checkIsShooting},                          // 0x1002E070
+    {"Test_IsJapanVersion", 0, 0, &test::isJapanVersion},                            // 0x1002E400
+    {"Test_ZombiSpawnedDead", 0, 0, &test::zombiSpawnedDead},                        // 0x1002EB50
     {"Test_PlayerRebirth", 0, 0, &test::playerRebirth},                              // 0x1002E9A0
     {"Test_PlayerResumeSavedGame", 0, 0, &test::playerResumeSavedGame},              // 0x1002E9D0
     {"Test_PlayerComeFromShortcut", 0, 0, &test::playerComeFromShortcut},            // 0x1002E910

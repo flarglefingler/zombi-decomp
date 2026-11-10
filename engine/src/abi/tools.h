@@ -786,6 +786,11 @@ public:
     // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
     // set on the living zombie of a spawner, as a script would set it (ZOMBI --headless --omniscient): a
     // test switch to send a zombie after the player through doors and links. False without one.
+    // Tools: the triggers of the sequencer on `object` run once, the activation tests (`execution` false)
+    // or the executions, of sequence `sequence` (-1: every incomplete one), whatever the sequence waits
+    // on and whether the sequencer applies (ZD_TRIGGER_TRACE prints their results); how many returned
+    // non-zero, -1 when the object has no sequencer
+    virtual i32 zd_SequencerTriggersRun(zd_OBJ* object, i32 sequence, bool execution) = 0;
     virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
     virtual bool zd_ZombieSpawnerEvolvedSet(zd_OBJ* spawner) = 0;  // tool-only check setup
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
