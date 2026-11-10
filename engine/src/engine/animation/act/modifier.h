@@ -3,6 +3,7 @@
 #include <memory>
 
 #include "act/cur_signals.h"
+#include "act/signal_sounds.h"
 #include "act/kit.h"
 #include "act/tree/tree.h"
 #include "big/archive.h"
@@ -69,8 +70,10 @@ private:
     u32 defaultSkeleton_ = 0;          // +0x34, mu32_DefaultSkl
     u32 flags_ = 0;                    // +0xC: the header's mu32_Flags (0x20000 the tree's own action node)
     ActionTable table_;
+    bool tableBuilt_ = false;          // enterWorld ran (0x75B9C0 filled the table from the kit)
     std::vector<std::shared_ptr<const Kit>> merged_;  // the kits whose actions merge() put in
     skl::Modifier* skeleton_ = nullptr;  // +0xFEC
+    SignalSounds signalSounds_;  // the 0x10000 flag's sound consumer (0x835A10)
     CurSignals signals_;  // +0x10A4 (before the tree, whose anims cut theirs as they go)
     Tree tree_;
 };

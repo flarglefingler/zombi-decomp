@@ -122,8 +122,9 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             break;
         case 27:
             break;
-        case 29:
-            skipU32(2);
+        case Insert::kSignal:  // 0x5FCBC0: the signal tracks' mask (+0xC), then the signal's id (+0x10)
+            in.signalTracks = r.readU32();
+            in.signalId = r.readU32();
             break;
         default:
             if (type >= 8 && type < 24) {  // user insert (0x5E6310): a game parameter through a curve

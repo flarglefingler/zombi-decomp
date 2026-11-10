@@ -278,6 +278,7 @@ int headlessMain(int argc, char** argv) {
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool objectTransform = false;  // --object-transform NAME adds matrix axis lengths
     std::string objectStateFilter;  // --object-state NAME: effective apply/render state of live objects
+    std::string faunaFilter;        // --fauna NAME: the animals' (rabbids::GPE_Raven) action, signals and position
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
     bool pickups = false;
@@ -619,6 +620,8 @@ int headlessMain(int argc, char** argv) {
         } else if (a == "--object-transform") {
             objectTransform = true;
             objectStateFilter = value();
+        } else if (a == "--fauna") {
+            faunaFilter = value();
         } else if (a == "--object-state") {
             objectStateFilter = value();
         } else if (a == "--commodes") {
@@ -2999,6 +3002,39 @@ int headlessMain(int argc, char** argv) {
                 }
             }
             if (navActors) tools::navigationListing(player.navigation(), frame, dt);
+            if (!faunaFilter.empty()) {
+                for (const auto& object : player.objects().all()) {
+                    if (object->destroyed) continue;
+                    const std::string name = lib.nameOf(object->key());
+                    // (a copy, the shot animal's corpse, keeps the original's key: its name matches too)
+                    bool matches = false;  // the filter holds names separated by commas
+                    for (size_t from = 0, comma = 0; comma != std::string::npos; from = comma + 1) {
+                        comma = faunaFilter.find(',', from);
+                        const std::string part = faunaFilter.substr(from, comma == std::string::npos ? comma : comma - from);
+                        matches |= part == "copies" ? object->duplicated : name.find(part) != std::string::npos;
+                    }
+                    if (!matches) continue;
+                    const auto* kit = dynamic_cast<const act::Modifier*>(object->modifier(act::kComponent, 0));
+                    if (!kit) continue;
+                    const auto* node = dynamic_cast<const act::NodeAction*>(kit->currentNode);
+                    // "copies": the animals' corpses (the death actions 0x32 to 0x35 playing on a copy)
+                    if (faunaFilter == "copies" && !(node && node->number >= 0x32 && node->number <= 0x35)) continue;
+                    const core::Vec3 position = object->zd_PosGet();
+                    const auto* sounds = kit->signals().list(2000);
+                    core::Vec3 body = position;  // the body bone's world position, 0xDED10611 (GPE_Raven::die)
+                    if (auto* skeleton = dynamic_cast<skl::Modifier*>(object->modifier(skl::kComponent, 0));
+                        skeleton && skeleton->skeleton().find(0xDED10611u) != -1) {
+                        const core::Mat4 world = object->matrix * skeleton->bone(0xDED10611u);
+                        body = {world.at(0, 3), world.at(1, 3), world.at(2, 3)};
+                    }
+                    std::printf("%6u %7.3f fauna %s %08X copy %d applied %d rendered %d action %d signals %zu at %.3f,%.3f,%.3f body %.3f,%.3f,%.3f\n",
+                                frame, frame * dt, name.c_str(), object->key(), int(object->duplicated),
+                                int((object->control & obj::GameObject::kControlApplied) != 0),
+                                int((object->control & obj::GameObject::kControlRendered) != 0),
+                                node && node->number != 0xFFFF ? int(node->number) : -1, sounds ? sounds->size() : size_t(0),
+                                position.x, position.y, position.z, body.x, body.y, body.z);
+                }
+            }
             if (!objectStateFilter.empty()) {
                 for (const auto& object : player.objects().all()) {
                     if (object->destroyed) continue;

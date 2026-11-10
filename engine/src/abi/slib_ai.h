@@ -50,6 +50,10 @@ public:
     // vt+0x110 (0xC333E0 -> 0x5E1010, while SLib's +0x1808 is set): listener `listener`'s position
     // fixed (+0x3070) and its position object (+0x30B4) dropped
     virtual void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) = 0;
+    // vt+0x154 (0xC32380 -> 0x5D35F0): whether the signal `id` is raised on any of the signal tracks of
+    // `trackMask` (id 0: whether any of those tracks holds a signal); false without the signal
+    // manager. A set's signal insert (type 29) raises one while it plays
+    virtual bool zd_SoundSignalTest(u32 trackMask, i32 id) = 0;
     // vt+0x118 (0xC333C0 -> 0x5E0FA0): listener `listener`'s object (+0x30AC; its position and
     // orientation objects, +0x30B4 / +0x30B0, too), held by a count (0x5E6700, the previous one's
     // let go, 0x5E6750)
