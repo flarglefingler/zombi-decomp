@@ -11,6 +11,7 @@
 
 #include "core/log.h"
 #include "snd/slib/attenuation.h"
+#include "snd/slib/system_state.h"
 
 namespace snd {
 
@@ -39,9 +40,6 @@ int pickWeighted(const std::vector<f32>& weights, f32 r) {
     }
     return -1;
 }
-
-bool isSequence(u32 mode) { return mode == 2 || mode == 3 || mode == 5 || mode == 6 || mode == 9; }
-bool isRandomSequence(u32 mode) { return mode == 3 || mode == 6 || mode == 9; }
 
 // FUN_005E6650: a fade curve over `duration` seconds at time t; `done` once past its end.
 f32 fadeCurve(const k3d::Curve& c, f32 t, f32 duration, bool& done) {
@@ -86,126 +84,6 @@ Config parseConfig(const std::string& text) {
     }
     return c;
 }
-
-struct System::Cursor {
-    u32 current = 0;            // +0x34: the slot the next play uses
-    std::vector<f32> weights;   // +0x3C: remaining weights for the no-repeat random mode
-};
-
-struct System::Track {
-    Mixer::VoiceId voice = 0;
-    u32 slot = 0;
-    u32 waveKey = 0;
-    Millibel fileVolume = 0;
-    u32 channels = 1;
-    u32 formatRate = 48000; // first wave's decoded sample rate (0x5C9260)
-    u32 rate = 48000; // +0x128: current voice frequency; 0x5C9260 defaults to 48 kHz
-    Millibel level = kSilence;  // last applied total, for tools
-    u32 lowpass = 20000, highpass = 0;  // last applied cutoffs, for tools
-};
-
-// A user insert's runtime state (the insert instance, 0x5CB570; events 0x5CC0D0).
-struct System::UserState {
-    const Insert* in = nullptr;
-    int state = 0;   // +0x08: 0 inactive, 1 live, 2 moving to the goal, 3 held, 4 parked
-    f32 x = 0;       // +0x10: the source's value
-    f32 s = 0;       // +0x14: smoothed
-    f32 y = 0;       // +0x18: the curve's value, what the target gets
-};
-
-struct System::SetPlay {
-    u32 key = 0;
-    Propagation::Probe propagation;  // 0x5CFBA0: belongs to the requesting set, including SMP children
-    // The world pause: the levels whose fade it takes (+4's 4 << l, set by a level's pause, 0x5C4070),
-    // its pause flags (+0x18: 4 << l a level's hold, 0x800 SND_InstancePause; it isn't updated while
-    // any is set, 0x5C24E0) and the levels it's exempt from (its resource's flags +0xA: 0x8 level 0,
-    // 0x10 level 1, as the instance's +4 & 1 / & 0x100000, 0x5D6050)
-    u32 levelBits = 0, pauseFlags = 0, exempt = 0;
-    std::shared_ptr<const SoundSet> set;  // null for a bare wave
-    Millibel volume = 0;                  // mi_Volume + random (the instance's +0x1C)
-    std::array<f32, 16> panDraws{};        // 0x5F2980's two spread draws per source channel
-    u32 panDrawChannels = 0;
-    std::vector<Track> tracks;
-    std::vector<UserState> users;         // the set's user inserts
-    std::vector<f32> pitchDraws;          // type-1 instances +0xC, in resource insert order
-    bool admitted = false;                // 0x5C9030 has accepted this set instance
-    u64 startOrder = 0;                   // +0x290 (start time), ordered within one frame
-    Millibel userMb = 0;                  // this update's user-insert volume (+0x24)
-    std::array<Millibel, 8> userChannelMb{};  // 0x5CB710 -> 0x5E1B70, mask +8 on a multichannel source
-    f32 pitch = 1;                        // this update's pitch factor (+0x28, x the base +0x20 = 1)
-    // This update's cutoffs from the user inserts (+0x30 the low-pass, +0x34 the high-pass; the
-    // filter insert takes the lowest and the highest with its own, 0x5F52A0)
-    u32 userLowCut = 20000, userHighCut = 0;
-    bool sequence = false;                // modes 2, 3, 5, 6, 9
-    u32 slot = 0;                         // sequences: the current slot
-    i32 loopsDone = 0;
-    u32 played = 0;
-    f32 wait = 0;                         // sequences: blank time before the next slot
-    // A sorted sequence's (mode 5) part (0x5E3C50): +0x29C, 1 the files before the loop region, 2 in
-    // it, 3 after it (0 without a loop count); and its stop (the set instance's state 3, +0x10)
-    u16 seqState = 0;
-    bool seqStopping = false;
-    bool finished = false;
-    bool groupStopping = false;           // the enclosing all-children multi-player stopped it
-    f32 groupStopAge = 0;
-    f32 groupStopDuration = 0;
-};
-
-// A scene-mix instance (0x5DB9C0; update 0x5DBF40, stop 0x5DBED0).
-struct System::Snapshot {
-    u32 key = 0;
-    u32 levelBits = 0, pauseFlags = 0, exempt = 0;  // as SetPlay's
-    std::shared_ptr<const SceneMix> mix;
-    int state = 1;      // +0x150: 1 fading in, 2 on, 3 fading out; 0 ended
-    f32 t = 0;          // +0x154
-    f32 timer = 0;      // +0x164: mf_Time, then a stop
-    Millibel fade = 0;  // +0x158 (in) or +0x15C (out)
-    f32 weight = 0;     // the linear gain its levels are scaled by
-};
-
-struct System::Instance {
-    struct MultiGroup {
-        // 0x5DB380 tests the first child and, unless resource flag 0x80 is set,
-        // 0x5DB2F0 sends stop state 2 to every child when that first child ends.
-        // The ranges are stable because finished set slots stay in this instance.
-        size_t firstSetEnd = 0, firstSnapshotEnd = 0;
-        size_t setBegin = 0, snapshotBegin = 0;
-        size_t setEnd = 0, snapshotEnd = 0;
-        bool stopSent = false;
-    };
-    InstanceId id = 0;
-    u32 key = 0;  // the resource it plays (+8)
-    PlayParams params;
-    std::vector<SetPlay> sets;
-    std::vector<Snapshot> snapshots;
-    std::vector<MultiGroup> multiGroups;
-    f32 instanceParams[16] = {};  // +0xDC (a multi-player copies them to its children, 0x5DAD30)
-    // 0x5D5CE0, each update: +0x78 = (position - last position) / frame time, 0 on the first
-    // update (flag 0x2000000); +0x6C the last position.
-    core::Vec3 velocity, lastPosition;
-    bool hasLastPosition = false;
-    f32 age = 0;
-    bool stopping = false;
-    f32 stopAge = 0;
-    f32 stopDuration = 0;
-    bool ended = false;
-    // A deferred play (flag 0x20): its start request (+0x14) waits for an update, and for its delay
-    // (+0xD0, startDelaySet)
-    bool pending = false;
-    f32 startDelay = 0;
-    Millibel frameVolume = 0;  // +0x24 from volumeAdd, this update's
-    Millibel committed = 0;    // +0x128, the last update's commit
-    // A hole (SLib_hole_instance, 0x5DB6E0): +0x200 its duration, +0x204 its time, +0x208 playing
-    // (its start 0x5DB770 sets it, its update 0x5DB840 clears it at the duration without the loop)
-    struct Hole {
-        bool used = false, loop = false, playing = false;
-        f32 duration = 0, t = 0;
-    } hole;
-
-    bool snapshotsAlive() const {
-        return std::any_of(snapshots.begin(), snapshots.end(), [](const Snapshot& s) { return s.state != 0; });
-    }
-};
 
 System::System(const big::Library& library, const std::filesystem::path& dataDir, bool background)
     : lib_(library), streamer_(library, background), background_(background) {
@@ -636,66 +514,19 @@ void System::startSet(SetPlay& sp) {
         case 7:  // one slot per audio language (DAT_00DA7650); English assumed to be 0 (UNVERIFIED)
             startTrack(sp, 0, true);
             break;
+        case 2:  // chains and sequences (play_modes.cpp: 0x5E2250, 0x5E2BC0, 0x5E3C50, 0x5E3FE0)
+        case 3:
+            chainStart(sp);
+            break;
+        case 5:
+        case 6:
+        case 9:
+            sequenceStart(sp);
+            break;
         default:
-            if (isSequence(s.playMode)) {
-                // Chains and sequences (0x5E2250, 0x5E2BC0, 0x5E3C50, 0x5E3FE0, 0x5E47B0) are
-                // approximated: one file after another (sorted or random), with the loop
-                // region, and each file's delay for the sequence modes. The original's
-                // gapless chaining and cross-fades aren't reproduced.
-                sp.sequence = true;
-                if (isRandomSequence(s.playMode)) {
-                    std::vector<f32> w;
-                    for (u32 i = 0; i < s.fileCount; i++) w.push_back(chance(i));
-                    const int i = pickWeighted(w, random());
-                    sp.slot = i < 0 ? 0 : u32(i);
-                } else {
-                    sp.slot = 0;
-                }
-                // 0x5E3C50 (mode 5): the state, 1 or 2 with a loop count (2 when the loop region
-                // starts at the first file)
-                sp.seqState = s.loopCount != 0 ? (s.loopBegin == 0 ? 2 : 1) : 0;
-                if (!startTrack(sp, sp.slot, s.playMode >= 5) && sp.slot < s.fileDescs.size()) {
-                    sp.wait = s.fileDescs[sp.slot].blankDuration;
-                }
-            }
             break;
     }
     if (sp.tracks.empty() && !sp.sequence) sp.finished = true;
-}
-
-void System::advanceSequence(SetPlay& sp) {
-    const SoundSet& s = *sp.set;
-    sp.played++;
-    sp.tracks.clear();
-    u32 next = 0;
-    if (isRandomSequence(s.playMode)) {
-        if (s.loopCount >= 0 && sp.played >= s.fileCount * u32(s.loopCount + 1)) {
-            sp.finished = true;
-            return;
-        }
-        std::vector<f32> w;
-        for (u32 i = 0; i < s.fileCount; i++) w.push_back(i < s.fileDescs.size() ? s.fileDescs[i].chance : 0.0f);
-        const int i = pickWeighted(w, random());
-        next = i < 0 ? 0 : u32(i);
-    } else {
-        next = sp.slot + 1;
-        if (s.loopCount != 0 && sp.slot == s.loopEnd && (s.loopCount < 0 || sp.loopsDone < s.loopCount)) {
-            next = s.loopBegin;
-            sp.loopsDone++;
-        }
-        if (next >= s.fileCount) {
-            sp.finished = true;
-            return;
-        }
-        // 0x5E3E60's states (a sorted sequence's stop reads them): in the loop region once a file
-        // at or past its start plays, after it once past its end
-        if (s.loopCount != 0) {
-            if (sp.seqState == 1 && s.loopBegin <= next) sp.seqState = 2;
-            if (sp.seqState == 2 && s.loopEnd < next) sp.seqState = 3;
-        }
-    }
-    sp.slot = next;
-    if (!startTrack(sp, next, s.playMode >= 5) && next < s.fileDescs.size()) sp.wait = s.fileDescs[next].blankDuration;
 }
 
 void System::startInstance(Instance& inst) {
@@ -811,9 +642,10 @@ void System::stop(InstanceId id) {
     inst->pending = false;  // a deferred one's start request replaced by the stop's (0x5D5560(2))
     for (SetPlay& sp : inst->sets) {
         if (sp.finished) continue;
-        // The set instance's stop (0x5C85F0) by its play mode: a sorted sequence goes on to the
-        // file its stop flags give (0x5E3E20 / 0x5E3CB0); the others' files are stopped
-        if (sp.sequence && sp.set && sp.set->playMode == 5) stopSortedSequence(sp);
+        // The set instance's stop (0x5C85F0) by its play mode: a sequence goes on to the file its stop
+        // flags give (0x5E3E20 / 0x5E3CB0, 0x5E41B0 / 0x5E40D0), a chain to its tail (0x5E2790, 0x5E35B0);
+        // the others' files are stopped
+        modeStop(sp);
         updateUsers(*inst, sp, 2);  // stop (0x5CC320)
         if (!sp.set) continue;
         if (const Insert* fo = sp.set->insert(Insert::kFadeOut)) inst->stopDuration = std::max(inst->stopDuration, fo->duration);
@@ -831,58 +663,6 @@ void System::stop(InstanceId id) {
         }
         if (!alive && !inst->snapshotsAlive()) inst->ended = true;
     }
-}
-
-void System::stopSortedSequence(SetPlay& sp) {
-    // 0x5C85F0's mode 5: the set instance's state 3; with the mode flag 0x100 the file playing ends
-    // first (0x5E3CB0 acts once nothing plays), else it's stopped at once and released (0x5E3E20:
-    // its vt+8), then the next file (0x5E3CB0)
-    sp.seqStopping = true;
-    if (!(sp.set->modeFlags & 0x100)) {
-        for (Track& t : sp.tracks) mixer_.stop(t.voice);
-        sp.tracks.clear();
-        sp.wait = 0;
-    }
-    bool playing = false;
-    for (const Track& t : sp.tracks) playing |= mixer_.playing(t.voice);
-    if (!playing && sp.wait <= 0 && !sortedSequenceStopNext(sp)) sp.finished = true;
-}
-
-bool System::sortedSequenceStopNext(SetPlay& sp) {
-    // 0x5E3CB0: the next file of a stopped sorted sequence by its state and its mode flags (+0x2C):
-    // before the loop region 0x10 goes on there, else 0x20 jumps to the region's start (then in it),
-    // else 0x40 to the file after it; in the region 0x10 / 0x20 go on to its end, else 0x40 past it;
-    // after it 0x10 / 0x40 go on to the last file. None: the set is over
-    const SoundSet& s = *sp.set;
-    const u32 prev = sp.slot;
-    i64 next = -1;
-    if (sp.seqState == 1) {
-        if ((s.modeFlags & 0x10) && prev + 1 < s.loopBegin) next = prev + 1;
-        if (next == -1 && (s.modeFlags & 0x20)) {
-            next = s.loopBegin;
-            sp.seqState = 2;
-        }
-        if (next == -1 && (s.modeFlags & 0x40)) {
-            next = i64(s.loopEnd) + 1;
-            sp.seqState = 3;
-            if (s.fileCount <= u32(next)) next = -1;
-        }
-    } else if (sp.seqState == 2) {
-        if ((s.modeFlags & 0x30) && prev + 1 <= s.loopEnd) next = prev + 1;
-        if (next == -1 && (s.modeFlags & 0x40)) {
-            next = i64(s.loopEnd) + 1;
-            sp.seqState = 3;
-            if (s.fileCount <= u32(next)) next = -1;
-        }
-    } else if (sp.seqState == 3 && (s.modeFlags & 0x50) && prev + 1 < s.fileCount) {
-        next = prev + 1;
-    }
-    if (next == -1) return false;
-    // 0x5CA2F0 and its start (0x5C77D0): the file (an empty slot a blank of its length), its delay
-    sp.slot = u32(next);
-    sp.tracks.clear();
-    if (!startTrack(sp, sp.slot, true) && sp.slot < s.fileDescs.size()) sp.wait = s.fileDescs[sp.slot].blankDuration;
-    return true;
 }
 
 void System::pause(InstanceId id) {
@@ -936,14 +716,14 @@ void System::worldPause(u32 code) {
 }
 
 void System::pauseLevel(u32 l) {
-    // 0x5C4070: the time on the fade-out curve where it meets the level's current fade (a float's
-    // bits compared as an integer, known-bugs #131), the level fading out, and every instance not
+    // 0x5C4070: the time on the fade-out curve where it meets the level's current fade (both integers
+    // in mB: CVTTSS2SI stores the level, 0x5C4440), the level fading out, and every instance not
     // exempt from it taking its fade
     PauseLevel& L = pauseLevels_[l];
     L.t = 0;
     if (const auto c = curve(config_.pauseFadeOut[l])) {
         auto at = [&](f32 t) { const f32 y = c->evaluate(t) * 100.0f; return i32(y <= 0 ? y - 0.5f : y + 0.5f); };
-        const i32 level = std::bit_cast<i32>(L.level);
+        const i32 level = L.level;
         if (level < at(0))
             do {
                 L.t += 0.016f;
@@ -963,7 +743,7 @@ void System::resumeLevel(u32 l) {
     L.t = 0;
     if (const auto c = curve(config_.pauseFadeIn[l])) {
         auto at = [&](f32 t) { const f32 y = c->evaluate(t) * 100.0f; return i32(y <= 0 ? y - 0.5f : y + 0.5f); };
-        const i32 level = std::bit_cast<i32>(L.level);
+        const i32 level = L.level;
         if (at(0) < level)
             do {
                 L.t += 0.016f;
@@ -982,11 +762,11 @@ void System::pauseStep(f32 dt) {
     // 0x5C4440, per level: fading out, the time advances over the fade-out curve; at its end (at once
     // without one) the level is paused (+0x68) and every instance not exempt held (0x5C3A00...); fading
     // in, over the fade-in curve, at its end the instances' fade dropped. The level's fade is
-    // round(curve(t) x 100)
+    // round(curve(t) x 100), an integer
     for (u32 l = 0; l < 3; ++l) {
         PauseLevel& L = pauseLevels_[l];
         if (L.fade == 0) continue;
-        auto round100 = [](f32 y) { y *= 100.0f; return f32(i32(y <= 0 ? y - 0.5f : y + 0.5f)); };
+        auto round100 = [](f32 y) { y *= 100.0f; return i32(y <= 0 ? y - 0.5f : y + 0.5f); };
         if (L.fade == 1) {
             const auto c = curve(config_.pauseFadeOut[l]);
             L.t += dt;
@@ -999,7 +779,7 @@ void System::pauseStep(f32 dt) {
                 });
                 L.fade = 0;
             }
-            L.level = c ? round100(c->evaluate(L.t)) : -std::numeric_limits<f32>::quiet_NaN();
+            L.level = c ? round100(c->evaluate(L.t)) : -10000;  // 0x5C455F: no curve, the floor
         } else {
             const auto c = curve(config_.pauseFadeIn[l]);
             L.t += dt;
@@ -1008,7 +788,7 @@ void System::pauseStep(f32 dt) {
                 eachPausable([&](u32& levelBits, u32&, u32, SetPlay*, Snapshot*) { levelBits &= ~(4u << l); });
                 L.fade = 0;
             }
-            L.level = c ? round100(c->evaluate(L.t)) : 0.0f;
+            L.level = c ? round100(c->evaluate(L.t)) : 0;
         }
     }
 }
@@ -1035,10 +815,16 @@ void System::worldReinit() {
     // 0x5C3220: its vt+0x40, then 0x5D5380's vt+0x64 and its state 4), whoever started it: the
     // level's kits and fields start theirs again with their own reinit (snd/world.h), the gamecode
     // its own when it asks. So a dialogue's radio static, which the dialogues' end (0x10298CC0) leaves
-    // playing, ends with the world's reinit at the front end's commit. [I] The rest of 0x5C0D60
-    // (0x5C73B0, 0x5C6350's streams, 0x5CB160 and 0x5CACD0's tables, 0x5C5630) isn't mirrored
+    // playing, ends with the world's reinit at the front end's commit.
     for (const auto& ip : instances_)
         if (!ip->ended) destroy(ip->id);
+    // 0x5CACD0 (0x5CAC40): the switch manager's values freed, its variables kept: every owner's value,
+    // and the global ones (MC_State, Weapon_Level...), are back at their variable's first value
+    switches_.clear();
+    // The rest of 0x5C0D60 leaves nothing to see here: 0x5C73B0 frees the sequences' node pool (a free
+    // list), 0x5C6350 the streams (the voices went with the instances), 0x5CB160 the lists of
+    // instances following a switch variable (none shipped), 0x5C5630 the categories' counters (counted
+    // from the live instances here)
 }
 
 size_t System::heldCount() const {
@@ -1054,11 +840,12 @@ size_t System::heldCount() const {
 }
 
 Millibel System::pauseFade(u32 levelBits) const {
-    // [I] Where SLib applies a level's fade (+0x7C) to the instances that carry its bit isn't traced
-    // (T127): here added to their volume, as the fades' other curves are
+    // 0x5D59A0, each update of an instance (from 0x5E20C0, 0x5DBF40, 0x5DC530, and the multi-player's
+    // vt+0x38): its +0x24 gets the integer +0x7C / +0x80 / +0x84 of each level whose bit (4 << l) it
+    // carries, before 0x5D5390 commits +0x24 into the volume
     i64 mb = 0;
     for (u32 l = 0; l < 3; ++l)
-        if ((levelBits & (4u << l)) && std::isfinite(pauseLevels_[l].level)) mb += i64(pauseLevels_[l].level);
+        if (levelBits & (4u << l)) mb += pauseLevels_[l].level;
     return clampMb(mb);
 }
 
@@ -1718,13 +1505,14 @@ void System::update(f32 dt) {
                     continue;
                 }
             }
+            chainFeed(sp);  // a chain's queue, a few files ahead (0x5E2A90, 0x5E39B0)
             bool playing = false;
             for (const Track& t : sp.tracks) playing |= mixer_.playing(t.voice);
-            if (!playing && sp.seqStopping) {
-                // A stopped sorted sequence: its file over (0x5E3E60 in state 3 -> 0x5E3CB0)
+            if (!playing && sp.seqStopping && sp.sequence) {
+                // A stopped sequence: its file over (0x5E3E60 / 0x5E41F0 in state 3 -> 0x5E3CB0 / 0x5E40D0)
                 if (sp.wait > 0) {
                     sp.wait -= dt;
-                } else if (!sortedSequenceStopNext(sp)) {
+                } else if (!sequenceStopNext(sp)) {
                     sp.finished = true;
                 }
             } else if (!playing) {
@@ -1732,10 +1520,10 @@ void System::update(f32 dt) {
                     if (sp.wait > 0) {
                         sp.wait -= dt;
                     } else {
-                        advanceSequence(sp);
+                        sequenceAdvance(sp);
                     }
                 } else {
-                    sp.finished = true;
+                    sp.finished = true;  // (a chain: its queue played to the end)
                 }
             }
             if (!sp.finished) updateUsers(inst, sp, 1);
@@ -1756,11 +1544,14 @@ void System::update(f32 dt) {
                 SetPlay& sp = inst.sets[i];
                 if (sp.finished || sp.groupStopping) continue;
                 updateUsers(inst, sp, 2);
+                const bool played = modeStop(sp);  // a sequence or a chain goes on by its stop (0x5C85F0)
                 sp.groupStopping = true;
                 if (sp.set) {
                     if (const Insert* fo = sp.set->insert(Insert::kFadeOut)) sp.groupStopDuration = fo->duration;
                 }
-                if (sp.groupStopDuration <= 0) {
+                if (played && sp.groupStopDuration <= 0) {
+                    sp.groupStopping = false;
+                } else if (sp.groupStopDuration <= 0) {
                     for (const Track& t : sp.tracks) mixer_.stop(t.voice);
                     sp.finished = true;
                 }

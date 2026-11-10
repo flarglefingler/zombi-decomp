@@ -338,6 +338,8 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/stream.cpp
   src/engine/sound/snd/slib/propagation.cpp
   src/engine/sound/snd/propagation_world.cpp
+  src/engine/sound/snd/slib/chain_source.cpp
+  src/engine/sound/snd/slib/play_modes.cpp
   src/engine/sound/snd/slib/system.cpp
   src/engine/sound/snd/snk/kit.cpp
   src/engine/sound/snd/snf/field.cpp
