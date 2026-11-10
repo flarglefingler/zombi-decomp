@@ -85,6 +85,8 @@ public:
     // --- physics::zd_Entity ---
     u32 zd_BodyCountGet() const override { return u32(bodies_.size()); }
     physics::zd_Body* zd_BodyGet(u32 i) override;
+    // vt+0x40 (0x72CD10): its MTN modifier's bodies each on their target (0x7508E0 -> 0x740350)
+    void zd_ResetBodiesToTargets() override;
     // vt+0x48 (0x72CD40 -> the MTN modifier's 0x7A0DA0): an effector command
     void zd_Command(i32 command, f32 value) override;
     bool zd_ContactAnalyzeGet() const override { return analysis.on; }    // vt+0x50 (0x72DF80)

@@ -168,8 +168,8 @@ protected:
     void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 lootAction) const;
 
     // 0x10071D10 (vt+0x54 of the survivors' puppets; the first-person one's 0x10074860 runs it
-    // first): the base's signals (0x10271420), then its own lists. [I] List 0x3F5 (the actor's
-    // +0xE58) is unmirrored: nothing traced reads it; list 0x1772 (+0xE4F) is mirrored.
+    // first): the base's signals (0x10271420), then its own lists, among them 0x1772 (the actor's
+    // +0xE4F) and 0x3F5 (+0xE58).
     void humanSignals();
 
     int gait_ = 0;  // +0x2B0

@@ -115,6 +115,11 @@ void PhysicsEntity::prePhysics(f32 dt) {
 
 physics::zd_Body* PhysicsEntity::zd_BodyGet(u32 i) { return i < bodies_.size() ? bodies_[i].get() : nullptr; }
 
+void PhysicsEntity::zd_ResetBodiesToTargets() {
+    // 0x72CD10: its owner when it's an MTN (vt+4), then 0x7508E0
+    if (owner) owner->resetBodiesToTargets();
+}
+
 void PhysicsEntity::zd_Command(i32 command, f32 value) {
     // 0x72CD40: its MTN modifier's (vt+4) 0x7A0DA0
     if (owner) owner->command(command, value);

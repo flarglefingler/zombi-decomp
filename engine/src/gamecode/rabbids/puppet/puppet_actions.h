@@ -147,6 +147,10 @@ public:
     i32 flags() const { return flags_; }          // +0x104: ACT_NodeActionSet's flags
     i32 generic() const { return generic_; }      // +0x21C
     f32 timer() const { return timer_; }          // +0xF8
+    // The action's random stop timer: a list-1003 signal beginning sets it (0x10271420 stores
+    // the signal's length times the shared random table's next entry), and the request counts it
+    // down to a stop of the action (0x10273880)
+    void timerSet(f32 seconds) { timer_ = seconds; }
     GenericActionMap* genericMap() const { return genericMap_; }  // +0x218
     void genericMapSet(GenericActionMap* m) { genericMap_ = m; }
     zd_MDF* kit() const { return kit_; }          // +0xE4

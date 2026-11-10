@@ -512,6 +512,12 @@ TEXTS=(
   # The mission recap (docs/gameplay/mission_recap.md): a bed save continued with GET PREPARED active, its item,
   # its objectives' lines and its description
   "mission_recap_missions|check_mission_recap.py"
+  # The mission restore at Continue (0x102E7600, docs/gameplay/flow/scripts.md 5, Saving): a saved active
+  # objective is activated again, so the mission's and the objective's banners are queued as an activation's
+  "mission_restore_banners|check_mission_restore.py"
+  # The STR store's timed entries (0x517C30 / 0x4AAF70), the number STR_DisplayViewport_W returns and
+  # STR_InsText_W (Exec_DisplayText, docs/gameplay/flow/scripts.md 3)
+  "str_timed|zd_dump --check-str-timed"
   # The weapon skills (docs/gameplay/weapon_level.md): the bed save's xp, the handguns given 4 kills and the
   # save continued with the Browning: the HUD's notices and the six categories' lines
   "weapon_level_skills|check_weapon_level.py"
@@ -578,6 +584,9 @@ TEXTS=(
   "player_slide|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -74.6,-1.0,57.913,90 --input 30~.;2~E;150~. --every 10 --interact"
   "player_crawl|ZOMBI --headless --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;120~.;60~W;120~.;100~W;60~. --every 10 --interact"
   "player_ladder|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --input 30~.;2~E;60~.;250~W;60~. --every 10 --interact"
+  # Each rung of a ladder climbed with a pad queues m_Rumble_Default: the first-person ladder animations' list 7000
+  # (vt+0x60 of the first-person puppet, 0x100747E0)
+  "player_ladder_rumble|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --input 30~pad:on;2~pad:a;60~pad:on;250~pad:ly=32767;60~pad:on --every 10 --interact --rumble"
   "player_ladder_down|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -27.2,106.665,4.05,180 --input 30~.;2~E;200~.;300~S;60~. --every 10 --interact"
   "player_ladder_armed|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --give WPN_HandGunBrowningMP_Entity --input 30~.;2~E;90~.;250~W;60~. --every 5 --interact --melee"
   "player_ladder_unfold|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -288.54,30.2,3.5,270 --input 10~.;1~.~0,300;20~.;2~E;80~. --every 10 --interact --sound"

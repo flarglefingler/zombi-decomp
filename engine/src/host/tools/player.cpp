@@ -1154,17 +1154,16 @@ int headlessMain(int argc, char** argv) {
             player.frontEndFrame(dt, input);
             if (verbose) {
                 // The pointer's glyph (0x10009A60's STR_DisplayViewport_W): when it appears, moves or
-                // goes; then the transient strings dropped as a draw would
+                // goes (its entry, time 1e-5 s, expired in this frame's count and drawn once more)
                 const str::Entry* glyph = nullptr;
-                for (const str::Entry& e : str::system().transient())
-                    if (e.text == u"/FFFFFFFF/+") glyph = &e;
+                for (const str::Entry& e : str::system().entries())
+                    if ((e.displayed || e.expiring) && e.text == u"/FFFFFFFF/+") glyph = &e;
                 const std::array<f32, 3> at = glyph ? glyph->position : std::array<f32, 3>{-1, -1, 0};
                 if (at != pointerShown) {
                     if (glyph) std::printf("front pointer frame %u at %.3f %.3f\n", frame, at[0], at[1]);
                     else std::printf("front pointer frame %u hidden\n", frame);
                     pointerShown = at;
                 }
-                str::system().consumeTransient();
             }
             if (frontEndSkipProbe && (frame == 299 || frame == 300 || frame == 400)) {
                 const size_t videos = player.eventVideoFrames().size();

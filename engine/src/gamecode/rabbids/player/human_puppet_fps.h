@@ -62,8 +62,11 @@ public:
 
     // The actor it's the puppet of (+0xBC, Puppet::setActor 0x10274B00): the player's
     PlayableActor* actor() const;
-    // vt+0x5C (0x100747E0): list-5000 id 0 queues the actor's m_Rumble_Default.
-    void effectSignal(i32 id) override;
+    // vt+0x60 (0x100747E0): a list-7000 signal (the ladder's rungs) with id 0 queues the actor's
+    // m_Rumble_Default; the first-person puppet's vt+0x5C is the Puppet's nothing (0x1019F8A0)
+    void rumbleSignal(i32 id) override;
+    // vt+0x58 (0x100746F0): a list-4000 signal's id 0x69 (the first-person grab's crunch)
+    void effectSpawnSignal(i32 id) override;
 
     // vt+0x128 (0x100762D0): plays a kit action (Puppet::PlayAction, rabbids/puppet/puppet_actions.h).
     void playAction(i32 action, bool b1, bool b2, i32 flags) override;
@@ -75,8 +78,8 @@ public:
     void lookSet(core::Vec3 look, core::Vec3 up, f32 pitch) override;
     // vt+0xD8 (0x1007A850): placed by a target block: 0x10072BF0 -> 0x10275080 (the sight and
     // banking, object vt+0x30; the position as a move from the old one, OBJ_OldPosGet,
-    // OBJ_PosSetCut and vt+0x1C, or placed with its +0x51; the object's MOTION bodies moved, not
-    // mirrored; the target the block), the steering's reset (0x10282410), the head frame cached
+    // OBJ_PosSetCut and vt+0x1C, or placed with its +0x51; the object's MOTION bodies each put on
+    // their targets; the target the block), the steering's reset (0x10282410), the head frame cached
     void place(const SteeringTarget& cmd) override;
     // vt+0x14C (0x1007B210): the first-person depth range (draw mask 0x100) set or cleared on the
     // visuals of the table's shape objects (VIS_DrawMaskSet), or on the object's own without a

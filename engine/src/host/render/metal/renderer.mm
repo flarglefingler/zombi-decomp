@@ -413,7 +413,6 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect, fitMap ? content.rect : nullptr);
         encodeStr(cb, frameOutput, w, h, d.strViewport, content.rect);
     }
-    str::system().consumeTransient();  // the frame's transient STR submissions drawn (T118)
     if (frameOutput != output) {
         id<MTLRenderCommandEncoder> e = beginPass(cb, output, "display: gamma ramp");
         [e setRenderPipelineState:gammaPass];

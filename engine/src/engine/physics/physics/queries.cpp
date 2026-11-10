@@ -218,6 +218,8 @@ struct Queries::Body final : zd_Body {
 struct Queries::Entity final : zd_Entity {
     u32 zd_BodyCountGet() const override { return u32(bodies.size()); }
     zd_Body* zd_BodyGet(u32 i) override { return i < bodies.size() ? &bodies[i] : nullptr; }
+    // [I] No MOTION run: nothing to place
+    void zd_ResetBodiesToTargets() override {}
     // [I] The effectors aren't simulated (no ragdoll is ever started: the cap is 0, vt+0x10C), nor
     // the contact analysis
     void zd_Command(i32, f32) override {}

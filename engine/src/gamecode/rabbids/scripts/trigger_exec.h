@@ -92,6 +92,7 @@ i32 activatorEventHideHUD(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventHideCrosshair(ai::Model*, const reflx::zd_MethodParams*);
 i32 displayIntroCinematicText(ai::Model*, const reflx::zd_MethodParams*);
 i32 displayRebirthMessage(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001F7A0
+i32 displayText(ai::Model*, const reflx::zd_MethodParams*);            // 0x1001F880
 i32 setGameInPause(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022880
 i32 setSpecificRebirthRule(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022910
 i32 cancelSpecificRebirthRule(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001F4B0

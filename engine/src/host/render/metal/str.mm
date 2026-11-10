@@ -23,16 +23,14 @@ void Renderer::Impl::encodeStr(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor*
     // 0x4AA9A0 selects a viewport and sorts its entries by +0x16 order.
     // The main renderer is viewport zero; a later display entry draws its own (the controller's
     // pointer, 0x10198190, is viewport 3's) in its view's rectangle (Renderer::setDisplays).
+    // An entry whose time ran out in this frame's count (0x4AAF70) is drawn once more (flag 8), by
+    // each display that draws its viewport
     const auto& entries = str::system().entries();
     const auto& sources = str::system().sources();
-    const auto& transient = str::system().transient();
-    // (The transient submissions are consumed after the frame's last display, Renderer's frame)
     if (!assets || sources.empty()) return;
     std::vector<const str::Entry*> selected;
     for (const auto& e : entries)
-        if (e.displayed && e.viewport == viewport && !e.threeD) selected.push_back(&e);
-    for (const auto& e : transient)
-        if (e.viewport == viewport) selected.push_back(&e);
+        if ((e.displayed || e.expiring) && e.viewport == viewport && !e.threeD) selected.push_back(&e);
     if (selected.empty()) return;
     std::stable_sort(selected.begin(), selected.end(), [](const auto* a, const auto* b) {
         return a->order < b->order;

@@ -133,7 +133,7 @@ void SaveManager::snapshot() {
         if (const zd_Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
     // With the game manager, its discovered shortcuts into +0xD50 (0x101B34A0)
     if (const GameManager* gm = GameManager::instance()) shortcuts_ = gm->shortcutsRecord();
-    if (const MissionManager* mm = MissionManager::instance()) missions_ = mm->saveCapture();
+    if (const MissionManager* mm = MissionManager::instance(); mm && !mm->captureBlocked()) missions_ = mm->saveCapture();
     ressourcesCapture();  // 0x102C5C90 (+0xD90)
     questCapture();
     // 0x101C0020: the achievement mask requires the active player and its actor.
@@ -161,7 +161,8 @@ void SaveManager::restore() {
 
 void SaveManager::missionsCapture() {
     // 0x101BFC40 -> 0x102E7850, also called at each mission/objective transition.
-    if (const MissionManager* manager = MissionManager::instance()) missions_ = manager->saveCapture();
+    if (const MissionManager* manager = MissionManager::instance(); manager && !manager->captureBlocked())
+        missions_ = manager->saveCapture();
 }
 
 void SaveManager::missionsRestore() {
