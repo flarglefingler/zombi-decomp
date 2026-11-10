@@ -57,7 +57,7 @@ def cctv(folder):
     assert len(scanned) >= 4 and all(line.strip() == "1" for line in scanned[1:]), \
         f"scanned area lost during continue/streaming: {scanned}"
     doors = [line for line in resumed.splitlines()
-             if "door " in line and " GPE_Door_WoodCardLocker($EFD).obj " in line]
+             if "door listed " in line and " GPE_Door_WoodCardLocker($EFD).obj " in line]
     assert len(doors) >= 2 and all("enabled 1" in line and "locks 1 on 0" in line for line in doors), \
         "warehouse entrance relocked on continue/area return"
     print("ok  CCTV: scan, death, continue and area return preserve scan, map reveal and warehouse unlock")
@@ -83,7 +83,7 @@ def warehouse_exit(folder):
                   "--doors", "--flow", "--every", "3000")
     (folder / "round-trip.log").write_text(resumed)
     doors = [line for line in resumed.splitlines()
-             if "door " in line and " GPE_Door_WoodCardLocker($EFD)_0.obj " in line]
+             if "door listed " in line and " GPE_Door_WoodCardLocker($EFD)_0.obj " in line]
     assert len(doors) >= 2 and all("enabled 1" in line and "locks 1 on 0" in line for line in doors), \
         "warehouse exit relocked on continue/area return"
     print("ok  warehouse exit: manhole unlock survives death, continue and area return")
