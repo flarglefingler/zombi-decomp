@@ -182,8 +182,8 @@ constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontG
 struct RenderOptions {
     bool restoreVignette = true;  // replace the PC build's blank LGT_vignette with vignette_DA (ZD_PC_VIGNETTE=1 to disable)
     bool normalMaps = true;       // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
-    bool restoreLensDirt = true;  // undo the PC's crushed lens dirt texture (ZD_PC_LENS_DIRT=1 to keep it)
-    f32 lensDirtStrength = 1;     // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
+    bool restoreLensDirt = false;  // enhancement, off: stretch the PC's faint lens dirt texture (ZD_RESTORE_LENS_DIRT=1)
+    f32 lensDirtStrength = 1;      // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
 };
 // shaders/postprocess/postprocess.h BloomPass
 struct BloomPassUniforms {

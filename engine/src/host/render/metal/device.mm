@@ -155,7 +155,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     envCapture = std::getenv("ZD_NO_ENV_CAPTURE") == nullptr;
     if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
     if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
-    if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;
+    if (std::getenv("ZD_RESTORE_LENS_DIRT")) options.restoreLensDirt = true;  // an enhancement, not the PC look
     if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
 
     MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];

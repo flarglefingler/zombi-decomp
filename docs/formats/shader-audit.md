@@ -74,11 +74,10 @@ flare visibility/dirt and debug overlays around the original equations.
    below 0.1 (`texkill`). Group `0x8`'s blend copies the target (`0x6A6940`, case 8) instead of
    fading. None of this changes a default render.
 
-The default Metal output still has three **documented intentional departures from PC retail**:
-the restored vignette, opaque normal maps and stronger lens dirt (entries 1–3 in
-[deviations.md](../deviations.md)). `ZD_PC_VIGNETTE=1`, `ZD_PC_NORMALS=1` and
-`ZD_PC_LENS_DIRT=1` select the PC behaviour for
-those comparisons. These are established Wii U-oriented choices, not newly discovered shader
+The default Metal output still has two **documented intentional departures from PC retail**:
+the restored vignette and opaque normal maps (entries 1–2 in [deviations.md](../deviations.md)).
+`ZD_PC_VIGNETTE=1` and `ZD_PC_NORMALS=1` select the PC behaviour for those comparisons. The
+stronger lens dirt (entry 3) was retired on 2026-11-10: the PC's own dirt is the default. These are established Wii U-oriented choices, not newly discovered shader
 mistakes. They should be considered when someone says an image differs from the PC port.
 
 ## Cached paths outside the current renderer
