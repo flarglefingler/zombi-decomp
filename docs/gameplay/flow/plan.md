@@ -44,7 +44,10 @@ retail run; do not infer them from a host fixture:
   see that, as the code says, only Return or A leaves; the Tower helicopter in M17 (does it appear when the
   player leaves the sewer, with its rotor sound at the same moment, or is it already parked in view on
   arrival and silent for a while: note the place, and whether you came by a new game's route or a
-  Continue); death after the credits and the M14 arena's church wake-up (checked by `circus_campaign`; the stale teleport track is disabled, retired #205).
+  Continue; the host shows it parked at (−193, −60, 1.7) with its rotor kit about a second after an
+  airlock load that keeps the Tower's worlds, because the world's reinit gives the objects their file's
+  flags back while the retained script keeps its place, [campaign](campaign.md) 4: take such an airlock
+  in M10 or M17 and look at that roof from the beach); death after the credits and the M14 arena's church wake-up (checked by `circus_campaign`; the stale teleport track is disabled, retired #205).
 - **Saving/loading:** quit just after an airlock without sleeping, continue from
   a bed or death, and compare loading/ellipse/rebirth films and prompts. A retail
   STMF header/payload sample would check cross-reader compatibility; no game
@@ -59,6 +62,10 @@ retail run; do not infer them from a host fixture:
   `0x103`; its binding is not an open question.
 - **Shelter wake-up:** Prepper dialogue after sleeping/continuing at Front Gates,
   bunker and Gas Station shelters (original bug #204).
+- **Pause and menus:** Esc with the backpack open (the code says it closes the backpack and
+  does not pause; the next press pauses, T117); in the menus, whether keys other than Return, Esc, the
+  arrows and Delete (W/S/A/D, Space, Q, E) move or confirm (T122: the controller's keyboard
+  bindings are untraced); the saving screen's look at a bed save (1.5 s, "Saving...", T168).
 - **SCR:** Front Gates flash/sound timing and exit/re-entry against retail,
   plus reached scripts in later missions beyond the live progression above.
 
