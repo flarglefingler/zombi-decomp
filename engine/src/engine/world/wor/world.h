@@ -141,6 +141,14 @@ struct RenderSettings {
         f32 step = 0.5f;              // +0x1F8
     } aa;
     PostProcessSettings post;
+    // 0x489B10 again, at settings +0x748 (version 0x16 on; group 0x20000000): the border the view
+    // draws over its finished image (0x4B8F70 -> 0x4B9C20), the cinematics' black bars. Only
+    // CINE_FX_BackBorder.rdp (ID 0x1A5) has it on: 4 per cent, black.
+    struct Border {
+        u32 enabled = 0;  // +0x748: bit 0 draws it
+        f32 size = 0;     // +0x74C: each bar's share of the view's height, in per cent (at most 50)
+        u32 color = 0;    // +0x750: bytes R, G, B, A
+    } border;
 };
 
 // Render-parameter volume (.rdp, tag RDP): an object component (class 40, loader 0x7ABCA0)

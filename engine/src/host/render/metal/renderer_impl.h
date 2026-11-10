@@ -182,8 +182,8 @@ constexpr u32 kWiiUVignetteStandIn = 0x68061C0F;  // vignette_DA.tex (RDP_FrontG
 struct RenderOptions {
     bool restoreVignette = true;  // replace the PC build's blank LGT_vignette with vignette_DA (ZD_PC_VIGNETTE=1 to disable)
     bool normalMaps = true;       // use normal maps in the G-buffer like the Wii U (ZD_PC_NORMALS=1 for the PC's vertex normals)
-    bool restoreLensDirt = true;  // undo the PC's crushed lens dirt texture (ZD_PC_LENS_DIRT=1 to keep it)
-    f32 lensDirtStrength = 1;     // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
+    bool restoreLensDirt = false;  // enhancement, off: stretch the PC's faint lens dirt texture (ZD_RESTORE_LENS_DIRT=1)
+    f32 lensDirtStrength = 1;      // multiplies the restored dirt (ZD_LENS_DIRT_STRENGTH)
 };
 // shaders/postprocess/postprocess.h BloomPass
 struct BloomPassUniforms {
@@ -202,9 +202,9 @@ struct FlareElementUniforms {
     u32 pad[3];
 };
 
-// shaders/lighting/lensFlare.metal FlareQuery: one flare's occlusion box (tech_LensFlare_OcclQuery).
+// shaders/lighting/lensFlare.metal FlareQuery: one flare's occlusion cube (tech_LensFlare_OcclQuery).
 struct FlareQueryUniforms {
-    f32 box[8][4];   // corners, world space
+    f32 box[8][4];   // the helper cube's corners, world space
     u32 flare;
     u32 pad[3];
 };
@@ -229,7 +229,15 @@ struct GpuLensFlare {
     bool registered = true;
     f32 intensity = 1;  // +0x4C: the file's, then MDF_Setf 1's (0xC14C90)
     core::Vec3 position;
-    f32 box[8][4];                       // occlusion box corners, world space
+    // The occlusion query's mesh (0xC13AC0): the view's helper cube (view +0x2F48, built by 0x4CE130
+    // with side 2: corners at -1 and 1) under the render instance's matrix. World space.
+    f32 cube[8][4];
+    // The render instance's bounding volume (+0x60, 0x4D0760: the .lns box, -1..1 before version 5)
+    // under its matrix, as a world box: what the view's collection tests (0x47D820)
+    core::Vec3 boundsMin, boundsMax;
+    // Flag 0x40 (every shipped .lns has it): the first frame it is drawn takes the visibility at
+    // once, and clears the flag (0xC13C60)
+    bool first = false;
     std::vector<id<MTLTexture>> sprites, dirts;
 };
 
@@ -303,6 +311,13 @@ struct ViewSettings {
     // planes, the view's object distance (+0x358) and the objects' distance scale (+0x2F0).
     wor::RenderSettings::Camera camera;
     u32 refractionFlags = 0;               // +0x16C (group 0x200): 2 REFRACTION_MASK, 8 half size
+    // The border (group 0x20000000, settings +0x748..+0x750): the cinematics' bars, drawn over the
+    // view's finished image (encodeBorder)
+    struct Border {
+        u32 enabled = 0;   // +0x748: the two sides' OR'ed
+        f32 size = 0;      // +0x74C: per cent of the height, each bar
+        f32 rgba[4] = {};  // +0x750 as floats (0xB607D0), as the cross-fade blends it
+    } border;
 };
 
 // One source of render settings: a world modifier (global) or a render-parameter volume
@@ -337,6 +352,7 @@ constexpr u32 kGrade = 0x400;         // colour remap + saturation
 constexpr u32 kNoise = 0x800;
 constexpr u32 kVignette = 0x4000000;
 constexpr u32 kChromatic = 0x10000000;
+constexpr u32 kBorder = 0x20000000;    // the cinematics' bars (settings +0x748)
 }  // namespace Group
 
 struct GpuMesh {
@@ -637,7 +653,7 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> flareQueryPass;
     id<MTLBuffer> flareHits;        // per flare: 1 when a pixel of its box passed the depth test this frame
     id<MTLBuffer> flareVisibility;  // one float per flare, kept across frames (0xC13C60's +0x84)
-    bool flareFirstFrame = true;    // the flares' flag 0x40, set on load
+    std::vector<u8> flareSeen;      // per flare: collected by this view (encodeLensFlareQueries)
     std::vector<GpuLensFlare> flares;
     std::unordered_map<u32, id<MTLTexture>> rawTextures;  // textures uploaded without the sRGB decode
     id<MTLRenderPipelineState> decalPipelines[3][8];  // [GpuMaterial::decalBlend][decalTargets]
@@ -691,6 +707,9 @@ struct Renderer::Impl {
     u32 bootImageKey = 0;
     f32 bootImageAlpha = 0;
     id<MTLRenderPipelineState> bootImagePass;
+    id<MTLRenderPipelineState> borderPass;
+    MTLPixelFormat borderPassFormat = MTLPixelFormatInvalid;
+    ViewSettings::Border tvBorder;  // the TV view's border as its last encodeView resolved it
     std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
     const k3d::Scene* warmScene = nullptr;
     u64 warmGeneration = 0;
@@ -935,7 +954,7 @@ struct Renderer::Impl {
     id<MTLTexture> bloomRT[3];       // quarter size: downscaled scene, then the brightpass/blur ping-pong
     id<MTLTexture> zoomBlurRT;   // quarter size, packed scene RGB and opacity
     id<MTLTexture> dofRT, dofTempRT; // half size: DOF_result, DOF_temp
-    id<MTLTexture> lensRT;           // half size: lens flares (0x4BAC30's po_TempBloomTex)
+    id<MTLTexture> lensRT;           // half size, A8R8G8B8: lens flares (0x4BAC30's po_TempBloomTex, format 0)
     u32 bloomWidth = 0, bloomHeight = 0;
     int bloomResult = 0;             // which bloomRT holds the finished bloom
     bool bloomFeedbackPrev = false;  // feedback was on last frame (0x4BAC30 kept its bloom)
@@ -1067,6 +1086,8 @@ struct Renderer::Impl {
     void encodeVideo(id<MTLCommandBuffer> cb);
     void encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
     void encodeBootImage(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
+    // 0x4B8F70 -> 0x4B9C20: the view's border, two bars over its finished image (view_settings.mm)
+    void encodeBorder(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
     static bool neverInSceneColour(const std::string& className);
     std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets);
     std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, k3d::Assets& assets);
@@ -1298,6 +1319,7 @@ struct Renderer::Impl {
     id<MTLTexture> restoredDirt(u32 texKey, k3d::Assets& assets);
     void placeLensFlare(GpuLensFlare& flare, const core::Mat4& matrix);
     void setLensFlares(const k3d::Scene& scene, k3d::Assets& assets);
+    void encodeLensFlareQueries(id<MTLCommandBuffer> cb, const FrameUniforms& fu);
     bool encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, const Camera& cam,
                           u32 w, u32 h);
     void advance(f32 dt);

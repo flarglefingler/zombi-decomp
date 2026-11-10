@@ -32,7 +32,7 @@ follows. Several original draws are combined into a Metal draw but retain the pi
 | Volumetric shafts | `lightShaft.fx` (12), `0x4C8510`, `0x4C80D0` | `lightShaft.metal`; present, with the spot's shadow map shaping its volume. |
 | Fog and smog | `fog.fx` (3), `smog.fx` (7), `0x4C3550`, `0x4BE2E0` | `fog.metal`, `smog.metal`, `smog.h`; present for opaque and forward draws. |
 | Sky and transparent materials | `skyMat.fx` (6), `basic.fx` tech_Forward, `SfxMat.fx` tech_Forward | `skyMat.metal`, `basic.metal`, `SfxMat.metal` and `forward.mm`; present for their handled material classes. Sky alpha correction below. |
-| Lens flare visibility, flares and dirt | `lensFlare.fx` (5), `0xC13AC0`, `0x4BAC30` | `lensFlare.metal`, `zd/lighting/lensFlare.metal`, `effects.mm`; present. Dirt restoration is an intentional deviation. |
+| Lens flare visibility, flares and dirt | `lensFlare.fx` (5), `0xC13AC0`, `0x4BAC30` | `lensFlare.metal`, `zd/lighting/lensFlare.metal`, `effects.mm`; present, the five cached shaders compared instruction by instruction (2026-11-09): the query's helper cube at the end of the G-buffer pass, the A8R8G8B8 flare buffer and its clamp. Dirt restoration is an intentional deviation. |
 | Scene colour, downscale, DOF, AA, bloom and blur | `postprocess_main.fx` (142), `postprocess_downscale.fx` (3), `postprocess_bloom.fx` (4), `postprocess_utils.fxh` (5) | `postprocess_main.metal`, `postprocess_downscale.metal`, `postprocess_bloom.metal`, `postprocess_utils.metal`; present, with the source's pass order and packed colour scale. |
 | Refraction, grade, noise, fullscreen colour, vignette and chromatic aberration | `refraction_3DPass.fx` (16), `postprocess_main.fx`, `0x4B9120` | `refraction_3DPass.metal`, `postprocess_main.metal`; present. The vignette is intentionally restored; see below. |
 | Remanence, zoom blur, box blur, glitch, TAA | `postprocess_main.fx` and `postprocess_DigitalGlitch.fx` | Not translated. None is enabled by an applied startup setting **with its override group**: remanence is set in `MNightmare_Topo_LGT.rdp` but that block lacks group `0x1000`; `Eye.rdp` and `_kit_PC_character_Blood.rdp` start unapplied. `RDP_Scanner.rdp` (zoom blur) and `Blur-DOF.rdp` start unapplied. Box blur, glitch and TAA have no shipped settings. Script-driven activation remains a separate task. |
@@ -74,11 +74,10 @@ flare visibility/dirt and debug overlays around the original equations.
    below 0.1 (`texkill`). Group `0x8`'s blend copies the target (`0x6A6940`, case 8) instead of
    fading. None of this changes a default render.
 
-The default Metal output still has three **documented intentional departures from PC retail**:
-the restored vignette, opaque normal maps and stronger lens dirt (entries 1–3 in
-[deviations.md](../deviations.md)). `ZD_PC_VIGNETTE=1`, `ZD_PC_NORMALS=1` and
-`ZD_PC_LENS_DIRT=1` select the PC behaviour for
-those comparisons. These are established Wii U-oriented choices, not newly discovered shader
+The default Metal output still has two **documented intentional departures from PC retail**:
+the restored vignette and opaque normal maps (entries 1–2 in [deviations.md](../deviations.md)).
+`ZD_PC_VIGNETTE=1` and `ZD_PC_NORMALS=1` select the PC behaviour for those comparisons. The
+stronger lens dirt (entry 3) was retired on 2026-11-10: the PC's own dirt is the default. These are established Wii U-oriented choices, not newly discovered shader
 mistakes. They should be considered when someone says an image differs from the PC port.
 
 ## Cached paths outside the current renderer

@@ -44,6 +44,11 @@ struct zd_PlayerState {
     i32 anxiousInstance = 0;
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
+    // The camera action list (docs/player.md, Shakes): the actor's entries (+0xC0C), the first
+    // one's action (0 without one) and the action the camera object's kit plays (-1 without a kit)
+    i32 shakeCount = 0;
+    i32 shakeAction = 0;
+    i32 cameraKitAction = -1;
     // The actor's puppet (+0xBC): its kind (+0x288: 1 first person, 2 third person) and the views it
     // shows in (+0x230 & 0xF, a bit per view: 1 the TV's); 0 before the actor's spawn
     i32 puppetKind = 0;
@@ -400,8 +405,8 @@ struct zd_FlowEvent {
                         // the loading manager took state c as loaded (a 2, no object)
         kDialog = 8,    // the dialogues (rabbids::DialogManager): a line plays (a 1: c its line's key, b its priority,
                         // text its text), refused (a 2: c the rank asked for, b the priority), its voice over (a 0:
-                        // c the line), a subtitle shown (a 3, text) or hidden (a 4), the rank to skip once (a 5, c
-                        // the rank)
+                        // c the line), a subtitle shown (a 3, text) or hidden (a 4); a line's voice played
+                        // beside the manager's (a 5: c the line, text its text; Exec_DialDirectPlay); the rank to skip once (a 6, c the rank)
         kHorde = 9,     // object's rabbids::AI_Horde: wave a runs (c 1), spawns (c 2: b the enemy, text where, or
                         // empty when the spawner made none), is finished (c 3); all over (a -1): the object
                         // switched off (c 4) or the waves started again (c 5, m_Horde_LoopAtEnd)
@@ -781,6 +786,11 @@ public:
     // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
     // set on the living zombie of a spawner, as a script would set it (ZOMBI --headless --omniscient): a
     // test switch to send a zombie after the player through doors and links. False without one.
+    // Tools: the triggers of the sequencer on `object` run once, the activation tests (`execution` false)
+    // or the executions, of sequence `sequence` (-1: every incomplete one), whatever the sequence waits
+    // on and whether the sequencer applies (ZD_TRIGGER_TRACE prints their results); how many returned
+    // non-zero, -1 when the object has no sequencer
+    virtual i32 zd_SequencerTriggersRun(zd_OBJ* object, i32 sequence, bool execution) = 0;
     virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
     virtual bool zd_ZombieSpawnerEvolvedSet(zd_OBJ* spawner) = 0;  // tool-only check setup
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/

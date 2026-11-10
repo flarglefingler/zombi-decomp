@@ -45,8 +45,15 @@ i32 execGetPlayerObject(ai::Model* model, const reflx::zd_MethodParams* params) 
     return i32(actor->zd_DebugSerialGet());
 }
 
+i32 execUnlockUplayEndGame(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1002DF20 -> 0x101CB1F0, which on PC is `mov eax, 1; ret 4`: the ending's two cues change
+    // nothing (no award, profile or flow write); only the trigger's run answers 1, not -2.
+    return 1;
+}
+
 reflx::zd_Method g_scrMethods[] = {
     {"Exec_GetPlayerObject", 0, 0, &execGetPlayerObject},
+    {"Exec_UnlockUplayEndGame", 0, 0, &execUnlockUplayEndGame},  // registration 0x102DE340
 };
 
 // The keyboard table's slots as Windows virtual keys (DLL 0x10355000, read by 0x10001710);

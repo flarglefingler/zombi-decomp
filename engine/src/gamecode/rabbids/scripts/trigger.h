@@ -34,6 +34,8 @@ public:
     // vt+0x30): -1 when they're empty or the instance is missing; else the method on the instance
     // (its +0x1C, ai::Model) with the trigger's view (0x102FE670) and its result
     i32 run() const;
+    // Tools: the trace of one result (ZD_TRIGGER_TRACE, docs/engine.md)
+    void trace(i32 result) const;
     // 0x841960 invokes the same bound method with a 0x8C-byte cue stock
     // (class 0xA423B612), bypassing the trigger parameter reader.
     i32 runCueStock(u32 lineKey, f32 cueDuration) const;
@@ -59,6 +61,8 @@ public:
 
 private:
     mutable std::shared_ptr<void> state_;  // +0x78
+    // Tools (ZD_TRIGGER_TRACE): the result the trace last printed for this trigger
+    mutable i32 traceLast_ = 0x7FFFFFFF;
     u32 operation_ = 0;  // +8
     u32 objectKey_ = 0;  // +0xC
     u32 classId_ = 0;    // +0x10

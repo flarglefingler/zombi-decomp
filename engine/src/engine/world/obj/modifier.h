@@ -160,6 +160,10 @@ public:
     void callbackAdd(u32 id, Modifier* aiModifier, ai::ModifierCallback callback);
     void callbackRemove(u32 id, Modifier* aiModifier, ai::ModifierCallback callback);
     void callbacksRun(u32 id) const;
+    // 0x63E8F0, first thing in the modifier's own init (0x63EBC0, which every class's vt+0x1C runs:
+    // 37 call it and 7 vtables hold it as it is): every callback hooked on it freed. The instances
+    // hook theirs again from their reset, init or start, which all follow.
+    void callbacksClear() { callbacks_.clear(); }
 
     zd_MDF* handle() { return reinterpret_cast<zd_MDF*>(this); }
     static Modifier* from(zd_MDF* m) { return reinterpret_cast<Modifier*>(m); }

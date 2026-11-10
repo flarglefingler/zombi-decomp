@@ -144,7 +144,7 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
         skipRank_ = -1;
         zd_FlowEvent e;  // (tools)
         e.kind = zd_FlowEvent::kDialog;
-        e.a = 5;  // skipped once: the rank was the one to skip (+0xEC)
+        e.a = 6;  // skipped once: the rank was the one to skip (+0xEC)
         e.c = txdRank;
         zd_FlowLogAdd(e);
         return;

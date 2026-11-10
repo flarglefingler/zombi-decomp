@@ -24,6 +24,13 @@ void SND_InstanceStop(i64 instance);                              // 0x811360 ->
 void SND_InstanceParamSet(i64 instance, i64 id, f32 value);        // 0x8109A0 -> slib::ai vt+0x88
 void SND_Stop(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);    // 0x812470 -> 0x812880 -> slib::ai vt+0x14
 
+// 0x812720 / 0x812880 as the action kit's sound signals call them (0x84BE60, 0x84BF30): the kit's
+// bank `bank` (not only 0), the item played with the kit as the switch owner and its instance following
+// the owner with `channel`, the instance (0 for none); and the stop of that sound's instances following
+// the owner
+i64 zd_SignalSoundPlay(zd_MDF* kit, u32 bank, i64 item, zd_OBJ* owner, u32 channel);
+void zd_SignalSoundStop(zd_MDF* kit, u32 bank, i64 item, zd_OBJ* owner);
+
 // SND_Play/SND_Stop stack wrappers (0x811C80/0x8121C0), which component 22 registers
 // for scripts (0x80CDC0: 0x00010016/0x00020016)
 void zd_ScrRegister(scr::Registry& registry);

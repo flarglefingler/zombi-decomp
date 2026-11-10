@@ -13,6 +13,7 @@ namespace {
 // registered yet: docs/gameplay/flow/plan.md 2, packages 6 and 11
 reflx::zd_Method g_methods[] = {
     {"Exec_LaunchCredits", 0, 0, &exec::launchCredits},                        // 0x1001B8E0
+    {"Exec_SaveAndGoToMainMenu", 0, 0, &exec::saveAndGoToMainMenu},            // 0x1001BBB0
     {"Exec_MdfActive", 0, 0, &exec::mdfActive},                                // 0x1001B910
     {"Exec_MdfVisible", 0, 0, &exec::mdfVisible},                              // 0x1001B940
     {"Exec_GaoControlFlagSet", 0, 0, &exec::gaoControlFlagSet},                // 0x1001B760
@@ -20,6 +21,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_Teleport", 0, 0, &exec::teleport},                                  // 0x1001BE20
     {"Exec_TeleportSight", 0, 0, &exec::teleportSight},                        // 0x1001BEB0
     {"Exec_OBJ_MultipleCustomBitsSet", 0, 0, &exec::objMultipleCustomBitsSet}, // 0x1001BA30
+    {"Exec_SendPaf", 0, 0, &exec::sendPaf},                                    // 0x1001BBE0 -> 0x10022130
     {"Exec_DuplicateObj", 0, 0, &exec::duplicateObj},                          // 0x1001B670
     {"Exec_PlaySnd", 0, 0, &exec::playSnd},                                    // 0x1001BA60
     {"Exec_StartFade", 0, 0, &exec::startFade},                                // 0x1001BD00
@@ -56,6 +58,13 @@ reflx::zd_Method g_methods[] = {
     {"Exec_RenderParamActivate", 0, 0, &exec::renderParamActivate},  // 0x1001BAF0 -> 0x10021E40
     {"Exec_StartCinematicCamera", 0, 0, &exec::startCinematicCamera},  // 0x1001BCD0 -> 0x10022B80
     {"Exec_StopCinematicCamera", 0, 0, &exec::stopCinematicCamera},    // 0x1001BDC0 -> 0x10022E90
+    {"Exec_DialDirectPlay", 0, 0, &exec::dialDirectPlay},              // 0x1001B550 -> 0x1001F5D0
+    {"Exec_ShakeCamOfPlayer", 0, 0, &exec::shakeCamOfPlayer},          // 0x1001BC70 -> 0x10022A00
+    {"Exec_TeleportObjectToPlayerBone", 0, 0, &exec::teleportObjectToPlayerBone},  // 0x1001BE80 -> 0x10023600
+    {"Exec_AddLinearImpulse", 0, 0, &exec::addLinearImpulse},                  // 0x1001B400 -> 0x1001EEA0
+    {"Exec_ActivatorAddInterestingPointForZombie", 0, 0, &exec::activatorAddInterestingPointForZombie},  // 0x1001B250
+    {"Exec_AllowFriendZombies", 0, 0, &exec::allowFriendZombies},              // 0x1001B490 -> 0x1001F490
+    {"Exec_ResetPlayerHealthAndFlashLight", 0, 0, &exec::resetPlayerHealthAndFlashLight},  // 0x1001BB50
 };
 }  // namespace
 

@@ -81,6 +81,7 @@ add_library(zd_engine STATIC
   src/engine/animation/act/tree/node_blend.cpp
   src/engine/animation/act/tree/tree.cpp
   src/engine/animation/act/modifier.cpp
+  src/engine/animation/act/signal_sounds.cpp
   src/engine/animation/act/natives.cpp
   src/engine/animation/act/cur_signals.cpp
   src/engine/animation/act/magic_box.cpp
@@ -338,6 +339,7 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/stream.cpp
   src/engine/sound/snd/slib/propagation.cpp
   src/engine/sound/snd/propagation_world.cpp
+  src/engine/sound/snd/slib/signal_tracks.cpp
   src/engine/sound/snd/slib/system.cpp
   src/engine/sound/snd/snk/kit.cpp
   src/engine/sound/snd/snf/field.cpp
@@ -511,6 +513,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
   src/gamecode/rabbids/camera/cam_base_camera.cpp
+  src/gamecode/rabbids/camera/cam_cinematic_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera_third.cpp
@@ -626,6 +629,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/game_flow_session.cpp
   src/gamecode/rabbids/flow/game_flow_death.cpp
     src/gamecode/rabbids/flow/game_flow_credits.cpp
+    src/gamecode/rabbids/flow/game_flow_ending.cpp
   src/gamecode/rabbids/flow/game_flow_rebirth_rules.cpp
   src/gamecode/rabbids/flow/game_flow_level.cpp
   src/gamecode/rabbids/flow/flow_log.cpp
@@ -653,11 +657,14 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/methods.cpp
   src/gamecode/rabbids/scripts/trigger_exec.cpp
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_dialog.cpp
   src/gamecode/rabbids/scripts/trigger_exec_events.cpp
   src/gamecode/rabbids/scripts/trigger_exec_rebirth.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
+  src/gamecode/rabbids/scripts/trigger_test_sound.cpp
   src/gamecode/rabbids/scripts/trigger_test_actors.cpp
+  src/gamecode/rabbids/scripts/trigger_test_spawners.cpp
   src/gamecode/rabbids/scripts/trigger_test_scanner.cpp
   src/gamecode/rabbids/dialog/dialog.cpp
   src/gamecode/rabbids/managers/tutorial_manager.cpp
@@ -672,11 +679,15 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
   src/gamecode/rabbids/scripts/trigger_exec_inventory.cpp
   src/gamecode/rabbids/scripts/trigger_exec_player.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_zombies.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_physics.cpp
   src/gamecode/rabbids/scripts/trigger_exec_scanner.cpp
   src/gamecode/rabbids/scripts/trigger_exec_minimap.cpp
   src/gamecode/rabbids/scripts/trigger_exec_shortcuts.cpp
   src/gamecode/rabbids/scripts/trigger_test_missions.cpp
   src/gamecode/rabbids/scripts/trigger_test_inventory.cpp
+  src/gamecode/rabbids/scripts/trigger_test_door_picking.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_paf.cpp
   src/gamecode/rabbids/missions/mission.cpp
   src/gamecode/rabbids/missions/mission_manager.cpp
   src/gamecode/rabbids/missions/mission_display.cpp
@@ -764,12 +775,14 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/material_association_manager.cpp
   src/gamecode/rabbids/gpe/door.cpp
   src/gamecode/rabbids/gpe/crossable_gen.cpp
+  src/gamecode/rabbids/gpe/crossable_gen_methods.cpp
   src/gamecode/rabbids/gpe/door_states.cpp
   src/gamecode/rabbids/gpe/door_methods.cpp
   src/gamecode/rabbids/gpe/door_locks.cpp
   src/gamecode/rabbids/gpe/door_zombies.cpp
   src/gamecode/rabbids/gpe/door_blocker.cpp
   src/gamecode/rabbids/sound/sound_manager.cpp
+  src/gamecode/rabbids/sound/snd_distance_player.cpp
   src/gamecode/rabbids/sound/sound_area_for_manager.cpp
   src/gamecode/rabbids/music/music_manager.cpp
   src/gamecode/rabbids/music/music_player.cpp

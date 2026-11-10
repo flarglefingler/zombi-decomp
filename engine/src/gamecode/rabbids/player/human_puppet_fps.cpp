@@ -282,18 +282,34 @@ void HumanPuppetFPS::zd_Update(f32 dt) {
 }
 
 void HumanPuppetFPS::kitMerge() {
-    // vt+0x190 (0x10074960): the request cleared; the kit of the weapon held (its object's action
-    // kit of ID 5, OBJ_MDFGetByID) merged into the puppet's over actions 20 to 100, every slot
-    // (ACT_KitMerge flags 0: the weapon kit's empty slots empty the puppet's); with the game flags'
-    // bit 12 also its kit of ID 7's filled slots (flags 2: [I] the flags are 0). Without a weapon,
-    // the kit of the object the actor's playable vt+0x208(1) gives, else the puppet's own
-    // ([I] vt+0x208 isn't traced: its own, which changes nothing)
+    // vt+0x190 (0x10074960): the request cleared, then actions 20 to 100 of the puppet's kit
+    // replaced, every slot (ACT_KitMerge flags 0: the source's empty slots empty the puppet's).
+    // The source with a weapon held (+0x27C) is its object's action kit of ID 5 (OBJ_MDFGetByID);
+    // with the game flags' bit 12 its kit of ID 7's filled slots go in after ([I] the flags are 0).
+    // Without a weapon it is the first action kit of the player's first-person fixed part (the
+    // playable actor's vt+0x208(1), 0x100DF670: Player_Fixed_Part_First.obj, the template this
+    // puppet's own kit was copied from), which puts the unarmed actions back; the puppet's own
+    // kit, which changes nothing, only when there is no actor or no fixed part.
+    constexpr i64 kActionKit = 0xF;
+    constexpr i64 kWeaponKitId = 5;
+    constexpr i64 kFirstWeaponAction = 20;
+    constexpr i64 kLastWeaponAction = 100;
+    constexpr i64 kEverySlot = 0;
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_MDF* kit = actions_.kit();
     kitMergeRequested_ = false;
+
     zd_MDF* source = kit;
-    if (weapon_) source = ai.OBJ_MDFGetByID(weapon_->object, 0xF, 5);
-    if (source) ai.ACT_KitMerge(kit, source, 0, 20, 100);
+    if (weapon_) {
+        source = ai.OBJ_MDFGetByID(weapon_->object, kActionKit, kWeaponKitId);
+    } else if (PlayableActor* playable = actor()) {
+        if (zd_OBJ* fixedPart = playable->puppetFixedPart(1)) {
+            if (zd_MDF* unarmed = ai.OBJ_MDFGet(fixedPart, kActionKit, 0)) source = unarmed;
+        }
+    }
+
+    if (source) ai.ACT_KitMerge(kit, source, kEverySlot, kFirstWeaponAction, kLastWeaponAction);
 }
 
 void HumanPuppetFPS::animationUpdate(f32 dt) {
