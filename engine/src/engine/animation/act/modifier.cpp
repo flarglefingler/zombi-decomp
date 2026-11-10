@@ -16,6 +16,10 @@ Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u
       flags_(flags) {
     tree_.table = &table_;
     tree_.signals = &signals_;
+    // A model never enters the world (the kits' template objects, docs/deviations.md T42 (1)), yet
+    // the exe's object has run its component's init: its table holds its kit's actions (0x75B9C0),
+    // which is what ACT_KitMerge reads from a source (the first-person fixed part's unarmed kit).
+    tableFromKit();
 }
 
 Modifier::Modifier(const Modifier& o)
@@ -41,6 +45,14 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey
                                       obj::readModifierHeader(aci).flags);
 }
 
+void Modifier::tableFromKit() {
+    // 0x75B9C0
+    table_ = ActionTable{};
+    if (!kit_) return;
+
+    for (u32 i = 0; i < kActionSlots; i++) table_.actions[i] = kit_->action(i);
+}
+
 void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
     // 0x8062D0
     for (u32 i = from; i <= to && i < kActionSlots; i++) {
@@ -53,9 +65,7 @@ void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
 void Modifier::enterWorld() {
     // 0x75B7C0 (the flags' 0x40000 / 0x100000 bits and the signals and magic-box parts aren't
     // mirrored)
-    table_ = ActionTable{};
-    if (kit_)  // 0x75B9C0
-        for (u32 i = 0; i < kActionSlots; i++) table_.actions[i] = kit_->action(i);
+    tableFromKit();
     // 0x75BC00: the skeleton, when it has an Edge skeleton
     skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, defaultSkeleton_));
     if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;

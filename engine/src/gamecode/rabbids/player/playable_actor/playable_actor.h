@@ -383,6 +383,10 @@ public:
     void selectWeapon(i32 type, bool forward);
     // 0x100E66C0: lower the selected weapon before its inventory instance is removed.
     void weaponRemove(i32 index);
+    // vt+0x208 (0x100DF670): the characters manager's player fixed part of a puppet kind (the AI
+    // manager's +0x8C: +0x88 the third person's for kind 2, +0x90 the first person's for any other),
+    // null when unset. The first-person puppet's kit merge takes its unarmed actions from it.
+    zd_OBJ* puppetFixedPart(i32 kind) const;
     // 0x100E6B20 / 0x100E6B80: the next melee weapon's / previous gun's selection (the first weapon
     // first, 0x1024A320, when none was ever selected)
     void selectNextMelee();

@@ -494,6 +494,14 @@ Animation-dependent checks remain:
 
 The following equip-transition correction is shared by melee, firearms and throwables.
 
+### Nothing in hand (2026-11-09)
+
+[V DLL] The take-out (`0x100E6170`) asks for the kit merge whatever the new weapon in use is. With
+none, the first-person merge (`0x10074960`) takes the kit of the first-person fixed part
+(`0x100DF670`, `Player_Fixed_Part_First.obj`) over actions 20–100, so `Weapon_TakeOut` and the
+waits that follow are the unarmed `W00` ones. Only M14's confiscation leaves the campaign's player
+with nothing in hand ([inventory.md](inventory.md) 13); `circus_arms` checks it.
+
 ### Immediate aim during equip (2026-10-20)
 
 [V DLL] Weapon-switch update `0x10104290` ends the switch once aim is requested during
