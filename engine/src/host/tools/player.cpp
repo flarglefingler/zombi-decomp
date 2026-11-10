@@ -302,6 +302,7 @@ int headlessMain(int argc, char** argv) {
     bool melee = false;
     bool gore = false;
     bool corpseAttachments = false;  // --corpse-attachments: retained bolts and hanging rope
+    bool corpseBehaviours = false;   // --corpse-behaviours: the dead actors' behaviour lists and brain states
     bool corpseRows = false;  // --corpses: actors retained after their spawners report death
     bool c4Rows = false;
     bool ladderRows = false;
@@ -669,6 +670,8 @@ int headlessMain(int argc, char** argv) {
             zombies = true;
         } else if (a == "--corpse-attachments") {
             corpseAttachments = true;
+        } else if (a == "--corpse-behaviours") {
+            corpseBehaviours = true;
         } else if (a == "--corpses") {
             corpseRows = true;
         } else if (a == "--outfits") {
@@ -2766,6 +2769,11 @@ int headlessMain(int argc, char** argv) {
                             corpse.liveBolts, corpse.visibleBolts, corpse.boltLootCount,
                             corpse.hanging, corpse.ropeVisible);
             }
+        }
+        if (rows && corpseBehaviours && frame % u32(std::max(1, every)) == 0) {
+            for (const zd_ZombieState& corpse : player.corpses())
+                std::printf("%6u %7.3f corpse-beh %s beh [%s] brain %#X\n", frame, frame * dt,
+                            objName(corpse.puppet).c_str(), corpse.behaviours, u32(corpse.brainState));
         }
         inventoryCheck(frame);
         drcCheck(frame);
