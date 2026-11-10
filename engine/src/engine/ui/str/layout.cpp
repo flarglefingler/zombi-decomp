@@ -49,7 +49,10 @@ struct PositionedGlyph {
 TextLayout layout(const Entry& entry, std::span<const std::optional<GlyphSource>> sources,
                   u32 viewportWidth, u32 viewportHeight) {
     TextLayout out;
-    if (!entry.displayed || sources.empty() || !viewportWidth || !viewportHeight) return out;
+    // An entry in use (flag 2) is laid out, and so is the one whose time ran out in this frame's count
+    // (flag 8: 0x4AAF70 frees the slot, 0x4AA9A0 draws it once more): the menu pointer and the minimap's
+    // dots, submitted afresh each frame with a time of at most one frame, are drawn only in that frame
+    if (!(entry.displayed || entry.expiring) || sources.empty() || !viewportWidth || !viewportHeight) return out;
     std::vector<PositionedGlyph> placed;
     std::vector<f32> lineWidths(1, 0);
     f32 penX = 0, penY = 0, lineHeight = 0;

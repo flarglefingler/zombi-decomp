@@ -77,6 +77,21 @@ bool Weapon_Entity_HandToHand::lineOfSight(core::Vec3 from, core::Vec3 to, Entit
     return clear;
 }
 
+void Weapon_Entity_HandToHand::animalHit(zd_OBJ* animal, const physics::zd_CastHit& hit) {
+    // 0x100673F2..0x100674AC: an object whose AI is a GPE_Raven (0x1004EA90) isn't an entity: the swing
+    // sends its rank-0 modifier a paf at once, no line of sight, no count, no wall. Type 0 (the third
+    // argument pushed is a literal zero), the direction the hit's normal reversed, 100 damage, the
+    // primary attack's impulse (+0x1E0), the weapon itself as the sender (EDI), the hit's position, the
+    // weapon type (+0x278), the other fields and the body part zero. The hit isn't counted (the
+    // swing's found flag, local_5, stays as it was). The raven's paf receiver (0x101819C0) kills any
+    // live animal whatever the paf's type.
+    const core::Vec3 reversed{-hit.normal.x, -hit.normal.y, -hit.normal.z};
+    zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(animal, 0);
+    const f32 kAnimalDamage = 100.0f;  // 0x42C80000
+    zd_PafSend(target, 0, reversed, kAnimalDamage, attackPrimary_.physicsImpulse, this, hit.position, weaponType_, 0,
+               0, zd_PafBodyPart{}, nullptr);
+}
+
 bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
     // 0x10066970. Without a weapon puppet: the last matrix forgotten (+0x784)
     bool found = false;
@@ -140,7 +155,10 @@ bool Weapon_Entity_HandToHand::capsuleHits(zd_WeaponHits& hits) {
                 zd_OBJ* o = h->zd_ObjectGet();
                 Entity* e = zd_HitEntity(o);
                 if (!e || !hittableByMelee(*e)) {
-                    if (destructible(o)) continue;  // (its paf: 100 of damage, [I] none here)
+                    if (destructible(o)) {
+                        animalHit(o, *h);
+                        continue;
+                    }
                     if (!wallAllowed_) continue;
                     // The first wall a shot: its environment record (0x10050700), then its body's
                     // impulse (0x100675AC): the hit's body (+8) when it isn't static (its vt+0xC),

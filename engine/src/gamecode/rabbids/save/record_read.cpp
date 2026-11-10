@@ -15,6 +15,21 @@ reflx::Node* field(reflx::Node& value, const char* name) {
     return nullptr;
 }
 
+// [I] T276, host-save compatibility only: the first registered writer (2026-10-16, before the DLL's descriptors
+// of 0x101C6xxx / 0x101C7xxx were traced, 2026-10-18) wrote an object key (loadedWog and its kin, the DLL's
+// type 0x27) as type 0x28 with the same four bytes. The retail reader skips a field whose stream type is not
+// the registered one (0xBB1FC0), which dropped the saved level state of the user's shelter save. No
+// registered field has type 0x28. Returns whether any node changed.
+bool migrateLegacyKeyType(reflx::Node& value) {
+    bool changed = false;
+    if (value.type == 0x28 && !value.isStruct() && !value.isArray() && value.value.size() == 4) {
+        value.type = 0x27;
+        changed = true;
+    }
+    for (auto& child : value.children) changed = migrateLegacyKeyType(child) || changed;
+    return changed;
+}
+
 void migrateNativeRecord(reflx::Node& value) {
     // [I] T276, host-save compatibility only: older native builds wrote byte-packed survivor
     // history. The DLL registers CharacterSave records at 0x101C6FB0 / 0x101C6740.
@@ -55,9 +70,10 @@ reflx::Node zd_RecordRead(const std::vector<u8>& stream, const char* className) 
     if (source.hash != classHash) throw core::LoadError("save: unexpected record class");
 
     reflx::Node result = service.zd_Construct(classHash);
-    if (source.flags == 8 && source.attributes == 0x20) {
-        // Native saves before the registered writer used the resource root header.
-        // Rewriting also fixes their old class names and fixed-array descriptors.
+    const bool legacyKeys = migrateLegacyKeyType(source);
+    if ((source.flags == 8 && source.attributes == 0x20) || legacyKeys) {
+        // Native saves before the registered writer used the resource root header, and the first registered
+        // writer's keys have another type. Rewriting also fixes their old class names and fixed-array descriptors.
         migrateNativeRecord(source);
         service.zd_Read(service.zd_Write(source, classHash, 1, 0xFF), result, 0xFF);
     } else {
