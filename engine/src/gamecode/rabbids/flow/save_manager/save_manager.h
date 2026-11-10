@@ -163,7 +163,8 @@ public:
     void lastZombieClear();  // 0x101BDE40: clear location, inventory, score and zombified map/state
     void lastZombieFamilySet(i32 family, u32 enumKey);  // 0x101BE8A0
     void rebirth(bool useRebirthState);
-    void gameOver();
+    void gameOver();      // 0x101BFB60(1): the death's end of the profile
+    void gameOverMark();  // 0x101BFB60(0): the profile finished with no death counted
     void deathRecap();
     u32 resumeWog() const { return resumeWog_; }
     i32 resumeMapId() const { return resumeMapId_; }

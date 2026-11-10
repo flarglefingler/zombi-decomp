@@ -100,20 +100,25 @@ void Player::advance(f32 dt) {
     if (!rate) return;
     const u32 period = 0x3E80000u / (rate << 8);
     if (!nextFrameMs_) nextFrameMs_ = period;
-    if (runtime_) runtime_->tweens().advance(*runtime_, dt);  // 0xAC0F80, before timeline frames
     clockUs_ += u64(std::llround(f64(dt) * 1e6));
     const u32 now = u32(clockUs_ / 1000);
-    if (now - lastFrameMs_ < nextFrameMs_ - lastFrameMs_) return;
-    lastFrameMs_ = now - nextFrameMs_ > period ? now : nextFrameMs_;
-    nextFrameMs_ = lastFrameMs_ + period;
-    framesRun_++;
-    if (scripts_) {
-        runtime_->intervals().run(*runtime_, timerMs());
-        scripts_->runFrame();
-        collectGarbage();
-    } else {
-        root_->advance();
+    if (now - lastFrameMs_ >= nextFrameMs_ - lastFrameMs_) {
+        lastFrameMs_ = now - nextFrameMs_ > period ? now : nextFrameMs_;
+        nextFrameMs_ = lastFrameMs_ + period;
+        framesRun_++;
+        if (scripts_) {
+            runtime_->intervals().run(*runtime_, timerMs());
+            scripts_->runFrame();
+            collectGarbage();
+        } else {
+            root_->advance();
+        }
     }
+    // 0xAC0F80: the player's step (0xABFC30 -> 0xAD51B0 -> 0xAF5620) runs first, then the native
+    // tweens (0xAC5310), every update whether or not a frame was due. A tween a frame's script just
+    // made (the credits' labels and logos: LaunchNextEntry's FireTween) is queued by that step and
+    // takes its first value in the same update, before the draw.
+    if (runtime_) runtime_->tweens().advance(*runtime_, dt);
 }
 
 bool Player::event(const std::string& name, const std::vector<std::string>& args) {

@@ -198,7 +198,7 @@ objective validated).
 
 The PC game has it: the profile's `survivorMode` (`SM+0xAFE`, `0x101BD280`), `Test_IsSurvivorMode` (2 uses: the Nightmare's title and M10's death cinematic), the global `survivorHighScore`, `progressionMaskSurvival`, the difficulty's ×1.5 health and punches ([../zombies.md](../zombies.md) 3.1). In Survival the set-up's rule is `0x44`: no rebirth, the profile marked over and saved; the death screen's confirm posts `0x1B`: **the credits**, then (no `0x8000`) back to the main menu. A Survival profile with `gameover` can't be continued [I: the menu's test]. How a Survival game is started from the menu isn't traced [I: the menu's difficulty page].
 
-Outside Survival a game ends the same way only in the post-credits M17 (rule 4: death there shows the end video and returns to the menu, [campaign.md](campaign.md) 4) and through `Exec_GameOver` (no data uses it besides what the death already does).
+Outside Survival a game ends the same way only in the post-credits M17 (rule 4: death there shows the end video and returns to the menu, [campaign.md](campaign.md) 4; the death's own bookkeeping already snapshotted, marked the profile over with `0x101BFB60(1)` and asked for the save, so `Exec_SaveAndGoToMainMenu` skips those three because `GF+0x14` is set. The sequencer that plays the video, `SEQ_Dialog_Death`, tests `Test_PlayerHealthRatio` (`m_HealthRatio` 0), which isn't registered yet: the death screen of rule 4 has no confirm and waits for that video) and through `Exec_GameOver` (no data uses it besides what the death already does).
 
 `0x102D9470` builds the cinematic survivor on the placed `CinePj_Survivor`: it
 first removes the modifiers an earlier preview inserted (vt+`0xAC`, `0x631100`:

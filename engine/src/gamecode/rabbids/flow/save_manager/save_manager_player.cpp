@@ -522,6 +522,14 @@ void SaveManager::gameOver() {
     note("death: profile marked game over");
 }
 
+void SaveManager::gameOverMark() {
+    // 0x101BFB60(0), from Exec_SaveAndGoToMainMenu (0x10022080): only the profile's gameover flag
+    // (+0xAFC). The death count and the score are the argument-1 form's (gameOver()).
+    if (!hasProfile_) return;
+    setBool(profile_, "gameover", true);
+    note("ending: profile marked game over");
+}
+
 void SaveManager::deathRecap() {
     // 0x101A3D30, sent after the death screen's three seconds.
     // keep the exact survivor and best-score numbers for the flow log and Survival high score.
