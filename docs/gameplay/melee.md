@@ -168,7 +168,12 @@ capsule (physics::Interface vt+0xCC, set with vt+0xC): axis F.Y, radius r, half-
 vt+0x94 (capsule sweep vs world 0), at most 4 hits, the default query mask 0x52801; vt+0xFC(0)
 for each hit (one per shape):
     behind the player (dot(hit − player, sight) < 0): skip
-    no entity on the hit's object: once per swing a wall impact (its material, the impulse to its rigid body)
+    no entity on the hit's object, and its AI of class 0xE6D23CD1 (0x1004EA90: a rabbids::GPE_Raven, a crow or a rat):
+        at once, for every such hit, a paf to its rank-0 modifier (0x10010780, at 0x100673F2..0x100674AC): type 0, direction the
+        hit's normal reversed, damage 100 (0x42C80000), impulse the primary attack's (+0x1E0), sender the weapon, the hit's
+        point, weapon type +0x278, no part; no line of sight, no count, the swing's found flag untouched. The animal's
+        receiver (0x101819C0) kills any live animal, whatever the type (ambient_animals.md 3)
+    no entity on the hit's object (not an animal): once per swing a wall impact (its material, the impulse to its rigid body)
     an entity, fewer than 2 this swing, not hit yet: a ray from 1.5 m above it (or its own point) to the player's
         point (mask 0x801, the weapon puppet, the player's puppet and its own ignored) must be clear → a record
         {entity, its body part (the hit shape's index), material, normal}
@@ -181,7 +186,7 @@ The bat's **zone** (`A9D00265`, a box on the player's feet frame: x ±0.7, y −
 
 ### 4.3 The push's sweep (`0x100676F0`, attack 1) [V]
 
-While the boots' list 1001 is live: a capsule from the boots' zone (`A8D00182`: radius = half its height (0.167), half-length = half its width (0.23), from its back face, pitched by the view clamped to ±0.4 rad), swept 1.41 m forward, at most 5 hits, no two-entity cap, a line of sight from 1.5 m above each; the environment takes `m_Effect_PafImpulse` (15). The capsule frame exchanges X and Z with a positive quarter turn about Y before pitching [V, `0x100676F0`].
+While the boots' list 1001 is live: a capsule from the boots' zone (`A8D00182`: radius = half its height (0.167), half-length = half its width (0.23), from its back face, pitched by the view clamped to ±0.4 rad), swept 1.41 m forward, at most 5 hits, no two-entity cap, a line of sight from 1.5 m above each; the environment takes `m_Effect_PafImpulse` (15). The capsule frame exchanges X and Z with a positive quarter turn about Y before pitching [V, `0x100676F0`]. **No animal branch** [V]: `0x100676F0` never calls `0x1004EA90`, so a crow or rat the push sweeps (an object without an entity) is a wall (the once-per-shot impact and the impulse to its body when it isn't static), not a paf: a kick doesn't kill an animal, only the bat's capsule does (4.2; [ambient_animals.md](ambient_animals.md) 3). Retail check: kick a rat, then hit one with the bat.
 
 ### 4.3.1 Shove audit and the stale direction regression (2026-11-05)
 

@@ -697,7 +697,7 @@ initializes its cue to zero and sets the running bit when the track has flag
 `0x100`. `EVE_PlayAll` (`0x772760`) and `EVE_PlayTrack` (`0x772920`) set that
 bit without rewinding; `EVE_IsTrackRunning` (`0x7725C0`) also rejects tracks
 with flag `0x1000`. The per-object event apply (`0x770770`) visits tracks in
-file order and calls their `+0x34` advance, generally `0x791060`. That advance
+file order and calls their `+0x34` advance, generally `0x791060`, for each track that isn't flagged `0x1000`, has its running bit and a nonzero cue count (the track's vt+`0x4C`, `0x840D50`): an empty track is never advanced and keeps its running bit (the crows' and rats' events, whose track 0 is empty, stay in their event state: [gameplay/ambient_animals.md](../gameplay/ambient_animals.md) 4). That advance
 applies the current cue through `+0x38`, moves at the serialized frame delay,
 loops at flag `0x200`, and calls `+0x54` to stop a completed track. `0x795490`
 seeks by cue and local time without executing passed cues. The last cue is a
