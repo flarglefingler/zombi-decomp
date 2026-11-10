@@ -785,8 +785,14 @@ view. `tower_helicopter_stream` checks arrival from the Swamp, and
 the wave through the gameplay damage path. The live root then leaves its
 parked coordinates and the rotor kit plays. A sound-source probe can
 still observe the authored kit briefly during the loading frames,
-before the init track disables it. M17's branch selection was checked
-in isolation. The complete M17 flight and extraction remain unchecked.
+before the init track disables it. Both branches' flights are checked
+(2026-11-10): `tower_helicopter_attachments` flies M10's `WP_Helico_00a`…`14` in
+order (bits set as the checkpoint sequencers would), and `ending_campaign` M17's 19
+`NET_Helico_NN` targets from the sewer exit to the hover at `NET_Helico_08`, then
+plays the ending film, in one process from M16's film
+([campaign.md](campaign.md) 4). The flight is the script's alone: no `NET_*` native
+is in it or in `Helico_LIB.efl` (T72). The extraction itself, the player boarding
+at `NET_Helico_08`, is a retail check.
 
 `M10_Evac.eru` starts the initial zombies from `E420011B` and waits
 for the player in `E4200DD9` to start the rooftop waves. Its

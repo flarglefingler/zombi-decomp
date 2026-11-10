@@ -43,7 +43,9 @@ WOGS = {
 # random numbers), 0 when not named. The Tower's two RavenOfDee spawners (LD_SPW_Sleeper_Grille,
 # LD_Spawner_Template_01) pick their outfit from the shared random table: at second 0 both pick the
 # female body since the level's objects apply in the load's order (deviations.md T22); second 4
-# gives the male one, the grille's run below keeping the female
+# gives the male one, the grille's run below keeping the female. LD_Spawner_Template_01 (stance 23)
+# lies its zombie dead, so its first status is 1 and --outfits lists its look then (a status 0 row
+# alone left the male body unseen once a dead stance was mirrored)
 SECONDS = {"tower": 4}
 # name: (level state, the spawners the run starts as a script would, the player's start). The
 # spawners' family sets are m_FamilySet in their reflected values (zombies.md 7.7)
