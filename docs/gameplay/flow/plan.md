@@ -44,7 +44,7 @@ retail run; do not infer them from a host fixture:
   see that, as the code says, only Return or A leaves; the Tower helicopter in M17 (does it appear when the
   player leaves the sewer, with its rotor sound at the same moment, or is it already parked in view on
   arrival and silent for a while: note the place, and whether you came by a new game's route or a
-  Continue; the host shows it parked at (−193, −60, 1.7) with its rotor kit about a second after an
+  Continue; the host shows it parked at (−193, −60, 1.7) with its rotor kit within a second of an
   airlock load that keeps the Tower's worlds, because the world's reinit gives the objects their file's
   flags back while the retained script keeps its place, [campaign](campaign.md) 4: take such an airlock
   in M10 or M17 and look at that roof from the beach); death after the credits and the M14 arena's church wake-up (checked by `circus_campaign`; the stale teleport track is disabled, retired #205).
