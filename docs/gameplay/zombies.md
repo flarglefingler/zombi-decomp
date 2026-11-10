@@ -502,7 +502,7 @@ path ([nav.md](../formats/nav.md) 4), not a special case of these reactions.
 
 ### 4.5 Speed category, rage and running [V]
 
-- **The speed category** (`P+0x944`, `0x100D01D0`) picks the locomotion animation (7.4): 0 roaming, 1 walking, 2 close range. The move behaviour's enter sets it from its variant (investigating 0 or 1, chasing 1); the chase's update (`0x100A0B90`): d < `m_AggressiveRadius` (6 m) → 2, d > `m_NormalRadius` (8 m) → 1, otherwise unchanged; the first switch to 2 plays voice item 7 unless the zombie is on the player's screen (`CAM_View3Dto2D`). The prepares and the punch set 2.
+- **The speed category** (`P+0x944`, `0x100D01D0`) picks the locomotion animation (7.4): 0 roaming, 1 walking, 2 close range. The move behaviour's enter sets it from its variant (investigating 0 or 1, chasing 1); the chase's update (`0x100A0B90`): d < `m_AggressiveRadius` (6 m) → 2, d > `m_NormalRadius` (8 m) → 1, otherwise unchanged; the first switch to 2 (`0x100D01D0`) plays voice item 7 (`Zmb_Bsc_*_Vox_Attack_Scr_Near_Zone_IA`) when the target's third-person puppet is in or the zombie is off the player's screen (`CAM_View3Dto2D` at its position: behind the camera or past the left or right edge, the height isn't tested), and not in versus play with an owner of type `0x23` [V `0x100A0B90`; `tools/check_chase_voice.py`: one shout with the player facing away, none facing the zombie]. The prepares and the punch set 2.
 - **`m_SpeedCategory`** (actor `+0x46C`; 0 → drawn once 1..3 with the LCG in vt+`0x48`) indexes `m_RageSettings`: `rage` (`A+0xE40`) for category 1 stays 0, for 3 is 1, for 2 grows by dt / 15 s while the target is within 30 m (else falls by dt / 20 s), + 1 per headshot, + 1/7 per missed grab. At rage 1 a standing zombie switches its stance category to `0x1B` (27, running: the Rage walk styles, 7.3). So the Safe House roamers (category 1) **always walk**.
 - `m_V1ToV2Limit`, `m_V2ToV3Limit` and `m_PercentToPunch` have no reader on the default controller's paths [I: no access at their offsets in `BunnyActor` and its behaviours; `0x100C4C90`, `0x100C5AD0`, `0x100C75D0` read the first two in another controller's states].
 
@@ -683,7 +683,7 @@ for each registered enemy e:
 nearest < 100: global 1 (slib::ai vt+0x88(0, 0x97)) = nearest; else after 3 s it eases to 100 at k = clamp(0.8·dt)
 global 2 (0x98) = the registered alive count; global 3 (0x99) = threats
 MC_State (slib::ai vt+0x4C(0, 7)) = threats != 0          // 1 Stress, 0 Normal
-Weapon_Level (switch 9) = player 0's level with the weapon in hand (the game manager's curve, 0..4), or 0
+Weapon_Level (switch 9) = player 0's level with the weapon in hand (the game manager's curve, 0..4), or 0 [mirrored; `--switches`, `tools/check_weapon_level_switch.py`: 0 until the Browning's fourth kill, then 1]
 the dead whose death is over (vt+0x18C: m_DeathDuration within the time dead) become cadavers
 the cadavers: sorted by the nearest player's distance (a cheap one's × 1.1); past ms_MaxCadaverCount (8)
     made full (vt+0x1A0(0)) and released (+0x2C5: the decay may start); the others made cheap

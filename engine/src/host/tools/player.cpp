@@ -1,5 +1,5 @@
 // ZOMBI --headless <Data dir> [--wog <level state> | world key hex...] [--input <script>] [--fps 60] [--every N]
-//           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--anim] [--fields]
+//           [--start x,y,z,yawDeg] [--opening] [--generator] [--no-collision] [--torch] [--sound] [--breath] [--switches] [--anim] [--fields]
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
@@ -26,6 +26,8 @@
 // out and end) and prints each one it starts ("frame sound set level"); --sound-filters (implies
 // --sound) adds, after the frame's sound update, the user inserts' low-pass of each sound started
 // that frame (a zombie's helmet, instance parameter 10, muffles its voice: docs/formats/sound.md);
+// --switches (implies --sound) adds a line per row with the enemy manager's sound switches, MC_State and
+// Weapon_Level (docs/gameplay/zombies.md 5.9).
 // --breath (implies --sound) adds a line per row with the stamina's low flag, the actor's breath
 // list (its item, whether it plays, its instance parameter 5), the Stamina and MC_State switches,
 // the wall bump's latch and the breath's voices (level and wave), and a line whenever the breath
@@ -268,6 +270,7 @@ int headlessMain(int argc, char** argv) {
     core::Vec3 soundProbePosition;
     u32 soundProbeEvery = 120;
     bool breath = false;
+    bool switches = false;   // --switches: the enemy manager's sound switches (MC_State, Weapon_Level)
     bool anim = false;
     bool interact = false;
     bool renderParamsLog = false;  // --render-params: each parameter group's block and cross-fade as it changes
@@ -866,6 +869,8 @@ int headlessMain(int argc, char** argv) {
             soundProbeEvery = std::max(1, std::atoi(value().c_str()));
         } else if (a == "--breath") {
             breath = withSound = true;
+        } else if (a == "--switches") {
+            switches = withSound = true;
         } else if (a == "--start") {
             if (std::sscanf(value().c_str(), "%f,%f,%f,%f", &startX, &startY, &startZ, &startYaw) != 4) {
                 std::fprintf(stderr, "--start needs x,y,z,yawDeg\n");
@@ -1841,6 +1846,10 @@ int headlessMain(int argc, char** argv) {
             std::printf("%6s breath low %d item %d playing %d p5 %.4f Stamina %u MC_State %u bump %d%s\n", "", p.staminaLow ? 1 : 0,
                         p.breathItem, id && sound->playing(id) ? 1 : 0, sound->instanceParam(id, 5), sound->switchValue(0, 10),
                         sound->switchValue(0, 7), p.wallBumped ? 1 : 0, voices.c_str());
+        }
+        if (switches && sound) {
+            // The enemy manager's switches (global: owner 0): MC_State (7), Weapon_Level (9)
+            std::printf("%6s switches MC_State %u Weapon_Level %u\n", "", sound->switchValue(0, 7), sound->switchValue(0, 9));
         }
         if (melee) {
             // The health, then the weapon in use and the front kick: their machines' states, their
