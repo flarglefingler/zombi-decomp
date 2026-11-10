@@ -41,7 +41,8 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
                 const snd::SoundKit::TriggerStock& stock = kit.triggers[slot];
                 if (stock.bytes.empty()) continue;
                 any = true;
-                const reflx::zd_Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(), stock.refs.size()};
+                const reflx::zd_Resource resource{stock.bytes.data(), stock.bytes.size(), stock.refs.data(),
+                                                  stock.refs.size()};
                 const auto trigger = classes.triggerStock(resource);
                 if (!trigger) {
                     unreadable++;
@@ -59,16 +60,17 @@ int kitTriggerCensus(const big::Library& library, PlayerSession& session) {
             withTriggers += any;
         }
     }
-    std::printf("%u sound kits, %u with serialized triggers, %u triggers (%u unreadable)\n", kitCount, withTriggers, stocks,
-                unreadable);
+    std::printf("%u sound kits, %u with serialized triggers, %u triggers (%u unreadable)\n", kitCount, withTriggers,
+                stocks, unreadable);
     int missing = 0;
     for (const auto& [key, row] : rows) {
         const reflx::zd_Method* method = classes.method(key.first, key.second);
         const std::string* className = classes.className(key.first);
-        std::printf("%s class %08X %s method %08X %s: %u triggers in %zu kits (play test %u, play exec %u, stop test %u, "
-                    "stop exec %u)", method ? "registered  " : "UNREGISTERED", key.first, className ? className->c_str() : "?",
-                    key.second, method && method->name ? method->name : "?", row.stocks, row.kits.size(), row.slots[0],
-                    row.slots[1], row.slots[2], row.slots[3]);
+        std::printf("%s class %08X %s method %08X %s: %u triggers in %zu kits ", method ? "registered  " : "UNREGISTERED",
+                    key.first, className ? className->c_str() : "?", key.second,
+                    method && method->name ? method->name : "?", row.stocks, row.kits.size());
+        std::printf("(play test %u, play exec %u, stop test %u, stop exec %u)", row.slots[0], row.slots[1], row.slots[2],
+                    row.slots[3]);
         for (const std::string& example : row.examples) std::printf(" [%s]", example.c_str());
         std::printf("\n");
         missing += method == nullptr;

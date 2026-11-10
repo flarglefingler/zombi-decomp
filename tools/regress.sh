@@ -1036,6 +1036,8 @@ TEXTS=(
   # the gapless chains (modes 2 and 3) with their stops, and the world's pause fade and reinit
   "sound_chain_source|zd_sound --selftest-chain"
   "sound_play_modes|check_play_modes.py"
+  # Every shipped sound kit's trigger method against the registered ones (docs/deviations.md T283): two stay unregistered
+  "sound_kit_triggers|ZOMBI --headless --kit-triggers"
   "sound_propagation_door_closed|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
   "sound_propagation_door_open|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
   # The music (docs/formats/sound.md, Music): the Nightmare's escape through flow_nightmare_run's

@@ -67,7 +67,8 @@ void System::sequenceFilePlay(SetPlay& sp, i32 slot) {
     const SoundSet& s = *sp.set;
     sp.seqSlot = slot;
     if (slot < 0) return;
-    if (!startTrack(sp, u32(slot), true) && size_t(slot) < s.fileDescs.size()) sp.wait = s.fileDescs[size_t(slot)].blankDuration;
+    if (startTrack(sp, u32(slot), true)) return;
+    if (size_t(slot) < s.fileDescs.size()) sp.wait = s.fileDescs[size_t(slot)].blankDuration;
 }
 
 // 0x5E3C50 (mode 5) and 0x5E3FE0 (modes 6, 9): the first file
@@ -364,7 +365,11 @@ void System::chainPlanRandom(SetPlay& sp) {
     sp.seqSlot = cur;
     if (cur == -1) return;
     queue.push_back(u32(cur));
-    auto nodes = [&s](u32 slot) { return 1u + (slotHasWave(s, slot) && slot < s.fileDescs.size() && s.fileDescs[slot].delay != 0.0f ? 1u : 0u); };
+    // The entries a slot adds to the queue (0x5C7EC0): its file, and a silence before it for a delay
+    auto nodes = [&s](u32 slot) {
+        const bool delayed = slotHasWave(s, slot) && slot < s.fileDescs.size() && s.fileDescs[slot].delay != 0.0f;
+        return delayed ? 2u : 1u;
+    };
     if (s.loopCount == 0) {
         u32 count = nodes(u32(cur));
         while (count < s.fileCount) {

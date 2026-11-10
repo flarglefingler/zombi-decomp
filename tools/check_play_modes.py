@@ -127,7 +127,8 @@ def main():
         assert held and set(held) == {-10000}, held
         back = [lv for t, lv in series if t > 3.8][-1]
         assert back == before, (before, back)
-        print(f"ok  world pause: {before} mB fades to -10000 mB over about 0.65 s and is held; the resume brings it back")
+        print(f"ok  world pause: {before} mB fades to -10000 mB over about 0.65 s and is held; "
+              "the resume brings it back")
 
         # The world's reinit (0x5C0D60): every instance destroyed, and the switch manager's values freed
         # (0x5CACD0): a Material set before it reads the first value (0 Generique) after it
