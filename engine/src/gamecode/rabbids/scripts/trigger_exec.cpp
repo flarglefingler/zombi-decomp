@@ -13,6 +13,7 @@ namespace {
 // registered yet: docs/gameplay/flow/plan.md 2, packages 6 and 11
 reflx::zd_Method g_methods[] = {
     {"Exec_LaunchCredits", 0, 0, &exec::launchCredits},                        // 0x1001B8E0
+    {"Exec_SaveAndGoToMainMenu", 0, 0, &exec::saveAndGoToMainMenu},            // 0x1001BBB0
     {"Exec_MdfActive", 0, 0, &exec::mdfActive},                                // 0x1001B910
     {"Exec_MdfVisible", 0, 0, &exec::mdfVisible},                              // 0x1001B940
     {"Exec_GaoControlFlagSet", 0, 0, &exec::gaoControlFlagSet},                // 0x1001B760

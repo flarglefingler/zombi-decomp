@@ -626,6 +626,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/game_flow_session.cpp
   src/gamecode/rabbids/flow/game_flow_death.cpp
     src/gamecode/rabbids/flow/game_flow_credits.cpp
+    src/gamecode/rabbids/flow/game_flow_ending.cpp
   src/gamecode/rabbids/flow/game_flow_rebirth_rules.cpp
   src/gamecode/rabbids/flow/game_flow_level.cpp
   src/gamecode/rabbids/flow/flow_log.cpp

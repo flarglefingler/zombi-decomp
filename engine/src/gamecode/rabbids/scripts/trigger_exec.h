@@ -38,6 +38,7 @@ private:
 // 0x100201C0): the parameters' struct read from the trigger, 0 without one
 namespace exec {
 i32 launchCredits(ai::Model*, const reflx::zd_MethodParams*);            // 0x10020F00
+i32 saveAndGoToMainMenu(ai::Model*, const reflx::zd_MethodParams*);      // 0x10022080
 i32 gaoControlFlagSet(ai::Model*, const reflx::zd_MethodParams*);        // 0x100201C0
 i32 mdfActive(ai::Model*, const reflx::zd_MethodParams*);                // 0x10020F40
 i32 mdfVisible(ai::Model*, const reflx::zd_MethodParams*);               // 0x10021040

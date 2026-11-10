@@ -36,9 +36,15 @@ verification claim. Remaining host differences and unreached paths are in
 Code/data establish the paths above. These observations still need a matching
 retail run; do not infer them from a host fixture:
 
-- **End game:** what Continue offers after M17's helicopter; whether the credits
-  end by timer or button; both endings with/without item 522; death after the
-  credits and the M14 arena's church wake-up (checked by `circus_campaign`; the stale teleport track is disabled, retired #205).
+- **End game:** both endings with/without item 522 (code and data say: the film's
+  stop list snapshots, marks the profile finished and goes to the main menu, whose slot then reads
+  "Game completed" or, with the death video, "game is over"; no credits follow, [campaign](campaign.md) 4);
+  the credits' end (by the movie's `CreditsFinished` plus the clock countdown or Return / keypad
+  Enter / pad A, nothing else, [campaign](campaign.md) 4): in retail press Esc on the credits and
+  see that, as the code says, only Return or A leaves; the Tower helicopter in M17 (does it appear when the
+  player leaves the sewer, with its rotor sound at the same moment, or is it already parked in view on
+  arrival and silent for a while: note the place, and whether you came by a new game's route or a
+  Continue); death after the credits and the M14 arena's church wake-up (checked by `circus_campaign`; the stale teleport track is disabled, retired #205).
 - **Saving/loading:** quit just after an airlock without sleeping, continue from
   a bed or death, and compare loading/ellipse/rebirth films and prompts. A retail
   STMF header/payload sample would check cross-reader compatibility; no game

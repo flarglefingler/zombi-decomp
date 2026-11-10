@@ -325,6 +325,19 @@ table at `0xCFD57C` has position, scale, alpha, size, rotation and eight colour 
 percentages (`0xACCE40`, `0xACD230`). The shipped credits' own script scrolls and sends
 `CreditsFinished`; no replacement roll or duration is supplied by the host.
 
+**Tween order in an update [V, `0xAC0F80`].** The manager's update runs the player's step
+first (`0xABFC30` adds the engine's dt to the clock, then `0xAD51B0` → `0xAF5620`: the
+frame when one is due, the `setInterval` timers and the clips' scripts) and the native
+tweens after it (`0xAC5310`, then `0xAC9FC0`), in every update whether or not a frame was
+due. A `FireTween` a frame's script makes (`0xB10610` → `0xC393B0` → `0xAC3A60`) is queued
+by the constructor; the same update's `0xAC5310` moves it to the active list and applies its
+first value before the draw. The credits depend on that order: `LaunchNextEntry` (a
+`setInterval` timer) attaches a label or logo clip and makes its `_y` tween (ORIGIN 360)
+in the same step, so the clip is never drawn at its attach position. The host had run the
+tweens before the step (the order of the previous update), which drew each new label or
+logo for one update at `_y` 0 (the credits' container top) before the tween placed it
+(`credits_campaign` samples every clip's first frame).
+
 **Credits text styles [V].** The field's `styleSheet` accessor (`0xB278F0` cases 0x3B/0x3C,
 setter `0xB1D380`) retains the sheet and reparses HTML. The span parser (`0xB1B770` case 0x14)
 looks up a dot-prefixed class (`0xB1B230`) and applies its TextFormat (`0xB25D80`, `0xB25CD0`).
