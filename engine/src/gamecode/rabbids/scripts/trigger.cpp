@@ -127,6 +127,11 @@ public:
 
     void reset() override { trigger_.resetState(); }  // 0x7AC660
 
+    void zd_Describe(u32& classHash, u32& methodHash) const override {
+        classHash = trigger_.classId();
+        methodHash = trigger_.operation();
+    }
+
 private:
     Trigger trigger_;
 };

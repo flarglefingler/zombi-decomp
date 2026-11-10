@@ -161,6 +161,7 @@ SceneMix parseSceneMix(const res::Resource& resource) {
         switch (tag) {
             case 3: {  // aux effect slot, type, then its class's inner tag stream
                 const u32 slot = r.readU32(), type = r.readU32();
+                if (slot < mix.auxTypes.size()) mix.auxTypes[slot] = type + 1;
                 SceneMix::ReverbPreset ignored;
                 if (!readAuxPreset(r, type, slot < mix.reverb.size() ? &mix.reverb[slot] : &ignored))
                     walking = false;

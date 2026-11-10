@@ -24,13 +24,56 @@ i32 SoundManager::weaponSwitchValue(core::Vec3 point) const {
         case 3: return 3;
         case 6: {
             // The first field (skipping those whose object is gone) whose layer-1 area at the point
-            // (snf::Interface vt+0x24) isn't −1; that UID's class (0x102A4B90). [I] vt+0x24 isn't
-            // mirrored (docs/deviations.md T48 (3)): no field gives an area, the UID stays −1, class 0
-            (void)point;
-            return areaClass(-1);
+            // (snf::Interface vt+0x24) isn't −1; that UID's class (0x102A4B90). With no field: 0; with
+            // fields and no area: the class of −1, 0
+            if (fields_.empty()) return 0;
+            i32 uid = -1;
+            for (const Field& f : fields_) {
+                uid = g_snf_Interface->zd_AreaFind(f.field, 1, &point);
+                if (uid != -1) break;
+            }
+            return areaClass(uid);
         }
         default: return 0;
     }
+}
+
+i32 SoundManager::areaPairClass(i32 first, i32 second) {
+    // 0x102A4A20: the classes' pairs, 10..18, the last that matches winning (as its ifs overwrite)
+    if (first == second || first == -1 || second == -1) return -1;
+    const u32 a = u32(first), b = u32(second);
+    auto in = [](u32 uid, u32 from) { return uid - from < 10; };  // (unsigned: below the range wraps)
+    i32 item = -1;
+    if ((a < 10 || in(a, 10)) && (b < 10 || in(b, 10))) item = 10;
+    if ((a < 10 || in(a, 20)) && (b < 10 || in(b, 20))) item = 11;
+    if ((a < 10 || in(a, 30)) && (b < 10 || in(b, 30))) item = 12;
+    if ((a < 10 || in(a, 40)) && (b < 10 || in(b, 40))) item = 13;
+    if ((in(a, 10) || in(a, 20)) && (in(b, 20) || in(b, 10))) item = 14;
+    if ((in(a, 10) || in(a, 30)) && (in(b, 30) || in(b, 10))) item = 15;
+    if ((in(a, 10) || in(a, 40)) && (in(b, 40) || in(b, 10))) item = 16;
+    if ((in(a, 20) || in(a, 40)) && (in(b, 40) || in(b, 20))) item = 17;
+    if ((in(a, 20) || in(a, 30)) && (in(b, 30) || in(b, 20))) return 18;
+    return item;
+}
+
+i32 SoundManager::weaponBindAreas(i32& first, i32& second) const {
+    // 0x102A4800: the fields in order (an entry whose object is gone erased on the way, [I] none here);
+    // the first with a current bind on layer 1 (vt+0x10) is the one asked (vt+0x14), and the walk ends
+    // there whether or not it gives two areas
+    i32 sides[2] = {-1, -1};
+    bool found = false;
+    for (const Field& f : fields_) {
+        if (g_snf_Interface->zd_BindCurrentGet(f.field, 1) == -1) continue;
+        found = true;
+        // (vt+0x14 returns how many of the bind's area slots are filled: 2 for the doors' two sides)
+        if (!g_snf_Interface->zd_BindAreasGet(f.field, 1, sides)) found = false;
+        break;
+    }
+    if (!found || sides[0] == -1 || sides[1] == -1) return -1;
+    first = sides[0];
+    second = sides[1];
+    // (the debug display, m_DEBUG_DisplayInformation_Sound: "Sound Area1: ", "Area2: ", "ToPlay": not mirrored)
+    return areaPairClass(first, second);
 }
 
 i32 SoundManager::areaClass(i32 uid) {

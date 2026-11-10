@@ -211,6 +211,7 @@
 #include "cob/cob.h"
 #include "cam/view.h"
 #include "bink/stream.h"
+#include "tools/kit_triggers.h"
 #include "tools/motion_listing.h"
 #include "motion/mtn/modifier.h"
 #include "motion/physics_entity.h"
@@ -264,6 +265,7 @@ int headlessMain(int argc, char** argv) {
     bool lights = false;
     bool torchFull = false;  // test fixture after the shipped zero-battery new-game profile
     bool withSound = false;
+    bool kitTriggers = false;  // --kit-triggers: the sound kits' trigger methods against the registered ones
     bool soundFilters = false;  // --sound-filters
     bool soundBuses = false;    // --sound-buses: compare the live SFX and voice routes
     std::string soundWav;      // --sound-wav: the frame audio, outside the repository
@@ -867,6 +869,8 @@ int headlessMain(int argc, char** argv) {
             lights = true;
         } else if (a == "--torch-full") {
             torchFull = true;
+        } else if (a == "--kit-triggers") {
+            kitTriggers = true;
         } else if (a == "--sound") {
             withSound = true;
         } else if (a == "--sound-filters") {
@@ -967,6 +971,7 @@ int headlessMain(int argc, char** argv) {
     std::unique_ptr<snd::System> sound;
     std::unique_ptr<snd::SoundWorld> soundWorld;
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
+    if (kitTriggers) return tools::kitTriggerCensus(lib, player);
     player.setDeterministicSaveJobs(true);
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,

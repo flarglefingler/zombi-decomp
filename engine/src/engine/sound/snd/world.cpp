@@ -671,6 +671,15 @@ i32 SoundWorld::bindFind(u32 objectKey, u32 layer, core::Vec3 world, f32 height)
     return -1;
 }
 
+i32 SoundWorld::areaFind(u32 objectKey, u32 layer, core::Vec3 world) const {
+    // 0x6DD800: the ray down from the point (into the field's space, 0x6DF500) onto the area mesh, the
+    // hit triangle's UID for the layer (0x511E00: its two area words, & 0xFFFF)
+    const Field* f = field(objectKey);
+    if (!f || layer > 1) return -1;
+    const auto hit = f->mesh->below(f->toLocal.transformPoint(world), f->field.rayDepth);
+    return hit ? i32(hit->area[layer]) : -1;
+}
+
 void SoundWorld::bindOpenSet(u32 objectKey, u32 layer, i32 uid, f32 level) {
     // 0x6E5B90: the layer's bind of that UID (0x771DF0) with a shape: its open level (0x779A90)
     Field* f = field(objectKey);

@@ -27,11 +27,21 @@ public:
 
     // 0x102A46C0: the value of a weapon's sound's switch variable 3 (Weapon_Reverb_Switch: 0 Gen,
     // 1 Street, 2 Ext Wide, 3 Indoor, 4 WareHouse) at a point: m_Sound_WeaponSwitch_VarId 1, 2 or
-    // 3 as it is; 6 (the data's), the class of the layer-1 area at the point; else 0.
-    // docs/gameplay/firearms.md 8.3
+    // 3 as it is; 6 (the data's), the class of the layer-1 area at the point (the first field whose
+    // snf::Interface vt+0x24 gives one); else 0. docs/gameplay/firearms.md 8.3
     i32 weaponSwitchValue(core::Vec3 point) const;
     // 0x102A4B90: an area UID's class, its tens (0..5; −1 and past 59: 0)
     static i32 areaClass(i32 uid);
+    // 0x102A4800: the weapons' sounds in a door: the first field whose layer 1 has a current bind
+    // (snf::Interface vt+0x10) gives the areas on its two sides (vt+0x14, both needed): `first` and
+    // `second`, and the pair's item class (0x102A4A20: 10..18, the sound kits' items 11 + the
+    // class of each side are the binds' shots), −1 when there's no bind, or a side has no area
+    i32 weaponBindAreas(i32& first, i32& second) const;
+    // 0x102A4A20: the class of a pair of different areas (−1 when they are the same or one is −1)
+    static i32 areaPairClass(i32 first, i32 second);
+    // +0x84: the progression through the bind that 0x102A5370 read last: instance parameter 5 of the
+    // first side's cross-faded sound (the second side's gets 1 − it)
+    f32 progression() const { return progression_; }
     ~SoundManager() override;
 
     // vt+0x0C (0x102A5770): the attach, the AIManager's +0x40, the field list emptied. [I] As for
