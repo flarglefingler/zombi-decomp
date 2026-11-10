@@ -515,6 +515,10 @@ public:
     // The view tweaks' ladder curves (m_ViewTweaks[0]: ladder_Climb{Up,Down}_Input_Offset_{Hor,Ver})
     zd_MTH_tt_Curve* ladderCurve(bool down, bool vertical) const { return ladderCurves_[down ? 1 : 0][vertical ? 1 : 0]; }
 
+    // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max: the opening of the view a horde's scripted spawn
+    // search treats as seen (degrees; rabbids::EnemyInWave 0x10172780)
+    f32 viewDetectionAngleMax() const { return viewDetectionAngleMax_; }
+
     // State, for logging and checks
     core::Vec3 moveVelocity() const { return moveVelocity_; }  // +0x864
     f32 yawInput() const { return yaw_; }                        // +0x880
@@ -718,6 +722,7 @@ private:
     f32 sleepTime_ = 0;                               // +0x384 m_SleepTime
     f32 fallToDeathMinHeight_ = 0.0f;  // +0x8F0 m_Fall_ToDeathMinHeight
     f32 fallHeightFactorInGrab_ = 0.0f;  // +0x8F4
+    f32 viewDetectionAngleMax_ = 0.0f;   // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max
     zd_MTH_tt_Curve* fallDamageCurve_ = nullptr;      // +0x8E8 m_Fall_DamageFromHeight
     zd_SoundInstanceList heartbeat_;                  // +0xD2C (its item +0xD3C)
     f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor

@@ -80,7 +80,13 @@ u32 EnemyInWave::resetScripted(const std::vector<u32>& points, zd_OBJ* hordePoin
     searchMax_ = radiusMax;
     filterType_ = 2;
     searchMin_ = radiusMin;
-    points_.clear();  // [I] LST_ObjectGet(0, 0, i, 0) for each of LST_ObjectNbGet(0, 0)
+    // The points the engine's object list 0 (LST_ObjectNbGet(0, 0), LST_ObjectGet(0, 0, i, 0)), each
+    // as a reference
+    points_.clear();
+    scriptedPoints_.clear();
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    for (i64 i = 0, n = ai.LST_ObjectNbGet(0, 0); i < n; i++)
+        if (zd_OBJ* o = ai.LST_ObjectGet(0, 0, i, 0)) scriptedPoints_.push_back(ai.OBJ_ObjRefGet(o));
     if (delay_ <= 0.06f) delay_ = kMinDelay;
     return total;
 }
@@ -168,7 +174,12 @@ void EnemyInWave::kill() {
 
 std::vector<EnemyInWave::zd_SpawnNote> EnemyInWave::zd_TakeNotes() { return std::exchange(zd_notes_, {}); }
 
+size_t EnemyInWave::pointCount() const { return filterType_ == 2 ? scriptedPoints_.size() : points_.size(); }
+
 zd_OBJ* EnemyInWave::point(size_t i) const {
+    if (filterType_ == 2)
+        return i < scriptedPoints_.size() && scriptedPoints_[i] ? g_AIFunctionTable->SCR_ObjRefResolve(scriptedPoints_[i])
+                                                               : nullptr;
     return i < points_.size() && points_[i] ? g_AIFunctionTable->OBJ_IsLoaded(points_[i]) : nullptr;
 }
 

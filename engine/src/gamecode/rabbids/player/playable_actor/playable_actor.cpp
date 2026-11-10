@@ -69,6 +69,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     sleepTime_ = t.f("m_SleepTime");
     fallToDeathMinHeight_ = t.f("m_Fall_ToDeathMinHeight");
     fallHeightFactorInGrab_ = t.f("m_Fall_HeightFactorInGrab");
+    viewDetectionAngleMax_ = t.f("m_ViewDetection_OpeningAngleDegree_Max");  // +0x8F8
     fallDamageCurve_ = curveGet(t.key("m_Fall_DamageFromHeight"));
     crouchSpeedFactor_ = t.f("m_Crouch_SpeedFactor");
     firstMoveSpeed_ = t.f("m_FoleyWalkFirstMoveSpeed");
