@@ -1,9 +1,13 @@
 #include "str_timed_check.h"
 
 #include <bit>
+#include <optional>
+#include <vector>
 #include <cstdio>
 
 #include "core/math.h"
+#include "str/font_data.h"
+#include "str/layout.h"
 #include "str/natives.h"
 #include "str/system.h"
 
@@ -41,8 +45,17 @@ int strTimedCheck() {
     const str::Entry& slot = store.entries()[size_t(timed)];
     expect(frames == 120 || frames == 121, "2 s at 60 fps runs out in the 120th or 121st count");
     expect(!slot.displayed && slot.expiring, "the entry in its last frame is no longer in use but is drawn once more");
+    // It is laid out in that frame, as the render draws it (the menu pointer and the minimap's dots live
+    // no longer: a layout of an entry that is not "in use" would draw none of them), and not after
+    std::vector<std::optional<str::GlyphSource>> fonts(1);
+    fonts[0].emplace();
+    fonts[0]->width = fonts[0]->height = 16;
+    fonts[0]->textureKey = 1;
+    for (auto& uv : fonts[0]->uv) uv = {0.0f, 0.1f, 0.0f, 0.1f};
+    expect(str::layout(slot, fonts, 1280, 720).glyphs.size() == 2, "the entry in its last frame is laid out (HI: 2 glyphs)");
     store.tick(1.0f / 60.0f);
     expect(!slot.displayed && !slot.expiring, "the next count clears it");
+    expect(str::layout(slot, fonts, 1280, 720).glyphs.empty(), "and laid out no more");
 
     // The menu pointer: 1e-5 s, gone after its first count, its slot taken again at once
     const i64 pointer = str::STR_DisplayViewport_W(u"/FFFFFFFF/+", &middle, 0x3727C5AC, 0);

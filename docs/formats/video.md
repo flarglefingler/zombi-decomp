@@ -643,7 +643,7 @@ previously drew them into HDR before post, exposing the cursor to bloom,
 refraction and chromatic aberration. This is the shared 2D STR route,
 not a cursor-specific shader exception. [V EXE]
 
-The `ui_cursor_*` renders check left, centre and right positions against a fixed background; mouse and backpack probes cover their shared draw path. Live hit-region verification is separate from draw-order parity.
+The `ui_cursor_*` renders check left, centre and right positions against a fixed background, but they stop on the start screen, whose menu has no pointer yet (the flag +0xCC is set by the first code), so none shows the glyph; their "Press ... to start" line is dimmed in some runs (1,700 to 2,500 pixels, with "Saving..." showing in the earlier one; the same build gives both, so it is the save worker's timing [I: not traced]), which is not a regression. `ui_cursor_menu` (the live loop's main menu after a Down key, the mouse at (0.3, 0.55)) and `str_drawn` assert the pointer's "+" is drawn: the pointer is an STR entry of 1e-5 s, freed by the frame's count and drawn once more (flag 8), and the layout has to lay that entry out (2026-11-10: it skipped it, so the cursor vanished with the timed STR store while every headless pointer line stayed right). Mouse and backpack probes cover their shared draw path. Live hit-region verification is separate from draw-order parity.
 
 The PC menu's mouse row hit test is in `Rabbids.win32.f.dll`
 `0x10007F70`. It asks FIRe for each `dps_mainmenu_itemN` rectangle through

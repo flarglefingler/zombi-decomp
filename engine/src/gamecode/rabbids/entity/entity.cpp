@@ -14,6 +14,13 @@ Entity::Entity(const reflx::View& values, const char*) {
     type_ = values.i32Field("m_type").value_or(-1);
 }
 
+Entity::~Entity() {
+    // 0x1025B0A0: (the puppet's actor cleared, 0x10274B00(0), and the modifier's world callbacks taken out,
+    // vt+0x58: the callers of the destroy path do both before the instance goes) the entity manager (the
+    // AI manager's +0x58), when there is one, drops the entity from its requests and lists (0x102A6EC0)
+    if (EntityManager* manager = EntityManager::instance()) manager->entityRemove(this);
+}
+
 void Entity::zd_Reset() {
     // 0x1025CE00: BeforeDestroy_CB hooked on the AI modifier with 0xEFFFF (0x1000B280). (ApplyOff_CB
     // with 0x15FFFF is still unbound here; docs/deviations.md T27)
