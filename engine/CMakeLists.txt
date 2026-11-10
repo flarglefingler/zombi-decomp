@@ -662,6 +662,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
   src/gamecode/rabbids/scripts/trigger_exec_dialog.cpp
   src/gamecode/rabbids/scripts/trigger_exec_events.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_display_text.cpp
   src/gamecode/rabbids/scripts/trigger_exec_rebirth.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
@@ -1047,7 +1048,8 @@ add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp)
+add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
+  src/host/tools/str_timed_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
 add_executable(zd_scene src/host/tools/scene.cpp)

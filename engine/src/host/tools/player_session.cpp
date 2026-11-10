@@ -718,9 +718,6 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
     if (deterministicSaveJobs_) saves_.zd_WaitForWorker();
     saves_.zd_Update();
-    // [I] The unnumbered STR submissions of the last game frame dropped (T118): each lives one frame,
-    // so a frame not rendered (an offscreen run's) leaves none of its pointers behind
-    str::system().consumeTransient();
     time_::frame(dt);
     projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     io::set(input);
@@ -768,6 +765,10 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     { core::perf::Scope scope(core::perf::Queries); physics_.zd_QueriesRun(1); }
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
+    // The STR entries' times counted down by the frame's dt (0x63BC00 -> 0x4AAF70, after the objects'
+    // preparation): the menu pointer's, submitted afresh each frame with 1e-5 s, is drawn this frame
+    // and gone at the next count
+    str::system().tick(dt);
     // The view's render parameters (0x607270 -> 0x6A6940, in the render's set-up of view 0) at TIME's
     // clock (DAT_00D93A58)
     renderParams_.viewUpdate(0, time_::TIME_Get());

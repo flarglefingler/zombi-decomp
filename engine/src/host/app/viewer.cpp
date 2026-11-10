@@ -53,6 +53,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <chrono>
 #include <thread>
 #include <cctype>
@@ -1178,7 +1179,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         str::system().selectMaterial(&fontIdentity, str::materialSources(library, submaterials));
         std::u16string wide;
         for (unsigned char c : strTest) wide.push_back(char16_t(c));
-        str::system().display(wide, {0.5f, 0.5f, 0}, 0, 0);
+        str::system().display(wide, {0.5f, 0.5f, 0}, 0, std::bit_cast<u32>(-1.0f));  // (a negative time stays)
     }
     vfx::ParticleWorld particles(scene, assets);
     renderer.setParticles(&particles, assets);

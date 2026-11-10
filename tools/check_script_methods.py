@@ -15,7 +15,8 @@ Uses the installed game Data and temporary save/config folders; nothing enters t
                Test_IsJapanVersion (PC: false)
   spawners     Test_ZombieHealthRatio (a wounded Gatling zombie), Test_ZombiSpawnedDead, Exec_RemoveAllPlayerZombies
   world        Exec_NavLinkEnable, Exec_ChangeLinkType, Exec_ActivatorAddInterestingPointForZombie,
-               Exec_AddLinearImpulse, Exec_ComputeStartStop, Exec_AllowFriendZombies, Test_PaffableOnPaf
+               Exec_AddLinearImpulse, Exec_ComputeStartStop, Exec_AllowFriendZombies, Test_PaffableOnPaf,
+               Exec_DisplayText (M03's empty text for 2 s)
   registry     every method above is in `--script-methods`
 """
 
@@ -182,6 +183,14 @@ def world(root):
     assert [r for _, r in results(err, "Test_PaffableOnPaf")] == [0], err[-500:]
     print("ok  Exec_ComputeStartStop (0), Exec_AllowFriendZombies (1) and Test_PaffableOnPaf (0 until shot) are bound")
 
+    # M03's "NO CCTV on Before Mission 03 BRIEFING" (sequence 25 of LD_MISSION_OBJECTIF_SEQ_M03_ALTER): an empty text
+    # for 2 s through the numbered, timed STR store (`zd_dump --check-str-timed` checks the store itself)
+    out, err = run(root / "display", "--wog", "M03M04_SafeHouseRoomSASS", "--eval-triggers",
+                   "LD_MISSION_OBJECTIF_SEQ_M03_ALTER,1,1000,1,25", "--input", "200 .", "--every", "1000",
+                   trace="Exec_DisplayText")
+    assert [r for _, r in results(err, "Exec_DisplayText")] == [1], err[-500:]
+    print("ok  Exec_DisplayText is bound and answers 1")
+
 
 def registry(root):
     out, _ = run(root / "registry", "--wog", "M00_Nightmare", "--script-methods")
@@ -190,7 +199,7 @@ def registry(root):
               "Exec_NavLinkEnable", "Test_PlayerHealthRatio", "Exec_ActivatorAddInterestingPointForZombie",
               "Exec_ChangeLinkType", "Exec_AllowFriendZombies", "Test_IsFlashLightDisplayed", "Test_CheckIsShooting",
               "Test_PaffableOnPaf", "Test_CheckInputs", "Test_IsJapanVersion", "Exec_RemoveAllPlayerZombies",
-              "Exec_ResetPlayerHealthAndFlashLight", "Exec_ComputeStartStop"}
+              "Exec_ResetPlayerHealthAndFlashLight", "Exec_ComputeStartStop", "Exec_DisplayText"}
     assert wanted <= names, sorted(wanted - names)
     print(f"ok  --script-methods lists the {len(wanted)} methods registered late")
 
