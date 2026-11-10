@@ -1,6 +1,7 @@
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/managers/interest_manager.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/managers/gmat_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/tuning.h"
 
@@ -36,13 +37,15 @@ void PlayableActor::activated() {
 void PlayableActor::noiseUpdate() {
     // 0x100DC590 (from vt+0x48, 0x100DB891): on the ground (vt+0xCC), running: m_Stimuli_AudioDistanceOnRun;
     // else the game material under the actor's audio stimulus by the speed (GMatManager
-    // 0x102A8F70: [I] the material under the actor, +0x2B8 by 0x10255B50, isn't mirrored: 0, as on
-    // every material but broken glass); the noise stimulus's radii eased to it and 0.3 of it
+    // 0x102A8F70: the material is the ray down's, +0x2B8 by 0x10255B50, so only broken glass,
+    // game material 20, makes a noise); the noise stimulus's radii eased to it and 0.3 of it
     // (0x10296360, a fifth of the way a frame)
     HumanPuppet* p = puppet();
     if (!p || !p->onGround()) return;
     if (p->gait() == 1)
         noise_ = audioDistanceOnRun_;
+    else if (const GMatManager* gmat = GMatManager::instance())
+        noise_ = gmat->audioStimulus(groundMaterial(), speed(), maxSpeed());
     else
         noise_ = 0.0f;
     if (InterestManager* im = InterestManager::instance()) im->radiiDrive(object, 0x10, noise_, noise_ * 0.3f, 5.0f);

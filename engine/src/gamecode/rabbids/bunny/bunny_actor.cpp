@@ -10,12 +10,14 @@
 #include "rabbids/behaviours/behaviour_table.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/bunny/bunny_controller.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/curves.h"
 #include "rabbids/flow/save_manager/profile_difficulty.h"
 #include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/gpe/interactive_callback.h"
 #include "rabbids/managers/interest_manager.h"
+#include "rabbids/managers/interest_point.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/interfaces.h"
@@ -151,6 +153,8 @@ void BunnyActor::zd_Reset() {
     // The explosive's zone copy let go (+0xD28, 0x1009BA3E: its object stays)
     explosiveZone_ = nullptr;
     pushed_.clear();  // +0xE64 (0x10042030)
+    // The roam's interest point forgotten, its ticket not given back (0x1009BC69)
+    interestPoint_ = nullptr;
     // The virucide's state (0x1009BC8E..0x1009BCA1: +0xEB0, +0xEE0, +0xEE4 cleared)
     virucide_ = false;
     virucideRolled_ = false;
@@ -460,7 +464,8 @@ void BunnyActor::roamingCenterReset() {
 
 void BunnyActor::roam() {
     // 0x10096480: a point in the disc m_RoamingRadius around m_RoamingCenter (the random table: the
-    // radius's share, then the angle in [−π, π)), kept when a path to it computes
+    // radius's share, then the angle in [−π, π)), kept when a path to it computes, or the interest
+    // point near it that the zombie goes to instead (docs/gameplay/zombies.md 5.11)
 #pragma clang fp contract(off)
     const f32 r = g_zd_RandomTable.next() * roamingRadius_;
     const f32 a = g_zd_RandomTable.next() * 6.2831855f - 3.1415927f;
@@ -477,9 +482,27 @@ void BunnyActor::roam() {
     req.areaMask = pathAreaMask();     // vt+0xF4
     req.linkTypeLow = pathLinkTypes() | 1u;  // vt+0xF0 | 1
     if (path->zd_Compute(&req) == 0) {
-        // An interest point near it (InterestManager 0x10295C80, the last one +0xEAC given back,
-        // 0x10295B60): [I] rabbids::InterestPoint isn't mirrored, so the point is the roaming one
-        roamPointSet(p);
+        // An interest point near it (InterestManager 0x10295C80, the one the last roam took given
+        // back first, 0x10295B60, and not picked again)
+        core::Vec3 listed;
+        InterestManager* interest = InterestManager::instance();  // (DAT_1038D7B4 + 0x50, not tested)
+        InterestPoint* point = interest ? interest->pointNearest(p, &listed, interestPoint_) : nullptr;
+        if (interestPoint_) {
+            if (zd_OBJ* previous = g_AIFunctionTable->SCR_ObjRefResolve(interestPoint_))
+                if (InterestPoint* given = instanceOf<InterestPoint>(previous)) given->ticketGive();
+            interestPoint_ = nullptr;
+        }
+        if (point) {
+            // Go there, and wait its m_WaitingTime facing its sight (0x10258BE0)
+            point->ticketTake();  // 0x10295B70
+            roamPointSet(point->object->zd_PosGet());
+            core::Vec3 sight;
+            g_AIFunctionTable->OBJ_SightGet(point->object, &sight);
+            waitSet(true, point->waitingTime(), sight);
+            interestPoint_ = g_AIFunctionTable->OBJ_ObjRefGet(point->object);
+        } else {
+            roamPointSet(p);
+        }
     } else {
         roamValid_ = false;
     }

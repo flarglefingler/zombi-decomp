@@ -3,6 +3,7 @@
 #include "rabbids/behaviours/behaviour_hit_landing.h"
 #include "rabbids/behaviours/bunny/behaviour_burn.h"
 #include "rabbids/behaviours/behaviour_decay.h"
+#include "rabbids/behaviours/behaviour_hit_surface.h"
 #include "rabbids/behaviours/behaviour_death.h"
 #include "rabbids/behaviours/bunny/behaviour_delayed_action.h"
 #include "rabbids/behaviours/bunny/behaviour_finish_him_freeze.h"
@@ -62,7 +63,7 @@ const zd_BehaviourTable& zd_BunnyBehaviourTable() {
         table.add(0x0A, &make<zd_BehaviourBurn>, 5, 0x00, 0x00);
         table.add(0x0B, &make<zd_BehaviourBurnDeath>, 5, 0x06, 0x06);
         table.add(0x0C, nullptr, 5, 0x02, 0x02);
-        table.add(0x0D, nullptr, 5, 0x06, 0x06);
+        table.add(0x0D, &make<zd_BehaviourHitSurface>, 5, 0x06, 0x06);  // a surface's damage
         table.add(0x0E, &make<zd_BehaviourHitLanding>, 5, 0x06, 0x06);
         table.add(0x0F, &make<zd_BehaviourHitExplosion>, 5, 0x06, 0x06);  // an explosion's hit (0x10090D70)
         table.add(0x15, &make<zd_BehaviourFall>, 4, 0x12, 0x12);

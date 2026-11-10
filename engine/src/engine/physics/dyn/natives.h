@@ -24,6 +24,8 @@ i64 DYN_HasGroundReport(zd_MDF* dyn);
 i64 DYN_HasWallReport(zd_MDF* dyn);
 void DYN_MaxRecSet(zd_MDF* dyn, i64 count);
 void DYN_MaxStepSet(zd_MDF* dyn, f32 maxStep);
+// 0x7B46E0 -> 0x7BA2E0: an integer field of the n-th kept report of the type (docs/formats/physics.md, 2.7)
+i64 DYN_ReportGetI(zd_MDF* dyn, i64 n, i64 typeMask, i64 field);
 void DYN_ReportGetV(zd_MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out);
 void DYN_SpeedGet(zd_MDF* dyn, core::Vec3* speed);
 void DYN_SpeedSet(zd_MDF* dyn, const core::Vec3* speed);

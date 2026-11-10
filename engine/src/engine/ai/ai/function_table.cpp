@@ -78,6 +78,7 @@ AIFunctionTable build() {
     t.DYN_HasWallReport = dyn::DYN_HasWallReport;
     t.DYN_MaxRecSet = dyn::DYN_MaxRecSet;
     t.DYN_MaxStepSet = dyn::DYN_MaxStepSet;
+    t.DYN_ReportGetI = dyn::DYN_ReportGetI;
     t.DYN_ReportGetV = dyn::DYN_ReportGetV;
     t.DYN_SpeedGet = dyn::DYN_SpeedGet;
     t.DYN_SpeedSet = dyn::DYN_SpeedSet;

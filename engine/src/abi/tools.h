@@ -706,6 +706,9 @@ public:
     virtual void zd_SaveServiceStep() = 0;
     virtual bool zd_SaveServiceReady() = 0;
     virtual bool zd_SaveContinue(u32 slot) = 0;
+    // The current profile's difficulty (the save manager's easyMode, "Chicken", and survivorMode: what the
+    // game flow's bytes +0xAFD / +0xAFE are). False without a profile.
+    virtual bool zd_SaveDifficultyGet(bool* easy, bool* survivor) = 0;
     virtual void zd_TestSurvivalSet(bool on) = 0;
     // The menu's Chicken choice (the profile's easyMode, 0x101BE870) before the first set-up
     virtual void zd_TestChickenSet(bool on) = 0;
@@ -796,6 +799,9 @@ public:
     // `reserve` rounds of its type's ammunition in a stand-in for the inventory's reserve. False
     // when it isn't a weapon.
     virtual bool zd_PlayerWeaponGive(u32 entityKey, i32 clip, i32 reserve) = 0;
+    // The game material under the player's actor (its ground ray, Actor +0x2B8; -1 for none) and the
+    // radius of its noise stimulus (the InterestManager's type 0x10 of its object; -1 without one)
+    virtual void zd_PlayerSurfaceGet(i32* material, f32* noiseRadius) = 0;
     // The stimuli the weapons' shots emitted since the last call, at most `max`; how many.
     virtual i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) = 0;
     // The fire-arms' presses and shots since the last call, at most `max`; how many.

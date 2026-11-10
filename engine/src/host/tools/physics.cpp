@@ -19,6 +19,8 @@
 //                           the level's MOTION meshes, a line per library step (tools/motion_drop.h)
 //   --motion-level [text]   the level's MOTION components made as entities in world 0 (those whose
 //                           object name contains the text; all with an empty text)
+//   --gmat-census a,b,...   the collision triangles and MOTION shapes of the loaded level whose game
+//                           material (layer 0) is one of the ids (tools/gmat_census.h)
 //
 // Every frame it does what rabbids::Steering (0x1027FB50) pushes into the player's DYN
 // (docs/formats/physics.md 2.6, docs/player.md "Into the DYN"): friction (10, 10, 1), friction
@@ -39,6 +41,7 @@
 #include "core/log.h"
 #include "dyn/dyn.h"
 #include "k3d/scene.h"
+#include "tools/gmat_census.h"
 #include "tools/motion_chain.h"
 #include "tools/motion_drop.h"
 #include "tools/motion_overlap.h"
@@ -107,6 +110,7 @@ int main(int argc, char** argv) {
     bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false, motionDrop = false,
          motionChain = false, motionChainPowered = false;
     std::vector<std::string> motionFiles;
+    std::vector<u32> censusIds;
     core::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
     core::Vec3 wanted{0, 0, 0};
     u32 crossMask = 0x40000002;  // the player's (0x10072500)
@@ -136,6 +140,14 @@ int main(int argc, char** argv) {
         } else if (a == "--motion-level") {
             listMotionLevel = true;
             if (i + 1 < argc && argv[i + 1][0] != '-') motionLevel = argv[++i];
+        } else if (a == "--gmat-census") {
+            const std::string ids = value();
+            for (size_t at = 0; at < ids.size();) {
+                size_t end = ids.find(',', at);
+                if (end == std::string::npos) end = ids.size();
+                censusIds.push_back(u32(std::strtoul(ids.substr(at, end - at).c_str(), nullptr, 10)));
+                at = end + 1;
+            }
         } else if (a == "--quiet") {
             quiet = true;
         } else if (a == "--pos") {
@@ -201,6 +213,7 @@ int main(int argc, char** argv) {
         }
     }
     if (listMotionLevel) tools::motionListLevel(lib, scene.motionObjects, motionLevel);
+    if (!censusIds.empty()) tools::gmatCensus(lib, world, scene.motionObjects, censusIds);
     if (motionChain) {
         const u32 ragdoll = findByName(lib, "Fixed_Part_skeleton", ".mtn");
         if (!ragdoll) {

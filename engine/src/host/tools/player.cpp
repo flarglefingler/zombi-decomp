@@ -377,6 +377,7 @@ int headlessMain(int argc, char** argv) {
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
     bool inventoryLog = false;  // --inventory
+    bool surfaceLog = false;    // --surface
     bool drcLog = false;        // --drc
     bool scoreLog = false;      // --score
     bool mouseLog = false;      // --mouse
@@ -826,6 +827,8 @@ int headlessMain(int argc, char** argv) {
             bedUses.push_back(std::move(b));
         } else if (a == "--loot-zombie") {
             zombieLootTimes.push_back(std::strtof(value().c_str(), nullptr));
+        } else if (a == "--surface") {
+            surfaceLog = true;
         } else if (a == "--inventory") {
             inventoryLog = true;
         } else if (a == "--mouse") {
@@ -1577,6 +1580,9 @@ int headlessMain(int argc, char** argv) {
     if (chicken) player.testChickenSet(true);
     // Again after the profile fixtures, which make the new profile again
     if (pastOpening) player.openingDone();
+    // The profile's difficulty is printed when it isn't Normal (--chicken, a continued Chicken game)
+    if (bool easy = false, survivor = false; player.difficultyGet(&easy, &survivor) && easy)
+        std::printf("save: difficulty Chicken (easyMode)\n");
     // --zplace: the spawners moved before the session's first frame (a test switch)
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
@@ -2955,6 +2961,12 @@ int headlessMain(int argc, char** argv) {
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
         survivorVisualsCheck(frame);
+        if (surfaceLog && frame % u32(every) == 0) {
+            i32 material = -1;
+            f32 noise = -1.0f;
+            player.surface(&material, &noise);
+            std::printf("%6u %7.3f surface material %d noise %.4f\n", frame, frame * dt, material, noise);
+        }
         armsCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);

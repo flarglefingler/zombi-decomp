@@ -1,5 +1,6 @@
 #include "dyn/natives.h"
 
+#include "cob/cob.h"
 #include "dyn/modifier.h"
 #include "obj/game_object.h"
 
@@ -67,6 +68,29 @@ void DYN_MaxRecSet(zd_MDF* m, i64 count) {
 
 void DYN_MaxStepSet(zd_MDF* m, f32 v) {
     if (Dyn* d = of(m)) d->maxStepSet(v);
+}
+
+i64 DYN_ReportGetI(zd_MDF* m, i64 n, i64 typeMask, i64 field) {
+    // 0x7BA2E0: the n-th kept report of the type, counting back from the newest; the integer fields
+    // (docs/formats/physics.md, 2.7), 0 for another field or without a report
+    const Dyn* d = of(m);
+    const Dyn::Report* r = d && n >= 0 ? d->report(u32(n), u32(typeMask)) : nullptr;
+    if (!r || field < 0 || field >= 0xD0) return 0;
+    switch (field) {
+        case 200: return i64(r->flags);
+        case 201: return r->gmat0 ? i64(u32(r->gmat0->id)) : 0;
+        case 202: return r->gmat1 ? i64(r->gmat1->soundId) : 0;
+        case 203: return r->gmat0 ? i64(r->gmat0->param1) : 0;
+        case 204: return r->gmat0 ? i64(r->gmat0->param2) : 0;
+        case 205: return r->gmat0 ? i64(r->gmat0->crossable) : 0;
+        case 206: {
+            // [I] the report's COB is its instance here: the modifier of the run-time object it follows
+            const auto* inst = static_cast<const cob::Instance*>(r->cob);
+            return inst ? i64(reinterpret_cast<intptr_t>(inst->zd_modifier)) : 0;
+        }
+        case 207: return i64(r->zdm);
+        default: return 0;
+    }
 }
 
 void DYN_ReportGetV(zd_MDF* m, i64 n, i64 typeMask, i64 field, core::Vec3* out) {

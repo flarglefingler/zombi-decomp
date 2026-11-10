@@ -78,7 +78,8 @@ struct AIFunctionTable {
     void (*DYN_MaxRecSet)(zd_MDF* dyn, i64 count);  // 420, exe 0x7B3DB0: the collision passes per apply
     void* zd_unused_421_421[1];
     void (*DYN_MaxStepSet)(zd_MDF* dyn, f32 maxStep);  // 422, exe 0x7B4040
-    void* zd_unused_423_425[3];
+    void* zd_unused_423_424[2];
+    i64 (*DYN_ReportGetI)(zd_MDF* dyn, i64 n, i64 typeMask, i64 field);  // 425, exe 0x7B46E0: an integer field of the n-th kept report of that type (1 wall, 2 ground; 0x7BA2E0): 200 its flags, 201 / 202 its layer-0 / layer-1 material's id / sound id, 203..205 the layer-0 material's two parameters and crossable mask, 206 its COB's modifier, 207 its shape's index; 0 when there's none
     void (*DYN_ReportGetV)(zd_MDF* dyn, i64 n, i64 typeMask, i64 field, core::Vec3* out);  // 426, exe 0x7B4900: a vector field of the n-th kept report of that type (1 wall, 2 ground); out untouched when there's none
     void* zd_unused_427_428[2];
     void (*DYN_SpeedGet)(zd_MDF* dyn, core::Vec3* speed);  // 429, exe 0x7B4B80
@@ -491,6 +492,7 @@ static_assert(offsetof(AIFunctionTable, DYN_HasGroundReport) == 415 * sizeof(voi
 static_assert(offsetof(AIFunctionTable, DYN_HasWallReport) == 416 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_MaxRecSet) == 420 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_MaxStepSet) == 422 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, DYN_ReportGetI) == 425 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_ReportGetV) == 426 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_SpeedGet) == 429 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, DYN_SpeedSet) == 430 * sizeof(void*));

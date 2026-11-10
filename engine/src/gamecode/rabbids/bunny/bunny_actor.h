@@ -499,6 +499,7 @@ private:
     zd_MTH_tt_Curve* punchCurveEasy_ = nullptr;      // +0xBD8 m_CurveToPunchFromPlayerHealth_Easy
     zd_MTH_tt_Curve* punchCurveSurvivor_ = nullptr;  // +0xBEC m_CurveToPunchFromPlayerHealth_Survivor
     f32 roamingRadiusAfterAttack_ = 0;  // +0xC14
+    zd_OBJRef* interestPoint_ = nullptr;  // +0xEAC: the interest point the last roam took a ticket of
     core::Vec3 roamingCenter_;   // +0xC1C
     f32 distanceFarSee_ = 0;     // +0xC28
     f32 habituationTime_ = 0;    // +0xC2C

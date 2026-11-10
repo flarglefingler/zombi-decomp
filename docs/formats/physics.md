@@ -504,6 +504,8 @@ What this means for the player:
 
 ### 2.7 `DYN_ReportGet{V,I,F}(dyn, n, typeMask, field)` (0x7BA2E0, jump table 0x7BA524) [V]
 
+The engine implements V (ABI 426) and I (425, `0x7B46E0`; the gamecode reads field 201, the layer-0 id, and 206, the COB's modifier: [I] the instance's linked run-time modifier, null for a level's own COB, deviations.md T306); F (424) isn't called.
+
 It returns the n-th kept report whose flags match typeMask (1 wall, 2 ground), counting back from the newest.
 
 | Field | Value |

@@ -30,6 +30,7 @@
 #include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/managers/interest_manager.h"
+#include "rabbids/managers/interest_point.h"
 #include "rabbids/managers/items_drop_manager.h"
 #include "rabbids/managers/ressources_manager.h"
 #include "rabbids/gpe/hub_cctv.h"
@@ -279,6 +280,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<EnemyManager>();              // 0x10293ED0
     EnemyManager::methodsRegister();
     registerClass<InterestManager>();           // 0x10296F70
+    registerClass<InterestPoint>();             // 0x10297050
     registerClass<ItemsDropManager>();          // 0x102CB8F0
     registerClass<RessourcesManager>();         // 0x102C5270
     RessourcesManager::methodsRegister();

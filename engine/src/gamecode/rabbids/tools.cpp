@@ -33,6 +33,7 @@
 #include "rabbids/managers/enum_color_manager.h"
 #include "rabbids/managers/enum_skin_set_manager.h"
 #include "rabbids/managers/enemy_manager.h"
+#include "rabbids/managers/interest_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/managers/weather_manager.h"
 #include "rabbids/managers/ressources_manager.h"
@@ -392,6 +393,16 @@ public:
         PlayerManager* m = PlayerManager::instance();
         return m && m->actor() && m->actor()->zd_WeaponGive(entityKey, clip, reserve);
     }
+    void zd_PlayerSurfaceGet(i32* material, f32* noiseRadius) override {
+        const PlayerManager* m = PlayerManager::instance();
+        *material = m && m->actor() ? m->actor()->groundMaterial() : -1;
+        *noiseRadius = -1.0f;
+        if (const InterestManager* im = InterestManager::instance(); im && m && m->actor()) {
+            const zd_OBJRef* self = g_AIFunctionTable->OBJ_ObjRefGet(m->actor()->object);
+            for (const auto& [priority, s] : im->stimuli())
+                if (s.type == 0x10 && s.emitter == self) *noiseRadius = s.radius;
+        }
+    }
     i32 zd_StimuliGet(zd_StimulusInfo* out, i32 max) override {
         i32 n = 0;
         for (const Weapon_Entity::zd_Stimulus& st : Weapon_Entity::zd_StimuliTake()) {
@@ -585,6 +596,13 @@ public:
     bool zd_SaveContinue(u32 slot) override {
         Universe* u = Universe::instance();
         return u && u->saves().continueLoad(slot);
+    }
+    bool zd_SaveDifficultyGet(bool* easy, bool* survivor) override {
+        Universe* u = Universe::instance();
+        if (!u) return false;
+        *easy = u->saves().casual();
+        *survivor = u->saves().survivorMode();
+        return true;
     }
     void zd_TestChickenSet(bool on) override {
         if (Universe* universe = Universe::instance()) universe->saves().zd_TestChickenSet(on);
