@@ -511,6 +511,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
   src/gamecode/rabbids/camera/cam_base_camera.cpp
+  src/gamecode/rabbids/camera/cam_cinematic_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera_third.cpp

@@ -113,6 +113,19 @@ consumers of the same nested transport (`0x83AF50`). A headless evacuation-world
 track families and activation also remain before an ending can claim complete
 playback.
 
+**A cue's last frame** [V exe, 2026-11-09]. The nested list's time is
+`(start / rate + cue time) × rate`; `0x83AF50` takes the list's duration
+(`+0x18`) off it only while it passes the duration by more than `0.0001`, then
+keeps it within `[0, duration]`, seeks back when it is before the runner's
+clock and advances the runner to it. The animation track (`0x841F30`) does the
+same with its `.trl`'s duration, for the cue's list and for the previous one it
+blends from. The transport applies a cue's last frame at its full duration
+(`0x791060`), so a cue exactly as long as its list ends on the list's last
+frame. The host took `fmod`, which is 0 there: for that one frame, the last
+before the track stops, the bound object went back to the list's first key (the
+Circus cages came down for good, [campaign](../gameplay/flow/campaign.md) 6;
+an animated actor took its first pose).
+
 A parent event's type-3 quaternion rotation track uses the same `0x83FBB0`
 as CINA: the cue's quaternion slerped toward the key `0x83FF60` picks (none
 when the cue holds, flag `0x10`; the final active cue's next wraps to cue

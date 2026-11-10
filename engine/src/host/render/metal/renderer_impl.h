@@ -303,6 +303,13 @@ struct ViewSettings {
     // planes, the view's object distance (+0x358) and the objects' distance scale (+0x2F0).
     wor::RenderSettings::Camera camera;
     u32 refractionFlags = 0;               // +0x16C (group 0x200): 2 REFRACTION_MASK, 8 half size
+    // The border (group 0x20000000, settings +0x748..+0x750): the cinematics' bars, drawn over the
+    // view's finished image (encodeBorder)
+    struct Border {
+        u32 enabled = 0;   // +0x748: the two sides' OR'ed
+        f32 size = 0;      // +0x74C: per cent of the height, each bar
+        f32 rgba[4] = {};  // +0x750 as floats (0xB607D0), as the cross-fade blends it
+    } border;
 };
 
 // One source of render settings: a world modifier (global) or a render-parameter volume
@@ -337,6 +344,7 @@ constexpr u32 kGrade = 0x400;         // colour remap + saturation
 constexpr u32 kNoise = 0x800;
 constexpr u32 kVignette = 0x4000000;
 constexpr u32 kChromatic = 0x10000000;
+constexpr u32 kBorder = 0x20000000;    // the cinematics' bars (settings +0x748)
 }  // namespace Group
 
 struct GpuMesh {
@@ -691,6 +699,9 @@ struct Renderer::Impl {
     u32 bootImageKey = 0;
     f32 bootImageAlpha = 0;
     id<MTLRenderPipelineState> bootImagePass;
+    id<MTLRenderPipelineState> borderPass;
+    MTLPixelFormat borderPassFormat = MTLPixelFormatInvalid;
+    ViewSettings::Border tvBorder;  // the TV view's border as its last encodeView resolved it
     std::unordered_map<u64, GpuMaterial> materials;  // by (layer << 32) | .mta key
     const k3d::Scene* warmScene = nullptr;
     u64 warmGeneration = 0;
@@ -1067,6 +1078,8 @@ struct Renderer::Impl {
     void encodeVideo(id<MTLCommandBuffer> cb);
     void encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
     void encodeBootImage(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
+    // 0x4B8F70 -> 0x4B9C20: the view's border, two bars over its finished image (view_settings.mm)
+    void encodeBorder(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
     static bool neverInSceneColour(const std::string& className);
     std::vector<int> drawnLayers(u32 mtaKey, k3d::Assets& assets);
     std::vector<const GpuMaterial*> refractionLayers(u32 mtaKey, k3d::Assets& assets);

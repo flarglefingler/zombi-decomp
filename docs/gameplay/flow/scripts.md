@@ -436,8 +436,9 @@ forming the endpoint. `0x101481B0 → 0x10148E80 → 0x10149370` advances
 each live object's position by speed × dt, clamps at the endpoint and
 updates the leg counter, reverse speed and endpoint delay. The object
 position setter also updates attached children. Both lab movers are
-one 0.25 m leg at 0.5 m/s. The Circus cage movers use the same branch
-with their own target lists and distances.
+one 0.25 m leg at 0.5 m/s. The Circus gate and grille movers use the same
+branch with their own target lists and distances; its zombie cages are raised
+by `CineEVT_RTC_Open_CG_*` events instead ([campaign](campaign.md) 6).
 
 The sonar upgrade is both a child of the drawer and a target in the
 mover's own list. `ZOMBI.exe` `0x710F40 → 0x62FBE0 → 0x62EC80` saves

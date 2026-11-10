@@ -24,10 +24,13 @@ void animationPose(const anim::TrackList& list, const skl::Skeleton& skeleton, f
                    std::vector<core::Mat4>& locals, std::vector<core::Mat4>& owners) {
     if (!list.hasAnimation() || !skeleton.edge()) return;
     const f32 duration = list.duration();
+    // 0x841F30 (its loops for the cue's list and for the blend's previous one): the time
+    // less the list's duration while it passes it by more than 0.0001, then kept within
+    // [0, duration]. A cue as long as its list ends on the list's last frame, not its first.
     if (duration > 1e-7f) {
-        time = std::fmod(time, duration);
-        if (time < 0) time += duration;
+        while (duration + 0.0001f < time) time -= duration;
     }
+    time = std::clamp(time, 0.0f, duration);
     const edge::Leaf leaf{&list.animation(), list.animation().headerSize(), 0, time};
     std::vector<edge::Matrix> l, o;
     edge::evaluate({}, std::span<const edge::Leaf>(&leaf, 1), *skeleton.edge(), skeleton.parents(), l, o);
