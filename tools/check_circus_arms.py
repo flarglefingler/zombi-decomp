@@ -7,9 +7,13 @@ actor's vt+0x208(1), 0x100DF670), which puts the unarmed actions back. `--arms` 
 how many of those 81 slots are the arms' own kit's and how many the held weapon's, and how many
 visuals of the arms and of the weapon's puppet draw with the first-person depth range.
 
-Three routes: the direct arena start with the bat and with the shotgun in hand, and the real one, up
-M13's trap ladder into the capture cinematic with the shotgun. The last also prints the depth ranges
-it ends with (docs/gameplay/inventory.md 12, the capture's depth range: not asserted, a retail check).
+Four routes: the direct arena start with the bat and with the shotgun in hand, and the real one, up
+M13's trap ladder into the capture cinematic with the shotgun, twice. The ladder's lowering clears
+the arms' depth range and the capture ends in an order that only puts it back while a weapon is
+still in use when the camera returns (docs/known-bugs.md, the capture's depth range): the
+confiscation's loop (0x101F6480) takes the weapon in hand away at once only when its bag slot's
+index equals its item instance's (0x100E66C0), and then the arena pistol draws over the hands.
+Both branches are the DLL's and both are asserted.
 Uses the installed Data and temporary save and config folders; nothing enters the repo.
 """
 
@@ -30,6 +34,13 @@ PICKUP = ("--teleport", "8,99.5,12,-0.6,270", "--input", "540 .;1 . 0,65;20 .;3 
 LADDER = ("--wog", "M13_ChurchCatacombstoChurchCircus", "--profile", "rebirth",
           "--give-item", "532,1,0", "--give-item", "520,1,0", "--start", "97.3,24.01,-6.6,0",
           "--teleport", "50,99.5,12,-0.6,270", "--input", "90 .;3 E;400 W;2567 .;1 . 0,65;20 .;3 E;400 .")
+# The same with the Prepper pad's instance made before the shotgun's (instances 503, 6, 1, 520, 2: the
+# shotgun's index 4, its slot 3), the shotgun taken out by the wheel before the ladder
+LADDER_APART = ("--wog", "M13_ChurchCatacombstoChurchCircus", "--profile", "rebirth",
+                "--give-item", "532,1,0", "--give-item", "520,1,0", "--give-item", "2,4,0",
+                "--start", "96.3,24.01,-6.6,0", "--teleport", "5,97.3,24.01,-6.6,0",
+                "--teleport", "56,99.5,12,-0.6,270",
+                "--input", "60 .;1 WheelDown;300 .;3 E;400 W;2700 .;1 . 0,65;20 .;3 E;300 .")
 
 
 def rows(out):
@@ -42,7 +53,7 @@ def naked_frame(out):
     return int(line.split()[0])
 
 
-def check(name, out, held_before, ranges=True):
+def check(name, out, held_before, arms_ranged=True):
     states = rows(out)
     assert states, f"{name}: no arms line"
     stripped = naked_frame(out)
@@ -64,14 +75,15 @@ def check(name, out, held_before, ranges=True):
     assert armed, f"{name}: the arena pistol wasn't taken out"
     frame, _, own, slots, held, _, arms_on, arms_all, weapon_on, weapon_all = armed[-1]
     assert held == slots, f"{name}: only {held} of {slots} actions are the pistol's (frame {frame})"
-    if ranges:
-        # The arms' own visual (the lower body has no depth range) and the pistol's share the range
+    assert weapon_all and weapon_on == weapon_all, f"{name}: pistol depth range {weapon_on}/{weapon_all}"
+    if arms_ranged:
+        # The arms' own visual (the lower body has no depth range of its own) and the pistol's share the range
         assert 0 < arms_on, f"{name}: the arms draw without the depth range ({arms_on}/{arms_all})"
-        assert weapon_all and weapon_on == weapon_all, f"{name}: pistol depth range {weapon_on}/{weapon_all}"
         print(f"ok  {name}: the arena pistol's kit fills the 81 slots; arms and pistol share the depth range")
     else:
-        print(f"ok  {name}: the arena pistol's kit fills the 81 slots "
-              f"(depth range: arms {arms_on}/{arms_all}, pistol {weapon_on}/{weapon_all}; retail check)")
+        assert arms_all and arms_on == 0, f"{name}: arms depth range {arms_on}/{arms_all}, expected none"
+        print(f"ok  {name}: the arena pistol's kit fills the 81 slots; the arms are left without the depth "
+              f"range, the pistol with it (the original's order)")
 
 
 def main():
@@ -86,7 +98,10 @@ def main():
         check("shotgun", shotgun, SHOTGUN)
 
         ladder = run(root / "ladder", *LADDER, "--give", "WPN_ShotGun01_Entity", *common)
-        check("ladder capture", ladder, SHOTGUN, ranges=False)
+        check("ladder capture, slot = instance", ladder, SHOTGUN, arms_ranged=False)
+
+        apart = run(root / "apart", *LADDER_APART, *common)
+        check("ladder capture, slot != instance", apart, SHOTGUN)
 
 
 if __name__ == "__main__":
