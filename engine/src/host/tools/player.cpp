@@ -3,14 +3,15 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
-//           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
+//           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
 //           [--workbench NAME]
-//           [--splashes] [--particles name] [--sound-watch set]
+//           [--splashes] [--particles name] [--sound-watch set] [--sound-spans set[,set...]] [--shakes]
+//           [--script-methods]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
 //           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--pickups NAME] [--water]
-//           [--ressources] [--score]
+//           [--ressources] [--score] [--arms]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -165,6 +166,11 @@
 // name contains NAME): its object, MOTION modifier and index, kind and move state, its first shape's
 // group, its position, and for a bone-linked body the largest difference between its matrix and its
 // bone's world matrix (docs/formats/motion.md 11, package 1).
+// --arms prints, whenever it changes, how the first-person arms hold what's in hand (docs/player.md,
+// The weapon in hand's kit and depth range): the weapon in use, how many of the puppet's action
+// slots 20..100 are its own kit's (the unarmed actions) and how many the weapon's ID-5 kit's (the
+// kit merge, 0x10074960), and how many of the arms' and of the weapon puppet's visuals have the
+// first-person depth range (draw mask 0x100, vt+0x14C).
 // --matanim target,channel,on,start (any number; docs/formats/material.md, Material animation instances): at
 // `start` seconds, before the frame, a material animation channel switched on (1) or off (0) on a
 // target's visuals through the gamecode's helper (abi/tools.h zd_MatAnimChannelSet: target `zombie`, the
@@ -379,11 +385,13 @@ int headlessMain(int argc, char** argv) {
     bool flowLog = false;  // --flow: the game flow's states and events
     bool survivorLook = false;
     bool survivorVisuals = false;
+    bool armsLog = false;
     bool frontEndOpeningProbe = false;
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
+    bool scannerChannels = false;  // --scanner-channels: which list each Virucide-lit zombie came from, at the open and close
     bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
     bool minimapLog = false;  // --minimap: the minimap's floors, the ghosts it renders and its lists
     bool dropLog = false;     // --drops: the zombies' items' drop (registrations, decisions, items given)
@@ -392,6 +400,16 @@ int headlessMain(int argc, char** argv) {
     bool viewLog = false;     // --view: view 0's sight on each row
     bool weatherLog = false;  // --weather: state, blend and the two global SLib parameters
     std::string soundWatch;  // --sound-watch: live instances of one sound set
+    bool shakeLog = false;    // --shakes: the camera action list and the camera kit's action, on change
+    bool scriptMethods = false;  // --script-methods: the gamecode's registered script methods, then exit
+    i32 shakeLast[3] = {0, 0, -2};
+    // --sound-spans: the frames at which each named set starts and stops being heard (its live
+    // instance count's changes), so a check can tell that two voices overlapped
+    struct SoundSpan {
+        std::string set;
+        size_t live = 0;
+    };
+    std::vector<SoundSpan> soundSpans;
     std::string particleFilter;  // --particles: PAR objects matching this name
     bool splashLog = false;   // --splashes: the shape sprite generators' subsystems and the GPU sprite packs
     bool waterLog = false;    // --water: the player's (and with --zombies each zombie's) water
@@ -458,6 +476,8 @@ int headlessMain(int argc, char** argv) {
             survivorLook = true;
         } else if (a == "--survivor-visuals") {
             survivorVisuals = true;
+        } else if (a == "--arms") {
+            armsLog = true;
         } else if (a == "--seq") {
             seqLog = true;
         } else if (a == "--missions") {
@@ -466,6 +486,9 @@ int headlessMain(int argc, char** argv) {
             dialogLog = true;
         } else if (a == "--scanner") {
             scannerLog = true;
+        } else if (a == "--scanner-channels") {
+            scannerLog = true;
+            scannerChannels = true;
         } else if (a == "--minimap") {
             minimapLog = true;
         } else if (a == "--music") {
@@ -482,8 +505,20 @@ int headlessMain(int argc, char** argv) {
             waterLog = true;
         } else if (a == "--weather") {
             weatherLog = true;
+        } else if (a == "--script-methods") {
+            scriptMethods = true;
+        } else if (a == "--shakes") {
+            shakeLog = true;
         } else if (a == "--sound-watch") {
             soundWatch = value();
+            withSound = true;
+        } else if (a == "--sound-spans") {
+            std::string list = value();
+            for (size_t from = 0; from <= list.size();) {
+                const size_t comma = std::min(list.find(',', from), list.size());
+                if (comma > from) soundSpans.push_back({list.substr(from, comma - from), 0});
+                from = comma + 1;
+            }
             withSound = true;
         } else if (a == "--particles") {
             particleFilter = value();
@@ -908,6 +943,16 @@ int headlessMain(int argc, char** argv) {
                            &scene.autoEventObjects);
     player.loadNavigation(worlds);
     player.setLevelMotion(lib, scene.motionObjects);
+    if (scriptMethods) {
+        // What tools/level_scripts.py --methods --registered compares the data's calls with
+        std::vector<std::string> lines;
+        for (const auto& [classHash, methods] : player.objects().classes().methods())
+            for (const auto& [methodHash, method] : methods)
+                lines.push_back(core::format("script method %08X %08X %s", classHash, methodHash, method->name));
+        std::sort(lines.begin(), lines.end());
+        for (const std::string& line : lines) std::printf("%s\n", line.c_str());
+        return 0;
+    }
     // --music alone plays the sounds without printing the gamecode's (their Material column reads a
     // switch by an owner's address, which a run can reuse)
     const bool soundStarts = withSound;
@@ -1270,6 +1315,7 @@ int headlessMain(int argc, char** argv) {
                     case 0: return core::format("dialog %s over", line.c_str());
                     case 3: return core::format("subtitle shown: %s", e.text);
                     case 4: return "subtitle hidden";
+                    case 5: return core::format("dialog %s plays direct: %s", line.c_str(), e.text);
                     default: return "";
                 }
             }
@@ -1299,6 +1345,17 @@ int headlessMain(int argc, char** argv) {
                     case 6: return core::format("scanner %s hacked", name.c_str());
                     case 7: return core::format("scanner %s lit green (%s)", name.c_str(), e.b ? "analysed" : "opening");
                     case 8: return core::format("zombie %s carries the virucide (%s)", name.c_str(), e.b ? "its policy" : "the roll");
+                    // --scanner-channels: the Virucide channels of a zombie from the enemy manager's alive (0), dead (1)
+                    // or cadaver (2) list, lit by the opening (11), cleared (9) or left lit (10) by the closing
+                    case 9: case 10: case 11: {
+                        if (!scannerChannels) return "";
+                        static const char* lists[] = {"alive", "dead", "cadaver"};
+                        const char* what = e.a == 11   ? "lit by the opening"
+                                           : e.a == 9 ? "cleared by the close"
+                                                      : "left lit by the close";
+                        return core::format("scanner virucide %s: %s (%s list)", name.c_str(), what,
+                                            lists[e.b < 0 || e.b > 2 ? 0 : e.b]);
+                    }
                     default: return "";
                 }
             }
@@ -2141,6 +2198,52 @@ int headlessMain(int argc, char** argv) {
         if (line != lastSurvivorLook) std::printf("%6u %7.3f look %s\n", f, f * dt, line);
         lastSurvivorLook = line;
     };
+    std::string lastArms;
+    auto armsCheck = [&](u32 f) {
+        if (!armsLog) return;
+        const zd_PlayerState p = player.state();
+        const obj::GameObject* puppet = player.puppetObject();
+        const auto* kit = puppet ? static_cast<const act::Modifier*>(puppet->modifier(act::kComponent, 0)) : nullptr;
+        if (!kit) return;
+
+        // The weapon's kit the merge reads: its object's action kit of ID 5
+        constexpr i32 kWeaponKitId = 5;
+        constexpr u32 kFirstWeaponAction = 20, kLastWeaponAction = 100;
+        const obj::GameObject* weapon = p.weaponObject ? obj::GameObject::from(p.weaponObject) : nullptr;
+        const auto* weaponKit =
+            weapon ? static_cast<const act::Modifier*>(weapon->modifierById(act::kComponent, kWeaponKitId)) : nullptr;
+        u32 own = 0, held = 0;
+        for (u32 i = kFirstWeaponAction; i <= kLastWeaponAction; i++) {
+            const act::Action* action = kit->table().actions[i];
+            if (kit->kit() && action == kit->kit()->action(i)) own++;
+            if (weaponKit && action == weaponKit->table().actions[i]) held++;
+        }
+
+        // The depth range's bit on every visual of an object
+        constexpr u32 kDepthRange = 0x100;
+        auto ranged = [&](const obj::GameObject& o, u32& on, u32& all) {
+            for (const auto& m : o.modifiers())
+                if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get())) {
+                    all++;
+                    if (v->drawMask() & kDepthRange) on++;
+                }
+        };
+        u32 armsOn = 0, armsAll = 0, weaponOn = 0, weaponAll = 0;
+        if (const auto* table = dynamic_cast<const tbl::Modifier*>(puppet->modifier(7, 0)))
+            table->zd_LinksVisit([&](u32, u32, const obj::GameObject& o) {
+                // (the weapon's puppet hangs on the same table: counted apart)
+                if (!p.weaponPuppetObject || &o != obj::GameObject::from(p.weaponPuppetObject)) ranged(o, armsOn, armsAll);
+            });
+        ranged(*puppet, armsOn, armsAll);
+        if (p.weaponPuppetObject) ranged(*obj::GameObject::from(p.weaponPuppetObject), weaponOn, weaponAll);
+
+        const u32 slots = kLastWeaponAction - kFirstWeaponAction + 1;
+        const std::string line = core::format(
+            "weapon %s kit own %u/%u held %u/%u range arms %u/%u weapon %u/%u",
+            weapon ? lib.nameOf(weapon->key()).c_str() : "-", own, slots, held, slots, armsOn, armsAll, weaponOn, weaponAll);
+        if (line != lastArms) std::printf("%6u %7.3f arms %s\n", f, f * dt, line.c_str());
+        lastArms = line;
+    };
     auto survivorVisualsCheck = [&](u32 f) {
         if (!survivorVisuals || f % u32(every) != 0) return;
         const zd_SurvivorLook s = player.survivorLook();
@@ -2628,6 +2731,14 @@ int headlessMain(int argc, char** argv) {
             if (player.matAnimChannelGet(v))
                 std::printf("%6u %7.3f matanim clock %.4f threshold %.4f opacity %.4f\n", frame, frame * dt, v[0], v[1], v[2]);
         }
+        if (shakeLog) {
+            const zd_PlayerState shaken = player.state();
+            const i32 now[3] = {shaken.shakeCount, shaken.shakeAction, shaken.cameraKitAction};
+            if (now[0] != shakeLast[0] || now[1] != shakeLast[1] || now[2] != shakeLast[2])
+                std::printf("%6u %7.3f shakes %d first action %d camera kit action %d\n", frame, frame * dt, now[0], now[1],
+                            now[2]);
+            for (int i = 0; i < 3; i++) shakeLast[i] = now[i];
+        }
         if (melee) pafsCheck(frame);
         if (!probes.empty()) probesCheck(frame);
         if (gore) {
@@ -2671,6 +2782,13 @@ int headlessMain(int argc, char** argv) {
                             std::printf("%6u %7.3f sound watched voice %s: %s %d mB bus %u:%d user %d low-pass %u Hz\n",
                                         frame, frame * dt, soundWatch.c_str(), lib.nameOf(voice.waveKey).c_str(),
                                         voice.level, voice.bus, sound->busLevel(voice.bus), voice.userVolume, voice.lowpass);
+            }
+            for (SoundSpan& span : soundSpans) {
+                const size_t live = sound->instances(lib.keyByName(span.set)).size();
+                if (live != span.live)
+                    std::printf("%6u %7.3f sound span %s live %zu -> %zu\n", frame, frame * dt, span.set.c_str(),
+                                span.live, live);
+                span.live = live;
             }
             if (soundBuses && rows && frame % u32(std::max(every, 1)) == 0)
                 std::printf("%6u %7.3f sound buses zombie %d zombie-fx %d player-fx %d voice %d voices %zu streams %zu\n",
@@ -2733,6 +2851,14 @@ int headlessMain(int argc, char** argv) {
                 auto name = [&](u32 key) { return key ? lib.nameOf(key) : std::string("defaults"); };
                 std::printf("%6u %7.3f render params group %#x %s -> %s over %.2f s (priority %u)\n", frame, frame * dt,
                             1u << g, name(f.from).c_str(), name(f.to).c_str(), f.duration, v.priority[g]);
+                // The border's group (0x20000000, the cinematics' bars): what its block draws
+                // (settings +0x748..+0x750, wor::RenderSettings::border)
+                const k3d::RenderParamsManager::Block* block = v.source[g];
+                if ((1u << g) == 0x20000000u && block && block->settings) {
+                    const wor::RenderSettings::Border& border = block->settings->border;
+                    std::printf("%6u %7.3f render params border %s: switch %u size %.2f colour %08X\n", frame,
+                                frame * dt, name(block->key).c_str(), border.enabled, border.size, border.color);
+                }
             }
             lastRenderParams = v;
         }
@@ -2754,6 +2880,7 @@ int headlessMain(int argc, char** argv) {
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
         survivorVisualsCheck(frame);
+        armsCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);
             if (waterLog) {

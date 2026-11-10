@@ -258,6 +258,12 @@ public:
         s.torchBattery = a.flashLightBattery();
         s.torchFactor = a.flashLightFactor();
         s.action = p.actions().action();
+        s.shakeCount = i32(a.shakeCount());
+        s.shakeAction = a.shakeFront();
+        if (const CAM_PlayableActorCamera* camera = a.camera(); camera && camera->object) {
+            const ai::AIFunctionTable& table = *g_AIFunctionTable;
+            if (zd_MDF* kit = table.OBJ_MDFGet(camera->object, 0xF, 0)) s.cameraKitAction = i32(table.ACT_CurGet(kit));
+        }
         s.puppetKind = p.kind();
         s.puppetViews = p.viewportMask() & 0xF;
         s.animSpeed = p.animationSpeed();

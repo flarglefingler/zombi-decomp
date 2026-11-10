@@ -78,6 +78,8 @@ for each sequence not complete:
         and if +0x78 and its m_Save, the sequencer's state saved (0x101C0190)
 ```
 
+**After `WOR_Reinit`** [V]: a sequencer that completed switched its AI modifier off (above). The modifier's init (`0x7032B0`, from the object's `0x632250`) starts with `0x63EBC0`, which puts its apply flag back at the file's before the instance's reset (`0x10248F80`) clears the sequences. So an unsaved sequencer of a world the load keeps (the same state after a rebirth, a common world between two states) starts over; a saved one completes again from its record in its init (`0x10248F40`). The engine mirrors the flag since 2026-11-09 (`ai/modifier.cpp`); before, such a sequencer stayed off for the session ([campaign](campaign.md) 6).
+
 **The activation test** (`0x10248A00`): counts the activation triggers that have a bound method and return non-zero. `m_LogicalConnector` 0 (AND): true when that count equals the list's length, so an AND list with an empty or unbound trigger never passes [V] (4 sequences in the data, [../../known-bugs.md](../../known-bugs.md) #101); 1 (OR): true when the count isn't 0; any other value: false. An empty AND list passes at once. A test runs once per frame while it's evaluated, then the sequence latches `m_ConditionsValidated` and waits out its execution delay without testing again unless `StillTrue` (so a zone entered and left during the delay still fires).
 
 **The reset** (`0x10248F80`, the AI instance's vt+`0x10`): every sequence's delays back to their data values, its flags cleared; the activation delay becomes `|MTH_FloatRand(min, max) + delay|` (min and max swapped when reversed); then all re-armed (`0x10248BA0(1, 0)`). Data quirk: some sequences' random bounds hold the integer 2 in a float (`2.8e-45` s, e.g. `Trigger_ScreamerWhatever`'s dialogue steps) [V data], which adds nothing.
@@ -100,6 +102,43 @@ cue stock instead (`0x841960`), which `Exec_PlayCineDialog` reads (DLL
 reflected `m_ActivatorEvent` and boolean fields. A Safe House rebirth event
 now dispatches its first LockInputs cue; the intro's first dialogue cue
 dispatches `Exec_PlayCineDialog`. The host ABI representation is [I, T113].
+
+**Event lists' methods** [V]. The event lists' triggers are part of the data's calls: the 250
+`.tre` lists hold 298 bound type-21 / type-22 triggers of 29 methods (plus 320 empty ones).
+`tools/level_scripts.py --methods` counts them with the AI instances' (169 methods, 6,600
+calls), and with `--registered` (the output of `ZOMBI --headless … --script-methods`) lists the
+ones the gamecode doesn't register: 22 methods, 62 calls, none of them in an event list
+(T75). Four methods are called from event lists only:
+
+- `Exec_DialDirectPlay` (`0x1001B550` → `0x1001F5D0`): the Circus outbreak's two overlapping
+  screams ([dialogues.md](dialogues.md) 3, 8).
+- `Exec_ShakeCamOfPlayer` (`0x1001BC70` → `0x10022A00`) {`playerId`, `animation`, `duration`}
+  (class `0x21CEB97F`; the SCR stock's words 0 and 4 and its float at `+0x14`): that player's
+  actor (`0x102DB320`) queues the animation on its camera action list, channel 8, duplicates
+  allowed (`0x100E31B0(animation, 8, duration, 0)`; [../../player.md](../../player.md), Shakes).
+  Returns 1 whether or not the player exists. Ten cues, the Front Gates' two napalm events:
+  `CineEVT_RTC_BuckFG_Napalm` plays 9 for 1 s, 15 for 2 s, 9 for 1 s, 9 for 4 s and 14 for
+  2.5 s; `CineEVT_RTC_2nd_BuckFG_Napalm` 15 for 5.5 s and 9 for 1 s four times. The list plays
+  `Cam_Shk.ack`'s action on the camera object's kit, which moves no first-person view
+  (player.md).
+- `Exec_TeleportObjectToPlayerBone` (`0x1001BE80` → `0x10023600`) {`m_Object` `+0`, `m_Bone`
+  `+8`, `m_RotationOffset` `+0xC`, `m_PositionOffset` `+0x18`} (class `0x915DA8BB`,
+  registration `0x10027590`; the SCR stock: the object `+0x28`, the bone `+4`, the vectors
+  `+0x5C` and `+0x50`): player 0's actor's puppet of kind 0 (`+0xBC`, vt+`0x94(0)`), its bone's
+  world matrix (`0x10273E30`: the puppet object's own without that bone), turned about its X,
+  Y and Z axes and moved along them, then set on the object (vt+`0x40`). Returns 0 without
+  the object, player 0 or the puppet, else 1. The body reads only `m_PositionOffset`, for the
+  angles and the move alike (known bug 217); both vectors are zero in the data. Two
+  cues, both without the once flag, so they run every frame of their 635: the Nightmare's and
+  Ravens' Flat's falls keep `CINEVFX_Falling_Dust` on bone `0xDED10611` while the player drops.
+- `rabbids::PlayerManager`'s `Exec_UnlockUplayEndGame` (registration `0x102DE340`, `0x1002DF20`
+  → `0x101CB1F0`): on PC the body is `mov eax, 1; ret 4`. It writes no profile, save, flow or
+  award state and never reaches the award queue (T128); the two cues (frame 0 of
+  `CineEVT_BK_FinalEVAC_EndVideo`, and `CineEVT_Outro_EvacFinal`) only have their trigger
+  answer 1.
+
+Check: `event_execs` (`tools/check_event_execs.py`) runs the first napalm event, the
+Nightmare's fall and the end video's event with their own cues.
 
 Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequence). The largest: `LD_MissionObj_SEQ_M01` (21 sequences), `SEQ_Walkthrough_Mission_01`.
 
@@ -399,8 +438,9 @@ forming the endpoint. `0x101481B0 → 0x10148E80 → 0x10149370` advances
 each live object's position by speed × dt, clamps at the endpoint and
 updates the leg counter, reverse speed and endpoint delay. The object
 position setter also updates attached children. Both lab movers are
-one 0.25 m leg at 0.5 m/s. The Circus cage movers use the same branch
-with their own target lists and distances.
+one 0.25 m leg at 0.5 m/s. The Circus gate and grille movers use the same
+branch with their own target lists and distances; its zombie cages are raised
+by `CineEVT_RTC_Open_CG_*` events instead ([campaign](campaign.md) 6).
 
 The sonar upgrade is both a child of the drawer and a target in the
 mover's own list. `ZOMBI.exe` `0x710F40 → 0x62FBE0 → 0x62EC80` saves

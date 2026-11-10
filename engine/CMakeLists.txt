@@ -513,6 +513,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
   src/gamecode/rabbids/camera/cam_base_camera.cpp
+  src/gamecode/rabbids/camera/cam_cinematic_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera_third.cpp
@@ -654,6 +655,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/methods.cpp
   src/gamecode/rabbids/scripts/trigger_exec.cpp
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_dialog.cpp
   src/gamecode/rabbids/scripts/trigger_exec_events.cpp
   src/gamecode/rabbids/scripts/trigger_exec_rebirth.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp

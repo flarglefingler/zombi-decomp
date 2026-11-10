@@ -156,6 +156,9 @@ public:
     void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
     void shakeAdd(i32 action, i32 channel, f32 duration, bool unique);  // 0x100E31B0
     void shakeUpdate();  // 0x100E34D0
+    // (tools) the list's size and its first entry's action, 0 without one
+    size_t shakeCount() const { return shakes_.size(); }
+    i32 shakeFront() const { return shakes_.empty() ? 0 : shakes_.front().action; }
     f32 smellDistance() const { return smellDistance_; }  // +0x8C8, read by 0x100957C0
     CAM_PlayableActorCamera* camera() const { return camera_; }  // +0xBC4
     void setManager(PlayerManager* manager) { manager_ = manager; }
@@ -380,6 +383,12 @@ public:
     void selectWeapon(i32 type, bool forward);
     // 0x100E66C0: lower the selected weapon before its inventory instance is removed.
     void weaponRemove(i32 index);
+    // vt+0x208 (0x100DF670): the characters manager's player fixed part of a puppet kind (the AI
+    // manager's +0x8C: +0x88 the third person's for kind 2, +0x90 the first person's for any other),
+    // null when unset. The first-person puppet's kit merge takes its unarmed actions from it.
+    // [I, T292] A copy of it, kept (the engine's models never enter the world, so their
+    // action tables are empty: docs/deviations.md T42 (1); a copy does, with its kit's actions).
+    zd_OBJ* puppetFixedPart(i32 kind);
     // 0x100E6B20 / 0x100E6B80: the next melee weapon's / previous gun's selection (the first weapon
     // first, 0x1024A320, when none was ever selected)
     void selectNextMelee();
@@ -767,6 +776,7 @@ private:
     // first person's (+0x924) and the third person's (+0x92C), templates then the copies made
     // (PC_Actor: Puppet_HM_First.obj, Puppet_Daren_Third.obj)
     zd_OBJ* puppetsContext_[2] = {};
+    zd_OBJRef* fixedPartCopy_[2] = {};  // [I, T292] puppetFixedPart's copies, by kind - 1
     i32 survivorFamily_ = 12, survivorOutfit_ = 1;
     Shape_Manager::SpawnData survivorLook_;
     bool survivorAppearanceBound_ = false;

@@ -42,6 +42,15 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 aciKey
                                       obj::readModifierHeader(aci).flags);
 }
 
+void Modifier::tableFromKit() {
+    // 0x75B9C0
+    table_ = ActionTable{};
+    tableBuilt_ = true;
+    if (!kit_) return;
+
+    for (u32 i = 0; i < kActionSlots; i++) table_.actions[i] = kit_->action(i);
+}
+
 void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
     // 0x8062D0
     // A model (a kit world's object, deviations T42 (1)) never enters the world here, so its table was
@@ -62,10 +71,7 @@ void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
 void Modifier::enterWorld() {
     // 0x75B7C0 (the flags' 0x40000 / 0x100000 bits and the signals and magic-box parts aren't
     // mirrored)
-    table_ = ActionTable{};
-    tableBuilt_ = true;
-    if (kit_)  // 0x75B9C0
-        for (u32 i = 0; i < kActionSlots; i++) table_.actions[i] = kit_->action(i);
+    tableFromKit();
     // 0x75BC00: the skeleton, when it has an Edge skeleton
     skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, defaultSkeleton_));
     if (skeleton_ && !skeleton_->skeleton().edge()) skeleton_ = nullptr;

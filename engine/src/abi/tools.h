@@ -44,6 +44,11 @@ struct zd_PlayerState {
     i32 anxiousInstance = 0;
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
+    // The camera action list (docs/player.md, Shakes): the actor's entries (+0xC0C), the first
+    // one's action (0 without one) and the action the camera object's kit plays (-1 without a kit)
+    i32 shakeCount = 0;
+    i32 shakeAction = 0;
+    i32 cameraKitAction = -1;
     // The actor's puppet (+0xBC): its kind (+0x288: 1 first person, 2 third person) and the views it
     // shows in (+0x230 & 0xF, a bit per view: 1 the TV's); 0 before the actor's spawn
     i32 puppetKind = 0;
@@ -400,7 +405,8 @@ struct zd_FlowEvent {
                         // the loading manager took state c as loaded (a 2, no object)
         kDialog = 8,    // the dialogues (rabbids::DialogManager): a line plays (a 1: c its line's key, b its priority,
                         // text its text), refused (a 2: c the rank asked for, b the priority), its voice over (a 0:
-                        // c the line), a subtitle shown (a 3, text) or hidden (a 4)
+                        // c the line), a subtitle shown (a 3, text) or hidden (a 4); a line's voice played
+                        // beside the manager's (a 5: c the line, text its text; Exec_DialDirectPlay)
         kHorde = 9,     // object's rabbids::AI_Horde: wave a runs (c 1), spawns (c 2: b the enemy, text where, or
                         // empty when the spawner made none), is finished (c 3); all over (a -1): the object
                         // switched off (c 4) or the waves started again (c 5, m_Horde_LoopAtEnd)

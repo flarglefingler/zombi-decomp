@@ -69,6 +69,9 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     v.fog.smogDensity = rs.fog.smogDensity;
     v.fog.smogPower = rs.fog.smogPower;
     v.fullscreenColor = pp.fullscreenColor;
+    v.border.enabled = rs.border.enabled;
+    v.border.size = rs.border.size;
+    for (int k = 0; k < 4; k++) v.border.rgba[k] = f32((rs.border.color >> (8 * k)) & 0xFF) / 255.0f;
     std::copy(pp.dofNear, pp.dofNear + 2, v.dof.nearRamp);
     std::copy(pp.dofFar, pp.dofFar + 2, v.dof.farRamp);
     v.dof.blurSpread = pp.dofBlurSpread;
@@ -336,6 +339,11 @@ void Renderer::Impl::blendGroup(u32 group, const ViewSettings& from, const ViewS
         effect(0x10000);
         break;
     }
+    case Group::kBorder:  // 0x489070: the switches OR'ed, the size and the colour lerped
+        out.border.enabled = from.border.enabled | to.border.enabled;
+        out.border.size = lerp(from.border.size, to.border.size, b);
+        for (int k = 0; k < 4; k++) out.border.rgba[k] = lerp(from.border.rgba[k], to.border.rgba[k], b);
+        break;
     case Group::kRefraction:  // 0x6A4B10: the flags switch to the incoming side's at once
         out.refractionFlags = side(to, 0x8).refractionFlags;
         effect(0x8);
@@ -478,7 +486,8 @@ void Renderer::Impl::compositeGroup(u32 group, const std::vector<Weighted>& vols
 ViewSettings Renderer::Impl::settingsAt(core::Vec3 p) const {
     static const u32 kGroups[] = {Group::kColours,  Group::kFog,     Group::kAo,           Group::kCamera, Group::kBloom,
                                   Group::kDof,      Group::kZoomBlur, Group::kGrade,   Group::kNoise,        Group::kAntiAliasing,
-                                  Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction};
+                                  Group::kVignette, Group::kFullscreenColor, Group::kChromatic, Group::kRefraction,
+                                  Group::kBorder};
     const ViewSettings base;  // the engine's defaults (mgr+0x4A70), priority 0, every group
     const ViewSettings neutral = neutralSettings();
 

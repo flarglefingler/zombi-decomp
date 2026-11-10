@@ -64,6 +64,8 @@ public:
     Node* currentNode = nullptr;                      // +0x10B4: ACT_CurActionNodeSet's node
 
 private:
+    void tableFromKit();  // 0x75B9C0: the kit's actions into the table, the default transition none
+
     std::shared_ptr<const Kit> kit_;   // +0x2C
     u32 defaultSkeleton_ = 0;          // +0x34, mu32_DefaultSkl
     u32 flags_ = 0;                    // +0xC: the header's mu32_Flags (0x20000 the tree's own action node)

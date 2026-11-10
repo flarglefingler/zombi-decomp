@@ -122,11 +122,58 @@ three seconds later, starts `AI_Mover_ExitZone1` (`0x101482A0`) and the next thr
 The mover raises `CG_FenceTowardsArena2` 4.5 metres at 0.5 m/s. The preceding sequencers
 are `SEQ_Zone1_2emeVague` and `SEQ_Zone1_3emeVague`; all their authored enemies must die.
 
+**The cages** [V exe/data]. Two systems raise them. `rabbids::AI_Mover` legs (`0x10149370`) move
+`CG_FenceTowardsArena2` (+4.5 m), `CG_TheFuckingGrille` (+3), the two `CG_ZombiHauts_PlaqueMetal`
+(−4.25), the final `CG_TheFuckingBackDoorGrille` (+4.5 over 15 s to `WP_Pose_FinalCageUp`), and in
+the second area `CG_New_ZombiTiteCage` (+4.5) and `CG_Grille_Separative_2` (+3.5); with
+`m_TranslationRotationObjToReach_Cycle` 0 they make one leg and stop (the engine already matched).
+The zombie cages (`CG_TheCage`, `CG_New_ZombiCage_0/1/2/7`, both `CG_New_ZombiTiteCage`) are raised
+4 m by kind-0 events instead (`CineEVT_RTC_Open_CG_*`, switched on by the wave sequencers while
+`Exec_Move` stops the older mover): a type-23 track plays a 600-frame CINA on a `CineCage_Father`
+and a type-20 snapshot copies it to the cage each frame. The nested list's time (`0x83AF50`) is
+`(start / rate + cue time) × rate`, less the list's duration only while it passes it by more than
+`0.0001`, then kept within `[0, duration]`; the animation track does the same (`0x841F30`). Until
+2026-11-09 both took `fmod`: on a cue's last frame, as long as its list, the time wrapped to 0, the
+father went back to its first key and the snapshot left the cage down for good.
+
+**The button** [V DLL/exe/data]. Three seconds after the second area's waves, `SEQ_Zone2_2emeVague`
+switches on `CineEVT_RTC_CBrkLnChurch_PrezButton` (kind 1, `m_LockInputs`; 171 frames at 60 a
+second). Its trigger track calls `Exec_StartCinematicCamera` / `Exec_StopCinematicCamera` on
+`CineCam_CBrkLnChurch_PrezButton`, a `rabbids::CAM_CinematicCamera` (focal 0.6:
+[player](../../player.md), The cameras' classes), which its position and Euler tracks hold for 48
+frames, move in on the button until frame 137 and hold. As a kind-1 event it applies
+`CINE_FX_BackBorder.rdp` (`0x1014DA20`), the black bars ([postprocess](../../formats/postprocess.md),
+The border). `m_HideHUD` is 0, so the HUD stays over the top bar. The class wasn't registered and the
+border wasn't read or drawn: the view stayed the survivor's, without bars. The same two gaps hid the
+camera and bars of the Bunker injection, the Ravens' flat's fall and the ending
+(`CineEVT_Outro_EvacFinal`, kind 2, `CineCam_CThaToCI_TOWER_EvacFINAL`).
+
 `circus_campaign` enters the arena, uses its pistol pickup, accelerates only the kills,
 checks both areas' waves, measures the gate's full rise, plays Boris's gate-opening line
 (`VO_ACT2_M14_FD_24_KINGB_MEG_0009713`), presses the final button and recovers the bag.
-Inventory removal/rebirth were missing and are now implemented. The reported live gate stall
-and missing Boris lines were not reproduced by this route; no wave condition was bypassed or changed.
+A second run without the scripted death checks the ending's voices: the outbreak event's two
+`Exec_DialDirectPlay` lines (Tim's and Sarah's screams) overlap its cinematic lines
+([dialogues](dialogues.md) 8).
+It also checks that the route's eleven gates, plates and cages make their whole move and never come
+back, that the view goes to the button's camera (its first and last positions, 36° field of view)
+and returns, and the bars' block. `circus_button_presentation`
+(`tools/check_circus_presentation.py`) stands in the second area's three trigger volumes for the
+cages the route skips, and tests the bars' pixels and the lit button in the window's offscreen
+render. Not compared with retail: the bars' exact height on screen and the HUD over the top bar.
+Inventory removal/rebirth were missing and are now implemented. No wave condition was bypassed or changed.
+
+**The gate stall (2026-11-09) [V exe/data].** It needs a death in the arena first. The wave zombies of
+the raised rooms reach the floor by four one-way drop links that exist only while
+`SEQ_ActivateAllNavlinks` has applied them ([zombies](../zombies.md) 6.2). The arena's rebirth keeps the
+level state: `WOR_Reinit` unapplies the links' objects and re-initialises every AI modifier, whose init
+(`0x7032B0` → `0x63EBC0`) restores its file apply flag, so the completed sequencer runs again. The host
+kept the flag off: after the rebirth the links were never applied, `Church_7` and `Church_8` stayed in
+their rooms and `ACT_LiftDoor_Stage2` waited for them. `circus_drop_rooms` checks every such spawner
+on the first visit and after a rebirth, with no hit on the zombies it follows.
+
+Retail check: die in the arena during the second or third wave, then play it again. Expected: the
+cage, the confiscation and the first wave start over, and the zombies of the three raised rooms
+drop into the arena as on the first visit.
 
 Nightmare death-to-title and the dark Safe House are checked by `nightmare_death`
 ([death](death.md), Nightmare death route). Open follow-ups: ladder-knockout and
