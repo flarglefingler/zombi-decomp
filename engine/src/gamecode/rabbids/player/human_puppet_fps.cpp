@@ -36,6 +36,8 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     weaponFieldsRead(puppet.base("rabbids::Puppet"));
     ragdollFieldRead(puppet.base("rabbids::Puppet"));  // the same registration's m_bAuthorize* (+0x44, +0x45)
     humanFieldsRead(puppet.base("rabbids::HumanPuppet"));  // the templates (0x10072FF0)
+    idleVariationsRead(puppet);
+    actions_.variationEnable();  // the first person's vt+0x148 (0x10076290)
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     softCol_.load(puppet.structField("m_SoftCol"));
@@ -313,9 +315,10 @@ void HumanPuppetFPS::kitMerge() {
 }
 
 void HumanPuppetFPS::animationUpdate(f32 dt) {
-    // 0x1007A8A0: the variations' timer (0x100765B0: no variation is armed, not mirrored), the
-    // per-frame request (0x102751A0 -> vt+0x134), then the current action's weights: the speed
-    // (+0x264), the gait's maximum speed (vt+0xA4), the actor's stamina and crouch speed factor
+    // 0x1007A8A0: the variations' timer (0x100765B0), the per-frame request (0x102751A0 ->
+    // vt+0x134), then the current action's weights: the speed (+0x264), the gait's maximum speed
+    // (vt+0xA4), the actor's stamina and crouch speed factor
+    idleVariationsUpdate(dt);
     actions_.request(dt, object);
     PuppetAnimationInputs in;
     in.speed = speed_;
@@ -330,9 +333,10 @@ void HumanPuppetFPS::animationUpdate(f32 dt) {
 void HumanPuppetFPS::playAction(i32 action, bool b1, bool b2, i32 flags) {
     // vt+0x128 (0x100762D0): 0x10072320 (HumanPuppet::playAction: Puppet::PlayAction 0x10273710,
     // then the other puppet's); then the action's idle variations are armed from
-    // m_GenericActionVariations (+0x828 = 0, +0x82C = +0x830 = −1 and the list's delays: not
-    // mirrored, docs/deviations.md T15)
+    // m_GenericActionVariations
+    const i32 previous = actions_.action();
     HumanPuppet::playAction(action, b1, b2, flags);
+    idleVariationsArm(previous, action);
 }
 
 void HumanPuppetFPS::viewModeSet(i32 mode, f32 time) {

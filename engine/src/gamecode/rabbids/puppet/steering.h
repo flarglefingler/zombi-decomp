@@ -162,6 +162,11 @@ public:
     void sight(core::Mat4& m, const SteeringTarget& target, f32 dt, u32 bits, zd_MDF* kit, f32 rates[2]);
     // +0x204: the yaw rate the sight steering turned at (rad/s; the puppet's +0x268 copies it)
     f32 yawRate() const { return rates_[0]; }
+    // The steering's vt+0 (0x1027E550): both rates set (+0x204, +0x208)
+    void ratesSet(f32 yaw, f32 pitch) {
+        rates_[0] = yaw;
+        rates_[1] = pitch;
+    }
 
     // FUN_1027E370: the maximum speed by the puppet's category (climbing 3, crawling 4, aiming 5),
     // else RUN's or NORMAL's, times the block's variation coefficient and the scale.

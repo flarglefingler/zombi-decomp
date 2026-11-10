@@ -338,7 +338,7 @@ public:
     }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
     // ZOMBI --headless --paf: a paf sent to the player (abi/tools.h)
-    void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
+    void playerPaf(u32 type, f32 damage, i32 f2C = 0, f32 fromDegrees = NAN) { tools_->zd_PlayerPafSend(type, damage, f2C, fromDegrees); }
     // ZOMBI --headless --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
     bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) {
