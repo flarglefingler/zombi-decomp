@@ -229,6 +229,17 @@ struct zd_DoorState {
     i32 locks = 0;          // m_Locks' count
     i32 lockedMask = 0;     // the locks active and on
     i32 keypadCode = -1;    // the type-9 blocker's assigned or restored code
+    // The first four locks (rabbids::DoorBlocker, docs/gpe/doors.md 11.1) as they stand: for --doors
+    struct Lock {
+        i32 type = 0;            // +0x54 m_LockType
+        bool active = false;     // 0x1016CFE0
+        bool on = false;         // +0x34 m_IsOn
+        bool offered = false;    // +0x3D4: the door's update offers its prompt
+        bool enabled = false;    // its callback's +0xA1
+        char text[64] = {};      // the callback's current text (m_Text_Lock / m_Text_Unlock, or a timed one)
+        char failText[64] = {};  // m_Text_FailUnlock
+    };
+    Lock lockInfo[4];
     i32 fieldBind[2] = {-1, -1};  // D+0x620 / +0x624: its sound-field bind's UID on layers 0 and 1
     // The stops' zone queries (0x10152730): how many ran, the last one's objects in the zone and
     // stuck actors placed beside the door

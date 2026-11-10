@@ -354,16 +354,18 @@ void DoorBlocker::useEnd(bool succeeded) {
 }
 
 void DoorBlocker::update(f32 dt) {
-    // 0x1016C0C0 (vt+0x48): the mirrored locks' callbacks, minigame results and exit actions.
-    // Type 0 is a bar's attachment; the hack's wait runs at the end.
-    if (lockType_ == 0 || lockType_ == 3 || lockType_ == 4 || lockType_ == 5 || lockType_ == 6 || lockType_ == 7 || lockType_ == 9) {
+    // 0x1016C0C0 (vt+0x48): every type runs the callback's update, the visual's placement, the
+    // minigame results, the use's end and its failure text; the hack's wait runs at the end. (Types 8
+    // and 10 were left out: their callbacks were never updated, so never registered nor offered, and
+    // a door they lock could not be tried.)
+    {
         tries_ = tries_ < 2 ? 0 : tries_ - 1;
         callback_->update(dt);  // cb vt+0x48 (0x1015D790)
         if (placePending_ && enable_ == 1) {
             placePending_ = false;
-            if (lockType_ == 5) commodePlace();  // (a key card has no visual to place)
+            if (lockType_ == 5) commodePlace();
             else if (lockType_ == 4) barricadePlace();
-            else if (lockType_ == 0 || lockType_ == 3 || lockType_ == 6 || lockType_ == 9) visualPlace();
+            else visualPlace();  // (the others: nothing without a visual object)
         }
         // The GamePad application's second flag (+0x3E0): cleared (with the callback's +0xAC, [I]
         // not kept). The GamePad's application the use went through (0x102AABF0): 0xE
@@ -396,27 +398,34 @@ void DoorBlocker::update(f32 dt) {
             f3E2_ = true;
         }
         if (!callback_->inUse() && used_) {  // 0x10161CB0: +0xA0
-            // The switch with that application, or for a barricade, a commode or a bar (and the hack
-            // and card lock, types 10, 8)
-            if (app || lockType_ == 5 || lockType_ == 6 || lockType_ == 4) {
+            // The switch with that application, or for a commode, a bar, a hack, a card lock or a
+            // barricade (0x1016C0C0's test: the application, or types 5, 6, 10, 8, 4)
+            if (app || lockType_ == 5 || lockType_ == 6 || lockType_ == 10 || lockType_ == 8 || lockType_ == 4) {
                 useEnd(succeeded_);  // 0x1016E110
                 // (0x102ACBE0(the application, 1): none current when it is, the callback's +0xAC
                 // cleared, [I] not kept)
                 if (drc) drc->currentClear(appType);
-                if (lockType_ == 3 && textFailUnlock_.txdRank != -1 && !succeeded_) {
-                    const AppInventory* inv = drc ? drc->inventory() : nullptr;
-                    if (!inv || inv->countOf(0x1F8) == 0) failShow(true);
-                }
-                // A bar that held shows m_Text_FailUnlock ("Blocked Door") without the door's sound
-                if (textFailUnlock_.txdRank != -1 && !succeeded_ && lockType_ == 6) failShow(false);
-                if (textFailUnlock_.txdRank != -1 && !succeeded_ && (lockType_ == 7 || lockType_ == 4)) {
-                    // A code card with the scanner's door hacking device (0x101E0520, 0x101D8200 on
-                    // the GamePad's application 0x12): the failure's text rank 0x4C from now on
-                    if (lockType_ == 7 && ScannerPickable::cardCode(inventoryItem_))
-                        if (APPAim* aim = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
-                            aim && aim->hackingDevice())
-                            textFailUnlock_.txdRank = 0x4C;
-                    failShow(true);
+                // A use that failed shows m_Text_FailUnlock for 1.5 s (0x1016CC78). Padlocks only
+                // without a lockpick (0x1016D570); a bar without the door's sound (its "Blocked
+                // Door"); a digicode has its own screen and shows none; every other type (a key
+                // card, a card lock, a hack, a barricade, a commode) shows it with the door's sound
+                // 10 (Handle_Shake)
+                if (textFailUnlock_.txdRank != -1 && !succeeded_) {
+                    if (lockType_ == 3) {
+                        const AppInventory* inv = drc ? drc->inventory() : nullptr;
+                        if (!inv || inv->countOf(0x1F8) == 0) failShow(true);
+                    } else if (lockType_ == 6) {
+                        failShow(false);
+                    } else if (lockType_ != 9) {
+                        // A card lock, or a code card with the scanner's door hacking device
+                        // (0x101E0520, 0x101D8200 on the GamePad's application 0x12): the failure's
+                        // text rank 0x4C from now on
+                        if (lockType_ == 8 || (lockType_ == 7 && ScannerPickable::cardCode(inventoryItem_)))
+                            if (APPAim* aim = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr;
+                                aim && aim->hackingDevice())
+                                textFailUnlock_.txdRank = 0x4C;
+                        failShow(true);
+                    }
                 }
                 succeeded_ = false;
             }
@@ -531,13 +540,37 @@ void DoorBlocker::activation() {
             m->mashingOpen(5, door_);
         }
         break;
+    case 8:
+        // A card lock: no application (+0x3E3 = 0); a locked one fails (+0x3D5 = 0), so its use only
+        // ever shows m_Text_FailUnlock and the door's sound 10 (the update, 0x1016CC78)
+        f3E3_ = false;
+        if (on_) succeeded_ = false;
+        break;
+    case 10: {
+        // A DRC hack, used with E: no application (+0x3E3 = 0), a use to finish (+0x3E1). It succeeds
+        // only once the door's scanner pickable is analysed (0x1001B0F0, 0x101E0570) and the Prepper's
+        // test (m_PrepperHack_trigTest, else the door's gate 0x10152680) passes; otherwise the update
+        // shows m_Text_FailUnlock and plays the door's sound 10
+        f3E3_ = false;
+        used_ = true;
+        const ScannerPickable* pickable = door_ ? instanceOf<ScannerPickable>(door_) : nullptr;
+        if (pickable && pickable->analysed()) {
+            if (!prepperHackTrigTest_.hasMethod()) {
+                const Door* d = door();
+                if (d && d->hackGateOk()) succeeded_ = true;
+            } else if (prepperHackTrigTest_.run() != 0) {
+                succeeded_ = true;
+            }
+        }
+        break;
+    }
     case 0:
     case 5:
         succeeded_ = true;  // (the switch's default)
         f3E3_ = true;
         break;
     default:
-        break;  // ([I] the other types' uses: their callbacks are never offered)
+        break;  // (the default of 0x1016D960 is the cases 0 and 5 above; 1 and 2 are the Wii U's)
     }
     callback_->promptShow(false);  // cb vt+0x58(0)
 }
@@ -643,13 +676,10 @@ void DoorBlocker::commodePlace() {
 }
 
 void DoorBlocker::lateUpdate() {
-    // 0x1016E060: the commode's base follows its visual; the other mirrored interactions use
-    // the door's position and sight. Enable while offered (+0x3D4).
-    zd_OBJ* o = nullptr;
-    if (lockType_ == 5)
-        o = blocker();
-    else if (lockType_ == 3 || lockType_ == 7 || lockType_ == 4 || lockType_ == 6 || lockType_ == 9)
-        o = door_;
+    // 0x1016E060: a commode's base follows its visual (its +0x38); every other type, whatever it is,
+    // the door's object (+0x3D8). The base is that object's position and sight; the callback is
+    // enabled while offered (+0x3D4), a hack lock not while it is armed and not done.
+    zd_OBJ* o = lockType_ == 5 ? blocker() : door_;
     if (!o) return;
     callback_->baseSet(o->zd_PosGet(), o->zd_SightGet());  // +0x330 (cb+0x228), +0x324 (cb+0x21C)
     callback_->enable(offered_ && !(lockType_ == 10 && hackArmed_ && !hackDone_));  // +0x1A9 (cb+0xA1)
