@@ -28,9 +28,10 @@
 // third-person removal through the GamePad's mashing application, rabbids::APPMashing, mode 4;
 // succeeded, every barricade off). So does a bar (type 6: "REMOVE BAR" from its side, the mashing in
 // mode 5, the bar hidden and switched off) and the placement of a bar's and its brackets' (type 0)
-// visuals. [I] The other types' own interactions (their callbacks, their parts of
-// the update, texts and trigger lists) aren't: their callbacks are built but never updated, so never
-// registered nor offered (docs/gpe/doors.md 11, stage 4; docs/deviations.md T27).
+// visuals. So does every type's try: the callback of each lock, whatever its type, is updated, enabled
+// while offered and used, and a use that fails shows m_Text_FailUnlock with the door's sound 10
+// (a card lock, type 8, always fails; a DRC hack, type 10, succeeds once its door is analysed;
+// docs/gpe/doors.md 11.1).
 namespace rabbids {
 
 class Door;
@@ -118,6 +119,8 @@ public:
     // door's barricades the same (0x1016DF50). The commode's use and the door's Exec_Lock and
     // Exec_RealLock (a lock that's off switched on) call it.
     void useEnd(bool succeeded);
+    // +0x38C m_Text_FailUnlock: what a failed use shows for 1.5 s
+    const StringStruct& failText() const { return textFailUnlock_; }
     // +0x444: 2 at a begin, counting down by the updates (the door's Test_PlayerTryToOpen)
     u32 tries() const { return tries_; }
     // 0x1016DE80: m_IsOn; switched on, the callback's text m_Text_Unlock (and trig_exec_lock run),

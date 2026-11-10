@@ -518,6 +518,17 @@ public:
             s.lockedMask = d->lockedMask();
             for (const DoorBlocker& lock : d->locks())
                 if (lock.type() == 9) s.keypadCode = lock.digicodeUnlockNumber();
+            for (size_t i = 0; i < d->locks().size() && i < 4; i++) {
+                const DoorBlocker& lock = d->locks()[i];
+                zd_DoorState::Lock& l = s.lockInfo[i];
+                l.type = lock.type();
+                l.active = lock.active();
+                l.on = lock.on();
+                l.offered = lock.offered();
+                l.enabled = lock.callback().enabled();
+                std::snprintf(l.text, sizeof(l.text), "%s", lock.callback().text().text().c_str());
+                std::snprintf(l.failText, sizeof(l.failText), "%s", lock.failText().text().c_str());
+            }
             s.fieldBind[0] = d->fieldBind(0);
             s.fieldBind[1] = d->fieldBind(1);
             s.unstickRuns = d->zd_unstick().runs;

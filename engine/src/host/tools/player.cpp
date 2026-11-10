@@ -192,6 +192,7 @@
 #include <map>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <cstdlib>
 #include <memory>
 #include <set>
@@ -1983,6 +1984,21 @@ int headlessMain(int argc, char** argv) {
             } else if (before->state != d.state || before->angle != d.angle || before->enabled != d.enabled ||
                        before->flags != d.flags) {
                 doorLine(f, d, before->state != d.state ? "state" : "moves");
+            }
+            // Each lock: its type, whether it is active and on, its prompt offered and its callback enabled,
+            // the callback's text and the failure text (docs/gpe/doors.md 11.1); a line when the door first
+            // is listed and whenever one of these changes
+            for (i32 i = 0; i < d.locks && i < 4; i++) {
+                const zd_DoorState::Lock& l = d.lockInfo[i];
+                if (before) {
+                    const zd_DoorState::Lock& b = before->lockInfo[i];
+                    if (b.active == l.active && b.on == l.on && b.offered == l.offered && b.enabled == l.enabled &&
+                        std::strcmp(b.text, l.text) == 0 && std::strcmp(b.failText, l.failText) == 0)
+                        continue;
+                }
+                std::printf("%6u %7.3f door lock %s %d type %d active %d on %d offered %d enabled %d text \"%s\" fail \"%s\"\n", f,
+                            f * dt, doorName(d.object).c_str(), i, l.type, l.active ? 1 : 0, l.on ? 1 : 0, l.offered ? 1 : 0,
+                            l.enabled ? 1 : 0, l.text, l.failText);
             }
             // A stop's zone query (0x10152730): the objects in the door's zone, the stuck actors placed
             if (before && before->unstickRuns != d.unstickRuns)

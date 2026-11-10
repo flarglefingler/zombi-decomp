@@ -473,18 +473,21 @@ void zd_BunnyController::engageDecide() {
         bool hitOk = false, canGrab = false;
         if (tgt->type() == 0x15) {
             hitOk = static_cast<Actor*>(tgt)->alive();  // the target's +0x1B4 > 0
-            // 0x100DCF70: [I] the player's grab and punch slots (PA+0xE4F, +0xE50, +0xE54, +0xE60)
-            // aren't mirrored: free, nothing takes them before the attack's states (package 9)
-            canGrab = true;
-            // Then the anxious voice (0x100B38E6): the target's actor (vt+0xAC), its playable actor
-            // (vt+0x12C), 0x100B2DA0 with this zombie's actor
+            // The target's playable actor (its actor, vt+0xAC, then vt+0x12C)
             if (Entity* ta = tgt->zd_ActorGet()) player = dynamic_cast<PlayableActor*>(ta->zd_PlayableGet());
+            // 0x100B3541: 0x100DCF70(this zombie) gates every attack decision below (the punch, the
+            // grab, the crouch-area and ladder grabs). The player is free to be attacked only when
+            // it isn't held (+0xE4F), no other zombie holds its grabber or puncher slot
+            // (+0xE50, +0xE54), the last grab's invincibility is over (+0xE60) and its first-person
+            // puppet takes pafs. Otherwise the zombie waits in reach (the branch after the attacks)
+            canGrab = player && player->attackable(actor_.object);
+            // Then the anxious voice (0x100B38E6): 0x100B2DA0 with this zombie's actor
             if (player) player->zd_EnemyAttackFeedback(actor_);
         }
         // The spitter (0x100B38FC, bunny_controller_spit.cpp)
         if (engageSpit(tgt, d, crawling, hitOk)) return;
         if (canGrab) {
-            if (player && hitOk && player->attackable(actor_.object) && tryEnvironmentGrab(*player, crawling)) return;
+            if (player && hitOk && tryEnvironmentGrab(*player, crawling)) return;
             if (actor_.prepareGrabDistance() <= d || !hitOk || facing <= 0.7f ||
                 actor_.avoidHeightMinPunch() <= std::fabs(dz)) {
                 if (actor_.isRunning(0x1D)) return;
