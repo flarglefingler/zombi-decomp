@@ -61,13 +61,19 @@ i32 enemiesZombiLastOneIsDead(ai::Model* instance, const reflx::zd_MethodParams*
     return m && m->trackedState() == 3 ? 1 : 0;
 }
 
-// The registration's order (0x10293ED0), of the mirrored ones. [I] Exec_RemoveAllPlayerZombies
-// (0x102908A0) isn't registered yet
+i32 removeAllPlayerZombies(ai::Model* instance, const reflx::zd_MethodParams*) {
+    // Exec_RemoveAllPlayerZombies (0x102908A0 -> 0x10291AB0): no parameters read; 1
+    if (auto* m = dynamic_cast<EnemyManager*>(instance)) m->playerZombiesRemove();
+    return 1;
+}
+
+// The registration's order (0x10293ED0)
 reflx::zd_Method g_methods[] = {
     {"EnemiesCountGet", 0, 0, &enemiesCountGet},
     {"EnemiesZombiGrabPlayer", 0, 0, &enemiesZombiGrabPlayer},
     {"EnemiesZombiLastOneIsDead", 0, 0, &enemiesZombiLastOneIsDead},
     {"EnemiesZombiSeePlayer", 0, 0, &enemiesZombiSeePlayer},
+    {"Exec_RemoveAllPlayerZombies", 0, 0, &removeAllPlayerZombies},  // 0x102908A0
 };
 }  // namespace
 

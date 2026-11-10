@@ -5,6 +5,7 @@
 #include "rabbids/entity/actor_detector.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/entity_manager.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/interfaces.h"
@@ -367,6 +368,21 @@ std::vector<Actor*> EnemyManager::actorsWithin(core::Vec3 position, f32 radius) 
         if ((position.x - p.x) * (position.x - p.x) + (position.y - p.y) * (position.y - p.y) < r2) out.push_back(a);
     }
     return out;
+}
+
+void EnemyManager::playerZombiesRemove() {
+    // 0x10291AB0: 0x102918D0 on the alive (+0x164), the dead (+0x174) and the cadavers (+0x184) in turn:
+    // each entry whose handle resolves and whose modifier (+4) has an AI instance that is a
+    // rabbids::BunnyActor (the registrator's test on 0xDDE20F06, [I] C++'s here) of a former survivor
+    // (+0xE7A) has its object queued for destruction (0x102A7010)
+    EntityManager* entities = EntityManager::instance();
+    for (const std::vector<Enemy>* list : {&alive_, &dead_, &cadavers_}) {
+        for (const Enemy& e : *list) {
+            if (!e.ref || !g_AIFunctionTable->SCR_ObjRefResolve(e.ref) || !e.modifier) continue;
+            auto* bunny = dynamic_cast<BunnyActor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier));
+            if (bunny && bunny->playerZombie() && entities) entities->destroyAdd(bunny);
+        }
+    }
 }
 
 void EnemyManager::unregisterEnemy(zd_OBJ* object) {
