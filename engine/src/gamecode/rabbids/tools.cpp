@@ -23,6 +23,7 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/app_quest_items.h"
@@ -457,6 +458,18 @@ public:
         zd_PafSend(target, type, m->puppet()->sight(), damage, 0.0f, m->actor(), object->zd_PosGet(), weaponType, 0, 0,
                    record, nullptr);
         return true;
+    }
+    i32 zd_SequencerTriggersRun(zd_OBJ* object, i32 index, bool execution) override {
+        const Sequencer_LD* sequencer = instanceOf<Sequencer_LD>(object);
+        if (!sequencer) return -1;
+        i32 passed = 0;
+        for (size_t i = 0; i < sequencer->sequences().size(); i++) {
+            const Sequencer_LD::Sequence& sequence = sequencer->sequences()[i];
+            if (index < 0 ? sequence.complete : size_t(index) != i) continue;
+            for (const ai::Trigger& trigger : execution ? sequence.execution : sequence.activation)
+                if (trigger.hasMethod() && trigger.run() != 0) passed++;
+        }
+        return passed;
     }
     bool zd_ZombieOmniscientSet(zd_OBJ* spawner) override {
         for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {

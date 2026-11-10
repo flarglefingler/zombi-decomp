@@ -13,6 +13,10 @@ namespace sharedLib {
 
 using namespace rabbids;
 
+namespace {
+constexpr i32 kShootBehaviour = 0x20;  // the behaviour 0x1025DA10 looks for in 0x10030610
+}  // namespace
+
 namespace test {
 
 i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
@@ -75,6 +79,86 @@ i32 isOnePlayerAlive(ai::Model*, const reflx::zd_MethodParams*) {
     PlayerManager* pm = PlayerManager::instance();
     const zd_Player* gp = pm ? pm->slot(0) : nullptr;
     return gp && gp->actor && 0.0f < gp->actor->health() ? 1 : 0;
+}
+
+i32 playerHealthRatio(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002E940 -> 0x100338F0 {m_PlayerId +0, m_HealthRatio +4}: the SCR stock's words 0 and 1, else the
+    // trigger's struct (0x1002D9B0); 0 without parameters. The game player of slot m_PlayerId
+    // (0x102DBCF0: below 4 and active, else the DLL reads +0x44 of a null pointer: [I] false here) with
+    // an actor (+0x44): its health over its maximum (0x10255200(0), 0x10255240(0)) in percent, at most
+    // m_HealthRatio (a float compare, <=). The Mission 10 and 17 death sequences test 0.
+    u32 id = 0;
+    i32 ratio = 0;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        id = stockWord(stock, 0);
+        ratio = i32(stockWord(stock, 4));
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        id = u32(v->i32Field("m_PlayerId").value_or(0));
+        ratio = v->i32Field("m_HealthRatio").value_or(0);
+    }
+    PlayerManager* pm = PlayerManager::instance();
+    const zd_Player* player = pm ? pm->player(id) : nullptr;
+    if (!player || !player->actor) return 0;
+    const f32 percent = player->actor->healthOf(false) / player->actor->maxHealth() * 100.0f;
+    return percent <= f32(ratio) ? 1 : 0;
+}
+
+i32 isFlashLightDisplayed(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002E3D0 -> 0x10030D40 {m_invertTest} (class 0x6CE42085, the trigger's struct only: 0 without
+    // parameters): the first active player's actor (0x102DB610) torch on (+0x950, m_displayFlashLight),
+    // false without one; m_invertTest returns the opposite (so, without an actor, true).
+    const reflx::View* v = methodParams(p);
+    if (!v) return 0;
+    const bool invert = v->i32Field("m_invertTest").value_or(v->boolField("m_invertTest").value_or(false) ? 1 : 0) != 0;
+    bool displayed = false;
+    PlayerManager* pm = PlayerManager::instance();
+    for (u32 slot = 0; pm && slot < 4; ++slot) {
+        const zd_Player* player = pm->player(slot);
+        if (player && player->state == 0 && player->actor) {
+            displayed = player->actor->flashLightOn();
+            break;
+        }
+    }
+    return invert ? !displayed : displayed;
+}
+
+i32 checkIsShooting(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1002E070 -> 0x10030610 (no parameters): one of the active players' actors (0x102DB610, at most
+    // 4) has behaviour 0x20 (the shot) pending, running or suspended (0x1025DA10 on its behaviour
+    // manager, actor +0x320)
+    PlayerManager* pm = PlayerManager::instance();
+    for (u32 slot = 0; pm && slot < 4; ++slot) {
+        const zd_Player* player = pm->player(slot);
+        if (player && player->state == 0 && player->actor && player->actor->isRunning(kShootBehaviour)) return 1;
+    }
+    return 0;
+}
+
+i32 checkInputs(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002E040 -> 0x10030400 {m_ToTests}: the SCR stock's first five words, else the trigger's list of
+    // actions. True when every action is held on player 0's controller (+0x34 of its game player, the
+    // pad's slot +4 not -1 [I: a created player always has one, T24], the game flow's inputs not locked,
+    // 0x10288D60, the action enabled in the controller's current set, 0x1000A7B0, and its binding's held
+    // test, vt+0x1C); the answer starts true, so no active player, no controller or an empty list is
+    // true, and the first action not held ends the test.
+    std::vector<u32> actions;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        for (size_t word = 0; word < 5; ++word) actions.push_back(stockWord(stock, word * 4));
+    } else {
+        const reflx::View* v = methodParams(p);
+        if (!v) return 0;
+        for (size_t i = 0, n = v->arraySize("m_ToTests"); i < n; ++i)
+            actions.push_back(v->keyElement("m_ToTests", i).value_or(0));
+    }
+    PlayerManager* pm = PlayerManager::instance();
+    if (!pm || !pm->slotActive(0) || !pm->player(0)) return 1;
+    for (const u32 id : actions) {
+        const bool held = id < action::kCount ? pm->held(id) : pm->menuHeld(id);
+        if (!held) return 0;
+    }
+    return 1;
 }
 
 i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams* p) {

@@ -107,9 +107,8 @@ dispatches `Exec_PlayCineDialog`. The host ABI representation is [I, T113].
 `.tre` lists hold 298 bound type-21 / type-22 triggers of 29 methods (plus 320 empty ones).
 `tools/level_scripts.py --methods` counts them with the AI instances' (169 methods, 6,600
 calls), and with `--registered` (the output of `ZOMBI --headless … --script-methods`) lists the
-ones the gamecode doesn't register: 19 methods, 52 calls, none of them in an event list
-(T75; `Exec_SendPaf`, `Test_EnterDoorPicking` and `Test_LockPickUnlockLevel` are registered, below). Four
-methods are called from event lists only:
+ones the gamecode doesn't register: after the registrations of 2026-11-10 only `Exec_DisplayText` remains
+(22 methods, 62 calls before them; T75, T84, below), none of them in an event list. Four methods are called from event lists only:
 
 - `Exec_DialDirectPlay` (`0x1001B550` → `0x1001F5D0`): the Circus outbreak's two overlapping
   screams ([dialogues.md](dialogues.md) 3, 8).
@@ -207,6 +206,70 @@ that wanders in later should *not* be lit. (2) M15 with objective 6 active, lock
 keypad door with the vent camera): a crawler should appear in the vent behind the player the moment the pick starts,
 even if the pick is cancelled at once. (3) M11's Gas Station door `PFB_GPE_Door_Metal01_6`: picking its lock should
 *not* alert the explosive zombie in the garden (the test is false in the code).
+**Methods registered late** [V] (2026-11-10). A method-audit of the data (`--methods --registered`) found 17
+methods the data names, on classes the gamecode had (one, `SND_DistancePlayer`, it hadn't), that it never registered; their
+triggers ran unbound (−2: a test never true and not counted by a sequencer's activation test, an exec
+never run). All are mirrored now except `Exec_DisplayText`, with `Exec_DoHeadShot` beside them; `ZOMBI --headless --script-methods` lists them
+and `tools/check_script_methods.py` (`script_methods`) runs each. The DLL's registration, wrapper → body
+and the parameters, with what the data does with them:
+
+| Method (class) | DLL wrapper → body | Parameters | What it does; the data's calls and what they now do |
+|---|---|---|---|
+| `Test_PlayerHealthRatio` (`TriggerTest`) | `0x1002E940` → `0x100338F0` | `m_PlayerId`, `m_HealthRatio` (SCR stock words 0, 1) | game player `m_PlayerId`'s actor (`0x102DBCF0`, `+0x44`; none: false, the DLL reads a null pointer) with `health / maxHealth × 100 ≤ m_HealthRatio` (`0x10255200(0)`, `0x10255240(0)`). 0 = dead. **M17** `SEQ_Dialog_Death`: 'Mort avec la panacea' (no inventory test: it fires on every death) and 'Mort sans la pancea' (no item 522) both play their dialogue line and apply `CineEVT_BK_FinalEVAC_EndVideo` (the first also `SND_StopMusicEscape`): without this the death screen of M17 never got its film. **M10** `SEQ_CineDeath` (after 2.5 s, not Survival, `LD_ZDE_Helico_Start` bit 1): `CineEVT_BK_FailedEvac_Death` on, the helicopter off, the Tower door unlocked; `SEQ_Mission` sequence 12: objectives 10, 12, 13, 14 validated in silence on a death after the helicopter was called |
+| `Test_IsFlashLightDisplayed` | `0x1002E3D0` → `0x10030D40` | `m_invertTest` (class `0x6CE42085`) | first active player's actor's torch (`+0x950`) on; inverted: off (so true without an actor). **Nightmare** `SEQ_LookAtDRC`: once `GPE_Door_WoodSafehouse` is open and the torch is off for 0.5 s, tutorial 17 shows; it hides when the torch is on; then the 'use the flashlight' dialogue (3 s). None of it ran before |
+| `Test_CheckIsShooting` | `0x1002E070` → `0x10030610` | none | an active player's actor has behaviour `0x20` (the shot) pending, running or suspended (`0x1025DA10`). **M02** `LD_ZDE_DialDissuasion` ('Loot', the supermarket's hack cameras): a zombie in the zone (`Test_PivotInBV` key type 1) while the player shoots plays dialogue 8 and switches the zone off (`m_DeactivateObjectWhenComplete`); the test was never true before |
+| `Test_CheckInputs` | `0x1002E040` → `0x10030400` | `m_ToTests` (actions; the stock's first 5 words) | true when every listed action is held on player 0's controller (pad slot not −1, `0x10288D60`, the set's mask `0x1000A7B0`, the binding's held vt+`0x1C`); no player or an empty list: true. **M01** `SEQ_Default_TUTO_HANDGUN` sequence 1: action 7 (aim) with the handgun in hand hides tutorial 3 ('Press and hold <aim> to aim'), which stayed up forever before |
+| `Test_IsJapanVersion` | `0x1002E400` → `0x10030DA0` | none | the game object's `+0x1139`, false on PC (gore.md 10). **Nursery** `SEQ_Japon_NoCharnier` (OR, one test) therefore never runs: the charnel house stays, as before |
+| `Test_ZombiSpawnedDead` | `0x1002EB50` → `0x10034880` | `m_objects`, `m_ratio`, `m_invert` (decoder `0x1002DC10`; stock: four object words +0x28.., ratio +0x14, invert +0) | walks the objects in order, ending at the first that is null or not loaded; an AI_Spawner_Template instance counts as spawned, and as dead when its status is 1 or 2 (`0x1023D790` = `statusIs(1)`); true when `spawned × m_ratio ≤ dead` (none: true), `m_invert` flips it. **M8** `SEQSAV_RevisitM08_Part01`–`03` and **M13** `SEQSAV_RevisitM13_Part01`–`02` (with the player in the zone, 0.75 of the level's spawners dead: the sequence then applies its own sequencer, saved), **M10** `SEQ_BeachZone_Clear` (all six dead: `LD_Section_Rebirth_Ponton` on) and `SEQ_LabyrinthZone_Clear` (0.8: `LD_Section_Rebirth_Z2` on) |
+| `Test_ZombieHealthRatio` (`AI_Spawner_Template`) | `0x1023C5A0` → `0x1023DA30` | `m_HealthRatio` (decoder `0x1023C020`; stock word 1) | spawned (status not −1), its zombie's object resolving and its zombie (`+0x14C`): `health / maxHealth × 100 ≤ m_HealthRatio`. **M4** `SEQSAV_LD_Seq_Gatling` sequence 1 (OR: any of the three first zombies wounded to 99 %, the second zone or a 45 s timer: `Exec_ChangeZombiPerception` on them), `SEQ_ZombieContainerFall` sequence 1 (OR: the armored zombie at 25 %, among others), `SEQ_ZombiesDoorQGLast` sequence 0 (OR: the door zombie wounded to 99 %, or its zone), **Bunker hub** `SEQ_Zombies_Grilles` (99 %: the wounded grille zombie gets `Exec_ChangeZombiPerception` 0) |
+| `Exec_DoHeadShot` (`AI_Spawner_Template`) | `0x1023C3C0` → `0x1023CAE0` | none | its zombie takes behaviour 7 as the sniper's forced head hit (`0x102626A0`: 2000 damage, impulse 10, at its eye, along its sight reversed); 1. No trigger of the data names it |
+| `Exec_RemoveAllPlayerZombies` (`EnemyManager`, `0x0D0E422E`) | `0x102908A0` → `0x10291AB0` → `0x102918D0` ×3 | none | every former survivor's zombie (`BunnyActor +0xE7A`) in the alive, dead and cadaver lists queued for destruction (`0x102A7010`); 1. The audit's "unknown class" was only the tool not naming the hash: `rabbids::EnemyManager` is `0x0D0E422E` and its other four methods were registered. **M14** `SEQ_Mission_14`: the player entering `SEQ_Zone1_1ereVague` validates M13 objective 3 and removes John Doe and any other former survivor from the level |
+| `Exec_NavLinkEnable` (`Crossable_Gen`) | `0x1014B5F0` → `0x1014C060` → vt+`0x60` `0x1014C6A0` | `isEnable` | the navigation's link enabled or not (`zd_LinkEnable`), without a link (id −1) false; `m_NavLink_Enable` is not written, so a rebuild enables it again. The Palace lift (`SEQ_Navlink_Ascenseur`: the link on while `GPE_LiftDoorLeft` is open, off while it is closed) and the two `GPE_Ladder_4mx3_UpOnly_1` ladders (their own trigger list, 'if destroyed': the link on; not reachable by the sequencer tool) |
+| `Exec_ChangeLinkType` | `0x1014B5C0` → `0x1014C010` | `newType` | `m_NavLink_Type` set and the link rebuilt (`typeSet`, `0x1014BA20`) when it changed; 1. **Thames** `SEQ_Scan`, `SEQ_Scan_2`: once the scanner has marked the hidden door's text, `SND_CrossableGen_BlackDoor1` / `2` become type 1 (beside the door's reveal) |
+| `Exec_ActivatorAddInterestingPointForZombie` (`TriggerExec`) | `0x1001B250` → `0x1001E780` | `ZombieInterestingPoint` (`0x4C271BA8`): `m_StimulusType` +0, `m_LifeTime` +4, `m_Radius` +8, `m_Priority` +0xC, `m_CanBeReUse` +0x10 (read, never used), `m_Source` +0x14, `m_Followsource` +0x1C, `m_HasBeenUsed` +0x1D | the first run puts a stimulus on the interest manager (`0x10295490`: at the source's position, the life, the radius as line-of-sight and path radii, the priority, follow, the source as emitter) and sets `m_HasBeenUsed` in the trigger's cached struct; later runs keep it while the manager holds a stimulus of that source and type (`0x10296000`), else clear it. Always 0. The three `PFB_BrokenGlass` in the Front Underground (their zone entered by the player; type 16, 2 s, 8 m, priority 0; `m_Reinit`): walking onto a broken glass now draws the zombies within 8 m |
+| `Exec_AllowFriendZombies` | `0x1001B490` → `0x1001F490` → `0x101BB520` | none | the current profile's `allowFriendZombies` (`Profile+7`, `SM+0xAFF`) set; 1. `LD_Seq_COmmon` sequence 16 (the Safe House). The flag is saved with the profile; nothing offline reads it (the network's friend zombies, T93) |
+| `Exec_AddLinearImpulse` | `0x1001B400` → `0x1001EEA0` | `AddLinearImpulseParam` (`0x33635297`, registration `0x10025550`): `m_objImpulse` +0, `m_useObjectPivot` +8, `m_offset` +0xC, `m_impulsion` +0x18, `m_shapeId` +0x24 | the object's MOTION entity (modifier class `0x44`, rank 0), body `m_shapeId`; a static body or none: 0. The point is the body's world centre of mass (or the object's position with `m_useObjectPivot`) plus `m_offset`; the impulse `m_impulsion` goes through `0x100247F0` (the vector's components along the object's axes, not turned into the world: known-bugs #222) and is applied at the point as a shot's (`vt+0x34(.., 1, 1, 1)`: scaled as a shot's, the point moved to the centre of mass, the body woken); 1. **M14** `ACT_PublicThrowsObjects`: the Circus crowd's throws (cans, bottles, a cone, a jerrycan; impulses of 40–60 along y and z) now move their props |
+| `Exec_ResetPlayerHealthAndFlashLight` | `0x1001BB50` → `0x10021F30` | none | the first active player's actor `PlayableActor::refill` (the body of `0x1001E290`): health to its maximum, battery 99, torch count 99; 1. **M01** `SEQ_Walkthrough_Mission_01` sequence 0 (at the start): the battery (`+0xEC0`) is 99 from the first frames, so a direct start's HUD gauge (`setBatteryEvent`, the fraction used) is 0 where it had shown 1 (empty): `scanner_pickup` and `scanner_container_hud` change by that |
+| `Test_PaffableOnPaf` (`AI_Paffable`) | `0x10134190` → `0x10134900` (`+0x244`) | none | was implemented but its class' `methodsRegister()` was never called; now registered. **M4** `LD_ZDE_FlyCorbak`: once `WP_MotionCorback` is shot, `LD_ZDE_FlyCorbakStart` is applied |
+| `Exec_ComputeStartStop` (`SND_DistancePlayer`, `0xE8648E1A`) | `0x10250D10` → `0x10250D40` | `m_Start` (class `0x2E0E9CE0`) | a zero `m_Start` sets the sound system's global parameter 20 (slib::ai vt+`0x88`, id `0xAA`) to 0; either way the object applies or not as `m_Start` says. The class itself was missing: `rabbids::SND_DistancePlayer` (size `0x30`, registration `0x10250F70`, update `0x10250DC0`) sets that parameter to the distance between the first active player's actor and its object each frame ([../../formats/sound.md](../../formats/sound.md)). **M10** `SND_Chill_SewerBoo_Activation` sequence 1: once `SEQ_Spawn_Bouh` is over, the labyrinth chill (`SND_Global20_Chill_Labyrinth`) is switched off |
+
+`Exec_DisplayText` (`0x1001B610` → `0x1001F880` {`m_Display` +0, `m_StringToDisplay`, `m_timedisplay` +0x14}; the
+text at (0.5, 0.5) through `STR_DisplayViewport_W`, `STR_InsText_W(handle, 0, 0, L"/jxcyc//S2.0/")`; 1) is **not
+done**: it needs the STR store's timed lifetime (`0x4AAF70` counts each text's time down, `0x4AA9A0` draws it one more
+frame) and the display native's returned slot handle, which the engine's `STR_DisplayViewport_W` doesn't have (it
+only serves the menu pointer, submitted afresh every frame), a change to the menus' drawing. Its one call
+(`LD_MISSION_OBJECTIF_SEQ_M03_ALTER`, M03) names an empty string for 2 s, so nothing is lost on screen
+([../../deviations.md](../../deviations.md) T297).
+
+Tools: `ZD_TRIGGER_TRACE=<text>` prints, on stderr, each result a trigger of a method whose name contains the text
+returns when it changes (`trigger NAME object KEY t=CLOCK -> RESULT`); `ZD_TRIGGER_TRACE_UNBOUND` prints each
+trigger left without a method; `ZD_INTEREST_TRACE` prints each stimulus the interest manager takes;
+`--eval-triggers OBJECT,T,PERIOD[,EXEC[,SEQUENCE]]` runs a sequencer's activation (or, with `EXEC` 1, execution)
+triggers from T every PERIOD seconds whether or not the sequencer applies (many are applied by the mission scripts
+only; docs/engine.md).
+
+Check: `script_methods` (`tools/check_script_methods.py`): M17's two deaths (with and without the panacea:
+`SEQ_Dialog_Death` complete the frame after the hit, the end video's first cue answered and the film playing; the
+route's end, `Exec_SaveAndGoToMainMenu`, is the ending branch's), the handgun tutorial hiding at the aim, the
+Nightmare's torch test flipping with the F key, the shot test, a wounded Gatling zombie, the beach clear's false
+start, the navigation links, the broken glass' stimulus, the bottle thrown by the crowd, and the registry.
+
+Regression changes of the late registrations (sized runs, 2026-11-10; every other case run was identical or already
+different with the build before): (1) `Exec_ResetPlayerHealthAndFlashLight` at M01's start: the torch battery is full
+(`setBatteryEvent` 0, inventory `0:503 99/99`) where the direct start held it empty (1.0, `0/99`): `scanner_pickup`,
+`scanner_container_hud`, `player_battery_hud`, `player_bat_hud`, `player_paf_hud`, `player_shove_hud`,
+`player_door_hud`, `player_door_locked_hud`, `pistol_shot_hud`, `pistol_reload_hud`, `player_torch_pause`,
+`inventory_rebirth`, `inventory_carousel`, `inventory_drag`, `inventory_drag_loot`, `inventory_drop_ammo`,
+`inventory_drop_gun`, `inventory_give`, `inventory_keys`, `inventory_loot_log`, `inventory_pad_quickslots`,
+`inventory_pickup`, `inventory_pickup_full`, `inventory_quest_items`, `inventory_wheel`, `macro_map_carousel`,
+`minimap_objective_arrow` (the health bar then fades), and `nightmare_death_route` (the reborn survivor's battery,
+a frame later); (2) `Test_CheckInputs`: `inventory_wheel` hides the handgun tutorial at the aim; (3) the new
+`SND_DistancePlayer` instance adds one to the player's "objects with a gamecode instance run" line of the M10 Tower
+(`tower_*`, `zombie_type_explosive*`, `zombie_ladder_tower_dock`, `scanner_script_scan_state`,
+`scanner_virucide_hud`) and M11 gas station (`minimap_radio_jammer`) states. `script_methods` is a new case. Stale
+before this work: `sound_music_nightmare_exit` (a flies sound's material, also with the previous build),
+`minimap_sonar` / `minimap_markers` (a rat's dot a frame later), `circus_arms` and `wake_resume` (their baselines
+name another build directory / checkout).
 
 Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequence). The largest: `LD_MissionObj_SEQ_M01` (21 sequences), `SEQ_Walkthrough_Mission_01`.
 

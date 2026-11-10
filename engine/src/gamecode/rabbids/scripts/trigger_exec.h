@@ -71,6 +71,7 @@ i32 miniMapObjectiveSetFloorId(ai::Model*, const reflx::zd_MethodParams*);  // 0
 i32 resetScanState(ai::Model*, const reflx::zd_MethodParams*);              // 0x10021FD0
 i32 forceItemHasBeenSeen(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001FDC0
 // (rabbids/scripts/trigger_exec_player.cpp)
+i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::zd_MethodParams*);  // 0x10021F30
 i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams*);  // 0x10022F90
 i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams*);           // 0x10022D20
 i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams*);            // 0x10022D90
@@ -78,6 +79,11 @@ i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams*);         // 0
 i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams*);              // 0x1001FE40
 i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams*);            // 0x10022A00
 i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams*);  // 0x10023600
+// (rabbids/scripts/trigger_exec_zombies.cpp)
+i32 activatorAddInterestingPointForZombie(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001E780
+i32 allowFriendZombies(ai::Model*, const reflx::zd_MethodParams*);                      // 0x1001F490
+// (rabbids/scripts/trigger_exec_physics.cpp)
+i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001EEA0
 // The event-track cinematic controls (0x1001EAC0..0x1001EE00).
 i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams*);

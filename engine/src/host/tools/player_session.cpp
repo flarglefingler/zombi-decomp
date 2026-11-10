@@ -829,6 +829,13 @@ bool PlayerSession::objectApply(const big::Library& library, const std::string& 
     return true;
 }
 
+i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence,
+                                        bool execution) {
+    const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
+    obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+    return found ? tools_->zd_SequencerTriggersRun(found, sequence, execution) : -2;
+}
+
 int PlayerSession::spawnerEvolved(const big::Library& library, const std::string& name) {
     int changed = 0;
     for (const zd_ZombieState& z : zombies()) {

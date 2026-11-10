@@ -391,6 +391,8 @@ public:
     bool objectApply(const big::Library& library, const std::string& object, bool on, bool initial = false);
     // ZOMBI --headless --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
+    // --eval-triggers: the activation triggers of the named sequencer run once (-2: no such object)
+    i32 sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence, bool execution);
     int spawnerEvolved(const big::Library& library, const std::string& name);
     void criticalRollForce(bool on) { tools_->zd_CriticalRollForce(on); }
     // ZOMBI --headless --give / ZOMBI --play-give NAME[,clip[,reserve]]: the weapon entity NAME given
