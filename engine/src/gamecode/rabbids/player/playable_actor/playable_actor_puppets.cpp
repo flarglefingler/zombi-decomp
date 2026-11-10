@@ -40,6 +40,16 @@ zd_OBJ* PlayableActor::puppetContextObject(int i) const {
     return g_AIFunctionTable->OBJ_IsDuplicated(puppetsContext_[i]) != 0 ? puppetsContext_[i] : nullptr;
 }
 
+zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) const {
+    // vt+0x208 (0x100DF670)
+    const CharactersCyclingManager* characters = CharactersCyclingManager::instance();
+    if (!characters) return nullptr;
+
+    const u32 key = kind == 2 ? characters->playerPuppetFixedPartThird()   // +0x88
+                              : characters->playerPuppetFixedPartFirst();  // +0x90
+    return key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+}
+
 void PlayableActor::zd_PrepareThirdOutfit() {
     // [I, T100]: kept from the host's former camera-less start, whose random picks (the third
     // person's skin set and colour for a DNA without them, 0x102BD180) the sessions' draws follow

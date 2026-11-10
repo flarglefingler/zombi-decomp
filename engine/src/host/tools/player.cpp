@@ -10,7 +10,7 @@
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
 //           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--pickups NAME] [--water]
-//           [--ressources] [--score]
+//           [--ressources] [--score] [--arms]
 //
 // Runs the player controller without a window: spawns it at Player_Start_LD (or at the origin
 // when no world has one, or at --start: the feet and the sight's yaw, degrees from +X), plays the
@@ -165,6 +165,11 @@
 // name contains NAME): its object, MOTION modifier and index, kind and move state, its first shape's
 // group, its position, and for a bone-linked body the largest difference between its matrix and its
 // bone's world matrix (docs/formats/motion.md 11, package 1).
+// --arms prints, whenever it changes, how the first-person arms hold what's in hand (docs/player.md,
+// The weapon in hand's kit and depth range): the weapon in use, how many of the puppet's action
+// slots 20..100 are its own kit's (the unarmed actions) and how many the weapon's ID-5 kit's (the
+// kit merge, 0x10074960), and how many of the arms' and of the weapon puppet's visuals have the
+// first-person depth range (draw mask 0x100, vt+0x14C).
 // --matanim target,channel,on,start (any number; docs/formats/material.md, Material animation instances): at
 // `start` seconds, before the frame, a material animation channel switched on (1) or off (0) on a
 // target's visuals through the gamecode's helper (abi/tools.h zd_MatAnimChannelSet: target `zombie`, the
@@ -378,6 +383,7 @@ int headlessMain(int argc, char** argv) {
     bool flowLog = false;  // --flow: the game flow's states and events
     bool survivorLook = false;
     bool survivorVisuals = false;
+    bool armsLog = false;
     bool frontEndOpeningProbe = false;
     bool seqLog = false;   // --seq: the level scripts' sequences as they complete
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
@@ -457,6 +463,8 @@ int headlessMain(int argc, char** argv) {
             survivorLook = true;
         } else if (a == "--survivor-visuals") {
             survivorVisuals = true;
+        } else if (a == "--arms") {
+            armsLog = true;
         } else if (a == "--seq") {
             seqLog = true;
         } else if (a == "--missions") {
@@ -2138,6 +2146,52 @@ int headlessMain(int argc, char** argv) {
         if (line != lastSurvivorLook) std::printf("%6u %7.3f look %s\n", f, f * dt, line);
         lastSurvivorLook = line;
     };
+    std::string lastArms;
+    auto armsCheck = [&](u32 f) {
+        if (!armsLog) return;
+        const zd_PlayerState p = player.state();
+        const obj::GameObject* puppet = player.puppetObject();
+        const auto* kit = puppet ? static_cast<const act::Modifier*>(puppet->modifier(act::kComponent, 0)) : nullptr;
+        if (!kit) return;
+
+        // The weapon's kit the merge reads: its object's action kit of ID 5
+        constexpr i32 kWeaponKitId = 5;
+        constexpr u32 kFirstWeaponAction = 20, kLastWeaponAction = 100;
+        const obj::GameObject* weapon = p.weaponObject ? obj::GameObject::from(p.weaponObject) : nullptr;
+        const auto* weaponKit =
+            weapon ? static_cast<const act::Modifier*>(weapon->modifierById(act::kComponent, kWeaponKitId)) : nullptr;
+        u32 own = 0, held = 0;
+        for (u32 i = kFirstWeaponAction; i <= kLastWeaponAction; i++) {
+            const act::Action* action = kit->table().actions[i];
+            if (kit->kit() && action == kit->kit()->action(i)) own++;
+            if (weaponKit && action == weaponKit->table().actions[i]) held++;
+        }
+
+        // The depth range's bit on every visual of an object
+        constexpr u32 kDepthRange = 0x100;
+        auto ranged = [&](const obj::GameObject& o, u32& on, u32& all) {
+            for (const auto& m : o.modifiers())
+                if (const auto* v = dynamic_cast<const k3d::VisualModifier*>(m.get())) {
+                    all++;
+                    if (v->drawMask() & kDepthRange) on++;
+                }
+        };
+        u32 armsOn = 0, armsAll = 0, weaponOn = 0, weaponAll = 0;
+        if (const auto* table = dynamic_cast<const tbl::Modifier*>(puppet->modifier(7, 0)))
+            table->zd_LinksVisit([&](u32, u32, const obj::GameObject& o) {
+                // (the weapon's puppet hangs on the same table: counted apart)
+                if (!p.weaponPuppetObject || &o != obj::GameObject::from(p.weaponPuppetObject)) ranged(o, armsOn, armsAll);
+            });
+        ranged(*puppet, armsOn, armsAll);
+        if (p.weaponPuppetObject) ranged(*obj::GameObject::from(p.weaponPuppetObject), weaponOn, weaponAll);
+
+        const u32 slots = kLastWeaponAction - kFirstWeaponAction + 1;
+        const std::string line = core::format(
+            "weapon %s kit own %u/%u held %u/%u range arms %u/%u weapon %u/%u",
+            weapon ? lib.nameOf(weapon->key()).c_str() : "-", own, slots, held, slots, armsOn, armsAll, weaponOn, weaponAll);
+        if (line != lastArms) std::printf("%6u %7.3f arms %s\n", f, f * dt, line.c_str());
+        lastArms = line;
+    };
     auto survivorVisualsCheck = [&](u32 f) {
         if (!survivorVisuals || f % u32(every) != 0) return;
         const zd_SurvivorLook s = player.survivorLook();
@@ -2751,6 +2805,7 @@ int headlessMain(int argc, char** argv) {
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
         survivorVisualsCheck(frame);
+        armsCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);
             if (waterLog) {

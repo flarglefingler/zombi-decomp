@@ -414,6 +414,9 @@ TEXTS=(
   "nightmare_death|check_nightmare_death.py"
   "nightmare_death_route|ZOMBI --headless --wog M00_Nightmare --opening --paf 0x1008001,1000,4 --paf-count 1 --input 3000~. --flow --seq --videos --inventory --hud --sound --every 300"
   "circus_campaign|check_circus.py"
+  # M14's confiscation puts the arms' unarmed actions back (the kit merge without a weapon,
+  # 0x10074960 / 0x100DF670), and the arena pistol's kit and depth range (inventory.md 13)
+  "circus_arms|check_circus_arms.py"
   "circus_cage_sound|ZOMBI --headless --wog M14_ChurchCircustoChurchCatacombs --start 113.178,12.096,-0.6,270 --input 900~. --sound-watch GPE_Cage01_lp.set --seq --every 60"
   "safehouse_wire_sparks|ZOMBI --headless --wog M09_SafeHouseRoomSASS --start -64.493,-3.892,57.914,37.5 --input 240~. --particles Spark_Blue_Light_AI --sound --every 10"
   "survivor_look|check_survivor_look.py"
