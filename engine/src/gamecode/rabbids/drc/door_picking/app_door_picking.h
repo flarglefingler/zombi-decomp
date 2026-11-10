@@ -21,6 +21,12 @@ public:
     bool ready() override;                // 0x10207870
     void closingPhase(f32 dt) override;   // 0x10207730
 
+    // +0x234 and +0x298, the two fields Test_LockPickUnlockLevel (0x100315C0) compares with its m_levelID and m_door.
+    // Nothing in the DLL writes either but the reset (-1) and the constructor (the object reference, 0): no
+    // lock ever gives the application a level or a door (docs/gpe/doors.md 11.6)
+    i32 unlockLevel() const { return unlockLevel_; }
+    zd_OBJ* lockTarget() const { return lockTarget_; }
+
     size_t zd_Pin() const { return pin_; }
     f32 zd_Goal() const { return pin_ < goals_.size() ? goals_[pin_].centre : 0; }
 
@@ -46,6 +52,8 @@ private:
     f32 pointerBlend_ = 0, pointerAngle_ = 0, stickAngle_ = 0, angle_ = 0;
     bool moving_ = false;                          // +0x1F8
     size_t pin_ = 0;                              // +0x200
+    i32 unlockLevel_ = 0;                          // +0x234: zero from the allocator, -1 from the first reset
+    zd_OBJ* lockTarget_ = nullptr;                 // +0x298: cleared by the constructor, released by the destructor
     // 0x704520 zeroes the entire AI instance before 0x10206F70 constructs it.
     // The PC update reads +0x224 without changing that initial zero.
     f32 speed_ = 0, holdTime_ = 0, shake_ = 0;      // +0x224, +0x22C, +0x230

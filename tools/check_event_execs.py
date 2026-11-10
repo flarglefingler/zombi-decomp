@@ -66,12 +66,16 @@ def shake(root):
     # Three are queued at once (the third cue), and the list empties once the last one's time is over
     assert max(s[1] for s in states) == 3, states
     last = notes[-1][0]
-    emptied = next((s for s in states if s[0] > last and s[1] == 0), None)
-    assert emptied and abs(emptied[0] - last - 150) <= 2 and emptied[3] == 0, f"the list after the last shake: {emptied}"
+    # The last shake's entry leaves the list when its time is over. Since SEQ_OnFire's burn paf (Exec_SendPaf) the
+    # yard's zombies are alight and one reaches the player about then (frame 586): its hit queues the player's own
+    # shake (animation 1), so the list needn't be empty, only free of the napalm's entry
+    emptied = next((s for s in states if s[0] > last and s[2] != NAPALM_SHAKES[-1][0]), None)
+    assert emptied and abs(emptied[0] - last - 150) <= 2 and emptied[3] != NAPALM_SHAKES[-1][0], \
+        f"the list after the last shake: {emptied}"
     cues = trigger_results(trace, "A6D02CEC")
     assert sorted(r for results in cues.values() for r in results) == [1] * 5, cues
     print(f"ok  Exec_ShakeCamOfPlayer: the napalm event queues {len(notes)} shakes from frame {frames[0]} "
-          f"(gaps {gaps}); the camera kit plays each, and is back on action 0 at {emptied[0]}")
+          f"(gaps {gaps}); the camera kit plays each, and the last one's entry is gone at {emptied[0]}")
 
 
 def teleport(root):

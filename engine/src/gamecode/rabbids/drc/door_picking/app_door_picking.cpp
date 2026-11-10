@@ -39,6 +39,7 @@ void AppDoorPicking::zd_Reset() {
     DRCApplication::zd_Reset();
     display(false);
     angle_ = 0;
+    unlockLevel_ = -1;  // 0x10208730: +0x234
 }
 
 void AppDoorPicking::display(bool on) {

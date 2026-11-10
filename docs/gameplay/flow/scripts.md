@@ -107,8 +107,9 @@ dispatches `Exec_PlayCineDialog`. The host ABI representation is [I, T113].
 `.tre` lists hold 298 bound type-21 / type-22 triggers of 29 methods (plus 320 empty ones).
 `tools/level_scripts.py --methods` counts them with the AI instances' (169 methods, 6,600
 calls), and with `--registered` (the output of `ZOMBI --headless … --script-methods`) lists the
-ones the gamecode doesn't register: 22 methods, 62 calls, none of them in an event list
-(T75). Four methods are called from event lists only:
+ones the gamecode doesn't register: 19 methods, 52 calls, none of them in an event list
+(T75; `Exec_SendPaf`, `Test_EnterDoorPicking` and `Test_LockPickUnlockLevel` are registered, below). Four
+methods are called from event lists only:
 
 - `Exec_DialDirectPlay` (`0x1001B550` → `0x1001F5D0`): the Circus outbreak's two overlapping
   screams ([dialogues.md](dialogues.md) 3, 8).
@@ -139,6 +140,73 @@ ones the gamecode doesn't register: 22 methods, 62 calls, none of them in an eve
 
 Check: `event_execs` (`tools/check_event_execs.py`) runs the first napalm event, the
 Nightmare's fall and the end video's event with their own cues.
+
+**`Exec_SendPaf` and the Front Gates' napalm** [V DLL and data, 2026-11-10]. What sets the Front Gates' zombies
+alight is not the napalm *event* (`CineEVT_RTC_BuckFG_Napalm` / `…_2nd_…` start when the player, carrying item 522
+(the panacea, M15), enters `CineBV_BuckFG_Napalm` / `…2nd`, and hold only the VFX, the lights and the shakes above)
+but a sequencer of M15's `MBukPa_M15_ChaseTheDoc_LD` world, **`SEQ_OnFire`** ('spawn et enflamme un zombi': a delay
+of 1 s, then once): the player in `LD_ZDE_IgnitFire` (`Test_PivotInBV`) with item 522, and its three
+`Exec_SendPaf`s. `sharedLib::TriggerExec`'s `Exec_SendPaf` (`0x1001BBE0` → `0x10022130`, six calls in the data:
+`SEQ_OnFire` three, `SEQ_Default($DA9)_1`, M04–M05's `WP_SendFire_Helico`, the Safe House's `LD_Seq_COmmon`
+sequence 0) reads `SendPafParam` (`0x29290E4E`, `0x50` bytes, registration `0x10026F00`): `m_SenderPaf` (+0, an
+object), `m_damage` (+8, below 0 → 0), `m_damageType` (+0xC, the paf's type), `m_Mode` (+0x10), `m_targets` (+0x14),
+`m_AOEMotion_Radius` (+0x24, below 0 → 0), `m_AOEMotion_MaxTargets` (+0x28), `m_AOEMotion_excludedList` (+0x2C),
+`m_AOEZDE_MaxTargets` (+0x3C) and `m_AOEZDE_excludedList` (+0x40); a negative count becomes `0x28`. Only the
+trigger's struct is read (the SCR stock does nothing); it always returns 0. Every paf is `0x10010780` on the
+object's rank-0 modifier with the type `m_damageType`, the direction `DAT_1035C0E8` (up), the damage, no impulse, the
+sender object's `rabbids::Entity` (`0x1001AF10`) and position (zero without a valid sender), weapon type −1, a default
+body part:
+
+- mode 0: each of `m_targets`: an object without a `rabbids::Puppet` gets the paf; a `rabbids::HumanPuppet`
+  (`0xFF9082F9`) sends it to the first two active players' first-person puppets instead; a zombie's puppet gets none;
+- mode 1: the objects of a MOTION sphere of `m_AOEMotion_Radius` at the sender (`0x1001CE80` / `0x100244C0`:
+  default mask, the sender's bodies ignored, `m_AOEMotion_MaxTargets` hits), one paf per hit not excluded;
+- mode 2 (all six calls): `ZDE_OverlapSnPBvBvGetAllObj` of the sender's first class-0x13 ZDE, with **no filter set**,
+  `m_AOEZDE_MaxTargets` objects at most (−1 → 40; `LD_Seq_COmmon`'s is 5), one paf per object not excluded.
+  The excluded list it reads is the motion one (+0x2C), `m_AOEZDE_excludedList` is read by nothing (known-bugs
+  #-NEW-fire-1).
+
+An entry is excluded when it is the object itself or its `rabbids::Puppet` is of the same class as the candidate's.
+So `SEQ_OnFire`'s three zones (`LD_ZDE_FireZone` 1000 damage, `…02` 5, `…04` 50, type `0x200`: the damage is not
+read by the burn, [../zombie_types.md](../zombie_types.md) 12.2) send one burn paf to every object they overlap that
+frame, up to 40 each, the seven `LD_Spawner_M15OutsideFire` zombies (the Front Gates' yard, spawned at the state's
+load) included: the live ones burn to death, the one spawned dead is left. It is a one-shot (the sequence isn't
+`m_Reinit`): a zombie that arrives or is spawned after that frame is not set alight, and the objects the zone returns
+beyond the zombies (the zone itself, doors) use up some of the 40 places. `WP_SendFire_Helico` (`m_Reinit`) is the
+repeating form: while a zombie is in `LD_ZDE_ZombiFire` (applied by M04's helicopter strafing sequence) it sends a
+0-damage burn paf to up to 15 objects each time. `LD_Seq_COmmon` sequence 0 ('DAMAGE TOLAST ZOMBIE') sends a
+`0x80000` paf of 500 to up to 5 objects of `ZDE_Kill LastZombie` while a zombie is inside it. Implemented in
+`rabbids/scripts/trigger_exec_paf.cpp`; mode 1 and the stock path are unexercised by the data (T-NEW-fire-1).
+
+**`Test_EnterDoorPicking`** (`0x1002E1C0` → `0x10030A00`; its sibling `Test_ExitDoorPicking`, `0x1002E280` → `0x10030B10`, bit 20 `0x100000`, is in no data) and
+**`Test_LockPickUnlockLevel`** (`0x1002E580` → `0x100315C0`) [V DLL]. The first is the DRC manager's `+0x6E0` bit 19
+(`0x80000`): the lockpick application (DRC application 17, `AppDoorPicking`) turned on the frame before (it sets
+`0x20000` in `activeSet`, `0x10207C80`, and the manager's update moves it to `0x80000` for one frame). Its `m_door`
+is **not** read by a trigger's call (the door reference starts empty and only an SCR stock fills it): any lockpick
+passes (known-bugs #-NEW-fire-3). M15's `SEQSAV_M15` sequence 5 ('ZombieINcanalWhenPicking': objective 15.6 active) names the bunker vault's
+door `PFB_GPE_Door_MetalBunkerVault000` and applies `SPW_ZombieBooCanalisation` (a crawler, spawn row family 19, stance
+4, omniscient, in the vent behind the player: the door's camera is `LD_CAM_Lockpick_Vent`); the vault doors are lockpick
+locks (`m_LockType` 3, template 0) and the one the M15 bunker states place is `…Vault001($E6D)` (the test ignores which). `SND_ActiveRumble` (the Nursery's
+topo sound world) applies `SND_Rumble` on any lockpick the same way. `Test_LockPickUnlockLevel` is true when the
+application's `+0x234` (a level: zero from the allocator, −1 from its reset `0x10208730`) equals `m_levelID`
+and, when `m_door` names an object the world has, the application's `+0x298` (an object reference, cleared by
+the constructor) is that object. **Nothing writes either field** (`+0x234` is read only here; `+0x298` only here, by the
+sibling tests and by `Test_AppsState`'s type-17 branch, `0x1002FCA0`), so the two calls of the data are false in retail: M01's `CineEVT_RTC_FallCorpse` (also needs
+a zone, level 2) and M11's `SEQ_SPW_Zombie_Porte` (level 0, door `PFB_GPE_Door_Metal01_6($AFD)_0`, which would make
+`SPW_Zombie_Jardin_Explosif` see the player) never fire (known-bugs #-NEW-fire-2). Implemented in
+`rabbids/scripts/trigger_test_door_picking.cpp`.
+
+Checks: `front_gates_fire` (`tools/check_front_gates_fire.py`: the napalm walk, the same a second after the spawn, no
+paf without the panacea, the helicopter zone) and `vault_vent_crawler` (`tools/check_vault_vent.py`: the pick, the
+cancel, the missing objective, M11's door).
+
+Retail checks (what the code says; nothing here has been seen in the real game): (1) M15, Front Gates, with the
+panacea: walking into the yard from the Front Underground side should light every zombie of the yard at once about a
+second after entering `LD_ZDE_IgnitFire`, and they should burn to death in about 7 s (the big ones 14 s); a zombie
+that wanders in later should *not* be lit. (2) M15 with objective 6 active, lockpicking the bunker vault door (the
+keypad door with the vent camera): a crawler should appear in the vent behind the player the moment the pick starts,
+even if the pick is cancelled at once. (3) M11's Gas Station door `PFB_GPE_Door_Metal01_6`: picking its lock should
+*not* alert the explosive zombie in the garden (the test is false in the code).
 
 Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequence). The largest: `LD_MissionObj_SEQ_M01` (21 sequences), `SEQ_Walkthrough_Mission_01`.
 

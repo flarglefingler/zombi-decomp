@@ -29,6 +29,8 @@ The user reports reaching the **ending cinematic** as of 2026-11-07. Credits sti
 
 ## Campaign and live verification
 
+- [x] **Front Gates napalm and the vault's vent crawler** (Owner: Claude, 2026-11-10): `Exec_SendPaf` (M15's `SEQ_OnFire` lights the yard's zombies; M04-05's helicopter fire), `Test_EnterDoorPicking` (the bunker vault's lockpick spawns the vent crawler) and `Test_LockPickUnlockLevel` (never true in the DLL) are registered. `front_gates_fire` and `vault_vent_crawler` pass; the real-game checks are in [scripts](gameplay/flow/scripts.md) 3.
+
 - [x] **Credits and final-mission presentation** (Owner: Codex, 2026-11-07): native FIRe credits scrolling/styles, completion/confirm and M17 handoff; Bunker RQ disappearance VFX, USB scale and download-monitor states. `credits_campaign`, `object_scale` and `bunker_final_presentation` pass. User handles visual retail comparison.
 
 - [x] **Former survivor corpse retirement** (Owner: Codex, claimed 2026-11-07): restored the DLL's loot-open/close and damage retirement callbacks. `survivor_corpse_retirement` reproduces the old duplication and checks real looting, area return, bed save/continue, untouched bodies and damage. John Doe persistence and adjacent ragdoll checks remain identical.
