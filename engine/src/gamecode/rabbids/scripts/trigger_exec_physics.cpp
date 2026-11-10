@@ -48,7 +48,8 @@ i32 addLinearImpulse(ai::Model*, const reflx::zd_MethodParams* p) {
         const reflx::View* v = methodParams(p);
         if (!v) return 0;
         object = paramObject(*v, "m_objImpulse");
-        useObjectPivot = v->i32Field("m_useObjectPivot").value_or(v->boolField("m_useObjectPivot").value_or(false) ? 1 : 0) != 0;
+        const bool pivotBool = v->boolField("m_useObjectPivot").value_or(false);
+        useObjectPivot = v->i32Field("m_useObjectPivot").value_or(pivotBool ? 1 : 0) != 0;
         shape = v->i32Field("m_shapeId").value_or(0);
         offset = v->vec3Field("m_offset").value_or(core::Vec3{});
         impulsion = v->vec3Field("m_impulsion").value_or(core::Vec3{});

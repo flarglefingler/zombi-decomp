@@ -557,6 +557,10 @@ The other callers: **the death** (`CAM_PlayableActorCamera`'s death flag, `0x101
 
 **Checks.** `zd_sound <Data> --music` lists entries, transitions, sounds, buses, waves and inserts. `ZOMBI --headless --music` (implies `--sound`) records requests, SNL states, instances and levels; `--sound-wav` writes audio outside the repository. `sound_music_nightmare_exit` covers both horde sections, their stingers and the loading-exempt outro; `sound_music_anxiety_pause` covers threat music and pause/resume fades; `sound_music_death_rebirth` covers death, recap and reinit. The Supermarket and trigger checks below cover world-driven starts and stops.
 
+### The distance to the player (`rabbids::SND_DistancePlayer`) [V]
+
+`rabbids::SND_DistancePlayer` (hash `0xE8648E1A`, `0x30` bytes, no fields beyond `rabbids::AIBasic`'s; registration `0x10250F70`, constructor `0x10250EC0`, vtable `0x103455A0`) feeds the sound system a distance: each frame its object applies (update `0x10250DC0`) it sets **global parameter 20** (`slib::ai` vt+`0x88`, id `0x96 + 20 = 0xAA`; `SND_InstanceParamSet`) to the distance between its object and the first active player's actor's object (the origin without one). Its one method, `Exec_ComputeStartStop` (`0x10250D10` → `0x10250D40`, {`m_Start`}), sets that parameter to 0 when `m_Start` is 0 and applies or removes its object as `m_Start` says. The data has one, M10's `SND_Global20_Chill_Labyrinth`: `SND_Chill_SewerBoo_Activation` sequence 0 applies it when the player enters the sewer fall's zone (`SND_Water_FallOnNPC`), sequence 1 switches it off once `SEQ_Spawn_Bouh` is over. (`rabbids/sound/snd_distance_player.cpp`; checked by `script_methods`.)
+
 ### Music and sound trigger verification (2026-11-04)
 
 - **Faithful [V].** `MusicManager`'s priority comparison, playing priority and silence request follow `0x102BBA80`, `0x102BBB50` and `0x102BBAD0`. `MusicPlayer`'s pending delay, AND/OR tests, execution triggers and stop test follow `0x10250520`. The PC's stop rules (#158 and #159) remain in effect. No transition into entry 57 in the shipped SLD specifies a stinger. The alarm cue is a separate sound kit.

@@ -149,7 +149,8 @@ i32 checkInputs(ai::Model*, const reflx::zd_MethodParams* p) {
     } else {
         const reflx::View* v = methodParams(p);
         if (!v) return 0;
-        for (size_t i = 0, n = v->arraySize("m_ToTests"); i < n; ++i) actions.push_back(v->keyElement("m_ToTests", i).value_or(0));
+        for (size_t i = 0, n = v->arraySize("m_ToTests"); i < n; ++i)
+            actions.push_back(v->keyElement("m_ToTests", i).value_or(0));
     }
     PlayerManager* pm = PlayerManager::instance();
     if (!pm || !pm->slotActive(0) || !pm->player(0)) return 1;

@@ -63,9 +63,10 @@ void InterestManager::emit(core::Vec3 position, f32 life, f32 radius, f32 pathRa
     }
     static const bool trace = std::getenv("ZD_INTEREST_TRACE") != nullptr;  // tools: each stimulus added
     if (trace)
-        std::fprintf(stderr, "interest type 0x%X at %.3f,%.3f,%.3f life %.2f radius %.2f path %.2f priority %d follow %d\n",
-                     type, f64(position.x), f64(position.y), f64(position.z), f64(life), f64(radius), f64(pathRadius),
-                     priority, follow ? 1 : 0);
+        std::fprintf(stderr,
+                     "interest type 0x%X at %.3f,%.3f,%.3f life %.2f radius %.2f path %.2f priority %d follow %d\n",
+                     type, f64(position.x), f64(position.y), f64(position.z), f64(life), f64(radius),
+                     f64(pathRadius), priority, follow ? 1 : 0);
     Stimulus s;  // 0x10295060 (tickets −1)
     s.position = position;
     s.life = life;
