@@ -202,9 +202,9 @@ struct FlareElementUniforms {
     u32 pad[3];
 };
 
-// shaders/lighting/lensFlare.metal FlareQuery: one flare's occlusion box (tech_LensFlare_OcclQuery).
+// shaders/lighting/lensFlare.metal FlareQuery: one flare's occlusion cube (tech_LensFlare_OcclQuery).
 struct FlareQueryUniforms {
-    f32 box[8][4];   // corners, world space
+    f32 box[8][4];   // the helper cube's corners, world space
     u32 flare;
     u32 pad[3];
 };
@@ -229,7 +229,15 @@ struct GpuLensFlare {
     bool registered = true;
     f32 intensity = 1;  // +0x4C: the file's, then MDF_Setf 1's (0xC14C90)
     core::Vec3 position;
-    f32 box[8][4];                       // occlusion box corners, world space
+    // The occlusion query's mesh (0xC13AC0): the view's helper cube (view +0x2F48, built by 0x4CE130
+    // with side 2: corners at -1 and 1) under the render instance's matrix. World space.
+    f32 cube[8][4];
+    // The render instance's bounding volume (+0x60, 0x4D0760: the .lns box, -1..1 before version 5)
+    // under its matrix, as a world box: what the view's collection tests (0x47D820)
+    core::Vec3 boundsMin, boundsMax;
+    // Flag 0x40 (every shipped .lns has it): the first frame it is drawn takes the visibility at
+    // once, and clears the flag (0xC13C60)
+    bool first = false;
     std::vector<id<MTLTexture>> sprites, dirts;
 };
 
@@ -645,7 +653,7 @@ struct Renderer::Impl {
     id<MTLRenderPipelineState> flareQueryPass;
     id<MTLBuffer> flareHits;        // per flare: 1 when a pixel of its box passed the depth test this frame
     id<MTLBuffer> flareVisibility;  // one float per flare, kept across frames (0xC13C60's +0x84)
-    bool flareFirstFrame = true;    // the flares' flag 0x40, set on load
+    std::vector<u8> flareSeen;      // per flare: collected by this view (encodeLensFlareQueries)
     std::vector<GpuLensFlare> flares;
     std::unordered_map<u32, id<MTLTexture>> rawTextures;  // textures uploaded without the sRGB decode
     id<MTLRenderPipelineState> decalPipelines[3][8];  // [GpuMaterial::decalBlend][decalTargets]
@@ -946,7 +954,7 @@ struct Renderer::Impl {
     id<MTLTexture> bloomRT[3];       // quarter size: downscaled scene, then the brightpass/blur ping-pong
     id<MTLTexture> zoomBlurRT;   // quarter size, packed scene RGB and opacity
     id<MTLTexture> dofRT, dofTempRT; // half size: DOF_result, DOF_temp
-    id<MTLTexture> lensRT;           // half size: lens flares (0x4BAC30's po_TempBloomTex)
+    id<MTLTexture> lensRT;           // half size, A8R8G8B8: lens flares (0x4BAC30's po_TempBloomTex, format 0)
     u32 bloomWidth = 0, bloomHeight = 0;
     int bloomResult = 0;             // which bloomRT holds the finished bloom
     bool bloomFeedbackPrev = false;  // feedback was on last frame (0x4BAC30 kept its bloom)
@@ -1311,6 +1319,7 @@ struct Renderer::Impl {
     id<MTLTexture> restoredDirt(u32 texKey, k3d::Assets& assets);
     void placeLensFlare(GpuLensFlare& flare, const core::Mat4& matrix);
     void setLensFlares(const k3d::Scene& scene, k3d::Assets& assets);
+    void encodeLensFlareQueries(id<MTLCommandBuffer> cb, const FrameUniforms& fu);
     bool encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, const Camera& cam,
                           u32 w, u32 h);
     void advance(f32 dt);

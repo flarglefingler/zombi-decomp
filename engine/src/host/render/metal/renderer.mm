@@ -888,6 +888,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         }
     }
     [enc endEncoding];
+    // The lens flares' occlusion queries, at the end of the G-buffer pass (0x4CA3C0 -> 0xC13AC0)
+    if (!capture) encodeLensFlareQueries(cb, fu);
     // The depth the G-buffer's readers take, with the drawn depth ranges undone
     if (depthRangeDrawn) encodeGBufferDepth(cb);
     // The texture projectors, after the CrackDirt decals (texture_projection.mm)
@@ -1155,9 +1157,15 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
     }
     if (std::getenv("ZD_LOG_FLARES")) {  // each flare's visibility after the last frame
         const f32* v = static_cast<const f32*>(flareVisibility.contents);
-        for (size_t i = 0; i < flares.size(); i++)
-            LOG_INFO("flare %zu at %.1f %.1f %.1f: visibility %.3f", i, flares[i].position.x, flares[i].position.y,
-                     flares[i].position.z, v[i]);
+        for (size_t i = 0; i < flares.size(); i++) {
+            const GpuLensFlare& g = flares[i];
+            const core::Vec3 edge{g.cube[1][0] - g.cube[0][0], g.cube[1][1] - g.cube[0][1], g.cube[1][2] - g.cube[0][2]};
+            LOG_INFO("flare %zu at %.1f %.1f %.1f: visibility %.3f, registered %d, seen %d, query cube %.2f m, "
+                     "bounds %.1f %.1f %.1f .. %.1f %.1f %.1f",
+                     i, g.position.x, g.position.y, g.position.z, v[i], int(g.registered),
+                     i < flareSeen.size() ? int(flareSeen[i]) : -1, core::length(edge), g.boundsMin.x, g.boundsMin.y,
+                     g.boundsMin.z, g.boundsMax.x, g.boundsMax.y, g.boundsMax.z);
+        }
     }
 
     if (const char* prefix = std::getenv("ZD_ENV_DUMP")) dumpEnvCaptures(prefix);
