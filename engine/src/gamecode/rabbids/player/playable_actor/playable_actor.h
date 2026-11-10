@@ -326,6 +326,14 @@ public:
     f32 footkickSpeed(f32 ratio, f32 strain) const;
     // hthCoefFromTime_Move / _Rotate (+0x4B0 / +0x6AC): the push's move and turn factors by its time
     zd_MTH_tt_Curve* hthCoefMove() const { return hthMove_; }
+    // m_UturnCurveAngularSpeed (+0x4B8): the U-turn's angular speed (rad/s) by the angle turned
+    zd_MTH_tt_Curve* uturnCurve() const { return uturnCurve_; }
+    // +0xC14: the pad's last non-zero smoothed yaw (0x100EFA70 writes it when it isn't 0, the
+    // U-turn's behaviour 0x2F turns the way it points, left when positive, right otherwise)
+    f32 lastPadYaw() const { return lastPadYaw_; }
+    // +0xC4C: the angle the U-turn turned this frame (0x10104300)
+    void uturnStepSet(f32 step) { uturnStep_ = step; }
+    f32 uturnStep() const { return uturnStep_; }
     zd_MTH_tt_Curve* hthCoefRotate() const { return hthRotate_; }
     // The controller's per-frame factors (its +0x78 move list, +0x68 turn list), which the push
     // fills and the explore's update empties after the weapon's part
@@ -680,6 +688,8 @@ private:
     std::vector<Shake> shakes_;  // +0xC0C, newest first (0x100D8CF0)
     bool staminaRumbleQueued_ = false;  // +0xC51, 0x100E7C70
     core::Vec2 padRate_{};      // 0x100EFA70's smoothed horizontal and vertical angular speed
+    f32 lastPadYaw_ = 0;        // +0xC14
+    f32 uturnStep_ = 0;         // +0xC4C
     // 0x100DC8B0 (vt+0x50's, 0x100DB2E0): the listed blood effects fathered to the camera's object,
     // 0.15 m along its sight, and switched on; the arms' blood read until it has been 0 four times,
     // then the arms' and the weapon's channels off
@@ -804,6 +814,7 @@ private:
     zd_MTH_tt_Curve* footkickCurve_ = nullptr;  // +0x83C m_Footkick_AnimSpeedRatioCurve
     zd_MTH_tt_Curve* hthMove_ = nullptr;        // +0x4B0 hthCoefFromTime_Move
     zd_MTH_tt_Curve* hthRotate_ = nullptr;      // +0x6AC hthCoefFromTime_Rotate
+    zd_MTH_tt_Curve* uturnCurve_ = nullptr;     // +0x4B8 m_UturnCurveAngularSpeed (Uturn.crv)
     f32 shootMaxInputInteraction_ = 0, footkickMaxInputInteraction_ = 0;  // +0x828, +0x84C
     // Actor state
     core::Vec3 moveVelocity_;       // +0x864

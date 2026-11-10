@@ -100,6 +100,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     footkickCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));    // +0x83C
     hthMove_ = curveGet(t.key("hthCoefFromTime_Move"));                    // +0x4B0
     hthRotate_ = curveGet(t.key("hthCoefFromTime_Rotate"));                // +0x6AC
+    uturnCurve_ = curveGet(t.key("m_UturnCurveAngularSpeed"));             // +0x4B8
     shootMaxInputInteraction_ = t.f("m_Shoot_MaxInputTimeWhenInteraction");        // +0x828
     footkickMaxInputInteraction_ = t.f("m_Footkick_MaxInputTimeWhenInteraction");  // +0x84C
     // The HUD's (playable_actor_hud.cpp)

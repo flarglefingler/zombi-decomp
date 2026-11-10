@@ -152,6 +152,8 @@ public:
     f32 roll() const { return roll_; }     // +0x738
     const Steering& steering() const { return steering_; }
     Steering& steeringMutable() override { return steering_; }  // vt+0xD4
+    // vt+0xCC (0x1007A7F0): the steering's yaw and pitch rates (+0x204, +0x208) set
+    void steeringRatesSet(f32 yawRate, f32 pitchRate) override { steering_.ratesSet(yawRate, pitchRate); }
     // vt+0xE0: the soft collision (the interactions' enters and exits exclude bits 2 and 4 with
     // 0x100130C0)
     sharedLib::SoftCol& softCol() { return softCol_; }
