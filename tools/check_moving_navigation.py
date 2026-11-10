@@ -42,7 +42,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="zombi-moving-nav-") as temporary:
         folder = Path(temporary)
         log = run(folder / "lift", *ARGS, "--input", "100 .;2 E;360 .;2 E;2060 .",
-                  "--zombie", "AscShaft_A1", "--every", "60")
+                  "--zombie", "AscShaft_A1", "--every", "20")  # under the shortest fall loop (59 frames)
         rows = projections(log)
         for layer in (0, 6):
             heights = [height for _, current, height, _, _ in rows if current == layer]
@@ -52,11 +52,15 @@ def main():
                        for frame, height, action in re.findall(
                            rf"^\s*(\d+)\s+\S+ zombie AI_ZombSpawner_AscShaft_A1_{name}\.obj st 0 at "
                            r"[^,]+,[^,]+,(\S+) .*? act (\d+)", log, re.M)]
-            assert any(action == 512 for _, _, action in zombies), zombies
-            assert any(action == 515 for _, _, action in zombies), zombies
+            # The drop plays one of two random variants (a 516 or 518 start, then the fall loop 512 or
+            # 514: the draw rides on the gamecode's random stream, which a landing's stop timer
+            # (signal list 1003, rabbids/puppet/puppet_signals.cpp) also takes from), then the landing.
+            fall = [frame for frame, _, action in zombies if action in (512, 514)]
+            landing = [frame for frame, _, action in zombies if action == 515]
+            assert fall and landing and min(fall) < min(landing), zombies
             assert any(frame >= 2220 and abs(height - 15) < 0.01 for frame, height, _ in zombies), zombies
         print("ok  lift actor 31349: layers 0/6, projections and ABI paths rise 24 metres")
-        print("ok  shaft zombies play drop 512 and landing 515, then ride the lift to floor 15")
+        print("ok  shaft zombies play the drop (512 or 514) and landing 515, then ride the lift to floor 15")
 
         returned = run(folder / "return", *ARGS, "--input", "100 .;2 E;360 .;2 E;2356 .",
                        "--area-change", "M01M02_SafeHouseRoomSASS,1,34",

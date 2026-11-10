@@ -14,6 +14,7 @@
 #include "rabbids/hud/hud.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/characters_cycling_manager.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/level_manager.h"
@@ -330,11 +331,13 @@ void zd_GameFlow::playUpdate(f32 dt) {
     // 0x1019EFF0: the HUD's update (with the game manager's HUD, +0x508), then the menu's overlays
     // (0x101B0190, every play frame); the mouse as game player 0's controller's touch
     // (0x10199460, below). Single player, with the player manager's gate 0x10288D00 (no
-    // cinematic locking the players or the inputs, none playing): keyboard action slot 0 (0x100015C0) or a pad's Start (0x101A13A0(0x200)), each with the DRC
-    // manager's 0x102AA5C0 (T117); with neither, the pause still comes while the application isn't
+    // cinematic locking the players or the inputs, none playing): keyboard action slot 0 (0x100015C0) or a pad's
+    // Start (0x101A13A0(0x200)), each counting only with the GamePad manager's gate (0x102AA5C0, the AI manager's
+    // +0x5C: DRCManager::pauseMayCome); with neither, the pause still comes while the application isn't
     // active (ai::EngineInterface vt+0x7C false: the window lost its focus); the pause (event 0xD) is
-    // posted unless the menu shows an overlay (0x101A6C90). (A pad's Start also resets the DRC
-    // manager's views, 0x102AF850, and sets +0x120: not mirrored.)
+    // posted unless the menu shows an overlay (0x101A6C90). (A pad's Start also resets the DRC manager's
+    // views, 0x102AF850, and sets +0x120 when the gate is false after it: 0x102AF850 acts only on the sniper's
+    // application, whose group 0 has the gate false before it, so neither is reached.)
     if (zd_Hud* hud = zd_GameHud()) hud->update(dt);
     mainMenu_.overlayUpdate(dt);
     // Game player 0's controller (the players list's +0x10C8, its +0x34) given the mouse as the
@@ -349,12 +352,15 @@ void zd_GameFlow::playUpdate(f32 dt) {
         }
     if (flags_ & kFlagMultiplayer) return;
     if (const PlayerManager* pm = PlayerManager::instance(); pm && !pm->cinematicAllowsPause()) return;
-    const bool keyboard = zd_KeySlotJustPressed(0, false);
+    const DRCManager* drc = DRCManager::instance();
+    const bool gate = !drc || drc->pauseMayCome();
+    const bool keyboard = zd_KeySlotJustPressed(0, false) && gate;
     bool pad = false;
     if (g_io_Interface)
         for (i32 i = 0; i < 7; ++i)  // io::Interface vt+0xC: 7 pads
             pad = pad || (g_io_Interface->zd_PadExists(i) && g_io_Interface->zd_PadInUse(i) &&
                           g_io_Interface->zd_PadJustPressed(i, 0x200));
+    pad = pad && gate;
     if (!pad && !keyboard && (!g_ai_EngineInterface || g_ai_EngineInterface->zd_ApplicationActive())) return;
     if (!mainMenu_.overlayShown()) post(0xD);
 }
