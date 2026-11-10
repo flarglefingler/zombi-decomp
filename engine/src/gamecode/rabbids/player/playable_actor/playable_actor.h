@@ -156,9 +156,17 @@ public:
     void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
     void shakeAdd(i32 action, i32 channel, f32 duration, bool unique);  // 0x100E31B0
     void shakeUpdate();  // 0x100E34D0
+    // 0x100AAD90 (the zombie's avoided grab, 0x100AAC50): the camera's shake by where the zombie is
+    // against the player's sight and right (1 in front, 2 behind, 3 / 4 the sides), channel 1
+    void grabNearlyShake(core::Vec3 zombiePosition);
     // (tools) the list's size and its first entry's action, 0 without one
     size_t shakeCount() const { return shakes_.size(); }
     i32 shakeFront() const { return shakes_.empty() ? 0 : shakes_.front().action; }
+    // (tools) the hit marks kept, their copies, and the vomit screen's flag and time
+    size_t hitMarkCount() const { return hitIndicators_.size(); }
+    size_t hitMarkCopyCount() const { return hitIndicatorCopies_.size(); }
+    bool vomiting() const { return vomiting_; }
+    f32 vomitTime() const { return vomitTimer_; }
     f32 smellDistance() const { return smellDistance_; }  // +0x8C8, read by 0x100957C0
     CAM_PlayableActorCamera* camera() const { return camera_; }  // +0xBC4
     void setManager(PlayerManager* manager) { manager_ = manager; }
@@ -326,6 +334,14 @@ public:
     f32 footkickSpeed(f32 ratio, f32 strain) const;
     // hthCoefFromTime_Move / _Rotate (+0x4B0 / +0x6AC): the push's move and turn factors by its time
     zd_MTH_tt_Curve* hthCoefMove() const { return hthMove_; }
+    // m_UturnCurveAngularSpeed (+0x4B8): the U-turn's angular speed (rad/s) by the angle turned
+    zd_MTH_tt_Curve* uturnCurve() const { return uturnCurve_; }
+    // +0xC14: the pad's last non-zero smoothed yaw (0x100EFA70 writes it when it isn't 0, the
+    // U-turn's behaviour 0x2F turns the way it points, left when positive, right otherwise)
+    f32 lastPadYaw() const { return lastPadYaw_; }
+    // +0xC4C: the angle the U-turn turned this frame (0x10104300)
+    void uturnStepSet(f32 step) { uturnStep_ = step; }
+    f32 uturnStep() const { return uturnStep_; }
     zd_MTH_tt_Curve* hthCoefRotate() const { return hthRotate_; }
     // The controller's per-frame factors (its +0x78 move list, +0x68 turn list), which the push
     // fills and the explore's update empties after the weapon's part
@@ -664,6 +680,12 @@ private:
     // playable_actor_hud.cpp: 0x100DB340's HUD part, after the breath (with no network replica at
     // +0x18): the hit screen (0x100DFFD0), then the gauges (0x100E4220)
     void hitScreenUpdate(f32 dt);   // 0x100DFFD0
+    // playable_actor_hit_indicators.cpp (0x100DB340's hit part, before the hit screen): the
+    // directional marks of the last hits, copies of m_HitIndicators_TemplateObject (HIT_DIR.obj)
+    // on the view, and the vomit screen's time (+0xD78) with its flag (+0x32C)
+    void hitIndicatorAdd(core::Vec3 where, f32 time);  // 0x100DF6C0
+    void hitIndicatorsUpdate(f32 dt);                  // 0x100DF7B0
+    void vomitUpdate(f32 dt);                          // 0x100DB7F7..0x100DB849
     void hudUpdate(f32 dt);         // 0x100E4220: the health bar, the battery gauge, the ammunition's
     void batteryDisplay();          // 0x100E2AB0: displayBatteryEvent with the torch's state, the gauge up for 8 s
     void ammoUpdate();              // 0x100E20C0: the ammunition gauge of the weapon in use
@@ -680,6 +702,8 @@ private:
     std::vector<Shake> shakes_;  // +0xC0C, newest first (0x100D8CF0)
     bool staminaRumbleQueued_ = false;  // +0xC51, 0x100E7C70
     core::Vec2 padRate_{};      // 0x100EFA70's smoothed horizontal and vertical angular speed
+    f32 lastPadYaw_ = 0;        // +0xC14
+    f32 uturnStep_ = 0;         // +0xC4C
     // 0x100DC8B0 (vt+0x50's, 0x100DB2E0): the listed blood effects fathered to the camera's object,
     // 0.15 m along its sight, and switched on; the arms' blood read until it has been 0 four times,
     // then the arms' and the weapon's channels off
@@ -804,6 +828,7 @@ private:
     zd_MTH_tt_Curve* footkickCurve_ = nullptr;  // +0x83C m_Footkick_AnimSpeedRatioCurve
     zd_MTH_tt_Curve* hthMove_ = nullptr;        // +0x4B0 hthCoefFromTime_Move
     zd_MTH_tt_Curve* hthRotate_ = nullptr;      // +0x6AC hthCoefFromTime_Rotate
+    zd_MTH_tt_Curve* uturnCurve_ = nullptr;     // +0x4B8 m_UturnCurveAngularSpeed (Uturn.crv)
     f32 shootMaxInputInteraction_ = 0, footkickMaxInputInteraction_ = 0;  // +0x828, +0x84C
     // Actor state
     core::Vec3 moveVelocity_;       // +0x864
@@ -890,6 +915,20 @@ private:
     // +0xEA8, +0xEAC; [I] +0xDA4, +0xDA9 and +0xE04 are never set before they're read: the
     // allocator's memory, taken as 0)
     f32 hitScreenTimer_ = 0;     // +0xD74
+    f32 vomitScreenDuration_ = 0;  // +0x904 m_VomitoScreen_Duration
+    f32 vomitTimer_ = 0;           // +0xD78
+    bool vomiting_ = false;        // +0x32C: set by a paf with its +0x2C, then follows the timer (no reader known)
+    u32 hitIndicatorsTemplate_ = 0;  // +0x388 m_HitIndicators_TemplateObject (HIT_DIR.obj)
+    struct HitIndicator {  // 0x10 bytes at +0xD58 (the newest last, 8 at most): where, and the seconds left
+        core::Vec3 where;
+        f32 time = 0;
+    };
+    std::vector<HitIndicator> hitIndicators_;
+    struct HitIndicatorCopy {  // 0x20 bytes at +0xD68: the copy and its material animation instance
+        zd_OBJ* object = nullptr;
+        i64 matanim = 0;
+    };
+    std::vector<HitIndicatorCopy> hitIndicatorCopies_;
     f32 deathDialogTimer_ = 0;         // +0xCA8: the dead update's one-second timer
     bool deathDialogPending_ = false;  // +0xCAC: armed by the death's HUD part (0x100DD790)
     f32 healthShown_ = 0;        // +0xDA0: the health at the bar's last change

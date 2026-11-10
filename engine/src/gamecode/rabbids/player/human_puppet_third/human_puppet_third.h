@@ -118,8 +118,6 @@ public:
     // vt+0xBC / +0xC0 (0x1007F220, 0x1007EE60): the steering's acceleration scale (+0x514)
     void accelScaleSet(f32 s) override { steering_.accelScale = s; }
     f32 accelScale() const override { return steering_.accelScale; }
-    // vt+0xC4 (0x1007F240): the steering's scale (+0x51C)
-    void steeringScaleSet(f32 s) { steering_.scale = s; }
     // vt+0xD4 (0x1007EF50): the steering (+0x304)
     Steering& steeringMutable() override { return steering_; }
     const Steering& steering() const { return steering_; }

@@ -304,6 +304,8 @@ int headlessMain(int argc, char** argv) {
     std::string motionSupportFilter;
     u32 pafType = 0;
     f32 pafDamage = 0, pafPeriod = 0;
+    i32 pafF2C = 0;                 // --paf's optional 4th: the paf's +0x2C (the vomit screen)
+    f32 pafFrom = NAN;              // --paf's optional 5th: where it comes from, degrees (0 front, 90 right, 180 behind)
     u32 pafCount = 0;  // --paf-count N: stop after N scripted player hits (0: unlimited)
     // --zplace name,x,y,z,yawDeg (any number): spawners moved before they spawn
     struct ZPlace {
@@ -403,6 +405,7 @@ int headlessMain(int argc, char** argv) {
     bool shakeLog = false;    // --shakes: the camera action list and the camera kit's action, on change
     bool scriptMethods = false;  // --script-methods: the gamecode's registered script methods, then exit
     i32 shakeLast[3] = {0, 0, -2};
+    i32 hitFeedbackLast[4] = {0, 0, 0, 0};  // --shakes: the hit marks, their copies, the vomit flag and time (ms)
     // --sound-spans: the frames at which each named set starts and stops being heard (its live
     // instance count's changes), so a check can tell that two voices overlapped
     struct SoundSpan {
@@ -695,9 +698,10 @@ int headlessMain(int argc, char** argv) {
         } else if (a == "--give") {
             give = value();
         } else if (a == "--paf") {
-            if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
+            if (std::sscanf(value().c_str(), "%i,%f,%f,%i,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod,
+                            &pafF2C, &pafFrom) < 3 ||
                 !(0.0f < pafPeriod)) {
-                std::fprintf(stderr, "--paf needs type,damage,period (e.g. 0x1008001,20,2)\n");
+                std::fprintf(stderr, "--paf needs type,damage,period[,f2C[,fromDegrees]] (e.g. 0x1008001,20,2)\n");
                 return 2;
             }
             melee = true;
@@ -2754,6 +2758,15 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f shakes %d first action %d camera kit action %d\n", frame, frame * dt, now[0], now[1],
                             now[2]);
             for (int i = 0; i < 3; i++) shakeLast[i] = now[i];
+            // The hit marks and the vomit screen, when one of them changes (the time in whole
+            // tenths of a second)
+            const i32 feedback[4] = {shaken.hitMarks, shaken.hitCopies, shaken.vomiting ? 1 : 0,
+                                     i32(std::lround(shaken.vomitTime * 10.0f))};
+            if (feedback[0] != hitFeedbackLast[0] || feedback[1] != hitFeedbackLast[1] ||
+                feedback[2] != hitFeedbackLast[2] || (feedback[3] > 0) != (hitFeedbackLast[3] > 0))
+                std::printf("%6u %7.3f hit marks %d copies %d vomit %d time %.1f\n", frame, frame * dt, feedback[0],
+                            feedback[1], feedback[2], shaken.vomitTime);
+            for (int i = 0; i < 4; i++) hitFeedbackLast[i] = feedback[i];
         }
         if (melee) pafsCheck(frame);
         if (!probes.empty()) probesCheck(frame);
@@ -3227,7 +3240,7 @@ int headlessMain(int argc, char** argv) {
         for (u32 i = 0; i < step.frames; i++) {
             hudFrame = frame + 1;
             if (pafEvery && frame > 0 && frame % pafEvery == 0 && (!pafCount || pafSent < pafCount)) {
-                player.playerPaf(pafType, pafDamage);
+                player.playerPaf(pafType, pafDamage, pafF2C, pafFrom);
                 pafSent++;
             }
             // --zpaf: `count` pafs to the nearest zombie, the first at `start` s, then every `period`

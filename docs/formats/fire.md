@@ -196,7 +196,7 @@ From the placements and assets above [V], with Flash's text alignment and auto-s
 
 The HUD's other parts in play: the player's actor drives the health bar, the battery gauge, the ammunition gauge and the hit screen; the weapons drive the crosshairs. They reach the movie two ways: **movie elements** (the HUD's objects, 3: the gamecode keeps a property with a flag, and the HUD's update, `0x10130020`, sends the changed ones the next frame, `0x10125740`, `0x101287F0`, `0x1012C6D0`) and **events** sent at once (`setBatteryEvent`, `displayBatteryEvent`, `displayAmmoEvent`, `setAmmoEvent`). The events' numbers are the DLL's `0x102FDC20(buffer, size, count, format)` (`_vsnwprintf_s`): at most `count` characters, so `"%f"` into (8, 7) keeps 7 (`"0.89899"`). All of it waits for the game manager's HUD (`DAT_1038D7B4 +0x44 -> +0x508`) and, for the gauges, for its objects not hiding the HUD (`0x10288C10`), the crosshairs (`0x10288BC0`).
 
-**The player's frame** (`0x100DB340`, after the breath; with no network replica at `+0x18`): the hit indicators (`0x100DF7B0`: copies of `HIT_DIR.obj`, `m_HitIndicators_TemplateObject`, in 3D, not FIRe), the hit screen (`0x100DFFD0`), the vomit screen's time (`+0xD78`), then the gauges (`0x100E4220`).
+**The player's frame** (`0x100DB340`, after the breath; with no network replica at `+0x18`): the hit indicators (`0x100DF7B0`: copies of `HIT_DIR.obj`, `m_HitIndicators_TemplateObject`, in 3D, not FIRe; [player.md](../player.md), The hit indicators), the hit screen (`0x100DFFD0`), the vomit screen's time (`+0xD78`), then the gauges (`0x100E4220`).
 
 | Element | Clip (HUD.feu) | Driven by | When it shows |
 |---|---|---|---|

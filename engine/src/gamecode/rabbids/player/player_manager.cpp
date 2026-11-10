@@ -769,7 +769,8 @@ ControlInput PlayerManager::controlInput() {
     else if (held(action::Left))
         c.stick.x = -1;
     c.run = held(action::Run);
-    c.uturn = pressed(action::UTurn);
+    // 0x100EEBC0: the U-turn's condition held (vt+0x1C) and changed (vt+0x20), i.e. just pressed
+    c.uturn = held(action::UTurn) && changed(action::UTurn);
     // FUN_10196E70: IO_MouseMove, y flipped unless inverted, × mouseMul
     core::Vec3 move;
     g_AIFunctionTable->IO_MouseMove(&move);

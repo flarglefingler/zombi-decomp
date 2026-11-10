@@ -42,8 +42,11 @@ void PuppetActions::init(zd_OBJ* object, GenericMapGet genericMap, i32 firstActi
 }
 
 i32 PuppetActions::pick(i32 action) const {
-    // 0x10272CB0: when enabled, a random pick among the action and the ones after it whose item 0
-    // has custom bit 0x80 (its variations), with the gamecode's generator (stepped even for one)
+    // The first-person puppet's vt+0x148 (0x10076290) first: the action that armed an idle variation
+    // (+0x830) is replaced by it (+0x82C); then 0x10272CB0: when enabled, a random pick among the
+    // action and the ones after it whose item 0 has custom bit 0x80 (its variations), with the
+    // gamecode's generator (stepped even for one)
+    if (variationEnabled_ && action == variationBase_) action = variationArmed_;
     if (!kit_ || !variationPick_) return action;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     i32 next = action + 1;
@@ -227,13 +230,13 @@ bool PuppetActions::zd_NotPlaying(i32 action) const {
 }
 
 void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
-    // 0x1007A8A0, after the variations' timer (0x100765B0, not mirrored: no variation is armed)
-    // and the request
+    // 0x1007A8A0, after the variations' timer (0x100765B0) and the request
     if (kitAction_ < 0 || !kit_) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     if (ai.ACT_ActionExists(kit_, kitAction_) == 0) return;
     if (ai.ACT_NodeActionIsTransition(kit_, 0, node_) != 0) return;
-    // (+0x82C, a variation playing, is −1 while none is armed)
+    // +0x82C is the armed variation's: the weights stay as they were while it is the kit action
+    if (-1 < variationArmed_ && variationArmed_ == kitAction_) return;
     std::vector<f32> values;
     values.reserve(6);
     switch (action_) {
