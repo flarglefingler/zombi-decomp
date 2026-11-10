@@ -503,6 +503,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/tools.cpp
   src/gamecode/rabbids/puppet/steering.cpp
   src/gamecode/rabbids/player/human_puppet_fps.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_idle_variations.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_effects.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_generic_actions.cpp
@@ -986,6 +987,7 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/managers/gmat_manager.cpp src/gamecode/rabbids/player/human_puppet_fps_footsteps.cpp
                             src/gamecode/rabbids/player/playable_actor/playable_actor_landing.cpp src/gamecode/rabbids/behaviours/player/behaviour_walk.cpp
                             src/gamecode/rabbids/player/playable_actor/playable_actor_hit_indicators.cpp src/gamecode/rabbids/player/playable_actor/playable_actor_shakes.cpp
+                            src/gamecode/rabbids/player/human_puppet_fps_idle_variations.cpp
                             src/gamecode/rabbids/player/playable_actor/playable_actor_breath.cpp src/gamecode/rabbids/player/playable_actor/playable_actor_interaction.cpp
                             src/gamecode/rabbids/player/playable_actor/playable_actor_explore.cpp src/gamecode/rabbids/entity/entity_command.cpp
                             src/gamecode/rabbids/behaviours/player/behaviour_crouch_in.cpp src/gamecode/rabbids/behaviours/player/behaviour_obstacle.cpp
