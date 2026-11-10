@@ -897,6 +897,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::vector<std::string> playActivators;
     u32 pafType = 0;        // --play-paf type,damage,period (the headless mode's --paf)
     f32 pafDamage = 0, pafPeriod = 0;
+    i32 pafF2C = 0;         // --play-paf's optional 4th: the paf's +0x2C (the vomit screen)
+    f32 pafFrom = NAN;      // --play-paf's optional 5th: where it comes from, degrees (0 front, 90 right, 180 behind)
     u32 pafCount = 0;       // --play-paf-count N (the headless mode's --paf-count; 0: unlimited)
     // --local-second N (the headless mode's); without it, the clock's second in play, as the game reads it
     // (the characters manager's reseed, 0x102BD840), and 0 offscreen (--screenshot, --replay), so a
@@ -1014,9 +1016,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         else if (a == "--play-activator") playActivators.push_back(value());
         else if (a == "--play-matanim") playMatAnim.push_back(value());
         else if (a == "--play-paf") {
-            if (std::sscanf(value().c_str(), "%i,%f,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod) != 3 ||
+            if (std::sscanf(value().c_str(), "%i,%f,%f,%i,%f", reinterpret_cast<int*>(&pafType), &pafDamage, &pafPeriod,
+                            &pafF2C, &pafFrom) < 3 ||
                 !(0.0f < pafPeriod)) {
-                LOG_ERROR("--play-paf wants type,damage,period");
+                LOG_ERROR("--play-paf wants type,damage,period[,f2C[,fromDegrees]]");
                 return 2;
             }
         }
@@ -1480,7 +1483,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                         }
                     }
                 if (pafEvery && played > 0 && played % pafEvery == 0 && (!pafCount || pafSent < pafCount)) {
-                    player.playerPaf(pafType, pafDamage);
+                    player.playerPaf(pafType, pafDamage, pafF2C, pafFrom);
                     pafSent++;
                 }
                 for (const ZPaf& z : zpafs)

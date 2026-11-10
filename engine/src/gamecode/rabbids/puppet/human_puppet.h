@@ -104,6 +104,15 @@ public:
     // vt+0xBC / +0xC0: the steering's acceleration scale
     virtual void accelScaleSet(f32 s) = 0;
     virtual f32 accelScale() const = 0;
+    // vt+0xC4 (0x1007F240, both persons'): the steering's scale (+0x51C), which its maximum speed
+    // is multiplied by (the U-turn's behaviour 0x2F sets 5 and puts 1 back)
+    void steeringScaleSet(f32 s) { steeringMutable().scale = s; }
+    // vt+0xCC: the first person's sets the steering's yaw and pitch rates (0x1007A7F0 -> the
+    // steering's vt+0, 0x1027E550); the third person's does nothing (0x10272340)
+    virtual void steeringRatesSet(f32 yawRate, f32 pitchRate) {
+        (void)yawRate;
+        (void)pitchRate;
+    }
     // vt+0xD4: the steering
     virtual Steering& steeringMutable() = 0;
     // vt+0xF4: the head's matrix as the frame cached it (the first person's CamProp1, +0x6D8; the

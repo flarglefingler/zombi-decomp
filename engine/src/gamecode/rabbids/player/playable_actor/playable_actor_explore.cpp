@@ -15,6 +15,7 @@ namespace rabbids {
 
 namespace {
 constexpr core::Vec3 kY{0, 1, 0}, kZ{0, 0, 1};  // DAT_1035C0DC / C0E8
+constexpr f32 kUturnNudge = 0.05f;  // 0x100EFA70: the pad's turn seeded while a U-turn starts
 
 // The walk's and the run's sight and look (0x100F5A50 / 0x100F6020): the body turned by the yaw
 // input (cos / sin on its X and Y axes), the look taken into the body's frame (the matrix's
@@ -128,7 +129,12 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     // Running: a full stick, pushed forward, with the run action held
     run_ = false;
     if (0.8f <= mag && tw.runYmaxValue < blendY_) run_ = in.run;
-    // (U-turn: FUN_10273F60 and the U-turn action, unless blocked; not implemented)
+    // 0x100EEBC0: the U-turn action (V, action 32) just pressed (held and changed), not in deep
+    // water (0x10273F60 on the puppet of kind 0, vt+0x94(0)) and unblocked (FUN_100EC380); the
+    // run-strafe branch below asks for it too
+    const Puppet* kind0 = puppet.puppetOfKind(0);
+    const bool deepWater = kind0 && kind0->zd_InDeepWater();
+    if (!deepWater && in.uturn && !blocked) uturn_ = true;
     f32 strafe = 0;
     if (!runAllowed || !run_) {
         run_ = false;
@@ -233,13 +239,26 @@ core::Vec2 PlayableActor::lookInput(const ControlInput& in) {
         padX = -amount * std::cos(angle) * speed * modifier;
         padY = amount * std::sin(angle) * speed * modifier;
     }
+    // 0x100EFA70 while the controller's U-turn latch (+0x1AC) is set: the pad's rotation blend
+    // starts over (+0xB4 = 0, +0xB8 = 0, or 0.05 turned the way the last U-turn step went,
+    // +0xC4C, when the look stick's x isn't 0: FUN_100F4460), and the pad's smoothed yaw below
+    // (+0x16C and +0x168 = 0) takes no part in the actor's yaw or in +0xC14
+    const bool uturnLatch = controller_.uturnLatch();
+    if (uturnLatch) {
+        padRate_.x = x == 0.0f ? 0.0f : (uturnStep_ < 0.0f ? -kUturnNudge : kUturnNudge);
+        padRate_.y = 0.0f;
+    }
     const f32 yawBlend = std::min(1.0f, (std::fabs(x) >= 0.001f ? t.blendIncrease[profile] : t.blendDecrease[profile]) * dt);
     const f32 pitchBlend = std::min(1.0f, (std::fabs(y) >= 0.001f ? t.blendIncrease[profile] : t.blendDecrease[profile]) * dt);
     padRate_.x += (padX - padRate_.x) * yawBlend;
     padRate_.y += (padY - padRate_.y) * pitchBlend;
     const f32 padYaw = padRate_.x * dt, padPitch = padRate_.y * dt;
     const f32 padS = in.padSensitivity;
-    yaw_ = (padYaw - in.mouse.x * 3.3333334e-05f) * padS;
+    // 0x100F1856..0x100F18A6: the pad's smoothed yaw (a latch's 0) joins the mouse's turn; when it
+    // isn't 0 it is kept at +0xC14, which the U-turn's direction reads
+    const f32 smoothedYaw = uturnLatch ? 0.0f : padYaw;
+    if (smoothedYaw != 0.0f) lastPadYaw_ = smoothedYaw;
+    yaw_ = (smoothedYaw - in.mouse.x * 3.3333334e-05f) * padS;
     pitch_ = (in.mouse.y * 3.3333334e-05f + padPitch) * padS;
     // The controller's look (0x100F173F..0x100F1856, before the sensitivity): the pad's turn fmod
     // 2π (_CIfmod, in double, by 0x1032AF88) with the mouse's (1/30000 a count, 0x1032AF50)
