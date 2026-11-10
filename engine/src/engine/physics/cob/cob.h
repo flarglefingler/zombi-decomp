@@ -89,6 +89,9 @@ struct Instance {
     bool active = true;       // 0x602FE0's flags (see World); a run-time object's follow it (cob/modifier.h)
     // Linked to a run-time object's collision modifier (cob/modifier.h): it follows that object
     bool zd_followsObject = false;
+    // [I] The collision modifier it's linked to (a DYN report's COB, DYN_ReportGetI field 206 is that
+    // modifier in the exe: MDF_OwnerGet gives its object); null for a level's COB no object runs
+    void* zd_modifier = nullptr;
     core::Vec3 boxMin, boxMax;  // world box: the bounding volume through the matrix
 };
 

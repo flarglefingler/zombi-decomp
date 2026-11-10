@@ -53,6 +53,7 @@ i32 isDialogFinished(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030CC0
 // (rabbids/scripts/trigger_test_actors.cpp)
 i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams*);       // 0x10030E50
 i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams*);     // 0x100308F0
+i32 zombiSpawnedDead(ai::Model*, const reflx::zd_MethodParams*);  // 0x1002EB50 -> 0x10034880
 i32 isOnePlayerAlive(ai::Model*, const reflx::zd_MethodParams*);  // 0x10031080
 i32 objIsOnScreen(ai::Model*, const reflx::zd_MethodParams*);     // 0x100324B0
 i32 objectInBlueLightRange(ai::Model*, const reflx::zd_MethodParams*);  // 0x100328E0

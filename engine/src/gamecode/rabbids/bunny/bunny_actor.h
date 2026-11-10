@@ -246,6 +246,9 @@ public:
     void roamingCenterReset();
     // 0x10096480: a roaming destination for the detector (+0x428 / +0x463)
     void roam();
+    // The difficulty's coefficient of the health (m_Health_EasyCoef in Chicken, m_Health_SurvivorCoef in
+    // Survivor, else 1: the save manager's profile)
+    f32 healthCoefficient() const;
     f32 aggressiveRadius() const { return aggressiveRadius_; }  // +0x588 m_AggressiveRadius
     f32 normalRadius() const { return normalRadius_; }          // +0x58C m_NormalRadius
     f32 distanceFarSee() const { return distanceFarSee_; }      // +0xC28 m_DistanceFarSee
@@ -487,6 +490,7 @@ private:
     f32 punchDamage_ = 0;        // +0xBC8 m_DamageFirstattack_Punch
     zd_MTH_tt_Curve* punchCurve_ = nullptr;  // +0xBD0 m_CurveToPunchFromPlayerHealth
     f32 roamingRadiusAfterAttack_ = 0;  // +0xC14
+    zd_OBJRef* interestPoint_ = nullptr;  // +0xEAC: the interest point the last roam took a ticket of
     core::Vec3 roamingCenter_;   // +0xC1C
     f32 distanceFarSee_ = 0;     // +0xC28
     f32 habituationTime_ = 0;    // +0xC2C

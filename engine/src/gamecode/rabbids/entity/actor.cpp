@@ -25,6 +25,7 @@ Actor::Actor(const reflx::View& values, const char* className)
     deathDuration_ = values.f32Field("m_DeathDuration").value_or(0.0f);
     autoDeathTimer_ = values.f32Field("m_AutoDeathTimer").value_or(0.0f);
     keepCadaver_ = values.boolField("m_KeepCadaver").value_or(false);
+    gmatCheck_ = values.boolField("m_GMat_Check").value_or(false);
     burnDurationAfterDeath_ = values.f32Field("m_BurnDurationAfterDeath").value_or(0.0f);
     burnDamageTimer_ = values.f32Field("m_BurnDamageTimer").value_or(0.0f);
     burnDuration_ = values.f32Field("m_BurnDuration").value_or(0.0f);

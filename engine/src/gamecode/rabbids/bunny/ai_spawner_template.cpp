@@ -1,11 +1,14 @@
 #include "rabbids/bunny/ai_spawner_template.h"
 
+#include "abi/slib_ai.h"
+#include "abi/snk_interface.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/managers/entity_manager.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/puppet/puppet.h"
 #include "rabbids/tuning.h"
 #include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
@@ -162,8 +165,18 @@ void AI_Spawner_Template::ready(Entity* entity) {
         if (screamer_) zombie_->screamerSpawnedSet();  // +0xD18
         zombie_->tuningTake(tuning_);                   // 0x100994A0
     }
-    // (a spawner's own sound kit's bank handed to the zombie's voice kit, slib::ai vt+0xF0: four
-    // spawners in the data, none in the subway: [I] not mirrored)
+    // A spawner's own sound kit (5 spawners in the data: the Nightmare's pursuers, the Palace's grilles)
+    // gives its bank 0's items to the voice kit (rank 1) of the zombie's puppet: slib::ai vt+0xF0 with
+    // flags 1 (the spawner's non-empty items replace the zombie's)
+    if (zd_MDF* ownKit = ai.OBJ_MDFGet(object, 0x16, 0)) {
+        Puppet* first = zombie_ && zombie_->puppet() ? zombie_->puppet()->puppetOfKind(0) : nullptr;
+        zd_MDF* voiceKit = first ? ai.OBJ_MDFGet(first->object, 0x16, 1) : nullptr;
+        if (voiceKit) {
+            const zd_SNK_Bank* own = g_snk_Interface->zd_KitBankGet(ownKit, 0);
+            const zd_SNK_Bank* voice = g_snk_Interface->zd_KitBankGet(voiceKit, 0);
+            if (const zd_SNK_Bank* merged = g_slib_ai->zd_BankMerge(voice, own, 1)) g_snk_Interface->zd_KitBankSet(voiceKit, 0, merged);
+        }
+    }
     // The perception change a script asked for before the zombie was there (+0x178:
     // Exec_ChangeZombiPerception), given to it now (vt+0x150)
     if (perceptionPending_) {

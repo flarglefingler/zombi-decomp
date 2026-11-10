@@ -2,6 +2,7 @@
 // object on screen (docs/gameplay/flow/scripts.md 2).
 #include <cmath>
 
+#include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -14,6 +15,27 @@ namespace sharedLib {
 using namespace rabbids;
 
 namespace test {
+
+i32 zombiSpawnedDead(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002EB50 -> 0x10034880 {m_objects, m_ratio, m_invert}: the spawners (the first AI instance of each
+    // object, a rabbids::AI_Spawner_Template; the walk stops at the first object the world doesn't have)
+    // counted, and those whose zombie is dead or gone (0x1023D790: the status 1 or 2, after 0x1023DBF0);
+    // true when the dead are at least the count times m_ratio, which m_invert turns over
+    const reflx::View* v = methodParams(p);
+    if (!v) return 0;
+    i32 total = 0, dead = 0;
+    for (zd_OBJ* o : paramObjects(*v, "m_objects")) {
+        if (!o) break;
+        zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(o, 0x45, 0);
+        auto* spawner = m ? dynamic_cast<AI_Spawner_Template*>(g_ai_EngineInterface->zd_ModelGet(m)) : nullptr;
+        if (!spawner) continue;
+        total++;
+        if (spawner->statusIs(1)) dead++;
+    }
+    bool r = v->boolField("m_invert").value_or(v->i32Field("m_invert").value_or(0) != 0);
+    if (f32(total) * v->f32Field("m_ratio").value_or(0.0f) <= f32(dead)) r = !r;
+    return r ? 1 : 0;
+}
 
 i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x1002E460 -> 0x10030E50: compare squared object distance. Without object 2,

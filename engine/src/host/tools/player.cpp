@@ -358,6 +358,8 @@ int headlessMain(int argc, char** argv) {
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
     bool inventoryLog = false;  // --inventory
+    bool surfaceLog = false;    // --surface
+    bool easyMode = false;      // --easy
     bool drcLog = false;        // --drc
     bool scoreLog = false;      // --score
     bool mouseLog = false;      // --mouse
@@ -755,6 +757,10 @@ int headlessMain(int argc, char** argv) {
             bedUses.push_back(std::move(b));
         } else if (a == "--loot-zombie") {
             zombieLootTimes.push_back(std::strtof(value().c_str(), nullptr));
+        } else if (a == "--easy") {
+            easyMode = true;
+        } else if (a == "--surface") {
+            surfaceLog = true;
         } else if (a == "--inventory") {
             inventoryLog = true;
         } else if (a == "--mouse") {
@@ -1478,6 +1484,11 @@ int headlessMain(int argc, char** argv) {
     if (survival) player.testSurvivalSet(true);
     // Again after the profile fixtures, which make the new profile again
     if (pastOpening) player.openingDone();
+    // --easy: the profile's Chicken choice (the front end's, 0x101BE870); the profile's difficulty is printed
+    // when it isn't Normal (a fresh Chicken game, or a continued one)
+    if (easyMode) player.easyModeSet(true);
+    if (bool easy = false, survivor = false; player.difficultyGet(&easy, &survivor) && (easy || survivor))
+        std::printf("save: difficulty %s\n", survivor ? "Survivor" : "Chicken (easyMode)");
     // --zplace: the spawners moved before the session's first frame (a test switch)
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
@@ -2751,6 +2762,12 @@ int headlessMain(int argc, char** argv) {
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
         survivorVisualsCheck(frame);
+        if (surfaceLog && frame % u32(every) == 0) {
+            i32 material = -1;
+            f32 noise = -1.0f;
+            player.surface(&material, &noise);
+            std::printf("%6u %7.3f surface material %d noise %.4f\n", frame, frame * dt, material, noise);
+        }
         if (rows && frame % u32(every) == 0) {
             print(frame);
             if (waterLog) {

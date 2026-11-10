@@ -687,6 +687,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/entity/entity.cpp
   src/gamecode/rabbids/entity/actor.cpp
   src/gamecode/rabbids/entity/actor_damage.cpp
+  src/gamecode/rabbids/entity/actor_ground_material.cpp
   src/gamecode/rabbids/entity/actor_fall.cpp
   src/gamecode/rabbids/entity/actor_burn.cpp
   src/gamecode/rabbids/entity/actor_corpse.cpp
@@ -695,6 +696,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/shape_manager_channels.cpp
   src/gamecode/rabbids/behaviours/behaviour_action.cpp
   src/gamecode/rabbids/behaviours/behaviour_hit.cpp
+  src/gamecode/rabbids/behaviours/behaviour_hit_surface.cpp
   src/gamecode/rabbids/behaviours/behaviour_hit_landing.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_fall.cpp
   src/gamecode/rabbids/behaviours/bunny/behaviour_hit_reaction.cpp
@@ -841,6 +843,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_scripted_move.cpp
   src/gamecode/rabbids/entity/actor_detector_perception.cpp
   src/gamecode/rabbids/managers/interest_manager.cpp
+  src/gamecode/rabbids/managers/interest_point.cpp
   src/gamecode/rabbids/managers/items_drop_manager.cpp
   src/gamecode/rabbids/managers/ressources_manager.cpp
   src/gamecode/rabbids/managers/achievement_manager/achievement_manager.cpp
@@ -1031,7 +1034,7 @@ add_executable(zd_scene src/host/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/host/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)

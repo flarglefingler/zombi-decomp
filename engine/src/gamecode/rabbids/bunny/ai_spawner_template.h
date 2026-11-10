@@ -68,8 +68,8 @@ public:
 
     // 0x1023DEF0's methods (vt+0x28; rabbids/bunny/ai_spawner_template_methods.cpp): of its fifteen,
     // the seven the opening's scripts call. [I] The others (BeforeDestroy_CB, CB_SpawnedObjDestroyed,
-    // the jammer's tests, Test_ZombieScanState, Test_ZombieHealthRatio, Exec_ZombieInfoGet,
-    // Exec_DoHeadShot) aren't registered (docs/deviations.md T84)
+    // the jammer's tests, Test_ZombieScanState, Exec_ZombieInfoGet) aren't registered
+    // (docs/deviations.md T84)
     static void methodsRegister();
     // The methods' bodies (ai_spawner_template_methods.cpp)
     // 0x1023CA30: its live zombie's perception (vt+0x150: the omniscience mode for a duration), or
@@ -86,6 +86,11 @@ public:
     bool zombieHasTarget() const;
     // 0x1023CD30: its live zombie, a screamer, made to scream at the first live player
     bool screamForce();
+    // 0x1023DA30: spawned, its zombie there, its health a share of its maximum (in per cent) at most `ratio`
+    bool healthRatioAtMost(i32 ratio) const;
+    // 0x1023CAE0: its zombie's hit behaviour 7 started with a forced headshot (damage 2000, impulse 10) at
+    // its eye, along the reverse of its sight; nothing without a zombie
+    void headShot();
     // 0x1023CC20: its zombie (its object's first AI instance) plays the generic action `generic`
     // (behaviour 0x51)
     void animationPlay(i32 generic);

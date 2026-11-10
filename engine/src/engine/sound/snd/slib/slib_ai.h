@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <memory>
 #include <utility>
 #include <vector>
 
@@ -31,6 +32,7 @@ public:
     void zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32 orientation, i32 mode) override;  // 0xC32AF0
     void zd_InstancePosSet(i32 instance, const core::Vec3* position) override;           // 0xC32C10
     const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) override;    // 0xC33180
+    const zd_SNK_Bank* zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_Bank* source, u32 flags) override;  // 0xC33120
     // The listeners' objects and positions, kept. [I] What SLib makes of them isn't mirrored: the
     // host's listener is view 0's camera (docs/deviations.md T82)
     void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) override;     // 0xC333E0
@@ -63,6 +65,8 @@ public:
 
 private:
     System* system_ = nullptr;
+    // The merged banks (zd_BankMerge), which the kits that took them point at: kept as long as the interface
+    std::vector<std::unique_ptr<Bank>> mergedBanks_;
     f32 outputGain_ = 1.0f;
     bool outputMuted_ = false;
     struct zd_Listener {

@@ -79,6 +79,22 @@ const zd_SLIB_Sound* SlibAi::zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) {
     return reinterpret_cast<const zd_SLIB_Sound*>(&b->items[item]);
 }
 
+const zd_SNK_Bank* SlibAi::zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_Bank* source, u32 flags) {
+    // 0xC33120 -> 0x5D4E80: the flags' bit 0 and bit 1 (as 4); both banks needed, the target at least as long
+    // as the source
+    const auto* t = reinterpret_cast<const Bank*>(target);
+    const auto* s = reinterpret_cast<const Bank*>(source);
+    if (!t || !s || t->items.size() < s->items.size()) return nullptr;
+    auto merged = std::make_unique<Bank>(*t);
+    for (size_t i = 0; i < s->items.size(); i++) {
+        if (s->items[i].key == 0) continue;
+        // Bit 0 set: the source's item wins; clear: only where the target has none
+        if ((flags & 1) != 0 || merged->items[i].key == 0) merged->items[i] = s->items[i];
+    }
+    mergedBanks_.push_back(std::move(merged));
+    return reinterpret_cast<const zd_SNK_Bank*>(mergedBanks_.back().get());
+}
+
 void SlibAi::zd_ListenerPositionSet(u32 listener, const core::Vec3* position) {
     // 0xC333E0 -> 0x5E1010 (listener below 16). [I] SLib's +0x1808 taken as set
     if (listener >= 16 || !position) return;

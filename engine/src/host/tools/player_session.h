@@ -152,6 +152,9 @@ public:
     // writes it with the opening's records.
     void generatorDoneSet() { generatorDone_ = true; }
     bool saveContinueSucceeded() const { return continueOk_; }
+    // --easy / the save's difficulty (ZOMBI --headless --easy)
+    void easyModeSet(bool on) { tools_->zd_SaveEasyModeSet(on); }
+    bool difficultyGet(bool* easy, bool* survivor) const { return tools_->zd_SaveDifficultyGet(easy, survivor); }
     bool bedUse(u32 objectKey) { return tools_->zd_BedUse(objectKey); }
     i32 playerZombieLootTake() { return tools_->zd_PlayerZombieLootTake(); }
     zd_SurvivorLook survivorLook() const { return tools_->zd_SurvivorLookGet(); }
@@ -427,6 +430,8 @@ public:
         out.resize(size_t(tools_->zd_GoreEventsGet(out.data(), i32(out.size()))));
         return out;
     }
+    // The game material under the player and the radius of its noise (ZOMBI --headless --surface)
+    void surface(i32* material, f32* noiseRadius) const { tools_->zd_PlayerSurfaceGet(material, noiseRadius); }
     // The stimuli the weapons' shots emitted since the last call
     std::vector<zd_StimulusInfo> stimuli() const {
         std::vector<zd_StimulusInfo> out(64);

@@ -9,6 +9,7 @@
 #include "rabbids/entity/actor.h"
 #include "rabbids/managers/achievement_manager/achievement_manager.h"
 #include "rabbids/behaviours/behaviour_death.h"
+#include "rabbids/behaviours/behaviour_hit_surface.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_explosion.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction_down.h"
 #include "rabbids/behaviours/bunny/behaviour_hit_reaction_ragdoll.h"
@@ -126,7 +127,7 @@ void Actor::actorUpdate(f32 dt) {
     if (damageable_) {
         // 0x10253210: release an ended burn before dispatching this frame's pafs.
         if (burn_.ended()) burn_.release();
-        // [I] 0x10255B50 ground-material damage and electrified handle +0x318 remain unmirrored.
+        groundMaterialUpdate(dt);  // 0x10255B50 ([I] the electrified handle +0x318 remains unmirrored)
         pafsDispatch();
         // The death: dead (vt+0x114) with a behaviour 2 whose channels the mask has, not running
         // yet and allowed (0x1025DA60 forced): the time dead (+0x2F4) 0, started directly
@@ -229,7 +230,11 @@ void Actor::pafDispatch(const zd_Paf& paf) {
     } else if (t & 0x100) {
         b = hitBehaviour(paf);  // vt+0x120
     } else if (t & 0x4000) {
-        // (vt+0x124 with the damage and the sender. [I] Not mirrored)
+        // A surface's damage (Actor::surfaceDamage): vt+0x124 (0x10254890) with the damage and the
+        // sender (0x1025C1C0), behaviour 0xD, the table's or the class made in its place
+        auto h = hitMake<zd_BehaviourHitSurface>(*table_, 0xD);
+        h->initSurface(paf.damage, paf.sender.get());
+        b = std::move(h);
     } else if ((t & 0xA000) || (t & 0x100000) || (t & 0x20000)) {
         b = hitBehaviour(paf);
     } else if (t & 0x40000) {

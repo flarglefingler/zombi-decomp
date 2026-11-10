@@ -17,11 +17,13 @@
 // per-zombie cache of the last test. Each zombie's detector picks one a frame (0x102955A0: the
 // highest priority first, then the nearest, through its capacity, its habituation, a ray within the
 // radius or a path shorter than the path radius); its update (0x10296070) ages them and follows
-// their emitters. The inhibition zones (+0x40) and the interest points (+0x50, roaming) aren't
-// filled here: nothing in the stage's levels adds them. docs/gameplay/zombies.md 5.8.
+// their emitters. The inhibition zones (+0x40) aren't filled here: nothing adds them. The interest
+// points (+0x50: rabbids::InterestPoint's list for roaming zombies, apart from the tree, so no zombie
+// ever perceives one as a stimulus) are. docs/gameplay/zombies.md 5.8, 5.11.
 namespace rabbids {
 
 class ActorDetector;
+class InterestPoint;
 
 class InterestManager final : public ai::Model {
 public:
@@ -54,6 +56,8 @@ public:
     ~InterestManager() override;
     // vt+0x0C: the AI manager's +0x50
     void zd_Init() override;
+    // vt+0x10 (0x10296EB0): the tree, the interest points and the zones emptied
+    void zd_Reset() override;
     // [I] Through the AI manager's +0x50; null without one
     static InterestManager* instance();
 
@@ -76,6 +80,15 @@ public:
     // distances of the smells and the sounds when compared
     void select(u32 capacity, zd_OBJRef* zombie, ActorDetector& detector, core::Vec3 position, f32 smell,
                 f32 audition);
+    // 0x102953D0 (an interest point's init): its object listed as a stimulus of type 0x1000 (no life,
+    // `radius` both radii, priority 0, no emitter following, `tickets`) in the interest points' list
+    // (+0x50), unless that object is listed already (0x10295B80)
+    void pointAdd(zd_OBJ* object, core::Vec3 position, i32 tickets, f32 radius);
+    // 0x10295C80: of the listed points whose object still exists, isn't `exclude` (the one the zombie
+    // gave back), has an InterestPoint instance (0x10093290) with tickets left, and whose listed
+    // position is within its radius of `at`, the nearest (the first of equals past `<=`: the last
+    // that is at most as far): its instance, its listed position into *position; null for none
+    InterestPoint* pointNearest(const core::Vec3& at, core::Vec3* position, const zd_OBJRef* exclude) const;
     // 0x10296360: the first stimulus of that emitter and type has its radii moved a `divisor`th of
     // the way to `radius` and `pathRadius` (at least 0)
     void radiiDrive(zd_OBJ* emitter, u32 type, f32 radius, f32 pathRadius, f32 divisor);
@@ -96,6 +109,7 @@ private:
         u32 mask = 0;
     };
     std::vector<Zone> zones_;
+    std::vector<Stimulus> points_;  // +0x50 / +0x54: the interest points (0x38 bytes each)
 };
 
 }  // namespace rabbids

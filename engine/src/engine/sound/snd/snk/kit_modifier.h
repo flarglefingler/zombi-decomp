@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <vector>
 
 #include "big/archive.h"
 #include "obj/modifier.h"
@@ -25,9 +26,17 @@ public:
     void zd_ApplyChanged(bool applies, bool flag) override;
 
     const SoundKit& kit() const { return kit_; }
+    // [I] A bank of this kit a merge replaced (snk::Interface::zd_KitBankSet), owned by the sound system;
+    // null for the kit's own
+    const zd_SNK_Bank* mergedBank(u32 bank) const { return bank < merged_.size() ? merged_[bank] : nullptr; }
+    void mergedBankSet(u32 bank, const zd_SNK_Bank* merged) {
+        if (merged_.size() <= bank) merged_.resize(bank + 1, nullptr);
+        merged_[bank] = merged;
+    }
 
 private:
     SoundKit kit_;
+    std::vector<const zd_SNK_Bank*> merged_;
 };
 
 }  // namespace snd

@@ -137,6 +137,8 @@ protected:
     virtual void zd_Update1(f32 dt) { (void)dt; }
     virtual void zd_Update2(f32 dt) { (void)dt; }
     virtual void zd_Update3(f32 dt) { (void)dt; }
+    // The init of a class that makes itself an entity of another kind (rabbids::InterestPoint's, 0x102965E0)
+    void typeSet(i32 type) { type_ = type; }
     // 0x1025B790: the Entity's own update (its active state, 0x1025B980; the command's reset,
     // 0x10259F00; the puppet's follow check), which a class's vt+0x48 calls first
     void entityUpdate(f32 dt);
