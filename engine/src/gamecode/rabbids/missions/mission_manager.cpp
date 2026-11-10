@@ -26,6 +26,9 @@ MissionManager* g_instance = nullptr;  // DAT_1039602C
 // The mission texts' file in the menus' text owner (0x102E6C80 / 0x102E6D20, and the voice lines of 0x102E60A0)
 constexpr i32 kMissionTextFile = 2;
 
+// The restore's special case (0x102E7600): the letters' mission, whose objectives only light their markers
+constexpr i32 kLettersMission = 0x12;
+
 void missionLog(i32 mission, i32 objective, i32 what) {
     zd_FlowEvent e{zd_FlowEvent::kMission, mission, objective, what};
     zd_FlowLogAdd(e);
@@ -87,25 +90,37 @@ std::vector<MissionManager::SaveMission> MissionManager::saveCapture() const {
 }
 
 void MissionManager::saveRestore(const std::vector<SaveMission>& saved) {
-    // 0x101BE270: restore flags directly, then the active list; no activation banners or sounds.
-    active_.clear();
-    for (s_mission& m : missions_) {
-        auto it = std::find_if(saved.begin(), saved.end(), [&](const SaveMission& s) { return s.id == m.enumID; });
-        if (it == saved.end()) continue;
-        m.active = it->active;
-        m.validated = it->validated;
-        if (m.active) active_.push_back(&m);
-        for (s_objective& o : m.objectives) {
-            auto oi = std::find_if(it->objectives.begin(), it->objectives.end(),
-                                   [&](const SaveObjective& s) { return s.id == o.enumID; });
-            if (oi == it->objectives.end()) continue;
-            o.active = oi->active;
-            o.validated = oi->validated;
-            markerApply(o, o.active && !o.validated);
+    // 0x101BE270 -> 0x102E7600: nothing for an empty record list (and nothing while a restore runs,
+    // +0xC9; the capture's own guard, +0xC8, is never set around it here). The manager reset (0x102E7340),
+    // then each saved mission found by its number: its flags, in the active list when active (0x102E6190);
+    // each saved objective found in it by its number: its flags, then for mission 0x12 (the letters) its
+    // marker on when active (0x102E7020), for any other the mission's activation again (0x102E5FC0) when
+    // the mission and the objective are both active: the mission's banner queued and the objective
+    // activated unless validated (its banner, its voice line, its marker). The save's capture is shut
+    // meanwhile (0x102E7850 tests +0xC9), so an activation's capture (0x101BFC40) leaves the record alone.
+    if (saved.empty() || restoring_) return;
+    restoring_ = true;
+    stateReset();
+    for (const SaveMission& record : saved) {
+        s_mission* m = mission(record.id);
+        if (!m) continue;
+        m->active = record.active;
+        m->validated = record.validated;
+        if (m->active) activeAdd(m);
+        for (const SaveObjective& savedObjective : record.objectives) {
+            s_objective* o = m->objective(savedObjective.id);
+            if (!o) continue;
+            o->active = savedObjective.active;
+            o->validated = savedObjective.validated;
+            if (m->enumID == kLettersMission) {
+                if (o->active) markerApply(*o, true);
+            } else if (m->active && o->active) {
+                missionStart(*m, o->enumID);
+            }
         }
     }
-    // (0x102E7600 returns at once for an empty list)
-    if (!saved.empty()) genericObjectiveAdd();
+    genericObjectiveAdd();
+    restoring_ = false;
 }
 
 void MissionManager::genericObjectiveAdd() {
@@ -174,6 +189,10 @@ void MissionManager::zd_Reset() {
     showMissions_ = true;
     reminderDone_ = false;
     reminderFrames_ = 0;
+    stateReset();
+}
+
+void MissionManager::stateReset() {
     // 0x102E7340
     genericObjectivesRemove();
     for (s_mission& m : missions_) {
