@@ -12,6 +12,9 @@ namespace rabbids {
 namespace {
 constexpr core::Vec3 kDown{-0.0f, -0.0f, -1.0f};  // DAT_1035C0E8 with its signs flipped
 constexpr i32 kMaterialSwitch = 4;                // the Material switch variable
+constexpr i32 kLandingShake = 0xC;                // 0x100DB575: the camera kit's landing action
+constexpr i32 kLandingShakeChannel = 2;
+constexpr f32 kShakeActionDuration = -2.0f;       // 0x100E31B0: the action's own length
 }  // namespace
 
 void PlayableActor::landing(f32 dt) {
@@ -20,8 +23,9 @@ void PlayableActor::landing(f32 dt) {
     // loot, the scope), which stands on the ground, so coming back to the first person is no
     // landing. A change: leaving the ground starts the air time; touching it casts the
     // GMatManager's ray down from the actor's object (0.5 m up to 1 m down, the puppet ignored) and,
-    // after more than 0.25 s in the air, with the landing reactions on (+0xC70): a rumble
-    // (0x100E31B0(0xC, 2, −2, 0) [I]: not mirrored), sound global 10 (0xA0) the fall's height
+    // after more than 0.25 s in the air, with the landing reactions on (+0xC70): the camera's
+    // shake (0x100E31B0(0xC, 2, −2, 0): action 0xC of the camera's kit on channel 2, for that
+    // action's length), sound global 10 (0xA0) the fall's height
     // (the reference +0x304 less the object's height, at least 0), and item 5 (Land_SWITCH) on the
     // surface. Otherwise the air time counts, up to 3600 s.
     const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr;
@@ -43,6 +47,7 @@ void PlayableActor::landing(f32 dt) {
             m = gmat ? i32(gmat->groundRay(pos, kDown, first->object, &hitObject, nullptr)) : 0;
             if (inAir_ && 0.25f < airTime_) {
                 if (landingReactions_) {
+                    shakeAdd(kLandingShake, kLandingShakeChannel, kShakeActionDuration, false);  // 0x100E31B0
                     f32 h = fallReference_ - object->zd_PosGet().z;
                     if (h < 0.0f) h = 0.0f;
                     g_AIFunctionTable->SND_InstanceParamSet(-1, 0xA0, h);

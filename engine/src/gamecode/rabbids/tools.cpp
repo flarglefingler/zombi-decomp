@@ -260,6 +260,10 @@ public:
         s.action = p.actions().action();
         s.shakeCount = i32(a.shakeCount());
         s.shakeAction = a.shakeFront();
+        s.hitMarks = i32(a.hitMarkCount());
+        s.hitCopies = i32(a.hitMarkCopyCount());
+        s.vomiting = a.vomiting();
+        s.vomitTime = a.vomitTime();
         if (const CAM_PlayableActorCamera* camera = a.camera(); camera && camera->object) {
             const ai::AIFunctionTable& table = *g_AIFunctionTable;
             if (zd_MDF* kit = table.OBJ_MDFGet(camera->object, 0xF, 0)) s.cameraKitAction = i32(table.ACT_CurGet(kit));
@@ -395,12 +399,22 @@ public:
         }
         return n;
     }
-    void zd_PlayerPafSend(u32 type, f32 damage) override {
+    void zd_PlayerPafSend(u32 type, f32 damage, i32 f2C, f32 fromDegrees) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->actor() || !m->puppet()) return;
         const HumanPuppet& p = *m->puppet();
         zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
-        zd_PafSend(target, type, p.sight(), damage, 0.0f, nullptr, p.position(), -1, 0, 0, zd_PafBodyPart{}, nullptr);
+        core::Vec3 dir = p.sight();
+        core::Vec3 pos = p.position();
+        if (fromDegrees == fromDegrees) {
+            // The sight turned clockwise by the angle (the flat sight; 0x10301500's convention)
+            const core::Vec3 s = p.sight();
+            const f32 a = fromDegrees * 0.017453292f;
+            const core::Vec3 from{s.x * std::cos(a) + s.y * std::sin(a), s.y * std::cos(a) - s.x * std::sin(a), 0.0f};
+            pos = {pos.x + from.x * 3.0f, pos.y + from.y * 3.0f, pos.z};
+            dir = {-from.x, -from.y, 0.0f};
+        }
+        zd_PafSend(target, type, dir, damage, 0.0f, nullptr, pos, -1, f2C, 0, zd_PafBodyPart{}, nullptr);
     }
     // The living zombie nearest the player (its body), for the test switches
     const Puppet* nearestZombie() const {

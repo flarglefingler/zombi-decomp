@@ -106,6 +106,8 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     // The HUD's (playable_actor_hud.cpp)
     aimingCrosshairActivate_ = t.b("m_Aiming_CrosshairActivate");  // +0x8C4
     hitScreenDuration_ = t.f("m_HitScreen_Duration");              // +0x900
+    vomitScreenDuration_ = t.f("m_VomitoScreen_Duration");         // +0x904
+    hitIndicatorsTemplate_ = t.key("m_HitIndicators_TemplateObject");  // +0x388
     hitMoveAnim_ = curveGet(t.key("m_Hit_MoveAnim"));               // +0xB6C
     ammoLowPercentage_ = t.f("m_ammoIndicator_lowPercentage");     // +0xBAC
     healthBarLowPercentage_ = t.f("m_healthbar_lowPercentage");    // +0xBB0
@@ -209,10 +211,11 @@ void PlayableActor::zd_Update(f32 dt) {
     breathe();
     // (+0xC60 / +0xC64: [I] not mirrored.) With no network replica (+0x18): the hit indicators
     // (0x100DF7B0: copies of m_HitIndicators_TemplateObject, HIT_DIR.obj, turned toward each hit
-    // and faded through their material animation: [I] not mirrored), the hit screen (0x100DFFD0),
-    // the vomit screen's time (+0xD78, and +0x32C with the HUD: [I] not mirrored, no paf carries
-    // it here), the HUD's gauges (0x100E4220)
+    // and faded through their material animation), the hit screen (0x100DFFD0), the vomit
+    // screen's time (+0xD78, and +0x32C with the HUD), the HUD's gauges (0x100E4220)
+    hitIndicatorsUpdate(dt);
     hitScreenUpdate(dt);
+    vomitUpdate(dt);
     hudUpdate(dt);
     weaponAimUpdate(dt);  // 0x100E6DF0
     updateRunningZoom(dt);

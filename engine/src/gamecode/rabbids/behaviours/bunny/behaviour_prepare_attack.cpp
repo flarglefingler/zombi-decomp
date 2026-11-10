@@ -133,10 +133,13 @@ void zd_BehaviourPrepareAttack::decided(PlayableActor* target) {
     if (id() != 0x3B || result_ != 2) return;  // the punch's 0x10272340 does nothing
     // 0x100AAC50: the miss
     generic_ = variant_ == 1 ? 0x2000007 : 0x2000002;
-    // (0x100AAD90: the player's hit marker on the side the zombie came from, 0x100E31B0: [I] not
-    // mirrored, the HUD's.) Then the target's playable actor (vt+0x12C) queues
-    // m_Rumble_GrabNearly (+0xB0C..+0xB24 to 0x102BE6B0, 0x100AACD6)
-    if (target) target->rumbleGrabNearly();
+    // 0x100AAD90: the player's camera shakes by the side the zombie is on (0x100E31B0). Then the
+    // target's playable actor (vt+0x12C) queues m_Rumble_GrabNearly (+0xB0C..+0xB24 to
+    // 0x102BE6B0, 0x100AACD6)
+    if (target) {
+        target->grabNearlyShake(actor().object->zd_PosGet());
+        target->rumbleGrabNearly();
+    }
     if (BaseEnemy_Puppet* p = puppet()) p->playGenericAction(generic_, false, false, 0);  // 0x1025BF90
     if (auto* bunny = dynamic_cast<BunnyActor*>(&actor())) bunny->rageMissedGrab();  // 0x10098380
 }
