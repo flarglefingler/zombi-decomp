@@ -162,7 +162,9 @@ def main():
         fake = run(john, "--wog", "M01M02_SafeHouseRoomSASS", "--input", "60 .",
                    "--flow", "--inventory", "--loot-zombie", "0.3")
         assert "fake 1, loot 3" in fake and "backpack 1" in fake
-        assert re.search(r"inventory .*1:1 8/-1 2:101 9/20 3:202 1/-1", fake)
+        # The handover adds through the actor's inventory (0x1024A1C0), which takes a missing maximum
+        # from the item's template: the pistol's clip 13, its ammunition's stack 1
+        assert re.search(r"inventory .*1:1 8/13 2:101 9/20 3:202 1/1", fake)
         print("ok  John Doe hands over the bug-out bag and his three items")
 
         survival = folder / "survival"
