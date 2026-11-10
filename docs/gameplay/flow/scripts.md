@@ -78,6 +78,8 @@ for each sequence not complete:
         and if +0x78 and its m_Save, the sequencer's state saved (0x101C0190)
 ```
 
+**After `WOR_Reinit`** [V]: a sequencer that completed switched its AI modifier off (above). The modifier's init (`0x7032B0`, from the object's `0x632250`) starts with `0x63EBC0`, which puts its apply flag back at the file's before the instance's reset (`0x10248F80`) clears the sequences. So an unsaved sequencer of a world the load keeps (the same state after a rebirth, a common world between two states) starts over; a saved one completes again from its record in its init (`0x10248F40`). The engine mirrors the flag since 2026-11-09 (`ai/modifier.cpp`); before, such a sequencer stayed off for the session ([campaign](campaign.md) 6).
+
 **The activation test** (`0x10248A00`): counts the activation triggers that have a bound method and return non-zero. `m_LogicalConnector` 0 (AND): true when that count equals the list's length, so an AND list with an empty or unbound trigger never passes [V] (4 sequences in the data, [../../known-bugs.md](../../known-bugs.md) #101); 1 (OR): true when the count isn't 0; any other value: false. An empty AND list passes at once. A test runs once per frame while it's evaluated, then the sequence latches `m_ConditionsValidated` and waits out its execution delay without testing again unless `StillTrue` (so a zone entered and left during the delay still fires).
 
 **The reset** (`0x10248F80`, the AI instance's vt+`0x10`): every sequence's delays back to their data values, its flags cleared; the activation delay becomes `|MTH_FloatRand(min, max) + delay|` (min and max swapped when reversed); then all re-armed (`0x10248BA0(1, 0)`). Data quirk: some sequences' random bounds hold the integer 2 in a float (`2.8e-45` s, e.g. `Trigger_ScreamerWhatever`'s dialogue steps) [V data], which adds nothing.
@@ -126,7 +128,7 @@ ones the gamecode doesn't register: 22 methods, 62 calls, none of them in an eve
   world matrix (`0x10273E30`: the puppet object's own without that bone), turned about its X,
   Y and Z axes and moved along them, then set on the object (vt+`0x40`). Returns 0 without
   the object, player 0 or the puppet, else 1. The body reads only `m_PositionOffset`, for the
-  angles and the move alike (known bug #-NEW-vo-1); both vectors are zero in the data. Two
+  angles and the move alike (known bug 217); both vectors are zero in the data. Two
   cues, both without the once flag, so they run every frame of their 635: the Nightmare's and
   Ravens' Flat's falls keep `CINEVFX_Falling_Dust` on bone `0xDED10611` while the player drops.
 - `rabbids::PlayerManager`'s `Exec_UnlockUplayEndGame` (registration `0x102DE340`, `0x1002DF20`

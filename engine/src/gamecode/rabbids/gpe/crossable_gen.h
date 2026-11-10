@@ -34,6 +34,12 @@ public:
     // vt+0x18 (0x1014C8F0): the object's NET (+0x58), the apply events' callbacks, the link built
     // when it isn't yet
     void zd_Start() override;
+    // 0x1014BA00 / 0x1014B9F0 (ApplyOn_CB / ApplyOff_CB): the link built when its object applies
+    // again and it isn't, removed when its object stops applying. A level switches links this way
+    // (Exec_GaoControlFlagSet on the Circus arena's: SEQ_ActivateAllNavlinks, SEQSAV_ActNavLinks,
+    // SEQSAV_DesactNavLinks)
+    void applyOn();
+    void applyOff();
 
     // vt+0x58 (0x1014BAA0): the link (re)built: removed, its two ends p ∓ h snapped to the ground,
     // the descriptor to the navigation (vt+0x10), enabled by m_NavLink_Enable, and registered by its

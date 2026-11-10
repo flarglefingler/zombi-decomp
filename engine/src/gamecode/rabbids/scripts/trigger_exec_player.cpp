@@ -201,7 +201,7 @@ i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams* p) {
     //
     // The body reads only m_PositionOffset (its local at -0x18; m_RotationOffset's, at -0x24, is
     // written and never read): scaled by -pi/180 it's the three angles, and the scaled values
-    // are then the offset along the bone's axes (docs/known-bugs.md #-NEW-vo-1). Both vectors are
+    // are then the offset along the bone's axes (docs/known-bugs.md #217). Both vectors are
     // zero in the two shipped cues.
     zd_OBJ* object = nullptr;
     u32 bone = 0;
