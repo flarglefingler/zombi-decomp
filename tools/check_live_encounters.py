@@ -65,7 +65,7 @@ def mouse(folder):
               "--give-item", "532,1,40", "--give-item", "101,20,50", "--every", "50",
               "--mouse", "--drc", "--inventory", "--flow", "--input",
               "200 .;1 Tab;100 pointer=0.431,0.522;10 LMB pointer=0.431,0.522;10 LMB pointer=0.530,0.608;"
-              "1 Esc+LMB pointer=0.530,0.608;20 .;1 Esc;80 pointer=0.530,0.608 3,2;"
+              "1 unfocused LMB pointer=0.530,0.608;20 .;1 Esc;80 pointer=0.530,0.608 3,2;"
               "1 Tab;100 pointer=0.431,0.522;10 LMB pointer=0.431,0.522;10 LMB pointer=0.530,0.608;"
               "20 pointer=0.530,0.608")
     assert re.search(r"^\s*345\s+5\.750 mouse .* down 0 .* drag -1 ", log, re.M), "stale touch after pause"
