@@ -55,6 +55,10 @@ public:
     // (0x102988A0). [I] No profile or options menu here: the constructor's 1, English voices with English
     // texts; the tools' --subtitles clears it as the menu would
     bool ammoUnlimited() const { return ammoUnlimited_; } // +0x1070 m_CheatMode_AmmoUnlimited
+    // +0x1139 (0x1018F507: the boot environment's territory, bootEnvironment::Interface vt+0x18, is 2).
+    // The PC's reports -1, read as 1 (docs/gameplay/gore.md 10), so this is false: Test_IsJapanVersion's
+    // (0x10030DA0) answer
+    bool japanVersion() const { return japanVersion_; }
     bool subtitlesOff() const { return subtitlesOff_; }
     void subtitlesOffSet(bool off) { subtitlesOff_ = off; }
 
@@ -65,6 +69,7 @@ private:
     u32 loadingCine_ = 0, introCine_ = 0;
     f32 minimumSavingDisplayDuration_ = 0;
     bool ammoUnlimited_ = false;
+    bool japanVersion_ = false;  // +0x1139
     bool subtitlesOff_ = true;  // +0x10D5
 };
 

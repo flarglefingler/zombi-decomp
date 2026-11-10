@@ -42,6 +42,22 @@ i32 switchPlayerFlashLightMode(ai::Model*, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
+i32 resetPlayerHealthAndFlashLight(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1001BB50 -> 0x10021F30 (no parameters read): the first active player's actor (0x102DB610: state 0
+    // with an actor) gets its health back to its maximum (vt+0xE0(0x10255240(0), 0, 0)), its battery
+    // (+0xEC0) to 99 and its torch count to 99 (0x100E2650): PlayableActor::refill, the body of
+    // 0x1001E290. 1; 0 without one.
+    PlayerManager* pm = PlayerManager::instance();
+    for (u32 slot = 0; pm && slot < 4; ++slot) {
+        zd_Player* player = pm->player(slot);
+        if (player && player->state == 0 && player->actor) {
+            player->actor->refill();
+            return 1;
+        }
+    }
+    return 0;
+}
+
 namespace {
 // 0x102DB320: slot `id` (below 4) active with a game player: that player's actor (+0x44)
 PlayableActor* playerActor(u32 id) {

@@ -57,6 +57,9 @@ public:
     // registrations' count (+0x278) + 1. (0x10292CE0's part, the object's sorted list +0x188, isn't
     // mirrored.)
     void registerEnemy(zd_OBJ* object, i32 type, bool playerZombie);
+    // 0x10291AB0 (Exec_RemoveAllPlayerZombies): every former survivor's zombie, alive, dead or a cadaver,
+    // queued for destruction (the entity manager's destroy list, 0x102A7010)
+    void playerZombiesRemove();
     // 0x10292900: remember a weather/material channel and broadcast it to the
     // registered enemies. 0x10292CE0 applies live channels to a new arrival.
     void weatherChannelSet(i32 channel, bool on);

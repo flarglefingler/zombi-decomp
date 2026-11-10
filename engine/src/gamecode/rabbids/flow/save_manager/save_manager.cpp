@@ -108,6 +108,17 @@ void SaveManager::easyModeSet(bool on) {
     setBool(profile_, "easyMode", on);
 }
 
+void SaveManager::allowFriendZombiesSet() {
+    // 0x101BB520 writes Profile+7 (SM+0xAFF) with no other work. [I] Without a profile yet (the
+    // embedded one is always there in the DLL) nothing is written.
+    if (!hasProfile_) return;
+    setBool(profile_, "allowFriendZombies", true);
+}
+
+bool SaveManager::allowFriendZombies() const {
+    return hasProfile_ && viewOf(profile_).boolField("allowFriendZombies").value_or(false);
+}
+
 void SaveManager::profileRead(const std::vector<u8>& payload) {
     // 0x101BDCF0 / 0x101B7D30.
     profile_ = rabbids_save::zd_RecordRead(payload, "rabbids_save::Profile");
