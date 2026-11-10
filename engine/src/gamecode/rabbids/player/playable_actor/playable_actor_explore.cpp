@@ -10,6 +10,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/vector.h"
+#include "rabbids/weapons/weapon_entity.h"
 
 namespace rabbids {
 
@@ -238,6 +239,13 @@ core::Vec2 PlayableActor::lookInput(const ControlInput& in) {
         for (f32 value : rotationModifiers_) modifier *= value;  // controller +0x68, the shove's
         padX = -amount * std::cos(angle) * speed * modifier;
         padY = amount * std::sin(angle) * speed * modifier;
+        // While aiming (vt+0x1CC), both rates are scaled by the weapon in use's m_AimRotationCoef (+0x2E8,
+        // 1 without a weapon: 0x100F0D46, 0x100F1065; 1.75 in the three weapon files that set it, 1 elsewhere)
+        if (aiming()) {
+            const f32 coef = weaponInUse_ ? weaponInUse_->aimRotationCoef() : 1.0f;
+            padX *= coef;
+            padY *= coef;
+        }
     }
     // 0x100EFA70 while the controller's U-turn latch (+0x1AC) is set: the pad's rotation blend
     // starts over (+0xB4 = 0, +0xB8 = 0, or 0.05 turned the way the last U-turn step went,
