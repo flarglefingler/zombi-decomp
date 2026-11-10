@@ -665,6 +665,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
   src/gamecode/rabbids/scripts/trigger_test_sound.cpp
   src/gamecode/rabbids/scripts/trigger_test_actors.cpp
+  src/gamecode/rabbids/scripts/trigger_test_spawners.cpp
   src/gamecode/rabbids/scripts/trigger_test_scanner.cpp
   src/gamecode/rabbids/dialog/dialog.cpp
   src/gamecode/rabbids/managers/tutorial_manager.cpp
@@ -679,6 +680,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
   src/gamecode/rabbids/scripts/trigger_exec_inventory.cpp
   src/gamecode/rabbids/scripts/trigger_exec_player.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_zombies.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_physics.cpp
   src/gamecode/rabbids/scripts/trigger_exec_scanner.cpp
   src/gamecode/rabbids/scripts/trigger_exec_minimap.cpp
   src/gamecode/rabbids/scripts/trigger_exec_shortcuts.cpp
@@ -773,12 +776,14 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/material_association_manager.cpp
   src/gamecode/rabbids/gpe/door.cpp
   src/gamecode/rabbids/gpe/crossable_gen.cpp
+  src/gamecode/rabbids/gpe/crossable_gen_methods.cpp
   src/gamecode/rabbids/gpe/door_states.cpp
   src/gamecode/rabbids/gpe/door_methods.cpp
   src/gamecode/rabbids/gpe/door_locks.cpp
   src/gamecode/rabbids/gpe/door_zombies.cpp
   src/gamecode/rabbids/gpe/door_blocker.cpp
   src/gamecode/rabbids/sound/sound_manager.cpp
+  src/gamecode/rabbids/sound/snd_distance_player.cpp
   src/gamecode/rabbids/sound/sound_area_for_manager.cpp
   src/gamecode/rabbids/music/music_manager.cpp
   src/gamecode/rabbids/music/music_player.cpp

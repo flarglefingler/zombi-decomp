@@ -116,6 +116,7 @@
 #include "rabbids/music/music_player.h"
 #include "rabbids/sound/sound_area_for_manager.h"
 #include "rabbids/sound/sound_bank_object.h"
+#include "rabbids/sound/snd_distance_player.h"
 #include "rabbids/sound/sound_manager.h"
 #include "rabbids/projectiles/projectile_bullet.h"
 #include "rabbids/managers/viewport_manager.h"
@@ -237,6 +238,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Door>();                      // 0x10158460
     Door::methodsRegister();
     registerClass<Crossable_Gen>();             // 0x1014CA40
+    Crossable_Gen::methodsRegister();
     registerClass<ScannerPickable>();           // 0x101E1900
     registerClass<AI_InteractiveObjectCallback>();  // 0x10178970
     AI_InteractiveObjectCallback::methodsRegister();
@@ -260,6 +262,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     MiniMap_AreaText::methodsRegister();
     registerClass<SonarActorMdl>();             // 0x101F1570
     SonarActorMdl::methodsRegister();
+    registerClass<SND_DistancePlayer>();        // 0x10250F70, with its method
+    SND_DistancePlayer::methodsRegister();
     registerClass<SoundManager>();              // 0x102A5BC0
     registerClass<SoundAreaForManager>();       // 0x102A6020
     registerClass<MusicManager>();              // 0x102BBC10
@@ -318,6 +322,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     GPE_ZonePaf::methodsRegister();
     registerClass<AI_Trap>();
     registerClass<AI_Paffable>();                // 0x10134AE0
+    AI_Paffable::methodsRegister();              // Test_PaffableOnPaf, which nothing registered before
     registerClass<RadarJammer>();                // 0x1017D300
     registerClass<GPE_Destructible>();         // 0x101401D0
     registerClass<GPE_Destructible_Gen>();     // 0x10143740

@@ -66,6 +66,13 @@ i32 isSurvivorMode(ai::Model*, const reflx::zd_MethodParams* p) {
     return survival != v->boolField("m_invertTest").value_or(false);
 }
 
+i32 isJapanVersion(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1002E400 -> 0x10030DA0 (no parameters read): the game object's Japan flag (+0x1139), false on PC
+    // (docs/gameplay/gore.md 10). Without the object the DLL reads a null pointer: [I] false.
+    const Universe* universe = Universe::instance();
+    return universe && universe->japanVersion() ? 1 : 0;
+}
+
 i32 playerRebirth(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x1002E9A0 -> 0x10033A30: flow +0xDC is 2. EmptyParam's
     // m_Invert (0x01E8F312) reverses the result. The shipped
