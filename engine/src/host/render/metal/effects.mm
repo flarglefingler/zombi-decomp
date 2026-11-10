@@ -99,18 +99,36 @@ id<MTLTexture> Renderer::Impl::restoredDirt(u32 texKey, k3d::Assets& assets) {
 }
 
 void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const core::Mat4& matrix) {
-    // 0x63F550(change 2) -> 0x4C2B90: the visual item's current matrix. The flare's
-    // source and C13AC0 occlusion box both use it, including for a moving hierarchy child.
+    // 0x63F550(change 2) -> 0x4C2B90: the visual item's current matrix. The flare's source, the
+    // occlusion query's cube (0xC13AC0) and the instance's bounding volume all use it, including
+    // for a moving hierarchy child.
     flare.position = matrix.transformPoint({0, 0, 0});
     for (int i = 0; i < 8; i++) {
-        const core::Vec3 corner{(i & 1) ? flare.flare->boxMax[0] : flare.flare->boxMin[0],
-                                (i & 2) ? flare.flare->boxMax[1] : flare.flare->boxMin[1],
-                                (i & 4) ? flare.flare->boxMax[2] : flare.flare->boxMin[2]};
-        const core::Vec3 world = matrix.transformPoint(corner);
-        flare.box[i][0] = world.x;
-        flare.box[i][1] = world.y;
-        flare.box[i][2] = world.z;
-        flare.box[i][3] = 1;
+        // 0xC13AC0 draws the view's helper cube (view +0x2F48; 0x4CE130 with side 2 puts its
+        // corners at (i - 0.5) * 2 = -1 and 1) with the instance's matrix times the view-projection.
+        // The .lns box isn't part of the query.
+        const core::Vec3 cubeCorner{(i & 1) ? 1.0f : -1.0f, (i & 2) ? 1.0f : -1.0f, (i & 4) ? 1.0f : -1.0f};
+        const core::Vec3 cubeWorld = matrix.transformPoint(cubeCorner);
+        flare.cube[i][0] = cubeWorld.x;
+        flare.cube[i][1] = cubeWorld.y;
+        flare.cube[i][2] = cubeWorld.z;
+        flare.cube[i][3] = 1;
+
+        // The .lns box is the instance's bounding volume (0x8342A0 writes it into the volume
+        // 0x76D5F0 made from -1..1 and gave the instance, 0x4D0760: +0x60), which the view's
+        // collection tests under the instance's matrix (0x47D820: volume vt+0x24).
+        const core::Vec3 boxCorner{(i & 1) ? flare.flare->boxMax[0] : flare.flare->boxMin[0],
+                                   (i & 2) ? flare.flare->boxMax[1] : flare.flare->boxMin[1],
+                                   (i & 4) ? flare.flare->boxMax[2] : flare.flare->boxMin[2]};
+        const core::Vec3 boxWorld = matrix.transformPoint(boxCorner);
+        if (i == 0) {
+            flare.boundsMin = boxWorld;
+            flare.boundsMax = boxWorld;
+        }
+        flare.boundsMin = {std::min(flare.boundsMin.x, boxWorld.x), std::min(flare.boundsMin.y, boxWorld.y),
+                           std::min(flare.boundsMin.z, boxWorld.z)};
+        flare.boundsMax = {std::max(flare.boundsMax.x, boxWorld.x), std::max(flare.boundsMax.y, boxWorld.y),
+                           std::max(flare.boundsMax.z, boxWorld.z)};
     }
 }
 
@@ -127,6 +145,7 @@ void Renderer::Impl::setLensFlares(const k3d::Scene& scene, k3d::Assets& assets)
         g.lnsKey = sf.lnsKey;
         g.registered = sf.registered;
         g.intensity = sf.flare->intensity;
+        g.first = (sf.flare->flags & 0x40) != 0;
         placeLensFlare(g, sf.transform);
         for (const k3d::LensFlare::Element& e : sf.flare->elements) {
             g.sprites.push_back(e.texture ? texture(e.texture, assets) : nil);
@@ -140,31 +159,36 @@ void Renderer::Impl::setLensFlares(const k3d::Scene& scene, k3d::Assets& assets)
                                           options:MTLResourceStorageModeShared];
     flareHits = [device newBufferWithLength:std::max<size_t>(flares.size(), 1) * sizeof(u32)
                                     options:MTLResourceStorageModePrivate];
-    flareFirstFrame = true;
+    flareSeen.assign(flares.size(), 0);
     LOG_INFO("renderer: %zu lens flares", flares.size());
 }
 
-// 0xC13C60 for every flare, into the half-size lens flare buffer. Returns false when
-// nothing was drawn.
-bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, const Camera& cam,
-                                      u32 w, u32 h) {
-    if (flares.empty()) return false;
-    const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
-    const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
-    const core::Vec3 forward = cam.forward();
+// The flares' occlusion queries (0xC13AC0, tech_LensFlare_OcclQuery), issued where the original
+// issues them: at the end of the G-buffer pass ("Z Color buffer", 0x4CA3C0, after its list), so
+// against the opaque scene's depth before any forward draw. Each collected flare's helper cube is
+// drawn with the depth test and no writes (depth state (1, 0)), at the full depth range (0xC13AC0
+// resets the viewport's when the last draw narrowed it); any pixel passing makes the flare
+// visible. The flares' pass reads the results later in the frame (0xC13C60 -> 0x5A96B0).
+void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const FrameUniforms& fu) {
+    if (flares.empty()) return;
     // A flare is an item of its object's sectors while its render instance is registered (0x63F550):
-    // one the view doesn't collect isn't queried, eased or drawn (its volume isn't traced: its
-    // position is tested), and keeps its visibility (+0x84) until it's collected again
-    std::vector<u8> seen(flares.size(), 1);
-    for (size_t fi = 0; fi < flares.size() && fi < flareSectors.size(); fi++)
-        seen[fi] = flares[fi].registered && (!flares[fi].flare || viewSees(flares[fi].flare->viewports)) &&
-                   sectorView.accepts(flareSectors[fi], flares[fi].position, 0.0f);
+    // one the view doesn't collect isn't queried, eased or drawn, and keeps its visibility (+0x84)
+    // until it's collected again. The collection tests the instance's bounding volume (0x47D820),
+    // here as the world box around it [I] (deviations.md T-NEW-flare-1).
+    flareSeen.assign(flares.size(), 0);
+    bool any = false;
+    for (size_t fi = 0; fi < flares.size() && fi < flareSectors.size(); fi++) {
+        const GpuLensFlare& g = flares[fi];
+        flareSeen[fi] = g.registered && (!g.flare || viewSees(g.flare->viewports)) &&
+                        sectorView.acceptsBox(flareSectors[fi], g.boundsMin, g.boundsMax);
+        any |= flareSeen[fi] != 0;
+    }
 
-    // The occlusion query (0xC13AC0, tech_LensFlare_OcclQuery): each flare's box drawn
-    // against the scene's depth; any pixel passing makes the flare visible.
     id<MTLBlitCommandEncoder> be = beginBlit(cb, "lens flare query reset");
     [be fillBuffer:flareHits range:NSMakeRange(0, flareHits.length) value:0];
     [be endEncoding];
+    if (!any) return;
+
     MTLRenderPassDescriptor* qp = [MTLRenderPassDescriptor renderPassDescriptor];
     qp.depthAttachment.texture = depthRT;
     qp.depthAttachment.loadAction = MTLLoadActionLoad;
@@ -172,22 +196,34 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
     id<MTLRenderCommandEncoder> qe = beginPass(cb, qp, "lens flare queries");
     [qe setRenderPipelineState:flareQueryPass];
     [qe setDepthStencilState:depthDecal];  // less-equal, no depth writes
-    [qe setCullMode:MTLCullModeNone];
+    [qe setCullMode:MTLCullModeNone];      // 0xC13AC0: D3DRS_CULLMODE = D3DCULL_NONE
     [qe setVertexBytes:&fu length:sizeof(fu) atIndex:1];
     [qe setFragmentBuffer:flareHits offset:0 atIndex:3];
     for (size_t fi = 0; fi < flares.size(); fi++) {
-        if (!seen[fi]) continue;
+        if (!flareSeen[fi]) continue;
         FlareQueryUniforms q{};
-        std::copy(&flares[fi].box[0][0], &flares[fi].box[0][0] + 32, &q.box[0][0]);
+        std::copy(&flares[fi].cube[0][0], &flares[fi].cube[0][0] + 32, &q.box[0][0]);
         q.flare = u32(fi);
         [qe setVertexBytes:&q length:sizeof(q) atIndex:2];
         [qe setFragmentBytes:&q length:sizeof(q) atIndex:2];
         [qe drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:36];
     }
     [qe endEncoding];
+}
+
+// 0xC13C60 for every flare the view collected (encodeLensFlareQueries), into the half-size lens
+// flare buffer. Returns false when nothing was drawn.
+bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUniforms& fu, const core::Mat4& vp, const Camera& cam,
+                                      u32 w, u32 h) {
+    if (flares.empty() || flareSeen.size() != flares.size()) return false;
+    const f32 screenAspect = f32(w) / f32(std::max(h, 1u));
+    const f32 tanHalfFov = std::tan(cam.fovY * 0.5f);
+    const core::Vec3 forward = cam.forward();
+    const std::vector<u8>& seen = flareSeen;
 
     // Each flare's visibility: the query result times the distance fades, eased over
-    // frames by the smoothing factor (0xC13C60). It stays on the GPU.
+    // frames by the smoothing factor (0xC13C60), or taken at once the first time a flare with
+    // flag 0x40 is drawn. It stays on the GPU.
     id<MTLComputeCommandEncoder> ce = beginCompute(cb, "lens flare visibility");
     [ce setComputePipelineState:flareVisibilityPass];
     [ce setBuffer:flareVisibility offset:0 atIndex:3];
@@ -203,13 +239,13 @@ bool Renderer::Impl::encodeLensFlares(id<MTLCommandBuffer> cb, const FrameUnifor
         v.fade = fade;
         v.smoothing = f.smoothing;
         v.intensity = flares[fi].intensity;
-        v.first = flareFirstFrame ? 1 : 0;
+        v.first = flares[fi].first ? 1 : 0;
+        flares[fi].first = false;
         v.flare = u32(fi);
         [ce setBytes:&v length:sizeof(v) atIndex:2];
         [ce dispatchThreads:MTLSizeMake(1, 1, 1) threadsPerThreadgroup:MTLSizeMake(1, 1, 1)];
     }
     [ce endEncoding];
-    flareFirstFrame = false;
 
     MTLRenderPassDescriptor* d = [MTLRenderPassDescriptor renderPassDescriptor];
     d.colorAttachments[0].texture = lensRT;
