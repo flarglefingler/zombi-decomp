@@ -52,6 +52,8 @@ public:
     // moves 0x800 to 0x200 and 0x1000 to 0x400, clearing the old)
     static constexpr u32 kInventoryEntering = 0x800, kInventoryExiting = 0x1000;
     static constexpr u32 kInventoryEntered = 0x200, kInventoryExited = 0x400;
+    // The door picking's pair (0x20000 / 0x40000 set by its activation, 0x10207C80), seen the next frame
+    static constexpr u32 kDoorPickingEntered = 0x80000, kDoorPickingExited = 0x100000;
 
     explicit DRCManager(const reflx::View& values);
     ~DRCManager() override;

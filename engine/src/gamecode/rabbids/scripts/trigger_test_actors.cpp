@@ -48,6 +48,16 @@ i32 isNearEnough(ai::Model*, const reflx::zd_MethodParams* p) {
     return near != invert;
 }
 
+i32 playerIsInDeepWater(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1002E970 -> 0x100339A0: the game player the stock names (an index; [I] its field isn't read:
+    // the shipped kits' (SND_DeepWater) are single-player's, player 0): its actor's puppet (+0xBC,
+    // vt+0x94(0)) in deep water (0x10273F60). A player without an actor or a puppet: false
+    const PlayerManager* pm = PlayerManager::instance();
+    const zd_Player* gp = pm ? pm->player(0) : nullptr;
+    const HumanPuppet* puppet = gp && gp->actor ? gp->actor->puppet() : nullptr;
+    return puppet && puppet->zd_InDeepWater() ? 1 : 0;
+}
+
 i32 enemiesNumber(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x100308F0 {m_Comparison +0, m_Number +4, m_EnemyType +8} (0x6DF44BED): the enemy manager's count
     // of the type (+0x194 + type × 4, the AI manager's +0x54) against m_Number: 0 equal, 1 above, 2

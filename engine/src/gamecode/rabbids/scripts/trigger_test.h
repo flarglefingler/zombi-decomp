@@ -46,6 +46,8 @@ i32 playerComeFromShortcut(ai::Model*, const reflx::zd_MethodParams*);       // 
 // (rabbids/scripts/trigger_test_inventory.cpp)
 i32 isLooting(ai::Model*, const reflx::zd_MethodParams*);       // 0x10030DB0
 i32 enterInventory(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030AB0
+i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030A00
+i32 playerIsInDeepWater(ai::Model*, const reflx::zd_MethodParams*);  // 0x100339A0
 i32 appsState(ai::Model*, const reflx::zd_MethodParams*);        // 0x10030220
 i32 exitInventory(ai::Model*, const reflx::zd_MethodParams*);   // 0x10030BC0
 // (rabbids/scripts/trigger_test_dialog.cpp)

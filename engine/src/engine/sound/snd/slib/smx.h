@@ -35,6 +35,7 @@ struct SceneMix {
         f32 roomSize() const;
     };
     std::array<ReverbPreset, 4> reverb;  // aux slots, tag 3 / type 1
+    std::array<u32, 4> auxTypes{};       // tag 3: the effect class of each slot, its type + 1 (0: none) [tools]
     // A group-level insert (factory 0x5F24D0; each class's Load at its vtable + 4).
     struct GroupInsert {
         u32 type = 0;          // 0: 6 floats (defaults 1, 1, -1, -1, 1, 1), 1: one u32 (5000 by

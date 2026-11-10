@@ -19,6 +19,7 @@
 //   --probe-sources --path ...  print the active field and kit sources as the listener walks
 //   --scan-environment          list shipped filter/send data for trace checks
 //   --scan-pan                  count shipped pan modes and stereo sets
+//   --scan-aux                  the aux sends of the shipped sets and mixes by slot, and their effect classes
 //   --selftest-chain            the chain queue's gapless hand-over, flush and cut (no data needed)
 //   --scan-modes                census of the shipped sets' play modes (me_PlayMode, parents' fields
 //                               inherited): unique sets per mode, and each chain / sequence set
@@ -518,6 +519,61 @@ int selfTestChain() {
     return failures ? 1 : 0;
 }
 
+// --scan-aux: the aux sends the shipped sets and scene mixes use, by slot and by effect class (SLib's
+// 0x5EBE20 makes the effect of a slot's preset by its type; the engine routes slot 0's type 1 to its reverb)
+int scanAuxSends(const big::Library& lib, snd::System& system) {
+    std::map<u32, u32> setSlots, groupSlots;      // slot -> sets / (mix, group) pairs that send on it
+    std::map<std::pair<u32, u32>, u32> presets;   // (slot, type + 1) -> mixes
+    std::map<std::pair<u32, u32>, std::set<std::string>> examples;
+    std::set<u32> seen;
+    auto ext = [](const std::string& name, const char* e) {
+        const size_t n = std::strlen(e);
+        return name.size() >= n && name.compare(name.size() - n, n, e) == 0;
+    };
+    u32 sets = 0, mixes = 0;
+    for (const auto& archive : lib.archives())
+        for (const big::Entry& entry : archive->entries()) {
+            if (!seen.insert(entry.key).second) continue;
+            if (ext(entry.name, ".set")) {
+                const auto set = system.set(entry.key);
+                if (!set) continue;
+                sets++;
+                for (u32 slot = 0; slot < 4; slot++) {
+                    if (!set->auxSends[slot].present) continue;
+                    setSlots[slot]++;
+                    if (slot != 0 && examples[{slot, 0}].size() < 3) examples[{slot, 0}].insert(entry.name);
+                }
+            } else if (ext(entry.name, ".smx")) {
+                const auto mix = system.sceneMixResource(entry.key);
+                if (!mix) continue;
+                mixes++;
+                for (u32 slot = 0; slot < 4; slot++) {
+                    if (mix->auxTypes[slot]) {
+                        presets[{slot, mix->auxTypes[slot]}]++;
+                        if (examples[{slot, mix->auxTypes[slot]}].size() < 3) examples[{slot, mix->auxTypes[slot]}].insert(entry.name);
+                    }
+                    for (const snd::SceneMix::Group& g : mix->groups)
+                        if (g.defined && g.auxSends[slot].present) groupSlots[slot]++;
+                }
+            }
+        }
+    std::printf("%u sets, %u scene mixes\n", sets, mixes);
+    for (const auto& [slot, n] : setSlots) std::printf("sets with a send on slot %u: %u\n", slot, n);
+    for (const auto& [slot, n] : groupSlots) std::printf("mix groups with a send on slot %u: %u\n", slot, n);
+    for (const auto& [key, n] : presets) {
+        std::printf("mixes with a preset of effect type %u on slot %u: %u", key.second - 1, key.first, n);
+        for (const std::string& e : examples[key]) std::printf(" [%s]", e.c_str());
+        std::printf("\n");
+    }
+    for (const auto& [key, names] : examples) {
+        if (key.second != 0 || names.empty()) continue;
+        std::printf("sets sending on slot %u, for example:", key.first);
+        for (const std::string& e : names) std::printf(" [%s]", e.c_str());
+        std::printf("\n");
+    }
+    return 0;
+}
+
 // --scan-modes: the play modes of every shipped set (the inherited me_PlayMode), and for the chains and
 // sequences which banks, multi-players and kits name them
 int scanPlayModes(const big::Library& lib, snd::System& system) {
@@ -587,7 +643,7 @@ int main(int argc, char** argv) {
          sourceOnly = false;
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false,
-         selfTest = false;
+         selfTest = false, scanAux = false;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
@@ -625,6 +681,7 @@ int main(int argc, char** argv) {
         else if (a == "--inspect-set") inspectSet = value();
         else if (a == "--scan-pan") scanPan = true;
         else if (a == "--scan-modes") scanModes = true;
+        else if (a == "--scan-aux") scanAux = true;
         else if (a == "--selftest-chain") selfTest = true;
         else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--probe-reverb") probeReverb = true;
@@ -648,6 +705,7 @@ int main(int argc, char** argv) {
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);
+    if (scanAux) return scanAuxSends(lib, system);
     if (scanPan) {
         std::map<u32, u32> insertFlags, channelFlags;
         u32 panSets = 0, stereoSets = 0, printed = 0, randomPrinted = 0, monoPrinted = 0;

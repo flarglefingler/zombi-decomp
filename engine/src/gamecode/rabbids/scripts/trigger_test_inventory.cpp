@@ -32,6 +32,13 @@ i32 enterInventory(ai::Model*, const reflx::zd_MethodParams*) {
     return drc && (drc->events() & DRCManager::kInventoryEntered) ? 1 : 0;
 }
 
+i32 enterDoorPicking(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x10030A00: the DRC manager's (the AI manager's +0x5C) +0x6E0 bit 19 (0x80000: the door picking
+    // opened the frame before); the parameters aren't read. [I] Without the DRC manager: 0
+    const DRCManager* drc = DRCManager::instance();
+    return drc && (drc->events() & DRCManager::kDoorPickingEntered) ? 1 : 0;
+}
+
 i32 appsState(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x1002DF50 -> 0x10030220: the selected application's m_status, with an optional
     // comparison against an APP_Radar target at +0x298 (type 17, [I] unmirrored).
