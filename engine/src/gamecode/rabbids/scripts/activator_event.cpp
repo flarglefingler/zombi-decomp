@@ -263,10 +263,14 @@ void ActivatorEvent::eventExit() {
 }
 
 void ActivatorEvent::bypassRun() {
-    // 0x1024E330, the same bypass record as Sequencer_LD's.
+    // 0x1024E330, the same bypass record as Sequencer_LD's: each element is an object reference the
+    // loader's table resolved to the object it made (0x1000B920 -> vt+0x18 -> loa vt+0x28), the placed
+    // object itself. zd_ObjectGet is the template's lookup here (the model), so the animals of a
+    // skipped event stayed applied and rendered; the level object is the one the reference names
+    // (as Trigger::bind's, 0x6DBA50).
     for (const auto& [keys, on] : {std::pair{&skip_.activate, true}, std::pair{&skip_.deactivate, false}})
         for (u32 key : *keys)
-            if (zd_OBJ* target = g_ai_EngineInterface->zd_ObjectGet(key)) {
+            if (zd_OBJ* target = g_ai_EngineInterface->zd_LevelObjectGet(key)) {
                 g_AIFunctionTable->OBJ_ControlApplySet(target, on);
                 g_AIFunctionTable->OBJ_ControlRenderSet(target, on);
             }

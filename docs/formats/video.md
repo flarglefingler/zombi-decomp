@@ -643,7 +643,7 @@ previously drew them into HDR before post, exposing the cursor to bloom,
 refraction and chromatic aberration. This is the shared 2D STR route,
 not a cursor-specific shader exception. [V EXE]
 
-The `ui_cursor_*` renders check left, centre and right positions against a fixed background; mouse and backpack probes cover their shared draw path. Live hit-region verification is separate from draw-order parity.
+The `ui_cursor_*` renders check left, centre and right positions against a fixed background, but they stop on the start screen, whose menu has no pointer yet (the flag +0xCC is set by the first code), so none shows the glyph; their "Press ... to start" line is dimmed in some runs (1,700 to 2,500 pixels, with "Saving..." showing in the earlier one; the same build gives both, so it is the save worker's timing [I: not traced]), which is not a regression. `ui_cursor_menu` (the live loop's main menu after a Down key, the mouse at (0.3, 0.55)) and `str_drawn` assert the pointer's "+" is drawn: the pointer is an STR entry of 1e-5 s, freed by the frame's count and drawn once more (flag 8), and the layout has to lay that entry out (2026-11-10: it skipped it, so the cursor vanished with the timed STR store while every headless pointer line stayed right). Mouse and backpack probes cover their shared draw path. Live hit-region verification is separate from draw-order parity.
 
 The PC menu's mouse row hit test is in `Rabbids.win32.f.dll`
 `0x10007F70`. It asks FIRe for each `dps_mainmenu_itemN` rectangle through
@@ -697,7 +697,7 @@ initializes its cue to zero and sets the running bit when the track has flag
 `0x100`. `EVE_PlayAll` (`0x772760`) and `EVE_PlayTrack` (`0x772920`) set that
 bit without rewinding; `EVE_IsTrackRunning` (`0x7725C0`) also rejects tracks
 with flag `0x1000`. The per-object event apply (`0x770770`) visits tracks in
-file order and calls their `+0x34` advance, generally `0x791060`. That advance
+file order and calls their `+0x34` advance, generally `0x791060`, for each track that isn't flagged `0x1000`, has its running bit and a nonzero cue count (the track's vt+`0x4C`, `0x840D50`): an empty track is never advanced and keeps its running bit (the crows' and rats' events, whose track 0 is empty, stay in their event state: [gameplay/ambient_animals.md](../gameplay/ambient_animals.md) 4). That advance
 applies the current cue through `+0x38`, moves at the serialized frame delay,
 loops at flag `0x200`, and calls `+0x54` to stop a completed track. `0x795490`
 seeks by cue and local time without executing passed cues. The last cue is a
