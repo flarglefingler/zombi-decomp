@@ -89,13 +89,10 @@ void Crossable_Gen::zd_Reset() {
 
 void Crossable_Gen::zd_Start() {
     // 0x1014C8F0: the NET (class 5) kept; ApplyOn_CB / ApplyOff_CB hooked on its own AI modifier's
-    // apply events 0x14FFFF / 0x15FFFF (0x1000B280); built unless it is. The exe frees a modifier's
-    // callbacks at each reinit (0x63EBC0 -> 0x63E8F0), which the host doesn't mirror: the old
-    // hooks are taken out first, so a start after WOR_Reinit leaves one of each.
+    // apply events 0x14FFFF / 0x15FFFF (0x1000B280); built unless it is. A reinit freed the last
+    // start's hooks (the modifier's init, 0x63EBC0 -> 0x63E8F0).
     net_ = g_AIFunctionTable->OBJ_MDFGet(object, 5, 0);
 
-    g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
-    g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
 
