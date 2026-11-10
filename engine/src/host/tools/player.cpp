@@ -3,7 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
-//           [--drc-level level,frame] [--scanner] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
+//           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
 //           [--workbench NAME]
 //           [--splashes] [--particles name] [--sound-watch set]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
@@ -383,6 +383,7 @@ int headlessMain(int argc, char** argv) {
     bool missionLog = false;  // --missions: the missions' changes and the HUD's recap banners
     bool dialogLog = false;   // --dialogs: the dialogues' lines, their voices' ends and the subtitles
     bool scannerLog = false;  // --scanner: the scanner's opening and closing, its focus, the pickables' states, the hacks
+    bool scannerChannels = false;  // --scanner-channels: which list each Virucide-lit zombie came from, at the open and close
     bool musicLog = false;    // --music: the music's requests, its changes and its voices (implies --sound)
     bool minimapLog = false;  // --minimap: the minimap's floors, the ghosts it renders and its lists
     bool dropLog = false;     // --drops: the zombies' items' drop (registrations, decisions, items given)
@@ -465,6 +466,9 @@ int headlessMain(int argc, char** argv) {
             dialogLog = true;
         } else if (a == "--scanner") {
             scannerLog = true;
+        } else if (a == "--scanner-channels") {
+            scannerLog = true;
+            scannerChannels = true;
         } else if (a == "--minimap") {
             minimapLog = true;
         } else if (a == "--music") {
@@ -1296,6 +1300,17 @@ int headlessMain(int argc, char** argv) {
                     case 6: return core::format("scanner %s hacked", name.c_str());
                     case 7: return core::format("scanner %s lit green (%s)", name.c_str(), e.b ? "analysed" : "opening");
                     case 8: return core::format("zombie %s carries the virucide (%s)", name.c_str(), e.b ? "its policy" : "the roll");
+                    // --scanner-channels: the Virucide channels of a zombie from the enemy manager's alive (0), dead (1)
+                    // or cadaver (2) list, lit by the opening (11), cleared (9) or left lit (10) by the closing
+                    case 9: case 10: case 11: {
+                        if (!scannerChannels) return "";
+                        static const char* lists[] = {"alive", "dead", "cadaver"};
+                        const char* what = e.a == 11   ? "lit by the opening"
+                                           : e.a == 9 ? "cleared by the close"
+                                                      : "left lit by the close";
+                        return core::format("scanner virucide %s: %s (%s list)", name.c_str(), what,
+                                            lists[e.b < 0 || e.b > 2 ? 0 : e.b]);
+                    }
                     default: return "";
                 }
             }
