@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Shove two live Subway zombies after relocating and reversing the player's facing."""
 
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -35,6 +36,11 @@ def encounter(folder, weapon):
             f"Roaming_{index} did not receive exactly one nonlethal shove"
         assert re.search(rf"brain {name} .* beh .*\[07\]", log), \
             f"Roaming_{index} did not stagger"
+
+
+# The outcome rides on a fixed run of the gamecode's random draws (a shot's spread, which zombie
+# spawns, a roamer's timings): the arms' idle variation would draw from it (docs/engine.md).
+os.environ["ZD_NO_IDLE_VARIATIONS"] = "1"
 
 
 def main():

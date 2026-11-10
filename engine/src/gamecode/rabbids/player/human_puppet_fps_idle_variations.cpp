@@ -6,6 +6,8 @@
 
 #include "rabbids/player/human_puppet_fps.h"
 
+#include <cstdlib>
+
 #include "rabbids/random.h"
 
 namespace rabbids {
@@ -13,6 +15,15 @@ namespace rabbids {
 namespace {
 constexpr f32 kNoDelay = -1.0f;        // [0x103193E4]: no forced launch matched the action played before
 constexpr f32 kShortestDelay = 0.001f; // [0x10320588]: a forced launch's delay is at least this
+
+// A test-only switch (not the game's): ZD_NO_IDLE_VARIATIONS=1 leaves the variations unarmed, so
+// the arming draws nothing from the gamecode's generator and its table. The checks whose outcome
+// rides on a fixed run of draws (a shot's spread, which zombie spawns, a roamer's timings) set it,
+// as they were recorded before the variations were mirrored (docs/engine.md, Debug variables).
+bool idleVariationsDisabled() {
+    static const bool off = std::getenv("ZD_NO_IDLE_VARIATIONS") != nullptr;
+    return off;
+}
 }  // namespace
 
 void HumanPuppetFPS::idleVariationsRead(const reflx::View& puppet) {
@@ -47,6 +58,7 @@ void HumanPuppetFPS::idleVariationsArm(i32 previousAction, i32 action) {
     // `action` that the kit has goes into the draw `appearanceProbability` times, each with the delay
     // of the entry's forced launch that comes from the action played before (at least 0.001 s), or
     // −1 when none does
+    if (idleVariationsDisabled()) return;
     variationTimer_ = 0.0f;  // +0x828
     actions_.variationSet(-1, -1);  // +0x82C, +0x830
     std::vector<const IdleVariation*> draw;

@@ -1,10 +1,16 @@
 #!/usr/bin/env python3
 """A real lethal headshot retains its bone-linked bolt through corpse settling."""
+import os
 from pathlib import Path
 import re
 import tempfile
 
 from check_saves import run
+
+
+# The outcome rides on a fixed run of the gamecode's random draws (a shot's spread, which zombie
+# spawns, a roamer's timings): the arms' idle variation would draw from it (docs/engine.md).
+os.environ["ZD_NO_IDLE_VARIATIONS"] = "1"
 
 
 def main():
