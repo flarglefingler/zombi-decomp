@@ -145,7 +145,7 @@ Sound room diagnostics: `zd_sound --snapshot NAME[,WEIGHT]` plays an extra shipp
 For streamed figure placement, `ZOMBI --headless --skin-placement NAME` reports the
 actual skin world translation of matching live draws at each `--every` sample.
 It is separate from `--placement`, which reports object/culling placement.
-`--object-state NAME` reports matching live objects' copy flag, effective apply/render bits and
+`--fauna NAME[,NAME...]` prints, for the live objects with an action kit whose name contains a name, their current action (-1 none), the signals crossed in list 2000, position and body-bone (`0xDED10611`) position every `--every` frames (`copies` selects the shot animals' corpses; [gameplay/ambient_animals.md](gameplay/ambient_animals.md) 7). `--object-state NAME` reports matching live objects' copy flag, effective apply/render bits and
 world position; `torch_handoff` uses it to check third-person effect cleanup.
 `--nav-actors` reports each moving navmesh’s actor frame, triangle projection and
 ABI path points at each `--every` sample; `nav_moving_lift` checks Ravens Flat’s

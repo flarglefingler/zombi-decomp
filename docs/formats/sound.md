@@ -119,7 +119,8 @@ An insert instance gets events through its vtable + 4 (`0x5CC0D0` for user inser
 | 24 | [u32 low cut] or {u32 0, 3 × u32}; curve; `mu_InsertFlag`, `m_occlusionFrequency`; [curve] | **filter** (`0x5FC690`, `0x5F52A0`): mode 0 low pass, 1 high pass, 2 both; the two curves provide the respective distance-driven cutoffs |
 | 25 | u32, [2 × u32] | UNVERIFIED |
 | 26 | 8 bytes, 2 × u32, 2 curve keys, `mt_Orientation`, mask | cone / orientation (`0x5FC770`) |
-| 27, 29 | none, 2 × u32 | UNVERIFIED |
+| 27 | none | UNVERIFIED |
+| 29 | 2 × u32: track mask, signal id | **signal** (class `0xC8DA10`, `0x5F6D20`, load `0x5FCBC0`, events 4 and 5 `0x5F6DA0`): while its instance plays it raises the signal `id` on SLib's signal tracks of the mask (16 tracks of id → count, `DAT_00D9C8F0`; `0x5D3130` add, `0x5D32D0` remove, `0x5D35F0` test, `slib::ai` vt+`0x154`), which `Test_SoundSignal` reads ([../gameplay/ambient_animals.md](../gameplay/ambient_animals.md) 6; `snd/slib/signal_tracks.*`; the end event's sender [I], T-NEW-fauna-2) |
 
 **Pitch** [V]. `0x5F6C10` draws between minimum and maximum and retains the previous draw on the resource (`+0x18`, initially 1). If the draw is within `min((max-min)/2, 0.03)` of the previous value, it draws again; a second close value becomes previous + separation, or previous − separation if that exceeds the maximum. Instances hold their own result and apply it in insert order. [I] The shared random table is still represented by the sound system's generator (T66). The Prepper door's `C2D041F6` has base **3.174098**, min=max=1: its `DDD00111` card-refusal sample must play at that pitch. The previous type-1 description incorrectly cited type 29's registration handler `0x5F6DA0`.
 
@@ -625,7 +626,6 @@ Engine-side, no gamecode needed:
 - Cone and user-insert targets other than volume and pitch.
 - Localizer modes other than "at the object" (followers, per-channel positions); `SND_Play`'s owner following is the caller moving the instance.
 - Random multi-players' no-repeat history (`0x5EB790`); switch multi-players following their variable (none shipped).
-- Insert type 1 (registered with `DAT_00D9C8F0`), purpose unknown.
 
 Needing gamecode or scripts:
 - Kit trigger methods missing from the gamecode registry are listed in T283. Mode 2 now reads and runs its serialized `ai::Trigger`.
