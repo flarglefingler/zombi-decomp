@@ -65,6 +65,7 @@ struct System::SetPlay {
     std::vector<UserState> users;         // the set's user inserts
     std::vector<f32> pitchDraws;          // type-1 instances +0xC, in resource insert order
     bool admitted = false;                // 0x5C9030 has accepted this set instance
+    bool signalsRaised = false;           // its signal inserts' start (event 4) has run, their end (5) not
     u64 startOrder = 0;                   // +0x290 (start time), ordered within one frame
     Millibel userMb = 0;                  // this update's user-insert volume (+0x24)
     std::array<Millibel, 8> userChannelMb{};  // 0x5CB710 -> 0x5E1B70, mask +8 on a multichannel source

@@ -125,6 +125,16 @@ public:
     // plays (item 0 when the node plays another action), 0 when there's no such action, it has no
     // item, or the node finished it (unless +0xF6).
     u32 customFlags() const;
+    // The first-person puppet's idle variation (+0x830 / +0x82C; its vt+0x148, 0x10076290, and
+    // 0x1007A8A0 read them): while the action asked for is `base`, the armed variation stands in for it.
+    // The setting bit 0x1000 that turns this off ([DAT_10379E8C+0x10CC]+0x84, T15 (4)) is taken as off
+    void variationEnable() { variationEnabled_ = true; }
+    void variationSet(i32 base, i32 armed) {
+        variationBase_ = base;
+        variationArmed_ = armed;
+    }
+    i32 variationBase() const { return variationBase_; }    // +0x830
+    i32 variationArmed() const { return variationArmed_; }  // +0x82C
     // 0x10273350 (zd_: its name isn't known): false while `action` is the wanted one (+0xE8) and
     // its kit action (+0xEC) is valid, unless the node plays the kit action and finished it with no
     // new request; true otherwise (another action, none, no kit, an invalid kit action).
@@ -134,8 +144,13 @@ public:
     i32 kitAction() const { return kitAction_; }  // +0xEC
     bool b1() const { return b1_; }               // +0xF5: the steering keeps following the command (0x10272BF0)
     bool b2() const { return b2_; }               // +0xF6: the action's custom flags (and magic box) outlast its end
+    i32 flags() const { return flags_; }          // +0x104: ACT_NodeActionSet's flags
     i32 generic() const { return generic_; }      // +0x21C
     f32 timer() const { return timer_; }          // +0xF8
+    // The action's random stop timer: a list-1003 signal beginning sets it (0x10271420 stores
+    // the signal's length times the shared random table's next entry), and the request counts it
+    // down to a stop of the action (0x10273880)
+    void timerSet(f32 seconds) { timer_ = seconds; }
     GenericActionMap* genericMap() const { return genericMap_; }  // +0x218
     void genericMapSet(GenericActionMap* m) { genericMap_ = m; }
     zd_MDF* kit() const { return kit_; }          // +0xE4
@@ -156,6 +171,9 @@ private:
     f32 ratio_ = -1;               // +0x100: a ratio to set, −1 none
     i32 flags_ = 0;                // +0x104: ACT_NodeActionSet's flags
     bool variationPick_ = true;    // +0x108
+    bool variationEnabled_ = false;  // the first-person puppet's: vt+0x148 reads +0x82C / +0x830
+    i32 variationBase_ = -1;       // +0x830: the action the armed variation replaces
+    i32 variationArmed_ = -1;      // +0x82C: the armed variation's action, −1 none
     i64 node_ = i64(u32(-1));      // +0x110 / +0x114
     core::Vec3 mbMove_;            // +0x118: the magic box's last move (vt+0x11C)
     i32 genericPick_ = 0;          // +0xF0: the generic map's last pick

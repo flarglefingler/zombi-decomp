@@ -4,11 +4,13 @@
 #include "include/CommonReg.h"
 #include "lighting/lensFlare.h"
 
-// Lens flares (drawn by 0xC13C60 into a half-size buffer). One quad per flare element
-// (lighting/lensFlare.h). Visibility comes from an occlusion query on the flare's box, as in the
-// original, eased each frame by zd/lighting/lensFlare.metal's cs_flare_visibility.
+// Lens flares (drawn by 0xC13C60 into a half-size A8R8G8B8 buffer, which clamps each element's
+// colour and alpha to 0..1 before the blend). One quad per flare element (lighting/lensFlare.h).
+// Visibility comes from an occlusion query on the view's helper cube under the flare's matrix
+// (0xC13AC0), as in the original, eased each frame by zd/lighting/lensFlare.metal's
+// cs_flare_visibility.
 struct FlareQuery {
-    float4 box[8];      // corners, world space
+    float4 box[8];      // the helper cube's corners (-1..1 in the flare object's space), world space
     uint flare;
 };
 
@@ -20,8 +22,9 @@ struct FlareOut {
     float visibility;
 };
 
-// The occlusion query (tech_LensFlare_OcclQuery): the flare's box, drawn with the depth test
-// against the scene and no writes. Any fragment that survives marks the flare visible.
+// The occlusion query (tech_LensFlare_OcclQuery; PC cache file 12, technique 4: four dp4 and a
+// pixel shader that returns 0): the helper cube, drawn with the depth test against the G-buffer's
+// depth and no writes. Any fragment that survives marks the flare visible.
 constant uchar kBoxTriangles[36] = {0, 1, 3, 0, 3, 2, 4, 6, 7, 4, 7, 5, 0, 4, 5, 0, 5, 1,
                                     2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 5, 7, 1, 7, 3};
 
@@ -57,7 +60,8 @@ vertex FlareOut VS_Main(uint vid [[vertex_id]],
     return out;
 }
 
-// PS_LensFlare_Render
+// PS_LensFlare_Render (PC cache file 12, technique 0: texld, [texld, mul,] mul oC0, r0, c0). The
+// target is fixed point, so what leaves here is clamped to 0..1 before the SrcAlpha / One blend.
 fragment float4 PS_LensFlare_Render(FlareOut in [[stage_in]],
                                     constant FlareElement& e [[buffer(2)]],
                                     texture2d<float> sprite [[texture(1)]],

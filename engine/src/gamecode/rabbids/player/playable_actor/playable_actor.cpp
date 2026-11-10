@@ -5,6 +5,7 @@
 #include "core/log.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
+#include "rabbids/flow/save_manager/profile_difficulty.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/human_puppet_third/human_puppet_third.h"
 #include "rabbids/interfaces.h"
@@ -68,6 +69,7 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     sleepTime_ = t.f("m_SleepTime");
     fallToDeathMinHeight_ = t.f("m_Fall_ToDeathMinHeight");
     fallHeightFactorInGrab_ = t.f("m_Fall_HeightFactorInGrab");
+    viewDetectionAngleMax_ = t.f("m_ViewDetection_OpeningAngleDegree_Max");  // +0x8F8
     fallDamageCurve_ = curveGet(t.key("m_Fall_DamageFromHeight"));
     crouchSpeedFactor_ = t.f("m_Crouch_SpeedFactor");
     firstMoveSpeed_ = t.f("m_FoleyWalkFirstMoveSpeed");
@@ -100,11 +102,14 @@ PlayableActor::PlayableActor(const reflx::View& actor) : Actor(actor.base("rabbi
     footkickCurve_ = curveGet(t.key("m_Footkick_AnimSpeedRatioCurve"));    // +0x83C
     hthMove_ = curveGet(t.key("hthCoefFromTime_Move"));                    // +0x4B0
     hthRotate_ = curveGet(t.key("hthCoefFromTime_Rotate"));                // +0x6AC
+    uturnCurve_ = curveGet(t.key("m_UturnCurveAngularSpeed"));             // +0x4B8
     shootMaxInputInteraction_ = t.f("m_Shoot_MaxInputTimeWhenInteraction");        // +0x828
     footkickMaxInputInteraction_ = t.f("m_Footkick_MaxInputTimeWhenInteraction");  // +0x84C
     // The HUD's (playable_actor_hud.cpp)
     aimingCrosshairActivate_ = t.b("m_Aiming_CrosshairActivate");  // +0x8C4
     hitScreenDuration_ = t.f("m_HitScreen_Duration");              // +0x900
+    vomitScreenDuration_ = t.f("m_VomitoScreen_Duration");         // +0x904
+    hitIndicatorsTemplate_ = t.key("m_HitIndicators_TemplateObject");  // +0x388
     hitMoveAnim_ = curveGet(t.key("m_Hit_MoveAnim"));               // +0xB6C
     ammoLowPercentage_ = t.f("m_ammoIndicator_lowPercentage");     // +0xBAC
     healthBarLowPercentage_ = t.f("m_healthbar_lowPercentage");    // +0xBB0
@@ -208,10 +213,11 @@ void PlayableActor::zd_Update(f32 dt) {
     breathe();
     // (+0xC60 / +0xC64: [I] not mirrored.) With no network replica (+0x18): the hit indicators
     // (0x100DF7B0: copies of m_HitIndicators_TemplateObject, HIT_DIR.obj, turned toward each hit
-    // and faded through their material animation: [I] not mirrored), the hit screen (0x100DFFD0),
-    // the vomit screen's time (+0xD78, and +0x32C with the HUD: [I] not mirrored, no paf carries
-    // it here), the HUD's gauges (0x100E4220)
+    // and faded through their material animation), the hit screen (0x100DFFD0), the vomit
+    // screen's time (+0xD78, and +0x32C with the HUD), the HUD's gauges (0x100E4220)
+    hitIndicatorsUpdate(dt);
     hitScreenUpdate(dt);
+    vomitUpdate(dt);
     hudUpdate(dt);
     weaponAimUpdate(dt);  // 0x100E6DF0
     updateRunningZoom(dt);
@@ -224,11 +230,11 @@ void PlayableActor::zd_Update(f32 dt) {
     // m_SpoolableActions' running timers counted down to 0
     for (SpoolableAction& s : spoolableActions_)
         if (0.0f < s.timer) s.timer = s.timer - dt < 0.0f ? 0.0f : s.timer - dt;
+    weaponRenderFollow();  // +0xE58: the weapon hidden while list 1013 is live
     armsStart();
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
     // table), then the behaviours
     input_ = manager_->controlInput();
-    easy = manager_->options.easy;
     controller_.update(dt, input_);
     behaviours_.update(dt);
     // vt+0x50 (0x100DB2E0): 0x100E34D0, the puppets (0x100E47B0), the blood (0x100DC8B0),
@@ -286,7 +292,7 @@ void PlayableActor::setGait(int gait) {
 void PlayableActor::updateStamina(int kind, f32 dt) {
     // 0x100E0870: 0 running, 1 push-back (the shove, behaviour 0x2B), 2 hand-to-hand bash (the
     // swing, 0x3F), 3 refill
-    const int e = easy ? 1 : 0;
+    const int e = zd_ProfileEasy() ? 1 : 0;  // 0x101BD080, tested by each stamina value
     f32 delta = 0;
     if (kind == 0) {
         // (With bit 6 of the game flags' [DAT_10379E8C+0x10CC]+0x84 set, a drain is cancelled while
@@ -316,7 +322,7 @@ void PlayableActor::updateStamina(int kind, f32 dt) {
 
 void PlayableActor::applyStamina(f32 delta) {
     // 0x100E09F0
-    const int e = easy ? 1 : 0;
+    const int e = zd_ProfileEasy() ? 1 : 0;  // 0x101BD080
     f32 st = delta + stamina_;
     if (st < 0.0f) st = 0.0f;
     if (1.0f - st < 0.0f) st = 1.0f;

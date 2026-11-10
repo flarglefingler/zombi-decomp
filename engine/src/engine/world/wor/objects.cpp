@@ -1165,11 +1165,20 @@ void Objects::worldFrameEnd() {
         for (const auto& o : objects_)
             if (!o->destroyed && !o->duplicated && !(o->flags & obj::GameObject::kFlagTableShape) && !o->zd_appliedByOwner)
                 retained.push_back(o.get());
+        // Each modifier's init starts with its own (0x63EBC0), which frees the callbacks hooked on
+        // it (0x63E8F0) before anything of this reinit hooks one: the instances' resets, inits and
+        // starts hook theirs again, once.
         for (obj::GameObject* o : retained)
-            for (const auto& m : o->modifiers()) m->zd_Reinit();
+            for (const auto& m : o->modifiers()) {
+                m->callbacksClear();
+                m->zd_Reinit();
+            }
         // (the scene objects' sound kits and fields, the sound world's: 0x75F340, 0x738D50)
         if (soundObjectsReinit_) soundObjectsReinit_();
-        for (const auto& m : worldModifiers_) m->zd_Reinit();
+        for (const auto& m : worldModifiers_) {
+            m->callbacksClear();
+            m->zd_Reinit();
+        }
         for (const auto& m : worldModifiers_) m->zd_ReinitInit();
         for (obj::GameObject* o : retained)
             for (const auto& m : o->modifiers()) m->zd_ReinitInit();

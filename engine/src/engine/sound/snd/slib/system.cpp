@@ -541,6 +541,7 @@ void System::startInstance(Instance& inst) {
         if (!sp.finished) {
             updateUsers(inst, sp, 0);  // init (0x5CC160)
             updateUsers(inst, sp, 4);  // start (sent by 0x5C7980 to the inserts with flag 0x10)
+            signalsStart(sp);          // and to the signal inserts (flag 0x30: events 4 and 5)
         }
     }
     if (inst.hole.used) inst.hole.playing = true;
@@ -1165,6 +1166,27 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
     }
 }
 
+void System::signalsStart(SetPlay& sp) {
+    // 0x5F6DA0 event 4: each signal insert's id is raised on its mask's tracks
+    if (!sp.set) return;
+    for (size_t i = 0; i < sp.set->inserts.size(); ++i) {
+        const Insert& in = sp.set->inserts[i];
+        if (in.type == Insert::kSignal) signals_.add({&sp, i}, in.signalTracks, in.signalId);
+    }
+    sp.signalsRaised = true;
+}
+
+void System::signalsEnd(SetPlay& sp) {
+    // 0x5F6DA0 event 5. [I] Its sender isn't traced (0x5C81A0 sends only 2 and 4 through the code
+    // read): it's taken as the set instance's end, when it finishes or its instance is released
+    if (!sp.signalsRaised || !sp.set) return;
+    for (size_t i = 0; i < sp.set->inserts.size(); ++i) {
+        const Insert& in = sp.set->inserts[i];
+        if (in.type == Insert::kSignal) signals_.remove({&sp, i}, in.signalTracks, in.signalId);
+    }
+    sp.signalsRaised = false;
+}
+
 // ---- Scene-mix snapshots ----
 
 // 0x5DBED0: fade out with the tag-5 curve over mf_OutTime, or end at once without one; the
@@ -1571,6 +1593,9 @@ void System::update(f32 dt) {
                                      clampMb(inst.sets.front().userMb));
         inst.frameVolume = 0;
     }
+    for (auto& inst : instances_)
+        for (SetPlay& sp : inst->sets)
+            if (sp.finished || inst->ended) signalsEnd(sp);
     instances_.erase(std::remove_if(instances_.begin(), instances_.end(), [](const auto& i) { return i->ended; }),
                      instances_.end());
     pauseStep(dt);  // 0x5C1EC0's 0x5C4440, after the lists' updates

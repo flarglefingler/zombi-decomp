@@ -133,6 +133,7 @@ public:
     i32 flowState() const { return tools_->zd_FlowStateGet(); }
     void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
     void testSurvivalSet(bool on) { tools_->zd_TestSurvivalSet(on); }
+    void testChickenSet(bool on) { tools_->zd_TestChickenSet(on); }
     // The direct-start fixture (docs/engine.md, Direct starts): the new profile begins past the M01
     // opening as a save made after it holds it, LD_MissionObj_SEQ_M01's sequence 16 ('cine
     // rebirth': Test_AlwaysTrue, then the player start moved and CineEVT_RTC_Rebirth_FirstSurvival
@@ -337,7 +338,7 @@ public:
     }
     bool held(u32 action) const { return tools_->zd_ActionHeld(action); }
     // ZOMBI --headless --paf: a paf sent to the player (abi/tools.h)
-    void playerPaf(u32 type, f32 damage) { tools_->zd_PlayerPafSend(type, damage); }
+    void playerPaf(u32 type, f32 damage, i32 f2C = 0, f32 fromDegrees = NAN) { tools_->zd_PlayerPafSend(type, damage, f2C, fromDegrees); }
     // ZOMBI --headless --zpaf: a paf from the player to the nearest zombie (abi/tools.h)
     bool zombiePaf(u32 type, f32 damage, i32 weaponType, i32 part) { return tools_->zd_ZombiePafSend(type, damage, weaponType, part); }
     bool objectPaf(zd_OBJ* object, u32 type, f32 damage, i32 weaponType, i32 part = -1) {
@@ -391,6 +392,8 @@ public:
     bool objectApply(const big::Library& library, const std::string& object, bool on, bool initial = false);
     // ZOMBI --headless --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
+    // --eval-triggers: the activation triggers of the named sequencer run once (-2: no such object)
+    i32 sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence, bool execution);
     int spawnerEvolved(const big::Library& library, const std::string& name);
     void criticalRollForce(bool on) { tools_->zd_CriticalRollForce(on); }
     // ZOMBI --headless --give / ZOMBI --play-give NAME[,clip[,reserve]]: the weapon entity NAME given
@@ -517,6 +520,13 @@ private:
     // world to load
     bool levelSwap(u32 state);
     void kitLoad(bool defaultBank = true);
+    // The zombie kit a level state names (wor::zombieKitWorlds: its area's `_kit_ZombiePuppet_<area>.wog`):
+    // the outfit families' managers and the heads', accessories', colours' and materials' lists of those
+    // worlds taken in, those of the kit the previous state named and this one doesn't let go (the
+    // exe's loader drops a world no state tree names, 0x610FD0), so a family the area's kit lacks has
+    // no manager and its spawners make no zombie (docs/gameplay/zombies.md 7.7, Per level)
+    void zombieKitsLoad(u32 state);
+    std::set<u32> zombieKitObjects_;
     // The session's kits (wor::Loading::setKits): of each kit state's worlds, the objects whose AI
     // is a rabbids::SoundBankObject taken into the world once (the voice kit's bank, which then
     // gives the characters manager the survivor's voice: 0x102BDD50), [I] the kits' other objects

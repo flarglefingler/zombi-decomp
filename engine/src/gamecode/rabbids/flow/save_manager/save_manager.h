@@ -85,6 +85,7 @@ public:
     void newGame(u32 slot);                // 0x101BB750
     bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
     void zd_TestSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up
+    void zd_TestChickenSet(bool on);        // tools: menu's Chicken choice (0x101BE870) before the first set-up
     // tools: the new profile (0x101BB750 when none yet) with map `map`'s world record of the
     // sequencer whose save key is `key` holding sequence `index` as done (its `details` byte's bit
     // 1, as 0x101C0190 writes it and 0x10248CA0 reads it back at the sequencer's init), and that
@@ -94,6 +95,10 @@ public:
     // which 0x101BDEC0 reads at the event's init (0x1014E500: the event over and bypassed)
     void zd_TestActivatorDone(i32 map, u32 key);
     void easyModeSet(bool on);               // 0x101BE870: normal slot's Chicken choice
+    // 0x101BB520 (Exec_AllowFriendZombies): the profile's allowFriendZombies (Profile+7, SM+0xAFF) set.
+    // Nothing in the offline port reads it (the friend zombies are the network's, T93)
+    void allowFriendZombiesSet();
+    bool allowFriendZombies() const;         // the profile's allowFriendZombies
     bool continueLoad(u32 slot);           // profile read, before the front end's continue
     struct SlotInfo {
         bool present = false;
@@ -163,7 +168,8 @@ public:
     void lastZombieClear();  // 0x101BDE40: clear location, inventory, score and zombified map/state
     void lastZombieFamilySet(i32 family, u32 enumKey);  // 0x101BE8A0
     void rebirth(bool useRebirthState);
-    void gameOver();
+    void gameOver();      // 0x101BFB60(1): the death's end of the profile
+    void gameOverMark();  // 0x101BFB60(0): the profile finished with no death counted
     void deathRecap();
     u32 resumeWog() const { return resumeWog_; }
     i32 resumeMapId() const { return resumeMapId_; }

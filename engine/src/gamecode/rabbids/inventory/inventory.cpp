@@ -216,7 +216,7 @@ bool Inventory::templateHeal(i32 type, f32* ratio, zd_MTH_tt_Curve** proba) cons
     return true;
 }
 
-void Inventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax, bool flag) {
+i32 Inventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax, bool flag) {
     // 0x1024A110: countMax −1 or a weapon type (1..0x55): the template's pickup's: a weapon's
     // (below 0x57) its instance's clip capacity, else m_Pickable_CapacityMax
     if (countMax == -1 || u32(type - 1) < 0x55) {
@@ -231,13 +231,14 @@ void Inventory::add(i32 type, const core::Mat4& matrix, i32 count, i32 countMax,
         }
     }
     // (the minimum compared unsigned, as the DLL's: a countMax of −1 leaves the count)
-    if (app_) app_->add(type, matrix, u32(count) < u32(countMax) ? count : countMax, countMax);
+    const i32 placed = app_ ? app_->add(type, matrix, u32(count) < u32(countMax) ? count : countMax, countMax) : 0;
     itemInstance(type, flag);  // 0x10249EC0
+    return placed;
 }
 
-void Inventory::add(i32 type, i32 count, i32 countMax, bool flag) {
+i32 Inventory::add(i32 type, i32 count, i32 countMax, bool flag) {
     // 0x1024A1C0: as 0x1024A110 with the identity (DAT_1035C090) for the matrix
-    add(type, core::Mat4::identity(), count, countMax, flag);
+    return add(type, core::Mat4::identity(), count, countMax, flag);
 }
 
 bool Inventory::fits(i32 type, i32 count) const {

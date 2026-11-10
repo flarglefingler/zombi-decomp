@@ -35,6 +35,12 @@ public:
     zd_CurSignal* add(u32 listId, const anim::Signal* signal);
     // 0x787100: the list's signals, null when there's no such list.
     const std::vector<std::unique_ptr<zd_CurSignal>>* list(u32 listId) const;
+    // 0x805DE0's walk (flag 0x10000): each list's signals in order
+    template <class F>
+    void each(F&& visit) const {
+        for (const List& list : lists_)
+            for (const auto& signal : list.signals) visit(*signal);
+    }
     // 0x7878D0 (the component's vt+0x3C, 0x806040): in every list (0x8385F0) each signal's weight
     // becomes 0 and the ones that ended (flag 2) are deleted, the last taking a deleted one's
     // place; the lists left empty are dropped the same way.

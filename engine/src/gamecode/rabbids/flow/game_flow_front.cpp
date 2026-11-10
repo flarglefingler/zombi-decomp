@@ -1,6 +1,7 @@
 // The outgame front end's start screen and menu. The screen is the shipped
 // HUD_MENU FIRe movie, driven by the DLL's displayStartScreenEvent.
 
+#include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/flow/game_flow.h"
 
 #include <string>
@@ -67,7 +68,7 @@ void zd_GameFlow::mainMenuUpdate(f32 dt) {
     // window is active (0x10001BB0), the volume (+0x124) muted while it isn't (0x1018EAE0(0)); once
     // one is, and the save manager is idle, the load's mode (0 a new game, 1 a continue, 2 a dead
     // survivor's: 1 + 0x101BD1A0), +0xD8 / +0xD9 cleared, the state and map the menu chose, event 9,
-    // (0x10298CC0, the dialogues' HUD texts: [I] not mirrored), +0xD8 from the menu's +0xB4 (0 here);
+    // the dialogues ended (0x10298CC0), +0xD8 from the menu's +0xB4 (0 here);
     // then the menu's overlays (0x101B0190)
     Universe* u = Universe::instance();
     const bool active = !g_io_Interface || g_io_Interface->zd_WindowActive();
@@ -96,6 +97,7 @@ void zd_GameFlow::mainMenuUpdate(f32 dt) {
             stateToLoad_ = mainMenu_.stateToLoad();
             mapId_ = mainMenu_.mapToLoad();
             post(9);
+            if (DialogManager* dialogs = DialogManager::instance()) dialogs->cineEnd();  // 0x10298CC0
         }
     }
     mainMenu_.overlayUpdate(dt);

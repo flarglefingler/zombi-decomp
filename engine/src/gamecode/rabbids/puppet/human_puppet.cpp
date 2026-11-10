@@ -172,6 +172,13 @@ PlayableActor* HumanPuppet::playableActor() const {
 void HumanPuppet::humanSignals() {
     // 0x10071D10: the base's (0x10271420), then the lists
     signalsPlay();
+    // +0xE4F of the actor's playable actor: signal list 6002 (0x1772) live now, set or cleared every
+    // update; +0xE58 takes list 1013 (0x3F5) the same way (the actor's update hides the weapon in
+    // hand while it's set, PlayableActor::weaponRenderFollow)
+    if (PlayableActor* held = playableActor()) {
+        held->heldSet(signalNow(0x1772));
+        held->weaponHiddenSet(signalNow(0x3F5));
+    }
     autoRefireSignals();
     cameraSignals();
     if (signalNow(0x3F4))

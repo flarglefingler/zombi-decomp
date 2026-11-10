@@ -104,6 +104,15 @@ public:
     // vt+0xBC / +0xC0: the steering's acceleration scale
     virtual void accelScaleSet(f32 s) = 0;
     virtual f32 accelScale() const = 0;
+    // vt+0xC4 (0x1007F240, both persons'): the steering's scale (+0x51C), which its maximum speed
+    // is multiplied by (the U-turn's behaviour 0x2F sets 5 and puts 1 back)
+    void steeringScaleSet(f32 s) { steeringMutable().scale = s; }
+    // vt+0xCC: the first person's sets the steering's yaw and pitch rates (0x1007A7F0 -> the
+    // steering's vt+0, 0x1027E550); the third person's does nothing (0x10272340)
+    virtual void steeringRatesSet(f32 yawRate, f32 pitchRate) {
+        (void)yawRate;
+        (void)pitchRate;
+    }
     // vt+0xD4: the steering
     virtual Steering& steeringMutable() = 0;
     // vt+0xF4: the head's matrix as the frame cached it (the first person's CamProp1, +0x6D8; the
@@ -159,8 +168,8 @@ protected:
     void zd_InteractionFrameAdjust(core::Mat4& frame, i32 action, i32 lootAction) const;
 
     // 0x10071D10 (vt+0x54 of the survivors' puppets; the first-person one's 0x10074860 runs it
-    // first): the base's signals (0x10271420), then its own lists. [I] Lists 0x1772 and 0x3F5
-    // (the actor's +0xE4F and +0xE58) are unmirrored.
+    // first): the base's signals (0x10271420), then its own lists, among them 0x1772 (the actor's
+    // +0xE4F) and 0x3F5 (+0xE58).
     void humanSignals();
 
     int gait_ = 0;  // +0x2B0

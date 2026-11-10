@@ -20,7 +20,8 @@ Universe::Universe(const reflx::View& values) {
     introCine_ = values.keyField("m_IntroCine").value_or(0);
     minimumSavingDisplayDuration_ = values.f32Field("m_MinimumSavingDisplayDuration").value_or(0.0f);
     ammoUnlimited_ = values.boolField("m_CheatMode_AmmoUnlimited").value_or(false);
-    // (+0x1139: bootEnvironment::Interface vt+0x18 == 2; the debug and cheat fields: not read here)
+    // +0x1139 (0x1018F507): bootEnvironment::Interface vt+0x18 == 2; on PC the territory is -1 (read
+    // as 1), so japanVersion_ stays false. (The debug and cheat fields: not read here)
     gameFlow_ = std::make_unique<zd_GameFlow>();  // +0x10CC, 0x1019B040 (0x128 bytes)
 }
 

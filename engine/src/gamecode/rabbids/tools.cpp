@@ -23,6 +23,7 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/class_registration.h"
+#include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/app_quest_items.h"
@@ -258,6 +259,16 @@ public:
         s.torchBattery = a.flashLightBattery();
         s.torchFactor = a.flashLightFactor();
         s.action = p.actions().action();
+        s.shakeCount = i32(a.shakeCount());
+        s.shakeAction = a.shakeFront();
+        s.hitMarks = i32(a.hitMarkCount());
+        s.hitCopies = i32(a.hitMarkCopyCount());
+        s.vomiting = a.vomiting();
+        s.vomitTime = a.vomitTime();
+        if (const CAM_PlayableActorCamera* camera = a.camera(); camera && camera->object) {
+            const ai::AIFunctionTable& table = *g_AIFunctionTable;
+            if (zd_MDF* kit = table.OBJ_MDFGet(camera->object, 0xF, 0)) s.cameraKitAction = i32(table.ACT_CurGet(kit));
+        }
         s.puppetKind = p.kind();
         s.puppetViews = p.viewportMask() & 0xF;
         s.animSpeed = p.animationSpeed();
@@ -389,12 +400,22 @@ public:
         }
         return n;
     }
-    void zd_PlayerPafSend(u32 type, f32 damage) override {
+    void zd_PlayerPafSend(u32 type, f32 damage, i32 f2C, f32 fromDegrees) override {
         const PlayerManager* m = PlayerManager::instance();
         if (!m || !m->actor() || !m->puppet()) return;
         const HumanPuppet& p = *m->puppet();
         zd_MDF* target = g_AIFunctionTable->OBJ_MdfByRankGet(p.object, 0);
-        zd_PafSend(target, type, p.sight(), damage, 0.0f, nullptr, p.position(), -1, 0, 0, zd_PafBodyPart{}, nullptr);
+        core::Vec3 dir = p.sight();
+        core::Vec3 pos = p.position();
+        if (fromDegrees == fromDegrees) {
+            // The sight turned clockwise by the angle (the flat sight; 0x10301500's convention)
+            const core::Vec3 s = p.sight();
+            const f32 a = fromDegrees * 0.017453292f;
+            const core::Vec3 from{s.x * std::cos(a) + s.y * std::sin(a), s.y * std::cos(a) - s.x * std::sin(a), 0.0f};
+            pos = {pos.x + from.x * 3.0f, pos.y + from.y * 3.0f, pos.z};
+            dir = {-from.x, -from.y, 0.0f};
+        }
+        zd_PafSend(target, type, dir, damage, 0.0f, nullptr, pos, -1, f2C, 0, zd_PafBodyPart{}, nullptr);
     }
     // The living zombie nearest the player (its body), for the test switches
     const Puppet* nearestZombie() const {
@@ -451,6 +472,18 @@ public:
         zd_PafSend(target, type, m->puppet()->sight(), damage, 0.0f, m->actor(), object->zd_PosGet(), weaponType, 0, 0,
                    record, nullptr);
         return true;
+    }
+    i32 zd_SequencerTriggersRun(zd_OBJ* object, i32 index, bool execution) override {
+        const Sequencer_LD* sequencer = instanceOf<Sequencer_LD>(object);
+        if (!sequencer) return -1;
+        i32 passed = 0;
+        for (size_t i = 0; i < sequencer->sequences().size(); i++) {
+            const Sequencer_LD::Sequence& sequence = sequencer->sequences()[i];
+            if (index < 0 ? sequence.complete : size_t(index) != i) continue;
+            for (const ai::Trigger& trigger : execution ? sequence.execution : sequence.activation)
+                if (trigger.hasMethod() && trigger.run() != 0) passed++;
+        }
+        return passed;
     }
     bool zd_ZombieOmniscientSet(zd_OBJ* spawner) override {
         for (const AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
@@ -512,6 +545,17 @@ public:
             s.lockedMask = d->lockedMask();
             for (const DoorBlocker& lock : d->locks())
                 if (lock.type() == 9) s.keypadCode = lock.digicodeUnlockNumber();
+            for (size_t i = 0; i < d->locks().size() && i < 4; i++) {
+                const DoorBlocker& lock = d->locks()[i];
+                zd_DoorState::Lock& l = s.lockInfo[i];
+                l.type = lock.type();
+                l.active = lock.active();
+                l.on = lock.on();
+                l.offered = lock.offered();
+                l.enabled = lock.callback().enabled();
+                std::snprintf(l.text, sizeof(l.text), "%s", lock.callback().text().text().c_str());
+                std::snprintf(l.failText, sizeof(l.failText), "%s", lock.failText().text().c_str());
+            }
             s.fieldBind[0] = d->fieldBind(0);
             s.fieldBind[1] = d->fieldBind(1);
             s.unstickRuns = d->zd_unstick().runs;
@@ -541,6 +585,9 @@ public:
     bool zd_SaveContinue(u32 slot) override {
         Universe* u = Universe::instance();
         return u && u->saves().continueLoad(slot);
+    }
+    void zd_TestChickenSet(bool on) override {
+        if (Universe* universe = Universe::instance()) universe->saves().zd_TestChickenSet(on);
     }
     void zd_TestSurvivalSet(bool on) override {
         if (Universe* universe = Universe::instance()) universe->saves().zd_TestSurvivalSet(on);

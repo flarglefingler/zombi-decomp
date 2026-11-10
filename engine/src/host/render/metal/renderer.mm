@@ -357,6 +357,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     collectLightItems();  // the run-time objects' lights, after the scene's
     encodeView(cb, frameOutput, cam, w, h, false, stats);
     encodeFullScreenVideo(cb, frameOutput, w, h);
+    encodeBorder(cb, frameOutput, w, h);  // 0x4B8F70: after the scene's post chain or the video, before FIRe
     encodeBootImage(cb, frameOutput, w, h);
     // With a later display entry's view, the TV view's image as its scene and post chain left it: the
     // exe's later view draws over the shared targets the TV view filled, before the TV's FIRe players
@@ -412,7 +413,6 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect, fitMap ? content.rect : nullptr);
         encodeStr(cb, frameOutput, w, h, d.strViewport, content.rect);
     }
-    str::system().consumeTransient();  // the frame's transient STR submissions drawn (T118)
     if (frameOutput != output) {
         id<MTLRenderCommandEncoder> e = beginPass(cb, output, "display: gamma ramp");
         [e setRenderPipelineState:gammaPass];
@@ -431,6 +431,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
 void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
                                 bool display, FrameStats& stats) {
     const ViewSettings vs = settingsAt(cam.position);
+    if (!display) tvBorder = vs.border;  // 0x480D30's settings, which 0x4B8F70 draws the border from
     std::copy(vs.precompGroups, vs.precompGroups + 4, precompFactors);  // 0x529FF0's, this view's
     if (!display) {
         // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the
@@ -886,6 +887,8 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         }
     }
     [enc endEncoding];
+    // The lens flares' occlusion queries, at the end of the G-buffer pass (0x4CA3C0 -> 0xC13AC0)
+    if (!capture) encodeLensFlareQueries(cb, fu);
     // The depth the G-buffer's readers take, with the drawn depth ranges undone
     if (depthRangeDrawn) encodeGBufferDepth(cb);
     // The texture projectors, after the CrackDirt decals (texture_projection.mm)
@@ -1153,9 +1156,15 @@ bool Renderer::Impl::renderToPng(const Camera& cam, u32 w, u32 h, const std::str
     }
     if (std::getenv("ZD_LOG_FLARES")) {  // each flare's visibility after the last frame
         const f32* v = static_cast<const f32*>(flareVisibility.contents);
-        for (size_t i = 0; i < flares.size(); i++)
-            LOG_INFO("flare %zu at %.1f %.1f %.1f: visibility %.3f", i, flares[i].position.x, flares[i].position.y,
-                     flares[i].position.z, v[i]);
+        for (size_t i = 0; i < flares.size(); i++) {
+            const GpuLensFlare& g = flares[i];
+            const core::Vec3 edge{g.cube[1][0] - g.cube[0][0], g.cube[1][1] - g.cube[0][1], g.cube[1][2] - g.cube[0][2]};
+            LOG_INFO("flare %zu at %.1f %.1f %.1f: visibility %.3f, registered %d, seen %d, query cube %.2f m, "
+                     "bounds %.1f %.1f %.1f .. %.1f %.1f %.1f",
+                     i, g.position.x, g.position.y, g.position.z, v[i], int(g.registered),
+                     i < flareSeen.size() ? int(flareSeen[i]) : -1, core::length(edge), g.boundsMin.x, g.boundsMin.y,
+                     g.boundsMin.z, g.boundsMax.x, g.boundsMax.y, g.boundsMax.z);
+        }
     }
 
     if (const char* prefix = std::getenv("ZD_ENV_DUMP")) dumpEnvCaptures(prefix);

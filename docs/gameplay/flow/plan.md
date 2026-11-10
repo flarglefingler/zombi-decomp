@@ -22,7 +22,7 @@ verification claim. Remaining host differences and unreached paths are in
 | 3. Missions and objectives | Activation/validation/chaining, inventory predicates, HUD recap (`0x102E8B50`, `0x102E71B0`) | [scripts.md](scripts.md) §4, [../mission_recap.md](../mission_recap.md) |
 | 4. Area changes | SynchroLoading (`0x101B46E0`), shortcuts (`0x10217C30`), snapshots and loading cinematics | [streaming.md](streaming.md) §4, [macro_map.md](macro_map.md) §5 |
 | 5. Area streaming | DynLoading (`0x101B13F0`), retained-world set, sectors/nav/sound sources and waiting doors | [streaming.md](streaming.md) §3, [../../gpe/doors.md](../../gpe/doors.md); prefetch remains a host gap |
-| 6. Mission methods | Shipped reached methods are registered by their owning classes | [scripts.md](scripts.md), [dialogues.md](dialogues.md), [tutorials.md](tutorials.md); first-pickup Prepper lines remain T89; M14 confiscation/recovery is implemented ([../inventory.md](../inventory.md) §13) |
+| 6. Mission methods | Shipped reached methods are registered by their owning classes | [scripts.md](scripts.md), [dialogues.md](dialogues.md), [tutorials.md](tutorials.md); the first-time item lines are mirrored ([dialogues.md](dialogues.md) 8.3); M14 confiscation/recovery is implemented ([../inventory.md](../inventory.md) §13) |
 | 7. Death and rebirth | Death screen, bookkeeping (`0x101A03E0`), next DNA (`0x102D8FB0`), wake-up, former-survivor zombie/loot and identity | [death.md](death.md); retained limitations are T88/T100 and the specific later entries |
 | 8. Saves | SaveManager snapshots (`0x101C0020`), registered PC reflection streams, world records, asynchronous native file jobs and restore hooks | [saves.md](saves.md); T86 retired, native transport/migration differences are T276 |
 | 9. Front end | Boot/menu, save selection, options, pause and return to menu | [campaign.md](campaign.md) §2, [../../formats/video.md](../../formats/video.md); remaining presentation/retail comparisons stay there |
@@ -36,9 +36,15 @@ verification claim. Remaining host differences and unreached paths are in
 Code/data establish the paths above. These observations still need a matching
 retail run; do not infer them from a host fixture:
 
-- **End game:** what Continue offers after M17's helicopter; whether the credits
-  end by timer or button; both endings with/without item 522; death after the
-  credits and the M14 arena's church wake-up (checked by `circus_campaign`; the stale teleport track is disabled, retired #205).
+- **End game:** both endings with/without item 522 (code and data say: the film's
+  stop list snapshots, marks the profile finished and goes to the main menu, whose slot then reads
+  "Game completed" or, with the death video, "game is over"; no credits follow, [campaign](campaign.md) 4);
+  the credits' end (by the movie's `CreditsFinished` plus the clock countdown or Return / keypad
+  Enter / pad A, nothing else, [campaign](campaign.md) 4): in retail press Esc on the credits and
+  see that, as the code says, only Return or A leaves; the Tower helicopter in M17 (does it appear when the
+  player leaves the sewer, with its rotor sound at the same moment, or is it already parked in view on
+  arrival and silent for a while: note the place, and whether you came by a new game's route or a
+  Continue); death after the credits and the M14 arena's church wake-up (checked by `circus_campaign`; the stale teleport track is disabled, retired #205).
 - **Saving/loading:** quit just after an airlock without sleeping, continue from
   a bed or death, and compare loading/ellipse/rebirth films and prompts. A retail
   STMF header/payload sample would check cross-reader compatibility; no game

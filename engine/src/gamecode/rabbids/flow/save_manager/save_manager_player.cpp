@@ -133,7 +133,7 @@ void SaveManager::snapshot() {
         if (const zd_Player* slot = pm->player(0)) drcLevel_ = slot->drcLevel;
     // With the game manager, its discovered shortcuts into +0xD50 (0x101B34A0)
     if (const GameManager* gm = GameManager::instance()) shortcuts_ = gm->shortcutsRecord();
-    if (const MissionManager* mm = MissionManager::instance()) missions_ = mm->saveCapture();
+    if (const MissionManager* mm = MissionManager::instance(); mm && !mm->captureBlocked()) missions_ = mm->saveCapture();
     ressourcesCapture();  // 0x102C5C90 (+0xD90)
     questCapture();
     // 0x101C0020: the achievement mask requires the active player and its actor.
@@ -161,7 +161,8 @@ void SaveManager::restore() {
 
 void SaveManager::missionsCapture() {
     // 0x101BFC40 -> 0x102E7850, also called at each mission/objective transition.
-    if (const MissionManager* manager = MissionManager::instance()) missions_ = manager->saveCapture();
+    if (const MissionManager* manager = MissionManager::instance(); manager && !manager->captureBlocked())
+        missions_ = manager->saveCapture();
 }
 
 void SaveManager::missionsRestore() {
@@ -510,7 +511,10 @@ void SaveManager::newCharacterLookSet(const Shape_Manager::SpawnData& look) {
 }
 
 void SaveManager::gameOver() {
-    // 0x101BFB60(1): mark the profile finished, count the death, zero this survivor's score.
+    // 0x101BFB60(1): mark the profile finished (+0xAFC), count the death (+0xBC4) and zero the
+    // state's health (+0xB84: PlayerState.health, between loadedWog and kills). The slot's `dead`
+    // (0x101BF100: that health is 0) and the score it keeps (+0xBC0) come from here: a Survival
+    // game over reads as a dead survivor with his score, not as a completed game.
     if (!hasProfile_) return;
     Node& player = objectField(profile_, "player", "rabbids_save::Player");
     Node& state = objectField(player, "state", "rabbids_save::PlayerState");
@@ -518,8 +522,18 @@ void SaveManager::gameOver() {
     Node& stats = objectField(player, "stats", "rabbids_save::PlayerStats");
     setU32(stats, "deaths", viewOf(stats).u32Field("deaths").value_or(0) + 1);
     setBool(profile_, "gameover", true);
-    setU32(objectField(state, "score", "rabbids_save::PlayerScore"), "currentScore", 0);
+    health_ = 0.0f;  // +0xB84, which treeUpdate writes into the state
+    hasHealth_ = true;
+    setF32(state, "health", 0.0f);
     note("death: profile marked game over");
+}
+
+void SaveManager::gameOverMark() {
+    // 0x101BFB60(0), from Exec_SaveAndGoToMainMenu (0x10022080): only the profile's gameover flag
+    // (+0xAFC). The death count and the score are the argument-1 form's (gameOver()).
+    if (!hasProfile_) return;
+    setBool(profile_, "gameover", true);
+    note("ending: profile marked game over");
 }
 
 void SaveManager::deathRecap() {

@@ -35,6 +35,7 @@
 #include "rabbids/behaviours/player/behaviour_shoot_release.h"
 #include "rabbids/behaviours/player/behaviour_stamina_refill.h"
 #include "rabbids/behaviours/player/behaviour_stand_still.h"
+#include "rabbids/behaviours/player/behaviour_uturn.h"
 #include "rabbids/behaviours/player/behaviour_walk.h"
 #include "rabbids/behaviours/player/behaviour_forced_move.h"
 #include "rabbids/behaviours/player/behaviour_weapon_current.h"
@@ -79,7 +80,7 @@ constexpr Entry kEntries[] = {
     {0x26, 3, 0x11, 0x10, &make<zd_BehaviourWeaponCurrent>}, {0x27, 3, 0x11, 0x10, &make<zd_BehaviourWeaponClear>}, {0x29, 5, 0x11, 0x12, &make<zd_BehaviourFatalFall>},  // 0x1000CD00
     {0x2A, 5, 0x01, 0x00, nullptr}, {0x2B, 4, 0x11, 0x90, &make<zd_BehaviourPush>},  // 0x2B: the push (0x100EB6F0)
     {0x2D, 3, 0x13, 0x92, &make<zd_BehaviourRun>},
-    {0x2E, 3, 0x00, 0x10, nullptr}, {0x2F, 4, 0x03, 0x02, nullptr},  // 0x2F: the U-turn
+    {0x2E, 3, 0x00, 0x10, nullptr}, {0x2F, 4, 0x03, 0x02, &make<zd_BehaviourUTurn>},  // 0x2F: the U-turn (0x1000E160)
     {0x32, 3, 0x31, 0x30, &make<zd_BehaviourAim>},     // the aim (0x100EB600)
     {0x33, 3, 0x00, 0x50, &make<zd_BehaviourAimEnd>},  // the aim's end (0x100EB660)
     {0x34, 5, 0x13, 0x32, &make<zd_BehaviourInteraction>},

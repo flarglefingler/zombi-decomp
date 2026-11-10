@@ -43,8 +43,8 @@ public:
     // 0x10298AC0 (through 0x10298AA0, which needs the TXT modifier): a line of `cursor`'s file played
     // when `priority` is 0 or above the current one's (+0xE4): the entry of `txdRank` (its sub-entry
     // `sub` unless −1; none chosen for −1) or, with `random`, a random one of the file's (sub-entry `sub`),
-    // its first line (vt+0x34) played (0x102988A0) and kept (+0xE0) with the priority. A line to skip
-    // (+0xEC, the cinematics') of that rank is skipped once
+    // its last line (vt+0x34) played (0x102988A0) and kept (+0xE0) with the priority. A rank to skip
+    // (+0xEC, skipRankSet) equal to `txdRank` is skipped once, before the priority is looked at
     void play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random, i32 txdRank, i32 sub, i32 priority);
     // Exec_PlayDialog's body (0x10298490): the text owner kept (+0xD0), the speaker when there's one
     // (+0xE8), the owner's TXT modifier's file `rank` (TeXTs vt+0x20) and its line played (0x10298AC0)
@@ -67,6 +67,9 @@ public:
     bool voicePlaying() const;
     // +0xE8: the speaker the next line's voice is placed at (Exec_Dialog_Play's m_Speaker, Exec_PlayDialog's)
     void speakerSet(zd_OBJ* speaker);
+    // +0xEC: the rank the next play of that rank skips (once). The one writer in the DLL is the former
+    // survivor's loot handover (0x10097CD7: 0x8F, the pistol's discovery line, PlayerItemDiscovery.txd)
+    void skipRankSet(i32 rank) { skipRank_ = rank; }
 
     // Tools: the line playing (+0xE0, 0xFFFFFFFF none), its priority (+0xE4), the radio's state (+0xF0)
     u32 line() const { return line_; }

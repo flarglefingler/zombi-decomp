@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Ravens Flat's authored lift: moving projections/paths, shaft drops and area return."""
 
+import os
 from pathlib import Path
 import re
 import tempfile
@@ -30,6 +31,11 @@ def projections(log):
         for result, height, noactor in paths[2 * i:2 * i + 2]:
             assert result == "0" and noactor == "0" and abs(float(height) - projected) < 0.0003, paths
     return rows
+
+
+# The outcome rides on a fixed run of the gamecode's random draws (a shot's spread, which zombie
+# spawns, a roamer's timings): the arms' idle variation would draw from it (docs/engine.md).
+os.environ["ZD_NO_IDLE_VARIATIONS"] = "1"
 
 
 def main():

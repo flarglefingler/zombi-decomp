@@ -156,6 +156,17 @@ public:
     void setCamera(CAM_PlayableActorCamera* camera) { camera_ = camera; }
     void shakeAdd(i32 action, i32 channel, f32 duration, bool unique);  // 0x100E31B0
     void shakeUpdate();  // 0x100E34D0
+    // 0x100AAD90 (the zombie's avoided grab, 0x100AAC50): the camera's shake by where the zombie is
+    // against the player's sight and right (1 in front, 2 behind, 3 / 4 the sides), channel 1
+    void grabNearlyShake(core::Vec3 zombiePosition);
+    // (tools) the list's size and its first entry's action, 0 without one
+    size_t shakeCount() const { return shakes_.size(); }
+    i32 shakeFront() const { return shakes_.empty() ? 0 : shakes_.front().action; }
+    // (tools) the hit marks kept, their copies, and the vomit screen's flag and time
+    size_t hitMarkCount() const { return hitIndicators_.size(); }
+    size_t hitMarkCopyCount() const { return hitIndicatorCopies_.size(); }
+    bool vomiting() const { return vomiting_; }
+    f32 vomitTime() const { return vomitTimer_; }
     f32 smellDistance() const { return smellDistance_; }  // +0x8C8, read by 0x100957C0
     CAM_PlayableActorCamera* camera() const { return camera_; }  // +0xBC4
     void setManager(PlayerManager* manager) { manager_ = manager; }
@@ -299,6 +310,15 @@ public:
     // at least m_TimeAfterGrab_Invicibility (+0x944), and its first-person puppet open to pafs
     // (0x10273FC0)
     bool attackable(zd_OBJ* zombie) const;
+    // +0xE4F, written every frame by the human puppets' signals (0x10071D10): signal list 6002 live
+    // (the shove, the melee swing's loose part, the weapon's select-out and the throwables' shot)
+    void heldSet(bool held) { held_ = held; }
+    // +0xE58: signal list 1013 is live (0x10071D10): the throw's and the mine's release windows. The
+    // update (0x100DB340) shows the weapon in hand's object only while it's clear
+    void weaponHiddenSet(bool hidden) { weaponHidden_ = hidden; }
+    // 0x100DB340's step after the spoolable timers: the weapon in hand's puppet's object not rendered
+    // while +0xE58 is set (and rendered again when it's clear)
+    void weaponRenderFollow();
     // +0xE50 / +0xE54: the zombie that holds its grabber / puncher slot (0x1000B810's handle; null
     // for none)
     zd_OBJ* grabber() const;
@@ -323,6 +343,14 @@ public:
     f32 footkickSpeed(f32 ratio, f32 strain) const;
     // hthCoefFromTime_Move / _Rotate (+0x4B0 / +0x6AC): the push's move and turn factors by its time
     zd_MTH_tt_Curve* hthCoefMove() const { return hthMove_; }
+    // m_UturnCurveAngularSpeed (+0x4B8): the U-turn's angular speed (rad/s) by the angle turned
+    zd_MTH_tt_Curve* uturnCurve() const { return uturnCurve_; }
+    // +0xC14: the pad's last non-zero smoothed yaw (0x100EFA70 writes it when it isn't 0, the
+    // U-turn's behaviour 0x2F turns the way it points, left when positive, right otherwise)
+    f32 lastPadYaw() const { return lastPadYaw_; }
+    // +0xC4C: the angle the U-turn turned this frame (0x10104300)
+    void uturnStepSet(f32 step) { uturnStep_ = step; }
+    f32 uturnStep() const { return uturnStep_; }
     zd_MTH_tt_Curve* hthCoefRotate() const { return hthRotate_; }
     // The controller's per-frame factors (its +0x78 move list, +0x68 turn list), which the push
     // fills and the explore's update empties after the weapon's part
@@ -380,6 +408,12 @@ public:
     void selectWeapon(i32 type, bool forward);
     // 0x100E66C0: lower the selected weapon before its inventory instance is removed.
     void weaponRemove(i32 index);
+    // vt+0x208 (0x100DF670): the characters manager's player fixed part of a puppet kind (the AI
+    // manager's +0x8C: +0x88 the third person's for kind 2, +0x90 the first person's for any other),
+    // null when unset. The first-person puppet's kit merge takes its unarmed actions from it.
+    // [I, T292] A copy of it, kept (the engine's models never enter the world, so their
+    // action tables are empty: docs/deviations.md T42 (1); a copy does, with its kit's actions).
+    zd_OBJ* puppetFixedPart(i32 kind);
     // 0x100E6B20 / 0x100E6B80: the next melee weapon's / previous gun's selection (the first weapon
     // first, 0x1024A320, when none was ever selected)
     void selectNextMelee();
@@ -506,7 +540,9 @@ public:
     // The view tweaks' ladder curves (m_ViewTweaks[0]: ladder_Climb{Up,Down}_Input_Offset_{Hor,Ver})
     zd_MTH_tt_Curve* ladderCurve(bool down, bool vertical) const { return ladderCurves_[down ? 1 : 0][vertical ? 1 : 0]; }
 
-    bool easy = false;
+    // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max: the opening of the view a horde's scripted spawn
+    // search treats as seen (degrees; rabbids::EnemyInWave 0x10172780)
+    f32 viewDetectionAngleMax() const { return viewDetectionAngleMax_; }
 
     // State, for logging and checks
     core::Vec3 moveVelocity() const { return moveVelocity_; }  // +0x864
@@ -607,7 +643,8 @@ private:
     f32 grabInvincibility_ = 0;    // +0x944 m_TimeAfterGrab_Invicibility
     bool avoided_ = false;         // +0xE4C: the dodge succeeded (the push in the window, [I] its writer isn't traced)
     bool avoidWindow_ = false;     // +0xE4D
-    bool held_ = false;            // +0xE4F: a grab holds it
+    bool held_ = false;            // +0xE4F: signal list 6002 is live (0x10071D10)
+    bool weaponHidden_ = false;    // +0xE58: signal list 1013 is live (0x10071D10)
     zd_OBJRef* grabber_ = nullptr; // +0xE50
     zd_OBJRef* puncher_ = nullptr; // +0xE54
     f32 sinceGrab_ = 0;            // +0xE60: the time since the last grab (0x100DB340 adds dt)
@@ -655,6 +692,12 @@ private:
     // playable_actor_hud.cpp: 0x100DB340's HUD part, after the breath (with no network replica at
     // +0x18): the hit screen (0x100DFFD0), then the gauges (0x100E4220)
     void hitScreenUpdate(f32 dt);   // 0x100DFFD0
+    // playable_actor_hit_indicators.cpp (0x100DB340's hit part, before the hit screen): the
+    // directional marks of the last hits, copies of m_HitIndicators_TemplateObject (HIT_DIR.obj)
+    // on the view, and the vomit screen's time (+0xD78) with its flag (+0x32C)
+    void hitIndicatorAdd(core::Vec3 where, f32 time);  // 0x100DF6C0
+    void hitIndicatorsUpdate(f32 dt);                  // 0x100DF7B0
+    void vomitUpdate(f32 dt);                          // 0x100DB7F7..0x100DB849
     void hudUpdate(f32 dt);         // 0x100E4220: the health bar, the battery gauge, the ammunition's
     void batteryDisplay();          // 0x100E2AB0: displayBatteryEvent with the torch's state, the gauge up for 8 s
     void ammoUpdate();              // 0x100E20C0: the ammunition gauge of the weapon in use
@@ -671,6 +714,8 @@ private:
     std::vector<Shake> shakes_;  // +0xC0C, newest first (0x100D8CF0)
     bool staminaRumbleQueued_ = false;  // +0xC51, 0x100E7C70
     core::Vec2 padRate_{};      // 0x100EFA70's smoothed horizontal and vertical angular speed
+    f32 lastPadYaw_ = 0;        // +0xC14
+    f32 uturnStep_ = 0;         // +0xC4C
     // 0x100DC8B0 (vt+0x50's, 0x100DB2E0): the listed blood effects fathered to the camera's object,
     // 0.15 m along its sight, and switched on; the arms' blood read until it has been 0 four times,
     // then the arms' and the weapon's channels off
@@ -711,6 +756,7 @@ private:
     f32 sleepTime_ = 0;                               // +0x384 m_SleepTime
     f32 fallToDeathMinHeight_ = 0.0f;  // +0x8F0 m_Fall_ToDeathMinHeight
     f32 fallHeightFactorInGrab_ = 0.0f;  // +0x8F4
+    f32 viewDetectionAngleMax_ = 0.0f;   // +0x8F8 m_ViewDetection_OpeningAngleDegree_Max
     zd_MTH_tt_Curve* fallDamageCurve_ = nullptr;      // +0x8E8 m_Fall_DamageFromHeight
     zd_SoundInstanceList heartbeat_;                  // +0xD2C (its item +0xD3C)
     f32 crouchSpeedFactor_ = 0;  // m_Crouch_SpeedFactor
@@ -767,6 +813,7 @@ private:
     // first person's (+0x924) and the third person's (+0x92C), templates then the copies made
     // (PC_Actor: Puppet_HM_First.obj, Puppet_Daren_Third.obj)
     zd_OBJ* puppetsContext_[2] = {};
+    zd_OBJRef* fixedPartCopy_[2] = {};  // [I, T292] puppetFixedPart's copies, by kind - 1
     i32 survivorFamily_ = 12, survivorOutfit_ = 1;
     Shape_Manager::SpawnData survivorLook_;
     bool survivorAppearanceBound_ = false;
@@ -794,6 +841,7 @@ private:
     zd_MTH_tt_Curve* footkickCurve_ = nullptr;  // +0x83C m_Footkick_AnimSpeedRatioCurve
     zd_MTH_tt_Curve* hthMove_ = nullptr;        // +0x4B0 hthCoefFromTime_Move
     zd_MTH_tt_Curve* hthRotate_ = nullptr;      // +0x6AC hthCoefFromTime_Rotate
+    zd_MTH_tt_Curve* uturnCurve_ = nullptr;     // +0x4B8 m_UturnCurveAngularSpeed (Uturn.crv)
     f32 shootMaxInputInteraction_ = 0, footkickMaxInputInteraction_ = 0;  // +0x828, +0x84C
     // Actor state
     core::Vec3 moveVelocity_;       // +0x864
@@ -880,6 +928,20 @@ private:
     // +0xEA8, +0xEAC; [I] +0xDA4, +0xDA9 and +0xE04 are never set before they're read: the
     // allocator's memory, taken as 0)
     f32 hitScreenTimer_ = 0;     // +0xD74
+    f32 vomitScreenDuration_ = 0;  // +0x904 m_VomitoScreen_Duration
+    f32 vomitTimer_ = 0;           // +0xD78
+    bool vomiting_ = false;        // +0x32C: set by a paf with its +0x2C, then follows the timer (no reader known)
+    u32 hitIndicatorsTemplate_ = 0;  // +0x388 m_HitIndicators_TemplateObject (HIT_DIR.obj)
+    struct HitIndicator {  // 0x10 bytes at +0xD58 (the newest last, 8 at most): where, and the seconds left
+        core::Vec3 where;
+        f32 time = 0;
+    };
+    std::vector<HitIndicator> hitIndicators_;
+    struct HitIndicatorCopy {  // 0x20 bytes at +0xD68: the copy and its material animation instance
+        zd_OBJ* object = nullptr;
+        i64 matanim = 0;
+    };
+    std::vector<HitIndicatorCopy> hitIndicatorCopies_;
     f32 deathDialogTimer_ = 0;         // +0xCA8: the dead update's one-second timer
     bool deathDialogPending_ = false;  // +0xCAC: armed by the death's HUD part (0x100DD790)
     f32 healthShown_ = 0;        // +0xDA0: the health at the bar's last change

@@ -26,6 +26,10 @@ EnumObjectManager::EnumObjectManager(const reflx::View& values) {
     }
 }
 
+EnumObjectManager::~EnumObjectManager() {
+    if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->enumObjectManagerRemove(this);
+}
+
 void EnumObjectManager::zd_Init() {
     // 0x102C7AA0: with the AI manager and its characters manager
     if (CharactersCyclingManager* c = CharactersCyclingManager::instance()) c->enumObjectManagerAdd(this);

@@ -14,7 +14,10 @@ Usage:
   --world <text>           every object with triggers in the worlds whose name contains the text
   --missions               the mission manager's missions and objectives
   --keys [class]           every KeyByMission table (DynLoading, SynchroLoading, InteractiveBed...)
-  --methods [world text]   the script methods the data calls, with counts
+  --methods [world text]   the script methods the data calls, with counts: the AI instances' triggers
+                           and the event track lists' trigger cues (.tre, types 21 and 22)
+  --registered <file>      with --methods: the output of `ZOMBI --headless <Data> --wog <state>
+                           --script-methods`; lists the called methods the gamecode doesn't register
   --unloaded [text]        the object references (AI instance fields, trigger parameters, event track
                            lists) whose object a level state loads without them (the loader's lookup
                            finds none, docs/gameplay/flow/scripts.md 8): with text, those of the
@@ -171,6 +174,30 @@ def triggers(n, path=""):
 
 def reflection_name(n):
     return "%08X" % n.hash
+
+
+def event_triggers(d, o):
+    """(track list name, trigger node) of every trigger in an object's event track lists.
+
+    A type-22 cue and a type-21 track's metadata hold one ai::Trigger each as a KUHC reflection
+    chunk (the exe's 0x83B2C0 and 0x8415D0, read through 0x7AC550): its root is the trigger.
+    """
+    for k, _, _ in resource_refs(d, o):
+        if ext(d, k) != "eve":
+            continue
+        for t, _, _ in resource_refs(d, k):
+            if ext(d, t) != "tre":
+                continue
+            data = Resource(d.lib.read(t)).data
+            p = data.find(b"KUHC")
+            while p >= 0:
+                try:
+                    n, _ = reflection.parse_node(data, p + 16, 0)
+                except Exception:
+                    n = None
+                if n is not None and is_trigger(n):
+                    yield d.name(t), n
+                p = data.find(b"KUHC", p + 16)
 
 
 def print_sequencer(d, ok, on, rk):
@@ -359,6 +386,7 @@ def main():
     ap.add_argument("--missions", action="store_true")
     ap.add_argument("--keys", nargs="?", const="")
     ap.add_argument("--methods", nargs="?", const="")
+    ap.add_argument("--registered")
     ap.add_argument("--unloaded", nargs="?", const="")
     a = ap.parse_args()
     data_dir = Path(a.data)
@@ -415,19 +443,57 @@ def main():
                     print("    mission %s objective %s -> %s" % (reflection.enum_value(e, "m_FromMission"),
                                                                  reflection.enum_value(e, "m_FromObjective"), d.name(kv)))
     if a.methods is not None:
-        count = collections.Counter()
+        count = collections.Counter()   # (class hash, method hash) -> calls
+        cues = collections.Counter()    # of which event track cues
+        users = collections.defaultdict(set)
+
+        def call(t, user, cue):
+            op, cls = t.get("m_operationId"), t.get("m_classId")
+            if op is None or not op.value:
+                return
+            key = (cls.value if cls is not None else 0, op.value)
+            count[key] += 1
+            cues[key] += cue
+            users[key].add(user)
+
+        def wanted(o):
+            return not a.methods or any(a.methods.lower() in w.lower() for w in d.obj_worlds.get(o, []))
+
         for ok, on, c, rk in d.instances():
-            if a.methods and not any(a.methods.lower() in w.lower() for w in d.obj_worlds.get(ok, [])):
+            if not wanted(ok):
                 continue
             roots, _ = d.reflx(rk)
             for r in roots:
                 for _, t in triggers(r):
-                    op = t.get("m_operationId")
-                    if op is not None and op.value:
-                        count[d.names(op.value)] += 1
-        for name, n in count.most_common():
-            print("%5d %s" % (n, name))
-        print("%d methods, %d calls" % (len(count), sum(count.values())))
+                    call(t, on, 0)
+        seen = set()
+        for o, (on, _, _) in d.objs.items():
+            if wanted(o):
+                for tre, t in event_triggers(d, o):
+                    if (tre, t.off) not in seen:  # (a list several objects share counts once)
+                        seen.add((tre, t.off))
+                        call(t, tre, 1)
+
+        registered = None
+        if a.registered:
+            registered = set()
+            for line in Path(a.registered).read_text().splitlines():
+                w = line.split()
+                if len(w) >= 5 and w[:2] == ["script", "method"]:
+                    registered.add((int(w[2], 16), int(w[3], 16)))
+        missing = 0
+        for key, n in count.most_common():
+            if registered is not None:
+                if key in registered:
+                    continue
+                missing += 1
+            where = sorted(users[key])
+            print("%5d %s::%s%s%s" % (n, d.names(key[0]), d.names(key[1]),
+                                      "  (%d in event lists)" % cues[key] if cues[key] else "",
+                                      "  " + ", ".join(where[:4]) + (" ..." if len(where) > 4 else "") if registered is not None else ""))
+        print("%d methods, %d calls (%d in event lists)" % (len(count), sum(count.values()), sum(cues.values())))
+        if registered is not None:
+            print("%d of them not registered by the gamecode" % missing)
     if a.unloaded is not None:
         print_unloaded(d, a.unloaded)
 

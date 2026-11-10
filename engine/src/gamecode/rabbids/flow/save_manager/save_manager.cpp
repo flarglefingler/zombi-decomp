@@ -100,12 +100,28 @@ void SaveManager::zd_TestActivatorDone(i32 map, u32 key) {
     recordForWrite(recordForWrite(worlds_, map).activators, key) = true;
 }
 
+void SaveManager::zd_TestChickenSet(bool on) {
+    if (!hasProfile_) newGame(0);
+    easyModeSet(on);
+}
+
 void SaveManager::easyModeSet(bool on) {
     // 0x101BE870 writes Profile+5. The default profile is copied before
     // the menu applies this choice (0x101A79A0).
     if (!hasProfile_) return;
     casual_ = on;
     setBool(profile_, "easyMode", on);
+}
+
+void SaveManager::allowFriendZombiesSet() {
+    // 0x101BB520 writes Profile+7 (SM+0xAFF) with no other work. [I] Without a profile yet (the
+    // embedded one is always there in the DLL) nothing is written.
+    if (!hasProfile_) return;
+    setBool(profile_, "allowFriendZombies", true);
+}
+
+bool SaveManager::allowFriendZombies() const {
+    return hasProfile_ && viewOf(profile_).boolField("allowFriendZombies").value_or(false);
 }
 
 void SaveManager::profileRead(const std::vector<u8>& payload) {

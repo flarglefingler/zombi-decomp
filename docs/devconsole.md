@@ -184,8 +184,8 @@ The renderer's switches that it reads every frame are a plain struct, `render::D
 | `first_layer` [restart] | `ZD_FIRST_LAYER` | each material's first active layer only |
 | `srgb_color_maps` [restart] | `ZD_SRGB_COLOR_MAPS` | also sRGB-decodes the colour maps |
 | `no_env_capture` [restart] | `ZD_NO_ENV_CAPTURE` | environment lights without a cubemap draw nothing |
-| `pc_vignette`, `pc_normals`, `pc_lens_dirt` [restart] | `ZD_PC_VIGNETTE`, `ZD_PC_NORMALS`, `ZD_PC_LENS_DIRT` | the PC build's look where we deviate ([deviations.md](deviations.md) #1–3) |
-| `lens_dirt_strength` [restart] | `ZD_LENS_DIRT_STRENGTH` | scales the restored lens dirt |
+| `restore_lens_dirt`, `lens_dirt_strength` [restart] | `ZD_RESTORE_LENS_DIRT`, `ZD_LENS_DIRT_STRENGTH` | the enhancement that stretches the PC's lens dirt (retired deviation #3) |
+| `pc_vignette`, `pc_normals` [restart] | `ZD_PC_VIGNETTE`, `ZD_PC_NORMALS` | the PC build's look where we deviate ([deviations.md](deviations.md) #1–2) |
 | `no_sound` [restart] | `ZD_NO_SOUND` | no sound |
 | `dyn_brute` [restart] | `ZD_DYN_BRUTE` | the DYN tests every triangle |
 | `fire_trace` [restart] | `ZD_FIRE_TRACE` | FIRe's ActionScript trace (1, 2) |

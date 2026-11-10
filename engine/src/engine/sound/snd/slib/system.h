@@ -19,6 +19,7 @@
 #include "snd/slib/pan.h"
 #include "snd/slib/propagation.h"
 #include "snd/slib/set.h"
+#include "snd/slib/signal_tracks.h"
 #include "snd/slib/smp.h"
 #include "snd/slib/smx.h"
 #include "snd/slib/stream.h"
@@ -99,6 +100,8 @@ public:
     const SceneMix::ReverbPreset& zd_ReverbPreset() const { return reverbBus_.preset(); }
     SceneMix::Group::AuxSend zd_ReverbSend(u32 group) const { return reverbBus_.groupSend(sceneMix_, group); }
     const Config& config() const { return config_; }
+    // slib::ai vt+0x154 (0xC32380): whether a signal is raised on the tracks of the mask (signal_tracks.h)
+    bool signalTest(u32 trackMask, u32 id) const { return signals_.test(trackMask, id); }
     const SwitchVariables& switchVariables() const { return variables_; }
 
     // Resources, cached by key; nullptr if missing or unreadable (logged once).
@@ -289,6 +292,9 @@ private:
     void userEvent(Instance& inst, SetPlay& sp, UserState& u, int event);
     void userApply(SetPlay& sp, const UserState& u);
     void updateUsers(Instance& inst, SetPlay& sp, int event);
+    // The signal inserts (type 29): event 4 raises their signals, event 5 (the set's end) lets them go
+    void signalsStart(SetPlay& sp);
+    void signalsEnd(SetPlay& sp);
     f32 zd_PitchDraw(const Insert& insert);
     void stopSnapshot(Snapshot& s);
     void updateSnapshot(Instance& inst, Snapshot& s, f32 dt);
@@ -317,6 +323,7 @@ private:
     PanThresholds panThresholds_;
     Propagation propagation_{Propagation::Config{}};
     std::function<u32(core::Vec3)> occlusion_;
+    SignalTracks signals_;  // 0xD9C8F0
     std::vector<std::unique_ptr<Instance>> instances_;
     InstanceId nextId_ = 1;
     u64 nextSetOrder_ = 1;

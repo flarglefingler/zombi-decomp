@@ -67,6 +67,7 @@ public:
     // 0x102BC8B0: an EnumObjectManager by its m_MngType: 1 into +0xC8 by its m_MngId (the first of
     // an id wins), 4 the heads' (+0xD8), 2 the accessories' (+0xF0)
     void enumObjectManagerAdd(EnumObjectManager* m);
+    void enumObjectManagerRemove(EnumObjectManager* m);  // [I] the manager's world dropped
     // 0x102BC860: an EnumListEnumManager into +0xD0 by its m_MngType (the first of a type wins)
     void enumListAdd(EnumListEnumManager* m);
     // 0x102C70D0 / 0x102C8040 / 0x102C8520: the materials' (+0xE0), skin sets' (+0xE4) and textile

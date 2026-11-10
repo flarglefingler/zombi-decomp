@@ -33,8 +33,9 @@ void registerEnvVars(Registry& r) {
     r.add(bindEnv("pc_vignette", "ZD_PC_VIGNETTE", T::Bool, "The PC build's blank vignette (deviations.md #1)", kNeedsRestart));
     r.add(bindEnv("pc_normals", "ZD_PC_NORMALS", T::Bool, "The PC build's G-buffer normals, without the normal maps (deviations.md #2)",
                   kNeedsRestart));
-    r.add(bindEnv("pc_lens_dirt", "ZD_PC_LENS_DIRT", T::Bool, "The PC build's faint lens dirt (deviations.md #3)", kNeedsRestart));
-    r.add(bindEnv("lens_dirt_strength", "ZD_LENS_DIRT_STRENGTH", T::String, "Scales the restored lens dirt (deviations.md #3)",
+    r.add(bindEnv("restore_lens_dirt", "ZD_RESTORE_LENS_DIRT", T::Bool, "Enhancement: stretch the PC's faint lens dirt (retired deviation #3)",
+                  kNeedsRestart));
+    r.add(bindEnv("lens_dirt_strength", "ZD_LENS_DIRT_STRENGTH", T::String, "Scales the restored lens dirt (with restore_lens_dirt)",
                   kNeedsRestart));
     r.add(bindEnv("no_sound", "ZD_NO_SOUND", T::Bool, "No sound", kNeedsRestart));
     r.add(bindEnv("dyn_brute", "ZD_DYN_BRUTE", T::Bool, "The DYN tests every triangle instead of walking the octree", kNeedsRestart));

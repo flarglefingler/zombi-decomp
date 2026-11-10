@@ -3,6 +3,7 @@
 
 #include <cstdio>
 
+#include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/save_manager/save_manager.h"
@@ -67,7 +68,8 @@ void zd_GameFlow::levelChange(u32 state, i32 mapId, i32 mode, bool postIt) {
         post(9);
     else
         dispatch(9);
-    // (0x10298CC0: the HUD's texts, slib::ai vt+0x68: [I] not mirrored)
+    // 0x10298CC0: the dialogues ended, their subtitles, voice and cinematic line
+    if (DialogManager* dialogs = DialogManager::instance()) dialogs->cineEnd();
 }
 
 bool zd_GameFlow::loadingCineGuard() const {

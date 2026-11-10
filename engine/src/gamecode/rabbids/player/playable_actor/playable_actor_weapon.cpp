@@ -22,6 +22,24 @@
 
 namespace rabbids {
 
+void PlayableActor::weaponRenderFollow() {
+    // 0x100DB340, after the spoolable timers: with a weapon in use (+0xDE0) that has a puppet (+0xBC)
+    // and a holder (+0x56C), its puppet's object (a reference made from it, 0x10006150) hidden while
+    // +0xE58 is set (list 1013, the throw's and the mine's release windows) and shown again once it's
+    // clear; nothing is set when it already is as asked
+    Weapon_Entity* weapon = weaponInUse_;
+    if (!weapon || !weapon->puppet() || !weapon->owner()) return;
+    zd_OBJ* o = weapon->puppet()->object;
+    if (!o) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    const bool rendered = ai.OBJ_IsRender(o) != 0;
+    if (rendered && weaponHidden_) {
+        ai.OBJ_ControlRenderSet(o, 0);
+    } else if (!rendered && !weaponHidden_) {
+        ai.OBJ_ControlRenderSet(o, 1);
+    }
+}
+
 void PlayableActor::weatherWeaponSet(bool exposed, i32 weatherState) {
     // 0x100E1EC0 stores +0xF89/+0xF8C and calls 0x100E1EF0 only on a
     // change. Without a weapon puppet it clears +0xF89 so the next one can

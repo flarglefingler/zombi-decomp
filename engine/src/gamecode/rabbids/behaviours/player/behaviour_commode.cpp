@@ -9,6 +9,7 @@
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/gpe/interactive_callback.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/matrix.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/vector.h"
 
@@ -172,9 +173,9 @@ void zd_BehaviourCommode::begin() {
     if (beginFrames_ < 2) {
         snapStart_ = sw;  // 0x10044650
     } else {
-        // Mp · Sw⁻¹ · Ms in the DLL's rows (0x1005F560, 0x10012790 twice). [I] The inverse is
-        // core::Mat4's general one, the DLL's 0x1005F560 another (as the ladder's)
-        const core::Mat4 mn = ms * sw.inverse() * mp;
+        // Mp · Sw⁻¹ · Ms in the DLL's rows (0x1005F560, 0x10012790 twice); the inverse is the
+        // DLL's, inverseRows
+        const core::Mat4 mn = ms * inverseRows(sw) * mp;
         const f32 off = lock_->commodeSynchroOffset();
         const core::Vec3 s = c->zd_SightGet();
         const core::Vec3 pos{mn.at(0, 3) - s.x * off, mn.at(1, 3) - s.y * off, mn.at(2, 3) - s.z * off};

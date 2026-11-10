@@ -45,8 +45,15 @@ i32 execGetPlayerObject(ai::Model* model, const reflx::zd_MethodParams* params) 
     return i32(actor->zd_DebugSerialGet());
 }
 
+i32 execUnlockUplayEndGame(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1002DF20 -> 0x101CB1F0, which on PC is `mov eax, 1; ret 4`: the ending's two cues change
+    // nothing (no award, profile or flow write); only the trigger's run answers 1, not -2.
+    return 1;
+}
+
 reflx::zd_Method g_scrMethods[] = {
     {"Exec_GetPlayerObject", 0, 0, &execGetPlayerObject},
+    {"Exec_UnlockUplayEndGame", 0, 0, &execUnlockUplayEndGame},  // registration 0x102DE340
 };
 
 // The keyboard table's slots as Windows virtual keys (DLL 0x10355000, read by 0x10001710);
@@ -94,6 +101,13 @@ PlayerManager::PlayerManager(const reflx::View& mng) {
     scoreToBite_ = m.u("m_Uplay_ScoreToBite");  // registration 0x102DEA2C
     loadingSoundBank_ = m.key("m_LoadingSoundBank");  // +0x1018: SND_Menu_Music_Loading.obj
     localizationMenuBank_ = m.key("m_LocalizationMenuBank");  // +0x1000: the menus' texts' owner
+    for (size_t i = 0, n = mng.arraySize("m_ItemDiscoveryDialogs"); i < n; i++) {
+        const reflx::View row = mng.element("m_ItemDiscoveryDialogs", i);  // +0x1008, 8 bytes a row
+        ItemDiscoveryDialog dialog;
+        dialog.itemType = row.i32Field("m_ItemType").value_or(0);
+        dialog.txdRank = row.i32Field("m_TxdRank").value_or(0);
+        itemDiscoveryDialogs_.push_back(dialog);
+    }
     revealBlinkCurve_ = m.key("m_crvMiniMapRevealBlink");  // +0xFF8: MiniMapRevealBlink.crv
     for (size_t i = 0, n = mng.arraySize("m_WogList"); i < n; i++) {
         const reflx::View w = mng.element("m_WogList", i);
@@ -755,7 +769,8 @@ ControlInput PlayerManager::controlInput() {
     else if (held(action::Left))
         c.stick.x = -1;
     c.run = held(action::Run);
-    c.uturn = pressed(action::UTurn);
+    // 0x100EEBC0: the U-turn's condition held (vt+0x1C) and changed (vt+0x20), i.e. just pressed
+    c.uturn = held(action::UTurn) && changed(action::UTurn);
     // FUN_10196E70: IO_MouseMove, y flipped unless inverted, × mouseMul
     core::Vec3 move;
     g_AIFunctionTable->IO_MouseMove(&move);

@@ -29,6 +29,9 @@ public:
     };
 
     explicit EnumObjectManager(const reflx::View& values);
+    // [I] Out of the characters manager's tables when its world goes (the exe's commit resets them
+    // before anything asks: the area change drops the old kit's worlds, then WOR_Reinit)
+    ~EnumObjectManager() override;
     // vt+0x14 (0x102C7AA0): registered with the characters manager (the AI manager's +0x8C,
     // 0x102BC8B0)
     void zd_Init() override;

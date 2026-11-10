@@ -155,7 +155,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     envCapture = std::getenv("ZD_NO_ENV_CAPTURE") == nullptr;
     if (std::getenv("ZD_PC_VIGNETTE")) options.restoreVignette = false;
     if (std::getenv("ZD_PC_NORMALS")) options.normalMaps = false;
-    if (std::getenv("ZD_PC_LENS_DIRT")) options.restoreLensDirt = false;
+    if (std::getenv("ZD_RESTORE_LENS_DIRT")) options.restoreLensDirt = true;  // an enhancement, not the PC look
     if (const char* v = std::getenv("ZD_LENS_DIRT_STRENGTH")) options.lensDirtStrength = f32(std::atof(v));
 
     MTLVertexDescriptor* vd = [MTLVertexDescriptor vertexDescriptor];
@@ -275,12 +275,15 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     postPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
     gammaPass = makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGamma"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
     {
-        // Blend state 14 (0x4ABA00): SrcAlpha / One
+        // Blend state 14 (0x4ABA00): SrcAlpha / One, into the A8R8G8B8 lens flare buffer (lensRT).
+        // A fixed-point target takes the pixel shader's colour and alpha clamped to 0..1 before
+        // the blend and saturates the sum, in Direct3D 9 as in Metal: an element's colour above 1
+        // (intensity * 0.25 up to 4) and alpha above 1 (up to 4) count as 1.
         MTLRenderPipelineDescriptor* pd = [MTLRenderPipelineDescriptor new];
         pd.vertexFunction = fn("lighting/lensFlare", "VS_Main");
         pd.fragmentFunction = fn("lighting/lensFlare", "PS_LensFlare_Render");
         auto* c = pd.colorAttachments[0];
-        c.pixelFormat = kHdrFormat;
+        c.pixelFormat = kLdrFormat;
         c.blendingEnabled = YES;
         c.sourceRGBBlendFactor = MTLBlendFactorSourceAlpha;
         c.destinationRGBBlendFactor = MTLBlendFactorOne;
@@ -557,7 +560,9 @@ void Renderer::Impl::ensureTargets(u32 w, u32 h) {
     bloomRT[0] = makeTarget(kPackedFormat, bloomWidth, bloomHeight);
     bloomRT[1] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
     bloomRT[2] = makeTarget(kLdrFormat, bloomWidth, bloomHeight);
-    lensRT = makeTarget(kHdrFormat, std::max(w / 2, 1u), std::max(h / 2, 1u));
+    // 0x4BAC30: "po_TempBloomTex" at half size with format 0, A8R8G8B8 (as RefractionPerturbationTex,
+    // 0x51EEB0; PostProcessBuffer's A2R10G10B10 is format 0xF, 0x4B9120)
+    lensRT = makeTarget(kLdrFormat, std::max(w / 2, 1u), std::max(h / 2, 1u));
     perturbationRT = makeTarget(kLdrFormat, w, h);
     targetWidth = w;
     targetHeight = h;

@@ -504,8 +504,8 @@ void Door::zd_Update1(f32 dt) {
 }
 
 void Door::zd_Update3(f32) {
-    // 0x10152040: the callback's enable, each lock's late update (0x1016E060: [I] a commode's
-    // only), flag 0x400
+    // 0x10152040: the callback's enable, each lock's late update (0x1016E060: every type's), flag
+    // 0x400
     callbackEnable();
     for (DoorBlocker& l : locks_) l.lateUpdate();
     flags_ |= kFlagLate;
