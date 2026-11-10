@@ -357,6 +357,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
     collectLightItems();  // the run-time objects' lights, after the scene's
     encodeView(cb, frameOutput, cam, w, h, false, stats);
     encodeFullScreenVideo(cb, frameOutput, w, h);
+    encodeBorder(cb, frameOutput, w, h);  // 0x4B8F70: after the scene's post chain or the video, before FIRe
     encodeBootImage(cb, frameOutput, w, h);
     // With a later display entry's view, the TV view's image as its scene and post chain left it: the
     // exe's later view draws over the shared targets the TV view filled, before the TV's FIRe players
@@ -431,6 +432,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
 void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h,
                                 bool display, FrameStats& stats) {
     const ViewSettings vs = settingsAt(cam.position);
+    if (!display) tvBorder = vs.border;  // 0x480D30's settings, which 0x4B8F70 draws the border from
     std::copy(vs.precompGroups, vs.precompGroups + 4, precompFactors);  // 0x529FF0's, this view's
     if (!display) {
         // The run-time objects' visuals (the first-person body), with the camera's +0x120 (the

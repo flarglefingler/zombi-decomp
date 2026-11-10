@@ -42,6 +42,7 @@ Every settings block starts with `u32 version, u8, u8 priority (+1), [v > 0x11] 
 | `0x4000000` | vignette (`0x6A94F0`) | `0x4000` |
 | `0x8000000` | fullscreen colour (`0x487FB0`) | `0x8000` |
 | `0x10000000` | chromatic aberration (`0x487DF0`) | `0x10000` |
+| `0x20000000` | the border: the cinematics' bars (`0x489070`; The border, below) | |
 
 The effect mask of the view's settings is rebuilt from the groups every frame: each group's winner supplies its effect bit.
 
@@ -211,6 +212,12 @@ Who asks: `Exec_StartFade` (`0x10022C70`, 61 script calls: the airlocks' and tel
 ## Fullscreen colour (slot 15)
 
 Pass 1, after shake and before the vignette: `c = lerp(c, rgb, a · mask)` with `f4_FullscreenColorParams` = `+0x2E8` bytes / 255, on when that colour isn't 0. Scripts drive it by switching modifiers on and off: 26 settings use it, nearly all opaque black or white fades (`FadeBlack`, `BlackScreen`, the sleep and shelter cinematics), plus `RDP_Scanner` (black at 174/255, with mask objects), `MiniMap` and the RTS kits.
+
+## The border: the cinematics' bars (group `0x20000000`)
+
+[V exe, data] Not a post-process effect. From settings version `0x16` the block ends with a second `0x489B10` record at `+0x748` (`0x48A6D1`; after `0x48A170`'s block at `+0x624` and `0x48A720`'s two words at `+0x1FC`): its own version, a switch (`+0x748`), a size (`+0x74C`) and a colour (`+0x750`). The group's blend (`0x489070`) ORs the two sides' switches and interpolates the size and the colour, so a block's fade times slide the bars in and out. After the view's post chain, or its full-screen video, and before its FIRe players (`0x47FD00` → `0x4B8F70` → `0x4B9C20`), a view whose switch has bit 0 draws two rectangles of that colour (`0x4C30F0`): `(0, 0, 1, f)` and `(0, 1 − f, 1, 1)` with `f = min(size, 50) / 100`, nothing at `f = 0`.
+
+Of the 479 `.rdp` only `CINE_FX_BackBorder.rdp` (ID `0x1A5`, a world block of `_kit_RDP.wor`, priority 255, viewports `F1`, groups `0x20000001`, fades 0.4 / 0.4 s, not applied at load) has it: on, 4, black. `rabbids::ActivatorEvent` applies it while an event with `m_DisplayCinematicInterface` runs (`0x1014DA20`, `0x1014DAD0`; the class default is 1, and the reset `0x1014E960` clears it for kind 0 and sets it for kind 2), so every kind-1 or kind-2 cinematic has black bars over the top and bottom 4 % of the TV view, under the HUD. Until 2026-11-09 the engine skipped the record and drew nothing. Engine: `wor::RenderSettings::border`, `Group::kBorder`, `Renderer::Impl::encodeBorder`; the rectangle's shader and blend state are [I] (deviations T-NEW-cine-1). `circus_button_presentation` (`tools/check_circus_presentation.py`) checks the block's fade in and out and the bars' pixels.
 
 ## Chromatic aberration (slot 16)
 

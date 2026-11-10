@@ -2730,6 +2730,14 @@ int headlessMain(int argc, char** argv) {
                 auto name = [&](u32 key) { return key ? lib.nameOf(key) : std::string("defaults"); };
                 std::printf("%6u %7.3f render params group %#x %s -> %s over %.2f s (priority %u)\n", frame, frame * dt,
                             1u << g, name(f.from).c_str(), name(f.to).c_str(), f.duration, v.priority[g]);
+                // The border's group (0x20000000, the cinematics' bars): what its block draws
+                // (settings +0x748..+0x750, wor::RenderSettings::border)
+                const k3d::RenderParamsManager::Block* block = v.source[g];
+                if ((1u << g) == 0x20000000u && block && block->settings) {
+                    const wor::RenderSettings::Border& border = block->settings->border;
+                    std::printf("%6u %7.3f render params border %s: switch %u size %.2f colour %08X\n", frame,
+                                frame * dt, name(block->key).c_str(), border.enabled, border.size, border.color);
+                }
             }
             lastRenderParams = v;
         }

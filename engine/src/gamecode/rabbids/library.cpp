@@ -13,6 +13,7 @@
 #include "rabbids/managers/weather_manager.h"
 #include "rabbids/managers/outgame_manager.h"
 #include "rabbids/managers/level_manager.h"
+#include "rabbids/camera/cam_cinematic_camera.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/bunny/ai_spawner_template.h"
 #include "rabbids/bunny/horde/ai_horde.h"
@@ -206,6 +207,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<HumanPuppetFPS>();            // 0x1007BC20
     registerClass<HumanPuppetThird>();          // 0x10084230
     registerClass<CAM_BaseCamera>();            // 0x10190EF0
+    registerClass<CAM_CinematicCamera>();       // 0x10192210
     registerClass<CAM_PlayableActorCamera>();   // 0x10195CD0
     registerClass<ViewportManager>();           // 0x102E0D80
     registerClass<PlayerManager>();             // 0x102DE340

@@ -203,4 +203,34 @@ void Renderer::Impl::encodePost(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     }
 }
 
+// 0x47FD00 -> 0x4B8F70 -> 0x4B9C20: after the view's post chain (or its full-screen video), before
+// its FIRe players: with the border's switch (settings +0x748 bit 0) and a size, two bars of the
+// settings' colour, each min(size, 50) per cent of the height, at the top and the bottom
+// (0x4C30F0's rectangles (0, 0, 1, f) and (0, 1 - f, 1, 1)). The cinematics' black bars:
+// CINE_FX_BackBorder.rdp, which rabbids::ActivatorEvent applies (0x1014DA20).
+void Renderer::Impl::encodeBorder(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h) {
+    if (!(tvBorder.enabled & 1) || !w || !h) return;
+    const f32 fraction = std::min(tvBorder.size, 50.0f) * 0.01f;
+    if (fraction == 0.0f) return;
+    const MTLPixelFormat format = output.colorAttachments[0].texture.pixelFormat;
+    if (!borderPass || borderPassFormat != format) {  // the drawable's, or the gamma ramp's target's
+        borderPass = makePipeline(fn("core/utils", "vs_Copy"), fn("zd/core/border", "ps_Border"), {format},
+                                  MTLPixelFormatInvalid, nil);
+        borderPassFormat = format;
+    }
+    MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = output.colorAttachments[0].texture;
+    pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> enc = beginPass(cb, pass, "view: border");
+    [enc setRenderPipelineState:borderPass];
+    [enc setFragmentBytes:tvBorder.rgba length:sizeof(tvBorder.rgba) atIndex:0];
+    const double bar = double(h) * double(fraction);
+    for (const double top : {0.0, double(h) - bar}) {
+        [enc setViewport:MTLViewport{0.0, top, double(w), bar, 0.0, 1.0}];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    }
+    [enc endEncoding];
+}
+
 }  // namespace render
