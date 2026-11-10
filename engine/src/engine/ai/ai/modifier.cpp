@@ -78,6 +78,15 @@ void Modifier::initFinish() {
 void Modifier::zd_Reinit() {
     // 0x7032B0: the instance's values applied again (0x704790, 0x7043D0: [I] not mirrored, the
     // gamecode reads its values once), its vt+0x10, the flag 0x10000000 set (vt+0x18 at the next apply)
+    //
+    // It starts with the modifier's own init (0x63EBC0), instance or not: the apply flag (+0xC bit 2)
+    // back at the file's (the header's bit 0). So a modifier a script switched off (Exec_MdfActive)
+    // or a rabbids::Sequencer_LD that switched itself off once complete (0x10248A70) runs again
+    // after WOR_Reinit: the Circus arena's sequencers after a death there. 0x63EBC0 frees the
+    // modifier's callback list (0x63E8F0) before it reports the change (vt+0x9C), so no gamecode
+    // callback hears it: none is run here.
+    appliedSet((component_.headerFlags & 1) != 0);
+
     if (!model_) return;
     model_->zd_Reset();
     started_ = false;

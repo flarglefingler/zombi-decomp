@@ -125,8 +125,20 @@ are `SEQ_Zone1_2emeVague` and `SEQ_Zone1_3emeVague`; all their authored enemies 
 `circus_campaign` enters the arena, uses its pistol pickup, accelerates only the kills,
 checks both areas' waves, measures the gate's full rise, plays Boris's gate-opening line
 (`VO_ACT2_M14_FD_24_KINGB_MEG_0009713`), presses the final button and recovers the bag.
-Inventory removal/rebirth were missing and are now implemented. The reported live gate stall
-and missing Boris lines were not reproduced by this route; no wave condition was bypassed or changed.
+Inventory removal/rebirth were missing and are now implemented. No wave condition was bypassed or changed.
+
+**The gate stall (2026-11-09) [V exe/data].** It needs a death in the arena first. The wave zombies of
+the raised rooms reach the floor by four one-way drop links that exist only while
+`SEQ_ActivateAllNavlinks` has applied them ([zombies](../zombies.md) 6.2). The arena's rebirth keeps the
+level state: `WOR_Reinit` unapplies the links' objects and re-initialises every AI modifier, whose init
+(`0x7032B0` → `0x63EBC0`) restores its file apply flag, so the completed sequencer runs again. The host
+kept the flag off: after the rebirth the links were never applied, `Church_7` and `Church_8` stayed in
+their rooms and `ACT_LiftDoor_Stage2` waited for them. `circus_drop_rooms` checks every such spawner
+on the first visit and after a rebirth, with no hit on the zombies it follows.
+
+Retail check: die in the arena during the second or third wave, then play it again. Expected: the
+cage, the confiscation and the first wave start over, and the zombies of the three raised rooms
+drop into the arena as on the first visit. Not traced here: the same report's cage movers.
 
 Nightmare death-to-title and the dark Safe House are checked by `nightmare_death`
 ([death](death.md), Nightmare death route). Open follow-ups: ladder-knockout and

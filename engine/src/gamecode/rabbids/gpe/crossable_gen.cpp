@@ -48,6 +48,15 @@ core::Vec3 groundSnap(core::Vec3 p) {
     return out;
 }
 
+// The apply events' hooks (0x1014B590, 0x1014B560: the instance from the AI modifier)
+void callbackApplyOn(ai::Model* m) {
+    if (auto* link = dynamic_cast<Crossable_Gen*>(m)) link->applyOn();
+}
+
+void callbackApplyOff(ai::Model* m) {
+    if (auto* link = dynamic_cast<Crossable_Gen*>(m)) link->applyOff();
+}
+
 }  // namespace
 
 Crossable_Gen::Crossable_Gen(const reflx::View& values) {
@@ -79,11 +88,28 @@ void Crossable_Gen::zd_Reset() {
 }
 
 void Crossable_Gen::zd_Start() {
-    // 0x1014C8F0: the NET (class 5) kept; ApplyOn_CB / ApplyOff_CB hooked on the object's apply
-    // events 0x14FFFF / 0x15FFFF (0x1000B280: [I] the engine fires neither, docs/deviations.md
-    // T27); built unless it is
+    // 0x1014C8F0: the NET (class 5) kept; ApplyOn_CB / ApplyOff_CB hooked on its own AI modifier's
+    // apply events 0x14FFFF / 0x15FFFF (0x1000B280); built unless it is. The exe frees a modifier's
+    // callbacks at each reinit (0x63EBC0 -> 0x63E8F0), which the host doesn't mirror: the old
+    // hooks are taken out first, so a start after WOR_Reinit leaves one of each.
     net_ = g_AIFunctionTable->OBJ_MDFGet(object, 5, 0);
+
+    g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOn, modifier, &callbackApplyOn);
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
+
     if (!built_) build();
+}
+
+void Crossable_Gen::applyOn() {
+    // 0x1014BA00 (ApplyOn_CB, 0x1014B590): its object applies again: the link built unless it is
+    if (!built_) build();  // vt+0x58
+}
+
+void Crossable_Gen::applyOff() {
+    // 0x1014B9F0 (ApplyOff_CB, 0x1014B560): its object stops applying: the link removed
+    remove();  // vt+0x54
 }
 
 void Crossable_Gen::build() {
