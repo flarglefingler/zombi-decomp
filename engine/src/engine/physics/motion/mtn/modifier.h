@@ -61,6 +61,8 @@ public:
     PhysicsEntity* entity() const { return entity_.get(); }  // +0x40
     size_t bodyCount() const { return bodies_.size(); }
     MotionBody& body(size_t i) { return *bodies_[i]; }
+    // 0x7508E0 (the entity's vt+0x40): each body on its target (0x740350), its velocities zeroed
+    void resetBodiesToTargets();
     skl::Modifier* skeleton() const { return skeleton_; }  // +0x2C
     // Its constraints (motion/mtn/mtn_constraint.h), in the file's order
     size_t constraintCount() const { return constraints_.size(); }

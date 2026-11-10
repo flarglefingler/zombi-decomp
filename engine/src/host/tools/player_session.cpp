@@ -209,6 +209,7 @@ void PlayerSession::startSession(const core::Mat4* start) {
     // flow's loading names the session's voice kit: kitBanksLoad), whose AI (rabbids::SoundBankObject)
     // gives the characters manager the object whose sound kits the puppet gets (0x102BDD50, 0x102BC930)
     kitLoad();
+    zombieKitsLoad(state_);
     // The mission manager's +0xB4 (docs/engine.md, Direct starts): its update takes it at the
     // session's first play frame (0x102E8B50) and only its constructor clears it, so the game reaches
     // every level but the session's first with it. A New Game's first level (M00_Nightmare,
@@ -403,26 +404,6 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // instances (sharedLib::TriggerTest, sharedLib::TriggerExec) the level scripts' triggers name
         for (const char* o : {"Triggers.obj", "Dominapse_TrigTest.obj", "Dominapse_TrigExec.obj"})
             if (!loadKitObject(requireKey(library, o))) LOG_WARN("player: no %s", o);
-        // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2): the outfit families' managers, the
-        // heads and accessories, the colours' and materials' lists, which register with the
-        // characters manager at their init ([I] the managers only, by name: docs/deviations.md T10)
-        const char* kits[] = {"_kit_Zombie_Puppet.wor", "_kit_Zombie_Cop_Puppet.wor", "_kit_Zombie_Chav_Puppet.wor",
-                              "_kit_Zombie_Trader_Puppet.wor", "_kit_Zombie_ScotGuard_Puppet.wor",
-                              "_kit_Zombie_Military_Puppet.wor", "_kit_Zombie_BeefEater_Puppet.wor",
-                              "_kit_Zombie_Butler_Puppet.wor", "_kit_Zombie_Cook_Puppet.wor",
-                              "_kit_Zombie_Father_Puppet.wor", "_kit_Zombie_OmegaGuard_Puppet.wor",
-                              "_kit_Zombie_OmegaMedic_Puppet.wor", "_kit_Zombie_RavenOfDee_Puppet.wor",
-                              "_kit_Zombie_Heads.wor", "_kit_Zombie_Accessories.wor",
-                              "_kit_Zombie_Player_Color_Mat_MNG.wor"};
-        size_t managers = 0;
-        for (const char* k : kits)
-            managers += loadKitObjects(k, {"rabbids::EnumObjectManager", "rabbids::EnumListEnumManager",
-                                           "rabbids::EnumMtaManager", "rabbids::EnumColorManager", "rabbids::EnumSkinSetManager",
-                                           "rabbids::EnumTextileSetManager"});
-        LOG_INFO("player: %zu of the zombies' kit managers", managers);
-        // The shipped colour/material kit also contains the human -> infected skin association.
-        // Load it after the existing manager group so its registration follows the other tables.
-        loadKitObjects("_kit_Zombie_Player_Color_Mat_MNG.wor", {"rabbids::MaterialAssociationManager"});
         // 0x1019DB90 requests the survivor's character kit and, when its record is on this map,
         // the previous survivor's kit. The offline host loads kit objects individually. Their
         // three EnumObjectManagers include the zombie body at family+3 (0x102DB3C0).
@@ -555,6 +536,48 @@ PlayerSession::~PlayerSession() {
     universe_.reset();
     snd::nativesSet(nullptr, nullptr);
     wor::nativesSet(nullptr);
+}
+
+void PlayerSession::zombieKitsLoad(u32 state) {
+    // The zombies' kits (docs/gameplay/zombies.md 2.2, 3.2, 7.7): of the worlds of the state's
+    // `_kit_ZombiePuppet_<area>.wog`, the objects the characters manager takes registrations from (the
+    // outfit families' EnumObjectManagers, the heads' and accessories' and their lists, the colours',
+    // materials', skin sets' and textile sets' managers, and the infected skin association), which the
+    // exe's loader makes with the state's worlds. [I] The managers only, by class: the kit worlds'
+    // other objects are templates the loader finds by key (docs/deviations.md T10)
+    const big::Library& library = objects_.library();
+    static const std::initializer_list<const char*> kManagerClasses = {
+        "rabbids::EnumObjectManager",   "rabbids::EnumListEnumManager", "rabbids::EnumMtaManager",
+        "rabbids::EnumColorManager",    "rabbids::EnumSkinSetManager",  "rabbids::EnumTextileSetManager",
+        "rabbids::MaterialAssociationManager"};
+    std::vector<u32> wanted;
+    for (u32 worldKey : wor::zombieKitWorlds(library, state)) {
+        try {
+            const wor::World world = wor::parse(worldKey, res::Resource(readFile(library, worldKey)));
+            for (u32 key : world.objectKeys) {
+                std::optional<ai::Component> component;
+                try {
+                    component = ai::findComponent(library, key);
+                } catch (const std::exception&) {
+                    continue;
+                }
+                if (!component) continue;
+                for (const char* className : kManagerClasses)
+                    if (component->className == className) wanted.push_back(key);
+            }
+        } catch (const std::exception& e) {
+            LOG_WARN("player: zombie kit %s: %s", library.nameOf(worldKey).c_str(), e.what());
+        }
+    }
+    const std::set<u32> wantedSet(wanted.begin(), wanted.end());
+    for (u32 old : zombieKitObjects_)
+        if (!wantedSet.count(old))
+            if (obj::GameObject* manager = objects_.kitObject(old)) objects_.destroy(*manager);
+    size_t managers = 0;
+    for (u32 key : wanted)
+        if (zombieKitObjects_.count(key) || objects_.load(key)) managers++;
+    zombieKitObjects_ = wantedSet;
+    LOG_INFO("player: %zu of the zombies' kit managers (%s)", managers, library.nameOf(state).c_str());
 }
 
 size_t PlayerSession::loadKitObjects(const char* worldName, std::initializer_list<const char*> classes) {
@@ -695,9 +718,6 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
     if (deterministicSaveJobs_) saves_.zd_WaitForWorker();
     saves_.zd_Update();
-    // [I] The unnumbered STR submissions of the last game frame dropped (T118): each lives one frame,
-    // so a frame not rendered (an offscreen run's) leaves none of its pointers behind
-    str::system().consumeTransient();
     time_::frame(dt);
     projectors_.setClock(time_::TIME_Get());  // [I] the render's clock (+0x33C) taken as TIME's
     io::set(input);
@@ -745,6 +765,10 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     { core::perf::Scope scope(core::perf::Queries); physics_.zd_QueriesRun(1); }
     callbacks_.run(wor::WorldCallbacks::kAfterPhysics);
     objects_.prepare();
+    // The STR entries' times counted down by the frame's dt (0x63BC00 -> 0x4AAF70, after the objects'
+    // preparation): the menu pointer's, submitted afresh each frame with 1e-5 s, is drawn this frame
+    // and gone at the next count
+    str::system().tick(dt);
     // The view's render parameters (0x607270 -> 0x6A6940, in the render's set-up of view 0) at TIME's
     // clock (DAT_00D93A58)
     renderParams_.viewUpdate(0, time_::TIME_Get());
@@ -827,6 +851,13 @@ bool PlayerSession::objectApply(const big::Library& library, const std::string& 
     if (initial) found->control = on ? found->control | 4u : found->control & ~4u;
     obj::OBJ_ControlApplySet(found, on);
     return true;
+}
+
+i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence,
+                                        bool execution) {
+    const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
+    obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+    return found ? tools_->zd_SequencerTriggersRun(found, sequence, execution) : -2;
 }
 
 int PlayerSession::spawnerEvolved(const big::Library& library, const std::string& name) {

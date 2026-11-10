@@ -78,6 +78,8 @@ for each sequence not complete:
         and if +0x78 and its m_Save, the sequencer's state saved (0x101C0190)
 ```
 
+**After `WOR_Reinit`** [V]: a sequencer that completed switched its AI modifier off (above). The modifier's init (`0x7032B0`, from the object's `0x632250`) starts with `0x63EBC0`, which puts its apply flag back at the file's before the instance's reset (`0x10248F80`) clears the sequences. So an unsaved sequencer of a world the load keeps (the same state after a rebirth, a common world between two states) starts over; a saved one completes again from its record in its init (`0x10248F40`). The engine mirrors the flag since 2026-11-09 (`ai/modifier.cpp`); before, such a sequencer stayed off for the session ([campaign](campaign.md) 6).
+
 **The activation test** (`0x10248A00`): counts the activation triggers that have a bound method and return non-zero. `m_LogicalConnector` 0 (AND): true when that count equals the list's length, so an AND list with an empty or unbound trigger never passes [V] (4 sequences in the data, [../../known-bugs.md](../../known-bugs.md) #101); 1 (OR): true when the count isn't 0; any other value: false. An empty AND list passes at once. A test runs once per frame while it's evaluated, then the sequence latches `m_ConditionsValidated` and waits out its execution delay without testing again unless `StillTrue` (so a zone entered and left during the delay still fires).
 
 **The reset** (`0x10248F80`, the AI instance's vt+`0x10`): every sequence's delays back to their data values, its flags cleared; the activation delay becomes `|MTH_FloatRand(min, max) + delay|` (min and max swapped when reversed); then all re-armed (`0x10248BA0(1, 0)`). Data quirk: some sequences' random bounds hold the integer 2 in a float (`2.8e-45` s, e.g. `Trigger_ScreamerWhatever`'s dialogue steps) [V data], which adds nothing.
@@ -100,6 +102,168 @@ cue stock instead (`0x841960`), which `Exec_PlayCineDialog` reads (DLL
 reflected `m_ActivatorEvent` and boolean fields. A Safe House rebirth event
 now dispatches its first LockInputs cue; the intro's first dialogue cue
 dispatches `Exec_PlayCineDialog`. The host ABI representation is [I, T113].
+
+**Event lists' methods** [V]. The event lists' triggers are part of the data's calls: the 250
+`.tre` lists hold 298 bound type-21 / type-22 triggers of 29 methods (plus 320 empty ones).
+`tools/level_scripts.py --methods` counts them with the AI instances' (169 methods, 6,600
+calls), and with `--registered` (the output of `ZOMBI --headless … --script-methods`) lists the
+ones the gamecode doesn't register: after the registrations of 2026-11-10 (`Exec_DisplayText`'s the last) none remains
+(22 methods, 62 calls before them; T75, T84, below), none of them in an event list. Four methods are called from event lists only:
+
+- `Exec_DialDirectPlay` (`0x1001B550` → `0x1001F5D0`): the Circus outbreak's two overlapping
+  screams ([dialogues.md](dialogues.md) 3, 8).
+- `Exec_ShakeCamOfPlayer` (`0x1001BC70` → `0x10022A00`) {`playerId`, `animation`, `duration`}
+  (class `0x21CEB97F`; the SCR stock's words 0 and 4 and its float at `+0x14`): that player's
+  actor (`0x102DB320`) queues the animation on its camera action list, channel 8, duplicates
+  allowed (`0x100E31B0(animation, 8, duration, 0)`; [../../player.md](../../player.md), Shakes).
+  Returns 1 whether or not the player exists. Ten cues, the Front Gates' two napalm events:
+  `CineEVT_RTC_BuckFG_Napalm` plays 9 for 1 s, 15 for 2 s, 9 for 1 s, 9 for 4 s and 14 for
+  2.5 s; `CineEVT_RTC_2nd_BuckFG_Napalm` 15 for 5.5 s and 9 for 1 s four times. The list plays
+  `Cam_Shk.ack`'s action on the camera object's kit, which moves no first-person view
+  (player.md).
+- `Exec_TeleportObjectToPlayerBone` (`0x1001BE80` → `0x10023600`) {`m_Object` `+0`, `m_Bone`
+  `+8`, `m_RotationOffset` `+0xC`, `m_PositionOffset` `+0x18`} (class `0x915DA8BB`,
+  registration `0x10027590`; the SCR stock: the object `+0x28`, the bone `+4`, the vectors
+  `+0x5C` and `+0x50`): player 0's actor's puppet of kind 0 (`+0xBC`, vt+`0x94(0)`), its bone's
+  world matrix (`0x10273E30`: the puppet object's own without that bone), turned about its X,
+  Y and Z axes and moved along them, then set on the object (vt+`0x40`). Returns 0 without
+  the object, player 0 or the puppet, else 1. The body reads only `m_PositionOffset`, for the
+  angles and the move alike (known bug 217); both vectors are zero in the data. Two
+  cues, both without the once flag, so they run every frame of their 635: the Nightmare's and
+  Ravens' Flat's falls keep `CINEVFX_Falling_Dust` on bone `0xDED10611` while the player drops.
+- `rabbids::PlayerManager`'s `Exec_UnlockUplayEndGame` (registration `0x102DE340`, `0x1002DF20`
+  → `0x101CB1F0`): on PC the body is `mov eax, 1; ret 4`. It writes no profile, save, flow or
+  award state and never reaches the award queue (T128); the two cues (frame 0 of
+  `CineEVT_BK_FinalEVAC_EndVideo`, and `CineEVT_Outro_EvacFinal`) only have their trigger
+  answer 1.
+
+Check: `event_execs` (`tools/check_event_execs.py`) runs the first napalm event, the
+Nightmare's fall and the end video's event with their own cues.
+
+**`Exec_SendPaf` and the Front Gates' napalm** [V DLL and data, 2026-11-10]. What sets the Front Gates' zombies
+alight is not the napalm *event* (`CineEVT_RTC_BuckFG_Napalm` / `…_2nd_…` start when the player, carrying item 522
+(the panacea, M15), enters `CineBV_BuckFG_Napalm` / `…2nd`, and hold only the VFX, the lights and the shakes above)
+but a sequencer of M15's `MBukPa_M15_ChaseTheDoc_LD` world, **`SEQ_OnFire`** ('spawn et enflamme un zombi': a delay
+of 1 s, then once): the player in `LD_ZDE_IgnitFire` (`Test_PivotInBV`) with item 522, and its three
+`Exec_SendPaf`s. `sharedLib::TriggerExec`'s `Exec_SendPaf` (`0x1001BBE0` → `0x10022130`, six calls in the data:
+`SEQ_OnFire` three, `SEQ_Default($DA9)_1`, M04–M05's `WP_SendFire_Helico`, the Safe House's `LD_Seq_COmmon`
+sequence 0) reads `SendPafParam` (`0x29290E4E`, `0x50` bytes, registration `0x10026F00`): `m_SenderPaf` (+0, an
+object), `m_damage` (+8, below 0 → 0), `m_damageType` (+0xC, the paf's type), `m_Mode` (+0x10), `m_targets` (+0x14),
+`m_AOEMotion_Radius` (+0x24, below 0 → 0), `m_AOEMotion_MaxTargets` (+0x28), `m_AOEMotion_excludedList` (+0x2C),
+`m_AOEZDE_MaxTargets` (+0x3C) and `m_AOEZDE_excludedList` (+0x40); a negative count becomes `0x28`. Only the
+trigger's struct is read (the SCR stock does nothing); it always returns 0. Every paf is `0x10010780` on the
+object's rank-0 modifier with the type `m_damageType`, the direction `DAT_1035C0E8` (up), the damage, no impulse, the
+sender object's `rabbids::Entity` (`0x1001AF10`) and position (zero without a valid sender), weapon type −1, a default
+body part:
+
+- mode 0: each of `m_targets`: an object without a `rabbids::Puppet` gets the paf; a `rabbids::HumanPuppet`
+  (`0xFF9082F9`) sends it to the first two active players' first-person puppets instead; a zombie's puppet gets none;
+- mode 1: the objects of a MOTION sphere of `m_AOEMotion_Radius` at the sender (`0x1001CE80` / `0x100244C0`:
+  default mask, the sender's bodies ignored, `m_AOEMotion_MaxTargets` hits), one paf per hit not excluded;
+- mode 2 (all six calls): `ZDE_OverlapSnPBvBvGetAllObj` of the sender's first class-0x13 ZDE, with **no filter set**,
+  `m_AOEZDE_MaxTargets` objects at most (−1 → 40; `LD_Seq_COmmon`'s is 5), one paf per object not excluded.
+  The excluded list it reads is the motion one (+0x2C), `m_AOEZDE_excludedList` is read by nothing (known-bugs
+  #219).
+
+An entry is excluded when it is the object itself or its `rabbids::Puppet` is of the same class as the candidate's.
+So `SEQ_OnFire`'s three zones (`LD_ZDE_FireZone` 1000 damage, `…02` 5, `…04` 50, type `0x200`: the damage is not
+read by the burn, [../zombie_types.md](../zombie_types.md) 12.2) send one burn paf to every object they overlap that
+frame, up to 40 each, the seven `LD_Spawner_M15OutsideFire` zombies (the Front Gates' yard, spawned at the state's
+load) included: the live ones burn to death, the one spawned dead is left. It is a one-shot (the sequence isn't
+`m_Reinit`): a zombie that arrives or is spawned after that frame is not set alight, and the objects the zone returns
+beyond the zombies (the zone itself, doors) use up some of the 40 places. `WP_SendFire_Helico` (`m_Reinit`) is the
+repeating form: while a zombie is in `LD_ZDE_ZombiFire` (applied by M04's helicopter strafing sequence) it sends a
+0-damage burn paf to up to 15 objects each time. `LD_Seq_COmmon` sequence 0 ('DAMAGE TOLAST ZOMBIE') sends a
+`0x80000` paf of 500 to up to 5 objects of `ZDE_Kill LastZombie` while a zombie is inside it. Implemented in
+`rabbids/scripts/trigger_exec_paf.cpp`; mode 1 and the stock path are unexercised by the data (T296).
+
+**`Test_EnterDoorPicking`** (`0x1002E1C0` → `0x10030A00`; its sibling `Test_ExitDoorPicking`, `0x1002E280` → `0x10030B10`, bit 20 `0x100000`, is in no data) and
+**`Test_LockPickUnlockLevel`** (`0x1002E580` → `0x100315C0`) [V DLL]. The first is the DRC manager's `+0x6E0` bit 19
+(`0x80000`): the lockpick application (DRC application 17, `AppDoorPicking`) turned on the frame before (it sets
+`0x20000` in `activeSet`, `0x10207C80`, and the manager's update moves it to `0x80000` for one frame). Its `m_door`
+is **not** read by a trigger's call (the door reference starts empty and only an SCR stock fills it): any lockpick
+passes (known-bugs #221). M15's `SEQSAV_M15` sequence 5 ('ZombieINcanalWhenPicking': objective 15.6 active) names the bunker vault's
+door `PFB_GPE_Door_MetalBunkerVault000` and applies `SPW_ZombieBooCanalisation` (a crawler, spawn row family 19, stance
+4, omniscient, in the vent behind the player: the door's camera is `LD_CAM_Lockpick_Vent`); the vault doors are lockpick
+locks (`m_LockType` 3, template 0) and the one the M15 bunker states place is `…Vault001($E6D)` (the test ignores which). `SND_ActiveRumble` (the Nursery's
+topo sound world) applies `SND_Rumble` on any lockpick the same way. `Test_LockPickUnlockLevel` is true when the
+application's `+0x234` (a level: zero from the allocator, −1 from its reset `0x10208730`) equals `m_levelID`
+and, when `m_door` names an object the world has, the application's `+0x298` (an object reference, cleared by
+the constructor) is that object. **Nothing writes either field** (`+0x234` is read only here; `+0x298` only here, by the
+sibling tests and by `Test_AppsState`'s type-17 branch, `0x1002FCA0`), so the two calls of the data are false in retail: the Nursery's `CineEVT_RTC_FallCorpse` (world `BrKLnNur_A_M01_FallCorpse_RTC_CINE`) (also needs
+a zone, level 2) and M11's `SEQ_SPW_Zombie_Porte` (level 0, door `PFB_GPE_Door_Metal01_6($AFD)_0`, which would make
+`SPW_Zombie_Jardin_Explosif` see the player) never fire (known-bugs #220). Implemented in
+`rabbids/scripts/trigger_test_door_picking.cpp`.
+
+Checks: `front_gates_fire` (`tools/check_front_gates_fire.py`: the napalm walk, the same a second after the spawn, no
+paf without the panacea, the helicopter zone) and `vault_vent_crawler` (`tools/check_vault_vent.py`: the pick, the
+cancel, the missing objective, M11's door).
+
+Retail checks (what the code says; nothing here has been seen in the real game): (1) M15, Front Gates, with the
+panacea: walking into the yard from the Front Underground side should light every zombie of the yard at once about a
+second after entering `LD_ZDE_IgnitFire`, and they should burn to death in about 7 s (the big ones 14 s); a zombie
+that wanders in later should *not* be lit. (2) M15 with objective 6 active, lockpicking the bunker vault door (the
+keypad door with the vent camera): a crawler should appear in the vent behind the player the moment the pick starts,
+even if the pick is cancelled at once. (3) M11's Gas Station door `PFB_GPE_Door_Metal01_6`: picking its lock should
+*not* alert the explosive zombie in the garden (the test is false in the code).
+**Methods registered late** [V] (2026-11-10). A method-audit of the data (`--methods --registered`) found 17
+methods the data names, on classes the gamecode had (one, `SND_DistancePlayer`, it hadn't), that it never registered; their
+triggers ran unbound (−2: a test never true and not counted by a sequencer's activation test, an exec
+never run). All are mirrored now, `Exec_DisplayText` included (2026-11-10), with `Exec_DoHeadShot` beside them; `ZOMBI --headless --script-methods` lists them
+and `tools/check_script_methods.py` (`script_methods`) runs each. The DLL's registration, wrapper → body
+and the parameters, with what the data does with them:
+
+| Method (class) | DLL wrapper → body | Parameters | What it does; the data's calls and what they now do |
+|---|---|---|---|
+| `Test_PlayerHealthRatio` (`TriggerTest`) | `0x1002E940` → `0x100338F0` | `m_PlayerId`, `m_HealthRatio` (SCR stock words 0, 1) | game player `m_PlayerId`'s actor (`0x102DBCF0`, `+0x44`; none: false, the DLL reads a null pointer) with `health / maxHealth × 100 ≤ m_HealthRatio` (`0x10255200(0)`, `0x10255240(0)`). 0 = dead. **M17** `SEQ_Dialog_Death`: 'Mort avec la panacea' (no inventory test: it fires on every death) and 'Mort sans la pancea' (no item 522) both play their dialogue line and apply `CineEVT_BK_FinalEVAC_EndVideo` (the first also `SND_StopMusicEscape`): without this the death screen of M17 never got its film. **M10** `SEQ_CineDeath` (after 2.5 s, not Survival, `LD_ZDE_Helico_Start` bit 1): `CineEVT_BK_FailedEvac_Death` on, the helicopter off, the Tower door unlocked; `SEQ_Mission` sequence 12: objectives 10, 12, 13, 14 validated in silence on a death after the helicopter was called |
+| `Test_IsFlashLightDisplayed` | `0x1002E3D0` → `0x10030D40` | `m_invertTest` (class `0x6CE42085`) | first active player's actor's torch (`+0x950`) on; inverted: off (so true without an actor). **Nightmare** `SEQ_LookAtDRC`: once `GPE_Door_WoodSafehouse` is open and the torch is off for 0.5 s, tutorial 17 shows; it hides when the torch is on; then the 'use the flashlight' dialogue (3 s). None of it ran before |
+| `Test_CheckIsShooting` | `0x1002E070` → `0x10030610` | none | an active player's actor has behaviour `0x20` (the shot) pending, running or suspended (`0x1025DA10`). **M02** `LD_ZDE_DialDissuasion` ('Loot', the supermarket's hack cameras): a zombie in the zone (`Test_PivotInBV` key type 1) while the player shoots plays dialogue 8 and switches the zone off (`m_DeactivateObjectWhenComplete`); the test was never true before |
+| `Test_CheckInputs` | `0x1002E040` → `0x10030400` | `m_ToTests` (actions; the stock's first 5 words) | true when every listed action is held on player 0's controller (pad slot not −1, `0x10288D60`, the set's mask `0x1000A7B0`, the binding's held vt+`0x1C`); no player or an empty list: true. **M01** `SEQ_Default_TUTO_HANDGUN` sequence 1: action 7 (aim) with the handgun in hand hides tutorial 3 ('Press and hold <aim> to aim'), which stayed up forever before |
+| `Test_IsJapanVersion` | `0x1002E400` → `0x10030DA0` | none | the game object's `+0x1139`, false on PC (gore.md 10). **Nursery** `SEQ_Japon_NoCharnier` (OR, one test) therefore never runs: the charnel house stays, as before |
+| `Test_ZombiSpawnedDead` | `0x1002EB50` → `0x10034880` | `m_objects`, `m_ratio`, `m_invert` (decoder `0x1002DC10`; stock: four object words +0x28.., ratio +0x14, invert +0) | walks the objects in order, ending at the first that is null or not loaded; an AI_Spawner_Template instance counts as spawned, and as dead when its status is 1 or 2 (`0x1023D790` = `statusIs(1)`); true when `spawned × m_ratio ≤ dead` (none: true), `m_invert` flips it. **M8** `SEQSAV_RevisitM08_Part01`–`03` and **M13** `SEQSAV_RevisitM13_Part01`–`02` (with the player in the zone, 0.75 of the level's spawners dead: the sequence then applies its own sequencer, saved), **M10** `SEQ_BeachZone_Clear` (all six dead: `LD_Section_Rebirth_Ponton` on) and `SEQ_LabyrinthZone_Clear` (0.8: `LD_Section_Rebirth_Z2` on) |
+| `Test_ZombieHealthRatio` (`AI_Spawner_Template`) | `0x1023C5A0` → `0x1023DA30` | `m_HealthRatio` (decoder `0x1023C020`; stock word 1) | spawned (status not −1), its zombie's object resolving and its zombie (`+0x14C`): `health / maxHealth × 100 ≤ m_HealthRatio`. **M4** `SEQSAV_LD_Seq_Gatling` sequence 1 (OR: any of the three first zombies wounded to 99 %, the second zone or a 45 s timer: `Exec_ChangeZombiPerception` on them), `SEQ_ZombieContainerFall` sequence 1 (OR: the armored zombie at 25 %, among others), `SEQ_ZombiesDoorQGLast` sequence 0 (OR: the door zombie wounded to 99 %, or its zone), **Bunker hub** `SEQ_Zombies_Grilles` (99 %: the wounded grille zombie gets `Exec_ChangeZombiPerception` 0) |
+| `Exec_DoHeadShot` (`AI_Spawner_Template`) | `0x1023C3C0` → `0x1023CAE0` | none | its zombie takes behaviour 7 as the sniper's forced head hit (`0x102626A0`: 2000 damage, impulse 10, at its eye, along its sight reversed); 1. No trigger of the data names it |
+| `Exec_RemoveAllPlayerZombies` (`EnemyManager`, `0x0D0E422E`) | `0x102908A0` → `0x10291AB0` → `0x102918D0` ×3 | none | every former survivor's zombie (`BunnyActor +0xE7A`) in the alive, dead and cadaver lists queued for destruction (`0x102A7010`); 1. The audit's "unknown class" was only the tool not naming the hash: `rabbids::EnemyManager` is `0x0D0E422E` and its other four methods were registered. **M14** `SEQ_Mission_14`: the player entering `SEQ_Zone1_1ereVague` validates M13 objective 3 and removes John Doe and any other former survivor from the level |
+| `Exec_NavLinkEnable` (`Crossable_Gen`) | `0x1014B5F0` → `0x1014C060` → vt+`0x60` `0x1014C6A0` | `isEnable` | the navigation's link enabled or not (`zd_LinkEnable`), without a link (id −1) false; `m_NavLink_Enable` is not written, so a rebuild enables it again. The Palace lift (`SEQ_Navlink_Ascenseur`: the link on while `GPE_LiftDoorLeft` is open, off while it is closed) and the two `GPE_Ladder_4mx3_UpOnly_1` ladders (their own trigger list, 'if destroyed': the link on; not reachable by the sequencer tool) |
+| `Exec_ChangeLinkType` | `0x1014B5C0` → `0x1014C010` | `newType` | `m_NavLink_Type` set and the link rebuilt (`typeSet`, `0x1014BA20`) when it changed; 1. **Thames** `SEQ_Scan`, `SEQ_Scan_2`: once the scanner has marked the hidden door's text, `SND_CrossableGen_BlackDoor1` / `2` become type 1 (beside the door's reveal) |
+| `Exec_ActivatorAddInterestingPointForZombie` (`TriggerExec`) | `0x1001B250` → `0x1001E780` | `ZombieInterestingPoint` (`0x4C271BA8`): `m_StimulusType` +0, `m_LifeTime` +4, `m_Radius` +8, `m_Priority` +0xC, `m_CanBeReUse` +0x10 (read, never used), `m_Source` +0x14, `m_Followsource` +0x1C, `m_HasBeenUsed` +0x1D | the first run puts a stimulus on the interest manager (`0x10295490`: at the source's position, the life, the radius as line-of-sight and path radii, the priority, follow, the source as emitter) and sets `m_HasBeenUsed` in the trigger's cached struct; later runs keep it while the manager holds a stimulus of that source and type (`0x10296000`), else clear it. Always 0. The three `PFB_BrokenGlass` in the Front Underground (their zone entered by the player; type 16, 2 s, 8 m, priority 0; `m_Reinit`): walking onto a broken glass now draws the zombies within 8 m |
+| `Exec_AllowFriendZombies` | `0x1001B490` → `0x1001F490` → `0x101BB520` | none | the current profile's `allowFriendZombies` (`Profile+7`, `SM+0xAFF`) set; 1. `LD_Seq_COmmon` sequence 16 (the Safe House). The flag is saved with the profile; nothing offline reads it (the network's friend zombies, T93) |
+| `Exec_AddLinearImpulse` | `0x1001B400` → `0x1001EEA0` | `AddLinearImpulseParam` (`0x33635297`, registration `0x10025550`): `m_objImpulse` +0, `m_useObjectPivot` +8, `m_offset` +0xC, `m_impulsion` +0x18, `m_shapeId` +0x24 | the object's MOTION entity (modifier class `0x44`, rank 0), body `m_shapeId`; a static body or none: 0. The point is the body's world centre of mass (or the object's position with `m_useObjectPivot`) plus `m_offset`; the impulse `m_impulsion` goes through `0x100247F0` (the vector's components along the object's axes, `(v·X, v·Y, v·Z)`, the inverse turn, not the object's frame's: known-bugs #222, settled from the DLL's `0x100246B0` / `0x100247F0` and the exe's matrix layout 2026-11-10: `vecInFrame` is their arithmetic, operation by operation) and is applied at the point as a shot's (`vt+0x34(.., 1, 1, 1)`: scaled as a shot's, the point moved to the centre of mass, the body woken); 1. **M14** `ACT_PublicThrowsObjects`: the Circus crowd's throws (cans, bottles, a cone, a jerrycan; impulses of 40–60 along y and z) now move their props |
+| `Exec_ResetPlayerHealthAndFlashLight` | `0x1001BB50` → `0x10021F30` | none | the first active player's actor `PlayableActor::refill` (the body of `0x1001E290`): health to its maximum, battery 99, torch count 99; 1. **M01** `SEQ_Walkthrough_Mission_01` sequence 0 (at the start): the battery (`+0xEC0`) is 99 from the first frames, so a direct start's HUD gauge (`setBatteryEvent`, the fraction used) is 0 where it had shown 1 (empty): `scanner_pickup` and `scanner_container_hud` change by that |
+| `Test_PaffableOnPaf` (`AI_Paffable`) | `0x10134190` → `0x10134900` (`+0x244`) | none | was implemented but its class' `methodsRegister()` was never called; now registered. **M4** `LD_ZDE_FlyCorbak`: once `WP_MotionCorback` is shot, `LD_ZDE_FlyCorbakStart` is applied |
+| `Exec_ComputeStartStop` (`SND_DistancePlayer`, `0xE8648E1A`) | `0x10250D10` → `0x10250D40` | `m_Start` (class `0x2E0E9CE0`) | a zero `m_Start` sets the sound system's global parameter 20 (slib::ai vt+`0x88`, id `0xAA`) to 0; either way the object applies or not as `m_Start` says. The class itself was missing: `rabbids::SND_DistancePlayer` (size `0x30`, registration `0x10250F70`, update `0x10250DC0`) sets that parameter to the distance between the first active player's actor and its object each frame ([../../formats/sound.md](../../formats/sound.md)). **M10** `SND_Chill_SewerBoo_Activation` sequence 1: once `SEQ_Spawn_Bouh` is over, the labyrinth chill (`SND_Global20_Chill_Labyrinth`) is switched off |
+
+`Exec_DisplayText` (`0x1001B610` → `0x1001F880`, `DisplayParams` `0x42312DD8`: `m_Display` +0 an integer, the viewport; `m_StringToDisplay` +4; `m_timedisplay` +8 a float; the SCR stock gives the viewport (+0) and the time (+0x14) and no text) is **mirrored** (`rabbids/scripts/trigger_exec_display_text.cpp`, 2026-11-10 [V DLL and exe]): the text (an empty one for the stock) is displayed at (0.5, 0.5, 0) through `STR_DisplayViewport_W`, whose option is the entry's time in seconds, and the number the native returns takes `STR_InsText_W(number, 0, L"/jxcyc//S2.0/")` in front of it (centred both ways, scale 2); the result is 1. The engine's STR store is the exe's now: `0x517C30` stores the option at the entry's `+0x18` (the menu pointer's `0x10009A60` passes `0x3727C5AC`, 1e-5 s, so it lives for one count), `0x4AAF70` counts every entry in use whose time isn't negative down by the frame's dt once a frame before the render (`0x63BC00`: the entry that goes below 0 is released and drawn once more, flag 8, and cleared by the next count), and a free slot is the first not in use (T304; T118 and T297 retired). The data's one call is **M03** `LD_MISSION_OBJECTIF_SEQ_M03_ALTER`'s sequence 25 ("NO CCTV on Before Mission 03 BRIEFING"): an empty text for 2 s, which draws nothing. Checks: `zd_dump --check-str-timed` (the store's counts, the pointer's one frame, the handle and the markup) and `check_script_methods.py` (the call answers 1).
+
+Tools: `ZD_TRIGGER_TRACE=<text>` prints, on stderr, each result a trigger of a method whose name contains the text
+returns when it changes (`trigger NAME object KEY t=CLOCK -> RESULT`); `ZD_TRIGGER_TRACE_UNBOUND` prints each
+trigger left without a method; `ZD_INTEREST_TRACE` prints each stimulus the interest manager takes;
+`--eval-triggers OBJECT,T,PERIOD[,EXEC[,SEQUENCE]]` runs a sequencer's activation (or, with `EXEC` 1, execution)
+triggers from T every PERIOD seconds whether or not the sequencer applies (many are applied by the mission scripts
+only; docs/engine.md).
+
+Check: `script_methods` (`tools/check_script_methods.py`): M17's two deaths (with and without the panacea:
+`SEQ_Dialog_Death` complete the frame after the hit, the end video's first cue answered and the film playing; the
+route's end, `Exec_SaveAndGoToMainMenu`, is the ending branch's), the handgun tutorial hiding at the aim, the
+Nightmare's torch test flipping with the F key, the shot test, a wounded Gatling zombie, the beach clear's false
+start, the navigation links, the broken glass' stimulus, the bottle thrown by the crowd, and the registry.
+
+Regression changes of the late registrations (sized runs, 2026-11-10; every other case run was identical or already
+different with the build before): (1) `Exec_ResetPlayerHealthAndFlashLight` at M01's start: the torch battery is full
+(`setBatteryEvent` 0, inventory `0:503 99/99`) where the direct start held it empty (1.0, `0/99`): `scanner_pickup`,
+`scanner_container_hud`, `player_battery_hud`, `player_bat_hud`, `player_paf_hud`, `player_shove_hud`,
+`player_door_hud`, `player_door_locked_hud`, `pistol_shot_hud`, `pistol_reload_hud`, `player_torch_pause`,
+`inventory_rebirth`, `inventory_carousel`, `inventory_drag`, `inventory_drag_loot`, `inventory_drop_ammo`,
+`inventory_drop_gun`, `inventory_give`, `inventory_keys`, `inventory_loot_log`, `inventory_pad_quickslots`,
+`inventory_pickup`, `inventory_pickup_full`, `inventory_quest_items`, `inventory_wheel`, `macro_map_carousel`,
+`minimap_objective_arrow` (the health bar then fades), and `nightmare_death_route` (the reborn survivor's battery,
+a frame later); (2) `Test_CheckInputs`: `inventory_wheel` hides the handgun tutorial at the aim; (3) the new
+`SND_DistancePlayer` instance adds one to the player's "objects with a gamecode instance run" line of the M10 Tower
+(`tower_*`, `zombie_type_explosive*`, `zombie_ladder_tower_dock`, `scanner_script_scan_state`,
+`scanner_virucide_hud`) and M11 gas station (`minimap_radio_jammer`) states. `script_methods` is a new case. Stale
+before this work: `sound_music_nightmare_exit` (a flies sound's material, also with the previous build),
+`minimap_sonar` / `minimap_markers` (a rat's dot a frame later), `circus_arms` and `wake_resume` (their baselines
+name another build directory / checkout).
 
 Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequence). The largest: `LD_MissionObj_SEQ_M01` (21 sequences), `SEQ_Walkthrough_Mission_01`.
 
@@ -140,13 +304,13 @@ The 22 missions are listed in [campaign.md](campaign.md) 3 (19 campaign missions
 
 ### 5.2 Giving, tracking and completing
 
-- **Activate** (`Exec_ActivateMissionObjective` {`m_mission`, `m_objective`} → `0x1001E570`): the mission and objective found (`0x102E6BB0`); `0x102E7070`: the mission activated if it wasn't (`0x102E5FC0`: `m_active`, a display entry queued `0x102E9A40` with the activation duration, the objective activated `0x102E60A0`, the AI director told `0x102E2950(5, mission)`), the mission added to the active list (`0x102E6190`).
+- **Activate** (`Exec_ActivateMissionObjective` {`m_mission`, `m_objective`} → `0x1001E570`): the mission and objective found (`0x102E6BB0`); `0x102E7070`: the mission activated if it wasn't (`0x102E5FC0`: `m_active`, a display entry queued `0x102E9A40` with the activation duration, the objective activated `0x102E60A0` (which asks for its Prepper voice line, [dialogues.md](dialogues.md) 8.2), the AI director told `0x102E2950(5, mission)`), the mission added to the active list (`0x102E6190`).
 - **Validate** (`Exec_ValidateMissionObjective` → `0x10023F50` → `0x102E71B0`, needs the mission recap `MM+0xB4`, which the manager's update takes from the DRC manager's application 21 once the flow is in play and only its constructor clears, so a validation before a session's first play frame is refused: the game reaches the Safe House's walkthrough with it from M00's play, the tools' direct starts begin with it, [deviations.md](../../deviations.md) T205; only a plain objective, `m_type` 0, item objectives complete by the inventory's count): the objective's `m_validated` and display flag set (`+0x38` = `0x101`), and if it's the mission's last (its id equals the objective count), the mission's completion `0x102E7C00` (the progression mask of the difficulty in `rabbids_save::Global` — chicken / normal / survival —, the UbiServices progress, the completion percentage); every player gets the objective's `m_ScoreReward` ("Objective reward"). A validated objective can't be validated again.
 - **In silence** (`Exec_ValidateMissionInSilence` `0x10023EE0` → `0x102E8650` for a whole mission, `…ObjectiveInSilence` `0x10023FF0` → `0x102E8740`): the same without the HUD or voice. Later missions use it to mark earlier ones done when the player starts there (the "mission manager" sequencers, campaign.md 3).
 - **Reset** (`Exec_ResetMission` → `0x102E7560`).
 - **The update** (`0x102E8B50`): nothing unless the game flow is in play (`GF+0x84`: bit 5 set, bits 6, 4 and 3 clear); in a continued game or a rebirth (`GF+0xDC` 1 or 2) the mission's reminder once, after 15 frames in a row with no cinematic locking the players or the inputs (`0x10288DF0`, `0x10288D60`; a locked frame restarts the count): `0x102E72C0` picks the last `m_ReminderDialogs.m_Dialogs` entry whose `m_FromMission` is active and whose `m_FromObjective` is 0 or active (`0x102E55C0`; entry 0 without a mission is the default) and plays its `m_Dialog.m_TxdRank` (not −1) from file 0 of `Mng_Mission.obj`'s text modifier, sub-entry 0, priority 2 (mirrored 2026-10-14); for each active mission (`0x102E80D0`): every active objective that's done (`0x102E8240`, with player 0: a plain one validated, an item one when the inventory holds its item) completes (`0x102E83F0`: inactive and validated, its validation banner, its marker off) and activates its `m_nextObjectiveEnumID` after its delay (its own, else the manager's `m_nextObjectiveActivationDelay`; `0x102E60A0`); in mission 18, once the inventory counts 7 of item `0x218` (the letters), objective 9 is activated when it isn't active or validated; a mission whose objectives are all validated leaves the active list, completes (`0x102E82C0`: validated, its banner, the progression mask) and **activates its `m_nextMissionEnumID` / objective** (`0x102E7070`) when both are set. So `Exec_ValidateMissionObjective` only marks an objective (validated and still active): its banner and the next objective come with the update, and only for a mission in the active list. Then the banners (below), once the flow's flag bit 0 has been set for a second.
 - **Tests** read `m_active` / `m_validated` (`Test_MissionIsActive`, `…IsValidated`, `Test_MissionObjectiveIsActive`, `…IsValidated`).
-- **Saving** (`0x102E7850` into `SM+0xD60`, the profile's `missionProgression`: per mission {`missionId`, `active`, `validated`, `objectives` [{`objectiveId`, `active`, `validated`}]}) and the restore at the init (`0x102E8A60` → `0x101BE270`).
+- **Saving** (`0x102E7850` into `SM+0xD60`, the profile's `missionProgression`: per mission {`missionId`, `active`, `validated`, `objectives` [{`objectiveId`, `active`, `validated`}]}) and the restore at the init (`0x102E8A60` → `0x101BE270` → `0x102E7600`) [V DLL, mirrored 2026-11-10: `MissionManager::saveRestore`]. Nothing for an empty record list, nor while a restore (`+0xC9`) or a capture (`+0xC8`) runs. The manager is reset (`0x102E7340`: the generic objectives out, every flag cleared with its marker and macro-map entry off, the active list emptied, the HUD's recap reset when the DRC manager's `+0x508` is set), then each saved mission is found by its number: its `active` / `validated` put back (`+0x24` / `+0x25`), added to the active list when active (`0x102E6190`); each of its saved objectives found by its number: its flags put back (`+0x38` / `+0x39`) and, for mission `0x12` (the letters), only its marker lit when active (`0x102E7020(1)`), for any other mission whose `active` is set and whose objective is active **the activation again** (`0x102E5FC0(mission, objective)`: unless the mission is validated it is active, its banner queued, the objective activated by `0x102E60A0`: unless validated its banner queued, the Prepper's voice line asked for (`m_OasisRank_Voice`, silent in the PC data), its marker lit, the macro map's level shown), so a continue (and every rebirth) queues the mission's and the objective's banners, which the display shows once play has run a second, as an activation's. Then the lost items' generic objective (`0x101BCE00`, death.md). The activation's capture (`0x101BFC40` → `0x102E7850`) is refused meanwhile (`+0xC9`), which keeps the record being read. Check: `tools/check_mission_restore.py` (`mission_restore_banners`): mission 1 "GET PREPARED" active at its objective 2 sleeps in the bed; the continue shows the mission's banner at 1 s and the objective's after it, and the direct activation of the same objective sends the same first banners.
 
 **Ravens Flat’s first objective.** The Pad displays the saved objective’s
 validation byte at `+0x39` (`0x1020E4B0 → 0x1012BE10`). In the reported
@@ -399,8 +563,9 @@ forming the endpoint. `0x101481B0 → 0x10148E80 → 0x10149370` advances
 each live object's position by speed × dt, clamps at the endpoint and
 updates the leg counter, reverse speed and endpoint delay. The object
 position setter also updates attached children. Both lab movers are
-one 0.25 m leg at 0.5 m/s. The Circus cage movers use the same branch
-with their own target lists and distances.
+one 0.25 m leg at 0.5 m/s. The Circus gate and grille movers use the same
+branch with their own target lists and distances; its zombie cages are raised
+by `CineEVT_RTC_Open_CG_*` events instead ([campaign](campaign.md) 6).
 
 The sonar upgrade is both a child of the drawer and a target in the
 mover's own list. `ZOMBI.exe` `0x710F40 → 0x62FBE0 → 0x62EC80` saves

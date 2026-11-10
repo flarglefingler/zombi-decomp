@@ -28,6 +28,9 @@ public:
     // +0x198 / +0x19C: this frame's look (0x100EFA70), which the GamePad's aim view turns by
     // (0x101D6100)
     core::Vec2 look() const { return look_; }
+    // +0x1AC: a U-turn was asked for and started; cleared by the first update without the request.
+    // The look input (0x100EFA70) reads it
+    bool uturnLatch() const { return uturnLatch_; }
 
 private:
     // 0x100EBD30: with the game manager's HUD, the player manager's HUD flags (+0x11E8): without 2

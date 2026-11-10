@@ -2,6 +2,7 @@
 
 #include <cmath>
 
+#include "abi/physics.h"
 #include "rabbids/entity/entity.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/puppet/generic_action_map.h"
@@ -12,6 +13,7 @@ namespace rabbids {
 
 namespace {
 core::Vec3 column(const core::Mat4& m, int c) { return {m.at(0, c), m.at(1, c), m.at(2, c)}; }
+constexpr i64 kMotion = 0x44;  // the MOTION component's class
 }  // namespace
 
 void Puppet::setActor(Entity* actor) {
@@ -194,6 +196,13 @@ void Puppet::placeObject(const SteeringTarget& cmd) {
     } else {
         ai.OBJ_PosSetCut(object, &cmd.pos);
     }
+    // Each MOTION component of the object (physics::Interface vt+0x2C), its bodies each put on their
+    // target with their velocities zeroed (the entity's vt+0x40, 0x72CD10): the repulsive zone, the
+    // ragdoll's bodies follow the placement as a teleport
+    const i64 motions = ai.OBJ_MdfCountGetByType(object, kMotion);
+    for (i64 i = 0; i < motions; i++)
+        if (zd_MDF* motion = ai.OBJ_MDFGet(object, kMotion, i))
+            if (physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion)) entity->zd_ResetBodiesToTargets();
     target_ = cmd;  // +0x68
 }
 

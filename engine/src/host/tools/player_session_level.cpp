@@ -193,6 +193,8 @@ bool PlayerSession::levelSwap(u32 state) {
         kitLoad(sessionKitsAsked_);
     }
     if (!kitLoaded_) outgameCommitted_ = true;
+    // The zombie kit this state names, and the previous one's let go (the front end's state names none)
+    if (kitLoaded_) zombieKitsLoad(state);
     // The kit's prefab groups (the Safe House chest: wor::kitGroups) come in with the kit, here when
     // it did: their objects and MOTION as a new world's (kitLoad took the gamecode ones in already)
     if (!kitGroupsBefore && kitLoaded_)

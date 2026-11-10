@@ -23,8 +23,10 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
 from zombi_app import HEADLESS, ZOMBI
 
-SKIP = "29 .;1 Enter;40 .;1 Enter;60 .;1 Enter;40 .;1 Enter;150 .;1 Enter;300 W;100 ."
-NATURAL = "29 .;1 Enter;40 .;1 Enter;60 .;1 Enter;40 .;1 Enter;8900 .;300 W;100 ."
+# The first Enter waits for the start screen (state 0xb), which the boot reaches at frame 24 to 32
+# depending on the machine's load: at 29 it was sometimes swallowed and the run never started
+SKIP = "60 .;1 Enter;40 .;1 Enter;60 .;1 Enter;40 .;1 Enter;150 .;1 Enter;300 W;100 ."
+NATURAL = "60 .;1 Enter;40 .;1 Enter;60 .;1 Enter;40 .;1 Enter;8900 .;300 W;100 ."
 HORDE = "SND_Amb_Sfx_Horde_Spawn_Part1.obj plays"
 
 

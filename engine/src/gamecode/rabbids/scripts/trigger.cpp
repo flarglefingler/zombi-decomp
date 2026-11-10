@@ -1,6 +1,8 @@
 #include "rabbids/scripts/trigger.h"
 
 #include <array>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 #include "rabbids/interfaces.h"
@@ -46,19 +48,51 @@ void Trigger::bind(zd_MDF* owner) {
     }
     // 0x102FE760: with the modifier, the class registrator's method (vt+0x48(class, m_operationId))
     if (modifier_) method_ = g_reflx_ClassRegistratorInterface->zd_MethodGet(classId_, operation_);
+    static const bool traceUnbound = std::getenv("ZD_TRIGGER_TRACE_UNBOUND") != nullptr;
+    if (traceUnbound && !method_ && operation_)
+        std::fprintf(stderr, "trigger unbound at bind: operation %08X class %08X object %08X (%s)\n", operation_,
+                     classId_, objectKey_, modifier_ ? "no such method" : "no such instance");
 }
 
 i32 Trigger::run() const {
     // 0x102FE8D0
-    if (!method_) return -2;
+    if (!method_) {
+        // Tools: ZD_TRIGGER_TRACE_UNBOUND prints each unbound trigger once (its operation hash and object)
+        static const bool traceUnbound = std::getenv("ZD_TRIGGER_TRACE_UNBOUND") != nullptr;
+        if (traceUnbound && traceLast_ != -2) {
+            traceLast_ = -2;
+            std::fprintf(stderr, "trigger unbound operation %08X class %08X object %08X\n", operation_, classId_,
+                         objectKey_);
+        }
+        return -2;
+    }
     // (the reader's vt+0x24(0), its data and size from m_fileBuffer, vt+0x30: the size)
-    if (paramsSize_ == 0 || !modifier_) return -1;
+    if (paramsSize_ == 0 || !modifier_) {
+        trace(-1);
+        return -1;
+    }
     ai::Model* instance = rabbids::g_ai_EngineInterface->zd_ModelGet(modifier_);
     // [I] The original calls the method with a null instance when the modifier has none; here none is
     // possible only for a class the gamecode doesn't implement, which has no methods
-    if (!instance) return -1;
+    if (!instance) {
+        trace(-1);
+        return -1;
+    }
     const reflx::zd_MethodParams view{this, 0x80, kTriggerClass, true};  // 0x102FE670
-    return method_->function(instance, &view);
+    const i32 result = method_->function(instance, &view);
+    trace(result);
+    return result;
+}
+
+void Trigger::trace(i32 result) const {
+    // Tools: ZD_TRIGGER_TRACE=<text> prints, to stderr, each result a trigger of a method whose name
+    // contains <text> returns when it differs from its last one: "trigger <name> object <key> t=<clock> -> r"
+    static const char* filter = std::getenv("ZD_TRIGGER_TRACE");
+    if (!filter || result == traceLast_) return;
+    traceLast_ = result;
+    if (!std::strstr(method_->name, filter)) return;
+    std::fprintf(stderr, "trigger %s object %08X t=%.3f -> %d\n", method_->name, objectKey_,
+                 f64(rabbids::g_AIFunctionTable->TIME_Get()), result);
 }
 
 i32 Trigger::runCueStock(u32 lineKey, f32 cueDuration) const {
@@ -92,6 +126,11 @@ public:
     }
 
     void reset() override { trigger_.resetState(); }  // 0x7AC660
+
+    void zd_Describe(u32& classHash, u32& methodHash) const override {
+        classHash = trigger_.classId();
+        methodHash = trigger_.operation();
+    }
 
 private:
     Trigger trigger_;

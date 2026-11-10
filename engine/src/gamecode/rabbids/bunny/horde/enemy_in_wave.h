@@ -44,8 +44,7 @@ public:
     u32 resetFiltered(const std::vector<u32>& points, zd_OBJ* hordePoint, const std::vector<u32>& indices);
     // The wave's filter 2 (0x10171280): the reset, the filter type 2, the search's radii (+0x90 the
     // maximum, +0x94 the minimum), the points the engine's object list 0 (LST_ObjectNbGet /
-    // LST_ObjectGet). [I] That list isn't mirrored: empty, the zombies spawn at the horde's object
-    // (no horde of the opening has a filter 2; docs/deviations.md T87)
+    // LST_ObjectGet; scriptedPoints_). docs/gameplay/zombies.md 3.4
     u32 resetScripted(const std::vector<u32>& points, zd_OBJ* hordePoint, f32 radiusMin, f32 radiusMax);
 
     // 0x10171A10: after the wait, a spawn each time the delay's timer is out while fewer were asked
@@ -82,8 +81,16 @@ private:
     // 0x10171C00: `count` spawns of `model` at `point` (moved by up to `radius` on a random
     // bearing, then down to the ground under it); false without a model or a point
     bool spawn(zd_OBJ* model, zd_OBJ* point, f32 radius, i32 count);
-    // The point list's element (its object loaded), null past the end
+    // The point list's element (its object loaded), null past the end; with filter 2 the engine's
+    // object list 0's (scriptedPoints_)
     zd_OBJ* point(size_t i) const;
+    size_t pointCount() const;
+    // 0x10172780 (enemy_in_wave_filter.cpp): filter 2's indices rebuilt from the list-0 points that lie
+    // between the search radii (squared distances from player 0's actor, else player 1's) and are
+    // out of the player's view (past m_ViewDetection_OpeningAngleDegree_Max of the camera's sight) or
+    // inside it with both rays from the camera (to the point, and along the sight for the distance
+    // to the point) stopped by static geometry
+    void filterRebuild();
 
     i32 filterType_ = 0;              // +0x00 m_EnemyInWave_Filter_TypeForRandomSpawnPoint
     f32 wait_ = 0;                    // +0x08 m_EnemyInWave_Spawn_WaitBeforeSpawn
@@ -105,6 +112,7 @@ private:
     std::vector<zd_OBJRef*> list_;    // +0x70 m_EnemyInWave_ListSpawned
     std::vector<u32> filter_;         // +0x80: the wave's spawn point indices (filter 1)
     f32 searchMax_ = 0, searchMin_ = 0;  // +0x90 / +0x94: filter 2's radii
+    std::vector<zd_OBJRef*> scriptedPoints_;  // +0x58 with filter 2: LST_ObjectGet(0, 0, i, 0)
     std::vector<zd_SpawnNote> zd_notes_;  // (tools)
 };
 

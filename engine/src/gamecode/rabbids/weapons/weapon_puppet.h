@@ -82,6 +82,12 @@ public:
         return sounds_.playKit(list, kitRank, item, object, 0, switchVariable, switchValue, 0);
     }
 
+    // 0x1005EDE0: the same following the object `at` (the weapon's 0x100531C0 in a door's bind)
+    i32 playSoundDirectAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 switchVariable, i32 switchValue,
+                          i32 kitRank) {
+        return sounds_.playKit(list, kitRank, item, at, 0, switchVariable, switchValue, 0);
+    }
+
     // 0x1005EFA0 / 0x1005D7C0 / 0x1005D8F0: the gun's flash and its loose casing particle.
     void muzzleFlash(u32 muzzleBone, i32 weaponType);
     void casingEject(u32 ejectBone, i32 weaponType);

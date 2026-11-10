@@ -14,6 +14,8 @@ T102 and T103 in [../../deviations.md](../../deviations.md).
 
 ### Retail comparisons still open
 
+- Survival: die to a zombie's grab, confirm through the credits, then open the Survival slot: it should read "SURVIVAL MODE / You are dead" and choosing it should ask "This game is over" (the traced chain, §5); a death by a punch or a fall should read the same.
+
 - Death in a `ProhibitedPlayerZombie` zone: compare `0x10288EA0`'s corrected
   former-survivor position, not just an ordinary death on dry ground.
 - Visually compare former survivors at scores **499, 500, 1999 and 2000**;
@@ -119,7 +121,7 @@ The live player slot's `+0x448` double counts `TIME_GetDT()` while its actor is 
 
 | Bit | In 0x6F | Effect in `0x101A03E0` / the death screen |
 |---|---|---|
-| 0 | yes | **rebirth**: the rebirth state and loading (below); without it the profile is marked over (`0x101BFB60(1)`: `gameover`, `deaths` + 1) |
+| 0 | yes | **rebirth**: the rebirth state and loading (below); without it the profile is marked over (`0x101BFB60(1)`: `gameover`, `deaths` + 1, the state's health 0: the slot's `dead`, §5) |
 | 1 | yes | the GamePad's macro map's shelter the Safe House (`0x10215A10(0)` on application `0x18`, [macro_map.md](macro_map.md) 7) |
 | 2 | yes | **a save request** (`0x101BE7D0`) |
 | 3 | yes | **the player zombie's record** (`0x101BFE90`, 4) and the macro map's zombie at the current place (`0x10215980(0)`) |
@@ -196,9 +198,27 @@ objective validated).
 
 ## 5. Survival mode and game over [V]
 
-The PC game has it: the profile's `survivorMode` (`SM+0xAFE`, `0x101BD280`), `Test_IsSurvivorMode` (2 uses: the Nightmare's title and M10's death cinematic), the global `survivorHighScore`, `progressionMaskSurvival`, the difficulty's ×1.5 health and punches ([../zombies.md](../zombies.md) 3.1). In Survival the set-up's rule is `0x44`: no rebirth, the profile marked over and saved; the death screen's confirm posts `0x1B`: **the credits**, then (no `0x8000`) back to the main menu. A Survival profile with `gameover` can't be continued [I: the menu's test]. How a Survival game is started from the menu isn't traced [I: the menu's difficulty page].
+The PC game has it: the profile's `survivorMode` (`SM+0xAFE`, `0x101BD280`), `Test_IsSurvivorMode` (2 uses: the Nightmare's title and M10's death cinematic), the global `survivorHighScore`, `progressionMaskSurvival`, the difficulty's ×1.5 health and punches ([../zombies.md](../zombies.md) 3.1). In Survival the set-up's rule is `0x44`: no rebirth, the profile marked over and saved; the death screen's confirm posts `0x1B`: **the credits**, then (no `0x8000`) back to the main menu. A Survival profile with `gameover` can't be continued: the menu's slot update (`0x101A79A0`) tests the slot's `gameover` and asks the finished-game popup instead (below). How a Survival game is started from the menu isn't traced [I: the menu's difficulty page]; the host starts slot 1 as `SaveManager::newGame(1)` with `survivorMode`.
 
-Outside Survival a game ends the same way only in the post-credits M17 (rule 4: death there shows the end video and returns to the menu, [campaign.md](campaign.md) 4) and through `Exec_GameOver` (no data uses it besides what the death already does).
+### The Survival game over, end to end [V DLL, headless `survival_death_slot`]
+
+1. **The death.** A lethal paf takes the health to 0; a zombie's lethal grab calls the bookkeeping at the *start* of its bite phases (`0x101A03E0(0, 1)`, §2), so the health the snapshot (`0x101C0020`) saved is still positive. Rule `0x44` has bit 0 clear: no rebirth state, no zombie record (bit 3 clear), the save request (bit 2). Bit 0 clear takes `0x101BFB60(1)`.
+2. **`0x101BFB60(1)`** (the profile's `SaveManager`): `SM+0xAFC` (`gameover`) = 1; with the argument, `SM+0xBC4` (`PlayerStats.deaths`) + 1 **and `SM+0xB84` (`PlayerState.health`) = 0**. It does not touch the score (`SM+0xBC0`, `PlayerState.score.currentScore`; the death recap reads it before, `0x101A3D30`). `Exec_SaveAndGoToMainMenu` calls it with 0 (`gameover` only, [campaign.md](campaign.md) 4).
+3. **The summary** (`0x101BF100`): `ProfileInfo.gameover` = `SM+0xAFC`, **`dead` = (`SM+0xB84` == 0)**, `easyMode`, `survivorMode`, play time, `score` = `SM+0xBC0`, `deaths` = `SM+0xBC4`. This is why the health write in step 2 exists: for a grab death the snapshot still held the living health, and the zero marks the survivor dead.
+4. **The screen** (confirm after 3 s: `0x1019E870`, Survival → event `0x1B`; the credits state `0x1019E560`, which without `0x8000` goes back to the menu with `0x101A0760`): the profile is as the death left it; nothing marks it again.
+5. **The slot** (`0x10008830` → mode `0x10009480(info)`: `gameover` false → 2, or 4 for Chicken; survivor mode and `dead` → **3**, survivor mode and alive → **4**; otherwise 3, or 5 for Chicken): slot 1's text is rank `0xA5` for mode 3, `0xA4` for mode 4, `0x10` otherwise; slot 0's `0xA3` for mode 3, `0xAF` for 4, `0xB0` for 5, `0xF` otherwise.
+
+| Slot | Profile | Mode | Slot text | Choosing it |
+|---|---|---|---|---|
+| 0 | campaign in progress | 2 / 4 (Chicken) | `0xF` / `0xAF` | continue |
+| 0 | campaign finished (`Exec_SaveAndGoToMainMenu`, or M17's death) | 3 / 5 (Chicken) | `0xA3` "NORMAL MODE / Game completed" / `0xB0` | popup `0x103` "This game has been completed. Do you want to delete the previous save and start a new game?", or `0x106` ("This game is over. …") when `dead`; no continue |
+| 1 | Survival in progress | 2 | `0x10` | continue |
+| 1 | **Survival over, survivor dead** (every Survival death) | **3** | `0xA5` "SURVIVAL MODE / You are dead" | popup `0x106` "This game is over. Do you want to delete the previous save and start a new game?"; no continue |
+| 1 | Survival over with health left (nothing in the data produces it [I]) | 4 | `0xA4` "SURVIVAL MODE / Game completed" | popup `0x103` |
+
+`0x101A79A0` picks the popup from the slot's flags: `gameover` present and set → `0x103`, or `0x106` when `dead` (`+5`); a present, not-over slot is read (`0x101BD290`) and continues; an empty slot starts a game. **The old port zeroed the score in `0x101BFB60(1)` instead of the health**, so a Survival death by a grab (health still positive in the snapshot) saved `dead` 0 and read "Game completed" with the `0x103` popup. Fixed (`SaveManager::gameOver`); `survival_death_slot` kills a Survival game with the subway's roamer's grab and reads the saved summary, the profile's health and the front end's slot 1 and popup. `check_death.py` still covers the paf death (health 0 already) and the credits.
+
+Outside Survival a game ends the same way only in the post-credits M17 (rule 4: death there shows the end video and returns to the menu, [campaign.md](campaign.md) 4; the death's own bookkeeping already snapshotted, marked the profile over with `0x101BFB60(1)` and asked for the save, so `Exec_SaveAndGoToMainMenu` skips those three because `GF+0x14` is set. The sequencer that plays the video, `SEQ_Dialog_Death`, fires on `Test_PlayerHealthRatio` (`m_HealthRatio` 0, [scripts.md](scripts.md) 3, Methods registered late)) and through `Exec_GameOver` (no data uses it besides what the death already does).
 
 `0x102D9470` builds the cinematic survivor on the placed `CinePj_Survivor`: it
 first removes the modifiers an earlier preview inserted (vt+`0xAC`, `0x631100`:

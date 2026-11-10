@@ -145,7 +145,14 @@ RENDERS=(
   "palace_ladder_unfold||--wog M06_PalacetoPalaceSAS1 --play --play-torch-full --play-start -288.54,30.2,3.5,270 --play-input 10~.;1~.~0,300;20~.;2~E;70~."
   "palace_bookshelf||--wog M06_PalacetoPalaceSAS1 --fov 60 --camera -298.26,41.97,7.66,84,-1"
   "spitalfields_window_jump|ZD_HIDE_GAME_HUD=1|--wog M11_GasStationSAS2toGasStation --play --play-start -100.909,102.564,0.240,1.5 --play-input 60~.;120~W --play-camera -98,103,1.84,350,20"
+  # From this camera the helicopter is behind the Traitors' Gate tower: its flare (Lensflare_flash_LD) is occluded,
+  # the gate lamps' flares show (until 2026-11-09 the old query box showed it through the wall)
   "tower_helicopter_flare|ZD_HIDE_GAME_HUD=1|--wog M10_TowerCastleInteriortoTowerEXT --play --play-start -238.28,-49.87,-20,90 --play-mission activate,10,8 --play-teleport 2,-220,-59,-16.8,90 --play-zpaf 0x100,5000,1,6,2.25,0.2,25 --play-input 540~. --play-camera -230,-57,-15.182,325,34"
+  # The Circus arena's stage lights (Lensflare*_ARENE_*: three in view), after check_circus.py's first waves: the
+  # flares' A8R8G8B8 buffer (colour and alpha clamped per element) and their sum. Then the same state from the
+  # yard behind the bus: the lamps hidden by walls are occluded (the query's helper cube, 0xC13AC0).
+  "circus_arena_flares|ZD_HIDE_GAME_HUD=1|--wog M14_ChurchCircustoChurchCatacombs --play --play-start 99.5,12,-0.6,270 --play-profile rebirth --play-give-item 532,1 --play-give-item 520,1 --play-give-item 3,5 --play-give-item 103,12 --play-mission activate,14,1,0.1 --play-teleport 2,113.178,12.096,-0.6,270 --play-teleport 8,99.5,12,-0.6,270 --play-teleport 50,131.22,6.45,-0.6,90 --play-teleport 50.2,99.5,12,-0.6,270 --play-zpaf 0x100032,10000,6,6,12,0.3,130 --play-input 540~.;1~.~0,65;20~.;3~E;2438~.;3~E;600~. --play-camera 107,11,1.1,75,5"
+  "circus_flare_occlusion|ZD_HIDE_GAME_HUD=1|--wog M14_ChurchCircustoChurchCatacombs --play --play-start 99.5,12,-0.6,270 --play-profile rebirth --play-give-item 532,1 --play-give-item 520,1 --play-give-item 3,5 --play-give-item 103,12 --play-mission activate,14,1,0.1 --play-teleport 2,113.178,12.096,-0.6,270 --play-teleport 8,99.5,12,-0.6,270 --play-teleport 50,131.22,6.45,-0.6,90 --play-teleport 50.2,99.5,12,-0.6,270 --play-zpaf 0x100032,10000,6,6,12,0.3,130 --play-input 540~.;1~.~0,65;20~.;3~E;2438~.;3~E;600~. --play-camera 125,28,1.2,180,8"
   "tower_helicopter_before_flight|ZD_HIDE_GAME_HUD=1|--wog M10_TowerCastleInteriortoTowerEXT --play --play-start -188.7,-66.45,-10.65,0 --play-input 60~. --play-camera -180,-59,4,183,-9"
   "sondra_swamp_laser|ZD_HIDE_GAME_HUD=1|--wog M09M10_FrontSwampSAS1toFrontSwamp --play --play-obj-apply LD_ZDE_SeqSondra_Init,1 --play-start -100.68,-45.92,-4.997,270 --play-teleport 4,-105.79,-44.96,-5.72,270 --play-input 335~. --play-camera -111,-34,3.4,43,7"
   "sondra_swamp_after|ZD_HIDE_GAME_HUD=1|--wog M09M10_FrontSwampSAS1toFrontSwamp --play --play-obj-apply LD_ZDE_SeqSondra_Init,1 --play-start -100.68,-45.92,-4.997,270 --play-teleport 4,-105.79,-44.96,-5.72,270 --play-input 1140~. --play-camera -121,-31,4.2,73,4"
@@ -409,11 +416,41 @@ RENDERS=(
 TEXTS=(
   "bunker_final_presentation|check_final_presentation.py"
   "object_scale|check_object_scale.py"
+  "zombie_difficulty|check_zombie_difficulty.py"
+  "zombie_kit_families|check_zombie_kit_families.py"
+  "zombie_chase_voice|check_chase_voice.py"
+  "enemy_weapon_level|check_weapon_level_switch.py"
   "credits_campaign|check_credits.py"
+  "ending_campaign|check_ending.py"
   "fatal_fall|check_fatal_fall.py"
+  # the U-turn (V, behaviour 0x2F): 180 degrees at Uturn.crv's speed, once per press, refused by an interaction
+  "player_uturn|check_uturn.py"
+  # the hit marks (HIT_DIR.obj copies), the vomit screen's flag and the landing's camera shake
+  "player_hit_feedback|check_hit_feedback.py"
+  # the arms' idle variation (Weapon_Wait 39 -> 65 after 10 to 20 s)
+  "player_idle_variation|check_idle_variation.py"
   "nightmare_death|check_nightmare_death.py"
+  # A Survival game over by a zombie's lethal grab: the slot reads "You are dead", not "Game completed" (0x101BFB60(1))
+  "survival_death_slot|check_survival_death.py"
+  # Every lock of a door that can't be opened is tried: its prompt, E's message and the rattle (card locks, hacks)
+  "door_tries|check_door_tries.py"
+  # One attacker at a time: no other zombie's punch lands in a grab (0x100B3160 -> 0x100DCF70)
+  "grab_exclusive|check_grab_exclusive.py"
   "nightmare_death_route|ZOMBI --headless --wog M00_Nightmare --opening --paf 0x1008001,1000,4 --paf-count 1 --input 3000~. --flow --seq --videos --inventory --hud --sound --every 300"
   "circus_campaign|check_circus.py"
+  "fauna_ambient|check_fauna.py"
+  "event_execs|check_event_execs.py"
+  # Exec_SendPaf (M15's SEQ_OnFire napalm, M04-M05's helicopter fire), Test_EnterDoorPicking (the bunker vault's
+  # lockpick spawns the vent crawler) and Test_LockPickUnlockLevel (never true)
+  "front_gates_fire|check_front_gates_fire.py"
+  "vault_vent_crawler|check_vault_vent.py"
+  # the script methods the data names that were registered late (docs/gameplay/flow/scripts.md 2)
+  "script_methods|check_script_methods.py"
+  # M14's confiscation puts the arms' unarmed actions back (the kit merge without a weapon,
+  # 0x10074960 / 0x100DF670), and the arena pistol's kit and depth range (inventory.md 13)
+  "circus_arms|check_circus_arms.py"
+  "circus_button_presentation|check_circus_presentation.py"
+  "circus_drop_rooms|check_circus_drop.py"
   "circus_cage_sound|ZOMBI --headless --wog M14_ChurchCircustoChurchCatacombs --start 113.178,12.096,-0.6,270 --input 900~. --sound-watch GPE_Cage01_lp.set --seq --every 60"
   "safehouse_wire_sparks|ZOMBI --headless --wog M09_SafeHouseRoomSASS --start -64.493,-3.892,57.914,37.5 --input 240~. --particles Spark_Blue_Light_AI --sound --every 10"
   "survivor_look|check_survivor_look.py"
@@ -475,6 +512,12 @@ TEXTS=(
   # The mission recap (docs/gameplay/mission_recap.md): a bed save continued with GET PREPARED active, its item,
   # its objectives' lines and its description
   "mission_recap_missions|check_mission_recap.py"
+  # The mission restore at Continue (0x102E7600, docs/gameplay/flow/scripts.md 5, Saving): a saved active
+  # objective is activated again, so the mission's and the objective's banners are queued as an activation's
+  "mission_restore_banners|check_mission_restore.py"
+  # The STR store's timed entries (0x517C30 / 0x4AAF70), the number STR_DisplayViewport_W returns and
+  # STR_InsText_W (Exec_DisplayText, docs/gameplay/flow/scripts.md 3)
+  "str_timed|zd_dump --check-str-timed"
   # The weapon skills (docs/gameplay/weapon_level.md): the bed save's xp, the handguns given 4 kills and the
   # save continued with the Browning: the HUD's notices and the six categories' lines
   "weapon_level_skills|check_weapon_level.py"
@@ -541,6 +584,9 @@ TEXTS=(
   "player_slide|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -74.6,-1.0,57.913,90 --input 30~.;2~E;150~. --every 10 --interact"
   "player_crawl|ZOMBI --headless --wog M01M02_SafeHouseRoomToSUB --start -5.2,18.268,55.6,0 --input 30~.;2~E;120~.;60~W;120~.;100~W;60~. --every 10 --interact"
   "player_ladder|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --input 30~.;2~E;60~.;250~W;60~. --every 10 --interact"
+  # Each rung of a ladder climbed with a pad queues m_Rumble_Default: the first-person ladder animations' list 7000
+  # (vt+0x60 of the first-person puppet, 0x100747E0)
+  "player_ladder_rumble|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --input 30~pad:on;2~pad:a;60~pad:on;250~pad:ly=32767;60~pad:on --every 10 --interact --rumble"
   "player_ladder_down|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -27.2,106.665,4.05,180 --input 30~.;2~E;200~.;300~S;60~. --every 10 --interact"
   "player_ladder_armed|ZOMBI --headless --wog M02_SupermarketEXTtoSupermarketSAS1 --start -29.03,106.65,0.08,0 --give WPN_HandGunBrowningMP_Entity --input 30~.;2~E;90~.;250~W;60~. --every 5 --interact --melee"
   "player_ladder_unfold|ZOMBI --headless --wog M06_PalacetoPalaceSAS1 --start -288.54,30.2,3.5,270 --input 10~.;1~.~0,300;20~.;2~E;80~. --every 10 --interact --sound"
@@ -891,6 +937,9 @@ TEXTS=(
   "dialogs_rebirth_film|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;700~. --every 1200 --flow --dialogs"
   # The mission's reminder once the rebirth's wake-up hands the controls back (0x102E8B50 -> 0x102E72C0)
   "dialogs_rebirth_reminder|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --mission activate,2,1,0.1 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;1300~. --every 3000 --flow --dialogs --missions"
+  # The dialogues the gamecode starts itself (docs/gameplay/flow/dialogues.md 8): the first-time item lines and their
+  # save, John Doe's handover skip, the objectives' voice lines, the level change ending the voice
+  "dialogue_sources|check_dialogue_sources.py"
   # The death screen taken off the HUD_MENU movie at the death's exit (0x1019EE40 -> 0x101A6A40) and the jamming off
   "ui_death_screen_exit|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start -11,-14.278,60.92,180 --paf 0x1008001,1000,2 --paf-count 1 --input 500~.;2~Enter;300~. --every 3000 --flow --hud"
   "horde_m03|ZOMBI --headless --wog M03M04_SafeHouseRoomSASS --start -74.01,10.3,57.91,0 --mission activate,3,1,0.1 --mission validate,3,1,0.2 --zpaf 0x100032,1000,6,6,16,1,40 --input 3100~. --every 600 --seq --missions"
@@ -1035,6 +1084,12 @@ TEXTS=(
   # a sorted sequence's stop (docs/formats/sound.md, Play modes): the Prepper pad's scanner loop stopped at 1.5 s
   # plays its StartStop set's stop file, HUD_DRC_Scanner_Stop_01, the empty slot's hold left by the mode flag 0x40
   "sound_sequence_stop|zd_sound --kit HUD_DRC_Scanner.snk --item 1 --seconds 2.5 --stop-at 1.5 --render /tmp/zdecomp-regress-sound-sequence-stop.wav"
+  # The other play modes (docs/formats/sound.md, Play modes): a random sequence's loop count (the recovery breath),
+  # the gapless chains (modes 2 and 3) with their stops, and the world's pause fade and reinit
+  "sound_chain_source|zd_sound --selftest-chain"
+  "sound_play_modes|check_play_modes.py"
+  # Every shipped sound kit's trigger method against the registered ones (docs/deviations.md T283): the unregistered ones are listed
+  "sound_kit_triggers|ZOMBI --headless --kit-triggers"
   "sound_propagation_door_closed|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"
   "sound_propagation_door_open|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 30~.;2~E;220~. --every 1000 --doors --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-open.wav"
   # The music (docs/formats/sound.md, Music): the Nightmare's escape through flow_nightmare_run's
@@ -1138,7 +1193,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_final_presentation.py || $tool == check_object_scale.py || $tool == check_credits.py || $tool == check_survivor_corpse.py || $tool == check_crossbow_head.py || $tool == check_torch_handoff.py || $tool == check_palace_fire.py || $tool == check_corpse_attachments.py || $tool == check_dee_letters.py || $tool == check_fatal_fall.py || $tool == check_john_doe_persistence.py || $tool == check_nightmare_death.py || $tool == check_circus.py || $tool == check_nursery_environment.py || $tool == check_horde_trigger.py || $tool == check_room_mix.py || $tool == check_nursery_approach.py || $tool == check_mission_items.py || $tool == check_nursery_manager.py || $tool == check_audio_propagation_flags.py || $tool == check_moving_navigation.py || $tool == check_zombie_fall.py || $tool == check_window_encounter.py || $tool == check_window_audio.py || $tool == check_door_bullets.py || $tool == check_tower_audio.py || $tool == check_helicopter_attachments.py || $tool == check_tower_tomb.py || $tool == check_corpses.py || $tool == check_shove.py || $tool == check_molotov_held.py || $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_virucide.py || $tool == check_grab_counter.py || $tool == check_live_encounters.py || $tool == check_sondra.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py || $tool == check_interest_points.py || $tool == check_surface_noise.py || $tool == check_chicken_profile.py ]]; then
+    if [[ $tool == check_zombie_difficulty.py || $tool == check_zombie_kit_families.py || $tool == check_chase_voice.py || $tool == check_weapon_level_switch.py || $tool == check_dialogue_sources.py || $tool == check_uturn.py || $tool == check_hit_feedback.py || $tool == check_idle_variation.py || $tool == check_script_methods.py || $tool == check_front_gates_fire.py || $tool == check_vault_vent.py || $tool == check_fauna.py || $tool == check_ending.py || $tool == check_circus_drop.py || $tool == check_circus_presentation.py || $tool == check_final_presentation.py || $tool == check_object_scale.py || $tool == check_credits.py || $tool == check_survivor_corpse.py || $tool == check_crossbow_head.py || $tool == check_torch_handoff.py || $tool == check_palace_fire.py || $tool == check_corpse_attachments.py || $tool == check_dee_letters.py || $tool == check_fatal_fall.py || $tool == check_john_doe_persistence.py || $tool == check_nightmare_death.py || $tool == check_circus.py || $tool == check_event_execs.py || $tool == check_nursery_environment.py || $tool == check_horde_trigger.py || $tool == check_room_mix.py || $tool == check_nursery_approach.py || $tool == check_mission_items.py || $tool == check_nursery_manager.py || $tool == check_audio_propagation_flags.py || $tool == check_moving_navigation.py || $tool == check_zombie_fall.py || $tool == check_window_encounter.py || $tool == check_window_audio.py || $tool == check_door_bullets.py || $tool == check_tower_audio.py || $tool == check_helicopter_attachments.py || $tool == check_tower_tomb.py || $tool == check_corpses.py || $tool == check_shove.py || $tool == check_molotov_held.py || $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_virucide.py || $tool == check_grab_counter.py || $tool == check_live_encounters.py || $tool == check_sondra.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py || $tool == check_survival_death.py || $tool == check_door_tries.py || $tool == check_grab_exclusive.py || $tool == check_play_modes.py || $tool == check_interest_points.py || $tool == check_surface_noise.py || $tool == check_chicken_profile.py ]]; then
       local sound_bin=$BIN/zd_sound
       [[ $sound_bin == /* ]] || sound_bin=$ROOT/$sound_bin
       local dump_bin=$BIN/zd_dump

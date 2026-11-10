@@ -2,6 +2,7 @@
 """Check PC counters and the crouch-area and ladder grab interactions."""
 
 import re
+import os
 from pathlib import Path
 import tempfile
 
@@ -80,6 +81,11 @@ def ladder_middle(folder):
     after = expect_actions(log, 310, 425, 426, 427)
     assert re.search(r"melee hp 100\.000/100.0 dead 0 .*beh \[(?:3C 12|12 3C)\]", after), "short fall did not release the player"
     print("ok  Mid-ladder grab: both actors fall and the short drop releases the player unharmed")
+
+
+# The outcome rides on a fixed run of the gamecode's random draws (a shot's spread, which zombie
+# spawns, a roamer's timings): the arms' idle variation would draw from it (docs/engine.md).
+os.environ["ZD_NO_IDLE_VARIATIONS"] = "1"
 
 
 def main():

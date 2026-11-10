@@ -81,6 +81,50 @@ def corpse_channels(folder, preserve):
         print("ok  scanner cleanup divergence: no active corpse channel after closing")
 
 
+def corpse_lists(folder, preserve):
+    # The supermarket's spawner kills zombie after zombie (the first fixture of check_corpses.py): by the
+    # scanner's opening some bodies are in the enemy manager's dead list and others in its cadaver list. With
+    # the auto-injector held and empty (--give-item 507,0,0) a plain zombie's roll makes most of them carriers.
+    # --scanner-channels names the list of each Virucide-lit zombie at the opening and at the closing.
+    previous = os.environ.get("ZD_PC_SCANNER_CORPSES")
+    os.environ["ZD_PC_SCANNER_CORPSES"] = "1" if preserve else "0"
+    try:
+        log = run(folder, "--wog", "M02_SupermarketEXTtoSupermarketSAS1",
+                  "--start", "-29,106,0.1,180", "--local-second", "4",
+                  "--zplace", "Spawn_,-26,106.665,0.08,180", "--zapply", "Spawn_",
+                  "--give-item", "507,0,0", "--drc-level", "4,10",
+                  "--zpaf", "0x100032,1000,6,6,1,0.3,30", "--input", "900 .;120 c;120 .",
+                  "--every", "30", "--scanner-channels")
+    finally:
+        if previous is None:
+            os.environ.pop("ZD_PC_SCANNER_CORPSES", None)
+        else:
+            os.environ["ZD_PC_SCANNER_CORPSES"] = previous
+
+    def count(what, kind):
+        return len(re.findall(rf"scanner virucide \S+: {what} \({kind} list\)", log))
+
+    assert "scanner opened" in log and "scanner closed" in log
+    lit = {kind: count("lit by the opening", kind) for kind in ("alive", "dead", "cadaver")}
+    assert lit["dead"] > 0 and lit["cadaver"] > 0, f"the opening did not light both a dead and a cadaver carrier: {lit}"
+    cleared = {kind: count("cleared by the close", kind) for kind in ("alive", "dead", "cadaver")}
+    left = {kind: count("left lit by the close", kind) for kind in ("alive", "dead", "cadaver")}
+    # The live list is the DLL's own close (0x101D74B0) either way. A zombie lit alive that dies while the
+    # scanner is open closes from the dead list, so the totals are compared, not each list's.
+    assert left["alive"] == 0, (lit, cleared, left)
+    assert sum(cleared.values()) + sum(left.values()) == sum(lit.values()), (lit, cleared, left)
+    if preserve:
+        assert cleared["dead"] == cleared["cadaver"] == 0, (lit, cleared, left)
+        assert left["dead"] > 0 and left["cadaver"] > 0, (lit, cleared, left)
+        print("ok  scanner PC toggle: the DLL's close leaves the dead and cadaver carriers lit "
+              f"({left['dead']} dead, {left['cadaver']} cadaver)")
+    else:
+        assert left["dead"] == left["cadaver"] == 0, (lit, cleared, left)
+        assert cleared["dead"] > 0 and cleared["cadaver"] > 0, (lit, cleared, left)
+        print("ok  scanner cleanup divergence: every carrier lit by the opening, dead and cadaver ones included, "
+              f"is cleared by the close ({cleared['dead']} dead, {cleared['cadaver']} cadaver)")
+
+
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-virucide-") as temp:
         scratch = Path(temp)
@@ -88,6 +132,8 @@ def main():
         doctor_eye(scratch / "eye")
         corpse_channels(scratch / "channels", False)
         corpse_channels(scratch / "pc-channels", True)
+        corpse_lists(scratch / "lists", False)
+        corpse_lists(scratch / "pc-lists", True)
 
 
 if __name__ == "__main__":

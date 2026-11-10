@@ -431,7 +431,7 @@ The zombie puppet's vt+`0x5C(1)` (`0x100861D0`) is the head smash: the pad's rum
 - The player's init (vt+`0x14` `0x100E72C0`): max = `m_HealthMax_Story` (`+0x37C`; `m_HealthMax_RTS` in the RTS mode): **100** in `PC_Actor.reflx` (class 200); health = max.
 - Set health (vt+`0xE0` `0x10255280` for players): not below the current value in a protected state (`0x101242B0`) [I], at least 1 with a global flag (`[DAT_10379E8C]+0x106C`, a cheat [I]), the hurt feedback (`0x102558A0`), never below 0.
 - Dead (PA vt+`0x114` `0x100E2810`): health 0. The Actor update then starts behaviour 2 (death).
-- `PA+0xE64` (set to 0.5 s by the swing and the push, counted down in `0x100DB340`) is **never read**: no invincibility [V by absence].
+- `PA+0xE64` (set to 0.5 s by the swing and the push, counted down in `0x100DB340`) is **never read** [V by absence]. What keeps zombies off during those moves is `PA+0xE4F`, written every update from signal list 6002 (`0x1772`) by the human puppets' signals (`0x10071D10`): authored on the pushes (`FPS_FGH_*_Push`, 0.2 s, 0.3 s long), the melee swings' loose strikes, the weapons' `Select_Out` and the throwables' shot, it makes `0x100DCF70` false, so no zombie **starts** an attack then ([zombies.md](zombies.md) 4.4, Who may attack the player); a punch already in flight is not stopped.
 
 ### 7.2 What hurts the player [V]
 
@@ -493,6 +493,14 @@ Animation-dependent checks remain:
 ## 12. Equip transitions
 
 The following equip-transition correction is shared by melee, firearms and throwables.
+
+### Nothing in hand (2026-11-09)
+
+[V DLL] The take-out (`0x100E6170`) asks for the kit merge whatever the new weapon in use is. With
+none, the first-person merge (`0x10074960`) takes the kit of the first-person fixed part
+(`0x100DF670`, `Player_Fixed_Part_First.obj`) over actions 20–100, so `Weapon_TakeOut` and the
+waits that follow are the unarmed `W00` ones. Only M14's confiscation leaves the campaign's player
+with nothing in hand ([inventory.md](inventory.md) 13); `circus_arms` checks it.
 
 ### Immediate aim during equip (2026-10-20)
 

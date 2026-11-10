@@ -66,6 +66,9 @@ public:
     virtual ~zd_TriggerStock() = default;
     virtual i32 run(zd_OBJ* owner) = 0;
     virtual void reset() = 0;
+    // The class and the method the stock names (the trigger's m_classId and m_operationId): what
+    // `ZOMBI --headless --kit-triggers` counts over the shipped sound kits
+    virtual void zd_Describe(u32& classHash, u32& methodHash) const = 0;
 };
 using zd_TriggerStockFn = std::unique_ptr<zd_TriggerStock> (*)(const zd_Resource& resource);
 

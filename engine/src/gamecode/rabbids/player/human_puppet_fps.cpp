@@ -36,6 +36,8 @@ HumanPuppetFPS::HumanPuppetFPS(const reflx::View& puppet) {
     weaponFieldsRead(puppet.base("rabbids::Puppet"));
     ragdollFieldRead(puppet.base("rabbids::Puppet"));  // the same registration's m_bAuthorize* (+0x44, +0x45)
     humanFieldsRead(puppet.base("rabbids::HumanPuppet"));  // the templates (0x10072FF0)
+    idleVariationsRead(puppet);
+    actions_.variationEnable();  // the first person's vt+0x148 (0x10076290)
     steering_.load(puppet.structField("m_Steering"));
     steering_.snapToGround = true;  // the puppet's init (vt+0x14, 0x1007B560) sets the steering's +0x23C
     softCol_.load(puppet.structField("m_SoftCol"));
@@ -142,7 +144,7 @@ PlayableActor* HumanPuppetFPS::actor() const {
     return static_cast<PlayableActor*>(actor_);
 }
 
-void HumanPuppetFPS::effectSignal(i32 id) {
+void HumanPuppetFPS::rumbleSignal(i32 id) {
     // 0x100747E0 -> actor vt+0x14C (0x100E7890): only id 0 supplies a descriptor.
     if (id == 0)
         if (PlayableActor* a = actor()) a->rumbleDefault();
@@ -282,24 +284,41 @@ void HumanPuppetFPS::zd_Update(f32 dt) {
 }
 
 void HumanPuppetFPS::kitMerge() {
-    // vt+0x190 (0x10074960): the request cleared; the kit of the weapon held (its object's action
-    // kit of ID 5, OBJ_MDFGetByID) merged into the puppet's over actions 20 to 100, every slot
-    // (ACT_KitMerge flags 0: the weapon kit's empty slots empty the puppet's); with the game flags'
-    // bit 12 also its kit of ID 7's filled slots (flags 2: [I] the flags are 0). Without a weapon,
-    // the kit of the object the actor's playable vt+0x208(1) gives, else the puppet's own
-    // ([I] vt+0x208 isn't traced: its own, which changes nothing)
+    // vt+0x190 (0x10074960): the request cleared, then actions 20 to 100 of the puppet's kit
+    // replaced, every slot (ACT_KitMerge flags 0: the source's empty slots empty the puppet's).
+    // The source with a weapon held (+0x27C) is its object's action kit of ID 5 (OBJ_MDFGetByID);
+    // with the game flags' bit 12 its kit of ID 7's filled slots go in after ([I] the flags are 0).
+    // Without a weapon it is the first action kit of the player's first-person fixed part (the
+    // playable actor's vt+0x208(1), 0x100DF670: Player_Fixed_Part_First.obj, the template this
+    // puppet's own kit was copied from), which puts the unarmed actions back; the puppet's own
+    // kit, which changes nothing, only when there is no actor or no fixed part.
+    constexpr i64 kActionKit = 0xF;
+    constexpr i64 kWeaponKitId = 5;
+    constexpr i64 kFirstWeaponAction = 20;
+    constexpr i64 kLastWeaponAction = 100;
+    constexpr i64 kEverySlot = 0;
+
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_MDF* kit = actions_.kit();
     kitMergeRequested_ = false;
+
     zd_MDF* source = kit;
-    if (weapon_) source = ai.OBJ_MDFGetByID(weapon_->object, 0xF, 5);
-    if (source) ai.ACT_KitMerge(kit, source, 0, 20, 100);
+    if (weapon_) {
+        source = ai.OBJ_MDFGetByID(weapon_->object, kActionKit, kWeaponKitId);
+    } else if (PlayableActor* playable = actor()) {
+        if (zd_OBJ* fixedPart = playable->puppetFixedPart(1)) {
+            if (zd_MDF* unarmed = ai.OBJ_MDFGet(fixedPart, kActionKit, 0)) source = unarmed;
+        }
+    }
+
+    if (source) ai.ACT_KitMerge(kit, source, kEverySlot, kFirstWeaponAction, kLastWeaponAction);
 }
 
 void HumanPuppetFPS::animationUpdate(f32 dt) {
-    // 0x1007A8A0: the variations' timer (0x100765B0: no variation is armed, not mirrored), the
-    // per-frame request (0x102751A0 -> vt+0x134), then the current action's weights: the speed
-    // (+0x264), the gait's maximum speed (vt+0xA4), the actor's stamina and crouch speed factor
+    // 0x1007A8A0: the variations' timer (0x100765B0), the per-frame request (0x102751A0 ->
+    // vt+0x134), then the current action's weights: the speed (+0x264), the gait's maximum speed
+    // (vt+0xA4), the actor's stamina and crouch speed factor
+    idleVariationsUpdate(dt);
     actions_.request(dt, object);
     PuppetAnimationInputs in;
     in.speed = speed_;
@@ -314,9 +333,10 @@ void HumanPuppetFPS::animationUpdate(f32 dt) {
 void HumanPuppetFPS::playAction(i32 action, bool b1, bool b2, i32 flags) {
     // vt+0x128 (0x100762D0): 0x10072320 (HumanPuppet::playAction: Puppet::PlayAction 0x10273710,
     // then the other puppet's); then the action's idle variations are armed from
-    // m_GenericActionVariations (+0x828 = 0, +0x82C = +0x830 = −1 and the list's delays: not
-    // mirrored, docs/deviations.md T15)
+    // m_GenericActionVariations
+    const i32 previous = actions_.action();
     HumanPuppet::playAction(action, b1, b2, flags);
+    idleVariationsArm(previous, action);
 }
 
 void HumanPuppetFPS::viewModeSet(i32 mode, f32 time) {

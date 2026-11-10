@@ -7,15 +7,21 @@
 // entity. Each frame after the path move's update, its detection slot's chase flag (0x10258C20)
 // and the puppet's speed category by the distance to the target: 2 within m_AggressiveRadius (6 m),
 // 1 beyond m_NormalRadius (8 m), kept between; the first switch to 2 plays its voice item 7 when
-// it's off the target's screen ([I] not mirrored: CAM_View3Dto2D isn't implemented). Failed
-// without a target entity. docs/gameplay/zombies.md 4.4, 6.3.
+// it's off the target's screen (chaseVoiceAt). Failed without a target entity. docs/gameplay/zombies.md 4.4, 6.3.
 namespace rabbids {
+
+class BaseEnemy_Puppet;
+class BunnyActor;
+class Entity;
 
 class zd_BehaviourChase final : public zd_BehaviourPathMove {
 public:
     zd_BehaviourChase() : zd_BehaviourPathMove(0x1D) {}
     // 0x100A0B90
     i32 update(f32 dt, bool abort) override;
+
+private:
+    void chaseVoiceAt(BunnyActor& owner, Entity& target, BaseEnemy_Puppet& puppet);
 };
 
 }  // namespace rabbids

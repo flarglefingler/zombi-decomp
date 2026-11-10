@@ -101,7 +101,14 @@ public:
     struct SaveObjective { i32 id = 0; bool active = false, validated = false; };
     struct SaveMission { i32 id = 0; bool active = false, validated = false; std::vector<SaveObjective> objectives; };
     std::vector<SaveMission> saveCapture() const;       // 0x102E7850
-    void saveRestore(const std::vector<SaveMission>& saved);  // 0x101BE270
+    // 0x102E7850 does nothing while a restore runs (+0xC9): the activations the restore makes
+    // capture the progress meanwhile (0x101BFC40), which would overwrite the record being read
+    bool captureBlocked() const { return restoring_; }
+    // 0x101BE270 -> 0x102E7600: the manager reset (0x102E7340), then each saved mission and objective
+    // put back and, for an active objective of an active mission, activated again as a play would
+    // (0x102E5FC0: the mission's and the objective's banners queued, the objective's voice line and
+    // marker); nothing for an empty record list
+    void saveRestore(const std::vector<SaveMission>& saved);
 
     // +0xB4: the pad's player data (the DRC manager's +0x2A0, AIManager +0x5C), which the validation
     // (0x10023F50) needs. [I] The DRC manager isn't mirrored: a stand-in from the first update
@@ -132,6 +139,10 @@ public:
     void recapReset(u8 hide = 1);
 
 private:
+    // 0x102E7340: the generic objectives out of the missions (0x102E6810), every mission's and
+    // objective's flags cleared with their markers off, the active list emptied, the HUD's recap
+    // reset and both display queues emptied (zd_Reset's and the restore's first step)
+    void stateReset();
     void missionStart(s_mission& m, i32 objective);       // 0x102E5FC0
     void objectiveStart(s_objective& o, f32 delay);       // 0x102E60A0
     void activeAdd(s_mission* m);                         // 0x102E6190
@@ -174,6 +185,7 @@ private:
     // hidden (displayRecapEvent, sounds 1 / 2) and the first banner of one queue at a time stepped
     void displayUpdate(f32 dt);
 
+    bool restoring_ = false;                     // +0xC9: a save restore runs (0x102E7600)
     std::vector<s_mission> missions_;            // +0x34 m_missions
     // m_ReminderDialogs (+0x44, rabbids::ReminderDialogByMission): its m_Dialogs (+0x48 data, +0x4C
     // count), rabbids::ReminderDialogByMission::Entry, 0x14 bytes

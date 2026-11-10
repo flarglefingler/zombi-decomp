@@ -82,8 +82,8 @@ void zd_GameFlow::playersMake() {
 
 void zd_GameFlow::directStartUpdate() {
     // 0x1019CEC0: the loaded state (loading::Interface vt+0x20(0)) to load, +0xD8/+0xD9 cleared and
-    // +0xDC (the mode) 0, the map (+0xA8) the null one, event 9 dispatched (-> 0xD) with +0xD8 put
-    // back after it; then 0x10298CC0 (the HUD's texts, slib::ai vt+0x68: [I] not mirrored)
+    // +0xDC (the mode) 0, the map (+0xA8) the null one, event 9 dispatched (-> 0xD), the dialogues
+    // ended (0x10298CC0: their subtitles, voice and cinematic line), +0xD8 put back after it
     const bool d8 = loadFlagD8_;
     stateToLoad_ = g_loading_Interface ? g_loading_Interface->zd_StateGet(0) : 0;
     loadFlagD8_ = loadFlagD9_ = false;
@@ -93,6 +93,7 @@ void zd_GameFlow::directStartUpdate() {
     mode_ = sm && sm->continued() ? (sm->continuedRebirth() ? 2 : 1) : 0;
     mapId_ = 0;  // (0x102FE270 with the null EnumRef)
     dispatch(9);
+    if (DialogManager* dialogs = DialogManager::instance()) dialogs->cineEnd();  // 0x10298CC0
     loadFlagD8_ = d8;
 }
 

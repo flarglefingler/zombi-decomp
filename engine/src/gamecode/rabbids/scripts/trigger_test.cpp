@@ -27,7 +27,10 @@ reflx::zd_Method g_methods[] = {
     {"Test_IsLooting", 0, 0, &test::isLooting},                            // 0x1002E430
     {"Test_AppsState", 0, 0, &test::appsState},                        // 0x1002DF50
     {"Test_EnterInventory", 0, 0, &test::enterInventory},              // 0x1002E1F0
+    {"Test_PlayerIsInDeepWater", 0, 0, &test::playerIsInDeepWater},    // 0x1002E970
     {"Test_ExitInventory", 0, 0, &test::exitInventory},                // 0x1002E2B0
+    {"Test_EnterDoorPicking", 0, 0, &test::enterDoorPicking},          // 0x1002E1C0 -> 0x10030A00
+    {"Test_LockPickUnlockLevel", 0, 0, &test::lockPickUnlockLevel},    // 0x1002E580 -> 0x100315C0
     {"Test_MissionObjectiveIsActive", 0, 0, &test::missionObjectiveIsActive},        // 0x1002E610
     {"Test_MissionObjectiveIsValidated", 0, 0, &test::missionObjectiveIsValidated},  // 0x1002E640
     {"Test_MissionIsValidated", 0, 0, &test::missionIsValidated},                    // 0x1002E5E0
@@ -43,10 +46,16 @@ reflx::zd_Method g_methods[] = {
     {"Test_GameflowOutro", 0, 0, &test::gameflowOutro},                            // 0x1002E340
     {"Test_IsSurvivorMode", 0, 0, &test::isSurvivorMode},                          // 0x1002E550
     {"Test_IsOnePlayerAlive", 0, 0, &test::isOnePlayerAlive},                        // 0x1002E4F0
+    {"Test_PlayerHealthRatio", 0, 0, &test::playerHealthRatio},                      // 0x1002E940
+    {"Test_IsFlashLightDisplayed", 0, 0, &test::isFlashLightDisplayed},              // 0x1002E3D0
+    {"Test_CheckInputs", 0, 0, &test::checkInputs},                                  // 0x1002E040
+    {"Test_CheckIsShooting", 0, 0, &test::checkIsShooting},                          // 0x1002E070
+    {"Test_IsJapanVersion", 0, 0, &test::isJapanVersion},                            // 0x1002E400
+    {"Test_ZombiSpawnedDead", 0, 0, &test::zombiSpawnedDead},                        // 0x1002EB50
     {"Test_PlayerRebirth", 0, 0, &test::playerRebirth},                              // 0x1002E9A0
     {"Test_PlayerResumeSavedGame", 0, 0, &test::playerResumeSavedGame},              // 0x1002E9D0
     {"Test_PlayerComeFromShortcut", 0, 0, &test::playerComeFromShortcut},            // 0x1002E910
-    {"Test_ZombiSpawnedDead", 0, 0, &test::zombiSpawnedDead},                         // 0x1002EB50
+    {"Test_SoundSignal", 0, 0, &test::soundSignal},                                  // 0x1002EAC0
     {"Test_IsDialogFinished", 0, 0, &test::isDialogFinished},                        // 0x1002E3A0
 };
 }  // namespace

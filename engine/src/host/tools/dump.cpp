@@ -23,6 +23,7 @@
 #include <algorithm>
 #include "save_stream_check.h"
 #include "particle_follow_check.h"
+#include "str_timed_check.h"
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -405,6 +406,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     if (std::strcmp(argv[2], "--check-particle-follow") == 0) return tools::particleFollowCheck();
+    if (std::strcmp(argv[2], "--check-str-timed") == 0) return tools::strTimedCheck();
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);
     if (std::strcmp(argv[2], "--check-worlds") == 0) return checkWorlds(lib);
     if (std::strcmp(argv[2], "--check-texts") == 0) return checkTexts(lib);
@@ -439,7 +441,9 @@ int main(int argc, char** argv) {
         return 0;
     }
     for (int i = 2; i < argc; i++) {
-        u32 key = u32(std::strtoul(argv[i], nullptr, 16));
+        char* end = nullptr;
+        u32 key = u32(std::strtoul(argv[i], &end, 16));
+        if (*end != 0) key = lib.keyByName(argv[i]);  // a file name instead of a key
         try {
             auto data = lib.read(key);
             if (!data) {
@@ -454,11 +458,20 @@ int main(int argc, char** argv) {
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mta") == 0) {
                 k3d::Material m = k3d::parseMaterial(res::Resource(std::move(*data)));
                 for (const k3d::MaterialLayer& l : m.layers) {
-                    std::printf("  layer %-14s v%-2u %s%s", l.className.c_str(), l.classVersion,
-                                l.classDecoded ? "decoded" : "not decoded", l.inactive ? ", inactive" : "");
+                    std::printf("  layer %-14s v%-2u %s%s, group %u, header flags %08X, class flags %08X", l.className.c_str(),
+                                l.classVersion, l.classDecoded ? "decoded" : "not decoded", l.inactive ? ", inactive" : "",
+                                l.groupId, l.headerFlags, l.classFlags);
+                    if (l.subMaterialKey) std::printf(", sub-material %08X", l.subMaterialKey);
                     if (l.className == "BasicRabbids") {
                         std::printf(" textures");
                         for (u32 key : l.textureSlots) std::printf(" %08X", key);
+                    }
+                    if (l.className == "SplashRabbids") {
+                        const auto& sp = l.splash;
+                        std::printf(", blend %u, textures", sp.blendMode);
+                        for (u32 key : l.textureSlots) std::printf(" %08X", key);
+                        std::printf(", curves %08X/%.2f %08X/%.2f, selfIllum %.2f, period %.2f", sp.curves[0].key,
+                                    sp.curves[0].value, sp.curves[1].key, sp.curves[1].value, sp.selfIllum, sp.period);
                     }
                     if (l.className == "SkyMat") {
                         const auto& k = l.sky;
@@ -469,6 +482,11 @@ int main(int argc, char** argv) {
                     }
                     std::printf("\n");
                 }
+                continue;
+            }
+            if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".mat") == 0) {
+                for (u32 entry : k3d::parseMaterialList(res::Resource(std::move(*data))))
+                    std::printf("  entry %08X  %s\n", entry, entry ? lib.nameOf(entry).c_str() : "(empty)");
                 continue;
             }
             if (name.size() > 4 && strcasecmp(name.c_str() + name.size() - 4, ".lig") == 0) {

@@ -240,6 +240,9 @@ class zd_Entity {
 public:
     virtual u32 zd_BodyCountGet() const = 0;  // vt+0x24
     virtual zd_Body* zd_BodyGet(u32 i) = 0;   // vt+0x28
+    // vt+0x40 (0x72CD10 -> the MTN modifier's 0x7508E0): every body placed on its target (0x740350)
+    // and its velocities zeroed: the teleport a placed object's bodies follow it with
+    virtual void zd_ResetBodiesToTargets() = 0;
     // vt+0x48: an effector command of the ragdoll (the .mtn's effector configurations, ids 50-62:
     // the puppet's 0x10276080, the event 0xE path to 0x7A0DA0) with a value (its evolution's time)
     virtual void zd_Command(i32 command, f32 value) = 0;

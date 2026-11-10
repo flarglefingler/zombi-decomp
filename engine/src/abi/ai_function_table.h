@@ -285,8 +285,10 @@ struct AIFunctionTable {
     void* zd_unused_1539_1546[8];
     void (*SND_Stop)(zd_MDF* kit, i64 item, zd_OBJ* owner, i64 flags);  // 1547, exe 0x812470: the instances of the kit's bank 0 item that follow `owner` (none: those that follow nothing) stopped (0x812880(kit, 0, item, owner) -> slib::ai vt+0x14; their fade-out inserts run); the flags unread. Registered with its name at 0x80CE61
     void* zd_unused_1548_1584[37];
-    void (*STR_DisplayViewport_W)(const char16_t* text, const core::Vec3* position, i64 option, i64 viewport);  // 1585, exe 0x6758F0: viewport UTF-16 string, exe 0x6758F0 -> 0x517C30 (menu cursor at DLL 0x10009A60)
-    void* zd_unused_1586_1598[13];
+    i64 (*STR_DisplayViewport_W)(const char16_t* text, const core::Vec3* position, i64 option, i64 viewport);  // 1585, exe 0x6758F0 -> 0x517C30: a numbered viewport UTF-16 string displayed for `option` seconds (a float's bits; negative: until released), its number (-1: none) returned (the menu cursor at DLL 0x10009A60 ignores it, Exec_DisplayText's 0x1001F880 takes it)
+    void* zd_unused_1586_1596[11];
+    void (*STR_InsText_W)(i64 index, i64 position, const char16_t* text);  // 1597, exe 0x6764D0 -> 0x517690: text inserted into numbered entry `index` at a visible-character position (negative: the end)
+    void* zd_unused_1598[1];
     void (*STR_MaterialSet)(zd_MAT* material);  // 1599, exe 0x6766C0: select STR font pages from a visual material, exe 0x6766C0 -> 0x517890
     void* zd_unused_1600_1604[5];
     void (*TBL_SetShape)(zd_MDF* table, i64 shape);  // 1605, exe 0x73AD90: the table's shape (0x69EC70 with shape + 1): its objects copied and linked to their bones; -1 none
@@ -622,6 +624,7 @@ static_assert(offsetof(AIFunctionTable, SND_InstanceStop) == 1528 * sizeof(void*
 static_assert(offsetof(AIFunctionTable, SND_Play) == 1538 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, SND_Stop) == 1547 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, STR_DisplayViewport_W) == 1585 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, STR_InsText_W) == 1597 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, STR_MaterialSet) == 1599 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TBL_SetShape) == 1605 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Elapsed) == 1613 * sizeof(void*));

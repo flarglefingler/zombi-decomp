@@ -19,6 +19,7 @@
 #include "snd/slib/pan.h"
 #include "snd/slib/propagation.h"
 #include "snd/slib/set.h"
+#include "snd/slib/signal_tracks.h"
 #include "snd/slib/smp.h"
 #include "snd/slib/smx.h"
 #include "snd/slib/stream.h"
@@ -99,6 +100,8 @@ public:
     const SceneMix::ReverbPreset& zd_ReverbPreset() const { return reverbBus_.preset(); }
     SceneMix::Group::AuxSend zd_ReverbSend(u32 group) const { return reverbBus_.groupSend(sceneMix_, group); }
     const Config& config() const { return config_; }
+    // slib::ai vt+0x154 (0xC32380): whether a signal is raised on the tracks of the mask (signal_tracks.h)
+    bool signalTest(u32 trackMask, u32 id) const { return signals_.test(trackMask, id); }
     const SwitchVariables& switchVariables() const { return variables_; }
 
     // Resources, cached by key; nullptr if missing or unreadable (logged once).
@@ -250,6 +253,7 @@ private:
     struct Snapshot;
     struct Instance;
     struct Cursor;  // per-set file selection state (the set resource's +0x34 / +0x3C)
+    struct ChainPlan;  // the slots a chain still has to queue (play_modes.cpp)
     struct SwitchEntry {
         u16 variable = 0;
         Owner owner = 0;
@@ -268,16 +272,29 @@ private:
     void startInstance(Instance& inst);  // 0x5D5500's start: the sets started, a hole playing
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
     bool startTrack(SetPlay& sp, u32 slot, bool withDelay);
-    void advanceSequence(SetPlay& sp);
-    // A sorted sequence (mode 5) stopped: its set instance's stop (0x5C85F0 -> 0x5E3E20 / 0x5E3CB0)
-    // and the next file its stop flags give once nothing plays (0x5E3CB0)
-    void stopSortedSequence(SetPlay& sp);
-    bool sortedSequenceStopNext(SetPlay& sp);
+    // The play modes that play several files one after another (play_modes.cpp): the sequences
+    // (5, 6, 9: 0x5E3C50, 0x5E3FE0), the chains (2, 3: 0x5E2250, 0x5E2BC0) and their stops (0x5C85F0)
+    i32 drawWeighted(const std::vector<f32>& weights, u32 from, u32 to);  // 0x5CA5E0
+    void sequenceStart(SetPlay& sp);
+    void sequenceFilePlay(SetPlay& sp, i32 slot);
+    void sequenceAdvance(SetPlay& sp);              // its file is over: the next one (0x5E3E60, 0x5E41F0)
+    bool sequenceStopNext(SetPlay& sp);             // stopped, nothing playing (0x5E3CB0, 0x5E40D0)
+    void sequenceStop(SetPlay& sp);
+    void chainStart(SetPlay& sp);
+    void chainPlanSorted(SetPlay& sp);
+    void chainPlanRandom(SetPlay& sp);
+    void chainSlotPush(SetPlay& sp, u32 slot);
+    void chainFeed(SetPlay& sp);                    // keeps its queue a few segments ahead
+    void chainStop(SetPlay& sp);
+    bool modeStop(SetPlay& sp);                     // a set instance's stop by its play mode (0x5C85F0)
     Millibel fade(const Instance& inst, const SetPlay& sp) const;
     f32 userSource(const Instance& inst, const UserState& u) const;
     void userEvent(Instance& inst, SetPlay& sp, UserState& u, int event);
     void userApply(SetPlay& sp, const UserState& u);
     void updateUsers(Instance& inst, SetPlay& sp, int event);
+    // The signal inserts (type 29): event 4 raises their signals, event 5 (the set's end) lets them go
+    void signalsStart(SetPlay& sp);
+    void signalsEnd(SetPlay& sp);
     f32 zd_PitchDraw(const Insert& insert);
     void stopSnapshot(Snapshot& s);
     void updateSnapshot(Instance& inst, Snapshot& s, f32 dt);
@@ -306,6 +323,7 @@ private:
     PanThresholds panThresholds_;
     Propagation propagation_{Propagation::Config{}};
     std::function<u32(core::Vec3)> occlusion_;
+    SignalTracks signals_;  // 0xD9C8F0
     std::vector<std::unique_ptr<Instance>> instances_;
     InstanceId nextId_ = 1;
     u64 nextSetOrder_ = 1;
@@ -314,12 +332,12 @@ private:
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
     // The world pause: the levels paused (+0x68, 4 << level), and per level its fade (+0x48's bits
     // 0x10000000 << l fading out, 0x1000000 << l fading in), the time on its curve (+0x70) and its
-    // level (+0x7C, a float: round(curve(t) x 100), mB)
+    // level (+0x7C, an integer: round(curve(t) x 100), mB; 0x5D59A0 adds it to each instance's +0x24)
     u32 pausedLevels_ = 0;
     struct PauseLevel {
         int fade = 0;  // 1 fading out, 2 fading in
         f32 t = 0;
-        f32 level = 0;
+        i32 level = 0;  // mB, an integer (CVTTSS2SI stores it, 0x5C4440)
     };
     PauseLevel pauseLevels_[3];
     f32 gameParams_[32] = {};

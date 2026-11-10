@@ -242,9 +242,15 @@ i32 isOver(ai::Model* model, const reflx::zd_MethodParams*) {
     return mover && mover->over();
 }
 
+i32 isMoving(ai::Model* model, const reflx::zd_MethodParams*) {
+    const auto* mover = dynamic_cast<const AI_Mover*>(model);
+    return mover && mover->isMoving();
+}
+
 reflx::zd_Method methods[] = {
     {"Exec_Move", 0, 0, &move},  // 0x10147D70 -> 0x101482A0
     {"Test_IsOver", 0, 0, &isOver},  // 0x10147E00 -> 0x10148E00
+    {"Test_IsMoving", 0, 0, &isMoving},  // 0x10147DD0 -> 0x10148D70
 };
 }  // namespace
 

@@ -98,6 +98,13 @@ void CharactersCyclingManager::enumObjectManagerAdd(EnumObjectManager* m) {
     }
 }
 
+void CharactersCyclingManager::enumObjectManagerRemove(EnumObjectManager* m) {
+    for (auto it = outfits_.begin(); it != outfits_.end();)
+        it = it->second == m ? outfits_.erase(it) : std::next(it);
+    if (heads_ == m) heads_ = nullptr;
+    if (accessories_ == m) accessories_ = nullptr;
+}
+
 void CharactersCyclingManager::enumListAdd(EnumListEnumManager* m) {
     // 0x102BC860
     if (m) lists_.emplace(m->type(), m);

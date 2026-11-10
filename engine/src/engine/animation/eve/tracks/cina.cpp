@@ -135,8 +135,14 @@ void CinaTrack::apply(EventModifier& event, size_t track, size_t cue, f32 fracti
     const u32 startFrame = core::readU32(data.data() + p + 4);
     const f32 speed = core::readF32(data.data() + p + 8);
     if (!(speed > 0)) return;
-    f32 seconds = std::fmod(f32(startFrame) * nested.timeline.frameDelay + state.cueTime * speed, duration);
-    if (seconds < 0) seconds += duration;
+    // 0x83AF50: the child's time is (start / rate + the cue's time) x rate, less the list's
+    // duration while it passes it by more than 0.0001, then kept within [0, duration]. A cue as
+    // long as its list so ends on the list's last frame, not back on its first: the Circus cages'
+    // lists (CineEVT_RTC_Open_CG_*) leave their cage up.
+    const f32 start = f32(startFrame) * nested.timeline.frameDelay;
+    f32 seconds = (start / speed + state.cueTime) * speed;
+    while (duration + 0.0001f < seconds) seconds -= duration;
+    seconds = std::clamp(seconds, 0.0f, duration);
     for (size_t child = 0; child < nested.timeline.tracks.size(); ++child)
         nested.transport.seekTrack(child, seconds);
     nested.transport.update(0, [this, &nested, target](size_t child, size_t childCue, f32 childFraction) {

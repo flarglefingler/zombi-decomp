@@ -113,6 +113,13 @@ i32 launchCredits(ai::Model*, const reflx::zd_MethodParams*) {
     return 1;
 }
 
+i32 saveAndGoToMainMenu(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1001BBB0 -> 0x10022080: no parameters, returns 1 (CineEVT_Outro_EvacFinal's and
+    // CineEVT_BK_FinalEVAC_EndVideo's stop lists).
+    if (auto* flow = rabbids::zd_GameFlow::instance()) flow->saveAndGoToMainMenu();
+    return 1;
+}
+
 i32 startRebirthLoading(ai::Model*, const reflx::zd_MethodParams*) {
     // 0x1001BD90 -> 0x10022E70 calls GameFlow::rebirthLoad at 0x101A0C70
     // with no stock and returns 1. FailedEvacHd_Death's cue reaches it.

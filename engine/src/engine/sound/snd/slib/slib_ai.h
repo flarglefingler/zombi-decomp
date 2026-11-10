@@ -35,6 +35,7 @@ public:
     const zd_SNK_Bank* zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_Bank* source, u32 flags) override;  // 0xC33120
     // The listeners' objects and positions, kept. [I] What SLib makes of them isn't mirrored: the
     // host's listener is view 0's camera (docs/deviations.md T82)
+    bool zd_SoundSignalTest(u32 trackMask, i32 id) override { return system_ && system_->signalTest(trackMask, u32(id)); }  // 0xC32380
     void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) override;     // 0xC333E0
     void zd_ListenerObjectSet(u32 listener, zd_OBJ* object) override;                   // 0xC333C0
     void zd_EnvironmentListenerSet(zd_OBJ* object) override { environmentListener_ = object; }  // 0xC337B0

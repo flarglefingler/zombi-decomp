@@ -44,6 +44,17 @@ struct zd_PlayerState {
     i32 anxiousInstance = 0;
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
+    // The camera action list (docs/player.md, Shakes): the actor's entries (+0xC0C), the first
+    // one's action (0 without one) and the action the camera object's kit plays (-1 without a kit)
+    i32 shakeCount = 0;
+    i32 shakeAction = 0;
+    i32 cameraKitAction = -1;
+    // The hit feedback (docs/player.md, The hit indicators): the marks kept (+0xD58), their copies of
+    // HIT_DIR.obj (+0xD68), and the vomit flag (+0x32C) with the screen's seconds left (+0xD78)
+    i32 hitMarks = 0;
+    i32 hitCopies = 0;
+    bool vomiting = false;
+    f32 vomitTime = 0;
     // The actor's puppet (+0xBC): its kind (+0x288: 1 first person, 2 third person) and the views it
     // shows in (+0x230 & 0xF, a bit per view: 1 the TV's); 0 before the actor's spawn
     i32 puppetKind = 0;
@@ -218,6 +229,17 @@ struct zd_DoorState {
     i32 locks = 0;          // m_Locks' count
     i32 lockedMask = 0;     // the locks active and on
     i32 keypadCode = -1;    // the type-9 blocker's assigned or restored code
+    // The first four locks (rabbids::DoorBlocker, docs/gpe/doors.md 11.1) as they stand: for --doors
+    struct Lock {
+        i32 type = 0;            // +0x54 m_LockType
+        bool active = false;     // 0x1016CFE0
+        bool on = false;         // +0x34 m_IsOn
+        bool offered = false;    // +0x3D4: the door's update offers its prompt
+        bool enabled = false;    // its callback's +0xA1
+        char text[64] = {};      // the callback's current text (m_Text_Lock / m_Text_Unlock, or a timed one)
+        char failText[64] = {};  // m_Text_FailUnlock
+    };
+    Lock lockInfo[4];
     i32 fieldBind[2] = {-1, -1};  // D+0x620 / +0x624: its sound-field bind's UID on layers 0 and 1
     // The stops' zone queries (0x10152730): how many ran, the last one's objects in the zone and
     // stuck actors placed beside the door
@@ -400,7 +422,8 @@ struct zd_FlowEvent {
                         // the loading manager took state c as loaded (a 2, no object)
         kDialog = 8,    // the dialogues (rabbids::DialogManager): a line plays (a 1: c its line's key, b its priority,
                         // text its text), refused (a 2: c the rank asked for, b the priority), its voice over (a 0:
-                        // c the line), a subtitle shown (a 3, text) or hidden (a 4)
+                        // c the line), a subtitle shown (a 3, text) or hidden (a 4); a line's voice played
+                        // beside the manager's (a 5: c the line, text its text; Exec_DialDirectPlay); the rank to skip once (a 6, c the rank)
         kHorde = 9,     // object's rabbids::AI_Horde: wave a runs (c 1), spawns (c 2: b the enemy, text where, or
                         // empty when the spawner made none), is finished (c 3); all over (a -1): the object
                         // switched off (c 4) or the waves started again (c 5, m_Horde_LoopAtEnd)
@@ -684,11 +707,11 @@ public:
     virtual bool zd_SaveServiceReady() = 0;
     virtual bool zd_SaveContinue(u32 slot) = 0;
     // The current profile's difficulty (the save manager's easyMode, "Chicken", and survivorMode: what the
-    // game flow's bytes +0xAFD / +0xAFE are); zd_SaveEasyModeSet is the front end's Chicken choice
-    // (0x101BE870) made by a test switch. False without a profile.
+    // game flow's bytes +0xAFD / +0xAFE are). False without a profile.
     virtual bool zd_SaveDifficultyGet(bool* easy, bool* survivor) = 0;
-    virtual void zd_SaveEasyModeSet(bool on) = 0;
     virtual void zd_TestSurvivalSet(bool on) = 0;
+    // The menu's Chicken choice (the profile's easyMode, 0x101BE870) before the first set-up
+    virtual void zd_TestChickenSet(bool on) = 0;
     // The new profile with a world record of map `map` marking a sequencer's sequence done, as a
     // save made after that sequence holds it (rabbids_save::SequencerLD's details)
     virtual void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) = 0;
@@ -754,7 +777,10 @@ public:
     virtual i32 zd_PlayerZombiesGet(zd_ZombieState* out, i32 max) = 0;
     // A paf of `type` and `damage` sent to the player (its first-person puppet's rank-0 modifier,
     // from no sender, at its feet, along its sight: what a zombie's would be, without the zombie)
-    virtual void zd_PlayerPafSend(u32 type, f32 damage) = 0;
+    // `f2C`: the paf's +0x2C (the vomit screen instead of the hit screen); `fromDegrees` where it comes
+    // from: 0 in front of the player, 90 on its right, 180 behind, 3 m away (the paf's position there,
+    // its direction toward the player); NaN: from the player's own position along its sight
+    virtual void zd_PlayerPafSend(u32 type, f32 damage, i32 f2C, f32 fromDegrees) = 0;
     // A paf of `type`, `damage` and `weaponType` sent from the player to the living zombie nearest to it
     // (its body's rank-0 modifier, along the player's sight, at the body's head), with one body-part
     // record of kind 1 and part `part` (none when −1): a test switch standing in for a weapon's
@@ -788,6 +814,11 @@ public:
     // The omniscience (the detector's vt+0x150 with mode 1, for good: every live player detected)
     // set on the living zombie of a spawner, as a script would set it (ZOMBI --headless --omniscient): a
     // test switch to send a zombie after the player through doors and links. False without one.
+    // Tools: the triggers of the sequencer on `object` run once, the activation tests (`execution` false)
+    // or the executions, of sequence `sequence` (-1: every incomplete one), whatever the sequence waits
+    // on and whether the sequencer applies (ZD_TRIGGER_TRACE prints their results); how many returned
+    // non-zero, -1 when the object has no sequencer
+    virtual i32 zd_SequencerTriggersRun(zd_OBJ* object, i32 sequence, bool execution) = 0;
     virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
     virtual bool zd_ZombieSpawnerEvolvedSet(zd_OBJ* spawner) = 0;  // tool-only check setup
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/

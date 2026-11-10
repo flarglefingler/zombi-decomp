@@ -100,9 +100,25 @@ flag before posting 0x1B. `credits_campaign` runs both shipped language branches
 completion, checks Survival confirm-to-menu, then plays the Prepper ending through its stop
 trigger and confirms credits into `ADD19E04`, map 10, mode 7. Visual retail comparison remains open.
 
-- **M17** (Evacuate London) is played with `GF+0xE0` = 4 (set-up `0x1019E370`: `GF+0xDC` 7), whose bit 0 is clear: **no rebirth**, a death there is the end (death.md 2). `SEQ_Dialog_Death` plays the end video `CineEVT_BK_FinalEVAC_EndVideo` when the player's health reaches 0 (a dialogue line by whether the inventory holds item 522); at the helicopter `SEQ_Dialog_Final` plays `CineEVT_Outro_EvacFinal` ("Success End" with item 522, "Fail End" without). Both cinematics' stop runs **`Exec_SaveAndGoToMainMenu`** (`0x10022080`: the snapshot, the profile marked over `0x101BFB60(0)`, a save request `0x101BE7D0`, then `0x101A0760`: event `0x14` → state `0x1E` → the main menu). Item 522 is the panacea [I: its name; M15 "Retrieve Panacea"].
+**The credits' skip [V `0x1019E560`, `0x101A13A0`].** The state reads exactly three inputs and nothing else: the menu's confirm on any connected pad that is in use (`0x101A13A0(1)`: io vt+`0x2C`, `+0x64`, `+0xA4(pad, 1)`, which is A), keyboard slot `0x65` (Return) and slot `99` (`0x63`, the keypad's Enter; the slot table `0x10355000`). Esc, Space and a pad's B or Start do nothing in this state (the menu overlay update after them, `0x101B0190`, reads no input), although the movie's own prompt shows the BACK button (`HUD_MENU.feu`'s `mc_MenuChoose.displayCredits(1, "4", <menu text 0x52>)`, which glyphs `_controls[4]`). A confirm leaves at once, whether or not the roll has finished; without a confirm the state leaves by itself 500 minus `GF+0x94` after `CreditsFinished`. `credits_campaign` checks that Return and a pad's A end it and that Esc, Space, B and Start don't. The roll's labels and logos are attached by `LaunchNextEntry` (a `setInterval` timer) and moved by `FireTween`s whose first value is applied in the update that made them ([../../formats/fire.md](../../formats/fire.md), Tween order in an update); the host had applied it one update late, drawing each new clip for one frame at the container's top (`_y` 0), which is the reported "pop".
 
-So a campaign ends at the main menu after M17 with the profile marked `gameover`; the main menu then offers no continue [I: the menu's test of `gameover` isn't traced]. Retail check: plan.md 3, item 1.
+- **M17** (Evacuate London) is played with `GF+0xE0` = 4 (set-up `0x1019E370`: `GF+0xDC` 7), whose bit 0 is clear: **no rebirth**, a death there is the end (death.md 2). `SEQ_Dialog_Death` plays the end video `CineEVT_BK_FinalEVAC_EndVideo` when the player's health reaches 0 (`Test_PlayerHealthRatio` `m_HealthRatio` 0, mirrored since 2026-11-10: both of its sequences fire on a death without the panacea, the first alone with it; `script_methods` checks the firing and the film's start) (a dialogue line by whether the inventory holds item 522); at the helicopter `SEQ_Dialog_Final` plays `CineEVT_Outro_EvacFinal` ("Success End" with item 522, "Fail End" without). Both cinematics' stop runs **`Exec_SaveAndGoToMainMenu`** (`0x10022080`: the snapshot, the profile marked over `0x101BFB60(0)`, a save request `0x101BE7D0`, then `0x101A0760`: event `0x14` → state `0x1E` → the main menu). Item 522 is the panacea [I: its name; M15 "Retrieve Panacea"].
+
+**The order of the ending [V code, data].** The credits come **before** M17, not after the helicopter: M16's Prepper film stops, `Exec_LaunchCredits` (credits, `GF+0x84` bit `0x8000`), the credits' end or confirm snapshots and loads `M17_TowerSAS1` in mode 7 (`0x1019E560`), M17 is played with no rebirth, and at the helicopter `SEQ_Dialog_Final` applies `CineEVT_Outro_EvacFinal` (or, on death, `SEQ_Dialog_Death` applies `CineEVT_BK_FinalEVAC_EndVideo`). Each of those event lists plays the same Bink (`FinalEvac.PC.bik`, [../../formats/video.md](../../formats/video.md)) and, when it stops, runs `Exec_SaveAndGoToMainMenu` (`0x1001BBB0` → `0x10022080`). Nothing after that posts `0x1B` (the credits state) or sets bit `0x8000`: the end of the film is **save, then the main menu**, and the credits don't follow. In `0x10022080`:
+
+1. if no life has ended (`GF+0x14` clear, the success ending and a death-less fail ending): the snapshot (`0x101C0020`), the profile marked over (`0x101BFB60(0)`: `SM+0xAFC`, the profile's `gameover`; unlike the death's `(1)` it counts no death and leaves the health, so the slot is not `dead`) and the save request (`0x101BE7D0`, `SM+0xEC8`). With a life ended (rule 4's death, whose bookkeeping `0x101A03E0` already did all three) it does none of these;
+2. the statistics for the local players that have an actor (`0x102DB660`): `0x1019A960(1)` unless Easy (the Rendezvous leaderboard and notification, only while the UbiServices session is connected, `DAT_10396E44 +0x34 == 1`) and `0x1019A780(1)`, whose body (`0x1000FC80`) is a bare return, so the "Uplay end-game state" is a no-op on PC. Not delivered here (T128);
+3. `0x101A0760`: event `0x14` → state `0x1E` (the front end's load; [front_end.md](front_end.md)) → state `0xB`, the main menu, whose reset opens the top list.
+
+The menu then reads the slot's `ProfileInfo` (`0x101BF100`): `gameover` is set and `dead` is whether the saved health is 0 (`main_menu_slots.cpp`), so choosing the slot asks "This game has been completed" (`0x103`) after a success or fail ending reached with health, and "This game is over" (`0x106`) after the death ending; either asks whether to erase it for a new game. There is no continue. The engine mirrors this in `game_flow_ending.cpp` (`zd_GameFlow::saveAndGoToMainMenu`) and `trigger_exec_events.cpp`; `credits_campaign` and `ending_campaign` check it ([ending checks](#the-ending-checks)). Retail check: plan.md 3, item 1.
+
+### The ending checks
+
+`ending_campaign` (`tools/check_ending.py`) applies each ending cinematic in `M17_TowerCastleInteriortoTowerEXT` at 1 s and runs it out: `CineEVT_Outro_EvacFinal` saves at frame 2471 (the 41 s film), `CineEVT_BK_FinalEVAC_EndVideo` at 1500; each logs the snapshot, `ending: profile marked game over`, event `0x14`, state `0x1E` and the main menu (`0xB`), never state `0x1C`, and leaves `ZombiU_info_0` and `ZombiU_data_0` with `gameover` 1, `dead` 0 and no death counted. The front end started on that save folder shows slot 0 as "Game completed" and asks "This game has been completed. Do you want to delete the previous save and start a new game?". It also checks the Tower helicopter below. `credits_campaign` runs the other half of the route headless: M16's Prepper film, the credits, a confirm, and the load of `M17_TowerSAS1` in mode 7 (rule 4).
+
+**The helicopter [V host trace, retail open].** In every M10 and M17 Tower state the init track hides the aircraft and its parts (`Helico`, `Helice`, `Helico_RotorRear`, `LD_Helico_Light`, the four `VFX_SpotHelico_*`: applied 0, rendered 0 from frame 30; its ambient rotor kit is listed only at frame 0 while the track runs), also after the credits' mode-7 load. In M17 it shows when the player enters `LD_ZDE_Helico_M17` (−279, −79, −16): the rotor kit `GPE_Helicopter_Lp.set` starts the next frame and the aircraft is applied and rendered by the next 0.5 s sample (the check's 30-frame step), then it flies the `NET_Helico_xx` route (`Mission_Helico_Script`, `E42008F6`) from the sewer exit. The report that it is already there on arrival and silent for a long while was not reproduced; the script's own route timing and the kit's audibility are a retail check (plan.md 3).
+
+**Open: an M17 level change crashes headless fixtures.** `--area-change` from any `M17_…` state, and so any airlock load after the credits' mode-7 load, stops in `rabbids::Entity::spawnCallback` (`entity.cpp:99`: the requesting entity's object is null when the entity manager runs the request's callback after the old world went) in every fixture tried (5 s and 95 s after the load, with and without the credits route); the same change in M10's states does not. The live route has reached the ending, so this is probably a fixture's mission state (M17 not active, pending spawner requests); it is not traced.
 
 ## 5. What a session loads besides the level states
 
@@ -122,11 +138,58 @@ three seconds later, starts `AI_Mover_ExitZone1` (`0x101482A0`) and the next thr
 The mover raises `CG_FenceTowardsArena2` 4.5 metres at 0.5 m/s. The preceding sequencers
 are `SEQ_Zone1_2emeVague` and `SEQ_Zone1_3emeVague`; all their authored enemies must die.
 
+**The cages** [V exe/data]. Two systems raise them. `rabbids::AI_Mover` legs (`0x10149370`) move
+`CG_FenceTowardsArena2` (+4.5 m), `CG_TheFuckingGrille` (+3), the two `CG_ZombiHauts_PlaqueMetal`
+(−4.25), the final `CG_TheFuckingBackDoorGrille` (+4.5 over 15 s to `WP_Pose_FinalCageUp`), and in
+the second area `CG_New_ZombiTiteCage` (+4.5) and `CG_Grille_Separative_2` (+3.5); with
+`m_TranslationRotationObjToReach_Cycle` 0 they make one leg and stop (the engine already matched).
+The zombie cages (`CG_TheCage`, `CG_New_ZombiCage_0/1/2/7`, both `CG_New_ZombiTiteCage`) are raised
+4 m by kind-0 events instead (`CineEVT_RTC_Open_CG_*`, switched on by the wave sequencers while
+`Exec_Move` stops the older mover): a type-23 track plays a 600-frame CINA on a `CineCage_Father`
+and a type-20 snapshot copies it to the cage each frame. The nested list's time (`0x83AF50`) is
+`(start / rate + cue time) × rate`, less the list's duration only while it passes it by more than
+`0.0001`, then kept within `[0, duration]`; the animation track does the same (`0x841F30`). Until
+2026-11-09 both took `fmod`: on a cue's last frame, as long as its list, the time wrapped to 0, the
+father went back to its first key and the snapshot left the cage down for good.
+
+**The button** [V DLL/exe/data]. Three seconds after the second area's waves, `SEQ_Zone2_2emeVague`
+switches on `CineEVT_RTC_CBrkLnChurch_PrezButton` (kind 1, `m_LockInputs`; 171 frames at 60 a
+second). Its trigger track calls `Exec_StartCinematicCamera` / `Exec_StopCinematicCamera` on
+`CineCam_CBrkLnChurch_PrezButton`, a `rabbids::CAM_CinematicCamera` (focal 0.6:
+[player](../../player.md), The cameras' classes), which its position and Euler tracks hold for 48
+frames, move in on the button until frame 137 and hold. As a kind-1 event it applies
+`CINE_FX_BackBorder.rdp` (`0x1014DA20`), the black bars ([postprocess](../../formats/postprocess.md),
+The border). `m_HideHUD` is 0, so the HUD stays over the top bar. The class wasn't registered and the
+border wasn't read or drawn: the view stayed the survivor's, without bars. The same two gaps hid the
+camera and bars of the Bunker injection, the Ravens' flat's fall and the ending
+(`CineEVT_Outro_EvacFinal`, kind 2, `CineCam_CThaToCI_TOWER_EvacFINAL`).
+
 `circus_campaign` enters the arena, uses its pistol pickup, accelerates only the kills,
 checks both areas' waves, measures the gate's full rise, plays Boris's gate-opening line
 (`VO_ACT2_M14_FD_24_KINGB_MEG_0009713`), presses the final button and recovers the bag.
-Inventory removal/rebirth were missing and are now implemented. The reported live gate stall
-and missing Boris lines were not reproduced by this route; no wave condition was bypassed or changed.
+A second run without the scripted death checks the ending's voices: the outbreak event's two
+`Exec_DialDirectPlay` lines (Tim's and Sarah's screams) overlap its cinematic lines
+([dialogues](dialogues.md) 8).
+It also checks that the route's eleven gates, plates and cages make their whole move and never come
+back, that the view goes to the button's camera (its first and last positions, 36° field of view)
+and returns, and the bars' block. `circus_button_presentation`
+(`tools/check_circus_presentation.py`) stands in the second area's three trigger volumes for the
+cages the route skips, and tests the bars' pixels and the lit button in the window's offscreen
+render. Not compared with retail: the bars' exact height on screen and the HUD over the top bar.
+Inventory removal/rebirth were missing and are now implemented. No wave condition was bypassed or changed.
+
+**The gate stall (2026-11-09) [V exe/data].** It needs a death in the arena first. The wave zombies of
+the raised rooms reach the floor by four one-way drop links that exist only while
+`SEQ_ActivateAllNavlinks` has applied them ([zombies](../zombies.md) 6.2). The arena's rebirth keeps the
+level state: `WOR_Reinit` unapplies the links' objects and re-initialises every AI modifier, whose init
+(`0x7032B0` → `0x63EBC0`) restores its file apply flag, so the completed sequencer runs again. The host
+kept the flag off: after the rebirth the links were never applied, `Church_7` and `Church_8` stayed in
+their rooms and `ACT_LiftDoor_Stage2` waited for them. `circus_drop_rooms` checks every such spawner
+on the first visit and after a rebirth, with no hit on the zombies it follows.
+
+Retail check: die in the arena during the second or third wave, then play it again. Expected: the
+cage, the confiscation and the first wave start over, and the zombies of the three raised rooms
+drop into the arena as on the first visit.
 
 Nightmare death-to-title and the dark Safe House are checked by `nightmare_death`
 ([death](death.md), Nightmare death route). Open follow-ups: ladder-knockout and

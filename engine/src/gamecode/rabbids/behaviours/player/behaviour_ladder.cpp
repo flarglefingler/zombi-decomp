@@ -204,8 +204,8 @@ void zd_BehaviourLadder::enterAlign(i32 act) {
         mi.at(1, 3) = pos.y;
         mi.at(2, 3) = pos.z;
         // The object placed so that SnapBox1 lands on that frame: (Mp · S⁻¹) · M in the DLL's rows
-        // ([I] the inverse is core::Mat4's general one, the DLL's 0x1005F560 another)
-        place(mi * s.inverse() * p.matrix());
+        // (the inverse is the DLL's 0x1005F560, inverseRows)
+        place(mi * inverseRows(s) * p.matrix());
         const i32 next = act == kUpEnter ? 311 : act == kDownEnter ? 313 : -1;
         if (p.actions().zd_NotPlaying(act) && next != -1) {
             p.playAction(next, false, true, 0);
@@ -235,7 +235,7 @@ i32 zd_BehaviourLadder::climb() {
         const i32 k = i32(x);  // cvttss2si
         const f32 h = f32(k) * ladder_->barDistance() + ladder_->barOffset();
         for (int r = 0; r < 3; r++) ml.at(r, 3) = ml.at(r, 3) + ml.at(r, 2) * h;
-        place(ml * s.inverse() * p.matrix());
+        place(ml * inverseRows(s) * p.matrix());
         const core::Vec3 mv = a.ladderMove();  // +0xC74
         const i32 top = ladder_->barCount() - 7;
         if (1e-07f < std::fabs(mv.y)) {

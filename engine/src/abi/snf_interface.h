@@ -25,6 +25,11 @@ public:
     // vt+0x1C (0x6E5B90 -> 0x771DF0, 0x779A90): the open level of the layer's bind of that UID (its
     // shape's +0x60, clamped to 0..1), which steepens the cross-fade through it (0x84C080).
     virtual void zd_BindOpenSet(zd_MDF* field, u32 layer, i32 bind, f32 level) = 0;
+    // vt+0x24 (0x6E59C0 -> 0x6DD800): the UID of the layer's area under the world point: the ray down from
+    // it (the field's +0x290 deep, the one the listener's area uses, 0x6DD790) onto the field's area
+    // mesh, the layer's UID of the triangle hit (0x511E00, & 0xFFFF); −1 when it hits none. The sound
+    // manager's weapon switch asks it at the gun (0x102A46C0).
+    virtual i32 zd_AreaFind(zd_MDF* field, u32 layer, const core::Vec3* point) = 0;
     // vt+0x28 (0x6E5A80 -> 0x6DD8F0): the UID of the layer's first bind, in its sorted order, whose
     // shape holds the world point, at most `height` above its box (0x6DE010); −1 for none.
     virtual i32 zd_BindFind(zd_MDF* field, u32 layer, const core::Vec3* point, f32 height) = 0;

@@ -396,7 +396,8 @@ void Weapon_Entity::armingEnter() {
     puppetsSetup();
     throwableShown_ = true;  // 0x10052CC0
     autoRefireArmed_ = false;
-    continuousInstance_ = -1;  // (+0x660 / +0x664, the binds' instances: never played here, [I] the binds)
+    continuousInstance_ = -1;
+    bindInstances_[0] = bindInstances_[1] = -1;  // +0x660 / +0x664: forgotten, not stopped
     continuousSoundStarted_ = false;
     heldFireArmed_ = heldFirePlaying_ = false;
     const auto* playable = owner_ ? dynamic_cast<const PlayableActor*>(owner_->zd_PlayableGet()) : nullptr;
@@ -744,16 +745,37 @@ bool Weapon_Entity::chainReady() const {
     return false;
 }
 
+bool Weapon_Entity::bindSoundPlay(i32 item, zd_SoundInstanceList& list, zd_OBJ* at) {
+    // 0x10053020 / 0x100531C0: items 0, 1 and 3 while the continuous loop (+0x630) isn't running
+    if (!(item == 0 || item == 1 || item == 3) || continuousSoundStarted_) return false;
+    const AIManager* m = AIManager::instance();
+    const SoundManager* sounds = m ? m->sound() : nullptr;
+    auto* wp = dynamic_cast<Weapon_Puppet*>(puppet_);
+    i32 first = 0, second = 0;  // (the DLL's locals start 0)
+    if (!sounds || !wp || sounds->weaponBindAreas(first, second) == -1) return false;
+    const f32 progression = sounds->progression();  // the manager's +0x84
+    const i32 secondItem = SoundManager::areaClass(second) + 11;
+    const i32 firstItem = SoundManager::areaClass(first) + 11;
+    auto play = [&](i32 bindItem) {
+        // 0x1005EDB0 / 0x1005EDE0: the kit's play straight into the list, no switch value
+        return at ? wp->playSoundDirectAt(bindItem, list, at, -1, -1, 0) : wp->playSoundDirect(bindItem, list, -1, -1, 0);
+    };
+    bindInstances_[0] = play(secondItem);
+    g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[0], 0x73, progression);
+    bindInstances_[1] = play(firstItem);
+    g_AIFunctionTable->SND_InstanceParamSet(bindInstances_[1], 0x73, 1.0f - progression);
+    return true;
+}
+
 void Weapon_Entity::soundPlay(i32 item, zd_SoundInstanceList& list, i32 kitRank) {
     // vt+0x98 (0x10053020), with a weapon puppet (+0xBC): (items 0, 1 and 3, unless the continuous
-    // loop +0x630: when the sound manager finds the listener in a sound field's bind between two
-    // areas of layer 1 (0x102A4800), the items 11 + each area's class (0x102A4B90) cross-faded by the
-    // bind's progression (instance parameter 5, 0x73; +0x660 / +0x664): [I] not mirrored, package 7)
+    // loop +0x630: in a sound field's bind, the two sides' items 11 + class, bindSoundPlay)
     // the switch's value at the weapon's object (the sound manager's 0x102A46C0); not continuous
     // (the primary attack's m_ShootIsContinue, +0x1C8): the item on the puppet's kit with switch
     // variable 3 (0x10274DE0); continuous: the weapon puppet's direct play (0x1005EDB0), its
     // instance kept (+0x65C): a continuous gun's dry click (item 6, 0x10059050) plays here
     if (!puppet_) return;
+    if (bindSoundPlay(item, list, nullptr)) return;
     const AIManager* m = AIManager::instance();
     const SoundManager* sounds = m ? m->sound() : nullptr;
     const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
@@ -772,12 +794,13 @@ void Weapon_Entity::swapOutSound() {
 
 void Weapon_Entity::soundPlayAt(i32 item, zd_SoundInstanceList& list, zd_OBJ* at, i32 kitRank) {
     // vt+0x94 (0x100531C0), with a weapon puppet (+0xBC): (items 0, 1 and 3 without +0x630: the
-    // binds' cross-fade, 0x102A4800 → 0x1005EDE0 into +0x660 / +0x664: [I] not mirrored, as vt+0x98's)
+    // binds' cross-fade, 0x102A4800 → 0x1005EDE0 into +0x660 / +0x664, bindSoundPlay)
     // the switch's value at the weapon's object (0x102A46C0); a continuous primary attack (+0x1C8):
     // weapon types 0x13, 0xC, 0x14, 0xB with at most one round (0x100533B0) +0x65C = −1 and on to the
     // puppet's play at `at`, the others (and those with more) the direct play (0x1005EDB0) into
     // +0x65C; not continuous: the puppet's play at `at` (0x10274E90)
     if (!puppet_) return;
+    if (bindSoundPlay(item, list, at)) return;
     const AIManager* m = AIManager::instance();
     const SoundManager* sounds = m ? m->sound() : nullptr;
     const i32 value = sounds ? sounds->weaponSwitchValue(object->zd_PosGet()) : 0;
@@ -819,6 +842,11 @@ void Weapon_Entity::continuousSound(bool start) {
         continuousInstance_ = -1;
     }
     if (puppet_) soundListStop(continuousSound_);
+    for (i32& instance : bindInstances_) {  // +0x660, +0x664: a door's shot, if one is playing
+        if (instance == -1) continue;
+        g_AIFunctionTable->SND_InstanceStop(instance);
+        instance = -1;
+    }
 }
 
 void Weapon_Entity::critical(core::Vec3 pos, f32* bonus) const {

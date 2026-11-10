@@ -24,6 +24,7 @@ namespace {
 constexpr i32 kHeartbeat = 0x22;     // 34 MC_Fol_HeartBeat_NoMoreLife (the effects kit)
 constexpr i32 kEffectsKit = 0;
 constexpr u32 kFallType = 0x400000;  // the fall's paf type
+constexpr f32 kHitIndicatorTime = 2.0f;  // 0x100E187A: the seconds a hit's mark stays
 }  // namespace
 
 void PlayableActor::heartbeat() {
@@ -114,15 +115,20 @@ void PlayableActor::pafReceive(const zd_Paf& paf) {
             zd_BehaviourHandle h;
             startDirect(h, std::move(b));  // 0x10253F60
         }
-        // (The hit indicator, 0x100DF6C0(pos, 2.0): the newest of 8 kept at +0xD58, which
-        // 0x100DF7B0 shows: [I] not mirrored.) Type 0x10001: the spit's slime on the view
-        // (0x100E2DF0); otherwise the paf's +0x2C clear: the hit screen's time (+0xD74) up to
-        // m_HitScreen_Duration (2 s); set: the vomit screen's (+0xD78, m_VomitoScreen_Duration,
-        // and +0x32C: [I] not mirrored)
-        if (paf.type == 0x10001)
+        // The hit indicator, 0x100DF6C0(the paf's position, 2.0): the newest of 8 kept at +0xD58,
+        // which 0x100DF7B0 shows. Type 0x10001: the spit's slime on the view (0x100E2DF0);
+        // otherwise the paf's +0x2C clear: the hit screen's time (+0xD74) up to
+        // m_HitScreen_Duration (2 s); set: the vomit screen's (+0xD78 up to m_VomitoScreen_Duration,
+        // and +0x32C = 1)
+        hitIndicatorAdd(paf.pos, kHitIndicatorTime);
+        if (paf.type == 0x10001) {
             spitScreen();
-        else if (paf.f2C == 0 && hitScreenTimer_ < hitScreenDuration_)
-            hitScreenTimer_ = hitScreenDuration_;
+        } else if (paf.f2C == 0) {
+            if (hitScreenTimer_ < hitScreenDuration_) hitScreenTimer_ = hitScreenDuration_;
+        } else {
+            vomiting_ = true;
+            if (vomitTimer_ < vomitScreenDuration_) vomitTimer_ = vomitScreenDuration_;
+        }
     }
     {
         // 0x100E16D0: the hit's camera action, channel 1, no duplicate-channel suppression.

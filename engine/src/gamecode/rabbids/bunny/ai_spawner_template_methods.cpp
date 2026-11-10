@@ -116,29 +116,29 @@ void AI_Spawner_Template::animationPlay(i32 generic) {
     h.release();
 }
 
-bool AI_Spawner_Template::healthRatioAtMost(i32 ratio) const {
-    // 0x1023DA30: status not -1, the reference resolving, +0x14C; (health / maximum) * 100 at most the ratio
+bool AI_Spawner_Template::zombieHealthAtMost(i32 ratio) const {
+    // 0x1023DA30 {m_HealthRatio}: spawned (status not -1), the zombie's reference resolving and its zombie
+    // (+0x14C): its health over its maximum (0x10255200(0), 0x10255240(0)) in percent, at most `ratio`
+    // (an integer converted to a float, then <=)
     if (status_ == -1 || !zombieObject() || !zombie_) return false;
-    const f32 share = zombie_->healthOf(false) / zombie_->maxHealth();  // 0x10255200 / 0x10255240
-    return double(share) * 100.0 <= double(f32(ratio));
+    return zombie_->healthOf(false) / zombie_->maxHealth() * 100.0f <= f32(ratio);
 }
 
 void AI_Spawner_Template::headShot() {
-    // 0x1023CAE0: its zombie's actor, the hit behaviour 7 (the table's, else the class made in its
-    // place) initialised by 0x102626A0(1, 2000, 10, ...) as a forced head hit at the actor's eye (vt+0x5C)
-    // along the reverse of its sight, started directly (0x10253F60)
-    auto* a = dynamic_cast<Actor*>(firstInstance(zombieObject()));
+    // 0x1023CAE0: with its zombie's object resolving and a first AI instance (an actor), behaviour 7
+    // (the table's factory, else a bare hit reaction, vtable 0x103464F4: the same choice as 0x10092E50)
+    // initialised by 0x102626A0 as the sniper's forced head hit (2000 damage, impulse 10, no kill flag,
+    // animate) at the actor's eye (vt+0x5C), along the opposite of its object's sight (vt+0x2C
+    // negated), started directly (0x10253F60), the handle let go (0x10024360)
+    zd_OBJ* o = zombieObject();
+    if (!o) return;
+    auto* a = dynamic_cast<Actor*>(firstInstance(o));
     if (!a) return;
-    const core::Vec3 sight = a->object->zd_SightGet();  // vt+0x2C
-    std::unique_ptr<zd_BehaviourHitReaction> hit;
-    std::unique_ptr<zd_Behaviour> made = a->behaviourTable().create(7);
-    if (auto* h = dynamic_cast<zd_BehaviourHitReaction*>(made.get())) {
-        made.release();
-        hit.reset(h);
-    } else {
-        hit = std::make_unique<zd_BehaviourHitReaction>();
-    }
-    hit->initSniperHit(a->eye(), {-sight.x, -sight.y, -sight.z});
+    const core::Vec3 sight = a->object->zd_SightGet();
+    const core::Vec3 direction{-sight.x, -sight.y, -sight.z};
+    auto hit = a->behaviourTable().create(7);
+    if (!dynamic_cast<zd_BehaviourHitReaction*>(hit.get())) hit = std::make_unique<zd_BehaviourHitReaction>();
+    static_cast<zd_BehaviourHitReaction&>(*hit).initSniperHit(a->eye(), direction);
     zd_BehaviourHandle handle;
     a->startDirect(handle, std::move(hit));
     handle.release();
@@ -226,6 +226,23 @@ i32 zombieInfoGet(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 0;
 }
 
+i32 zombieHealthRatio(ai::Model* instance, const reflx::zd_MethodParams* p) {
+    // Test_ZombieHealthRatio (0x1023C5A0 -> 0x1023DA30) {m_HealthRatio}: the SCR stock's word 1, else the
+    // trigger's struct (0x1023C020); 0 without parameters
+    AI_Spawner_Template* s = spawner(instance);
+    if (!s) return 0;
+    if (const auto stock = methodStock(p); !stock.empty())
+        return s->zombieHealthAtMost(i32(stockWord(stock, 4))) ? 1 : 0;
+    const reflx::View* v = methodParams(p);
+    return v && s->zombieHealthAtMost(v->i32Field("m_HealthRatio").value_or(0)) ? 1 : 0;
+}
+
+i32 doHeadShot(ai::Model* instance, const reflx::zd_MethodParams*) {
+    // Exec_DoHeadShot (0x1023C3C0 -> 0x1023CAE0): 1 whether or not there was a zombie to hit
+    if (AI_Spawner_Template* s = spawner(instance)) s->headShot();
+    return 1;
+}
+
 i32 removeZombie(ai::Model* instance, const reflx::zd_MethodParams*) {
     // Exec_RemoveSpawnedZombie (0x1023C420 -> 0x1023CCF0)
     AI_Spawner_Template* s = spawner(instance);
@@ -247,19 +264,6 @@ i32 playAnimation(ai::Model* instance, const reflx::zd_MethodParams* p) {
     return 1;
 }
 
-i32 healthRatio(ai::Model* instance, const reflx::zd_MethodParams* p) {
-    // Test_ZombieHealthRatio (body 0x1023DA30) {m_HealthRatio}
-    AI_Spawner_Template* s = spawner(instance);
-    const reflx::View* v = methodParams(p);
-    return s && v && s->healthRatioAtMost(v->i32Field("m_HealthRatio").value_or(0)) ? 1 : 0;
-}
-
-i32 doHeadShot(ai::Model* instance, const reflx::zd_MethodParams*) {
-    // Exec_DoHeadShot (body 0x1023CAE0): 1 whether or not there was a zombie
-    if (AI_Spawner_Template* s = spawner(instance)) s->headShot();
-    return 1;
-}
-
 i32 forceScream(ai::Model* instance, const reflx::zd_MethodParams*) {
     // Exec_Screamer_ForceScream (0x1023C450 -> 0x1023CD30)
     AI_Spawner_Template* s = spawner(instance);
@@ -271,14 +275,14 @@ reflx::zd_Method g_methods[] = {
     {"Test_JammerDeathIsFinsihed", 0, 0, &jammerDeathIsFinished},
     {"Test_JammerHasBeenScanned", 0, 0, &jammerHasBeenScanned},  // 0x1023C510
     {"Test_ZombieScanState", 0, 0, &zombieScanState},            // 0x1023C5D0
+    {"Test_ZombieHealthRatio", 0, 0, &zombieHealthRatio},        // 0x1023C5A0
     {"Test_SpawnerTemplateStatusGet", 0, 0, &statusGet},
     {"Test_ZombieHasTarget", 0, 0, &hasTarget},
-    {"Test_ZombieHealthRatio", 0, 0, &healthRatio},
-    {"Exec_DoHeadShot", 0, 0, &doHeadShot},
     {"Exec_RemoveSpawnedZombie", 0, 0, &removeZombie},
     {"Exec_ChangeZombiPerception", 0, 0, &changePerception},
     {"Exec_WakeUpSleeper", 0, 0, &wakeUpSleeper},
     {"Exec_ZombieInfoGet", 0, 0, &zombieInfoGet},
+    {"Exec_DoHeadShot", 0, 0, &doHeadShot},                      // 0x1023C3C0
     {"Exec_PlayAnimation", 0, 0, &playAnimation},
     {"Exec_Screamer_ForceScream", 0, 0, &forceScream},
 };

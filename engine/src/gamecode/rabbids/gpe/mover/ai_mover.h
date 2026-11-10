@@ -20,6 +20,8 @@ public:
     void zd_Update(f32 dt) override;
     void moveSet(bool move);
     bool over() const;
+    // 0x10148D70: a move has been made (+0x248) and isn't over
+    bool isMoving() const { return updated_ && !over(); }
 
 private:
     struct MovingObject {

@@ -88,6 +88,7 @@ public:
     void dispatch(i32 event);
     void post(i32 event);
     void launchCredits();  // 0x10020F00: ending flag, then event 0x1B
+    void saveAndGoToMainMenu();  // 0x10022080: the M17 endings' last step (game_flow_ending.cpp)
     // 0x10013B30: the machine's current (leaf) state is `state`
     bool currentIs(i32 state) const { return machine_.currentIs(state); }
     i32 current() const { return machine_.leaf(); }

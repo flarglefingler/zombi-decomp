@@ -24,6 +24,7 @@ public:
     f32 zd_ProgressionGet(zd_MDF* field, u32 layer) override;
     void zd_BindOpenSet(zd_MDF* field, u32 layer, i32 bind, f32 level) override;
     i32 zd_BindFind(zd_MDF* field, u32 layer, const core::Vec3* point, f32 height) override;
+    i32 zd_AreaFind(zd_MDF* field, u32 layer, const core::Vec3* point) override;
 
 private:
     SoundWorld* world_ = nullptr;

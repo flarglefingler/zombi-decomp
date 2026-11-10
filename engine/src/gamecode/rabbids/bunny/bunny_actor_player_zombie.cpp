@@ -5,13 +5,23 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
+#include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/inventory/inventory.h"
+#include "rabbids/player/player_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/puppet/puppet.h"
 
 namespace rabbids {
+
+namespace {
+constexpr i32 kBugOutBag = 0x214;             // the little backpack
+constexpr i32 kPistolDiscoveryRank = 0x8F;    // PlayerItemDiscovery.txd: the pistol's first-time line
+constexpr i32 kCountMaxFromTemplate = -1;     // Inventory::add takes the item template's maximum
+}  // namespace
 
 void BunnyActor::zd_PlayerCorpseSearched() {
     // 0x10099060: the ordinary death hook skips a scripted dead stance (+0xE8A).
@@ -50,7 +60,9 @@ void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombie
     fakePlayerZombie_ = fake;
     if (fake) {
         stuckSet(true, 1);
-        healthSet(100.0f, false, true);  // 0x10098870, normal mode
+        // 0x10098870: the maximum health 100, the health that × the difficulty's coefficient
+        maxHealth_ = 100.0f;
+        healthSet(healthCoefficient() * maxHealth_, false, true);
     }
     if (AI_InteractiveObjectCallback* c = instanceOf<AI_InteractiveObjectCallback>(object)) {
         std::vector<AI_InteractiveObjectCallback::Saved> saved;
@@ -61,26 +73,33 @@ void BunnyActor::playerZombieRecordSet(bool fake, const std::vector<PlayerZombie
 }
 
 i32 BunnyActor::playerZombieLootTake() {
-    // 0x10097C80: John Doe's bug-out bag (0x214) and every entry of his loot given to the game
-    // player (0x100DC1E0) and taken out of it (0x10178060(0)). The puppet's class-0x45
-    // Shape_Manager (0x100717C0) hides body part 8 via 0x1027B7F0(8, 0).
-    // (DAT_1038EAFC's +0xEC = 0x8F isn't mirrored.) The tools' handover of a
-    // real former survivor's loot (--loot-zombie) takes the same path
+    // 0x10097C80: John Doe's bug-out bag (0x214) and every entry of his loot given to the first game
+    // player's actor (0x102DB610(…, 4): a player of state 0 with an actor), whose inventory adds each
+    // (0x100DC1E0 -> Inventory 0x1024A1C0(type, count, countMax, 1): the item seen with its notice, so
+    // the Prepper's first-time line for it) and taken out of the loot (0x10178060(0)). The puppet's
+    // class-0x45 Shape_Manager (0x100717C0) hides body part 8 via 0x1027B7F0(8, 0). After the bag, the
+    // dialogue manager is told to skip the next play of rank 0x8F once (+0xEC, 0x10097CD7: the pistol's
+    // line of PlayerItemDiscovery.txd, which the entries' pistol would start). The tools' handover of
+    // a real former survivor's loot (--loot-zombie) takes the same path
     if (Puppet* body = puppet_ ? puppet_->puppetOfKind(0) : nullptr)
         if (body->object)
             if (Shape_Manager* shapes = instanceOf<Shape_Manager>(body->object))
                 shapes->zd_PartsShow(8, false);
-    DRCManager* drc = DRCManager::instance();
-    AppInventory* inventory = drc ? drc->inventory() : nullptr;
+    PlayerManager* players = PlayerManager::instance();
+    const PlayableActor* first = nullptr;
+    for (u32 i = 0; players && i < 4 && !first; i++) {
+        const zd_Player* player = players->player(i);
+        if (player && player->state == 0 && player->actor) first = player->actor;
+    }
+    Inventory* inventory = first ? first->inventory() : nullptr;
     if (!inventory) return 0;
-    i32 taken = 0;
-    core::Mat4 at = core::Mat4::identity();
-    if (object) object->zd_MatrixGetM44(&at);
-    if (fakePlayerZombie_) taken += inventory->add(0x214, at, 1, 1);
+    i32 taken = inventory->add(kBugOutBag, 1, 1, true);
+    if (DialogManager* dialogs = DialogManager::instance()) dialogs->skipRankSet(kPistolDiscoveryRank);
     if (AI_InteractiveObjectCallback* c = loot_ ? loot_ : instanceOf<AI_InteractiveObjectCallback>(object))
         for (i32 n = c->entryCount(); n != 0; n--) {
             const AI_InteractiveObjectCallback::Item item = c->item(0);
-            if (item.type >= 0 && item.count != 0) taken += inventory->add(item.type, at, item.count, -1);
+            if (item.type >= 0 && item.count != 0)
+                taken += inventory->add(item.type, item.count, kCountMaxFromTemplate, true);
             c->remove(0);
         }
     return taken;

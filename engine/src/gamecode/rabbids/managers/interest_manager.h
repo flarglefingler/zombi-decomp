@@ -66,6 +66,8 @@ public:
     // at the same position with the same type (0x10295F40)
     void emit(core::Vec3 position, f32 life, f32 radius, f32 pathRadius, i32 priority, bool follow, zd_OBJ* emitter,
               u32 type, zd_OBJ* onlyFor);
+    // 0x10296000: a stimulus of that emitter and type exists
+    bool exists(zd_OBJ* emitter, u32 type) const;
     // 0x10295E80: the stimuli of that emitter and type removed
     void remove(zd_OBJ* emitter, u32 type);
     // 0x102959F0: the stimuli meant for that zombie only (+0x38) removed (its death's start)

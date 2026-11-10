@@ -81,6 +81,7 @@ add_library(zd_engine STATIC
   src/engine/animation/act/tree/node_blend.cpp
   src/engine/animation/act/tree/tree.cpp
   src/engine/animation/act/modifier.cpp
+  src/engine/animation/act/signal_sounds.cpp
   src/engine/animation/act/natives.cpp
   src/engine/animation/act/cur_signals.cpp
   src/engine/animation/act/magic_box.cpp
@@ -338,6 +339,9 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/stream.cpp
   src/engine/sound/snd/slib/propagation.cpp
   src/engine/sound/snd/propagation_world.cpp
+  src/engine/sound/snd/slib/chain_source.cpp
+  src/engine/sound/snd/slib/play_modes.cpp
+  src/engine/sound/snd/slib/signal_tracks.cpp
   src/engine/sound/snd/slib/system.cpp
   src/engine/sound/snd/snk/kit.cpp
   src/engine/sound/snd/snf/field.cpp
@@ -501,6 +505,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/tools.cpp
   src/gamecode/rabbids/puppet/steering.cpp
   src/gamecode/rabbids/player/human_puppet_fps.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_effects.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_idle_variations.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_effects.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_generic_actions.cpp
@@ -511,6 +517,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/playable_actor/playable_actor_flash_light.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
   src/gamecode/rabbids/camera/cam_base_camera.cpp
+  src/gamecode/rabbids/camera/cam_cinematic_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera_modes.cpp
   src/gamecode/rabbids/camera/cam_playable_actor_camera_third.cpp
@@ -521,6 +528,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/player_manager_pad.cpp
   src/gamecode/rabbids/player/player_drc_level.cpp
   src/gamecode/rabbids/player/player_items_seen.cpp
+  src/gamecode/rabbids/player/player_manager_item_discovery.cpp
   src/gamecode/rabbids/player/player_cameras.cpp
   src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
@@ -549,6 +557,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/player/behaviour_forced_move.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_walk.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_stand_still.cpp
+  src/gamecode/rabbids/behaviours/player/behaviour_uturn.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_run.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_stamina_refill.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_after_raise.cpp
@@ -625,6 +634,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/flow/game_flow_session.cpp
   src/gamecode/rabbids/flow/game_flow_death.cpp
     src/gamecode/rabbids/flow/game_flow_credits.cpp
+    src/gamecode/rabbids/flow/game_flow_ending.cpp
   src/gamecode/rabbids/flow/game_flow_rebirth_rules.cpp
   src/gamecode/rabbids/flow/game_flow_level.cpp
   src/gamecode/rabbids/flow/flow_log.cpp
@@ -652,11 +662,15 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/methods.cpp
   src/gamecode/rabbids/scripts/trigger_exec.cpp
   src/gamecode/rabbids/scripts/trigger_exec_objects.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_dialog.cpp
   src/gamecode/rabbids/scripts/trigger_exec_events.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_display_text.cpp
   src/gamecode/rabbids/scripts/trigger_exec_rebirth.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
+  src/gamecode/rabbids/scripts/trigger_test_sound.cpp
   src/gamecode/rabbids/scripts/trigger_test_actors.cpp
+  src/gamecode/rabbids/scripts/trigger_test_spawners.cpp
   src/gamecode/rabbids/scripts/trigger_test_scanner.cpp
   src/gamecode/rabbids/dialog/dialog.cpp
   src/gamecode/rabbids/managers/tutorial_manager.cpp
@@ -671,11 +685,15 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec_missions.cpp
   src/gamecode/rabbids/scripts/trigger_exec_inventory.cpp
   src/gamecode/rabbids/scripts/trigger_exec_player.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_zombies.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_physics.cpp
   src/gamecode/rabbids/scripts/trigger_exec_scanner.cpp
   src/gamecode/rabbids/scripts/trigger_exec_minimap.cpp
   src/gamecode/rabbids/scripts/trigger_exec_shortcuts.cpp
   src/gamecode/rabbids/scripts/trigger_test_missions.cpp
   src/gamecode/rabbids/scripts/trigger_test_inventory.cpp
+  src/gamecode/rabbids/scripts/trigger_test_door_picking.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_paf.cpp
   src/gamecode/rabbids/missions/mission.cpp
   src/gamecode/rabbids/missions/mission_manager.cpp
   src/gamecode/rabbids/missions/mission_display.cpp
@@ -765,12 +783,14 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/managers/material_association_manager.cpp
   src/gamecode/rabbids/gpe/door.cpp
   src/gamecode/rabbids/gpe/crossable_gen.cpp
+  src/gamecode/rabbids/gpe/crossable_gen_methods.cpp
   src/gamecode/rabbids/gpe/door_states.cpp
   src/gamecode/rabbids/gpe/door_methods.cpp
   src/gamecode/rabbids/gpe/door_locks.cpp
   src/gamecode/rabbids/gpe/door_zombies.cpp
   src/gamecode/rabbids/gpe/door_blocker.cpp
   src/gamecode/rabbids/sound/sound_manager.cpp
+  src/gamecode/rabbids/sound/snd_distance_player.cpp
   src/gamecode/rabbids/sound/sound_area_for_manager.cpp
   src/gamecode/rabbids/music/music_manager.cpp
   src/gamecode/rabbids/music/music_player.cpp
@@ -787,6 +807,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/horde/wave.cpp
   src/gamecode/rabbids/bunny/horde/enemy_in_wave.cpp
   src/gamecode/rabbids/bunny/horde/enemy_in_wave_spawn.cpp
+  src/gamecode/rabbids/bunny/horde/enemy_in_wave_filter.cpp
   src/gamecode/rabbids/bunny/bunny_actor.cpp
   src/gamecode/rabbids/bunny/bunny_actor_links.cpp
   src/gamecode/rabbids/bunny/base_enemy_puppet.cpp
@@ -814,6 +835,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_burn.cpp
   src/gamecode/rabbids/behaviours/behaviour_decay.cpp
   src/gamecode/rabbids/bunny/bunny_actor_decay.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_difficulty.cpp
   src/gamecode/rabbids/bunny/bunny_actor_sound.cpp
   src/gamecode/rabbids/vfx/character_vfx_decay.cpp
   src/gamecode/rabbids/projectiles/projectile_throwing.cpp
@@ -827,6 +849,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/vfx/character_vfx_screamer.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_spit_screen.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_water_screen.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_hit_indicators.cpp
   src/gamecode/rabbids/bunny/compass_rose.cpp
   src/gamecode/rabbids/bunny/obstacle_avoidance.cpp
   src/gamecode/rabbids/puppet/soft_col.cpp
@@ -978,10 +1001,13 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
                             src/gamecode/rabbids/player/playable_actor/playable_actor_blood.cpp
                             src/gamecode/rabbids/managers/gmat_manager.cpp src/gamecode/rabbids/player/human_puppet_fps_footsteps.cpp
                             src/gamecode/rabbids/player/playable_actor/playable_actor_landing.cpp src/gamecode/rabbids/behaviours/player/behaviour_walk.cpp
+                            src/gamecode/rabbids/player/playable_actor/playable_actor_hit_indicators.cpp src/gamecode/rabbids/player/playable_actor/playable_actor_shakes.cpp
+                            src/gamecode/rabbids/player/human_puppet_fps_idle_variations.cpp
                             src/gamecode/rabbids/player/playable_actor/playable_actor_breath.cpp src/gamecode/rabbids/player/playable_actor/playable_actor_interaction.cpp
                             src/gamecode/rabbids/player/playable_actor/playable_actor_explore.cpp src/gamecode/rabbids/entity/entity_command.cpp
                             src/gamecode/rabbids/behaviours/player/behaviour_crouch_in.cpp src/gamecode/rabbids/behaviours/player/behaviour_obstacle.cpp
-                            src/gamecode/rabbids/behaviours/player/behaviour_stand_still.cpp src/gamecode/rabbids/player/human_puppet_fps_crouch.cpp
+                            src/gamecode/rabbids/behaviours/player/behaviour_stand_still.cpp src/gamecode/rabbids/behaviours/player/behaviour_uturn.cpp
+                            src/gamecode/rabbids/player/human_puppet_fps_crouch.cpp
                             src/gamecode/rabbids/player/human_puppet_fps_recoil.cpp src/gamecode/rabbids/player/human_puppet_fps_arms.cpp
                             src/gamecode/rabbids/gpe/interactive_objects_manager.cpp src/gamecode/rabbids/gpe/interactive_template.cpp
                             src/gamecode/rabbids/gpe/crouch_area.cpp src/gamecode/rabbids/gpe/obstacle_low.cpp
@@ -1020,14 +1046,15 @@ set_source_files_properties(src/gamecode/rabbids/player/playable_actor/playable_
 
 # What ZOMBI's window and its headless mode share to run the player: the gamecode library loaded
 # and driven through the engine, and the scripted input.
-add_library(zd_play STATIC src/host/tools/player_session.cpp src/host/tools/player_session_level.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp src/host/tools/navigation_listing.cpp)
+add_library(zd_play STATIC src/host/tools/kit_triggers.cpp src/host/tools/player_session.cpp src/host/tools/player_session_level.cpp src/host/tools/input_script.cpp src/host/tools/motion_listing.cpp src/host/tools/navigation_listing.cpp)
 target_link_libraries(zd_play PUBLIC zd_engine PRIVATE zd_reflx)
 target_include_directories(zd_play PRIVATE src/gamecode)  # reflx/: the profiles' save states (--profile)
 add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp)
+add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
+  src/host/tools/str_timed_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
 add_executable(zd_scene src/host/tools/scene.cpp)

@@ -1,6 +1,7 @@
 #include "str/system.h"
 
 #include <algorithm>
+#include <bit>
 #include <utility>
 
 namespace str {
@@ -30,8 +31,8 @@ const Entry* System::entry(i32 index) const {
 
 i32 System::display(std::u16string_view text, std::array<f32, 3> position,
                     u32 viewport, u32 option) {
-    // 0x517C30 -> 0x517590 uses the first non-displayed slot, then grows in blocks of
-    // 32 through at most 1024 slots. The 0xFFFF string capacity is a 16-bit field.
+    // 0x517C30 -> 0x517590 uses the first slot not in use (an expired one is free), then grows in
+    // blocks of 32 through at most 1024 slots. The 0xFFFF string capacity is a 16-bit field.
     size_t index = 0;
     while (index < entries_.size() && entries_[index].displayed) ++index;
     if (index == entries_.size()) {
@@ -45,21 +46,23 @@ i32 System::display(std::u16string_view text, std::array<f32, 3> position,
     item.position = position;
     item.viewport = viewport;
     item.option = option;
+    item.time = std::bit_cast<f32>(option);  // +0x18
     item.displayed = true;
     return i32(index);
 }
 
-void System::displayTransient(std::u16string_view text, std::array<f32, 3> position,
-                              u32 viewport, u32 option) {
-    // STR_DisplayViewport_W's caller has no returned handle. It is submitted
-    // again each menu frame by 0x10009A60 and consumed by that frame's draw.
-    Entry entry{};
-    entry.text = text;
-    entry.position = position;
-    entry.viewport = viewport;
-    entry.option = option;
-    entry.displayed = true;
-    transient_.push_back(std::move(entry));
+void System::tick(f32 dt) {
+    // 0x4AAF70
+    if (!(0.0f < dt)) return;
+    for (Entry& item : entries_) {
+        item.expiring = false;
+        if (!item.displayed || item.time < 0.0f) continue;
+        item.time -= dt;
+        if (item.time < 0.0f) {
+            item.displayed = false;
+            item.expiring = true;
+        }
+    }
 }
 
 void System::erase(i32 index) {

@@ -5,11 +5,13 @@
 #include "rabbids/entity/actor_detector.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/entity_manager.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/weapons/weapon_entity.h"
 
 namespace rabbids {
 
@@ -272,7 +274,14 @@ void EnemyManager::update(f32 dt) {
     g_slib_ai->zd_InstanceParamSet(0, 0x98, f32(alive_.size()));  // global 2: the alive registered
     g_slib_ai->zd_InstanceParamSet(0, 0x99, f32(threats));        // global 3: the threats
     g_slib_ai->zd_SwitchSet(nullptr, 7, threats != 0 ? 1 : 0);    // MC_State: 1 Stress, 0 Normal
-    g_slib_ai->zd_SwitchSet(nullptr, 9, 0);                       // Weapon_Level ([I] above)
+    // Weapon_Level (switch 9): the handling level (0x1019ABE0, the game player's kills in the weapon's
+    // category) of the weapon player 0's actor holds (+0xDE0, category +0x5A4), else 0
+    u32 weaponLevel = 0;
+    if (players)
+        if (const Weapon_Entity* weapon = p0->actor->weaponInHand())
+            if (const zd_Player* gamePlayer = p0->actor->player())
+                weaponLevel = gamePlayer->weaponLevel(u32(weapon->handlingCategory()));
+    g_slib_ai->zd_SwitchSet(nullptr, 9, i32(weaponLevel));
     cadaversUpdate();
 }
 
@@ -359,6 +368,21 @@ std::vector<Actor*> EnemyManager::actorsWithin(core::Vec3 position, f32 radius) 
         if ((position.x - p.x) * (position.x - p.x) + (position.y - p.y) * (position.y - p.y) < r2) out.push_back(a);
     }
     return out;
+}
+
+void EnemyManager::playerZombiesRemove() {
+    // 0x10291AB0: 0x102918D0 on the alive (+0x164), the dead (+0x174) and the cadavers (+0x184) in turn:
+    // each entry whose handle resolves and whose modifier (+4) has an AI instance that is a
+    // rabbids::BunnyActor (the registrator's test on 0xDDE20F06, [I] C++'s here) of a former survivor
+    // (+0xE7A) has its object queued for destruction (0x102A7010)
+    EntityManager* entities = EntityManager::instance();
+    for (const std::vector<Enemy>* list : {&alive_, &dead_, &cadavers_}) {
+        for (const Enemy& e : *list) {
+            if (!e.ref || !g_AIFunctionTable->SCR_ObjRefResolve(e.ref) || !e.modifier) continue;
+            auto* bunny = dynamic_cast<BunnyActor*>(g_ai_EngineInterface->zd_ModelGet(e.modifier));
+            if (bunny && bunny->playerZombie() && entities) entities->destroyAdd(bunny);
+        }
+    }
 }
 
 void EnemyManager::unregisterEnemy(zd_OBJ* object) {

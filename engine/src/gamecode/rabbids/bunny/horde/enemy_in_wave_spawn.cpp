@@ -19,7 +19,7 @@ constexpr u32 kPointBusy = 0x20000000;  // a spawn point's custom bit that passe
 zd_OBJ* EnemyInWave::pick() {
     // 0x10170E00
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    const u32 n = u32(points_.size());
+    const u32 n = u32(pointCount());
     switch (typePoint_) {
         case 0: return hordePoint_;
         case 1: return indexPoint_ < n ? point(indexPoint_) : hordePoint_;
@@ -56,9 +56,8 @@ zd_OBJ* EnemyInWave::pick() {
             return busy(o) ? firstFree() : o;
         }
         case 2:
-            // (0x10172780: the filter rebuilt from the points between the radii in the player's
-            // view, by its camera and two rays a point: [I] not mirrored, no horde of the opening
-            // has a filter 2, docs/deviations.md T87; the filter stays empty: none)
+            // The filter rebuilt first (0x10172780), then one of its indices drawn: none when it is empty
+            filterRebuild();
             if (filter_.empty()) return nullptr;
             return point(filtered());
         default: return nullptr;

@@ -17,11 +17,18 @@
 
 namespace str {
 
-void STR_DisplayViewport_W(const char16_t* text, const core::Vec3* position,
-                           i64 option, i64 viewport) {
-    if (!text || !position) return;
-    system().displayTransient(text, {position->x, position->y, position->z},
-                              u32(viewport), u32(option));
+i64 STR_DisplayViewport_W(const char16_t* text, const core::Vec3* position,
+                          i64 option, i64 viewport) {
+    // 0x6758F0 -> 0x517C30(-1, text, position, -1, option, 0, -1, viewport): a numbered entry, its time
+    // the option's float; −1 without a text
+    if (!text || !position) return -1;
+    return system().display(text, {position->x, position->y, position->z}, u32(viewport), u32(option));
+}
+
+void STR_InsText_W(i64 index, i64 position, const char16_t* text) {
+    // 0x6764D0 -> 0x517690
+    if (!text) return;
+    system().insert(i32(index), i32(position), text);
 }
 
 void STR_MaterialSet(zd_MAT* material) {

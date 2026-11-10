@@ -196,7 +196,7 @@ From the placements and assets above [V], with Flash's text alignment and auto-s
 
 The HUD's other parts in play: the player's actor drives the health bar, the battery gauge, the ammunition gauge and the hit screen; the weapons drive the crosshairs. They reach the movie two ways: **movie elements** (the HUD's objects, 3: the gamecode keeps a property with a flag, and the HUD's update, `0x10130020`, sends the changed ones the next frame, `0x10125740`, `0x101287F0`, `0x1012C6D0`) and **events** sent at once (`setBatteryEvent`, `displayBatteryEvent`, `displayAmmoEvent`, `setAmmoEvent`). The events' numbers are the DLL's `0x102FDC20(buffer, size, count, format)` (`_vsnwprintf_s`): at most `count` characters, so `"%f"` into (8, 7) keeps 7 (`"0.89899"`). All of it waits for the game manager's HUD (`DAT_1038D7B4 +0x44 -> +0x508`) and, for the gauges, for its objects not hiding the HUD (`0x10288C10`), the crosshairs (`0x10288BC0`).
 
-**The player's frame** (`0x100DB340`, after the breath; with no network replica at `+0x18`): the hit indicators (`0x100DF7B0`: copies of `HIT_DIR.obj`, `m_HitIndicators_TemplateObject`, in 3D, not FIRe), the hit screen (`0x100DFFD0`), the vomit screen's time (`+0xD78`), then the gauges (`0x100E4220`).
+**The player's frame** (`0x100DB340`, after the breath; with no network replica at `+0x18`): the hit indicators (`0x100DF7B0`: copies of `HIT_DIR.obj`, `m_HitIndicators_TemplateObject`, in 3D, not FIRe; [player.md](../player.md), The hit indicators), the hit screen (`0x100DFFD0`), the vomit screen's time (`+0xD78`), then the gauges (`0x100E4220`).
 
 | Element | Clip (HUD.feu) | Driven by | When it shows |
 |---|---|---|---|
@@ -324,6 +324,19 @@ table at `0xCFD57C` has position, scale, alpha, size, rotation and eight colour 
 `0xAC3FF0`, `0xACC500`–`0xACC890`). Native alpha clamps to 0–1; alpha and scale map to AS
 percentages (`0xACCE40`, `0xACD230`). The shipped credits' own script scrolls and sends
 `CreditsFinished`; no replacement roll or duration is supplied by the host.
+
+**Tween order in an update [V, `0xAC0F80`].** The manager's update runs the player's step
+first (`0xABFC30` adds the engine's dt to the clock, then `0xAD51B0` → `0xAF5620`: the
+frame when one is due, the `setInterval` timers and the clips' scripts) and the native
+tweens after it (`0xAC5310`, then `0xAC9FC0`), in every update whether or not a frame was
+due. A `FireTween` a frame's script makes (`0xB10610` → `0xC393B0` → `0xAC3A60`) is queued
+by the constructor; the same update's `0xAC5310` moves it to the active list and applies its
+first value before the draw. The credits depend on that order: `LaunchNextEntry` (a
+`setInterval` timer) attaches a label or logo clip and makes its `_y` tween (ORIGIN 360)
+in the same step, so the clip is never drawn at its attach position. The host had run the
+tweens before the step (the order of the previous update), which drew each new label or
+logo for one update at `_y` 0 (the credits' container top) before the tween placed it
+(`credits_campaign` samples every clip's first frame).
 
 **Credits text styles [V].** The field's `styleSheet` accessor (`0xB278F0` cases 0x3B/0x3C,
 setter `0xB1D380`) retains the sheet and reparses HTML. The span parser (`0xB1B770` case 0x14)

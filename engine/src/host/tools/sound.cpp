@@ -19,6 +19,11 @@
 //   --probe-sources --path ...  print the active field and kit sources as the listener walks
 //   --scan-environment          list shipped filter/send data for trace checks
 //   --scan-pan                  count shipped pan modes and stereo sets
+//   --scan-aux                  the aux sends of the shipped sets and mixes by slot, and their effect classes
+//   --selftest-chain            the chain queue's gapless hand-over, flush and cut (no data needed)
+//   --scan-modes                census of the shipped sets' play modes (me_PlayMode, parents' fields
+//                               inherited): unique sets per mode, and each chain / sequence set
+//                               (modes 2, 3, 5, 6, 9) with its loop region, flags and who plays it
 //   --scan-fields               list the shipped sound-field flags
 //   --scan-user N               list the sets whose user inserts read source N (3..18: instance
 //                               parameter N - 3; 0x13..0x32: global parameter N - 0x13)
@@ -35,6 +40,8 @@
 //   --iparam n=value             instance parameter n (0..15) of the played instance
 //   --every S                    replay the item every S seconds (through an instance list)
 //   --stop-at S                  stop the instance after S seconds
+//   --pause-at S / --resume-at S / --reinit-at S   the world's pause (level 0), its resume and its
+//                                reinit at that time (the voices' levels show the fade)
 //   --move vx,vy,vz              the owner moves at this velocity, the listener 1.66 m above it (source 2)
 //   --vars                       list the switch variables
 
@@ -46,12 +53,14 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <set>
 #include <sstream>
 #include <string>
 #include <vector>
 
 #include "core/log.h"
 #include "k3d/scene.h"
+#include "snd/slib/chain_source.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
 #include "snd/snl/link.h"
@@ -151,6 +160,7 @@ struct ItemOptions {
     std::vector<std::string> switches, globals, iparams;
     std::string renderPath;
     f32 seconds = 10, every = 0, stopAt = 0;
+    f32 pauseAt = -1, resumeAt = -1, reinitAt = -1;  // the world's pause (level 0), its resume, its reinit
     std::string move;  // "vx,vy,vz": the sound's owner moves at this velocity (m/s)
 };
 
@@ -160,13 +170,28 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
     u32 key = u32(std::strtoul(o.kit.c_str(), &end, 16));
     if (!(end && *end == 0 && lib.find(key))) key = findByName(lib, o.kit, ".skm");
     if (!key) key = findByName(lib, o.kit, ".snk");
+    if (!key) key = findByName(lib, o.kit, ".set");
     if (!key) {
-        std::fprintf(stderr, "no kit or bank %s\n", o.kit.c_str());
+        std::fprintf(stderr, "no kit, bank or set %s\n", o.kit.c_str());
         return 2;
     }
     snd::SoundKit kit;
     const std::string name = lib.nameOf(key);
-    if (name.size() > 4 && name.substr(name.size() - 4) == ".snk") {
+    const bool playsSet = name.size() > 4 && name.substr(name.size() - 4) == ".set";
+    if (playsSet) {
+        // A set by itself (SLib's play of a type-3 resource: the play modes' files, 0x5C7980)
+        if (const auto set = system.set(key)) {
+            std::printf("set %08X %s: mode %u, %u files, loop %u..%u x%d, flags %02X\n", key, name.c_str(), set->playMode,
+                        set->fileCount, set->loopBegin, set->loopEnd, set->loopCount, set->modeFlags);
+            for (u32 i = 0; i < set->fileCount && i < set->files.size(); i++) {
+                const snd::WaveFormat* format = set->fileTypes[i] == u32(snd::SlibType::Wave) ? system.waveFormat(set->files[i]) : nullptr;
+                std::printf("  file %u: %s, %u frames at %u Hz, delay %.2f s, chance %.0f\n", i,
+                            format ? lib.nameOf(set->files[i]).c_str() : "(none)", format ? format->frames() : 0,
+                            format ? format->sampleRate : 0, i < set->fileDescs.size() ? set->fileDescs[i].delay : 0.0f,
+                            i < set->fileDescs.size() ? set->fileDescs[i].chance : 0.0f);
+            }
+        }
+    } else if (name.size() > 4 && name.substr(name.size() - 4) == ".snk") {
         kit.useBank = true;
         kit.banks.push_back(key);
     } else {
@@ -174,15 +199,18 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
         if (!bytes) return 1;
         kit = snd::parseSoundKit(res::Resource(std::move(*bytes)));
     }
-    if (!kit.useBank || kit.banks.empty()) {
+    if (!playsSet && (!kit.useBank || kit.banks.empty())) {
         std::fprintf(stderr, "%s has no bank\n", name.c_str());
         return 1;
     }
-    auto bank = system.bank(kit.banks[0]);
-    if (!bank) return 1;
-    std::printf("kit %08X %s: bank %08X %s, %zu items\n", key, name.c_str(), kit.banks[0], lib.nameOf(kit.banks[0]).c_str(),
-                bank->items.size());
-    if (o.listItems) {
+    std::shared_ptr<const snd::Bank> bank;
+    if (!playsSet) {
+        bank = system.bank(kit.banks[0]);
+        if (!bank) return 1;
+        std::printf("kit %08X %s: bank %08X %s, %zu items\n", key, name.c_str(), kit.banks[0],
+                    lib.nameOf(kit.banks[0]).c_str(), bank->items.size());
+    }
+    if (o.listItems && bank) {
         for (size_t i = 0; i < bank->items.size(); i++) {
             if (bank->items[i].key) {
                 // A set's (type 3) priority, playing limit and category, with its parents' fields
@@ -196,8 +224,9 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
             }
         }
     }
+    if (playsSet) const_cast<ItemOptions&>(o).item = 0;
     if (o.item < 0) return 0;
-    if (size_t(o.item) >= bank->items.size()) {
+    if (bank && size_t(o.item) >= bank->items.size()) {
         std::fprintf(stderr, "item %d out of range\n", o.item);
         return 2;
     }
@@ -220,8 +249,10 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
         }
         std::printf("global %u = %g\n", n, v);
     }
-    const snd::Bank::Item& it = bank->items[o.item];
-    std::printf("item %d: %08X %s (type %u)\n", o.item, it.key, lib.nameOf(it.key).c_str(), it.type);
+    if (bank) {
+        const snd::Bank::Item& it = bank->items[o.item];
+        std::printf("item %d: %08X %s (type %u)\n", o.item, it.key, lib.nameOf(it.key).c_str(), it.type);
+    }
 
     snd::PlayParams params;
     params.owner = owner;
@@ -235,7 +266,9 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
     snd::InstanceList list;
     snd::ItemPlayer player(system);
     auto start = [&] {
-        const snd::System::InstanceId id = player.play(list, kit, u32(o.item), params);
+        const snd::System::InstanceId id =
+            playsSet ? system.play(key, u32(snd::SlibType::Set), params) : player.play(list, kit, u32(o.item), params);
+        if (playsSet && id) list.ids = {id};
         for (const std::string& a : o.iparams) {
             u32 n = 0;
             f32 v = 0;
@@ -256,6 +289,7 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
     f32 sinceStart = 0;
     bool stopped = false;
     std::string last;
+    f32 pauseAt = o.pauseAt, resumeAt = o.resumeAt, reinitAt = o.reinitAt;
     for (u32 b = 0; b < blocks; b++) {
         const f32 t = b / 60.0f;
         if (o.every > 0 && sinceStart >= o.every) {
@@ -266,6 +300,28 @@ int playItem(const big::Library& lib, snd::System& system, const ItemOptions& o)
             system.stop(id);
             stopped = true;
             std::printf("t %5.2f s  stop\n", t);
+        }
+        // The world's pause and resume (level 0, SLib's 0xC31AA0 codes 0 / 1) and its reinit (0x5C0D60)
+        if (pauseAt >= 0 && t >= pauseAt) {
+            system.worldPause(0);
+            std::printf("t %5.2f s  world pause\n", t);
+            pauseAt = -1;
+        }
+        if (resumeAt >= 0 && t >= resumeAt) {
+            system.worldPause(1);
+            std::printf("t %5.2f s  world resume\n", t);
+            resumeAt = -1;
+        }
+        if (reinitAt >= 0 && t >= reinitAt) {
+            system.worldReinit();
+            std::printf("t %5.2f s  world reinit: %zu instances", t, system.instanceCount());
+            for (const std::string& a : o.switches) {
+                u32 var = 0, value = 0;
+                if (parseSwitch(system.switchVariables(), a, var, value))
+                    std::printf(", switch %u reads %u", var, system.switchValue(owner, var));
+            }
+            std::printf("\n");
+            reinitAt = -1;
         }
         if (!o.move.empty()) {  // the instances follow their owner (slib::ai +0x90)
             params.position = params.position + velocity * (1.0f / 60.0f);
@@ -380,6 +436,197 @@ int listMusic(const big::Library& lib, snd::System& system) {
     return 0;
 }
 
+// --selftest-chain: the chain's queue (snd/slib/chain_source.h) hands its segments over without a gap, in
+// one read or in many, a silence between two files included, and ends once it is sealed and drained
+class RampSource final : public snd::Source {
+public:
+    RampSource(i16 from, u32 length) : next_(from), left_(length) {}
+    u32 channels() const override { return 1; }
+    u32 sampleRate() const override { return 32000; }
+    bool ready() const override { return true; }
+    u32 read(i16* dst, u32 frames) override {
+        const u32 n = std::min(frames, left_);
+        for (u32 i = 0; i < n; i++) dst[i] = next_++;
+        left_ -= n;
+        return n;
+    }
+    bool ended() const override { return left_ == 0; }
+
+private:
+    i16 next_;
+    u32 left_;
+};
+
+int selfTestChain() {
+    int failures = 0;
+    for (const u32 piece : {1u, 7u, 1000u}) {
+        snd::ChainSource chain(1, 32000);
+        chain.push(std::make_shared<RampSource>(0, 100), 0);
+        chain.pushSilence(10, 1);
+        chain.push(std::make_shared<RampSource>(200, 50), 1);
+        chain.push(std::make_shared<RampSource>(300, 5), 2);
+        std::vector<i16> all;
+        std::vector<i16> block(piece);
+        u32 earlyEnd = 0;
+        for (int guard = 0; guard < 1000; guard++) {
+            if (chain.ended()) earlyEnd++;
+            const u32 n = chain.read(block.data(), piece);
+            all.insert(all.end(), block.begin(), block.begin() + n);
+            if (n == 0) break;
+        }
+        // before it is sealed the queue only starves; once sealed it ends
+        const bool unsealedEnded = chain.ended();
+        chain.seal();
+        std::vector<i16> expect;
+        for (i16 i = 0; i < 100; i++) expect.push_back(i);
+        for (int i = 0; i < 10; i++) expect.push_back(0);
+        for (i16 i = 200; i < 250; i++) expect.push_back(i);
+        for (i16 i = 300; i < 305; i++) expect.push_back(i);
+        const bool same = all == expect;
+        const bool ends = chain.ended();
+        std::printf("chain read in %u-frame pieces: %zu frames, gapless %s, ends when sealed %s, never ended early %s\n", piece,
+                    all.size(), same ? "yes" : "NO", ends ? "yes" : "NO", !unsealedEnded && earlyEnd == 0 ? "yes" : "NO");
+        failures += !same || !ends || unsealedEnded || earlyEnd != 0;
+    }
+    // a flush keeps the segment playing and drops what's queued; a cut drops that too
+    {
+        snd::ChainSource chain(1, 32000);
+        chain.push(std::make_shared<RampSource>(0, 100), 4);
+        chain.push(std::make_shared<RampSource>(500, 100), 5);
+        std::vector<i16> block(40);
+        chain.read(block.data(), 40);
+        const bool playingSlot = chain.playingSlot() == 4 && chain.queued() == 1;
+        chain.flush();
+        chain.push(std::make_shared<RampSource>(900, 10), 6);
+        chain.seal();
+        std::vector<i16> rest(200);
+        const u32 n = chain.read(rest.data(), 200);
+        const bool flushed = n == 70 && rest[0] == 40 && rest[59] == 99 && rest[60] == 900 && rest[69] == 909;
+        snd::ChainSource cut(1, 32000);
+        cut.push(std::make_shared<RampSource>(0, 100), 4);
+        cut.read(block.data(), 40);
+        cut.cut();
+        cut.push(std::make_shared<RampSource>(700, 3), 7);
+        cut.seal();
+        std::vector<i16> after(10);
+        const u32 m = cut.read(after.data(), 10);
+        const bool cutOk = m == 3 && after[0] == 700 && cut.ended();
+        std::printf("chain flush keeps the playing file and drops the queue %s (playhead in slot 4 with one queued %s), cut drops "
+                    "everything %s\n", flushed ? "yes" : "NO", playingSlot ? "yes" : "NO", cutOk ? "yes" : "NO");
+        failures += !flushed || !playingSlot || !cutOk;
+    }
+    std::printf(failures ? "chain self-test FAILED\n" : "chain self-test passed\n");
+    return failures ? 1 : 0;
+}
+
+// --scan-aux: the aux sends the shipped sets and scene mixes use, by slot and by effect class (SLib's
+// 0x5EBE20 makes the effect of a slot's preset by its type; the engine routes slot 0's type 1 to its reverb)
+int scanAuxSends(const big::Library& lib, snd::System& system) {
+    std::map<u32, u32> setSlots, groupSlots;      // slot -> sets / (mix, group) pairs that send on it
+    std::map<std::pair<u32, u32>, u32> presets;   // (slot, type + 1) -> mixes
+    std::map<std::pair<u32, u32>, std::set<std::string>> examples;
+    std::set<u32> seen;
+    auto ext = [](const std::string& name, const char* e) {
+        const size_t n = std::strlen(e);
+        return name.size() >= n && name.compare(name.size() - n, n, e) == 0;
+    };
+    u32 sets = 0, mixes = 0;
+    for (const auto& archive : lib.archives())
+        for (const big::Entry& entry : archive->entries()) {
+            if (!seen.insert(entry.key).second) continue;
+            if (ext(entry.name, ".set")) {
+                const auto set = system.set(entry.key);
+                if (!set) continue;
+                sets++;
+                for (u32 slot = 0; slot < 4; slot++) {
+                    if (!set->auxSends[slot].present) continue;
+                    setSlots[slot]++;
+                    if (slot != 0 && examples[{slot, 0}].size() < 3) examples[{slot, 0}].insert(entry.name);
+                }
+            } else if (ext(entry.name, ".smx")) {
+                const auto mix = system.sceneMixResource(entry.key);
+                if (!mix) continue;
+                mixes++;
+                for (u32 slot = 0; slot < 4; slot++) {
+                    if (mix->auxTypes[slot]) {
+                        presets[{slot, mix->auxTypes[slot]}]++;
+                        if (examples[{slot, mix->auxTypes[slot]}].size() < 3) examples[{slot, mix->auxTypes[slot]}].insert(entry.name);
+                    }
+                    for (const snd::SceneMix::Group& g : mix->groups)
+                        if (g.defined && g.auxSends[slot].present) groupSlots[slot]++;
+                }
+            }
+        }
+    std::printf("%u sets, %u scene mixes\n", sets, mixes);
+    for (const auto& [slot, n] : setSlots) std::printf("sets with a send on slot %u: %u\n", slot, n);
+    for (const auto& [slot, n] : groupSlots) std::printf("mix groups with a send on slot %u: %u\n", slot, n);
+    for (const auto& [key, n] : presets) {
+        std::printf("mixes with a preset of effect type %u on slot %u: %u", key.second - 1, key.first, n);
+        for (const std::string& e : examples[key]) std::printf(" [%s]", e.c_str());
+        std::printf("\n");
+    }
+    for (const auto& [key, names] : examples) {
+        if (key.second != 0 || names.empty()) continue;
+        std::printf("sets sending on slot %u, for example:", key.first);
+        for (const std::string& e : names) std::printf(" [%s]", e.c_str());
+        std::printf("\n");
+    }
+    return 0;
+}
+
+// --scan-modes: the play modes of every shipped set (the inherited me_PlayMode), and for the chains and
+// sequences which banks, multi-players and kits name them
+int scanPlayModes(const big::Library& lib, snd::System& system) {
+    std::map<u32, std::vector<u32>> byMode;  // mode -> unique set keys
+    std::map<u32, std::set<std::string>> users;  // set key -> the resources that play it
+    std::set<u32> seen;
+    auto ext = [](const std::string& name, const char* e) {
+        const size_t n = std::strlen(e);
+        return name.size() >= n && name.compare(name.size() - n, n, e) == 0;
+    };
+    for (const auto& archive : lib.archives())
+        for (const big::Entry& entry : archive->entries()) {
+            if (ext(entry.name, ".set") && seen.insert(entry.key).second) {
+                if (auto set = system.set(entry.key)) byMode[set->playMode].push_back(entry.key);
+            } else if (ext(entry.name, ".snk")) {
+                if (auto bank = system.bank(entry.key))
+                    for (const snd::Bank::Item& item : bank->items)
+                        if (item.key) users[item.key].insert("bank " + entry.name);
+            } else if (ext(entry.name, ".smp")) {
+                if (auto smp = system.multiPlayer(entry.key))
+                    for (const snd::MultiPlayer::Child& child : smp->children)
+                        if (child.key) users[child.key].insert("smp " + entry.name);
+            } else if (ext(entry.name, ".skm")) {
+                try {
+                    if (auto bytes = lib.read(entry.key)) {
+                        const snd::SoundKit kit = snd::parseSoundKit(res::Resource(std::move(*bytes)));
+                        if (!kit.useBank && kit.soundKey) users[kit.soundKey].insert("kit " + entry.name);
+                    }
+                } catch (const std::exception&) {
+                }
+            }
+        }
+    for (const auto& [mode, keys] : byMode) std::printf("play mode %u: %zu sets\n", mode, keys.size());
+    for (u32 mode : {2u, 3u, 5u, 6u, 9u}) {
+        const auto it = byMode.find(mode);
+        if (it == byMode.end()) continue;
+        std::printf("--- mode %u\n", mode);
+        for (u32 key : it->second) {
+            const auto set = system.set(key);
+            std::printf("%08X %-48s files %u loop %u..%u x%d flags %02X volume %d xfade %08X/%08X parent %08X users %zu",
+                        key, lib.nameOf(key).c_str(), set->fileCount, set->loopBegin, set->loopEnd, set->loopCount,
+                        set->modeFlags, set->volume, set->curveKey, set->xfade, set->parentKey, users[key].size());
+            size_t shown = 0;
+            for (const std::string& user : users[key]) {
+                if (shown++ == 3) break;
+                std::printf(" [%s]", user.c_str());
+            }
+            std::printf("\n");
+        }
+    }
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -395,7 +642,8 @@ int main(int argc, char** argv) {
     bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, probeSources = false,
          sourceOnly = false;
     bool source2d = false;
-    bool scanPan = false, probePropagation = false, music = false, probeReverb = false;
+    bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false,
+         selfTest = false, scanAux = false;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
@@ -415,6 +663,9 @@ int main(int argc, char** argv) {
         else if (a == "--every") item.every = std::strtof(value().c_str(), nullptr);
         else if (a == "--stop-at") item.stopAt = std::strtof(value().c_str(), nullptr);
         else if (a == "--move") item.move = value();
+        else if (a == "--pause-at") item.pauseAt = std::strtof(value().c_str(), nullptr);
+        else if (a == "--resume-at") item.resumeAt = std::strtof(value().c_str(), nullptr);
+        else if (a == "--reinit-at") item.reinitAt = std::strtof(value().c_str(), nullptr);
         else if (a == "--vars") listVars = true;
         else if (a == "--render") renderPath = value();
         else if (a == "--seconds") seconds = std::strtof(value().c_str(), nullptr);
@@ -429,6 +680,9 @@ int main(int argc, char** argv) {
         else if (a == "--stop-source-at") stopSourceAt = std::strtof(value().c_str(), nullptr);
         else if (a == "--inspect-set") inspectSet = value();
         else if (a == "--scan-pan") scanPan = true;
+        else if (a == "--scan-modes") scanModes = true;
+        else if (a == "--scan-aux") scanAux = true;
+        else if (a == "--selftest-chain") selfTest = true;
         else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--probe-reverb") probeReverb = true;
         else if (a == "--snapshot") snapshots.push_back(value());
@@ -445,10 +699,13 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (selfTest) return selfTestChain();
     big::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
     if (music) return listMusic(lib, system);
+    if (scanModes) return scanPlayModes(lib, system);
+    if (scanAux) return scanAuxSends(lib, system);
     if (scanPan) {
         std::map<u32, u32> insertFlags, channelFlags;
         u32 panSets = 0, stereoSets = 0, printed = 0, randomPrinted = 0, monoPrinted = 0;
@@ -703,6 +960,13 @@ int main(int argc, char** argv) {
                     const snd::SoundField field = snd::parseSoundField(res::Resource(std::move(*bytes)));
                     std::printf("field %08X %s: flags %u, layer areas %zu/%zu\n", e.key,
                                 e.name.c_str(), field.flags, field.layers[0].areas.size(), field.layers[1].areas.size());
+                    // the binds' shape classes (m_loadedBindType, 0x835C40); -1: a shared slot, no shape of its own
+                    for (int l = 0; l < 2; l++) {
+                        std::map<u32, u32> types;
+                        for (const snd::SoundField::Bind& b : field.layers[l].binds) types[b.hasShape ? b.type : 0xFFFFu]++;
+                        for (const auto& [type, count] : types)
+                            std::printf("  layer %d: %u binds of shape type %d\n", l, count, type == 0xFFFFu ? -1 : int(type));
+                    }
                 } catch (const std::exception& ex) {
                     std::fprintf(stderr, "field %08X: %s\n", e.key, ex.what());
                 }
