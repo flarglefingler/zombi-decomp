@@ -1,5 +1,6 @@
 #include "rabbids/scripts/activator_event.h"
 
+#include "core/log.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/save_manager/save_manager.h"
@@ -129,6 +130,9 @@ void ActivatorEvent::zd_Init() {
             skip = universe->saves().activatorDone(object->zd_SaveKeyGet());  // 0x101BDEC0
     }
     if (skip) {
+        if (core::debugTraces().eve)
+            LOG_INFO("EVE activator %08X bypassed at its init (skip probability %d, saved %d)",
+                     object ? object->zd_SaveKeyGet() : 0, skipProba_, int(save_));
         over_ = true;
         bypassRun();
     }

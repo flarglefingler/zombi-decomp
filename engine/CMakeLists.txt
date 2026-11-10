@@ -81,6 +81,7 @@ add_library(zd_engine STATIC
   src/engine/animation/act/tree/node_blend.cpp
   src/engine/animation/act/tree/tree.cpp
   src/engine/animation/act/modifier.cpp
+  src/engine/animation/act/signal_sounds.cpp
   src/engine/animation/act/natives.cpp
   src/engine/animation/act/cur_signals.cpp
   src/engine/animation/act/magic_box.cpp
@@ -338,6 +339,7 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/stream.cpp
   src/engine/sound/snd/slib/propagation.cpp
   src/engine/sound/snd/propagation_world.cpp
+  src/engine/sound/snd/slib/signal_tracks.cpp
   src/engine/sound/snd/slib/system.cpp
   src/engine/sound/snd/snk/kit.cpp
   src/engine/sound/snd/snf/field.cpp
@@ -656,6 +658,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec_rebirth.cpp
   src/gamecode/rabbids/scripts/trigger_test.cpp
   src/gamecode/rabbids/scripts/trigger_test_dialog.cpp
+  src/gamecode/rabbids/scripts/trigger_test_sound.cpp
   src/gamecode/rabbids/scripts/trigger_test_actors.cpp
   src/gamecode/rabbids/scripts/trigger_test_scanner.cpp
   src/gamecode/rabbids/dialog/dialog.cpp
