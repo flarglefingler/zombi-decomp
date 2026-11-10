@@ -23,6 +23,9 @@ namespace rabbids {
 namespace {
 MissionManager* g_instance = nullptr;  // DAT_1039602C
 
+// The mission texts' file in the menus' text owner (0x102E6C80 / 0x102E6D20, and the voice lines of 0x102E60A0)
+constexpr i32 kMissionTextFile = 2;
+
 void missionLog(i32 mission, i32 objective, i32 what) {
     zd_FlowEvent e{zd_FlowEvent::kMission, mission, objective, what};
     zd_FlowLogAdd(e);
@@ -329,8 +332,17 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
     if (!was) missionLog(missions_[size_t(o.missionIndex)].enumID, o.enumID, 1);
     if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     entryAdd(1, 1, o.missionIndex, o.index, delay);
-    // (m_OasisRank_Voice >= 0: the Prepper's line through the dialogue manager, 0x10298830(the
-    // menus' text owner, 2, 0, voice, 0, 0): [I] the dialogues aren't mirrored)
+    // The Prepper's line for the objective (m_OasisRank_Voice, +0x1C, unless -1): entry `voice` of file 2
+    // of the menus' text owner (the same file as the objectives' texts), sub-entry 0, priority 0
+    // (0x10298830). The shipped PC file holds no entry at those ranks but one (M22), a line without a
+    // voice, so nothing is heard (docs/gameplay/flow/dialogues.md 8)
+    if (o.oasisRankVoice >= 0) {
+        const PlayerManager* players = PlayerManager::instance();
+        const u32 bank = players ? players->localizationMenuBank() : 0;
+        zd_OBJ* owner = bank ? g_ai_EngineInterface->zd_ObjectGet(bank) : nullptr;
+        if (DialogManager* dialogs = DialogManager::instance())
+            dialogs->ownerPlay(owner, kMissionTextFile, false, o.oasisRankVoice, 0, 0);
+    }
     markerApply(o, true);
     macroMapPlace(o, true);
 }

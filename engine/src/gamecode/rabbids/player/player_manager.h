@@ -456,6 +456,12 @@ public:
     // prompt's, 0x100E6330)
     u32 scoreToBite() const { return scoreToBite_; }  // +0x1020
     u32 localizationMenuBank() const { return localizationMenuBank_; }
+    // 0x102DC330 (rabbids/player/player_manager_item_discovery.cpp): the Prepper's line for an item
+    // seen for the first time. The first row of m_ItemDiscoveryDialogs (+0x1008: the data in the
+    // list's +0x100C, its count +0x1010) with that item type gives the rank of a line of this
+    // object's own text modifier, file 0 (PlayerItemDiscovery.txd), which the dialogue manager
+    // plays at priority 1 (0x10298830(object, 0, 0, rank, 0, 1)); no row, no line
+    void itemDiscoveryPlay(i32 item);
     // The group of the device type's pad table holding the action (0x1012C800 / 0x1012C770 for
     // types 1, 2, 3, 0x1012F490 for 4, 0x1012F4E0 for 5: the groups in order, each one's actions
     // from its last), −1 for none
@@ -703,6 +709,11 @@ private:
     u32 scoreToBite_ = 0;                    // m_Uplay_ScoreToBite (+0x1020)
     u32 loadingSoundBank_ = 0;                // m_LoadingSoundBank (+0x1018)
     u32 localizationMenuBank_ = 0;            // m_LocalizationMenuBank (+0x1000)
+    struct ItemDiscoveryDialog {
+        i32 itemType = 0;  // m_ItemType
+        i32 txdRank = 0;   // m_TxdRank: PlayerItemDiscovery.txd's entry
+    };
+    std::vector<ItemDiscoveryDialog> itemDiscoveryDialogs_;  // m_ItemDiscoveryDialogs (+0x1008)
     zd_SoundKitPlayer loadingSounds_;         // +0x11A4
     PlayableActor* actor_ = nullptr;
     CAM_PlayableActorCamera* camera_ = nullptr;

@@ -142,6 +142,11 @@ void DialogManager::play(zd_MDF* txt, TeXTs::zd_TextCursor* cursor, bool random,
     TeXTs::DialogSDK* sdk = g_TeXTs_DialogSDK_Interface;
     if (skipRank_ != -1 && skipRank_ == txdRank) {
         skipRank_ = -1;
+        zd_FlowEvent e;  // (tools)
+        e.kind = zd_FlowEvent::kDialog;
+        e.a = 5;  // skipped once: the rank was the one to skip (+0xEC)
+        e.c = txdRank;
+        zd_FlowLogAdd(e);
         return;
     }
     if (!(priority_ < priority || priority == 0)) {

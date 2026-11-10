@@ -1267,6 +1267,7 @@ int headlessMain(int argc, char** argv) {
                     case 0: return core::format("dialog %s over", line.c_str());
                     case 3: return core::format("subtitle shown: %s", e.text);
                     case 4: return "subtitle hidden";
+                    case 5: return core::format("dialog rank %d skipped once", e.c);
                     default: return "";
                 }
             }

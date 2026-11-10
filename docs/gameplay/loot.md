@@ -248,7 +248,7 @@ The previous survivor's zombie (`rabbids::PlayerZombieSpawner`, `0x102373B0`) ma
 type 9 with the saved inventory (`0x10178170(items, player 0, the fake, the identity's flag)`: the
 entries replaced, 100% each, `m_isRandomGenerated` cleared; with the flag a weapon becomes its
 ammunition, `0x10053670`, kept only with a count). John Doe (the fake) hands everything over at the
-begin (`0x10097C80`: the bag `0x214`, then each entry given and taken out), and the use is refused.
+begin (`0x10097C80`: the bag `0x214`, then each entry given through the actor's inventory (with the notice: an unseen item speaks, [flow/dialogues.md](flow/dialogues.md) 8.3) and taken out; between the bag and the entries the dialogue manager is told to skip rank `0x8F` once, the pistol's remark), and the use is refused.
 
 ### 6.1 The items' drop
 

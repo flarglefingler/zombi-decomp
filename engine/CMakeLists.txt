@@ -521,6 +521,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/player_manager_pad.cpp
   src/gamecode/rabbids/player/player_drc_level.cpp
   src/gamecode/rabbids/player/player_items_seen.cpp
+  src/gamecode/rabbids/player/player_manager_item_discovery.cpp
   src/gamecode/rabbids/player/player_cameras.cpp
   src/gamecode/rabbids/player/pad_rumble.cpp
   src/gamecode/rabbids/player/player_manager_keys.cpp
