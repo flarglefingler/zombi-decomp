@@ -59,11 +59,31 @@ void Modifier::merge(const Modifier& source, u32 flags, u32 from, u32 to) {
     // ravens' merge of 0x32 to 0x37 (0x10182930) from AnimalResource_Raven gives the shot raven's
     // corpse its death actions.
     const bool modelTable = !source.tableBuilt_ && source.kit_;
+    std::vector<u32> replaced;  // the visitor's list (0x857EC0): every slot taken
     for (u32 i = from; i <= to && i < kActionSlots; i++) {
         const Action* sourceAction =
             modelTable ? source.kit_->action(i) : source.table_.actions[i];
-        if (((flags & 1) == 0 || table_.actions[i] == nullptr) && ((flags & 2) == 0 || sourceAction != nullptr))
+        if (((flags & 1) == 0 || table_.actions[i] == nullptr) && ((flags & 2) == 0 || sourceAction != nullptr)) {
             table_.actions[i] = sourceAction;
+            replaced.push_back(i);
+        }
+    }
+    // 0x8062D0's end: the tree's root visited (+0xFF8, visitor 0xCADE24, whose action node handler
+    // 0x84AC90 asks for it): every action node playing a replaced slot sets that action again at
+    // once (0x77BE50(number, 4): no transition, the action from its start with the new table's)
+    if (tree_.root && !replaced.empty()) {
+        std::vector<NodeAction*> playing;
+        std::vector<Node*> stack{tree_.root};
+        while (!stack.empty()) {
+            Node* n = stack.back();
+            stack.pop_back();
+            if (n->type == Node::kAction) {
+                auto* a = static_cast<NodeAction*>(n);
+                if (std::find(replaced.begin(), replaced.end(), u32(a->number)) != replaced.end()) playing.push_back(a);
+            }
+            for (Node* c : n->children) stack.push_back(c);
+        }
+        for (NodeAction* a : playing) a->actionSet(a->number, 4);
     }
     if (source.kit_ && std::find(merged_.begin(), merged_.end(), source.kit_) == merged_.end()) merged_.push_back(source.kit_);
 }

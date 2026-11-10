@@ -152,6 +152,8 @@ public:
     f32 roll() const { return roll_; }     // +0x738
     const Steering& steering() const { return steering_; }
     Steering& steeringMutable() override { return steering_; }  // vt+0xD4
+    // vt+0xCC (0x1007A7F0): the steering's yaw and pitch rates (+0x204, +0x208) set
+    void steeringRatesSet(f32 yawRate, f32 pitchRate) override { steering_.ratesSet(yawRate, pitchRate); }
     // vt+0xE0: the soft collision (the interactions' enters and exits exclude bits 2 and 4 with
     // 0x100130C0)
     sharedLib::SoftCol& softCol() { return softCol_; }
@@ -174,6 +176,13 @@ private:
     void afterApply(f32 dt);
     void updateLook(f32 dt);   // the AI update's turn and pitch (vt+0x6C, 0x1007AEC0)
     void animationUpdate(f32 dt);  // vt+0x78 (0x1007A8A0)
+    // The idle variations (human_puppet_fps_idle_variations.cpp, docs/formats/animation.md 5.2):
+    // m_GenericActionVariations (+0x694): per action, the variations that may replace it after a
+    // delay. 0x100762D0's end arms one (the timer +0x828, the variation +0x82C in the actions);
+    // 0x100765B0 counts it down and plays the action again, which the vt+0x148 turns into it
+    void idleVariationsRead(const reflx::View& puppet);
+    void idleVariationsArm(i32 previousAction, i32 action);  // 0x100762D0's end
+    void idleVariationsUpdate(f32 dt);                       // 0x100765B0
     void ik(f32 dt);
     // human_puppet_fps_recoil.cpp: the puppet's default recoil curves (the constructor), and the
     // IK's recoil (0x10079530's part): the kick's pitch added to `pitch`, its yaw into `yaw`
@@ -269,6 +278,24 @@ private:
 
     // Footsteps (the init 0x1007B560)
     f32 stepTime_ = 0;       // +0x7B8
+    // The idle variations (rabbids::GenericActionVariation, 0x24 bytes at +0x694)
+    struct IdleVariation {   // rabbids::GenericActionVariationAnimation (0x10 bytes)
+        i32 action = -1;     // animVariation
+        i32 weight = 0;      // appearanceProbability: how many times it is put in the draw
+        f32 delayMin = 0;    // DelayToReplace_Min
+        f32 delayMax = 0;    // DelayToReplace_Max
+    };
+    struct IdleForcedLaunch {  // rabbids::GenericActionForcedLaunchs: coming from `from`, after `delay`
+        i32 from = -1;       // anim
+        f32 delay = 0;
+    };
+    struct IdleVariations {
+        i32 replaced = -1;                       // AnimToReplace
+        std::vector<IdleVariation> variations;   // AnimVariation
+        std::vector<IdleForcedLaunch> forced;    // ForcedLaunchAnims
+    };
+    std::vector<IdleVariations> idleVariations_;
+    f32 variationTimer_ = 0;  // +0x828: the seconds until the armed variation plays
     bool foleyDone_ = true;  // +0x7BC
     bool stepRight_ = false; // +0x7BD: the next step's side
     f32 spinTime_ = 0;       // +0x7C0

@@ -134,8 +134,8 @@ void zd_PlayerController::exploreUpdate(f32 dt) {
     // 0x100ED280. (0x100EEA80, the controller's own key bindings' callbacks, and the HUD's
     // 0x102DBCF0 aren't mirrored.)
     actor_.moveInput(dt, *in_);  // 0x100EEBC0 (the tick event's dt)
-    // The U-turn, once per request when it may: behaviour 0x2F (resumable) isn't mirrored (no
-    // factory: dropped)
+    // The U-turn, once per request when it may: behaviour 0x2F (resumable), the latch (+0x1AC)
+    // kept until the request is gone (0x100ED280)
     if (actor_.uturnRequested()) {
         if (!uturnLatch_ && actor_.canDo(0x2F, false)) {
             zd_BehaviourHandle h;

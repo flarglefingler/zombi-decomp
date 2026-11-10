@@ -49,6 +49,12 @@ struct zd_PlayerState {
     i32 shakeCount = 0;
     i32 shakeAction = 0;
     i32 cameraKitAction = -1;
+    // The hit feedback (docs/player.md, The hit indicators): the marks kept (+0xD58), their copies of
+    // HIT_DIR.obj (+0xD68), and the vomit flag (+0x32C) with the screen's seconds left (+0xD78)
+    i32 hitMarks = 0;
+    i32 hitCopies = 0;
+    bool vomiting = false;
+    f32 vomitTime = 0;
     // The actor's puppet (+0xBC): its kind (+0x288: 1 first person, 2 third person) and the views it
     // shows in (+0x230 & 0xF, a bit per view: 1 the TV's); 0 before the actor's spawn
     i32 puppetKind = 0;
@@ -755,7 +761,10 @@ public:
     virtual i32 zd_PlayerZombiesGet(zd_ZombieState* out, i32 max) = 0;
     // A paf of `type` and `damage` sent to the player (its first-person puppet's rank-0 modifier,
     // from no sender, at its feet, along its sight: what a zombie's would be, without the zombie)
-    virtual void zd_PlayerPafSend(u32 type, f32 damage) = 0;
+    // `f2C`: the paf's +0x2C (the vomit screen instead of the hit screen); `fromDegrees` where it comes
+    // from: 0 in front of the player, 90 on its right, 180 behind, 3 m away (the paf's position there,
+    // its direction toward the player); NaN: from the player's own position along its sight
+    virtual void zd_PlayerPafSend(u32 type, f32 damage, i32 f2C, f32 fromDegrees) = 0;
     // A paf of `type`, `damage` and `weaponType` sent from the player to the living zombie nearest to it
     // (its body's rank-0 modifier, along the player's sight, at the body's head), with one body-part
     // record of kind 1 and part `part` (none when −1): a test switch standing in for a weapon's
