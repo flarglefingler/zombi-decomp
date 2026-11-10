@@ -73,6 +73,8 @@ i32 startPlayerAction(ai::Model*, const reflx::zd_MethodParams*);           // 0
 i32 startPlayersound(ai::Model*, const reflx::zd_MethodParams*);            // 0x10022D90
 i32 forcePlayerMovesSet(ai::Model*, const reflx::zd_MethodParams*);         // 0x1001FF30
 i32 forcePlayerDyn(ai::Model*, const reflx::zd_MethodParams*);              // 0x1001FE40
+i32 shakeCamOfPlayer(ai::Model*, const reflx::zd_MethodParams*);            // 0x10022A00
+i32 teleportObjectToPlayerBone(ai::Model*, const reflx::zd_MethodParams*);  // 0x10023600
 // The event-track cinematic controls (0x1001EAC0..0x1001EE00).
 i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams*);

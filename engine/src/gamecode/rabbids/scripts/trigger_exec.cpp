@@ -57,6 +57,8 @@ reflx::zd_Method g_methods[] = {
     {"Exec_StartCinematicCamera", 0, 0, &exec::startCinematicCamera},  // 0x1001BCD0 -> 0x10022B80
     {"Exec_StopCinematicCamera", 0, 0, &exec::stopCinematicCamera},    // 0x1001BDC0 -> 0x10022E90
     {"Exec_DialDirectPlay", 0, 0, &exec::dialDirectPlay},              // 0x1001B550 -> 0x1001F5D0
+    {"Exec_ShakeCamOfPlayer", 0, 0, &exec::shakeCamOfPlayer},          // 0x1001BC70 -> 0x10022A00
+    {"Exec_TeleportObjectToPlayerBone", 0, 0, &exec::teleportObjectToPlayerBone},  // 0x1001BE80 -> 0x10023600
 };
 }  // namespace
 

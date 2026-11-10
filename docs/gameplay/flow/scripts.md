@@ -101,15 +101,42 @@ reflected `m_ActivatorEvent` and boolean fields. A Safe House rebirth event
 now dispatches its first LockInputs cue; the intro's first dialogue cue
 dispatches `Exec_PlayCineDialog`. The host ABI representation is [I, T113].
 
-The event lists' triggers aren't in section 2's counts, which are the AI instances': the 250
-`.tre` lists hold 298 bound type-21 / type-22 triggers of 29 methods (plus 320 empty ones), and
-`tools/level_scripts.py --methods` doesn't read them. One is called from nowhere else:
-`Exec_DialDirectPlay` (`0x1001B550` → `0x1001F5D0`), the Circus outbreak's two overlapping
-screams ([dialogues.md](dialogues.md) 3, 8), unregistered until 2026-11-09. Three more that only
-event lists name are still unregistered (T75): `Exec_ShakeCamOfPlayer` (10 cues, the Front
-Gates' two napalm events), `Exec_TeleportObjectToPlayerBone` (2: `CineEVT_RTC_MBrkLnRF__M08_RavensFlat`,
-`CineEVT_RTC_MNm__M01_Nightmare_Fall`) and `rabbids::PlayerManager`'s `Exec_UnlockUplayEndGame`
-(2, the ending's videos).
+**Event lists' methods** [V]. The event lists' triggers are part of the data's calls: the 250
+`.tre` lists hold 298 bound type-21 / type-22 triggers of 29 methods (plus 320 empty ones).
+`tools/level_scripts.py --methods` counts them with the AI instances' (169 methods, 6,600
+calls), and with `--registered` (the output of `ZOMBI --headless … --script-methods`) lists the
+ones the gamecode doesn't register: 22 methods, 62 calls, none of them in an event list
+(T75). Four methods are called from event lists only:
+
+- `Exec_DialDirectPlay` (`0x1001B550` → `0x1001F5D0`): the Circus outbreak's two overlapping
+  screams ([dialogues.md](dialogues.md) 3, 8).
+- `Exec_ShakeCamOfPlayer` (`0x1001BC70` → `0x10022A00`) {`playerId`, `animation`, `duration`}
+  (class `0x21CEB97F`; the SCR stock's words 0 and 4 and its float at `+0x14`): that player's
+  actor (`0x102DB320`) queues the animation on its camera action list, channel 8, duplicates
+  allowed (`0x100E31B0(animation, 8, duration, 0)`; [../../player.md](../../player.md), Shakes).
+  Returns 1 whether or not the player exists. Ten cues, the Front Gates' two napalm events:
+  `CineEVT_RTC_BuckFG_Napalm` plays 9 for 1 s, 15 for 2 s, 9 for 1 s, 9 for 4 s and 14 for
+  2.5 s; `CineEVT_RTC_2nd_BuckFG_Napalm` 15 for 5.5 s and 9 for 1 s four times. The list plays
+  `Cam_Shk.ack`'s action on the camera object's kit, which moves no first-person view
+  (player.md).
+- `Exec_TeleportObjectToPlayerBone` (`0x1001BE80` → `0x10023600`) {`m_Object` `+0`, `m_Bone`
+  `+8`, `m_RotationOffset` `+0xC`, `m_PositionOffset` `+0x18`} (class `0x915DA8BB`,
+  registration `0x10027590`; the SCR stock: the object `+0x28`, the bone `+4`, the vectors
+  `+0x5C` and `+0x50`): player 0's actor's puppet of kind 0 (`+0xBC`, vt+`0x94(0)`), its bone's
+  world matrix (`0x10273E30`: the puppet object's own without that bone), turned about its X,
+  Y and Z axes and moved along them, then set on the object (vt+`0x40`). Returns 0 without
+  the object, player 0 or the puppet, else 1. The body reads only `m_PositionOffset`, for the
+  angles and the move alike (known bug #-NEW-vo-1); both vectors are zero in the data. Two
+  cues, both without the once flag, so they run every frame of their 635: the Nightmare's and
+  Ravens' Flat's falls keep `CINEVFX_Falling_Dust` on bone `0xDED10611` while the player drops.
+- `rabbids::PlayerManager`'s `Exec_UnlockUplayEndGame` (registration `0x102DE340`, `0x1002DF20`
+  → `0x101CB1F0`): on PC the body is `mov eax, 1; ret 4`. It writes no profile, save, flow or
+  award state and never reaches the award queue (T128); the two cues (frame 0 of
+  `CineEVT_BK_FinalEVAC_EndVideo`, and `CineEVT_Outro_EvacFinal`) only have their trigger
+  answer 1.
+
+Check: `event_execs` (`tools/check_event_execs.py`) runs the first napalm event, the
+Nightmare's fall and the end video's event with their own cues.
 
 Sizes [V data]: 797 sequencers, 1,614 sequences, 5,423 triggers (4.3 per sequence). The largest: `LD_MissionObj_SEQ_M01` (21 sequences), `SEQ_Walkthrough_Mission_01`.
 

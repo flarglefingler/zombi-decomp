@@ -44,6 +44,11 @@ struct zd_PlayerState {
     i32 anxiousInstance = 0;
     // The animation (docs/formats/animation.md 5)
     i32 action = -1;             // the puppet's action (+0xE8), -1 none
+    // The camera action list (docs/player.md, Shakes): the actor's entries (+0xC0C), the first
+    // one's action (0 without one) and the action the camera object's kit plays (-1 without a kit)
+    i32 shakeCount = 0;
+    i32 shakeAction = 0;
+    i32 cameraKitAction = -1;
     // The actor's puppet (+0xBC): its kind (+0x288: 1 first person, 2 third person) and the views it
     // shows in (+0x230 & 0xF, a bit per view: 1 the TV's); 0 before the actor's spawn
     i32 puppetKind = 0;
