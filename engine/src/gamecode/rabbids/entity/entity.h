@@ -25,6 +25,9 @@ public:
     // The reflected fields (0x1025D000): m_aiPuppetObject (+0x4C), m_type (+0x54),
     // m_circleSelectionScale (+0x58), m_NetPosition (+0x5C)
     Entity(const reflx::View& values, const char* className);
+    // 0x1025B0A0: the entity manager is told the entity is gone (0x102A6EC0), so that no spawn request
+    // or ready entry of it outlives it
+    ~Entity() override;
 
     // vt+0x10 (0x1025CE00)
     void zd_Reset() override;
