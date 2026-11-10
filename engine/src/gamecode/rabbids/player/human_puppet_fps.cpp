@@ -303,7 +303,7 @@ void HumanPuppetFPS::kitMerge() {
     zd_MDF* source = kit;
     if (weapon_) {
         source = ai.OBJ_MDFGetByID(weapon_->object, kActionKit, kWeaponKitId);
-    } else if (const PlayableActor* playable = actor()) {
+    } else if (PlayableActor* playable = actor()) {
         if (zd_OBJ* fixedPart = playable->puppetFixedPart(1)) {
             if (zd_MDF* unarmed = ai.OBJ_MDFGet(fixedPart, kActionKit, 0)) source = unarmed;
         }

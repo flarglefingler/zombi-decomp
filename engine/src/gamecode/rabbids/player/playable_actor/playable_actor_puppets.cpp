@@ -40,14 +40,29 @@ zd_OBJ* PlayableActor::puppetContextObject(int i) const {
     return g_AIFunctionTable->OBJ_IsDuplicated(puppetsContext_[i]) != 0 ? puppetsContext_[i] : nullptr;
 }
 
-zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) const {
+zd_OBJ* PlayableActor::puppetFixedPart(i32 kind) {
     // vt+0x208 (0x100DF670)
     const CharactersCyclingManager* characters = CharactersCyclingManager::instance();
     if (!characters) return nullptr;
 
     const u32 key = kind == 2 ? characters->playerPuppetFixedPartThird()   // +0x88
                               : characters->playerPuppetFixedPartFirst();  // +0x90
-    return key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+    zd_OBJ* fixedPart = key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr;
+    if (!fixedPart) return nullptr;
+
+    // [I, T292] The DLL hands out the loaded object, whose action kit component has run its
+    // init (its table holds the kit's actions, 0x75B9C0). The engine's model has not (T42 (1)), and
+    // giving every model that table changes what the animals' own ACT_KitMerge (0x10182930, from the
+    // model 0x5AD05AD0) does at load. A copy of the fixed part enters the world, so its table is
+    // the kit's, as the object's would be; made once and found again through its reference.
+    zd_OBJRef*& reference = fixedPartCopy_[kind == 2 ? 1 : 0];
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_OBJ* copy = reference ? ai.SCR_ObjRefResolve(reference) : nullptr;
+    if (!copy) {
+        copy = ai.OBJ_Duplicate(fixedPart);
+        reference = copy ? ai.OBJ_ObjRefGet(copy) : nullptr;
+    }
+    return copy;
 }
 
 void PlayableActor::zd_PrepareThirdOutfit() {

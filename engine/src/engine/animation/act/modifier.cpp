@@ -16,10 +16,6 @@ Modifier::Modifier(u32 fileKey, u32 objectKey, std::shared_ptr<const Kit> kit, u
       flags_(flags) {
     tree_.table = &table_;
     tree_.signals = &signals_;
-    // A model never enters the world (the kits' template objects, docs/deviations.md T42 (1)), yet
-    // the exe's object has run its component's init: its table holds its kit's actions (0x75B9C0),
-    // which is what ACT_KitMerge reads from a source (the first-person fixed part's unarmed kit).
-    tableFromKit();
 }
 
 Modifier::Modifier(const Modifier& o)
