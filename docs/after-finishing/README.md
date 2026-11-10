@@ -20,6 +20,7 @@ Plans for work after the [faithful-game milestone](../roadmap.md). These are pro
 | [coop.md](coop.md) | A co-op campaign for friends over a LAN or Tailscale | its own branch off main |
 | [modding-suite.md](modding-suite.md) | Mounting mod content, a browser for the archives, editors, new content in standard formats | main |
 | [cleanup.md](cleanup.md) | An uplift for the code and the docs with parity untouched: class folders, catch-all files split, test hooks out of the game, readable code that speaks for itself, big docs split by topic | main |
+| [enhancements.md](enhancements.md) | The backlog of things left out of the faithful line: lens dirt, vignette and normal maps, scanner closing, `Test_LockPickUnlockLevel`; the pc-base / enhancements branch plan | the `enhancements` branch |
 | [performance.md](performance.md) | Performance and memory work, held back until the port is in a good state | main |
 
 Other future work includes `pc`, `wiiu` and `enhanced` profiles, their settings, achievements, more platforms, and a phone or companion app for the GamePad screens. These remain plans after the faithful-game milestone.
