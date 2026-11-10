@@ -168,7 +168,7 @@ The instance's start (`0x5DAED0`, multi-player instance vtable `0xC8C6E8` + 4) b
 
 Children are started by `0x5DAD30`, which copies the parent's position, velocity, owner and other state into each, adds the parent's `+0x24` volume, and copies its 16 instance parameters (`memcpy(child + 0xDC, parent + 0xDC, 0x40)`); setting a parameter on a multi-player (`0x5DB130`, its vt+0x48) passes it to its children.
 
-`.snk` (loader `0xC31DE0`): 0x80-byte name slots (stripped in the shipped build); the items are the references in order (flags 1, role = SLib type, 0 for an empty item). Actors, the SNF ambience and scripts address sounds as (bank, index): `slib::ai` +0xEC (`0xC33180`) returns item `index` of a bank (`{count, items}`), or nothing past the end.
+`.snk` (loader `0xC31DE0`): 0x80-byte name slots (stripped in the shipped build); the items are the references in order (flags 1, role = SLib type, 0 for an empty item). Actors, the SNF ambience and scripts address sounds as (bank, index): `slib::ai` +0xEC (`0xC33180`) returns item `index` of a bank (`{count, items}`), or nothing past the end. `slib::ai` +0xF0 (`0xC33120` -> `0x5D4E80`) merges a source bank's items into a target bank (flags: bit 0 the source's non-empty items replace the target's, clear only where the target is empty; bit 1 is recorded): a spawner's own sound kit gives a zombie its voice ([../gameplay/zombies.md](../gameplay/zombies.md) 3.1; the engine's copy-and-replace stand-in, deviations.md T-NEW-zomb2-3).
 
 ### Switch variables (`.sva`)
 

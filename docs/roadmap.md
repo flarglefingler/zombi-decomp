@@ -48,7 +48,7 @@ The user reports reaching the **ending cinematic** as of 2026-11-07. Credits sti
 - [ ] **Music and sound triggers** (Owner: Codex): verify continuous-route timing, shutter-slide sounds and remaining kit methods. Room sends/presets and the filter propagation opt-in are implemented; other limits remain T66. See [sound](formats/sound.md).
 - [ ] **Player/HUD retail comparison** (Owner: Codex): interaction landing sounds, gauges, battery, ammunition, prompts and input behavior. See [player](player.md) and [FIRe](formats/fire.md).
 - [ ] **The pad in the game** (Owner: Codex): movement, look, combat, interactions, glyphs and rumble run; remaining look-assist branches/callers are T64. See [player](player.md).
-- [ ] **Zombie brain verification**: compare remaining attack, traversal and manager paths against retail; [zombies](gameplay/zombies.md).
+- [ ] **Zombie brain verification**: compare remaining attack, traversal and manager paths against retail; [zombies](gameplay/zombies.md). Interest points (5.11), the player's surface noise (5.10), a spawner's own voice, `Test_ZombiSpawnedDead` / `Test_ZombieHealthRatio` / `Exec_DoHeadShot` were added on 2026-11-10; their retail checks are in those sections.
 
 ## Engine and front end
 
