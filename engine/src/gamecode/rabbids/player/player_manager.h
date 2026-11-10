@@ -51,7 +51,6 @@ struct Options {
     bool leftHanded = false;
     i32 controllerIcons = 0;
     bool invertMouse = false;
-    bool easy = false;          // the Easy difficulty's stamina values
 
     // 0x1018E8F0: 1.5 · 1.235^((S + 50) / 5), integer division
     f32 mouseMul() const { return f32(std::pow(double(1.235f), double((mouseSensitivity + 50) / 5))) * 1.5f; }

@@ -551,7 +551,7 @@ void zd_BunnyController::engageDecide() {
             }
             const core::Vec3 fwd = tgt->puppet() ? tgt->puppet()->object->zd_SightGet() : tgt->object->zd_SightGet();
             const bool behind = fwd.y * by + fwd.x * bx + fwd.z * 0.0f < actor_.forbiddenGrabAngle();
-            const f32 damage = actor_.punchDamage();  // 0x10096730 ([I] Normal)
+            const f32 damage = actor_.punchDamage();  // 0x10096730
             const f32 health = static_cast<Actor*>(tgt)->health();  // 0x10255200(0)
             const bool lethal = health <= damage;
             const f32 roll = g_zd_RandomTable.next() * 100.0f;

@@ -133,6 +133,7 @@ public:
     i32 flowState() const { return tools_->zd_FlowStateGet(); }
     void saveContinueSet(u32 slot) { pendingContinue_ = slot; }
     void testSurvivalSet(bool on) { tools_->zd_TestSurvivalSet(on); }
+    void testChickenSet(bool on) { tools_->zd_TestChickenSet(on); }
     // The direct-start fixture (docs/engine.md, Direct starts): the new profile begins past the M01
     // opening as a save made after it holds it, LD_MissionObj_SEQ_M01's sequence 16 ('cine
     // rebirth': Test_AlwaysTrue, then the player start moved and CineEVT_RTC_Rebirth_FirstSurvival

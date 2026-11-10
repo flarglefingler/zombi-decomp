@@ -515,8 +515,6 @@ public:
     // The view tweaks' ladder curves (m_ViewTweaks[0]: ladder_Climb{Up,Down}_Input_Offset_{Hor,Ver})
     zd_MTH_tt_Curve* ladderCurve(bool down, bool vertical) const { return ladderCurves_[down ? 1 : 0][vertical ? 1 : 0]; }
 
-    bool easy = false;
-
     // State, for logging and checks
     core::Vec3 moveVelocity() const { return moveVelocity_; }  // +0x864
     f32 yawInput() const { return yaw_; }                        // +0x880

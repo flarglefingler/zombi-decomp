@@ -5,6 +5,7 @@
 #include "core/log.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/curves.h"
+#include "rabbids/flow/save_manager/profile_difficulty.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/human_puppet_third/human_puppet_third.h"
 #include "rabbids/interfaces.h"
@@ -228,7 +229,6 @@ void PlayableActor::zd_Update(f32 dt) {
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
     // table), then the behaviours
     input_ = manager_->controlInput();
-    easy = manager_->options.easy;
     controller_.update(dt, input_);
     behaviours_.update(dt);
     // vt+0x50 (0x100DB2E0): 0x100E34D0, the puppets (0x100E47B0), the blood (0x100DC8B0),
@@ -286,7 +286,7 @@ void PlayableActor::setGait(int gait) {
 void PlayableActor::updateStamina(int kind, f32 dt) {
     // 0x100E0870: 0 running, 1 push-back (the shove, behaviour 0x2B), 2 hand-to-hand bash (the
     // swing, 0x3F), 3 refill
-    const int e = easy ? 1 : 0;
+    const int e = zd_ProfileEasy() ? 1 : 0;  // 0x101BD080, tested by each stamina value
     f32 delta = 0;
     if (kind == 0) {
         // (With bit 6 of the game flags' [DAT_10379E8C+0x10CC]+0x84 set, a drain is cancelled while
@@ -316,7 +316,7 @@ void PlayableActor::updateStamina(int kind, f32 dt) {
 
 void PlayableActor::applyStamina(f32 delta) {
     // 0x100E09F0
-    const int e = easy ? 1 : 0;
+    const int e = zd_ProfileEasy() ? 1 : 0;  // 0x101BD080
     f32 st = delta + stamina_;
     if (st < 0.0f) st = 0.0f;
     if (1.0f - st < 0.0f) st = 1.0f;

@@ -548,6 +548,9 @@ public:
         Universe* u = Universe::instance();
         return u && u->saves().continueLoad(slot);
     }
+    void zd_TestChickenSet(bool on) override {
+        if (Universe* universe = Universe::instance()) universe->saves().zd_TestChickenSet(on);
+    }
     void zd_TestSurvivalSet(bool on) override {
         if (Universe* universe = Universe::instance()) universe->saves().zd_TestSurvivalSet(on);
     }

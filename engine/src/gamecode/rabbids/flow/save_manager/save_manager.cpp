@@ -100,6 +100,11 @@ void SaveManager::zd_TestActivatorDone(i32 map, u32 key) {
     recordForWrite(recordForWrite(worlds_, map).activators, key) = true;
 }
 
+void SaveManager::zd_TestChickenSet(bool on) {
+    if (!hasProfile_) newGame(0);
+    easyModeSet(on);
+}
+
 void SaveManager::easyModeSet(bool on) {
     // 0x101BE870 writes Profile+5. The default profile is copied before
     // the menu applies this choice (0x101A79A0).

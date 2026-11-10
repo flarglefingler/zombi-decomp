@@ -85,6 +85,7 @@ public:
     void newGame(u32 slot);                // 0x101BB750
     bool zd_TestProfileSelect(bool rebirth); // tools: use the universe's new/rebirth template
     void zd_TestSurvivalSet(bool on);       // tools: menu's Survival choice before the first set-up
+    void zd_TestChickenSet(bool on);        // tools: menu's Chicken choice (0x101BE870) before the first set-up
     // tools: the new profile (0x101BB750 when none yet) with map `map`'s world record of the
     // sequencer whose save key is `key` holding sequence `index` as done (its `details` byte's bit
     // 1, as 0x101C0190 writes it and 0x10248CA0 reads it back at the sequencer's init), and that

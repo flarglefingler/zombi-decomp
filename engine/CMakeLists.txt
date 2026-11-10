@@ -820,6 +820,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/behaviours/bunny/behaviour_burn.cpp
   src/gamecode/rabbids/behaviours/behaviour_decay.cpp
   src/gamecode/rabbids/bunny/bunny_actor_decay.cpp
+  src/gamecode/rabbids/bunny/bunny_actor_difficulty.cpp
   src/gamecode/rabbids/bunny/bunny_actor_sound.cpp
   src/gamecode/rabbids/vfx/character_vfx_decay.cpp
   src/gamecode/rabbids/projectiles/projectile_throwing.cpp

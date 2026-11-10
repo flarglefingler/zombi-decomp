@@ -690,6 +690,8 @@ public:
     virtual bool zd_SaveServiceReady() = 0;
     virtual bool zd_SaveContinue(u32 slot) = 0;
     virtual void zd_TestSurvivalSet(bool on) = 0;
+    // The menu's Chicken choice (the profile's easyMode, 0x101BE870) before the first set-up
+    virtual void zd_TestChickenSet(bool on) = 0;
     // The new profile with a world record of map `map` marking a sequencer's sequence done, as a
     // save made after that sequence holds it (rabbids_save::SequencerLD's details)
     virtual void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) = 0;

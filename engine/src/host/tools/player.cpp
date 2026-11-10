@@ -8,7 +8,7 @@
 //           [--splashes] [--particles name] [--sound-watch set] [--sound-spans set[,set...]] [--shakes]
 //           [--script-methods]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
-//           [--continue SLOT] [--bed-use NAME,T] [--survival] [--loot-zombie T] [--torch-full]
+//           [--continue SLOT] [--bed-use NAME,T] [--survival] [--chicken] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
 //           [--weather] [--weather-set STATE,T] [--render-params] [--drops] [--pickups NAME] [--water]
 //           [--ressources] [--score] [--arms]
@@ -93,7 +93,9 @@
 // spawn applies the save manager's (docs/gameplay/inventory.md 3.3; a tools stand-in, docs/deviations.md
 // T71): the rebirth's m_RebirthState (the bat out, the Browning with 6), the new game's m_DefaultProfile.
 // --survival chooses the new profile's Survival mode before the first set-up (the unmirrored menu's
-// selection). --loot-zombie T invokes the previous-survivor corpse's item handover at T seconds for
+// selection); --chicken its Chicken (Easy) difficulty, the menu's other choice (0x101BE870): the
+// zombies' health and punches and the player's stamina take their Easy values (docs/gameplay/zombies.md
+// 2.4). --loot-zombie T invokes the previous-survivor corpse's item handover at T seconds for
 // a focused check without the GamePad loot screen (gameplay/flow/death.md, T88).
 // A run (without --continue) begins past the M01 opening, as a save made after it would
 // (docs/engine.md, Direct starts): the first-survival wake-up doesn't play and John Doe's
@@ -359,6 +361,7 @@ int headlessMain(int argc, char** argv) {
     std::string profile;    // --profile
     i32 continueSlot = -1;  // --continue: load a saved profile before the first game-flow frame
     bool survival = false;   // --survival: the menu's Survival profile choice
+    bool chicken = false;    // --chicken: the menu's Chicken (Easy) difficulty choice
     bool opening = false;    // --opening: the run keeps the M01 opening
     bool generator = false;  // --generator: the direct start begins past M01's generator too
     struct BedUse { std::string name; f32 start = 0; };
@@ -777,6 +780,8 @@ int headlessMain(int argc, char** argv) {
             continueSlot = std::atoi(value().c_str());
         } else if (a == "--survival") {
             survival = true;
+        } else if (a == "--chicken") {
+            chicken = true;
         } else if (a == "--opening") {
             opening = true;
         } else if (a == "--generator") {
@@ -1536,6 +1541,7 @@ int headlessMain(int argc, char** argv) {
         return 2;
     }
     if (survival) player.testSurvivalSet(true);
+    if (chicken) player.testChickenSet(true);
     // Again after the profile fixtures, which make the new profile again
     if (pastOpening) player.openingDone();
     // --zplace: the spawners moved before the session's first frame (a test switch)

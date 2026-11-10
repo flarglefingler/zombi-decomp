@@ -416,6 +416,7 @@ RENDERS=(
 TEXTS=(
   "bunker_final_presentation|check_final_presentation.py"
   "object_scale|check_object_scale.py"
+  "zombie_difficulty|check_zombie_difficulty.py"
   "credits_campaign|check_credits.py"
   "ending_campaign|check_ending.py"
   "fatal_fall|check_fatal_fall.py"
