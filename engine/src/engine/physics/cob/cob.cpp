@@ -189,6 +189,7 @@ World buildWorld(const big::Library& lib, const std::vector<k3d::SceneCollisionO
             inst.matrix = o.transform;
             inst.oldMatrix = o.transform;
             inst.controlFlags = o.controlFlags;
+            inst.sectors = o.sectors;
             // 0x602FE0's flags: the run-time applied bit 0x400 (the initialisation's, from the
             // file's 0x4 and the fathers', not the file's 0x400) without 0x20000000
             inst.active = o.applied && !(o.controlFlags & 0x20000000);

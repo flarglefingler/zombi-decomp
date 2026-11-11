@@ -124,7 +124,7 @@ f32 maxOf3(Vec3 s) {
 struct Dyn::Owner {
     mth::TrMatrix cur;
     mth::TrMatrix old;
-    bool hasFather = false;  // parenting to a lift (modifier flag 0x20000) isn't done yet
+    bool hasFather = false;  // a hierarchy with a father at the apply's start (0x7BEC80)
 };
 
 Dyn::Dyn() = default;
@@ -213,8 +213,10 @@ void Dyn::pushReport(const Report& rep) {
 }
 
 // 0x7BEC80 DYN::BasicApply.
-void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world) {
+void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, ObjectLayer* objects) {
     Owner o;
+    o.hasFather = objects && objects->hasFather();
+    objects_ = objects;
     o.cur = mth::TrMatrix::fromMat4(ownerMatrix);
     if (!hasOld_) {
         old_ = o.cur;
@@ -431,14 +433,10 @@ const Dyn::Report* Dyn::collide(Owner& o, bool prePass, u32 iteration, bool& sto
     if (!(r.flags & kWall)) {
         reportFlags_ |= kGround;
         flags_ |= flag::OnGround;
-        // A COB whose modifier has 0x20000 would take the character as a child (lifts); otherwise
-        // any father is dropped. Parenting isn't done yet (docs/formats/physics.md, 2.4).
+        // A COB whose modifier has 0x20000 takes the character as its child (a lift, a secret
+        // door); any other COB drops the father (docs/formats/physics.md, 2.4)
         const auto* inst = static_cast<const cob::Instance*>(r.cob);
-        if (inst && (inst->cob.mdfFlags & 0x20000)) {
-            static bool once = false;
-            if (!once) LOG_WARN("DYN ground on a COB with modifier flag 0x20000 (%s): parenting isn't done", inst->name.c_str());
-            once = true;
-        }
+        if (objects_ && inst) objects_->groundOn(*inst, (inst->cob.mdfFlags & 0x20000) != 0);
     } else {
         reportFlags_ |= kWall;
         if (prePass) o.cur.t = {o.cur.t.x, o.cur.t.y, saved.z};
@@ -476,11 +474,10 @@ void Dyn::collideCandidates(Owner& o, bool prePass, u32 iteration, u32& colFlags
     world_->query(lo, hi, candidates);
     for (const cob::Instance* inst : candidates) {
         // The pair filter: an active object, an applied modifier of type 0 whose object isn't in
-        // the DYN's list (DYN_UnColAdd, 0x74F610); the father's COB only from the second pass (the
-        // DYN has no father here)
+        // the DYN's list (DYN_UnColAdd, 0x74F610); the father's COB only from the second pass
         if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0 || unCol(inst->objectKey)) continue;
-        (void)prePass;
-        (void)iteration;
+        if (objects_ && !objects_->inRange(*inst)) continue;
+        if (objects_ && objects_->isFather(*inst) && (prePass || iteration == 0)) continue;
         collideCob(o, *inst, prePass, colFlags);
     }
 }

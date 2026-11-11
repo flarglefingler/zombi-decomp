@@ -1212,12 +1212,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
         // [I] Not before its init: the asynchronous load's walk runs in slices between the passes
         // (docs/deviations.md T22)
         if (o.zd_initPending) return false;
-        bool sectorActive = (o.control & 0x40000u) || !sectors_ || sectors_->empty() ||
-                            o.sectors.count == 0 || o.sectors.sector[0] == 0;
-        if (!sectorActive) {
-            for (u8 i = 0; i < o.sectors.count; i++)
-                if (!sectorInactive(o.sectors.sector[i])) { sectorActive = true; break; }
-        }
+        const bool sectorActive = sectorsActive(o.sectors, o.control);
         const bool wasInactive = (o.flags & 0x10000u) != 0;
         if (sectorActive != !wasInactive) {
             if (sectorActive) o.flags &= ~0x10000u;

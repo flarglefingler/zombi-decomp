@@ -8,8 +8,8 @@
 // the other order calls it with the pair swapped and swaps the contacts back (0x90F220). Returns
 // the contacts' count, at most `max`.
 //
-// [I] Every pair is in but sphere–sphere (0x925C90), sphere–capsule (0x926680), capsule–capsule
-// (0x92E3A0) and type 7's (the heightfield's), which give no contact yet (docs/deviations.md).
+// [I] Every pair is in but type 7's (the heightfield's: no .mtn shape is of that type), which gives
+// no contact (docs/deviations.md T53).
 namespace mot {
 
 u32 collideShapes(const CollisionPair& pair, Contact* out, u32 max);
