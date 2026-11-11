@@ -1063,6 +1063,8 @@ TEXTS=(
   "motion_overlap|zd_physics --motion-overlap-check"
   # the sphere/capsule pair routines (0x925C90, 0x926680, 0x92D100) against the exe's own results on 416 synthetic pairs
   "motion_pairs|zd_physics --motion-pairs-check tools/motion_pairs_golden.txt"
+  # the DYN's max-step walk (the mesh reaper 0x6B87A0 and the edge adjacency 0x52A5D0) and its sphere-against-triangle sweep (Wml 0xBBA750) against the exe's own results: 1,780 walks and 5,000 sweeps on invented meshes
+  "reaper_golden|zd_physics --reaper-check tools/reaper_golden.txt"
   # the same pairs in a library world: a sphere or capsule dropped on a static sphere or capsule comes to rest on it (3 cm)
   "motion_pairs_settle|zd_physics --motion-pairs-settle"
   # the CCD pass (docs/formats/motion_library.md 7): the constraint's rows, its points, and the sphere/capsule
@@ -1212,6 +1214,13 @@ TEXTS=(
   # and cuts at event frames 50, 90 and 130 (60 Hz): sampled on both sides of each cut
   "video_rebirth_camera_cuts|zd_bink --cina-play-check CineEVT_RTC_Rebirth_FirstSurvival 1,49,51,89,91,129,131,190"
   "fire_check|zd_fire --check"
+  # FIRe's tessellator against ZOMBI.exe's own code (docs/formats/fire.md 8.7): fills, strokes and the
+  # scale's routines, every vertex to the bit
+  "fire_tess|zd_fire --tess-check tools/fire_tess_golden.txt"
+  # what the nine movies' shapes ask of it, and the branches they reach (the golden cases must reach
+  # them too)
+  "fire_tess_shapes|zd_fire --shapes"
+  "fire_tess_reached|zd_fire --tess-all --tess-coverage"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
   # the text layout of the other movies' fields (docs/formats/fire.md 4: wrapping, alignment, the

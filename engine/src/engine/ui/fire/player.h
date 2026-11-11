@@ -81,8 +81,9 @@ public:
 
     // The layout of a text field's text (cached with its text)
     const TextLayout& layout(const TextField& field);
-    // The tessellation of a shape drawn at that scale (cached by the scale's power of two)
-    const ShapeMesh& mesh(const Shape& shape, f32 quarterPixelsPerTwip);
+    // The tessellation of a shape drawn with the matrix (twips to quarter pixels, a b c d in 16.16;
+    // null where it has no determinant), cached by the scale (0xB3CCE0)
+    const ShapeMesh* mesh(const Shape& shape, const i32 matrix[4]);
     // A morph shape's shape at a ratio (cached by the ratio)
     const Shape& morphShape(const MorphShape& morph, u16 ratio);
     // The .ffd of a face (the movie's font of that name, or the field's font) for the language
@@ -110,7 +111,7 @@ private:
     size_t heapAfterCollect_ = 0;
     FsCommand2Handler fscommand2_;
     LocalizeHandler localize_;
-    std::unordered_map<const Shape*, std::unordered_map<i32, ShapeMesh>> meshes_;  // by the scale's exponent
+    std::unordered_map<const Shape*, ShapeMeshes> meshes_;
     std::unordered_map<const MorphShape*, std::unordered_map<u16, Shape>> morphs_;  // by the ratio
     struct CachedLayout {
         u32 revision = ~0u;
