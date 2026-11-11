@@ -327,7 +327,7 @@ void zd_BunnyController::phaseUpdate() {
             return;
         phase_ = phase_ + 1;
         if (phases.size() <= phase_ && actor_.phasesLoop()) phase_ = 0;
-        // (m_Trigger_ScriptedPhaseLoop's test, 0x1001D070 / 0x102FE8D0: [I] no trigger)
+        // (m_Trigger_ScriptedPhaseLoop's test, 0x1001D070 / 0x102FE8D0: the three BunnyActor objects' trigger is empty, so true)
         next = true;
     }
     if (next && phase_ < phases.size()) {

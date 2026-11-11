@@ -27,8 +27,8 @@ public:
     static void methodsRegister();
 
     // vt+0x14 (0x101731A0): the waves reset (0x10171690), the save's mask (+0x58) 0; with m_Horde_Save
-    // the save's record of the finished waves (0x10171940: SM 0x101BE0D0) restored. [I] Not
-    // mirrored: the save manager keeps no horde records yet (docs/deviations.md T87). [I] The
+    // the save's record of the finished waves (0x10171940: SM 0x101BE0D0) restored (the save
+    // manager's hordeRead / hordeWrite). [I] The
     // waves' triggers bound here (ai::Trigger::bind; the original binds them at the load)
     void zd_Init() override;
     // vt+0x1C (0x10251910): vt+0x48 (0x101709D0) with dt; vt+0x4C and vt+0x50 nothing (0x1019F8A0)
