@@ -169,7 +169,7 @@ void printShapes(const big::Library& lib, u32 key) {
 }
 
 // What a movie's masks (the placements with a clip depth) put in the stencil, by the character that
-// is the mask: counted over every sprite's frames (docs/formats/fire.md 8.2; the regression's
+// is the mask: counted over every sprite's frames (docs/formats/fire.md 8.8; the regression's
 // coverage counts of the mask paths)
 void printMasks(const big::Library& lib, u32 key) {
     auto m = loadMovie(lib, key);

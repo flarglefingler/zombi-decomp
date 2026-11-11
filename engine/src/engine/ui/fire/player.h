@@ -62,7 +62,8 @@ public:
     // true when one did
     bool event(const std::string& name, const std::vector<std::string>& args);
     // fscommand2 from the movie (action 0x2D, 0xB1EC10): the command and its arguments to the
-    // host (stage 4: the HUD's gamecode watches "ClearCross"); FIRe answers -1 to "Send"
+    // host (stage 4: the HUD's gamecode watches "ClearCross"): only `Send` with arguments reaches it
+    // and answers 1; the other commands are Flash Lite's table's (fire/fscommand2.h)
     using FsCommand2Handler = std::function<void(const std::string& command, const std::vector<std::string>& args)>;
     void setFsCommand2Handler(FsCommand2Handler h) { fscommand2_ = std::move(h); }
     // Localizer.getText's texts (0xB10030 -> the host, 0xB079D0): the host's handler, which gets

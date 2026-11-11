@@ -23,7 +23,7 @@ f64 stringToNumber(const std::string& s);
 f64 parseFloatPrefix(const std::string& s);
 
 // parseInt(s, radix): radix 0 when not given (auto-detects "0x" and octal "0").
-f64 parseIntString(const std::string& s, i32 radix);
+f64 parseIntString(const std::string& s, i32 radix, bool radixGiven);
 
 // ECMA ToInt32 / ToUint32 (wrapping modulo 2^32, NaN and infinities 0).
 i32 toInt32(f64 n);

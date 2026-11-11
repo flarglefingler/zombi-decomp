@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <set>
+#include <unistd.h>
 
 #include "core/types.h"
 #include "fire/as/action_names.h"
@@ -22,7 +23,9 @@ struct Writer {
     Writer() {
         if (const char* path = std::getenv("ZD_FIRE_COVERAGE")) {
             c.enabled = true;
-            file = path;
+            file = path;  // %p: the process id, for the runs of a suite
+            const size_t at = file.find("%p");
+            if (at != std::string::npos) file.replace(at, 2, std::to_string(getpid()));
         }
     }
     ~Writer() {

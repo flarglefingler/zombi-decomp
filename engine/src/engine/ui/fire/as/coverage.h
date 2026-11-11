@@ -7,7 +7,7 @@
 
 // What the movies' scripts reach of the ActionScript runtime (docs/formats/fire.md 8.10): how
 // often each action runs and each native function is called, summed over every runtime that ran
-// (the regression's `zd_fire --run-all --as-coverage`, and ZD_FIRE_COVERAGE=<file> on a game run,
+// (the regression's `zd_fire --run-all --as-coverage`, and ZD_FIRE_COVERAGE=<file> on a game run, %p in it the process id,
 // which writes the totals at exit).
 namespace fire::as {
 

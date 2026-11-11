@@ -1224,6 +1224,11 @@ TEXTS=(
   # them too)
   "fire_tess_shapes|zd_fire --shapes"
   "fire_tess_reached|zd_fire --tess-all --tess-coverage"
+  # FIRe's gradient ramp texture against the exe's own code (docs/formats/fire.md 8.9): every size and texel
+  # of invented gradients, run under an emulator; and what the shipped movies' gradients and masks are
+  "fire_ramp|zd_fire --ramp-check tools/fire_ramp_golden.txt"
+  "fire_gradients_census|zd_fire --gradients"
+  "fire_masks|zd_fire --masks"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
   # the text layout of the other movies' fields (docs/formats/fire.md 4: wrapping, alignment, the

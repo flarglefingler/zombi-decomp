@@ -12,7 +12,7 @@ class RenderDevice;
 
 void drawPlayer(Player& player, RenderDevice& device);
 
-// How many masks the draws met by what they put in the stencil (docs/formats/fire.md 8.2): no
+// How many masks the draws met by what they put in the stencil (docs/formats/fire.md 8.8): no
 // record (a clip without children), an empty record (children, nothing to draw), or shapes; the
 // regression's coverage counts (zd_fire --masks)
 struct MaskCoverage {

@@ -84,14 +84,13 @@ void fixedElements(const Matrix& m, i32 out[4]) {
     }
 }
 
-// A gradient fill (0xAD7FD0, then 0xB3C4B0 for two stops or more): up to sixteen stops (0xAE7770
-// takes the count's low nibble and reads no spread or interpolation mode, nor a focal point), with
-// none the opaque black of 0xAD7FD0, with one that stop's colour as a solid fill; otherwise the
-// ramp texture (fire/gradient_ramp.h), white once it's made (0xB07AC0: ready), sampled linearly
-// with the wrap sampler (0x4BF660), at the UVs of the fill matrix's inverse: 0xB3C4B0 scales its
-// elements by 2^-17 and the translation by 2^-23 plus a half, and the vertices' coordinates by
-// 2^-14 (4 / the device's precision, 1 here), which is the gradient square's 32768 twips across
-// the texture (a gradient's units are twips from the square's centre: 0x4BF660 samples it wrapped)
+// A gradient fill (0xAD7FD0, then 0xB3C4B0 for two stops or more) [V, docs/formats/fire.md 8.9]: up
+// to sixteen stops (0xAE7770 takes the count's low nibble and reads no spread or interpolation
+// mode, nor a focal point); none is opaque black, one is that stop's colour as a solid fill;
+// otherwise the ramp texture (fire/gradient_ramp.h), the colour white once it's made (0xB07AC0),
+// sampled linearly with the wrap sampler (0x4BF660). 0xB3C4B0 sets the texture matrix to the fill
+// matrix's inverse (0xAEE230) with its elements x 2^-17 and translation x 2^-23 + 0.5, over the
+// vertices x 2^-14: the gradient square's 32768 twips across the texture, from its centre.
 void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx, DrawState& s, Matrix& uv) {
     const std::vector<GradientRecord>& stops = f.gradient.records;
     const u32 count = u32(std::min<size_t>(stops.size(), 16));
@@ -257,7 +256,7 @@ void submitMasks(Context& ctx) {
     ctx.device.endSubmitMask();
 }
 
-// What a mask puts in the stencil, as 0xB0B7C0 -> 0xB0B8F0 find it [V, docs/formats/fire.md 8.2,
+// What a mask puts in the stencil, as 0xB0B7C0 -> 0xB0B8F0 find it [V, docs/formats/fire.md 8.8,
 // 2026-11-11]: a mask with children (0x98) has its record filled from their subtree (0xB08D40 ->
 // 0xB0B270, then 0xB08450 over the children: the shapes, morph shapes and text fields in it, 0xB09980);
 // a mask without children is drawn as the node it is (0xB09980 -> its own records), and for a clip
