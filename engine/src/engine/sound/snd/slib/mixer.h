@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "core/types.h"
+#include "snd/slib/echo.h"
 #include "snd/slib/reverb.h"
 
 // The software voice graph that replaces SLib's XAudio2 voices (0x5C1700 creates the XAudio2
@@ -56,6 +57,9 @@ public:
     void setFilter(VoiceId id, f32 lowHz, f32 highHz, f32 oneOverQ);
     void setReverbSend(VoiceId id, f32 gain);
     void setReverb(const ReverbSettings& settings);
+    // The second aux slot: its echo (snd/slib/echo.h) and a voice's send to it
+    void setEchoSend(VoiceId id, f32 gain);
+    void setEcho(const EchoSettings& settings);
     // Mastering voice's linear output scalar. The retail options feed
     // volume/100 to this stage (DLL 0x101A0D00 -> 0x10004820).
     void setMasterGain(f32 gain) { masterGain_.store(gain, std::memory_order_relaxed); }
@@ -84,6 +88,8 @@ private:
     std::vector<std::unique_ptr<Kernel>> kernels_;
     Reverb reverb_;
     std::vector<f32> reverbSends_;
+    Echo echo_;
+    std::vector<f32> echoSends_;
     VoiceId nextId_ = 1;
     std::atomic<f32> masterGain_{1.0f};
 };

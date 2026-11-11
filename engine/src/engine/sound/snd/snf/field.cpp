@@ -5,6 +5,7 @@
 #include <limits>
 
 #include "k3d/light.h"  // readModifierHeader
+#include "snd/snf/bind_shape.h"  // finishBindShape
 
 namespace snd {
 
@@ -30,6 +31,7 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
     const u32 version = r.readU32();
     if (version < 6 || version >= 10) throw core::LoadError(core::format("bind shape version %u not supported", version));
     b.hasShape = true;
+    b.aslotVersion = version;
     for (;;) {
         const u8 tag = r.readU8();
         if (tag == 0xFF) break;
@@ -44,7 +46,6 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
             case 4: {
                 const u8 n = r.readU8();
                 for (u8 i = 0; i < n; i++) b.depths.push_back(r.readF32());
-                if (n == 1) b.depths.push_back(0);
                 break;
             }
             case 5: {
@@ -64,12 +65,21 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
                 r.skip(4);
                 break;
             case 8: b.transitionFlag = r.readU32(); break;  // mu_TransitionFlag
-            case 9: r.skip(8); break;
+            case 9:  // +0x48, +0x4C
+                b.midFraction[0] = r.readF32();
+                b.midFraction[1] = r.readF32();
+                break;
             default: throw core::LoadError(core::format("bind shape tag %u not supported", tag));
         }
     }
-    // Older data defaults (0x859860's tail): four depths of 2.0 for door quads.
-    if (b.depths.empty() && (b.type == 2 || b.type == 6)) b.depths.assign(4, 2.0f);
+    // Older data (0x859860's tail): a type 5 line before version 8 has one depth, the second copying it; a
+    // shape without depths gets the type's: four of 2.0 for a door quad, (1, 0) for a line.
+    if (version < 8 && b.type == 5 && !b.depths.empty()) b.depths.assign({b.depths[0], b.depths[0]});
+    if (b.depths.empty()) {
+        if (b.type == 2 || b.type == 6) b.depths.assign(4, 2.0f);
+        else if (b.type == 5) b.depths.assign({1.0f, 0.0f});
+    }
+    finishBindShape(b);
 }
 
 // A bind (0x84BAD0).

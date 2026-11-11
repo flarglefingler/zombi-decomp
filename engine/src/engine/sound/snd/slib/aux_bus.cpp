@@ -14,6 +14,14 @@ using Preset = SceneMix::ReverbPreset;
 Preset blendPreset(const Preset& a, f32 wa, const Preset& b, f32 wb) {
     Preset result;
     result.defined = true;
+    result.type = a.type;
+    if (a.type == 0) {
+        // 0x5EC690, the echo: the level rounded away from zero, the delay and the feedback weighted
+        result.words[0] = u32(roundAway(f32(a.echoLevel()) * wa + f32(b.echoLevel()) * wb));
+        result.words[1] = std::bit_cast<u32>(a.echoDelay() * wa + b.echoDelay() * wb);
+        result.words[2] = std::bit_cast<u32>(a.echoFeedback() * wa + b.echoFeedback() * wb);
+        return result;
+    }
     result.words[0] = u32(roundAway(f32(a.wetLevel()) * wa + f32(b.wetLevel()) * wb));
     result.words[1] = u32(f32(a.words[1]) * wa + f32(b.words[1]) * wb);
     for (size_t word = 2; word < 5; ++word) {
@@ -33,6 +41,10 @@ Preset blendPreset(const Preset& a, f32 wa, const Preset& b, f32 wb) {
 
 // 0x5ED330: exact integer/byte comparison, 1e-7 tolerance for the floats.
 bool equalPreset(const Preset& a, const Preset& b) {
+    if (a.type != b.type) return false;
+    if (a.type == 0)  // 0x5EC7A0
+        return a.words[0] == b.words[0] && !(1e-07f < std::fabs(a.echoDelay() - b.echoDelay())) &&
+               !(1e-07f < std::fabs(a.echoFeedback() - b.echoFeedback()));
     for (size_t word = 0; word < 5; ++word)
         if (a.words[word] != b.words[word]) return false;
     for (size_t word = 5; word < a.words.size(); ++word)
@@ -43,7 +55,7 @@ bool equalPreset(const Preset& a, const Preset& b) {
 
 ReverbSettings settings(const Preset& p, f32 gain) {
     ReverbSettings room;
-    room.enabled = p.defined;
+    room.enabled = p.defined && p.type == 1;
     // 0x5ED500 / 0x5DE920 / 0x5DDE20: interpolate wet levels in mB, then add the
     // effect-instance fade (0x5DDF90). The DSP itself remains deviation 11.
     room.wetGain = mbToLinear(clampMb(i64(std::clamp(p.wetLevel(), kSilence, 0)) + linearToMb(gain)));
@@ -62,6 +74,18 @@ ReverbSettings settings(const Preset& p, f32 gain) {
 
 }  // namespace
 
+EchoSettings AuxBus::echo() const {
+    // 0x5D73B0: the feedback 0..1 and the delay (seconds × 1000) 1..2000 ms, the wet/dry mix 1; the level is
+    // the aux voice's volume (0x5DE920 keeps it in −10000..0), with the effect's fade added
+    EchoSettings e;
+    e.enabled = output_.defined && output_.type == 0;
+    if (!e.enabled) return e;
+    e.wetGain = mbToLinear(clampMb(i64(std::clamp(output_.echoLevel(), kSilence, 0)) + linearToMb(gain_)));
+    e.delayMs = std::clamp(output_.echoDelay() * 1000.0f, 1.0f, 2000.0f);
+    e.feedback = std::clamp(output_.echoFeedback(), 0.0f, 1.0f);
+    return e;
+}
+
 void AuxBus::begin(const SceneMix& base) {
     candidate_.reset();
     candidateMix_ = nullptr;
@@ -70,8 +94,8 @@ void AuxBus::begin(const SceneMix& base) {
     sends_.clear();
     // The working group tree starts as the project mix (0x5DFA50 / 0x5DED60).
     for (const auto& group : base.groups) {
-        if (group.defined && group.auxSends[0].present)
-            sends_[group.id].value = group.auxSends[0];
+        if (group.defined && group.auxSends[slot_].present)
+            sends_[group.id].value = group.auxSends[slot_];
     }
 }
 
@@ -79,8 +103,8 @@ void AuxBus::contribute(const SceneMix& mix, f32 weight) {
     // 0x5DFB20. A first send is copied with its weighted level. Subsequent
     // non-relative sends include their group's level before weighting.
     for (const auto& group : mix.groups) {
-        if (!group.defined || !group.auxSends[0].present) continue;
-        const auto& incoming = group.auxSends[0];
+        if (!group.defined || !group.auxSends[slot_].present) continue;
+        const auto& incoming = group.auxSends[slot_];
         auto [it, added] = sends_.try_emplace(group.id);
         Send& send = it->second;
         if (added) {
@@ -103,7 +127,7 @@ void AuxBus::contribute(const SceneMix& mix, f32 weight) {
 
     // 0x5DE740: the first preset is copied unscaled. Equal-priority presets
     // accumulate their weighted parameter blocks, normalized once at resolution.
-    const Preset& preset = mix.reverb[0];
+    const Preset& preset = mix.reverb[slot_];
     if (!preset.defined || std::fabs(weight) <= 1e-5f || mix.priority < priority_) return;
     weight = std::clamp(weight, 1e-5f, 1.0f);
     if (!candidate_ || mix.priority > priority_) {
@@ -153,7 +177,7 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
     // supplies a preset, retain the current effect and continue its transition.
     if (candidate_ && count_ > 1)
         candidate_ = blendPreset(*candidate_, 0, *candidate_, 1.0f / weight_);
-    const Preset* chosen = candidate_ ? &*candidate_ : base.reverb[0].defined ? &base.reverb[0] : nullptr;
+    const Preset* chosen = candidate_ ? &*candidate_ : base.reverb[slot_].defined ? &base.reverb[slot_] : nullptr;
     if (chosen && (!current_ || (!equalPreset(*current_, *chosen) && (!next_ || !equalPreset(*next_, *chosen))))) {
         if (current_) {
             if (next_) current_ = blendPreset(*current_, 1.0f - blend_, *next_, blend_);

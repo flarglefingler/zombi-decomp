@@ -60,16 +60,17 @@ i32 SoundManager::weaponBindAreas(i32& first, i32& second) const {
     // 0x102A4800: the fields in order (an entry whose object is gone erased on the way, [I] none here);
     // the first with a current bind on layer 1 (vt+0x10) is the one asked (vt+0x14), and the walk ends
     // there whether or not it gives two areas
-    i32 sides[2] = {-1, -1};
+    i32 sides[4] = {-1, -1, -1, -1};
+    i32 count = -1;
     bool found = false;
     for (const Field& f : fields_) {
         if (g_snf_Interface->zd_BindCurrentGet(f.field, 1) == -1) continue;
         found = true;
-        // (vt+0x14 returns how many of the bind's area slots are filled: 2 for the doors' two sides)
-        if (!g_snf_Interface->zd_BindAreasGet(f.field, 1, sides)) found = false;
+        // (vt+0x14 returns how many of the bind's area slots are filled: the weapons need exactly the two sides)
+        count = g_snf_Interface->zd_BindAreasGet(f.field, 1, sides);
         break;
     }
-    if (!found || sides[0] == -1 || sides[1] == -1) return -1;
+    if (!found || count != 2) return -1;
     first = sides[0];
     second = sides[1];
     // (the debug display, m_DEBUG_DisplayInformation_Sound: "Sound Area1: ", "Area2: ", "ToPlay": not mirrored)

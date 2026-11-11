@@ -58,6 +58,12 @@ public:
     std::string status() const;
     // Every emitter and field with what it will do (ZD_SND_LIST=1).
     void list() const;
+    // The bind shapes' progressions sampled over their boxes (every 0.1 m): per bind how many points it holds,
+    // the range of its progression and the steps between neighbours that are larger than 0.25 (a shape's
+    // progression runs continuously but for a shut door's step). A check of the transcription, not the game's.
+    void scanBinds() const;
+    // Each field's find at the listener (0x737E90) as the global update weighs them: "<field> L<layer> area|bind <uid> z <height>"
+    std::vector<std::string> candidates() const;
 
     size_t emitterCount() const { return emitters_.size(); }
     size_t autoEmitters() const;
@@ -74,7 +80,7 @@ public:
     void bindOpenSet(u32 objectKey, u32 layer, i32 uid, f32 level);
     // vt+0x10 (0x6DDCB0): the UID of the bind the listener is in on the layer, −1 otherwise.
     i32 areaCurrent(u32 objectKey, u32 layer) const;
-    bool bindAreas(u32 objectKey, u32 layer, i32 (&sides)[2]) const;
+    i32 bindAreas(u32 objectKey, u32 layer, i32 (&areas)[4]) const;
     i32 bindCurrent(u32 objectKey, u32 layer) const;
     // vt+0x18 (0x6DDD10): the layer's progression through its bind (+0x58, as the last frame left it).
     f32 progression(u32 objectKey, u32 layer) const;
@@ -101,7 +107,7 @@ public:
 
 private:
     void updateEmitter(Emitter& e, f32 dt);
-    void updateField(Field& f);
+    void updateFields();
     u32 occlusionFrequency(core::Vec3 source) const;
     Field* field(u32 objectKey) const;  // the field the scene's object carries
     i32 runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const;

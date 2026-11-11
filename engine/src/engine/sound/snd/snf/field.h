@@ -35,6 +35,13 @@ struct SoundField {
         std::vector<f32> angles;         // tag 5 (+0x40)
         std::vector<u32> curves;         // tag 6 (+0x18): optional per-side volume curves
         core::Vec3 boxMin, boxMax, boxCenter;  // tag 7: bounding box (FUN_006DDF80 tests it in 2D)
+        u32 aslotVersion = 0;     // 0x859860's u32 aslotVersion (6..9)
+        f32 midFraction[2] = {0.5f, 0.5f};  // tag 9 (+0x48, +0x4C; 0x779210 gives 0.5): where the mid-line of a
+                                  // type 6 / 7 shape starts on its two faces' sides
+        // Derived at load (finishBindShape, bind_progress.cpp): what the exe computes once the shape is
+        // read. vects[4], vects[5] of a type 6 / 7 shape are rewritten into its mid-line.
+        f32 corner[4] = {0, 0, 0, 0};    // +0x50..+0x5C (types 6, 7): the progression at each face corner
+        core::Vec3 apex[6];              // type 7 +0x90..: per face the along-start, apex and along-end points
     };
     struct Area {
         u32 uid = 0;              // = the item index in the layer's bank

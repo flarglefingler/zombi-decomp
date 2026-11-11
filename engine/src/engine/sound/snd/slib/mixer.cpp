@@ -67,6 +67,7 @@ struct Mixer::Voice {
     f32 oneOverQ = 1;
     std::vector<f32> low, band, highLow, highBand;
     f32 reverbSend = 0;
+    f32 echoSend = 0;
     bool started = false;      // delay elapsed
     f64 delayFrames = 0;       // output frames still to wait
     bool stopping = false;
@@ -106,7 +107,7 @@ struct Mixer::Voice {
     }
 };
 
-Mixer::Mixer(u32 outputRate) : outputRate_(outputRate), reverb_(outputRate) {}
+Mixer::Mixer(u32 outputRate) : outputRate_(outputRate), reverb_(outputRate), echo_(outputRate) {}
 Mixer::~Mixer() = default;
 
 const Mixer::Kernel& Mixer::kernel(f32 cutoff) {
@@ -226,6 +227,21 @@ void Mixer::setReverb(const ReverbSettings& settings) {
     reverb_.set(settings);
 }
 
+void Mixer::setEchoSend(VoiceId id, f32 gain) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (auto& v : voices_) {
+        if (v->id == id) {
+            v->echoSend = std::max(0.0f, gain);
+            break;
+        }
+    }
+}
+
+void Mixer::setEcho(const EchoSettings& settings) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    echo_.set(settings);
+}
+
 void Mixer::stop(VoiceId id) {
     std::lock_guard<std::mutex> lock(mutex_);
     for (auto& v : voices_) {
@@ -256,6 +272,7 @@ void Mixer::render(f32* out, u32 frames) {
     std::fill_n(out, size_t(frames) * 2, 0.0f);
     std::lock_guard<std::mutex> lock(mutex_);
     reverbSends_.assign(size_t(frames) * 2, 0.0f);
+    echoSends_.assign(size_t(frames) * 2, 0.0f);
     const f32 stopStep = 1.0f / (kStopSeconds * outputRate_);
     for (auto& vp : voices_) {
         Voice& v = *vp;
@@ -356,6 +373,11 @@ void Mixer::render(f32* out, u32 frames) {
                 reverbSends_[dst] += reverb[0] * v.reverbSend;
                 reverbSends_[dst + 1] += reverb[1] * v.reverbSend;
             }
+            if (v.echoSend > 0) {
+                const size_t dst = size_t(first + f) * 2;
+                echoSends_[dst] += reverb[0] * v.echoSend;
+                echoSends_[dst + 1] += reverb[1] * v.echoSend;
+            }
             v.pos += v.step;
             if (v.stopping && std::all_of(g.begin(), g.end(), [](f32 value) { return value <= 0; })) {
                 v.done = true;
@@ -371,6 +393,7 @@ void Mixer::render(f32* out, u32 frames) {
     voices_.erase(std::remove_if(voices_.begin(), voices_.end(), [](const auto& v) { return v->done; }),
                   voices_.end());
     reverb_.process(out, reverbSends_.data(), frames);
+    echo_.process(out, echoSends_.data(), frames);
     const f32 master = masterGain_.load(std::memory_order_relaxed);
     if (master != 1.0f)
         for (size_t i = 0; i < size_t(frames) * 2; ++i) out[i] *= master;

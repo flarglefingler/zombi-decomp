@@ -343,7 +343,8 @@ private:
     f32 gameParams_[32] = {};
     std::vector<SwitchEntry> switches_;
     std::unordered_map<u32, i64> busOffsets_;  // group id -> mB from snapshots, this frame
-    AuxBus reverbBus_;
+    AuxBus reverbBus_{0};  // aux slot 0: the room reverb
+    AuxBus echoBus_{1};    // aux slot 1: the echo
     struct ActiveBusLowpass {
         u32 priority = 0;
         u32 frequency = 20000;
