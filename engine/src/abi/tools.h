@@ -890,6 +890,12 @@ public:
 
     // Inspect an actor after its spawner has released it on death (headless --corpses).
     virtual bool zd_ZombieInspect(zd_OBJ* object, zd_ZombieState* out) = 0;
+    // Tools: a script call (a method of an AI class, ai::Trigger's binding 0x6DBA50 and 0x102FE760) made by hand:
+    // `object`'s `rank`th AI instance of the class `className` ("rabbids::AI_Mover"), its method `method`
+    // ("Exec_Move") called with the 0x8C-byte stock an SCR call passes (0x6688B0) whose first word is
+    // `argument`. The method's result; -2 without the instance, -3 without the method.
+    virtual i32 zd_ScriptMethodCall(zd_OBJ* object, const char* className, i32 rank, const char* method,
+                                    u32 argument) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;

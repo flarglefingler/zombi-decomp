@@ -23,6 +23,8 @@ namespace snd {
 //  - type 5 (0x852FB0): within depth 0 of the line p0p1 (in 3D), strictly between its ends.
 //  - type 0 (0x84CA00): between the ends (inclusive) of the segment 0x84C170 picks: the nearest of
 //    the point pairs, or with several, the blend of the nearest and the next one facing the same way.
+//  - type 4 (0x852460, bind_perimeter.h): within the larger of depths 1 and 3 of the edges and vertices of a
+//    polygon, through its bind-space tree.
 // Other types: false (none in the data).
 bool bindShapeInside(const SoundField::Bind& shape, core::Vec3 local);
 
@@ -57,15 +59,15 @@ struct BindFrame {
 // An evaluator for a bind's curve reference (a .crv key): the curve at x.
 using BindCurveFn = std::function<f32(u32 curveKey, f32 x)>;
 
-// vt+8 (0x84C970 type 0, 0x84CBC0 type 2, 0x852B40 type 5, 0x8546C0 type 6, 0x8562F0 type 7): the
+// vt+8 (0x84C970 type 0, 0x84CBC0 type 2, 0x8512A0 type 4, 0x852B40 type 5, 0x8546C0 type 6, 0x8562F0 type 7): the
 // progression of the listener at `local` (z included: the exe passes the field-space position raised by
-// the field's activator z) through the bind, steepened by `openLevel`; `forward` is the listener's
+// the field's activator z) through the bind, steepened by `openLevel` (not by the type 4 shape's); `forward` is the listener's
 // facing in the field's space (for the angle).
 void bindShapeProgression(const SoundField::Bind& shape, f32 openLevel, core::Vec3 local, core::Vec3 forward,
                           const BindCurveFn& curve, BindFrame& out);
 
 // vt+0xC: the points the shape gives for probing the areas beside it (0x84C010 type 0: the first pair;
-// 0x852AB0 type 5: its second pair; 0x853210 types 2 and 6: the middle of the transition zone's far end
+// 0x850BF0 type 4: the two points beside the polygon's first vertex; 0x852AB0 type 5: its second pair; 0x853210 types 2 and 6: the middle of the transition zone's far end
 // on each face; 0x8560B0 type 7: the apex of each face's half-ellipse). Local space; returns the count.
 int bindShapeSidePoints(const SoundField::Bind& shape, core::Vec3 (&points)[4]);
 

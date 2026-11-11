@@ -869,6 +869,13 @@ bool PlayerSession::objectApply(const big::Library& library, const std::string& 
     return true;
 }
 
+i32 PlayerSession::scriptMethodCall(const big::Library& library, const std::string& object, const std::string& className,
+                                    i32 rank, const std::string& method, u32 argument) {
+    const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
+    obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
+    return found ? tools_->zd_ScriptMethodCall(found, className.c_str(), rank, method.c_str(), argument) : -4;
+}
+
 i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence,
                                         bool execution) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
@@ -918,8 +925,8 @@ void PlayerSession::openingDone() {
     tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_RTC_SafeHouse_M01_BOB.obj"));
     if (generatorDone_)
         tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_M01_GenOn.obj"));
-    for (const auto& [map, name] : sequencersDone_)
-        tools_->zd_TestSequenceDone(map, requireKey(library, name.c_str()), 0xFFFFFFFFu);
+    for (const auto& [map, name, sequence] : sequencersDone_)
+        tools_->zd_TestSequenceDone(map, requireKey(library, name.c_str()), sequence);
 }
 
 void PlayerSession::setSound(snd::System* system) {

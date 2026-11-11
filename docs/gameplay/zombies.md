@@ -334,7 +334,7 @@ The player's hierarchical machine ([../player.md](../player.md), The actor's beh
 | `0xA` | `0x11` | `0x100B8980` / `0x100B6940` / `0x100B58A0` | scripted phases |
 | `0x15` (`0x16`, `0x17`, `0x18`) | `0x11` | behaviours `0x40`, `0x41` | wolf trap |
 | `0x1C`, `0x1D`, `0x1E` | `0x11` | behaviours `0x50`, `0x55`, `0x5A` | jammer teleport, spitter spit, screamer scream |
-| `0x1F` | `0x11` | `0x100B7800` | unreachable (its event `0x24` is never sent) |
+| `0x1F` | `0x11` | `0x100B7800` / `0x100B68B0` / `0x100B5150` | unreachable (its event `0x24` is never sent): the cut "go to a dead target and eat it", 4.8 |
 
 Transitions (from → to on event; no guards): `0x11`→5 on 6, →`0xB` on `0xC`, →`0x19` on `0x19`; root → `0x1C` on `0x1D`, → `0x1E` on `0x20`, → 9 on `0xA`, → 8 on 9, → 7 on 8, → `0x12` on `0x13`, → `0x11` on `0x12`; 5 → `0x13` on `0x14`, → `0x14` on `0x1E` / `0x21` / `0x22` / `0x23` (actions `0x100B0640` / `0x100B0BB0` / `0x100B07C0` / `0x100B0A20`: the crouch-area and ladder grabs, behaviours `0x52` / `0x5C`), → `0x1D` on `0x1F`, → `0x1A` on `0x1A`, → `0xC` on `0xD`; `0x13` → `0x14` on `0x15` (action `0x100B0510`: behaviour `0x39`, the grab); `0x1A` → `0x1B` on `0x1B` (connects) and `0x1C` (whiffs); `0x1B` → `0x13` on `0x14`; `0x19` → `0xD` on `0xE`, → `0xE` on `0xF`, → `0xF` on `0x10`, → `0x10` on `0x11`, → `0x15` on `0x16`, → 6 on 7, → `0xA` on `0xB`; `0x16` → `0x17` on `0x17`.
 
@@ -356,6 +356,7 @@ The player's manager and scheduling ([../player.md](../player.md)); the ones the
 | `0x3D` | 4, 0, `0xB7` | paired action (base `0x1000C9A0`; `0x10324268`) | a grab phase's zombie side (the player's: its own table's `0x3D`, `0x1031ABE0`) |
 | `0x3E` | 5, 0, 2 | play action (`0x103241CC`) | the feeding over a dead player |
 | `0x52`, `0x5C` | 4, 0, `0xB7` / `0xB4` | `0x100A3660`, `0x100A4680` | the crouch-area and ladder grabs |
+| `0x5D` | 4, 0, `0xB7` | eat (factory `0x100910D0`, class `0x100A1350`, `0x103260DC`) | the cut eating of a dead target: made only by the unreachable state `0x1F` (4.8) |
 | `0x24` | 2, 0, `0xB7` | (`0x10324234`) | started at the actor's start: action `0x4C` or none after a delay |
 | `0x23` | 3, 3, 2 | `0x100AD9F0` | a scripted phase's move |
 | `0x59` | 5, `0x12`, `0x12` | (`0x10324200`; `0x100916B0` / `0x100919D0` / `0x10091760`) | the finishing blow's freeze: the action slowed to 0.01 over 0.1 s, never ends ([melee.md](melee.md) 6) |
@@ -537,6 +538,37 @@ start → [0x12 interrupted] ─(CanDo 0x17)→ [0x11 ▸ 0x19 DECIDE] ◄──
           no behaviour → 0xC BACK OFF (to 1.5 m, or a taunt) → hub
 any time: hit reaction or death aborts the handle → 0x12
 ```
+
+### 4.8 The cut "eat the dead player" feature: `m_MinRadiusToEatDeadPlayer`, state `0x1F`, behaviour `0x5D` [V DLL and data, 2026-11-11; NAV-07]
+
+The shipped zombie never runs to a dead player and eats it. The code for it is in the DLL but cannot be reached, and the field that was to tune it has no reader. Everything below was traced, none of it is guessed except where marked [I].
+
+**The field.** `m_MinRadiusToEatDeadPlayer` is `rabbids::BunnyActor`'s `A+0x598` (f32; `BunnyActor` `0xDDE20F06`, size `0xEF8`, registered by `0x1009BF30` with the name at `0x1032514C` and the reflection call at `0x1009CF46..0x1009CF63`; between `m_ZdeOffset` `+0x594` and `m_DamageFirstattack` `+0x59C`). `rabbids_BunnyActor.rflxi` (`46D0258E`) holds **5.0**, as do `rabbids_BunnyActorShield.rflxi` (`46D025F9`) and `rabbids_NemesisActor.rflxi` (`46D02601`), which inherit it. No `.reflx` of the 8,145 in the data carries the name's hash (`0x2886ED02`), `Zombie_Actor.reflx` (`8AD01D7B`) included, so every zombie has 5.0 and it is data nobody reads.
+
+**No reader.** Every encoding of the displacement `0x598` in the DLL's `.text` (a byte sweep for `98 05 00 00` plus a disassembly of every memory operand: 21 places) is one of: the three reflection registrations that push `0x598` (`0x1007BEC0`, `0x10084425` and ours at `0x1009CF50`); the player/puppet-side classes' own `+0x598` (`0x1004F3B6`, `0x1004F80A`, `0x1004FDE0`, `0x10055E46`, `0x10073CE5`, `0x10076CDA`, `0x10078D5F`, `0x1007CFAB`, `0x1007F9CC` (the puppet's init copies it to `P+0x718`), `0x10081A86`, `0x101002F4`, `0x10105DB5`, `0x10176929`, `0x10176BDD`, `0x10178429`); and the game's function table slot `+0x598` (`0x1029CA3D`). **None is in the zombie brain's or the actor's code** (`0x10090000..0x100C0000`, `0x10250000..0x102C0000`), where the neighbouring fields do have readers (`m_AggressiveRadius` / `m_NormalRadius` at `0x100A0C93` / `0x100A0C9E`, `m_DamageFirstattack` at `0x100A345F`, `0x100A4586`, `0x100A5D26`, `0x100BA824`). Nor does the constructor `0x100933C0` set it, no `lea` / `add` reaches it, and neither the DLL nor the exe holds the name's hash as a literal (the registration hashes the string at run time), so no lookup by name exists either. The lethal bite (`0x100A3440`) and the feeding (`0x100A20A0` phase 5) do not test a radius.
+
+**What the field was for: a whole path whose only entry was removed.** It is a chain of five pieces, four of which still ship:
+
+| Piece | Where | State in the shipped game |
+|---|---|---|
+| The trigger: dispatch event `0x24` to the brain's machine | none | **Not sent.** The transition `0x11 → 0x1F` on `0x24` is added at `0x100B1EED` (machine setup `0x100B0D40`), but no `push 0x24` / `mov …, 0x24` feeds the machine's dispatch (`0x100144F0` and `0x100144C0`: every one of their 321 call sites (197 and 124) pushes another immediate, or a stored event that no `0x24` store reaches) |
+| State `0x1F` (child of `0x11`) | enter `0x100B7800`, exit `0x100B68B0`, update `0x100B5150` | Exists, unreachable. Ours registers it empty (`bunny_controller.cpp`) |
+| Behaviour `0x5D` (priority 4, channels 0, blocked by `0xB7`) | table entry (`0x10090620`), factory `0x100910D0`, class `0x100A1350` (vtable `0x103260DC`, `0x14` bytes), start `0x100A1550`, update `0x100A1750` | Registered, made only by `0x100AFA50`, whose only caller is the state's update. Ours has the entry with no factory (`bunny_behaviour_table.cpp`) |
+| The actions | `ZombieActionKit.ack` 648 `STD_PREPARE_EAT`, 649 `STD_PREPARE_EAT_2`, 650 `PRN_PREPARE_EAT` (crawler), 651 `STD_EAT`, 652 `STD_EAT_2`; generic ids `0x20003C` / `0x20003E` (prepare), `0x20003D` / `0x20003F` (eat) | In the generic map (`0x1008C6E7..0x1008C7C0`; ours: `bunny_puppet_generic_actions.cpp`) and in no other code: the immediates `0x20003C..3F` occur only there and in the behaviour (`0x100A15E5`, `0x100A180C`), and the scripted `m_Anim` values of the whole data are `0xD`, `0x100024`, `0x5000004` and `0x5000006` |
+| The tuning | `m_MinRadiusToEatDeadPlayer` 5 m | Shipped, never read |
+
+**What the state does** (read, never run). Enter (`0x100B7800`): the same command as the engage state's, with the difference that matters: it commands a move to the **target object's actor** (MDF `0x45` of the controller's target handle, `C+0x5C`) to **within 1.5 m** (`0x1025A380`, `0x3FC00000`; the engage uses 0.0001) with no test of the target's health, facing it, or else to the stored point (`C+0x60`, 0.2 m); it sets the scripted move's latch (`C+0x15A`) and the engage's armed flag (`C+0x78`, which the update reads as "the chase is pending") and starts the chase behaviour `0x1D` (`0x100A1160`, variant 1). Update (`0x100B5150`), while the flag is set and the chase's handle ended: a chase that succeeded fetches the target with `0x100B0480(…, 0)`, **the only decision code that accepts a dead target**: with 1 a target whose health (`+0x1B4`) is 0 gives none, and the engage, the hub, the reactions and the attacks all pass 1 (the other 0s are the grab and punch slot-release wrappers `0x100B2AC0` / `0x100B2BB0`, which only give a slot back); it makes behaviour `0x5D` for it (`0x100AFA50`, `0x100A18D0`), starts it resumably into `C+0x58` and clears the flag; a chase that failed sends event 8 (idle).
+
+**What behaviour `0x5D` does.** Start (`0x100A1550`): the variant is the parity of one draw of the random table (`DAT_1035C010`), and it plays the generic `0x20003C` or `0x20003E` (the prepare: `ZMB_MOV_STD_To_PRN_Eat` or `…_Var02`, standing to kneeling over the body; a crawler plays `ZMB_MOV_PRN_To_PRN_Eat`), keeping the zombie facing the target while it plays. Update (`0x100A1750`): when the prepare ended it plays `0x20003D` or `0x20003F` once (`ZMB_MOV_STD_To_PRN_Eat_Cy` or `…_Var02_Cy`, the `_Cy` looping eating cycle) and then simply runs until the target's actor is gone (it then finishes) or the prepare failed (it finishes). The behaviour plays no sound of its own [the actions' signal lists were not read].
+
+**Reading it together** [I for the intent, V for each piece]: when the target was a dead actor within `m_MinRadiusToEatDeadPlayer` (5 m) of the zombie, a trigger that was removed sent event `0x24`; the zombie ran to within 1.5 m of the body, knelt and ate until the body went. This is the E3 behaviour the user remembers. The condition that sent the event is not in the DLL; the hub (`0x100B4880`) and the detector's forgetting of a dead player (5.2: "if the player is dead: forget") are where it would have sat, and today the hub takes only live targets, so a zombie that did not bite the player loses it the moment it dies.
+
+**Not this feature, live and implemented:**
+- The **biting zombie's** feeding over the body after a lethal grab-bite (4.4, phase 5: behaviour `0x3E`, generic `0x20000F`, `0x200027` in a crouch area; actions 433 `CRUNCH_DEATH` / 551 `CRUNCH_PRONE_DEATH`). Only that zombie ever feeds, and it needs no radius.
+- Ambient **crouched-eating zombies** (the `SPW_ZombieEating` spawners and `LD_ZDE_ZombiEatingDog`; actions 379 `CROUCH_EAT`, 380 `CROUCH_EAT_DETECT`, 381 `CROUCH_DETECT_TO_STANDUP`, stance category 7): level dressing that never reacts to a death.
+- The voice bank `Zmb_Bsc_Mgen_Vox_Roam_Eat_01..08` (`C2D01C1F..C49`) and `Zmb_Bsc_F1_Vox_Roam_Eat_01` (`C2D05160`) is the roaming growl, item 3 (role 3) of `Zmb_Basic_Male_01..03.snk` and `Zmb_Basic_Female_01.snk` (4.6); the name's "Eat" is the bank's, not a feeding line of the cut path. No sound in the data names a feeding over the player beyond the grab's own `ZMB_GRB_*_FirstCrunch*`.
+
+**Verdict.** Cut content, not a defect of a live path, so it is **not enabled** (fidelity: the retail zombie never does it; known-bugs.md #233). The engine mirrors the dead ends. Restoring it is listed in [../after-finishing/enhancements.md](../after-finishing/enhancements.md) ("Zombies eating the dead player").
 
 ## 5. Perception and the enemy manager
 
@@ -1095,7 +1127,7 @@ perception and navigation.
 
 Specific unfinished scope is retained in the owning deviations: base/spawner
 and steering details (T32), perception/interest and brain branches (T40),
-other actors' traversal methods (T46), segment links/spatial ordering (T31),
+other actors' traversal methods (T46), spatial ordering (T31),
 and the three multi-node NETs (T72: nothing shipped queries them; the helicopter
 is script-flown). Implemented ladder traversal does not establish a generalized
 route follower.
@@ -1116,8 +1148,9 @@ not establish every mission's encounter or a retail animation comparison.
   event-1 callbacks (`0x631E40`).
 - The obstacle-avoidance sign convention, unnamed stance/state values and
   stimulus mask `0x100000`.
-- Readers of `m_MinRadiusToEatDeadPlayer`, `m_DamageFirstattack_NonLethal`
-  and the remaining unnamed `Zombie_Actor.reflx` fields.
+- Readers of `m_DamageFirstattack_NonLethal` and the remaining unnamed
+  `Zombie_Actor.reflx` fields. (`m_MinRadiusToEatDeadPlayer` has none: it is
+  the cut "eat the dead player" feature, 4.8.)
 
 Outfit material/colour selection and the manager's `EnumListEnumManager`
 initialisation are implemented (§7.7); they are not outstanding tasks.

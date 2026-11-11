@@ -32,6 +32,8 @@ i32 faceAlong(const Frame& f, const Polytope& poly, V4 dir) {
     return face;
 }
 
+}  // namespace
+
 // 0x8936C0: the hull's face's side planes in the world, from its edges in the edge list's order:
 // an edge whose first face is the face runs from its first point to its second, one whose second
 // face is runs back; the plane's normal the edge × the face's normal, normalised, its offset taken
@@ -55,8 +57,6 @@ std::vector<ClipPlane> hullFaceSidePlanes(const ShapeConvex& hull, u32 face, con
     }
     return planes;
 }
-
-}  // namespace
 
 u32 collideCapsuleHull(const CollisionPair& pair, Contact* out, u32 /*max*/) {
     const auto& capsule = static_cast<const ShapeCapsule&>(*pair.shapeA);
