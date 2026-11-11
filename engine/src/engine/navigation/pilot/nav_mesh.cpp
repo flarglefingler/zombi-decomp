@@ -1,6 +1,7 @@
 #include "pilot/nav_mesh.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "core/log.h"
 #include "pilot/nav_mesh_manager.h"
@@ -111,7 +112,7 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
     m.actorId_ = i32(r.readU32());  // +0x114
     m.kind_ = i32(r.readU32());     // +0x11C
     for (f32& f : m.matrix_) f = r.readF32();  // +0x120, column by column (0x427A20)
-    if (m.version_ >= 0x83) r.skip(4);       // +0x118
+    if (m.version_ >= 0x83) m.word118_ = r.readU32();  // +0x118
     if (m.version_ < 0x84) throw core::LoadError(".nav: a Pilot navmesh below 0x84 (0x430F90) isn't read");
     for (u32 n = r.readU32(); n; n--) r.skip(2);  // +0xF0 (0x430F30) [empty]
     for (u32 n = r.readU32(); n; n--) {             // edge records (+0x54, 0x404780) [none]
@@ -136,6 +137,12 @@ std::unique_ptr<NavMesh> NavMesh::load(res::Reader& r, NavMeshManager& manager) 
         }
     }
     return mesh;
+}
+
+f32 NavMesh::erosion() const {
+    // 0x426AA0
+    const double cells = std::ceil(double(agentRadius_ / cellSize_));
+    return (f32(cells) + 1.0f) * cellSize_;
 }
 
 Vec4 NavMesh::normal(u16 tri) const {

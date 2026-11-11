@@ -1088,7 +1088,7 @@ perception and navigation.
 
 Specific unfinished scope is retained in the owning deviations: base/spawner
 and steering details (T32), perception/interest and brain branches (T40),
-other actors' traversal methods (T46), segment links/spatial ordering (T31),
+other actors' traversal methods (T46), spatial ordering (T31),
 and the three multi-node NETs (T72: nothing shipped queries them; the helicopter
 is script-flown). Implemented ladder traversal does not establish a generalized
 route follower.
