@@ -3,6 +3,7 @@
 #include <cstdlib>
 
 #include "core/log.h"
+#include "snd/snf/area_ray.h"
 #include "snd/snf/bind_shape.h"
 #include "snd/snf/field_runtime.h"
 
@@ -14,15 +15,10 @@ namespace snd {
 namespace {
 
 constexpr Millibel kMute = -10000;  // what SLib's instance +0x24 gets when a bed starts or stops
-// [I] A probe beside a bind starts this far above the shape's floor: the exe's ray starts at the point
-// itself, on the floor mesh, where it either hits at once or misses by the last bit of arithmetic
-constexpr f32 kSideProbeHeight = 1.0f;
 
 using Layer = SoundWorld::Field::Layer;
 using Slot = SoundWorld::Field::Slot;
 using Candidate = GlobalSnf::Candidate;
-
-core::Vec3 toWorld(const SoundWorld::Field& f, core::Vec3 local) { return f.transform.transformPoint(local); }
 
 // 0x771D80: the area of that UID in the layer, null (−1) for none
 int areaRef(const SoundWorld::Field& f, u32 layer, i32 uid) {
@@ -78,31 +74,17 @@ Millibel sideVolume(System& system, const SoundField::Bind& shape, u32 side, f32
     return linearToMb(x);
 }
 
-// The ray 0x6DD790 casts for a field-space point, the hit's area UIDs and the floor's height in world
-struct Hit {
-    u16 area[2] = {};
-    f32 z = 0;
-};
-
-std::optional<Hit> rayHit(const SoundWorld::Field& f, core::Vec3 local, f32 reach) {
-    const auto h = f.mesh->below(local, reach);
-    if (!h) return std::nullopt;
-    Hit out;
-    out.area[0] = h->area[0];
-    out.area[1] = h->area[1];
-    out.z = toWorld(f, {local.x, local.y, h->z}).z;
-    return out;
-}
-
 // 0x6DDF80 over a layer's binds in their sorted order for a field-space point: the first bind that holds
-// it, none (−1). `box` receives the world height of its box's top
-int firstHolding(const SoundWorld::Field& f, u32 layer, core::Vec3 local, int skip, f32& top) {
+// it, none (−1). `top` receives the world height of its box's top (0x6DF590 of the box's maximum, +0x7C), `fieldTop`
+// the box's own (+0x84)
+int firstHolding(const SoundWorld::Field& f, u32 layer, core::Vec3 local, int skip, f32& top, f32& fieldTop) {
     const SoundField::Layer& L = f.field.layers[layer];
     for (u32 idx : L.sortedBinds) {
         const SoundField::Bind* s = f.field.shapeOf(layer, L.binds[idx]);
         if (!s || int(idx) == skip) continue;
         if (!bindShapeHolds(*s, local)) continue;
-        top = toWorld(f, s->boxMax).z;
+        top = fieldToWorld(f, s->boxMax).z;
+        fieldTop = s->boxMax.z;
         return int(idx);
     }
     return -1;
@@ -122,10 +104,9 @@ void localSides(const SoundWorld::Field& f, u32 layer, int bind, bool second, Si
     core::Vec3 points[4];
     const int n = bindShapeSidePoints(*shape, points);
     for (int i = 0; i < n; i++) {
-        const core::Vec3 world = toWorld(f, points[i]);
-        const core::Vec3 local = f.toLocal.transformPoint(world);
-        const core::Vec3 raised{local.x, local.y, local.z + kSideProbeHeight};
-        const auto hit = rayHit(f, raised, f.field.rayDepth + kSideProbeHeight);
+        // the point as the shape gives it, in this field's space (0x6DD790 takes it to the world and casts from there)
+        const core::Vec3 local = points[i];
+        const auto hit = castFromField(f, local);
         int found = -1;
         if (!second && (shape->transitionFlag & 4)) {
             f32 top = 0;
@@ -135,8 +116,8 @@ void localSides(const SoundWorld::Field& f, u32 layer, int bind, bool second, Si
                 if (i32(L.binds[idx].uid) == uid) continue;
                 const SoundField::Bind* s = f.field.shapeOf(layer, L.binds[idx]);
                 if (!s || !bindShapeHolds(*s, local)) continue;
-                top = toWorld(f, s->boxMax).z;
-                if (!hit || hit->z < top) found = int(idx);
+                top = fieldToWorld(f, s->boxMax).z;
+                if (!hit || hit->world.z < top) found = int(idx);
                 break;
             }
         }
@@ -178,20 +159,11 @@ Sides sideEntries(const SoundWorld::Field& f, u32 layer, GlobalSnf* global, int&
 
 }  // namespace
 
-std::optional<AreaProbe> fieldAreaProbe(const SoundWorld::Field& f, u32 layer, core::Vec3 world) {
-    const core::Vec3 local = f.toLocal.transformPoint(world);
-    const core::Vec3 raised{local.x, local.y, local.z + kSideProbeHeight};
-    const auto hit = rayHit(f, raised, f.field.rayDepth + kSideProbeHeight);
-    if (!hit) return std::nullopt;
-    return AreaProbe{hit->area[layer], hit->z};
-}
-
 void fieldListenerUpdate(SoundWorld::Field& f, const Listener& listener) {
     f.listenerWorld = listener.position;
     f.listenerZ = listener.position.z;
-    f.listenerLocal = f.toLocal.transformPoint({listener.position.x, listener.position.y, listener.position.z + f.field.activatorZ});
-    const core::Vec3 origin = f.toLocal.transformPoint({0, 0, 0});
-    f.forwardLocal = f.toLocal.transformPoint(listener.forward) - origin;
+    f.listenerLocal = worldToField(f, {listener.position.x, listener.position.y, listener.position.z + f.field.activatorZ});
+    f.forwardLocal = mth::mulVector(f.inverse, listener.forward);
     for (Layer& st : f.layers)
         for (SoundWorld::Field::Frame& frame : st.frame)
             for (core::Vec3& p : frame.points) p = listener.position;
@@ -199,17 +171,17 @@ void fieldListenerUpdate(SoundWorld::Field& f, const Listener& listener) {
 
 bool fieldCandidates(SoundWorld::Field& f, GlobalSnf::Candidate (&out)[2]) {
     bool any = false;
-    const auto hit = rayHit(f, f.listenerLocal, f.field.rayDepth);
+    const auto hit = castFromField(f, f.listenerLocal);
     for (u32 l = 0; l < 2; l++) {
         out[l] = {};
-        f32 top = 0;
-        const int bind = firstHolding(f, l, f.listenerLocal, -1, top);
-        if (bind >= 0 && (!hit || hit->z < top)) {
+        f32 top = 0, fieldTop = 0;
+        const int bind = firstHolding(f, l, f.listenerLocal, -1, top, fieldTop);
+        if (bind >= 0 && (!hit || hit->world.z < top)) {
             out[l] = {&f, top, 2, i32(f.field.layers[l].binds[size_t(bind)].uid)};
             any = true;
         }
         if (hit && out[l].kind == 0) {
-            out[l] = {&f, hit->z, 1, i32(hit->area[l])};
+            out[l] = {&f, hit->world.z, 1, i32(hit->area[l])};
             any = true;
         }
     }
@@ -219,12 +191,12 @@ bool fieldCandidates(SoundWorld::Field& f, GlobalSnf::Candidate (&out)[2]) {
 void fieldUpdateAlone(System& system, SoundWorld::Field& f) {
     // 0x6DF5F0: per layer the bind the listener is in when it reaches over the floor, else the area under it
     bool changed[2];
-    const auto hit = rayHit(f, f.listenerLocal, f.field.rayDepth);
+    const auto hit = castFromField(f, f.listenerLocal);
     for (u32 l = 0; l < 2; l++) {
         Layer& st = f.layers[l];
         const i32 area = hit ? i32(hit->area[l]) : -1;
-        f32 top = 0;
-        const int bind = firstHolding(f, l, f.listenerLocal, -1, top);
+        f32 top = 0, fieldTop = 0;
+        const int bind = firstHolding(f, l, f.listenerLocal, -1, top, fieldTop);
         i32 uid = -1;
         int state = 0;
         const i32 bindUid = bind >= 0 ? i32(f.field.layers[l].binds[size_t(bind)].uid) : -1;
@@ -238,7 +210,7 @@ void fieldUpdateAlone(System& system, SoundWorld::Field& f) {
                 uid = bindUid;
                 state = 2;
             }
-        } else if (hit->z < top) {
+        } else if (hit->fieldPoint.z < fieldTop) {  // in the field's space, as 0x6DF5F0 compares (0x737E90's is the world's)
             uid = bindUid;
             state = 2;
         } else {
@@ -346,7 +318,7 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 l, GlobalSnf* global)
         frame.progression = bf.progression;
         frame.angle = bf.angle;
         for (int k = 0; k < 2; k++)
-            if (bf.written[k]) frame.points[k] = toWorld(f, bf.points[k]);
+            if (bf.written[k]) frame.points[k] = fieldToWorld(f, bf.points[k]);
     };
     switch (st.state) {
         case 0:

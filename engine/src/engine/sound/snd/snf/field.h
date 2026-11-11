@@ -98,26 +98,4 @@ struct SoundField {
 
 SoundField parseSoundField(const res::Resource& resource);  // throws core::LoadError
 
-// The area mesh in the field's local space, with each triangle's area UIDs.
-class AreaMesh {
-public:
-    explicit AreaMesh(const k3d::GeometricMesh& mesh);
-
-    struct Hit {
-        u16 area[2] = {};  // UID per layer
-        f32 z = 0;         // height of the hit
-    };
-    // The first triangle below `p` within `depth` (the ray 0x6DD790 casts), or nullopt.
-    std::optional<Hit> below(core::Vec3 p, f32 depth) const;
-    size_t triangleCount() const { return tris_.size(); }
-
-private:
-    struct Tri {
-        core::Vec3 a, b, c;
-        u32 tag = 0;
-        f32 minX, minY, maxX, maxY;
-    };
-    std::vector<Tri> tris_;
-};
-
 }  // namespace snd

@@ -1,5 +1,6 @@
 #include <algorithm>
 
+#include "snd/snf/area_ray.h"
 #include "snd/snf/bind_shape.h"
 #include "snd/snf/field_runtime.h"
 
@@ -23,24 +24,25 @@ void probeSides(GlobalSnf& g, u32 layer, Field& winner, int bindIdx, const std::
     const int n = bindShapeSidePoints(*shape, points);
     const SoundField::Bind& bindRec = winner.field.layers[layer].binds[size_t(bindIdx)];
     for (int i = 0; i < n; i++) {
-        const core::Vec3 world = winner.transform.transformPoint(points[i]);
+        const core::Vec3 world = fieldToWorld(winner, points[i]);
         Candidate& entry = g.sides[layer][i];
         entry = {};
         for (Field* other : list) {
-            const auto probe = fieldAreaProbe(*other, layer, world);
+            // into this field's space (0x6DF500), where the ray (0x6DD790) and the bind tests start
+            const core::Vec3 local = worldToField(*other, world);
+            const auto probe = castFromField(*other, local);
             if (shape->transitionFlag & 4) {
-                const core::Vec3 local = other->toLocal.transformPoint(world);
                 const SoundField::Layer& L = other->field.layers[layer];
                 for (u32 idx : L.sortedBinds) {
                     if (other == &winner && &L.binds[idx] == &bindRec) continue;
                     const SoundField::Bind* s = other->field.shapeOf(layer, L.binds[idx]);
                     if (!s || !bindShapeHolds(*s, local)) continue;
-                    const f32 top = other->transform.transformPoint(s->boxMax).z;
-                    if (!probe || probe->z < top) entry = {other, top, 2, i32(L.binds[idx].uid)};
+                    const f32 top = fieldToWorld(*other, s->boxMax).z;
+                    if (!probe || probe->world.z < top) entry = {other, top, 2, i32(L.binds[idx].uid)};
                     break;
                 }
             }
-            if (probe && (entry.kind == 0 || entry.z < probe->z)) entry = {other, probe->z, 1, i32(probe->area)};
+            if (probe && (entry.kind == 0 || entry.z < probe->world.z)) entry = {other, probe->world.z, 1, i32(probe->area[layer])};
         }
     }
 }

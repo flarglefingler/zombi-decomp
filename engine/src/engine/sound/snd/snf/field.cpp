@@ -201,44 +201,4 @@ SoundField parseSoundField(const res::Resource& resource) {
     return f;
 }
 
-AreaMesh::AreaMesh(const k3d::GeometricMesh& mesh) {
-    for (const k3d::Element& e : mesh.elements) {
-        for (size_t i = 0; i < e.triangles.size(); i++) {
-            const k3d::Triangle& t = e.triangles[i];
-            if (t.point[0] >= mesh.points.size() || t.point[1] >= mesh.points.size() || t.point[2] >= mesh.points.size()) continue;
-            Tri tri;
-            tri.a = mesh.points[t.point[0]];
-            tri.b = mesh.points[t.point[1]];
-            tri.c = mesh.points[t.point[2]];
-            tri.tag = i < e.faceTags.size() ? e.faceTags[i] : 0;
-            tri.minX = std::min({tri.a.x, tri.b.x, tri.c.x});
-            tri.maxX = std::max({tri.a.x, tri.b.x, tri.c.x});
-            tri.minY = std::min({tri.a.y, tri.b.y, tri.c.y});
-            tri.maxY = std::max({tri.a.y, tri.b.y, tri.c.y});
-            tris_.push_back(tri);
-        }
-    }
-}
-
-std::optional<AreaMesh::Hit> AreaMesh::below(core::Vec3 p, f32 depth) const {
-    std::optional<Hit> best;
-    for (const Tri& t : tris_) {
-        if (p.x < t.minX || p.x > t.maxX || p.y < t.minY || p.y > t.maxY) continue;
-        // Barycentric coordinates in the XY plane.
-        const f32 d = (t.b.y - t.c.y) * (t.a.x - t.c.x) + (t.c.x - t.b.x) * (t.a.y - t.c.y);
-        if (std::fabs(d) < 1e-9f) continue;
-        const f32 u = ((t.b.y - t.c.y) * (p.x - t.c.x) + (t.c.x - t.b.x) * (p.y - t.c.y)) / d;
-        const f32 w = ((t.c.y - t.a.y) * (p.x - t.c.x) + (t.a.x - t.c.x) * (p.y - t.c.y)) / d;
-        const f32 s = 1 - u - w;
-        constexpr f32 eps = -1e-5f;
-        if (u < eps || w < eps || s < eps) continue;
-        const f32 z = u * t.a.z + w * t.b.z + s * t.c.z;
-        if (z > p.z || (depth > 0 && z < p.z - depth)) continue;
-        if (!best || z > best->z) {
-            best = Hit{{u16(t.tag & 0xFFFF), u16(t.tag >> 16)}, z};
-        }
-    }
-    return best;
-}
-
 }  // namespace snd
