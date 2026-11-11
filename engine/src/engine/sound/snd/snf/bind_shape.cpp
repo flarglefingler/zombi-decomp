@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "snd/snf/bind_geometry.h"
+#include "snd/snf/bind_perimeter.h"
 
 // The exe's single-precision operation order, without fused multiply-adds (CMakeLists.txt).
 namespace snd {
@@ -76,6 +77,7 @@ bool bindShapeInside(const SoundField::Bind& shape, core::Vec3 local) {
         case 0: return insideSegments(shape, local);
         case 2:
         case 6: return insideDoorQuad(shape, local);
+        case 4: return perimeterInside(shape, local);
         case 5: return insideLine(shape, local);
         case 7: return insideMidLine(shape, local);
         default: return false;
