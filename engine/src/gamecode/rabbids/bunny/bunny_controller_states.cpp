@@ -18,6 +18,7 @@
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/bunny/bunny_controller.h"
 #include "rabbids/curves.h"
+#include "rabbids/flow/game_flow.h"
 #include "rabbids/gpe/crouch_area.h"
 #include "rabbids/gpe/ladder.h"
 #include "rabbids/interfaces.h"
@@ -50,6 +51,15 @@ std::unique_ptr<zd_BehaviourGenericAction> genericAction(i32 id, i32 generic, co
     return b;
 }
 
+// The game option "passive AI" (0x100B8F00, 0x100B4880): the game flow's flag 8 without flag 0x40 (the versus
+// modes'). The flag is set while the game flow is in its life-end state (0x1019E860, entered at the player's
+// death), so the zombies that lost their target stand idle meanwhile.
+bool passiveAI() {
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    const u32 flags = flow ? flow->flags() : 0;
+    return (flags & 0x40u) == 0 && (flags & 0x8u) != 0;
+}
+
 f32 randomBetween(f32 lo, f32 hi) {
     // (hi − lo) × the random table's next + lo
     return (hi - lo) * g_zd_RandomTable.next() + lo;
@@ -67,8 +77,16 @@ void zd_BunnyController::interruptedEnter() {
 // --- 7: idle ---
 
 void zd_BunnyController::idleEnter() {
-    // 0x100B8F00 (the game option's passive AI, bit 3 without 6 of [DAT_10379E8C+0x10CC]+0x84:
-    // [I] taken as clear)
+    // 0x100B8F00
+    if (passiveAI()) {
+        // The game option's passive AI (bit 3 without bit 6 of [DAT_10379E8C+0x10CC]+0x84): stand still
+        // with generic action 0x10001, looking nowhere (the DLL's lookups of the target's AI instance have
+        // no effect), and no idle timer runs (-1), so the zombie stays until something interrupts it
+        commandStay();
+        start(genericAction(0, 0x10001, command_, false, true, 0.0f));
+        idle_[0] = idle_[1] = idle_[2] = -1.0f;
+        return;
+    }
     idle_[0] = g_zd_RandomTable.next() + actor_.idleExtra();
     idle_[1] = idle_[0] + 5.0f;
     idle_[2] = idle_[1] + 5.0f;
@@ -213,7 +231,7 @@ void zd_BunnyController::hubUpdate() {
         return;
     }
     if (!alive) {
-        if (!pointValid_) {  // (or the passive AI option: [I] clear)
+        if (!pointValid_ || passiveAI()) {  // (the passive AI option: the game flow's life-end state)
             actor_.idleExtraSet(1.0f);
             machine_.dispatch(8);
             return;
@@ -284,25 +302,32 @@ void zd_BunnyController::phaseUpdate() {
     bool next = handle_.null();
     if (!handle_.null()) {
         if (!handle_.ended()) {
-            // (a puppet whose current item has custom bit 8 with +0x145 and its vt+0x164: the
-            // hit's cut, [I] not mirrored)
-            if (actorCrossing(true)) return;
-            if (phaseReact_ && fresh(0x3113)) {
+            // 0x100B5954: the puppet's current item has custom bit 8 (customFlags, vt+0x118), its signal list
+            // 1008 is live (+0x145), the actor isn't crossing a link (+0x2C6, 0x10255390(0)) and the puppet is
+            // on the ground (vt+0x164: +0x234 > 0): the item is cut, and the phase goes on as if it had ended
+            const bool cut = body && (body->customFlags() & 8u) != 0 && body->signal1008() && !actorCrossing(false) &&
+                             body->onGround();
+            if (!cut) {
+                if (actorCrossing(true)) return;
+                if (phaseReact_ && fresh(0x3113)) {
+                    machine_.dispatch(0x19);
+                    return;
+                }
+                if (phase_ != phases.size() - 1) return;
+                if (!body || body->actions().generic() != 0x10000) return;
+                if (body->category(6) || body->category(7)) return;
+                if (actor_.roamingRadius() < 1e-07f) return;
                 machine_.dispatch(0x19);
                 return;
             }
-            if (phase_ != phases.size() - 1) return;
-            if (!body || body->actions().generic() != 0x10000) return;
-            if (body->category(6) || body->category(7)) return;
-            if (actor_.roamingRadius() < 1e-07f) return;
-            machine_.dispatch(0x19);
-            return;
         }
-        // Ended: on to the next phase once it succeeded (or the hit's cut, [I] not mirrored)
-        if (!handle_.succeeded() && !(phase_ < phases.size() && phases[phase_].cutAnimOnHit)) return;
+        // Ended (or cut): on to the next phase once it succeeded, or the puppet is on the ground (0x100B5AB0:
+        // vt+0x164), or the phase is cut on a hit
+        if (!handle_.succeeded() && !(body && body->onGround()) && !(phase_ < phases.size() && phases[phase_].cutAnimOnHit))
+            return;
         phase_ = phase_ + 1;
         if (phases.size() <= phase_ && actor_.phasesLoop()) phase_ = 0;
-        // (m_Trigger_ScriptedPhaseLoop's test, 0x1001D070 / 0x102FE8D0: [I] no trigger)
+        // (m_Trigger_ScriptedPhaseLoop's test, 0x1001D070 / 0x102FE8D0: the three BunnyActor objects' trigger is empty, so true)
         next = true;
     }
     if (next && phase_ < phases.size()) {

@@ -101,7 +101,7 @@ void Puppet::signalsPlay() {
         actions_.timerSet(length * g_zd_RandomTable.next());
     }
     // Lists 1001 and 1008: live (flags +0x144 / +0x145): a hit's window (the push's shot,
-    // rabbids/behaviours/player/behaviour_push.h) and [I] 1008's reader isn't traced
+    // rabbids/behaviours/player/behaviour_push.h) and 1008's readers: the scripted phases' cut at a landing (0x100B58A0) and the link steps' early end (0x1009AF80)
     hitSignal_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3E9);
     signal1008_ = 0 < ai.ACT_CurNumSignalsGet(kit, 0x3F0);
     // List 1007, unless fully ragdolled (+0x282): a signal of the puppet's kit action sets the category to its id

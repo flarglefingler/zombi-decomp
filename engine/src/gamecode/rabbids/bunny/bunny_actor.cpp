@@ -200,8 +200,8 @@ void BunnyActor::zd_Start() {
     sonar_.registerAs(object);
     // vt+0x208 (0x10095C00): behaviour 0x24 from the table (0x10092EF0), its action 0x4C when +0x2EC
     // is 1 else none, no delay (0x10091DE0); started directly (0x10253F60), the handle let go.
-    // [I] +0x2EC (vt+0xD8's setter 0x10255A10) is taken as 0, the constructor's: its callers'
-    // objects aren't traced.
+    // +0x2EC (vt+0xD8's setter 0x10255A10) stays 0, the constructor's: its only caller is the
+    // RTS mode's AI_Spawner_Multiple (0x10239E30), which no campaign level copies.
     {
         auto b = std::make_unique<zd_BehaviourDelayedAction>();
         b->configure(-1, 0.0f);
