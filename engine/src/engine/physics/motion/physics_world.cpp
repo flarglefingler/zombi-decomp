@@ -105,8 +105,8 @@ void PhysicsWorld::step(f32 dt) {
 }
 
 void PhysicsWorld::preFrame_(f32 dt) {
-    // 0x731070: each entity of the list (its count taken first): an MTN's drive (0x7521D0); a ZDE's
-    // (0x75E4E0) has no entity here (zde/world.h)
+    // 0x731070: each entity of the list (its count taken first): an MTN's drive (0x7521D0), a ZDE's
+    // (0x75E4E0, zde::Modifier::prePhysics)
     const size_t n = preFrame.size();
     for (size_t i = 0; i < n && i < preFrame.size(); i++) preFrame[i]->prePhysics(dt);
 }

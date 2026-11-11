@@ -1,7 +1,9 @@
 #include "motion/physics_shape.h"
 
 #include "mot/body.h"
+#include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"
+#include "mot/shapes/shape_sphere.h"
 #include "mot/world.h"
 #include "motion/collision_group.h"
 #include "motion/physics_body.h"
@@ -38,6 +40,12 @@ void PhysicsShape::setCapsuleHalfLength(f32 h) {
     // 0x736070
     mot::setCapsuleHalfLength(body_.library(), entry_, h);
 }
+
+void PhysicsShape::setRadius(f32 r) { mot::setSphereRadius(body_.library(), entry_, r); }
+
+void PhysicsShape::setHalfExtents(core::Vec3 h) { mot::setBoxHalfExtents(body_.library(), entry_, h); }
+
+bool PhysicsShape::containsPoint(core::Vec3 p) const { return body_.library().containsPoint(entry_, p); }
 
 void PhysicsShape::setGroup(u32 group, bool fromTable) {
     // 0x79FE10

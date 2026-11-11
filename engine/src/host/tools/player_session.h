@@ -404,12 +404,17 @@ public:
     // MDF_ControlApplySet does (Exec_MdfActive: a test switch for a cinematic's stop exec,
     // docs/deviations.md 7); false without the object or the modifier
     bool mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on);
+    // ZOMBI --headless --zone-pairs: the level object `object`'s zones (component class 0x13, every rank) as
+    // the gamecode's queries see them (zde::World::overlapObjects, at most 32): one line each, the zone's
+    // body position in the Zde world and the keys of the objects its pairs hold; empty without the object
+    std::string zonePairs(const big::Library& library, const std::string& object);
     bool objectApply(const big::Library& library, const std::string& object, bool on, bool initial = false);
     // ZOMBI --headless --call: a script method called by hand (abi/tools.h zd_ScriptMethodCall) on the level object
     // `object` (a name, or a hex key); its result, -2 without the AI instance, -3 without the method, -4 without
-    // the object
+    // the object. `argument1` is the stock's second word, `stockObject` the level object named at +0x28
     i32 scriptMethodCall(const big::Library& library, const std::string& object, const std::string& className, i32 rank,
-                         const std::string& method, u32 argument);
+                         const std::string& method, u32 argument, u32 argument1 = 0,
+                         const std::string& stockObject = {});
     // --play-light: the level object `object`'s light modifier's multiplier set (MDF_Setf 1, 0x7E8750), as the gamecode
     // sets a lamp's; a test switch for a light that loads at 0 and is raised (docs/deviations.md T167); false without
     // the object or its light

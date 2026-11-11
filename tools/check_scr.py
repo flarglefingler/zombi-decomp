@@ -69,7 +69,9 @@ def main() -> None:
     assert not re.search(r"Test_ActorPivotInBV zone 5F10BCE3 -> 1", outside_rules), "outside position entered trigger"
     with_zone = [(int(frame), name) for frame, name in THUNDER.findall(inside)]
     without_zone = [(int(frame), name) for frame, name in THUNDER.findall(outside)]
-    assert with_zone and with_zone[0][0] == 153, f"triggered thunder timing: {with_zone}"
+    # (The zone's body is carried by the first step and the test reads it from the frame after: 154, where the stand-in
+    # that tested the object's matrix at once gave 153; docs/formats/census.md 4)
+    assert with_zone and with_zone[0][0] == 154, f"triggered thunder timing: {with_zone}"
     assert any("Distant" in name for _, name in with_zone), f"triggered thunder sounds: {with_zone}"
     assert not any("Distant" in name for _, name in without_zone), f"distant thunder outside zone: {without_zone}"
     assert reentry.count("teleport ") == 3, "zone exit/re-entry teleports"
@@ -89,7 +91,7 @@ def main() -> None:
     assert re.search(r"sound probe filter \d+: low-pass 20000 Hz", long_sound), \
         "player foley probe was filtered under heavy rain"
     print("SCR Front Gates: trigger entered; Start_Thunder -> Sun_Thunder -> Sun_Update and lightning rules ran")
-    print("SCR Front Gates: zone thunder starts at frame 153 with distant/crack kits; outside has no distant kit")
+    print("SCR Front Gates: zone thunder starts at frame 154 with distant/crack kits; outside has no distant kit")
     print("SCR Front Gates: exit/re-entry retains the one-shot Start_Thunder rule state")
     print("SCR Front Gates: under heavy rain, thunder ducking releases and a player-foley probe stays admitted")
 

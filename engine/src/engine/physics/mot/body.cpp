@@ -14,6 +14,22 @@ u32 g_nextSerial = 0;  // DAT_00D427C0
 
 }  // namespace
 
+bool Body::containsPoint(u32 entry, Vec3 p) const {
+    // 0x87B020. The body's frame: the point less its origin dotted with each axis (+0x20, +0x30, +0x40), the
+    // first sum (y·ay + x·ax) + z·az; then the entry's local frame (+4's rows +0, +0x10, +0x20, origin +0x30)
+    // the same way
+    const ShapeEntry& e = entries_[entry];
+    const Transform& b = transform_;
+    const Vec3 d{p.x - b.t.x, p.y - b.t.y, p.z - b.t.z};
+    auto dot = [](Vec3 v, const Vec3& a) { return (v.y * a.y + v.x * a.x) + v.z * a.z; };
+    const Vec3 inBody{dot(d, b.x), dot(d, b.y), dot(d, b.z)};
+    static const Transform identity;
+    const Transform& l = e.local ? *e.local : identity;
+    const Vec3 d2{inBody.x - l.t.x, inBody.y - l.t.y, inBody.z - l.t.z};
+    const Vec3 inShape{dot(d2, l.x), dot(d2, l.y), dot(d2, l.z)};
+    return e.shape && e.shape->containsPoint(inShape);
+}
+
 Transform ShapeEntry::transformIn(const Transform& b) const {
     if (!local) return b;
     // 0x8E6D60 with 0x8E8540: the rows of the local rotation through the body's, the local origin

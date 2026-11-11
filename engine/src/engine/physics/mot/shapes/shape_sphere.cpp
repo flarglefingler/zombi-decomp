@@ -1,6 +1,21 @@
 #include "mot/shapes/shape_sphere.h"
 
+#include "mot/rigid_body.h"
+
 namespace mot {
+
+void setSphereRadius(Body& body, u32 entry, f32 radius) {
+    // 0x87A5B0 (as setCapsuleHalfLength)
+    static_cast<ShapeSphere&>(*body.entries()[entry].shape).radius = radius;
+    if (body.kind() == Body::Rigid) static_cast<RigidBody&>(body).keyframedMassProperties();
+    body.changed();
+}
+
+bool ShapeSphere::containsPoint(Vec3 p) const {
+    // 0x8796E0: r·r against (x·x + y·y) + z·z (COMISS, SETNC: not below it; a NaN compares unordered, outside)
+    const f32 sum = (p.x * p.x + p.y * p.y) + p.z * p.z;
+    return radius * radius >= sum;
+}
 
 Aabb ShapeSphere::aabb(const Transform& w) const {
     // 0x8EF400: the centre ± the radius

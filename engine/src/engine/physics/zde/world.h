@@ -1,29 +1,21 @@
 #pragma once
 
 #include <cstddef>
-#include <vector>
 
 #include "abi/handles.h"
 
-// "Physics Zde World" (the physics library's world 1) as the zones' queries need it: the run-time
-// zones whose body is in it, and the overlap pairs its sweep-and-prune keeps between their bodies
-// (the reference's pairs at +0x6C, count +0x70, that 0x7752E0 walks). [I] The physics library isn't
-// implemented: the world is the list of the zone modifiers in the engine's world, a body is in it
-// while its zone is active (0x75E3B0's rule), and two bodies are paired while their collision
-// groups pass the pair filter (the layer's group, 0x75E5D0, and the groups' rules: a zone pairs
-// only with zones of its own layer, 1 to 3, and a layer-4 zone with none) and their world boxes
-// overlap (the sweep-and-prune's boxes, [I] the bodies' bounding boxes, inclusive), in the zones'
-// order. The COBs' and DYNs' references, which share the sweep-and-prune in the exe, aren't in it.
+// The zones' overlap queries (ZDE_OverlapSnPBv*, 0x7752E0): the pairs the physics library's step made for
+// the zone's body in "Physics Zde World" (docs/formats/physics.md 3.3). Each zone is an entity of its own
+// there (zde/modifier.h); the step after the frame's object pass pairs the keyframed phantom bodies by their
+// shapes' overlap (the library's broadphase and narrow phase, [motion_library.md](../../../../docs/formats/
+// motion_library.md) 8.5), and the post-frame remakes each zone's overlap reports (0x799780). The queries
+// read them as they stand: the pairs of the last step, however the objects have moved since.
 namespace zde {
 
 class Modifier;
 
 class World {
 public:
-    // A zone modifier in the engine's world (its enterWorld) / gone
-    static void add(Modifier* zone);
-    static void remove(Modifier* zone);
-
     // 0x7752E0 (ZDE_OverlapSnPBvBvGetAllObj's, without the point test or the modifiers' list): the
     // objects whose bodies `zone`'s body is paired with, each once, at most `max` (none when the
     // zone isn't active), of an active object (0x602FE0: [I] control flag 0x400 and not 0x20000000,
@@ -37,8 +29,9 @@ public:
     static size_t overlapModifiers(const Modifier& zone, zd_MDF** out, size_t max);
 
 private:
-    static std::vector<Modifier*>& zones();
-    // 0x7752E0's walk: each paired zone that passes the tests, in the zones' order
+    // 0x7752E0's walk: each of the zone body's overlap reports (+0x6C, count +0x70) but those of state 3 (the
+    // other body was deactivated) whose object passes the tests, in the reports' order; `f` returns false
+    // to stop
     template <typename F>
     static void pairs(const Modifier& zone, F f);
 };

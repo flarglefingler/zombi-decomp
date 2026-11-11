@@ -14,6 +14,10 @@
 namespace mot {
 
 class ShapeMesh;
+struct BoxCast;
+
+// 0x8C1A00: a box (contact_box.h) against the mesh's triangles, each as 0x8C70D0 (below)
+void contactsBoxMesh(const ShapeMesh& mesh, const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out);
 
 void contactsSphereMesh(const ShapeMesh& mesh, V4 centre, f32 radius, const CastMotion& motion,
                         std::vector<Contact>& out);
@@ -26,5 +30,9 @@ void contactsSphereTriangle(const V4 tri[3], V4 centre, f32 radius, const CastMo
                             std::vector<Contact>& out);
 void contactsCapsuleTriangle(const V4 tri[3], V4 p0, V4 p1, f32 radius, const CastMotion& motion,
                              std::vector<Contact>& out);
+// 0x8C70D0: the box against one triangle: the face turned away from the box's centre and the
+// silhouette edges against it, failing that the GJK distance of the triangle and the box (0x8BD6D0,
+// 0x8B1560)
+void contactsBoxTriangle(const V4 tri[3], const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out);
 
 }  // namespace mot

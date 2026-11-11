@@ -89,6 +89,7 @@ i32 activatorEventLockInputs(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventLockPlayer(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventHidePlayer(ai::Model*, const reflx::zd_MethodParams*);
 i32 activatorEventHideHUD(ai::Model*, const reflx::zd_MethodParams*);
+i32 activatorEventDrcUnlockDoorPlaceholder(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001EA30
 i32 activatorEventHideCrosshair(ai::Model*, const reflx::zd_MethodParams*);
 i32 displayIntroCinematicText(ai::Model*, const reflx::zd_MethodParams*);
 i32 displayRebirthMessage(ai::Model*, const reflx::zd_MethodParams*);  // 0x1001F7A0
