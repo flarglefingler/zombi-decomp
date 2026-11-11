@@ -1183,6 +1183,12 @@ TEXTS=(
   "fire_check|zd_fire --check"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
+  # the text layout of the other movies' fields (docs/formats/fire.md 4: wrapping, alignment, the
+  # pen's rounding, the clip of overflowing text), as their timelines place them
+  "fire_draws_menu|zd_fire --movie HUD_MENU --draws"
+  "fire_draws_commander|zd_fire --movie HUD_COMMANDER --draws"
+  "fire_draws_asymetric|zd_fire --movie HUD_ASYMETRIC --draws"
+  "fire_draws_drc_application|zd_fire --movie HUD_DRC_APPLICATION --draws"
   "fire_run_all|zd_fire --run-all 300"
   "fire_run_prompt|zd_fire --run HUD --frames 2 --event setInitalizeEvent 0 0 --event setKeyMappingEvent 2 E --event displayActiveTextEvent 1 0 OPEN '' '' '' --frames 1 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 7 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 10 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --get mc_cross_hud.cross_hud.button_down.easing --event displayActiveTextEvent 0 0 '' '' '' '' --frames 15 --get mc_cross_hud.cross_hud.button_down._y --get mc_cross_hud.cross_hud.button_down._alpha --get mc_cross_hud.cross_hud._visible"
   "nav_nmob_delay|zd_nav --nmob-delay-check"

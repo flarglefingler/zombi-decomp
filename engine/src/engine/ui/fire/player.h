@@ -103,6 +103,7 @@ private:
     u32 flags_ = 0x137;
     u64 clockUs_ = 0;  // the dt summed (0xABFC30)
     u32 lastFrameMs_ = 0, nextFrameMs_ = 0;
+    u32 eventDepth_ = 0;  // event calls running (0xAD27A0: +0xD44)
     u32 framesRun_ = 0;
     bool engineClock_ = false;
     u64 loadedAtUs_ = 0;  // the wall clock when the movie loaded
