@@ -309,7 +309,7 @@ void motionRows(const big::Library& lib, const wor::Objects& objects, u32 frame,
                 const core::Mat4 bm = w.matrix();
                 std::string bone;
                 if (data.linkedEntityType == 1 && m->skeleton() && m->skeleton()->skeleton().find(data.boneChannel) >= 0) {
-                    const core::Mat4 g = mth::mulAffine(m->skeleton()->bone(data.boneChannel), o->matrix);
+                    const core::Mat4 g = mth::mulAffine(m->skeleton()->boneDrawn(data.boneChannel), o->matrix);
                     f32 d = 0;
                     for (int k : {0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14}) d = std::max(d, std::fabs(bm.m[k] - g.m[k]));
                     bone = core::format(" bone %08X d %.2e", data.boneChannel, d);
