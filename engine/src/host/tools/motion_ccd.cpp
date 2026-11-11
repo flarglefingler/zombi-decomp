@@ -1,0 +1,382 @@
+#include "tools/motion_ccd.h"
+
+#include <algorithm>
+#include <bit>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <memory>
+#include <sstream>
+#include <string>
+#include <vector>
+
+#include "mot/body.h"
+#include "mot/entity.h"
+#include "mot/shapes/shape_mesh.h"
+#include "mot/world.h"
+#include "mot/joints/joint_ccd.h"
+#include "mot/joints/joint_rows.h"
+#include "mot/queries/contact_mesh.h"
+#include "mot/queries/contact_shapes.h"
+#include "mot/rigid_body.h"
+#include "mot/shapes/shape_box.h"
+#include "mot/shapes/shape_capsule.h"
+#include "mot/shapes/shape_sphere.h"
+#include "mot/solver/solver_rows.h"
+
+namespace tools {
+
+namespace {
+
+using Tokens = std::vector<std::string>;
+
+u32 bitsOf(const std::string& hex) { return u32(std::strtoul(hex.c_str(), nullptr, 16)); }
+f32 asFloat(const std::string& hex) { return std::bit_cast<f32>(bitsOf(hex)); }
+u32 bits(f32 v) { return std::bit_cast<u32>(v); }
+
+mot::Transform readTransform(const Tokens& t, size_t at) {
+    auto v = [&](size_t i) { return mot::Vec3{asFloat(t[at + i]), asFloat(t[at + i + 1]), asFloat(t[at + i + 2])}; };
+    mot::Transform f;
+    f.x = v(0), f.y = v(4), f.z = v(8), f.t = v(12);
+    return f;
+}
+
+mot::V4 readV4(const Tokens& t, size_t at) {
+    return {asFloat(t[at]), asFloat(t[at + 1]), asFloat(t[at + 2]), asFloat(t[at + 3])};
+}
+
+mot::Vec3 readVec3(const Tokens& t, size_t at) { return {asFloat(t[at]), asFloat(t[at + 1]), asFloat(t[at + 2])}; }
+
+// The expected words after the bar, 'XXXXXXXX' where the exe left its fill. Compares the engine's
+// words with the expected ones, skipping the fill; returns the number of differing words
+size_t compare(const char* what, size_t line, const Tokens& expected, size_t from, const std::vector<u32>& got) {
+    size_t bad = 0;
+    for (size_t i = 0; i < got.size() && from + i < expected.size(); i++) {
+        if (expected[from + i] == "XXXXXXXX") continue;
+        if (bitsOf(expected[from + i]) == got[i]) continue;
+        if (bad++ < 3)
+            std::printf("  %s line %zu word %zu: engine %08X exe %s\n", what, line, i, got[i], expected[from + i].c_str());
+    }
+    return bad;
+}
+
+std::vector<u32> words(std::initializer_list<mot::V4> vs) {
+    std::vector<u32> w;
+    for (const mot::V4& v : vs) w.insert(w.end(), {bits(v.x), bits(v.y), bits(v.z), bits(v.w)});
+    return w;
+}
+
+void setBody(mot::Body& b, const mot::Transform& t) { b.setTransform(t); }
+
+// row <invH> <pen> <n2> <n3> <slot> <A: slot frame16 com4 v4 w4> <B: kind slot frame16 com4 v4 w4> <pA4 pB4 n4> | ...
+size_t checkRow(const Tokens& t, size_t line) {
+    const f32 invH = asFloat(t[1]), pen = asFloat(t[2]);
+    const u32 slot0 = u32(std::strtoul(t[5].c_str(), nullptr, 10));
+    size_t i = 6;
+    mot::RigidBody a;
+    a.islandSlot = u16(std::strtoul(t[i++].c_str(), nullptr, 10));
+    setBody(a, readTransform(t, i));
+    i += 16;
+    a.setLocalCenterOfMass(readVec3(t, i));
+    i += 4;
+    a.linearVelocity = readVec3(t, i);
+    i += 4;
+    a.angularVelocity = readVec3(t, i);
+    i += 4;
+    const bool bMoves = std::strtoul(t[i++].c_str(), nullptr, 16) == 0x8002;
+    const u16 slotB = u16(std::strtoul(t[i++].c_str(), nullptr, 10));
+    std::unique_ptr<mot::Body> b;
+    if (bMoves)
+        b = std::make_unique<mot::RigidBody>();
+    else
+        b = std::make_unique<mot::Body>(mot::Body::Static);
+    b->islandSlot = slotB;
+    setBody(*b, readTransform(t, i));
+    i += 16;
+    mot::V4 pA, pB, n;
+    if (bMoves) {
+        auto& rb = static_cast<mot::RigidBody&>(*b);
+        rb.setLocalCenterOfMass(readVec3(t, i));
+        i += 4;
+        rb.linearVelocity = readVec3(t, i);
+        i += 4;
+        rb.angularVelocity = readVec3(t, i);
+        i += 4;
+    } else {
+        i += 12;
+    }
+    pA = readV4(t, i);
+    pB = readV4(t, i + 4);
+    n = readV4(t, i + 8);
+    i += 12;
+    // after the bar: the counters and the row
+    const size_t bar = i;
+    mot::CcdConstraint c(a, *b, {0, 0, 0}, {0, 0, 1}, 0.0f);
+    if (c.bodyA != &a) {
+        std::printf("  row line %zu: the pair is not in the pass' order\n", line);
+        return 1;
+    }
+    c.pointA = pA;
+    c.pointB = pB;
+    c.normal = n;
+    mot::SolverState s;
+    s.nextSlot = slot0;
+    s.lambda.resize(slot0);
+    mot::SolverRows rows;
+    mot::JointRowContext jc{s, rows, invH, 1.0f / invH, mot::V4::splat(0.4f), pen};
+    c.setupRows(jc);
+    size_t bad = 0;
+    std::vector<u32> got;
+    if (bMoves) {
+        const mot::NormalRow2& r = rows.ccd2.front();
+        got = {u32(r.body) | (u32(r.other) << 16), r.slot, 0, 0};
+        const auto w1 = words({r.bias, r.jl, r.jaA, mot::V4{}, mot::V4{}, r.jaB});
+        got.insert(got.end(), w1.begin(), w1.begin() + 4);   // +0x10 bias
+        got.insert(got.end(), w1.begin() + 4, w1.begin() + 8);   // +0x20 Jl
+        got.insert(got.end(), w1.begin() + 8, w1.begin() + 12);  // +0x30 JaA
+        got.insert(got.end(), 4, 0u);                            // +0x40 (the effective mass, made later)
+        got.insert(got.end(), {r.patch ? 1u : 0u, 0u, 0u, 0u});  // +0x50 the patch pointer, +0x54
+        got.insert(got.end(), w1.begin() + 20, w1.begin() + 24);  // +0x60 JaB
+    } else {
+        const mot::NormalRow& r = rows.ccd.front();
+        got = {u32(r.body) | (u32(r.other) << 16), r.slot, 0, 0};
+        const auto w1 = words({r.bias, r.jl, r.ja});
+        got.insert(got.end(), w1.begin(), w1.end());
+        got.insert(got.end(), 4, 0u);
+        got.insert(got.end(), {r.patch ? 1u : 0u, 0u, 0u, 0u});
+    }
+    // t[bar] is the bar, then n2', n3', slot' (the next λ block), the words
+    if (std::strtoul(t[bar + 3].c_str(), nullptr, 10) != s.nextSlot) bad++;
+    bad += compare("row", line, t, bar + 4, got);
+    return bad;
+}
+
+// ctor <fa16> <fb16> <P4 N4 d firstIsA hitMoves> | <pA4> <pB4> <n4>
+size_t checkCtor(const Tokens& t, size_t line) {
+    const mot::Transform fa = readTransform(t, 1), fb = readTransform(t, 17);
+    const mot::Vec3 P = readVec3(t, 33), N = readVec3(t, 37);
+    const f32 d = asFloat(t[41]);
+    const bool firstIsA = t[42] == "1", hitMoves = t[43] == "1";
+    // The bodies' serials are their creation order: the lower is the pair's A when both move
+    std::unique_ptr<mot::Body> hit, body;
+    auto makeHit = [&] {
+        hit = hitMoves ? std::unique_ptr<mot::Body>(new mot::RigidBody()) : std::make_unique<mot::Body>(mot::Body::Static);
+    };
+    if (firstIsA) {
+        body = std::make_unique<mot::RigidBody>();
+        makeHit();
+    } else {
+        makeHit();
+        body = std::make_unique<mot::RigidBody>();
+    }
+    body->setTransform(fa);
+    hit->setTransform(fb);
+    mot::CcdConstraint c(*body, *hit, P, N, d);
+    const std::vector<u32> got = words({c.pointA, c.pointB, c.normal});
+    return compare("ctor", line, t, 45, got);
+}
+
+// rs/rc/rb <target params> <s c4 r | c p0 p1 r> <dir3 length> | <count> <12 words per contact>
+size_t checkContact(const Tokens& t, size_t line) {
+    size_t i = 1;
+    std::unique_ptr<mot::Shape> target;
+    if (t[0] == "rs") {
+        target = std::make_unique<mot::ShapeSphere>(asFloat(t[i]));
+        i += 1;
+    } else if (t[0] == "rc") {
+        target = std::make_unique<mot::ShapeCapsule>(asFloat(t[i]), asFloat(t[i + 1]));
+        i += 2;
+    } else {
+        target = std::make_unique<mot::ShapeBox>(mot::Vec3{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2])});
+        i += 3;
+    }
+    const bool sphere = t[i] == "s";
+    const size_t queryAt = i;
+    i += sphere ? 6 : 10;
+    const mot::CastMotion motion{mot::V4{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2]), 0.0f}, asFloat(t[i + 3])};
+    i += 4;
+    std::vector<mot::Contact> out;
+    if (sphere)
+        mot::contactsSphere(*target, readV4(t, queryAt + 1), asFloat(t[queryAt + 5]), motion, out);
+    else
+        mot::contactsCapsule(*target, readV4(t, queryAt + 1), readV4(t, queryAt + 5), asFloat(t[queryAt + 9]), motion,
+                             out);
+    // t[i] is the bar, then the count and the words
+    const size_t count = std::strtoul(t[i + 1].c_str(), nullptr, 10);
+    if (count != out.size()) {
+        std::printf("  %s line %zu: engine %zu contacts, exe %zu\n", t[0].c_str(), line, out.size(), count);
+        return 1;
+    }
+    size_t bad = 0;
+    for (size_t k = 0; k < out.size(); k++) {
+        const mot::Contact& c = out[k];
+        const std::vector<u32> got = {bits(c.normal.x), bits(c.normal.y), bits(c.normal.z), bits(c.separation),
+                                      bits(c.pointA.x), bits(c.pointA.y), bits(c.pointA.z), 0,
+                                      bits(c.pointB.x), bits(c.pointB.y), bits(c.pointB.z), 0};
+        bad += compare(t[0].c_str(), line, t, i + 2 + 12 * k, got);
+    }
+    return bad;
+}
+
+// rt <v0 v1 v2: 12 floats> <s c4 r | c p0 p1 r> <dir3 length> | <count> <12 words per contact>
+size_t checkTriangle(const Tokens& t, size_t line) {
+    const mot::V4 tri[3] = {readV4(t, 1), readV4(t, 5), readV4(t, 9)};
+    size_t i = 13;
+    const bool sphere = t[i] == "s";
+    const size_t queryAt = i;
+    i += sphere ? 6 : 10;
+    const mot::CastMotion motion{mot::V4{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2]), 0.0f}, asFloat(t[i + 3])};
+    i += 4;
+    std::vector<mot::Contact> out;
+    if (sphere)
+        mot::contactsSphereTriangle(tri, readV4(t, queryAt + 1), asFloat(t[queryAt + 5]), motion, out);
+    else
+        mot::contactsCapsuleTriangle(tri, readV4(t, queryAt + 1), readV4(t, queryAt + 5), asFloat(t[queryAt + 9]),
+                                     motion, out);
+    const size_t count = std::strtoul(t[i + 1].c_str(), nullptr, 10);
+    if (count != out.size()) {
+        std::printf("  rt line %zu: engine %zu contacts, exe %zu\n", line, out.size(), count);
+        return 1;
+    }
+    size_t bad = 0;
+    for (size_t k = 0; k < out.size(); k++) {
+        const mot::Contact& c = out[k];
+        const std::vector<u32> got = {bits(c.normal.x), bits(c.normal.y), bits(c.normal.z), bits(c.separation),
+                                      bits(c.pointA.x), bits(c.pointA.y), bits(c.pointA.z), 0,
+                                      bits(c.pointB.x), bits(c.pointB.y), bits(c.pointB.z), 0};
+        bad += compare("rt", line, t, i + 2 + 12 * k, got);
+    }
+    return bad;
+}
+
+}  // namespace
+
+int motionCcdCheck(const char* file) {
+    std::ifstream in(file);
+    if (!in) {
+        std::fprintf(stderr, "no %s\n", file);
+        return 2;
+    }
+    std::string text;
+    size_t line = 0, cases = 0, failures = 0, rows = 0, ctors = 0, contacts = 0;
+    while (std::getline(in, text)) {
+        line++;
+        std::istringstream words(text);
+        Tokens t;
+        for (std::string w; words >> w;) t.push_back(w);
+        if (t.empty()) continue;
+        cases++;
+        size_t bad = 0;
+        if (t[0] == "row") {
+            bad = checkRow(t, line), rows++;
+        } else if (t[0] == "ctor") {
+            bad = checkCtor(t, line), ctors++;
+        } else if (t[0] == "rs" || t[0] == "rc" || t[0] == "rb") {
+            bad = checkContact(t, line), contacts++;
+        } else if (t[0] == "rt") {
+            bad = checkTriangle(t, line), contacts++;
+        } else {
+            std::printf("  line %zu: unknown routine %s\n", line, t[0].c_str());
+            bad = 1;
+        }
+        if (bad) failures++;
+    }
+    std::printf("motion ccd: %zu cases (%zu rows, %zu constructors, %zu contact queries), %zu differ\n", cases, rows,
+                ctors, contacts, failures);
+    return failures ? 1 : 0;
+}
+
+namespace {
+// --motion-ccd-world: a fast small body (a grenade's capsule, a flare's, a sphere) shot at a thin wall
+// in a library world of its own, with the .mtn shape flag 0x4 (the entry's bit 0x10: the CCD pass casts
+// it) and without. The wall is a 1 cm box or a two-triangle plane; the body moves 0.33 m a substep, so
+// the contacts alone let it through. With the flag the pass's constraint holds it at the wall.
+struct Shot {
+    const char* name;
+    bool capsule;      // else a sphere
+    bool meshWall;     // else a box
+    f32 speed;
+    bool leaning;      // the capsule's axis along the wall's normal, else across it
+};
+
+struct ShotResult {
+    f32 furthest = 0, last = 0;
+    size_t constraints = 0;  // steps in which the pass made a constraint
+};
+
+ShotResult fire(const Shot& s, bool flagged) {
+    mot::World world("ccd shot");
+    world.setGravity({0, 0, 0});
+    mot::Entity wallEntity("wall"), shotEntity("shot");
+    mot::Body wall(mot::Body::Static);
+    std::shared_ptr<const mot::MeshData> mesh;
+    if (s.meshWall) {
+        mesh = std::make_shared<mot::MeshData>(
+            std::vector<mot::Vec3>{{1, -1, -1}, {1, 1, -1}, {1, 1, 1}, {1, -1, 1}}, std::vector<u16>{0, 1, 2, 0, 2, 3});
+        wall.addShape(std::make_unique<mot::ShapeMesh>(mesh), mot::Transform{});
+    } else {
+        wall.addShape(std::make_unique<mot::ShapeBox>(mot::Vec3{0.005f, 1, 1}), mot::Transform{});
+        mot::Transform t;
+        t.t = {1, 0, 0};
+        wall.setTransform(t);
+    }
+    mot::RigidBody shot;
+    shot.addShape(s.capsule ? std::unique_ptr<mot::Shape>(new mot::ShapeCapsule(0.1f, 0.08f))
+                            : std::unique_ptr<mot::Shape>(new mot::ShapeSphere(0.08f)),
+                  mot::Transform{});
+    mot::Transform start;
+    if (s.capsule && s.leaning) {  // the axis (local Y) along +X
+        start.x = {0, -1, 0};
+        start.y = {1, 0, 0};
+    }
+    shot.setTransform(start);
+    shot.linearVelocity = {s.speed, 0, 0};
+    if (flagged) {
+        shot.entries()[0].flags |= mot::ShapeEntry::Flag10;
+        shot.updateCcd();
+    }
+    wallEntity.addBody(wall);
+    shotEntity.addBody(shot);
+    world.addEntity(wallEntity);
+    world.addEntity(shotEntity);
+    ShotResult r;
+    for (int i = 0; i < 90; i++) {
+        world.step(1.0f / 120.0f);
+        r.furthest = std::max(r.furthest, shot.transform().t.x);
+    }
+    r.last = shot.transform().t.x;
+    world.removeEntity(shotEntity);
+    world.removeEntity(wallEntity);
+    shotEntity.removeBody(shot);
+    wallEntity.removeBody(wall);
+    return r;
+}
+
+}  // namespace
+
+int motionCcdWorld() {
+    const Shot shots[] = {
+        {"capsule across a box wall", true, false, 40.0f, false},
+        {"capsule along its axis into a box wall", true, false, 40.0f, true},
+        {"capsule across a mesh wall", true, true, 40.0f, false},
+        {"capsule along its axis into a mesh wall", true, true, 40.0f, true},
+        {"sphere into a box wall", false, false, 40.0f, false},
+        {"sphere into a mesh wall", false, true, 40.0f, false},
+        {"a fast capsule (80 m/s) into a box wall", true, false, 80.0f, false},
+    };
+    int failures = 0;
+    for (const Shot& s : shots) {
+        const ShotResult without = fire(s, false);
+        const ShotResult with = fire(s, true);
+        // the wall is at x = 1: held, the body stays before it (its surface may sink 1 cm in, the
+        // allowed penetration); not flagged, the contacts miss the wall and the body goes through
+        const bool held = with.furthest < 1.0f && with.last < 1.0f;
+        const bool through = without.furthest > 1.2f;
+        std::printf("ccd %s: flagged furthest x %.3f (end %.3f) %s; not flagged furthest x %.3f %s\n", s.name,
+                    with.furthest, with.last, held ? "held" : "FAIL", without.furthest, through ? "through" : "FAIL");
+        if (!held || !through) failures++;
+    }
+    return failures ? 1 : 0;
+}
+
+}  // namespace tools

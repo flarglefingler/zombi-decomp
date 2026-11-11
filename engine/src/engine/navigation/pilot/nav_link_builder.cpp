@@ -3,42 +3,29 @@
 // docs/formats/nav.md 3.7.
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <cstring>
 
 #include "core/log.h"
+#include "pilot/edge_link_builder.h"
+#include "pilot/nav_link_id.h"
 #include "pilot/nav_mesh_manager.h"
 
 namespace pilot {
-
-namespace {
-
-// CRC-32 (the reflected 0xEDB88320 polynomial, 0x59EEB0 with seed 0)
-u32 crc32(const u8* data, size_t n) {
-    u32 c = 0xFFFFFFFFu;
-    for (size_t i = 0; i < n; i++) {
-        c ^= data[i];
-        for (int k = 0; k < 8; k++) c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
-    }
-    return ~c;
-}
-
-template <class T>
-void put(std::vector<u8>& out, T v) {
-    u8 b[sizeof(T)];
-    std::memcpy(b, &v, sizeof(T));
-    out.insert(out.end(), b, b + sizeof(T));
-}
-
-}  // namespace
 
 bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
     // 0x40E910 → 0x433B90 (a point link: 0x44C7C0's record, then 0x433CB0)
     if (!links_) return false;
     if (desc.kind != 0) {
-        // [I] A segment link (kind 1, 0x44CA90's sub-links along the segments) isn't reproduced:
-        // the data's are all on the sound layer (7), which nothing searches
-        LOG_WARN("Pilot: segment navlink [0x%016llX] not made", (unsigned long long)desc.clientId);
-        return false;
+        // 0x433B90 → 0x44CA90: a segment link's sub-links (edge_link_builder.cpp), each registered
+        // as 0x40EA00 does (0x40EB20: its id is the hash it carries over the meshes' indices)
+        std::vector<std::unique_ptr<NavLink>> made;
+        // (ZD_NAV_NO_SEGMENT_LINKS, a diagnostic: the segment links left out, to compare a path or a
+        // sound with and without them)
+        if (std::getenv("ZD_NAV_NO_SEGMENT_LINKS")) return false;
+        if (!EdgeLinkBuilder(*this).build(desc, &made)) return false;
+        for (auto& link : made) links_->add(std::move(link));  // 0x41C150 (a refusal isn't reported)
+        return true;
     }
     auto link = std::make_unique<NavLink>();
     for (int i = 0; i < 2; i++) {
@@ -61,32 +48,22 @@ bool NavMeshManager::linkAdd(const NavLinkDesc& desc, bool allowNear) {
     link->state = desc.state;
     link->layer = desc.layer;
     link->flags = u8(2 | (desc.oneWay ? 1 : 0));
-    // 0x40EB20: the Pilot id, the two meshes' indices over the CRC32 of the link's key (0x406370:
-    // the meshes, its four points × 100 truncated and sorted, its type, kind, one-way flag and
-    // layer, 0x406440's 78 bytes). [I] The key's byte order isn't traced: only the id's value
-    // differs, which nothing reads but the refusal of a link identical to a registered one
-    std::array<std::array<i32, 3>, 4> pts{};
-    for (int i = 0; i < 2; i++) {
-        const Vec4& a = link->side[i].p0;
-        const Vec4& b = link->side[i].p1;
-        pts[size_t(i * 2)] = {i32(a.x * 100.0f), i32(a.y * 100.0f), i32(a.z * 100.0f)};
-        pts[size_t(i * 2 + 1)] = {i32(b.x * 100.0f), i32(b.y * 100.0f), i32(b.z * 100.0f)};
-    }
-    std::sort(pts.begin(), pts.end());
-    std::vector<u8> key;
-    const NavMesh* m0 = meshOf(link->side[0].tri);
-    const NavMesh* m1 = meshOf(link->side[1].tri);
-    put(key, m0 ? m0->id() : u64(0));
-    put(key, m1 ? m1->id() : u64(0));
-    for (const auto& p : pts)
-        for (i32 v : p) put(key, v);
-    put(key, link->typeLo);
-    put(key, link->typeHi);
-    put(key, link->kind);
-    put(key, u8(desc.oneWay ? 1 : 0));
-    put(key, link->layer);
+    // 0x40EB20: the Pilot id: the two meshes' indices over the hash of the link's key (0x406370..
+    // 0x406530: nav_link_id.cpp)
+    NavLinkKey key;
+    key.mesh[0] = meshOf(link->side[0].tri);
+    key.mesh[1] = meshOf(link->side[1].tri);
+    key.point[0] = link->side[0].p0;
+    key.point[1] = link->side[1].p0;
+    key.point[2] = link->side[0].p1;
+    key.point[3] = link->side[1].p1;
+    key.typeLo = link->typeLo;
+    key.typeHi = link->typeHi;
+    key.kind = link->kind;
+    key.oneWay = desc.oneWay;
+    key.layer = link->layer;
     const u32 meshes = (u32(link->side[0].tri >> 16) << 16) | u32(link->side[1].tri >> 16);
-    link->id = (u64(meshes) << 32) | crc32(key.data(), key.size());
+    link->id = (u64(meshes) << 32) | navLinkHash(key);
     links_->add(std::move(link));  // 0x41C150 (a refusal isn't reported: known-bugs.md #69)
     return true;
 }

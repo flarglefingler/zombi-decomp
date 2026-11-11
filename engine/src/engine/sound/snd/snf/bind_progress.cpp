@@ -2,6 +2,7 @@
 #include <cmath>
 
 #include "snd/snf/bind_geometry.h"
+#include "snd/snf/bind_perimeter.h"
 #include "snd/snf/bind_shape.h"
 
 // The bind shapes' progression through the bind (vt+8) and their side points (vt+0xC), transcribed from
@@ -20,21 +21,6 @@ f32 clamp01(f32 v) {
     if (v - 0.0f < 0.0f) r = 0.0f;
     if (1.0f - v < 0.0f) r = 1.0f;
     return r;
-}
-
-// 0x4B5CB0: the vector over its length (a null vector stays)
-V3 normalized(const V3& v) {
-    const f32 len = std::sqrt(lengthSq(v));
-    if (len == 0.0f) return v;
-    const f32 inv = 1.0f / len;
-    return {v.x * inv, v.y * inv, v.z * inv};
-}
-
-f32 dot(const V3& a, const V3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
-
-// 0x498B10: a × b
-V3 cross(const V3& a, const V3& b) {
-    return {a.y * b.z - b.y * a.z, a.z * b.x - b.z * a.x, a.x * b.y - b.x * a.y};
 }
 
 V3 lerp(const V3& a, const V3& b, f32 t) {
@@ -82,14 +68,7 @@ f32 doorAngle(const V3& a, const V3& b, const V3& c, const V3& d, f32 t, const V
         toward = {l0.x - p.x, l0.y - p.y, l0.z - p.z};
         if (0.5f < t) toward = {p.x - l0.x, p.y - l0.y, p.z - l0.z};
     }
-    // 0xB6BCD0: the signed angle between two vectors about z, in radians
-    const f32 product = lengthSq(face) * lengthSq(toward);
-    f32 cosine = 0.0f;
-    if (-product < 0.0f) cosine = dot(face, toward) / std::sqrt(product);
-    cosine = std::clamp(cosine, -1.0f, 1.0f);
-    f32 angle = std::acos(cosine);
-    const V3 turn = cross(face, toward);
-    if (dot(turn, V3{0, 0, 1}) < 0.0f) angle = -angle;
+    const f32 angle = signedAngle(face, toward);
     return angle * 57.295776f;
 }
 
@@ -360,6 +339,7 @@ void bindShapeProgression(const SoundField::Bind& shape, f32 openLevel, core::Ve
     switch (shape.type) {
         case 0: progressionSegments(shape, openLevel, pos, out); break;
         case 2: progressionDoorQuad(shape, openLevel, pos, forward, out); break;
+        case 4: perimeterProgression(shape, local, forward, out); break;
         case 5: progressionLine(shape, openLevel, pos, curve, out); break;
         case 6: progressionMidQuad(shape, openLevel, pos, forward, out); break;
         case 7: progressionEllipses(shape, openLevel, pos, forward, out); break;
@@ -373,6 +353,7 @@ int bindShapeSidePoints(const SoundField::Bind& s, core::Vec3 (&points)[4]) {
             points[0] = point(s, 0);
             points[1] = point(s, 1);
             return 2;
+        case 4: return perimeterSidePoints(s, points);
         case 5:
             points[0] = point(s, 2);
             points[1] = point(s, 3);

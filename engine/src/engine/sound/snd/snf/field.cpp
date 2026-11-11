@@ -13,17 +13,23 @@ namespace {
 
 core::Vec3 readVec3(res::Reader& r) { return {r.readF32(), r.readF32(), r.readF32()}; }
 
-// 0x835F40: tag 1's optional bind-space tree. Each node serializes a box, a list of
-// vertex indices, then child nodes. The tree accelerates the original shape queries;
-// the host tests the bind's explicit vectors and box directly.
-void skipBindTree(res::Reader& r, unsigned depth = 0) {
+// 0x835F40: tag 1's bind-space tree, one node: a box (0x548740: min, max, centre, then a 4-byte stream
+// operation), a u16 count of vertex indices and that many u16s, then a u16 count of children and each child
+// node in turn. Each node is a 0x30-byte object (0x835E00) with room for two children (+0x24, +0x28) before
+// its index list (+0x2C): a third would overwrite the list's pointer, so the loader rejects it.
+std::shared_ptr<const BindTreeNode> readBindTree(res::Reader& r, unsigned depth = 0) {
     if (depth > 64) throw core::LoadError("bind-space tree too deep");
-    for (int i = 0; i < 3; i++) readVec3(r);
-    r.skip(4);  // 0x548740: mt_Box tail
+    auto node = std::make_shared<BindTreeNode>();
+    node->min = readVec3(r);
+    node->max = readVec3(r);
+    node->center = readVec3(r);
+    r.skip(4);
     const u16 indices = r.readU16();
-    r.skip(size_t(indices) * sizeof(u16));
+    for (u16 i = 0; i < indices; i++) node->vertices.push_back(r.readU16());
     const u16 children = r.readU16();
-    for (u16 i = 0; i < children; i++) skipBindTree(r, depth + 1);
+    if (children > 2) throw core::LoadError("bind-space tree node with more than two children");
+    for (u16 i = 0; i < children; i++) node->child[i] = readBindTree(r, depth + 1);
+    return node;
 }
 
 // A bind's shape data (0x859860): u32 aslotVersion, then u8-tagged fields until 0xFF.
@@ -36,7 +42,7 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
         const u8 tag = r.readU8();
         if (tag == 0xFF) break;
         switch (tag) {
-            case 1: skipBindTree(r); break;  // 0x859860 -> 0x835F40
+            case 1: b.tree = readBindTree(r); break;  // 0x859860 -> 0x835F40
             case 2: {  // mu_VectCount, then 2 points each
                 const u32 n = r.readU32();
                 for (u32 i = 0; i < 2 * n; i++) b.vects.push_back(readVec3(r));
@@ -46,6 +52,7 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
             case 4: {
                 const u8 n = r.readU8();
                 for (u8 i = 0; i < n; i++) b.depths.push_back(r.readF32());
+                if (n == 1) b.depths.push_back(0.0f);  // 0x859860: a single depth is the first of two, the second 0
                 break;
             }
             case 5: {
@@ -72,11 +79,16 @@ void readBindShape(res::Reader& r, SoundField::Bind& b) {
             default: throw core::LoadError(core::format("bind shape tag %u not supported", tag));
         }
     }
-    // Older data (0x859860's tail): a type 5 line before version 8 has one depth, the second copying it; a
-    // shape without depths gets the type's: four of 2.0 for a door quad, (1, 0) for a line.
+    // Older data (0x859860's tail): a type 4 shape before version 7 has four depths, the last two copying the
+    // first two; a type 5 line before version 8 has one depth, the second copying it; a shape without depths
+    // gets the type's: four of 2.0 for a door quad, (2, 4, 2, 4) for a type 3, (0.25, 0.5, 0.25, 0.5) for a
+    // perimeter, (1, 0) for a line.
+    if (version < 7 && b.type == 4 && b.depths.size() >= 2) b.depths.assign({b.depths[0], b.depths[1], b.depths[0], b.depths[1]});
     if (version < 8 && b.type == 5 && !b.depths.empty()) b.depths.assign({b.depths[0], b.depths[0]});
     if (b.depths.empty()) {
         if (b.type == 2 || b.type == 6) b.depths.assign(4, 2.0f);
+        else if (b.type == 3) b.depths.assign({2.0f, 4.0f, 2.0f, 4.0f});
+        else if (b.type == 4) b.depths.assign({0.25f, 0.5f, 0.25f, 0.5f});
         else if (b.type == 5) b.depths.assign({1.0f, 0.0f});
     }
     finishBindShape(b);

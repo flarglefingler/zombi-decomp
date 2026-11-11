@@ -40,6 +40,8 @@ private:
                 u32 last, u64 link, std::vector<PathPoint>* points) const;
     void portals(const PathResult& result, u32 first, u32 last, const Vec4& start, const Vec4& end,
                  const std::vector<PathPoint>& points, std::vector<Portal>* out) const;
+    void linkFrames(const std::vector<Portal>& portals) const;                         // 0x418BB0
+    void linkPoints(std::vector<Portal>* portals, std::vector<PathPoint>* points) const;  // 0x416040
 
     const NavMeshManager& meshes_;
     AStarWithFanning astar_;  // +4
