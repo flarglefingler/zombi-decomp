@@ -989,8 +989,10 @@ TEXTS=(
   "scanner_virucide_hud|ZOMBI --headless --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --input 60~.;30~c;20~c~0,4;60~c;30~. --every 6000 --scanner --hud"
   # the scripts' scanner tests (docs/gameplay/scanner.md 7): M06's lab, the doc's patient (SPW_ZombieAScanner)
   # analysed at level 3, Test_ZombieScanState (0x1023DAE0, m_ScanType 5) completes SEQ_M06_Retour_Labo's step 7
-  # and validates the mission's objective 6
-  "scanner_script_scan_state|ZOMBI --headless --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --input 60~.;30~c;20~c~0,4;200~c;30~. --every 6000 --scanner --missions"
+  # and validates the mission's objective 6. The patient roams a 0.5 m disc (m_RoamingRadius 0.5: the hub roams
+  # for any radius above 1e-7, 0x100B4880) and the scripted input holds the view still, so --zroam pins it at
+  # its spawn (a fixture: zombies.md 5.11)
+  "scanner_script_scan_state|ZOMBI --headless --wog M06_BunkerDocLabSASStoBunkerDocLab --teleport 0.5,-42.4,-42.3,0.1,254 --drc-level 2,10 --drc-level 3,50 --zroam SPW_ZombieAScanner,0 --zombie SPW_ZombieAScanner --input 60~.;30~c;20~c~0,4;200~c;30~. --every 6000 --scanner --missions"
   # the minimap's lists (docs/gameplay/minimap.md 2): the Safe House room's objectives listed at their start
   # and off as theirs aren't active, its four floors, its area texts; the player's floor -1 and its plan
   # rendered; M01's first objective listed as it's activated

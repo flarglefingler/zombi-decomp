@@ -515,6 +515,15 @@ public:
         }
         return false;
     }
+    bool zd_ZombieSpawnerRoamingRadiusSet(zd_OBJ* spawner, f32 radius) override {
+        for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+            if (sp->object != spawner) continue;
+            if (sp->zombieObject()) return false;
+            sp->zd_RoamingRadiusForCheckSet(radius);
+            return true;
+        }
+        return false;
+    }
     i32 zd_PafsGet(zd_PafInfo* out, i32 max) override {
         i32 n = 0;
         for (const zd_Paf& paf : zd_PafsTake()) {

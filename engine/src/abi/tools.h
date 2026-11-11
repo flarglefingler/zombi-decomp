@@ -822,6 +822,9 @@ public:
     virtual i32 zd_SequencerTriggersRun(zd_OBJ* object, i32 sequence, bool execution) = 0;
     virtual bool zd_ZombieOmniscientSet(zd_OBJ* spawner) = 0;
     virtual bool zd_ZombieSpawnerEvolvedSet(zd_OBJ* spawner) = 0;  // tool-only check setup
+    // Tool-only check setup (ZOMBI --headless --zroam): the spawner's next zombie takes this m_RoamingRadius
+    // (before it spawns; false once it has one), so a check can keep a roaming zombie where it spawns
+    virtual bool zd_ZombieSpawnerRoamingRadiusSet(zd_OBJ* spawner, f32 radius) = 0;
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target, as the gamecode switches it: target 0 the living
     // zombie nearest the player and 2 the first-person arms through their puppet's Shape_Manager's
