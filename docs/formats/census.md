@@ -105,7 +105,7 @@ A zone's other two bytes (`+0x34` flags, `+0x35`, which `0x75CB80` copies into `
 
 ## 4. Zone queries (`ZDE_Overlap*`)
 
-The gamecode's callers (`grep ZDE_Overlap`): 12 sites of `ZDE_OverlapSnPBvBvGetAllObj` / `…GetAllMdf` / `…SnPBvPosGetAllObj` and 15 of `ZDE_OverlapBvPos`.
+The gamecode's callers (`grep ZDE_Overlap` in `engine/src/gamecode`): 13 sites of `ZDE_OverlapSnPBvBvGetAllObj` / `…GetAllMdf` / `…SnPBvPosGetAllObj` and 8 of `ZDE_OverlapBvPos` (the DLL's own call sites, counted in [physics](physics.md) 5.1: 12, 8 and 15 for the Obj, Mdf and BvPos functions, include inlined copies of these).
 
 | Caller | Query | Maximum | Filters queued |
 |---|---|---|---|
@@ -117,7 +117,7 @@ The gamecode's callers (`grep ZDE_Overlap`): 12 sites of `ZDE_OverlapSnPBvBvGetA
 | Soft collision, the actor push, the crawl zone (`soft_col.cpp`, `bunny_actor_push.cpp`, `bunny_puppet.cpp`) | modifiers | 10, `kMaxZones`, 4 | `0x10001` 0x13, `0x90001` the soft-collision zone's ID / 0xE |
 | `Exec_SendPaf` mode 2 | objects | the target count | none |
 | `Test_PivotInBV`-style tests (`trigger_test_objects.cpp`) | objects whose position the zone holds | 30 | none |
-| 15 point tests (`ZDE_OverlapBvPos`: crouch, slide and low-obstacle areas, the crouched behaviour, the enemy manager's zones, the minimap, the pivot test, the crawl zone) | one position | – | – |
+| 8 point tests (`ZDE_OverlapBvPos`: crouch, slide and low-obstacle areas, the crouched behaviour, the enemy manager's zones, the minimap, the pivot test, the crawl zone) | one position | – | – |
 
 **Pair types.** `0x7752E0` walks the zone body's overlap reports (`+0x6C`, count `+0x70`: 16-byte `OverlapReport`s of the physics library, [motion](motion.md) 4.8) and skips those whose state (`+4`) is 3, "the zone's body was deactivated"; 0 (began), 1 (still) and 2 (parted, kept until the post-frame remakes the list, `0x799780`) all count. The Zde world holds only the `.zde` bodies (2,549 boxes, 58 spheres; layers 1: 763, 2: 628, 3: 101, 4: 1,115, which pairs with nothing), so every pair is a zone with a zone: the filtered callers can only meet zones (class 0x13), the two unfiltered ones too. Neither a COB nor a DYN is in the list (they have no body in the library's worlds, [physics](physics.md) 2.4 and 3.3). Resolved: type 3 is "deactivated"; **no pair type is missing**. What the engine's stand-in (`zde/world.h`) still does differently, [I]: it pairs by the bodies' world boxes at the query (the library by the shapes' narrow phase, remade after each physics step), so a sphere or a rotated box meets a zone at the box's corners the library's shape wouldn't, and a zone that moved this frame is seen at once, not at the step; the order is the zones' (the library's pair order isn't known). No shipped check separates them; T26 (5).
 
