@@ -5,6 +5,7 @@
 #include <set>
 #include <optional>
 #include <string_view>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -159,8 +160,11 @@ public:
     void generatorDoneSet() { generatorDone_ = true; }
     // ... and a sequencer (a level object by name) of a map's record complete, as a save made after
     // it ran holds it (--seq-done MAP,NAME): its init replays the whole-sequencer bypass
-    // (0x10248CA0 -> 0x1024E330). Applied by openingDone with the opening's records
-    void sequencerDoneSet(i32 map, std::string name) { sequencersDone_.emplace_back(map, std::move(name)); }
+    // (0x10248CA0 -> 0x1024E330). With a sequence (--seq-done MAP,NAME,SEQUENCE) only that sequence's saved
+    // bit is set, and the init replays that sequence's own m_Skip. Applied by openingDone with the opening's records
+    void sequencerDoneSet(i32 map, std::string name, u32 sequence = 0xFFFFFFFFu) {
+        sequencersDone_.emplace_back(map, std::move(name), sequence);
+    }
     bool saveContinueSucceeded() const { return continueOk_; }
     // The save's difficulty (ZOMBI --headless prints it when it isn't Normal)
     bool difficultyGet(bool* easy, bool* survivor) const { return tools_->zd_SaveDifficultyGet(easy, survivor); }
@@ -401,6 +405,11 @@ public:
     // docs/deviations.md 7); false without the object or the modifier
     bool mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on);
     bool objectApply(const big::Library& library, const std::string& object, bool on, bool initial = false);
+    // ZOMBI --headless --call: a script method called by hand (abi/tools.h zd_ScriptMethodCall) on the level object
+    // `object` (a name, or a hex key); its result, -2 without the AI instance, -3 without the method, -4 without
+    // the object
+    i32 scriptMethodCall(const big::Library& library, const std::string& object, const std::string& className, i32 rank,
+                         const std::string& method, u32 argument);
     // --play-light: the level object `object`'s light modifier's multiplier set (MDF_Setf 1, 0x7E8750), as the gamecode
     // sets a lamp's; a test switch for a light that loads at 0 and is raised (docs/deviations.md T167); false without
     // the object or its light
@@ -611,7 +620,7 @@ private:
     std::optional<u32> pendingContinue_;
     bool pendingOpening_ = false;  // openingDoneSet
     bool generatorDone_ = false;   // generatorDoneSet
-    std::vector<std::pair<i32, std::string>> sequencersDone_;  // sequencerDoneSet
+    std::vector<std::tuple<i32, std::string, u32>> sequencersDone_;  // sequencerDoneSet
     bool continueOk_ = false;
     physics::Queries physics_;
     snd::SlibAi slibAi_;

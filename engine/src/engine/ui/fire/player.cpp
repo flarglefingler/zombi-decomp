@@ -157,16 +157,10 @@ void Player::draw(RenderDevice& device) {
     std::erase_if(layouts_, [this](const auto& e) { return e.second.drawn != displays_; });
 }
 
-// [I] The power of two a mesh is cached at: the scale's, rounded up, within 2^-11 to 2^11 (the
-// 16.16 bounds 0x20 and 0x8000000 of 0xB539B0; its rounding, 0xB539F0, isn't read)
-const ShapeMesh& Player::mesh(const Shape& shape, f32 quarterPixelsPerTwip) {
-    int e = 0;
-    std::frexp(std::max(quarterPixelsPerTwip, 1e-30f), &e);  // scale <= 2^e
-    e = std::clamp(e, -11, 11);
-    auto& byScale = meshes_[&shape];
-    auto it = byScale.find(e);
-    if (it == byScale.end()) it = byScale.emplace(e, tessellate(shape, std::ldexp(1.0f, e))).first;
-    return it->second;
+const ShapeMesh* Player::mesh(const Shape& shape, const i32 matrix[4]) {
+    auto it = meshes_.find(&shape);
+    if (it == meshes_.end()) it = meshes_.emplace(&shape, ShapeMeshes(shape)).first;
+    return it->second.at(matrix);
 }
 
 const Shape& Player::morphShape(const MorphShape& morph, u16 ratio) {

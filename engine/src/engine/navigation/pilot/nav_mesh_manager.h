@@ -50,6 +50,11 @@ public:
     // vt+0xB8 (0x40D810): `endpoint` located on the meshes of its layer, into `out`; with
     // `allowNear`, the nearest point within the endpoint's radius when no triangle is under it.
     bool locate(const PathEndpoint& endpoint, NavIndex* out, bool allowNear) const;
+    // 0x40F9B0 → 0x423590: the meshes of the endpoint's layer met by its segment, by index
+    void nearMeshes(const PathEndpoint& endpoint, std::vector<const NavMesh*>* out) const { query(endpoint, out); }
+    // vt+0xC4 (0x4112D0): the triangles that meet a box, from the meshes of the layer that do
+    // (nav_mesh_query.cpp)
+    void queryBox(const BoxQuery& q, std::vector<u32>* hits) const;
     // vt+0xCC (0x40E620): the edge triangle `a` shares with `b`, its two vertices in a's winding;
     // false when they aren't neighbours.
     bool portal(u32 a, u32 b, Vec4* left, Vec4* right) const;

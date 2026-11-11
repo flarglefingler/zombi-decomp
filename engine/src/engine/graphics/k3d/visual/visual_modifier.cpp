@@ -215,7 +215,7 @@ void VisualModifier::zd_SkinPlace(const core::Mat4& world, core::Vec3 position, 
 
 bool VisualModifier::zd_BindingBone(i32 rank, core::Mat4& bone, core::Mat4& matrix) const {
     if (!binding_ || !binding_->skeleton) return false;
-    const std::vector<core::Mat4>& owners = binding_->skeleton->owners();
+    const std::vector<core::Mat4>& owners = binding_->skeleton->renderOwners();
     bone = rank >= 0 && size_t(rank) < owners.size() ? owners[size_t(rank)] : core::Mat4::identity();
     matrix = binding_->matrix;
     return true;
@@ -242,7 +242,7 @@ VisualItem VisualModifier::item() const {
         it.skinPosition = binding_->position;
         // 0x519D60 / 0x5199A0, when the frame's render instances are made (the Skin modifier's
         // vt+0x34, 0x51A490): from the skeleton's matrices as they are
-        paletteBuild(binding_->map, binding_->skeleton->skeleton().invBind(), binding_->skeleton->owners(), it.palette);
+        paletteBuild(binding_->map, binding_->skeleton->skeleton().invBind(), binding_->skeleton->renderOwners(), it.palette);
     }
     // vi +0xD4's instances, in their order (the renderer takes the first of an entry's, 0x4EAAA0)
     for (const auto& [inst, sub] : matAnims_) it.matAnims.push_back(inst->draw(sub));

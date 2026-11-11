@@ -25,6 +25,7 @@ struct NavLinkDesc {
     bool oneWay = false;                 // +0x15C
     u64 clientId = 0;                    // +0x160
     u8 layer = 0;                        // +0x168
+    u32 edgeMode = 0;                    // +0x16C: how a segment link's two sides pair (0x401EE0 sets 0)
 };
 
 // A navlink (0x1D0 bytes, constructor 0x437650, the allocation tag "NavLink").
@@ -64,6 +65,8 @@ public:
     const std::vector<NavLink*>* departures(u16 meshIndex, u16 tri) const;
 
     size_t count() const { return links_.size(); }
+    // Every link, by Pilot id
+    const std::map<u64, std::unique_ptr<NavLink>>& all() const { return links_; }
 
 private:
     struct MeshLinks {  // 0x3C bytes, 0x41B3D0

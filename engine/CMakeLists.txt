@@ -144,6 +144,10 @@ add_library(zd_engine STATIC
   src/engine/navigation/pilot/pathfinder_corners.cpp
   src/engine/navigation/pilot/global_nav_links_manager.cpp
   src/engine/navigation/pilot/nav_link_builder.cpp
+  src/engine/navigation/pilot/nav_link_id.cpp
+  src/engine/navigation/pilot/edge_link_builder.cpp
+  src/engine/navigation/pilot/edge_link_geometry.cpp
+  src/engine/navigation/pilot/nav_mesh_query.cpp
   src/engine/navigation/navigation/implementation.cpp
   src/engine/navigation/navigation/path.cpp
   src/engine/navigation/navigation/editor_implementation.cpp
@@ -250,6 +254,13 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/queries/ray_mesh.cpp
   src/engine/physics/mot/queries/world_query.cpp
   src/engine/physics/mot/queries/world_sweeps.cpp
+  src/engine/physics/mot/queries/contact_query.cpp
+  src/engine/physics/mot/queries/contact_shapes.cpp
+  src/engine/physics/mot/queries/contact_round.cpp
+  src/engine/physics/mot/queries/contact_polytope.cpp
+  src/engine/physics/mot/queries/contact_mesh.cpp
+  src/engine/physics/mot/joints/joint_ccd.cpp
+  src/engine/physics/mot/ccd/ccd_pass.cpp
   src/engine/physics/mot/queries/world_overlaps.cpp
   src/engine/physics/mot/queries/sweep_shapes.cpp
   src/engine/physics/mot/queries/sweep_mesh.cpp
@@ -353,6 +364,7 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/snf/bind_shape.cpp
   src/engine/sound/snd/snf/bind_geometry.cpp
   src/engine/sound/snd/snf/bind_progress.cpp
+  src/engine/sound/snd/snf/bind_perimeter.cpp
   src/engine/sound/snd/snf/layer_update.cpp
   src/engine/sound/snd/snf/global_snf.cpp
   src/engine/sound/snd/world.cpp
@@ -389,6 +401,17 @@ add_library(zd_engine STATIC
   src/engine/ui/fire/display_list/movie_clip.cpp
   src/engine/ui/fire/display_list/text_field.cpp
   src/engine/ui/fire/tessellator.cpp
+  src/engine/ui/fire/tess/fix16.cpp
+  src/engine/ui/fire/tess/scale.cpp
+  src/engine/ui/fire/tess/edge.cpp
+  src/engine/ui/fire/tess/segments.cpp
+  src/engine/ui/fire/tess/sweep.cpp
+  src/engine/ui/fire/tess/strip.cpp
+  src/engine/ui/fire/tess/mesh.cpp
+  src/engine/ui/fire/tess/trig.cpp
+  src/engine/ui/fire/tess/stroke.cpp
+  src/engine/ui/fire/tess/coverage.cpp
+  src/engine/ui/fire/tess/shape_paths.cpp
   src/engine/ui/fire/html_text.cpp
   src/engine/ui/fire/text_break.cpp
   src/engine/ui/fire/text_lines.cpp
@@ -483,17 +506,20 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/queries/ray_near.cpp src/engine/physics/mot/queries/ray_sphere.cpp src/engine/physics/mot/queries/ray_box.cpp
                             src/engine/physics/mot/queries/ray_capsule.cpp src/engine/physics/mot/queries/ray_hull.cpp src/engine/physics/mot/queries/ray_mesh.cpp
                             src/engine/physics/mot/queries/world_query.cpp src/engine/physics/mot/queries/world_sweeps.cpp
+                            src/engine/physics/mot/queries/contact_query.cpp src/engine/physics/mot/queries/contact_shapes.cpp src/engine/physics/mot/queries/contact_round.cpp src/engine/physics/mot/queries/contact_polytope.cpp src/engine/physics/mot/queries/contact_mesh.cpp
+                            src/engine/physics/mot/joints/joint_ccd.cpp src/engine/physics/mot/ccd/ccd_pass.cpp
   src/engine/physics/mot/queries/world_overlaps.cpp
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), and the sound fields' bind shapes (snd/snf/bind_shape.h).
-set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp src/engine/sound/snd/snf/bind_perimeter.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
 set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/navigation/pilot/nav_mesh_locate.cpp src/engine/navigation/pilot/geometry.cpp
                             src/engine/navigation/pilot/nav_mesh_manager.cpp src/engine/navigation/pilot/astar_with_fanning.cpp src/engine/navigation/pilot/pathfinder.cpp src/engine/navigation/pilot/nav_link_builder.cpp
+                            src/engine/navigation/pilot/nav_link_id.cpp src/engine/navigation/pilot/edge_link_builder.cpp src/engine/navigation/pilot/edge_link_geometry.cpp src/engine/navigation/pilot/nav_mesh_query.cpp
                             src/engine/navigation/pilot/pathfinder_corners.cpp src/engine/navigation/navigation/path.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
@@ -1079,11 +1105,11 @@ add_executable(zd_scene src/host/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/host/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/motion_ccd.cpp src/host/tools/reaper_check.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
-add_executable(zd_fire src/host/tools/fire.cpp)
+add_executable(zd_fire src/host/tools/fire.cpp src/host/tools/fire_tess.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
-add_executable(zd_nav src/host/tools/nav.cpp src/host/tools/nav_nmob_check.cpp)
+add_executable(zd_nav src/host/tools/nav.cpp src/host/tools/nav_nmob_check.cpp src/host/tools/nav_edge_check.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)
 add_executable(zd_scr src/host/tools/scr.cpp)
 target_link_libraries(zd_scr PRIVATE zd_engine)

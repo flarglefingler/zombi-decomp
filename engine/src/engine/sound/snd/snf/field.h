@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <string>
 #include <vector>
@@ -17,6 +18,27 @@
 namespace snd {
 
 constexpr u32 kComponentSoundField = 23;
+
+// A node of a type 4 (perimeter) shape's bind-space tree (tag 1 of the shape stream: 0x835F40 reads it into
+// the 0x30-byte nodes 0x835E00 makes): a box (0x548740: +0x0C min, +0x18 max, +0x00 centre), the polygon's
+// vertex indices the node covers (+0x2C: a u16 count and the indices; none when the count is 0) and up to
+// two children (+0x24, +0x28). The shape's inside test (0x852460) descends it to the few edges to test.
+struct BindTreeNode {
+    core::Vec3 min, max, center;
+    std::vector<u16> vertices;
+    std::shared_ptr<const BindTreeNode> child[2];
+};
+
+// What a type 4 shape remembers of a position it was asked about (the 0x18-byte records of the ring of
+// eight at +0x90; 0x851260 steps to the next one): the inside test (0x852460) writes where it found the
+// position, the progression (0x8512A0) looks it up by x and y. kind 1: within the depth of an edge of the
+// polygon, 2: within it of a vertex, 3: neither (the constructor's value, 0x850AA0).
+struct PerimeterRecord {
+    f32 x = 0, y = 0;
+    u32 kind = 3;
+    u32 index = 0;                       // the position in the node's vertex list the match was found at
+    const BindTreeNode* node = nullptr;  // the leaf whose list it is
+};
 
 struct SoundField {
     // A door between areas: a quad (vects) with a transition zone extruded on each side
@@ -42,6 +64,13 @@ struct SoundField {
         // read. vects[4], vects[5] of a type 6 / 7 shape are rewritten into its mid-line.
         f32 corner[4] = {0, 0, 0, 0};    // +0x50..+0x5C (types 6, 7): the progression at each face corner
         core::Vec3 apex[6];              // type 7 +0x90..: per face the along-start, apex and along-end points
+        // Type 4 (a perimeter): the polygon is the first `count` of the vects (the loader reads 2 x count points
+        // and keeps them all), tag 1's bind-space tree (+0x88) and the ring of records (+0x90.., the cursor at
+        // +0x150) its inside test and progression share. The ring is the shape's state, written by const
+        // queries as the exe's are; a field is updated from one thread.
+        std::shared_ptr<const BindTreeNode> tree;
+        mutable PerimeterRecord records[8];
+        mutable u32 recordCursor = 0;
     };
     struct Area {
         u32 uid = 0;              // = the item index in the layer's bank

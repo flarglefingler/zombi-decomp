@@ -570,7 +570,8 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
     vi.lightMask = r.readU8();       // mu8_LightMask
     vi.postRenderMask = r.readU8();  // mu8_PostRenderMask
     if (version > 0x26) vi.lightmapGroup = r.readU8();
-    r.skip(4 + 8);                   // mu32_ColorObject, two floats (+0xA4, +0xA8)
+    r.skip(4 + 4);                   // mu32_ColorObject, a float (+0xA4)
+    vi.farCullFactor = r.readF32();  // +0xA8 mf32_AutoFarCullDistFactor
     if (version > 0x27) vi.depthFactor = r.readF32();  // +0xAC
     if (version > 0x23) vi.viewportVisibility = r.readU32();  // viewportVisibilityFlags (+0x88)
     if (version < 0x19) r.skip(8);
@@ -599,6 +600,20 @@ VisualInstance parseVisualInstance(const res::Resource& resource) {
     vi.colors[1] = r.readU32();
     // Then (version > 0x1A) the extension list; no shipped .vii has one.
     return vi;
+}
+
+f32 cullDistance(const RenderMesh::Volume* volume, const core::Mat4& m, f32 factor) {
+    constexpr f32 kDefault = 10000.0f;  // 0x4D06D0: +0x64 = 0x461C4000
+    if (!volume) return kDefault;       // 0x4D1D70: no volume, nothing is made
+    const f32 radius = volume->sphere ? volume->radius : core::length(volume->half);  // vt+0x44: 0xB70B40
+    f32 widest = 0;  // the largest of the three axes' squared lengths, then its root
+    for (int axis = 0; axis < 3; axis++) {
+        const f32 x = m.m[axis * 4], y = m.m[axis * 4 + 1], z = m.m[axis * 4 + 2];
+        const f32 squared = x * x + y * y + z * z;
+        if (widest - squared < 0.0f) widest = squared;
+    }
+    constexpr f32 kPerRadius = 100.0f;  // 0xC6B154
+    return std::sqrt(widest) * (radius * kPerRadius) * factor;
 }
 
 void VisualInstance::instanceColorRgba(f32 out[4]) const {

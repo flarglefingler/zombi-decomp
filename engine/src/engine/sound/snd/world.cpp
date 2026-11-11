@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <map>
 
 #include "ai/class_registrator.h"
 #include "core/log.h"
@@ -673,13 +674,14 @@ void SoundWorld::scanBinds() const {
             for (size_t i = 0; i < layer.binds.size(); i++) {
                 const SoundField::Bind& b = layer.binds[i];
                 const SoundField::Bind* s = f->field.shapeOf(l, b);
-                if (!s || s->type == 4) continue;
+                if (!s) continue;
                 constexpr f32 step = 0.1f;
                 const int nx = int((s->boxMax.x - s->boxMin.x) / step) + 1, ny = int((s->boxMax.y - s->boxMin.y) / step) + 1;
                 if (nx <= 0 || ny <= 0 || nx > 4000 || ny > 4000) continue;
                 std::vector<f32> grid(size_t(nx) * size_t(ny), -1.0f);
                 f32 lo = 2, hi = -1;
                 size_t held = 0;
+                std::map<int, size_t> over;  // a perimeter's samples by the area under them (-1: no floor)
                 for (int y = 0; y < ny; y++)
                     for (int x = 0; x < nx; x++) {
                         const core::Vec3 p{s->boxMin.x + f32(x) * step, s->boxMin.y + f32(y) * step, s->type == 5 ? std::max((s->vects[0].z + s->vects[1].z) * 0.5f, s->boxMin.z) : s->boxMin.z + 0.5f};
@@ -690,6 +692,10 @@ void SoundWorld::scanBinds() const {
                         lo = std::min(lo, frame.progression);
                         hi = std::max(hi, frame.progression);
                         held++;
+                        if (s->type == 4) {
+                            const auto hit = f->mesh->below(p, f->field.rayDepth);
+                            over[hit ? int(hit->area[l]) : -1]++;
+                        }
                     }
                 size_t jumps = 0;
                 f32 worst = 0;
@@ -732,6 +738,25 @@ void SoundWorld::scanBinds() const {
                             b.name.c_str(), s->type, held, held ? lo : 0.0f, held ? hi : 0.0f, jumps,
                             jumps ? core::format(" (worst %.2f at %.2f,%.2f)", worst, s->boxMin.x + f32(jx) * step,
                                                  s->boxMin.y + f32(jy) * step).c_str() : "");
+                if (s->type == 4) {
+                    // A perimeter's two sides: the areas under the held samples, and under its side points (probed
+                    // from 1 m above, as the layer does, layer_update.cpp)
+                    auto areaName = [&](int uid) -> std::string {
+                        for (const SoundField::Area& a : layer.areas)
+                            if (int(a.uid) == uid) return a.name;
+                        return uid < 0 ? "-" : core::format("area %d", uid);
+                    };
+                    std::string line = "    held over:";
+                    for (const auto& [uid, n] : over) line += core::format(" %s %zu", areaName(uid).c_str(), n);
+                    core::Vec3 points[4];
+                    const int count = bindShapeSidePoints(*s, points);
+                    line += "; sides:";
+                    for (int k = 0; k < count; k++) {
+                        const auto hit = f->mesh->below({points[k].x, points[k].y, points[k].z + 1.0f}, f->field.rayDepth + 1.0f);
+                        line += core::format(" %s (%.2f,%.2f)", areaName(hit ? int(hit->area[l]) : -1).c_str(), points[k].x, points[k].y);
+                    }
+                    std::printf("%s\n", line.c_str());
+                }
             }
         }
     }

@@ -159,6 +159,9 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         c.texOffset[0] = (W * 0.5f + 0.0f) * invW;
         c.texOffset[1] = (W * 0.5f + f32(c.viewportY)) * invH;
         c.sizeThreshold = (split[i + 1] - split[i]) * l.sunThresholdFarCulling * maxDist;
+        if (std::getenv("ZD_LOG_SUN_CULL"))
+            LOG_INFO("sun cascade %u: casters under view distance %.2f left out (f_ThresholdFarCulling %.3f)", i,
+                     c.sizeThreshold / objectDistanceScale, l.sunThresholdFarCulling);
         c.view = view;
         // The slice's eight corners in the light's view: its near quad, then its far one
         core::Vec3 p[8];
@@ -199,8 +202,8 @@ void Renderer::Impl::setupSunShadow(const Camera& cam, f32 aspect) {
         proj.at(2, 2) = 1.0f / (c.zFar - c.zNear);
         proj.at(2, 3) = c.zNear / (c.zNear - c.zFar);
         c.viewProj = proj * c.view;
-        // [I] The cascade's hull planes (+0x60, the collection's volume, 0xB72F10 / 0xB72650) and
-        // the casters' least view distance (+0x11C, 0x4A2230) aren't mirrored: its box is the volume
+        // [I] The cascade's hull planes (+0x60, the collection's volume, 0xB72F10 / 0xB72650) aren't
+        // mirrored: its box is the volume. The casters' least view distance (+0x11C) is applied below.
         if (sectorSystem && debug.sectors && !sectorSystem->empty())
             sectorSystem->traverse(k3d::SectorCamera::fromViewProj(c.viewProj, lp, c.zNear, c.zFar), c.sectors);
         else
@@ -283,6 +286,11 @@ void Renderer::Impl::renderSunShadowMap(id<MTLCommandBuffer> cb, const Camera& c
         const Frustum frustum(c.viewProj);
         auto kept = [&](const DrawItem& d) {
             if (!casterKept(d, c.sectors)) return false;
+            // 0x4A2230 (0x47D820): a sector's items are sorted by view distance and those below the cascade's
+            // least (+0x11C, view +0x2D4) / the view's scale (+0x2F0) are left out; the cascade's collection
+            // has flag 0x11, so no item's own far distance applies (the view is orthographic: the scale is the
+            // settings' +0xE0 / 100)
+            if (debug.viewDistances && d.viewDistance < c.sizeThreshold / objectDistanceScale) return false;
             return !c.sectors.everything || frustum.overlaps(d.center, d.radius);
         };
         [enc setRenderPipelineState:shadow];

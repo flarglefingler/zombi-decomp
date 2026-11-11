@@ -377,6 +377,12 @@ void AStarWithFanning::setApex(AStarNode* n, const Vec4& pos, const Vec4& posWor
     n->extra[1] = u32(link >> 32);
 }
 
+Vec4 AStarWithFanning::sidePoint(const NavLink::Side& side, int index) const {
+    const NavMesh* mesh = meshes_.meshOf(side.tri);
+    const Vec4& p = index ? side.p1 : side.p0;
+    return mesh && mesh->isMoving() ? mesh->toWorld(p) : p;
+}
+
 int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const PathRequest& req) {
     // 0x435BE0: the links leaving the node's triangle (GlobalNavLinksManager 0x41D210), in their
     // order: active, of a type the request allows, with the state bits it needs, from side 0 when
@@ -405,10 +411,19 @@ int AStarWithFanning::expandLinks(AStarNode* node, const NavMesh& mesh, const Pa
         if ((req.start.surface & u32(farMesh->kind())) == 0) continue;
         // ([I] every loaded mesh is active, vt+0)
         if (avoided(req, farSide.tri)) continue;
-        // 0x435BE0: the near end in this mesh, both ends through their own frames.
-        const Vec4& P = nearSide.p0;
-        const Vec4 Pw = mesh.toWorld(nearSide.p0);
-        const Vec4 Q = farMesh->toWorld(farSide.p0);
+        // 0x435BE0: the near end in this mesh, both ends through their own frames. A point link
+        // (kind 0) has them as its sides' points; a segment link's near end is the point of the
+        // near segment nearest this node's apex, its far end the point of the far segment nearest
+        // the goal (0x407690)
+        Vec4 P = nearSide.p0, Pw = mesh.toWorld(nearSide.p0), Q = farMesh->toWorld(farSide.p0);
+        if (link->kind != 0) {
+            Vec4 cpNear, cpFar;
+            closestOnSegment(node->posWorld, sidePoint(nearSide, 0), sidePoint(nearSide, 1), &cpNear);
+            closestOnSegment(goalWorld_, sidePoint(farSide, 0), sidePoint(farSide, 1), &cpFar);
+            Pw = cpNear;
+            P = mesh.isMoving() ? mesh.toLocal(cpNear) : cpNear;
+            Q = cpFar;
+        }
         const f32 c1 = filter_->cost(node->pos, P);
         const f32 g = node->g + c1;
         const f32 lc = filter_->cost(Pw, Q);  // vt+0x10 (0x413CB0 → vt+0xC)
@@ -455,11 +470,17 @@ int AStarWithFanning::expandLinkNode(AStarNode* ln, const NavMesh& mesh) {
         t = nodeFor(nullptr, farTri);  // 0x436ED0
         if (!t) return 3;
     }
-    const Vec4& A = link->side[far].p0;
     const NavMesh* farMesh = meshes_.meshOf(farTri);
     const NavMesh* nearMesh = meshes_.meshOf(link->side[side].tri);
-    const Vec4 B = farMesh->toWorld(link->side[far].p0);
-    const Vec4 C = nearMesh ? nearMesh->toWorld(link->side[side].p0) : link->side[side].p0;
+    Vec4 A = link->side[far].p0;
+    Vec4 B = farMesh->toWorld(link->side[far].p0);
+    Vec4 C = nearMesh ? nearMesh->toWorld(link->side[side].p0) : link->side[side].p0;
+    if (link->kind != 0) {
+        // the far segment's point nearest the goal; the near end is the link node's own point
+        closestOnSegment(goalWorld_, sidePoint(link->side[far], 0), sidePoint(link->side[far], 1), &B);
+        A = farMesh->isMoving() ? farMesh->toLocal(B) : B;
+        C = ln->posWorld;
+    }
     const f32 lc = filter_->cost(C, B);
     const f32 g = ln->g + lc;
     const f32 h = filter_->estimate(B, goalWorld_);

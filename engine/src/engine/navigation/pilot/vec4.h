@@ -19,6 +19,8 @@ struct Vec4 {
     Vec4 operator*(const Vec4& o) const { return {x * o.x, y * o.y, z * o.z, w * o.w}; }
     // MULPS by a splat (0x403770 fills the four lanes with one float)
     Vec4 operator*(f32 s) const { return {x * s, y * s, z * s, w * s}; }
+    // DIVPS
+    Vec4 operator/(const Vec4& o) const { return {x / o.x, y / o.y, z / o.z, w / o.w}; }
     bool operator==(const Vec4& o) const { return x == o.x && y == o.y && z == o.z && w == o.w; }  // CMPEQPS, all lanes
 
     core::Vec3 xyz() const { return {x, y, z}; }
