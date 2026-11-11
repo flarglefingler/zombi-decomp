@@ -13,11 +13,13 @@ struct Shape;
 
 class PhysicsShape {
 public:
-    PhysicsShape(PhysicsBody& body, u32 entry, const Shape& data) : body_(body), entry_(entry), data_(data) {}
+    // `data` is the .mtn shape it was made from; null for the zones' (a .zde shape, 0x75EC10)
+    PhysicsShape(PhysicsBody& body, u32 entry, const Shape* data) : body_(body), entry_(entry), data_(data) {}
 
     PhysicsBody& body() const { return body_; }
     u32 entry() const { return entry_; }  // the library entry's index (+0xC)
-    const Shape& data() const { return data_; }
+    const Shape& data() const { return *data_; }
+    bool hasData() const { return data_ != nullptr; }
 
     // vt+0xC (0x736470 -> 0x87AC80): the engine's type, the library's (& 0x7FFF) less one: 1 a
     // sphere, 2 a box, 3 a capsule, 4 a convex hull, 5 a triangle mesh, 6 type 7; 0 for another
@@ -29,6 +31,11 @@ public:
     void setTransform(const core::Mat4& m);
     // vt+0xA0 (0x736070 -> 0x87A5B0): a capsule's half length (mot::setCapsuleHalfLength)
     void setCapsuleHalfLength(f32 h);
+    // vt+0x98 (a sphere's 0x736070 -> 0x87A5B0, a box's 0x736590 -> 0x87A510): its radius / its half extents
+    void setRadius(f32 r);
+    void setHalfExtents(core::Vec3 h);
+    // vt+0x94 (0x736010 -> 0x87B020): a world point inside the shape (mot::Body::containsPoint)
+    bool containsPoint(core::Vec3 p) const;
     // vt+0x34 (0x736040 -> 0x79FE10): the group's bit (0x87B1D0); with `fromTable` the group's
     // rules from the manager's table (0x735B60 -> 0x79FF60); then the ragdoll's swap for the body's
     // keyframed state (0x7A0320)
@@ -53,7 +60,7 @@ public:
 private:
     PhysicsBody& body_;
     u32 entry_;
-    const Shape& data_;
+    const Shape* data_;
 };
 
 }  // namespace motion

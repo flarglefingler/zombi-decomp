@@ -59,6 +59,32 @@ i32 blueLightMsgLDIsAnalyzed(ai::Model*, const reflx::zd_MethodParams* p) {
     return pickable && pickable->analysed();
 }
 
+i32 objectIsScannerFocused(ai::Model*, const reflx::zd_MethodParams* p) {
+    // 0x1002E7C0 -> 0x10032B30 {m_ObjectToScan} (the SCR stock: the object at +0x28): the object's
+    // ScannerPickable's focused flag (+0xC2, the scanner's current target, 0x101DB380); false without one
+    zd_OBJ* o = nullptr;
+    if (const auto stock = methodStock(p); !stock.empty()) {
+        o = stockObject(stock, 0x28);
+    } else if (const reflx::View* v = methodParams(p)) {
+        o = paramObject(*v, "m_ObjectToScan");
+    }
+    const ScannerPickable* s = o ? instanceOf<ScannerPickable>(o) : nullptr;
+    return s && s->focused() ? 1 : 0;
+}
+
+i32 blueLightEnter(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1002DF80 -> 0x100302D0: the DRC manager's (the AI manager's +0x5C, no null check) +0x6E0 bit 22
+    // (0x400000: the scanner's look turned on in the frame before, 0x101D88C0..); m_Invert isn't read
+    const DRCManager* drc = DRCManager::instance();
+    return drc && (drc->events() & 0x400000u) ? 1 : 0;
+}
+
+i32 blueLightExit(ai::Model*, const reflx::zd_MethodParams*) {
+    // 0x1002DFB0 -> 0x100302F0: bit 23 (0x800000: the look turned off)
+    const DRCManager* drc = DRCManager::instance();
+    return drc && (drc->events() & 0x800000u) ? 1 : 0;
+}
+
 i32 objectIsScannerMarked(ai::Model*, const reflx::zd_MethodParams* p) {
     // 0x10032BD0 {m_ObjectToScan}: the object's ScannerPickable detected or analysed for good
     // (0x101E05B0: 2 or 5); false without one

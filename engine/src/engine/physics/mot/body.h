@@ -109,6 +109,12 @@ public:
     void updateCcd();
     bool ccd() const { return ccd_; }
 
+    // 0x87B020 (the engine's shape wrapper vt+0x94 reaches it): whether the world point lies in entry `entry`'s
+    // shape: through the body's frame, then the entry's local one (the identity without one), lane by lane
+    // ((p.x·X + p.y·Y) + p.z·Z with the axes as rows, the op order of the library's SSE), then the shape's
+    // vt+0x2C
+    bool containsPoint(u32 entry, Vec3 p) const;
+
     const Transform& transform() const { return transform_; }
     std::vector<ShapeEntry>& entries() { return entries_; }
     const std::vector<ShapeEntry>& entries() const { return entries_; }

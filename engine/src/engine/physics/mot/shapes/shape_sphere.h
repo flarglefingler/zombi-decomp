@@ -15,8 +15,13 @@ public:
     V4 support(V4 dir) const override;                 // 0x879E80
     bool castRay(const QueryRecord& q, ShapeHits& hits) const override;  // 0x8EF5A0 (mot/queries/ray_sphere.cpp)
     bool anyRayHit(const QueryRecord& q) const override;                 // 0x8EF470
+    bool containsPoint(Vec3 p) const override;                           // 0x8796E0
 
     f32 radius;  // +0x18
 };
+
+// The engine's shape wrapper vt+0x98 on a sphere (0x736070 -> 0x87A5B0, the same body as the capsule's half length:
+// the entry's +0x18 written, a volumetric shape's mass properties taken again)
+void setSphereRadius(class Body& body, u32 entry, f32 radius);
 
 }  // namespace mot

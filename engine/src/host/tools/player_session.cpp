@@ -13,6 +13,8 @@
 #include "core/log.h"
 #include "core/perf.h"
 #include "mot/entity.h"
+#include "motion/physics_body.h"
+#include "motion/physics_entity.h"
 #include "motion/physics_world.h"
 #include "ai/instance.h"
 #include "dyn/modifier.h"
@@ -31,6 +33,8 @@
 #include "str/system.h"
 #include "wor/group.h"
 #include "wor/world.h"
+#include "zde/modifier.h"
+#include "zde/world.h"
 #include "reflx/reflection.h"
 #include <chrono>
 #include <thread>
@@ -849,6 +853,39 @@ bool PlayerSession::mdfActive(const big::Library& library, const std::string& ob
     return true;
 }
 
+std::string PlayerSession::zonePairs(const big::Library& library, const std::string& object) {
+    const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
+    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    std::string text;
+    for (size_t rank = 0; o; rank++) {
+        auto* zone = dynamic_cast<zde::Modifier*>(o->modifier(zde::kComponent, rank));
+        if (!zone) break;
+        zd_OBJ* found[32];
+        const size_t n = zde::World::overlapObjects(*zone, found, 32);
+        char line[480];
+        core::Vec3 at{};
+        if (zone->entity() && zone->entity()->inWorld()) at = zone->entity()->body(0).position();
+        const zde::Zone& z = zone->zone();
+        const core::Mat4& m = o->matrix;
+        std::snprintf(line, sizeof line,
+                      "%s[%zu] key %08X active %d layer %u shape %u center %.4f,%.4f,%.4f radius %.4f min %.4f,%.4f,%.4f max "
+                      "%.4f,%.4f,%.4f axes %.4f,%.4f,%.4f %.4f,%.4f,%.4f %.4f,%.4f,%.4f at %.4f,%.4f,%.4f",
+                      object.c_str(), rank, o->key(), zone->active() ? 1 : 0, z.layer, z.shape, z.center.x, z.center.y,
+                      z.center.z, z.radius, z.min.x, z.min.y, z.min.z, z.max.x, z.max.y, z.max.z, m.at(0, 0),
+                      m.at(1, 0), m.at(2, 0), m.at(0, 1), m.at(1, 1), m.at(2, 1), m.at(0, 2), m.at(1, 2), m.at(2, 2),
+                      m.at(0, 3), m.at(1, 3), m.at(2, 3));
+        text += line;
+        std::snprintf(line, sizeof line, " body %.4f,%.4f,%.4f pairs %zu:", at.x, at.y, at.z, n);
+        text += line;
+        for (size_t i = 0; i < n; i++) {
+            std::snprintf(line, sizeof line, " %08X", static_cast<obj::GameObject*>(found[i])->key());
+            text += line;
+        }
+        text += "\n";
+    }
+    return text;
+}
+
 bool PlayerSession::lightMultiplierSet(const big::Library& library, const std::string& object, f32 multiplier) {
     const bool hex = object.rfind("0x", 0) == 0;
     const u32 key = hex ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
@@ -870,10 +907,19 @@ bool PlayerSession::objectApply(const big::Library& library, const std::string& 
 }
 
 i32 PlayerSession::scriptMethodCall(const big::Library& library, const std::string& object, const std::string& className,
-                                    i32 rank, const std::string& method, u32 argument) {
+                                    i32 rank, const std::string& method, u32 argument, u32 argument1,
+                                    const std::string& stockObject) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
     obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
-    return found ? tools_->zd_ScriptMethodCall(found, className.c_str(), rank, method.c_str(), argument) : -4;
+    if (!found) return -4;
+    obj::GameObject* named = nullptr;
+    if (!stockObject.empty()) {
+        const u32 k = stockObject.rfind("0x", 0) == 0 ? u32(std::strtoul(stockObject.c_str(), nullptr, 16))
+                                                      : library.keyByName(stockObject + ".obj");
+        named = k ? objects_.levelObject(k, false) : nullptr;
+        if (!named) return -4;
+    }
+    return tools_->zd_ScriptMethodCall(found, className.c_str(), rank, method.c_str(), argument, argument1, named);
 }
 
 i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence,

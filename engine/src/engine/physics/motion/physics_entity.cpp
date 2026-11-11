@@ -3,6 +3,8 @@
 #include "mot/body.h"
 #include "mot/world.h"
 #include "motion/mtn/modifier.h"
+#include "obj/game_object.h"
+#include "zde/modifier.h"
 #include "motion/mtn/motion_body.h"
 #include "motion/physics.h"
 #include "motion/physics_body.h"
@@ -110,7 +112,18 @@ void PhysicsEntity::updateLists() {
 }
 
 void PhysicsEntity::prePhysics(f32 dt) {
-    if (owner) owner->prePhysics(dt);  // 0x7521D0
+    // 0x731070: an MTN's drive (vt+4, 0x7521D0), else a ZDE's (vt+8, 0x75E4E0)
+    if (owner) {
+        owner->prePhysics(dt);
+    } else if (zone) {
+        zone->prePhysics();
+    }
+}
+
+obj::GameObject* PhysicsEntity::ownerObject() const {
+    if (owner) return owner->owner();
+    if (zone) return zone->owner();
+    return nullptr;
 }
 
 physics::zd_Body* PhysicsEntity::zd_BodyGet(u32 i) { return i < bodies_.size() ? bodies_[i].get() : nullptr; }

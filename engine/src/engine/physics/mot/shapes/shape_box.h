@@ -15,8 +15,13 @@ public:
     V4 support(V4 dir) const override;                 // 0x879CA0
     bool castRay(const QueryRecord& q, ShapeHits& hits) const override;  // 0x8EDAF0 (mot/queries/ray_box.cpp)
     bool anyRayHit(const QueryRecord& q) const override;                 // 0x8ED550
+    bool containsPoint(Vec3 p) const override;                           // 0x879560
 
     Vec3 halfExtents;  // +0x18
 };
+
+// The engine's shape wrapper vt+0x98 on a box (0x736590 -> 0x87A510): the entry's half extents (+0x18..+0x20)
+// written, then as setSphereRadius
+void setBoxHalfExtents(class Body& body, u32 entry, Vec3 halfExtents);
 
 }  // namespace mot

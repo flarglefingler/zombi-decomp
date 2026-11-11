@@ -894,9 +894,12 @@ public:
     // Tools: a script call (a method of an AI class, ai::Trigger's binding 0x6DBA50 and 0x102FE760) made by hand:
     // `object`'s `rank`th AI instance of the class `className` ("rabbids::AI_Mover"), its method `method`
     // ("Exec_Move") called with the 0x8C-byte stock an SCR call passes (0x6688B0) whose first word is
-    // `argument`. The method's result; -2 without the instance, -3 without the method.
+    // `argument`, whose second word is `argument1` (the methods with two parameters, such as
+    // Test_DRCApplicationActive's player and application type) and whose object word at +0x28 names
+    // `stockObject` (null: none; Test_ObjectIsScannerFocused's m_ObjectToScan). The method's result; -2 without
+    // the instance, -3 without the method.
     virtual i32 zd_ScriptMethodCall(zd_OBJ* object, const char* className, i32 rank, const char* method,
-                                    u32 argument) = 0;
+                                    u32 argument, u32 argument1, zd_OBJ* stockObject) = 0;
 
 protected:
     ~zd_RabbidsTools() = default;
