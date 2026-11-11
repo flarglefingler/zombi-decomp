@@ -10,6 +10,7 @@
 #include "obj/game_object.h"
 #include "wor/objects.h"
 #include "k3d/visual/visual.h"
+#include "snd/snf/area_ray.h"
 #include "snd/snf/bind_shape.h"
 #include "snd/snf/field_runtime.h"
 
@@ -105,13 +106,14 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     f->componentKey = ref.key;
                     f->name = objName;
                     f->field = parseSoundField(res::Resource(std::move(*bytes)));
-                    // The local frame: 0x6DF590 takes points into the owner object's space.
-                    f->transform = so.transform;
-                    f->toLocal = so.transform.inverse();
+                    // The field's frame is the file's own (0x835360: the matrix and the offset after the mesh key), not
+                    // its object's transform (0x6DF590, 0x6DF500)
+                    f->matrix = fieldFrame(f->field);
+                    f->inverse = mth::invert(f->matrix);
                     auto geo = lib.read(f->field.meshKey);
                     if (!geo) throw core::LoadError(core::format("area mesh %08X missing", f->field.meshKey));
                     k3d::Visual visual = k3d::parseVisual(res::Resource(std::move(*geo)));
-                    f->mesh = std::make_unique<AreaMesh>(visual.mesh);
+                    f->mesh = std::make_unique<k3d::GeometricRay>(visual.mesh);
                     for (int l = 0; l < 2; l++) {
                         if (f->field.banks[l]) f->banks[l] = system_.bank(f->field.banks[l]);
                     }
@@ -264,10 +266,10 @@ u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
         const Field& f = *fp;
         if (!(f.field.flags & 12)) continue;
         const int l = (f.field.flags & 4) ? 0 : 1;
-        const auto hit = f.mesh->below(f.toLocal.transformPoint(source), f.field.rayDepth);
-        if (!hit || hit->z < highest) continue;
+        const auto hit = castFromWorld(f, source);
+        if (!hit || hit->world.z < highest) continue;
         chosen = &f;
-        highest = hit->z;
+        highest = hit->world.z;
         area = hit->area[l];
         layer = l;
     }
@@ -521,7 +523,7 @@ i32 SoundWorld::bindFind(u32 objectKey, u32 layer, core::Vec3 world, f32 height)
     // 0x6DD8F0: the point into the field's space (0x6DF500), then each bind in sorted order
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
-    const core::Vec3 p = f->toLocal.transformPoint(world);
+    const core::Vec3 p = worldToField(*f, world);
     const SoundField::Layer& l = f->field.layers[layer];
     for (u32 idx : l.sortedBinds) {
         const SoundField::Bind* s = f->field.shapeOf(layer, l.binds[idx]);
@@ -537,7 +539,7 @@ i32 SoundWorld::areaFind(u32 objectKey, u32 layer, core::Vec3 world) const {
     // hit triangle's UID for the layer (0x511E00: its two area words, & 0xFFFF)
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
-    const auto hit = f->mesh->below(f->toLocal.transformPoint(world), f->field.rayDepth);
+    const auto hit = castFromWorld(*f, world);
     return hit ? i32(hit->area[layer]) : -1;
 }
 
@@ -682,6 +684,7 @@ void SoundWorld::scanBinds() const {
                 f32 lo = 2, hi = -1;
                 size_t held = 0;
                 std::map<int, size_t> over;  // a perimeter's samples by the area under them (-1: no floor)
+                size_t below = 0, equal = 0, above = 0;  // and by the floor's height against the box's top
                 for (int y = 0; y < ny; y++)
                     for (int x = 0; x < nx; x++) {
                         const core::Vec3 p{s->boxMin.x + f32(x) * step, s->boxMin.y + f32(y) * step, s->type == 5 ? std::max((s->vects[0].z + s->vects[1].z) * 0.5f, s->boxMin.z) : s->boxMin.z + 0.5f};
@@ -693,8 +696,10 @@ void SoundWorld::scanBinds() const {
                         hi = std::max(hi, frame.progression);
                         held++;
                         if (s->type == 4) {
-                            const auto hit = f->mesh->below(p, f->field.rayDepth);
+                            const auto hit = castFromField(*f, p);
                             over[hit ? int(hit->area[l]) : -1]++;
+                            // the floor against the box's top, as 0x737E90 asks (the floor below the top: the bind holds)
+                            if (hit) (hit->world.z < fieldToWorld(*f, s->boxMax).z ? below : hit->world.z == fieldToWorld(*f, s->boxMax).z ? equal : above)++;
                         }
                     }
                 size_t jumps = 0;
@@ -740,7 +745,7 @@ void SoundWorld::scanBinds() const {
                                                  s->boxMin.y + f32(jy) * step).c_str() : "");
                 if (s->type == 4) {
                     // A perimeter's two sides: the areas under the held samples, and under its side points (probed
-                    // from 1 m above, as the layer does, layer_update.cpp)
+                    // from the point itself, as the layer does, layer_update.cpp)
                     auto areaName = [&](int uid) -> std::string {
                         for (const SoundField::Area& a : layer.areas)
                             if (int(a.uid) == uid) return a.name;
@@ -752,10 +757,12 @@ void SoundWorld::scanBinds() const {
                     const int count = bindShapeSidePoints(*s, points);
                     line += "; sides:";
                     for (int k = 0; k < count; k++) {
-                        const auto hit = f->mesh->below({points[k].x, points[k].y, points[k].z + 1.0f}, f->field.rayDepth + 1.0f);
+                        const auto hit = castFromField(*f, points[k]);
                         line += core::format(" %s (%.2f,%.2f)", areaName(hit ? int(hit->area[l]) : -1).c_str(), points[k].x, points[k].y);
                     }
                     std::printf("%s\n", line.c_str());
+                    std::printf("    floor below the box top %zu, equal %zu, above %zu (the bind holds where it is below)\n", below, equal,
+                                above);
                 }
             }
         }
@@ -787,7 +794,7 @@ void SoundWorld::list() const {
     }
     for (const auto& f : fields_) {
         std::printf("field %s @ %.1f,%.1f,%.1f: mesh %s (%zu triangles), banks %s / %s, flags %X, ray %.1f, activator z %.2f\n",
-                    f->name.c_str(), f->transform.m[12], f->transform.m[13], f->transform.m[14],
+                    f->name.c_str(), f->matrix.t.x, f->matrix.t.y, f->matrix.t.z,
                     lib.nameOf(f->field.meshKey).c_str(), f->mesh->triangleCount(), lib.nameOf(f->field.banks[0]).c_str(),
                     lib.nameOf(f->field.banks[1]).c_str(), f->field.flags, f->field.rayDepth, f->field.activatorZ);
         for (int l = 0; l < 2; l++) {

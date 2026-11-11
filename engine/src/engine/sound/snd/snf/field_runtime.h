@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "k3d/visual/geometric_ray.h"
+#include "mth/trmatrix.h"
 #include "snd/snf/field.h"
 #include "snd/slib/system.h"
 #include "snd/snk/kit.h"
@@ -21,8 +23,15 @@ struct SoundWorld::Field {
     u32 componentKey = 0;
     std::string name;
     SoundField field;
-    std::unique_ptr<AreaMesh> mesh;
-    core::Mat4 transform, toLocal;
+    // The area mesh the field casts onto (+0x40's +0x28) and the field's frame (+0x40's +0x2C, 0x835360: the file's
+    // matrix and offset, the rows made orthonormal) with the inverse the exe builds each time (0x4E3CC0)
+    std::unique_ptr<k3d::GeometricRay> mesh;
+    mth::TrMatrix matrix, inverse;
+    // The triangle the last ray hit (+0x2DC the distance, +0x2E0 the element, +0x2E4 the triangle), which the next
+    // starts with (0x7A6370); a ray that misses clears it
+    mutable f32 rayCachedDistance = 0;
+    mutable u32 rayCachedElement = 0xFFFFFFFF;
+    mutable u32 rayCachedTriangle = 0xFFFFFFFF;
     std::shared_ptr<const Bank> banks[2];
 
     // One of a layer's four area slots (+0x84 + 8·i: the area and the bind found there; +0x108: the
@@ -107,12 +116,4 @@ void layerUpdate(System& system, SoundWorld::Field& f, u32 layer, GlobalSnf* glo
 void globalSnfUpdate(System& system, std::vector<SoundWorld::Field*>& fields);
 // 0x69DE00's end: every instance the field stopped gets −10000 mB again; the ended ones leave the list
 void fieldStoppedMute(System& system, SoundWorld::Field& f);
-// A probe's area under a world point, in the field (0x6DD790): the area UID of the layer and the
-// height (world) of the floor, none for no floor below it
-struct AreaProbe {
-    u16 area = 0;
-    f32 z = 0;
-};
-std::optional<AreaProbe> fieldAreaProbe(const SoundWorld::Field& f, u32 layer, core::Vec3 world);
-
 }  // namespace snd
