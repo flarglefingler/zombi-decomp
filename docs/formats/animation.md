@@ -237,7 +237,7 @@ The component's apply (`0x805DE0`) runs in the object pass, in the owner's compo
 2. If the tree has a root: `0x6E9080` runs the root's vt+`0x0C` with tree flag 1 (a mix: its children first, then each variable binding copies the variable into its weight slot, marking the totals dirty when it changes, `0x77FCE0`); `0x6E9290` sets the root's weight to 1 and visits the tree (visitor `0xC9DC70`); `0x6E8430` stores dt at `tree+0x9C` and calls the root's goForward (vt+`0x28`, dt, flags 1), then `0x6E8130`; `0x6E8230` clears the branch and leaf lists and calls the root's generateEdgeTree (vt+`0x30`); `0x6E8F70` hands the lists to the job when there's a leaf and the skeleton has an Edge skeleton (`skl+0x40`).
 3. With component flag `0x10000` the component runs `0x835A10` over its crossed signals (3.6) [I: their callbacks]; with `0x80000` or `0x200000` the root's magic-box motion moves the owner (`0x6E8300` → `0x7F56F0`). The player's ACI has neither (flags `0x25 | 0xA`).
 
-Without a leaf no job runs and the skeleton keeps what it had [I: `0x638420` recomputing from the locals when `skl+0x64` is 0 isn't traced].
+Without a leaf no job runs and the skeleton keeps what it had (`0x638420` recomputes the owners from the locals when `skl+0x64` is 0: `skl/modifier.cpp`).
 
 ### 3.2 Nodes [V]
 
@@ -340,7 +340,7 @@ So the move is computed in the action kit's apply, with TIME's dt, after the AI'
 
 The gamecode reads the move in the puppet's after-apply (`0x10271FE0`: `ACT_CurMBMoveGet` while the node's action isn't finished, `OBJ_VecLocalToGlobal`, then over dt: a velocity for the DYN; [player.md](../player.md), Vault and ladders). Walking doesn't use it.
 
-**In the engine** (`act/magic_box`, the nodes' `mb`, `mth/matrix_interp`): all of the above but the component-driven move (`0x7F56F0`), the sample's copy into the skeleton's local 0, the weight visitor at the end of an action's goForward (after its anims have advanced and sampled: it hands the shares the next frame's pass hands again), and the speed-mix and types 7–10 (not implemented); `ACT_CurMBMoveGet`, `ACT_CurMBRotGet`, `ACT_MBFinalPosGet` and `ACT_NodeRatioGet` are in the table, and the puppet's steering applies the move ([player.md](../player.md), Vault and ladders, Root motion).
+**In the engine** (`act/magic_box`, the nodes' `mb`, `mth/matrix_interp`): all of the above (the component-driven move `0x7F56F0` is `ownerMagicBoxMove`, `act/modifier.cpp`) but the sample's copy into the skeleton's local 0, the weight visitor at the end of an action's goForward (after its anims have advanced and sampled: it hands the shares the next frame's pass hands again), and the speed-mix and types 7–10 (not implemented); `ACT_CurMBMoveGet`, `ACT_CurMBRotGet`, `ACT_MBFinalPosGet` and `ACT_NodeRatioGet` are in the table, and the puppet's steering applies the move ([player.md](../player.md), Vault and ladders, Root motion).
 
 ### 3.8 Without a tree: the animation component (`.ani`, class 14) [V]
 
@@ -403,7 +403,7 @@ Every frame, unless `+0xEC` is < 0, missing from the kit, or the node is playing
 | 38 Weapon_Move | p = ratio(v, 0.5, V); c = clamp(Rest(s), 0.5, 1): [1 − p, p, c, 1 − c] |
 | 39 Weapon_Wait_WithBreathless | c = clamp(Rest(s), 0, 1): [1 − c, c] |
 | 43 IronSight_Move | p = ratio(v, 0.2, V): [1 − p, p], then as 40–42 |
-| 40, 41, 42 (iron sight) | when bit `0x1000` of a global setting (`[DAT_10379E8C+0x10CC]+0x84`, [I] an option) is set: [actor `+0x1020`, 1 − `+0x1020`, 1 − `+0x101C`, `+0x101C`] |
+| 40, 41, 42 (iron sight) | when bit `0x1000` of a global setting (`[DAT_10379E8C+0x10CC]+0x84`, which `0x1019CDE0` clears for single player, the only mode shipped) is set: [actor `+0x1020`, 1 − `+0x1020`, 1 − `+0x101C`, `+0x101C`] |
 | 44, 53 (rush) | c = clamp(Run(s), 0, 1): [1 − c, c] |
 | 71 Water_Move, 122 Backpack_Lift_Move | p = ratio(v, 0.5, V): [1 − p, p] |
 | 211 Crouch_Move | p = ratio(v, 0.2, V × actor `+0x8E4`): [1 − p, p] |
@@ -490,7 +490,7 @@ What the implementation adds to sections 1–5 [V unless marked]:
 ## 8. Open questions
 
 - Decoder/evaluator limits (T15): per-joint weights are implemented (2026-11-11: the two take-in animations that carry them, [census](census.md) 3; `edge/blend.cpp`); bit-packed channels are rejected, and relative/additive blends, user channels, stored poses and command 4 are not implemented, **none of which any shipped animation uses or any tree builder emits** (census.md 3). The original equations and layouts remain in sections 1–2.
-- Iron-sight action weights assume the global setting bit `0x1000` is off; its writer is untraced (`PuppetActions::variablesSet`, T15).
+- Iron-sight action weights assume the global setting bit `0x1000` is off, which `0x1019CDE0` guarantees for single player, the only mode shipped; the multiplayer branch is unreachable (`PuppetActions::variablesSet`, T15).
 - Node types 7, 9, 10 by name; mix modes 1 (lead) and 2; the speed-mix node's play.
 - `ACT_KitMerge`'s end (`0x8062D0`): the tree's root is visited (`+0xFF8` vt+4, visitor `0xCADE24`, slot 9 `0x84AC90`) and every action node playing a replaced slot is set to that action again at once (`0x77BE50(number, 4)`). **Not mirrored (a 2026-11-10 attempt was reverted):** the visitor's list is every slot taken and each action node whose number is in it is set again with flag 4, but doing it lowered the first-person camera by 0.21 m for 150 frames during the backpack kneel (`player_kneel_return`, eyeH 0.8867 instead of 0.6736) and shifted the first frames after an equip, which couldn't be settled from the code. Retail check: the kneel camera's height at the backpack screen. The replaced-slot bookkeeping at `+0xFD8` and the global's vt+`0x1C` call (`0xDB9258`) are still not kept.
 - ES03 fields `+0x14`, `+0x1C`, `+0x24`–`+0x2C`; EA05 `+0x14`, `+0x30`; the item bytes `+0x10`, `+0x13`; the action byte `+3`.

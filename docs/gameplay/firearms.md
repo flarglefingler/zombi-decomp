@@ -129,7 +129,7 @@ update 0x10104290: done once the switch is over (0x100E6AC0: 49 / 54 not playing
 stop 0x100F8F40: +8: the aim (0x32) started
 ```
 
-So with the bat and the pistol, **the wheel down takes the pistol out and the wheel up the bat**. The keys 1–4 (actions 11–14: the application's hotkeys `+0x894`..`+0x8A0`, its use-slot `0x101F8B30`) aren't traced [I]. After an empty clip with no rounds left, the controller's last part (types `0x51`, `0x52`, `0x55`, `0x12E`, `0x12F` only, `0x100EC270`) switches to a holstered gun with rounds, a throwable, the bat, then the pistol (`0x101FA530`, `0x101FA4A0`, `0x101FA630`, `0x101FA670`): never for the Browning.
+So with the bat and the pistol, **the wheel down takes the pistol out and the wheel up the bat**. The keys 1–4 (actions 11–14: the application's hotkeys `+0x894`..`+0x8A0`, its use-slot `0x101F8B30`) are mirrored ([inventory.md](inventory.md)). After an empty clip with no rounds left, the controller's last part (types `0x51`, `0x52`, `0x55`, `0x12E`, `0x12F` only, `0x100EC270`) switches to a holstered gun with rounds, a throwable, the bat, then the pistol (`0x101FA530`, `0x101FA4A0`, `0x101FA630`, `0x101FA670`): never for the Browning.
 
 ## 3. Input and behaviours
 
@@ -573,7 +573,7 @@ Several speeds and the recoil depend on the player's handling level with the wea
 - The game manager (`Mng_Game.reflx`): `m_XP_WeaponsPerLevel` `+0xFC`; `m_XP_WeaponsModifierPerLevel` `+0x12C`, 6 entries of `0x74` bytes: `m_ProficiencyItems` `+0`, `m_ModifiersByLevel[5]` `+0x10` of `0x14` bytes: `Reload` `+0`, `Switch_In` `+4`, `Switch_Out` `+8`, `m_speedRatio_Aim_In` `+0xC`, `m_speedRatio_Aim_Out` `+0x10` (`0x10289D90` returns the level's entry; none: 1).
 - Handguns, level 0: both aim ratios 0.8; levels 1–4: `Aim_Out` 0.87, 0.94, 1.02, 1.1, `Aim_In` 0.84, 0.88, 0.92, 0.95.
 
-**In the engine** (`rabbids/managers/game_manager_weapons.cpp`, `rabbids/player/player_manager.cpp`, `rabbids/weapons/weapon_handling_upgrade.h`): the game manager reads `m_XP_WeaponsPerLevel`, `m_XP_WeaponsModifierPerLevel` (`rabbids::s_XP_WeaponProficiencyTweaksByLevel`, `rabbids::s_XP_WeaponModifiers`) and `m_XP_VersusWeaponLevel`; a weapon's category is `0x10059710`'s at its init (the Browning 0, the bat and the boots −1), the level the game player's (`PA+0x328`, `0x1019ABE0` → `0x10289C40`), the modifiers `0x10289D90`'s. The game player's kills by category (`0x1019AB40`, from the kills' paf `0x80000`) and the save aren't mirrored (deviations.md T37 (4), T48 (5)): the level is 0, a new game's. the headless mode's `gun` line shows the category and the level.
+**In the engine** (`rabbids/managers/game_manager_weapons.cpp`, `rabbids/player/player_manager.cpp`, `rabbids/weapons/weapon_handling_upgrade.h`): the game manager reads `m_XP_WeaponsPerLevel`, `m_XP_WeaponsModifierPerLevel` (`rabbids::s_XP_WeaponProficiencyTweaksByLevel`, `rabbids::s_XP_WeaponModifiers`) and `m_XP_VersusWeaponLevel`; a weapon's category is `0x10059710`'s at its init (the Browning 0, the bat and the boots −1), the level the game player's (`PA+0x328`, `0x1019ABE0` → `0x10289C40`), the modifiers `0x10289D90`'s. The game player's kills by category (`0x1019AB40`, from the kills' paf `0x80000`) and the save are mirrored ([score.md](score.md) 3). The headless mode's `gun` line shows the category and the level.
 
 ### 7.2 The aim's zoom [V]
 

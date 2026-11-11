@@ -174,7 +174,7 @@ What made the scene look too bright without it was gamma: see "Gamma" in lightin
 
 ## Curves (`.crv`, tag `CRV_`, version 5)
 
-Loader `0xB61080`: `u32 version, f32 minx, miny, maxx, maxy, u32 sample count (÷5 before version 5), [v ≥ 3] u32 type, [v ≥ 1] f32 gridx, gridy`, then per sample `{f32 posX, posY, param0, param1, u32 segment type}`, then (type & 2, v > 3) colours. Evaluation (`0xB61450`): x is normalised to the range (wrapping when type & 1), the segment is found by posX, and y is interpolated by segment type (1 linear, 2 quadratic, 3 sine, 4 steps, 5 Bézier via `0xB618F0`, 6 zero), clamped to 0..1 unless type & 8, then scaled to miny..maxy. The engine implements all but Bézier (linear instead); the Safe House curves are all linear.
+Loader `0xB61080`: `u32 version, f32 minx, miny, maxx, maxy, u32 sample count (÷5 before version 5), [v ≥ 3] u32 type, [v ≥ 1] f32 gridx, gridy`, then per sample `{f32 posX, posY, param0, param1, u32 segment type}`, then (type & 2, v > 3) colours. Evaluation (`0xB61450`): x is normalised to the range (wrapping when type & 1), the segment is found by posX, and y is interpolated by segment type (1 linear, 2 quadratic, 3 sine, 4 steps, 5 Bézier via `0xB618F0`, 6 zero), clamped to 0..1 unless type & 8, then scaled to miny..maxy. The engine implements all of them (`k3d/curve.cpp`; type 5 is the cubic Hermite of `0xB618F0` with the sample's two tangents); the Safe House curves are all linear.
 
 ## Noise
 
