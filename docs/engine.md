@@ -66,6 +66,7 @@ Save files live in `~/Library/Application Support/zdecomp/saves`; set `ZD_SAVE_D
 Focused checks live under `tools/check_*.py`; `tools/regress.sh` registers the selected render and
 headless cases. Death/rebirth, area streaming, scanner, inventory and menu checks each use isolated
 save/config directories. See the owning gameplay spec for its scenarios and remaining retail checks.
+`ZOMBI --headless --bone-reads` (with `--every N`) prints the gamecode's bone reads so far and how many found the pose before the last update (the skeleton's two buffers, [gameplay/gore.md](gameplay/gore.md) 7.2); `--gore`'s projection lines end with the wound's `bone offset`, its distance from its bone (`tools/check_wound_offset.py`, the `wound_offset` check).
 `ZOMBI --headless --score` prints the game player 0's score (`+0x458`), kills (`+0x450`), deaths (`+0x454`) and the six weapon handling categories' kills (`player score … kills … deaths … xp …`) at the start and whenever one changes; `tools/check_kill_credit.py` checks the kills' credit and the score's events with it ([gameplay/score.md](gameplay/score.md)).
 `ZOMBI --headless --torch-full` and `ZOMBI --play-torch-full` are test fixtures for captures that need a lit, full-battery torch; the shipped default new-game profile starts at zero battery.
 
