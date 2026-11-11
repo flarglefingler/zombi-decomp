@@ -256,6 +256,8 @@ public:
     f32 burnDamageTimer() const { return burnDamageTimer_; }
     f32 burnDamageAmount() const { return burnDamageAmount_; }
     bool pafThisFrame() const { return pafFrame_; }  // +0x308, tested by 0x100ADD30
+    // +0x2B8: the game material under the actor (-1 for none), the player's noise by its surface
+    i32 groundMaterial() const { return gmatDown_; }
 
 protected:
     // The reset's part (0x10256AC0, after the Entity's 0x1025CE00): the maximum health from
@@ -263,15 +265,24 @@ protected:
     void actorReset();
     // The Entity's update as the actors run it (0x10253210, from their vt+0x48): the Entity's own
     // (0x1025B790); while the actor takes damage (+0x2F8), the queued pafs dispatched and the
-    // death started; the combo's timers counted down. [I] The ground material's damage
-    // (0x10255B50, m_GMat_Check), the electrified handle +0x318 and the effects'
-    // timers (0x10255AC0) aren't mirrored; falls follow in fallUpdate
+    // death started; the combo's timers counted down. The ground material's samples (0x10255B50,
+    // m_GMat_Check) run first; [I] the electrified handle +0x318 and the effects' timers
+    // (0x10255AC0) aren't mirrored; falls follow in fallUpdate
     void actorUpdate(f32 dt);
+    // 0x10255B50 (actor_ground_material.cpp, docs/gameplay/zombies.md 5.10): with m_GMat_Check
+    // (+0x274), the game material above, under and against the actor sampled on their own timers
+    // (+0x2A4, +0x2A0, +0x2A8) and, for one with a damage record (the GMatManager's m_Materials), the
+    // damage to this kind of actor (+0x2AC) sent as a paf of type 0x4000 (0x10254FF0)
+    void groundMaterialUpdate(f32 dt);
+    // 0x10254FF0: the damage (+0x2AC) a sample found sent as a paf of type 0x4000 from the entity of
+    // the object it hit, to the actor's puppet's rank-0 modifier
+    void surfaceDamage(zd_OBJ* hitObject);
     void fallUpdate(f32 dt);  // 0x1025395C: airborne/landing behaviours and reference height
     // 0x10255510: a paf by its type: 0x1000 (an explosion) behaviour 0xF, 0x80000 a kill that
     // takes the actor away (vt+0x1A4, the entity manager's destroy list), 0x100 / 0x8000 / 0x2000
-    // / 0x100000 / 0x20000 / 0x10000 the hit behaviour (vt+0x120), started directly. [I] 0x400,
-    // 0x4000 and 0x40000 aren't mirrored; 0x200 also starts the burn through vt+0x118.
+    // / 0x100000 / 0x20000 / 0x10000 the hit behaviour (vt+0x120), started directly, 0x4000 (a
+    // surface's damage, groundMaterialUpdate) behaviour 0xD (vt+0x124, 0x10254890). [I] 0x400 and
+    // 0x40000 aren't mirrored; 0x200 also starts the burn through vt+0x118.
     void pafDispatch(const zd_Paf& paf);
     // vt+0xB8 (0x102553C0): Callback_Paf registered on the puppet's rank-0 modifier (and slib::ai
     // vt+0x140 with the puppet's object: [I] not mirrored); vt+0xBC (0x10255420): taken out
@@ -344,6 +355,16 @@ private:
     f32 ejectionThreshold_[2] = {};              // +0x204 / +0x208 m_DamageExplosion_EjectionThresholdMin / Max
     f32 limbThreshold_[2] = {};                  // +0x20C / +0x210 m_DamageExplosion_DismemberedLimbThresholdMin / Max
     f32 burningProbability_ = 0;                 // +0x214 m_DamageExplosion_BurningProbability
+    // The ground material (0x10255B50; the constructor 0x10252AC0 sets the timers to 1 s and the
+    // materials to -1): m_GMat_Check (+0x274), the samples' timers and what they found
+    bool gmatCheck_ = false;                     // +0x274 m_GMat_Check
+    f32 gmatDownTimer_ = 1;                      // +0x2A0: the ray down
+    f32 gmatUpTimer_ = 1;                        // +0x2A4: the ray up
+    f32 gmatContactTimer_ = 1;                   // +0x2A8: the DYN's wall contact
+    f32 gmatDamage_ = 0;                         // +0x2AC: the last record's damage to this kind of actor
+    i32 gmatUp_ = -1;                            // +0x2B0
+    i32 gmatContact_ = -1;                       // +0x2B4
+    i32 gmatDown_ = -1;                          // +0x2B8: the surface under the actor (the player's noise)
     // State
     f32 timeDead_ = 0;                           // +0x2F4
     bool released_ = false;                      // +0x2C5

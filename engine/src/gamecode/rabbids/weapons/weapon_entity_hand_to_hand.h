@@ -2,6 +2,10 @@
 
 #include "rabbids/weapons/weapon_entity.h"
 
+namespace physics {
+class zd_CastHit;
+}
+
 // rabbids::Weapon_Entity_HandToHand (hash 0x8DC4D4DC, size 0x798, registration 0x10068670,
 // constructor 0x10065740, vtable 0x10321068; base rabbids::Weapon_Entity): a melee weapon (the
 // cricket bat WPN_BaseballBat_Entity; the shovel, the nailed bat) or the player's "front kick"
@@ -83,6 +87,9 @@ private:
     // 0x10066970, 0x100676F0
     bool capsuleHits(zd_WeaponHits& hits);
     bool pushHits(zd_WeaponHits& hits);
+    // 0x100673F2..0x100674AC: the capsule's hit on a crow or rat (a GPE_Raven object, no entity): the
+    // paf of type 0 and 100 damage sent to it at once
+    void animalHit(zd_OBJ* animal, const physics::zd_CastHit& hit);
     // The line of sight from an entity to the holder (the capsule's, 0x10066970; the push's,
     // 0x100676F0): a ray of world 0 (one hit, the mask's low word `mask`) ignoring the weapon
     // puppet, the holder's puppet and the entity's puppet; clear when it hits nothing

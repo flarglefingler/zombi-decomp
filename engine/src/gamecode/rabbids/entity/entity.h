@@ -25,6 +25,9 @@ public:
     // The reflected fields (0x1025D000): m_aiPuppetObject (+0x4C), m_type (+0x54),
     // m_circleSelectionScale (+0x58), m_NetPosition (+0x5C)
     Entity(const reflx::View& values, const char* className);
+    // 0x1025B0A0: the entity manager is told the entity is gone (0x102A6EC0), so that no spawn request
+    // or ready entry of it outlives it
+    ~Entity() override;
 
     // vt+0x10 (0x1025CE00)
     void zd_Reset() override;
@@ -137,6 +140,8 @@ protected:
     virtual void zd_Update1(f32 dt) { (void)dt; }
     virtual void zd_Update2(f32 dt) { (void)dt; }
     virtual void zd_Update3(f32 dt) { (void)dt; }
+    // The init of a class that makes itself an entity of another kind (rabbids::InterestPoint's, 0x102965E0)
+    void typeSet(i32 type) { type_ = type; }
     // 0x1025B790: the Entity's own update (its active state, 0x1025B980; the command's reset,
     // 0x10259F00; the puppet's follow check), which a class's vt+0x48 calls first
     void entityUpdate(f32 dt);

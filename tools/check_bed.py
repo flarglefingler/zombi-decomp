@@ -94,6 +94,13 @@ def main():
         after = [m for m in PROMPT.finditer(out) if int(m.group(1)) >= spans[0][1]]
         assert after and "4A" not in after[-1].group(3).split(), "the sleep did not end"
         print(f"ok  Safe House bed: displayFadeEvent 1 at {fades[0][0]}, 0 at {fades[1][0]}")
+        # The save manager's write (state 0xD) turns the flow's saving text on (0x101A14B0): the saving screen
+        # shows once the bed's save is asked and stays for m_MinimumSavingDisplayDuration (1.5 s = 90 frames)
+        saved = frames(out, r"flow save: slept at a bed")[0]
+        shown = [f for f in frames(out, r'[\d.]+ hud 9 displaySavingScreenEvent\("1", "[^"]+", "0"\)') if f >= saved]
+        hidden = [f for f in frames(out, r'[\d.]+ hud 9 displaySavingScreenEvent\("0"\)') if f >= saved]
+        assert shown and shown[0] - saved <= 4 and hidden and 88 <= hidden[0] - shown[0] <= 92, (saved, shown, hidden)
+        print(f"ok  Safe House bed: the saving screen shows at frame {shown[0]} and hides at {hidden[0]}")
         profile = read_save(folder / "save", "ZombiU_data_0", 2)
         state = child(child(profile, "player"), "state")
         assert value(state, "health") == 100.0, "the bed did not refill the health"

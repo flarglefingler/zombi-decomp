@@ -508,6 +508,12 @@ bool DRCManager::appsUsable() const {
     return true;  // (the game manager's 0x10288D60: [I] true, docs/deviations.md T41)
 }
 
+bool DRCManager::pauseMayCome() const {
+    // 0x102AA5C0
+    if (current_ < 0 || current_ >= kTypes) return true;
+    return entries_[size_t(current_)].group >= 2 || current_ == 0x12 || current_ == 0x13;
+}
+
 bool DRCManager::groupOneMayOpen() const {
     // 0x102AA490
     if (currentGroupOne()) return true;

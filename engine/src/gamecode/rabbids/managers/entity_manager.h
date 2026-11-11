@@ -43,6 +43,10 @@ public:
     // 0x102A6940: the requests of that owner and callback dropped (their ready entities' objects
     // into the destroy list); whether there was one
     bool cancel(ai::Model* owner, Callback fn);
+    // 0x102A6EC0, from the entity's destructor (0x1025B0A0): the first request that asks for this entity itself
+    // dropped from the list, the entity out of the map of the entities being made, and out of the destroy list.
+    // The original frees only the request's list node; its other ready entities stay in the map under it
+    void entityRemove(Entity* entity);
     // 0x102A7010: an entity's object queued for destruction at the next update (its vt+0x54 with
     // apply and render off)
     void destroyAdd(Entity* entity);
@@ -85,6 +89,9 @@ private:
     std::list<Request*> requests_;           // +0x34
     std::map<Entity*, Request*> map_;        // +0x3C
     std::vector<Entity*> destroy_;           // +0x60
+    // The requests entityRemove took out of the list: their node alone is freed in the original, which leaves the
+    // request under the map's entries; kept here until the reset
+    std::vector<Request*> abandoned_;
 };
 
 }  // namespace rabbids

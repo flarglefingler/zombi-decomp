@@ -45,6 +45,13 @@ public:
     virtual void zd_InstancePosSet(i32 instance, const core::Vec3* position) = 0;
     // vt+0xEC (0xC33180): a bank's item, null past its end.
     virtual const zd_SLIB_Sound* zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) = 0;
+    // vt+0xF0 (0xC33120 -> 0x5D4E80): the items of `source` put into `target`, both given and the target
+    // at least as long as the source. The DLL's flags are bit 0 set and bit 1 clear: every non-empty
+    // item of the source replaces the target's (clear, only into the target's empty slots; bit 1 of the
+    // flags is only recorded). [I] The exe changes the target bank in place, one that its kit owns; here
+    // the merged bank is a copy the sound system keeps, which the gamecode gives back to the kit
+    // (snk::Interface::zd_KitBankSet); null when nothing merges
+    virtual const zd_SNK_Bank* zd_BankMerge(const zd_SNK_Bank* target, const zd_SNK_Bank* source, u32 flags) = 0;
     // The listeners (SLib's 16, 0xD0 bytes each from +0x3070), which the views manager sets at the
     // frame's end from its views' cameras (0x102E0C10):
     // vt+0x110 (0xC333E0 -> 0x5E1010, while SLib's +0x1808 is set): listener `listener`'s position

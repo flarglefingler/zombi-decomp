@@ -57,7 +57,7 @@
 // target, the point and its stimulus, the scripted phase, the path move, the detector, the rage,
 // the speed category). docs/gameplay/zombies.md. --zombie NAME (implies --zombies) keeps the lines
 // of the spawners whose object's name contains NAME.
-// --outfits (implies --zombies) adds a line when a spawner's zombie appears with the rest of its
+// --outfits (implies --zombies) adds a line when a spawner's zombie appears (alive, or lying dead) with the rest of its
 // body's look (the Shape_Manager's picks, docs/gameplay/zombies.md 7.7): its outfit's object, the
 // head's skin set and colour, the upper and lower bodies' materials and colours, the hat shown.
 // --zplace NAME,x,y,z,yawDeg (implies --zombies; any number) moves the spawners whose object's
@@ -302,6 +302,7 @@ int headlessMain(int argc, char** argv) {
     bool melee = false;
     bool gore = false;
     bool corpseAttachments = false;  // --corpse-attachments: retained bolts and hanging rope
+    bool corpseBehaviours = false;   // --corpse-behaviours: the dead actors' behaviour lists and brain states
     bool corpseRows = false;  // --corpses: actors retained after their spawners report death
     bool c4Rows = false;
     bool ladderRows = false;
@@ -377,6 +378,7 @@ int headlessMain(int argc, char** argv) {
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
     bool inventoryLog = false;  // --inventory
+    bool surfaceLog = false;    // --surface
     bool drcLog = false;        // --drc
     bool scoreLog = false;      // --score
     bool mouseLog = false;      // --mouse
@@ -670,6 +672,8 @@ int headlessMain(int argc, char** argv) {
             zombies = true;
         } else if (a == "--corpse-attachments") {
             corpseAttachments = true;
+        } else if (a == "--corpse-behaviours") {
+            corpseBehaviours = true;
         } else if (a == "--corpses") {
             corpseRows = true;
         } else if (a == "--outfits") {
@@ -832,6 +836,8 @@ int headlessMain(int argc, char** argv) {
             bedUses.push_back(std::move(b));
         } else if (a == "--loot-zombie") {
             zombieLootTimes.push_back(std::strtof(value().c_str(), nullptr));
+        } else if (a == "--surface") {
+            surfaceLog = true;
         } else if (a == "--inventory") {
             inventoryLog = true;
         } else if (a == "--mouse") {
@@ -1585,6 +1591,9 @@ int headlessMain(int argc, char** argv) {
     if (chicken) player.testChickenSet(true);
     // Again after the profile fixtures, which make the new profile again
     if (pastOpening) player.openingDone();
+    // The profile's difficulty is printed when it isn't Normal (--chicken, a continued Chicken game)
+    if (bool easy = false, survivor = false; player.difficultyGet(&easy, &survivor) && easy)
+        std::printf("save: difficulty Chicken (easyMode)\n");
     // --zplace: the spawners moved before the session's first frame (a test switch)
     for (const ZPlace& zp : zplaces)
         std::printf("zplace %s at %.3f,%.3f,%.3f yaw %.1f: %d spawner(s)\n", zp.name.c_str(), zp.pos.x, zp.pos.y, zp.pos.z,
@@ -2443,7 +2452,10 @@ int headlessMain(int argc, char** argv) {
                         z.actorRank, objName(z.puppet).c_str(), z.puppetApplies ? 1 : 0, z.puppetRank, z.family, z.outfit,
                         z.shape, z.variant, z.head, objName(z.headObject).c_str(), z.accessory, z.health, z.maxHealth,
                         z.speedCategory, z.registered ? 1 : 0);
-            if (outfits && z.status == 0 && z.puppet) {
+            // A spawner that lies its zombie dead (stances 18, 23 and 32: the Tower beach's RavenOfDee corpse) has its
+            // first status 1, never 0: its look is listed when it first appears
+            const bool appeared = !before || before->status == -1;
+            if (outfits && z.puppet && (z.status == 0 || (z.status == 1 && appeared))) {
                 const auto head = visibleMaterial(z.headObject, 0), upper = visibleMaterial(z.upperObject, 0),
                            lower = visibleMaterial(z.lowerObject, 0),
                            upperCloth = visibleMaterial(z.upperObject, 1), lowerCloth = visibleMaterial(z.lowerObject, 1);
@@ -2775,6 +2787,11 @@ int headlessMain(int argc, char** argv) {
                             corpse.hanging, corpse.ropeVisible);
             }
         }
+        if (rows && corpseBehaviours && frame % u32(std::max(1, every)) == 0) {
+            for (const zd_ZombieState& corpse : player.corpses())
+                std::printf("%6u %7.3f corpse-beh %s beh [%s] brain %#X\n", frame, frame * dt,
+                            objName(corpse.puppet).c_str(), corpse.behaviours, u32(corpse.brainState));
+        }
         inventoryCheck(frame);
         drcCheck(frame);
         scoreCheck(frame);
@@ -2955,6 +2972,12 @@ int headlessMain(int argc, char** argv) {
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
         survivorVisualsCheck(frame);
+        if (surfaceLog && frame % u32(every) == 0) {
+            i32 material = -1;
+            f32 noise = -1.0f;
+            player.surface(&material, &noise);
+            std::printf("%6u %7.3f surface material %d noise %.4f\n", frame, frame * dt, material, noise);
+        }
         armsCheck(frame);
         if (rows && frame % u32(every) == 0) {
             print(frame);

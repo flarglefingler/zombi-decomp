@@ -5,7 +5,9 @@
 #include <cstdlib>
 
 #include "rabbids/entity/actor_detector.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/interest_point.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/random.h"
@@ -43,6 +45,56 @@ InterestManager::~InterestManager() {
 
 void InterestManager::zd_Init() {
     if (AIManager* m = AIManager::instance()) m->interestSet(this);
+}
+
+void InterestManager::zd_Reset() {
+    // 0x10296EB0
+    stimuli_.clear();
+    points_.clear();
+    zones_.clear();
+}
+
+void InterestManager::pointAdd(zd_OBJ* object, core::Vec3 position, i32 tickets, f32 radius) {
+    // 0x102953D0, with 0x10295B80's test
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (!object) return;
+    zd_OBJRef* ref = ai.OBJ_ObjRefGet(object);
+    if (!ref) return;
+    for (const Stimulus& p : points_)
+        if (p.emitter == ref) return;
+    Stimulus s;  // 0x10295060
+    s.position = position;
+    s.life = -1.0f;
+    s.radius = radius;
+    s.pathRadius = radius;
+    s.priority = 0;
+    s.follow = false;
+    s.emitter = ref;
+    s.type = 0x1000;
+    s.onlyFor = nullptr;
+    s.tickets = tickets;
+    points_.push_back(std::move(s));
+}
+
+InterestPoint* InterestManager::pointNearest(const core::Vec3& at, core::Vec3* position, const zd_OBJRef* exclude) const {
+    // 0x10295C80
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    InterestPoint* best = nullptr;
+    f32 bestDistance = 3.402822e+38f;
+    for (const Stimulus& p : points_) {
+        zd_OBJ* object = ai.SCR_ObjRefResolve(p.emitter);
+        if (!object || p.emitter == exclude) continue;
+        InterestPoint* point = instanceOf<InterestPoint>(object);  // 0x10093290
+        if (!point || !(0 < point->tickets())) continue;
+        core::Vec3 d{at.x - p.position.x, at.y - p.position.y, at.z - p.position.z};
+        const f32 distance = ai.MTH_VecNorm(&d);
+        if (distance <= p.radius && distance <= bestDistance) {
+            *position = p.position;
+            best = point;
+            bestDistance = distance;
+        }
+    }
+    return best;
 }
 
 InterestManager* InterestManager::instance() {
