@@ -429,16 +429,20 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             // 0x4772B0 scissors to the display rectangle, and 0xADF8F0 fits its stage.
             // Apply the same fit when the native drawable is taller or wider than the stage.
             const fire::Rect& stage = d.fire.front()->movie().stage();
-            const fire::Matrix fit = fire::stageMatrix(stage, w, h);
+            // The fit is on FIRe's display (800 x 450 for the game's ratio, 0x4C1620), which the entry's
+            // rectangle is stretched over, so its places are fractions of the display
+            u32 dw = 0, dh = 0;
+            fire::zd_FireDisplaySize(globals.ratio, w, h, w, h, dw, dh);
+            const fire::Matrix fit = fire::stageMatrix(stage, dw, dh);
             const f32 x = stage.xMin * fit.a + fit.tx;
             const f32 y = stage.yMin * fit.d + fit.ty;
             const f32 width = (stage.xMax - stage.xMin) * fit.a;
             const f32 height = (stage.yMax - stage.yMin) * fit.d;
-            content.rect[0] += d.rect[2] * x / w;
-            content.rect[1] += d.rect[3] * y / h;
-            content.rect[2] *= width / w;
-            content.rect[3] *= height / h;
-            content.camera.aspect = (width * d.rect[2]) / (height * d.rect[3]);
+            content.rect[0] += d.rect[2] * x / dw;
+            content.rect[1] += d.rect[3] * y / dh;
+            content.rect[2] *= width / dw;
+            content.rect[3] *= height / dh;
+            content.camera.aspect = (width / dw * d.rect[2] * w) / (height / dh * d.rect[3] * h);
         }
         if (content.scene) encodeDisplayView(cb, frameOutput, content, w, h, stats);
         if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect, fitMap ? content.rect : nullptr);
@@ -913,9 +917,12 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         }
         std::vector<GEntry> sorted;
         sorted.reserve(gEntries.size());
-        for (u32 g : k3d::zd_RenderListSort(keys))
-            for (size_t i : items[g]) sorted.push_back(gEntries[i]);
-        gEntries = std::move(sorted);
+        static const bool collectionOrder = std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'g');
+        if (!collectionOrder) {  // (the diagnostic keeps the draws as collected, this engine's old order)
+            for (u32 g : k3d::zd_RenderListSort(keys))
+                for (size_t i : items[g]) sorted.push_back(gEntries[i]);
+            gEntries = std::move(sorted);
+        }
     }
     // The draws in that order. The draw record's mask bit 0x4000 picks the depth-tested state (the
     // pass's state 1) over state 0, which neither tests nor writes depth (0x5A6200, 0x4BCD00)

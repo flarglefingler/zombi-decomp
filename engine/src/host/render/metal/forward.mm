@@ -201,9 +201,16 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         }
         std::vector<Entry> sorted;
         sorted.reserve(entries.size());
-        for (u32 g : k3d::zd_RenderListSort(keys))
-            for (size_t i : items[g]) sorted.push_back(entries[i]);
-        entries = std::move(sorted);
+        static const bool collectionOrder = std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'f');
+        if (collectionOrder) {  // diagnostic: this engine's old order, a stable sort of the draws by ZList and exact depth
+            std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
+                return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
+            });
+        } else {
+            for (u32 g : k3d::zd_RenderListSort(keys))
+                for (size_t i : items[g]) sorted.push_back(entries[i]);
+            entries = std::move(sorted);
+        }
     }
     if (entries.empty() && !shaftsThisFrame) return;
     static const bool logForward = std::getenv("ZD_LOG_FORWARD") != nullptr;

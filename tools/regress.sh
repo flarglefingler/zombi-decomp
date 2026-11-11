@@ -208,6 +208,9 @@ RENDERS=(
   "ui_pause_cursor||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~pointer=0.5,0.5"
   "ui_pause_tall||--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
   "ui_pause_wide||--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
+  # the pause menu's pointer in a letterboxed and a pillarboxed window: the cursor glyph lands where the IO pointer says (0.5, 0.5 of the 16:9 picture)
+  "ui_pause_cursor_tall||--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~pointer=0.5,0.5"
+  "ui_pause_cursor_wide||--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~pointer=0.5,0.5"
   "view_viewport_tall||--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~."
   "view_viewport_wide||--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~."
   "ui_pause_options||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~."
@@ -542,6 +545,8 @@ TEXTS=(
   "str_timed|zd_dump --check-str-timed"
   # the view list sort against the exe's own (0x4A6BA0, run under Unicorn): 172 key sets, ties included
   "render_sort|zd_dump --check-render-sort tools/render_sort_golden.txt"
+  # the IO pointer in letterboxed windows against the game viewport (1440x900, 2560x1080 and eight more sizes)
+  "view_pointer|zd_dump --check-view-pointer"
   # The text submitted afresh each frame is drawn (the entry's last frame, flag 8): the menu's pointer after a
   # key press and the sonar's dot on the minimap, as pixels of the live loop's renders
   "str_drawn|check_str_drawn.py"

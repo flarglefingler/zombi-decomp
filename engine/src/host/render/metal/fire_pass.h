@@ -26,7 +26,8 @@ public:
 
     // The player's display over the target (the frame's output, w x h), in the command buffer, in
     // a view's rectangle of it (CAM_ViewRectSet's x, y, width, height; {0, 0, 1, 1} the whole)
-    void encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, fire::Player& player,
+    // `ratio` is the game's screen ratio, which sets the display's size (fire::zd_FireDisplaySize)
+    void encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio, fire::Player& player,
                 const f32 rect[4], const f32* clip);
 
     // fire::RenderDevice
@@ -72,7 +73,8 @@ private:
     u32 rect_[4] = {0, 0, 0, 0};
     MTLScissorRect scissor_{};
     id<MTLTexture> target_ = nil;
-    u32 width_ = 0, height_ = 0;
+    u32 width_ = 0, height_ = 0;                  // the target
+    u32 displayWidth_ = 800, displayHeight_ = 450;  // the display (0x4C1620)
     bool smoothAll_ = false;  // the player's flag 4: every bitmap smoothed (0x4BF700)
     std::vector<Command> commands_;
     std::vector<u8> vertices_;
