@@ -451,8 +451,8 @@ Remaining host representations and verification gaps are recorded in
 [../deviations.md](../deviations.md) (T38, T44, T47 and the decay entries).
 
 The effect-runtime limits remain T42 (kit-template representation, first-step/
-prewarm timing, particle RNG, PAR registration/setter/getter paths and effect
-MOTION activation). Projector command timing, collection order, coplanar depth
+prewarm timing, particle RNG, PAR registration/setter/getter paths; the effect
+spawn's MOTION activation is mirrored, OT-0333). Projector command timing, collection order, coplanar depth
 marks and unload/lifetime behavior remain T43. Character-template draw order,
 cut-body/hole/electrified paths and teardown details remain T47/T38; normal
 burning and corpse decay being implemented does not close those separate paths.
