@@ -16,11 +16,13 @@
 //   --probe-propagation         print the source voice's resulting low-pass in the render log
 //   --stop-source-at S          silence --source-set at S seconds for a reverb-tail check
 //   --probe-fields --path ...   print the sound field areas at the path points
+//   --scan-binds                sample every bind shape's progression over its box: range and jumps
 //   --probe-sources --path ...  print the active field and kit sources as the listener walks
 //   --scan-environment          list shipped filter/send data for trace checks
 //   --scan-pan                  count shipped pan modes and stereo sets
 //   --scan-aux                  the aux sends of the shipped sets and mixes by slot, and their effect classes
 //   --selftest-chain            the chain queue's gapless hand-over, flush and cut (no data needed)
+//   --selftest-echo             the echo effect's repeats for an impulse (no data needed)
 //   --scan-modes                census of the shipped sets' play modes (me_PlayMode, parents' fields
 //                               inherited): unique sets per mode, and each chain / sequence set
 //                               (modes 2, 3, 5, 6, 9) with its loop region, flags and who plays it
@@ -61,6 +63,7 @@
 #include "core/log.h"
 #include "k3d/scene.h"
 #include "snd/slib/chain_source.h"
+#include "snd/slib/echo.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
 #include "snd/snl/link.h"
@@ -457,6 +460,35 @@ private:
     u32 left_;
 };
 
+// The echo (snd/slib/echo.h): an impulse comes back once per delay, each repeat the feedback times the last,
+// at the aux voice's wet gain, and not before the delay
+int selfTestEcho() {
+    int failures = 0;
+    snd::Echo echo(48000);
+    snd::EchoSettings settings;
+    settings.enabled = true;
+    settings.wetGain = 0.5f;
+    settings.delayMs = 300.0f;
+    settings.feedback = 0.5f;
+    echo.set(settings);
+    const u32 frames = 48000 * 2;
+    std::vector<f32> sends(size_t(frames) * 2, 0.0f), out(size_t(frames) * 2, 0.0f);
+    sends[0] = 1.0f;  // left only
+    echo.process(out.data(), sends.data(), frames);
+    const size_t delay = 14400;
+    auto at = [&](size_t frame, int ch) { return out[frame * 2 + size_t(ch)]; };
+    const bool first = std::fabs(at(delay, 0) - 0.5f) < 1e-6f && std::fabs(at(2 * delay, 0) - 0.25f) < 1e-6f &&
+                       std::fabs(at(3 * delay, 0) - 0.125f) < 1e-6f && at(delay, 1) == 0.0f;
+    bool quiet = true;
+    for (size_t f = 0; f < frames; f++)
+        if (f % delay != 0 && at(f, 0) != 0.0f) quiet = false;
+    quiet = quiet && at(0, 0) == 0.0f;
+    std::printf("echo 300 ms, feedback 0.5, wet 0.5: repeats %s (%.3f %.3f %.3f), nothing between them or before %s\n",
+                first ? "yes" : "NO", at(delay, 0), at(2 * delay, 0), at(3 * delay, 0), quiet ? "yes" : "NO");
+    failures += !first || !quiet;
+    return failures;
+}
+
 int selfTestChain() {
     int failures = 0;
     for (const u32 piece : {1u, 7u, 1000u}) {
@@ -639,11 +671,11 @@ int main(int argc, char** argv) {
     }
     const std::string dataDir = argv[1];
     std::string wog, renderPath, cameraArg, pathArg, waveKey, wavePath, sourceSet, sourceArg, inspectSet, inspectMix;
-    bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, probeSources = false,
+    bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, scanBinds = false, probeSources = false,
          sourceOnly = false;
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false,
-         selfTest = false, scanAux = false;
+         selfTest = false, selfTestEchoOnly = false, scanAux = false;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
@@ -683,6 +715,7 @@ int main(int argc, char** argv) {
         else if (a == "--scan-modes") scanModes = true;
         else if (a == "--scan-aux") scanAux = true;
         else if (a == "--selftest-chain") selfTest = true;
+        else if (a == "--selftest-echo") selfTestEchoOnly = true;
         else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--probe-reverb") probeReverb = true;
         else if (a == "--snapshot") snapshots.push_back(value());
@@ -691,6 +724,7 @@ int main(int argc, char** argv) {
         else if (a == "--scan-fields") scanFields = true;
         else if (a == "--scan-user") scanUser = i32(std::strtol(value().c_str(), nullptr, 0));
         else if (a == "--probe-fields") probeFields = true;
+        else if (a == "--scan-binds") scanBinds = true;
         else if (a == "--probe-sources") probeSources = true;
         else if (a == "--source-only") sourceOnly = true;
         else if (a == "--music") music = true;
@@ -700,6 +734,7 @@ int main(int argc, char** argv) {
     }
 
     if (selfTest) return selfTestChain();
+    if (selfTestEchoOnly) return selfTestEcho();
     big::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
@@ -839,7 +874,10 @@ int main(int argc, char** argv) {
         }
         for (size_t i = 0; i < mix->reverb.size(); i++) {
             const auto& p = mix->reverb[i];
-            if (p.defined) std::printf("  aux %zu reverb: wet %d mB, reflection %u ms, late %u ms, "
+            if (p.defined && p.type == 0)
+                std::printf("  aux %zu echo: level %d mB, delay %.3f s, feedback %.3f\n", i, p.echoLevel(), p.echoDelay(),
+                            p.echoFeedback());
+            else if (p.defined) std::printf("  aux %zu reverb: wet %d mB, reflection %u ms, late %u ms, "
                                        "room %.0f Hz %.1f/%.1f dB, decay %.2f s, density %.1f, size %.1f\n",
                                        i, p.wetLevel(), p.reflectionsDelay(), p.words[2] & 0xff,
                                        p.roomFilterFreq(), p.roomFilterMain(), p.roomFilterHF(),
@@ -1034,12 +1072,27 @@ int main(int argc, char** argv) {
         system.play(key, u32(snd::SlibType::SceneMix), params);
     }
     if (list) world.list();
+    if (scanBinds) {
+        world.scanBinds();
+        return 0;
+    }
     if (probeFields) {
         for (const core::Vec3& p : parsePath(pathArg)) {
             snd::Listener probe;
             probe.position = p;
             world.update(1.0f / 60.0f, probe);
             std::printf("probe %.2f,%.2f,%.2f: %s\n", p.x, p.y, p.z, world.status().c_str());
+            for (const auto& r : world.report()) {
+                if (r.state == 0) continue;
+                if (r.state == 1)
+                    std::printf("  %s L%u state 1: %s\n", r.field.c_str(), r.layer, r.area.c_str());
+                else
+                    std::printf("  %s L%u state %d: bind %s, %s / %s, progression %.4f, open %.2f, volumes %d / %d mB\n",
+                                r.field.c_str(), r.layer, r.state, r.bind.c_str(), r.side0.c_str(), r.side1.c_str(),
+                                r.progression, r.open, r.volume0, r.volume1);
+            }
+            for (const std::string& line : world.candidates()) std::printf("  candidate %s\n", line.c_str());
+            for (const std::string& line : world.activeSources()) std::printf("  source %s\n", line.c_str());
         }
         return 0;
     }

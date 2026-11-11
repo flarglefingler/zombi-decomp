@@ -123,7 +123,7 @@ i32 snfActivatorInArea(ai::Model*, const reflx::zd_MethodParams* p) {
         if (!m) continue;
         i32 area = g_snf_Interface->zd_AreaCurrentGet(m, layer);
         if (area == -1) {
-            i32 sides[2];
+            i32 sides[4];
             if (g_snf_Interface->zd_BindCurrentGet(m, layer) == -1 ||
                 !g_snf_Interface->zd_BindAreasGet(m, layer, sides)) continue;
             area = sides[g_snf_Interface->zd_ProgressionGet(m, layer) > 0.5f];

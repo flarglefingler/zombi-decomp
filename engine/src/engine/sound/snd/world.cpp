@@ -10,6 +10,7 @@
 #include "wor/objects.h"
 #include "k3d/visual/visual.h"
 #include "snd/snf/bind_shape.h"
+#include "snd/snf/field_runtime.h"
 
 namespace snd {
 
@@ -18,7 +19,6 @@ namespace {
 SoundWorld* gActiveSoundWorld = nullptr;
 
 constexpr u32 kControlApplyAtLoad = 0x4;  // mu32_ControlFlags: Apply (0x8) set at load (0x632287)
-constexpr f32 kSideProbeHeight = 1.0f;    // side probes start this far above the door's floor
 
 const char* modeName(u8 mode) {
     switch (mode) {
@@ -57,39 +57,6 @@ struct SoundWorld::Emitter {
     u16 stopCount = 0;                // +0x72
     u32 signals = 0;                  // +0x54: 1/4 activation, 2/8 deactivation
     std::vector<System::InstanceId> instances;  // +0x5C list
-};
-
-// A sound field on its object: the parsed field, its area mesh and the per-layer state.
-struct SoundWorld::Field {
-    u32 objectKey = 0;
-    u32 componentKey = 0;
-    std::string name;
-    SoundField field;
-    std::unique_ptr<AreaMesh> mesh;
-    core::Mat4 transform, toLocal;
-    std::shared_ptr<const Bank> banks[2];
-    // For each layer and bind: the areas on its two sides (0x6DD9A0 casts the area ray from
-    // points beyond each face), -1 when the probe finds none.
-    std::vector<std::pair<int, int>> sides[2];
-    struct Slot {
-        int area = -1;
-        System::InstanceId instance = 0;
-    };
-    struct LayerState {
-        int state = 0;       // 0 none, 1 one area, 2 inside a bind
-        int area = -1;       // state 1
-        int bind = -1;       // state 2 (the index; +0x48 holds its UID)
-        f32 weight = 0;      // state 2: progression from side 0 to side 1 (+0x58)
-        Millibel volume[2] = {0, 0};  // the two sides' bed levels the last update set
-        Slot slots[4];
-    } layers[2];
-    // The open level of each bind shape a door set (+0x60 of the shape, 1 from 0x779210): by the
-    // bind that carries the shape, which a layer-0 bind borrows through its slot tag
-    std::map<const SoundField::Bind*, f32> open;
-    f32 openOf(const SoundField::Bind* shape) const {
-        const auto it = open.find(shape);
-        return it == open.end() ? 1.0f : it->second;
-    }
 };
 
 SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system) {
@@ -146,28 +113,6 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     f->mesh = std::make_unique<AreaMesh>(visual.mesh);
                     for (int l = 0; l < 2; l++) {
                         if (f->field.banks[l]) f->banks[l] = system_.bank(f->field.banks[l]);
-                    }
-                    // Each bind's two sides: probes beyond each face of the door quad, at the
-                    // far end of its transition zone (the shape's virtual +0xC, 0x853210).
-                    for (int l = 0; l < 2; l++) {
-                        for (const SoundField::Bind& b : f->field.layers[l].binds) {
-                            std::pair<int, int> side{-1, -1};
-                            const SoundField::Bind* s = f->field.shapeOf(u32(l), b);
-                            if (s && s->vects.size() >= 4) {
-                                const core::Vec3 mA = (s->vects[0] + s->vects[1]) * 0.5f;
-                                const core::Vec3 mB = (s->vects[2] + s->vects[3]) * 0.5f;
-                                core::Vec3 n{mB.x - mA.x, mB.y - mA.y, 0};
-                                if (core::length(n) < 1e-3f) n = {-(s->vects[1].y - s->vects[0].y), s->vects[1].x - s->vects[0].x, 0};
-                                n = core::normalize(n);
-                                auto depth = [&](size_t i) { return i < s->depths.size() ? s->depths[i] : 2.0f; };
-                                const f32 dA = 0.5f * (depth(0) + depth(1)), dB = 0.5f * (depth(2) + depth(3));
-                                const core::Vec3 up{0, 0, kSideProbeHeight};
-                                const f32 reach = f->field.rayDepth + kSideProbeHeight;
-                                if (auto h = f->mesh->below(mA - n * dA + up, reach)) side.first = h->area[l];
-                                if (auto h = f->mesh->below(mB + n * dB + up, reach)) side.second = h->area[l];
-                            }
-                            f->sides[l].push_back(side);
-                        }
                     }
                     fields_.push_back(std::move(f));
                 }
@@ -247,12 +192,12 @@ void SoundWorld::reinit() {
         }
     }
     for (auto& ptr : fields_)
-        for (Field::LayerState& st : ptr->layers) {
+        for (Field::Layer& st : ptr->layers) {
             // 0x738D50, per layer: no area (+0x44 0, +0x48 −1, +0x4C..+0x54 0), the four slots'
             // instances destroyed (SLib vt+8) and emptied
             for (Field::Slot& slot : st.slots)
                 if (slot.instance) system_.destroy(slot.instance);
-            st = Field::LayerState{};
+            st = Field::Layer{};
         }
 }
 
@@ -306,8 +251,9 @@ std::vector<std::string> SoundWorld::activeSources() const {
 
 // SNF callback 0x6DE130, invoked by a type-24 filter insert with bit 31 set at 0x5F52A0.
 // It probes down from the source to find its sound-field area, then compares it with the
-// listener's area. [I] In a bind, either side's frequency rises toward 20 kHz with its
-// share of the door progression; overlap priority remains untraced (deviations.md T66).
+// listener's area; in a bind the side the source is on rises toward 20 kHz with its share of the
+// door progression (0x6DE130; the exe caches the pick per sound, [I] not mirrored: none in the data
+// asks).
 // The executable uses field flags 4 for layer 0, otherwise 8 for 1.
 u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
     const Field* chosen = nullptr;
@@ -325,13 +271,13 @@ u32 SoundWorld::occlusionFrequency(core::Vec3 source) const {
         layer = l;
     }
     if (!chosen || area < 0) return 0;
-    const Field::LayerState& st = chosen->layers[layer];
+    const Field::Layer& st = chosen->layers[layer];
     const u32 closed = system_.config().occlusionInitFreq;
-    if (st.state == 1) return st.area == area ? 0 : closed;
-    if (st.state != 2 || st.bind < 0 || size_t(st.bind) >= chosen->sides[layer].size()) return 0;
-    const auto [side0, side1] = chosen->sides[layer][st.bind];
-    const f32 open = area == side0 ? 1.0f - st.weight : area == side1 ? st.weight : 0.0f;
-    return u32(roundAway(f32(closed) + std::clamp(open, 0.0f, 1.0f) * f32(20000 - closed)));
+    if (st.state == 0 || st.uid == area) return 0;
+    if (st.state == 1) return closed;
+    // states 2 and 3: the source's area is one of the bind's two sides, the cutoff rising with that side's share
+    const f32 open = st.slots[0].area == area ? 1.0f - st.frame[0].progression : st.slots[1].area == area ? st.frame[0].progression : 0.0f;
+    return u32(roundAway(f32(closed) + open * f32(20000 - closed)));
 }
 
 size_t SoundWorld::autoEmitters() const {
@@ -536,116 +482,30 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
     if (entry != 0) e.signals &= ~5u;
 }
 
-// Area lookup (0x6DF5F0) and the per-layer update (0x6DE8F0 / 0x6DBDC0) for both the
-// ambience and room-mix layers. The executable starts the bank item for either layer through
-// the same 0x6DF3A0 path; the bank item in layer 1 is a scene-mix snapshot.
-void SoundWorld::updateField(Field& f) {
-    const core::Vec3 p = f.toLocal.transformPoint(listener_.position);
-    const auto hit = f.mesh->below(p, f.field.rayDepth);
-    for (int l = 0; l < 2; l++) {
-        Field::LayerState& st = f.layers[l];
-        const SoundField::Layer& layer = f.field.layers[l];
-        // A bind whose shape holds the listener (0x6DDF80: its box, inclusive, from the floor up,
-        // then the shape's own test) wins over the area under it when the floor hit is below the
-        // bind's top (or there's no hit).
-        int bind = -1;
-        for (u32 idx : layer.sortedBinds) {
-            const SoundField::Bind* s = f.field.shapeOf(u32(l), layer.binds[idx]);
-            if (!s) continue;
-            if (!bindShapeHolds(*s, p)) continue;
-            if (hit && hit->z >= s->boxMax.z) break;
-            bind = int(idx);
-            break;
-        }
-        int want[2] = {-1, -1};
-        Millibel volume[2] = {0, 0};
-        // A side the probe finds no area for stays silent (its slot is empty), so a door to
-        // the outside of the mesh fades the bed out.
-        const std::pair<int, int> sides = bind >= 0 ? f.sides[l][bind] : std::pair<int, int>{-1, -1};
-        if (bind >= 0 && (sides.first >= 0 || sides.second >= 0) && sides.first != sides.second) {
-            // Progression through the door (the shape's virtual +8, 0x84CBC0, reconstructed):
-            // 0.5 inside the quad, towards 0 / 1 across the transition zone on each side.
-            const SoundField::Bind& s = *f.field.shapeOf(u32(l), layer.binds[bind]);
-            const core::Vec3 mA = (s.vects[0] + s.vects[1]) * 0.5f, mB = (s.vects[2] + s.vects[3]) * 0.5f;
-            core::Vec3 n{mB.x - mA.x, mB.y - mA.y, 0};
-            const f32 thick = core::length(n);
-            if (thick < 1e-3f) n = {-(s.vects[1].y - s.vects[0].y), s.vects[1].x - s.vects[0].x, 0};
-            n = core::normalize(n);
-            auto depth = [&](size_t i) { return i < s.depths.size() ? s.depths[i] : 2.0f; };
-            const f32 dA = std::max(0.01f, 0.5f * (depth(0) + depth(1)));
-            const f32 dB = std::max(0.01f, 0.5f * (depth(2) + depth(3)));
-            const f32 d = core::dot(core::Vec3{p.x - mA.x, p.y - mA.y, 0}, n);
-            f32 w = 0.5f;
-            if (d < 0) w = 0.5f - 0.5f * std::min(1.0f, -d / dA);
-            else if (d > thick) w = 0.5f + 0.5f * std::min(1.0f, (d - thick) / dB);
-            // Every shape's progression ends with its open level (0x84C080): a shut door steps
-            // from one side to the other at the quad
-            w = bindShapeOpenProgression(w, f.openOf(&s));
-            st.state = 2;
-            st.bind = bind;
-            st.weight = w;
-            want[0] = sides.first;
-            want[1] = sides.second;
-            // FUN_006DD4F0: lin -> mB, or the bind's curve (x100) when it has one.
-            auto sideVolume = [&](int side, f32 x) {
-                const u32 key = size_t(side) < s.curves.size() ? s.curves[side] : 0;
-                if (auto c = key ? system_.curve(key) : nullptr) return clampMb(roundAway(c->evaluate(x) * 100.0f));
-                return linearToMb(x);
-            };
-            volume[0] = sideVolume(0, 1 - w);
-            volume[1] = sideVolume(1, w);
-        } else if (bind >= 0 || hit) {
-            // One area: the bind's only side, or the area under the listener.
-            int area = -1;
-            if (bind >= 0) area = sides.first;
-            if (area < 0 && hit) area = int(hit->area[l]);
-            st.state = 1;
-            st.area = area;
-            want[0] = area;
+void SoundWorld::updateFields() {
+    // 0x69DE00 per field object, then the world's global update (0x69DF10 -> 0x7380B0). A field with
+    // flags bit 0 clear updates alone (0x69DEB0); the others wait for the manager. Every instance a field
+    // stopped is muted again first (the end of 0x69DE00).
+    std::vector<Field*> global;
+    for (auto& f : fields_) {
+        f->bedsMuted = sourceOnly_;
+        fieldStoppedMute(system_, *f);
+        if (f->field.flags & 0x40) continue;  // "Global SNF is not enabled on WORLD" (0x7383B0): an error in the exe
+        if (f->field.flags & 1) {
+            fieldListenerUpdate(*f, listener_);
+            global.push_back(f.get());
         } else {
-            st.state = 0;
-            if (!(f.field.flags & 2)) continue;  // outside every area: the last bed keeps playing
+            fieldListenerUpdate(*f, listener_);
+            fieldUpdateAlone(system_, *f);
         }
-        st.volume[0] = volume[0];
-        st.volume[1] = volume[1];
-        // Keep the instances of areas still wanted, stop the others, start the new ones.
-        Field::Slot next[4];
-        for (int i = 0; i < 2; i++) {
-            if (want[i] < 0) continue;
-            for (Field::Slot& s : st.slots) {
-                if (s.instance && s.area == want[i]) {
-                    next[i] = s;
-                    s = {};
-                    break;
-                }
-            }
-        }
-        for (Field::Slot& s : st.slots) {
-            if (s.instance) system_.stop(s.instance);
-        }
-        for (int i = 0; i < 2; i++) {
-            if (want[i] < 0) continue;
-            if (!next[i].instance && (!sourceOnly_ || l == 1) && f.banks[l] && size_t(want[i]) < f.banks[l]->items.size()) {
-                // FUN_006DF3A0: the bank item, played in 2D.
-                const Bank::Item& item = f.banks[l]->items[want[i]];
-                PlayParams params;
-                params.volume = volume[i];
-                next[i].instance = system_.play(item.key, item.type, params);
-                if (std::getenv("ZD_SND_LOG")) {
-                    LOG_INFO("sound: area %d plays %s", want[i], system_.describe(next[i].instance).c_str());
-                }
-            }
-            next[i].area = want[i];
-            if (next[i].instance) system_.setVolume(next[i].instance, volume[i]);
-        }
-        for (int i = 0; i < 4; i++) st.slots[i] = next[i];
     }
+    globalSnfUpdate(system_, global);
 }
 
 void SoundWorld::update(f32 dt, const Listener& listener) {
     listener_ = listener;
     system_.setListener(listener);
-    for (auto& f : fields_) updateField(*f);
+    updateFields();
     if (!sourceOnly_) for (auto& e : emitters_) updateEmitter(*e, dt);
     system_.update(dt);
 }
@@ -692,42 +552,48 @@ void SoundWorld::bindOpenSet(u32 objectKey, u32 layer, i32 uid, f32 level) {
 }
 
 i32 SoundWorld::areaCurrent(u32 objectKey, u32 layer) const {
-    // 0x6DDBA0
+    // 0x6DDBA0: the area UID in state 1
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
-    const Field::LayerState& state = f->layers[layer];
-    return state.state == 1 ? state.area : -1;
+    const Field::Layer& state = f->layers[layer];
+    return state.state == 1 ? state.uid : -1;
 }
 
-bool SoundWorld::bindAreas(u32 objectKey, u32 layer, i32 (&sides)[2]) const {
-    // 0x6DDBE0: the first two area slots are the two sides of the bind.
+i32 SoundWorld::bindAreas(u32 objectKey, u32 layer, i32 (&areas)[4]) const {
+    // 0x6DDBE0: in states 2 and 3 the UIDs of the area slots that hold one (−1 for the others), and how many
     const Field* f = field(objectKey);
-    if (!f || layer > 1 || f->layers[layer].state != 2) return false;
-    const auto [first, second] = f->sides[layer][size_t(f->layers[layer].bind)];
-    sides[0] = first;
-    sides[1] = second;
-    return first != -1 || second != -1;
+    for (i32& a : areas) a = -1;
+    if (!f || layer > 1) return 0;
+    const Field::Layer& st = f->layers[layer];
+    if (st.state != 2 && st.state != 3) return 0;
+    i32 count = 0;
+    for (int i = 0; i < 4; i++) {
+        if (st.slots[i].area < 0) continue;
+        areas[i] = st.slots[i].area;
+        count++;
+    }
+    return count;
 }
 
 i32 SoundWorld::bindCurrent(u32 objectKey, u32 layer) const {
     // 0x6DDCB0: +0x48 in states 2 and 3
     const Field* f = field(objectKey);
     if (!f || layer > 1) return -1;
-    const Field::LayerState& st = f->layers[layer];
-    return st.state == 2 ? i32(f->field.layers[layer].binds[size_t(st.bind)].uid) : -1;
+    const Field::Layer& st = f->layers[layer];
+    return st.state == 2 || st.state == 3 ? st.uid : -1;
 }
 
 f32 SoundWorld::progression(u32 objectKey, u32 layer) const {
     // 0x6DDD10: +0x58, 0 for a layer past 1
     const Field* f = field(objectKey);
-    return f && layer < 2 ? f->layers[layer].weight : 0.0f;
+    return f && layer < 2 ? f->layers[layer].frame[0].progression : 0.0f;
 }
 
 std::vector<SoundWorld::LayerReport> SoundWorld::report() const {
     std::vector<LayerReport> out;
     for (const auto& f : fields_) {
         for (u32 l = 0; l < 2; l++) {
-            const Field::LayerState& st = f->layers[l];
+            const Field::Layer& st = f->layers[l];
             auto areaName = [&](int uid) -> std::string {
                 for (const SoundField::Area& a : f->field.layers[l].areas)
                     if (int(a.uid) == uid) return a.name;
@@ -738,12 +604,12 @@ std::vector<SoundWorld::LayerReport> SoundWorld::report() const {
             r.layer = l;
             r.state = st.state;
             if (st.state == 1) r.area = areaName(st.area);
-            if (st.state == 2) {
+            if ((st.state == 2 || st.state == 3) && st.bind >= 0) {
                 const SoundField::Bind& b = f->field.layers[l].binds[size_t(st.bind)];
                 r.bind = b.name;
-                r.side0 = areaName(f->sides[l][size_t(st.bind)].first);
-                r.side1 = areaName(f->sides[l][size_t(st.bind)].second);
-                r.progression = st.weight;
+                r.side0 = areaName(st.slots[0].area);
+                r.side1 = areaName(st.slots[1].area);
+                r.progression = st.frame[0].progression;
                 r.open = f->openOf(f->field.shapeOf(l, b));
                 r.volume0 = st.volume[0];
                 r.volume1 = st.volume[1];
@@ -766,7 +632,7 @@ std::string SoundWorld::status() const {
     std::string s;
     for (const auto& f : fields_) {
         for (int l = 0; l < 2; l++) {
-            const Field::LayerState& st = f->layers[l];
+            const Field::Layer& st = f->layers[l];
             std::string what;
             auto areaName = [&](int uid) -> std::string {
                 for (const SoundField::Area& a : f->field.layers[l].areas) {
@@ -776,10 +642,9 @@ std::string SoundWorld::status() const {
             };
             if (st.state == 1) {
                 what = areaName(st.area);
-            } else if (st.state == 2) {
-                const auto& sides = f->sides[l][st.bind];
-                what = core::format("%s %.0f%% %s", areaName(sides.first).c_str(), (1 - st.weight) * 100,
-                                    areaName(sides.second).c_str());
+            } else if (st.state == 2 || st.state == 3) {
+                what = core::format("%s %.0f%% %s", areaName(st.slots[0].area).c_str(), (1 - st.frame[0].progression) * 100,
+                                    areaName(st.slots[1].area).c_str());
             } else {
                 continue;
             }
@@ -788,6 +653,88 @@ std::string SoundWorld::status() const {
         }
     }
     return s;
+}
+
+std::vector<std::string> SoundWorld::candidates() const {
+    std::vector<std::string> out;
+    for (const auto& f : fields_) {
+        GlobalSnf::Candidate c[2];
+        fieldCandidates(*f, c);
+        for (u32 l = 0; l < 2; l++)
+            if (c[l].kind) out.push_back(core::format("%s L%u %s %d z %.3f", f->name.c_str(), l, c[l].kind == 1 ? "area" : "bind", c[l].uid, c[l].z));
+    }
+    return out;
+}
+
+void SoundWorld::scanBinds() const {
+    for (const auto& f : fields_) {
+        for (u32 l = 0; l < 2; l++) {
+            const SoundField::Layer& layer = f->field.layers[l];
+            for (size_t i = 0; i < layer.binds.size(); i++) {
+                const SoundField::Bind& b = layer.binds[i];
+                const SoundField::Bind* s = f->field.shapeOf(l, b);
+                if (!s || s->type == 4) continue;
+                constexpr f32 step = 0.1f;
+                const int nx = int((s->boxMax.x - s->boxMin.x) / step) + 1, ny = int((s->boxMax.y - s->boxMin.y) / step) + 1;
+                if (nx <= 0 || ny <= 0 || nx > 4000 || ny > 4000) continue;
+                std::vector<f32> grid(size_t(nx) * size_t(ny), -1.0f);
+                f32 lo = 2, hi = -1;
+                size_t held = 0;
+                for (int y = 0; y < ny; y++)
+                    for (int x = 0; x < nx; x++) {
+                        const core::Vec3 p{s->boxMin.x + f32(x) * step, s->boxMin.y + f32(y) * step, s->type == 5 ? std::max((s->vects[0].z + s->vects[1].z) * 0.5f, s->boxMin.z) : s->boxMin.z + 0.5f};
+                        if (!bindShapeHolds(*s, p)) continue;
+                        BindFrame frame;
+                        bindShapeProgression(*s, 1.0f, p, {0, 1, 0}, [](u32, f32 v) { return v; }, frame);
+                        grid[size_t(y) * size_t(nx) + size_t(x)] = frame.progression;
+                        lo = std::min(lo, frame.progression);
+                        hi = std::max(hi, frame.progression);
+                        held++;
+                    }
+                size_t jumps = 0;
+                f32 worst = 0;
+                int jx = 0, jy = 0;
+                for (int y = 0; y < ny; y++)
+                    for (int x = 0; x < nx; x++) {
+                        const f32 a = grid[size_t(y) * size_t(nx) + size_t(x)];
+                        if (a < 0) continue;
+                        for (int d = 0; d < 2; d++) {
+                            const int xx = x + (d == 0), yy = y + (d == 1);
+                            if (xx >= nx || yy >= ny) continue;
+                            const f32 c = grid[size_t(yy) * size_t(nx) + size_t(xx)];
+                            if (c < 0) continue;
+                            const f32 delta = std::fabs(a - c);
+                            if (delta > 0.25f) {
+                                if (!jumps || delta > worst) {
+                                    worst = delta;
+                                    jx = x;
+                                    jy = y;
+                                }
+                                jumps++;
+                            }
+                        }
+                    }
+                if (jumps && std::getenv("ZD_SCAN_BINDS_VERBOSE")) {
+                    for (size_t k = 0; k < s->vects.size(); k++)
+                        std::printf("    p%zu %.3f %.3f %.3f\n", k, s->vects[k].x, s->vects[k].y, s->vects[k].z);
+                    for (size_t k = 0; k < s->depths.size(); k++) std::printf("    depth%zu %.3f\n", k, s->depths[k]);
+                    for (size_t k = 0; k < s->angles.size(); k++) std::printf("    angle%zu %.3f\n", k, s->angles[k]);
+                    for (int dy = -1; dy <= 1; dy++) {
+                        for (int dx = -1; dx <= 1; dx++) {
+                            const int xx = jx + dx, yy = jy + dy;
+                            const f32 v = xx >= 0 && yy >= 0 && xx < nx && yy < ny ? grid[size_t(yy) * size_t(nx) + size_t(xx)] : -9;
+                            std::printf(" %6.3f", v);
+                        }
+                        std::printf("\n");
+                    }
+                }
+                std::printf("bind %s L%u %-22s type %u held %6zu range %.3f..%.3f jumps %zu%s\n", f->name.c_str(), l,
+                            b.name.c_str(), s->type, held, held ? lo : 0.0f, held ? hi : 0.0f, jumps,
+                            jumps ? core::format(" (worst %.2f at %.2f,%.2f)", worst, s->boxMin.x + f32(jx) * step,
+                                                 s->boxMin.y + f32(jy) * step).c_str() : "");
+            }
+        }
+    }
 }
 
 void SoundWorld::list() const {
@@ -814,10 +761,10 @@ void SoundWorld::list() const {
         }
     }
     for (const auto& f : fields_) {
-        std::printf("field %s @ %.1f,%.1f,%.1f: mesh %s (%zu triangles), banks %s / %s, flags %X, ray %.1f\n",
+        std::printf("field %s @ %.1f,%.1f,%.1f: mesh %s (%zu triangles), banks %s / %s, flags %X, ray %.1f, activator z %.2f\n",
                     f->name.c_str(), f->transform.m[12], f->transform.m[13], f->transform.m[14],
                     lib.nameOf(f->field.meshKey).c_str(), f->mesh->triangleCount(), lib.nameOf(f->field.banks[0]).c_str(),
-                    lib.nameOf(f->field.banks[1]).c_str(), f->field.flags, f->field.rayDepth);
+                    lib.nameOf(f->field.banks[1]).c_str(), f->field.flags, f->field.rayDepth, f->field.activatorZ);
         for (int l = 0; l < 2; l++) {
             const SoundField::Layer& layer = f->field.layers[l];
             for (const SoundField::Area& a : layer.areas) {
@@ -828,8 +775,10 @@ void SoundWorld::list() const {
             for (size_t i = 0; i < layer.binds.size(); i++) {
                 const SoundField::Bind& b = layer.binds[i];
                 const SoundField::Bind* s = f->field.shapeOf(u32(l), b);
-                std::printf("  layer %d bind %-16s type %u sides %d / %d%s\n", l, b.name.c_str(), s ? s->type : 0,
-                            f->sides[l][i].first, f->sides[l][i].second, s ? "" : " (no shape)");
+                std::printf("  layer %d bind %-16s type %u%s flag %u v%u mid %.2f/%.2f curves %zu depths %zu\n", l,
+                            b.name.c_str(), s ? s->type : 0, s ? "" : " (no shape)", s ? s->transitionFlag : 0,
+                            s ? s->aslotVersion : 0, s ? s->midFraction[0] : 0.0f, s ? s->midFraction[1] : 0.0f,
+                            s ? s->curves.size() : 0, s ? s->depths.size() : 0);
             }
         }
     }
