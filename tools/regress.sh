@@ -1081,6 +1081,8 @@ TEXTS=(
   "motion_pairs|zd_physics --motion-pairs-check tools/motion_pairs_golden.txt"
   # the DYN's max-step walk (the mesh reaper 0x6B87A0 and the edge adjacency 0x52A5D0) and its sphere-against-triangle sweep (Wml 0xBBA750) against the exe's own results: 1,780 walks and 5,000 sweeps on invented meshes
   "reaper_golden|zd_physics --reaper-check tools/reaper_golden.txt"
+  # K3D_geometric's ray cast (0x512940: the sound fields' area ray, with its octree walk, cached triangle and scaled transforms) against the exe's own results on 3,600 casts of invented meshes (tools/geo_ray_golden.py)
+  "geo_ray|zd_physics --geo-ray-check tools/geo_ray_golden.txt"
   # the same pairs in a library world: a sphere or capsule dropped on a static sphere or capsule comes to rest on it (3 cm)
   "motion_pairs_settle|zd_physics --motion-pairs-settle"
   # the CCD pass (docs/formats/motion_library.md 7): the constraint's rows, its points, and the sphere/capsule
