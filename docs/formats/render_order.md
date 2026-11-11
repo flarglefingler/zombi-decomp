@@ -114,6 +114,9 @@ Each is [I] and listed in [deviations.md](../deviations.md) T312.
 3. Palace fire room from outside, with the cloud dome in view: whether the clouds ever cover the fire planes (ZList 3).
 4. Any smog scene (Front Swamp tunnels): the sky seen through a smog volume should be fogged.
 
+5. A draw whose `.vii` lacks mask bit `0x4000` (`AsymetricExclusionZone`, if a level places it): in the original it is drawn with no depth test; the engine does the same since 2026-11-11, which no retail screenshot of the shipped scenes shows.
+6. Two translucent effects at one place with equal ZList (a fire and its smoke on one object): the order they draw in comes from the order the view collected them (section 7, 1); if retail shows the other order, that collection order is what to look at.
+
 ## Addresses
 
 `0x47FD00` scene render; `0x47DDD0` visibility; `0x4A93C0` add to lists; `0x4A9C40` sort the lists; `0x4A9F40` list sort; `0x4A9F20`, `0x4AA3F0` the other list sorts; `0x4AA410` sort tree; `0x4A6BA0` / `0x4A6C30` / `0x4A7860` the key sorts; `0x4D10D0` key; `0x4C29B0` the base item's key; `0x47F960` G-buffer; `0x47FAF0` G-buffer targets and decals; `0x4AEF60` lights; `0x4862E0` fog; `0x4BE060` smog final; `0x4809E0` transparency; `0x480540` back-buffer copy; `0x480EF0` pass loop; `0x4C95A0` / `0x4C96C0` transparency pass and begin; `0x4CA150` / `0x4CA240` sky pass and begin; `0x4ABA00` depth states; `0x5A6200` draw.
