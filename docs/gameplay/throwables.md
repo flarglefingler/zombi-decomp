@@ -186,6 +186,15 @@ weapon-animation paths. A mine is planted, not launched through
   least `m_Radius_SafeDetectionPlayerAfterPosing` away (shipped default 3 m).
   Remembered other puppets must move at least 0.5 m **and** be within 0.6 m of
   the mine (`0x10166E10`); a newly encountered one qualifies immediately.
+- [V, 2026-11-11] **One frame with no overlap makes the player unsafe.** The mine reads its zone's pairs as the
+  last library step left them (the zones are bodies of the Zde world, [physics](../formats/physics.md) 3.3), and a
+  step with none clears player-safe for good. A mine planted within the player's zone (a sphere of 2.5 m) that
+  stays paired while the player sleeps at a bed beside it loses the pair for one step when the bed swaps the
+  player's body (the old zone deactivated, the new one paired at the next step): the new body is then an unsafe
+  player in the mine's zone and the mine detonates 0.4 s later, before the sleep's save (`--bed-use` with the mine
+  planted 1.4 m from `WP_LD_Trigg_REST`; `check_mines` plants it 15 m away). The object pass's own box test of the
+  earlier build never lost the player. The DLL's and the library's steps are mirrored, so this is expected to be
+  the original's behaviour. Retail check: plant a mine beside the Safe House's bed and sleep.
 - [V] Each eligible candidate gets `0x10165B70`'s LOS test: mine and target
   positions +0.6 m in Z; world/context 0, mask `0x803`, one hit, mine ignored.
   Any hit blocks that candidate. An unblocked candidate posts event 10.

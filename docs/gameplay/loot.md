@@ -535,3 +535,15 @@ paths is traced by `ZD_LOOT_TRACE`; none printed in the runs above.
 ### Status [2026-11-10]
 
 Parked. The user hit the stall twice on a live build (always this corpse, `[3C 34]`, health 75, bat in hand, frames of 30 ms); with the trace build it didn't happen in the first run, and it usually happens while the machine is under load. Not reproduced headless at 20, 30 and 60 fps with real bullets. Untested: one long hitch frame (a dt of 200-500 ms) on the frame of the shot, of the open request, or of the first frame after it (the 'close before the app is on' window above, the fall test's `fallReference - feet z`, a timed state that a long dt skips). To settle it: capture a `ZD_LOOT_TRACE=1` run when it happens (the `interaction 0x34 waiting` lines show the stuck state), or add a test-only hitch option to the headless run and sweep it.
+
+**2026-11-11: the prompt flickers while the cut body falls; not the stall.** After the skeleton's two matrix buffers
+were mirrored (gore.md 7.2; bisected to merge `2f3a4f39`) the `hanged_loot` case "from outside the zone" (the player 2.1 m from the body, at the
+edge of the prompt's reach) stopped opening the screen: its E at frame 381 found no prompt. The body lands and slides
+for about a second after the cut, and `BunnyActor::lootRefresh` (`zd_Update1`, before the frame's animation update)
+reads the loot callback's point through the skeleton's *older* buffer, so the callback's point lags the body by an
+update: the prompt is up at 381, down at 382, up at 383 and down again at 399 (`ZD_LOOT_TRACE`: `loot prompt SHOWN` /
+`HIDDEN`). An E in a frame the prompt is down (or the frame it comes up) takes nothing: no `loot begin` is asked,
+so no behaviour `0x34` starts: it is not the live report's stall (a begin that was accepted but whose screen never
+opened). Every E at 384 or later (a single press, 3 frames; a mash) begins, opens the screen and closes it
+(`loot begin ACCEPTED`, `interaction 0x34 DONE`), and the check presses at 384 now. The lag is the exe's by the
+trace in gore.md 7.2; a retail check: the prompt's flicker beside a just-cut hanged body at the edge of the reach.

@@ -46,8 +46,11 @@ def main():
         sound = "Mus_Escape_Tower_M10_Lp.set"
         music = run(folder / "music", "--wog", WORLD, "--start", "-238.28,-49.87,-20,90",
                     "--mission", "activate,10,8,0", "--teleport", "2,-220,-59,-16.8,90",
-                    "--zpaf", "0x100,5000,1,6,2.25,0.2,25", "--input", "1440 .",
+                    "--zpaf", "0x100,5000,1,6,2.25,0.2,25", "--input", "1200 .",
                     "--music", "--sound-sources", "--sound-watch", sound, "--every", "120")
+        # The run ends at 20 s, with the fade (15 s from 6 s) done: a Tower zombie that comes up the stairs bites the
+        # player first at 18.75 s here (22.27 s before 2026-11-11; 20.7 to 23.2 s with other seeds: the run's draws),
+        # and at low health the NoMoreLife snapshot ducks the music bus by 300 mB (-2334 at 24 s)
         heard = voices(music, sound)
         assert heard and all(wave == "Mus_Extract_Tower_Intro.PC.son" for _, wave, _ in heard), heard
         # The end of the fade is the set's -1200 mB and the bus chain's -834 plus the set's random volume, round(rand

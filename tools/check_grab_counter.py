@@ -13,7 +13,10 @@ def counter(folder, crawler):
     # A shin hit turns the same shipped roamer into a crawler. Its counter
     # window opens later, after the crawl to the player and the paired entry.
     hit = ("--zpaf", "0x100,150,1,1,2,0.5,1") if crawler else ()
-    before_press = 1060 if crawler else 525
+    # The prompt is up for about 100 frames (the counter window); the press is 20 frames into it. The roamer's
+    # arrival rides on the run's random draws and on the ragdolls' physics (the CCD pass moves the dead zombies of
+    # the Safe House, so the zombie's draws and its timings shifted 2026-11-11: prompt 417 / 922, was 503 / 1040).
+    before_press = 942 if crawler else 437
     return run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
                "--start", "3.99,5,55.5,-90", "--give-item", "507,1,1", *hit,
                "--input", f"{before_press} .;1 LMB;510 .", "--every", "15",
