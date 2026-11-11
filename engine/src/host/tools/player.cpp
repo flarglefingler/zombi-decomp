@@ -288,7 +288,8 @@ int headlessMain(int argc, char** argv) {
     bool navActors = false;  // --nav-actors: moving mesh frames, projection and path points
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool objectTransform = false;  // --object-transform NAME adds matrix axis lengths
-    std::string objectStateFilter;  // --object-state NAME: effective apply/render state of live objects
+    bool objectMatrix = false;     // --object-matrix NAME adds the matching objects' X axis, sight and banking
+    std::string objectStateFilter;  // --object-state NAME[,NAME...]: effective apply/render state of live objects
     std::string faunaFilter;        // --fauna NAME: the animals' (rabbids::GPE_Raven) action, signals and position
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
@@ -381,7 +382,7 @@ int headlessMain(int argc, char** argv) {
     bool chicken = false;    // --chicken: the menu's Chicken (Easy) difficulty choice
     bool opening = false;    // --opening: the run keeps the M01 opening
     bool generator = false;  // --generator: the direct start begins past M01's generator too
-    std::vector<std::pair<i32, std::string>> sequencersDone;  // --seq-done MAP,NAME: a sequencer's record complete
+    std::vector<std::tuple<i32, std::string, u32>> sequencersDone;  // --seq-done MAP,NAME[,SEQUENCE]: a sequencer's record complete (or a sequence's bit)
     struct BedUse { std::string name; f32 start = 0; };
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
@@ -469,6 +470,11 @@ int headlessMain(int argc, char** argv) {
     struct EvalTriggers { std::string object; f32 start = 0, period = 0; i32 execution = 0, sequence = -1; };
     std::vector<EvalTriggers> evalTriggers;
     std::vector<ObjectApply> objectApplies;
+    // --call OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD] (any number): a script method of the level object's RANKth AI instance of
+    // CLASS called by hand at T seconds, before the frame (and every PERIOD seconds after), with the 0x8C-byte stock of
+    // an SCR call whose first word is ARG: `--call AI_Mover_Pursuer,rabbids::AI_Mover,0,Exec_Move,1,2`
+    struct ScriptCall { std::string object, className, method; i32 rank = 0; u32 argument = 0; f32 start = 0, period = 0; };
+    std::vector<ScriptCall> scriptCalls;
     // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
     // as ZOMBI's teleport (the feet at the point, the sight at the yaw): a test switch for a run
     // through a level's trigger zones in order
@@ -658,6 +664,30 @@ int headlessMain(int argc, char** argv) {
             navActors = true;
         } else if (a == "--placement") {
             placementFilter = value();
+        } else if (a == "--call") {
+            const std::string v = value();
+            ScriptCall item;
+            std::vector<std::string> parts;
+            for (size_t from = 0, to; from <= v.size(); from = to + 1) {
+                to = v.find(',', from);
+                if (to == std::string::npos) to = v.size();
+                parts.push_back(v.substr(from, to - from));
+            }
+            if (parts.size() < 6 || parts.size() > 7) {
+                std::fprintf(stderr, "--call needs OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD]\n");
+                return 2;
+            }
+            item.object = parts[0];
+            item.className = parts[1];
+            item.rank = std::atoi(parts[2].c_str());
+            item.method = parts[3];
+            item.argument = u32(std::strtoul(parts[4].c_str(), nullptr, 0));
+            item.start = std::strtof(parts[5].c_str(), nullptr);
+            if (parts.size() == 7) item.period = std::strtof(parts[6].c_str(), nullptr);
+            scriptCalls.push_back(std::move(item));
+        } else if (a == "--object-matrix") {
+            objectMatrix = true;
+            objectStateFilter = value();
         } else if (a == "--object-transform") {
             objectTransform = true;
             objectStateFilter = value();
@@ -842,10 +872,16 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             if (comma == std::string::npos || !std::atoi(v.c_str())) {
-                std::fprintf(stderr, "--seq-done needs MAP,OBJECT\n");
+                std::fprintf(stderr, "--seq-done needs MAP,OBJECT[,SEQUENCE]\n");
                 return 2;
             }
-            sequencersDone.emplace_back(std::atoi(v.c_str()), v.substr(comma + 1));
+            std::string name = v.substr(comma + 1);
+            u32 sequence = 0xFFFFFFFFu;
+            if (const size_t second = name.find(','); second != std::string::npos) {
+                sequence = u32(std::strtoul(name.c_str() + second + 1, nullptr, 10));
+                name.resize(second);
+            }
+            sequencersDone.emplace_back(std::atoi(v.c_str()), std::move(name), sequence);
         } else if (a == "--bed-use") {
             const std::string spec = value();
             const size_t comma = spec.find(',');
@@ -1605,7 +1641,7 @@ int headlessMain(int argc, char** argv) {
     if (pastOpening) player.openingDoneSet();
     if (pastOpening && generator) player.generatorDoneSet();
     if (pastOpening)
-        for (const auto& [map, name] : sequencersDone) player.sequencerDoneSet(map, name);
+        for (const auto& [map, name, sequence] : sequencersDone) player.sequencerDoneSet(map, name, sequence);
     if (continueSlot >= 0) player.saveContinueSet(u32(continueSlot));
     player.startSession(start ? &*start : nullptr);
     if (continueSlot >= 0 && player.saveContinueSucceeded()) {
@@ -3171,13 +3207,24 @@ int headlessMain(int argc, char** argv) {
                 for (const auto& object : player.objects().all()) {
                     if (object->destroyed) continue;
                     const std::string name = lib.nameOf(object->key());
-                    if (name.find(objectStateFilter) == std::string::npos) continue;
+                    bool listed = false;
+                    for (size_t from = 0, to; from <= objectStateFilter.size() && !listed; from = to + 1) {
+                        to = objectStateFilter.find(',', from);
+                        if (to == std::string::npos) to = objectStateFilter.size();
+                        listed = name.find(objectStateFilter.substr(from, to - from)) != std::string::npos;
+                    }
+                    if (!listed) continue;
                     const core::Vec3 position = object->zd_PosGet();
                     std::printf("%6u %7.3f object-state %s copy %d applied %d rendered %d at %.4f,%.4f,%.4f\n",
                                 frame, frame * dt, name.c_str(), int(object->duplicated),
                                 int((object->control & obj::GameObject::kControlApplied) != 0),
                                 int((object->control & obj::GameObject::kControlRendered) != 0),
                                 position.x, position.y, position.z);
+                    if (objectMatrix) {
+                        const core::Vec3 x = object->zd_XAxisGet(), sight = object->zd_SightGet(), up = object->zd_BankingGet();
+                        std::printf("%6u %7.3f object-matrix %s x %.5f,%.5f,%.5f sight %.5f,%.5f,%.5f up %.5f,%.5f,%.5f\n",
+                                    frame, frame * dt, name.c_str(), x.x, x.y, x.z, sight.x, sight.y, sight.z, up.x, up.y, up.z);
+                    }
                     if (objectTransform) {
                         f32 lengths[3];
                         for (int axis = 0; axis < 3; ++axis) {
@@ -3448,6 +3495,17 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f object apply %s %s%s\n", frame, frame * dt,
                                 item.object.c_str(), item.on ? "on" : "off", done ? "" : " (no object)");
                 }
+            for (const ScriptCall& call : scriptCalls) {
+                const u32 first = u32(std::lround(call.start / dt));
+                const u32 period = call.period > 0.0f ? std::max(1u, u32(std::lround(call.period / dt))) : 0u;
+                if (frame == first || (period && frame > first && (frame - first) % period == 0)) {
+                    const i32 result = player.scriptMethodCall(lib, call.object, call.className, call.rank, call.method,
+                                                               call.argument);
+                    std::printf("%6u %7.3f call %s %s[%d].%s(%u) -> %d%s\n", frame, frame * dt, call.object.c_str(),
+                                call.className.c_str(), call.rank, call.method.c_str(), call.argument, result,
+                                result == -4 ? " (no object)" : (result == -3 ? " (no method)" : (result == -2 ? " (no instance)" : "")));
+                }
+            }
             for (const EvalTriggers& item : evalTriggers) {
                 const u32 first = u32(std::lround(item.start / dt));
                 const u32 period = std::max(1u, u32(std::lround(item.period / dt)));

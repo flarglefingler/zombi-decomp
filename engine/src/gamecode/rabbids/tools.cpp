@@ -2,6 +2,7 @@
 // ZOMBI's headless mode and window use to stand in for the game flow and to show the gamecode's state.
 
 #include <algorithm>
+#include <array>
 #include "rabbids/gpe/ladder.h"
 #include "rabbids/gpe/mine_trap.h"
 #include "rabbids/gpe/c4_wall/c4_wall.h"
@@ -483,6 +484,26 @@ public:
         zd_PafSend(target, type, m->puppet()->sight(), damage, 0.0f, m->actor(), object->zd_PosGet(), weaponType, 0, 0,
                    record, nullptr);
         return true;
+    }
+    i32 zd_ScriptMethodCall(zd_OBJ* object, const char* className, i32 rank, const char* method, u32 argument) override {
+        // The binding of ai::Trigger (0x6DBA50: the object's rank-th AI modifier of the class, 0x102FE760: the
+        // class registrator's method of the name), then the call with the SCR stock (0x6688B0)
+        const u32 classId = reflx::hashName(className);
+        zd_MDF* modifier = nullptr;
+        for (i64 i = 0, found = 0; !modifier; i++) {
+            zd_MDF* m = g_AIFunctionTable->OBJ_MDFGet(object, 0x45, i);
+            if (!m) break;
+            const char* name = g_ai_EngineInterface->zd_ModelClassNameGet(m);
+            if (name && reflx::hashName(name) == classId && found++ == rank) modifier = m;
+        }
+        ai::Model* instance = modifier ? g_ai_EngineInterface->zd_ModelGet(modifier) : nullptr;
+        if (!instance) return -2;
+        const reflx::zd_Method* record = g_reflx_ClassRegistratorInterface->zd_MethodGet(classId, reflx::hashName(method));
+        if (!record) return -3;
+        std::array<u8, 0x8c> stock{};
+        std::memcpy(stock.data(), &argument, sizeof(argument));
+        const reflx::zd_MethodParams params{stock.data(), u32(stock.size()), 0xA423B612u, false};
+        return record->function(instance, &params);
     }
     i32 zd_SequencerTriggersRun(zd_OBJ* object, i32 index, bool execution) override {
         const Sequencer_LD* sequencer = instanceOf<Sequencer_LD>(object);
