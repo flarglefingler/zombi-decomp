@@ -213,10 +213,10 @@ void Dyn::pushReport(const Report& rep) {
 }
 
 // 0x7BEC80 DYN::BasicApply.
-void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, Parenting* parenting) {
+void Dyn::apply(f32 dt, core::Mat4& ownerMatrix, const cob::World* world, ObjectLayer* objects) {
     Owner o;
-    o.hasFather = parenting && parenting->hasFather();
-    parenting_ = parenting;
+    o.hasFather = objects && objects->hasFather();
+    objects_ = objects;
     o.cur = mth::TrMatrix::fromMat4(ownerMatrix);
     if (!hasOld_) {
         old_ = o.cur;
@@ -436,7 +436,7 @@ const Dyn::Report* Dyn::collide(Owner& o, bool prePass, u32 iteration, bool& sto
         // A COB whose modifier has 0x20000 takes the character as its child (a lift, a secret
         // door); any other COB drops the father (docs/formats/physics.md, 2.4)
         const auto* inst = static_cast<const cob::Instance*>(r.cob);
-        if (parenting_ && inst) parenting_->groundOn(*inst, (inst->cob.mdfFlags & 0x20000) != 0);
+        if (objects_ && inst) objects_->groundOn(*inst, (inst->cob.mdfFlags & 0x20000) != 0);
     } else {
         reportFlags_ |= kWall;
         if (prePass) o.cur.t = {o.cur.t.x, o.cur.t.y, saved.z};
@@ -476,7 +476,8 @@ void Dyn::collideCandidates(Owner& o, bool prePass, u32 iteration, u32& colFlags
         // The pair filter: an active object, an applied modifier of type 0 whose object isn't in
         // the DYN's list (DYN_UnColAdd, 0x74F610); the father's COB only from the second pass
         if (!inst->active || !(inst->cob.mdfFlags & 2) || inst->cob.type != 0 || unCol(inst->objectKey)) continue;
-        if (parenting_ && parenting_->isFather(*inst) && (prePass || iteration == 0)) continue;
+        if (objects_ && !objects_->inRange(*inst)) continue;
+        if (objects_ && objects_->isFather(*inst) && (prePass || iteration == 0)) continue;
         collideCob(o, *inst, prePass, colFlags);
     }
 }

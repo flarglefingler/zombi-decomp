@@ -1055,6 +1055,8 @@ TEXTS=(
   "motion_files|zd_physics --motion Fixed_Part_skeleton.mtn --motion PFB_GPE_PHY_DetergentDrum.mtn"
   "motion_zombie_bones|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~. --every 35 --zombie Roaming_00 --motion Third_Z"
   "physics_stand|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet"
+  # the DYN's pair test reads the object's sector range (0x602FE0): the room's floors out of it, the player falls through
+  "physics_range|zd_physics --wog M01M02_SafeHouseRoomSASS --frames 60 --quiet --cob-out-of-range DEC_MAP"
   "physics_wall|zd_physics --wog M01M02_SafeHouseRoomSASS --speed -3,0 --frames 120 --quiet"
   "motion_drop|zd_physics --wog M01M02_SafeHouseRoomSASS --motion-drop --frames 400"
   "motion_ragdoll_zcmd|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 300~. --every 10 --zombie Roaming_00 --zcmd 1:0x32,0;1:0x33,1.0 --motion zombie --sound"

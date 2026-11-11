@@ -6,6 +6,8 @@
 //   --speed vx,vy[,vz]      the wanted velocity, set every frame like rabbids::Steering (default 0)
 //   --frames N              frames to run (default 60)
 //   --dt a[/b]              frame time (default 1/60)
+//   --cob-out-of-range text the COBs whose object name contains the text are out of the sectors' range
+//                           for the DYN (0x602FE0): the player falls through them
 //   --cross <hex>           the crossable mask (default 40000002, the player's; NPCs have 80000001)
 //   --dyn <file or key>     the .dyn (default Puppet_HM_First($38D)_0.dyn, the live player's)
 //   --quiet                 only the first and last frames
@@ -92,6 +94,22 @@ std::string flagNames(u32 f) {
     return s.empty() ? "-" : s;
 }
 
+// What a DYN reads of the engine's objects, for the tool, which has none: nothing has a father, and a
+// COB whose object's name contains `outOfRange` is out of the sectors' range (0x602FE0)
+class ToolObjects final : public dyn::ObjectLayer {
+public:
+    explicit ToolObjects(std::string outOfRange) : outOfRange_(std::move(outOfRange)) {}
+    bool hasFather() const override { return false; }
+    bool isFather(const cob::Instance&) const override { return false; }
+    void groundOn(const cob::Instance&, bool) override {}
+    bool inRange(const cob::Instance& cob) const override {
+        return outOfRange_.empty() || cob.name.find(outOfRange_) == std::string::npos;
+    }
+
+private:
+    std::string outOfRange_;
+};
+
 std::string reportText(const dyn::Dyn::Report& r) {
     const auto* inst = static_cast<const cob::Instance*>(r.cob);
     std::string contact;
@@ -116,7 +134,7 @@ int main(int argc, char** argv) {
     if (argc > 3 && std::string(argv[2]) == "--motion-pairs-check") return tools::motionPairsCheck(argv[3]);
     if (argc > 2 && std::string(argv[2]) == "--motion-pairs-settle") return tools::motionPairsSettle();
     const std::string dataDir = argv[1];
-    std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel;
+    std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel, outOfRange;
     bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false, motionDrop = false,
          motionChain = false, motionChainPowered = false, motionCensus = false, cobCensus = false;
     std::vector<std::string> motionFiles;
@@ -173,6 +191,8 @@ int main(int argc, char** argv) {
         } else if (a == "--frames") {
             frames = std::atoi(value().c_str());
             run = true;
+        } else if (a == "--cob-out-of-range") {
+            outOfRange = value();
         } else if (a == "--cross") {
             crossMask = u32(std::strtoul(value().c_str(), nullptr, 16));
         } else if (a == "--dt") {
@@ -285,6 +305,7 @@ int main(int argc, char** argv) {
     }
     d.maxRecSet(10);                  // 0x1007B780
     d.crossableSet(crossMask, 0);     // 0x10072500 sets 0x40000002 for the player (NPCs: 0x80000001)
+    ToolObjects toolObjects(outOfRange);
     const core::Vec3 friction{10, 10, 1};
     const f32 minSpeed = 0.1f, minTraction = 0.1f;
     const core::Vec3 gravity{0, 0, -9.81f};
@@ -313,7 +334,7 @@ int main(int argc, char** argv) {
         d.gravitySet(gravity);
         d.zdmFlagsSet(0, 0, 2);
 
-        d.apply(dt, owner, &world);
+        d.apply(dt, owner, &world, &toolObjects);
         d.frameEnd(owner);  // the world's old := current (0x610BE0)
 
         const core::Vec3 p{owner.at(0, 3), owner.at(1, 3), owner.at(2, 3)};

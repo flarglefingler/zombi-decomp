@@ -13,11 +13,18 @@ namespace dyn {
 namespace {
 
 // The owner's hierarchy as BasicApply sees it (zd_OBJ_CreateHierarchy 0x62ED80, 0x62F1D0)
-class OwnerHierarchy final : public Parenting {
+class OwnerHierarchy final : public ObjectLayer {
 public:
     explicit OwnerHierarchy(obj::GameObject& owner) : owner_(owner) {}
 
     bool hasFather() const override { return owner_.father != nullptr; }
+
+    bool inRange(const cob::Instance& cob) const override {
+        // A COB the world runs is its object's, with the sectors it is in now; the others' are the
+        // scene's
+        if (obj::GameObject* o = objectOf(cob)) return o->world().sectorsActive(o->sectors, o->control);
+        return owner_.world().sectorsActive(cob.sectors, cob.controlFlags);
+    }
 
     bool isFather(const cob::Instance& cob) const override { return owner_.father && objectOf(cob) == owner_.father; }
 

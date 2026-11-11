@@ -222,6 +222,9 @@ struct SceneCollisionObject {
     // The run-time applied bit (0x400) its initialisation leaves it (0x632250: 0x8 from the file's
     // 0x4; 0x632BA0: 0x400 from 0x8 and its fathers'), whatever the file's own 0x400 says
     bool applied = false;
+    // Its object's sectors (0x63E1E0), which the DYN's pair test reads (0x602FE0): count 0 or sector 0
+    // is none
+    SectorList sectors;
 };
 
 // An object with MOTION rigid bodies (component class 68, .mtn), for the rays' surface stand-in
