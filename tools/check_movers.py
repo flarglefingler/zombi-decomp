@@ -437,7 +437,7 @@ def reach_auto(folder):
 def reach_cycle(folder):
     # Container_DoorB_1: reach to itself, one cycle (m_CountCycle isn't used: the cycle type is 1): two legs of
     # 1 s, the matrices swapped between them; the counter goes 1, 0, -1, and Test_IsOver holds only after the
-    # second leg (a mover that stopped after one leg read as over a second too soon)
+    # second leg (a mover that stopped after one leg never read as over)
     out, err = run(folder, "--wog", "M04M05_FrontGatestoFrontSwamp", "--start", "-27.8,-19.4,-0.12,0", "--input",
                    "240 .", "--every", "100", *call("Container_DoorB_1", "Test_IsOver", 0, 0, 1),
                    *call("Container_DoorB_1", "Test_IsMoving", 0, 0, 1),
@@ -496,7 +496,7 @@ def wobble(folder):
     assert atas[:4] == ["0", "1", "0", "1"], atas
     waits = [text.split(" wait ")[1].split(" ")[0] for t, text in ev if text.startswith("point")][::2]
     assert waits[:4] == ["0.0000", "1.1000", "0.0000", "1.1000"], waits
-    for name, sign in (("Container_DoorB_13", 1), ("Container_DoorA_13", 1)):
+    for name in ("Container_DoorB_13", "Container_DoorA_13"):
         pos = positions(out, name)
         moved = sorted({round(math.dist(earliest(pos), pos[f]), 3) for f in pos if f > 70})
         assert moved[0] == 0.0 and abs(moved[-1] - 0.025) < 2e-3, (name, moved)
