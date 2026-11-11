@@ -157,6 +157,14 @@ bool NavMeshManager::locate(const PathEndpoint& e, NavIndex* out, bool allowNear
     return out->tri != kNoTriangle;
 }
 
+void NavMeshManager::queryBox(const BoxQuery& q, std::vector<u32>* hits) const {
+    // 0x4112D0: 0x40FBE0 gathers the meshes (the organizer's two walks, 0x424A00 and 0x424720; [I]
+    // by index here), then each one's vt+0x8C
+    hits->clear();
+    for (const auto& m : byIndex_)
+        if (m && m->meetsBox(q)) m->queryBox(q, hits);
+}
+
 bool NavMeshManager::portal(u32 a, u32 b, Vec4* left, Vec4* right) const {
     // 0x40E620: the edge of a whose neighbour is b, then vt+0xD0 (0x40E720): its vertices
     // v[i] and v[i + 1] in a's winding

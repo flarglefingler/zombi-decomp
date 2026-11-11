@@ -1,10 +1,10 @@
 # Data censuses: what the shipped files use
 
-Status: 2026-11-11 (audit batch B10). The censuses answer, from the game's own data, which parts of the formats and which gamecode classes a level can reach. Every number below is printed by a program (`tools/level_scripts.py`, `tools/data_census.py`, `ZOMBI --headless --script-methods` / `--script-classes`, `zd_dump --check-edge-weights`), and `tools/check_data_census.py` (regress case `data_census`) asserts them, so a change to the data reading, the registrations or the engine's reading of the files that moves one fails the case until this page is updated.
+Status: 2026-11-11 (audit batches B10 and B10b). The censuses answer, from the game's own data, which parts of the formats and which gamecode classes a level can reach. Every number below is printed by a program (`tools/level_scripts.py`, `tools/data_census.py`, `ZOMBI --headless --script-methods` / `--script-classes`, `zd_dump --check-edge-weights`), and `tools/check_data_census.py` (regress case `data_census`) asserts them, so a change to the data reading, the registrations or the engine's reading of the files that moves one fails the case until this page is updated.
 
 ```
 python tools/level_scripts.py <Data> --methods --registered methods.txt --bindings --classes --registered-classes classes.txt
-python tools/data_census.py <Data> animation modifiers zones fields movers
+python tools/data_census.py <Data> animation modifiers zones fields movers skips scr
 ZOMBI --headless <Data> --wog M00_Nightmare --script-methods > methods.txt      # the gamecode's registered methods
 ZOMBI --headless <Data> --wog M00_Nightmare --script-classes > classes.txt      # ... and classes
 ```
@@ -16,7 +16,7 @@ A trigger (`ai::Trigger`, [scripts](../gameplay/flow/scripts.md) 2) names a meth
 | What | Count |
 |---|---|
 | Methods the data calls (AI instances' triggers and the event lists' type-21/22 cues) | **169**, in **6,600** calls (298 of them in event lists, 29 methods) |
-| Methods the gamecode registers (`--script-methods`) | 217 |
+| Methods the gamecode registers (`--script-methods`) | 219 (the two `AI_Mover` methods nothing calls, `Test_IsAtHalfCycle` and `Exec_HideObjectMover`, are registered since B10b) |
 | **Called methods with no registration** | **0** (the 22 methods, 62 calls, of the 2026-11-10 audit are all registered now: scripts.md 3, Methods registered late) |
 | Triggers whose target has an AI instance of exactly the trigger's class | 6,295 (AI instances) + 298 (event lists) |
 | Triggers whose target is an instance of a class *derived* from the trigger's class (the registry's missing base-class walk, `0x6DADA0`, T108) | **0** |
@@ -125,17 +125,21 @@ The **object filters** (`0x63CDB0`) the callers queue (`0x10000`, `0x90000`, `0x
 
 ## 5. Other numbers
 
-- `AI_Mover` (T278, SCR-04): 104 instances; reach type 1 (translation) 90, 0 (object reach) 14; cycles 0 (61), −1 endless (41), 1 (2); continuous rotation 39; automatic start 60; seven combinations of (reach, cycles, continuous rotation, automatic start): (1, −1, 1, 1) 39, (1, 0, 0, 0) 33, (1, 0, 0, 1) 16, (0, 0, 0, 0) 11, (0, 1, 0, 1) 2, (1, −1, 0, 1) 2, (0, 0, 0, 1) 1. The mover mirrors cycles −1, 0 and n; the live probes (scripts.md Live movers: the Front Gates container, the Ravens Flat lift's door reclose, the Circus cages) cover the translation and rotation legs; none is for the object-reach with one cycle (2 instances).
+- `AI_Mover` (SCR-04, [mover](../gpe/mover.md)): 104 instances; reach type 1 (translation) 90, 0 (object reach) 14; cycles 0 (61), −1 endless (41), 1 (2); continuous rotation 39; automatic start 60; seven combinations of (reach, cycles, continuous rotation, automatic start): (1, −1, 1, 1) 39, (1, 0, 0, 0) 33, (1, 0, 0, 1) 16, (0, 0, 0, 0) 11, (0, 1, 0, 1) 2, (1, −1, 0, 1) 2, (0, 0, 0, 1) 1. The data calls `Exec_Move` (46 triggers, 3 stops) and `Test_IsOver` (3); `Test_IsMoving`, `Test_IsAtHalfCycle` and `Exec_HideObjectMover` have no caller. `tools/check_movers.py` (case `movers`) drives one real instance of each combination in its level and holds it to a single-precision model of the DLL's update (the leg's end, the point toggle and wait, the stop, `Test_IsOver`): `Elice02` (M00_Nightmare), the Ravens Flat lift, `AI_Mover_Door_Left_AscLeft`, the hidden door, `AI_Mover_Door_ExtRight_AscRight_Reclose`, Front Gates' `Container_DoorB_1`, `WP_Finish_1`'s two movers.
+- The bypass (SCR-06, [scripts](../gameplay/flow/scripts.md) 3, `data_census.py skips`): 797 `Sequencer_LD` instances with 1,614 sequences; **92 sequencers** hold a whole-sequencer bypass (`m_SkipActivate` 25 objects in 13, `m_SkipDeactivate` 50 in 34, `m_SkipTriggers` 116 execs in 57), and the sequences' **own `m_Skip` hold entries**: 80 objects to apply, 39 to hide, 374 execs (the audit's earlier "none" was wrong; those are the mission sequences, `m_Save`). Both replay on a restore (`sequencer_bypass`).
+- SCR waits (SCR-03, `data_census.py scr`): the 149 library procedures of the 18 `.efg` / `.efl` files hold **no wait opcode** (`0x08190000`, the meta wait, and `0x081C0000`, the timed wait), so no shipped wait is nested in a call: only 3 of the 6 script functions and 52 of the 85 rules wait. The host's retained nested frames (T108) are never reached by the shipped scripts.
 - `ZDE` pair order and shapes: §4. Modifier flags: §2.2.
 
-## 6. Where each of the batch's rows stands
+## 6. Where each of the batches' rows stands
 
 | Row | Status |
 |---|---|
-| SCR-01 | **Done**: §1 (0 unregistered, 0 base-class walks, 7 unbound by data), the tool options and the check |
-| SCR-02, SCR-03, SCR-06 | not census rows (live paths, host representations, binding order): unchanged, no shipped branch waits in a library procedure |
-| SCR-04 | census (§5): the combinations are listed; per-combination live verification stays open |
+| SCR-01 | **Done** (B10): §1 (0 unregistered, 0 base-class walks, 7 unbound by data), the tool options and the check |
+| SCR-02 | **Retail** (B10b): the live SCR runtime outside the verified paths (zone entry and exit against the flash and the sound, `Snipe_Update`'s render, the 159 opcodes' gameplay paths) needs the user's retail run; what the data settles is in §5 (the waits, no nested frame) and in scripts.md 6 (the 21 methods the shipped rules reach, the 159 handlers) |
+| SCR-03 | **Unreachable / permanent** (B10b): no wait is nested (§5: 149 library procedures, none holds a wait opcode), no trigger needs a base-class walk (§1), the world reinit's `SF_`, `PHOTO` and call-link parts are used by no script or DLL call (T134), the guard limits (T143) and the 64-bit token and key mappings (T108) are host representations; only T289's first-apply frame stays a retail check |
+| SCR-04 | **Done** (B10b): the mover mirrors the DLL's state machine ([mover](../gpe/mover.md)) and each of §5's seven combinations has a live run on its real object (`tools/check_movers.py`, case `movers`); `Test_IsAtHalfCycle` and `Exec_HideObjectMover`, which nothing calls, are registered; T278 retired |
 | SCR-05, SCR-08 | original behaviours reproduced; unchanged |
+| SCR-06 | **Done** (B10b): the bypass's per-sequence argument is read from the disassembly (the sequence's own `m_Skip`), both paths are used by the data (§5, 92 sequencers and 1,614 sequences) and both are checked live (`sequencer_bypass`); T119's binding time is traced as far as the exe's hook, the loader's order is a retail check |
 | WLD-01 | **Done**: §2.1; `CheckPoint`, `ProhibitedPlayerZombie` and `SFX_MaterialSetup` registered; the rest unreachable or other batches' (aim assist: B1) |
 | WLD-02 | §4: object filters implemented; pair types resolved; the shape/box and timing approximation stays (T26 (5)) |
 | WLD-03 | **Done**: §2.2; ZDE, MTN and TRG read the header |
@@ -143,7 +147,12 @@ The **object filters** (`0x63CDB0`) the callers queue (`0x10000`, `0x90000`, `0x
 | ANI-02 | **Done**: §3: weights implemented, the rest unreachable |
 | ANI-06, ANI-08, ANI-09 | unchanged; ANI-09's `.ani` census (§3) shows nothing unmirrored is used |
 | ANI-07 | **Done**: §3, no shipped value tells the unknown fields' meaning |
-| DOR-01, DOR-03 | the unregistered door and spawner callbacks are named by no trigger (§1); the others stay open |
-| FLW-11, REN-16, KBG-01, TLS-01, TLS-02 | retail or platform items: unchanged |
+| DOR-01 | the unregistered door and spawner callbacks are named by no trigger (§1); the others stay open |
+| DOR-03 | **Done** (B10b): the door's save record is written and read (T83 (4) was stale: `saves`, `save_records`); `DoorBlocker::saveUnlocked` and its restore re-read against `0x1016DE20` / `0x1016D600` (known-bugs 148); the nailed planks' loss over a save stays a retail check |
+| FLW-11 | **Traced** (B10b): every writer of the game flow's word and the test `0x10288E70` are mirrored; reading the real bit moves only the tools' pre-session frames (three zombie cases), so the test stays taken as set (T151, a main-session call) |
+| KBG-01 | **Checked** (B10b): #111 (76 indices of 29 waves, none outside the list) and #34 (both type 3 ladders have both parts) are data-unreachable (`data_census.py hordes ladders`); #148 above; #104, #35 and #141 are retail or untraceable and unchanged |
+| REN-16 | retail item: unchanged |
+| TLS-01 | **Traced** (B10b): the DLL's `m_CheatMode_God` (`Universe+0x106B`, read through `0x101242B0` at nine gameplay sites) and `m_CheatMode_Buddha` (`+0x106C`) are off in the data and gated by the debug menu's object; `m_CheatMode_Invisible` (`+0x106D`) has no reader outside the menu, so the console's `notarget` has no DLL counterpart; no hook is added (devconsole.md) |
+| TLS-02 | **Permanent platform adaptations** (B10b): T124 (the overlay has no counterpart and the application's `+8` has no writer in the exe), T126 (SDL's relative mode for `SetCursorPos`), T276 (the native save worker) |
 
 **Retail checks** raised: the pistol and shotgun muzzle have no bullet trail (the `.trg` header says so, the engine drew none that a view shows); the `TextDisplayer` labels (§2.1); a death inside an `AI_NoRespawn` zone (the Safe House's subway, `LD_ZDE_NoPlayersZombies*`): the survivor's zombie waits at the zone's object, not where the survivor fell.

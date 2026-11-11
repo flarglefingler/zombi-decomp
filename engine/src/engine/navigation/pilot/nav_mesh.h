@@ -33,6 +33,19 @@ struct Triangle {
     Vec4 centre;                     // +0x20: the vertices' mean (the file's)
 };
 
+// What the box shape of NavMeshManager vt+0xC4 / NavMesh vt+0x8C asks for (0x42DB60; the request
+// 0x44D2F0 builds): the triangles of the layer's meshes that meet an oriented box, passable by the
+// request's area bytes.
+struct BoxQuery {
+    u32 surface = 0xFFFFFFFF;  // +4: tested against a mesh's kind (+0x11C)
+    u8 layer = 0;              // +9
+    u8 patchType = 0xFF;       // +0x1C: compared with an area-tested triangle's area type
+    u8 areaMask = 0xFF;        // +0x1D: a mask the triangles' mask byte must share
+    Vec4 centre;               // the box: its centre, its axes (the rows of the matrix 0x402ED0 builds)
+    Vec4 axis[3];
+    Vec4 half;                 // and its half extents along them
+};
+
 class NavMesh {
 public:
     // The load (0x427570) through the Pilot stream adapter (vtable 0xD1C758: bools are u32 on disk).
@@ -57,6 +70,8 @@ public:
     bool isMoving() const { return actorId_ != -1 || kind_ == 2 || kind_ == 4; }
     f32 agentRadius() const { return agentRadius_; }  // +0x1E8
     f32 agentHeight() const { return agentHeight_; }  // +0x1EC
+    // vt+0x60 (0x426AA0): the agent's radius in whole voxel cells, and one more
+    f32 erosion() const;
 
     u32 triangleCount() const { return u32(triangles_.size()); }
     // vt+0x6C (0x426A80): null past the end
@@ -81,6 +96,17 @@ public:
     // The .nav owner's matrix applied by 0x833CC0 through EditorInterface vt+0x3C/+0x58.
     // The host stores static vertices in world space after placement.
     void place(const core::Mat4& owner);
+
+    // vt+0x8C (0x42DB60, the box shape): the triangles meeting the box, as (mesh index << 16) |
+    // triangle, appended in index order (nav_mesh_query.cpp). [I] The partitioner's quadtree isn't
+    // reproduced (T31): every triangle is tested.
+    void queryBox(const BoxQuery& q, std::vector<u32>* hits) const;
+    // The mesh as a candidate of that query: the layer, the kind against the surface, the box's
+    // bounds meeting the mesh's (0x424340)
+    bool meetsBox(const BoxQuery& q) const;
+    // +0x118 (vt+0x24, 0x4268C0): a word the loader reads after the matrix (version 0x83 and up);
+    // the navlinks' ids hash it
+    u32 word118() const { return word118_; }
 
     // vt+0x84 (0x428110): the endpoint located on this mesh (nav_mesh_locate.cpp).
     bool locate(const PathEndpoint& endpoint, NavIndex* out, bool allowNear) const;
@@ -109,6 +135,7 @@ private:
     std::vector<Triangle> triangles_;
     i32 actorId_ = -1;
     i32 kind_ = 0;
+    u32 word118_ = 0;
     std::array<f32, 16> matrix_{};
     f32 agentRadius_ = 0, agentHeight_ = 0, cellSize_ = 0, cellHeight_ = 0;
     u8 layer_ = 0;

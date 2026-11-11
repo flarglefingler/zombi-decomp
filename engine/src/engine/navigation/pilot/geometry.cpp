@@ -91,6 +91,56 @@ f32 closestOnSegment(const Vec4& p, const Vec4& a, const Vec4& b, Vec4* out) {
     return dot(e, e);
 }
 
+f32 closestOnSegment(const Vec4& p, const Vec4& a, const Vec4& b, Vec4* out, f32* t) {
+    // 0x407690 (its extra argument, +0x10 of the call)
+    const Vec4 pa = p - a, ba = b - a;
+    const f32 d = dot(pa, ba);
+    *t = d;
+    if (d <= 0.0f) {
+        *out = a;
+        return dot(pa, pa);
+    }
+    const f32 l = dot(ba, ba);
+    if (!(d < l)) {
+        *out = b;
+        const Vec4 e = pa - ba;
+        return dot(e, e);
+    }
+    *t = d / l;
+    const Vec4 q = ba * *t;
+    *out = a + q;
+    const Vec4 e = pa - q;
+    return dot(e, e);
+}
+
+bool segmentIntersectXY(const Vec4& a, const Vec4& b, const Vec4& c, const Vec4& d, Vec4* out) {
+    // 0x406FF0: r = B − A, s = D − C, q = C − A
+    const Vec4 r = b - a, s = d - c, q = c - a;
+    const f32 denom = s.x * r.y - s.y * r.x;
+    const f32 rr = r.x * r.x + r.y * r.y, ss = s.x * s.x + s.y * s.y;
+    if (!((rr * kEps) * ss < denom * denom)) return false;
+    const f32 inv = 1.0f / denom;
+    const f32 t = (q.y * s.x - q.x * s.y) * inv;
+    const f32 u = (q.y * r.x - q.x * r.y) * inv;
+    if (1.0f < t || t < 0.0f || 1.0f < u || u < 0.0f) return false;
+    *out = r * t + a;
+    return true;
+}
+
+bool pointInTriangle(const Vec4& v0, const Vec4& v1, const Vec4& v2, const Vec4& p, f32 eps) {
+    // 0x406EA0 (Ericson's barycentric coordinates, the dots in the exe's order)
+    const Vec4 ab = v1 - v0, ac = v2 - v0, ap = p - v0;
+    const f32 d11 = dot(ac, ac), d01 = dot(ab, ac), d21 = dot(ap, ac), d00 = dot(ab, ab), d20 = dot(ap, ab);
+    const f32 denom = d11 * d00 - d01 * d01;
+    if (!(kEps < std::fabs(denom))) return false;
+    const f32 inv = 1.0f / denom;
+    const f32 b3 = (d21 * d00 - d20 * d01) * inv;
+    const f32 b2 = (d20 * d11 - d21 * d01) * inv;
+    if (!(eps > 0.0f - b3)) return false;
+    if (!(eps > 0.0f - b2)) return false;
+    return eps > (b2 + b3) - 1.0f;
+}
+
 f32 segmentDistanceSq(const Vec4& p, const Vec4& a, const Vec4& b) {
     // 0x4075D0
     const Vec4 pa = p - a, ba = b - a;
