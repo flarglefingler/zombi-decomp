@@ -3,6 +3,7 @@
 #include <cmath>
 #include <utility>
 
+#include "core/log.h"
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
@@ -111,10 +112,19 @@ void Sequencer_LD::zd_Init() {
 }
 
 void Sequencer_LD::bypassRun(const Sequence::Bypass& b) {
-    // 0x1024E330: every object reference's apply and render controls, then the exec triggers.
+    // 0x1024E330 (one function for the sequencer's bypass, each sequence's m_Skip and the
+    // ActivatorEvent's, ecx the bypass record): every reference of the first list (record +4: data,
+    // +8 count, 8-byte elements) through the object's vt+0x6C (apply) and vt+0x74 (render) with 1,
+    // then the second list (+0x14, +0x18) with 0, then each exec trigger with a method (+0x24, +0x28,
+    // 0x80 each: 0x102FE8D0). An element is a reference the loader's table resolved to the object
+    // it made (a null one, or one that resolved to none, is skipped): the placed object, the level
+    // object, not the model (zd_ObjectGet: the template), as Trigger::bind's lookup.
+    if (core::debugTraces().eve)
+        LOG_INFO("EVE sequencer %08X bypass: %zu on, %zu off, %zu execs", object ? object->zd_SaveKeyGet() : 0, b.activate.size(),
+                 b.deactivate.size(), b.exec.size());
     for (const auto& [keys, on] : {std::pair{&b.activate, true}, std::pair{&b.deactivate, false}})
         for (u32 key : *keys)
-            if (zd_OBJ* o = g_ai_EngineInterface->zd_ObjectGet(key)) {
+            if (zd_OBJ* o = key ? g_ai_EngineInterface->zd_LevelObjectGet(key) : nullptr) {
                 g_AIFunctionTable->OBJ_ControlApplySet(o, on ? 1 : 0);
                 g_AIFunctionTable->OBJ_ControlRenderSet(o, on ? 1 : 0);
             }

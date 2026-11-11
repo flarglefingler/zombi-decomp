@@ -152,6 +152,10 @@ public:
     // CineEVT_M01_GenOnNoBlink on, which lights the room. Set before startSession; openingDone
     // writes it with the opening's records.
     void generatorDoneSet() { generatorDone_ = true; }
+    // ... and a sequencer (a level object by name) of a map's record complete, as a save made after
+    // it ran holds it (--seq-done MAP,NAME): its init replays the whole-sequencer bypass
+    // (0x10248CA0 -> 0x1024E330). Applied by openingDone with the opening's records
+    void sequencerDoneSet(i32 map, std::string name) { sequencersDone_.emplace_back(map, std::move(name)); }
     bool saveContinueSucceeded() const { return continueOk_; }
     // The save's difficulty (ZOMBI --headless prints it when it isn't Normal)
     bool difficultyGet(bool* easy, bool* survivor) const { return tools_->zd_SaveDifficultyGet(easy, survivor); }
@@ -596,6 +600,7 @@ private:
     std::optional<u32> pendingContinue_;
     bool pendingOpening_ = false;  // openingDoneSet
     bool generatorDone_ = false;   // generatorDoneSet
+    std::vector<std::pair<i32, std::string>> sequencersDone_;  // sequencerDoneSet
     bool continueOk_ = false;
     physics::Queries physics_;
     snd::SlibAi slibAi_;

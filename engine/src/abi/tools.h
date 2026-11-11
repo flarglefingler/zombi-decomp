@@ -714,6 +714,7 @@ public:
     virtual void zd_TestChickenSet(bool on) = 0;
     // The new profile with a world record of map `map` marking a sequencer's sequence done, as a
     // save made after that sequence holds it (rabbids_save::SequencerLD's details)
+    // (`index` 0xFFFFFFFF: the whole sequencer complete, the record 0x10248D30 writes for it)
     virtual void zd_TestSequenceDone(i32 map, u32 sequencerKey, u32 index) = 0;
     // ... and an ActivatorEvent with m_Save marked done (rabbids_save::ActivatorEvent)
     virtual void zd_TestActivatorDone(i32 map, u32 eventKey) = 0;

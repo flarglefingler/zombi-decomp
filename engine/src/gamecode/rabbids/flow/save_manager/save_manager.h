@@ -90,6 +90,9 @@ public:
     // sequencer whose save key is `key` holding sequence `index` as done (its `details` byte's bit
     // 1, as 0x101C0190 writes it and 0x10248CA0 reads it back at the sequencer's init), and that
     // map as the profile's loadedMapId when it has none
+    // (an `index` of kSequencerComplete: the whole sequencer's record, `complete` set, which the
+    // init replays with 0x10248A70(0), the whole-sequencer bypass 0x1024E330 and 0x1014D960)
+    static constexpr u32 kSequencerComplete = 0xFFFFFFFFu;
     void zd_TestSequenceDone(i32 map, u32 key, u32 index);
     // tools: likewise an ActivatorEvent's record (rabbids_save::ActivatorEvent `done`, 0x101BFA80),
     // which 0x101BDEC0 reads at the event's init (0x1014E500: the event over and bypassed)
