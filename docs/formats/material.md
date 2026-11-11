@@ -55,7 +55,7 @@ Classes in use (count of `.mta` files by base layer):
 
 ### BasicRabbids class data (version 17-19 shipped)
 
-`u32 version, u32 flags (+0x50)`, then 5 texture slots of 28 bytes: `{u32 texture key, 4 × u32, u32, u32}`, then `u32 transparency (+0x58)`, then version-gated fields (not parsed yet).
+`u32 version, u32 flags (+0x50)`, then 5 texture slots of 28 bytes: `{u32 texture key, 4 × u32, u32, u32}`, then `u32 transparency (+0x58)`, then the version-gated fields (read by `readBasicRabbids`, `k3d/material.cpp`).
 
 Each slot is `{u32 texture key, f32 colour[4], f32 intensity (v ≥ 6), u32 enabled}`; a slot is used only when both its key and its flag are non-zero.
 
@@ -333,7 +333,7 @@ Flags (the draw setup's defines): 1 `USE_DIST_FADE`, 2 `USE_ANGULAR_FADE`, 4 `FO
 | SplashRabbids (`0x503250`, `0x5017C0`) | flags & `0x40` | blend mode ≠ 0; blend 0 is the G-buffer pass |
 | CrackDirt (`crackDirt.fx`) | no | always (decal) |
 
-The alpha test threshold is `f4_AlphaThreshold` in the shader. Which material field feeds it isn't decoded yet, so the exporter uses 0.5.
+The alpha test threshold is `f4_AlphaThreshold` in the shader. The engine reads it from the BasicRabbids material's `+0x60` (class version above 0x12, `readBasicRabbids`); the exporter script uses 0.5.
 
 A blended layer writes no depth: the transparent list draws with depth state 1 (`0x4C96C0` → `0x4AC8F0(1, 0)`; `0x4ABA00` builds it as `0x3011`, depth on, write bit `0x2` clear) and sorts per draw, not per triangle (engine.md, The forward pass). A mesh of blended cards therefore shows a card it draws later over a nearer one. The Front Gates' background tree line is one: `BUCK_Background01` (world `MBukPaOut_A_Topo_LA_Background`) uses `BUCK_Backgrd_TreesA.mat` → `BUCK_Background_Trees_DAT.mta` `7BD00A15`, BasicRabbids with transparency 1 (blend state `0x25`), flags `0xC8C` (lit, fog, no alpha test), and the PC cache has its forward variant (file 45, technique 1, PS mask `0x1006000000011`: `DO_DIFFUSE_LIGHTING`, `USE_ALPHABLEND`, `USE_LIGHTMAP`, `USE_RGB10A2`, `USE_FOG`). Its namesake `0E00DF14` (`BUCK_Backgrd_TreesCOPY.mat`, another world) alpha-tests instead. Seen from a free camera above the south edge (`--wog M04M05_FrontGatestoFrontGatesSASshelter --camera -57.9,-5.8,14.4,172,-6`) the farther trees show through the nearer ones, and below the horizon the cards' lower parts stand against the settings' background colour, since nothing is modelled there. Retail check: from the highest point the player reaches at the Front Gates, look south at the tree line beyond the fence; overlapping trees should blend into each other the same way (farther branches visible through nearer trunks).
 
@@ -415,4 +415,4 @@ Formats (`zd_K3D_FormatToD3D`, `0x5BAA60`):
 
 `0x5A09C8` picks the caps-dependent formats: it defaults to DXT1/DXT5, checks the GPU vendor (AMD `0x1002`, NVIDIA `0x10DE`, Intel `0x8086`) and calls `CheckDeviceFormat` for ATI1/ATI2.
 
-25,153 textures parse exactly. The 151 cube maps (kind 6) aren't handled yet.
+25,153 textures parse exactly. The 151 cube maps (kind 6) read their six faces (`k3d/texture.cpp`).
