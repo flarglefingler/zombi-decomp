@@ -96,6 +96,13 @@ struct SectorView {
     // item's matrix (column-major, its axes in the first three columns' rows as core::Mat4 keeps
     // them), `lo` / `hi` the local box.
     bool acceptsOrientedBox(const SectorList& list, const core::Mat4& world, core::Vec3 lo, core::Vec3 hi) const;
+    // The first recorded pair, in traversal order, whose volume holds the item (the one it is collected through:
+    // 0x47D820 stamps an item once, so it joins the view's lists at the first pair of its sectors that accepts
+    // it, in that sector's own array order); -1 when none does, 0 when the view sees everything.
+    i32 firstPair(const SectorList& list, core::Vec3 center, f32 radius) const;
+    i32 firstPairBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const;
+    // The first pair of any of the item's sectors (an item with an infinite volume)
+    i32 firstPairAny(const SectorList& list) const;
     size_t visibleSectors() const;
 };
 

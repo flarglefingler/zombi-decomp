@@ -150,6 +150,10 @@ struct VisualInstance {
     // +0xAC: with draw mask 0x100, the render instance's viewport MaxZ is 1 - min(0.05 x this,
     // 0.999), the camera's +0x120 when it's 0 (0x4D3E70, 0x497E30; render/metal/visual_items.mm)
     f32 depthFactor = 0;
+    // +0xA8: mf32_AutoFarCullDistFactor, the render instance's own view distance factor
+    // (cullDistance below). 1 for 25,278 of the 27,446 .vii, up to 20 for the rest; the item
+    // constructor's default is 1 (0x4D0790) for a version without the field.
+    f32 farCullFactor = 1;
     u8 zList = 0, lightMask = 0, postRenderMask = 0, lightmapGroup = 0;
     u32 viewportVisibility = 0;  // +0x88: viewportVisibilityFlags (which viewports draw it)
     u32 instanceFlags = 0;
@@ -202,6 +206,15 @@ struct RenderMesh {
         f32 radius = 0;           // a sphere's
     } volume;
 };
+
+// The render instance's view distance (item +0x64), made by the visual instance's vt+0x24
+// (0x4D1D70, run for the object's update flag 0x10: at its first update, and OBJ_UpdateCullingDistance):
+// with a volume, the largest axis length of the item's matrix (+0x20 rows) x the volume's
+// bounding-sphere radius (the box's half-size length, unscaled, 0xB70B40; a sphere's radius [I])
+// x 100 (0xC6B154) x the instance's factor (+0xA8). Without a volume the item keeps the default
+// 10000 (0x4D06D0), and with the K3D's auto far culling off (DAT_00D93CA0 +0x350, which 0x475BE0
+// sets and nothing clears) 100000.
+f32 cullDistance(const RenderMesh::Volume* volume, const core::Mat4& itemMatrix, f32 factor);
 
 // A mesh's bounding volume (its +0x10, 0x528190): the stored box or sphere, else the box around
 // its points (0xB6FCF0); a mesh without stored volume or kept points gets an empty box.

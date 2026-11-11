@@ -254,6 +254,15 @@ void Renderer::Impl::collectForwardLights(const std::vector<GpuLight>& frameList
         }
         viewForward.push_back({i, b, lightMaskOf[i]});
     }
+    // The list is filled sector pair by pair in the order the traversal recorded them (0x47DDD0 -> 0x47D820), a
+    // light joining at the first pair that holds it. [I] Within one pair, the sector's array order is the scene's
+    // (its items sit sorted by view distance, equal ones in the order they were registered, 0x4A1CC0); a draw
+    // reached by more lights than the 3 omni / 6 spot slots is the only place the order shows (T314).
+    std::stable_sort(viewForward.begin(), viewForward.end(), [&](const ForwardCandidate& a, const ForwardCandidate& b) {
+        const i32 pa = a.index < lightPair.size() ? lightPair[a.index] : 0;
+        const i32 pb = b.index < lightPair.size() ? lightPair[b.index] : 0;
+        return pa < pb;
+    });
 }
 
 // A scene draw's forward lights: its volume's world box when it has a box volume, else its bounding sphere.
@@ -277,7 +286,7 @@ ForwardLights Renderer::Impl::pickForwardLightsFor(const DrawItem& d) const {
 ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u8 mask, const core::Vec3* box) const {
     ForwardLights fl;
     u32 omni[3], spot[6], envCount = 0, envKept = 0;
-    u32 omniCount = 0, spotCount = 0;
+    u32 omniCount = 0, spotCount = 0, overflowOmnis = 0, overflowSpots = 0;
     for (const ForwardCandidate& c : viewForward) {
         if (!(c.mask & mask)) continue;
         const u32 i = c.index;
@@ -313,9 +322,18 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
         if (box ? !reachesBox(c.bounds, box[0], box[1]) : !reaches(c.bounds, center, radius)) continue;
         if (g.misc[0] == 4) {
             if (spotCount < 6) spot[spotCount++] = i;
+            else overflowSpots++;
         } else if (omniCount < 3) {
             omni[omniCount++] = i;
+        } else {
+            overflowOmnis++;
         }
+    }
+    if (std::getenv("ZD_LOG_FORWARD_FULL") && (overflowSpots || overflowOmnis)) {
+        static int n = 0;
+        if (n++ < 400)
+            LOG_INFO("forward pick full, draw centre %.1f %.1f %.1f: omni %u (+%u), spot %u (+%u)", center.x, center.y, center.z,
+                     omniCount, overflowOmnis, spotCount, overflowSpots);
     }
     for (u32 k = 0; k < omniCount; k++) fl.index[fl.omni++] = omni[k];
     for (u32 k = 0; k < spotCount; k++) fl.index[fl.omni + fl.spot++] = spot[k];
@@ -568,6 +586,15 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
 
     size_t deferred = 0, forward = 0, captured = 0;
     for (u32 m : lightRenderMask) deferred += (m & 0x4000) != 0, forward += (m & 0x8000) != 0;
+    // The forward list's lights by the kinds 0x4CF280 takes (omni 3, spot 6, box environment 2 per draw): the
+    // forward pick's order matters only for a draw that more of one kind reach (ZD_LOG_FORWARD_FULL)
+    size_t forwardOmni = 0, forwardSpot = 0;
+    for (size_t i = 0; i < lights.size() && i < lightRenderMask.size(); i++) {
+        if (!(lightRenderMask[i] & 0x8000)) continue;
+        forwardOmni += lights[i].misc[0] == 0;
+        forwardSpot += lights[i].misc[0] == 4;
+    }
+    LOG_INFO("renderer: forward list: %zu omni, %zu spot lights", forwardOmni, forwardSpot);
     for (const EnvLight& e : envLights) captured += e.baked == nil;
     LOG_INFO("renderer: %zu lights (%zu deferred, %zu forward; %zu with shadow maps, %zu environment lights, %zu of "
              "them captured at run time), %zu too dark or in neither list (%zu of them kept for a script to raise), "

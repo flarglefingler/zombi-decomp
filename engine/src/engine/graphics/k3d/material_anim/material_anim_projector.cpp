@@ -152,14 +152,23 @@ void MatAnimProjector::update(bool force, const VisualModifier* ri) {
     for (u32 k = 0; k < count_; k++) {
         const Slot& s = slots_[k];
         f32 bone[16], matrix[16], w[16];
-        if (followed(*ri, s.rank, bone, matrix)) {
+        f32 boneWorld[16] = {};
+        const bool onBone = followed(*ri, s.rank, bone, matrix);
+        if (onBone) {
             f32 pb[16];
             affineMul(s.matrix, bone, pb);  // the slot's matrix times the bone's (+0x58 [rank])
             affineMul(pb, matrix, w);       // then the binding's (+0x00)
+            affineMul(bone, matrix, boneWorld);
         } else {
             affineMul(s.matrix, matrix, w);  // the render instance's (+0x20)
         }
         MatAnimProjectorDraw::Slot& o = draw_.slots[k];
+        // (tools) how far the projector's origin is from the bone's world position this frame: the
+        // wound's offset from its bone, fixed by the pose its descriptor was read from
+        o.boneOffset = onBone ? std::sqrt((w[12] - boneWorld[12]) * (w[12] - boneWorld[12]) +
+                                          (w[13] - boneWorld[13]) * (w[13] - boneWorld[13]) +
+                                          (w[14] - boneWorld[14]) * (w[14] - boneWorld[14]))
+                              : 0.0f;
         // +0x3A0 + 0x10 k: −W's Z axis (its w, the draw setup's 0, negated too)
         o.direction[0] = -w[8], o.direction[1] = -w[9], o.direction[2] = -w[10], o.direction[3] = -0.0f;
         // +0x2E0 + 0x30 k: the columns 0..2 of inverse(W) × the box and bias
