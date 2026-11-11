@@ -22,6 +22,7 @@
 #include "include/OpGeom.h"
 #include "include/ReadGBuffer.h"
 #include "include/forwardLighting.h"
+#include "lighting/precompLighting.h"
 #include "rabbids/smog.h"
 #include "postprocess/hdr.h"
 
@@ -372,12 +373,13 @@ static float3 sfxBumpNormal(constant SfxUniforms& u, SfxVertexOut in, texture2d<
 }
 
 // GetPrecompLightingAndShadow for SfxMat: the lightmap is sampled at the diffuse UVs (the
-// shader passes f4_TexCoords01; known-bugs.md), SH on the world normal otherwise. Real units.
+// shader passes f4_TexCoords01; known-bugs.md), with the lightmap's own clamped sampler
+// (kLightmapSampler, lighting/precompLighting.h), SH on the world normal otherwise. Real units.
 static float3 sfxPrecomp(constant SfxUniforms& u, constant FrameUniforms& frame, float2 uv, float3 n, float selfIllum,
-                         texture2d<float> lightmap, sampler s) {
+                         texture2d<float> lightmap) {
     float3 precomp = 0.0;
     if (u.lmScale.w > 0.0) {
-        precomp = lightmap.sample(s, uv).rgb * u.lmScale.rgb + u.lmOffset.rgb;
+        precomp = lightmap.sample(kLightmapSampler, uv).rgb * u.lmScale.rgb + u.lmOffset.rgb;
     } else {
         if (u.features.y) precomp = saturate(u.sh[0].rgb + n.x * u.sh[1].rgb + n.y * u.sh[2].rgb + n.z * u.sh[3].rgb);
         precomp += frame.ambient.rgb / kMaxRgb10a2Range;
@@ -445,7 +447,7 @@ fragment float4 FW_ps_Main(SfxVertexOut in [[stage_in]],
         n = normalize(n);
         float3 vertexLighting = in.vtxLighting;
         float3 lightDir = normalize(in.lightDir);
-        float3 pixelLighting = sfxPrecomp(u, frame, in.texcoords.xy, n, selfIllum, lightmap, s);
+        float3 pixelLighting = sfxPrecomp(u, frame, in.texcoords.xy, n, selfIllum, lightmap);
         float3 specLight = 0.0;
         if (f & kSfxSpriteHalfNormal) {
             if (f & kSfxDiffuseLighting) pixelLighting += vertexLighting;
@@ -533,7 +535,7 @@ fragment GBufferOut GM_ps_Main(SfxVertexOut in [[stage_in]],
     GBufferOut out;
     out.albedo = float4(albedo.rgb / kBiasAlbedoFactor, 1.0);  // gbuffer.dynamic = 1
     out.normal = float4(n, 0.0);
-    out.precomp = float4(sfxPrecomp(u, frame, in.texcoords.xy, n, u.params[1].z, lightmap, s), 1.0);
+    out.precomp = float4(sfxPrecomp(u, frame, in.texcoords.xy, n, u.params[1].z, lightmap), 1.0);
     out.lightParams = float4(spec.x, spec.y, spec.w, spec.z);
     return out;
 }
