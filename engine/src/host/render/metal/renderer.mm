@@ -1012,53 +1012,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         [enc endEncoding];
     }
 
-    // Smog: the volumes' depths into the smog buffer, then the scene fogged by the thickness
-    // in front of each pixel; forward draws read the buffer too
-    if (fu.smog[2] > 0) {
-        MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
-        sp.colorAttachments[0].texture = smogRT;
-        sp.colorAttachments[0].loadAction = MTLLoadActionClear;
-        sp.colorAttachments[0].storeAction = MTLStoreActionStore;
-        sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -vs.camera.far, 0, 0);  // (0, -settings +0xD4, 0, 0), 0x4BE2E0
-        enc = beginPass(cb, sp, "smog objects");
-        [enc setRenderPipelineState:smogObjectsPass];
-        [enc setCullMode:MTLCullModeNone];
-        [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
-        const Frustum view(vp);
-        for (const DrawItem& d : smogItems) {
-            if (!visible(view, d)) continue;
-            struct {
-                f32 model[16];
-                f32 noise[4];
-                u32 mode[4];
-            } sd{};
-            std::copy(d.uniforms.model, d.uniforms.model + 16, sd.model);
-            const f32 clock = std::fmod(globalTime, 1000.0f);  // the material clock (+0x84), wrapped at 1000 s
-            sd.noise[0] = d.material->smogNoise[0] * 0.15915494f;
-            sd.noise[1] = d.material->smogNoise[1] * clock;
-            sd.noise[2] = d.material->smogNoise[2];
-            sd.mode[0] = d.material->smogMode;
-            [enc setVertexBytes:&sd length:sizeof(sd) atIndex:2];
-            [enc setFragmentBytes:&sd length:sizeof(sd) atIndex:2];
-            drawIndexed(enc, d, stats);
-        }
-        [enc endEncoding];
-        MTLRenderPassDescriptor* fp = [MTLRenderPassDescriptor renderPassDescriptor];
-        fp.colorAttachments[0].texture = hdrRT;
-        fp.colorAttachments[0].loadAction = MTLLoadActionLoad;
-        fp.colorAttachments[0].storeAction = MTLStoreActionStore;
-        enc = beginPass(cb, fp, "smog");
-        [enc setRenderPipelineState:smogFinalPass];
-        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentTexture:smogRT atIndex:0];
-        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-        [enc endEncoding];
-    }
-
-    // Skies (the sky renderer, view+0x2F18): after the lights and the fog, unlit, depth-tested
-    // against the scene without writing depth.
+    // Skies (the sky renderer, view+0x2F18, mask 0x20000; formats/render_order.md): after the lights
+    // and the fog, before the smog (0x47FD00: 0x4862E0 draws the fog, then the sky pass, then the smog
+    // objects and "Smog Final", 0x4BE060), unlit, depth-tested against the scene without writing depth.
     if (!skies.empty()) {
         MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
         sp.colorAttachments[0].texture = hdrRT;
@@ -1108,6 +1064,52 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                      indexBufferOffset:d.part->firstIndex * sizeof(u32)];
             stats.drawCalls++;
         }
+        [enc endEncoding];
+    }
+
+    // Smog: the volumes' depths into the smog buffer, then the scene fogged by the thickness
+    // in front of each pixel (after the sky, so the sky is fogged too: 0x47FD00); forward draws read
+    // the buffer too
+    if (fu.smog[2] > 0) {
+        MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
+        sp.colorAttachments[0].texture = smogRT;
+        sp.colorAttachments[0].loadAction = MTLLoadActionClear;
+        sp.colorAttachments[0].storeAction = MTLStoreActionStore;
+        sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -vs.camera.far, 0, 0);  // (0, -settings +0xD4, 0, 0), 0x4BE2E0
+        enc = beginPass(cb, sp, "smog objects");
+        [enc setRenderPipelineState:smogObjectsPass];
+        [enc setCullMode:MTLCullModeNone];
+        [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
+        const Frustum view(vp);
+        for (const DrawItem& d : smogItems) {
+            if (!visible(view, d)) continue;
+            struct {
+                f32 model[16];
+                f32 noise[4];
+                u32 mode[4];
+            } sd{};
+            std::copy(d.uniforms.model, d.uniforms.model + 16, sd.model);
+            const f32 clock = std::fmod(globalTime, 1000.0f);  // the material clock (+0x84), wrapped at 1000 s
+            sd.noise[0] = d.material->smogNoise[0] * 0.15915494f;
+            sd.noise[1] = d.material->smogNoise[1] * clock;
+            sd.noise[2] = d.material->smogNoise[2];
+            sd.mode[0] = d.material->smogMode;
+            [enc setVertexBytes:&sd length:sizeof(sd) atIndex:2];
+            [enc setFragmentBytes:&sd length:sizeof(sd) atIndex:2];
+            drawIndexed(enc, d, stats);
+        }
+        [enc endEncoding];
+        MTLRenderPassDescriptor* fp = [MTLRenderPassDescriptor renderPassDescriptor];
+        fp.colorAttachments[0].texture = hdrRT;
+        fp.colorAttachments[0].loadAction = MTLLoadActionLoad;
+        fp.colorAttachments[0].storeAction = MTLStoreActionStore;
+        enc = beginPass(cb, fp, "smog");
+        [enc setRenderPipelineState:smogFinalPass];
+        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentTexture:smogRT atIndex:0];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
     }
 
