@@ -27,6 +27,10 @@ The plan, in order. It's shared by every agent working on this repo (Claude, Cod
 
 The user reports reaching the **ending cinematic** as of 2026-11-07. Credits still hang, so a complete start-to-finish playthrough is not yet verified. Headless, the whole route from M16's Prepper film to the main menu runs in one process, success and death (`ending_campaign`, [campaign](gameplay/flow/campaign.md) 4); the live credits hang is not reproduced there. This milestone does not establish complete fidelity. Technical gaps belong in [deviations.md](deviations.md); original bugs in [known-bugs.md](known-bugs.md). Completed implementation histories stay in Git rather than being repeated here.
 
+## Open traces
+
+Every explicit "not mirrored / not traced / not implemented / left open" statement in the docs and code comments is collected, de-duplicated and sorted in [open-traces.md](open-traces.md): A traceable now, B unreachable with shipped data, C needs a retail check (a checklist for one session), D stale text, E blocked or permanent. Work it one category at a time, using the agent split in that file; a new open piece gets its row there.
+
 ## Campaign and live verification
 
 - [x] **Rendering order** (Owner: Claude, 2026-11-10): the exe's frame order, lists, sort key and depth states are traced and written up ([render order](formats/render_order.md)). The user's reports (particles under translucent surfaces, fire under the sky) reproduce in the engine from the exe's own rule (ZList, then back to front by the view depth of the bounding centre; a centre behind the camera sorts as the nearest) and are retail checks, not fixes. *Fixed*: the smog is drawn after the sky, as `0x47FD00` does; a `.par` older than resource version 52 takes ZList 3. *Not mirrored*: T312. Retail checks: [render order](formats/render_order.md) 8.
