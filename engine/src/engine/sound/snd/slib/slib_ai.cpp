@@ -4,13 +4,14 @@
 
 #include "obj/game_object.h"
 #include "obj/modifier.h"
+#include "snd/slib/modifier_owner.h"
 #include "snd/slib/smp.h"
 
 namespace snd {
 
 namespace {
-// A kit is its instances' switch owner (SLib's instance +0x14C): any stable id per kit will do.
-Owner ownerOf(const zd_MDF* kit) { return Owner(reinterpret_cast<uintptr_t>(kit)); }
+// A kit is its instances' switch owner (SLib's instance +0x14C)
+Owner ownerOf(zd_MDF* kit) { return modifierOwner(obj::Modifier::from(kit)); }
 }  // namespace
 
 void SlibAi::zd_SwitchSet(zd_MDF* owner, i32 variable, i32 value) {

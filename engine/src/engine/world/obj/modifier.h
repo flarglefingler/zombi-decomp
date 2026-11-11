@@ -40,6 +40,11 @@ public:
     i32 id() const { return id_; }
     void setId(i32 id) { id_ = id; }
     GameObject* owner() const { return owner_; }
+    // [I] A number no other modifier made in this process has, and no later one will (a copy has its
+    // own). The host keys what it keeps per modifier by it rather than by its address, which a modifier
+    // made after another was freed can take over, so that what a frame decides doesn't ride on the
+    // allocator (docs/engine.md, Headless determinism; deviations.md T311).
+    u64 identity() const { return identity_; }
 
     // The apply in the object pass, with the frame's dt.
     virtual void apply(f32 dt) {}
@@ -177,6 +182,11 @@ private:
     };
     u32 type_ = 0, fileKey_ = 0, objectKey_ = 0;
     i32 id_ = -1;
+    u64 identity_ = nextIdentity();
+    static u64 nextIdentity() {
+        static u64 last = 0;
+        return ++last;
+    }
     bool applied_ = true;
     bool rendered_ = true;
     bool inserted_ = false;  // +0xC bit 0x10: inserted by zd_OBJ::zd_MdfCopy (0x631CF0)

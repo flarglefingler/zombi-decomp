@@ -1278,6 +1278,12 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     try {
         playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
         playState.player->setLocalSecond(localSecond);
+        // The offscreen runs (--screenshot, --front-end-play) are deterministic like the headless
+        // mode: each save-file job finishes before the frame that polls it (so the frame a job's
+        // result reaches the menu's flow doesn't ride on when the OS schedules the worker), and the
+        // NMOB's delays read the game clock (docs/engine.md, Headless determinism). The window, and
+        // --front-end-play-async (its check), keep the worker's pace and the wall clock.
+        if (!screenshot.empty() && !frontEndPlayAsync) playState.player->setDeterministicRun(true);
         playState.player->setSectors(&scene.sectors);
         playState.player->setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
                                           &scene.autoEventObjects);
@@ -1674,7 +1680,11 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::unique_ptr<snd::SoundWorld> soundWorld;
     std::unique_ptr<platform::AudioOutput> audio;
     if (!std::getenv("ZD_NO_SOUND")) {
-        soundSystem = std::make_unique<snd::System>(library, dataDir);
+        // --front-end-play pulls the audio itself (below): its waves load on the frame's own thread
+        // (render() flushes the streamer) as the headless mode's do, not on the streaming thread, whose
+        // pace decides when a voice's wave is ready, so when it ends (docs/engine.md, Headless
+        // determinism). --front-end-play-async, like the window, keeps the thread.
+        soundSystem = std::make_unique<snd::System>(library, dataDir, frontEndPlay.empty() || frontEndPlayAsync);
         if (playState.player) {
             soundSystem->setPropagationInterfaces(&playState.player->physics(), &playState.player->navigation());
         } else {

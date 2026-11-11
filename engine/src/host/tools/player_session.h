@@ -73,7 +73,12 @@ public:
     // hits (null for none). Throws core::LoadError.
     PlayerSession(const big::Library& library, cob::World* collision);
     ~PlayerSession();
-    void setDeterministicSaveJobs(bool on) { deterministicSaveJobs_ = on; }
+    // Test-only (headless and offscreen runs; docs/engine.md, Headless determinism): what a frame
+    // decides doesn't ride on the machine's timing. Each save-file job finishes before the frame
+    // that polls it (the worker's thread otherwise finishes it on some later frame), and the NMOB's
+    // delayed placement reads the game clock rather than the wall clock (0x462670). The window,
+    // which has neither of these, keeps the original's: the worker's pace and the wall clock.
+    void setDeterministicRun(bool on);
 
     // The level state the boot loaded (the loader's current state: the --wog's key, or a world list's
     // first world [I]) and its worlds, whose own modifiers the session's start loads (in this order);

@@ -7,19 +7,24 @@
 #include "navigation/editor_implementation.h"
 #include "obj/game_object.h"
 #include "obj/modifier_header.h"
+#include "time/time.h"
 #include "wor/objects.h"
 
 namespace nav {
 namespace {
 const auto kSystemStart = std::chrono::steady_clock::now();
+bool g_stepped = false;
 
 f32 systemTime() {
     // 0x462670: elapsed high-resolution wall-clock seconds since process startup.
     // The platform replacement uses steady_clock instead of QueryPerformanceCounter.
+    if (g_stepped) return time_::TIME_Get();  // [I] test-only, see zd_NmobClockStepped
     return std::chrono::duration<f32>(std::chrono::steady_clock::now() - kSystemStart).count();
 }
 
 }  // namespace
+
+void zd_NmobClockStepped(bool on) { g_stepped = on; }
 
 
 zd_NmobModifier::zd_NmobModifier(u32 key, u32 object, Nmob file)
