@@ -161,6 +161,8 @@
 // and every change of a run-time item's Projector layer's projections, as the frame's render update
 // left them ("gore projections OBJECT MTA layer L count C last S", then a line per slot with its
 // texture, bone rank and the projector's origin and direction in the world).
+// --bone-reads prints on each row how many bone reads the gamecode's SKL natives have made (skl::Modifier::bone)
+// and how many of them found the pose before the last update (gore.md 7.2: the skeleton's two buffers).
 // --motion-support [NAME] prints on each row every dynamic MOTION body of the run-time objects (as
 // --motion picks them) with the gap under its box to what the library's rays meet below it, FLOAT
 // past 2 cm (tools/motion_listing.h).
@@ -305,6 +307,7 @@ int headlessMain(int argc, char** argv) {
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
+    bool boneReads = false;
     bool corpseAttachments = false;  // --corpse-attachments: retained bolts and hanging rope
     bool corpseBehaviours = false;   // --corpse-behaviours: the dead actors' behaviour lists and brain states
     bool corpseRows = false;  // --corpses: actors retained after their spawners report death
@@ -728,6 +731,8 @@ int headlessMain(int argc, char** argv) {
             zombies = lookRows = true;
         } else if (a == "--melee") {
             melee = true;
+        } else if (a == "--bone-reads") {
+            boneReads = true;
         } else if (a == "--gore") {
             gore = true;
         } else if (a == "--motion-support") {
@@ -1927,7 +1932,7 @@ int headlessMain(int argc, char** argv) {
                     }
                     return s + "]";
                 };
-                const core::Mat4 cp = skeleton->bone(0x9FD413BF);  // CamProp1
+                const core::Mat4 cp = skeleton->boneDrawn(0x9FD413BF);  // CamProp1
                 std::string leaves, branches;
                 for (const edge::Leaf& l : kit->tree().leaves)
                     leaves += core::format("%s%08X:%.9g", leaves.empty() ? "" : ",", kit->kit() ? kit->kit()->trackListKey(l.animation) : 0, l.time);
@@ -2030,7 +2035,7 @@ int headlessMain(int argc, char** argv) {
                     const obj::GameObject* c = obj::GameObject::from(p.weaponCartridges[i]);
                     f32 d = -1.0f;
                     if (ws) {
-                        const core::Mat4 b = wo->matrix * ws->bone(kShellBone[i]);
+                        const core::Mat4 b = wo->matrix * ws->boneDrawn(kShellBone[i]);
                         const f32 dx = c->matrix.m[12] - b.m[12], dy = c->matrix.m[13] - b.m[13], dz = c->matrix.m[14] - b.m[14];
                         d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;
                     }
@@ -2451,7 +2456,10 @@ int headlessMain(int argc, char** argv) {
         core::Vec3 neck;
         if (z.puppet)
             if (auto* skl = static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0)))
-                neck = skl->boneTranslation(0x8023796D);
+                neck = [&] {
+                    const core::Mat4 m = skl->boneDrawn(0x8023796D);
+                    return core::Vec3{m.m[12], m.m[13], m.m[14]};
+                }();
         std::printf("%6u %7.3f zombie %s st %d at %.4f,%.4f,%.4f sight %.5f,%.5f act %d node %d cat %d gt %.3f spd %.4f "
                     "hp %.1f neck %.4f,%.4f,%.4f\n",
                     f, f * dt, objName(z.spawner).c_str(), z.status, z.position.x, z.position.y, z.position.z, z.sight.x,
@@ -2465,7 +2473,7 @@ int headlessMain(int argc, char** argv) {
             // bearing from the body's sight, both about Z, left positive
             core::Vec3 head{0, 1, 0};
             if (auto* skl = static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0))) {
-                const core::Mat4 h = skl->bone(0x07C159A2);
+                const core::Mat4 h = skl->boneDrawn(0x07C159A2);
                 head = {h.m[4], h.m[5], h.m[6]};
             }
             f32 bearing = 0;
@@ -2825,9 +2833,9 @@ int headlessMain(int argc, char** argv) {
                                 p->lastSlot);
                     for (u32 k = 0; k < p->count && k < 4; k++) {
                         const k3d::MatAnimProjectorDraw::Slot& s = p->slots[k];
-                        std::printf("%6u %7.3f gore   slot %u %08X %s rank %d origin %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f fade %.3f\n",
+                        std::printf("%6u %7.3f gore   slot %u %08X %s rank %d origin %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f fade %.3f bone offset %.4f\n",
                                     f, f * dt, k, s.texture, lib.nameOf(s.texture).c_str(), s.rank, s.origin.x, s.origin.y, s.origin.z,
-                                    -s.direction[0], -s.direction[1], -s.direction[2], s.fade);
+                                    -s.direction[0], -s.direction[1], -s.direction[2], s.fade, s.boneOffset);
                     }
                 }
     };
@@ -2908,6 +2916,11 @@ int headlessMain(int argc, char** argv) {
         if (gore) {
             goreCheck(frame);
             projectionsCheck(frame);
+        }
+        if (boneReads && rows && frame % u32(std::max(1, every)) == 0) {
+            const skl::ReadStats r = skl::readStats();
+            std::printf("%6u %7.3f bone reads %llu older %llu\n", frame, frame * dt, (unsigned long long)r.reads,
+                        (unsigned long long)r.older);
         }
         if (sound) {
             // The sounds the gamecode started this frame (with the Material switch of their kit
@@ -3194,7 +3207,7 @@ int headlessMain(int argc, char** argv) {
                     core::Vec3 body = position;  // the body bone's world position, 0xDED10611 (GPE_Raven::die)
                     if (auto* skeleton = dynamic_cast<skl::Modifier*>(object->modifier(skl::kComponent, 0));
                         skeleton && skeleton->skeleton().find(0xDED10611u) != -1) {
-                        const core::Mat4 world = object->matrix * skeleton->bone(0xDED10611u);
+                        const core::Mat4 world = object->matrix * skeleton->boneDrawn(0xDED10611u);
                         body = {world.at(0, 3), world.at(1, 3), world.at(2, 3)};
                     }
                     std::printf("%6u %7.3f fauna %s %08X copy %d applied %d rendered %d action %d signals %zu at %.3f,%.3f,%.3f body %.3f,%.3f,%.3f\n",

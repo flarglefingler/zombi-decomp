@@ -74,6 +74,7 @@ struct DebugSettings {
     bool lightCulling = true;    // ZD_NO_LIGHT_CULL=1 clears it: every light on every pixel
     bool frustumCulling = true;  // ZD_NO_FRUSTUM_CULL=1 clears it: everything drawn
     bool sectors = true;         // ZD_NO_SECTORS=1 clears it: no sector visibility
+    bool viewDistances = true;   // ZD_NO_VIEW_DISTANCE=1 clears it: the items' own view distances aren't applied
     bool logSectors = false;     // ZD_LOG_SECTORS: the camera's sectors and what it sees, when they change
     bool logFlareVolumes = false;  // ZD_LOG_FLARE_VOLUMES: a flare its oriented volume and the world box decide differently
     std::string logItems;        // ZD_LOG_ITEMS: "1" every run-time item, or those whose object's name contains it

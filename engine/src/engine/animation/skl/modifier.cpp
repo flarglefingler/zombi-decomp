@@ -9,13 +9,17 @@ namespace skl {
 
 namespace {
 constexpr u32 kHips = 0xDED10611;  // "Hips" (0x6382C0 pushes the hash)
+ReadStats stats;
 }  // namespace
+
+ReadStats readStats() { return stats; }
 
 Modifier::Modifier(u32 fileKey, u32 objectKey, u32 sknKey, Skeleton skeleton)
     : obj::Modifier(kComponent, fileKey, objectKey), sknKey_(sknKey), skeleton_(std::move(skeleton)) {
     // The bind pose: the bones' locals, the owners computed at the first access
     for (const Bone& b : skeleton_.bones()) locals_.push_back(b.local);
-    owners_.resize(locals_.size());
+    owners_[0].resize(locals_.size());
+    owners_[1].resize(locals_.size());
 }
 
 std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 sklKey, u32 objectKey) {
@@ -34,27 +38,44 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 sklKey
 }
 
 void Modifier::poseSet(const std::vector<core::Mat4>& locals, const std::vector<core::Mat4>& owners) {
-    if (locals.size() != locals_.size() || owners.size() != owners_.size()) return;
+    if (locals.size() != locals_.size() || owners.size() != owners_[0].size()) return;
+    // The action kit's update (0x6E8F70) writes the locals and clears +0x64, sets +0x65 (0x476350); the
+    // job's owners (the same matrices the exe's compute makes from them) are the next read's or the
+    // pre-render update's
     locals_ = locals;
-    owners_ = owners;
-    ownersValid_ = true;
+    localsChanged();
+    job_ = owners;
+    jobValid_ = true;
+}
+
+void Modifier::localsChanged() {
+    ownersValid_ = false;  // +0x64
+    changed_ = true;       // +0x65
+    jobValid_ = false;
 }
 
 void Modifier::ownersUpdate() {
-    // 0x638420: the leading roots copied, then owner = local × the parent's owner, row by row
-    // ((x·P.X + y·P.Y) + z·P.Z, + P.T for the translation row). [I] A root after the first
-    // non-root would read before the buffer in the exe (none in the skeletons read so far): it's
-    // copied like the leading ones.
+    // 0x638420 into the buffer at the index: the leading roots copied, then owner = local × the
+    // parent's owner, row by row ((x·P.X + y·P.Y) + z·P.Z, + P.T for the translation row). [I] A root
+    // after the first non-root would read before the buffer in the exe (none in the skeletons read so
+    // far): it's copied like the leading ones.
+    std::vector<core::Mat4>& owners = owners_[index_];
+    latest_ = index_;
+    if (jobValid_) {  // the animation job's result for these locals
+        owners = job_;
+        ownersValid_ = true;
+        return;
+    }
     const std::vector<i32>& parents = skeleton_.parents();
     for (size_t i = 0; i < locals_.size(); i++) {
         const i32 p = parents[i];
         if (p < 0) {
-            owners_[i] = locals_[i];
+            owners[i] = locals_[i];
             continue;
         }
         const f32* l = locals_[i].m;
-        const f32* P = owners_[size_t(p)].m;
-        f32* o = owners_[i].m;
+        const f32* P = owners[size_t(p)].m;
+        f32* o = owners[i].m;
         for (int r = 0; r < 4; r++)
             for (int c = 0; c < 4; c++) {
                 f32 v = (l[4 * r] * P[c] + l[4 * r + 1] * P[4 + c]) + l[4 * r + 2] * P[8 + c];
@@ -69,12 +90,35 @@ core::Mat4 Modifier::bone(u32 boneHash) {
     const int b = skeleton_.find(boneHash);  // 0x635660
     if (b < 0) return core::Mat4::identity();
     if (!ownersValid_) ownersUpdate();  // 0x637F50
-    return owners_[size_t(b)];
+    stats.reads++;
+    if (index_ != latest_) stats.older++;
+    return owners_[index_][size_t(b)];
+}
+
+core::Mat4 Modifier::boneDrawn(u32 boneHash) {
+    const int b = skeleton_.find(boneHash);
+    if (b < 0) return core::Mat4::identity();
+    return renderOwners()[size_t(b)];
 }
 
 const std::vector<core::Mat4>& Modifier::owners() {
     if (!ownersValid_) ownersUpdate();
-    return owners_;
+    return owners_[index_];
+}
+
+const std::vector<core::Mat4>& Modifier::renderOwners() {
+    if (!ownersValid_) ownersUpdate();
+    return owners_[latest_];
+}
+
+void Modifier::prepare() {
+    // 0x637560 (vt+0x3C): with a skeleton and the locals changed, the owners are computed into the
+    // buffer at the index (0x6375E0 queues the job when +0x64 is clear; a read waits for it) and the
+    // update is noted for the hand-over's flip
+    if (skeleton_.bones().empty() || !changed_) return;
+    if (!ownersValid_) ownersUpdate();
+    updated_ = true;
+    changed_ = false;
 }
 
 void Modifier::stateChange(u32 flags) {
@@ -89,19 +133,26 @@ void Modifier::stateChange(u32 flags) {
     // position
     if (const int hips = skeleton_.find(kHips); hips >= 0) {
         if (!ownersValid_) ownersUpdate();
-        const core::Mat4 bone = mth::mul(owners_[size_t(hips)], world);
+        const core::Mat4 bone = mth::mul(owners_[index_][size_t(hips)], world);
         position = {bone.m[12], bone.m[13], bone.m[14]};
     } else if (o.volume && o.volume->kind != k3d::ObjectVolume::Kind::None) {
         position = k3d::volumeCenter(*o.volume, world);
     }
     for (const auto& m : o.modifiers()) m->zd_SkinPlace(world, position, *this);  // 0x63DAC0
+    if (updated_) {  // 0x6382A0: the index flips, +0x64 kept
+        index_ = 1 - index_;
+        updated_ = false;
+    }
 }
 
 void Modifier::enterWorld() {
     // 0x637FA0 (0x63EBC0, the base's control flags: obj::Modifier's)
     if (skeleton_.bones().empty()) return;  // (+0x2C: no .skn)
     for (size_t i = 0; i < locals_.size(); i++) locals_[i] = skeleton_.bones()[i].local;  // 0x637FE0
+    jobValid_ = false;
     ownersUpdate();  // (the .skn's owner matrices, +0x64 = 1)
+    owners_[1 - index_] = owners_[index_];
+    changed_ = updated_ = false;
     if (owner()) bind(*owner());  // 0x638050(+0x20)
 }
 
@@ -119,9 +170,9 @@ void Modifier::boneSet(u32 boneHash, const core::Mat4& m) {
         locals_[size_t(b)] = m;
     } else {
         if (!ownersValid_) ownersUpdate();
-        locals_[size_t(b)] = mth::mul(m, mth::invertAffine(owners_[size_t(parent)]));
+        locals_[size_t(b)] = mth::mul(m, mth::invertAffine(owners_[index_][size_t(parent)]));
     }
-    ownersValid_ = false;
+    localsChanged();
 }
 
 core::Mat4 Modifier::local(u32 boneHash) const {
@@ -133,7 +184,7 @@ void Modifier::localSet(u32 boneHash, const core::Mat4& m) {
     const int b = skeleton_.find(boneHash);
     if (b < 0) return;
     locals_[size_t(b)] = m;  // 0x476350
-    ownersValid_ = false;
+    localsChanged();
 }
 
 core::Vec3 Modifier::boneTranslation(u32 boneHash) {
@@ -147,7 +198,7 @@ core::Mat4 Modifier::globalRotation(u32 boneHash) {
     const int b = skeleton_.find(boneHash);  // 0x635660
     if (b < 0) return world;
     if (!ownersValid_) ownersUpdate();
-    core::Mat4 g = mth::mul(owners_[size_t(b)], world);  // 0x6379F0
+    core::Mat4 g = mth::mul(owners_[index_][size_t(b)], world);  // 0x6379F0
     g.m[12] = g.m[13] = g.m[14] = 0.0f;
     return g;
 }
@@ -161,13 +212,13 @@ void Modifier::globalRotationSet(u32 boneHash, const core::Mat4& m) {
     core::Mat4 p = world;  // 0xB65140 of the object's transform block (+0x74)
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
-        p = mth::mul(owners_[size_t(parent)], world);  // 0x6379F0
+        p = mth::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0
     }
     const core::Mat4 t = mth::mul(m, mth::invertAffine(p));  // 0x4B0A90, 0x4B0EE0
     core::Mat4& l = locals_[size_t(b)];
     for (int r = 0; r < 3; r++)
         for (int c = 0; c < 3; c++) l.m[4 * r + c] = t.m[4 * r + c];  // 0xB62580: the 3x3 only
-    ownersValid_ = false;
+    localsChanged();
 }
 
 void Modifier::globalSet(u32 boneHash, const core::Mat4& m) {
@@ -179,10 +230,10 @@ void Modifier::globalSet(u32 boneHash, const core::Mat4& m) {
     core::Mat4 p = world;
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
-        p = mth::mul(owners_[size_t(parent)], world);
+        p = mth::mul(owners_[index_][size_t(parent)], world);
     }
     locals_[size_t(b)] = mth::mul(m, mth::invertAffine(p));
-    ownersValid_ = false;
+    localsChanged();
 }
 
 void Modifier::globalTranslationSet(u32 boneHash, core::Vec3 t) {
@@ -194,7 +245,7 @@ void Modifier::globalTranslationSet(u32 boneHash, core::Vec3 t) {
     core::Mat4 p = world;  // 0xB65140 of the object's transform block (+0x74)
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
-        p = mth::mul(owners_[size_t(parent)], world);  // 0x6379F0
+        p = mth::mul(owners_[index_][size_t(parent)], world);  // 0x6379F0
     }
     // 0x4B0A90, then 0x48D030: the point through the inverse (row vectors)
     const core::Mat4 inv = mth::invertAffine(p);
@@ -206,7 +257,7 @@ void Modifier::globalTranslationSet(u32 boneHash, core::Vec3 t) {
     l.m[12] = local.x;
     l.m[13] = local.y;
     l.m[14] = local.z;
-    ownersValid_ = false;
+    localsChanged();
 }
 
 void Modifier::boneTranslationSet(u32 boneHash, core::Vec3 t) {
@@ -218,7 +269,7 @@ void Modifier::boneTranslationSet(u32 boneHash, core::Vec3 t) {
     if (parent >= 0) {
         if (!ownersValid_) ownersUpdate();
         // 0x48D030: the point through the parent's inverse (row vectors)
-        const core::Mat4 inv = mth::invertAffine(owners_[size_t(parent)]);
+        const core::Mat4 inv = mth::invertAffine(owners_[index_][size_t(parent)]);
         const f32* r = inv.m;
         local = {r[4] * t.y + t.x * r[0] + r[8] * t.z + r[12], r[1] * t.x + r[5] * t.y + r[9] * t.z + r[13],
                  r[2] * t.x + r[6] * t.y + r[10] * t.z + r[14]};
@@ -229,7 +280,7 @@ void Modifier::boneTranslationSet(u32 boneHash, core::Vec3 t) {
     l.m[12] = local.x;
     l.m[13] = local.y;
     l.m[14] = local.z;
-    ownersValid_ = false;
+    localsChanged();
 }
 
 }  // namespace skl
