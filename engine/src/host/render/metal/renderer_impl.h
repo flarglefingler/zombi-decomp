@@ -233,7 +233,9 @@ struct GpuLensFlare {
     // with side 2: corners at -1 and 1) under the render instance's matrix. World space.
     f32 cube[8][4];
     // The render instance's bounding volume (+0x60, 0x4D0760: the .lns box, -1..1 before version 5)
-    // under its matrix, as a world box: what the view's collection tests (0x47D820)
+    // under its matrix: what the view's collection tests (0x47D820 -> the box volume's vt+0x24, 0xB70D30),
+    // as the oriented box (the matrix) and its world box around it
+    core::Mat4 world = core::Mat4::identity();
     core::Vec3 boundsMin, boundsMax;
     // Flag 0x40 (every shipped .lns has it): the first frame it is drawn takes the visibility at
     // once, and clears the flag (0xC13C60)
@@ -600,6 +602,11 @@ struct DrawItem {
     // The settings' precomputed-light group whose factor scales its lightmap's scale and offset or
     // its SH (k3d::DrawInstance::precompGroup; Renderer::Impl::precompFactor)
     u8 precompGroup = 0;
+    // Its render instance's bounding volume is a box (a visual's stored box, or the one around its points):
+    // the forward light pick tests the lights against that box's world box (0x4CF280, the volume's vt+0x38;
+    // boundsMin / boundsMax), not a sphere. A sphere volume or a run-time visual keeps the sphere path.
+    bool boxVolume = false;
+    core::Vec3 boundsMin, boundsMax;
 };
 
 inline void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
@@ -1007,9 +1014,8 @@ struct Renderer::Impl {
     }
     bool viewShown(const DrawItem& d) const { return viewSees(d.viewports); }
     // A shadow map's caster: collected from the view being drawn (0x4B4150 runs 0x47DDD0 on the
-    // current view, DAT_00D93DCC, with its masks: viewShown) in a sector the map reaches. [I] Its
-    // second mask's 0x40 for a light whose +0x91 is 2 or 3 (0x4B3F30's ebx, or'ed in for the
-    // collection) isn't
+    // current view, DAT_00D93DCC, with its masks: viewShown) in a sector the map reaches. (The second
+    // mask's 0x40 for a light whose +0x91 is 2 or 3, 0x4B3F30, applies to no shipped light: T221)
     bool casterKept(const DrawItem& d, const k3d::SectorView& sectors) const {
         return viewShown(d) && sectorVisible(d, sectors);
     }
@@ -1184,7 +1190,11 @@ struct Renderer::Impl {
 
     void buildShaftMesh();
     void collectForwardLights(const std::vector<GpuLight>& frameList, const Frustum& frustum);
-    ForwardLights pickForwardLights(core::Vec3 center, f32 radius, u8 mask) const;
+    // `box`: the draw's volume is a box, tested as its world box (0x4CF280's path with the volume flag +4 bit 0 clear,
+    // the lights' vt+0x4C); without, the bounding sphere (center, radius)
+    ForwardLights pickForwardLights(core::Vec3 center, f32 radius, u8 mask, const core::Vec3* box = nullptr) const;
+    // The pick for a scene draw: its box when it has one, else its bounding sphere
+    ForwardLights pickForwardLightsFor(const DrawItem& d) const;
     void setLights(const k3d::Scene& scene, k3d::Assets& assets);
     static bool isBlank(const k3d::TextureData& t);
     ViewSettings resolveSettings(const wor::RenderSettings& rs, k3d::Assets& assets);
@@ -1352,6 +1362,8 @@ struct Renderer::Impl {
     bool updateSpinningLights(f32 time);
     void updateShadowLevels(core::Vec3 camera, bool changed);
     void updateShadowCasters();
+    bool shadowLightCollected(const ShadowJob& s) const;
+    void lightSwitchedOn(size_t index);
 
     // Each map is drawn into the top-left resolution x resolution corner of its slice; the lookups
     // clamp to that corner, as the original's clamp sampler (sampler state 13: bilinear, compare) does

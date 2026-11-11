@@ -1,14 +1,16 @@
 #pragma once
 
+#include <functional>
+
 #include "core/math.h"
 #include "snd/snf/field.h"
 
 // A sound field's bind shapes (the classes 0x835C40 makes by m_loadedBindType; base 0x779210,
 // vtable 0xD1F624): the door quads and the other shapes a bind's area changes over, in the field's
-// local space. Each class has its own inside test (vt+4) and progression through the bind (vt+8);
-// the base keeps the box (tag 7, +0x70 min, +0x7C max: absolute in the data, the third vector
-// their middle) and the open level a door sets (+0x60, 1 from the constructor). docs/formats/sound.md,
-// Sound fields.
+// local space. Each class has its own inside test (vt+4, bind_shape.cpp), progression through the bind
+// (vt+8) and side points (vt+0xC) (bind_progress.cpp); the base keeps the box (tag 7, +0x70 min, +0x7C
+// max: absolute in the data, the third vector their middle) and the open level a door sets (+0x60, 1
+// from the constructor). docs/formats/sound.md, Sound fields.
 namespace snd {
 
 // The shape's vt+4, its own inside test of a local point:
@@ -39,5 +41,36 @@ f32 bindShapeOpenProgression(f32 progression, f32 openLevel);
 
 // 0x779A90 (from snf::Interface vt+0x1C): the open level as the shape keeps it (+0x60), clamped to 0..1.
 f32 bindShapeOpenLevel(f32 level);
+
+// What a shape's progression (vt+8) writes into the layer state (the 0x38-byte block at +0x58): the
+// progression, the angle to the door (the shapes whose transition flag has bit 0) and the positions
+// the sound is heard from: slot 0 for the progression towards side 1 (the shape's far face), slot 1
+// towards side 0, in the field's local space (the exe converts them to world, 0x6DF590). A slot the
+// shape leaves alone keeps what the caller put there (the listener).
+struct BindFrame {
+    f32 progression = 0;
+    f32 angle = 0;
+    bool written[2] = {false, false};
+    core::Vec3 points[2];
+};
+
+// An evaluator for a bind's curve reference (a .crv key): the curve at x.
+using BindCurveFn = std::function<f32(u32 curveKey, f32 x)>;
+
+// vt+8 (0x84C970 type 0, 0x84CBC0 type 2, 0x852B40 type 5, 0x8546C0 type 6, 0x8562F0 type 7): the
+// progression of the listener at `local` (z included: the exe passes the field-space position raised by
+// the field's activator z) through the bind, steepened by `openLevel`; `forward` is the listener's
+// facing in the field's space (for the angle).
+void bindShapeProgression(const SoundField::Bind& shape, f32 openLevel, core::Vec3 local, core::Vec3 forward,
+                          const BindCurveFn& curve, BindFrame& out);
+
+// vt+0xC: the points the shape gives for probing the areas beside it (0x84C010 type 0: the first pair;
+// 0x852AB0 type 5: its second pair; 0x853210 types 2 and 6: the middle of the transition zone's far end
+// on each face; 0x8560B0 type 7: the apex of each face's half-ellipse). Local space; returns the count.
+int bindShapeSidePoints(const SoundField::Bind& shape, core::Vec3 (&points)[4]);
+
+// What the exe computes once a shape is read: the mid-line of a type 6 / 7 shape (0x854390, 0x8577B0),
+// its face corners' progressions (0x854200, 0x856120) and a type 7's face anchors (0x857AE0).
+void finishBindShape(SoundField::Bind& shape);
 
 }  // namespace snd

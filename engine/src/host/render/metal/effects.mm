@@ -103,6 +103,7 @@ void Renderer::Impl::placeLensFlare(GpuLensFlare& flare, const core::Mat4& matri
     // occlusion query's cube (0xC13AC0) and the instance's bounding volume all use it, including
     // for a moving hierarchy child.
     flare.position = matrix.transformPoint({0, 0, 0});
+    flare.world = matrix;
     for (int i = 0; i < 8; i++) {
         // 0xC13AC0 draws the view's helper cube (view +0x2F48; 0x4CE130 with side 2 puts its
         // corners at (i - 0.5) * 2 = -1 and 1) with the instance's matrix times the view-projection.
@@ -173,14 +174,26 @@ void Renderer::Impl::encodeLensFlareQueries(id<MTLCommandBuffer> cb, const Frame
     if (flares.empty()) return;
     // A flare is an item of its object's sectors while its render instance is registered (0x63F550):
     // one the view doesn't collect isn't queried, eased or drawn, and keeps its visibility (+0x84)
-    // until it's collected again. The collection tests the instance's bounding volume (0x47D820),
-    // here as the world box around it [I] (deviations.md T291).
+    // until it's collected again. The collection tests the instance's bounding volume (0x47D820 ->
+    // the box volume's vt+0x24, 0xB70D30): the .lns box under the instance's matrix, oriented.
     flareSeen.assign(flares.size(), 0);
     bool any = false;
     for (size_t fi = 0; fi < flares.size() && fi < flareSectors.size(); fi++) {
         const GpuLensFlare& g = flares[fi];
-        flareSeen[fi] = g.registered && (!g.flare || viewSees(g.flare->viewports)) &&
-                        sectorView.acceptsBox(flareSectors[fi], g.boundsMin, g.boundsMax);
+        bool seen = false;
+        if (g.registered && g.flare && viewSees(g.flare->viewports)) {
+            const core::Vec3 boxMin{g.flare->boxMin[0], g.flare->boxMin[1], g.flare->boxMin[2]};
+            const core::Vec3 boxMax{g.flare->boxMax[0], g.flare->boxMax[1], g.flare->boxMax[2]};
+            seen = sectorView.acceptsOrientedBox(flareSectors[fi], g.world, boxMin, boxMax);
+        }
+        flareSeen[fi] = seen;
+        if (debug.logFlareVolumes && g.registered && g.flare && viewSees(g.flare->viewports)) {  // ZD_LOG_FLARE_VOLUMES
+            const bool box = sectorView.acceptsBox(flareSectors[fi], g.boundsMin, g.boundsMax);
+            if (box != seen)
+                LOG_INFO("flare %zu (%s, light at %.2f %.2f %.2f): the oriented volume %s it, the world box %s",
+                         fi, library ? library->nameOf(g.objectKey).c_str() : "?", g.position.x, g.position.y,
+                         g.position.z, seen ? "keeps" : "drops", box ? "keeps" : "drops");
+        }
         any |= flareSeen[fi] != 0;
     }
 

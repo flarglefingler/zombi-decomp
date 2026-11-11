@@ -1299,12 +1299,12 @@ void System::applyGains(Instance& inst) {
         const bool is3d = v3 && inst.params.positioned;
         i64 mb = i64(sp.volume) + inst.params.volume + inst.frameVolume + fade(inst, sp) + clampMb(sp.userMb) + pauseFade(sp.levelBits);
         if (sp.set) mb += busLevel(sp.set->group);
-        f32 wetSend = 0;
-        if (sp.set && sp.set->auxSends[0].present) {
-            // 0x5CA040: a group send cannot introduce a slot absent from the set.
-            // Override replaces the set send; otherwise their levels add in mB.
-            const auto group = reverbBus_.groupSend(sceneMix_, sp.set->group);
-            const auto& source = sp.set->auxSends[0];
+        // 0x5CA040: a group send cannot introduce a slot absent from the set. Override replaces the set send;
+        // otherwise their levels add in mB. Slot 0 feeds the room reverb, slot 1 the echo.
+        auto auxSend = [&](u32 slot, const AuxBus& bus) -> f32 {
+            if (!sp.set || !sp.set->auxSends[slot].present) return 0.0f;
+            const auto group = bus.groupSend(sceneMix_, sp.set->group);
+            const auto& source = sp.set->auxSends[slot];
             auto sendLevel = [&](const auto& send) {
                 if (!(send.flags & 4) || !inst.params.positioned) return send.level;
                 const auto c = curve(send.curveKey);
@@ -1315,8 +1315,10 @@ void System::applyGains(Instance& inst) {
             };
             const i64 level = group.present && (group.flags & 1) ? sendLevel(group)
                 : i64(sendLevel(source)) + (group.present ? group.level : 0);
-            wetSend = mbToLinear(clampMb(level));
-        }
+            return mbToLinear(clampMb(level));
+        };
+        const f32 wetSend = auxSend(0, reverbBus_);
+        const f32 echoSend = auxSend(1, echoBus_);
         if (is3d) {
             mb += attenuation(v3->volume3d, inst.params.position, inst.params.axes, listener_.position, config_.rolloff);
         }
@@ -1419,6 +1421,7 @@ void System::applyGains(Instance& inst) {
             t.lowpass = lowpass;
             t.highpass = highpass;
             mixer_.setReverbSend(t.voice, mbToLinear(t.level) * wetSend);
+            mixer_.setEchoSend(t.voice, mbToLinear(t.level) * echoSend);
         }
     }
 }
@@ -1443,6 +1446,7 @@ void System::update(f32 dt) {
     // Snapshots first, so every voice this frame hears the buses they set.
     busOffsets_.clear();
     reverbBus_.begin(sceneMix_);
+    echoBus_.begin(sceneMix_);
     busLowpasses_.clear();
     for (auto& ip : instances_) {
         if (ip->ended || ip->pending) continue;
@@ -1451,11 +1455,13 @@ void System::update(f32 dt) {
             updateSnapshot(*ip, s, dt);
             if (!s.mix || s.state == 0 || s.weight <= 0) continue;
             reverbBus_.contribute(*s.mix, s.weight);
+            echoBus_.contribute(*s.mix, s.weight);
         }
     }
-    mixer_.setReverb(reverbBus_.update(dt, sceneMix_, [this](u32 key) {
-        return key ? curve(key) : nullptr;
-    }));
+    const auto auxCurve = [this](u32 key) { return key ? curve(key) : nullptr; };
+    mixer_.setReverb(reverbBus_.update(dt, sceneMix_, auxCurve));
+    echoBus_.update(dt, sceneMix_, auxCurve);
+    mixer_.setEcho(echoBus_.echo());
     for (auto& ip : instances_) {
         Instance& inst = *ip;
         if (inst.ended) continue;

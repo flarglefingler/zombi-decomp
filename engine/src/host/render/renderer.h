@@ -75,6 +75,7 @@ struct DebugSettings {
     bool frustumCulling = true;  // ZD_NO_FRUSTUM_CULL=1 clears it: everything drawn
     bool sectors = true;         // ZD_NO_SECTORS=1 clears it: no sector visibility
     bool logSectors = false;     // ZD_LOG_SECTORS: the camera's sectors and what it sees, when they change
+    bool logFlareVolumes = false;  // ZD_LOG_FLARE_VOLUMES: a flare its oriented volume and the world box decide differently
     std::string logItems;        // ZD_LOG_ITEMS: "1" every run-time item, or those whose object's name contains it
     f32 smogScale = 1;           // ZD_SMOG_SCALE: PS_Smog3D.f4_Params.y, which the game never sets (known-bugs.md #14)
     u32 collision = 0;           // ZD_SHOW_COLLISION: the collision objects (setCollision's), 1 depth-tested, 2 through

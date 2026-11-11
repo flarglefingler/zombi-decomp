@@ -16,14 +16,20 @@
 namespace snd {
 
 struct SceneMix {
+    // An aux slot's effect preset (the slot's effect class, 0x5EBE20): type 1, the room reverb, or type 0,
+    // the echo (words 0..2: the level in mB, the delay in seconds and the feedback, the last two floats).
     struct ReverbPreset {
         bool defined = false;
+        u32 type = 1;
         // Type 1, EA55 version 3 (0x5F8C30): the 13 native parameter words read by the PC
         // executable. Word 0 is the wet level in millibels; 1 is reflections delay in ms;
         // words 2..4 pack 12 byte parameters; 5..12 are room filter, gains, decay, density
         // and size. The DSP using them is intentionally not XAPOFX bit-exact.
         std::array<u32, 13> words{};
         Millibel wetLevel() const { return Millibel(words[0]); }
+        Millibel echoLevel() const { return Millibel(words[0]); }  // type 0
+        f32 echoDelay() const;                                     // seconds
+        f32 echoFeedback() const;
         u32 reflectionsDelay() const { return words[1]; }
         f32 roomFilterFreq() const;
         f32 roomFilterMain() const;

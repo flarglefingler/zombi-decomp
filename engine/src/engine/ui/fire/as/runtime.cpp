@@ -212,14 +212,18 @@ void Runtime::traceOutput(const std::string& text) {
         LOG_INFO("fire trace: %s", text.c_str());
 }
 
+// FIRe's generator (0xB32DF0, `Math.random` 0xB2DE10 case 0xB x 2^-31 and `random(n)` 0xB32E70 %
+// n): a shift register on a state seeded when it is 0 (at first use, and again whenever the register
+// comes to 0) from the clock's milliseconds, 31 bits (0xC3A5C0; here the movie's getTimer, which
+// the offline runs take from the engine's clock so they repeat), then hashed
 u32 Runtime::random() {
-    // xorshift32
-    u32 x = randomState_;
-    x ^= x << 13;
-    x ^= x >> 17;
-    x ^= x << 5;
-    randomState_ = x;
-    return x & 0x7FFFFFFF;
+    if (randomState_ == 0) randomState_ = host_.timer() & 0x7FFFFFFFu;
+    u32 s = randomState_;
+    s = (s & 1) == 0 ? s >> 1 : (s >> 1) ^ 0x48000000u;
+    randomState_ = s;
+    const i32 a = i32((s * 0x8e000u) ^ (s * 0x47u)) - (i32(s * 0x47u) >> 0x15);
+    u32 u = ((u32(a) * u32(a) * 0x3d73u + 0xc0ae5u) * u32(a) + 0xd208dd0du & 0x7FFFFFFFu) + u32(a);
+    return ((u * 0x2000u ^ u) - u32(i32(u) >> 0x15)) & 0x7FFFFFFFu;
 }
 
 size_t Runtime::collect(const std::function<void(Tracer&)>& roots) {

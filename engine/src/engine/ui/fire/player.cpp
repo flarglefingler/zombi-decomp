@@ -123,7 +123,13 @@ void Player::advance(f32 dt) {
 
 bool Player::event(const std::string& name, const std::vector<std::string>& args) {
     if (!runtime_) return false;
+    // 0xAD27A0 refuses an event while the player runs one (its +0xD44 count, up by one around the
+    // dispatch, 0xAD27EB / 0xB00AE0): the call is dropped and its status, 0, isn't negative, so the
+    // interface answers as accepted
+    if (eventDepth_ > 0) return true;
+    eventDepth_++;
     const bool sent = runtime_->extendedEvents().dispatch(*runtime_, name, args);
+    eventDepth_--;
     collectGarbage();
     return sent;
 }
@@ -176,6 +182,7 @@ const TextLayout& Player::layout(const TextField& field) {
     if (c.revision != field.revision()) {
         c.layout = layoutText(field, [this](const std::string& face, u16 fontId) { return font(face, fontId); });
         c.revision = field.revision();
+        field.adoptBounds(c.layout.bounds);
     }
     return c.layout;
 }
