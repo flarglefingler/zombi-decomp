@@ -34,7 +34,7 @@ Font::Font(std::span<const u8> d) {
         TagReader b(body);
         b.u16_();  // font id
         flags_ = b.u8_();
-        b.u8_();  // language
+        language_ = b.u8_();
         const u8 nameLength = b.u8_();
         for (u32 i = 0; i < nameLength; i++) {
             const char c = char(b.u8_());

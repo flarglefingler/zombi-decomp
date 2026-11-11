@@ -106,15 +106,14 @@ void setRotation(DisplayObject& d, f64 degrees) {
 // axis-aligned box that size, with Flash's handling of rotated objects
 void setSize(Runtime& rt, DisplayObject& d, f64 value, bool width) {
     if (d.kind() == DisplayObject::Kind::TextField) {
-        // a text field's rectangle (Ruffle's EditText::set_width, MIT): the width or height from its
-        // left or top edge, in whole twips. [I] Its own rectangle, not the auto-sized one: the field
-        // lays its auto-size out about that rectangle at each layout and _x moves its matrix only,
-        // so taking the auto-sized edge (as Ruffle, whose _x takes it back out) moved a right
-        // auto-sized field's rectangle left by its text's width at each such resize: the menu's
-        // "Press" before the start key, one text's width further left at each show
-        // (docs/deviations.md T171)
+        // a text field's rectangle (0xAFDAE0 cases 8 and 9 -> 0xAED0A0): the width or the height
+        // from the rectangle's left or top edge, in whole twips, a negative one refused. The
+        // rectangle is the field's own, after the auto-size has been applied to it (0xB17840, which
+        // 0xAED0A0 calls first: it changes +0x198 for good), and the next layout applies it again
+        // about the new one (docs/deviations.md T171)
         TextField& f = static_cast<TextField&>(d);
-        Rect r = f.bounds();
+        if (value < 0) return;
+        Rect r = rt.host().layout(f).bounds;
         const i32 tw = i32(std::clamp(value * 20.0, -2147483648.0, 2147483647.0));
         if (width)
             r.xMax = r.xMin + tw;
@@ -198,8 +197,21 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
     if (i < 0) return false;
     MovieClip* clip = d.kind() == DisplayObject::Kind::MovieClip ? static_cast<MovieClip*>(&d) : nullptr;
     switch (i) {
-        case 0: out = Value(f64(d.matrix().tx) / 20.0); break;
-        case 1: out = Value(f64(d.matrix().ty) / 20.0); break;
+        case 0:
+        case 1: {
+            // a text field's _x and _y are where its rectangle's top-left corner is in the parent
+            // (0xAF79F0: the corner through the matrix, point transform 0xB03BC0), the others'
+            // the matrix's translation
+            const Matrix& m = d.matrix();
+            f64 v = i == 0 ? f64(m.tx) : f64(m.ty);
+            if (d.kind() == DisplayObject::Kind::TextField) {
+                const Rect r = rt.host().layout(static_cast<TextField&>(d)).bounds;
+                v = i == 0 ? f64(m.a) * r.xMin + f64(m.c) * r.yMin + m.tx : f64(m.b) * r.xMin + f64(m.d) * r.yMin + m.ty;
+                v = f64(std::llround(v));
+            }
+            out = Value(v / 20.0);
+            break;
+        }
         case 2: out = Value(d.scaleRotation().xscale); break;
         case 3: out = Value(d.scaleRotation().yscale); break;
         case 4: out = clip ? Value(f64(clip->currentFrame() + 1)) : Value(); break;
@@ -242,7 +254,15 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
             if (coerceNumber(rt, value, n)) {
                 if (std::isinf(n)) n = -INFINITY;
                 const Matrix& m = d.matrix();
-                d.setTranslation(i == 0 ? toTwips(n) : m.tx, i == 1 ? toTwips(n) : m.ty);
+                f32 target = toTwips(n);
+                if (d.kind() == DisplayObject::Kind::TextField) {
+                    // the rectangle's corner goes there (0xAFDAE0 case 0 / 1: the translation is the
+                    // position less the corner's offset, the matrix's vector transform 0xB032E0)
+                    const Rect r = rt.host().layout(static_cast<TextField&>(d)).bounds;
+                    const f64 offset = i == 0 ? f64(m.a) * r.xMin + f64(m.c) * r.yMin : f64(m.b) * r.xMin + f64(m.d) * r.yMin;
+                    target -= f32(std::llround(offset));
+                }
+                d.setTranslation(i == 0 ? target : m.tx, i == 1 ? target : m.ty);
                 d.markScripted();
             }
             break;

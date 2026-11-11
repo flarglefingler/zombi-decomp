@@ -46,6 +46,7 @@ public:
     // 26.0 pixels, its box's x 5 + w 21.
     u16 atlasEm20() const { return atlasEm20_; }
     u8 flags() const { return flags_; }  // DefineFont3's: 0x80 layout, 0x04 wide codes, ...
+    u8 language() const { return language_; }  // DefineFont3's language code (0 none, 1 Latin, 2 Japanese, ...)
     const std::vector<u32>& pages() const { return pages_; }  // the atlas pages' .tex keys
     const Glyph* glyph(u32 code) const;
     // DefineFont3's layout, in 1/20 of the 1024 em
@@ -59,6 +60,7 @@ private:
     std::string name_;
     u16 atlasEm20_ = 0;
     u8 flags_ = 0;
+    u8 language_ = 0;
     std::vector<u32> pages_;
     std::vector<Glyph> glyphs_;
     std::unordered_map<u32, u32> byCode_;
