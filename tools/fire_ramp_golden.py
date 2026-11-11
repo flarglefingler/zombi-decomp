@@ -2,6 +2,8 @@
 
     python3 tools/fire_ramp_golden.py <ZOMBI.exe> tools/fire_ramp_golden.txt [--quick]
 
+(about an hour in full, the emulator taking minutes over the squares of a million texels; --quick skips them)
+
 The texture the exe's resource host makes of a gradient (docs/formats/fire.md 8.9) is run under
 Unicorn (an x86 emulator; pip install unicorn pefile): the size 0xAB52A0 and the colours 0xAB51D0
 -> 0xB48650 (with 0xB04130's length for the radial ones), on invented stops: random ascending
@@ -97,7 +99,7 @@ def main(exe, path, quick):
     lines = []
     for mode, ratios, colors in cases(rng, quick):
         w, h, status, data = make(emu, mode, ratios, colors)
-        if w * h > 300000 and quick:
+        if w * h > 300000 and quick:  # the emulator takes minutes over a square of a million texels
             continue
         rs = ''.join('%02x' % r for r in ratios) or '-'
         cs = ' '.join('%02x%02x%02x%02x' % c for c in colors) or '-'
