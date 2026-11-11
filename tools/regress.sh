@@ -1197,6 +1197,13 @@ TEXTS=(
   # and cuts at event frames 50, 90 and 130 (60 Hz): sampled on both sides of each cut
   "video_rebirth_camera_cuts|zd_bink --cina-play-check CineEVT_RTC_Rebirth_FirstSurvival 1,49,51,89,91,129,131,190"
   "fire_check|zd_fire --check"
+  # FIRe's tessellator against ZOMBI.exe's own code (docs/formats/fire.md 8.7): fills, strokes and the
+  # scale's routines, every vertex to the bit
+  "fire_tess|zd_fire --tess-check tools/fire_tess_golden.txt"
+  # what the nine movies' shapes ask of it, and the branches they reach (the golden cases must reach
+  # them too)
+  "fire_tess_shapes|zd_fire --shapes"
+  "fire_tess_reached|zd_fire --tess-all --tess-coverage"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
   # the text layout of the other movies' fields (docs/formats/fire.md 4: wrapping, alignment, the
