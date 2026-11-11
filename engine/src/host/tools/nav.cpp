@@ -9,13 +9,18 @@
 //                           triangles as hints, as the gamecode's recomputes do)
 //   --layer L               the request's layer (default 0, "ZombieBasic")
 //   --radius R              the request's radius (default 0.5, the path behaviour's)
+//   --link-types HEX        the request's link types (default FFFFFFFF, every type; 0 keeps the paths off
+//                           the navlinks)
 //   --no-partial            the request's partial flag off (the behaviour's first try; default on,
 //                           its retry's)
 //   --project x,y,z         a position put on the navmesh (the path object's +0x30)
 //   --meshes                every registered mesh with its triangles' and vertices' counts
 //   --nmob-delay-check      NMOB delayed-frame thresholds and reset
+//   --edge-golden-check F   the segment links' geometry against the exe's own numbers (tools/pilot_edge_golden.py)
 //   --check                 every .nav and .nmo in the archives read (the totals tools/zombi/nav.py
 //                           prints)
+//   --links                 every navlink: its client id, kind and type, and for a segment link
+//                           (kind 1) each sub-link's two sides (points and triangles)
 //   --tris                  with --path, the corridor's triangles' vertices
 //   --sweep N               N paths between triangle centres of the layer's first mesh (triangle i
 //                           to triangle i·7919 mod count), a line each: the code, the corridor's
@@ -37,6 +42,7 @@
 #include "navigation/path.h"
 #include "pilot/nav_mesh_manager.h"
 #include "wor/group.h"
+#include "tools/nav_edge_check.h"
 #include "tools/nav_nmob_check.h"
 
 namespace {
@@ -120,6 +126,7 @@ int main(int argc, char** argv) {
         return 2;
     }
     if (argc == 3 && std::string(argv[2]) == "--nmob-delay-check") return tools::nmobCheck();
+    if (argc == 4 && std::string(argv[2]) == "--edge-golden-check") return tools::edgeGoldenCheck(argv[3]);
     const std::string dataDir = argv[1];
     std::string wog;
     std::vector<u32> worlds;
@@ -127,8 +134,9 @@ int main(int argc, char** argv) {
     std::vector<core::Vec3> projections;
     int layer = 0;
     f32 radius = 0.5f;
-    bool partial = true, listMeshes = false, doCheck = false, tris = false;
+    bool partial = true, listMeshes = false, doCheck = false, tris = false, listLinks = false;
     int sweep = 0;
+    u32 linkTypes = 0xFFFFFFFFu;
     for (int i = 2; i < argc; i++) {
         const std::string a = argv[i];
         auto value = [&]() -> std::string {
@@ -163,6 +171,10 @@ int main(int argc, char** argv) {
             listMeshes = true;
         } else if (a == "--check") {
             doCheck = true;
+        } else if (a == "--link-types") {
+            linkTypes = u32(std::strtoul(value().c_str(), nullptr, 16));
+        } else if (a == "--links") {
+            listLinks = true;
         } else if (a == "--tris") {
             tris = true;
         } else if (a == "--sweep") {
@@ -215,6 +227,23 @@ int main(int argc, char** argv) {
         }
     }
 
+    if (listLinks) {
+        for (const auto& [id, link] : navigation.links().all()) {
+            std::printf("link %016llX client %016llX layer %u kind %u type %u state %#x%s\n", (unsigned long long)id,
+                        (unsigned long long)link->clientId, link->layer, link->kind, link->typeLo, link->state,
+                        (link->flags & 1) ? " one-way" : "");
+            for (int s = 0; s < 2; s++) {
+                std::printf("  side %d tri %04X:%u ", s, link->side[s].tri >> 16, link->side[s].tri & 0xFFFF);
+                printPoint(link->side[s].p0);
+                if (link->kind == 1) {
+                    std::printf(" .. ");
+                    printPoint(link->side[s].p1);
+                }
+                std::printf("\n");
+            }
+        }
+    }
+
     navigation::zd_Path* path = navigation.zd_PathNew();
     auto* impl = static_cast<navigation::Path*>(path);
     for (const auto& [from, to] : paths) {
@@ -225,6 +254,7 @@ int main(int argc, char** argv) {
         req.layer = u8(layer);
         req.partial = partial ? 1 : 0;
         req.areaMask = 0xFF;
+        req.linkTypeLow = linkTypes;
         const i32 code = path->zd_Compute(&req);
         const pilot::PathResult& r = impl->result();
         std::printf("path (%.4f, %.4f, %.4f) -> (%.4f, %.4f, %.4f) layer %d radius %g%s: code %d, %s, length %.5f, "

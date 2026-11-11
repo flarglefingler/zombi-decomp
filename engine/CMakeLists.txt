@@ -144,6 +144,10 @@ add_library(zd_engine STATIC
   src/engine/navigation/pilot/pathfinder_corners.cpp
   src/engine/navigation/pilot/global_nav_links_manager.cpp
   src/engine/navigation/pilot/nav_link_builder.cpp
+  src/engine/navigation/pilot/nav_link_id.cpp
+  src/engine/navigation/pilot/edge_link_builder.cpp
+  src/engine/navigation/pilot/edge_link_geometry.cpp
+  src/engine/navigation/pilot/nav_mesh_query.cpp
   src/engine/navigation/navigation/implementation.cpp
   src/engine/navigation/navigation/path.cpp
   src/engine/navigation/navigation/editor_implementation.cpp
@@ -504,6 +508,7 @@ set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.
 # And Pilot's navmesh locate, A* and string pull (pilot/vec4.h: the exe's SSE lanes), docs/formats/nav.md 3.
 set_source_files_properties(src/engine/navigation/pilot/nav_mesh.cpp src/engine/navigation/pilot/nav_mesh_locate.cpp src/engine/navigation/pilot/geometry.cpp
                             src/engine/navigation/pilot/nav_mesh_manager.cpp src/engine/navigation/pilot/astar_with_fanning.cpp src/engine/navigation/pilot/pathfinder.cpp src/engine/navigation/pilot/nav_link_builder.cpp
+                            src/engine/navigation/pilot/nav_link_id.cpp src/engine/navigation/pilot/edge_link_builder.cpp src/engine/navigation/pilot/edge_link_geometry.cpp src/engine/navigation/pilot/nav_mesh_query.cpp
                             src/engine/navigation/pilot/pathfinder_corners.cpp src/engine/navigation/navigation/path.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 
@@ -1093,7 +1098,7 @@ add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_censu
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
-add_executable(zd_nav src/host/tools/nav.cpp src/host/tools/nav_nmob_check.cpp)
+add_executable(zd_nav src/host/tools/nav.cpp src/host/tools/nav_nmob_check.cpp src/host/tools/nav_edge_check.cpp)
 target_link_libraries(zd_nav PRIVATE zd_engine)
 add_executable(zd_scr src/host/tools/scr.cpp)
 target_link_libraries(zd_scr PRIVATE zd_engine)
