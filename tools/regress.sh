@@ -1181,6 +1181,12 @@ TEXTS=(
   "sound_snf_binds_gas|zd_sound --wog M11_GasStationtoGasStationSAS1 --scan-binds"
   "sound_snf_perimeter|check_snf_perimeter.py"
   "sound_echo|zd_sound --selftest-echo"
+  # SLib random draws and gain tables (snd/slib/random_draws.cpp: the weighted draw 0x5CA5E0, the random multi-player's pick 0x5EB6F0, the
+  # start delay 0x5C9510, the pitch insert 0x5F6C10) and the gain tables (linearToMb 0x5C2C30, log10 0x5C4BB0) against the exe's own
+  # functions on the shared table, 8,259 results with the cursor at many starts, to the bit (tools/sound_rng_golden.py)
+  "sound_rng|zd_sound --rng-check tools/sound_rng_golden.txt"
+  # a set whose file carries spare bytes after its sections (PC_Fs_Male_Walk_Wood, 0x208 bytes for sections of 0x160) loads: the exe reads a resource by its header's sizes
+  "sound_walk_wood|zd_sound --inspect-set PC_Fs_Male_Walk_Wood"
   # Every shipped sound kit's trigger method against the registered ones (docs/deviations.md T283): the unregistered ones are listed
   "sound_kit_triggers|ZOMBI --headless --kit-triggers"
   "sound_propagation_door_closed|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"

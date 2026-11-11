@@ -23,6 +23,8 @@
 //   --scan-aux                  the aux sends of the shipped sets and mixes by slot, and their effect classes
 //   --selftest-chain            the chain queue's gapless hand-over, flush and cut (no data needed)
 //   --selftest-echo             the echo effect's repeats for an impulse (no data needed)
+//   --rng-check <file>          SLib's random draws and gain tables against the exe's own, to the bit
+//                               (tools/sound_rng_golden.py makes the file; no data needed)
 //   --scan-modes                census of the shipped sets' play modes (me_PlayMode, parents' fields
 //                               inherited): unique sets per mode, and each chain / sequence set
 //                               (modes 2, 3, 5, 6, 9) with its loop region, flags and who plays it
@@ -48,6 +50,7 @@
 //   --vars                       list the switch variables
 
 #include <algorithm>
+#include <bit>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -64,6 +67,7 @@
 #include "k3d/scene.h"
 #include "snd/slib/chain_source.h"
 #include "snd/slib/echo.h"
+#include "snd/slib/random_draws.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
 #include "snd/snl/link.h"
@@ -489,6 +493,114 @@ int selfTestEcho() {
     return failures;
 }
 
+// --rng-check: SLib's draws (snd/slib/random_draws.h) and gain tables (snd/slib/volume.h) on the inputs of
+// tools/sound_rng_golden.txt, which the exe's own functions answered under an x86 emulator, with the same
+// table and the cursor at the same start: every result and the cursor after it must be the same bits
+int rngCheck(const std::string& path) {
+    std::ifstream in(path);
+    if (!in) {
+        std::fprintf(stderr, "rng-check: cannot read %s\n", path.c_str());
+        return 2;
+    }
+    core::RandomTable& table = core::randomTable();
+    auto bitsOf = [](f32 f) { return std::bit_cast<u32>(f); };
+    auto floatOf = [](u32 b) { return std::bit_cast<f32>(b); };
+    std::string line;
+    size_t checked = 0, failed = 0;
+    std::map<std::string, size_t> counts;
+    while (std::getline(in, line)) {
+        std::istringstream words(line);
+        std::string kind;
+        words >> kind;
+        if (kind.empty()) continue;
+        auto hex = [&]() {
+            std::string w;
+            words >> w;
+            return u32(std::strtoul(w.c_str(), nullptr, 16));
+        };
+        auto dec = [&]() {
+            i64 v = 0;
+            words >> v;
+            return v;
+        };
+        auto bar = [&]() {
+            std::string w;
+            words >> w;
+        };
+        bool ok = true;
+        if (kind == "table") {
+            u32 sum = 0;
+            for (f32 v : table.values) sum += bitsOf(v);
+            for (size_t i = 0; i < 8; i++) ok &= bitsOf(table.values[i]) == hex();
+            ok &= sum == hex();
+        } else if (kind == "weighted") {
+            table.cursor = u32(dec());
+            const u32 from = u32(dec()), to = u32(dec());
+            const size_t n = size_t(dec());
+            std::vector<f32> weights;
+            for (size_t i = 0; i < n; i++) weights.push_back(floatOf(hex()));
+            bar();
+            const i64 expected = dec();
+            const u32 cursor = u32(dec());
+            const i32 got = snd::weightedDraw(weights, from, to, table);
+            ok = got == expected && table.cursor == cursor;
+        } else if (kind == "pick") {
+            table.cursor = u32(dec());
+            const size_t n = size_t(dec());
+            std::vector<u16> totals;
+            for (size_t i = 0; i < n; i++) totals.push_back(u16(dec()));
+            bar();
+            const i64 expected = dec();
+            const u32 cursor = u32(dec());
+            const i32 got = snd::multiPlayerPick(totals, table);
+            ok = got == expected && table.cursor == cursor;
+        } else if (kind == "delay") {
+            table.cursor = u32(dec());
+            dec();  // the descriptor's index in the exe's array
+            snd::FileDesc file;
+            file.delay = floatOf(hex());
+            file.deltaDelay = floatOf(hex());
+            bar();
+            const u32 expected = hex();
+            const u32 cursor = u32(dec());
+            const f32 got = snd::startDelayDraw(file, table);
+            ok = bitsOf(got) == expected && table.cursor == cursor;
+        } else if (kind == "pitch") {
+            table.cursor = u32(dec());
+            snd::Insert pitch;
+            pitch.pitchRatio = floatOf(hex());
+            pitch.pitchMax = floatOf(hex());
+            pitch.pitchMin = floatOf(hex());
+            const f32 last = floatOf(hex());
+            bar();
+            const u32 expected = hex();
+            const u32 cursor = u32(dec());
+            const f32 got = snd::pitchDraw(pitch, last, table);
+            ok = bitsOf(got) == expected && table.cursor == cursor;
+        } else if (kind == "mb") {
+            const f32 gain = floatOf(hex());
+            bar();
+            ok = snd::linearToMb(gain) == dec();
+        } else if (kind == "log10") {
+            const f32 x = floatOf(hex());
+            bar();
+            ok = bitsOf(snd::log10Table(x)) == hex();
+        } else {
+            std::fprintf(stderr, "rng-check: unknown line '%s'\n", kind.c_str());
+            return 2;
+        }
+        checked++;
+        counts[kind]++;
+        if (!ok) {
+            failed++;
+            if (failed <= 10) std::printf("rng-check MISMATCH: %s\n", line.substr(0, 160).c_str());
+        }
+    }
+    for (const auto& [kind, n] : counts) std::printf("rng-check %s: %zu\n", kind.c_str(), n);
+    std::printf("rng-check: %zu checked, %zu mismatches\n", checked, failed);
+    return failed ? 1 : 0;
+}
+
 int selfTestChain() {
     int failures = 0;
     for (const u32 piece : {1u, 7u, 1000u}) {
@@ -639,6 +751,25 @@ int scanPlayModes(const big::Library& lib, snd::System& system) {
             }
         }
     for (const auto& [mode, keys] : byMode) std::printf("play mode %u: %zu sets\n", mode, keys.size());
+    // The random mode's first-play draw (0x5C9260): a set's mode flags start as 0x80000000 (constructor 0x5D64A0)
+    // and its tag 11 or its parent's replaces them, so the top bit survives only for a set whose chain has no
+    // tag 11, and that set's first instance draws its current slot (and clears the bit)
+    if (const auto it = byMode.find(1); it != byMode.end()) {
+        size_t withTag = 0, noTag = 0, topBitInData = 0;
+        for (u32 key : it->second) {
+            auto chain = system.set(key);
+            for (int depth = 0; chain && !chain->has(11) && chain->parentKey && depth < 16; depth++)
+                chain = system.set(chain->parentKey);
+            if (chain && chain->has(11)) {
+                withTag++;
+                if (chain->modeFlags & 0x80000000u) topBitInData++;
+            } else {
+                noTag++;
+            }
+        }
+        std::printf("play mode 1 mode flags: %zu sets with a tag 11 in their chain (%zu with the top bit), %zu without"
+                    " (top bit from the constructor)\n", withTag, topBitInData, noTag);
+    }
     for (u32 mode : {2u, 3u, 5u, 6u, 9u}) {
         const auto it = byMode.find(mode);
         if (it == byMode.end()) continue;
@@ -676,6 +807,7 @@ int main(int argc, char** argv) {
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false,
          selfTest = false, selfTestEchoOnly = false, scanAux = false;
+    std::string rngFile;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
@@ -716,6 +848,7 @@ int main(int argc, char** argv) {
         else if (a == "--scan-aux") scanAux = true;
         else if (a == "--selftest-chain") selfTest = true;
         else if (a == "--selftest-echo") selfTestEchoOnly = true;
+        else if (a == "--rng-check") rngFile = value();
         else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--probe-reverb") probeReverb = true;
         else if (a == "--snapshot") snapshots.push_back(value());
@@ -735,6 +868,7 @@ int main(int argc, char** argv) {
 
     if (selfTest) return selfTestChain();
     if (selfTestEchoOnly) return selfTestEcho();
+    if (!rngFile.empty()) return rngCheck(rngFile);
     big::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());

@@ -263,12 +263,15 @@ private:
     template <class T, class Parse>
     std::shared_ptr<const T> cached(std::unordered_map<u32, std::shared_ptr<const T>>& cache, u32 key, const char* what,
                                     Parse parse);
-    f32 random();  // [0, 1): SLib's table of 2048 random floats (DAT_00DB9360)
+    f32 random();  // [0, 1): the engine's shared table of 2048 random floats (DAT_00DB9360, cursor DAT_00DBB360)
     Instance* find(InstanceId id);
     const Instance* find(InstanceId id) const;
     void addSet(Instance& inst, u32 key, int depth);
     void addChild(Instance& inst, u32 key, u32 type, int depth);
     void startSet(SetPlay& sp);
+    void createSet(Instance& inst, SetPlay& sp);  // 0x5C9260: the draws of a set instance's creation
+    void panDraw(SetPlay& sp, const Insert& pan);  // 0x5F2980
+    Cursor& cursor(const SoundSet& set, u32 key);
     void startInstance(Instance& inst);  // 0x5D5500's start: the sets started, a hole playing
     void registerPropagation(const Instance& inst, SetPlay& sp);  // 0x5F5250 event 0 -> 0x5CFBA0
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
@@ -328,7 +331,6 @@ private:
     std::vector<std::unique_ptr<Instance>> instances_;
     InstanceId nextId_ = 1;
     u64 nextSetOrder_ = 1;
-    u32 rng_ = 0x2545F491;
     std::unordered_map<const Insert*, f32> pitchLast_;  // pitch resource +0x18, shared by its instances
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
     // The world pause: the levels paused (+0x68, 4 << level), and per level its fade (+0x48's bits

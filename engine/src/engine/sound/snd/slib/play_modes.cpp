@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "snd/slib/random_draws.h"
 #include "snd/slib/system.h"
 #include "snd/slib/system_state.h"
 
@@ -43,20 +44,10 @@ void weightSet(std::vector<f32>& weights, i32 slot, f32 value) {
 
 }  // namespace
 
-// 0x5CA5E0: a slot in [from, to) drawn with probability weight / sum, -1 when the weights add up to
-// (about) nothing. The last bucket takes the draw the sums leave over, as the exe's loop does (it
-// reads one weight past the range there: nothing after the last slot here).
+// 0x5CA5E0 (random_draws.cpp): a slot in [from, to) drawn with probability weight / sum, -1 and no draw
+// when the weights add up to 0.1 or less
 i32 System::drawWeighted(const std::vector<f32>& weights, u32 from, u32 to) {
-    f32 sum = 0;
-    for (u32 i = from; i < to && i < weights.size(); i++) sum += weights[i];
-    if (!(0.1f < std::fabs(sum))) return -1;
-    const f32 r = random() * sum;
-    f32 cumulative = from < weights.size() ? weights[from] : 0.0f;
-    for (u32 i = from; i + 1 <= to; i++) {
-        if (r < cumulative) return i32(i);
-        cumulative += i + 1 < weights.size() ? weights[i + 1] : 0.0f;
-    }
-    return r < cumulative ? i32(to) - 1 : -1;
+    return weightedDraw(weights, from, to, core::randomTable());
 }
 
 // ---- Sequences (modes 5, 6, 9) ----
@@ -299,7 +290,7 @@ void System::chainSlotPush(SetPlay& sp, u32 slot) {
         return;
     }
     if (fd.delay != 0.0f) {
-        const f32 delay = std::max(0.0f, (2 * fd.deltaDelay) * random() - fd.deltaDelay + fd.delay);
+        const f32 delay = startDelayDraw(fd, core::randomTable());
         chain.pushSilence(u64(std::max(0, roundAway(delay * f32(rate)))), slot);
     }
     chain.push(streamer_.open(s.files[slot], *format, false), slot);
@@ -447,7 +438,7 @@ void System::chainStart(SetPlay& sp) {
     // 0x5CA2F0(first slot, 1): the file instance's start delay
     const u32 first = sp.plan.queue.empty() ? 0 : sp.plan.queue.front();
     const FileDesc fd = first < s.fileDescs.size() ? s.fileDescs[first] : FileDesc{};
-    const f32 delay = std::max(0.0f, (2 * fd.deltaDelay) * random() - fd.deltaDelay + fd.delay);
+    const f32 delay = startDelayDraw(fd, core::randomTable());
     chainFeed(sp);
     Track t;
     t.slot = first;
