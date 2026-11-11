@@ -1,6 +1,7 @@
 #include "mot/queries/contact_mesh.h"
 
 #include "mot/collision/gjk_sides.h"
+#include "mot/queries/contact_box.h"
 #include "mot/queries/contact_polytope.h"
 #include "mot/queries/contact_round.h"
 #include "mot/queries/mesh_candidates.h"
@@ -65,6 +66,18 @@ void contactsCapsuleTriangle(const V4 tri[3], V4 p0, V4 p1, f32 radius, const Ca
     if (roundContact(gjk::distance(a, b, 16), 0.0f, radius, c)) out.push_back(c);
 }
 
+void contactsBoxTriangle(const V4 tri[3], const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out) {
+    // 0x8C70D0: the face turned away from the box's centre; with no contact added, 0x8BD6D0: the GJK
+    // distance of the triangle (A, no radius) and the box (B) as the round shapes' contact
+    const TriangleFace f = triangleFace(tri, box.centre);
+    const size_t before = out.size();
+    if (boxAgainstFace(motion, box, f.face.masked(), f.sides, 3, f.face, 0.0f, out) != before) return;
+    const gjk::TriangleSide a{{tri[0], tri[1], tri[2]}};
+    const gjk::BoxSide b{Frame{box.x, box.y, box.z, box.centre}, box.halfExtents};
+    Contact c;
+    if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+}
+
 namespace {
 
 template <class Cast>
@@ -98,6 +111,10 @@ void contactsSphereMesh(const ShapeMesh& mesh, V4 centre, f32 radius, const Cast
 void contactsCapsuleMesh(const ShapeMesh& mesh, V4 p0, V4 p1, f32 radius, const CastMotion& motion,
                          std::vector<Contact>& out) {
     eachTriangle(mesh, motion, out, [&](const V4* tri) { contactsCapsuleTriangle(tri, p0, p1, radius, motion, out); });
+}
+
+void contactsBoxMesh(const ShapeMesh& mesh, const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out) {
+    eachTriangle(mesh, motion, out, [&](const V4* tri) { contactsBoxTriangle(tri, box, motion, out); });
 }
 
 }  // namespace mot

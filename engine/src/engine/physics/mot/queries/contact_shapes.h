@@ -14,6 +14,7 @@
 namespace mot {
 
 class Shape;
+struct BoxCast;
 
 struct CastMotion {
     V4 dir;          // record +0x60, the w lane cleared
@@ -29,5 +30,9 @@ void contactsSphere(const Shape& target, V4 centre, f32 radius, const CastMotion
 // 0x8C6EC0: a capsule (its axis' ends p0, p1 in the target's frame, the radius)
 void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMotion& motion,
                      std::vector<Contact>& out);
+
+// 0x8C6A00: a box (its axes, centre and half extents in the target's frame, contact_box.h) against
+// `target`; the cast's direction and length only reach a mesh's candidates
+void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out);
 
 }  // namespace mot

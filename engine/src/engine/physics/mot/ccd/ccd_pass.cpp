@@ -11,6 +11,8 @@
 #include "mot/queries/contact_query.h"
 #include "mot/queries/world_query.h"
 #include "mot/rigid_body.h"
+#include "mot/queries/box_descriptor.h"
+#include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"
 #include "mot/shapes/shape_sphere.h"
 #include "mot/world.h"
@@ -59,9 +61,18 @@ void CcdPass::run() {
                 if (!(std::fabs(along * cap.halfLength) + cap.radius < margin)) continue;
                 q.kind = ContactQuery::Kind::Capsule;
                 q.capsule = capsuleDescriptor(t.apply(local.t), axis, cap.halfLength, cap.radius, dir, length);
+            } else if (e.shape->type() == Shape::Box) {
+                // 0x90EB82: the entry's frame in the world (the local rotation through the body's,
+                // 0x8E8540), the reach Σ|he·(axis·dir)| (each axis·dir summed (y + x) + z, the terms
+                // (he.y·|a1| + he.x·|a0|) + he.z·|a2|) under the margin; then the descriptor 0x87CD10
+                const Vec3 he = static_cast<const ShapeBox&>(*e.shape).halfExtents;
+                const Transform frame = e.transformIn(t);
+                const f32 a0 = std::fabs(dotYXZ(frame.x, dir)), a1 = std::fabs(dotYXZ(frame.y, dir)),
+                          a2 = std::fabs(dotYXZ(frame.z, dir));
+                if (!((he.y * a1 + he.x * a0) + he.z * a2 < margin)) continue;
+                q.kind = ContactQuery::Kind::Box;
+                q.box = boxDescriptor(frame, he, dir, length);
             } else {
-                // The box (0x90E0F0 and its descriptor 0x87CD10, the reach Σ|he·(axis·dir)| under the
-                // margin) isn't mirrored (docs/deviations.md T54)
                 continue;
             }
             // 0x90E4F0: each contact with another body makes a constraint, in the entity's list

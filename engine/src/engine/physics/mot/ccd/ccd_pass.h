@@ -8,8 +8,8 @@
 // 0x90F150 = 0x90E760 + the queries' run + 0x90E4F0, and after the islands' solve 0x90E700;
 // docs/formats/motion_library.md 7): for each body of the world's CCD set that moves faster than
 // 1e−2 m/s, each shape entry with the flag 0x10 that is small for the motion of this step is cast
-// at the body's pose: a sphere or a capsule (the box's, 0x90E0F0, is not mirrored) as a contact
-// query along the velocity (mot/queries/contact_query.h), and each contact with another body
+// at the body's pose: a sphere, a capsule or a box (0x90E0F0, after the descriptor 0x87CD10) as a
+// contact query along the velocity (mot/queries/contact_query.h), and each contact with another body
 // becomes a CCD constraint (mot/joints/joint_ccd.h) in the entity's list (both bodies of one
 // entity) or the world's, live for this step's solve alone.
 namespace mot {

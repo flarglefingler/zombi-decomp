@@ -15,12 +15,15 @@
 #include "mot/shapes/shape_mesh.h"
 #include "mot/world.h"
 #include "mot/joints/joint_ccd.h"
+#include "mot/queries/box_descriptor.h"
+#include "mot/queries/contact_box.h"
 #include "mot/joints/joint_rows.h"
 #include "mot/queries/contact_mesh.h"
 #include "mot/queries/contact_shapes.h"
 #include "mot/rigid_body.h"
 #include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"
+#include "mot/shapes/shape_convex.h"
 #include "mot/shapes/shape_sphere.h"
 #include "mot/solver/solver_rows.h"
 
@@ -249,6 +252,131 @@ size_t checkTriangle(const Tokens& t, size_t line) {
     return bad;
 }
 
+// The contacts after the bar (the count, then 12 words per contact) against the engine's
+size_t compareContacts(const char* what, size_t line, const Tokens& t, size_t bar, const std::vector<mot::Contact>& out) {
+    const size_t count = std::strtoul(t[bar + 1].c_str(), nullptr, 10);
+    if (count != out.size()) {
+        std::printf("  %s line %zu: engine %zu contacts, exe %zu\n", what, line, out.size(), count);
+        return 1;
+    }
+    size_t bad = 0;
+    for (size_t k = 0; k < out.size(); k++) {
+        const mot::Contact& c = out[k];
+        const std::vector<u32> got = {bits(c.normal.x), bits(c.normal.y), bits(c.normal.z), bits(c.separation),
+                                      bits(c.pointA.x), bits(c.pointA.y), bits(c.pointA.z), 0,
+                                      bits(c.pointB.x), bits(c.pointB.y), bits(c.pointB.z), 0};
+        bad += compare(what, line, t, bar + 2 + 12 * k, got);
+    }
+    return bad;
+}
+
+// The box cast's five vectors at t[at]: the axes, the centre, the half extents (20 floats)
+mot::BoxCast readBoxCast(const Tokens& t, size_t at) {
+    return {readV4(t, at), readV4(t, at + 4), readV4(t, at + 8), readV4(t, at + 12), readV4(t, at + 16)};
+}
+
+// The hull the points at t[at] make (`count` of them: x y z), through the engine's quickhull and shape
+std::unique_ptr<mot::ShapeConvex> readHull(const Tokens& t, size_t at, size_t count) {
+    std::vector<mot::Vec3> pts;
+    for (size_t i = 0; i < count; i++) pts.push_back(readVec3(t, at + 3 * i));
+    return mot::ShapeConvex::build(pts.data(), u32(pts.size()), std::bit_cast<f32>(0x3CF5C28Fu));
+}
+
+// rx <s R | c H R | b hx hy hz> <box: 20 floats> | <count> <12 words per contact>
+size_t checkBoxCast(const Tokens& t, size_t line) {
+    size_t i = 2;
+    std::unique_ptr<mot::Shape> target;
+    if (t[1] == "s") {
+        target = std::make_unique<mot::ShapeSphere>(asFloat(t[i]));
+        i += 1;
+    } else if (t[1] == "c") {
+        target = std::make_unique<mot::ShapeCapsule>(asFloat(t[i]), asFloat(t[i + 1]));
+        i += 2;
+    } else {
+        target = std::make_unique<mot::ShapeBox>(readVec3(t, i));
+        i += 3;
+    }
+    const mot::BoxCast box = readBoxCast(t, i);
+    i += 20;
+    std::vector<mot::Contact> out;
+    mot::contactsBox(*target, box, mot::CastMotion{}, out);
+    return compareContacts("rx", line, t, i, out);
+}
+
+// rxt <v0 v1 v2: 12 floats> <box: 20 floats> | <count> <12 words per contact>
+size_t checkBoxTriangle(const Tokens& t, size_t line) {
+    const mot::V4 tri[3] = {readV4(t, 1), readV4(t, 5), readV4(t, 9)};
+    const mot::BoxCast box = readBoxCast(t, 13);
+    std::vector<mot::Contact> out;
+    mot::contactsBoxTriangle(tri, box, mot::CastMotion{}, out);
+    return compareContacts("rxt", line, t, 33, out);
+}
+
+// rh <N> <N points> <s c4 r | c p0 p1 r> <dir3 length> | <count> <12 words per contact>: a sphere or a capsule
+// against a convex hull
+size_t checkHullCast(const Tokens& t, size_t line) {
+    const size_t n = std::strtoul(t[1].c_str(), nullptr, 10);
+    const std::unique_ptr<mot::ShapeConvex> hull = readHull(t, 2, n);
+    if (!hull) {
+        std::printf("  rh line %zu: the engine's quickhull fails where the exe's didn't\n", line);
+        return 1;
+    }
+    size_t i = 2 + 3 * n;
+    const bool sphere = t[i] == "s";
+    const size_t queryAt = i;
+    i += sphere ? 6 : 10;
+    const mot::CastMotion motion{mot::V4{asFloat(t[i]), asFloat(t[i + 1]), asFloat(t[i + 2]), 0.0f}, asFloat(t[i + 3])};
+    i += 4;
+    std::vector<mot::Contact> out;
+    if (sphere)
+        mot::contactsSphere(*hull, readV4(t, queryAt + 1), asFloat(t[queryAt + 5]), motion, out);
+    else
+        mot::contactsCapsule(*hull, readV4(t, queryAt + 1), readV4(t, queryAt + 5), asFloat(t[queryAt + 9]), motion,
+                             out);
+    return compareContacts("rh", line, t, i, out);
+}
+
+// rhx <N> <N points> <box: 20 floats> | <count> <12 words per contact>
+size_t checkHullBox(const Tokens& t, size_t line) {
+    const size_t n = std::strtoul(t[1].c_str(), nullptr, 10);
+    const std::unique_ptr<mot::ShapeConvex> hull = readHull(t, 2, n);
+    if (!hull) {
+        std::printf("  rhx line %zu: the engine's quickhull fails where the exe's didn't\n", line);
+        return 1;
+    }
+    const size_t i = 2 + 3 * n;
+    std::vector<mot::Contact> out;
+    mot::contactsBox(*hull, readBoxCast(t, i), mot::CastMotion{}, out);
+    return compareContacts("rhx", line, t, i + 20, out);
+}
+
+// rd <frame: 16 floats> <he3> <dir3> <length> <shape frame: 16 floats> | <31 words> <31 words>: the box
+// descriptor (0x87CD10) and the same in a shape's frame (0x8E1690), the words from the record's +0x68
+size_t checkBoxDescriptor(const Tokens& t, size_t line) {
+    const mot::Transform frame = readTransform(t, 1);
+    const mot::Vec3 he = readVec3(t, 17), dir = readVec3(t, 20);
+    const f32 length = asFloat(t[23]);
+    const mot::Transform shape = readTransform(t, 24);
+    auto words31 = [](const mot::BoxDescriptor& d) {
+        std::vector<u32> w(31, 0);
+        auto put = [&](size_t at, mot::Vec3 v) { w[at] = bits(v.x), w[at + 1] = bits(v.y), w[at + 2] = bits(v.z); };
+        put(0, d.dir);
+        w[3] = bits(d.length);
+        put(6, d.x);
+        put(10, d.y);
+        put(14, d.z);
+        put(18, d.centre);
+        put(22, d.halfExtents);
+        put(25, d.boxMin);
+        put(28, d.boxMax);
+        return w;
+    };
+    const mot::BoxDescriptor d = mot::boxDescriptor(frame, he, dir, length);
+    size_t bad = compare("rd", line, t, 41, words31(d));
+    bad += compare("rd (in a frame)", line, t, 41 + 31, words31(mot::boxDescriptorIn(d, shape)));
+    return bad;
+}
+
 }  // namespace
 
 int motionCcdCheck(const char* file) {
@@ -258,7 +386,7 @@ int motionCcdCheck(const char* file) {
         return 2;
     }
     std::string text;
-    size_t line = 0, cases = 0, failures = 0, rows = 0, ctors = 0, contacts = 0;
+    size_t line = 0, cases = 0, failures = 0, rows = 0, ctors = 0, contacts = 0, boxes = 0, hulls = 0;
     while (std::getline(in, text)) {
         line++;
         std::istringstream words(text);
@@ -275,14 +403,26 @@ int motionCcdCheck(const char* file) {
             bad = checkContact(t, line), contacts++;
         } else if (t[0] == "rt") {
             bad = checkTriangle(t, line), contacts++;
+        } else if (t[0] == "rx") {
+            bad = checkBoxCast(t, line), boxes++;
+        } else if (t[0] == "rxt") {
+            bad = checkBoxTriangle(t, line), boxes++;
+        } else if (t[0] == "rd") {
+            bad = checkBoxDescriptor(t, line), boxes++;
+        } else if (t[0] == "rh") {
+            bad = checkHullCast(t, line), hulls++;
+        } else if (t[0] == "rhx") {
+            bad = checkHullBox(t, line), hulls++;
         } else {
             std::printf("  line %zu: unknown routine %s\n", line, t[0].c_str());
             bad = 1;
         }
         if (bad) failures++;
     }
-    std::printf("motion ccd: %zu cases (%zu rows, %zu constructors, %zu contact queries), %zu differ\n", cases, rows,
-                ctors, contacts, failures);
+    std::printf(
+        "motion ccd: %zu cases (%zu rows, %zu constructors, %zu round-shape contact queries, %zu box casts and "
+        "descriptors, %zu casts against convex hulls), %zu differ\n",
+        cases, rows, ctors, contacts, boxes, hulls, failures);
     return failures ? 1 : 0;
 }
 

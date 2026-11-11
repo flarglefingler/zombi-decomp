@@ -4,6 +4,8 @@
 #include <cmath>
 
 #include "mot/body.h"
+#include "mot/queries/box_descriptor.h"
+#include "mot/queries/contact_box.h"
 #include "mot/queries/contact_shapes.h"
 #include "mot/world.h"
 
@@ -87,6 +89,15 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
             const Vec3 ext{hi.x - (hi.x + lo.x) * 0.5f, hi.y - (hi.y + lo.y) * 0.5f, hi.z - (hi.z + lo.z) * 0.5f};
             contactsSphere(*e.shape, V4{centre.x, centre.y, centre.z, 0.0f}, d.radius,
                            CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext}, contacts);
+        } else if (q.kind == ContactQuery::Kind::Box) {
+            // 0x8E1690: the centre, the axes and the direction into the shape's frame, the box's box
+            // again; 0x8DEE60: the five vectors with their w lanes cleared
+            const BoxDescriptor d = boxDescriptorIn(q.box, f);
+            const BoxCast cast{V4::from(d.x), V4::from(d.y), V4::from(d.z), V4::from(d.centre),
+                               V4::from(d.halfExtents)};
+            const Vec3 ext{d.boxMax.x - (d.boxMax.x + d.boxMin.x) * 0.5f, d.boxMax.y - (d.boxMax.y + d.boxMin.y) * 0.5f,
+                           d.boxMax.z - (d.boxMax.z + d.boxMin.z) * 0.5f};
+            contactsBox(*e.shape, cast, CastMotion{V4::from(d.dir), d.length, q.maxHits, d.centre, ext}, contacts);
         } else {
             // 0x8E19F0: the centre, the axis and the direction; 0x8DE410: the axis' ends
             const CapsuleDescriptor& d = q.capsule;
@@ -117,6 +128,10 @@ std::vector<ContactHit> runContactQuery(const World& world, const ContactQuery& 
     f32 length;
     if (q.kind == ContactQuery::Kind::Sphere) {
         const SphereDescriptor& d = q.sphere;
+        centre = d.centre, dir = d.dir, length = d.length;
+        extent = {(d.boxMax.x - d.boxMin.x) * 0.5f, (d.boxMax.y - d.boxMin.y) * 0.5f, (d.boxMax.z - d.boxMin.z) * 0.5f};
+    } else if (q.kind == ContactQuery::Kind::Box) {
+        const BoxDescriptor& d = q.box;
         centre = d.centre, dir = d.dir, length = d.length;
         extent = {(d.boxMax.x - d.boxMin.x) * 0.5f, (d.boxMax.y - d.boxMin.y) * 0.5f, (d.boxMax.z - d.boxMin.z) * 0.5f};
     } else {
