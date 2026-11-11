@@ -1131,6 +1131,11 @@ TEXTS=(
   "sound_snf_global|check_snf_global.py"
   "sound_snf_binds_market|zd_sound --wog M02_SupermarketEXTtoSupermarketSAS1 --scan-binds"
   "sound_snf_binds_nightmare|zd_sound --wog M00_Nightmare --scan-binds"
+  # The type 4 (perimeter) shape: the Tower beach's UnderPerimeter binds and the Brick Lane street's, sampled over their
+  # boxes, and the listener walked across them (the beds' levels)
+  "sound_snf_binds_tower|zd_sound --wog M10_TowerBeachtoTowerSAS1 --scan-binds"
+  "sound_snf_binds_gas|zd_sound --wog M11_GasStationtoGasStationSAS1 --scan-binds"
+  "sound_snf_perimeter|check_snf_perimeter.py"
   "sound_echo|zd_sound --selftest-echo"
   # Every shipped sound kit's trigger method against the registered ones (docs/deviations.md T283): the unregistered ones are listed
   "sound_kit_triggers|ZOMBI --headless --kit-triggers"
