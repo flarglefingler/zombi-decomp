@@ -10,8 +10,14 @@ namespace k3d {
 TrailDef parseTrail(const res::Resource& resource) {
     resource.expectTag("TRG");
     res::Reader r(resource.data());
-    r.skip(18);  // MDF header (0x6ECBB0)
+    // MDF header (0x6ECBB0): the magic, the version (3: two more bytes), the flags, the class, the ID, the
+    // prefab reference
+    r.skip(4);
+    const u16 headerVersion = r.readU16();
+    if (headerVersion == 3) r.skip(2);
     TrailDef d;
+    d.headerFlags = r.readU32();
+    r.skip(2 + 2 + 4);
     d.type = r.readU32();
     if (d.type != 0 && d.type != 4) throw core::LoadError("TRG: unsupported generator type");
     r.skip(2);  // material ID
@@ -51,7 +57,12 @@ TrailDef parseTrail(const res::Resource& resource) {
 }
 
 TrailModifier::TrailModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const TrailDef> def)
-    : obj::Modifier(obj::kComponentTrail, fileKey, objectKey), def_(std::move(def)) {}
+    : obj::Modifier(obj::kComponentTrail, fileKey, objectKey), def_(std::move(def)) {
+    // 0x761E10 starts with 0x63EBC0: the apply flag from the header's bit 0, the render flag from its bit 2
+    // (the pistol's and the shotgun's bullet trails, header 0x20, are neither: docs/formats/census.md 2)
+    appliedSet((def_->headerFlags & 1) != 0);
+    renderedSet((def_->headerFlags & 4) != 0);
+}
 
 std::unique_ptr<TrailModifier> TrailModifier::load(const big::Library& library, u32 key, u32 objectKey) {
     auto bytes = library.read(key);
@@ -79,7 +90,8 @@ void TrailModifier::enterWorld() {
 void TrailModifier::stateChange(u32 flags) {
     const obj::GameObject* o = owner();
     if (!o || !(flags & 1)) return;
-    registered_ = rendered() && (o->flags & obj::GameObject::kFlagVisuals) && !points_.empty();
+    // 0x761E10: the item joins the update list only while the modifier applies (+0xC & 2) and its object does
+    registered_ = applied() && rendered() && (o->flags & obj::GameObject::kFlagVisuals) && !points_.empty();
     sectors_ = registered_ ? o->sectors : SectorList{};
 }
 

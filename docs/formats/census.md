@@ -1,0 +1,149 @@
+# Data censuses: what the shipped files use
+
+Status: 2026-11-11 (audit batch B10). The censuses answer, from the game's own data, which parts of the formats and which gamecode classes a level can reach. Every number below is printed by a program (`tools/level_scripts.py`, `tools/data_census.py`, `ZOMBI --headless --script-methods` / `--script-classes`, `zd_dump --check-edge-weights`), and `tools/check_data_census.py` (regress case `data_census`) asserts them, so a change to the data reading, the registrations or the engine's reading of the files that moves one fails the case until this page is updated.
+
+```
+python tools/level_scripts.py <Data> --methods --registered methods.txt --bindings --classes --registered-classes classes.txt
+python tools/data_census.py <Data> animation modifiers zones fields movers
+ZOMBI --headless <Data> --wog M00_Nightmare --script-methods > methods.txt      # the gamecode's registered methods
+ZOMBI --headless <Data> --wog M00_Nightmare --script-classes > classes.txt      # ... and classes
+```
+
+## 1. Script methods and bindings
+
+A trigger (`ai::Trigger`, [scripts](../gameplay/flow/scripts.md) 2) names a method by hash and a class (`m_classId`), and an object (`m_obj`, 0: the instance's own). The loader's lookup (`0x6DBA50`) finds the target's first AI modifier of that class, and the class registrator the method (`0x102FE760`). A trigger with no method is unbound (−2, never true and not counted by a sequencer's activation test).
+
+| What | Count |
+|---|---|
+| Methods the data calls (AI instances' triggers and the event lists' type-21/22 cues) | **169**, in **6,600** calls (298 of them in event lists, 29 methods) |
+| Methods the gamecode registers (`--script-methods`) | 217 |
+| **Called methods with no registration** | **0** (the 22 methods, 62 calls, of the 2026-11-10 audit are all registered now: scripts.md 3, Methods registered late) |
+| Triggers whose target has an AI instance of exactly the trigger's class | 6,295 (AI instances) + 298 (event lists) |
+| Triggers whose target is an instance of a class *derived* from the trigger's class (the registry's missing base-class walk, `0x6DADA0`, T108) | **0** |
+| Triggers whose target has no AI instance at all | **7** |
+
+The seven (original data faults, unbound in the exe too: a prefab model has no AI, only its placed copies do): `LD_MissionObj_SEQ_M02` (the Safe House's shutter objective: `Exec_UnlockAll` ×2, `Exec_OpenDoor`, `Exec_CloseDoor`, `Test_DoorIsOpened`) names `PFB_GPE_MetalShutterDoor`, whose placed copy is `PFB_GPE_MetalShutterDoor($ADD)`; `SND_Music_TensionChill_02` (`Test_DoorIsUnlocked`) and `SND_RumbleDesactivator` (`Test_DoorIsOpening`) name `PFB_GPE_Door_WoodCardLock_80` ([known bugs](../known-bugs.md) 230).
+
+What this closes: SCR-01's list is empty; **T75's** remaining unbound methods (`Exec_DisplayText`, `Exec_SendPaf`, `Test_LockPickUnlockLevel`, `Test_EnterDoorPicking`, `Exec_SaveAndGoToMainMenu`, `Test_SoundSignal`) are registered; **T84's** unregistered `CallbackPaf`, `BeforeDestroy_InteractiveTemplate_CB`, `BeforeDestroy_CB` and `CB_SpawnedObjDestroyed` are named by no trigger (delegates the DLL wires by itself); **T175's** and **T283's** counts (29 music methods, 32 kit methods, 856 kit triggers) hold; the registry's lookup by exact class has no consumer in the data. The DLL's other methods nothing calls (`Exec_NavLinkEnableSwitch`, `Exec_SwitchLinkDirection`, `Test_IsEnable`, `Test_IsDisable`, `Test_IsNotJapanVersion`, …) stay unregistered and unreachable.
+
+## 2. AI classes and modifier header bits
+
+### 2.1 The AI classes the gamecode doesn't register
+
+169 classes in 8,034 instances (6,493 objects, 553 level states that load the kit). A level object whose AI class the gamecode doesn't register isn't in the engine's world (T22): its visuals and zones are the scene's statics. **47 classes are unregistered** (the gamecode registers 132 classes, 3 more than when the audit began; 15 of them have no object in the data). Evidence for each: the DLL's registration (`0x1018D910`…), its vtable (the update `vt+0x1C`, the reset, init and start `vt+0x10..0x18`, and the AIRoot update's three calls `vt+0x48..0x50`, which `0x10251910` runs for a class that doesn't override the update), the objects' header apply bit (`0x63EBC0`: an unapplied instance's update never runs), the references to the objects, and the data's calls (§1).
+
+**Registered by this audit** (reachable, with logic):
+
+| Class | Objects (applied at load), level states | What the DLL does | Mirrored in |
+|---|---|---|---|
+| `rabbids::CheckPoint` | 140 (140), 335 | `0x10286F70`: each frame a game player's actor inside one of its object's applied zones makes the object the level manager's player spawn (`+0x94`; the flow places the players at it at a start, `0x1019D320`). Not a save | `rabbids/gpe/check_point.cpp`; `ZD_CHECKPOINT_TRACE` |
+| `rabbids::ProhibitedPlayerZombie` | 98 (98), 510 | its init adds the object to the game manager's list (`+0x4FC`, `0x10289200`), its destructor removes it (`0x10289830`); a death inside one of the zones puts the dead survivor's zombie, and the quest items it loses, at the zone's object (`0x10288EA0`, from the death bookkeeping `0x101A03E0`) | `rabbids/gpe/prohibited_player_zombie.cpp`, `managers/game_manager_prohibited_zones.cpp`, `flow/game_flow_death.cpp` |
+| `rabbids::SFX_MaterialSetup` | 16 (0), 120 | `0x1011ECE0`: every frame it switches the layers of the `.mat` entries of its object's visuals on or off (`MATANIM_SetInt 0x10000001`); the eight `Shelter_tapisSol*` rugs, unapplied at load, referenced by the shelters' sleep cinematics' event lists (18 `.eve`) | `rabbids/vfx/sfx_material_setup.cpp` |
+
+**Not registered, and why that doesn't matter** (the 47):
+
+| Class | Objects (applied), states | Evidence | Verdict |
+|---|---|---|---|
+| `Section_LD` | 62 (62), 193 | start and update exist (`0x10247250`, `0x10247260`: not decompiled, the functions aren't in Ghidra's list); its one method, `Test_Section_LD_PathChosen`, is named by no trigger | no data caller; the update's effect on its own state only [I] |
+| `AutoTestPathNode` | 21 (21), 3 | inert (no logic slot): the Nightmare's autotest nodes | developer data |
+| `TextDisplayer` | 10 (2), 553 | update `0x1014FF10`: 3D or screen text (`m_Text`: "11 - presentation de Sondra"); eight are unapplied cinematic labels, the other two are `_textDisplayer.obj` (`BasicGlobal.m_TextDisplayer`) and M03's `LD_TextDisplayer($DAD)` | developer labels; retail check below |
+| `SoundLimit` | 6 (6), 553 | inert (AIRoot's update; only `m_distance`, zombies.md 7) | no effect [V] |
+| `AimingHelper`, `AimingHelpManager` | 4 (4), 1 (1), 553 | the aim assist's targets and manager ([firearms](../gameplay/firearms.md) 7.4, T64) | **batch B1** (the pad's look assist; the keyboard's strafe tracking acts on PC) |
+| `CAM_DebugEntityCamera` | 1 (1), 552 | the debug camera's own update | developer tool |
+| `AIDirector` | 1 (1), 553 | `m_isActive` 0 in the instance and the class defaults; no pattern; no data caller of its `Test_AIDirector_*` | nothing in the campaign (zombies.md 7.5) |
+| `DifficultyManager` | 1 (1), 553 | curves only; its consumers are the AI director | nothing in the campaign (zombies.md 7.5) |
+| `ChillManager`, `CoverManager`, `TrapManager`, `ProjectilesEffectsManager`, `ZombiFriendManager` | 1 (1) each, 553 | managers of the kit: the chill sounds' (`SND_Chill_*` are kit sequencers), cover and trap systems of the Wii U build, friend zombies (`allowFriendZombies` is read by nothing offline, T93) | no data reader [I]; retail check if a symptom shows |
+| `RumbleManager` | 1 (1), 553 | the pad's rumble queue (`0x102BE6B0`), implemented under the player (`rabbids/player/pad_rumble.h`, player.md The pad) | covered elsewhere |
+| `Message`, `MessageManager` | 1 (1) each, 553 | the online message system | unreachable offline |
+| `NetworkManager`, `OnlineNotificationManager`, `AsyncDownloadManager`, `LeaderboardManager`, `ScoreboardManager`, `TrackingManager`, `TrackingGlobalManager` | 1 (1) each, 553 | network, downloads, leaderboards, analytics | unreachable offline |
+| `AppDRC`, `AppFPS`, `AppRadar`, `APPDefend`, `APPDoorHacking`, `APPOnline`, `APPPaintSpray`, `BonjourMadame`, `ControlTuner`, `DoorInteraction` | 1 (1) each, 552 | the Wii U GamePad's applications in `_kit_PC_weapons.wor`; the PC build's DRC manager opens the applications the engine mirrors (inventory, scanner, minimap, …); `DRC_AppDoorInteraction` is the one the door code asks for and the table's init never fills (`door_blocker.cpp`) | not opened by any shipped caller [I: the DRC manager's app table not enumerated] |
+| `RTSPickableObject`, `Crystal`, `CrystalPuppet`, `CrateItem`, `EnergyItem`, `PlayerItemMineActor`, `PlayerItemMinePuppet`, `PlayerItemTurret`, `PlayerItemTurretPuppet`, `Puppet`, `Projectile_Fluide`, `REDGlobalManager`, `AI_Spawner_Multiple` | 35 (all applied), 552 | the real-time-strategy mode's objects (`_kit_RTS_Objects.wor`, `_kit_projectiles_effects.wor`, `GST_Spawner` in the kit): templates; nothing in a campaign level places a copy | unreachable [I: no data names them] |
+
+The remaining open row is the **retail check** for the `TextDisplayer` labels (are any shown in retail? the two applied ones are developer text), and the aim assist (B1).
+
+### 2.2 The modifiers' initial apply and render bits
+
+Every component class's init starts with `0x63EBC0` (37 callers in the exe, 7 vtables holding it as their init): the modifier's apply flag (`+0xC & 2`) from the header's bit 0 and its render flag (`& 8`) from bit 2. The census reads the header of every component file an object lists (`data_census.py modifiers`): the classes with files lacking a bit —
+
+| Class | Files | No apply bit | No render bit | The engine |
+|---|---|---|---|---|
+| VII visual | 27,446 | 0 | 506 | reads bit 2 (scene.cpp, visual_modifier.cpp) |
+| LIG light | 3,792 | 0 | 55 | reads bit 2 |
+| PAR particles | 763 | 22 | 18 | reads both (vfx/modifier.cpp) |
+| EVE events | 250 | 5 | 0 | reads both |
+| ANI animation | 18 | 11 | 0 | reads bit 0 |
+| COI collision | 2,029 | 8 | 0 | reads bit 0 (cob/modifier.cpp) |
+| SKM sound kit | 2,023 | 1,291 | 3 | reads bit 0 (snd/snk) |
+| RDP render parameters | 338 | 6 | 0 | reads bit 0 |
+| LNS lens flare | 493 | 0 | 2 | reads bit 2 |
+| AI | 8,034 | 202 | 0 | reads bit 0 |
+| **ZDE zone** | 2,607 | **208** (the resource spawners' 203 zones, four hand-to-hand weapons', one lift's) | 0 | **read now**: the zone is active only when applied (`0x75DB20`) |
+| **MTN motion** | 18,780 | **28** (22 zombie and survivor hats, the third-person capsules of three puppets, a chair, two ladders) | 0 | **read now**: the bodies' apply is off (`0x7503F0`) until the gamecode turns it on (the helmet's `OBJ_ControlApplySet`, `bunny_puppet_helmet.cpp`) |
+| **TRG trail** | 4 | **2** (`Projectile_Bullet.trg`, `Projectile_BulletShotGun.trg`: header `0x20`) | 2 | **read now**: the pistol's and shotgun's bullet trails are neither applied nor rendered (`0x761E10`: the item joins the update list only while the modifier applies); the M2 machine gun's and the Molotov's (`0x25`) are |
+| Classes with every file applied and rendered | | 0 | 0 | SKL, TBL, NET, TXT, TSR, GFX, ACI, DYN, SNF, OCC, SNL, CAM, FIR, NMO, SSG, IGR |
+
+Before this audit the engine started every ZDE, MTN and TRG modifier applied and rendered. `0x63EBC0` also hands a change to the modifier's `vt+0x9C` when its object applies (`+0x14 & 0x400`) or the modifier has flag `0x40`; the MTN loader ORs the apply and render bits into the header's before the bodies are bound (`0x7C8320`, `0x741160`), so a header without the bit is a change from applied that clears the bodies' apply at the init when the object applies.
+
+A zone's other two bytes (`+0x34` flags, `+0x35`, which `0x75CB80` copies into `+0x34` at the init): the 2,607 zones have `+0x35` 1 (2,580) or 0 (27); bits 1 and 2 are clear in both bytes of every file, so the engine's use of the first byte's is the init's; the first byte's bit 8 (set in 2,058 zones) is replaced at the init by the modifier-and-object rule.
+
+## 3. Animation features
+
+`data_census.py animation` over the 1,542 track lists with an Edge animation and the 1,695 actions:
+
+| Feature (T15 (3), ANI-02) | In the data | Reachable? |
+|---|---|---|
+| Per-joint weights (EA05 `+0x28`) | **2** animations: `MC1_FGH_W01_STD_Select_In` (`AF000D40`: weights 255 / 0 / 51 / 153 / 204; the pistols' and pickaxe's take-in, action 49 of `HumanThirdActionKit_Pistol` and `_Melee`) and `MC1_FGH_W02_STD_Select_In` (`1A200E97`, the shotguns') | yes, the third-person puppets' take-in: **implemented** |
+| Bit-packed channels (EA05 `+0x26`) | 0 | no |
+| User channels (constant / animated) | 0 / 0 | no |
+| Stored poses (leaf flags `0x6`), command 4 (`0x1`), relative blends (branch operations 1–6) | the ACT's builders emit none: the anim node's leaf `0x781D20` has flags 0, the mix node's branch (`0x77E9D0`) and the blend node's (`0x780920`) operation 0, flags 0; the tree reaches the job only through `0x6E8F70` and the whole-pose sample `0x6E3AA0` | no |
+| Node types 7, 9, 10 and the speed mix (8) | 0 nodes in any file; the gamecode adds only action nodes at run time (`ACT_NodeAdd` type 2); the kit's nodes are types 2–6 | no |
+| Mix modes 1 and 2, mix flags, a mix's lead | all 212 mixes are mode 0, flags 0, lead −1 | no |
+| `ES03` fields `+0x14`, `+0x1C`, `+0x24`–`+0x2C`; `EA05` `+0x14`, `+0x30`; action byte `+3`; item byte `+0x13` | `EA05 +0x14` 8192 and `+0x30` 0 in every file; action byte `+3` 0 and item byte `+0x13` 0 in every file; the `ES03` words are offsets and sizes that vary with each of the 54 skeletons; item byte `+0x10` 0 (938), 255 (871) or 1 (6) | no shipped value tells the meaning |
+| The animation component `.ani` (class 14) | 18 files, none with an event list, none with the rotation flag `0x20000` (flags `0x4`, `0x5`, `0x25`, `0x10025`); the engine mirrors everything they use (`ani/modifier.cpp`) | done |
+
+**Per-joint weights** (`0xC34750`, `0xC35410`, `0xC2E3A0`; `edge/blend.cpp`): a leaf whose animation has weights copies the bytes raw into its pose, one per joint of the skeleton, and flags it; a blend (always flagged afterwards) reads a missing weight as 255 and rescales α by the two poses' weights, `α' = (fA < fB ? fA·α + fB − fA : fB·α) / max(fA, fB)` with f = byte/255 (`rcpps` and a Newton step), per joint: both weigh, the slerp and lerp by α' and the new weight `int((α'·fB + (1 − α')·fA) × 255)`; only one weighs, that pose's joint and weight; neither, the identity pose and weight 0. The joint matrices (`0xC2E3A0`) take a joint weighed 255 as it is, 0 as the skeleton's bind pose and any other as the pose towards the bind pose by weight/255 (the C library's `acosf` and `sinf`, the bind pose's coefficient first; the normalisation multiplies the Newton term by the component first there). Without weights nothing changes: 255 × (1/255) is exactly 1 and the new weight of two unweighted poses is 255 for every α. `zd_dump --check-edge-weights` checks it in double precision on the two animations: alone (the 16 weight-0 joints are the bind pose, the 82 weight-255 ones the animation's, the 3 between the formula's) and blended with an unweighted animation. The effect is on the third-person puppet's pose while it takes a pistol, shotgun or pickaxe in (the player's shadow, the survivors); no regress render shows it.
+
+## 4. Zone queries (`ZDE_Overlap*`)
+
+The gamecode's callers (`grep ZDE_Overlap`): 12 sites of `ZDE_OverlapSnPBvBvGetAllObj` / `…GetAllMdf` / `…SnPBvPosGetAllObj` and 15 of `ZDE_OverlapBvPos`.
+
+| Caller | Query | Maximum | Filters queued |
+|---|---|---|---|
+| Doors (`door.cpp`, `door_states.cpp` ×2) | objects | 8 | modifier class 0x13 (`0x10001`), ID 0xD (`0x90001`) |
+| `ZonePaf` | objects | 20 | `0x10001` 0x13, `0x90001` 0xD |
+| The explosion (`effect_explosion.cpp`) | objects | 16 | `0x10001` 0x13, `0x90001` 0xD |
+| The hand-to-hand weapons (strike, front strike) | objects | 5 | object `0x10000` class 0x13, `0x90001` 0xD, object `0xA0000` (the weapon's object and the owner puppet's) |
+| The mines (`mine_trap.cpp` ×2) | objects, modifiers | 4 | object `0x90000` (its own object) |
+| Soft collision, the actor push, the crawl zone (`soft_col.cpp`, `bunny_actor_push.cpp`, `bunny_puppet.cpp`) | modifiers | 10, `kMaxZones`, 4 | `0x10001` 0x13, `0x90001` the soft-collision zone's ID / 0xE |
+| `Exec_SendPaf` mode 2 | objects | the target count | none |
+| `Test_PivotInBV`-style tests (`trigger_test_objects.cpp`) | objects whose position the zone holds | 30 | none |
+| 15 point tests (`ZDE_OverlapBvPos`: crouch, slide and low-obstacle areas, the crouched behaviour, the enemy manager's zones, the minimap, the pivot test, the crawl zone) | one position | – | – |
+
+**Pair types.** `0x7752E0` walks the zone body's overlap reports (`+0x6C`, count `+0x70`: 16-byte `OverlapReport`s of the physics library, [motion](motion.md) 4.8) and skips those whose state (`+4`) is 3, "the zone's body was deactivated"; 0 (began), 1 (still) and 2 (parted, kept until the post-frame remakes the list, `0x799780`) all count. The Zde world holds only the `.zde` bodies (2,549 boxes, 58 spheres; layers 1: 763, 2: 628, 3: 101, 4: 1,115, which pairs with nothing), so every pair is a zone with a zone: the filtered callers can only meet zones (class 0x13), the two unfiltered ones too. Neither a COB nor a DYN is in the list (they have no body in the library's worlds, [physics](physics.md) 2.4 and 3.3). Resolved: type 3 is "deactivated"; **no pair type is missing**. What the engine's stand-in (`zde/world.h`) still does differently, [I]: it pairs by the bodies' world boxes at the query (the library by the shapes' narrow phase, remade after each physics step), so a sphere or a rotated box meets a zone at the box's corners the library's shape wouldn't, and a zone that moved this frame is seen at once, not at the step; the order is the zones' (the library's pair order isn't known). No shipped check separates them; T26 (5).
+
+The **object filters** (`0x63CDB0`) the callers queue (`0x10000`, `0x90000`, `0xA0000`) are implemented now (`wor/query_filters.cpp`): the strike's zone no longer meets the weapon's own object or its owner's puppet, the mines their own. (They were logged as "not implemented (it passes)" in the zombie and melee runs.)
+
+## 5. Other numbers
+
+- `AI_Mover` (T278, SCR-04): 104 instances; reach type 1 (translation) 90, 0 (object reach) 14; cycles 0 (61), −1 endless (41), 1 (2); continuous rotation 39; automatic start 60; seven combinations of (reach, cycles, continuous rotation, automatic start): (1, −1, 1, 1) 39, (1, 0, 0, 0) 33, (1, 0, 0, 1) 16, (0, 0, 0, 0) 11, (0, 1, 0, 1) 2, (1, −1, 0, 1) 2, (0, 0, 0, 1) 1. The mover mirrors cycles −1, 0 and n; the live probes (scripts.md Live movers: the Front Gates container, the Ravens Flat lift's door reclose, the Circus cages) cover the translation and rotation legs; none is for the object-reach with one cycle (2 instances).
+- `ZDE` pair order and shapes: §4. Modifier flags: §2.2.
+
+## 6. Where each of the batch's rows stands
+
+| Row | Status |
+|---|---|
+| SCR-01 | **Done**: §1 (0 unregistered, 0 base-class walks, 7 unbound by data), the tool options and the check |
+| SCR-02, SCR-03, SCR-06 | not census rows (live paths, host representations, binding order): unchanged, no shipped branch waits in a library procedure |
+| SCR-04 | census (§5): the combinations are listed; per-combination live verification stays open |
+| SCR-05, SCR-08 | original behaviours reproduced; unchanged |
+| WLD-01 | **Done**: §2.1; `CheckPoint`, `ProhibitedPlayerZombie` and `SFX_MaterialSetup` registered; the rest unreachable or other batches' (aim assist: B1) |
+| WLD-02 | §4: object filters implemented; pair types resolved; the shape/box and timing approximation stays (T26 (5)) |
+| WLD-03 | **Done**: §2.2; ZDE, MTN and TRG read the header |
+| WLD-04, WLD-06 to WLD-12 | host adaptations and untraced volumes, none data-driven: unchanged |
+| ANI-02 | **Done**: §3: weights implemented, the rest unreachable |
+| ANI-06, ANI-08, ANI-09 | unchanged; ANI-09's `.ani` census (§3) shows nothing unmirrored is used |
+| ANI-07 | **Done**: §3, no shipped value tells the unknown fields' meaning |
+| DOR-01, DOR-03 | the unregistered door and spawner callbacks are named by no trigger (§1); the others stay open |
+| FLW-11, REN-16, KBG-01, TLS-01, TLS-02 | retail or platform items: unchanged |
+
+**Retail checks** raised: the pistol and shotgun muzzle have no bullet trail (the `.trg` header says so, the engine drew none that a view shows); the `TextDisplayer` labels (§2.1); a death inside an `AI_NoRespawn` zone (the Safe House's subway, `LD_ZDE_NoPlayersZombies*`): the survivor's zombie waits at the zone's object, not where the survivor fell.

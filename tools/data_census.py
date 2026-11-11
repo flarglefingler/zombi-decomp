@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""Censuses of the game data that say which parts of the formats the shipped files use
+(docs/formats/census.md): every number the document quotes comes from this program.
+
+Usage (from the repo root):
+  python tools/data_census.py <Data dir> <census>...
+    animation   the Edge animations (.trl) and the action trees (.act)
+    modifiers   the modifier headers' apply and render bits by component class
+    zones       the .zde zones: header bit 0, the two flag bytes
+    fields      the serializer fields the animation formats leave unread (+0x14 ...)
+    movers      the rabbids::AI_Mover instances' reach type, cycles, rotation and start
+
+Prints to stdout only; the first run indexes the archives (about 30 s). Needs `dissect.util` (requirements.txt).
+"""
+
+import argparse
+import collections
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+
+from level_scripts import Data  # noqa: E402
+from zombi import action, animation, obj, skeleton  # noqa: E402
+from zombi.resource import Resource  # noqa: E402
+
+# The component classes an object's reference roles name (obj/object.h, docs/formats/world.md)
+ROLE_NAMES = {3: "VII visual", 4: "IGR prefab group", 5: "NET", 6: "SKL skeleton", 7: "TBL table", 8: "TXT/TXI text",
+              9: "LIG light", 10: "PAR particles", 11: "TSR", 13: "EVE events", 14: "ANI animation", 15: "ACI action kit",
+              18: "GFX", 19: "ZDE zone", 20: "COI collision", 21: "DYN", 22: "SKM sound kit", 23: "SNF sound field",
+              35: "OCC", 39: "TRG trail", 40: "RDP render parameters", 41: "SNL music", 52: "CAM", 56: "FIR",
+              68: "MTN motion", 69: "AI", 81: "NMO", 83: "LNS lens flare", 86: "SSG"}
+
+
+def entries(d, extension):
+    for key, (archive, entry) in d.files.items():
+        if entry.name.lower().endswith(extension):
+            yield key, entry.name, archive.read(entry)
+
+
+def edge_header(blob):
+    """What a census reads of an EA05 header (animation.md 1.5)."""
+    counts = struct.unpack_from("<8H", blob, 0x16)
+    return {"packing": blob[0x26], "weights": struct.unpack_from("<I", blob, 0x28)[0], "counts": counts}
+
+
+def animations(d):
+    users = collections.defaultdict(set)
+    for key, name, data in entries(d, ".act"):
+        try:
+            act = action.parse_act(data)
+        except ValueError:
+            continue
+        for item in act.items:
+            users[item.trl].add(name)
+            if item.tree:
+                for node in item.tree.nodes:
+                    if node.type == 4:
+                        users[node.trl].add(name)
+    total, packing, weighted, user_const, user_anim, failed = 0, [], [], [], [], []
+    for key, name, data in entries(d, ".trl"):
+        try:
+            res = Resource(data)
+            if res.version < 0x21:
+                continue
+            # the Edge animation is read with the header only: the bit-packed variant isn't decoded
+            body = res.data
+            flags = struct.unpack_from("<I", body, 0)[0]
+            p = 8
+            if flags & 2:
+                dummy = struct.unpack_from("<H", body, p)[0]
+                p += 2 + (4 if dummy == 0xC0DE else 0)
+                count = struct.unpack_from("<I", body, p)[0]
+                p += 4
+                for _ in range(count):
+                    _, length = struct.unpack_from("<II", body, p)
+                    p += 8
+                    for _ in range(length):
+                        typ = struct.unpack_from("<I", body, p + 12)[0]
+                        p += 16 + (4 if typ == 0 else (16 if res.version > 0x21 else 12))
+            size = struct.unpack_from("<I", body, p)[0]
+            if not size:
+                continue
+            header = edge_header(body[p + 4:p + 4 + size])
+        except Exception as e:
+            failed.append((name, str(e)))
+            continue
+        total += 1
+        if header["packing"]:
+            packing.append(name)
+        if header["weights"]:
+            weighted.append(name)
+        if header["counts"][3]:
+            user_const.append(name)
+        if header["counts"][7]:
+            user_anim.append(name)
+    print("track lists with an Edge animation: %d (unreadable: %d)" % (total, len(failed)))
+    print("  bit-packed channels (header +0x26 != 0): %d" % len(packing))
+    print("  per-joint weight bytes (+0x28 != 0): %d" % len(weighted))
+    for n in weighted:
+        print("      %s (used by %s)" % (n, ", ".join(sorted(users.get(next((k for k, nm, _ in entries(d, '.trl') if nm == n), 0), [])))[:200]))
+    print("  constant user channels: %d; animated user channels: %d" % (len(user_const), len(user_anim)))
+    for n in (user_const + user_anim)[:20]:
+        print("      %s" % n)
+
+    node_types, mix_modes, mix_flags, leads, vars_bound, trees, actions, items = (collections.Counter() for _ in range(8))
+    blend_nodes, speed_nodes, other_nodes = [], [], []
+    for key, name, data in entries(d, ".act"):
+        try:
+            act = action.parse_act(data)
+        except ValueError as e:
+            failed.append((name, str(e)))
+            continue
+        actions[0] += 1
+        for item in act.items:
+            items[0] += 1
+            if item.tree:
+                trees[0] += 1
+                for node in item.tree.nodes:
+                    node_types[node.type_name] += 1
+                    if node.type == 5:
+                        mix_modes[node.mode] += 1
+                        mix_flags[node.mix_flags] += 1
+                        leads[node.lead] += 1
+                        vars_bound[len(node.var_bindings)] += 1
+                    elif node.type == 8:
+                        speed_nodes.append(name)
+                    elif node.type not in (2, 3, 4, 5):
+                        other_nodes.append((name, node.type_name))
+    print("actions %d, items %d, items with a tree %d" % (actions[0], items[0], trees[0]))
+    print("  node types: %s" % dict(node_types))
+    print("  mix modes: %s; mix flags: %s; mix leads: %s" % (dict(mix_modes), dict(mix_flags), dict(leads)))
+    print("  speed mix (type 8) nodes: %d %s" % (len(speed_nodes), speed_nodes[:5]))
+    print("  nodes of types 2, 3, 6, 7, 9, 10 in a file: %d %s" % (len(other_nodes), other_nodes[:5]))
+    if failed:
+        print("  unreadable: %s" % failed[:5])
+
+
+def header_flags(data):
+    """The modifier header's mu32_Flags (0x6ECC80), None when the data has no readable header."""
+    if len(data) < 18:
+        return None
+    if struct.unpack_from("<I", data, 0)[0] == 0xC0DEC0DE:
+        return struct.unpack_from("<I", data, 6 + (2 if struct.unpack_from("<H", data, 4)[0] == 3 else 0))[0]
+    return struct.unpack_from("<I", data, 0)[0]
+
+
+def modifiers(d):
+    """By component class: how many distinct component files have the header's apply bit (0) and render bit (2)."""
+    seen, by_role, names = set(), collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+    missing = 0
+    for key, name, data in entries(d, ".obj"):
+        try:
+            parsed = obj.parse(data)
+        except Exception:
+            continue
+        for ref in parsed.refs:
+            if ref.role == 0 or (ref.role, ref.key) in seen:
+                continue
+            seen.add((ref.role, ref.key))
+            found = d.files.get(ref.key)
+            if not found:
+                missing += 1
+                continue
+            try:
+                flags = header_flags(Resource(found[0].read(found[1])).data)
+            except Exception:
+                continue
+            if flags is not None:
+                by_role[ref.role][flags] += 1
+                names[ref.role][found[1].name.rsplit(".", 1)[-1].lower()] += 1
+    print("%d component files not in the archives (the references the loader leaves unresolved)" % missing)
+    print("%-22s %7s %9s %10s  most common header flags" % ("class", "files", "no apply", "no render"))
+    for role in sorted(by_role):
+        flags = by_role[role]
+        total = sum(flags.values())
+        print("%-22s %7d %9d %10d  %s" % ("%d %s" % (role, ROLE_NAMES.get(role, "?")), total,
+                                          sum(v for f, v in flags.items() if not f & 1),
+                                          sum(v for f, v in flags.items() if not f & 4),
+                                          {hex(f): v for f, v in flags.most_common(5)}))
+
+
+def zones(d):
+    """The .zde zones by (version, header flags, flags byte, init flags byte): 0x75CB80 copies +0x35 into +0x34."""
+    rows, names = collections.Counter(), collections.defaultdict(list)
+    for key, name, data in entries(d, ".zde"):
+        res = Resource(data)
+        body = res.data
+        p = 6 + (2 if struct.unpack_from("<H", body, 4)[0] == 3 else 0)
+        header = struct.unpack_from("<I", body, p)[0]
+        p += 4 + 2 + 2 + 4 + 4
+        shape, flags = body[p], body[p + 1]
+        init = body[p + 2] if res.version >= 4 else None
+        row = (res.version, hex(header), hex(flags), None if init is None else hex(init))
+        rows[row] += 1
+        names[row].append(name)
+    print("%-44s %6s  example" % ("(version, header flags, flags byte +0x34, init byte +0x35)", "files"))
+    for row, n in rows.most_common():
+        print("%-44s %6d  %s" % (row, n, names[row][0]))
+
+
+def fields(d):
+    """The values of the fields animation.md 8 lists as unknown: if one value is all a field ever holds, no
+    shipped file can tell what it means."""
+    edge, tracks = collections.defaultdict(collections.Counter), collections.defaultdict(collections.Counter)
+    for key, name, data in entries(d, ".trl"):
+        try:
+            res = Resource(data)
+            parsed = animation.parse_track_list(data)
+        except Exception:
+            continue
+        if parsed.animation is None:
+            continue
+        blob = parsed.animation.blob
+        edge["EA05 +0x14 (u16)"][struct.unpack_from("<H", blob, 0x14)[0]] += 1
+        edge["EA05 +0x30 (u32)"][struct.unpack_from("<I", blob, 0x30)[0]] += 1
+        edge["EA05 +0x2C (u32, the weights' run-time pointer)"][struct.unpack_from("<I", blob, 0x2C)[0]] += 1
+    captured = []
+    original = skeleton.parse_edge_skeleton
+    skeleton.parse_edge_skeleton = lambda blob: (captured.append(blob), original(blob))[1]
+    try:
+        for key, name, data in entries(d, ".skn"):
+            try:
+                skeleton.parse_skeleton(data)
+            except Exception:
+                continue
+    finally:
+        skeleton.parse_edge_skeleton = original
+    es = collections.defaultdict(collections.Counter)
+    for blob in captured:
+        for off in (0x14, 0x1C, 0x24, 0x28, 0x2C):
+            es["ES03 +0x%02X (u32)" % off][struct.unpack_from("<I", blob, off)[0]] += 1
+    for key, name, data in entries(d, ".act"):
+        try:
+            act = action.parse_act(data)
+        except ValueError:
+            continue
+        tracks["act byte +3"][act.byte3] += 1
+        for item in act.items:
+            tracks["item byte +0x10"][item.byte10] += 1
+            tracks["item byte +0x13"][item.byte13] += 1
+    for title, groups in (("Edge animations (%d files)" % sum(edge["EA05 +0x14 (u16)"].values()), edge),
+                          ("Edge skeletons (%d)" % len(captured), es), ("actions", tracks)):
+        print(title)
+        for field, counter in groups.items():
+            print("  %-48s %d values: %s" % (field, len(counter), dict(counter.most_common(6))))
+
+
+def movers(d):
+    """The AI_Mover instances by (reach type, cycles, continuous rotation, automatic start) over the class defaults."""
+    from zombi import reflection
+    defaults = {}
+    for key, name, data in entries(d, ".rflxi"):
+        if name.lower() == "rabbids_ai_mover.rflxi":
+            def walk(n, out):
+                for c in n.children:
+                    if c.children and not c.is_array:
+                        walk(c, out)
+                    else:
+                        out[d.names(c.hash)] = c.value
+            walk(reflection.parse(Resource(data).data)[0], defaults)
+    names = ("m_ReachType", "m_TranslationRotationObjToReach_Cycle", "m_Rotation_IsContinue", "m_IsAutomaticStart")
+    combos, fields = collections.Counter(), collections.defaultdict(collections.Counter)
+    total = 0
+    for ok, on, c, rk in d.instances("rabbids::AI_Mover"):
+        roots, refs = d.reflx(rk)
+        values = dict(defaults)
+
+        def read(n):
+            for child in n.children:
+                if child.is_base_class or (child.children and not child.is_array):
+                    read(child)
+                else:
+                    values[d.names(child.hash)] = child.value
+        read(roots[0])
+        total += 1
+        combos[tuple(values.get(f) for f in names)] += 1
+        for f in names:
+            fields[f][values.get(f)] += 1
+        fields["m_ObjectToReach_Obj set"][bool(values.get("m_ObjectToReach_Obj"))] += 1
+    print("%d AI_Mover instances" % total)
+    for f, counter in fields.items():
+        print("  %-42s %s" % (f, dict(counter.most_common())))
+    print("  (reach type, cycles, continuous rotation, automatic start): %s" % dict(combos.most_common()))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("data")
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers"))
+    a = ap.parse_args()
+    data_dir = Path(a.data)
+    d = Data(data_dir, data_dir.parent)
+    for census in a.census:
+        print("== %s" % census)
+        {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers}[census](d)
+
+
+if __name__ == "__main__":
+    main()

@@ -6,7 +6,7 @@
 //           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
 //           [--workbench NAME]
 //           [--splashes] [--particles name] [--sound-watch set] [--sound-spans set[,set...]] [--shakes]
-//           [--script-methods]
+//           [--script-methods] [--script-classes]
 //           [--flow] [--seq] [--missions] [--mission ACTION,M,O,T] [--custom-bits NAME,set,clear,T]
 //           [--continue SLOT] [--bed-use NAME,T] [--survival] [--chicken] [--loot-zombie T] [--torch-full]
 //           [--teleport T,x,y,z,yawDeg] [--dialogs] [--subtitles] [--loot NAME]
@@ -424,6 +424,7 @@ int headlessMain(int argc, char** argv) {
     std::string soundWatch;  // --sound-watch: live instances of one sound set
     bool shakeLog = false;    // --shakes: the camera action list and the camera kit's action, on change
     bool scriptMethods = false;  // --script-methods: the gamecode's registered script methods, then exit
+    bool scriptClasses = false;  // --script-classes: the gamecode's registered classes, then exit
     i32 shakeLast[3] = {0, 0, -2};
     i32 hitFeedbackLast[4] = {0, 0, 0, 0};  // --shakes: the hit marks, their copies, the vomit flag and time (ms)
     // --sound-spans: the frames at which each named set starts and stops being heard (its live
@@ -533,6 +534,8 @@ int headlessMain(int argc, char** argv) {
             weatherLog = true;
         } else if (a == "--script-methods") {
             scriptMethods = true;
+        } else if (a == "--script-classes") {
+            scriptClasses = true;
         } else if (a == "--shakes") {
             shakeLog = true;
         } else if (a == "--sound-watch") {
@@ -1018,6 +1021,15 @@ int headlessMain(int argc, char** argv) {
         for (const auto& [classHash, methods] : player.objects().classes().methods())
             for (const auto& [methodHash, method] : methods)
                 lines.push_back(core::format("script method %08X %08X %s", classHash, methodHash, method->name));
+        std::sort(lines.begin(), lines.end());
+        for (const std::string& line : lines) std::printf("%s\n", line.c_str());
+        return 0;
+    }
+    if (scriptClasses) {
+        // What tools/level_scripts.py --classes compares the data's AI classes with
+        std::vector<std::string> lines;
+        for (const auto& [classHash, name] : player.objects().classes().classNames())
+            lines.push_back(core::format("script class %08X %s", classHash, name.c_str()));
         std::sort(lines.begin(), lines.end());
         for (const std::string& line : lines) std::printf("%s\n", line.c_str());
         return 0;

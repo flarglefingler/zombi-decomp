@@ -496,6 +496,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/vfx/sfx_particule_auto_destroy.cpp
   src/gamecode/rabbids/vfx/gfx_light_anim.cpp
   src/gamecode/rabbids/vfx/synchronized_blink.cpp
+  src/gamecode/rabbids/vfx/sfx_material_setup.cpp
   src/gamecode/rabbids/vfx/sfx_manager.cpp
   src/gamecode/rabbids/puppet/puppet_effects.cpp
   src/gamecode/rabbids/puppet/puppet_water.cpp
@@ -589,6 +590,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/sondra/sondra_aim.cpp
   src/gamecode/rabbids/gpe/interactive_template.cpp
   src/gamecode/rabbids/gpe/crouch_area.cpp
+  src/gamecode/rabbids/gpe/check_point.cpp
   src/gamecode/rabbids/gpe/obstacle_low.cpp
   src/gamecode/rabbids/gpe/slide_area.cpp
   src/gamecode/rabbids/behaviours/player/behaviour_slide.cpp
@@ -617,6 +619,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/weapons/weapon_entity_perks.cpp
   src/gamecode/rabbids/managers/game_manager.cpp
   src/gamecode/rabbids/managers/game_manager_scanner.cpp
+  src/gamecode/rabbids/managers/game_manager_prohibited_zones.cpp
+  src/gamecode/rabbids/gpe/prohibited_player_zombie.cpp
   src/gamecode/rabbids/managers/game_manager_markers.cpp
   src/gamecode/rabbids/managers/drc_manager_jamming.cpp
   src/gamecode/rabbids/managers/drc_manager_macro_map.cpp
@@ -1056,7 +1060,7 @@ add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
+add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/edge_weights_check.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
   src/host/tools/str_timed_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with

@@ -1,6 +1,6 @@
 #include "wor/query_filters.h"
 
-#include "core/log.h"
+#include "obj/game_object.h"
 #include "obj/modifier.h"
 
 namespace wor {
@@ -16,11 +16,67 @@ void QueryFilters::clear() {
     for (auto& l : lists_) l.clear();
 }
 
-bool QueryFilters::objectPasses(const obj::GameObject&) const {
-    if (!lists_[0].empty()) {
-        static bool logged = false;
-        if (!logged) LOG_WARN("query filters: object filter %X not implemented (it passes)", lists_[0].front().id);
-        logged = true;
+bool QueryFilters::objectPasses(const obj::GameObject& object) const {
+    // 0x63CDB0, each object filter in turn (the first that fails ends it). `has(c)` is 0x633D90's
+    // lookup of a modifier of class c (c & 0xFFFF) in the object. An object is a 32-bit address in
+    // the exe: a filter's object values are its handle's low word here.
+    const u32 self = u32(reinterpret_cast<uintptr_t>(static_cast<const zd_OBJ*>(&object)));
+    auto has = [&](u32 c) { return object.modifierCount(c & 0xFFFF) != 0; };
+    for (const Filter& f : lists_[0]) {
+        switch (f.id) {
+            case 0x10000:  // has a modifier of class a
+                if (!has(f.a)) return false;
+                break;
+            case 0x20000:  // of class a or b
+                if (!has(f.b) && !has(f.a)) return false;
+                break;
+            case 0x30000:  // a, b or c
+                if (!has(f.c) && !has(f.b) && !has(f.a)) return false;
+                break;
+            case 0x40000:  // a, b, c or d
+                if (!has(f.d) && !has(f.c) && !has(f.b) && !has(f.a)) return false;
+                break;
+            case 0x50000:  // custom bits (+0x20): none of b's, and some of a's unless a is all ones
+                if ((object.customBits & f.b) != 0) return false;
+                if ((object.customBits & f.a) == 0 && f.a != 0xFFFFFFFFu) return false;
+                break;
+            case 0x60000:  // custom bits equal a
+                if (object.customBits != f.a) return false;
+                break;
+            case 0x70000:  // run-time flags (+0x18), as 0x50000
+                if ((object.flags & f.b) != 0) return false;
+                if ((object.flags & f.a) == 0 && f.a != 0xFFFFFFFFu) return false;
+                break;
+            case 0x80000:  // control flags (+0x14), as 0x50000
+                if ((object.control & f.b) != 0) return false;
+                if ((object.control & f.a) == 0 && f.a != 0xFFFFFFFFu) return false;
+                break;
+            case 0x90000:  // left out: the object a ...
+                if (self == f.a) return false;
+                break;
+            case 0xA0000:  // ... a or b
+                if (self == f.b || self == f.a) return false;
+                break;
+            case 0xB0000:  // ... a, b or c
+                if (self == f.c || self == f.b || self == f.a) return false;
+                break;
+            case 0xC0000:  // ... a, b, c or d
+                if (self == f.d || self == f.c || self == f.b || self == f.a) return false;
+                break;
+            case 0xD0000:  // left out when it has a modifier of class a
+                if (has(f.a)) return false;
+                break;
+            case 0xE0000:  // ... of both classes a and b
+                if (has(f.b) && has(f.a)) return false;
+                break;
+            case 0xF0000:  // ... of classes a, b and c
+                if (has(f.c) && has(f.b) && has(f.a)) return false;
+                break;
+            case 0x100000:  // ... of classes a, b, c and d
+                if (has(f.d) && has(f.c) && has(f.b) && has(f.a)) return false;
+                break;
+            default: break;
+        }
     }
     return true;
 }

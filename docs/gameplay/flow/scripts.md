@@ -206,6 +206,8 @@ that wanders in later should *not* be lit. (2) M15 with objective 6 active, lock
 keypad door with the vent camera): a crawler should appear in the vent behind the player the moment the pick starts,
 even if the pick is cancelled at once. (3) M11's Gas Station door `PFB_GPE_Door_Metal01_6`: picking its lock should
 *not* alert the explosive zombie in the garden (the test is false in the code).
+**The census** (2026-11-11, [formats/census.md](../../formats/census.md) 1; `tools/check_data_census.py`): the data names 169 methods in 6,600 calls and the gamecode registers every one; 6,295 AI-instance triggers and all 298 event-list triggers find an instance of exactly their class on their target, none needs the registry's missing base-class walk, and 7 name a prefab model without an AI instance (unbound in the exe too, known-bugs 230).
+
 **Methods registered late** [V] (2026-11-10). A method-audit of the data (`--methods --registered`) found 17
 methods the data names, on classes the gamecode had (one, `SND_DistancePlayer`, it hadn't), that it never registered; their
 triggers ran unbound (−2: a test never true and not counted by a sequencer's activation test, an exec

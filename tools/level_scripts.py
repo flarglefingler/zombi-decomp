@@ -18,6 +18,13 @@ Usage:
                            and the event track lists' trigger cues (.tre, types 21 and 22)
   --registered <file>      with --methods: the output of `ZOMBI --headless <Data> --wog <state>
                            --script-methods`; lists the called methods the gamecode doesn't register
+  --bindings               every trigger (the AI instances' and the event lists') whose target object has no
+                           AI instance of the trigger's class: the ones the loader's lookup (0x6DBA50)
+                           leaves unbound, whatever the gamecode registers (docs/formats/census.md 1)
+  --classes                the AI classes the data's objects instance, with how many objects and level
+                           states have them
+  --registered-classes <file>  with --classes: the output of `ZOMBI --headless <Data> --wog <state>
+                           --script-classes`; lists the classes the gamecode doesn't register
   --unloaded [text]        the object references (AI instance fields, trigger parameters, event track
                            lists) whose object a level state loads without them (the loader's lookup
                            finds none, docs/gameplay/flow/scripts.md 8): with text, those of the
@@ -366,6 +373,136 @@ def print_unloaded(d, text):
         len(states), len(every), len({k[0] for k in every}), len({k[2] for k in every})))
 
 
+def level_states(d):
+    """[(level state name, its worlds)] of the states that load the kit (the playable ones)."""
+    kit = next((k for k, (n, _) in d.worlds.items() if n.lower() == KIT_INTERNE.lower()), None)
+    states = []
+    for k, (a, e) in d.files.items():
+        if e.name.lower().endswith(".wog"):
+            worlds = wog_worlds(d, k)
+            if kit in worlds:
+                states.append((e.name, worlds))
+    return sorted(states)
+
+
+def base_classes(d, root):
+    """The names of the base classes under an instance's reflection root."""
+    out = []
+
+    def walk(n):
+        for c in n.children:
+            if c.is_base_class:
+                out.append(d.names(c.hash))
+                walk(c)
+    walk(root)
+    return out
+
+
+def object_classes(d):
+    """{object key: [(AI class name, [base class names])]} of every object with an AI instance."""
+    out = collections.defaultdict(list)
+    for ok, on, c, rk in d.instances():
+        try:
+            roots, _ = d.reflx(rk)
+            bases = base_classes(d, roots[0]) if roots else []
+        except Exception:
+            bases = []
+        out[ok].append((c, bases))
+    return out
+
+
+def print_bindings(d):
+    """Triggers whose target object has no AI instance of the trigger's class (0x6DBA50: m_obj 0 is the
+    instance's own object, else the level object of that key; its first AI modifier of class m_classId)."""
+    classes = object_classes(d)
+    count = collections.Counter()
+    rows = collections.defaultdict(list)
+
+    def check(owner, t, refs, source, where):
+        op, cls, obj = t.get("m_operationId"), t.get("m_classId"), t.get("m_obj")
+        if op is None or not op.value:
+            return
+        class_hash = cls.value if cls is not None else 0
+        key = refs.get(obj.off, obj.value) if obj is not None else 0
+        target = owner if key == 0 else key
+        have = classes.get(target)
+        wanted = (d.names(class_hash), d.names(op.value))
+        if have and class_hash in [reflection.name_hash(c) for c, _ in have]:
+            count["bound " + where] += 1
+        elif have and any(class_hash in [reflection.name_hash(x) for x in b] for _, b in have):
+            count["target derives from the class (the registry would need a base-class walk) " + where] += 1
+            rows[wanted + ("derived: " + "/".join(c for c, _ in have),)].append(source)
+        elif have:
+            count["target has other AI classes " + where] += 1
+            rows[wanted + ("target is " + "/".join(c for c, _ in have),)].append(source)
+        else:
+            count["target has no AI instance " + where] += 1
+            rows[wanted + ("no AI on " + d.name(target),)].append(source)
+
+    for ok, on, c, rk in d.instances():
+        roots, refs = d.reflx(rk)
+        for r in roots:
+            for _, t in triggers(r):
+                check(ok, t, refs, on, "(AI instances)")
+    seen = set()
+    for o, (on, _, _) in d.objs.items():
+        for k, _, _ in resource_refs(d, o):
+            if ext(d, k) != "eve":
+                continue
+            for t, _, _ in resource_refs(d, k):
+                if ext(d, t) != "tre" or (o, t) in seen:
+                    continue
+                seen.add((o, t))
+                res = Resource(d.lib.read(t))
+                refs = {x.role: x.key for x in res.refs}
+                p = res.data.find(b"KUHC")
+                while p >= 0:
+                    try:
+                        n, _ = reflection.parse_node(res.data, p + 16, 0)
+                    except Exception:
+                        n = None
+                    if n is not None and is_trigger(n):
+                        check(o, n, refs, on, "(event lists)")
+                    p = res.data.find(b"KUHC", p + 16)
+    for k, v in sorted(count.items()):
+        print("%6d %s" % (v, k))
+    for (cls, op, why), users in sorted(rows.items()):
+        print("%4d %s::%s: %s; e.g. %s" % (len(users), cls, op, why, ", ".join(sorted(set(users))[:3])))
+
+
+def print_classes(d, registered=None):
+    """The AI classes of the data's objects: instances, objects, level states; with `registered` (a set of
+    class name hashes), those the gamecode doesn't register."""
+    states = level_states(d)
+    cache = {}
+    loaded = [set().union(*(world_objects(d, w, cache) for w in worlds)) for _, worlds in states]
+    per_class = collections.defaultdict(list)
+    applied = collections.Counter()  # instances whose modifier header has the apply bit (0x63EBC0)
+    for ok, (on, aik, _) in sorted(d.objs.items(), key=lambda x: x[1][0]):
+        for a in aik:
+            c = d.ai.get(a)
+            if not c:
+                continue
+            per_class[c[0]].append((ok, on))
+            data = Resource(d.lib.read(a)).data
+            p = 6 + (2 if struct.unpack_from("<H", data, 4)[0] == 3 else 0)
+            applied[c[0]] += struct.unpack_from("<I", data, p)[0] & 1
+    print("%d AI classes, %d instances in %d objects; %d level states" % (
+        len(per_class), sum(len(v) for v in per_class.values()), len({o for v in per_class.values() for o, _ in v}),
+        len(states)))
+    missing = 0
+    for c, objs in sorted(per_class.items(), key=lambda x: (-len(x[1]), x[0])):
+        if registered is not None and reflection.name_hash(c) in registered:
+            continue
+        keys = {o for o, _ in objs}
+        in_states = [sn for (sn, _), l in zip(states, loaded) if keys & l]
+        missing += 1
+        print("%5d objects (%d applied at load), %3d level states  %s  e.g. %s (%s)" % (
+            len(objs), applied[c], len(in_states), c, objs[0][1], ", ".join(sorted(d.obj_worlds.get(objs[0][0], []))[:2])))
+    if registered is not None:
+        print("%d of the classes are not registered by the gamecode" % missing)
+
+
 def find(d, text, cls=None):
     try:
         key = int(text, 16)
@@ -388,6 +525,9 @@ def main():
     ap.add_argument("--methods", nargs="?", const="")
     ap.add_argument("--registered")
     ap.add_argument("--unloaded", nargs="?", const="")
+    ap.add_argument("--bindings", action="store_true")
+    ap.add_argument("--classes", action="store_true")
+    ap.add_argument("--registered-classes")
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, Path(a.bin) if a.bin else data_dir.parent)
@@ -496,6 +636,14 @@ def main():
             print("%d of them not registered by the gamecode" % missing)
     if a.unloaded is not None:
         print_unloaded(d, a.unloaded)
+    if a.bindings:
+        print_bindings(d)
+    if a.classes:
+        registered = None
+        if a.registered_classes:
+            registered = {int(w[2], 16) for w in (line.split() for line in Path(a.registered_classes).read_text().splitlines())
+                          if len(w) >= 4 and w[:2] == ["script", "class"]}
+        print_classes(d, registered)
 
 
 if __name__ == "__main__":

@@ -15,9 +15,11 @@ Zone parse(const res::Resource& resource) {
     // The modifier header (0x6ECBB0): magic, version (3: two more bytes), flags, type, ID, the
     // prefab reference
     if (r.readU32() != 0xC0DEC0DEu) throw core::LoadError(".zde: no modifier header");
-    if (r.readU16() == 3) r.skip(2);
-    r.skip(4 + 2 + 2 + 4);
+    const u16 headerVersion = r.readU16();
+    if (headerVersion == 3) r.skip(2);
     Zone z;
+    z.headerFlags = r.readU32();  // mu32_Flags
+    r.skip(2 + 2 + 4);            // the class, the ID, the prefab reference
     if (v != 0) {
         const u32 bitfield = r.readU32();
         if ((bitfield & 0xFF) == 0) {

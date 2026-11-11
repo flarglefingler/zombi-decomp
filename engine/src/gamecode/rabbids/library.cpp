@@ -21,6 +21,8 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/gpe/crossable_gen.h"
+#include "rabbids/gpe/check_point.h"
+#include "rabbids/gpe/prohibited_player_zombie.h"
 #include "rabbids/gpe/crouch_area.h"
 #include "rabbids/gpe/interactive_bed.h"
 #include "rabbids/gpe/workbench.h"
@@ -110,6 +112,7 @@
 #include "rabbids/vfx/sfx_manager.h"
 #include "rabbids/vfx/sfx_particule_auto_destroy.h"
 #include "rabbids/vfx/gfx_light_anim.h"
+#include "rabbids/vfx/sfx_material_setup.h"
 #include "rabbids/vfx/synchronized_blink.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/gpe/slide_area.h"
@@ -230,6 +233,8 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<Sondra>();  // 0x1018CF40
     zd_SoundActionRegister();
     registerClass<CrouchArea>();                // 0x10179DC0
+    registerClass<CheckPoint>();                // 0x10287140
+    registerClass<ProhibitedPlayerZombie>();    // 0x1018D910
     registerClass<InteractiveBed>();            // 0x1017CCB0
     registerClass<GPE_Workbench>();             // 0x1017EAA0
     registerClass<ObstacleLow>();               // 0x1016B360
@@ -309,6 +314,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     registerClass<SFX_ParticuleAutoDestroy>();  // 0x10120670
     registerClass<GFX_LightAnim>();              // 0x1013D520
     registerClass<SynchronizedBlink>();         // 0x1024C1B0
+    registerClass<SFX_MaterialSetup>();         // 0x1011EF70
     registerClass<SFXManager>();                // 0x1028F060
     registerClass<Inventory>();                 // 0x1024A8A0
     registerClass<AppInventory>();              // 0x101FFF00, with its methods

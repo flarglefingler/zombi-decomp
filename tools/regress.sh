@@ -475,6 +475,10 @@ TEXTS=(
   "mounted_weapon_hits|check_mounted_weapon.py"
   "subway_keycard|check_subway_keycard.py"
   "player_equip_aim|check_equip_aim.py"
+  # What the shipped data names against what the gamecode registers and the engine reads: trigger methods and
+  # bindings, AI classes, modifier header bits, animation features, per-joint weights, the checkpoints
+  # (docs/formats/census.md)
+  "data_census|check_data_census.py"
   "save_records|check_save_records.py"
   "molotov_held|check_molotov_held.py"
   "particle_follow|zd_dump --check-particle-follow"

@@ -1,6 +1,10 @@
 // zd_dump <Data dir> <key hex>...
 // Prints name, size and FNV-1a hash of each file, for comparing with the Python tools, and
 // the main fields of lights (.lig).
+// zd_dump <Data dir> --check-edge-weights
+// The per-joint weights of the first-person take-in animations through the animation job
+// (docs/formats/census.md 3): a joint weighed 0 is the bind pose, 0xFF the pose, between the pose
+// towards the bind pose; a blend rescales alpha by the weights.
 // zd_dump <Data dir> --check-lights
 // Parses every .lig in the game and prints totals.
 // zd_dump <Data dir> --check-worlds
@@ -21,6 +25,7 @@
 // must give the mesh's own positions back. Prints the largest difference.
 
 #include <algorithm>
+#include "edge_weights_check.h"
 #include "save_stream_check.h"
 #include "particle_follow_check.h"
 #include "str_timed_check.h"
@@ -402,6 +407,7 @@ int main(int argc, char** argv) {
     }
     big::Library lib(argv[1]);
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
+    if (std::strcmp(argv[2], "--check-edge-weights") == 0) return tools::edgeWeightsCheck(lib);
     if (std::strcmp(argv[2], "--check-save-stream") == 0) return tools::saveStreamCheck();
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);

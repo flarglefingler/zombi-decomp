@@ -1,6 +1,8 @@
 #include "edge/blend.h"
 
+#include <algorithm>
 #include <bit>
+#include <cmath>
 
 #include "core/log.h"
 #include "edge/quaternion.h"
@@ -38,35 +40,76 @@ void build(u16 branch, std::span<const Branch> branches, std::span<const Leaf> l
     out.push_back({3, branch});
 }
 
-// 0xC35410, operation 0, for poses without per-joint weights (both weigh 0xFF / 255): α is
-// rescaled by the larger weight (rcpps and a Newton step: 1 with exact reciprocals), then per
-// joint the rotations are slerped from left to right and the translations and scales lerped.
-void blendLinear(std::vector<JointPose>& left, const std::vector<JointPose>& right, f32 alpha) {
-    const f32 wA = 255.0f * std::bit_cast<f32>(0x3B808081u), wB = wA;  // 0xC6A7B0: 1/255
-    const f32 m = wA < wB ? wB : wA;  // maxps
-    const f32 k = rcpEstimate(m);
-    const f32 kk = ((-m * k) * k + k) + k;
-    const f32 a = (wA < wB ? ((wA * alpha + wB) - wA) : wB * alpha) * kk;
-    const f32 b = 1.0f - a;
-    for (size_t j = 0; j < left.size(); j++) {
-        JointPose& l = left[j];
-        const JointPose& r = right[j];
-        l.rotation = slerp(l.rotation, r.rotation, a);
-        for (int i = 0; i < 3; i++) {
-            l.translation[i] = l.translation[i] * b + r.translation[i] * a;
-            l.scale[i] = l.scale[i] * b + r.scale[i] * a;
+// A pose on the job's stack (0xC34750): the joints (plus the spare slot) and, when its flag word
+// has bit 0, a weight byte per joint. A leaf whose animation has weights copies them in raw
+// (memcpy of the +0x28 bytes, set |= 3); one without clears the flag. A blend always leaves its
+// result flagged, with the weights it computed.
+struct Pose {
+    std::vector<JointPose> joints;
+    std::vector<u8> weights;
+    bool weighted = false;
+};
+
+constexpr f32 kByteToUnit = 0.003921569f;  // 0xC6A7B0: 1/255 as the job holds it (255 × it is exactly 1.0f)
+
+// 0xC35410, operation 0: per joint, from the two poses' weights wA, wB (a pose without weights
+// weighs 0xFF everywhere; the bytes times 1/255 give fA, fB), the blend's α is rescaled to
+//     α' = (fA < fB ? fA·α + fB − fA : fB·α) / max(fA, fB)         (rcpps and a Newton step)
+// and by which side has weight:
+//   both (> 0): rotation slerped from left to right by α' (Edge's slerp), translations and scales
+//               lerped; the new weight is int((α'·fB + (1 − α')·fA) × 255), clamped to 0..255;
+//   only the left: the left joint, weight wA; only the right: the right joint, weight wB;
+//   neither: rotation (0, 0, 0, 1), translation 0, scale 1, weight 0.
+// The result replaces the left pose, flagged as weighted. With both poses at 0xFF everywhere (no
+// weights) α' = α and every new weight is 255.
+void blend(Pose& left, const Pose& right, f32 alpha) {
+    const size_t joints = left.joints.size();
+    std::vector<u8> weights(joints);
+    for (size_t j = 0; j < joints; j++) {
+        const u8 wA = left.weighted ? left.weights[j] : 0xFF;
+        const u8 wB = right.weighted ? right.weights[j] : 0xFF;
+        JointPose& l = left.joints[j];
+        const JointPose& r = right.joints[j];
+        if (wA > 0 && wB > 0) {
+            const f32 fA = f32(wA) * kByteToUnit, fB = f32(wB) * kByteToUnit;
+            const f32 m = fA < fB ? fB : fA;  // maxps
+            const f32 k = rcpEstimate(m);
+            const f32 kk = ((-m * k) * k + k) + k;
+            const f32 a = (fA < fB ? ((fA * alpha + fB) - fA) : fB * alpha) * kk;
+            const f32 b = 1.0f - a;
+            l.rotation = slerp(l.rotation, r.rotation, a);
+            for (int i = 0; i < 3; i++) {
+                l.translation[i] = l.translation[i] * b + r.translation[i] * a;
+                l.scale[i] = l.scale[i] * b + r.scale[i] * a;
+            }
+            l.translation[3] = l.scale[3] = 1.0f;
+            const i32 w = i32((a * fB + b * fA) * 255.0f);
+            weights[j] = u8(w < 0 ? 0 : (w > 255 ? 255 : w));
+        } else if (wA > 0) {
+            weights[j] = wA;
+        } else if (wB > 0) {
+            l = r;
+            weights[j] = wB;
+        } else {
+            l = JointPose{};
+            weights[j] = 0;
         }
-        l.translation[3] = l.scale[3] = 1.0f;
     }
+    left.weights = std::move(weights);
+    left.weighted = true;
 }
 
 // 0xC2E3A0's per-joint matrix: the rotation normalised (rsqrtps and a Newton step), rows X, Y, Z
-// scaled, T the translation
-Matrix jointMatrix(const JointPose& p) {
+// scaled, T the translation. The branch for a joint weighed between 0 and 0xFF multiplies the
+// Newton term by the component first, (k · c) · r, where the others have (k · r) · c.
+Matrix jointMatrix(const JointPose& p, bool weighedBetween = false) {
     const Quat& q = p.rotation;
     const f32 len = (q.w * q.w + q.y * q.y) + (q.z * q.z + q.x * q.x);
     const f32 r = rsqrtEstimate(len);
-    auto unit = [&](f32 c) { return (0.5f - r * r * len * 0.5f) * r * c + r * c; };
+    auto unit = [&](f32 c) {
+        const f32 k = 0.5f - r * r * len * 0.5f;
+        return weighedBetween ? (k * c) * r + c * r : k * r * c + r * c;
+    };
     const f32 x = unit(q.x), y = unit(q.y), z = unit(q.z), w = unit(q.w);
     const f32 x2 = x + x, y2 = y + y, z2 = z + z;
     const f32 sx = p.scale[0], sy = p.scale[1], sz = p.scale[2];
@@ -74,6 +117,42 @@ Matrix jointMatrix(const JointPose& p) {
             sy * (x * y2 - z2 * w), sy * ((1.0f - x2 * x) - z2 * z), sy * (y * z2 + x2 * w), sy * 0.0f,
             sz * (z * x2 + y2 * w), sz * (y * z2 - x2 * w), sz * ((1.0f - y2 * y) - x2 * x), sz * 0.0f,
             p.translation[0], p.translation[1], p.translation[2], 1.0f};
+}
+
+// 0xC2E3A0, a joint with weight w strictly between 0 and 0xFF: the pose's joint towards the
+// skeleton's bind pose. t = w/255; the rotations are slerped from the bind pose (negated when the
+// dot product is negative) with the C library's acos and sin (__libm_sse2_acosf, __libm_sse2_sinf:
+// not Edge's polynomials), the bind pose's coefficient first: coefficients sin((1 - t)θ)/sin θ for
+// the bind pose and sin(tθ)/sin θ for the pose, or 1 - t and t from d = 0.999; the translations and
+// scales are bind + (pose - bind) · t. The slerp isn't normalised here (the matrix does).
+JointPose towardsBind(const JointPose& pose, const JointPose& bind, u8 weight) {
+    const f32 t = f32(weight) * kByteToUnit;
+    const Quat& p = pose.rotation;
+    Quat b = bind.rotation;
+    f32 d = ((b.x * p.x + b.y * p.y) + b.z * p.z) + b.w * p.w;
+    if (d < 0.0f) {
+        d = -d;
+        b = {-b.x, -b.y, -b.z, -b.w};
+    }
+    f32 cBind, cPose;
+    if (0.999f <= d) {
+        cBind = 1.0f - t;
+        cPose = t;
+    } else {
+        const f32 theta = std::acos(d);
+        const f32 inv = 1.0f / std::sin(theta);
+        cBind = std::sin((1.0f - t) * theta) * inv;
+        cPose = std::sin(theta * t) * inv;
+    }
+    JointPose out;
+    out.rotation = {p.x * cPose + b.x * cBind, p.y * cPose + b.y * cBind, p.z * cPose + b.z * cBind,
+                    p.w * cPose + b.w * cBind};
+    for (int i = 0; i < 3; i++) {
+        out.translation[i] = bind.translation[i] + (pose.translation[i] - bind.translation[i]) * t;
+        out.scale[i] = bind.scale[i] + (pose.scale[i] - bind.scale[i]) * t;
+    }
+    out.translation[3] = out.scale[3] = 1.0f;
+    return out;
 }
 
 // Row i of l × P: (l[i].y·P.Y + l[i].x·P.X) + l[i].z·P.Z, plus P.T for the translation row
@@ -100,28 +179,45 @@ void evaluate(std::span<const Branch> branches, std::span<const Leaf> leaves, co
     else if (!leaves.empty())
         commands.push_back({2, 0});
     // 0xC34750: the commands on a stack of poses
-    std::vector<std::vector<JointPose>> stack;
+    std::vector<Pose> stack;
     for (const Command& c : commands) {
         if (c.op == 2) {
             const Leaf& leaf = leaves[c.index];
             stack.emplace_back();
-            leaf.animation->evaluate(leaf.time, skeleton, stack.back());
+            Pose& pose = stack.back();
+            leaf.animation->evaluate(leaf.time, skeleton, pose.joints);
+            if (leaf.animation->hasJointWeights()) {
+                // The animation's weight bytes copied raw, one per joint of the skeleton (the pose is flagged)
+                const std::span<const u8> bytes = leaf.animation->jointWeights();
+                pose.weights.assign(pose.joints.size(), 0xFF);
+                std::copy_n(bytes.begin(), std::min(bytes.size(), pose.weights.size()), pose.weights.begin());
+                pose.weighted = true;
+            }
         } else {
             const Branch& br = branches[c.index];
             if (stack.size() < 2) return;
             if (br.operation != 0) warnOnce(warnedOp, "a relative blend (operations 1..6)");
-            blendLinear(stack[stack.size() - 2], stack.back(), br.alpha);
+            blend(stack[stack.size() - 2], stack.back(), br.alpha);
             stack.pop_back();
         }
     }
     if (stack.empty()) return;
-    // The top pose's joint matrices, joint by joint in bone order
-    const std::vector<JointPose>& pose = stack.back();
+    // The top pose's joint matrices, joint by joint in bone order. With weights (the pose's flag
+    // bits 0 or 1) a joint weighed 0xFF is the pose's, 0 the skeleton's bind pose, any other the
+    // pose's towards the bind pose
+    const Pose& top = stack.back();
+    const std::vector<JointPose>& pose = top.joints;
     const u32 numJoints = skeleton.numJoints();
     local.resize(numJoints);
     owner.resize(numJoints);
     for (u32 j = 0; j < numJoints; j++) {
-        local[j] = jointMatrix(pose[j]);
+        const u8 weight = top.weighted ? top.weights[j] : 0xFF;
+        if (weight == 0xFF)
+            local[j] = jointMatrix(pose[j]);
+        else if (weight == 0)
+            local[j] = jointMatrix(skeleton.bindPose()[j]);
+        else
+            local[j] = jointMatrix(towardsBind(pose[j], skeleton.bindPose()[j], weight), true);
         const i32 parent = j < parents.size() ? parents[j] : -1;
         owner[j] = parent < 0 ? local[j] : compose(local[j], owner[size_t(parent)]);
     }
