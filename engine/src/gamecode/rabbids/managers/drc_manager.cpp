@@ -9,6 +9,7 @@
 #include "rabbids/drc/drc_application.h"
 #include "rabbids/drc/workbench/app_workbench.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/hud/hud.h"
 #include "rabbids/hud/hud_drc.h"
 #include "rabbids/hud/hud_element.h"
@@ -291,6 +292,20 @@ void DRCManager::entryFill(i32 type) {
 
 void DRCManager::update(f32 dt) {
     // 0x102ACE00 (the game flags' bits 4 and 8 clear: [I] the campaign's)
+    loot_trace::tick();
+    if (loot_trace::on()) {
+        // ZD_LOOT_TRACE: a line whenever the manager's loot-relevant state changes (the screen asked,
+        // the inventory looting, its reference, its on flag)
+        const AppInventory* inv = inventory();
+        const u32 key = u32(current_ + 1) | u32(asked_ + 1) << 6 | (open_ ? 1u : 0u) << 12 | (close_ ? 1u : 0u) << 13 |
+                        (inv && inv->looting() ? 1u : 0u) << 14 | (inv && inv->on() ? 1u : 0u) << 15 |
+                        (inv && inv->lootRefSet() ? 1u : 0u) << 16;
+        static u32 last = ~0u;
+        if (key != last) {
+            last = key;
+            zd_LootTrace("state change");
+        }
+    }
     events_ &= 0xFE3FFFFFu;
     if (readyTest()) {
         backpackUpdate();
@@ -386,6 +401,7 @@ bool DRCManager::inventoryShown() const {
 
 void DRCManager::close(i32 type) {
     // 0x102AA5F0
+    zd_LootTrace(type == kInventory ? "close(inventory)" : "close(another application)");
     close_ = true;
     if (type == kInventory)
         if (AppInventory* inv = inventory(); inv && inv->looting()) inv->lootEnd();  // 0x101FA320(0)
@@ -397,7 +413,10 @@ void DRCManager::close(i32 type) {
 
 void DRCManager::lootOpen(AI_InteractiveObjectCallback* container) {
     // 0x102AC8C0
-    if (!entries_[kInventory].present) return;
+    if (!entries_[kInventory].present) {
+        loot_trace::line("loot screen open request REFUSED: the inventory application isn't present");
+        return;
+    }
     if (FIRe::FIRe_Interface* fire = g_FIRe_FIRe_Interface) {
         fire->movieElementSetVisible(2, elements_[kBackpack], true);
         fire->movieElementSetVisible(2, elements_[kAllItems], true);
@@ -405,10 +424,13 @@ void DRCManager::lootOpen(AI_InteractiveObjectCallback* container) {
     if (AppInventory* inv = inventory()) inv->lootStart(container);  // (+0x1A4) 0x101FA320
     asked_ = kInventory;  // +0x650 (and +0x654: [I] its reader isn't traced)
     open_ = true;
+    zd_LootTrace("loot screen open request made");
 }
 
 void DRCManager::lootClose(AI_InteractiveObjectCallback* container, bool fromExit) {
     // 0x102ACC70
+    zd_LootTrace(fromExit ? "loot close asked (the exit callback's use)"
+                          : container ? "loot close asked (with a container)" : "loot close asked (no container)");
     close_ = true;
     if (!fromExit && container) container->closeByApp(player_);
 }
@@ -526,7 +548,10 @@ bool DRCManager::groupOneMayOpen() const {
 
 void DRCManager::requests() {
     // 0x102AEA00
-    if (g_AIFunctionTable->WOR_PauseIsActive(0, 0) != 0) return;
+    if (g_AIFunctionTable->WOR_PauseIsActive(0, 0) != 0) {
+        if (open_ || close_) zd_LootTrace("requests held back: the world's pause is on");
+        return;
+    }
     const bool mayOpen = groupOneMayOpen();  // local_5
     // local_6: the current application of group 1 (the macro map not travelling, its +0x8B4)
     bool shown = current_ != -1 && entries_[size_t(current_)].group == 1;
@@ -535,10 +560,12 @@ void DRCManager::requests() {
     const bool held = shown || (inv && inv->looting());
     if (!mayOpen && !held) {
         // (A four-byte write: the close set, the open and the carousel's two cleared)
+        if (open_) zd_LootTrace("open request DROPPED: the group-1 applications may not open and none is held");
         close_ = true;
         open_ = false;
     }
     if (open_) {
+        zd_LootTrace("open request taken");
         current_ = asked_;
         close_ = open_ = false;
         // (+0x6C4, the tutorials' state, 5 unless 5, 6 or 0 or +0x6D8: [I])

@@ -9,6 +9,7 @@
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/gpe/interactive_template.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
 
@@ -41,6 +42,12 @@ void zd_BehaviourInteraction::enter(bool) {
     // 0x100F8520
     PlayableActor& a = *actor_;
     template_ = interactionTemplate();
+    if (template_ && template_->object)
+        loot_trace::line("interaction 0x34 ENTER: template object %08X (serial %u) generic 0x%X third-person %d "
+                         "walk-in %d teleport %d",
+                         template_->object->zd_SaveKeyGet(), template_->object->zd_DebugSerialGet(),
+                         template_->genericAction(), template_->needToUseThirdPersonView() ? 1 : 0,
+                         template_->reachPosition() ? 1 : 0, template_->reachTeleport() ? 1 : 0);
     state_ = 0;
     viewMode_ = false;
     timer_ = template_ && template_->reachPosition() ? 1.5f : 0.0f;  // vt+0xA0: the walk-in's time
@@ -207,6 +214,9 @@ void zd_BehaviourInteraction::walkIn() {
         pos.z = (pos.z + 1.0f) - (distance + 0.2f);
     physics.zd_QueryParamsRelease(params);
     physics.zd_SphereSweepRelease(sweep);
+    loot_trace::line("interaction walk-in: from %.3f,%.3f,%.3f to %.3f,%.3f,%.3f (the template's point %.3f,%.3f,%.3f)",
+                     f64(from.x), f64(from.y), f64(from.z), f64(pos.x), f64(pos.y), f64(pos.z),
+                     f64(template_->point().x), f64(template_->point().y), f64(template_->point().z));
     a.placeAt(pos, {target.m[4], target.m[5], target.m[6]}, {target.m[8], target.m[9], target.m[10]},
               false, false, template_->needToResetAimOrientation(), false);
 }
@@ -218,6 +228,10 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
     const InteractiveObjectsManager* m = am ? am->interactiveObjects() : nullptr;
     template_ = interactionTemplate();
     if (!template_ || !template_->object || !m || !m->registered(template_) || template_->cancelled()) {
+        loot_trace::line("interaction 0x34 ABORTS: template %d object %d manager %d registered %d cancelled %d",
+                         template_ ? 1 : 0, template_ && template_->object ? 1 : 0, m ? 1 : 0,
+                         m && template_ && m->registered(template_) ? 1 : 0,
+                         template_ && template_->cancelled() ? 1 : 0);
         if (template_) template_->cancelledClear();
         return kAborted;
     }
@@ -228,6 +242,8 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
     if (state_ == 0) {
         timer_ = timer_ - dt;
         if (0.0f < timer_) walkIn();
+        loot_trace::line("interaction 0x34 state 0: the template's use (feet z %.3f fall reference %.3f)",
+                         f64(a.object->zd_PosGet().z), f64(a.fallReference()));
         template_->use(a.player());  // vt+0xC8 (a crouch area marks the actor in it)
         if (!template_->interaction35()) {
             if (p) {
@@ -246,6 +262,18 @@ i32 zd_BehaviourInteraction::update(f32 dt, bool abort) {
         // 0x100F68A0: [I] not mirrored)
         if (p && p->actions().genericDone(generic_)) state_ = 2;  // 0x1025BEA0
         if (p && p->signalNow(kSignalWalk)) a.walkCommand();  // 0x100F5A50
+        if (loot_trace::on()) {
+            // ZD_LOOT_TRACE: every half second of the wait, where it stands (a loot that never ends)
+            waitTrace_ += dt;
+            if (state_ == 2 || waitTrace_ >= 0.5f) {
+                waitTrace_ = 0.0f;
+                loot_trace::line("interaction 0x34 %s: generic 0x%X feet z %.3f fall reference %.3f template in-use "
+                                 "%d enabled %d",
+                                 state_ == 2 ? "DONE" : "waiting", generic_, f64(a.object->zd_PosGet().z),
+                                 f64(a.fallReference()), template_->inUse() ? 1 : 0, template_->enabled() ? 1 : 0);
+                if (DRCManager* drc = DRCManager::instance()) drc->zd_LootTrace("while the interaction waits");
+            }
+        }
     }
     if (state_ == 2) return kDone;
     return abort ? kAborted : kRunning;
@@ -264,6 +292,7 @@ void zd_BehaviourInteraction::exit(bool aborted) {
     // weapon raised (0x100E5870, waiting unless aborted), the render-parameter modifier off, the
     // soft collision's excluded bits 6 cleared, the view mode back. (A generic action 0x1000008 or
     // 0x1000009's 0x100E0770: [I] not mirrored)
+    loot_trace::line("interaction 0x34 EXIT: aborted %d state %d", aborted ? 1 : 0, state_);
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
     template_ = interactionTemplate();

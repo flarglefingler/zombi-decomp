@@ -124,7 +124,7 @@ static inline GBufferOut writeGBuffer(GBufferVertexOut in, float4 albedo, consta
     // depth readers can undo it (zd/core/gbufferDepth.metal); the game keeps the view z there
     // instead (ReadGBuffer.fxh, SEPARATE_DEPTH 0 on PC), which a depth range doesn't change
     out.normal = float4(n, draw.params.w);
-    out.precomp = float4(precompLighting(draw, frame, in.uv1, n, ao, rgbao.rgb, lightmap, samp), 1.0);
+    out.precomp = float4(precompLighting(draw, frame, in.uv1, n, ao, rgbao.rgb, lightmap), 1.0);
     return out;
 }
 
@@ -287,7 +287,7 @@ fragment float4 FW_ps_Main(ForwardVertexOut in [[stage_in]],
         if (flags & kBasicSpecularLighting) {
             specLight = pow(saturate(dot(lightDir, reflected)), params.g * 100.0) * vertexLighting;
         }
-        const float3 precomp = precompLighting(draw, frame, in.uv1, normal, rgbao.a, rgbao.rgb, lightmap, samp);
+        const float3 precomp = precompLighting(draw, frame, in.uv1, normal, rgbao.a, rgbao.rgb, lightmap);
         color = c.rgb * (precomp + pixelLighting);
         if (flags & kBasicSpecularLighting) {
             // BOX_ENV0/1: the cube maps at the blur level from the _ENC map

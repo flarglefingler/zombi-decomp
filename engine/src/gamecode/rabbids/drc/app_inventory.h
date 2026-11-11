@@ -84,6 +84,8 @@ public:
     void activeSet(bool on) override;
     // +0x9C4: looting a container (0x101FA320 with one)
     bool looting() const { return looting_; }
+    // +0x9C8 set: the container's reference (ZD_LOOT_TRACE's)
+    bool lootRefSet() const { return lootRef_ != nullptr; }
     // +0x878: the slot the screen's selection is on
     i32 selection() const { return selection_; }
     // +0x854 / +0x85C: the dragged entry (-1 none) and whether it's the loot's; +0x920 the trash shown
