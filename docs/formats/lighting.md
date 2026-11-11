@@ -327,6 +327,7 @@ world ──► .mdf (modifier list; world reference with flags 0x10000001) ─�
 ```
 
 - Lightmap textures are named `k<vii key>_<name>_LM.tex`: one lightmap per visual instance.
+- **The lightmap's sampler** [V]: a render instance binds its lightmap to stage 9 with the view manager's sampler state at `+0x141C` (`0x5297C0`: `0x5ADFC0(9, lightmap, mgr+0x141C)`; the three RNM maps take stages 9 to 11 with `+0x1438`), made by `0x4823C0` from the state key {filter 4, address U 0, V 0, W 0}. `0x5BDA90` turns address code 0 into D3D clamp (1 wrap, 2 mirror, 3 mirror once, 4 border) and filter 4 into bilinear with the nearest mip. It is not the texture's own state (the `_LM.tex` files all say wrap, address bytes 1, 1; a texture's own is built by `0x54D430` from its bytes `+0x4E`/`+0x4F` and used for the other textures, `0x5A7E40`). So a lookup outside 0..1 takes the edge texel: the engine's `kLightmapSampler` (`lighting/precompLighting.h`) clamps in every lightmap lookup (BasicRabbids, BasicOpaque and the SplashRabbids that read it at their diffuse UVs, known-bugs.md #10). The filter stays the engine's single one (deviations.md T305).
 - Safe House room: world `ADD0D640` (`_LGT`) → `MSafeHouseRo_Topo_LGT.mdf` → `MSafeHouse_Topo_LGT.lml` (key `ADD0D6CF`), 2,073 entries. The `.lml` starts with the 18-byte modifier header; the entry count is at +18 and 16-byte entries start at +22.
 - Per-texture scale examples: wet floor sign (0.033, 0.026, 0.017), plywood wall (0.37, 0.29, 0.16).
 

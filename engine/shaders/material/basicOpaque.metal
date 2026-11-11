@@ -59,7 +59,7 @@ fragment GBufferOut GM_ps_Main(BasicOpaqueOut in [[stage_in]],
     GBufferOut out;
     out.albedo = float4(color.rgb / kBiasAlbedoFactor, draw.params.x > 0.0 ? 1.0 : 0.0);
     out.normal = float4(n, draw.params.w);
-    out.precomp = float4(precompLighting(draw, frame, in.uv1, n, 1.0, float3(0.0), lightmap, samp), 1.0);
+    out.precomp = float4(precompLighting(draw, frame, in.uv1, n, 1.0, float3(0.0), lightmap), 1.0);
     // 0x4EE3D0 uploads LightParam as (raw.x, 4*raw.y, raw.w, raw.z).
     // GBufferReadAll unscales only spec power (x100) and cube blur (x4).
     out.lightParams = float4(draw.rimParams.w, draw.rimParams.x / kSpecPowerScale,
