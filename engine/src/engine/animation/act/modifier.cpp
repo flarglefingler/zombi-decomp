@@ -83,7 +83,6 @@ void Modifier::enterWorld() {
     tree_.signals = &signals_;
     currentNode = nullptr;
     signals_.clear();
-    signalSounds_.clear();
     // With the header's 0x20000, the tree's own action node at its root as the current one
     // (0x6E8C10(2, 0)): the actions ACT_CurSet plays (the player camera's custom camera,
     // GPE_Camera.aci; the pickups', the rats', the cinematics').
@@ -144,7 +143,7 @@ void Modifier::apply(f32) {
     tree_.generate();
     // 0x805E4B: with the header's 0x10000, every crossed signal goes to its data (0x835A10): the sounds
     // play on the owner's sound kit, as the EVE animation tracks' do
-    if ((flags_ & kSignalCallbacks) && owner()) signalSounds_.dispatch(signals_, *owner());
+    if ((flags_ & kSignalCallbacks) && owner()) SignalSounds::dispatch(signals_, *owner());
     // 0x805FD3: with the component's root-motion flags and a nonzero dt, after the signals' part, the
     // root's magic box moves the owner (the ravens' flights, the quest injector's pickup).
     const bool translate = (flags_ & kRootMotionTranslation) != 0;

@@ -1,7 +1,5 @@
 #pragma once
 
-#include <unordered_map>
-
 #include "act/cur_signals.h"
 #include "core/types.h"
 
@@ -18,13 +16,10 @@ namespace act {
 
 class SignalSounds {
 public:
-    // One apply's pass over the crossed signals; the instances follow the owner each frame
-    void dispatch(const CurSignals& signals, obj::GameObject& owner);
-    // The component's re-init: nothing is left playing from the old signals
-    void clear() { instances_.clear(); }
-
-private:
-    std::unordered_map<const zd_CurSignal*, u32> instances_;  // the instance each playing signal made
+    // One apply's pass over the crossed signals; the instances follow the owner each frame. What
+    // has started is on the crossed signals (zd_CurSignal::soundStarted), which the component's
+    // re-init (CurSignals::clear) drops with them
+    static void dispatch(const CurSignals& signals, obj::GameObject& owner);
 };
 
 }  // namespace act
