@@ -259,6 +259,8 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/queries/contact_round.cpp
   src/engine/physics/mot/queries/contact_polytope.cpp
   src/engine/physics/mot/queries/contact_mesh.cpp
+  src/engine/physics/mot/queries/contact_box.cpp
+  src/engine/physics/mot/queries/box_descriptor.cpp
   src/engine/physics/mot/joints/joint_ccd.cpp
   src/engine/physics/mot/ccd/ccd_pass.cpp
   src/engine/physics/mot/queries/world_overlaps.cpp
@@ -510,6 +512,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/queries/ray_capsule.cpp src/engine/physics/mot/queries/ray_hull.cpp src/engine/physics/mot/queries/ray_mesh.cpp
                             src/engine/physics/mot/queries/world_query.cpp src/engine/physics/mot/queries/world_sweeps.cpp
                             src/engine/physics/mot/queries/contact_query.cpp src/engine/physics/mot/queries/contact_shapes.cpp src/engine/physics/mot/queries/contact_round.cpp src/engine/physics/mot/queries/contact_polytope.cpp src/engine/physics/mot/queries/contact_mesh.cpp
+                            src/engine/physics/mot/queries/contact_box.cpp src/engine/physics/mot/queries/box_descriptor.cpp
                             src/engine/physics/mot/joints/joint_ccd.cpp src/engine/physics/mot/ccd/ccd_pass.cpp
   src/engine/physics/mot/queries/world_overlaps.cpp
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp

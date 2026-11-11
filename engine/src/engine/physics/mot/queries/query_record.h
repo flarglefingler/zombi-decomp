@@ -45,6 +45,19 @@ struct CapsuleDescriptor {
     Vec3 boxMin, boxMax;
 };
 
+// A box's (the CCD pass' contact query, 0x87CD10; the record is 0xF0 bytes with the descriptor at
+// +0x60, so its fields are 8 further on than the sphere's and the capsule's): +0x68 the unit
+// direction, +0x74 the length, +0x80 / +0x90 / +0xA0 the box's axes (the rows of its frame), +0xB0
+// the centre, +0xC0 the half extents, +0xCC / +0xD8 the box's AABB (the centre ∓ Σ|axis_i| · he_i)
+struct BoxDescriptor {
+    Vec3 dir;
+    f32 length = 0;
+    Vec3 x, y, z;  // the axes
+    Vec3 centre;
+    Vec3 halfExtents;
+    Vec3 boxMin, boxMax;
+};
+
 struct QueryRecord {
     // +0x10: the flags (the params' +0x08: 0 from the gamecode's queries, 0x80 from the sound
     // propagation's ray, 0x5CF8B4). 0x2 the hits from inside and the exits, 0x4 every triangle of

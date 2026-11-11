@@ -6,6 +6,7 @@
 #include "mot/collision/gjk_box_segment.h"
 #include "mot/collision/gjk_hull.h"
 #include "mot/collision/gjk_sides.h"
+#include "mot/queries/contact_box.h"
 #include "mot/queries/contact_mesh.h"
 #include "mot/queries/contact_polytope.h"
 #include "mot/queries/contact_round.h"
@@ -143,6 +144,55 @@ void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMo
             contactsCapsuleMesh(static_cast<const ShapeMesh&>(target), p0, p1, radius, motion, out);
             return;
         default: return;
+    }
+}
+
+void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out) {
+    // The box is the GJK's B side: its axes as a frame at the centre, its half extents
+    const gjk::BoxSide b{Frame{box.x, box.y, box.z, box.centre}, box.halfExtents};
+    Contact c;
+    switch (target.type()) {
+        case Shape::Sphere: {  // 0x8C6FB0 -> 0x8BCA60 (the distance 0x8A5AB0), the cast's own radius 0
+            const gjk::PointSide a{V4{}};
+            if (roundContact(gjk::distance(a, b, 16), static_cast<const ShapeSphere&>(target).radius, 0.0f, c))
+                out.push_back(c);
+            return;
+        }
+        case Shape::Capsule: {  // 0x8BADC0 -> 0x8BD300 (0x8ACA10)
+            const auto& cap = static_cast<const ShapeCapsule&>(target);
+            if (roundContact(gjk::distance(axisOf(cap), b, 16), cap.radius, 0.0f, c)) out.push_back(c);
+            return;
+        }
+        case Shape::Box: {  // 0x8BA730: the face of the target under the cast box's centre and the box's
+                            // silhouette edges against it; failing that the GJK distance of the two
+                            // (0x8BB890, 0x894C60)
+            const Vec3 e = static_cast<const ShapeBox&>(target).halfExtents;
+            const V4 he{e.x, e.y, e.z, 0.0f};
+            const BoxFace face = boxFace(box.centre, he);
+            if (boxAgainstFace(motion, box, face.normal, face.sides, face.count, boxFacePlane(face.normal, he), 0.0f,
+                               out) != 0)
+                return;
+            const gjk::BoxSide a{Frame{}, he};
+            if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+            return;
+        }
+        case Shape::Convex: {  // 0x8BB0F0: the nearest face above the box's centre and the silhouette
+                               // edges against it; failing that the GJK distance (0x8BC010, 0x89C490)
+            const auto& hull = static_cast<const ShapeConvex&>(target);
+            u32 face;
+            if (!nearestFaceAbove(hull, box.centre, face)) return;
+            const HullFace f = hullFaceOf(hull, face);
+            if (boxAgainstFace(motion, box, f.plane.masked(), f.sides.data(), u32(f.sides.size()), f.plane, 0.0f,
+                               out) != 0)
+                return;
+            const gjk::HullSide a{Frame{}, &hull};
+            if (roundContact(gjk::distance(a, b, 16), 0.0f, 0.0f, c)) out.push_back(c);
+            return;
+        }
+        case Shape::TriMesh:  // 0x8C1A00
+            contactsBoxMesh(static_cast<const ShapeMesh&>(target), box, motion, out);
+            return;
+        default: return;  // (a heightfield, 0x8BD8D0, has no shape in the data)
     }
 }
 

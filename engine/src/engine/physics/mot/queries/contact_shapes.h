@@ -14,6 +14,8 @@
 namespace mot {
 
 class Shape;
+struct BoxCast;
+struct Material;
 
 struct CastMotion {
     V4 dir;          // record +0x60, the w lane cleared
@@ -22,6 +24,9 @@ struct CastMotion {
     // The cast shape's box in the target's frame (the descriptor's, 0x8E1C50 / 0x8E19F0): its centre
     // and half extents max - (min + max) * 0.5, which a mesh's tree is asked with (0x886F60)
     Vec3 boxCentre, halfExtent;
+    // The cast shape's material (the record's +0x30 / +0x38 hold its group and rules): a mesh's
+    // triangles with a material of their own are tested against it (null: no test)
+    const Material* castMaterial = nullptr;
 };
 
 // 0x8C6C60: a sphere (its centre in the target's frame, the radius) against `target`
@@ -29,5 +34,9 @@ void contactsSphere(const Shape& target, V4 centre, f32 radius, const CastMotion
 // 0x8C6EC0: a capsule (its axis' ends p0, p1 in the target's frame, the radius)
 void contactsCapsule(const Shape& target, V4 p0, V4 p1, f32 radius, const CastMotion& motion,
                      std::vector<Contact>& out);
+
+// 0x8C6A00: a box (its axes, centre and half extents in the target's frame, contact_box.h) against
+// `target`; the cast's direction and length only reach a mesh's candidates
+void contactsBox(const Shape& target, const BoxCast& box, const CastMotion& motion, std::vector<Contact>& out);
 
 }  // namespace mot
