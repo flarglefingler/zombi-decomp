@@ -199,7 +199,9 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     height_ = h;
     // The display: the render device's size for the game's ratio (0x4C1620), which the view's rectangle
     // (the whole target here, the viewport's size) is stretched over (flush)
-    fire::zd_FireDisplaySize(ratio, w, h, w, h, displayWidth_, displayHeight_);
+    // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
+    static const char* overrideRatio = std::getenv("ZD_FIRE_DISPLAY_RATIO");
+    fire::zd_FireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_, displayHeight_);
     if (std::getenv("ZD_LOG_FIRE_DISPLAY")) LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
     // The view's rectangle in pixels (0x48CDA0: each edge size x r + 0.5 rounded to the nearest, ties to
     // even, as the x87 store does: 0 for 0, kept in the target)
