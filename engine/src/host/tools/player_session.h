@@ -72,7 +72,9 @@ class PlayerSession {
 public:
     // collision: the level's collision objects, which the DYN walks on and the ground snap's ray
     // hits (null for none). Throws core::LoadError.
-    PlayerSession(const big::Library& library, cob::World* collision);
+    // fireEngineClock: FIRe's getTimer from the engine's clock from the movies' first frames, which
+    // the manager runs as it is made (fireUseEngineClock afterwards is too late for them: T33).
+    PlayerSession(const big::Library& library, cob::World* collision, bool fireEngineClock = false);
     ~PlayerSession();
     // Test-only (headless and offscreen runs; docs/engine.md, Headless determinism): what a frame
     // decides doesn't ride on the machine's timing. Each save-file job finishes before the frame

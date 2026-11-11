@@ -15,7 +15,7 @@ constexpr u32 kMovieRuns = 4, kMovieLoaded = 8;
 constexpr u32 kScreenSpace = 1, kActive = 0x10, kDrawn = 0x100;
 }  // namespace
 
-Manager::Manager(const big::Library& library, const ManagerFile& file, const std::string& language) {
+Manager::Manager(const big::Library& library, const ManagerFile& file, const std::string& language, bool engineClock) {
     for (const ManagerFile::MovieEntry& e : file.movies) {
         MovieSlot m;
         m.key = e.key;
@@ -43,7 +43,8 @@ Manager::Manager(const big::Library& library, const ManagerFile& file, const std
         const MovieSlot& m = movies_[p.movie];
         if (!m.movie || m.key != e.movieKey) continue;
         const u16 index = p.index;
-        p.player = std::make_unique<Player>(m.movie, library, language, true);
+        p.player = std::make_unique<Player>(m.movie, library, language, true,
+                                           std::function<void(as::Runtime&)>{}, engineClock);
         p.player->setFlags(e.a);
         p.player->setFsCommand2Handler([this, index](const std::string&, const std::vector<std::string>& args) {
             if (fsCommandSink_) fsCommandSink_(index, args);

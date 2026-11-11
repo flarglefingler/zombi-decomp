@@ -1287,7 +1287,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         }
     }
     try {
-        playState.player = std::make_unique<tools::PlayerSession>(library, &collision);
+        playState.player = std::make_unique<tools::PlayerSession>(library, &collision, !screenshot.empty() && !frontEndPlayAsync);
         playState.player->setLocalSecond(localSecond);
         // The offscreen runs (--screenshot, --front-end-play) are deterministic like the headless
         // mode: each save-file job finishes before the frame that polls it (so the frame a job's
