@@ -49,7 +49,6 @@ u32 collideCapsuleCapsule(const CollisionPair& pair, Contact* out, u32 /*max*/) 
     const V4 zero{};
     const V4 one = V4::splat(1.0f);                       // 0xD25210
     const f32 sum = rB + rA;                               // the radii's sum, B's first
-    const V4 sumV = V4::splat(rB) + V4::splat(rA);
     const f32 coincident = sum * kTolerance * 0.5f;       // [ebp−0x190]
 
     // A's segment in B's frame: its start P and its direction D; B's segment Q0 to Q0 + d2

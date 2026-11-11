@@ -201,8 +201,8 @@ Every `.mtn` shape of the 18,780 files, with the body kind it sits on and the gr
 
 | | dynamic | keyframed |
 |---|---|---|
-| spheres | 20 (14 balloon g1, 6 pendulum g12; the ragdoll's g4) | 149 (141 g13 detail, the ragdoll's g5 / g6, the pendulums' g12) |
-| capsules | 32 (nurse hung g1 ×29, gas cylinder g0, the grenade and the flare g18, the ragdoll's g4 ×43) | 167 (the ragdoll's g5 ×43 / g6 ×21, the player's and NPC capsules g2 / g3, 96 rat capsules g7) |
+| spheres | 20 (14 balloon g1, 6 pendulum g12) | 149 (141 g13 detail, the ragdoll's g5 and g6, the pendulums' g12) |
+| capsules | 32 (hung nurse g1 ×29, gas cylinder g0, the grenade's and the flare's g18) | 167 (the ragdoll's g5 ×43, which are g4 once it is physical, and g6 ×21; the player's and NPC capsules g2 / g3; 96 rat capsules g7) |
 | with the CCD flag (`.mtn` shape flag 0x4) | boxes 144, capsules 5, spheres 5 | capsules 35, spheres 1 |
 
 Forty classes of round-shape pairs can meet (`PAIR` lines of the census): the grenade's and the flare's capsule (group 18, rules 0x498BE) against the keyframed capsules of the player (g3), the NPCs (g2), the live zombies (g5) and the rats (g7), and against the ragdolls' capsules and spheres (g4) and the props'; the ragdolls' capsules and spheres against the props' (g1, g12) and a gas cylinder's capsule (g0); balloons against each other and against the ragdolls; the hung nurse's capsules against each other. The three contact routines of motion_library.md 8.4 make them meet; before 2026-11-11 a grenade passed through a live zombie's capsules and a ragdoll's limbs through a balloon or a hanging body.
