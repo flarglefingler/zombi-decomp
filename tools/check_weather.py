@@ -187,9 +187,23 @@ def main():
     # frame-66 expectation counted its first frames before the object-pass sector gate.
     assert re.search(r"\b\d+\s+[\d.]+ spawner LD_SPT_Seq_Gatling_B5\.obj status 0", late_zombie.stdout), "late zombie did not spawn after rain started"
     assert re.search(r"\b120\s+2\.000 zombie LD_SPT_Seq_Gatling_B5\.obj rain channel 2 exposed 1 fx 3", late_zombie.stdout), "late zombie did not inherit rain"
-    for frame, count in ((0, 4), (2, 5), (61, 4), (121, 5)):
-        assert re.search(rf"^\s*{frame}\s+[\d.]+ ambient sources {count}$", rain_kit.stdout, re.M), (
-            f"rain kit at frame {frame}: expected {count} active sources")
+    # The sources a frame ends with (frame 0 prints several lists: the first update's, then what the
+    # world's reinit leaves, then what plays again). The two Front Gates field layers always play,
+    # and so do the kits whose play test is Test_SNF_ActivatorInArea (SND_HelicoFire's two sets and
+    # SND_PlasticBag, the player being in their field's area: 0x10033C10, run since the sound kits'
+    # serialized triggers). SND_Rain_Fx, a once-at-start kit of a sector the player's doesn't raise,
+    # is not applied after the world's reinit (0x601880 -> 0x75F340) and stays silent. The shelter's
+    # SND_RainUnderContainer plays while the script has it applied (frames 2 and 121).
+    # (docs/gameplay/weather.md section 7)
+    last, kits = {}, {}
+    for m in re.finditer(r"^\s*(\d+)\s+[\d.]+ ambient sources (\d+)$", rain_kit.stdout, re.M):
+        last[int(m[1])] = int(m[2])
+    for m in re.finditer(r"^\s*(\d+)\s+[\d.]+ ambient source kit (\S+) ", rain_kit.stdout, re.M):
+        kits.setdefault(int(m[1]), []).append(m[2])
+    for frame, count in ((0, 5), (2, 6), (61, 5), (121, 6)):
+        assert last.get(frame) == count, f"rain kit at frame {frame}: expected {count} active sources, got {last.get(frame)}"
+    assert sorted(kits[2]) == ["SND_HelicoFire.obj", "SND_HelicoFire.obj", "SND_PlasticBag.obj",
+                               "SND_RainUnderContainer.obj"], f"rain kit sources at frame 2: {kits[2]}"
     assert len(re.findall(r"ambient source kit SND_RainUnderContainer\.obj", rain_kit.stdout)) == 2, (
         "the selected rain kit did not stop and restart")
     gens, packs = {}, {}
