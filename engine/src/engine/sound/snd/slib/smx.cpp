@@ -24,6 +24,7 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
                     if (version != 3) return false;
                     for (u32& word : reverb->words) word = r.readU32();
                     reverb->defined = true;
+                    reverb->type = 1;
                     break;
                 case 0xEA56:  // 0x5F8930, version 2 discards 19 words
                     if (version != 2) return false;
@@ -35,15 +36,28 @@ bool readAuxPreset(res::Reader& r, u32 type, SceneMix::ReverbPreset* reverb) {
                 default: return false;
             }
         } else if (type == 0) {
+            // The echo (class 0x5EC5B0). The factory's vt+0x20 (0x5EC750) gave it level 0, a delay of
+            // 0.1 s and a feedback of 0.5; the parameter block (+0xC0: level mB, delay s, feedback)
+            // is set by EA55 (the level alone, vt+0x1C 0x5EC770) and EA57 (0x5F8410: a leading word,
+            // then all three)
+            if (!reverb->defined || reverb->type != 0) {
+                reverb->defined = true;
+                reverb->type = 0;
+                reverb->words = {};
+                reverb->words[1] = std::bit_cast<u32>(0.1f);
+                reverb->words[2] = std::bit_cast<u32>(0.5f);
+            }
             switch (tag) {
                 case 0xEA52: break;
                 case 0xEA54: r.skip(size_t(4 + (version != 0)) * 4); break;  // 0x5F8370
-                case 0xEA55: break;  // the word after the tag is the level
+                case 0xEA55: reverb->words[0] = version; break;              // the word after the tag is the level
                 case 0xEA56:  // 0x5F8260: version 0's fixed effect data
                     if (version != 0) return false;
                     r.skip(39 * 4);
                     break;
-                case 0xEA57: r.skip(3 * 4); break;  // 0x5F8410
+                case 0xEA57:  // 0x5F8410
+                    for (size_t i = 0; i < 3; i++) reverb->words[i] = r.readU32();
+                    break;
                 default: return false;
             }
         } else {
@@ -241,6 +255,8 @@ SceneMix parseSceneMix(const res::Resource& resource) {
     return mix;
 }
 
+f32 SceneMix::ReverbPreset::echoDelay() const { return std::bit_cast<f32>(words[1]); }
+f32 SceneMix::ReverbPreset::echoFeedback() const { return std::bit_cast<f32>(words[2]); }
 f32 SceneMix::ReverbPreset::roomFilterFreq() const { return std::bit_cast<f32>(words[5]); }
 f32 SceneMix::ReverbPreset::roomFilterMain() const { return std::bit_cast<f32>(words[6]); }
 f32 SceneMix::ReverbPreset::roomFilterHF() const { return std::bit_cast<f32>(words[7]); }

@@ -19,9 +19,10 @@ i32 SnfInterface::zd_AreaCurrentGet(zd_MDF* field, u32 layer) {
     return world_ && key ? world_->areaCurrent(key, layer) : -1;
 }
 
-bool SnfInterface::zd_BindAreasGet(zd_MDF* field, u32 layer, i32 (&sides)[2]) {
+i32 SnfInterface::zd_BindAreasGet(zd_MDF* field, u32 layer, i32 (&areas)[4]) {
     const u32 key = fieldObject(field);
-    return world_ && key && world_->bindAreas(key, layer, sides);
+    for (i32& a : areas) a = -1;
+    return world_ && key ? world_->bindAreas(key, layer, areas) : 0;
 }
 
 i32 SnfInterface::zd_BindCurrentGet(zd_MDF* field, u32 layer) {

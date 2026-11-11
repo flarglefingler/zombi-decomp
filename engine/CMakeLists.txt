@@ -337,6 +337,7 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/category.cpp
   src/engine/sound/snd/slib/mixer.cpp
   src/engine/sound/snd/slib/reverb.cpp
+  src/engine/sound/snd/slib/echo.cpp
   src/engine/sound/snd/slib/stream.cpp
   src/engine/sound/snd/slib/propagation.cpp
   src/engine/sound/snd/propagation_world.cpp
@@ -347,6 +348,10 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/snk/kit.cpp
   src/engine/sound/snd/snf/field.cpp
   src/engine/sound/snd/snf/bind_shape.cpp
+  src/engine/sound/snd/snf/bind_geometry.cpp
+  src/engine/sound/snd/snf/bind_progress.cpp
+  src/engine/sound/snd/snf/layer_update.cpp
+  src/engine/sound/snd/snf/global_snf.cpp
   src/engine/sound/snd/world.cpp
   src/engine/sound/snd/snk/kit_modifier.cpp
   src/engine/sound/snd/slib/slib_ai.cpp
@@ -478,7 +483,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), and the sound fields' bind shapes (snd/snf/bind_shape.h).
-set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
 set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
