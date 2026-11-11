@@ -14,14 +14,20 @@
 // entity) or the world's, live for this step's solve alone.
 namespace mot {
 
+class RigidBody;
 class World;
 struct Constraint;
+struct ContactQuery;
 
 class CcdPass {
 public:
     CcdPass(World& world, f32 h) : world_(world), h_(h) {}
     // 0x90E760 and 0x90E4F0
     void run();
+    // 0x90E760 for one body: the queries of its flagged shapes (entry flag 0x10) that are small for
+    // the motion of a step of `h` (none when it moves slower than 1e-2 m/s), in entry order. The
+    // checks against the exe (tools/motion_ccd_golden.py `pass`) call it on its own
+    static std::vector<ContactQuery> casts(const RigidBody& body, f32 h);
     // 0x90E700: the constraints out of their lists (in the order they were made) and freed
     void removeConstraints();
 

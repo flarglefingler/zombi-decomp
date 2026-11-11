@@ -11,12 +11,14 @@
 #include <vector>
 
 #include "mot/body.h"
+#include "mot/ccd/ccd_pass.h"
 #include "mot/entity.h"
 #include "mot/shapes/shape_mesh.h"
 #include "mot/world.h"
 #include "mot/joints/joint_ccd.h"
 #include "mot/queries/box_descriptor.h"
 #include "mot/queries/contact_box.h"
+#include "mot/queries/contact_query.h"
 #include "mot/joints/joint_rows.h"
 #include "mot/queries/contact_mesh.h"
 #include "mot/queries/contact_shapes.h"
@@ -377,6 +379,98 @@ size_t checkBoxDescriptor(const Tokens& t, size_t line) {
     return bad;
 }
 
+// pass <h> <v3> <body frame: 16 floats> <n> n x (<s|c|b> <p3> <has local> <local: 16 floats> <flag 0x10>
+// <group lo hi> <rules lo hi> <local group> <local rules> <material masks: 4 words>) | <count> then per query
+// <s|c|b> <the 16-word filter block> <the descriptor's words>: what 0x90E760 pushes for a body of the CCD set
+// (the walk's gates, the descriptors, the filter blocks), the engine's CcdPass::casts against it
+size_t checkPass(const Tokens& t, size_t line) {
+    const f32 h = asFloat(t[1]);
+    mot::RigidBody rb;
+    rb.setTransform(readTransform(t, 5));
+    rb.linearVelocity = readVec3(t, 2);
+    const size_t n = std::strtoul(t[21].c_str(), nullptr, 10);
+    std::vector<std::unique_ptr<mot::Material>> materials;
+    size_t i = 22;
+    for (size_t k = 0; k < n; k++) {
+        const std::string kind = t[i];
+        std::unique_ptr<mot::Shape> shape;
+        if (kind == "s")
+            shape = std::make_unique<mot::ShapeSphere>(asFloat(t[i + 1]));
+        else if (kind == "c")
+            shape = std::make_unique<mot::ShapeCapsule>(asFloat(t[i + 1]), asFloat(t[i + 2]));
+        else
+            shape = std::make_unique<mot::ShapeBox>(readVec3(t, i + 1));
+        const bool hasLocal = t[i + 4] == "1";
+        const mot::Transform local = hasLocal ? readTransform(t, i + 5) : mot::Transform{};
+        const bool flag10 = t[i + 21] == "1";
+        const u64 group = u64(bitsOf(t[i + 22])) | u64(bitsOf(t[i + 23])) << 32;
+        const u64 rules = u64(bitsOf(t[i + 24])) | u64(bitsOf(t[i + 25])) << 32;
+        auto material = std::make_unique<mot::Material>();
+        material->group = u64(bitsOf(t[i + 28])) | u64(bitsOf(t[i + 29])) << 32;
+        material->rules = u64(bitsOf(t[i + 30])) | u64(bitsOf(t[i + 31])) << 32;
+        shape->material = material.get();
+        materials.push_back(std::move(material));
+        const u32 index = rb.addShape(std::move(shape), local);
+        mot::ShapeEntry& e = rb.entries()[index];
+        e.group = group;
+        e.rules = rules;
+        e.localGroup = bitsOf(t[i + 26]);
+        e.localRules = bitsOf(t[i + 27]);
+        e.flags = u8(flag10 ? (e.flags | mot::ShapeEntry::Flag10) : (e.flags & ~mot::ShapeEntry::Flag10));
+        i += 32;
+    }
+    const std::vector<mot::ContactQuery> casts = mot::CcdPass::casts(rb, h);
+    // t[i] is the bar
+    const size_t count = std::strtoul(t[i + 1].c_str(), nullptr, 10);
+    if (count != casts.size()) {
+        std::printf("  pass line %zu: engine %zu queries, exe %zu\n", line, casts.size(), count);
+        return 1;
+    }
+    size_t at = i + 2, bad = 0;
+    for (const mot::ContactQuery& q : casts) {
+        const char kind = t[at][0];
+        const char mine = q.kind == mot::ContactQuery::Kind::Sphere
+                              ? 's'
+                              : (q.kind == mot::ContactQuery::Kind::Capsule ? 'c' : 'b');
+        if (kind != mine) {
+            std::printf("  pass line %zu: engine queued a %c, exe a %c\n", line, mine, kind);
+            return 1;
+        }
+        // the filter block: +0 the flags, +8 / +0x10 the group and rules, +0x18 / +0x1C the local ones,
+        // +0x20 the cast material's group and rules
+        std::vector<u32> block(16, 0);
+        block[0] = 0x80000004u;
+        block[2] = u32(q.masks.group), block[3] = u32(q.masks.group >> 32);
+        block[4] = u32(q.masks.rules), block[5] = u32(q.masks.rules >> 32);
+        block[6] = q.masks.localGroup, block[7] = q.masks.localRules;
+        block[8] = u32(q.material->group), block[9] = u32(q.material->group >> 32);
+        block[10] = u32(q.material->rules), block[11] = u32(q.material->rules >> 32);
+        bad += compare("pass filter", line, t, at + 1, block);
+        auto put = [](std::vector<u32>& w, size_t k, mot::Vec3 v) {
+            w[k] = bits(v.x), w[k + 1] = bits(v.y), w[k + 2] = bits(v.z);
+        };
+        std::vector<u32> d;
+        if (q.kind == mot::ContactQuery::Kind::Sphere) {
+            d.assign(16, 0);
+            put(d, 2, q.sphere.dir), d[5] = bits(q.sphere.length), d[6] = bits(q.sphere.radius);
+            put(d, 7, q.sphere.centre), put(d, 10, q.sphere.boxMin), put(d, 13, q.sphere.boxMax);
+        } else if (q.kind == mot::ContactQuery::Kind::Capsule) {
+            d.assign(20, 0);
+            put(d, 2, q.capsule.dir), d[5] = bits(q.capsule.length), put(d, 6, q.capsule.centre);
+            put(d, 9, q.capsule.axis), d[12] = bits(q.capsule.halfLength), d[13] = bits(q.capsule.radius);
+            put(d, 14, q.capsule.boxMin), put(d, 17, q.capsule.boxMax);
+        } else {
+            d.assign(34, 0);
+            put(d, 2, q.box.dir), d[5] = bits(q.box.length), put(d, 8, q.box.x), put(d, 12, q.box.y);
+            put(d, 16, q.box.z), put(d, 20, q.box.centre), put(d, 24, q.box.halfExtents);
+            put(d, 27, q.box.boxMin), put(d, 30, q.box.boxMax);
+        }
+        bad += compare("pass descriptor", line, t, at + 17, d);
+        at += 17 + d.size();
+    }
+    return bad;
+}
+
 }  // namespace
 
 int motionCcdCheck(const char* file) {
@@ -386,7 +480,7 @@ int motionCcdCheck(const char* file) {
         return 2;
     }
     std::string text;
-    size_t line = 0, cases = 0, failures = 0, rows = 0, ctors = 0, contacts = 0, boxes = 0, hulls = 0;
+    size_t line = 0, cases = 0, failures = 0, rows = 0, ctors = 0, contacts = 0, boxes = 0, hulls = 0, passes = 0;
     while (std::getline(in, text)) {
         line++;
         std::istringstream words(text);
@@ -407,6 +501,8 @@ int motionCcdCheck(const char* file) {
             bad = checkBoxCast(t, line), boxes++;
         } else if (t[0] == "rxt") {
             bad = checkBoxTriangle(t, line), boxes++;
+        } else if (t[0] == "pass") {
+            bad = checkPass(t, line), passes++;
         } else if (t[0] == "rd") {
             bad = checkBoxDescriptor(t, line), boxes++;
         } else if (t[0] == "rh") {
@@ -421,22 +517,23 @@ int motionCcdCheck(const char* file) {
     }
     std::printf(
         "motion ccd: %zu cases (%zu rows, %zu constructors, %zu round-shape contact queries, %zu box casts and "
-        "descriptors, %zu casts against convex hulls), %zu differ\n",
-        cases, rows, ctors, contacts, boxes, hulls, failures);
+        "descriptors, %zu casts against convex hulls, %zu passes over a body), %zu differ\n",
+        cases, rows, ctors, contacts, boxes, hulls, passes, failures);
     return failures ? 1 : 0;
 }
 
 namespace {
-// --motion-ccd-world: a fast small body (a grenade's capsule, a flare's, a sphere) shot at a thin wall
-// in a library world of its own, with the .mtn shape flag 0x4 (the entry's bit 0x10: the CCD pass casts
-// it) and without. The wall is a 1 cm box or a two-triangle plane; the body moves 0.33 m a substep, so
-// the contacts alone let it through. With the flag the pass's constraint holds it at the wall.
+// --motion-ccd-world: a fast small body (a grenade's capsule, a flare's, a sphere, a hat's box) shot at a
+// thin wall in a library world of its own, with the .mtn shape flag 0x4 (the entry's bit 0x10: the CCD
+// pass casts it) and without. The wall is a 1 cm box or a two-triangle plane; the body moves 0.33 m a
+// substep, so the contacts alone let it through. With the flag the pass's constraint holds it at the
+// wall.
 struct Shot {
     const char* name;
-    bool capsule;      // else a sphere
+    enum Kind { Sphere, Capsule, Box } kind;
     bool meshWall;     // else a box
     f32 speed;
-    bool leaning;      // the capsule's axis along the wall's normal, else across it
+    bool leaning;      // the capsule's axis along the wall's normal, else across it; a box turned 30 degrees
 };
 
 struct ShotResult {
@@ -461,13 +558,21 @@ ShotResult fire(const Shot& s, bool flagged) {
         wall.setTransform(t);
     }
     mot::RigidBody shot;
-    shot.addShape(s.capsule ? std::unique_ptr<mot::Shape>(new mot::ShapeCapsule(0.1f, 0.08f))
-                            : std::unique_ptr<mot::Shape>(new mot::ShapeSphere(0.08f)),
-                  mot::Transform{});
+    std::unique_ptr<mot::Shape> shape;
+    if (s.kind == Shot::Capsule)
+        shape = std::make_unique<mot::ShapeCapsule>(0.1f, 0.08f);
+    else if (s.kind == Shot::Box)
+        shape = std::make_unique<mot::ShapeBox>(mot::Vec3{0.11f, 0.11f, 0.11f});  // a hat's box (ChGen_*_Hat00)
+    else
+        shape = std::make_unique<mot::ShapeSphere>(0.08f);
+    shot.addShape(std::move(shape), mot::Transform{});
     mot::Transform start;
-    if (s.capsule && s.leaning) {  // the axis (local Y) along +X
+    if (s.kind == Shot::Capsule && s.leaning) {  // the axis (local Y) along +X
         start.x = {0, -1, 0};
         start.y = {1, 0, 0};
+    } else if (s.kind == Shot::Box && s.leaning) {  // turned 30 degrees about Z
+        start.x = {0.8660254f, 0.5f, 0};
+        start.y = {-0.5f, 0.8660254f, 0};
     }
     shot.setTransform(start);
     shot.linearVelocity = {s.speed, 0, 0};
@@ -496,22 +601,28 @@ ShotResult fire(const Shot& s, bool flagged) {
 
 int motionCcdWorld() {
     const Shot shots[] = {
-        {"capsule across a box wall", true, false, 40.0f, false},
-        {"capsule along its axis into a box wall", true, false, 40.0f, true},
-        {"capsule across a mesh wall", true, true, 40.0f, false},
-        {"capsule along its axis into a mesh wall", true, true, 40.0f, true},
-        {"sphere into a box wall", false, false, 40.0f, false},
-        {"sphere into a mesh wall", false, true, 40.0f, false},
-        {"a fast capsule (80 m/s) into a box wall", true, false, 80.0f, false},
+        {"capsule across a box wall", Shot::Capsule, false, 40.0f, false},
+        {"capsule along its axis into a box wall", Shot::Capsule, false, 40.0f, true},
+        {"capsule across a mesh wall", Shot::Capsule, true, 40.0f, false},
+        {"capsule along its axis into a mesh wall", Shot::Capsule, true, 40.0f, true},
+        {"sphere into a box wall", Shot::Sphere, false, 40.0f, false},
+        {"sphere into a mesh wall", Shot::Sphere, true, 40.0f, false},
+        {"a fast capsule (80 m/s) into a box wall", Shot::Capsule, false, 80.0f, false},
+        {"a hat's box into a box wall", Shot::Box, false, 40.0f, false},
+        {"a hat's box turned 30 degrees into a box wall", Shot::Box, false, 40.0f, true},
+        {"a hat's box into a mesh wall", Shot::Box, true, 40.0f, false},
+        {"a hat's box turned 30 degrees into a mesh wall", Shot::Box, true, 40.0f, true},
     };
     int failures = 0;
     for (const Shot& s : shots) {
         const ShotResult without = fire(s, false);
         const ShotResult with = fire(s, true);
         // the wall is at x = 1: held, the body stays before it (its surface may sink 1 cm in, the
-        // allowed penetration); not flagged, the contacts miss the wall and the body goes through
+        // allowed penetration); not flagged, the contacts miss the wall and the body goes through (a
+        // box turned 30 degrees into the plane is caught by the ordinary contacts at its centre: it
+        // reaches the wall, further than the flagged one's hold)
         const bool held = with.furthest < 1.0f && with.last < 1.0f;
-        const bool through = without.furthest > 1.2f;
+        const bool through = without.furthest > 1.2f || (s.kind == Shot::Box && without.furthest > with.furthest + 0.05f);
         std::printf("ccd %s: flagged furthest x %.3f (end %.3f) %s; not flagged furthest x %.3f %s\n", s.name,
                     with.furthest, with.last, held ? "held" : "FAIL", without.furthest, through ? "through" : "FAIL");
         if (!held || !through) failures++;

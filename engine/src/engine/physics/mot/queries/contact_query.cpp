@@ -7,6 +7,7 @@
 #include "mot/queries/box_descriptor.h"
 #include "mot/queries/contact_box.h"
 #include "mot/queries/contact_shapes.h"
+#include "mot/shapes/shape.h"
 #include "mot/world.h"
 
 namespace mot {
@@ -15,8 +16,7 @@ namespace {
 
 // 0x90F2B0 / 0x8E1020 (its first test): the rules of the cast shape's entry against a body's proxy ORs
 // or one of its entries, with the "same entity" test against the cast body's entity and the target
-// proxy's "local only" bit. A shape's material filter (0x8E1020's second test: the materials' masks,
-// all −1 in the data, docs/formats/motion_library.md 8.1) always passes
+// proxy's "local only" bit (the second test, the materials', is in testBody)
 bool rulesPass(const ContactQuery& q, const FilterMasks& other, const Entity* otherEntity, bool localOnly) {
     return collisionFilter(q.masks, other, q.entity == otherEntity, localOnly);
 }
@@ -76,6 +76,9 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
         if (!e.shape) continue;
         const FilterMasks masks{e.group, e.rules, e.localGroup, e.localRules};
         if (!rulesPass(q, masks, b.entity(), b.proxy.flags & Proxy::LocalOnly)) continue;
+        // 0x8E1020's second test: the materials' own pair filter (its group and rules against the
+        // cast shape's)
+        if (q.material && !materialsMeet(*q.material, *e.shape->hitMaterial())) continue;
         const Transform f = e.transformIn(b.transform());
         contacts.clear();
         if (q.kind == ContactQuery::Kind::Sphere) {
@@ -88,7 +91,7 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
             const Vec3 lo{centre.x - r, centre.y - r, centre.z - r}, hi{r + centre.x, centre.y + r, centre.z + r};
             const Vec3 ext{hi.x - (hi.x + lo.x) * 0.5f, hi.y - (hi.y + lo.y) * 0.5f, hi.z - (hi.z + lo.z) * 0.5f};
             contactsSphere(*e.shape, V4{centre.x, centre.y, centre.z, 0.0f}, d.radius,
-                           CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext}, contacts);
+                           CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material}, contacts);
         } else if (q.kind == ContactQuery::Kind::Box) {
             // 0x8E1690: the centre, the axes and the direction into the shape's frame, the box's box
             // again; 0x8DEE60: the five vectors with their w lanes cleared
@@ -97,7 +100,7 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
                                V4::from(d.halfExtents)};
             const Vec3 ext{d.boxMax.x - (d.boxMax.x + d.boxMin.x) * 0.5f, d.boxMax.y - (d.boxMax.y + d.boxMin.y) * 0.5f,
                            d.boxMax.z - (d.boxMax.z + d.boxMin.z) * 0.5f};
-            contactsBox(*e.shape, cast, CastMotion{V4::from(d.dir), d.length, q.maxHits, d.centre, ext}, contacts);
+            contactsBox(*e.shape, cast, CastMotion{V4::from(d.dir), d.length, q.maxHits, d.centre, ext, q.material}, contacts);
         } else {
             // 0x8E19F0: the centre, the axis and the direction; 0x8DE410: the axis' ends
             const CapsuleDescriptor& d = q.capsule;
@@ -112,7 +115,7 @@ void testBody(const ContactQuery& q, Body& b, Collector& out, bool& go) {
             const Vec3 ext{hi.x - (hi.x + lo.x) * 0.5f, hi.y - (hi.y + lo.y) * 0.5f, hi.z - (hi.z + lo.z) * 0.5f};
             contactsCapsule(*e.shape, V4{centre.x - ax, centre.y - ay, centre.z - az, 0.0f},
                             V4{centre.x + ax, centre.y + ay, centre.z + az, 0.0f}, d.radius,
-                            CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext}, contacts);
+                            CastMotion{V4{dir.x, dir.y, dir.z, 0.0f}, d.length, q.maxHits, centre, ext, q.material}, contacts);
         }
         appendHits(out, b, i, f, contacts);
         go = !out.full();

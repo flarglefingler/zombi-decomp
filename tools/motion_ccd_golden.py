@@ -622,6 +622,128 @@ def case_rhx(e, hb):
     return ' '.join(toks + cast_words(e, out, n))
 
 
+PASS_TREE = 0x300F0000  # the tree 0x892360 returns (the function is `mov eax, PASS_TREE; ret 4` here)
+
+
+class PassHooks:
+    """The three queue calls the CCD pass makes (0x90E250 a sphere, 0x90E1A0 a capsule, 0x90E0F0 a box) and the
+    tree lookup 0x892360, stood in for: a call is recorded (its descriptor and its 16-word filter block) and
+    returns. The pass' own code (0x90E760: the walk, the gates, the descriptors, the filter blocks) runs as it is."""
+    SIZES = {0x90E250: ('s', 0x40), 0x90E1A0: ('c', 0x50), 0x90E0F0: ('b', 0x88)}
+
+    def __init__(self, e):
+        from unicorn import UC_HOOK_CODE
+        self.e = e
+        self.calls = []
+        e.uc.mem_write(0x892360, b'\xb8' + struct.pack('<I', PASS_TREE) + b'\xc2\x04\x00')
+        for a in self.SIZES:
+            e.uc.hook_add(UC_HOOK_CODE, self.hook, begin=a, end=a)
+
+    def hook(self, uc, address, size, user):
+        kind, n = self.SIZES[address]
+        sp = uc.reg_read(UC_X86_REG_ESP)
+        args = struct.unpack('<5I', bytes(uc.mem_read(sp + 4, 20)))
+        desc = struct.unpack('<%dI' % (n // 4), bytes(uc.mem_read(args[2], n)))
+        block = struct.unpack('<16I', bytes(uc.mem_read(args[3], 64)))
+        self.calls.append((kind, block, desc))
+        ret = struct.unpack('<I', bytes(uc.mem_read(sp, 4)))[0]
+        uc.reg_write(UC_X86_REG_EAX, len(self.calls))
+        uc.reg_write(UC_X86_REG_ESP, sp + 4 + 0x14)
+        uc.reg_write(UC_X86_REG_EIP, ret)
+
+
+def case_pass(e, hooks):
+    """0x90E760: a body of the CCD set with entries of the three shapes, moving at a random speed, through
+    the pass' gates; the queries it makes (as the descriptors and filter blocks it pushes)"""
+    e.heap_top = 0x30000000
+    hooks.calls.clear()
+    h = rng.choice([1.0 / 120.0, 1.0 / 60.0, 1.0 / 30.0])
+    h = struct.unpack('<f', struct.pack('<f', h))[0]
+    speed = 10 ** rng.uniform(-2.0, 1.8)
+    v = [x * speed for x in unit(rand_vec(1.0))]
+    if rng.random() < 0.05:
+        v = [0.0, 0.0, 0.0]
+    vf = [struct.unpack('<f', struct.pack('<f', x))[0] for x in v]
+    margin = h * (sum(x * x for x in vf) ** 0.5) * 1.1111112 + 1e-3
+    R = rand_rot() if rng.random() < 0.7 else axis_rot()
+    fr = frame(R, rand_vec(40))
+    n = rng.randrange(1, 4)
+    e.write_floats(0xDB5A80, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0])  # the identity every entry without a local transform points at
+    entries = e.alloc(0x30 * n)
+    e.write_u32(entries, [JUNK] * (12 * n))
+    toks = ['pass', hx(h)] + [hx(x) for x in vf] + [hx(x) for x in fr] + [str(n)]
+    for i in range(n):
+        kind = rng.choice(['s', 'c', 'b'])
+        if kind == 's':
+            p = [margin * rng.uniform(0.1, 1.3), 0.0, 0.0]
+            shape = sphere_shape(e, p[0])
+        elif kind == 'c':
+            p = [margin * rng.uniform(0.05, 1.3), margin * rng.uniform(0.05, 0.9), 0.0]
+            shape = capsule_shape(e, p[0], p[1])
+        else:
+            p = [margin * rng.uniform(0.05, 0.75) for _ in range(3)]
+            shape = box_shape(e, p)
+        mats = [rng.getrandbits(32) for _ in range(4)]
+        mat = e.alloc(0x40)
+        e.write_u32(mat, [0] * 16)
+        e.write_u32(mat + 0x28, mats)
+        e.write_u32(shape + 0x10, [mat])
+        has_local = rng.random() < 0.55
+        lf = frame(rand_rot() if rng.random() < 0.7 else axis_rot(), rand_vec(0.4)) if has_local else [0.0] * 16
+        local = DB5A80 = 0xDB5A80
+        if has_local:
+            local = e.alloc(64)
+            e.write_floats(local, lf)
+        flag10 = rng.random() < 0.85
+        g = [rng.getrandbits(32) for _ in range(2)]
+        r = [rng.getrandbits(32) for _ in range(2)]
+        lg, lr = rng.getrandbits(32), rng.getrandbits(32)
+        base = entries + 0x30 * i
+        e.write_u32(base, [shape, local])
+        e.write_u32(base + 0x10, g + r + [lg, lr])
+        e.uc.mem_write(base + 0x2C, bytes([0x10 if flag10 else 0x0]))
+        toks += [kind] + [hx(x) for x in p] + ['1' if has_local else '0'] + [hx(x) for x in lf]
+        toks += ['1' if flag10 else '0'] + [f"{x:08X}" for x in g + r + [lg, lr] + mats]
+    # the body: +0x1C its proxy (+0x20 its entity), +0x20 the frame, +0x78 / +0x7C its entries, +0x140 v
+    prox = e.alloc(0x60)
+    e.write_u32(prox, [JUNK] * 24)
+    e.write_u32(prox + 0x20, [0x1234ABCD])
+    body = e.alloc(0x200)
+    e.write_u32(body, [JUNK] * 128)
+    e.write_u32(body + 0x1C, [prox])
+    e.write_floats(body + 0x20, fr)
+    e.write_u32(body + 0x78, [entries])
+    e.uc.mem_write(body + 0x7C, struct.pack('<H', n))
+    e.write_floats(body + 0x140, vf)
+    # the tree (0x892360's result: the nodes at +0, the root at +0x10; a node is 20 bytes: left, right,
+    # parent, colour, the body), the context and the query queue the pass pushes to
+    nodes = PASS_TREE + 0x40
+    e.write_u32(nodes, [0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0, body])
+    e.write_u32(PASS_TREE, [nodes, 0, 0, 0, 0])
+    owner = e.alloc(0x40)
+    results = e.alloc(0x400)
+    ctx = e.alloc(0x100)
+    e.write_u32(ctx, [JUNK] * 64)
+    owner2 = e.alloc(0x40)
+    e.write_u32(owner2 + 0x14, [0x5678])
+    e.write_u32(ctx + 4, [owner2])
+    e.write_floats(ctx + 8, [h])
+    e.write_u32(ctx + 0xC, [owner])
+    e.write_u32(ctx + 0x10, [results, 0, 0x40])
+    db = e.alloc(0x6000)
+    e.write_u32(db, [0] * 0x1800)
+    e.write_u32(0xDB5910, [db])
+    e.call(0x90E760, [], ecx=ctx)
+    toks += ['|', str(len(hooks.calls))]
+    for kind, block, desc in hooks.calls:
+        toks += [kind] + ['XXXXXXXX' if i in (1, 12, 13, 14, 15) else f"{block[i]:08X}" for i in range(16)]
+        defined = {'s': {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15},
+                   'c': {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19},
+                   'b': {2, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16, 17, 18, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32}}[kind]
+        toks += [f"{w:08X}" if i in defined else 'XXXXXXXX' for i, w in enumerate(desc)]
+    return ' '.join(toks)
+
+
 def main():
     exe, outp = sys.argv[1], sys.argv[2]
     e = Emu(exe)
@@ -649,6 +771,9 @@ def main():
     for _ in range(500):
         lines.append(case_rxt(e))
     hb = HullBuilder(e, exe)
+    hooks = PassHooks(e)
+    for _ in range(500):
+        lines.append(case_pass(e, hooks))
     for _ in range(600):
         lines.append(case_rh(e, hb))
     for _ in range(600):
