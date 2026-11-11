@@ -463,6 +463,11 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
         gd.frontFaceStencil = st;
         gd.backFaceStencil = st;
         gbufferStencil = [device newDepthStencilStateWithDescriptor:gd];
+        // A draw record whose mask lacks 0x4000 takes the pass's state 0 (compare ALWAYS, no depth
+        // writes: the depth-stencil table of 0x4ABA00, mode 0) with the same stencil
+        gd.depthCompareFunction = MTLCompareFunctionAlways;
+        gd.depthWriteEnabled = NO;
+        gbufferStencilNoDepth = [device newDepthStencilStateWithDescriptor:gd];
     }
 
     MTLSamplerDescriptor* sd = [MTLSamplerDescriptor new];

@@ -2,6 +2,10 @@
 // lights and the refraction copies.
 #include "render/metal/renderer_impl.h"
 
+#include <unordered_map>
+
+#include "k3d/render_list.h"
+
 namespace render {
 
 // A SplashRabbids draw's constants: the material's, this frame's clocks, the instance's.
@@ -112,34 +116,95 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         const EffectDraw* effect;
         const GpuSpriteDraw* sprites;
         u8 zList;
-        f32 depth;  // view depth of the bounding centre
+        f32 depth = 0;      // the view depth of its item's centre (logged)
+        u32 key = 0;        // 0x4D10D0 of its item
+        u64 group = 0;      // its render item: 0 alone, else an instance's or a particle system's draws
+        u32 sub = 0;        // its place in its item: a particle system draws its emitters in order
+        core::Vec3 centre;  // its item's centre
     };
     const core::Vec3 forward = cam.forward();
-    auto viewDepth = [&](core::Vec3 p) { return core::dot(p - cam.position, forward); };
     postDepth = zReadRT;  // GBufferZRead's, until a forward draw may write depth
     std::vector<Entry> entries;
     entries.reserve(blend.size() + particleDraws.size() + trailDraws.size() + effectDraws.size());
     bool anySfx = !particleDraws.empty() || !effectDraws.empty();
+    // The entries in the order this engine collects them (the exe's, 0x4A93C0, is the sector
+    // traversal's: deviations.md T312); each is a part or layer of a render item
+    constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62;
     const std::vector<DrawItem>* lists[3] = {&blend, &meshBlend, &itemBlend};
     for (const std::vector<DrawItem>* list : lists) {
         for (const DrawItem& d : *list) {
             if (!visible(frustum, d)) continue;
-            entries.push_back({&d, nullptr, nullptr, nullptr, nullptr, d.zList, viewDepth(d.center)});
+            Entry e{&d, nullptr, nullptr, nullptr, nullptr, d.zList};
+            e.centre = d.center;
+            if (d.system) {  // a mesh particle: its system's item (0x4DC540), its centre and ZList
+                e.group = kSystem | reinterpret_cast<uintptr_t>(d.system);
+                e.sub = d.emitterIndex;
+                e.centre = d.system->position;
+                e.zList = d.system->zList;
+            } else if (d.item) {
+                e.group = kInstance | d.item;
+            }
+            entries.push_back(e);
             anySfx |= d.material->sfx != nullptr;
         }
     }
-    for (const ParticleDraw& p : particleDraws)
-        entries.push_back({nullptr, &p, nullptr, nullptr, nullptr, p.batch->system->zList, viewDepth(p.batch->center)});
-    for (const TrailDraw& t : trailDraws)
-        entries.push_back({nullptr, nullptr, &t, nullptr, nullptr, t.zList, viewDepth(t.center)});
-    for (const EffectDraw& e : effectDraws)
-        entries.push_back({nullptr, nullptr, nullptr, &e, nullptr, e.zList, viewDepth(e.center)});
-    for (const GpuSpriteDraw& g : spriteDraws)
-        entries.push_back({nullptr, nullptr, nullptr, nullptr, &g, g.zList, viewDepth(g.center)});
+    for (const ParticleDraw& p : particleDraws) {
+        Entry e{nullptr, &p, nullptr, nullptr, nullptr, p.batch->system->zList};
+        e.centre = p.batch->center;
+        e.group = kSystem | reinterpret_cast<uintptr_t>(p.batch->system);
+        e.sub = u32(p.batch->emitter - p.batch->system->emitters.data());
+        entries.push_back(e);
+    }
+    for (const TrailDraw& t : trailDraws) {
+        Entry e{nullptr, nullptr, &t, nullptr, nullptr, t.zList};
+        e.centre = t.center;
+        entries.push_back(e);
+    }
+    for (const EffectDraw& ef : effectDraws) {
+        Entry e{nullptr, nullptr, nullptr, &ef, nullptr, ef.zList};
+        e.centre = ef.center;
+        entries.push_back(e);
+    }
+    for (const GpuSpriteDraw& g : spriteDraws) {
+        Entry e{nullptr, nullptr, nullptr, nullptr, &g, g.zList};
+        e.centre = g.center;
+        entries.push_back(e);
+    }
     anySfx |= !spriteDraws.empty();  // USE_DEPTH_TRANSPARENCY reads the opaque depth
-    std::stable_sort(entries.begin(), entries.end(), [](const Entry& a, const Entry& b) {
-        return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
-    });
+    {
+        // 0x4A9F40: an item (all its draws) is one entry of the list, keyed by 0x4D10D0 from its centre's
+        // view depth (2 x far - depth for this back-to-front list) and its ZList; the keys go through
+        // 0x4A6BA0. An item's draws stay together, in their own order (0x480EF0).
+        const f32 translation = -core::dot(cam.position, forward);
+        std::vector<std::vector<size_t>> items;
+        std::unordered_map<u64, size_t> itemOf;
+        for (size_t i = 0; i < entries.size(); i++) {
+            if (!entries[i].group) {
+                items.push_back({i});
+                continue;
+            }
+            auto [at, fresh] = itemOf.try_emplace(entries[i].group, items.size());
+            if (fresh) items.emplace_back();
+            items[at->second].push_back(i);
+        }
+        std::vector<u32> keys(items.size());
+        for (size_t g = 0; g < items.size(); g++) {
+            std::stable_sort(items[g].begin(), items[g].end(),
+                             [&](size_t a, size_t b) { return entries[a].sub < entries[b].sub; });
+            const Entry& first = entries[items[g].front()];
+            const f32 depth = k3d::zd_RenderListDepth(first.centre, forward, translation, false, 0);
+            keys[g] = k3d::zd_RenderListKey(clipFar * 2.0f - depth, first.zList);
+            for (size_t i : items[g]) {
+                entries[i].key = keys[g];
+                entries[i].depth = depth;
+            }
+        }
+        std::vector<Entry> sorted;
+        sorted.reserve(entries.size());
+        for (u32 g : k3d::zd_RenderListSort(keys))
+            for (size_t i : items[g]) sorted.push_back(entries[i]);
+        entries = std::move(sorted);
+    }
     if (entries.empty() && !shaftsThisFrame) return;
     static const bool logForward = std::getenv("ZD_LOG_FORWARD") != nullptr;
     if (logForward) {  // the sorted transparency list, in draw order (diagnostic)
@@ -165,7 +230,8 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             } else {
                 what = "GPU sprites";
             }
-            LOG_INFO("  z%u depth %8.2f  %s", unsigned(en.zList), en.depth, what.c_str());
+            LOG_INFO("  z%u depth %8.2f key %08X item %llx.%u  %s", unsigned(en.zList), en.depth, en.key,
+                     (unsigned long long)en.group, en.sub, what.c_str());
         }
     }
     if (anySfx) {  // GBufferZRead's depth, before any forward draw writes depth
@@ -196,6 +262,9 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         [enc setFragmentTexture:sceneDepthRT atIndex:7];
     };
     begin(hdrRT, MTLLoadActionLoad);
+    // The list's depth state for a draw (0x5A6200): the pass's state 1 (LESSEQUAL, no writes, 0x4C96C0) for a
+    // draw record whose mask has 0x4000, else its state 0 (compares ALWAYS, no writes)
+    auto depthStateOf = [&](const DrawItem* d) { return d && !d->depthTest ? depthAlways : depthDecal; };
     for (const Entry& en : entries) {
         if (en.sprites) {
             // A GPU sprite pack (0x548960): its sprites as quads, 6 vertices each (the device's
@@ -241,7 +310,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             continue;
         }
         if (en.item && !en.item->material->sfx) {  // BasicRabbids, VertexTransparency, SelfIllum
-            [enc setDepthStencilState:depthDecal];  // the list's default (0x4C96C0): LESSEQUAL, no depth writes
+            [enc setDepthStencilState:depthStateOf(en.item)];  // the list's default (0x4C96C0): LESSEQUAL, no depth writes
             // (a run-time item's skinned layer through FW_vs_Main_Skinning, visual_items.mm)
             const u32 b = en.item->material->blendMode;
             const GpuMaterial& mat = *en.item->material;
@@ -307,14 +376,14 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
             } else {
                 [enc setRenderPipelineState:en.item ? sfxForward[0] : psfxForward[0]];
             }
-            [enc setDepthStencilState:depthDecal];
+            [enc setDepthStencilState:depthStateOf(en.item)];
             bindSfx(enc, m, u, lightmap, copyRT);
             draw();
             continue;
         }
         const u32 b = std::min(m.p.blendMode, 4u);
         [enc setRenderPipelineState:en.item ? (en.item->palette ? sfxForwardSkinned[b] : sfxForward[b]) : psfxForward[b]];
-        [enc setDepthStencilState:depthDecal];  // the list's default: LESSEQUAL, no depth writes
+        [enc setDepthStencilState:depthStateOf(en.item)];  // the list's default: LESSEQUAL, no depth writes
         bindSfx(enc, m, u, lightmap, nil);
         draw();
     }

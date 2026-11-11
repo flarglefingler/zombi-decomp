@@ -162,6 +162,7 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
         // 0x47F5E0: the .vii's mask with bit 0x8 flipped per mirrored axis, instanceFlags bits
         // 1, 2, 4) and the part isn't double-sided (.mta flag 0x80); 0x8 flips the direction
         const u8 maskCull = (inst.drawMask & 0x4) ? ((std::popcount(inst.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
+        const u32 itemId = ++itemCounter;  // this instance's render item
         for (size_t p = 0; p < gm.parts.size(); p++) {
             if (p < partNoMaterial.size() && partNoMaterial[p]) continue;  // an empty material slot: not drawn
             const u32 mtaKey = p < partMaterials.size() ? partMaterials[p] : 0;
@@ -179,6 +180,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.instanceMeshKey = inst.meshKey;
                 item.dynamicSh = !inst.lightmapKey && inst.dynamicState >= 3;
                 item.zList = inst.zList;
+                item.item = itemId;
+                item.depthTest = (inst.drawMask & 0x4000) != 0;  // 0x5A6200
                 item.lightMask = inst.lightMask;
                 item.castsShadow = (inst.drawMask & 0x400000) != 0;
                 item.stencil = gbufferStencilOf(inst.drawMask);
@@ -257,6 +260,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.instanceMeshKey = inst.meshKey;
                 item.dynamicSh = !inst.lightmapKey && inst.dynamicState >= 3;
                 item.zList = inst.zList;
+                item.item = itemId;
+                item.depthTest = (inst.drawMask & 0x4000) != 0;
                 item.lodGroup = lodGroup;
                 item.lodLevel = lodLevel;
                 item.bvRadius = bv->second;

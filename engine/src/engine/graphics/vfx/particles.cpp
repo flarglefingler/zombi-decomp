@@ -1015,6 +1015,7 @@ void meshesBuild(const std::vector<const ParticleSystem*>& systems, std::vector<
                                      {sz * cy, sz * sy * sx + cz * cx, sz * sy * cx - cz * sx},
                                      {-sy, cy * sx, cy * cx}};  // Rz * Ry * Rx
                 MeshParticle m;
+                m.system = sp;
                 m.emitter = &e;
                 m.mesh = p.mesh;
                 m.color = p.color;

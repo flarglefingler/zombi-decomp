@@ -187,6 +187,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const u32 sectors = sectorListIndex(it.sectors);
         const u8 maskCull = (it.drawMask & 0x4) ? ((std::popcount(vi.instanceFlags & 7u) & 1) ? 2 : 1) : 0;
         const bool castsShadow = (it.drawMask & 0x400000) != 0;
+        const u32 itemId = ++itemCounter;  // this visual's render item
         // The parts' materials: the .vii's own list, else the mesh's (scene.cpp)
         const u32 listKey = vi.materialListKey ? vi.materialListKey : mesh->materialListKey;
         auto list = listKey ? assets->materialList(listKey) : nullptr;
@@ -261,6 +262,8 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 item.matAnim = dl.anim;
                 item.precompGroup = precompGroup;
                 item.zList = vi.zList;
+                item.item = itemId;
+                item.depthTest = (it.drawMask & 0x4000) != 0;  // 0x5A6200
                 item.lightMask = vi.lightMask;
                 item.castsShadow = castsShadow;
                 item.stencil = gbufferStencilOf(it.drawMask);
