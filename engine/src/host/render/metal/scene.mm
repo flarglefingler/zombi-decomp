@@ -39,9 +39,12 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool
     // A light is an item of its object's sectors too (0x63F550), tested with its volume, and with its
     // viewport bits against the view's masks like any item (0x47D820: none of the shipped lights is in
     // the minimap's picture in picture, viewSees)
+    // and in neither list (a light too dark at load stays registered, 0x4A93C0 tests it every frame)
     lightHidden.assign(lights.size(), 0);
     for (size_t i = 0; i < lights.size(); i++)
-        if (!viewSees(i < lightViewports.size() ? lightViewports[i] : kItemViewports)) lightHidden[i] = 1;
+        if (!viewSees(i < lightViewports.size() ? lightViewports[i] : kItemViewports) ||
+            (i < lightRenderMask.size() && !(lightRenderMask[i] & 0xC000)))
+            lightHidden[i] = 1;
     if (sectorView.everything) return;
     std::vector<f32> envReach(lights.size(), 0.0f);
     std::vector<u8> isEnv(lights.size(), 0);
@@ -93,6 +96,17 @@ bool Renderer::Impl::updateLods(core::Vec3 camera, f32 fovY) {
         g.current = level;
     }
     return changed;
+}
+
+// A box volume's world box under a matrix (0xB70350, the volume's vt+0x38): its centre through the matrix, its
+// half-extents the box's half-size through the absolute values of the matrix's rows.
+static void volumeWorldBox(const core::Mat4& m, const k3d::RenderMesh::Volume& v, core::Vec3& lo, core::Vec3& hi) {
+    const core::Vec3 c = m.transformPoint(v.center);
+    const core::Vec3 h{std::fabs(m.m[0]) * v.half.x + std::fabs(m.m[4]) * v.half.y + std::fabs(m.m[8]) * v.half.z,
+                       std::fabs(m.m[1]) * v.half.x + std::fabs(m.m[5]) * v.half.y + std::fabs(m.m[9]) * v.half.z,
+                       std::fabs(m.m[2]) * v.half.x + std::fabs(m.m[6]) * v.half.y + std::fabs(m.m[10]) * v.half.z};
+    lo = c - h;
+    hi = c + h;
 }
 
 // One instance's draws: a mesh (a LOD set's level when lodGroup >= 0) with its parts' materials.
@@ -172,6 +186,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.lodGroup = lodGroup;
                 item.lodLevel = lodLevel;
                 item.sectors = sectors;
+                item.boxVolume = !mesh->render.volume.sphere;
+                if (item.boxVolume) volumeWorldBox(inst.transform, mesh->render.volume, item.boundsMin, item.boundsMax);
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 // Spot shadow maps (pass 2, 0x5A6580), for instances whose .vii casts
                 // (0x400000, the collector 0x4A9850): a part in its mesh's depth batch is drawn
@@ -245,6 +261,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.lodLevel = lodLevel;
                 item.bvRadius = bv->second;
                 item.sectors = sectors;
+                item.boxVolume = !mesh->render.volume.sphere;
+                if (item.boxVolume) volumeWorldBox(inst.transform, mesh->render.volume, item.boundsMin, item.boundsMax);
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 refractionItems.push_back(item);
             }
@@ -270,6 +288,7 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& objectMatrix) {
             radius = std::max(radius, core::length(m.transformPoint(corner) - d.center));
         }
         d.radius = radius;
+        if (d.boxVolume) volumeWorldBox(m, mesh->render.volume, d.boundsMin, d.boundsMax);
         if (d.lodGroup >= 0 && d.lodLevel == 0 && size_t(d.lodGroup) < lodGroups.size()) {
             LodGroup& g = lodGroups[size_t(d.lodGroup)];
             g.center = m.transformPoint((lo + hi) * 0.5f);
@@ -337,7 +356,15 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                             bright = (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * std::fabs(multiplier) >= 1.0f / 255.0f;
                             break;
                         }
-                lightRenderMask[index] = p.lightsVisible && bright ? sceneLightMasks[index] : 0;
+                const u32 mask = p.lightsVisible && bright ? sceneLightMasks[index] : 0;
+                if (mask && !lightRenderMask[index]) {  // its shadow map draws again
+                    lightSwitchedOn(index);
+                    LOG_INFO("renderer: light %s is collected at %.2f %.2f %.2f (multiplier %.3f, far %.2f m)",
+                             library ? library->nameOf(p.objectKey).c_str() : "?", p.transform.m[12], p.transform.m[13],
+                             p.transform.m[14], lightSources[index].multiplier,
+                             index < lightRadius.size() ? lightRadius[index] : 0.0f);
+                }
+                lightRenderMask[index] = mask;
             }
         // Its lens flares: registered while the object's lens flare modifier's render instance is
         // (0x76D550 -> 0x63F550: the modifier renders and the object draws its visuals, so the

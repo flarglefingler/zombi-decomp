@@ -50,6 +50,24 @@ bool reaches(const LightBounds& b, core::Vec3 c, f32 r) {
     return d2 < r * r;
 }
 
+// Whether a light's bounds reach a draw's world box (the light volume's vt+0x4C): a sphere against the box
+// is 0xB66C70 (the squared distance from its centre to the box, strictly below the radius squared), the cone's
+// box against the box 0xB79390 (the boxes overlap, edges included).
+bool reachesBox(const LightBounds& b, core::Vec3 lo, core::Vec3 hi) {
+    if (!b.box) {
+        const core::Vec3 c = b.min;
+        f32 d2 = 0;
+        if (lo.x - c.x > 0) d2 += (lo.x - c.x) * (lo.x - c.x);
+        if (lo.y - c.y > 0) d2 += (lo.y - c.y) * (lo.y - c.y);
+        if (lo.z - c.z > 0) d2 += (lo.z - c.z) * (lo.z - c.z);
+        if (c.x - hi.x > 0) d2 += (c.x - hi.x) * (c.x - hi.x);
+        if (c.y - hi.y > 0) d2 += (c.y - hi.y) * (c.y - hi.y);
+        if (c.z - hi.z > 0) d2 += (c.z - hi.z) * (c.z - hi.z);
+        return d2 < b.radius * b.radius;
+    }
+    return !(b.max.x < lo.x || hi.x < b.min.x || b.max.y < lo.y || hi.y < b.min.y || b.max.z < lo.z || hi.z < b.min.z);
+}
+
 }  // namespace
 
 // An environment light: box (0x4B1490, a cubemap applied inside a box), spheric (0x4B30E0,
@@ -238,15 +256,25 @@ void Renderer::Impl::collectForwardLights(const std::vector<GpuLight>& frameList
     }
 }
 
+// A scene draw's forward lights: its volume's world box when it has a box volume, else its bounding sphere.
+ForwardLights Renderer::Impl::pickForwardLightsFor(const DrawItem& d) const {
+    const core::Vec3 box[2] = {d.boundsMin, d.boundsMax};
+    const f32 radius = d.bvRadius > 0 ? d.bvRadius : d.radius;
+    return pickForwardLights(d.center, radius, d.lightMask, d.boxVolume ? box : nullptr);
+}
+
 // The forward lights of a draw (0x4CF280): the view's forward list in order, keeping the
-// lights that share a bit of the draw's light mask (the .vii's) and whose bounding volume
-// reaches its bounding sphere (the geometry's sphere, 0xB669F0; see LightBounds): the first
+// lights that share a bit of the draw's light mask (the .vii's) and whose volume reaches the
+// draw's: its world box (`box`, the volume's vt+0x38 against the lights' vt+0x4C: a visual's
+// stored box has the volume flag +4 bit 0 clear in every shipped mesh) or, without one (a sphere
+// volume, a run-time visual, a particle system), its bounding sphere (vt+0x40 against the lights'
+// vt+0x48; the geometry's sphere, 0xB669F0; see LightBounds): the first
 // 3 omni, 6 spot and 2 box environment lights. Of the two environment lights, those without a
 // cubemap this frame are then dropped (0x4CEA10). The picker also takes infinite environment
 // lights (type 8) for those slots, and one of them replaces the others (0x4CEA10, BOX_ENV1
 // alone: BOX_ENV_INFINITE); no shipped infinite light is in the forward list and the PC cache
 // has no such variant, so the engine leaves them out (collectForwardLights).
-ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u8 mask) const {
+ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u8 mask, const core::Vec3* box) const {
     ForwardLights fl;
     u32 omni[3], spot[6], envCount = 0, envKept = 0;
     u32 omniCount = 0, spotCount = 0;
@@ -259,16 +287,30 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
             if (envCount == 2) continue;
             core::Mat4 toBox;
             std::copy(g.shadowViewProj, g.shadowViewProj + 16, toBox.m);
-            const core::Vec3 q = toBox.transformPoint(center) - toBox.transformPoint(pos);
-            const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
-            f32 outside = 0;
-            for (int k = 0; k < 3; k++) outside += std::pow(std::max(a[k] - g.direction[k], 0.0f), 2.0f);
-            if (outside > radius * radius) continue;
+            if (box) {
+                // A box volume against a box volume (0xB720E0): the outer box's world box (0xB70350: its centre,
+                // its half-size through the absolute values of the axes) against the draw's, edges included
+                core::Vec3 half{};
+                for (int k = 0; k < 3; k++) {
+                    half.x += std::fabs(toBox.at(k, 0)) * g.direction[k];
+                    half.y += std::fabs(toBox.at(k, 1)) * g.direction[k];
+                    half.z += std::fabs(toBox.at(k, 2)) * g.direction[k];
+                }
+                if (box[0].x > pos.x + half.x || pos.x - half.x > box[1].x || box[0].y > pos.y + half.y ||
+                    pos.y - half.y > box[1].y || box[0].z > pos.z + half.z || pos.z - half.z > box[1].z)
+                    continue;
+            } else {
+                const core::Vec3 q = toBox.transformPoint(center) - toBox.transformPoint(pos);
+                const f32 a[3] = {std::fabs(q.x), std::fabs(q.y), std::fabs(q.z)};
+                f32 outside = 0;
+                for (int k = 0; k < 3; k++) outside += std::pow(std::max(a[k] - g.direction[k], 0.0f), 2.0f);
+                if (outside > radius * radius) continue;
+            }
             envCount++;
             if (i < envCubeOf.size() && envCubeOf[i]) fl.env[envKept++] = i + 1;
             continue;
         }
-        if (!reaches(c.bounds, center, radius)) continue;
+        if (box ? !reachesBox(c.bounds, box[0], box[1]) : !reaches(c.bounds, center, radius)) continue;
         if (g.misc[0] == 4) {
             if (spotCount < 6) spot[spotCount++] = i;
         } else if (omniCount < 3) {
@@ -282,13 +324,20 @@ ForwardLights Renderer::Impl::pickForwardLights(core::Vec3 center, f32 radius, u
 
 // A scene light's multiplier changed by its level object's light modifier (MDF_Setf 1, 0x7E8750 ->
 // 0x505220: the render side's +0xB0): its colour (makeLight's |multiplier|), its subtractive bit
-// and its shaft's colour follow. The view's collection tests it again (setObjectPlacements). [I] A
-// light too dark at load isn't in the list, and an environment light keeps its colour (T167).
+// and its shaft's colour follow, an environment light's capture is taken again with it. The view's
+// collection tests it again (setObjectPlacements).
 void Renderer::Impl::staticLightMultiplierSet(size_t index, f32 multiplier) {
     LightSource& src = lightSources[index];
     if (src.multiplier == multiplier) return;
     src.multiplier = multiplier;
     GpuLight& g = lights[index];
+    if (isEnvLight(g)) {
+        // An environment light's capture is multiplied by its colour x multiplier (f4_EnvColor, 0x4B1CC0): the
+        // next listing captures it again with the new one
+        for (EnvLight& e : envLights)
+            if (e.light == index && e.pool >= 0) envPool[e.pool].serial++;
+        return;
+    }
     if (g.misc[0] != u32(k3d::LightType::Omni) && g.misc[0] != u32(k3d::LightType::Spot)) return;
     const f32 intensity = std::fabs(multiplier);
     g.color[0] = src.rgb.x * intensity;
@@ -302,15 +351,16 @@ void Renderer::Impl::staticLightMultiplierSet(size_t index, f32 multiplier) {
     }
 }
 
-// Whether the view's collection takes a light (0x4A93C0 -> 0x505630): with render mask 0x4000
-// for the deferred list or 0x8000 for the forward list, and only when it's bright enough, the
-// colour's luminance x |multiplier| >= 1/255 (0x506EB0). A light driven to 0 costs nothing, not
-// even a shadow map.
-static bool collected(const k3d::Light& l) {
+// 0x506EB0: the colour's luminance x |multiplier|, which the view's collection (0x4A93C0 -> 0x505630)
+// compares with 1/255 for a light in the deferred (render mask 0x4000) or the forward (0x8000) list.
+static bool bright(const k3d::Light& l) {
     const core::Vec3 rgb = l.rgb();
-    return (0.299f * rgb.x + 0.587f * rgb.y + 0.114f * rgb.z) * std::fabs(l.multiplier) >= 1.0f / 255.0f &&
-           (l.editableRenderMask & 0xC000) != 0;
+    return (0.299f * rgb.x + 0.587f * rgb.y + 0.114f * rgb.z) * std::fabs(l.multiplier) >= 1.0f / 255.0f;
 }
+
+// Whether the view's collection takes a light: in a list, and bright enough. A light driven to 0 costs
+// nothing, not even a shadow map.
+static bool collected(const k3d::Light& l) { return bright(l) && (l.editableRenderMask & 0xC000) != 0; }
 
 // A light's masks, sectors and bounding volume, next to its GpuLight (the last in `lights`).
 void Renderer::Impl::recordLight(const k3d::SceneLight& sl, const k3d::Light& l) {
@@ -392,11 +442,15 @@ void Renderer::Impl::addLight(const k3d::SceneLight& sl, const k3d::Light& l, k3
             // f4_Color: colour x luminance x |multiplier| x the shadow distance fade (+0x98, set
             // per frame) x f_ShaftIntensity x 0.05; no world light factor
             const core::Vec3 c = l.rgb();
-            const f32 k = (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * std::fabs(l.multiplier) * l.shaft[2] * 0.05f;
+            // (per |multiplier|, so a light that loads at 0 can be raised: T167)
+            const f32 perMultiplier = (0.299f * c.x + 0.587f * c.y + 0.114f * c.z) * l.shaft[2] * 0.05f;
+            const f32 k = perMultiplier * std::fabs(l.multiplier);
             ShadowJob& s = shadowJobs.back();
             s.shaftColor[0] = c.x * k, s.shaftColor[1] = c.y * k, s.shaftColor[2] = c.z * k;
             s.shaftColor[3] = f32(l.color >> 24) / 255.0f * k;
-            for (int i = 0; i < 4; i++) s.shaftPerMultiplier[i] = s.shaftColor[i] / std::fabs(l.multiplier);
+            s.shaftPerMultiplier[0] = c.x * perMultiplier, s.shaftPerMultiplier[1] = c.y * perMultiplier;
+            s.shaftPerMultiplier[2] = c.z * perMultiplier;
+            s.shaftPerMultiplier[3] = f32(l.color >> 24) / 255.0f * perMultiplier;
             s.shaft = i32(shaftJobs.size());
             j.misc[0] = u32(shadowJobs.size() - 1);
             // The shape texture (+0xD4, samp_Attenuation) picks the variant without NO_SHAPE,
@@ -456,6 +510,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     spinningLights.clear();
     sceneSuns.clear();
     size_t skipped = 0, dark = 0;
+    std::vector<size_t> darkKept;  // lights in the list that the collection leaves out until they are raised
     for (const k3d::SceneLight& sl : scene.lights) {
         const k3d::Light& l = *sl.light;
         // A sun is collected every frame (sun.mm pickSun), whatever its multiplier at load: the
@@ -464,10 +519,20 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
             sceneSuns.push_back({sl, l.multiplier, l.flags, true});
             continue;
         }
-        // The other scene lights never change, so the collection's test is done once
-        if (!collected(l)) {
+        // The exe's list holds every light with a render mask and tests 0x506EB0 each frame, so a
+        // light too dark at load stays in the list (collected only while its multiplier is
+        // raised, T167): it is kept with its mask off until the object's placement lights it
+        const bool inList = (l.editableRenderMask & 0xC000) != 0;
+        const bool kind = l.type == k3d::LightType::Omni || l.type == k3d::LightType::Spot ||
+                          (l.type >= k3d::LightType::BoxEnv && l.type <= k3d::LightType::InfiniteEnv);
+        if (!inList || !kind) {
+            if (!collected(l)) {
+                dark++;
+                continue;
+            }
+        } else if (!bright(l)) {
+            darkKept.push_back(lights.size());
             dark++;
-            continue;
         }
         if (l.type >= k3d::LightType::BoxEnv && l.type <= k3d::LightType::InfiniteEnv) {
             addEnvLight(sl, assets);
@@ -484,6 +549,7 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
         if (l.type == k3d::LightType::Omni) placedOmniLights[sl.objectKey].push_back(lights.size() - 1);
     }
     sceneLightMasks = lightRenderMask;
+    for (size_t index : darkKept) lightRenderMask[index] = 0;
     for (size_t i = 0; i < lightObjects.size(); ++i)
         placedStaticLights[lightObjects[i]].push_back(i);
     lightRadius.resize(lights.size(), 0.0f);
@@ -504,8 +570,25 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     for (u32 m : lightRenderMask) deferred += (m & 0x4000) != 0, forward += (m & 0x8000) != 0;
     for (const EnvLight& e : envLights) captured += e.baked == nil;
     LOG_INFO("renderer: %zu lights (%zu deferred, %zu forward; %zu with shadow maps, %zu environment lights, %zu of "
-             "them captured at run time), %zu too dark or in neither list, %zu not drawn yet",
-             lights.size(), deferred, forward, shadowJobs.size(), envLights.size(), captured, dark, skipped);
+             "them captured at run time), %zu too dark or in neither list (%zu of them kept for a script to raise), "
+             "%zu not drawn yet",
+             lights.size(), deferred, forward, shadowJobs.size(), envLights.size(), captured, dark, darkKept.size(),
+             skipped);
+    if (std::getenv("ZD_LOG_LIGHT_KINDS")) {  // T221: the .lig's +0x91 of the level's lights, and of the shadowed ones
+        size_t kinds[256] = {}, shadowed[256] = {};
+        for (const k3d::SceneLight& sl : scene.lights) {
+            kinds[sl.light->b91]++;
+            shadowed[sl.light->b91] += (sl.light->flags & k3d::LightFlags::kCastShadows) != 0;
+        }
+        for (int k = 0; k < 256; k++)
+            if (kinds[k])
+                LOG_INFO("renderer: lights with +0x91 = %d: %zu (%zu cast shadows)", k, kinds[k], shadowed[k]);
+        for (size_t index : darkKept)
+            LOG_INFO("renderer: dark light %zu: %s, colour %.2f %.2f %.2f x %.3f, mask %04X, shadow map %s", index,
+                     index < lightObjects.size() ? assets.library().nameOf(lightObjects[index]).c_str() : "?",
+                     lightSources[index].rgb.x, lightSources[index].rgb.y, lightSources[index].rgb.z,
+                     lightSources[index].multiplier, sceneLightMasks[index], lights[index].misc[2] ? "yes" : "no");
+    }
 }
 
 // This frame's lights of the run-time objects (setLightItems), after the scene's: the view's
@@ -747,7 +830,8 @@ void Renderer::Impl::captureEnvLight(id<MTLCommandBuffer> cb, const EnvLight& e,
     }
     EnvFaceUniforms cu{};
     const core::Vec3 rgb = l.rgb();
-    const f32 scale = l.multiplier * kMaxRgb10a2Range;  // 0x4B1CC0: x 4 when the view packs (+0x268, not +0x3E0)
+    const f32 multiplier = e.light < lightSources.size() ? lightSources[e.light].multiplier : l.multiplier;
+    const f32 scale = multiplier * kMaxRgb10a2Range;  // 0x4B1CC0: x 4 when the view packs (+0x268, not +0x3E0)
     cu.envColor[0] = rgb.x * scale, cu.envColor[1] = rgb.y * scale, cu.envColor[2] = rgb.z * scale, cu.envColor[3] = 1;
     cu.contSat[0] = l.env.contrast + 1.0f;
     cu.contSat[1] = -(l.env.contrastPivot * l.env.contrast);

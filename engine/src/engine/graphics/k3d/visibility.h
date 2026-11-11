@@ -90,6 +90,12 @@ struct SectorView {
     bool accepts(const SectorList& list, core::Vec3 center, f32 radius) const;
     // The same with a world box (lights whose volume isn't a sphere).
     bool acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const;
+    // 0x47D820 for an item whose bounding volume is a box under the item's matrix (the box volume's
+    // vt+0x24, 0xB70D30): the box's centre and half-extents are tested in the box's own space,
+    // against each volume plane carried into it, so the box keeps its orientation. `world` is the
+    // item's matrix (column-major, its axes in the first three columns' rows as core::Mat4 keeps
+    // them), `lo` / `hi` the local box.
+    bool acceptsOrientedBox(const SectorList& list, const core::Mat4& world, core::Vec3 lo, core::Vec3 hi) const;
     size_t visibleSectors() const;
 };
 

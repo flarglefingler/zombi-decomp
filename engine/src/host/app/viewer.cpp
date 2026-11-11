@@ -17,6 +17,7 @@
 //          [--play-zpaf type,damage,weaponType,part,start,period,count]
 //          [--play-zplace name,x,y,z,yawDeg] [--play-zevolved NAME] [--play-zapply NAME] [--play-omniscient NAME]
 //          [--play-obj-apply name,0|1] (an object's apply control before the first frame)
+//          [--play-light name,multiplier] (a level light's multiplier, MDF_Setf 1, before the first frame)
 //          [--play-matanim target,channel,on,start] [--play-camera x,y,z,yawDeg,pitchDeg]]
 //         [--local-second N]
 //   (--play-camera: the end of the play rendered from that free camera instead of the player's,
@@ -378,6 +379,7 @@ struct Play {
     bool scripted = false;   // a --play-input (or ZD_PLAY_INPUT) capture: a test run
     std::vector<std::string> zplace, zevolved, zapply;  // spawner test switches, at the first spawn
     std::vector<std::string> objApply; // world-object apply switches for script activation probes
+    std::vector<std::string> lights;   // --play-light: level lights' multipliers
     std::vector<std::string> events;  // --play-event: EVE_PlayAll inspection, not campaign activation
     std::vector<std::string> activators;  // --play-activator: live gamecode state machine
 };
@@ -445,6 +447,12 @@ bool startSession(Play& play, const render::Camera& camera) {
             if (comma == std::string::npos || (spec.substr(comma + 1) != "0" && spec.substr(comma + 1) != "1") ||
                 !player.objectApply(*play.library, spec.substr(0, comma), spec[comma + 1] == '1', true))
                 LOG_ERROR("--play-obj-apply %s: no such object or invalid switch", spec.c_str());
+        }
+        for (const std::string& spec : play.lights) {
+            const size_t comma = spec.rfind(',');
+            const f32 multiplier = comma == std::string::npos ? 0.0f : std::strtof(spec.c_str() + comma + 1, nullptr);
+            if (comma == std::string::npos || !player.lightMultiplierSet(*play.library, spec.substr(0, comma), multiplier))
+                LOG_ERROR("--play-light %s: no such object or it has no light", spec.c_str());
         }
         player.runToPlay(1.0f / 60.0f);
         for (const std::string& event : play.events)
@@ -893,6 +901,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     std::vector<std::string> playZevolved;  // --play-zevolved (the headless mode's --zevolved)
     std::vector<std::string> playZapply;  // --play-zapply (the headless mode's --zapply)
     std::vector<std::string> playObjApply;
+    std::vector<std::string> playLights;   // --play-light
     std::vector<std::string> playMatAnim;  // --play-matanim (the headless mode's --matanim; any number)
     std::vector<std::string> playEvents;
     std::vector<std::string> playActivators;
@@ -1013,6 +1022,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         else if (a == "--play-zevolved") playZevolved.push_back(value());
         else if (a == "--play-zapply") playZapply.push_back(value());
         else if (a == "--play-obj-apply") playObjApply.push_back(value());
+        else if (a == "--play-light") playLights.push_back(value());
         else if (a == "--play-event") playEvents.push_back(value());
         else if (a == "--play-activator") playActivators.push_back(value());
         else if (a == "--play-matanim") playMatAnim.push_back(value());
@@ -1254,6 +1264,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     playState.zevolved = playZevolved;
     playState.zapply = playZapply;
     playState.objApply = playObjApply;
+    playState.lights = playLights;
     playState.events = playEvents;
     playState.activators = playActivators;
     if (!playStart.empty()) {

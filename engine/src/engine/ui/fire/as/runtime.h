@@ -136,8 +136,8 @@ public:
     ScriptFunction* currentCallee = nullptr;
     // The running code's `this` (a function that preloads or suppresses its own takes it)
     const Value* currentThis = nullptr;
-    // RandomNumber and Math.random: [I] a fixed-seed generator (FIRe's, 0xB32E70, isn't traced),
-    // so that runs repeat
+    // RandomNumber and Math.random: FIRe's generator (0xB32DF0), seeded from the host's getTimer at
+    // first use (the offline runs' clock is the engine's, so they repeat)
     u32 random();
 
     // An error the movie's code hit (an unknown action, a call depth past the limit): logged once
@@ -175,7 +175,7 @@ private:
     size_t errors_ = 0;
     int traceLevel_ = 0;
     std::function<void(const std::string&)> traceSink_;
-    u32 randomState_ = 0x2545F491;
+    u32 randomState_ = 0;  // 0xB32DF0: seeded from the clock at first use
 };
 
 }  // namespace fire::as

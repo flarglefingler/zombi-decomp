@@ -387,6 +387,8 @@ add_library(zd_engine STATIC
   src/engine/ui/fire/display_list/text_field.cpp
   src/engine/ui/fire/tessellator.cpp
   src/engine/ui/fire/html_text.cpp
+  src/engine/ui/fire/text_break.cpp
+  src/engine/ui/fire/text_lines.cpp
   src/engine/ui/fire/text_layout.cpp
   src/engine/ui/fire/draw.cpp
   src/engine/ui/fire/player.cpp

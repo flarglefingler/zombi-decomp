@@ -101,7 +101,7 @@ void Renderer::Impl::drawProjector(id<MTLRenderCommandEncoder> enc, const DrawIt
     u.features[2] = count;                              // USE_PROJ2..4
     if (m.features & (Proj::kDiffuseLighting | Proj::kSpecularLighting)) {
         // The lit forward pass (pass mask 0x20000000): the draw's forward lights
-        const ForwardLights fl = pickForwardLights(d.center, d.bvRadius > 0 ? d.bvRadius : d.radius, d.lightMask);
+        const ForwardLights fl = pickForwardLightsFor(d);
         std::copy(fl.index, fl.index + 12, u.lights);
         u.lightCounts[0] = fl.omni;
         u.lightCounts[1] = fl.spot;

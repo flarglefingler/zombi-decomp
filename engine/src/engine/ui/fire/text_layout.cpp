@@ -3,41 +3,22 @@
 #include <algorithm>
 #include <cmath>
 
-#include "fire/swf/edit_text.h"
+#include "fire/display_list/text_field.h"
 #include "fire/font.h"
 #include "fire/html_text.h"
 #include "fire/movie.h"
-#include "fire/display_list/text_field.h"
+#include "fire/swf/edit_text.h"
+#include "fire/text_lines.h"
 
 namespace fire {
 
 namespace {
 
 // The field's rectangle inset 40 twips (2 pixels) on every side (0xB13A80 -> 0xB04670(0x28)): the
-// text's origin
+// text's box
 constexpr i32 kGutter = 40;
-// DefineFont3's layout units: 1/20 of a 1024 em
-constexpr f32 kFontUnits = 1024.0f * 20.0f;
 
-struct Placed {
-    char32_t c;
-    const Font* font;
-    const Glyph* glyph;
-    const TextFormat* format;
-    i32 x;        // pen, from the line's start (twips)
-    i32 advance;  // twips, with the letter spacing after it
-    i32 spacing;  // the letter spacing in it (none after a line's last glyph)
-};
-
-struct Line {
-    std::vector<Placed> glyphs;
-    i32 width = 0;  // twips, without the trailing spaces and the last glyph's letter spacing
-    f32 ascent = 0, descent = 0, leading = 0;  // twips
-    const TextFormat* paragraph = nullptr;
-    bool first = false;  // the paragraph's first line (its indent)
-};
-
-bool isSpace(char32_t c) { return c == U' ' || c == U'\t' || c == U' '; }
+i32 twips(f32 px) { return i32(std::lround(px * 20.0f)); }
 
 TextFormat defaultFormat(const TextField& field) {
     const EditTextDef& d = field.def();
@@ -51,101 +32,6 @@ TextFormat defaultFormat(const TextField& field) {
     f.indent = d.indent / 20.0f;
     f.leading = d.leading / 20.0f;
     return f;
-}
-
-i32 twips(f32 px) { return i32(std::lround(px * 20.0f)); }
-
-// A line's height (0xB12270): the largest ascent and descent of its formats, and the format's
-// leading (not the font's) [I: the formats' ascent (+0x88) and descent (+0x8C) as DefineFont3's
-// at the format's size]
-void addMetrics(Line& l, const Font* font, const TextFormat& f) {
-    if (!font) return;
-    l.ascent = std::max(l.ascent, font->ascent() / kFontUnits * f.size * 20.0f);
-    l.descent = std::max(l.descent, font->descent() / kFontUnits * f.size * 20.0f);
-    l.leading = std::max(l.leading, f.leading * 20.0f);
-}
-
-// A glyph's advance: DefineFont3's advance x the size >> 10, / 20 (in twips), then the letter
-// spacing [V the formula; I the units]
-i32 advanceOf(const Glyph* g, const TextFormat& f) {
-    if (!g) return 0;  // [I] a character the font lacks takes no room
-    const i32 sizeTw = twips(f.size);
-    return ((i32(g->advance) * sizeTw) >> 10) / 20;
-}
-
-// A tab's default stop interval (0xB11930 at 0xB11ECF, the format's +0x90 x 4): +0x90 is half the
-// format's ascent and descent (0xB4F210, for a DefineFont3 font, tag 0x4B: each (the layout's value
-// x the size in twips) / 1024, / 20, truncated; (ascent + descent) >> 1); 0 without a font
-i32 tabInterval(const Font* font, const TextFormat& f) {
-    if (!font) return 0;
-    const i32 sizeTw = twips(f.size);
-    const i32 ascent = i32(f64(i32(font->ascent()) * sizeTw / 1024) / 20.0);
-    const i32 descent = i32(f64(i32(font->descent()) * sizeTw / 1024) / 20.0);
-    return ((ascent + descent) >> 1) * 4;
-}
-
-// The paragraphs as lines: each glyph's pen from its line's start, wrapped at spaces when the
-// field wraps [I: Flash's rule; FIRe's line breaking (0xB12270's callers) isn't read]. A tab (but
-// in a password field, the flags' 0x10) moves the pen to the next default stop: the next multiple
-// of its format's interval of the pen counted from the field's origin (0xB11930: the text rect's
-// left, +0x168, with the left margin and the first line's indent), `origin` here. [I] Explicit tab
-// stops (a format's list, local_2c[0] / [1]) aren't parsed, so every tab takes the default stops
-std::vector<Line> breakLines(const std::vector<TextParagraph>& paragraphs, const FontLookup& fonts, u16 fieldFont, bool wrap,
-                             i32 width, i32 origin, bool password) {
-    std::vector<Line> lines;
-    for (const TextParagraph& p : paragraphs) {
-        const i32 avail = width - twips(p.format.leftMargin) - twips(p.format.rightMargin);
-        Line line;
-        line.paragraph = &p.format;
-        line.first = true;
-        addMetrics(line, fonts(p.format.font, fieldFont), p.format);  // an empty paragraph is still a line
-        i32 pen = twips(p.format.indent);
-        size_t lastBreak = 0;  // the line can break after its last space
-        for (const TextRun& run : p.runs) {
-            const Font* font = fonts(run.format.font, fieldFont);
-            addMetrics(line, font, run.format);
-            const i32 spacing = twips(run.format.letterSpacing);
-            for (const char32_t c : run.text) {
-                const Glyph* g = font ? font->glyph(c) : nullptr;
-                i32 adv = advanceOf(g, run.format) + spacing;
-                if (c == U'\t' && !password) {
-                    // 0xB11ECF: ((pen + interval) / interval) x interval, the pen from the origin
-                    const i32 interval = tabInterval(font, run.format);
-                    const i32 at = origin + twips(p.format.leftMargin) + pen;
-                    adv = interval != 0 ? ((at + interval) / interval) * interval - at : 0;
-                    g = nullptr;  // (no quad: the run's advance only)
-                }
-                if (wrap && !isSpace(c) && pen + adv - spacing > avail && lastBreak > 0) {
-                    Line next;
-                    next.paragraph = &p.format;
-                    next.glyphs.assign(line.glyphs.begin() + lastBreak, line.glyphs.end());
-                    line.glyphs.resize(lastBreak);
-                    const i32 shift = next.glyphs.empty() ? 0 : next.glyphs.front().x;
-                    for (Placed& pl : next.glyphs) {
-                        pl.x -= shift;
-                        addMetrics(next, pl.font, *pl.format);
-                    }
-                    addMetrics(next, font, run.format);
-                    lines.push_back(std::move(line));
-                    line = std::move(next);
-                    pen = line.glyphs.empty() ? 0 : line.glyphs.back().x + line.glyphs.back().advance;
-                    lastBreak = 0;
-                }
-                line.glyphs.push_back({c, font, g, &run.format, pen, adv, spacing});
-                pen += adv;
-                if (isSpace(c)) lastBreak = line.glyphs.size();
-            }
-        }
-        lines.push_back(std::move(line));
-    }
-    // each line's width: to its last glyph's advance, without its trailing spaces nor the letter
-    // spacing after its last glyph (added after every glyph but the last)
-    for (Line& l : lines) {
-        size_t end = l.glyphs.size();
-        while (end > 0 && isSpace(l.glyphs[end - 1].c)) end--;
-        l.width = end ? l.glyphs[end - 1].x + l.glyphs[end - 1].advance - l.glyphs[end - 1].spacing : 0;
-    }
-    return lines;
 }
 
 // A script's format (TextField::Format) over a text format: the fields it sets
@@ -162,6 +48,75 @@ void applyFormat(TextFormat& f, const TextField::Format& o) {
     if (o.leftMargin) f.leftMargin = *o.leftMargin;
     if (o.rightMargin) f.rightMargin = *o.rightMargin;
     if (o.indent) f.indent = *o.indent;
+}
+
+// FIRe's 16.16 conversion of twips to quarter pixels, x 0x3333 (0xADC920): rounded to nearest
+i32 quarterPixels(i32 twipsValue) { return i32((i64(twipsValue) * 0x3333 + 0x8000) >> 16); }
+
+// The box the text lays out in: the field's rectangle inset (0xB13A80)
+TextBox boxOf(const Rect& rect, bool wordWrap, bool password, bool complexBreaks) {
+    TextBox box;
+    box.left = rect.xMin + kGutter;
+    box.right = rect.xMax - kGutter;
+    box.top = rect.yMin + kGutter;
+    box.bottom = rect.yMax - kGutter;
+    box.wordWrap = wordWrap;
+    box.password = password;
+    box.complexBreaks = complexBreaks;
+    return box;
+}
+
+// The glyph's quad in quarter pixels (0xC3DD70) from the pen (x, y) in quarter pixels: the .ffd
+// record's box x the scale; with a clip (the field's x bounds, 0xC3E180 passes them -4 and +4) the
+// quad cut at both sides and its texture coordinates with it
+void addQuad(TextLayout& out, const TextChar& c, i32 penX, i32 penY, f32 scale, bool clip, f32 clipMin, f32 clipMax) {
+    const Glyph& g = *c.glyph;
+    f32 x0 = f32(g.x) * scale + f32(penX);
+    const f32 width = f32(g.w) * scale;
+    f32 x1 = x0 + width;
+    const f32 y0 = f32(penY) + scale * f32(g.y);
+    const f32 y1 = y0 + f32(g.h) * scale;
+    f32 u0 = g.u0, v0 = g.v0, u1 = g.u1, v1 = g.v1;
+    if (clip) {
+        f32 cutLeft = 0, cutRight = 0;
+        if (x0 < clipMin) {
+            cutLeft = clipMin - x0;
+            x0 = clipMin;
+        }
+        if (x1 < clipMin) x1 = clipMin;
+        if (clipMax < x1) {
+            cutRight = x1 - clipMax;
+            x1 = clipMax;
+        }
+        if (clipMax < x0) x0 = clipMax;
+        if (cutLeft > 0) {
+            if (u0 <= u1)
+                u0 = u0 + ((u1 - u0) * cutLeft) / width;
+            else
+                v0 = v0 + (cutLeft * (v1 - v0)) / width;
+        }
+        if (cutRight > 0) {
+            if (u0 <= u1)
+                u1 = u1 - ((u1 - u0) * cutRight) / width;
+            else
+                v1 = v1 - ((v1 - v0) * cutRight) / width;
+        }
+    }
+    GlyphQuad q;
+    q.font = c.font;
+    q.page = g.page;
+    q.x0 = x0 * 5.0f;  // quarter pixels to twips
+    q.y0 = y0 * 5.0f;
+    q.x1 = x1 * 5.0f;
+    q.y1 = y1 * 5.0f;
+    q.u0 = u0;
+    q.v0 = v0;
+    q.u1 = u1;
+    q.v1 = v1;
+    q.rotated = g.rotated();
+    // the format's colour, opaque (its record's +0x78 with A = 255)
+    q.color = Rgba{c.format->color.r, c.format->color.g, c.format->color.b, 255};
+    out.quads.push_back(q);
 }
 
 }  // namespace
@@ -193,72 +148,133 @@ TextLayout layoutText(const TextField& field, const FontLookup& fonts) {
         applyFormat(p.format, field.currentFormat());
         for (TextRun& r : p.runs) applyFormat(r.format, field.currentFormat());
     }
-    const Rect& rect = field.bounds();
-    i32 xMin = rect.xMin, xMax = rect.xMax;
-    const i32 yMin = rect.yMin;
-    const bool autoSize = field.autoSize() != TextField::kNone;
-    const bool wrap = field.wordWrap();
-    const std::vector<Line> lines =
-        breakLines(paragraphs, fonts, def.fontId, wrap, xMax - xMin - 2 * kGutter, xMin + kGutter, def.has(EditTextDef::kPassword));
 
-    f32 textHeight = 0;
+    const bool password = def.has(EditTextDef::kPassword);
+    const bool wordWrap = field.wordWrap();
+    const bool readOnly = def.has(EditTextDef::kReadOnly);
+    // 0xB17D10: whether the field's font names a language (byte 3 of its DefineFont3)
+    const Font* fieldFont = fonts(base.font, def.fontId);
+    const bool complexBreaks = fieldFont && fieldFont->language() != 0;
+
+    // the characters of each paragraph, a '\r' ending all but the last (the exe's one record of
+    // 6-byte characters holds the paragraph marks) [I: the mark takes the format of the text before it]
+    std::vector<TextLine> lines;
+    for (size_t pi = 0; pi < paragraphs.size(); pi++) {
+        const TextParagraph& p = paragraphs[pi];
+        TextLine line;
+        line.paragraph = &p.format;
+        auto add = [&](char32_t code, const TextFormat& format) {
+            TextChar c;
+            c.code = code;
+            c.format = &format;
+            c.font = fonts(format.font, def.fontId);
+            c.sizeTw = twips(format.size);
+            c.spacingTw = twips(format.letterSpacing);
+            c.glyph = c.font ? c.font->glyph(password ? U'*' : code) : nullptr;
+            if (c.glyph) c.advance = ((i32(u16(c.glyph->advance)) * c.sizeTw) >> 10) / 20;
+            line.chars.push_back(c);
+        };
+        const TextFormat* last = &p.format;
+        for (const TextRun& r : p.runs) {
+            for (const char32_t code : r.text) add(code, r.format);
+            last = &r.format;
+        }
+        if (pi + 1 < paragraphs.size()) add(U'\r', *last);
+        lines.push_back(std::move(line));
+    }
+    if (lines.empty()) {
+        TextLine line;
+        line.paragraph = &base;
+        lines.push_back(std::move(line));
+    }
+
+    Rect rect = field.bounds();
+    TextBox box = boxOf(rect, wordWrap, password, complexBreaks);
+    breakLines(lines, box);
+
+    // a line without characters is as tall as the field's default format (0xB12270: +0xC0, +0xC4, +0xB8)
+    LineMetrics empty;
+    {
+        const i32 size = twips(base.size);
+        empty.ascent = formatAscent(fieldFont, size);
+        empty.descent = formatDescent(fieldFont, size);
+        empty.leading = twips(base.leading);
+    }
+    std::vector<LineMetrics> metrics;
+    for (const TextLine& l : lines) metrics.push_back(lineMetrics(l, empty));
+
+    // textWidth: the widest line without its start or alignment (0xB13490); textHeight: the lines'
+    // heights less the last one's leading (0xB13370), a last line with no characters not counted in
+    // a read-only field
     i32 textWidth = 0;
     for (size_t i = 0; i < lines.size(); i++) {
-        const Line& l = lines[i];
-        textWidth = std::max(textWidth, l.width + twips(l.paragraph->leftMargin) + twips(l.paragraph->rightMargin));
-        textHeight += l.ascent + l.descent + (i + 1 < lines.size() ? l.leading : 0.0f);
+        const PlacedLine placed = placeLine(lines[i], i ? &lines[i - 1] : nullptr, box);
+        textWidth = std::max(textWidth, placed.end - placed.start);
     }
+    size_t counted = lines.size();
+    if (readOnly && counted && lines[counted - 1].chars.empty()) counted--;
+    i32 textHeight = 0;
+    for (size_t i = 0; i < counted; i++) textHeight += metrics[i].total();
+    if (counted > 1) textHeight -= metrics[counted - 1].leading;
     out.textWidth = textWidth / 20.0f;
     out.textHeight = textHeight / 20.0f;
-    // [I] Flash's autoSize: a field without word wrap takes its text's width about the edge or the
-    // centre it keeps, and its height (FIRe's isn't traced)
-    if (autoSize && !wrap) {
-        const i32 w = textWidth + 2 * kGutter;
-        if (field.autoSize() == TextField::kCenter)
-            xMin = (xMin + xMax - w) / 2;
-        else if (field.autoSize() == TextField::kRight)
-            xMin = xMax - w;
-        xMax = xMin + w;
-    }
-    out.bounds = {xMin, xMax, yMin, autoSize ? yMin + i32(std::lround(textHeight)) + 2 * kGutter : rect.yMax};
 
-    f32 top = f32(yMin + kGutter);  // the line's top: the origin + the lines above
-    for (const Line& l : lines) {
-        const TextFormat& pf = *l.paragraph;
-        const i32 lineLeft = xMin + kGutter + twips(pf.leftMargin);
-        const i32 avail = xMax - xMin - 2 * kGutter - twips(pf.leftMargin) - twips(pf.rightMargin);
-        // [I] the line's start by its alignment, Flash's rule (FIRe's 0xB11930 isn't read)
-        i32 x = lineLeft;  // left, and justify
-        if (pf.align == EditTextDef::kRight)
-            x = lineLeft + avail - l.width;
-        else if (pf.align == EditTextDef::kCenter)
-            x = lineLeft + (avail - l.width) / 2;
-        for (const Placed& pl : l.glyphs) {
-            // spaces advance without a quad
-            if (!pl.glyph || pl.c == U' ' || pl.c == U' ' || pl.glyph->w <= 0 || pl.glyph->h <= 0) continue;
-            const Glyph& g = *pl.glyph;
-            // the quad (0xC3E180): the glyph's box x the size in twips x 4 / the atlas em x 20, in
-            // quarter pixels, from the pen at the line's top (the baseline less the font's
-            // ascent), the pen's x rounded to a whole pixel, its y not
-            const f32 s = twips(pl.format->size) * 1.0f / pl.font->atlasEm20();  // pixels per atlas pixel
-            const i32 pen = ((x + pl.x) * 4 / 20 + 2) >> 2 << 2;                 // quarter pixels, rounded
-            GlyphQuad q;
-            q.font = pl.font;
-            q.page = g.page;
-            q.x0 = pen * 5.0f + g.x * s * 20.0f;
-            q.y0 = top + g.y * s * 20.0f;
-            q.x1 = q.x0 + g.w * s * 20.0f;
-            q.y1 = q.y0 + g.h * s * 20.0f;
-            q.u0 = g.u0;
-            q.v0 = g.v0;
-            q.u1 = g.u1;
-            q.v1 = g.v1;
-            q.rotated = g.rotated();
-            // the format's colour, opaque (its record's +0x78 with A = 255)
-            q.color = Rgba{pl.format->color.r, pl.format->color.g, pl.format->color.b, 255};
-            out.quads.push_back(q);
+    // autoSize (0xB17840): the rectangle takes the text's size and a gutter of 40 twips each side,
+    // the width about the edge or centre it keeps, the height down from the top
+    if (field.autoSize() != TextField::kNone) {
+        if (!wordWrap) {
+            const i32 w = textWidth + 2 * kGutter;
+            if (field.autoSize() == TextField::kLeft) {
+                rect.xMax = rect.xMin + w;
+            } else if (field.autoSize() == TextField::kCenter) {
+                const i32 mid = (rect.xMax + rect.xMin) / 2;
+                rect.xMin = mid - w / 2;
+                rect.xMax = w / 2 + mid;
+            } else {
+                rect.xMin = rect.xMax - w;
+            }
         }
-        top += l.ascent + l.descent + l.leading;
+        rect.yMax = rect.yMin + textHeight + 2 * kGutter;
+        box = boxOf(rect, wordWrap, password, complexBreaks);
+    }
+    out.bounds = rect;
+
+    // the quads (0xB15280, 0xB4FC20): line by line down from the box's top while they fit (a line
+    // whose bottom, less its leading, passes the box's bottom isn't drawn unless it is the first),
+    // each run's glyphs from the run's start. A pen is in whole quarter pixels (x rounded to a
+    // multiple of 4: a pixel); a glyph's top is its baseline less the format's ascent.
+    // The clip to the box's x bounds +-1 pixel is on when the text overflows a field that doesn't
+    // wrap [V 0xB15280 -> 0xB12590] (or its font isn't outlines)
+    const bool clip = !def.has(EditTextDef::kUseOutlines) || (!wordWrap && textWidth > box.width());
+    const f32 clipMin = f32(quarterPixels(box.left) - 4), clipMax = f32(quarterPixels(box.right) + 4);
+    i32 accumulated = 0;
+    for (size_t li = 0; li < lines.size(); li++) {
+        const TextLine& line = lines[li];
+        const LineMetrics& m = metrics[li];
+        const i32 top = box.top + accumulated, bottom = top + m.total();
+        if (li > 0 && box.height() + box.top < bottom - m.leading) break;
+        const PlacedLine placed = placeLine(line, li ? &lines[li - 1] : nullptr, box);
+        const i32 baseline = top + m.ascent;
+        for (const LineRun& run : placed.runs) {
+            if (run.tab) continue;
+            if (run.count == 1 && line.chars[run.first].code == 10) continue;  // (0xB4FC20: a lone newline)
+            i32 advanced = 0;
+            for (size_t k = 0; k < run.count; k++) {
+                const TextChar& c = line.chars[run.first + k];
+                if (!c.glyph) continue;  // takes no room
+                if (c.code != 0x20 && c.code != 0xa0 && c.glyph->w > 0 && c.glyph->h > 0) {
+                    const i32 penX = ((quarterPixels(box.left + run.x + advanced) + 2) >> 2) << 2;
+                    const i32 penY = quarterPixels(baseline - formatAscent(c.font, c.sizeTw));
+                    const f32 scale = f32(c.sizeTw) * 4.0f / f32(c.font->atlasEm20());
+                    addQuad(out, c, penX, penY, scale, clip, clipMin, clipMax);
+                }
+                i32 advance = c.advance;
+                if (k != run.count - 1) advance += c.spacingTw;
+                advanced += advance & 0xffff;
+            }
+        }
+        accumulated += m.total();
+        if (box.height() < accumulated) break;
     }
     return out;
 }

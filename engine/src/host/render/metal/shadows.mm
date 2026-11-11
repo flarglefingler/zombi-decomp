@@ -76,6 +76,20 @@ bool Renderer::Impl::updateSpinningLights(f32 time) {
     return changed;
 }
 
+// Whether the view's lists hold a shadowed spot: a light too dark at load, or hidden by its object, has
+// render mask 0 here and draws no map (0x4B3F30 walks the lists), until it is switched on again.
+bool Renderer::Impl::shadowLightCollected(const ShadowJob& s) const {
+    return s.light >= lightRenderMask.size() || (lightRenderMask[s.light] & 0xC000) != 0;
+}
+
+void Renderer::Impl::lightSwitchedOn(size_t index) {
+    for (ShadowJob& s : shadowJobs) {
+        if (s.light != index || !s.resolution) continue;
+        s.redraw = true;
+        shadowsDirty = true;
+    }
+}
+
 void Renderer::Impl::updateShadowLevels(core::Vec3 camera, bool changed) {
     for (ShadowJob& s : shadowJobs) {
         const f32 d = core::length(camera - s.position);
@@ -124,7 +138,7 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera, bool changed) {
 void Renderer::Impl::updateShadowCasters() {
     const bool sectors = sectorSystem && debug.sectors && !sectorSystem->empty();
     for (ShadowJob& s : shadowJobs) {
-        if (!s.resolution) continue;
+        if (!s.resolution || !shadowLightCollected(s)) continue;
         k3d::SectorView view;
         if (sectors) sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
         u64 h = 0xcbf29ce484222325ull;  // FNV-1a over the kept casters' positions in their lists
@@ -145,7 +159,7 @@ void Renderer::Impl::updateShadowCasters() {
 void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats) {
     for (size_t i = 0; i < shadowJobs.size(); i++) {
         ShadowJob& s = shadowJobs[i];
-        if (!s.redraw) continue;
+        if (!s.redraw || !shadowLightCollected(s)) continue;  // (a light the lists leave out keeps its redraw)
         s.redraw = false;
         // The casters: the items whose sectors this map's traversal reached (updateShadowCasters)
         const k3d::SectorView& casters = s.sectors;

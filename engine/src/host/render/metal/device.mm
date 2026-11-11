@@ -138,6 +138,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     debug.frustumCulling = std::getenv("ZD_NO_FRUSTUM_CULL") == nullptr;
     debug.sectors = std::getenv("ZD_NO_SECTORS") == nullptr;
     debug.logSectors = std::getenv("ZD_LOG_SECTORS") != nullptr;
+    debug.logFlareVolumes = std::getenv("ZD_LOG_FLARE_VOLUMES") != nullptr;
     if (const char* v = std::getenv("ZD_LOG_ITEMS")) debug.logItems = *v ? v : "1";
     if (const char* v = std::getenv("ZD_SMOG_SCALE")) debug.smogScale = f32(std::atof(v));
     debug.noSfx = std::getenv("ZD_NO_SFX") != nullptr;
