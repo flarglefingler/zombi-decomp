@@ -1067,7 +1067,7 @@ int headlessMain(int argc, char** argv) {
     // 0x10274490 / 0x10274FB0 while Objects::flush runs.
     std::unique_ptr<snd::System> sound;
     std::unique_ptr<snd::SoundWorld> soundWorld;
-    tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
+    tools::PlayerSession player(lib, noCollision ? nullptr : &collision, true);
     if (kitTriggers) return tools::kitTriggerCensus(lib, player);
     player.setDeterministicRun(true);
     player.setSectors(&scene.sectors);

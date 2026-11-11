@@ -53,8 +53,10 @@ public:
     // The .fir's movies loaded and each player's instance made with its scripts, flags (the
     // .fir's word, 0x137), display (its screen) and index [I: the FIR modifier's load isn't
     // traced]; `language` picks the fonts (tag 251). Movies that fail are logged and their players
-    // left without an instance.
-    Manager(const big::Library& library, const ManagerFile& file, const std::string& language = "English");
+    // left without an instance. `engineClock`: the players' getTimer from the engine's clock from
+    // their first frame, which the constructor runs (Player).
+    Manager(const big::Library& library, const ManagerFile& file, const std::string& language = "English",
+            bool engineClock = false);
     ~Manager();
     Manager(const Manager&) = delete;
     Manager& operator=(const Manager&) = delete;

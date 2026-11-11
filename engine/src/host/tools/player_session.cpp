@@ -69,7 +69,7 @@ const obj::GameObject* gameObject(zd_OBJ* o) { return o ? obj::GameObject::from(
 
 }  // namespace
 
-PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
+PlayerSession::PlayerSession(const big::Library& library, cob::World* collision, bool fireEngineClock)
     : objects_(library, classes_), texts_(library), engine_(objects_, callbacks_) {
     motion::Physics::setInstance(&motion_);  // DAT_00D327E8, which the MTN modifiers make their entities in
     motion_.queries = &physics_;  // the manager is also physics::Interface in the exe
@@ -117,7 +117,8 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision)
     try {
         const u32 fir = library.keyByName("FireGlobalMng.fir");
         if (!fir) throw core::LoadError("no FireGlobalMng.fir in the archives");
-        fire_ = std::make_unique<fire::Manager>(library, fire::parseManager(res::Resource(readFile(library, fir))));
+        fire_ = std::make_unique<fire::Manager>(library, fire::parseManager(res::Resource(readFile(library, fir))),
+                                              "English", fireEngineClock);
         fireInterface_ = std::make_unique<fire::Interface>(*fire_);
         registry_.add("FIRe::FIRe_Interface", static_cast<FIRe::FIRe_Interface*>(fireInterface_.get()));
     } catch (const std::exception& e) {
