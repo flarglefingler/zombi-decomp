@@ -7,11 +7,13 @@
 #include "str/system.h"
 #include "k3d/display_viewport.h"
 #include "k3d/natives.h"
+#include "k3d/render_list.h"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
 
 #include <chrono>
+#include <unordered_map>
 #include <utility>
 #include <fstream>
 #include <sstream>
@@ -442,16 +444,20 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             // 0x4772B0 scissors to the display rectangle, and 0xADF8F0 fits its stage.
             // Apply the same fit when the native drawable is taller or wider than the stage.
             const fire::Rect& stage = d.fire.front()->movie().stage();
-            const fire::Matrix fit = fire::stageMatrix(stage, w, h);
+            // The fit is on FIRe's display (800 x 450 for the game's ratio, 0x4C1620), which the entry's
+            // rectangle is stretched over, so its places are fractions of the display
+            u32 dw = 0, dh = 0;
+            fire::zd_FireDisplaySize(globals.ratio, w, h, w, h, dw, dh);
+            const fire::Matrix fit = fire::stageMatrix(stage, dw, dh);
             const f32 x = stage.xMin * fit.a + fit.tx;
             const f32 y = stage.yMin * fit.d + fit.ty;
             const f32 width = (stage.xMax - stage.xMin) * fit.a;
             const f32 height = (stage.yMax - stage.yMin) * fit.d;
-            content.rect[0] += d.rect[2] * x / w;
-            content.rect[1] += d.rect[3] * y / h;
-            content.rect[2] *= width / w;
-            content.rect[3] *= height / h;
-            content.camera.aspect = (width * d.rect[2]) / (height * d.rect[3]);
+            content.rect[0] += d.rect[2] * x / dw;
+            content.rect[1] += d.rect[3] * y / dh;
+            content.rect[2] *= width / dw;
+            content.rect[3] *= height / dh;
+            content.camera.aspect = (width / dw * d.rect[2] * w) / (height / dh * d.rect[3] * h);
         }
         if (content.scene) encodeDisplayView(cb, frameOutput, content, w, h, stats);
         if (!d.fire.empty()) encodeFire(cb, frameOutput, w, h, d.fire, d.rect, fitMap ? content.rect : nullptr);
@@ -848,95 +854,171 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // projectors may paint, 0x01 elsewhere (texture_projection.mm)
     [enc setDepthStencilState:gbufferStencil];
     const Frustum frustum(vp);
-    auto gbufferDraws = [&](const std::vector<DrawItem>& items) {
-        for (const DrawItem& d : items) {
-            if (!visible(frustum, d)) continue;
-            [enc setRenderPipelineState:d.material->basicOpaque ? basicOpaquePass
-                                                              : (d.material->alpha == k3d::AlphaMode::Mask ? gbufferMask : gbufferOpaque)];
-            [enc setStencilReferenceValue:d.stencil];
-            drawItem(enc, d, stats, true);
-        }
-    };
     [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
     [enc setFragmentSamplerState:sampler atIndex:0];
     collectForwardLights(frameLightList, frustum);
-    [enc setRenderPipelineState:gbufferOpaque];
-    gbufferDraws(opaque);
-    gbufferDraws(meshOpaque);
-    [enc setRenderPipelineState:gbufferMask];
-    gbufferDraws(mask);
-    gbufferDraws(meshMask);
-    // The run-time objects' visuals (visual_items.mm): the first-person body's parts, skinned
-    bool depthRangeDrawn = false;
+    // The G-buffer list (view +0x10, flag 0x20): every render item with a G-buffer draw, sorted front to
+    // back by 0x4A9F40 (the key of 0x4D10D0: the item's ZList, then the view depth of its volume's centre,
+    // near first; sorted by 0x4A6BA0), each item's draw records drawn together (0x480EF0). The engine
+    // collects them by kind (the scene's draws, the run-time objects' visuals, SplashRabbids,
+    // particles); the entries take that order as the collection order, deviations.md T312.
+    struct GEntry {
+        enum Kind { Basic, Visual, VisualMask, Sfx, VisualSfx, Particles } kind;
+        const DrawItem* d = nullptr;
+        const ParticleDraw* p = nullptr;
+        u64 group = 0;
+        u32 sub = 0;
+        u8 zList = 3;
+        core::Vec3 centre;
+    };
+    constexpr u64 kInstance = 1ull << 62, kSystem = 2ull << 62;
+    std::vector<GEntry> gEntries;
+    auto addDraw = [&](GEntry::Kind kind, const DrawItem& d) {
+        GEntry e{kind, &d};
+        e.zList = d.zList;
+        e.centre = d.center;
+        if (d.system) {  // a mesh particle: its system's item
+            e.group = kSystem | reinterpret_cast<uintptr_t>(d.system);
+            e.sub = d.emitterIndex;
+            e.zList = d.system->zList;
+            e.centre = d.system->position;
+        } else if (d.item) {
+            e.group = kInstance | d.item;
+            e.sub = d.mesh && d.part ? u32(d.part - d.mesh->parts.data()) * 64 + u32(d.layer & 63) : 0;
+        }
+        gEntries.push_back(e);
+    };
+    for (const std::vector<DrawItem>* list : {&opaque, &meshOpaque, &mask, &meshMask})
+        for (const DrawItem& d : *list)
+            if (visible(frustum, d)) addDraw(GEntry::Basic, d);
+    for (int k = 0; k < 2; k++) {  // the run-time objects' visuals (visual_items.mm): the first-person body's parts, skinned
+        for (const DrawItem& d : k == 0 ? itemOpaque : itemMask) {
+            if (!capture) logItemDraw(d, k == 0 ? "opaque" : "alpha-tested", frustum);
+            if (visible(frustum, d)) addDraw(k == 0 ? GEntry::Visual : GEntry::VisualMask, d);
+        }
+    }
+    for (const std::vector<DrawItem>* list : {&sfxOpaque, &meshSfxOpaque})  // SplashRabbids blend mode 0 (tech_GBuffer)
+        for (const DrawItem& d : *list)
+            if (lodShown(d) && viewShown(d) && sectorVisible(d)) addDraw(GEntry::Sfx, d);
+    for (const DrawItem& d : itemSfxOpaque) {  // the run-time objects' SplashRabbids layers of blend mode 0
+        if (!capture) logItemDraw(d, "G-buffer SplashRabbids", frustum);
+        if (visible(frustum, d)) addDraw(GEntry::VisualSfx, d);
+    }
+    if (!debug.noParticles) {  // particles with blend mode 0 (tech_GBuffer)
+        for (const ParticleDraw& p : particleOpaque) {
+            GEntry e{GEntry::Particles, nullptr, &p};
+            e.group = kSystem | reinterpret_cast<uintptr_t>(p.batch->system);
+            e.sub = u32(p.batch->emitter - p.batch->system->emitters.data());
+            e.zList = p.batch->system->zList;
+            e.centre = p.batch->center;
+            gEntries.push_back(e);
+        }
+    }
     {
-        const u32 gw = u32(albedoRT.width), gh = u32(albedoRT.height);
-        const std::vector<DrawItem>* lists[2] = {&itemOpaque, &itemMask};
-        for (int k = 0; k < 2; k++) {
-            for (const DrawItem& d : *lists[k]) {
-                if (!capture) logItemDraw(d, k == 0 ? "opaque" : "alpha-tested", frustum);
-                if (!visible(frustum, d)) continue;
-                [enc setRenderPipelineState:k == 0 ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
-                                                   : (d.palette ? gbufferMaskSkinned : gbufferMask)];
+        const core::Vec3 forward = cam.forward();
+        const f32 translation = -core::dot(cam.position, forward);
+        std::vector<std::vector<size_t>> items;
+        std::unordered_map<u64, size_t> itemOf;
+        for (size_t i = 0; i < gEntries.size(); i++) {
+            if (!gEntries[i].group) {
+                items.push_back({i});
+                continue;
+            }
+            auto [at, fresh] = itemOf.try_emplace(gEntries[i].group, items.size());
+            if (fresh) items.emplace_back();
+            items[at->second].push_back(i);
+        }
+        std::vector<u32> keys(items.size());
+        for (size_t g = 0; g < items.size(); g++) {
+            std::stable_sort(items[g].begin(), items[g].end(),
+                             [&](size_t a, size_t b) { return gEntries[a].sub < gEntries[b].sub; });
+            const GEntry& first = gEntries[items[g].front()];
+            keys[g] = k3d::zd_RenderListKey(k3d::zd_RenderListDepth(first.centre, forward, translation, false, 0), first.zList);
+        }
+        std::vector<GEntry> sorted;
+        sorted.reserve(gEntries.size());
+        static const bool collectionOrder = std::getenv("ZD_LIST_COLLECTION_ORDER") && std::strchr(std::getenv("ZD_LIST_COLLECTION_ORDER"), 'g');
+        if (!collectionOrder) {  // (the diagnostic keeps the draws as collected, this engine's old order)
+            for (u32 g : k3d::zd_RenderListSort(keys))
+                for (size_t i : items[g]) sorted.push_back(gEntries[i]);
+            gEntries = std::move(sorted);
+        }
+    }
+    // The draws in that order. The draw record's mask bit 0x4000 picks the depth-tested state (the
+    // pass's state 1) over state 0, which neither tests nor writes depth (0x5A6200, 0x4BCD00)
+    bool depthRangeDrawn = false;
+    const u32 gw = u32(albedoRT.width), gh = u32(albedoRT.height);
+    for (const GEntry& e : gEntries) {
+        const bool tested = e.d ? e.d->depthTest : true;
+        [enc setDepthStencilState:tested ? gbufferStencil : gbufferStencilNoDepth];
+        switch (e.kind) {
+            case GEntry::Basic: {
+                const DrawItem& d = *e.d;
+                [enc setRenderPipelineState:d.material->basicOpaque
+                                                ? basicOpaquePass
+                                                : (d.material->alpha == k3d::AlphaMode::Mask ? gbufferMask : gbufferOpaque)];
+                [enc setStencilReferenceValue:d.stencil];
+                drawItem(enc, d, stats, true);
+                break;
+            }
+            case GEntry::Visual:
+            case GEntry::VisualMask: {
+                const DrawItem& d = *e.d;
+                const bool masked = e.kind == GEntry::VisualMask;
+                [enc setRenderPipelineState:!masked ? (d.palette ? gbufferOpaqueSkinned : gbufferOpaque)
+                                                    : (d.palette ? gbufferMaskSkinned : gbufferMask)];
                 [enc setStencilReferenceValue:d.stencil];
                 drawVisualItem(enc, d, stats, true, gw, gh);
                 depthRangeDrawn |= d.maxZ < 1.0f;
+                break;
             }
-        }
-    }
-    // SplashRabbids blend mode 0 (tech_GBuffer)
-    if (!sfxOpaque.empty() || !meshSfxOpaque.empty()) {
-        [enc setRenderPipelineState:sfxGBuffer];
-        [enc setVertexBuffer:frameLights offset:0 atIndex:3];
-        const std::vector<DrawItem>* lists[2] = {&sfxOpaque, &meshSfxOpaque};
-        for (const std::vector<DrawItem>* list : lists) {
-            for (const DrawItem& d : *list) {
-                if (!lodShown(d) || !viewShown(d) || !sectorVisible(d)) continue;
+            case GEntry::Sfx: {
+                const DrawItem& d = *e.d;
+                [enc setRenderPipelineState:sfxGBuffer];
+                [enc setVertexBuffer:frameLights offset:0 atIndex:3];
                 const SfxMaterial& m = *d.material->sfx;
                 bindSfx(enc, m, sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d)), d.lightmap, nil);
                 [enc setStencilReferenceValue:d.stencil];
                 drawIndexed(enc, d, stats);
+                break;
             }
-        }
-    }
-    // The run-time objects' SplashRabbids layers of blend mode 0 (visual_items.mm), culled by their
-    // instance's volume as the items' other draws, with their skinning and depth range. [I] Their
-    // draws don't keep the depth range in the normal's w as rabbids/basic.metal's do (no run-time
-    // object with a depth range has such a layer)
-    if (!itemSfxOpaque.empty()) {
-        [enc setVertexBuffer:frameLights offset:0 atIndex:3];
-        const u32 gw = u32(albedoRT.width), gh = u32(albedoRT.height);
-        for (const DrawItem& d : itemSfxOpaque) {
-            if (!capture) logItemDraw(d, "G-buffer SplashRabbids", frustum);
-            if (!visible(frustum, d)) continue;
-            [enc setRenderPipelineState:d.palette ? sfxGBufferSkinned : sfxGBuffer];
-            const SfxMaterial& m = *d.material->sfx;
-            SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d));
-            if (d.matAnim) {  // an instance's values (k3d/material_anim/material_anim.h)
-                std::copy(d.matAnim->curves, d.matAnim->curves + 4, u.curves);
-                u.color[3] = d.matAnim->colorAlpha;
+            case GEntry::VisualSfx: {
+                // The run-time objects' SplashRabbids layers of blend mode 0 (visual_items.mm), culled by their
+                // instance's volume as the items' other draws, with their skinning and depth range. [I] Their
+                // draws don't keep the depth range in the normal's w as rabbids/basic.metal's do (no run-time
+                // object with a depth range has such a layer)
+                const DrawItem& d = *e.d;
+                [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+                [enc setRenderPipelineState:d.palette ? sfxGBufferSkinned : sfxGBuffer];
+                const SfxMaterial& m = *d.material->sfx;
+                SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false, precompFactor(d));
+                if (d.matAnim) {  // an instance's values (k3d/material_anim/material_anim.h)
+                    std::copy(d.matAnim->curves, d.matAnim->curves + 4, u.curves);
+                    u.color[3] = d.matAnim->colorAlpha;
+                }
+                bindSfx(enc, m, u, d.lightmap, nil);
+                [enc setStencilReferenceValue:d.stencil];
+                if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, double(d.maxZ)}];
+                if (d.palette) {
+                    [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
+                    [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+                }
+                drawIndexed(enc, d, stats);
+                if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, 1}];
+                depthRangeDrawn |= d.maxZ < 1.0f;
+                break;
             }
-            bindSfx(enc, m, u, d.lightmap, nil);
-            [enc setStencilReferenceValue:d.stencil];
-            if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, double(d.maxZ)}];
-            if (d.palette) {
-                [enc setVertexBuffer:d.mesh->blend offset:0 atIndex:5];  // include/OpGeom.h kSkinBlendBuffer
-                [enc setVertexBuffer:d.palette offset:0 atIndex:6];      // kSkinPaletteBuffer
+            case GEntry::Particles: {
+                const ParticleDraw& p = *e.p;
+                [enc setRenderPipelineState:psfxGBuffer];
+                [enc setVertexBuffer:frameLights offset:0 atIndex:3];
+                const SfxMaterial& m = *p.material->sfx;
+                bindSfx(enc, m, sfxUniforms(m, p.gpu->uniforms, ForwardLights{}, false), nil, nil);
+                [enc setStencilReferenceValue:p.gpu->stencil];
+                drawParticles(enc, p, particleVertices, stats);
+                break;
             }
-            drawIndexed(enc, d, stats);
-            if (d.maxZ < 1.0f) [enc setViewport:(MTLViewport){0, 0, double(gw), double(gh), 0, 1}];
-            depthRangeDrawn |= d.maxZ < 1.0f;
-        }
-    }
-    // Particles with blend mode 0 (tech_GBuffer)
-    if (!particleOpaque.empty() && !debug.noParticles) {
-        [enc setRenderPipelineState:psfxGBuffer];
-        [enc setVertexBuffer:frameLights offset:0 atIndex:3];
-        for (const ParticleDraw& p : particleOpaque) {
-            const SfxMaterial& m = *p.material->sfx;
-            bindSfx(enc, m, sfxUniforms(m, p.gpu->uniforms, ForwardLights{}, false), nil, nil);
-            [enc setStencilReferenceValue:p.gpu->stencil];
-            drawParticles(enc, p, particleVertices, stats);
         }
     }
     // CrackDirt decals, in scene order, without a depth bias: the PC build sets none for them

@@ -575,6 +575,17 @@ struct DrawItem {
     i32 lodGroup = -1;       // a level of a LOD set's instance (Renderer lodGroups), drawn when it's the one picked
     u8 lodLevel = 0;
     u32 sectors = 0;         // its object's sectors: index into Impl::sectorLists (0: sector 0)
+    // The render instance (the exe's item) it belongs to: a view's list draws an item's draw records
+    // together (0x480EF0) and sorts the item as one entry (0x4A9F40). The parts and layers of an
+    // instance share an id; a mesh particle has none and takes its particle system's (`system`, with
+    // its emitter's index: the system draws its elements in order)
+    u32 item = 0;
+    const vfx::ParticleSystem* system = nullptr;
+    u32 emitterIndex = 0;
+    // The draw record's mask bit 0x4000 (0x5A6200: the pass's depth-tested state, else the pass's
+    // state 0, which compares ALWAYS and writes no depth): clear in one shipped .vii
+    // (AsymetricExclusionZone, 0x014E0235)
+    bool depthTest = true;
     // The stencil its G-buffer draw writes (the list's begin 0x4BCD00 -> 0x5AF770): depth-stencil
     // state 3, reference 0x81, for an instance draw mask with 0x1000000 (it takes the texture
     // projectors, which test bit 0x80), else state 2, 0x01 (gbufferStencilOf)
@@ -828,6 +839,7 @@ struct Renderer::Impl {
     std::vector<k3d::SceneLight> probeClouds;  // active point clouds for the scene and run-time draws
     id<MTLBuffer> quadIndices;       // 6 per quad: 0 1 2, 0 2 3
     u32 quadIndexCapacity = 0;       // quads
+    u32 itemCounter = 0;             // the last DrawItem::item handed out
     // One particle draw this frame: a batch of quads with one material layer.
     struct ParticleDraw {
         const vfx::ParticleBatch* batch;
@@ -945,6 +957,9 @@ struct Renderer::Impl {
     id<MTLTexture> stencilRT;        // the G-buffer's stencil (kStencilFormat)
     // The G-buffer's draws: depthWrite, the stencil replaced by the draw's reference (DrawItem::stencil)
     id<MTLDepthStencilState> gbufferStencil;
+    // The same without the depth test or depth writes, for a draw record whose mask lacks 0x4000 (the G-buffer
+    // list's state 0: ALWAYS, no writes, 0x4BCD00, 0x5A6200)
+    id<MTLDepthStencilState> gbufferStencilNoDepth;
     id<MTLTexture> copyRT;           // RenderTargetID_CopyBackBuffer: the scene under refracting objects
     id<MTLTexture> smogRT;           // smogBuffer (0x4BE2E0): per pixel the smog volumes' depth span and thickness
     id<MTLTexture> aoPosRT, aoRT, aoTempRT, aoResultRT;  // quarter-size work, full-size result; lazy

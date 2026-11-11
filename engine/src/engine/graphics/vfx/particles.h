@@ -115,6 +115,7 @@ struct ParticleItem {
 // One mesh particle this frame (FUN_004E6330): a copy of one of the emitter's meshes, drawn with
 // the mesh's own materials, and the particle colour as the instance colour.
 struct MeshParticle {
+    const ParticleSystem* system = nullptr;  // its item: the render list draws a system's elements together
     const Emitter* emitter = nullptr;
     u32 mesh = 0;                   // index into the emitter's meshes
     core::Mat4 transform;           // position, tumbling rotation, per-axis size

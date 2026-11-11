@@ -360,6 +360,18 @@ Matrix stageMatrix(const Rect& stage, u32 width, u32 height) {
     return m;
 }
 
+void zd_FireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targetWidth, u32 targetHeight, u32& width,
+                        u32& height) {
+    switch (ratio) {
+        case 0: width = viewportWidth, height = viewportHeight; break;
+        case 1: width = 800, height = 600; break;
+        case 3: width = 800, height = 450; break;
+        case 4: width = 800, height = 500; break;
+        case 6: width = targetWidth, height = targetHeight; break;
+        default: width = 512, height = 512; break;
+    }
+}
+
 void drawPlayer(Player& player, RenderDevice& device) {
     Context ctx{player, device, {}, false};
     u32 w = 0, h = 0;

@@ -23,6 +23,14 @@ struct Input {
     bool windowActive = true;    // GetActiveWindow == the game's display (0x10001A80)
 };
 
+// The cursor (client pixels, or points on a Retina display, with their own window size) as the IO's
+// pointer: normalised to the 16:9 rectangle centred in the window (0x45EE70 sizes it, 0x45EB30 reads it):
+// the width (height / 9) x 16 and the height (width / 16) x 9 in integers, each kept within the window,
+// its origin half the leftover rounded down (which can differ by a pixel from the game's viewport,
+// 0x48D2D0, rounded to the nearest). A cursor in a bar reads below 0 or above 1; a window with no
+// rectangle reads 0.
+void zd_PointerInWindow(f32 cursorX, f32 cursorY, i32 windowWidth, i32 windowHeight, f32& x, f32& y);
+
 // This frame's input (the last frame's kept for the edge tests).
 void set(const Input& input);
 const Input& current();

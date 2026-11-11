@@ -11,7 +11,9 @@
 #include <utility>
 
 #include "core/log.h"
+#include "fire/draw.h"
 #include "fire/player.h"
+#include "k3d/natives.h"
 
 namespace render {
 
@@ -189,12 +191,18 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
     return pipelines_[key] = p;
 }
 
-void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, fire::Player& player,
+void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio, fire::Player& player,
                       const f32 rect[4], const f32* clip) {
     cb_ = cb;
     target_ = target;
     width_ = w;
     height_ = h;
+    // The display: the render device's size for the game's ratio (0x4C1620), which the view's rectangle
+    // (the whole target here, the viewport's size) is stretched over (flush)
+    // (ZD_FIRE_DISPLAY_RATIO=0, diagnostic: the display at the target's size, the engine's old layout)
+    static const char* overrideRatio = std::getenv("ZD_FIRE_DISPLAY_RATIO");
+    fire::zd_FireDisplaySize(overrideRatio ? u32(std::atoi(overrideRatio)) : ratio, w, h, w, h, displayWidth_, displayHeight_);
+    if (std::getenv("ZD_LOG_FIRE_DISPLAY")) LOG_INFO("fire display ratio %u: %ux%u over target %ux%u", ratio, displayWidth_, displayHeight_, w, h);
     // The view's rectangle in pixels (0x48CDA0: each edge size x r + 0.5 rounded to the nearest, ties to
     // even, as the x87 store does: 0 for 0, kept in the target)
     auto edge = [](f32 r, u32 size) { return u32(std::clamp(std::lrint(f64(size) * r + 0.5), 0l, long(size))); };
@@ -225,10 +233,10 @@ void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32
     target_ = nil;
 }
 
-// The display is the frame's output, the post chain's target (0x4C1620's render size)
+// The display's size, 0x4C1620's for the ratio: 800 x 450 for the game's, not the target's
 void FirePass::displaySize(u32& width, u32& height) const {
-    width = width_;
-    height = height_;
+    width = displayWidth_;
+    height = displayHeight_;
 }
 
 // BeginDisplay (0x4BF7C0) in screen space: the stencil reference back to 0x7F, no mask. The
@@ -305,8 +313,8 @@ void FirePass::flush() {
     // the display's pixels to clip space: an orthographic projection of the display (0xB63A40;
     // its half-pixel offset is D3D9's pixel centres, none on Metal) into the view's rectangle
     // (0x4C0800 from the display entry's rectangle: a display pixel p at the rectangle's left + p x
-    // its width / the display's; the display stays the target's size, 0x4C1620)
-    const f32 sx = f32(rect_[2]) / f32(width_), sy = f32(rect_[3]) / f32(height_);
+    // its width / the display's, 0x4C1620's size)
+    const f32 sx = f32(rect_[2]) / f32(displayWidth_), sy = f32(rect_[3]) / f32(displayHeight_);
     const f32 kx = 2.0f * sx / width_, ky = -2.0f * sy / height_;
     const f32 bx = 2.0f * f32(rect_[0]) / width_ - 1.0f, by = 1.0f - 2.0f * f32(rect_[1]) / height_;
     for (const Command& c : commands_) {
@@ -349,7 +357,7 @@ void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     if (!firePass)
         firePass = std::make_unique<FirePass>(device, shaderLibrary("material/G0/basic_Rendering"),
                                               [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; });
-    for (fire::Player* p : players) firePass->encode(cb, output.colorAttachments[0].texture, w, h, *p, rect, clip);
+    for (fire::Player* p : players) firePass->encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip);
 }
 
 }  // namespace render

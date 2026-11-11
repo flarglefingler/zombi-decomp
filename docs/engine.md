@@ -138,7 +138,7 @@ names and whether they apply live or at load. Material-specific inspection flags
 
 **Regression checks:** `tools/regress.sh --update` records a known-good build in `out/regress/base`;
 `tools/regress.sh --only <case-or-group> -j 2` compares selected outputs in `out/regress/new`.
-`--texts` and `--renders` select headless and image cases; `ZD_BIN=<build-dir>` chooses another build.
+`--texts` and `--renders` select headless and image cases; `zd_dump <Data> --check-render-sort tools/render_sort_golden.txt` (regress `render_sort`) compares the view lists' sort with the exe's own routines (`tools/render_sort_golden.py` makes the file under Unicorn), `zd_dump <Data> --check-view-pointer` (regress `view_pointer`) the IO pointer against the game viewport in letterboxed windows; `ZD_BIN=<build-dir>` chooses another build.
 The current case lists contain 225 renders and 457 headless checks. Inspect the script for current names,
 rather than relying on a copied inventory. Text must match; renders allow at most
 `ZD_REGRESS_PIXELS` pixels (default 300) to differ by more than two channel values.
@@ -398,7 +398,7 @@ Files (`src/host/render/metal/`): one `Renderer::Impl`, declared in `renderer_im
 - `ambient_occlusion.mm`: the settings-gated PC AO position, sample, depth blur, edge resolve and multiply passes.
 - `postprocess.mm`: the downscale, DOF, bloom and the post chain (`encodePost`), and the noise texture.
 - `view_settings.mm`: the render settings, the world modifiers and volumes combined per view (`settingsAt`).
-- `debug.mm`: `ZD_PICK`, `ZD_SHOW_COLLISION`, `ZD_ENV_DUMP` and `ZD_SHADOW_DUMP`; `forward.mm`: `ZD_LOG_FORWARD=1` logs each frame's sorted transparency list (ZList, view depth, what it is; [formats/render_order.md](formats/render_order.md)); `gpu_profiler.mm`: `ZD_PROFILE`.
+- `debug.mm`: `ZD_PICK`, `ZD_SHOW_COLLISION`, `ZD_ENV_DUMP` and `ZD_SHADOW_DUMP`; `forward.mm`: `ZD_LOG_FORWARD=1` logs each frame's sorted transparency list (ZList, view depth, the list key, the render item, what it is; [formats/render_order.md](formats/render_order.md)), and `ZD_LIST_COLLECTION_ORDER=f` / `g` (or `fg`) keeps the transparency list's old order / the G-buffer's collection order, to tell which list a render difference comes from; `fire.mm`: `ZD_LOG_FIRE_DISPLAY=1` logs FIRe's display size over the target, `ZD_FIRE_DISPLAY_RATIO=0` lays the display out at the target's size (the engine's layout before 2026-11-11), to tell the display's part in a FIRe render difference; `gpu_profiler.mm`: `ZD_PROFILE`.
 - `fire.mm` and `fire_pass.h`: FIRe's render device (`FirePass`, a `fire::RenderDevice`): the player's draws over the finished frame (`encodeFire`, after the post chain and the debug overlays), its masks in a stencil buffer of its own ([formats/fire.md](formats/fire.md) 8).
 
 ## Shaders

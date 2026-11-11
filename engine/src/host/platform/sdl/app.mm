@@ -14,6 +14,7 @@
 
 #include "core/log.h"
 #include "core/perf.h"
+#include "io/input.h"
 #include "platform/sdl/gamepad.h"
 #include "platform/sdl/keyboard.h"
 #include "render/renderer.h"
@@ -159,22 +160,9 @@ private:
             SDL_GetMouseState(&px, &py);
             int ww = 0, wh = 0;
             SDL_GetWindowSize(window_, &ww, &wh);
-            // The pointer is normalised to the 16:9 rectangle centred in the window, as the exe's does
-            // (0x45EB30 with 0x45EE70's sizes, integer, in the window's own units: the width
-            // (height / 9) x 16 and the height (width / 16) x 9, each kept within the window; the
-            // rectangle's origin is half the leftover rounded down, which may differ by a pixel from
-            // the viewport's, 0x48D2D0). A pointer in a bar reads below 0 or above 1.
-            if (ww > 0 && wh > 0) {
-                const int w16 = std::min((wh / 9) * 16, ww), h16 = std::min((ww >> 4) * 9, wh);
-                if (w16 > 0 && h16 > 0) {
-                    input_.pointerX = (px - float((ww - w16) >> 1)) / float(w16);
-                    input_.pointerY = (py - float((wh - h16) >> 1)) / float(h16);
-                } else {
-                    input_.pointerX = input_.pointerY = 0;
-                }
-            } else {
-                input_.pointerX = input_.pointerY = 0;
-            }
+            // The pointer is normalised to the 16:9 rectangle centred in the window, as the exe's is
+            // (io::zd_PointerInWindow: 0x45EB30 with 0x45EE70's sizes, in the window's own units)
+            io::zd_PointerInWindow(px, py, ww, wh, input_.pointerX, input_.pointerY);
             }
             // The frame time: since the last frame, 0 on the first (the app clamps and scales it)
             const Uint64 now = SDL_GetTicksNS();

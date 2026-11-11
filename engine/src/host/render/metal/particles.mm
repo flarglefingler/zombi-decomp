@@ -109,6 +109,8 @@ void Renderer::Impl::buildMeshParticles(std::vector<DrawItem>& opaqueOut, std::v
             for (int c = 0; c < 4; c++) d.uniforms.instanceColor[c] = f32((m.color >> (8 * c)) & 0xFF) / 255.0f;
             d.center = m.transform.transformPoint(t.center);
             d.radius = t.radius * scale;
+            d.system = m.system;  // the system's item draws its elements together
+            d.emitterIndex = u32(m.emitter - m.system->emitters.data());
             if (!viewSees(kItemViewports)) continue;  // the system's item (0x47D820), as above
             if (!sectorView.accepts(gpu->sectors, d.center, d.radius)) continue;
             if (d.material->refraction) {
