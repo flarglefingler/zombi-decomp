@@ -99,6 +99,7 @@ struct DrawInstance {
     u8 lightMask = 0xFF;   // the .vii's mu8_LightMask: a forward light needs a bit in common (0x4CF280)
     u32 drawMask = 0;      // the .vii's fileDrawMask: 0x400000 casts shadows (0x4D0AB0), 0x4 back-face culled
     u32 viewportVisibility = 0;  // the .vii's viewportVisibilityFlags (+0x88)
+    f32 farCullFactor = 1;       // the .vii's mf32_AutoFarCullDistFactor (+0xA8): the item's view distance (cullDistance)
     u32 instanceFlags = 0; // the .vii's instanceFlags: bits 1, 2, 4 mirror an axis (each flips the culling)
     SectorList sectors;    // its object's sectors (0x63E1E0): drawn only when a view reaches one of them
     // A LOD set with more than one level (.lod): each level's mesh and materials, level 0 being

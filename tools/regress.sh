@@ -108,6 +108,10 @@ RENDERS=(
   # cascades (render/metal/sun.mm) light the courtyard at the strike's peak (frame 156, x 8.87)
   # and are gone once it ends (frame 188).
   "thunder_strike|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start -26.36,-10.98,2.28,30 --play-obj-apply LD_ZDE_BeginThunder_Random,1 --play-input 156~."
+  # The strike with the items' own view distances off (ZD_NO_VIEW_DISTANCE=1): thunder_strike differs from it by 59
+  # pixels, the cascades' least view distance (+0x11C: 11.1, 22.2, 66.6 and 200.1 m for SUN_Thunder, 0x4A2230) leaving
+  # small casters out of their shadow maps and the distant props out of the view.
+  "view_distance_off_thunder_strike|ZD_HIDE_GAME_HUD=1 ZD_NO_VIEW_DISTANCE=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start -26.36,-10.98,2.28,30 --play-obj-apply LD_ZDE_BeginThunder_Random,1 --play-input 156~."
   "thunder_after|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start -26.36,-10.98,2.28,30 --play-obj-apply LD_ZDE_BeginThunder_Random,1 --play-input 200~."
   "nursery_decals||--wog MBrkLnNur_TopoNIGHT --camera -127,296.2,0.4,314,-3"
   "nursery_water||--wog MBrkLnNur_TopoNIGHT --camera -132.8,266.7,2.0,279,-30"
@@ -160,6 +164,13 @@ RENDERS=(
   "circus_arena_flares|ZD_HIDE_GAME_HUD=1|--wog M14_ChurchCircustoChurchCatacombs --play --play-start 99.5,12,-0.6,270 --play-profile rebirth --play-give-item 532,1 --play-give-item 520,1 --play-give-item 3,5 --play-give-item 103,12 --play-mission activate,14,1,0.1 --play-teleport 2,113.178,12.096,-0.6,270 --play-teleport 8,99.5,12,-0.6,270 --play-teleport 50,131.22,6.45,-0.6,90 --play-teleport 50.2,99.5,12,-0.6,270 --play-zpaf 0x100032,10000,6,6,12,0.3,130 --play-input 540~.;1~.~0,65;20~.;3~E;2438~.;3~E;600~. --play-camera 107,11,1.1,75,5"
   "circus_flare_occlusion|ZD_HIDE_GAME_HUD=1|--wog M14_ChurchCircustoChurchCatacombs --play --play-start 99.5,12,-0.6,270 --play-profile rebirth --play-give-item 532,1 --play-give-item 520,1 --play-give-item 3,5 --play-give-item 103,12 --play-mission activate,14,1,0.1 --play-teleport 2,113.178,12.096,-0.6,270 --play-teleport 8,99.5,12,-0.6,270 --play-teleport 50,131.22,6.45,-0.6,90 --play-teleport 50.2,99.5,12,-0.6,270 --play-zpaf 0x100032,10000,6,6,12,0.3,130 --play-input 540~.;1~.~0,65;20~.;3~E;2438~.;3~E;600~. --play-camera 125,28,1.2,180,8"
   "tower_helicopter_before_flight|ZD_HIDE_GAME_HUD=1|--wog M10_TowerCastleInteriortoTowerEXT --play --play-start -188.7,-66.45,-10.65,0 --play-input 60~. --play-camera -180,-59,4,183,-9"
+  # The items' own view distances (formats/visual.md, View distances; 0x4D1D70, 0x47D820): the view above and the
+  # Safe House's `safehouse_flares_lit` cap each item's far distance at 100 x its volume's radius x its scale x
+  # the .vii's +0xA8 x the view's (about 0.7): small props far from the camera (the lamp and sconce over the
+  # tower stairs, the Safe House's lamp over the kitchen) are gone. ZD_NO_VIEW_DISTANCE=1 draws these views
+  # as they were before (626 and 534 pixels differ from them, which the two cases keep apart).
+  "view_distance_off_tower_helicopter|ZD_HIDE_GAME_HUD=1 ZD_NO_VIEW_DISTANCE=1|--wog M10_TowerCastleInteriortoTowerEXT --play --play-start -188.7,-66.45,-10.65,0 --play-input 60~. --play-camera -180,-59,4,183,-9"
+  "view_distance_off_safehouse_flares|ZD_HIDE_GAME_HUD=1 ZD_NO_VIEW_DISTANCE=1|--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-input 240~. --play-camera -83.7,-5.5,59.5,80,3"
   "sondra_swamp_laser|ZD_HIDE_GAME_HUD=1|--wog M09M10_FrontSwampSAS1toFrontSwamp --play --play-obj-apply LD_ZDE_SeqSondra_Init,1 --play-start -100.68,-45.92,-4.997,270 --play-teleport 4,-105.79,-44.96,-5.72,270 --play-input 335~. --play-camera -111,-34,3.4,43,7"
   "sondra_swamp_after|ZD_HIDE_GAME_HUD=1|--wog M09M10_FrontSwampSAS1toFrontSwamp --play --play-obj-apply LD_ZDE_SeqSondra_Init,1 --play-start -100.68,-45.92,-4.997,270 --play-teleport 4,-105.79,-44.96,-5.72,270 --play-input 1140~. --play-camera -121,-31,4.2,73,4"
   "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontSwampSAS2 --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
