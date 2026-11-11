@@ -28,6 +28,9 @@
 //                           players' test files)
 //   --shapes                what every movie's shapes ask of the tessellator (fills by kind, strokes by
 //                           width and flags, curves, the winding flag)
+//   --as-coverage           with any run: the actions and natives its scripts reached (all 300 frames of --run-all, say)
+//   --masks                 what each movie's masks (clip depths) put in the stencil, counted by the mask's character
+//   --gradients             each movie's gradient fills and tag 250 characters, with the ramp sizes made of them
 //   --tess-all              every movie's shapes meshed at a few scales and turns, placed or not
 //   --tess-dump SCALE       every shape's fills as paths with their triangles' hashes at that 16.16 scale, for
 //                           tools/fire_tess_golden.py --check-dump (the game's art: keep it out of the repository)
@@ -44,17 +47,22 @@
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <functional>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
 #include "big/archive.h"
 #include "core/log.h"
 #include "fire/as/conversions.h"
+#include "fire/as/coverage.h"
 #include "fire/as/extended_events.h"
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
 #include "fire/font.h"
+#include "fire/gradient_ramp.h"
+#include "fire/draw.h"
 #include "fire/manager_file.h"
 #include "fire/movie.h"
 #include "fire/display_list/movie_clip.h"
@@ -67,6 +75,7 @@
 #include "fire/tessellator.h"
 #include "fire/display_list/text_field.h"
 #include "res/resource.h"
+#include "tools/fire_ramp.h"
 #include "tools/fire_tess.h"
 
 namespace {
@@ -157,6 +166,103 @@ void printShapes(const big::Library& lib, u32 key) {
                 lib.nameOf(key).c_str(), shapes, edges, curves, layers, winding);
     for (const auto& [k, n] : fills) std::printf("    fill %s x %zu\n", k.c_str(), n);
     for (const auto& [k, n] : lines) std::printf("    line %s x %zu\n", k.c_str(), n);
+}
+
+// What a movie's masks (the placements with a clip depth) put in the stencil, by the character that
+// is the mask: counted over every sprite's frames (docs/formats/fire.md 8.8; the regression's
+// coverage counts of the mask paths)
+void printMasks(const big::Library& lib, u32 key) {
+    auto m = loadMovie(lib, key);
+    std::map<std::string, size_t> kinds;
+    std::map<u16, std::string> memo;
+    std::function<std::string(u16)> kindOf = [&](u16 id) -> std::string {
+        if (auto it = memo.find(id); it != memo.end()) return it->second;
+        memo[id] = "cycle";
+        std::string k = "missing";
+        if (const auto t = m->typeOf(id)) {
+            switch (*t) {
+                case fire::CharacterType::Shape: k = "shape"; break;
+                case fire::CharacterType::MorphShape: k = "morph shape"; break;
+                case fire::CharacterType::EditText: k = "text field"; break;
+                case fire::CharacterType::Sprite: {
+                    std::set<u16> placed;
+                    for (const auto& frame : m->sprite(id)->frames)
+                        for (const fire::ControlTag& tag : frame)
+                            if (const auto* po = std::get_if<fire::PlaceObject>(&tag))
+                                if (po->character) placed.insert(*po->character);
+                    k = "sprite without children (no record)";
+                    bool draws = false;
+                    for (u16 c : placed) {
+                        const std::string ck = kindOf(c);
+                        draws |= ck == "shape" || ck == "morph shape" || ck == "text field" || ck == "sprite that draws";
+                    }
+                    if (!placed.empty()) k = draws ? "sprite that draws" : "sprite with children, none draws (empty record)";
+                    break;
+                }
+                default: k = "other"; break;
+            }
+        }
+        return memo[id] = k;
+    };
+    auto walk = [&](const fire::SpriteDef& sp) {
+        for (const auto& frame : sp.frames)
+            for (const fire::ControlTag& tag : frame)
+                if (const auto* po = std::get_if<fire::PlaceObject>(&tag))
+                    if (po->clipDepth && *po->clipDepth) kinds[po->character ? kindOf(*po->character) : "move"]++;
+    };
+    walk(m->root());
+    for (u32 id = 0; id < 0x10000; id++)
+        if (const fire::SpriteDef* sp = m->sprite(u16(id))) walk(*sp);
+    std::printf("%08X %-24s", key, lib.nameOf(key).c_str());
+    if (kinds.empty()) std::printf(" no masks");
+    std::printf("\n");
+    for (const auto& [k, n] : kinds) std::printf("    mask %s x %zu\n", k.c_str(), n);
+}
+
+// The gradient fills of a movie's shapes: the stops, the kind, the spread and interpolation bits the
+// SWF carries (FIRe reads neither), the texture made of them (fire/gradient_ramp.h); FIRe's own
+// gradient characters (tag 250) beside them (docs/formats/fire.md 8.9)
+void printGradients(const big::Library& lib, u32 key) {
+    auto m = loadMovie(lib, key);
+    std::string out;
+    size_t fills = 0, tag250 = 0;
+    auto scan = [&](const fire::Shape& s, u32 id) {
+        for (size_t i = 0; i < s.fills.size(); i++) {
+            const fire::FillStyle& f = s.fills[i];
+            if (!f.isGradient()) continue;
+            fills++;
+            fire::GradientKey k;
+            const size_t n = std::min<size_t>(f.gradient.records.size(), 16);
+            k.count = u8(n);
+            k.mode = f.type == fire::FillStyle::kLinearGradient ? 0 : f.type == fire::FillStyle::kRadialGradient ? 1 : 2;
+            std::string stops;
+            for (size_t j = 0; j < n; j++) {
+                const fire::GradientRecord& r = f.gradient.records[j];
+                k.ratio[j] = r.ratio;
+                k.rgba[j][0] = r.color.r;
+                k.rgba[j][1] = r.color.g;
+                k.rgba[j][2] = r.color.b;
+                k.rgba[j][3] = r.color.a;
+                stops += core::format(" %u:%02X%02X%02X%02X", r.ratio, r.color.r, r.color.g, r.color.b, r.color.a);
+            }
+            u32 w = 0, h = 0;
+            if (n > 1) fire::gradientRampSize(k, w, h);
+            out += core::format("    shape %u v%u fill %zu: type %#x, spread %u, interpolation %u, %zu stops%s -> %s%ux%u\n", id,
+                                s.version, i + 1, f.type, f.gradient.spreadMode, f.gradient.interpolationMode, f.gradient.records.size(),
+                                stops.c_str(), n > 1 ? "" : "a solid colour ", w, h);
+        }
+    };
+    for (u32 id = 0; id < 0x10000; id++) {
+        if (const fire::Shape* s = m->shape(u16(id))) scan(*s, id);
+        if (const fire::GradientDef* g = m->gradient(u16(id))) {
+            tag250++;
+            std::string stops;
+            for (const fire::GradientRecord& r : g->stops)
+                stops += core::format(" %u:%02X%02X%02X%02X", r.ratio, r.color.r, r.color.g, r.color.b, r.color.a);
+            out += core::format("    tag 250 character %u: flags %#x,%s\n", id, g->flags, stops.c_str());
+        }
+    }
+    std::printf("%08X %-24s %zu gradient fills, %zu tag 250 characters\n%s", key, lib.nameOf(key).c_str(), fills, tag250, out.c_str());
 }
 
 u32 g_dumpScale = 0;
@@ -324,7 +430,10 @@ public:
                     s.mult[1], s.mult[2], s.mult[3], s.add[0], s.add[1], s.add[2], s.add[3]);
         if (s.texture)
             std::printf(" tex %08X%s%s%s", s.texture, s.textureBc4 ? " bc4" : "", s.smooth ? " smooth" : "", s.repeat ? " repeat" : "");
-        if (stride >= 4 && s.texture) std::printf(" uv (%.4f, %.4f)-(%.4f, %.4f)", u0, v0, u1, v1);
+        if (s.ramp)
+            std::printf(" ramp %ux%u %016llx%s%s", s.ramp->width, s.ramp->height, (unsigned long long)s.ramp->id,
+                        s.smooth ? " smooth" : "", s.repeat ? " repeat" : "");
+        if (stride >= 4 && (s.texture || s.ramp)) std::printf(" uv (%.4f, %.4f)-(%.4f, %.4f)", u0, v0, u1, v1);
         if (s.blend != fire::BlendMode::Normal) std::printf(" blend %u", unsigned(s.blend));
         std::printf("\n");
     }
@@ -510,12 +619,31 @@ int main(int argc, char** argv) {
     // FIRe's tessellator against the exe's: no data needed (docs/formats/fire.md 8.7)
     for (int i = 1; i + 1 < argc && i < 3; i++)
         if (std::string(argv[i]) == "--tess-check") return tools::fireTessCheck(argv[i + 1]);
+    // FIRe's gradient ramp against the exe's, and one ramp printed (docs/formats/fire.md 8.9)
+    for (int i = 1; i + 1 < argc && i < 3; i++) {
+        if (std::string(argv[i]) == "--ramp-check") return tools::fireRampCheck(argv[i + 1]);
+        if (std::string(argv[i]) == "--ramp") return tools::fireRampPrint(argc - i - 1, argv + i + 1);
+    }
     // the tessellator's branches reached, printed when the run ends
     for (int i = 1; i < argc; i++)
         if (std::string(argv[i]) == "--tess-coverage")
             std::atexit([] { std::printf("tessellator branches reached:\n%s", fire::tess::coverage().describe().c_str()); });
+    // the actions and natives the run's scripts reached, printed when it ends (docs/formats/fire.md 8.10)
+    for (int i = 1; i < argc; i++)
+        if (std::string(argv[i]) == "--as-coverage") {
+            fire::as::coverage().enabled = true;
+            std::atexit([] { std::printf("%s", fire::as::describeCoverage().c_str()); });
+        }
+    // the masks the draws met, by what they put in the stencil
+    for (int i = 1; i < argc; i++)
+        if (std::string(argv[i]) == "--mask-coverage")
+            std::atexit([] {
+                const fire::MaskCoverage& c = fire::maskCoverage();
+                std::printf("masks met: %llu without a record, %llu empty, %llu that draw\n", (unsigned long long)c.count[0],
+                            (unsigned long long)c.count[1], (unsigned long long)c.count[2]);
+            });
     big::Library lib(argv[1]);
-    bool check = false, tree = false, draws = false, shapesScan = false, meshScan = false, dumpScan = false;
+    bool check = false, tree = false, draws = false, masksScan = false, gradientsScan = false, shapesScan = false, meshScan = false, dumpScan = false;
     std::string movieArg, setArg;
     u32 frame = 1;
     f32 advance = 0;
@@ -569,6 +697,9 @@ int main(int argc, char** argv) {
         else if (a == "--tree") tree = true;
         else if (a == "--draws") draws = true;
         else if (a == "--shapes") shapesScan = true;
+        else if (a == "--masks") masksScan = true;
+        else if (a == "--mask-coverage" || a == "--as-coverage") {}
+        else if (a == "--gradients") gradientsScan = true;
         else if (a == "--tess-all") meshScan = true;
         else if (a == "--tess-dump") {
             g_dumpScale = u32(std::strtoul(value().c_str(), nullptr, 0));
@@ -595,6 +726,12 @@ int main(int argc, char** argv) {
     }
     if (meshScan) {
         for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(meshAll, key);
+    }
+    if (masksScan) {
+        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printMasks, key);
+    }
+    if (gradientsScan) {
+        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printGradients, key);
     }
     if (shapesScan) {
         for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printShapes, key);

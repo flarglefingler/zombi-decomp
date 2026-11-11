@@ -1,4 +1,5 @@
 #include "fire/player.h"
+#include "fire/fscommand2.h"
 
 #include <algorithm>
 #include <chrono>
@@ -32,13 +33,25 @@ struct Player::Host : as::Host {
     u32 timer() override { return player.timerMs(); }
     MovieClip& root() override { return *player.root_; }
     const Movie& movie() override { return *player.movie_; }
-    // FIRe's command table (0xB00CD0, Flash Lite's names) answers "Send" through 0xB01950's
-    // default: -1 (0xB00FC0) [V]; the command reaches the host before (stage 4's handler)
+    // fscommand2 (0xB1EC10 -> 0xB00FC0): the command is looked up in Flash Lite's table of names
+    // (fire/fscommand2.h). `Send` (id 0x30) with arguments goes to the host (0xB07E50 -> 0xC3A270
+    // -> the host callback 0x70F460 -> the interface's listeners 0x6E5350, T35) and answers 1; the
+    // host's callback always reports success. It needs the movie instance's flags & 0x10, which
+    // 0xAD2010 gets as 0x511 from 0xAC2040 for every movie [V]; without arguments it answers -1. A
+    // name the table has not answers -1 through 0xB01950's default; the commands that read the
+    // device (the clock, the battery, the network) aren't reproduced.
     as::Value fscommand2(as::Runtime& rt, const std::string& command, as::Args args) override {
-        std::vector<std::string> strings;
-        for (const as::Value& a : args) strings.push_back(rt.toString(a));
-        if (player.fscommand2_) player.fscommand2_(command, strings);
-        return as::Value(-1);
+        const i32 id = fsCommand2Id(command);
+        if (id == kFsCommand2Send) {
+            if (args.empty()) return as::Value(-1);
+            std::vector<std::string> strings;
+            for (const as::Value& a : args) strings.push_back(rt.toString(a));
+            if (player.fscommand2_) player.fscommand2_(command, strings);
+            return as::Value(1);
+        }
+        i32 answer = -1;
+        if (!fsCommand2Fixed(id, answer)) rt.error("fscommand2 %s isn't implemented", command.c_str());
+        return as::Value(answer);
     }
     const TextLayout& layout(const TextField& field) override { return player.layout(field); }
     as::Value localize(as::Runtime& rt, as::Args args) override {
@@ -161,6 +174,13 @@ const ShapeMesh* Player::mesh(const Shape& shape, const i32 matrix[4]) {
     auto it = meshes_.find(&shape);
     if (it == meshes_.end()) it = meshes_.emplace(&shape, ShapeMeshes(shape)).first;
     return it->second.at(matrix);
+}
+
+const GradientRamp& Player::ramp(const GradientKey& key) {
+    const u64 id = gradientKeyHash(key);
+    std::unique_ptr<GradientRamp>& slot = ramps_[id];
+    if (!slot) slot = std::make_unique<GradientRamp>(makeGradientRamp(key));
+    return *slot;
 }
 
 const Shape& Player::morphShape(const MorphShape& morph, u16 ratio) {

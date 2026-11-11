@@ -414,6 +414,9 @@ RENDERS=(
   # a bar across the subway's GPE_Door_MetalClassicBlue (lock type 6) with its brackets (type 0), placed by the locks'
   # update (0x1016C0C0) at the door's position plus m_Visual.m_Position, the door's sight (gpe/doors.md 11.1)
   "subway_door_bar||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 0.9,14.6,55.46,-90 --play-input 30~."
+  # The pad's notebook (HUD_DRC_APPLICATION): the page shading and the flip's shadow are gradient fills
+  # (docs/formats/fire.md 8.9), drawn from the ramp textures the host makes of their stops
+  "fire_gradients|ZD_FIRE=HUD_DRC_APPLICATION ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~addNotebookPagesEvent~start;event~displayNotebookEvent~1;frames~10|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "subway_zombie_putrefaction||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.284,1.427,55.6,45 --play-matanim zombie,0xB,1,1 --play-input 170~.;10~.~0,3"
   "zombie_ladder_mid|ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -38.48,-35.52,65.1,0 --play-zplace Roaming_00,-38.48,-35.52,61.0,0 --play-zevolved Roaming_00 --play-omniscient Roaming_00 --play-input 400~. --play-camera -35,-38,63,144,8"
@@ -1235,6 +1238,11 @@ TEXTS=(
   # them too)
   "fire_tess_shapes|zd_fire --shapes"
   "fire_tess_reached|zd_fire --tess-all --tess-coverage"
+  # FIRe's gradient ramp texture against the exe's own code (docs/formats/fire.md 8.9): every size and texel
+  # of invented gradients, run under an emulator; and what the shipped movies' gradients and masks are
+  "fire_ramp|zd_fire --ramp-check tools/fire_ramp_golden.txt"
+  "fire_gradients_census|zd_fire --gradients"
+  "fire_masks|zd_fire --masks"
   "texts_check|zd_dump --check-texts"
   "fire_draws|zd_fire --movie HUD --draws"
   # the text layout of the other movies' fields (docs/formats/fire.md 4: wrapping, alignment, the

@@ -9,6 +9,7 @@
 
 #include "fire/dps_registry.h"
 #include "fire/font.h"
+#include "fire/gradient_ramp.h"
 #include "fire/movie.h"
 #include "fire/display_list/movie_clip.h"
 #include "fire/tessellator.h"
@@ -61,7 +62,8 @@ public:
     // true when one did
     bool event(const std::string& name, const std::vector<std::string>& args);
     // fscommand2 from the movie (action 0x2D, 0xB1EC10): the command and its arguments to the
-    // host (stage 4: the HUD's gamecode watches "ClearCross"); FIRe answers -1 to "Send"
+    // host (stage 4: the HUD's gamecode watches "ClearCross"): only `Send` with arguments reaches it
+    // and answers 1; the other commands are Flash Lite's table's (fire/fscommand2.h)
     using FsCommand2Handler = std::function<void(const std::string& command, const std::vector<std::string>& args)>;
     void setFsCommand2Handler(FsCommand2Handler h) { fscommand2_ = std::move(h); }
     // Localizer.getText's texts (0xB10030 -> the host, 0xB079D0): the host's handler, which gets
@@ -84,6 +86,8 @@ public:
     // The tessellation of a shape drawn with the matrix (twips to quarter pixels, a b c d in 16.16;
     // null where it has no determinant), cached by the scale (0xB3CCE0)
     const ShapeMesh* mesh(const Shape& shape, const i32 matrix[4]);
+    // The ramp texture of a gradient fill (fire/gradient_ramp.h), made once per key
+    const GradientRamp& ramp(const GradientKey& key);
     // A morph shape's shape at a ratio (cached by the ratio)
     const Shape& morphShape(const MorphShape& morph, u16 ratio);
     // The .ffd of a face (the movie's font of that name, or the field's font) for the language
@@ -112,6 +116,7 @@ private:
     FsCommand2Handler fscommand2_;
     LocalizeHandler localize_;
     std::unordered_map<const Shape*, ShapeMeshes> meshes_;
+    std::unordered_map<u64, std::unique_ptr<GradientRamp>> ramps_;  // by the key's hash
     std::unordered_map<const MorphShape*, std::unordered_map<u16, Shape>> morphs_;  // by the ratio
     struct CachedLayout {
         u32 revision = ~0u;
