@@ -476,11 +476,58 @@ A hanging corpse’s fatal cutting head hit (`0x10096850`) disables the constrai
 
 ### The supermarket's hanged corpse: cut, scare, loot [V, 2026-11-10]
 
-A live report (2026-11-10): the player cut M02's hanged zombie down (head off, rope released), ran up at once and looted it; the corpse played its scare, the player stayed in the loot animation (`0x8 [3C 34 18s]`: the walk `0x18` suspended under the interaction `0x34`) and the loot screen never came up. **Not reproduced** (the checks below pass); what was traced and measured:
+A live report (2026-11-10): the player cut M02's hanged zombie down (head off, rope released), ran up at once and looted it; the corpse played its scare, the player stayed in the loot animation (`0x8 [3C 34 18s]`: the walk `0x18` suspended under the interaction `0x34`) and the loot screen never came up. **Not reproduced** (the checks below pass; 9 holds the second hunt with real bullets, and `ZD_LOOT_TRACE`); what was traced and measured:
 
 - **The corpse.** `Spawn_Mission_Hanged.obj` (`EFD0331E`, `BrickLane_CommonSupermarket.wor`): `Stance` 2, `m_Ragdoll` 1, `Animation` `0x100022`, `m_Constraint` `GPE_cable_pendu`, `m_KeepCadaver` 1, `m_ItemPolicy` 2, items 101 x3 and 208 x1. Its `m_SciptedPhasesList` (two phases with a `Test_PivotInBV` trigger and the wait animations `0x100022`, `0x100024`) is **ignored**: `0x100994A0` copies the list only with `m_ScriptedPhase` set, and it is 0 here, so the one phase is the stance's (dead stance: health 0 at the spawn, `+0xE8A`, never counts its death clock: `keep` 1). It hangs dead from its first frame, like the subway's.
 - **The scare.** `LD_ZDE_WakeHunged.obj` (`EFD03F83`, `MBrkLnSM_M02_HackSMcams_LD.wor`, a zone at (195.40, 193.11, 2.68)): `Test_PivotInBV` mode 0, key object 0 (the first player's puppet), state 0 (the entering edge) starts `Exec_PlayAnimation(Spawn_Mission_Hanged) {m_Anim = 0x100024}`, i.e. behaviour `0x51` (priority 6, channels `0x16`, blocked `0x10`) on the actor (`0x1023CC20`): the generic plays until it ends, about 3 s. The zone holds (194.5, 191.5) and (193.5, 192.2) and not (194.5, 190.0) or (192.0, 192.2). The sequencer completes once. A hit while it runs makes no cut (the paf arrives, the reaction waits behind the priority-6 behaviour), and a paf in the first seconds after the spawn isn't dispatched.
-- **The loot flow** (DLL, matches ours): begin `0x10177B70` (refusals end before the actor's behaviour starts: `0x1015E300` asks the begin first), the actor's behaviour `0x34` (`0x101049C0`): state 0 places the player (teleport), calls the template's use `0x1015E380`, whose activation `0x10177D70` opens the container (`partsState` 0 only; with the DRC manager's `+0x5C` clear it returns before the screen; **ours doesn't test it**) and asks the DRC manager's inventory open `0x102AC8C0`; state 1 waits on the generic action (`0x1025BEA0`): a loop until the screen's close (`0x102ACC70` → `0x10177710` → the exit callback's use `0x10161CC0` → its own `0x34`), so what the behaviour waits on is the screen's close; nothing else ends it. Without a screen nothing closes it: the player stays kneeling. `0x10096850`'s head cut sets the callbacks' *saved* generics (`vt+0xFC`) `0x1000008` / `0x1000009`; the rope's take (`0x100994A0`) set `0x1000027` / `0x1000028` first, which we don't mirror (the hanging corpse is searched with `0x1000008`; T93).
+- **The loot flow** (DLL, matches ours): begin `0x10177B70` (refusals end before the actor's behaviour starts: `0x1015E300` asks the begin first), the actor's behaviour `0x34` (`0x101049C0`): state 0 places the player (teleport), calls the template's use `0x1015E380`, whose activation `0x10177D70` opens the container (`partsState` 0 only; `DAT_1038D7B4 + 0x5C` is the AI manager's pointer to the DRC manager, so without one it returns before the screen: ours tests it, 2026-11-10) and asks the DRC manager's inventory open `0x102AC8C0`; state 1 waits on the generic action (`0x1025BEA0`): a loop until the screen's close (`0x102ACC70` → `0x10177710` → the exit callback's use `0x10161CC0` → its own `0x34`), so what the behaviour waits on is the screen's close; nothing else ends it. Without a screen nothing closes it: the player stays kneeling. `0x10096850`'s head cut sets the callbacks' *saved* generics (`vt+0xFC`) `0x1000008` / `0x1000009`; the rope's take (`0x100994A0`) set `0x1000027` / `0x1000028` first, which we don't mirror (the hanging corpse is searched with `0x1000008`; T93).
 - **What was tried** (headless, `--opaf` head cut at 4 to 8 s, player teleported or walking into the zone at the cut or up to 0.6 s before/after, E at every frame from the prompt's first (0.33 s after the cut) to 9 s, 1 to 150 frames long, mashed, with W / Shift+W held and the walk suspended, aiming with a pistol or the crossbow, scanner open, GamePad levels 2, 4 and 6, the bodies of 40 local seconds (Chav and Trader, female; one Trader male), idle variations on, a long wait (31 s) before the close): in every run the container opened and the screen showed (`loot inventory looting 1 count 2`), Tab closed it and the player's behaviours returned to `[3C 12]`. Also checked: a forced loot-modifier apply-off during the use (T93 (6): the screen and the close still work), a first-person loot as a diagnostic (the third-person view skipped: the first-person generic ends by itself after 1.4 s and the screen closes), the subway's hanged man and a dead-spawner cadaver looted the same way.
 - **Check:** `hanged_loot` (`tools/check_hanged_loot.py`): the cut, the scare, E at once, walking in, from outside the zone (the scare starts as the interaction does), taking the items; each ends with Tab and `[3C 12]`. `ZOMBI --headless --corpse-behaviours` prints each dead actor's behaviour list and brain state.
 - **Retail checks / what the report needs:** the HUD line (or a log) at the stall; the weapon that cut the head and whether it was a bolt or a shot; whether the GamePad was scanning or showing a screen; whether the player was walking (`[3C 34 18s]` says the walk was suspended); whether Tab or Esc did anything; the time from the cut to E.
+
+## 9. The loot trace and the second hunt for the hanged corpse's stall [2026-11-10]
+
+**`ZD_LOOT_TRACE=1`** (loot_trace.h; docs/engine.md, debug variables) prints, to stdout, each step of a loot with
+`f=<frame> t=<game clock> dt=<ms> wall=<s>`: `loot prompt SHOWN/HIDDEN`, `loot begin asked / ACCEPTED / REFUSED`,
+`interaction 0x34 ENTER / walk-in / state 0 / waiting (every 0.5 s) / DONE / EXIT / ABORTS`, `loot activation ... ->
+the container opens and the screen is asked | NO open and NO screen: the parts aren't still`, `inventory looting
+STARTS / ENDS (-> the container is closed by the game player | NO close of the container: the exit callback never
+starts)`, `drc loot screen open request made / open request taken / open request DROPPED / requests held back: the
+world's pause is on / state change / close(...)`, `carousel closes application N: key 0x119 .. key 0x11A .. escape ..
+not-still .. (fall reference, feet z)`, `loot list: the container is GONE / the player is GRABBED or PUNCHED`,
+`loot callbacks of K: enter a -> b, exit c -> d`, and `body K at x,y,z: lootable (alive decaying down serum-busy
+jammer-ok) ragdoll-full loot-in-use modifier-applied` whenever a body's state changes. To catch the failure in the
+window: `ZD_LOOT_TRACE=1 engine/build/ZOMBI.app/Contents/MacOS/ZOMBI > ~/Desktop/loot-trace.txt` from a terminal at the
+repo root, play to the stall (shoot the hanged zombie, loot it), quit, send the file.
+
+**The real shot, not an injected paf.** `check_hanged_loot` (the last case, `real_shots`) fires a real Browning bullet
+(`RMB` to aim, `LMB`) at the hanged man's head from outside the zone (194.564, 189.4; with the mouse's 4 x -18 counts of
+pitch the bullet's impact is at z 4.57..4.77 and the paf's body part is the head: `gore cut 07C159A2`, the rope's
+constraint off, `rope 0`), runs in and presses E, at 60 and 30 fps (33 ms frames) and shot-to-E delays of 0 to 0.8 s;
+the trace shows each step and the checks require them all (prompt, begin accepted, behaviour 0x34, activation, the
+request taken, the application on, the close with the exit callback's use, `DONE`), and no `REFUSED / DROPPED / GONE /
+GRABBED / PUNCHED / NO close`. The same from the user's own spot (194.256, 192.111, the pitch about 4 x -56) and
+about 100 variations in all (60, 30 and 20 fps; the shot-to-E delay 0 to 1 s; the run-in 0.25 to 1 s; mashed E): all
+open the screen. A bat swing at the body (it hit nothing from there), the loot of the still-hanging body (the prompt is up from the spawn: the walk-in
+places the player at the floor and the screen opens), and a crawler next to it (`Spawn_Mission_02CrawlerCold`, which
+kills the headless player) were tried too. **Still not reproduced.** What the real shot showed: a pistol bullet at the
+hanged body hits the leg (`060DF401`, `wound channel` region 2) or the chest (`530EC1CB`, region 4) at z 3.5..4.4 and
+cuts nothing, the rope stays; only a bullet at about z 4.5..4.8 (the head) cuts and releases it (the body then falls
+in 0.35 s, slides up to 1.4 m for 3 s, its callback point at the hips' height, 4 m while it hangs fully ragdolled).
+
+**What the DLL says can leave the player kneeling with no screen** (the symptom's mechanism, each step [V] in the
+DLL, none seen in a run yet): the activation `0x10177D70` asks the screen (`0x102AC8C0`: `0x101FA320(container)`,
+the manager's open request `+0x62B`) and the player's behaviour 0x34 then waits for the exit callback's use. The
+only things that end that wait are the screen's close (`0x102ACC70` / `0x102AA5F0` → `0x101FA320(0)` →
+`0x10177710` → the exit's use) or the behaviour's abort. `0x101FA320(0)` starts the exit **only when the application
+is on (`+0xA4`)**; the application turns on one frame after the manager takes the request (`0x102AEA00`'s open sets
+the current application, then the carousel's close test `0x102AD320` runs in the same call, before `0x102AD010`
+turns the application on). So a close in that first frame (key `0x119` Q, `0x11A` Tab, Esc, or `fallReference -
+feet z >= 0.05` of the carousel's `still` test: a player placed in the air by the walk-in, or falling) ends the
+looting without the exit: the screen never shows and 0x34 never ends. The container's own `partsState` (`+0x5A4`)
+is the other gate (the activation skips the open and the screen while it isn't 0 and still answers success):
+only the callback's update (`0x10176DC0`, while its modifier applies) brings it back to 0, so a body whose loot
+modifier is applied off between the activation and that update (the body's lootable test, `0x1009A930`) leaves
+it at 1. `InteractiveApplyOff_CB` (`0x10176830` → `0x101779B0`: both callbacks' enable bytes cleared) isn't hooked
+(T93 (6)), so a body that stops being lootable keeps its callbacks enabled and offered here. Every one of these
+paths is traced by `ZD_LOOT_TRACE`; none printed in the runs above.

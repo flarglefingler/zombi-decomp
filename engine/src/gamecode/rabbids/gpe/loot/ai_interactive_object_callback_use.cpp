@@ -11,6 +11,7 @@
 #include "rabbids/dialog/dialog_manager.h"
 #include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/gpe/scanner/scanner_pickable.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
@@ -96,11 +97,14 @@ bool AI_InteractiveObjectCallback::enterLastTest(zd_Player* player) {
 
 bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
     // 0x10177B70
+    loot_trace::line("loot begin asked: object %08X (serial %u) type %d items %d backpack %d", object->zd_SaveKeyGet(),
+                     object->zd_DebugSerialGet(), lootType_, entryCount(), backpack() ? 1 : 0);
     if (!body(lootType_)) return true;
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
     // The refusals' end (LAB_10177D35): the callback's m_Angle 0 (+0x168), its use ended (vt+0xCC)
     // with `aborted`, the object's scanner tag marked
     auto refuse = [&](bool aborted) {
+        loot_trace::line("loot begin REFUSED (aborted %d)", aborted ? 1 : 0);
         enter_->angleSet(0.0f);
         enter_->endUse(aborted);
         scannerMark(object);
@@ -128,10 +132,14 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
         }
         if (bunny->jammer() && bunny->jammerNeedBooh() && !bunny->jammerFinished()) {
             bunny->jammerSearchedSet();  // +0xCC2
+            loot_trace::line("loot begin REFUSED: a jammer that still needs her booh");
             return false;
         }
     }
-    if (entryCount() != 0 && backpack()) return true;
+    if (entryCount() != 0 && backpack()) {
+        loot_trace::line("loot begin ACCEPTED");
+        return true;
+    }
     if (Puppet* pp = playerPuppet(player)) pp->playItem(0x37, 0);  // 0x10274F20(0x37, 0)
     if (emptyShown_) return false;
     emptyShown_ = true;
@@ -143,6 +151,10 @@ bool AI_InteractiveObjectCallback::enterBegin(zd_Player* player) {
 
 void AI_InteractiveObjectCallback::enterActivate() {
     // 0x10177D70
+    loot_trace::line("loot activation: object %08X (serial %u) parts state %d open %d -> %s", object->zd_SaveKeyGet(),
+                     object->zd_DebugSerialGet(), partsState_, open_ ? 1 : 0,
+                     partsState_ == 0 ? "the container opens and the screen is asked"
+                                      : "NO open and NO screen: the parts aren't still");
     if (partsState_ == 0) {
         sounds_.play(partsSound_, 2, object, 0, false, i64(0xFFFFFFFFu), -1, -1, 0);  // item 2 on +0x5F8
         BunnyActor* bunny = instanceOf<BunnyActor>(object);
@@ -160,7 +172,10 @@ void AI_InteractiveObjectCallback::enterActivate() {
         }
         partsOpen();  // 0x10177E90
         DRCManager* drc = DRCManager::instance();
-        if (!drc) return;
+        if (!drc) {
+            loot_trace::line("loot activation: NO DRC manager, no screen");
+            return;
+        }
         drc->lootOpen(this);  // 0x102AC8C0
     }
     if (BunnyActor* bunny = instanceOf<BunnyActor>(object)) bunny->zd_PlayerCorpseSearched();  // 0x10177E6D
@@ -205,13 +220,16 @@ void AI_InteractiveObjectCallback::dialogPlay() {
         u->saves().dialogWrite(object->zd_SaveKeyGet(), u32(dialogIndex_));  // 0x101BFAF0
 }
 
-void AI_InteractiveObjectCallback::enterEnd(bool) {
+void AI_InteractiveObjectCallback::enterEnd(bool aborted) {
     // 0x10178400: the close when it isn't closing
+    loot_trace::line("loot enter callback's end: aborted %d parts state %d", aborted ? 1 : 0, partsState_);
     if (partsState_ != 2) exitActivate();
 }
 
 void AI_InteractiveObjectCallback::exitActivate() {
     // 0x10177610
+    loot_trace::line("loot exit callback's activation (the close): parts state %d items %d", partsState_,
+                     int(items_.size()));
     BunnyActor* bunny = instanceOf<BunnyActor>(object);
     if (partsState_ != 2) {
         if (!items_.empty() || lootType_ == kChest) partsClose();
@@ -234,6 +252,9 @@ void AI_InteractiveObjectCallback::exitActivate() {
 
 void AI_InteractiveObjectCallback::closeByApp(zd_Player* player) {
     // 0x10177710
+    loot_trace::line("loot closed by the app: parts state %d exit callback in use %d -> %s", partsState_,
+                     exit_->inUse() ? 1 : 0,
+                     !exit_->inUse() && player ? "the exit callback's use starts" : "NO exit use is started");
     if (partsState_ != 2) {
         if (items_.empty() && lootType_ != kChest) scannerMark(object);
         else partsClose();

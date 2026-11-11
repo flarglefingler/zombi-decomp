@@ -5,7 +5,10 @@
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
+#include "rabbids/gpe/loot/ai_interactive_object_callback.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
 #include "rabbids/player/player_manager.h"
@@ -216,8 +219,13 @@ void InteractiveCallback::promptShow(bool show) {
     const i32 type = user()->controller ? user()->controller->inputType() : 0;
     const i32 icon = zd_Hud::icon(type, primaryAction(), pressMode());
     if (icon == -1) return;
+    // ZD_LOOT_TRACE: the prompts of the loot containers and bodies
+    const bool lootPrompt = loot_trace::on() && object && instanceOf<AI_InteractiveObjectCallback>(object);
     if (!show) {
         if (displayed_) {
+            if (lootPrompt)
+                loot_trace::line("loot prompt HIDDEN on %08X (serial %u)", object->zd_SaveKeyGet(),
+                                 object->zd_DebugSerialGet());
             displayed_ = false;
             hud->activeTextSet(false, "", icon);
         }
@@ -226,7 +234,15 @@ void InteractiveCallback::promptShow(bool show) {
     const std::string text = text_.text();
     if (displayed_ || text.empty()) return;
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
-    if (object && ai.OBJ_IsRender(object) == 0 && (ai.OBJ_CustomBitsGet(object) & 2) == 0) return;
+    if (object && ai.OBJ_IsRender(object) == 0 && (ai.OBJ_CustomBitsGet(object) & 2) == 0) {
+        if (lootPrompt)
+            loot_trace::line("loot prompt NOT shown on %08X (serial %u): its object doesn't render",
+                             object->zd_SaveKeyGet(), object->zd_DebugSerialGet());
+        return;
+    }
+    if (lootPrompt)
+        loot_trace::line("loot prompt SHOWN on %08X (serial %u): \"%s\"", object->zd_SaveKeyGet(),
+                         object->zd_DebugSerialGet(), text.c_str());
     displayed_ = true;
     if (text_.user0() == 1) {
         hud->activeTextSet(true, text, 10);

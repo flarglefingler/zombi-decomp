@@ -982,6 +982,8 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback.cpp
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_parts.cpp
   src/gamecode/rabbids/gpe/loot/ai_interactive_object_callback_use.cpp
+  src/gamecode/rabbids/gpe/loot/loot_trace.cpp
+  src/gamecode/rabbids/managers/drc_manager_loot_trace.cpp
   src/gamecode/rabbids/gpe/ressource_spawner.cpp
   src/gamecode/rabbids/gpe/hub_cctv.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_inventory.cpp

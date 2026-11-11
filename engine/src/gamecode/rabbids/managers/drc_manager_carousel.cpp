@@ -10,6 +10,7 @@
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/drc_application.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -390,8 +391,18 @@ void DRCManager::carouselUpdate() {
         const bool escape = ai.IO_KeyboardKeyJustPressed(0x1B) != 0;
         // (The macro map's popup shown or closed this frame, 0x10214850 / 0x10217C20: no close)
         if ((controller_->menuPressed(0x119) || controller_->menuPressed(0x11A) || escape || !still) &&
-            !(map && (map->popupShown() || map->popupClosed())))
+            !(map && (map->popupShown() || map->popupClosed()))) {
+            if (loot_trace::on()) {
+                const PlayableActor* actor = player_->actor;
+                loot_trace::line("carousel closes application %d: key 0x119 %d key 0x11A %d escape %d not-still %d "
+                                 "(fall reference %.3f feet z %.3f)",
+                                 current_, controller_->menuPressed(0x119) ? 1 : 0,
+                                 controller_->menuPressed(0x11A) ? 1 : 0, escape ? 1 : 0, still ? 0 : 1,
+                                 actor ? f64(actor->fallReference()) : 0.0,
+                                 actor && actor->object ? f64(actor->object->zd_PosGet().z) : 0.0);
+            }
             close(entries_[size_t(current_)].type);  // 0x102AA5F0
+        }
     }
     // The fade (+0x5DC never set: down to 0 at 5 a second)
     bool fadeShown = true;

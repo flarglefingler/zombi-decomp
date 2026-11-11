@@ -9,6 +9,7 @@
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/flow/save_manager/save_manager.h"
 #include "rabbids/flow/universe.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -132,6 +133,7 @@ void AI_InteractiveObjectCallback::zd_Start() {
 void AI_InteractiveObjectCallback::zd_Update(f32 dt) {
     // 0x10176DC0
     const bool exitOn = partsState_ == 0 && open_ && (!items_.empty() || lootType_ == kChest);
+    const bool wasEnterOn = enter_->enabled(), wasExitOn = exit_->enabled();
     exit_->enable(exitOn);  // +0x379
     bool allowed = true;
     if (lootType_ != 2 && lootType_ != 9) {
@@ -140,6 +142,12 @@ void AI_InteractiveObjectCallback::zd_Update(f32 dt) {
         allowed = drc && drc->hasBackpack();
     }
     enter_->enable(partsState_ == 0 && !open_ && allowed);  // +0x109
+    if (loot_trace::on() && (lootType_ == 2 || lootType_ == 9) && (wasEnterOn != enter_->enabled() || wasExitOn != exit_->enabled()))
+        loot_trace::line("loot callbacks of %08X (serial %u): enter %d -> %d, exit %d -> %d (parts state %d open %d "
+                         "items %d)",
+                         object->zd_SaveKeyGet(), object->zd_DebugSerialGet(), wasEnterOn ? 1 : 0,
+                         enter_->enabled() ? 1 : 0, wasExitOn ? 1 : 0, exit_->enabled() ? 1 : 0, partsState_,
+                         open_ ? 1 : 0, int(items_.size()));
     enter_->update(dt);  // vt+0x48
     exit_->update(dt);
     if (basesFollow_ && object) {

@@ -99,6 +99,55 @@ def main():
         assert re.search(r"loot inventory looting 1 count 0 entries", log[log.index("208:1/1"):]), "the items stayed"
         print("ok  taking the items with E empties the corpse; Tab closes the screen")
 
+        real_shots(folder)
+
+
+# The user's real sequence (2026-11-10): a real pistol bullet through the head from outside the zone (the bullet's
+# own paf, the hit's body part, the cut and the rope's release; no injected paf), the player running up and pressing
+# E at once, at the frame times of a slow machine too, with ZD_LOOT_TRACE=1 so that the loot flow's every step is
+# printed (docs/gameplay/loot.md 9). `--fps 30` is the 33 ms frames of the report. Each case checks the whole chain.
+SHOT_START = ("--wog", "M02_SupermarketEXTtoSupermarketIN", "--start", "186.5,193.6,2.2,0", "--local-second", "0",
+              "--zapply", "Spawn_Mission_Hanged", "--give-item", "520,1,1", "--give-item", "532,1,2",
+              "--give", "WPN_HandGunBrowningMP_Entity,10,30", "--teleport", "2.0,194.564,189.4,2.2,90",
+              "--corpse-attachments", "--corpse-behaviours", "--every", "30", "--loot", "Zombie_Actor",
+              "--interact", "--drc", "--gore")
+LOOT_REFUSALS = ("REFUSED", "DROPPED", "GONE", "GRABBED", "PUNCHED", "NO close", "NO open", "NO exit", "ABORTS")
+
+
+def real_shot_case(folder, name, fps, delay, run_in):
+    """Shoot at 5 s (frames scale with the rate), release, run in and mash E (the screen's E takes items)."""
+    scale = fps / 60.0
+    frames = lambda n: max(1, round(n * scale))
+    mash = ";".join(["2 W+E;4 W"] * 20)
+    inputs = (f"{frames(300)} .;4 RMB 0,-18;{frames(26)} RMB;2 RMB+LMB;{frames(delay)} .;4 . 0,18;"
+              f"{frames(run_in)} W;{mash};{frames(200)} .;1 Tab;{frames(120)} .")
+    os.environ["ZD_LOOT_TRACE"] = "1"
+    try:
+        log = run(folder / name, *SHOT_START, "--fps", str(fps), "--input", inputs)
+    finally:
+        del os.environ["ZD_LOOT_TRACE"]
+    check_closed(log, f"{name}: a real shot, {fps} fps")
+    trace = [line for line in log.splitlines() if line.startswith("loot-trace")]
+    steps = ["loot prompt SHOWN", "loot begin ACCEPTED", "interaction 0x34 ENTER", "loot activation: object",
+             "the container opens and the screen is asked", "inventory looting STARTS",
+             "loot screen open request made", "open request taken", "inventory looting ENDS",
+             "the container is closed by the game player", "the exit callback's use starts", "interaction 0x34 DONE"]
+    for step in steps:
+        assert any(step in line for line in trace), f"{name}: the trace never says '{step}'"
+    bad = [line for line in trace if any(word in line for word in LOOT_REFUSALS)]
+    assert not bad, f"{name}: the loot flow refused or dropped a step: {bad[:3]}"
+    # The screen is up (the inventory application on) before it is closed, and each line carries the clocks
+    assert re.search(r"loot-trace f=\d+ t=[\d.]+ dt=[\d.]+ms wall=[\d.]+ ", trace[0])
+    on = [i for i, line in enumerate(trace) if "drc state change" in line and "looting 1" in line and "on 1" in line]
+    assert on, f"{name}: the inventory application never turned on while looting"
+
+
+def real_shots(folder):
+    for fps, delay, run_in in ((60, 0, 30), (60, 25, 15), (30, 10, 30), (30, 25, 15)):
+        real_shot_case(folder, f"shot-{fps}-{delay}-{run_in}", fps, delay, run_in)
+    print("ok  a real pistol headshot from outside the zone, then E on the falling body, at 60 and 30 fps: "
+          "the screen opens (ZD_LOOT_TRACE shows every step) and closes")
+
 
 if __name__ == "__main__":
     main()

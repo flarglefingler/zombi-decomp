@@ -7,6 +7,7 @@
 
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -26,6 +27,8 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
         lootEnd();
         return;
     }
+    loot_trace::line("inventory looting STARTS: container %08X (serial %u) app on %d", container->object->zd_SaveKeyGet(),
+                     container->object->zd_DebugSerialGet(), on_ ? 1 : 0);
     lootRight_ = true;       // +0x9C5
     lootSelection_ = 0;      // +0x868
     lootColumnLast_ = 6;     // +0x864
@@ -37,6 +40,9 @@ void AppInventory::lootStart(AI_InteractiveObjectCallback* container) {
 
 void AppInventory::lootEnd() {
     // 0x101FA320(0)
+    loot_trace::line("inventory looting ENDS: reference %d app on %d -> %s", lootRef_ ? 1 : 0, on_ ? 1 : 0,
+                     lootRef_ && on_ ? "the container is closed by the game player (the exit follows)"
+                                     : "NO close of the container: the exit callback never starts");
     if (lootRef_ && on_) {
         // (0x101F4690: with +0x9C6, each slot's bag item's 0x10125D20, +0x9C6 cleared: [I] the
         // screen's, with the loot screen)
@@ -56,14 +62,22 @@ void AppInventory::lootList() {
     if (!looting_) return;
     DRCManager* drc = DRCManager::instance();
     AI_InteractiveObjectCallback* c = lootContainer();
+    static bool announced = false;  // (ZD_LOOT_TRACE: once per looting)
     if (!c) {
+        if (!announced)
+            loot_trace::line("loot list: the container is GONE (reference unresolved or no loot callback): close");
+        announced = true;
         if (drc) drc->lootClose(nullptr, false);  // 0x102ACC70(0, 0)
         return;
     }
     if (player_ && player_->actor && (player_->actor->grabber() || player_->actor->puncher())) {
+        if (!announced)
+            loot_trace::line("loot list: the player is %s: close", player_->actor->grabber() ? "GRABBED" : "PUNCHED");
+        announced = true;
         if (drc) drc->lootClose(nullptr, false);
         return;
     }
+    announced = false;
     lootCount_ = c->slotCount();     // vt+0x60
     lootEntries_ = c->entryCount();  // vt+0x58
     // ([I] past 32 the DLL writes on past +0x490's entries; a chest has at most 30 typed: kept to 32)
