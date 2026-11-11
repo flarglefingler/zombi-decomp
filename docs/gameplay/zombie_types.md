@@ -379,7 +379,7 @@ A gas-masked zombie walking with style F, breathing through his mask; within 30 
 - It's "special" (13): no critical kills it.
 - The readers of `A+0xD24` [V: a sweep of the DLL]: the "special" test, the firearm critical, the death, the link types (2.4), the statistics.
 
-The Safe House's super zombie (`LD_Spawner_Scripted_SUPER_ZOMBIE`) appears when mission 18 is active (2.5); it carries a weapon upgrade (item 456, the silencer perk).
+The Safe House's super zombie (`LD_Spawner_Scripted_SUPER_ZOMBIE`) appears when mission 18 is active (2.5); it carries a weapon upgrade (item 456, the precision kit: `PFB_WeaponUpgradePerk_Prescision`; the silencer is 454, [pad_upgrades.md](pad_upgrades.md) 2).
 
 ### 7.2 The doctor [V]
 
