@@ -185,9 +185,9 @@ void EnemyManager::cadaversUpdate() {
 }
 
 void EnemyManager::update(f32 dt) {
-    // 0x10292D70. [I] Not mirrored: the Freaks' preload (+0x23C, +0x294), the many-enemies latch
-    // (+0x128: set above 7 alive, cleared once all are dead; nothing here reads it), the debug texts;
-    // the weapon level (switch 9) is 0: the player's weapon (+0xDE0) isn't read here
+    // 0x10292D70. [I] Not mirrored: the Freaks' preload (+0x23C, +0x294: the data's 13 references are
+    // null), the many-enemies latch (+0x128: set above 7 alive, cleared once all are dead; nothing reads it, a
+    // scan of the DLL finds no other reader in the class), the debug texts
 #pragma clang fp contract(off)
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     core::Vec3 pp{};

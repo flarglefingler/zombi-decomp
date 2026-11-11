@@ -30,7 +30,7 @@ public:
     // no such event.)
     void zd_Reset() override;
     // vt+0x14 (0x1023DC60): its object's reference (+0x158); with m_Save and the save's
-    // rabbids_save::SpawnerTemplate{dontRespawn} for its id, status 2. [I] No save: never.
+    // rabbids_save::SpawnerTemplate{dontRespawn} for its id, status 2 (the save manager's record).
     void zd_Init() override;
     // vt+0x1C (0x1023DCB0): the delay counted, the spawn when it's reached and the frame's lock is
     // free (then the lock taken), the status kept up (0x1023DBF0)
