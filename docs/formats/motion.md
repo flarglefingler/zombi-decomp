@@ -195,6 +195,18 @@ Configuration (0x3C): u32 n + n×u32 bodyIndex, u32 m_immediateMoveMode (+0x14),
 
 **Zombie** [V]: `Fixed_Part_capsule_6.mtn` (`38D02627`, MTN rank 0) is a **repulsive zone** (capsule r 0.5, halfLength 0.75 at z 0.75, group 16; Strength 1.5, RotationFactor 0.2, Centrifugal 0, Movement 1; body flag 0x2000: it follows the skeleton between the feet (A0 `0x58988870`, A1 `0x9B14362C`) and the head (B0 = B1 `0x07C159A2`)); `Fixed_Part_skeleton.mtn` (rank 1) the ragdoll (5).
 
+### 2.1 What the shapes reach [V data, `zd_physics --motion-census`, 2026-11-11]
+
+Every `.mtn` shape of the 18,780 files, with the body kind it sits on and the group (a keyframed body's group-5 shapes counted again as group 4, the physical ragdoll's, 3), against the pair filter (`mot/collision/broadphase`: not two static or keyframed bodies; a group's rules meeting the other's bit):
+
+| | dynamic | keyframed |
+|---|---|---|
+| spheres | 20 (14 balloon g1, 6 pendulum g12) | 149 (141 g13 detail, the ragdoll's g5 and g6, the pendulums' g12) |
+| capsules | 32 (hung nurse g1 ×29, gas cylinder g0, the grenade's and the flare's g18) | 167 (the ragdoll's g5 ×43, which are g4 once it is physical, and g6 ×21; the player's and NPC capsules g2 / g3; 96 rat capsules g7) |
+| with the CCD flag (`.mtn` shape flag 0x4) | boxes 144, capsules 5, spheres 5 | capsules 35, spheres 1 |
+
+Forty classes of round-shape pairs can meet (`PAIR` lines of the census): the grenade's and the flare's capsule (group 18, rules 0x498BE) against the keyframed capsules of the player (g3), the NPCs (g2), the live zombies (g5) and the rats (g7), and against the ragdolls' capsules and spheres (g4) and the props'; the ragdolls' capsules and spheres against the props' (g1, g12) and a gas cylinder's capsule (g0); balloons against each other and against the ragdolls; the hung nurse's capsules against each other. The three contact routines of motion_library.md 8.4 make them meet; before 2026-11-11 a grenade passed through a live zombie's capsules and a ragdoll's limbs through a balloon or a hanging body.
+
 ## 3. Runtime: the manager, the worlds, the frame
 
 **Component for role 68** [V]: the motion modifier, class 0x44, vtable `0xCA3CD8`. Load request vt+0xBC `0x7C8220` → callback `0x7C8270` (creates the modifier with `0x750B60` and parses with `0x7C8320`); AfterLoading vt+0xC0 `0x7C8150`; script natives vt+0x34 `0x7C4CF0` (the 108 `MOTION_*`, all bound to the empty `0x829D80`, 4.9).
@@ -654,8 +666,8 @@ TBL / SHP (not physics: the outfit tables, [visual.md](visual.md#the-first-perso
 1. Who sets an object's +0x18 flag 0x4000000 (not inserted into its world), and who calls the modifier's vt+0x14 (removal: sectors?).
 2. The body flags 0x2 (wrapper flag 4), 0x1000 (library +0x6E bit 6) and the shape flag 0x4 (entry flag 0x10, body +0x6C bit 0, world events 4 / 5); the body wrapper's vt+0xA4, the decay's vt+0xA0(0, 0).
 3. `skl+0x65`, which the write-back sets and no SKL reader traced so far reads.
-5. The floating zone's +0x118 (the shot factor in water) is never set by `0x73E630`: it keeps the wrapper constructor's 0.5 (`0x7237B0`), which a shot's impulse in water takes (`0x7247C0`; [../gameplay/water.md](../gameplay/water.md) 2.1). Whether any other code writes it isn't scanned.
-6. Whether `GPE_Destructible_Gen` (`0x10142930`) really uses a local centre of mass as a world point (an original bug if so).
+5. ~~The floating zone's +0x118 (the shot factor in water): whether any other code writes it~~: scanned 2026-11-11 over the physics modules (0x72xxxx–0x74xxxx, 0x79xxxx): the only store into a body wrapper's +0x118 is the constructor's (`0x723B8B`, 0.5); the other stores in that range belong to the `.mtn` body's floating tail (`0x73C4E6`, `0x73EDDE`, `0x74257D`: `appliedSleepingStillDuration`) and to other classes. The factor is 0.5 for every floating zone and a shot's impulse in water takes it (`0x7247C0`, read at `0x7248C2`; [../gameplay/water.md](../gameplay/water.md) 2.1).
+6. ~~Whether `GPE_Destructible_Gen` (`0x10142930`) uses a local centre of mass as a world point~~: **it does, an original bug** [V 2026-11-11]. In its no-`o_SfxPosition`, not-`i_Dust_orientToPaf` branch the DLL asks the first MOTION body of the object for vt+`0x58` (`0x725AB0`: the body's **local** centre of mass, `0x87FC70`; a static body answers `DAT_00DB932C`, zero) and uses it as the origin of a 2 m ray down to find the ground for the dust (`g_physics_Interface` vt+`0x84`); the world centre is vt+`0x5C` (`0x725FB0`, through the body's matrix), which the DLL does not call there. A zero answer falls back to the object's position. Mirrored (`rabbids/gpe/destructible.cpp`, `zd_LocalCenterOfMassGet`). Unreachable in the shipped data: the branch needs `o_dust`, and none of the 28 `GPE_Destructible_Gen` instances names one ([../deviations.md](../deviations.md) T204), so the ray's wrong origin has never produced a visible offset [V census of T204; not re-run].
 7. The library's own open points: [motion_library.md](motion_library.md) 11.
 
 ## 10. Engine implementation
@@ -669,7 +681,7 @@ TBL / SHP (not physics: the outfit tables, [visual.md](visual.md#the-first-perso
 - `mot/queries/` and `physics/queries.cpp`: library rays, sphere/capsule sweeps and sphere overlaps, with hit bodies, parts, materials and surfaces (`0x7336A0`, `0x7331B0`, `0x7348A0`). COB/bone-capsule query stand-ins are retired.
 - The puppet and enemy manager implement ragdoll transitions, the awake cap, cadaver tracking and decay (section 5); props, hats, ropes and hanging meshes use the same bodies (section 6).
 
-Remaining library limits are sphere–sphere, sphere–capsule, capsule–capsule and type-7 contacts (T53), the spatial trees/candidate order (T52), 6-DOF joints (T55), CCD/actions/callback constraints (T54), and mesh/type-7 overlap tests (T60). Other wrapper and host limits remain in T49–T51, T55 and T59 in [deviations.md](../deviations.md).
+Remaining library limits are type-7 contacts (T53; the round-shape pairs came with the B7 audit, 2026-11-11), the spatial trees/candidate order (T52), 6-DOF joints (T55), CCD/actions/callback constraints (T54), and mesh/type-7 overlap tests (T60). Other wrapper and host limits remain in T49–T51, T55 and T59 in [deviations.md](../deviations.md).
 
 ## 11. Verification
 
@@ -694,3 +706,4 @@ Remaining library limits are sphere–sphere, sphere–capsule, capsule–capsul
 10. The subway's dead bodies at the level's start (their spawners' `m_Ragdoll`): do they settle limp where they lie, and does the hung man hang by his neck from the cable and swing? Killed in the first seconds after the start (while those ragdolls are still awake), does the first roaming zombie play its death animation without going limp (5.4)?
 11. Walk straight into the middle of a lying dead body at walking speed and keep walking (the Safe House subway's dead body just ahead of the hub's stairs, `LD_Spawner_Dead_01($DAD)_4` at (−0.57, 2.35)): is the body shoved ahead of the player for about 3 m, sliding at a bit under the walk's speed until the player has walked past its hips (4.8: the traced push), or does it barely move while the player passes over it? Stopping just past it, does it move about 1 m?
 12. The Palace's scaffold sleeper (M06, the walkway 12 m up over the fire room; `SPW_Zombie_Echaffaud_Sleeper`, lying across the walkway's edge with its left arm out over the drop): reaching that room, is it lying on the walkway, or on the fire room's floor below (5.3: the engine's lands there 5 s after its spawn)? If it's on the walkway, does it twitch or jump when it spawns?
+13. A grenade or a flare thrown at a standing zombie from a few metres: does it **bounce off the zombie's body** (the grenade's capsule against the live zombie's keyframed capsules, now in; before, it passed through) and where does it go? And the first bounce of a fast throw off a wall or the floor: the exe's CCD pass (motion_library.md 7, T54) stops it at the swept hit rather than a substep into the surface, which the engine does not do, so the bounce can come out a little different (height, direction) in the engine.

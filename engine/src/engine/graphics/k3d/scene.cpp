@@ -459,6 +459,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             }
             // Collision objects (role 20) likewise, for cob::World: before the render filter, since
             // collision-only objects don't render
+            const size_t firstCollision = scene.collisionObjects.size();
             for (const res::Ref* coi : o.components(obj::kComponentCollision)) {
                 SceneCollisionObject sc;
                 sc.objectKey = objectKey;
@@ -538,6 +539,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             if (!scene.sectors.empty() || !o.sectoExceptions.empty()) {
                 const SectorPlacement placed = placeObject(scene.sectors, volume, o.controlFlags, o.sectoMask, o.sectoExceptions, world);
                 sectors = placed.sectors;
+                for (size_t c = firstCollision; c < scene.collisionObjects.size(); c++) scene.collisionObjects[c].sectors = sectors;
                 const bool byBox = placed.hasVolume && !placed.byCenter;
                 if (placed.outside && !hiddenAtLoad) scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
                 static const char* findText = std::getenv("ZD_FIND");  // how the object was placed

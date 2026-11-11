@@ -72,6 +72,15 @@ public:
     bool sectorInactive(u16 sector) const {
         return sector >= activeSectors_.size() || activeSectors_[sector] == 0;
     }
+    // 0x602FE0's sector test: an object with control flag 0x40000 (active whatever its sectors), in
+    // none (count 0, or sector 0) or while no sectors are registered is in range; else when one of
+    // its sectors has been raised (sector +0x244, ViD_SectoUpdateApply)
+    bool sectorsActive(const k3d::SectorList& sectors, u32 control) const {
+        if ((control & 0x40000u) || !sectors_ || sectors_->empty() || sectors.count == 0 || sectors.sector[0] == 0) return true;
+        for (u8 i = 0; i < sectors.count; i++)
+            if (!sectorInactive(sectors.sector[i])) return true;
+        return false;
+    }
     // The listeners the object pass calls at its end (0x4632E0), null for none.
     void setUserManager(lyn::UserManager* users) { users_ = users; }
     // The world's callbacks by event (world_callbacks.h), which a destroyed object's AI modifiers

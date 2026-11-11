@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "cob/gmat.h"
+#include "k3d/visibility.h"
 #include "k3d/visual/visual.h"
 #include "mth/trmatrix.h"
 #include "res/resource.h"
@@ -87,6 +88,9 @@ struct Instance {
     mth::TrMatrix oldMatrix;  // its old transform (0x633B20): the same while nothing moves it
     u32 controlFlags = 0;     // the object's mu32_ControlFlags
     bool active = true;       // 0x602FE0's flags (see World); a run-time object's follow it (cob/modifier.h)
+    // The object's sectors (obj+0x3C, count +0x4C), which 0x602FE0 tests against the sectors' update
+    // counters; a linked run-time object's own are read instead (dyn/modifier.cpp)
+    k3d::SectorList sectors;
     // Linked to a run-time object's collision modifier (cob/modifier.h): it follows that object
     bool zd_followsObject = false;
     // [I] The collision modifier it's linked to (a DYN report's COB, DYN_ReportGetI field 206 is that
