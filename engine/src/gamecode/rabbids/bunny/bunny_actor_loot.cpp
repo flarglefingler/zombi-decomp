@@ -4,7 +4,10 @@
 
 #include "rabbids/bunny/base_enemy_puppet.h"
 #include "rabbids/class_registration.h"
+#include <unordered_map>
+
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
+#include "rabbids/gpe/loot/loot_trace.h"
 #include "rabbids/interfaces.h"
 
 namespace rabbids {
@@ -44,6 +47,24 @@ bool BunnyActor::lootRefresh(const core::Vec3& finishPoint, bool& finishOn) {
     // The serum callback's timed message (vt+0xE0) takes precedence.
     const bool lootable = !alive() && !decaying_ && (!jammer_ || jammerDeathHandled_) &&
                           down && serum_->busyValue() < 0.0f;
+    if (loot_trace::on()) {
+        // ZD_LOOT_TRACE: a body's lootable state and what it's made of, when it changes
+        const u32 key = (alive() ? 1u : 0u) | (decaying_ ? 2u : 0u) | (down ? 4u : 0u) | (lootable ? 8u : 0u) |
+                        (p && p->ragdollFull() ? 16u : 0u) | (loot_->enterCallback().inUse() ? 32u : 0u);
+        static std::unordered_map<const BunnyActor*, u32> last;
+        auto [it, fresh] = last.try_emplace(this, ~0u);
+        if (it->second != key) {
+            it->second = key;
+            const core::Vec3 at = object->zd_PosGet();
+            loot_trace::line("body %08X (serial %u) at %.3f,%.3f,%.3f: lootable %d (alive %d decaying %d down %d "
+                             "serum-busy %d jammer-ok %d) ragdoll-full %d loot in use %d, modifier applied %d",
+                             object->zd_SaveKeyGet(), object->zd_DebugSerialGet(), f64(at.x), f64(at.y), f64(at.z),
+                             lootable ? 1 : 0, alive() ? 1 : 0, decaying_ ? 1 : 0, down ? 1 : 0,
+                             serum_->busyValue() < 0.0f ? 0 : 1, (!jammer_ || jammerDeathHandled_) ? 1 : 0,
+                             p && p->ragdollFull() ? 1 : 0, loot_->enterCallback().inUse() ? 1 : 0,
+                             doctor_ ? -1 : (lootable ? 1 : 0));
+        }
+    }
     if (!doctor_) g_AIFunctionTable->MDF_ControlApplySet(loot_->modifier, lootable ? 1 : 0);
     if (lootable && !fakePlayerZombie_ && p->ragdollFull()) {
         // The corpse's point at the bone's height over the object (its m_PositionGlobal, x and y 0)

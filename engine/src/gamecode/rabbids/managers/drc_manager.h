@@ -272,6 +272,9 @@ public:
     // vt+0x74), the inventory looting it (0x101FA320), the inventory asked (+0x650, +0x654 12) and
     // the open asked (+0x62B)
     void lootOpen(AI_InteractiveObjectCallback* container);
+    // ZD_LOOT_TRACE (drc_manager_loot_trace.cpp): one line of the manager's and the inventory
+    // application's state, for the loot's steps. A read only
+    void zd_LootTrace(const char* why) const;
     // 0x102ACC70: the close asked (+0x62A); unless from the exit callback's use, the container
     // closed by the game player (+0x5BC, 0x10177710)
     void lootClose(AI_InteractiveObjectCallback* container, bool fromExit);

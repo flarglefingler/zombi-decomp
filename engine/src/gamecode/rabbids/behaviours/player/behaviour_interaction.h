@@ -39,6 +39,7 @@ private:
 
     i32 state_ = 0;                          // +8: 0 the walk-in, 1 the action, 2 done
     bool placed_ = false;                    // (the walk-in's teleport done)
+    f32 waitTrace_ = 0;                      // (ZD_LOOT_TRACE: the time since the wait's last line)
     std::weak_ptr<const char> templateLife_;
     InteractiveTemplate* template_ = nullptr;  // +0x10 (+0xC its object)
     i32 generic_ = -1;                       // +0x14: the generic action asked for
