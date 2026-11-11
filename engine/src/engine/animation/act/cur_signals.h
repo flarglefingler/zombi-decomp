@@ -26,6 +26,11 @@ struct zd_CurSignal {
     f32 weight = 1;                        // +0x20: the anim's share of the pose then
     u16 invokingAction = 0xFFFF;           // +0x24: the action the anim belongs to
     u32 animHandle = 0xFFFFFFFF;           // +0x28: the anim node's handle, −1 once it ended
+    // [I] Not in the exe, whose 0x84BE60 only plays: that the 0x10000 flag's consumer (signal_sounds.h)
+    // has started this crossing's sound, kept on the crossed signal itself so that it goes with it
+    // (a table by the signal's address took a new signal made where a dropped one had been for that
+    // one's, and played nothing: the allocator's reuse differs from run to run; docs/deviations.md T305)
+    bool soundStarted = false;
 };
 
 class CurSignals {

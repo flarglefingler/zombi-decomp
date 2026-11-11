@@ -53,13 +53,17 @@ def main():
         ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True)
         # The water curtains: a zombie placed in one of MBukPaBRQ's LD_ZDE_FlashUnderwater zones (the
         # enemy manager's list 7, 0x10292A50 / 0x10291840) gets its three curtain copies
-        # (0x1026A360); where the spawner puts it, outside them, none
+        # (0x1026A360); where the spawner puts it, outside them, none. In the bunker's own level state
+        # (M05_BunkerHUBtoBunkerRQ): the zombie's Trader family needs the state's zombie kit
+        # (0x102BCAB0), which the bare Topo group (MBukPaBRQ_TopoDAYNIGHT) doesn't have, so no
+        # spawner there makes a zombie (docs/gameplay/zombies.md 7.7, per level)
         curtains = []
         for place in (["--zplace", "SPW_ZombieEating($E6D)_2,-3.44,44.65,-8.36,0"], []):
             curtains.append(subprocess.run([
-                *HEADLESS, str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--input", "60 .", "--every", "30",
+                *HEADLESS, str(DATA), "--wog", "M05_BunkerHUBtoBunkerRQ", "--start", "-3.44,38,-8.36,0",
+                "--input", "60 .", "--every", "30",
                 "--weather", "--zombies", "--zombie", "SPW_ZombieEating($E6D)_2", *place,
-            ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, capture_output=True))
+            ], cwd=ROOT, env={**os.environ, "ZD_SAVE_DIR": saves}, text=True, errors="replace", capture_output=True))
         # The scope in one of BRQ's water curtains: the third-person puppet's curtain item (FX item 2)
         curtain_scope = subprocess.run([
             *HEADLESS, str(DATA), "--wog", "MBukPaBRQ_TopoDAYNIGHT", "--start", "-3.44,44.65,-7.5,0",
@@ -127,7 +131,11 @@ def main():
     plays = [re.findall(r"^\s*(\d+)\s+[\d.]+ sound (PC_Fs_Male_Walk_\S+) ", w.stdout, re.M) for w in walks]
     steps = [f for f, s in plays[0] if not s.startswith("PC_Fs_Male_Walk_WetAdd")]
     adds = [f for f, s in plays[0] if s.startswith("PC_Fs_Male_Walk_WetAdd")]
-    assert len(steps) >= 6 and all(f in adds for f in steps), f"rain's wet adds {adds} for the steps {steps}"
+    # (not every step plays: a footstep set's category holds one sound, 0x5C9030 admitSet, and a leaf
+    # step's file is 0.76 to 0.91 s long against the 0.93 s between a foot's steps, so which random
+    # file the draw picked decides whether the next one of that foot is refused; the walk also meets
+    # the open container at x 3.3 after 7 s)
+    assert len(steps) >= 4 and all(f in adds for f in steps), f"rain's wet adds {adds} for the steps {steps}"
     assert plays[1] and not any(s.startswith("PC_Fs_Male_Walk_WetAdd") for _, s in plays[1]), "a wet add while dry"
     rows = {}
     for line in run.stdout.splitlines():

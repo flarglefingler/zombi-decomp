@@ -73,7 +73,6 @@ private:
     bool tableBuilt_ = false;          // enterWorld ran (0x75B9C0 filled the table from the kit)
     std::vector<std::shared_ptr<const Kit>> merged_;  // the kits whose actions merge() put in
     skl::Modifier* skeleton_ = nullptr;  // +0xFEC
-    SignalSounds signalSounds_;  // the 0x10000 flag's sound consumer (0x835A10)
     CurSignals signals_;  // +0x10A4 (before the tree, whose anims cut theirs as they go)
     Tree tree_;
 };
