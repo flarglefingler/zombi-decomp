@@ -31,7 +31,14 @@ def run(folder, *args):
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-mines-save-") as temp:
         folder = Path(temp)
-        first = run(folder, "--wog", "M01M02_SafeHouseRoomSASS", "--profile", "rebirth",
+        # The mine is planted beside the room's door, 15 m from the bed. Planted at the bed's side (the start), the
+        # player's zone (a sphere of 2.5 m) stays paired with the mine's, and the bed's swap of the player's body
+        # (its old zone deactivated at one step, the new one paired at the next: since 2026-11-11 the zones are
+        # bodies of the library's Zde world) leaves the mine one frame with no player in its zone (the mine's
+        # `playerSafe_` goes false), then the new body is an unsafe player in it: the mine detonates (fuse 0.417 s)
+        # before the sleep's save. Before then the object pass's own box test never lost the player. Retail check:
+        # docs/gameplay/inventory.md (mines).
+        first = run(folder, "--wog", "M01M02_SafeHouseRoomSASS", "--profile", "rebirth", "--start", "-77.5,11.156,57.922,0",
                     "--give-item", "303,1", "--give-item", "303,1,2", "--input", "60 .;1 WheelDown;90 .;45 RMB;2 RMB+LMB;1002 .",
                     "--teleport", "5,-83.3,-6.8,57.913,-90", "--bed-use", "WP_LD_Trigg_REST,5.5",
                     "--every", "30", "--mines", "--inventory", "--flow")

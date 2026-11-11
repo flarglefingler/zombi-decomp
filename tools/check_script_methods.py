@@ -116,7 +116,12 @@ def player(root):
 
 
 def spawners(root):
-    out, err = run(root / "wound", "--wog", "M04M05_FrontSwamptoFrontGates", "--obj-apply", "LD_SPT_Seq_Gatling_A1,1,1",
+    # The player starts beside the Gatling spawner, so that `--zpaf` (the nearest zombie) wounds its zombie: from the
+    # world's origin the level's intro sequence now runs at 0.43 s (since the zones became bodies of the physics
+    # library, 2026-11-11, a zone pair appears at step 24: ZD_ZONE_TRACE), applies the Armored spawners and plays
+    # its dialogue, and the nearest zombie at 4 s is another one (the run's draws shift as well).
+    out, err = run(root / "wound", "--wog", "M04M05_FrontSwamptoFrontGates", "--start", "-13.5,16.5,-0.1,180",
+                   "--obj-apply", "LD_SPT_Seq_Gatling_A1,1,1",
                    "--eval-triggers", "SEQSAV_LD_Seq_Gatling,0.5,1", "--zpaf", "0x100032,30,6,6,4,0.5,2", "--input",
                    "400 .", "--every", "1000", "--zombies", trace="Test_ZombieHealthRatio")
     ratio = results(err, "Test_ZombieHealthRatio")

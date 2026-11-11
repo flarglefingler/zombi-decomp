@@ -25,9 +25,12 @@ def main():
         assert len(retained) >= 6 and all("bolts 1 live 1 rendered 1 loot 1" in row for row in retained), retained
         positions = re.findall(r"^\s*300\s+\S+ object-state Projectile_Arrow.obj copy 1 applied 1 rendered 1 at (\S+)",
                                log, re.M)
-        assert positions == ["2.7088,1.8024,55.6330"], positions
+        # Where the head settles is the ragdoll's outcome: it moved 2026-11-11 (2.7088,1.8024,55.6330 before) when the
+        # MOTION CCD pass began casting the zombie's small shapes (2.8183,1.8908,55.7723) and the skeleton's older
+        # buffer began to serve the reads made before the frame's animation (this value)
+        assert positions == ["2.8231,1.8908,55.7708"], positions
         print("ok  lethal headshot: one live rendered bolt and one loot round remain after the corpse settles")
-        print("ok  settled head attachment: DLL local-X-axis insertion, at 2.7088,1.8024,55.6330")
+        print("ok  settled head attachment: DLL local-X-axis insertion, at 2.8231,1.8908,55.7708")
 
 
 if __name__ == "__main__":

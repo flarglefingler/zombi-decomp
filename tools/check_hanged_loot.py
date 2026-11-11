@@ -86,7 +86,11 @@ def main():
         assert any("18s" in " ".join(b) or "18s" in b for _, b in player_behaviours(log)), "the walk wasn't suspended"
         print("ok  loot while walking (the walk 0x18 suspended): the screen opens and closes")
 
-        log = hanged(folder / "outside", "381 .;3 E;130 .;1 Tab;300 .", teleport="6.1,194.5,190.6,2.2,90")
+        # E at 384: from outside the zone the player stands 2.1 m from the falling body, at the edge of the prompt's
+        # reach, and the prompt flickers while it slides (381 shown, 382 hidden, 383 on): the loot callback's
+        # point reads the hips through the skeleton's older buffer (`BunnyActor::lootRefresh` before the frame's
+        # animation, gore.md 7.2), so an E in a frame the prompt is hidden, or in the one it comes up, takes nothing.
+        log = hanged(folder / "outside", "384 .;3 E;127 .;1 Tab;300 .", teleport="6.1,194.5,190.6,2.2,90")
         check_closed(log, "from outside the zone")
         start = [f for f, b in player_behaviours(log) if "34p" in b or "34" in b][0]
         scare = [f for f, m in rows(log, r"corpse-beh \S+ beh \[([0-9A-F ps]*)\] brain \S+") if "51" in m.group(2)][0]
