@@ -531,3 +531,7 @@ modifier is applied off between the activation and that update (the body's loota
 it at 1. `InteractiveApplyOff_CB` (`0x10176830` → `0x101779B0`: both callbacks' enable bytes cleared) isn't hooked
 (T93 (6)), so a body that stops being lootable keeps its callbacks enabled and offered here. Every one of these
 paths is traced by `ZD_LOOT_TRACE`; none printed in the runs above.
+
+### Status [2026-11-10]
+
+Parked. The user hit the stall twice on a live build (always this corpse, `[3C 34]`, health 75, bat in hand, frames of 30 ms); with the trace build it didn't happen in the first run, and it usually happens while the machine is under load. Not reproduced headless at 20, 30 and 60 fps with real bullets. Untested: one long hitch frame (a dt of 200-500 ms) on the frame of the shot, of the open request, or of the first frame after it (the 'close before the app is on' window above, the fall test's `fallReference - feet z`, a timed state that a long dt skips). To settle it: capture a `ZD_LOOT_TRACE=1` run when it happens (the `interaction 0x34 waiting` lines show the stuck state), or add a test-only hitch option to the headless run and sweep it.
