@@ -1061,6 +1061,12 @@ TEXTS=(
   "motion_pairs|zd_physics --motion-pairs-check tools/motion_pairs_golden.txt"
   # the same pairs in a library world: a sphere or capsule dropped on a static sphere or capsule comes to rest on it (3 cm)
   "motion_pairs_settle|zd_physics --motion-pairs-settle"
+  # the CCD pass (docs/formats/motion_library.md 7): the constraint's rows, its points, and the sphere/capsule
+  # contact queries against spheres, capsules, boxes and triangles, against the exe's own results on 1,680
+  # synthetic cases (tools/motion_ccd_golden.py)
+  "motion_ccd|zd_physics --motion-ccd-check tools/motion_ccd_golden.txt"
+  # a capsule or a sphere shot at 40-80 m/s at a 1 cm wall: held with the shape's CCD flag, through without it
+  "motion_ccd_world|zd_physics --motion-ccd-world"
   "motion_check|zd_physics --motion-check"
   "motion_files|zd_physics --motion Fixed_Part_skeleton.mtn --motion PFB_GPE_PHY_DetergentDrum.mtn"
   "motion_zombie_bones|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~. --every 35 --zombie Roaming_00 --motion Third_Z"

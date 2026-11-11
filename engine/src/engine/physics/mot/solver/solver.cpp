@@ -84,7 +84,7 @@ void solveIsland(Island& island, f32 h, const WorldDesc& desc) {
     // (S+0x34: 0x8000000 set, 0x10000000 clear: the joints' factor 0.4), for each joint whose
     // bodies are enabled. [I] Over a copy of the list: a motor's wake (event 2) could move a body
     // (docs/deviations.md T55 (5))
-    JointRowContext jc{s, rows, c.invH, h, V4::splat(0.4f)};
+    JointRowContext jc{s, rows, c.invH, h, V4::splat(0.4f), c.allowedPenetration};
     const std::vector<Constraint*> joints = island.constraints;
     for (Constraint* j : joints) {
         if (!j->bodyA->enabled() || (j->bodyB && !j->bodyB->enabled())) continue;
@@ -92,7 +92,8 @@ void solveIsland(Island& island, f32 h, const WorldDesc& desc) {
     }
     // 0x932C60 once, then 0x9331E0 per velocity iteration, type by type: the motors' 3D blocks
     // (13, 12), the limits (9, 8), the anchors (11, 10), the bounded motors (15, 14), the hinges
-    // (23, 22), the contacts' normals (1, 0), patches (5, 4) and frictions (7, 6). Types 2, 3 (CCD),
+    // (23, 22), the CCD contacts' rows (3, 2: a normal row's prepare and solve, 0x933760 / 0x951A60,
+    // 0x933C20 / 0x934050), the contacts' normals (1, 0), patches (5, 4) and frictions (7, 6). Types
     // 16–21 (6-DOF) and 24 (callbacks) have no rows here
     auto each = [&](auto&& f) {
         for (BlockRow2& r : rows.motors3_2) f(r);
@@ -105,6 +106,8 @@ void solveIsland(Island& island, f32 h, const WorldDesc& desc) {
         for (BoundedRow& r : rows.motors) f(r);
         for (HingeRow2& r : rows.hinges2) f(r);
         for (HingeRow& r : rows.hinges) f(r);
+        for (NormalRow2& r : rows.ccd2) f(r);
+        for (NormalRow& r : rows.ccd) f(r);
         for (NormalRow2& r : rows.normals2) f(r);
         for (NormalRow& r : rows.normals) f(r);
         for (PatchRow2& r : rows.patches2) f(r);
