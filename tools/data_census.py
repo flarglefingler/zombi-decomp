@@ -9,6 +9,10 @@ Usage (from the repo root):
     zones       the .zde zones: header bit 0, the two flag bytes
     fields      the serializer fields the animation formats leave unread (+0x14 ...)
     movers      the rabbids::AI_Mover instances' reach type, cycles, rotation and start
+    hordes      the hordes' waves: the spawn point indices of their filters against the horde's point list (known-bugs 111)
+    ladders     the type 3 ladders' parts (known-bugs 34)
+    scr         the SCR streams' wait opcodes: library procedures, script functions and rules
+    skips       the sequencers' bypass fields (m_SkipActivate / Deactivate / Triggers) and their sequences' m_Skip
 
 Prints to stdout only; the first run indexes the archives (about 30 s). Needs `dissect.util` (requirements.txt).
 """
@@ -285,16 +289,213 @@ def movers(d):
     print("  (reach type, cycles, continuous rotation, automatic start): %s" % dict(combos.most_common()))
 
 
+def hordes(d):
+    """rabbids::AI_Horde: each wave's m_Wave_Filter_ListSpawnPointIndex against the horde's m_Horde_ListObjectSpawn
+    (known-bugs 111: the DLL reads a point past the list when an index equals the count, and -1 reads the entry before it)."""
+    total = waves = filtered = indices = outside = 0
+    kinds = collections.Counter()
+    for ok, on, c, rk in d.instances("rabbids::AI_Horde"):
+        roots, refs = d.reflx(rk)
+        total += 1
+        root = roots[0]
+        points = next((n for n in root.children if d.names(n.hash) == "m_Horde_ListObjectSpawn"), None)
+        count = len(list(points.elements())) if points is not None and not points.children else 0
+        for wave in next((n for n in root.children if d.names(n.hash) == "m_Horde_ListWave"), root).children:
+            if d.names(wave.hash) != "rabbids::Wave" and not wave.children:
+                continue
+            waves += 1
+            kind = next((f.value for f in wave.children if d.names(f.hash) == "m_Wave_Filter_ValueEnum"), 0)
+            kinds[kind] += 1
+            listed = next((f for f in wave.children if d.names(f.hash) == "m_Wave_Filter_ListSpawnPointIndex"), None)
+            values = [v for v, _ in listed.elements()] if listed is not None and listed.is_array and not listed.children else []
+            if values:
+                filtered += 1
+                indices += len(values)
+                outside += sum(1 for v in values if v >= count)
+    print("%d AI_Horde instances, %d waves (filter types %s)" % (total, waves, dict(sorted(kinds.items()))))
+    print("  waves with a spawn point index filter: %d, %d indices, %d at or past the horde's point list" % (filtered, indices, outside))
+
+
+def ladders(d):
+    """rabbids::Ladder, the type 3 ladders' m_LadderParts (known-bugs 34: a type 3 ladder with a missing part never
+    finishes unfolding): each part's reference and whether the object it names exists in the data."""
+    total = collections.Counter()
+    parts = []
+    for ok, on, c, rk in d.instances("rabbids::Ladder"):
+        roots, refs = d.reflx(rk)
+        values = {}
+
+        def read(n):
+            for child in n.children:
+                if child.is_base_class or (child.children and not child.is_array):
+                    read(child)
+                else:
+                    values[d.names(child.hash)] = child
+        read(roots[0])
+        kind = values["m_LadderType"].value
+        total[kind] += 1
+        if kind == 3:
+            node = values["m_LadderParts"]
+            keys = [refs.get(off, v) for v, off in node.elements()] if not node.children else \
+                [refs.get(g.off, g.value) for part in node.children for g in part.children if g.type in reflection_keys()]
+            parts.append((on, [d.name(k) if k else "none" for k in keys], sum(1 for k in keys if not k or k not in d.objs)))
+    print("%d Ladder instances by type: %s" % (sum(total.values()), dict(sorted(total.items()))))
+    for on, names, missing in parts:
+        print("  type 3 %s: parts %s, missing %d" % (on, names, missing))
+
+
+def reflection_keys():
+    from zombi import reflection
+    return reflection.KEY_TYPES
+
+
+def scr_waits(d):
+    """Where the shipped SCR code waits (docs/gameplay/flow/scripts.md 6): the wait opcodes of the evaluator
+    (0x6FA660 the meta wait, 0x6FCE50 the timed wait) in the library procedures (.efg, .efl), the script functions (.efc)
+    and the rules' inputs and executions (.eru). A wait in a procedure called from a rule is a nested wait."""
+    from zombi import scr
+    waits = (0x08190000, 0x081C0000)
+    procedures = with_wait = functions = functions_wait = rules = rules_wait = files = 0
+    for key, name, data in entries(d, ""):
+        extension = name.lower().rsplit(".", 1)[-1]
+        if extension not in ("efg", "efl", "efc", "eru"):
+            continue
+        resource = Resource(data)
+        files += 1
+        if extension in ("efg", "efl"):
+            for procedure in scr.read_procedure_list(resource).procedures:
+                procedures += 1
+                with_wait += any(w in waits for w in procedure.nodes)
+        elif extension == "efc":
+            functions += 1
+            functions_wait += any(w in waits for w in scr.read_script_function(resource).nodes)
+        else:
+            for rule in scr.read_rule_list(resource).rules:
+                rules += 1
+                rules_wait += any(w in waits for w in (*rule.inputs, *rule.execution))
+    print("%d SCR files" % files)
+    print("  library procedures: %d, with a wait opcode: %d" % (procedures, with_wait))
+    print("  script functions: %d, with a wait opcode: %d" % (functions, functions_wait))
+    print("  rules: %d, with a wait opcode: %d" % (rules, rules_wait))
+
+
+def skips(d):
+    """What the sequencers' bypass holds (rabbids::Sequencer_LD, docs/gameplay/flow/scripts.md 3): the three
+    whole-sequencer fields and each sequence's m_Skip (rabbids::Bypass_LD: m_ToActivate, m_ToDeactivate, m_ExecTriggers)."""
+    total = sequences = 0
+    whole = collections.Counter()
+    per_sequence = collections.Counter()
+
+    def size(node, refs):
+        """How many entries a bypass field holds that do something: object references that name an object, and
+        triggers with a method (an empty element is the editor's placeholder)."""
+        if not node.is_array:
+            return 0
+        if node.children:
+            return sum(1 for t in node.children if any(d.names(c.hash) == "m_operationId" and c.value for c in t.children))
+        return sum(1 for value, off in node.elements() if refs.get(off, value))
+
+    for ok, on, c, rk in d.instances("rabbids::Sequencer_LD"):
+        roots, refs = d.reflx(rk)
+        total += 1
+        root = roots[0]
+        held = set()
+        for node in root.children:
+            name = d.names(node.hash)
+            if name in ("m_SkipActivate", "m_SkipDeactivate", "m_SkipTriggers") and size(node, refs):
+                held.add(name)
+                whole[name] += size(node, refs)
+        for name in held:
+            whole[name + " (sequencers)"] += 1
+        if held:
+            whole["sequencers with any"] += 1
+        seqs = next((n for n in root.children if d.names(n.hash) == "m_Sequences"), None)
+        for seq in (seqs.children if seqs is not None else []):
+            sequences += 1
+            skip = next((n for n in seq.children if d.names(n.hash) == "m_Skip"), None)
+            if skip is None:
+                continue
+            for bypass in skip.children:
+                for field in bypass.children:
+                    name = d.names(field.hash)
+                    if size(field, refs):
+                        per_sequence[name] += size(field, refs)
+    print("%d Sequencer_LD instances, %d sequences" % (total, sequences))
+    for key in sorted(whole):
+        print("  whole-sequencer %-40s %d" % (key, whole[key]))
+    print("  sequences' m_Skip entries: %s" % (dict(per_sequence) or "none"))
+
+
+# The component classes whose modifier vtable has a volume of its own at vt+0x4C (census.md 7, found by
+# scanning the 50 modifier vtables 0xC902C8 ... 0xCA6768): every other class's is the base's, none
+VOLUME_CLASSES = {3: "visual", 7: "table", 9: "light", 10: "particles", 18: "effect", 35: "occluder", 39: "trail",
+                  53: "class 53", 56: "FIRe", 82: "class 82", 83: "lens flare"}
+
+
+def world(d):
+    """The loader's and the world manager's data (docs/formats/census.md 7)."""
+    ext = collections.Counter()
+    for key, (archive, entry) in d.files.items():
+        ext[entry.name.rsplit(".", 1)[-1].lower() if "." in entry.name else ""] += 1
+    print("resources: %d, of them .swp (SwapRef, SWP_): %d, .wog: %d, .wor: %d, .igr: %d" % (
+        len(d.files), ext["swp"], ext["wog"], ext["wor"], ext["igr"]))
+
+    objs = {}
+    for key, name, data in entries(d, ".obj"):
+        try:
+            objs[key] = (name, obj.parse(data))
+        except Exception:
+            continue
+    ai_count = collections.Counter(sum(1 for r in o.refs if r.role == 69 and not r.flags & 0x10000000)
+                                   for _, o in objs.values())
+    print("AI components per object: %s" % dict(sorted(ai_count.items())))
+
+    masked = [(n, o) for n, o in objs.values() if o.secto_mask]
+    print("objects: %d, with a sector mask: %d" % (len(objs), len(masked)))
+    by_class = collections.Counter()
+    only = collections.Counter()
+    for _, o in masked:
+        roles = {r.role for r in o.refs if not r.flags & 0x10000000}
+        for role in roles & set(VOLUME_CLASSES):
+            by_class[VOLUME_CLASSES[role]] += 1
+        extra = roles & (set(VOLUME_CLASSES) - {3, 7, 9})
+        if extra and not roles & {3, 7, 9}:
+            only[tuple(sorted(VOLUME_CLASSES[r] for r in extra))] += 1
+    print("masked objects by class with a volume: %s" % dict(sorted(by_class.items())))
+    print("masked objects whose volume is only from a class the loader's scene lacked: %s" % dict(sorted(only.items())))
+
+    scaled = fathers = scaled_fathers = 0
+    kids = []
+    for _, o in objs.values():
+        scaled += bool(o.transform.flags & 1)
+        fathers += o.father_key != 0
+        scaled_fathers += bool(o.transform.flags & 1) and o.father_key != 0
+    for name, o in objs.values():
+        father = objs.get(o.father_key)
+        if father and father[1].transform.flags & 1:
+            kids.append(name)
+    print("objects with a father: %d, scaled: %d, scaled with a father: %d; children of a scaled father: %s" % (
+        fathers, scaled, scaled_fathers, sorted(kids)))
+
+    ranks = collections.Counter(o.apply_always_prio for _, o in objs.values())
+    rdp = collections.Counter(o.apply_always_prio for _, o in objs.values() if any(r.role == 40 for r in o.refs))
+    print("render ranks (ApplyAlwaysPrio): %s; of the render-parameter objects: %s" % (dict(sorted(ranks.items())),
+                                                                                      dict(sorted(rdp.items()))))
+    flags = collections.Counter(o.list_flag_init for _, o in objs.values())
+    print("list flags (m_ListFlagInit): %s" % {hex(k): v for k, v in sorted(flags.items())})
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data")
-    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers"))
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world"))
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, data_dir.parent)
     for census in a.census:
         print("== %s" % census)
-        {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers}[census](d)
+        {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers,
+         "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world}[census](d)
 
 
 if __name__ == "__main__":

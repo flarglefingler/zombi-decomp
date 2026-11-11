@@ -172,7 +172,7 @@ void MotionBody::createShapes() {
         const u32 entry = w.library().addShape(std::move(shape), local);
         if (density != 0.0f)
             if (mot::RigidBody* r = w.rigid()) r->setShapeDensity(entry, density * 1000.0f);
-        w.shapes().push_back(std::make_unique<PhysicsShape>(w, entry, s));
+        w.shapes().push_back(std::make_unique<PhysicsShape>(w, entry, &s));
         PhysicsShape& ps = *w.shapes().back();
         // 0x7A7020: the group with its table rules (0x7A85A0), then the rules as loaded (0x7A8660:
         // the table's with m_flags 0x8, 0x7A82A0), the local group and rules, the query flags (the

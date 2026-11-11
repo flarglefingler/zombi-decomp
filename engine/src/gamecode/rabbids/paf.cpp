@@ -23,6 +23,9 @@ std::vector<Listener>& listeners() {
 // The list as one of the engine's users (its vtable 0x1031AF00)
 class Users final : public zd_LyNUser {
 public:
+    // vt+0xC (0x10010BC0), event 4: the world's reinit empties the list (the instances' resets and inits,
+    // which run after, put their records back: an AI_MineTrap's reset adds one at each reset)
+    void zd_WorldReinitBegin() override { listeners().clear(); }
     // vt+0x30 (0x10010BD0), event 0x8000000: every record of the destroyed modifier taken out, each
     // replaced by the last one (which is then checked in its place)
     void zd_ModifierDestroyed(zd_MDF* modifier) override {
@@ -63,6 +66,13 @@ void zd_PafListenerAdd(zd_MDF* target, ai::Model* instance, zd_PafCallback callb
 void zd_PafListenersRegister() {
     // 0x1000ED60: (g_LyNUserManagerInterface vt+0xC)(DAT_1035C364, 0x8000004)
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserAdd(&users(), 0x8000004);
+}
+
+size_t zd_PafListenerCount(zd_MDF* target, ai::Model* instance, zd_PafCallback callback) {
+    size_t n = 0;
+    for (const Listener& r : listeners())
+        if (r.target == target && r.instance == instance && r.callback == callback) ++n;
+    return n;
 }
 
 void zd_PafListenerRemove(zd_MDF* target, ai::Model* instance, zd_PafCallback callback) {

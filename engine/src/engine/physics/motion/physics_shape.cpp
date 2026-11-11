@@ -1,7 +1,9 @@
 #include "motion/physics_shape.h"
 
 #include "mot/body.h"
+#include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"
+#include "mot/shapes/shape_sphere.h"
 #include "mot/world.h"
 #include "motion/collision_group.h"
 #include "motion/physics_body.h"
@@ -38,6 +40,12 @@ void PhysicsShape::setCapsuleHalfLength(f32 h) {
     // 0x736070
     mot::setCapsuleHalfLength(body_.library(), entry_, h);
 }
+
+void PhysicsShape::setRadius(f32 r) { mot::setSphereRadius(body_.library(), entry_, r); }
+
+void PhysicsShape::setHalfExtents(core::Vec3 h) { mot::setBoxHalfExtents(body_.library(), entry_, h); }
+
+bool PhysicsShape::containsPoint(core::Vec3 p) const { return body_.library().containsPoint(entry_, p); }
 
 void PhysicsShape::setGroup(u32 group, bool fromTable) {
     // 0x79FE10
@@ -108,11 +116,12 @@ void PhysicsShape::setReports(bool on) {
 }
 
 void PhysicsShape::setFlag10(bool on) {
-    // 0x7A0040 -> 0x87B330: the entry's bit 0x10 and the body's +0x6C bit 0 (with the world's event
-    // 4; [I] which library pass reads them isn't traced, docs/formats/motion.md 9)
+    // 0x7A0040 -> 0x87B330: the entry's bit 0x10 and the body's +0x6C bit 0 (the world's event 4 / 5:
+    // the CCD pass, mot/ccd/ccd_pass.h, casts the bodies with the bit)
     mot::ShapeEntry& e = entryOf(body_, entry_);
     if (bool(e.flags & mot::ShapeEntry::Flag10) == on) return;
     e.flags = u8(on ? e.flags | mot::ShapeEntry::Flag10 : e.flags & ~mot::ShapeEntry::Flag10);
+    body_.library().updateCcd();
 }
 
 }  // namespace motion

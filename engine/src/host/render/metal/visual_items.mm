@@ -122,6 +122,12 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
         const core::Vec3 lo = !stored ? rm.boundsMin : vol.sphere ? vol.center - r3 : vol.center - vol.half;
         const core::Vec3 hi = !stored ? rm.boundsMax : vol.sphere ? vol.center + r3 : vol.center + vol.half;
         const core::Vec3 center = cullMatrix.transformPoint((lo + hi) * 0.5f);
+        // The item's view distance (+0x64, 0x4D1D70): its volume's radius and its matrix's scale
+        // ([I] a mesh without a stored volume takes the box around its vertices)
+        k3d::RenderMesh::Volume boundsVolume;
+        boundsVolume.center = (lo + hi) * 0.5f;
+        boundsVolume.half = (hi - lo) * 0.5f;
+        const f32 viewDistance = k3d::cullDistance(stored ? &vol : &boundsVolume, cullMatrix, vi.farCullFactor);
         f32 radius = 0;
         for (int c = 0; c < 8; c++) {
             const core::Vec3 corner{(c & 1) ? hi.x : lo.x, (c & 2) ? hi.y : lo.y, (c & 4) ? hi.z : lo.z};
@@ -268,6 +274,13 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 item.castsShadow = castsShadow;
                 item.stencil = gbufferStencilOf(it.drawMask);
                 item.sectors = sectors;
+                item.viewDistance = viewDistance;
+                item.farCullFactor = vi.farCullFactor;
+                // The forward light pick tests the render instance's volume (item +0x60) through the item's own
+                // matrix, a box's world box when the volume is a box (0x4CF280, vt+0x38): the visual's, or the
+                // box moved into a bone's space (0x63EDD0); a sphere volume keeps the sphere path
+                item.boxVolume = stored ? !vol.sphere : true;
+                if (item.boxVolume) volumeWorldBox(cullMatrix, stored ? vol : boundsVolume, item.boundsMin, item.boundsMax);
                 item.palette = palette;
                 item.maxZ = maxZ;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;

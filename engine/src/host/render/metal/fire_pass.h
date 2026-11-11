@@ -64,6 +64,8 @@ private:
     id<MTLSamplerState> samplers_[2][2] = {};
     id<MTLDepthStencilState> stencilStates_[4] = {};
     id<MTLTexture> stencil_;
+    id<MTLTexture> rampTexture(const fire::GradientRamp& ramp);
+    std::map<u64, id<MTLTexture>> ramps_;  // the gradient ramps, by the key's hash (fire/gradient_ramp.h)
     id<MTLTexture> white_;  // the default texture (solid fills)
 
     // the frame's pass and the display being recorded, encoded at EndDisplay

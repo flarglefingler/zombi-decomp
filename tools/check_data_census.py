@@ -13,6 +13,10 @@ gamecode and the engine register or read.
   animation what the shipped animations and trees use (census.md 3): two animations with per-joint weights, no
             bit-packed or user channels, anim and mix nodes only
   weights   the per-joint weights through the animation job (`zd_dump --check-edge-weights`)
+  movers    the AI_Mover instances' seven combinations (the live runs are tools/check_movers.py)
+  bypass    the sequencers' whole-sequencer bypass fields and their sequences' own m_Skip (scripts.md 3)
+  scr       no shipped library procedure holds a wait opcode (scripts.md 6)
+  known bugs  the horde spawn point indices and the type 3 ladders' parts (known-bugs 111, 34)
   zones     a CheckPoint's zone makes its object the player's spawn (ZD_CHECKPOINT_TRACE); a death inside a
             ProhibitedPlayerZombie zone puts the dead survivor's zombie at the zone's object
 
@@ -99,7 +103,7 @@ def classes(out):
 
 def data_censuses():
     out, _ = run(PYTHON, str(ROOT / "tools/data_census.py"), str(DATA), "animation", "modifiers", "zones", "fields",
-                 "movers")
+                 "movers", "skips", "scr", "hordes", "ladders")
     assert "bit-packed channels (header +0x26 != 0): 0" in out
     assert "per-joint weight bytes (+0x28 != 0): 2" in out
     assert "constant user channels: 0; animated user channels: 0" in out
@@ -117,6 +121,36 @@ def data_censuses():
     m = re.search(r"^104 AI_Mover instances$", out, re.M)
     assert m, "the AI_Mover census"
     print("ok  movers: 104 AI_Mover instances in 7 (reach, cycles, rotation, start) combinations")
+    # census.md 5: the combinations and their sizes, the live checks of tools/check_movers.py
+    combos = re.search(r"\(reach type, cycles, continuous rotation, automatic start\): (\{.*\})", out)
+    assert combos and eval(combos[1]) == {(1, -1, 1, 1): 39, (1, 0, 0, 0): 33, (1, 0, 0, 1): 16, (0, 0, 0, 0): 11,
+                                          (0, 1, 0, 1): 2, (1, -1, 0, 1): 2, (0, 0, 0, 1): 1}, combos and combos[1]
+    print("ok  movers: (1,-1,1,1) 39, (1,0,0,0) 33, (1,0,0,1) 16, (0,0,0,0) 11, (0,1,0,1) 2, (1,-1,0,1) 2, (0,0,0,1) 1")
+
+    # scripts.md 3: the whole-sequencer bypass fields in 92 of the 797 sequencers (75 objects, 116 execs in 57) and the
+    # sequences' own m_Skip (80 objects to apply, 39 to hide, 374 execs): both replay at a restore
+    assert re.search(r"^797 Sequencer_LD instances, 1614 sequences$", out, re.M)
+    for field, count in (("sequencers with any", 92), ("m_SkipTriggers (sequencers)", 57)):
+        m = re.search(rf"whole-sequencer {re.escape(field)}\s+(\d+)$", out, re.M)
+        assert m and int(m[1]) == count, (field, m and m[1])
+    assert "sequences' m_Skip entries: {'m_ExecTriggers': 374, 'm_ToDeactivate': 39, 'm_ToActivate': 80}" in out
+    print("ok  bypass: 92 of 797 sequencers hold a whole-sequencer bypass, 1,614 sequences' own m_Skip hold 80 + 39 objects "
+          "and 374 execs")
+
+    # known-bugs 111: every spawn point index of every horde's waves is inside its horde's point list; 34: both
+    # type 3 ladders have both parts
+    assert "25 AI_Horde instances, 32 waves" in out and \
+        "waves with a spawn point index filter: 29, 76 indices, 0 at or past the horde's point list" in out, "hordes"
+    assert len(re.findall(r"type 3 \S+: parts \['[^']+', '[^']+'\], missing 0", out)) == 2 and \
+        "39 Ladder instances by type: {0: 19, 1: 15, 3: 2, 5: 3}" in out, "ladders"
+    print("ok  known bugs: the 76 spawn point indices of 29 waves in 25 hordes are inside their lists (111); both type 3 "
+          "ladders have both parts (34)")
+
+    # scripts.md 6: no shipped library procedure holds a wait opcode, so no wait is ever nested in a call
+    assert re.search(r"library procedures: 149, with a wait opcode: 0$", out, re.M), "a library procedure waits"
+    assert re.search(r"script functions: 6, with a wait opcode: 3$", out, re.M) and \
+        re.search(r"rules: 85, with a wait opcode: 52$", out, re.M)
+    print("ok  scr: the 149 library procedures hold no wait opcode (only 3 of 6 script functions and 52 of 85 rules wait)")
 
 
 def weights():
@@ -131,7 +165,9 @@ def zones(folder):
                    "--input", "30 .", "--every", "1000", env={"ZD_CHECKPOINT_TRACE": "1"})
     taken = re.findall(r"^checkpoint t=([\d.]+) at (-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$", err, re.M)
     assert len(taken) == 1 and abs(float(taken[0][1]) + 40.34) < 0.01, taken
-    _, err = zombi(folder / "out", "--wog", "M04M05_FrontGatesSASsheltertoFrontGates", "--start", "0,0,0,0",
+    # (Not the world's origin: a zone whose object has just entered the world has its body at the origin until the first
+    # step carries it, so a player standing exactly there is in every such zone for that frame, as in the exe)
+    _, err = zombi(folder / "out", "--wog", "M04M05_FrontGatesSASsheltertoFrontGates", "--start", "20,20,0,0",
                    "--input", "30 .", "--every", "1000", env={"ZD_CHECKPOINT_TRACE": "1"})
     assert "checkpoint t=" not in err, err[-400:]
     print(f"ok  CheckPoint: the player in its zone makes it the level manager's spawn at {taken[0][0]} s, once; none elsewhere")

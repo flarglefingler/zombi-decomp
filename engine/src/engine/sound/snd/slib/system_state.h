@@ -52,6 +52,11 @@ struct System::ChainPlan {
 struct System::SetPlay {
     u32 key = 0;
     Propagation::Probe propagation;  // 0x5CFBA0: belongs to the requesting set, including SMP children
+    // 0x5F5250 event 0 -> 0x5CFBA0 gave the set a probe (the instance's flag 0x80000); the filter
+    // insert instance's +0xC (propagationMb) starts at -10000 and, once the probe has a cutoff, loses
+    // two bits a frame (0x5F52A0); it is added to the voice's level register all the while
+    bool propagationRegistered = false;
+    Millibel propagationMb = 0;
     // The world pause: the levels whose fade it takes (+4's 4 << l, set by a level's pause, 0x5C4070),
     // its pause flags (+0x18: 4 << l a level's hold, 0x800 SND_InstancePause; it isn't updated while
     // any is set, 0x5C24E0) and the levels it's exempt from (its resource's flags +0xA: 0x8 level 0,

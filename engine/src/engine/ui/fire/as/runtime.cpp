@@ -9,6 +9,7 @@
 #include "fire/as/array_object.h"
 #include "fire/as/builtins/builtins.h"
 #include "fire/as/conversions.h"
+#include "fire/as/coverage.h"
 #include "fire/as/extended_events.h"
 #include "fire/as/intervals.h"
 #include "fire/as/tween/tweens.h"
@@ -29,7 +30,9 @@ Runtime::Runtime(Host& host, u8 swfVersion)
     installBuiltins(*this);
 }
 
-Runtime::~Runtime() = default;
+Runtime::~Runtime() {
+    if (coverage().enabled) collectNativeCoverage(*this);
+}
 
 Object* Runtime::makeObject() { return heap_.make<Object>(Value(classes_.objectProto)); }
 

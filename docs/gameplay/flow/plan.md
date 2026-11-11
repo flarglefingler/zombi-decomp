@@ -72,8 +72,9 @@ retail run; do not infer them from a host fixture:
 ## 4. Open trace questions
 
 - Unreached SCR/native paths and remaining host representations (T107–T109).
-- Sequencer bypass replay details at `0x10248610`, `0x1024E330`, `0x1014D960`
-  where [scripts.md](scripts.md) §3 still marks an inference.
+- ~~Sequencer bypass replay details at `0x10248610`, `0x1024E330`, `0x1014D960`~~
+  traced (disassembly of `0x10248CA0`, 2026-11-11, [scripts.md](scripts.md) §3) and checked on a
+  sequence's own `m_Skip` (`sequencer_bypass`).
 - Unused checkpoint/reload paths (`Exec_ReloadWorldBeforeDying`) and credits'
   countdown against `GF+0x94`, as marked in the respective specifications.
 - Exact retail save interoperability and platform storage/service behavior

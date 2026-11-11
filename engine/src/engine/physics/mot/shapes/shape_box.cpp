@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "mot/rigid_body.h"
+
 namespace mot {
 
 Aabb ShapeBox::aabb(const Transform& w) const {
@@ -11,6 +13,19 @@ Aabb ShapeBox::aabb(const Transform& w) const {
                  (std::fabs(w.x.y) * h.x + std::fabs(w.y.y) * h.y) + std::fabs(w.z.y) * h.z,
                  (std::fabs(w.x.z) * h.x + std::fabs(w.y.z) * h.y) + std::fabs(w.z.z) * h.z};
     return {w.t - e, w.t + e};
+}
+
+void setBoxHalfExtents(Body& body, u32 entry, Vec3 halfExtents) {
+    // 0x87A510
+    static_cast<ShapeBox&>(*body.entries()[entry].shape).halfExtents = halfExtents;
+    if (body.kind() == Body::Rigid) static_cast<RigidBody&>(body).keyframedMassProperties();
+    body.changed();
+}
+
+bool ShapeBox::containsPoint(Vec3 p) const {
+    // 0x879560: |x| − hx, |y| − hy and |z| − hz each not above 0 (COMISS, JC: a NaN compares unordered, outside)
+    return std::fabs(p.x) - halfExtents.x <= 0.0f && std::fabs(p.y) - halfExtents.y <= 0.0f &&
+           std::fabs(p.z) - halfExtents.z <= 0.0f;
 }
 
 f32 ShapeBox::volume() const {

@@ -111,6 +111,21 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
         }
     }
     const double drawMs = profileLoad ? loadMs() : 0;
+    {  // the instances' view distances (+0x64, k3d::cullDistance): how many a view with scale ~0.7 and far ~1575 caps
+        size_t bands[5] = {};  // < 25 m, < 100, < 400, < 1500, more (the item's own distance, before the view's scale)
+        size_t noVolume = 0;
+        for (const k3d::DrawInstance* ip : all) {
+            auto mesh = assets.mesh(ip->meshKey);
+            if (!mesh) {
+                noVolume++;
+                continue;
+            }
+            const f32 dist = k3d::cullDistance(&mesh->render.volume, ip->transform, ip->farCullFactor);
+            bands[dist < 25 ? 0 : dist < 100 ? 1 : dist < 400 ? 2 : dist < 1500 ? 3 : 4]++;
+        }
+        LOG_INFO("renderer: instance view distances: %zu under 25 m, %zu under 100, %zu under 400, %zu under 1500, %zu more "
+                 "(%zu without a mesh)", bands[0], bands[1], bands[2], bands[3], bands[4], noVolume);
+    }
     sceneSectorLists = sectorLists.size();  // the visual items' lists go after (collectVisualItems)
     probeClouds = scene.probeClouds;
     for (const DrawItem& d : smogItems)
@@ -517,6 +532,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     }
     // The camera's clip planes, every frame from the settings (0x4B5FB0 -> 0x4A0910): the far
     // plane when it's positive, the near plane kept within [far x 5e-6, far x 0.999]
+    objectDistanceScale = vs.camera.distanceScale > 0 ? vs.camera.distanceScale * 0.01f : 1.0f;
     if (vs.camera.far > 0) clipFar = vs.camera.far;
     clipNear = std::min(std::max(vs.camera.near, clipFar * 5e-6f), clipFar * 0.999f);
     // The view's sectors first: its light lists hold only the lights of the sectors it reaches
@@ -643,6 +659,11 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     const f32 aspect = cam.aspect > 0 ? cam.aspect : f32(w) / f32(std::max(h, 1u));
     core::Mat4 proj = core::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar);
     vp = proj * cam.view();
+    // The view's object distance scale (view +0x2F0, 0x47C7B0): a perspective projection (its _34 is not 0)
+    // takes the smaller of _11 and _22 x 0.6553853, times the settings' +0xE0 / 100
+    itemViewScale = debug.viewDistances
+                        ? std::min(proj.at(0, 0), proj.at(1, 1)) * 0.6553853f * (vs.camera.distanceScale * 0.01f)
+                        : 0.0f;
     setPassViewProj(proj, cam.view());
     copyMatrix(vp, fu.viewProj);
     passInverseViewProj(fu.invViewProj);

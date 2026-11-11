@@ -1,5 +1,6 @@
 #pragma once
 
+#include "fire/gradient_ramp.h"
 #include "fire/swf/records.h"
 
 // What FIRe's player draws through: the render device, which K3D implements for it (the exe's
@@ -48,6 +49,10 @@ struct DrawState {
     f32 mult[4] = {1, 1, 1, 1};
     f32 add[4] = {0, 0, 0, 0};
     u32 texture = 0;          // a .tex key; 0: the default texture, white (solid fills)
+    // A gradient fill's ramp (0xB3C4B0 -> the gradient texture, vt+0x3C 0x4BF660), sampled instead
+    // of `texture`: linear with the wrap sampler (global sampler 6; 2, clamped, only while a bound
+    // texture is the render target)
+    const GradientRamp* ramp = nullptr;
     bool textureBc4 = false;  // TEX_IN_BC4: coverage in red (the font pages; texture flag 0x400)
     Matrix uvMatrix;          // VertexFormat::XY: the vertices' coordinates (twips) to (u, v)
     bool smooth = true;       // SetBitmap's (vt+0x2C): bilinear, else nearest

@@ -335,26 +335,33 @@ void GameObject::volumeUpdate() {
     // 0x63DB30 with flag 4, after the modifiers' vt+0x40: +0x64 from each component's vt+0x4C in
     // the list's order, the first as it is, an infinite one taking over a merged box, two or more
     // others the box around their object-space boxes (vt+0x2C, 0xB6ECF0; k3d::ObjectVolume::add).
-    // The classes whose vt+0x4C is the base's (0x567E10: none) are the skeleton (vtable 0xC94330),
-    // the animation (0xCA4680), the action kit (0xCA4758), the DYN (0xCA3BF0), the zone (0xCA49E0),
-    // the AI (0xC9ED68, 0xC91818, 0xC918F0), MOTION (0xCA3CD8) and the sound kit (0xCA4B50); the
-    // visual, the light and the table give theirs (zd_Volume). [I] With a component of another
-    // class (a particle system's +0xD0 isn't traced; the collision object's, the sound field's and
-    // the texts' classes aren't matched to their vtables), the object keeps no volume and is placed
-    // by its position, as before (deviations.md T34). A level object keeps the volume the scene placed it by.
+    // Of the modifier classes' vtables (the 50 with the base's header, 0xC902C8 ... 0xCA6768) only eleven
+    // give a volume of their own (vt+0x4C): the visual (0xCA4150, 0x7DDE10), the table (0xC9A660,
+    // 0x69EAA0), the light (0xCA43E0) and the class 53 (0xCA53E8) both 0x7671E0, the particle system
+    // (0xCA44C0: +0xD0), the effect (0xCA4908) and the trail (0xCA4F90) both +0xF0, the occluder
+    // (0xCA4DE0: +0x38), FIRe (0xC94420: +0x2C's +0x60), class 82 (0xCA6688) and the lens flare (0xCA6768)
+    // both 0x76D370. Every other class's is the base's (0x567E10: none): the skeleton, the animation,
+    // the action kit, the DYN, the zone, the AI, MOTION, the sound kit, and the group (0xCA4228), the
+    // events (0xC9D370), the texts (0xC9A748), the collision object (0xC9AE48), the render parameters
+    // (0xCA3878), the camera (0xCA55A0), the SSG (0xCA6BC8), the sound field and the others.
+    // Mirrored: the visual, the light, the table and the lens flare. [I] The other volume classes'
+    // (docs/formats/world.md, Placing objects; deviations.md T34): the object keeps no volume and is
+    // placed by its position. A level object keeps the volume the scene placed it by.
     k3d::ObjectVolume v;
     for (const auto& m : modifiers_) {
         switch (m->type()) {
-            case 3:  // visual (0x7DDE10)
-            case 7:  // table (0x69EAA0)
-            case 9:  // light (0x7671E0)
+            case 3:   // visual (0x7DDE10)
+            case 7:   // table (0x69EAA0)
+            case 9:   // light (0x7671E0)
+            case 83:  // lens flare (0x76D370)
                 if (std::optional<k3d::ObjectVolume> c = m->zd_Volume()) v.add(*c);
                 break;
-            case 6: case 14: case 15: case 19: case 21: case 22: case 68: case 69:
-                break;  // none (0x567E10)
-            default:
+            case 10: case 18: case 35: case 39: case 53: case 56: case 82:
+                // a volume the engine doesn't build (the particle system's, the effect's, the occluder's...)
                 volume.reset();
                 return;
+            default:
+                break;  // none (0x567E10)
         }
     }
     if (v.kind == k3d::ObjectVolume::Kind::None) volume.reset();

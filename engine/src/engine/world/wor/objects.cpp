@@ -1105,6 +1105,10 @@ void Objects::worldFrameEnd() {
         // 0x601880(0): the pauses' flags cleared, then the objects re-initialised (0x601CF0(0)), the
         // deferred pauses dropped; every world's modifiers' vt+0x1C, then their vt+0xCC
         reinit_ = false;
+        // 0x603290: the user manager's event 4 (0x463490) before 0x601880(0), event 8 (0x4639E0) after it:
+        // the gamecode's paf listeners' list is emptied (0x10010BC0) and the instances' resets add theirs
+        // back (docs/deviations.md T94)
+        if (users_) users_->worldReinitBegin();
         scr::zd_WorldReinit();  // 0x618D10, with 0x601880's parameter 0, before 0x601CF0
         if (soundReinit_) soundReinit_();  // 0x5C0D60 (parameter 0): the sound system's pauses dropped
         flags_ &= ~0x3000u;
@@ -1182,6 +1186,7 @@ void Objects::worldFrameEnd() {
         for (const auto& m : worldModifiers_) m->zd_ReinitInit();
         for (obj::GameObject* o : retained)
             for (const auto& m : o->modifiers()) m->zd_ReinitInit();
+        if (users_) users_->worldReinitEnd();  // 0x4639E0
     }
 }
 

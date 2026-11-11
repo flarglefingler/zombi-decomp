@@ -618,7 +618,22 @@ struct DrawItem {
     // boundsMin / boundsMax), not a sphere. A sphere volume or a run-time visual keeps the sphere path.
     bool boxVolume = false;
     core::Vec3 boundsMin, boundsMax;
+    // Its render instance's view distance (+0x64: k3d::cullDistance of its volume, matrix and the .vii's factor
+    // +0xA8; 10000 without a volume), which a view with flag 8 caps its far distance at (0x47D820, itemFar)
+    f32 viewDistance = 10000;
+    f32 farCullFactor = 1;
 };
+
+// A box volume's world box under a matrix (0xB70350, the volume's vt+0x38): its centre through the matrix, its
+// half-extents the box's half-size through the absolute values of the matrix's rows.
+inline void volumeWorldBox(const core::Mat4& m, const k3d::RenderMesh::Volume& v, core::Vec3& lo, core::Vec3& hi) {
+    const core::Vec3 c = m.transformPoint(v.center);
+    const core::Vec3 h{std::fabs(m.m[0]) * v.half.x + std::fabs(m.m[4]) * v.half.y + std::fabs(m.m[8]) * v.half.z,
+                       std::fabs(m.m[1]) * v.half.x + std::fabs(m.m[5]) * v.half.y + std::fabs(m.m[9]) * v.half.z,
+                       std::fabs(m.m[2]) * v.half.x + std::fabs(m.m[6]) * v.half.y + std::fabs(m.m[10]) * v.half.z};
+    lo = c - h;
+    hi = c + h;
+}
 
 inline void copyMatrix(const core::Mat4& m, f32 out[16]) { std::copy(std::begin(m.m), std::end(m.m), out); }
 
@@ -1001,6 +1016,7 @@ struct Renderer::Impl {
     std::vector<k3d::SectorList> lightSectors;  // per light in `lights`
     std::vector<u32> lightObjects;              // per light: its object (logs)
     std::string loggedHiddenLights;
+    std::vector<i32> lightPair;       // per light: the sector pair (traversal order) it joins the view's lists through
     std::vector<u8> lightHidden;      // per light: not collected by the view this frame (its sectors, its viewports)
     // Per light: its item's viewport bits (+0x1C, the .lig's m_viewportVisibilityInitValue at its
     // reset, 0x505910), which the view's collection tests like a draw's (0x47D820: viewSees). Every
@@ -1443,7 +1459,7 @@ struct Renderer::Impl {
         f32 texScale[2] = {}, texOffset[2] = {};  // +0x80 / +0x94, +0xB0 / +0xB4: ortho NDC -> atlas
         f32 projScale[2] = {}, projOffset[2] = {};  // +0x10C / +0x110, +0x114 / +0x118
         f32 biasBase = 0, biasSlope = 0, biasDist = 0;  // +0xD4, +0xD8, +0xDC
-        f32 sizeThreshold = 0;      // +0x11C: the casters' least view distance (not mirrored)
+        f32 sizeThreshold = 0;      // +0x11C: the casters' least view distance (renderSunShadowMap)
         u32 viewportY = 0;          // +0xC4 (x +0xC0 is 0; width and height +0xC8, +0xCC)
         core::Mat4 viewProj;        // ortho x view, for the casters
         k3d::SectorView sectors;    // its caster collection (0x4B4150)
@@ -1476,6 +1492,15 @@ struct Renderer::Impl {
         f32 distance = 0;  // 0: off
         core::Vec3 origin, axis;
     } depthCull;
+    // The view's object distance scale (view +0x2F0, 0x47C7B0) while a view with the items' own view
+    // distances on (visibility flag 8: the main view, the minimap's and an environment capture, not a
+    // shadow map's caster collection) is drawn: min(projection _11, _22) x 0.6553853 x the settings'
+    // +0xE0 / 100 for a perspective view; 0 off
+    f32 itemViewScale = 0;
+    f32 objectDistanceScale = 1;  // the settings' +0xE0 / 100 (view +0x2F0 of an orthographic view)
+    // 0x47D820: an item's far distance is min(the view's, its +0x64 x the view's scale); it is
+    // collected when its volume isn't entirely beyond that along the view axis from the near plane
+    bool itemBeyondView(const DrawItem& d) const;
 
     std::vector<u32> envSlot;  // per light, this frame: its slot in frameEnvMaps + 1 (0: not drawn)
     u32 envSlotOf(u32 light) const { return light < envSlot.size() ? envSlot[light] : 0; }

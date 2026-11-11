@@ -9,6 +9,8 @@ and the zombie waits m_WaitingTime there (5 s when unset: zombies.md 5.11 record
 Buckingham's front's points, seen before the merge with main). Checks that the roam goes to the interest points'
 own positions and that it never takes the same point twice in a row (the ticket is
 given back at the next roam, and the point it gave back is excluded from that pick).
+The player stands far from the spawner (-24, -10): from the earlier start (-3, 24) the zombie found and killed
+the player after 24 s, and in the game flow's life-end state the passive AI keeps it idle (zombies.md 11.3).
 """
 
 from pathlib import Path
@@ -24,8 +26,8 @@ POINTS = {(-23.957, 6.817, -0.091), (-17.81, 38.836, -0.016), (-21.195, 29.207, 
 
 def main():
     with tempfile.TemporaryDirectory(prefix="zombi-interest-") as temporary:
-        log = run(Path(temporary), "--wog", "M04M05_FrontSwamptoFrontGates", "--start", "-3,24,-0.1,0",
-                  "--zapply", "AI_SpawnT_Seq04_BuckDoor_B_0", "--zombie", "AI_SpawnT_Seq04_BuckDoor_B_0", "--input", "6000 .",
+        log = run(Path(temporary), "--wog", "M04M05_FrontSwamptoFrontGates", "--start", "-24,-10,-0.1,0",
+                  "--zapply", "AI_SpawnT_Seq04_BuckDoor_B_0", "--zombie", "AI_SpawnT_Seq04_BuckDoor_B_0", "--input", "14000 .",
                   "--every", "15")
     rows = [(float(t), int(st, 16), beh, tuple(float(v) for v in pt.split(",")))
             for t, st, beh, pt in re.findall(

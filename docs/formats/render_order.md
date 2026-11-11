@@ -53,7 +53,7 @@ Each item (a render instance: a mesh instance, a particle system, a sprite pack,
 | `0x2000` | `+0x130C` | plain | the smog volumes |
 | `0x4000`, `0x8000` | `+0x1294` (`0xC6B180`, sort `0x4A9F20`), `+0x12A8` | lights | the deferred and forward light lists |
 
-A plain list is drawn in the order the collection filled it (the sector traversal, then each sector's items in their own list order: not mirrored). The pass loop (`0x480EF0`) walks a list front to back in array order and draws each item's draw records (`0x480F70` → `0x5A6200`) in the item's own order: a whole item, all its layers, is drawn before the next item starts [V].
+A plain list is drawn in the order the collection filled it (the sector traversal, then each sector's items in their own list order: the light lists follow the traversal's pair order since 2026-11-11, [lighting.md](lighting.md), Which lights draw where; the draw lists don't: not mirrored, which matters only for equal sort keys). The pass loop (`0x480EF0`) walks a list front to back in array order and draws each item's draw records (`0x480F70` → `0x5A6200`) in the item's own order: a whole item, all its layers, is drawn before the next item starts [V].
 
 The pass class of Early and late transparency is the same, `0x4C95A0`, with pass mask `0x808` (bits `0x8` and `0x800`): both lists draw with one state setup (`0x4C96C0`). Which classes produce `0x800` wasn't found (section 7).
 

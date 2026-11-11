@@ -161,6 +161,8 @@
 // and every change of a run-time item's Projector layer's projections, as the frame's render update
 // left them ("gore projections OBJECT MTA layer L count C last S", then a line per slot with its
 // texture, bone rank and the projector's origin and direction in the world).
+// --bone-reads prints on each row how many bone reads the gamecode's SKL natives have made (skl::Modifier::bone)
+// and how many of them found the pose before the last update (gore.md 7.2: the skeleton's two buffers).
 // --motion-support [NAME] prints on each row every dynamic MOTION body of the run-time objects (as
 // --motion picks them) with the gap under its box to what the library's rays meet below it, FLOAT
 // past 2 cm (tools/motion_listing.h).
@@ -288,7 +290,8 @@ int headlessMain(int argc, char** argv) {
     bool navActors = false;  // --nav-actors: moving mesh frames, projection and path points
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool objectTransform = false;  // --object-transform NAME adds matrix axis lengths
-    std::string objectStateFilter;  // --object-state NAME: effective apply/render state of live objects
+    bool objectMatrix = false;     // --object-matrix NAME adds the matching objects' X axis, sight and banking
+    std::string objectStateFilter;  // --object-state NAME[,NAME...]: effective apply/render state of live objects
     std::string faunaFilter;        // --fauna NAME: the animals' (rabbids::GPE_Raven) action, signals and position
     bool commodes = false;
     std::string lootFilter;  // --loot NAME
@@ -304,13 +307,14 @@ int headlessMain(int argc, char** argv) {
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
     bool gore = false;
+    bool boneReads = false;
     bool corpseAttachments = false;  // --corpse-attachments: retained bolts and hanging rope
     bool corpseBehaviours = false;   // --corpse-behaviours: the dead actors' behaviour lists and brain states
     bool corpseRows = false;  // --corpses: actors retained after their spawners report death
     bool c4Rows = false;
     bool ladderRows = false;
     bool mountedRows = false;
-    bool motionRows = false, motionZombies = false, mineRows = false, destructibleRows = false, explosionRows = false;
+    bool motionRows = false, motionZombies = false, mineRows = false, pafRows = false, destructibleRows = false, explosionRows = false;
     std::string motionFilter;
     bool motionSupportRows = false;
     std::string motionSupportFilter;
@@ -381,7 +385,7 @@ int headlessMain(int argc, char** argv) {
     bool chicken = false;    // --chicken: the menu's Chicken (Easy) difficulty choice
     bool opening = false;    // --opening: the run keeps the M01 opening
     bool generator = false;  // --generator: the direct start begins past M01's generator too
-    std::vector<std::pair<i32, std::string>> sequencersDone;  // --seq-done MAP,NAME: a sequencer's record complete
+    std::vector<std::tuple<i32, std::string, u32>> sequencersDone;  // --seq-done MAP,NAME[,SEQUENCE]: a sequencer's record complete (or a sequence's bit)
     struct BedUse { std::string name; f32 start = 0; };
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
@@ -464,11 +468,18 @@ int headlessMain(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<MdfActive> mdfActives;
+    // --zone-pairs OBJECT[,OBJECT...] (docs/formats/census.md 4): each frame the listed objects' zones' pairs
+    std::vector<std::string> zonePairObjects;
     struct ObjectApply { std::string object; i32 on = 0; f32 start = 0; };
     // --eval-triggers OBJECT,T,PERIOD[,EXEC[,SEQUENCE]]: a sequencer's activation (or execution) triggers run from T every PERIOD seconds
     struct EvalTriggers { std::string object; f32 start = 0, period = 0; i32 execution = 0, sequence = -1; };
     std::vector<EvalTriggers> evalTriggers;
     std::vector<ObjectApply> objectApplies;
+    // --call OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD] (any number): a script method of the level object's RANKth AI instance of
+    // CLASS called by hand at T seconds, before the frame (and every PERIOD seconds after), with the 0x8C-byte stock of
+    // an SCR call whose first word is ARG: `--call AI_Mover_Pursuer,rabbids::AI_Mover,0,Exec_Move,1,2`
+    struct ScriptCall { std::string object, className, method; i32 rank = 0; u32 argument = 0, argument1 = 0; std::string stockObject; f32 start = 0, period = 0; };
+    std::vector<ScriptCall> scriptCalls;
     // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
     // as ZOMBI's teleport (the feet at the point, the sight at the yaw): a test switch for a run
     // through a level's trigger zones in order
@@ -597,6 +608,13 @@ int headlessMain(int argc, char** argv) {
             }
             m.object = v.substr(0, comma);
             mdfActives.push_back(m);
+        } else if (a == "--zone-pairs") {
+            const std::string v = value();
+            for (size_t from = 0, to; from <= v.size(); from = to + 1) {
+                to = v.find(',', from);
+                if (to == std::string::npos) to = v.size();
+                zonePairObjects.push_back(v.substr(from, to - from));
+            }
         } else if (a == "--eval-triggers") {
             const std::string v = value();
             const size_t comma = v.find(',');
@@ -658,6 +676,38 @@ int headlessMain(int argc, char** argv) {
             navActors = true;
         } else if (a == "--placement") {
             placementFilter = value();
+        } else if (a == "--call") {
+            const std::string v = value();
+            ScriptCall item;
+            std::vector<std::string> parts;
+            for (size_t from = 0, to; from <= v.size(); from = to + 1) {
+                to = v.find(',', from);
+                if (to == std::string::npos) to = v.size();
+                parts.push_back(v.substr(from, to - from));
+            }
+            if (parts.size() < 6 || parts.size() > 7) {
+                std::fprintf(stderr, "--call needs OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD]\n");
+                return 2;
+            }
+            item.object = parts[0];
+            item.className = parts[1];
+            item.rank = std::atoi(parts[2].c_str());
+            item.method = parts[3];
+            // ARG is the stock's first word, or two words as W0:W1, with an object at +0x28 as ...@OBJECT
+            std::string arg = parts[4];
+            if (const size_t at = arg.find('@'); at != std::string::npos) {
+                item.stockObject = arg.substr(at + 1);
+                arg.resize(at);
+            }
+            item.argument = u32(std::strtoul(arg.c_str(), nullptr, 0));
+            if (const size_t colon = arg.find(':'); colon != std::string::npos)
+                item.argument1 = u32(std::strtoul(arg.c_str() + colon + 1, nullptr, 0));
+            item.start = std::strtof(parts[5].c_str(), nullptr);
+            if (parts.size() == 7) item.period = std::strtof(parts[6].c_str(), nullptr);
+            scriptCalls.push_back(std::move(item));
+        } else if (a == "--object-matrix") {
+            objectMatrix = true;
+            objectStateFilter = value();
         } else if (a == "--object-transform") {
             objectTransform = true;
             objectStateFilter = value();
@@ -698,6 +748,8 @@ int headlessMain(int argc, char** argv) {
             zombies = lookRows = true;
         } else if (a == "--melee") {
             melee = true;
+        } else if (a == "--bone-reads") {
+            boneReads = true;
         } else if (a == "--gore") {
             gore = true;
         } else if (a == "--motion-support") {
@@ -711,6 +763,8 @@ int headlessMain(int argc, char** argv) {
             c4Rows = true;
         } else if (a == "--mines") {
             mineRows = true;
+        } else if (a == "--paf-records") {
+            pafRows = true;  // with --mines: the paf listener records each mine has (docs/formats/world.md, loader)
         } else if (a == "--destructibles") {
             destructibleRows = true;
         } else if (a == "--explosions") {
@@ -842,10 +896,16 @@ int headlessMain(int argc, char** argv) {
             const std::string v = value();
             const size_t comma = v.find(',');
             if (comma == std::string::npos || !std::atoi(v.c_str())) {
-                std::fprintf(stderr, "--seq-done needs MAP,OBJECT\n");
+                std::fprintf(stderr, "--seq-done needs MAP,OBJECT[,SEQUENCE]\n");
                 return 2;
             }
-            sequencersDone.emplace_back(std::atoi(v.c_str()), v.substr(comma + 1));
+            std::string name = v.substr(comma + 1);
+            u32 sequence = 0xFFFFFFFFu;
+            if (const size_t second = name.find(','); second != std::string::npos) {
+                sequence = u32(std::strtoul(name.c_str() + second + 1, nullptr, 10));
+                name.resize(second);
+            }
+            sequencersDone.emplace_back(std::atoi(v.c_str()), std::move(name), sequence);
         } else if (a == "--bed-use") {
             const std::string spec = value();
             const size_t comma = spec.find(',');
@@ -1605,7 +1665,7 @@ int headlessMain(int argc, char** argv) {
     if (pastOpening) player.openingDoneSet();
     if (pastOpening && generator) player.generatorDoneSet();
     if (pastOpening)
-        for (const auto& [map, name] : sequencersDone) player.sequencerDoneSet(map, name);
+        for (const auto& [map, name, sequence] : sequencersDone) player.sequencerDoneSet(map, name, sequence);
     if (continueSlot >= 0) player.saveContinueSet(u32(continueSlot));
     player.startSession(start ? &*start : nullptr);
     if (continueSlot >= 0 && player.saveContinueSucceeded()) {
@@ -1889,7 +1949,7 @@ int headlessMain(int argc, char** argv) {
                     }
                     return s + "]";
                 };
-                const core::Mat4 cp = skeleton->bone(0x9FD413BF);  // CamProp1
+                const core::Mat4 cp = skeleton->boneDrawn(0x9FD413BF);  // CamProp1
                 std::string leaves, branches;
                 for (const edge::Leaf& l : kit->tree().leaves)
                     leaves += core::format("%s%08X:%.9g", leaves.empty() ? "" : ",", kit->kit() ? kit->kit()->trackListKey(l.animation) : 0, l.time);
@@ -1992,7 +2052,7 @@ int headlessMain(int argc, char** argv) {
                     const obj::GameObject* c = obj::GameObject::from(p.weaponCartridges[i]);
                     f32 d = -1.0f;
                     if (ws) {
-                        const core::Mat4 b = wo->matrix * ws->bone(kShellBone[i]);
+                        const core::Mat4 b = wo->matrix * ws->boneDrawn(kShellBone[i]);
                         const f32 dx = c->matrix.m[12] - b.m[12], dy = c->matrix.m[13] - b.m[13], dz = c->matrix.m[14] - b.m[14];
                         d = std::sqrt(dx * dx + dy * dy + dz * dz) * 1000.0f;
                     }
@@ -2413,7 +2473,10 @@ int headlessMain(int argc, char** argv) {
         core::Vec3 neck;
         if (z.puppet)
             if (auto* skl = static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0)))
-                neck = skl->boneTranslation(0x8023796D);
+                neck = [&] {
+                    const core::Mat4 m = skl->boneDrawn(0x8023796D);
+                    return core::Vec3{m.m[12], m.m[13], m.m[14]};
+                }();
         std::printf("%6u %7.3f zombie %s st %d at %.4f,%.4f,%.4f sight %.5f,%.5f act %d node %d cat %d gt %.3f spd %.4f "
                     "hp %.1f neck %.4f,%.4f,%.4f\n",
                     f, f * dt, objName(z.spawner).c_str(), z.status, z.position.x, z.position.y, z.position.z, z.sight.x,
@@ -2427,7 +2490,7 @@ int headlessMain(int argc, char** argv) {
             // bearing from the body's sight, both about Z, left positive
             core::Vec3 head{0, 1, 0};
             if (auto* skl = static_cast<skl::Modifier*>(obj::GameObject::from(z.puppet)->modifier(skl::kComponent, 0))) {
-                const core::Mat4 h = skl->bone(0x07C159A2);
+                const core::Mat4 h = skl->boneDrawn(0x07C159A2);
                 head = {h.m[4], h.m[5], h.m[6]};
             }
             f32 bearing = 0;
@@ -2787,9 +2850,9 @@ int headlessMain(int argc, char** argv) {
                                 p->lastSlot);
                     for (u32 k = 0; k < p->count && k < 4; k++) {
                         const k3d::MatAnimProjectorDraw::Slot& s = p->slots[k];
-                        std::printf("%6u %7.3f gore   slot %u %08X %s rank %d origin %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f fade %.3f\n",
+                        std::printf("%6u %7.3f gore   slot %u %08X %s rank %d origin %.4f,%.4f,%.4f dir %.4f,%.4f,%.4f fade %.3f bone offset %.4f\n",
                                     f, f * dt, k, s.texture, lib.nameOf(s.texture).c_str(), s.rank, s.origin.x, s.origin.y, s.origin.z,
-                                    -s.direction[0], -s.direction[1], -s.direction[2], s.fade);
+                                    -s.direction[0], -s.direction[1], -s.direction[2], s.fade, s.boneOffset);
                     }
                 }
     };
@@ -2870,6 +2933,11 @@ int headlessMain(int argc, char** argv) {
         if (gore) {
             goreCheck(frame);
             projectionsCheck(frame);
+        }
+        if (boneReads && rows && frame % u32(std::max(1, every)) == 0) {
+            const skl::ReadStats r = skl::readStats();
+            std::printf("%6u %7.3f bone reads %llu older %llu\n", frame, frame * dt, (unsigned long long)r.reads,
+                        (unsigned long long)r.older);
         }
         if (sound) {
             // The sounds the gamecode started this frame (with the Material switch of their kit
@@ -3156,7 +3224,7 @@ int headlessMain(int argc, char** argv) {
                     core::Vec3 body = position;  // the body bone's world position, 0xDED10611 (GPE_Raven::die)
                     if (auto* skeleton = dynamic_cast<skl::Modifier*>(object->modifier(skl::kComponent, 0));
                         skeleton && skeleton->skeleton().find(0xDED10611u) != -1) {
-                        const core::Mat4 world = object->matrix * skeleton->bone(0xDED10611u);
+                        const core::Mat4 world = object->matrix * skeleton->boneDrawn(0xDED10611u);
                         body = {world.at(0, 3), world.at(1, 3), world.at(2, 3)};
                     }
                     std::printf("%6u %7.3f fauna %s %08X copy %d applied %d rendered %d action %d signals %zu at %.3f,%.3f,%.3f body %.3f,%.3f,%.3f\n",
@@ -3171,13 +3239,24 @@ int headlessMain(int argc, char** argv) {
                 for (const auto& object : player.objects().all()) {
                     if (object->destroyed) continue;
                     const std::string name = lib.nameOf(object->key());
-                    if (name.find(objectStateFilter) == std::string::npos) continue;
+                    bool listed = false;
+                    for (size_t from = 0, to; from <= objectStateFilter.size() && !listed; from = to + 1) {
+                        to = objectStateFilter.find(',', from);
+                        if (to == std::string::npos) to = objectStateFilter.size();
+                        listed = name.find(objectStateFilter.substr(from, to - from)) != std::string::npos;
+                    }
+                    if (!listed) continue;
                     const core::Vec3 position = object->zd_PosGet();
                     std::printf("%6u %7.3f object-state %s copy %d applied %d rendered %d at %.4f,%.4f,%.4f\n",
                                 frame, frame * dt, name.c_str(), int(object->duplicated),
                                 int((object->control & obj::GameObject::kControlApplied) != 0),
                                 int((object->control & obj::GameObject::kControlRendered) != 0),
                                 position.x, position.y, position.z);
+                    if (objectMatrix) {
+                        const core::Vec3 x = object->zd_XAxisGet(), sight = object->zd_SightGet(), up = object->zd_BankingGet();
+                        std::printf("%6u %7.3f object-matrix %s x %.5f,%.5f,%.5f sight %.5f,%.5f,%.5f up %.5f,%.5f,%.5f\n",
+                                    frame, frame * dt, name.c_str(), x.x, x.y, x.z, sight.x, sight.y, sight.z, up.x, up.y, up.z);
+                    }
                     if (objectTransform) {
                         f32 lengths[3];
                         for (int axis = 0; axis < 3; ++axis) {
@@ -3256,6 +3335,9 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f mine %s (%08X) copy %d apply %d state %d safe %d pickup %d fuse %.3f at %.4f,%.4f,%.4f\n",
                                 frame, frame*dt, lib.nameOf(o->key()).c_str(), o->key(), o->duplicated, int((o->control & obj::GameObject::kControlApplied) != 0),
                                 m.state, m.playerSafe, m.pickup, m.fuse, pos.x, pos.y, pos.z);
+                    if (pafRows)
+                        std::printf("%6u %7.3f paf-records mine %08X copy %d records %u\n", frame, frame*dt, o->key(),
+                                    o->duplicated, m.pafRecords);
                 }
             }
             if (destructibleRows) {
@@ -3436,6 +3518,12 @@ int headlessMain(int argc, char** argv) {
                 if (frame == u32(std::lround(time / dt)))
                     std::printf("%6u %7.3f player zombie loot handed over %d\n", frame, frame * dt,
                                 player.playerZombieLootTake());
+            for (const std::string& name : zonePairObjects) {
+                const std::string text = player.zonePairs(lib, name);
+                std::size_t from = 0;
+                for (std::size_t to; (to = text.find('\n', from)) != std::string::npos; from = to + 1)
+                    std::printf("%6u %7.3f zone-pairs %s\n", frame, frame * dt, text.substr(from, to - from).c_str());
+            }
             for (const MdfActive& m : mdfActives)
                 if (frame == u32(std::lround(m.start / dt))) {
                     const bool done = player.mdfActive(lib, m.object, m.type, m.rank, m.on != 0);
@@ -3448,6 +3536,17 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f object apply %s %s%s\n", frame, frame * dt,
                                 item.object.c_str(), item.on ? "on" : "off", done ? "" : " (no object)");
                 }
+            for (const ScriptCall& call : scriptCalls) {
+                const u32 first = u32(std::lround(call.start / dt));
+                const u32 period = call.period > 0.0f ? std::max(1u, u32(std::lround(call.period / dt))) : 0u;
+                if (frame == first || (period && frame > first && (frame - first) % period == 0)) {
+                    const i32 result = player.scriptMethodCall(lib, call.object, call.className, call.rank, call.method,
+                                                               call.argument, call.argument1, call.stockObject);
+                    std::printf("%6u %7.3f call %s %s[%d].%s(%u) -> %d%s\n", frame, frame * dt, call.object.c_str(),
+                                call.className.c_str(), call.rank, call.method.c_str(), call.argument, result,
+                                result == -4 ? " (no object)" : (result == -3 ? " (no method)" : (result == -2 ? " (no instance)" : "")));
+                }
+            }
             for (const EvalTriggers& item : evalTriggers) {
                 const u32 first = u32(std::lround(item.start / dt));
                 const u32 period = std::max(1u, u32(std::lround(item.period / dt)));

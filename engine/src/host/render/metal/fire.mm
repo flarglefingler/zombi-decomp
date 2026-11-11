@@ -72,6 +72,23 @@ FirePass::FirePass(id<MTLDevice> device, id<MTLLibrary> library, std::function<i
 
 FirePass::~FirePass() = default;
 
+// A gradient's ramp as a texture (0xB48650's A8R8G8B8, one mip level: 0x482130), made once
+id<MTLTexture> FirePass::rampTexture(const fire::GradientRamp& ramp) {
+    __strong id<MTLTexture>& t = ramps_[ramp.id];
+    if (!t && ramp.width && ramp.height) {
+        MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatBGRA8Unorm
+                                                                                     width:ramp.width
+                                                                                    height:ramp.height
+                                                                                 mipmapped:NO];
+        t = [device_ newTextureWithDescriptor:d];
+        [t replaceRegion:MTLRegionMake2D(0, 0, ramp.width, ramp.height)
+             mipmapLevel:0
+               withBytes:ramp.pixels.data()
+             bytesPerRow:size_t(ramp.width) * 4];
+    }
+    return t;
+}
+
 // The sampler table (+0x370, 0x4C1EA0): POINT without mipmaps, or LINEAR with them; clamp or wrap
 // as SetWrap set it
 id<MTLSamplerState> FirePass::sampler(bool smooth, bool repeat) {
@@ -304,7 +321,7 @@ void FirePass::flush() {
         const bool mask = c.stencil == kReplace || c.stencil == kIncrement;
         id<MTLRenderPipelineState> pipe = pipeline(c.format, s, mask);
         if (!pipe) continue;
-        id<MTLTexture> tex = s.texture ? textures_(s.texture) : white_;
+        id<MTLTexture> tex = s.ramp ? rampTexture(*s.ramp) : s.texture ? textures_(s.texture) : white_;
         if (!tex) continue;  // [I] a texture that didn't load: the draw is skipped
         FireConst k{};
         const fire::Matrix& m = s.matrix;

@@ -45,6 +45,7 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool
         if (!viewSees(i < lightViewports.size() ? lightViewports[i] : kItemViewports) ||
             (i < lightRenderMask.size() && !(lightRenderMask[i] & 0xC000)))
             lightHidden[i] = 1;
+    lightPair.assign(lights.size(), 0);
     if (sectorView.everything) return;
     std::vector<f32> envReach(lights.size(), 0.0f);
     std::vector<u8> isEnv(lights.size(), 0);
@@ -56,18 +57,23 @@ void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool
     for (size_t i = 0; i < lights.size() && i < lightSectors.size(); i++) {
         const GpuLight& g = lights[i];
         const core::Vec3 pos{g.position[0], g.position[1], g.position[2]};
-        bool seen;
+        // The pair (in traversal order) it is collected through, which orders the view's lists (0x47DDD0 hands the
+        // pairs to 0x47D820 in the order the traversal recorded them)
+        i32 pair;
         if (isEnv[i]) {  // an environment light: its reach, or everywhere (the infinite type: sector 0)
-            seen = envReach[i] < 0 ? sectorView.sees(lightSectors[i]) : sectorView.accepts(lightSectors[i], pos, envReach[i]);
+            pair = envReach[i] < 0 ? sectorView.firstPairAny(lightSectors[i])
+                                   : sectorView.firstPair(lightSectors[i], pos, envReach[i]);
         } else if (g.misc[0] == 6) {
-            seen = sectorView.accepts(lightSectors[i], pos, boxReach(g));
+            pair = sectorView.firstPair(lightSectors[i], pos, boxReach(g));
         } else if (i < lightBounds.size() && lightBounds[i].box) {  // a spot: its cone's box (0xB79080 not traced)
-            seen = sectorView.acceptsBox(lightSectors[i], lightBounds[i].min, lightBounds[i].max);
+            pair = sectorView.firstPairBox(lightSectors[i], lightBounds[i].min, lightBounds[i].max);
         } else if (i < lightBounds.size() && lightBounds[i].radius > 0) {  // an omni light: its far sphere
-            seen = sectorView.accepts(lightSectors[i], lightBounds[i].min, lightBounds[i].radius);
+            pair = sectorView.firstPair(lightSectors[i], lightBounds[i].min, lightBounds[i].radius);
         } else {
-            seen = sectorView.accepts(lightSectors[i], pos, i < lightRadius.size() ? lightRadius[i] : 0.0f);
+            pair = sectorView.firstPair(lightSectors[i], pos, i < lightRadius.size() ? lightRadius[i] : 0.0f);
         }
+        const bool seen = pair >= 0;
+        lightPair[i] = pair < 0 ? 0 : pair;
         if (!seen) lightHidden[i] = 1;
     }
     if (debug.logSectors && !capture && library) {  // ZD_LOG_SECTORS: the lights left out, when that changes
@@ -98,17 +104,6 @@ bool Renderer::Impl::updateLods(core::Vec3 camera, f32 fovY) {
     return changed;
 }
 
-// A box volume's world box under a matrix (0xB70350, the volume's vt+0x38): its centre through the matrix, its
-// half-extents the box's half-size through the absolute values of the matrix's rows.
-static void volumeWorldBox(const core::Mat4& m, const k3d::RenderMesh::Volume& v, core::Vec3& lo, core::Vec3& hi) {
-    const core::Vec3 c = m.transformPoint(v.center);
-    const core::Vec3 h{std::fabs(m.m[0]) * v.half.x + std::fabs(m.m[4]) * v.half.y + std::fabs(m.m[8]) * v.half.z,
-                       std::fabs(m.m[1]) * v.half.x + std::fabs(m.m[5]) * v.half.y + std::fabs(m.m[9]) * v.half.z,
-                       std::fabs(m.m[2]) * v.half.x + std::fabs(m.m[6]) * v.half.y + std::fabs(m.m[10]) * v.half.z};
-    lo = c - h;
-    hi = c + h;
-}
-
 // One instance's draws: a mesh (a LOD set's level when lodGroup >= 0) with its parts' materials.
 void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, const std::vector<u32>& partMaterials,
                                  const std::vector<u8>& partNoMaterial, i32 lodGroup, u8 lodLevel, k3d::Assets& assets) {
@@ -137,6 +132,12 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
             std::copy(inst.sh, inst.sh + 16, du.sh);
             du.params[0] = 1;
         }
+
+        // The render instance's view distance (+0x64, 0x4D1D70): its volume is the visual's (a LOD set's
+        // is its first level's, 0x4D1D50), through its matrix
+        const auto firstLevel = inst.meshKey == meshKey ? mesh : assets.mesh(inst.meshKey);
+        const f32 viewDistance = firstLevel ? k3d::cullDistance(&firstLevel->render.volume, inst.transform, inst.farCullFactor)
+                                            : k3d::cullDistance(nullptr, inst.transform, inst.farCullFactor);
 
         core::Vec3 localCenter = (mesh->render.boundsMin + mesh->render.boundsMax) * 0.5f;
         core::Vec3 center = inst.transform.transformPoint(localCenter);
@@ -191,6 +192,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.sectors = sectors;
                 item.boxVolume = !mesh->render.volume.sphere;
                 if (item.boxVolume) volumeWorldBox(inst.transform, mesh->render.volume, item.boundsMin, item.boundsMax);
+                item.viewDistance = viewDistance;
+                item.farCullFactor = inst.farCullFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 // Spot shadow maps (pass 2, 0x5A6580), for instances whose .vii casts
                 // (0x400000, the collector 0x4A9850): a part in its mesh's depth batch is drawn
@@ -268,6 +271,8 @@ void Renderer::Impl::addInstance(const k3d::DrawInstance& inst, u32 meshKey, con
                 item.sectors = sectors;
                 item.boxVolume = !mesh->render.volume.sphere;
                 if (item.boxVolume) volumeWorldBox(inst.transform, mesh->render.volume, item.boundsMin, item.boundsMax);
+                item.viewDistance = viewDistance;
+                item.farCullFactor = inst.farCullFactor;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 refractionItems.push_back(item);
             }
@@ -294,6 +299,9 @@ void Renderer::Impl::placeItem(DrawItem& d, const core::Mat4& objectMatrix) {
         }
         d.radius = radius;
         if (d.boxVolume) volumeWorldBox(m, mesh->render.volume, d.boundsMin, d.boundsMax);
+        // the view distance follows the matrix's scale (0x4D1D70 on the object's update flag 0x10)
+        if (auto first = d.instanceMeshKey ? assets->mesh(d.instanceMeshKey) : nullptr)
+            d.viewDistance = k3d::cullDistance(&first->render.volume, m, d.farCullFactor);
         if (d.lodGroup >= 0 && d.lodLevel == 0 && size_t(d.lodGroup) < lodGroups.size()) {
             LodGroup& g = lodGroups[size_t(d.lodGroup)];
             g.center = m.transformPoint((lo + hi) * 0.5f);
@@ -513,6 +521,27 @@ void Renderer::Impl::passInverseViewProj(f32 out[16]) const {
         for (int c = 0; c < 4; c++) out[c * 4 + r] = f32(a[r][c + 4]);
 }
 
+// 0x47D820 with the view's flag 8: the far distance the item's volume is tested against is the smaller of the
+// view's (DAT_00D93CA4: depthCull.distance) and the item's own view distance (+0x64) times the view's scale
+// (+0x2F0); the volume is out when its nearest point lies beyond it along the view axis from the near plane.
+// [I] The volume is the draw's world box (the AABB around the oriented box for a box volume, whose reach
+// along the axis is a little more than the oriented box's), else the bounding sphere.
+bool Renderer::Impl::itemBeyondView(const DrawItem& d) const {
+    if (itemViewScale <= 0 || depthCull.distance <= 0) return false;
+    f32 far = depthCull.distance;
+    const f32 own = d.viewDistance * itemViewScale;
+    if (own - far < 0.0f) far = own;
+    core::Vec3 center = d.center;
+    f32 reach = d.radius;
+    if (d.boxVolume) {
+        const core::Vec3 h = (d.boundsMax - d.boundsMin) * 0.5f;
+        center = (d.boundsMax + d.boundsMin) * 0.5f;
+        reach = std::fabs(depthCull.axis.x) * h.x + std::fabs(depthCull.axis.y) * h.y + std::fabs(depthCull.axis.z) * h.z;
+    }
+    const f32 depth = core::dot(center - depthCull.origin, depthCull.axis) - clipNear;
+    return depth - reach > far;
+}
+
 // Whether a draw can reach the view. Only BasicRabbids and CrackDirt draws are culled: a
 // SplashRabbids vertex shader can move vertices off the mesh (noise, sprites). In an
 // environment light's capture, draws beyond its distance aren't drawn either (depthCull).
@@ -522,6 +551,7 @@ bool Renderer::Impl::visible(const Frustum& frustum, const DrawItem& d) const {
     if (!sectorVisible(d)) return false;  // every item, SplashRabbids included, goes through its sectors
     if (depthCull.distance > 0 && core::dot(d.center - depthCull.origin, depthCull.axis) - d.radius > depthCull.distance)
         return false;
+    if (itemBeyondView(d)) return false;  // its own view distance (0x47D820)
     if (!debug.frustumCulling || d.material->sfx) return true;
     return frustum.overlaps(d.center, d.radius * 1.001f + 0.01f);
 }
