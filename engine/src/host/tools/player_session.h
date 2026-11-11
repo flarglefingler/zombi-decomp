@@ -406,6 +406,8 @@ public:
     // --eval-triggers: the activation triggers of the named sequencer run once (-2: no such object)
     i32 sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence, bool execution);
     int spawnerEvolved(const big::Library& library, const std::string& name);
+    // --zroam: the matching spawners' next zombie takes this m_RoamingRadius (a test switch)
+    int spawnerRoamingRadius(const big::Library& library, const std::string& name, f32 radius);
     void criticalRollForce(bool on) { tools_->zd_CriticalRollForce(on); }
     // ZOMBI --headless --give / ZOMBI --play-give NAME[,clip[,reserve]]: the weapon entity NAME given
     // to the player through the inventory, its clip (full when left out) and its ammunition's

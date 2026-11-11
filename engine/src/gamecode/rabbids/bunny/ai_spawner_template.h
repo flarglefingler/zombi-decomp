@@ -62,6 +62,8 @@ public:
     const zd_ZombiTunning& tuning() const { return tuning_; }
     // Tool only: make this placed spawner's next zombie evolved before its ready callback.
     void zd_EvolvedForCheckSet() { tuning_.evolved = true; }
+    // Tool only: the roaming radius the next zombie takes (ZOMBI --headless --zroam).
+    void zd_RoamingRadiusForCheckSet(f32 radius) { tuning_.roamingRadius = radius; }
     // Tools only (ZOMBI --headless --zombies, rabbids/tools.cpp): the spawners alive, in the order they
     // were made. The DLL keeps no such list.
     static const std::vector<AI_Spawner_Template*>& zd_All();

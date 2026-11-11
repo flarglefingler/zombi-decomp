@@ -67,6 +67,9 @@
 // contains NAME before the first frame (after --zplace), as a script starts a spawner that waits
 // for it (docs/gameplay/zombies.md 3.1), so it spawns once its delay is over: a test switch
 // (docs/deviations.md 7).
+// --zroam NAME,RADIUS (implies --zombies; any number) gives the next zombie of the spawners whose object's
+// name contains NAME that m_RoamingRadius before the first frame (0: it stays where it spawns, as a player
+// holding the scanner on a roaming zombie would follow it): a test switch (docs/deviations.md 7).
 // --omniscient NAME makes the living zombie of each spawner whose object's name contains NAME
 // omniscient once it has spawned (a line when it's done), as a script would, so it comes after the
 // player through the navigation links and doors: a test switch (docs/deviations.md 7).
@@ -325,6 +328,11 @@ int headlessMain(int argc, char** argv) {
     std::vector<ZPlace> zplaces;
     std::vector<std::string> zapplies;  // --zapply NAME (any number): spawners started as a script would
     std::vector<std::string> zevolved;  // --zevolved NAME: make a matching spawner's next zombie evolved
+    struct ZRoam {
+        std::string name;
+        f32 radius = 0;
+    };
+    std::vector<ZRoam> zroams;  // --zroam NAME,RADIUS: a matching spawner's next zombie takes that m_RoamingRadius
     // --zpaf type,damage,weaponType,part,start,period,count (any number)
     struct ZPaf {
         u32 type = 0;
@@ -775,6 +783,17 @@ int headlessMain(int argc, char** argv) {
             zombies = true;
         } else if (a == "--zevolved") {
             zevolved.push_back(value());
+            zombies = true;
+        } else if (a == "--zroam") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            ZRoam zr;
+            if (comma == std::string::npos || std::sscanf(v.c_str() + comma + 1, "%f", &zr.radius) != 1) {
+                std::fprintf(stderr, "--zroam needs name,radius (e.g. SPW_ZombieAScanner,0)\n");
+                return 2;
+            }
+            zr.name = v.substr(0, comma);
+            zroams.push_back(zr);
             zombies = true;
         } else if (a == "--matanim") {
             char target[16] = {};
@@ -1602,6 +1621,9 @@ int headlessMain(int argc, char** argv) {
     // before the session's first frame (test switches)
     for (const std::string& name : zevolved)
         std::printf("zevolved %s: %d spawner(s)\n", name.c_str(), player.spawnerEvolved(lib, name));
+    for (const ZRoam& zr : zroams)
+        std::printf("zroam %s %.2f: %d spawner(s)\n", zr.name.c_str(), double(zr.radius),
+                    player.spawnerRoamingRadius(lib, zr.name, zr.radius));
     for (const std::string& name : zapplies)
         std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(lib, name));
 
