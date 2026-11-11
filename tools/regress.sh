@@ -540,6 +540,8 @@ TEXTS=(
   # The STR store's timed entries (0x517C30 / 0x4AAF70), the number STR_DisplayViewport_W returns and
   # STR_InsText_W (Exec_DisplayText, docs/gameplay/flow/scripts.md 3)
   "str_timed|zd_dump --check-str-timed"
+  # the view list sort against the exe's own (0x4A6BA0, run under Unicorn): 172 key sets, ties included
+  "render_sort|zd_dump --check-render-sort tools/render_sort_golden.txt"
   # The text submitted afresh each frame is drawn (the entry's last frame, flag 8): the menu's pointer after a
   # key press and the sonar's dot on the minimap, as pixels of the live loop's renders
   "str_drawn|check_str_drawn.py"

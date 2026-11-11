@@ -5,6 +5,8 @@
 // The per-joint weights of the first-person take-in animations through the animation job
 // (docs/formats/census.md 3): a joint weighed 0 is the bind pose, 0xFF the pose, between the pose
 // towards the bind pose; a blend rescales alpha by the weights.
+// zd_dump <Data dir> --check-render-sort <file>
+// The view's list sort (k3d/render_list.h) against the exe's own results (tools/render_sort_golden.py).
 // zd_dump <Data dir> --check-lights
 // Parses every .lig in the game and prints totals.
 // zd_dump <Data dir> --check-worlds
@@ -28,6 +30,7 @@
 #include "edge_weights_check.h"
 #include "save_stream_check.h"
 #include "particle_follow_check.h"
+#include "render_sort_check.h"
 #include "str_timed_check.h"
 #include <cmath>
 #include <cstdio>
@@ -409,6 +412,7 @@ int main(int argc, char** argv) {
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
     if (std::strcmp(argv[2], "--check-edge-weights") == 0) return tools::edgeWeightsCheck(lib);
     if (std::strcmp(argv[2], "--check-save-stream") == 0) return tools::saveStreamCheck();
+    if (std::strcmp(argv[2], "--check-render-sort") == 0 && argc > 3) return tools::renderSortCheck(argv[3]);
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     if (std::strcmp(argv[2], "--check-particle-follow") == 0) return tools::particleFollowCheck();
