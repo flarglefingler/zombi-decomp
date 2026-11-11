@@ -1,52 +1,61 @@
 #include "zde/world.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 
-#include "motion/collision_group.h"
+#include "motion/physics.h"
+#include "motion/physics_body.h"
+#include "motion/physics_entity.h"
 #include "obj/game_object.h"
 #include "wor/query_filters.h"
 #include "zde/modifier.h"
 
 namespace zde {
 
-std::vector<Modifier*>& World::zones() {
-    static std::vector<Modifier*> list;
-    return list;
+namespace {
+// Tools: ZD_ZONE_TRACE=<text> prints, to stderr, each query of the zones whose object's key (8 hex digits) contains
+// the text ("1" every zone): the physics frame it ran in (the steps done), the zone's body and object positions
+// (the body is where the last pre-frame left it) and the pairs the library's step left for it, per report
+// {state, the other's object key}. For tools/check_zone_pairs.py
+void trace(const Modifier& zone, const motion::PhysicsBody& body) {
+    static const char* filter = std::getenv("ZD_ZONE_TRACE");
+    if (!filter || !zone.owner()) return;
+    char key[16];
+    std::snprintf(key, sizeof key, "%08X", zone.owner()->key());
+    if (std::strcmp(filter, "1") != 0 && !std::strstr(key, filter)) return;
+    const core::Vec3 at = body.position();
+    const core::Mat4& m = zone.owner()->matrix;
+    std::fprintf(stderr, "zone-query %s frame %u body %.4f,%.4f,%.4f object %.4f,%.4f,%.4f reports", key,
+                 motion::Physics::instance() ? motion::Physics::instance()->frame() : 0u, at.x, at.y, at.z, m.at(0, 3),
+                 m.at(1, 3), m.at(2, 3));
+    for (size_t i = 0; i < body.overlapCount(); i++) {
+        const motion::OverlapReport& r = body.overlap(i);
+        const zde::Modifier* other = r.other ? r.other->entity().zone : nullptr;
+        std::fprintf(stderr, " %u:%08X", r.state, other && other->owner() ? other->owner()->key() : 0u);
+    }
+    std::fprintf(stderr, "\n");
 }
-
-void World::add(Modifier* zone) {
-    auto& l = zones();
-    if (std::find(l.begin(), l.end(), zone) == l.end()) l.push_back(zone);
-}
-
-void World::remove(Modifier* zone) {
-    auto& l = zones();
-    l.erase(std::remove(l.begin(), l.end(), zone), l.end());
-}
+}  // namespace
 
 template <typename F>
 void World::pairs(const Modifier& zone, F f) {
-    // 0x7752E0: the zone's body's pairs (+0x6C, count +0x70) but type 3, each of an active object
-    // (0x602FE0) that passes the object and modifier filters (0x63CDB0, 0x63CBF0); `f` returns
-    // false to stop
-    if (!zone.active() || !zone.owner()) return;
-    core::Vec3 lo, hi;
-    zone.zone().worldBox(zone.owner()->matrix, lo, hi);
+    // 0x7752E0: the zone active (0x775DE0) and its shape wrapper there (0x75D330). The reports of body 0 (vt+0x28(0)'s
+    // +0x6C, count +0x70), each but type 3 (a deactivated body): the report's other body's modifier (vt+0x20) and
+    // object (vt+0x14), kept when the object is active (0x602FE0) and passes the object and modifier filters
+    // (0x63CDB0, 0x63CBF0)
+    motion::PhysicsEntity* entity = zone.entity();
+    if (!zone.active() || !zone.owner() || !entity || !entity->inWorld()) return;
+    motion::PhysicsBody& body = entity->body(0);
+    if (body.shapes().empty()) return;
+    trace(zone, body);
     const wor::QueryFilters& filters = wor::queryFilters();
-    const u32 g = zone.collisionGroup();
-    const u64 rules = motion::groupRules(g);
-    for (Modifier* other : zones()) {
-        // The pairs: the other active bodies whose boxes overlap this one's, and whose collision
-        // groups pass the broadphase's filter (the library's 0x914970 with 0x88B750: each zone is
-        // its own library entity, so the groups' rules alone: (A.rules & B.group) | (B.rules &
-        // A.group); the zones' groups 8, 9, 10 pair only with their own, 17 with nothing,
-        // docs/formats/motion.md 3, motion_library.md 8.2)
-        if (other == &zone || !other->active() || !other->owner()) continue;
-        const u32 og = other->collisionGroup();
-        if (!((rules & (u64(1) << og)) | (motion::groupRules(og) & (u64(1) << g)))) continue;
-        core::Vec3 olo, ohi;
-        other->zone().worldBox(other->owner()->matrix, olo, ohi);
-        if (olo.x > hi.x || lo.x > ohi.x || olo.y > hi.y || lo.y > ohi.y || olo.z > hi.z || lo.z > ohi.z) continue;
+    for (size_t i = 0; i < body.overlapCount(); i++) {
+        const motion::OverlapReport& report = body.overlap(i);
+        if (report.state == 3 || !report.other) continue;
+        Modifier* other = report.other->entity().zone;
+        if (!other || !other->owner()) continue;
         obj::GameObject& o = *other->owner();
         // 0x602FE0, 0x63CDB0, 0x63CBF0
         if (!(o.control & obj::GameObject::kControlApplied) || (o.control & 0x20000000u)) continue;

@@ -15,6 +15,12 @@
 namespace mot {
 class Body;
 }
+namespace obj {
+class GameObject;
+}
+namespace zde {
+class Modifier;
+}
 
 namespace motion {
 
@@ -31,6 +37,11 @@ public:
     PhysicsEntity& operator=(const PhysicsEntity&) = delete;
 
     Modifier* owner = nullptr;  // +4: the MTN modifier (vt+4)
+    // The ZDE modifier of a zone's entity (vt+8, 0x72DEA0: the owner when it's a ZDE, class 0x13), whose
+    // pre-frame is 0x75E4E0; null for an MTN's
+    zde::Modifier* zone = nullptr;
+    // The object of its owner, the MTN modifier's or the zone's (+0x20); null for neither
+    obj::GameObject* ownerObject() const;
     mot::Entity& library() { return library_; }
 
     // A body made for it (0x7250B0 / 0x724F00): its wrapper, which the entity keeps, and the

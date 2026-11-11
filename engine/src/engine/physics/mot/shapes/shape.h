@@ -44,6 +44,11 @@ public:
     virtual bool castRay(const QueryRecord& q, ShapeHits& hits) const { return false; }
     virtual bool anyRayHit(const QueryRecord& q) const { return false; }
 
+    // vt+0x2C (0x8796E0 sphere, 0x879560 box): whether a point in the shape's frame is inside it, the
+    // boundary included (a NaN is outside); false for a shape that has none (the zones use the sphere
+    // and the box)
+    virtual bool containsPoint(Vec3 p) const { return false; }
+
     // The material a hit gives (+0x10: the default one, 0x8797C0, when it has none of its own)
     const Material* hitMaterial() const;
 

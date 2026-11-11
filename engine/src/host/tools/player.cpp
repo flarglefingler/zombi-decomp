@@ -468,6 +468,8 @@ int headlessMain(int argc, char** argv) {
         f32 start = 0;
     };
     std::vector<MdfActive> mdfActives;
+    // --zone-pairs OBJECT[,OBJECT...] (docs/formats/census.md 4): each frame the listed objects' zones' pairs
+    std::vector<std::string> zonePairObjects;
     struct ObjectApply { std::string object; i32 on = 0; f32 start = 0; };
     // --eval-triggers OBJECT,T,PERIOD[,EXEC[,SEQUENCE]]: a sequencer's activation (or execution) triggers run from T every PERIOD seconds
     struct EvalTriggers { std::string object; f32 start = 0, period = 0; i32 execution = 0, sequence = -1; };
@@ -606,6 +608,13 @@ int headlessMain(int argc, char** argv) {
             }
             m.object = v.substr(0, comma);
             mdfActives.push_back(m);
+        } else if (a == "--zone-pairs") {
+            const std::string v = value();
+            for (size_t from = 0, to; from <= v.size(); from = to + 1) {
+                to = v.find(',', from);
+                if (to == std::string::npos) to = v.size();
+                zonePairObjects.push_back(v.substr(from, to - from));
+            }
         } else if (a == "--eval-triggers") {
             const std::string v = value();
             const size_t comma = v.find(',');
@@ -3504,6 +3513,12 @@ int headlessMain(int argc, char** argv) {
                 if (frame == u32(std::lround(time / dt)))
                     std::printf("%6u %7.3f player zombie loot handed over %d\n", frame, frame * dt,
                                 player.playerZombieLootTake());
+            for (const std::string& name : zonePairObjects) {
+                const std::string text = player.zonePairs(lib, name);
+                std::size_t from = 0;
+                for (std::size_t to; (to = text.find('\n', from)) != std::string::npos; from = to + 1)
+                    std::printf("%6u %7.3f zone-pairs %s\n", frame, frame * dt, text.substr(from, to - from).c_str());
+            }
             for (const MdfActive& m : mdfActives)
                 if (frame == u32(std::lround(m.start / dt))) {
                     const bool done = player.mdfActive(lib, m.object, m.type, m.rank, m.on != 0);

@@ -404,6 +404,10 @@ public:
     // MDF_ControlApplySet does (Exec_MdfActive: a test switch for a cinematic's stop exec,
     // docs/deviations.md 7); false without the object or the modifier
     bool mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on);
+    // ZOMBI --headless --zone-pairs: the level object `object`'s zones (component class 0x13, every rank) as
+    // the gamecode's queries see them (zde::World::overlapObjects, at most 32): one line each, the zone's
+    // body position in the Zde world and the keys of the objects its pairs hold; empty without the object
+    std::string zonePairs(const big::Library& library, const std::string& object);
     bool objectApply(const big::Library& library, const std::string& object, bool on, bool initial = false);
     // ZOMBI --headless --call: a script method called by hand (abi/tools.h zd_ScriptMethodCall) on the level object
     // `object` (a name, or a hex key); its result, -2 without the AI instance, -3 without the method, -4 without
