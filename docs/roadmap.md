@@ -29,6 +29,8 @@ The user reports reaching the **ending cinematic** as of 2026-11-07. Credits sti
 
 ## Campaign and live verification
 
+- [x] **Rendering order** (Owner: Claude, 2026-11-10): the exe's frame order, lists, sort key and depth states are traced and written up ([render order](formats/render_order.md)). The user's reports (particles under translucent surfaces, fire under the sky) reproduce in the engine from the exe's own rule (ZList, then back to front by the view depth of the bounding centre; a centre behind the camera sorts as the nearest) and are retail checks, not fixes. *Fixed*: the smog is drawn after the sky, as `0x47FD00` does; a `.par` older than resource version 52 takes ZList 3. *Not mirrored*: T310. Retail checks: [render order](formats/render_order.md) 8.
+
 - [x] **Front Gates napalm and the vault's vent crawler** (Owner: Claude, 2026-11-10): `Exec_SendPaf` (M15's `SEQ_OnFire` lights the yard's zombies; M04-05's helicopter fire), `Test_EnterDoorPicking` (the bunker vault's lockpick spawns the vent crawler) and `Test_LockPickUnlockLevel` (never true in the DLL) are registered. `front_gates_fire` and `vault_vent_crawler` pass; the real-game checks are in [scripts](gameplay/flow/scripts.md) 3.
 
 - [x] **Credits and final-mission presentation** (Owner: Codex, 2026-11-07): native FIRe credits scrolling/styles, completion/confirm and M17 handoff; Bunker RQ disappearance VFX, USB scale and download-monitor states. `credits_campaign`, `object_scale` and `bunker_final_presentation` pass. User handles visual retail comparison.

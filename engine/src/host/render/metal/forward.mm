@@ -86,8 +86,9 @@ id<MTLTexture> Renderer::Impl::forwardEnvMap(u32 lightPlusOne) const {
     return envCubeOf[lightPlusOne - 1];
 }
 
-// The transparency pass (0x4809E0). The transparent list is sorted (0x4A9F40, keys from
-// 0x4D10D0: (depth bits >> 3) | (ZList << 29), radix-sorted): by the .vii's (or the .par's)
+// The transparency pass (0x4809E0; the whole frame's order is docs/formats/render_order.md, what isn't
+// mirrored of the sort, equal keys among them, deviations.md T310). The transparent list is sorted
+// (0x4A9F40, keys from 0x4D10D0: (depth bits >> 3) | (ZList << 29), radix-sorted): by the .vii's (or the .par's)
 // ZList, then back to front by the view depth of the bounding centre. A part's layers share a
 // centre, so the stable sort keeps them in layer order. A refracting SplashRabbids draw
 // (render flag 0x4000000) first copies the scene under itself into the copy target with
@@ -140,6 +141,33 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         return a.zList != b.zList ? a.zList < b.zList : a.depth > b.depth;
     });
     if (entries.empty() && !shaftsThisFrame) return;
+    static const bool logForward = std::getenv("ZD_LOG_FORWARD") != nullptr;
+    if (logForward) {  // the sorted transparency list, in draw order (diagnostic)
+        LOG_INFO("forward list: %zu entries, in draw order (zList, view depth of the bounding centre)",
+                 entries.size());
+        auto nameOf = [this](u32 key) { return library ? library->nameOf(key) : std::string(); };
+        for (const Entry& en : entries) {
+            std::string what;
+            if (en.item) {
+                const GpuMaterial& m = *en.item->material;
+                what = core::format("%s %s layer %d ", nameOf(en.item->objectKey).c_str(),
+                                    nameOf(en.item->mtaKey).c_str(), en.item->layer);
+                what += m.sfx ? core::format("SplashRabbids blend %u", m.sfx->p.blendMode)
+                              : core::format("BasicRabbids blend %u", m.blendMode);
+            } else if (en.particles) {
+                const vfx::ParticleBatch& b = *en.particles->batch;
+                what = core::format("particles %s %s", nameOf(b.system->objectKey).c_str(),
+                                    nameOf(b.emitter->element.pamKey).c_str());
+            } else if (en.trail) {
+                what = "trail";
+            } else if (en.effect) {
+                what = "effect";
+            } else {
+                what = "GPU sprites";
+            }
+            LOG_INFO("  z%u depth %8.2f  %s", unsigned(en.zList), en.depth, what.c_str());
+        }
+    }
     if (anySfx) {  // GBufferZRead's depth, before any forward draw writes depth
         id<MTLBlitCommandEncoder> be = beginBlit(cb, "forward: opaque depth copy");
         [be copyFromTexture:zReadRT toTexture:sceneDepthRT];
