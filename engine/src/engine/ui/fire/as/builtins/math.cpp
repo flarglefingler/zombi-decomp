@@ -35,11 +35,11 @@ void installMath(Runtime& rt, Object* global) {
                     case Min:
                         if (args.empty()) return Value(f64(INFINITY));
                         if (std::isnan(x) || std::isnan(y)) return Value(f64(NAN));
-                        return Value(std::min(x, y));
+                        return Value(x < y ? x : y);  // 0xB2DE10 case 1: the first when it is less, else the second
                     case Max:
                         if (args.empty()) return Value(f64(-INFINITY));
                         if (std::isnan(x) || std::isnan(y)) return Value(f64(NAN));
-                        return Value(std::max(x, y));
+                        return Value(y < x ? x : y);  // case 2: the first when the second is less, else the second
                     case Sin: return Value(std::sin(x));
                     case Cos: return Value(std::cos(x));
                     case Atan2: return Value(std::atan2(x, y));

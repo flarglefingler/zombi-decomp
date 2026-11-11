@@ -66,6 +66,10 @@ public:
     // resizes a text field's rectangle rather than scaling its text)
     const Rect& bounds() const { return bounds_; }
     void setBounds(const Rect& r);
+    // The rectangle after the auto-size has been applied to it (0xB17840 changes the field's own
+    // rectangle, +0x198, and _width, _height, _x and _y read and set that one): the layout hands it
+    // back, which changes nothing the layout depends on, so the text isn't laid out again
+    void adoptBounds(const Rect& r) const { bounds_ = r; }
 
 private:
     const EditTextDef& def_;
@@ -76,7 +80,7 @@ private:
     bool wordWrap_ = false, multiline_ = false;
     Format currentFormat_, newFormat_;
     std::unordered_map<std::string, Format> styles_;
-    Rect bounds_;
+    mutable Rect bounds_;
 };
 
 }  // namespace fire
