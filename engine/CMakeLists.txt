@@ -250,6 +250,13 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/queries/ray_mesh.cpp
   src/engine/physics/mot/queries/world_query.cpp
   src/engine/physics/mot/queries/world_sweeps.cpp
+  src/engine/physics/mot/queries/contact_query.cpp
+  src/engine/physics/mot/queries/contact_shapes.cpp
+  src/engine/physics/mot/queries/contact_round.cpp
+  src/engine/physics/mot/queries/contact_polytope.cpp
+  src/engine/physics/mot/queries/contact_mesh.cpp
+  src/engine/physics/mot/joints/joint_ccd.cpp
+  src/engine/physics/mot/ccd/ccd_pass.cpp
   src/engine/physics/mot/queries/world_overlaps.cpp
   src/engine/physics/mot/queries/sweep_shapes.cpp
   src/engine/physics/mot/queries/sweep_mesh.cpp
@@ -483,6 +490,8 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/queries/ray_near.cpp src/engine/physics/mot/queries/ray_sphere.cpp src/engine/physics/mot/queries/ray_box.cpp
                             src/engine/physics/mot/queries/ray_capsule.cpp src/engine/physics/mot/queries/ray_hull.cpp src/engine/physics/mot/queries/ray_mesh.cpp
                             src/engine/physics/mot/queries/world_query.cpp src/engine/physics/mot/queries/world_sweeps.cpp
+                            src/engine/physics/mot/queries/contact_query.cpp src/engine/physics/mot/queries/contact_shapes.cpp src/engine/physics/mot/queries/contact_round.cpp src/engine/physics/mot/queries/contact_polytope.cpp src/engine/physics/mot/queries/contact_mesh.cpp
+                            src/engine/physics/mot/joints/joint_ccd.cpp src/engine/physics/mot/ccd/ccd_pass.cpp
   src/engine/physics/mot/queries/world_overlaps.cpp
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
@@ -1079,7 +1088,7 @@ add_executable(zd_scene src/host/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/host/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/motion_ccd.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)

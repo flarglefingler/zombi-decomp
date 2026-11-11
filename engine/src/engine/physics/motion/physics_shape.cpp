@@ -108,11 +108,12 @@ void PhysicsShape::setReports(bool on) {
 }
 
 void PhysicsShape::setFlag10(bool on) {
-    // 0x7A0040 -> 0x87B330: the entry's bit 0x10 and the body's +0x6C bit 0 (with the world's event
-    // 4; [I] which library pass reads them isn't traced, docs/formats/motion.md 9)
+    // 0x7A0040 -> 0x87B330: the entry's bit 0x10 and the body's +0x6C bit 0 (the world's event 4 / 5:
+    // the CCD pass, mot/ccd/ccd_pass.h, casts the bodies with the bit)
     mot::ShapeEntry& e = entryOf(body_, entry_);
     if (bool(e.flags & mot::ShapeEntry::Flag10) == on) return;
     e.flags = u8(on ? e.flags | mot::ShapeEntry::Flag10 : e.flags & ~mot::ShapeEntry::Flag10);
+    body_.library().updateCcd();
 }
 
 }  // namespace motion

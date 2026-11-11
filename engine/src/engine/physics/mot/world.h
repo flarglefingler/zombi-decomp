@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -65,6 +66,21 @@ public:
     void constraintAdded(Constraint& c);
     void constraintRemoved(Constraint& c);
 
+    // 0x891800: a joint of the world's list out of it (0x892DB0: the lists, the bodies' links) and out
+    // of its island (0x88FCD0), freed
+    void removeConstraint(Constraint& c);
+
+    // The CCD set (S+0x7C: a tree of body pointers, here ordered by the bodies' serials [I]): the
+    // enabled bodies of the world with a shape entry of the flag 0x10 (mot/ccd/ccd_pass.h walks it).
+    // The listeners' events 4 / 5 (0x890EB0 -> 0x892AF0, 0x8934C0) add and take out a body whose
+    // flag changed; entering the world (0x892AE0) and being enabled add it, leaving and being
+    // disabled (0x8934B0) take it out
+    void ccdChanged(Body& body, bool flagged);
+    struct SerialLess {
+        bool operator()(const Body* a, const Body* b) const;
+    };
+    const std::set<Body*, SerialLess>& ccdBodies() const { return ccdBodies_; }
+
     BroadPhase& broadPhase() { return broadphase_; }
     const BroadPhase& broadPhase() const { return broadphase_; }
     NarrowPhase& narrowPhase() { return narrowphase_; }
@@ -83,6 +99,7 @@ private:
     IslandManager islands_{desc_};
     std::vector<Entity*> entities_;
     std::vector<std::unique_ptr<Constraint>> constraints_;  // S+0x58
+    std::set<Body*, SerialLess> ccdBodies_;                  // S+0x7C
     u32 stepCounter_ = 1;
     u32 state_ = 0;
 };
