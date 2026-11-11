@@ -426,17 +426,76 @@ def skips(d):
     print("  sequences' m_Skip entries: %s" % (dict(per_sequence) or "none"))
 
 
+# The component classes whose modifier vtable has a volume of its own at vt+0x4C (census.md 7, found by
+# scanning the 50 modifier vtables 0xC902C8 ... 0xCA6768): every other class's is the base's, none
+VOLUME_CLASSES = {3: "visual", 7: "table", 9: "light", 10: "particles", 18: "effect", 35: "occluder", 39: "trail",
+                  53: "class 53", 56: "FIRe", 82: "class 82", 83: "lens flare"}
+
+
+def world(d):
+    """The loader's and the world manager's data (docs/formats/census.md 7)."""
+    ext = collections.Counter()
+    for key, (archive, entry) in d.files.items():
+        ext[entry.name.rsplit(".", 1)[-1].lower() if "." in entry.name else ""] += 1
+    print("resources: %d, of them .swp (SwapRef, SWP_): %d, .wog: %d, .wor: %d, .igr: %d" % (
+        len(d.files), ext["swp"], ext["wog"], ext["wor"], ext["igr"]))
+
+    objs = {}
+    for key, name, data in entries(d, ".obj"):
+        try:
+            objs[key] = (name, obj.parse(data))
+        except Exception:
+            continue
+    ai_count = collections.Counter(sum(1 for r in o.refs if r.role == 69 and not r.flags & 0x10000000)
+                                   for _, o in objs.values())
+    print("AI components per object: %s" % dict(sorted(ai_count.items())))
+
+    masked = [(n, o) for n, o in objs.values() if o.secto_mask]
+    print("objects: %d, with a sector mask: %d" % (len(objs), len(masked)))
+    by_class = collections.Counter()
+    only = collections.Counter()
+    for _, o in masked:
+        roles = {r.role for r in o.refs if not r.flags & 0x10000000}
+        for role in roles & set(VOLUME_CLASSES):
+            by_class[VOLUME_CLASSES[role]] += 1
+        extra = roles & (set(VOLUME_CLASSES) - {3, 7, 9})
+        if extra and not roles & {3, 7, 9}:
+            only[tuple(sorted(VOLUME_CLASSES[r] for r in extra))] += 1
+    print("masked objects by class with a volume: %s" % dict(sorted(by_class.items())))
+    print("masked objects whose volume is only from a class the loader's scene lacked: %s" % dict(sorted(only.items())))
+
+    scaled = fathers = scaled_fathers = 0
+    kids = []
+    for _, o in objs.values():
+        scaled += bool(o.transform.flags & 1)
+        fathers += o.father_key != 0
+        scaled_fathers += bool(o.transform.flags & 1) and o.father_key != 0
+    for name, o in objs.values():
+        father = objs.get(o.father_key)
+        if father and father[1].transform.flags & 1:
+            kids.append(name)
+    print("objects with a father: %d, scaled: %d, scaled with a father: %d; children of a scaled father: %s" % (
+        fathers, scaled, scaled_fathers, sorted(kids)))
+
+    ranks = collections.Counter(o.apply_always_prio for _, o in objs.values())
+    rdp = collections.Counter(o.apply_always_prio for _, o in objs.values() if any(r.role == 40 for r in o.refs))
+    print("render ranks (ApplyAlwaysPrio): %s; of the render-parameter objects: %s" % (dict(sorted(ranks.items())),
+                                                                                      dict(sorted(rdp.items()))))
+    flags = collections.Counter(o.list_flag_init for _, o in objs.values())
+    print("list flags (m_ListFlagInit): %s" % {hex(k): v for k, v in sorted(flags.items())})
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data")
-    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders"))
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world"))
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, data_dir.parent)
     for census in a.census:
         print("== %s" % census)
         {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers,
-         "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders}[census](d)
+         "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world}[census](d)
 
 
 if __name__ == "__main__":

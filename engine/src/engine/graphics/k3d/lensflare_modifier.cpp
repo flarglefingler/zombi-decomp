@@ -1,5 +1,7 @@
 #include "k3d/lensflare_modifier.h"
 
+#include "k3d/object_volume.h"
+
 #include <algorithm>
 #include <utility>
 
@@ -50,6 +52,11 @@ void LensFlareModifier::zd_Setf(u64 key, f32 value) {
     // 0x76D390: key 1 (its second word 0) only, 0xC14EB0 -> 0xC14C90
     if (key != 1) return;
     intensity_ = std::clamp(value, 0.0f, 1.0f);
+}
+
+std::optional<ObjectVolume> LensFlareModifier::zd_Volume() const {
+    // 0x76D370: *(this+0x2C)+0x60
+    return lensFlareVolume(*file_);
 }
 
 }  // namespace k3d

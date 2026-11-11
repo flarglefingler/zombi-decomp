@@ -109,7 +109,7 @@ public:
     bool zd_MineGet(zd_OBJ* object, zd_MineState* out) override {
         auto* mine = instanceOf<AI_MineTrap>(object);
         if (!mine || !out) return false;
-        *out = {mine->trapState(), mine->playerSafe(), mine->pickupEnabled(), mine->fuse()};
+        *out = {mine->trapState(), mine->playerSafe(), mine->pickupEnabled(), mine->fuse(), mine->pafRecords()};
         return true;
     }
     bool zd_DestructibleGet(zd_OBJ* object, zd_DestructibleState* out) override {

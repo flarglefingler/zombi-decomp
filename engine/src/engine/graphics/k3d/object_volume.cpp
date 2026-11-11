@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "k3d/lensflare.h"
 #include "k3d/light.h"
 #include "k3d/scene.h"
 #include "obj/object.h"
@@ -115,6 +116,17 @@ ObjectVolume lightVolume(const Light& l) {
     return v;
 }
 
+ObjectVolume lensFlareVolume(const LensFlare& flare) {
+    // 0x8342A0 (version above 4): the render instance's volume box (0xB6ECF0, min +0x10, max +0x20)
+    const core::Vec3 lo{flare.boxMin[0], flare.boxMin[1], flare.boxMin[2]};
+    const core::Vec3 hi{flare.boxMax[0], flare.boxMax[1], flare.boxMax[2]};
+    ObjectVolume v;
+    v.kind = ObjectVolume::Kind::Box;
+    v.center = (lo + hi) * 0.5f;
+    v.half = (hi - lo) * 0.5f;
+    return v;
+}
+
 ObjectVolume objectVolume(Assets& assets, const obj::Object& o) {
     ObjectVolume volume;
     for (const res::Ref& ref : o.refs) {
@@ -134,6 +146,8 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o) {
                 const ObjectVolume v = lightVolume(*light);
                 if (v.kind != ObjectVolume::Kind::None) volume.add(v);
             }
+        } else if (ref.role == obj::kComponentLensFlare) {
+            if (auto flare = assets.lensFlare(ref.key)) volume.add(lensFlareVolume(*flare));
         }
     }
     return volume;

@@ -17,6 +17,7 @@ public:
     static void methodsRegister();
     void scriptActivate(); // 0x10166060
     f32 fuse() const { return fuse_; }
+    u32 pafRecords() const;
     bool pickupEnabled() { return pickupCallback().enabled(); }
     bool playerSafe() const { return playerSafe_; }
 protected:

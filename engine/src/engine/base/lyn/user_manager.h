@@ -16,6 +16,9 @@ public:
     void zd_UserAdd(zd_LyNUser* user, u32 events) override;
     void zd_UserRemove(zd_LyNUser* user) override;
 
+    // Events 4 and 8, either side of the world's reinit (wor::Objects::worldFrameEnd; 0x463490 / 0x4639E0).
+    void worldReinitBegin();
+    void worldReinitEnd();
     // Event 0x2000, at the end of the object pass (wor::Objects::pass; 0x4632E0).
     void objectPassEnd();
     // Event 0x1000000, at the end of the frame's preparation (wor::Objects::prepare; 0x463950).
