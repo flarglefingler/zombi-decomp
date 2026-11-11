@@ -28,6 +28,35 @@ V3 upCross(const V3& v) {
     return {z.y * v.z - v.y * z.z, v.x * z.z - z.x * v.z, v.y * z.x - z.y * v.x};
 }
 
+V3 normalized(const V3& v) {
+    const f32 len = std::sqrt(lengthSq(v));
+    if (len == 0.0f) return {};
+    const f32 inv = 1.0f / len;
+    return {inv * v.x, inv * v.y, inv * v.z};
+}
+
+V3 normalizedUnchecked(const V3& v) {
+    const f32 inv = 1.0f / std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+    return {inv * v.x, inv * v.y, inv * v.z};
+}
+
+V3 cross(const V3& a, const V3& b) { return {a.y * b.z - b.y * a.z, a.z * b.x - b.z * a.x, a.x * b.y - b.x * a.y}; }
+
+f32 dot(const V3& a, const V3& b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+
+f32 length2D(f32 x, f32 y) { return std::sqrt(y * y + x * x); }
+
+f32 signedAngle(const V3& a, const V3& b) {
+    const f32 product = lengthSq(a) * lengthSq(b);
+    f32 cosine = 0.0f;
+    if (-product < 0.0f) cosine = dot(a, b) / std::sqrt(product);
+    cosine = std::clamp(cosine, -1.0f, 1.0f);
+    f32 angle = std::acos(cosine);
+    const V3 turn = cross(a, b);
+    if (dot(turn, V3{0, 0, 1}) < 0.0f) angle = -angle;
+    return angle;
+}
+
 V3 offset(const V3& p, const V3& n, f32 d) { return {p.x + n.x * d, p.y + n.y * d, p.z + n.z * d}; }
 
 // (a null edge's length taken as 1e-5; 0x4E9920 multiplies by the reciprocal)
