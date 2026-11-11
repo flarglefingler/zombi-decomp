@@ -22,9 +22,13 @@ public:
     f32 duration() const { return duration_; }    // +0x04
     f32 frequency() const { return frequency_; }  // +0x08: 29.999994 in every file
     u16 headerSize() const { return headerSize_; }  // +0x0C, which the leaf copies (0x781D20)
-    // Per-joint weight bytes (+0x28 size), which 2 shipped files have and the blend would rescale
-    // by (0xC35410): not implemented, the evaluation ignores them.
+    // Per-joint weight bytes (+0x28 size, at the offset +0x34 holds from the animation's start; the
+    // pointer at +0x2C is a run-time field, 0 in the files): `MC1_FGH_W01_STD_Select_In` and
+    // `MC1_FGH_W02_STD_Select_In`, the first-person take-in animations, have them. The job copies
+    // them raw into the leaf's pose (0xC34750), per joint of the skeleton; the blend (0xC35410) and
+    // the joint matrices (0xC2E3A0) go by them (edge/blend.h).
     bool hasJointWeights() const { return weightsSize_ != 0; }
+    std::span<const u8> jointWeights() const { return {blob_.data() + weightsAt_, weightsSize_}; }
 
     // One leaf at `time` (s), 0xC34750's evaluate command: `pose` (the skeleton's joints plus one
     // spare slot, where channels without a joint go) becomes the skeleton's bind pose (0xC34460)
@@ -64,6 +68,7 @@ private:
     u16 numFrameSets_ = 0;    // +0x12, the last only ends the one before
     u16 counts_[8]{};         // +0x16: constant R, T, S, user; animated R, T, S, user
     u32 weightsSize_ = 0;     // +0x28
+    size_t weightsAt_ = 0;    // +0x34: the weight bytes' offset from the animation's start
     size_t hashes_ = 0;       // rel +0x60
     size_t lists_[8]{};       // +0x70: each list's offset (constant R padded to 8 entries, the rest to 4)
     size_t constR_ = 0, constT_ = 0, constS_ = 0;  // rel +0x40, +0x44, +0x48

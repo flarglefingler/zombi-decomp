@@ -15,16 +15,29 @@ namespace zde {
 class Modifier final : public obj::Modifier {
 public:
     Modifier(Zone zone, u32 fileKey, u32 objectKey)
-        : obj::Modifier(kComponent, fileKey, objectKey), zone_(zone), flags_(zone.flags), customBits_(zone.designFlags) {}
-    Modifier(const Modifier& o) : obj::Modifier(o), zone_(o.zone_), flags_(o.flags_), customBits_(o.customBits_) {}
+        : obj::Modifier(kComponent, fileKey, objectKey),
+          zone_(zone),
+          flags_(zone.flags),
+          customBits_(zone.designFlags) {
+        // 0x63EBC0, the first thing of the modifier's init (0x75CB80): the apply flag from the header's
+        // bit 0 (the 208 zones whose files lack it, the resource spawners' among them, wait for
+        // MDF_ControlApplySet), the render flag from its bit 2
+        appliedSet((zone.headerFlags & 1) != 0);
+        renderedSet((zone.headerFlags & 4) != 0);
+    }
+    Modifier(const Modifier& o) : obj::Modifier(o), zone_(o.zone_), flags_(o.flags_), customBits_(o.customBits_) {
+        appliedSet((zone_.headerFlags & 1) != 0);
+        renderedSet((zone_.headerFlags & 4) != 0);
+    }
     ~Modifier() override;
     // Loads the .zde. Throws core::LoadError.
     static std::unique_ptr<Modifier> load(const big::Library& library, u32 zdeKey, u32 objectKey);
 
-    // In the world: 0x75CA50 with its object's apply state, and its body in the Zde world
-    // (zde/world.h). The object's init (0x632250) recomputes 0x400 from 0x8 (0x632BA0) and hands
-    // the change to the modifiers (0x630A10 -> vt+0x9C); [I] the engine's objects keep their file's
-    // 0x400 (T20 (4)): the zone takes that bit as the change would have handed it.
+    // In the world: 0x75DB20, the init's last step: flag 8 follows the modifier's apply flag together
+    // with its object's apply (+0x14 & 0x400), and its body goes in the Zde world (zde/world.h) when
+    // active. The object's init (0x632250) recomputes 0x400 from 0x8 (0x632BA0) and hands the change
+    // to the modifiers (0x630A10 -> vt+0x9C); [I] the engine's objects keep their file's 0x400
+    // (T20 (4)): the zone takes that bit as the change would have handed it.
     void enterWorld() override;
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<Modifier>(*this); }
 

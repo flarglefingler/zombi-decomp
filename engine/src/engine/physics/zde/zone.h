@@ -13,6 +13,7 @@ namespace zde {
 constexpr u32 kComponent = 19;
 
 struct Zone {
+    u32 headerFlags = 5;     // the modifier header's mu32_Flags: bit 0 applied from the load, bit 2 rendered (0x63EBC0)
     u8 layer = 1;            // +0x30: the lowest set bit of the bitfield's low byte (above 4: 1)
     u8 shape = 0xFF;         // +0x32: 0 sphere, 1..3 box (0x75DBD0)
     u8 flags = 1;            // +0x34: 1 the object's scale not applied [I], 2 disabled, 8 applied (active)

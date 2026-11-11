@@ -140,7 +140,17 @@ void Modifier::command(i32 id, f32 value) {
 }
 
 void Modifier::init() {
-    // 0x7506C0
+    // 0x7506C0, which starts with the base init (0x63EBC0): the apply flag (+0xC & 2) from the header's
+    // bit 0 and the render flag from its bit 2. The loader had put both flags on (it ORs 2 and 8 into
+    // the header's, 0x7C8320) and the bodies are bound with the apply (0x741160), so a header without
+    // the bit (the third-person capsules, the zombies' hats, 28 files) is a change from applied to
+    // not, which 0x63EBC0 hands to the modifier's vt+0x9C when its object applies (0x400): the bodies'
+    // apply off (0x7503F0). docs/formats/census.md 2.
+    const bool wasApplied = applied();
+    appliedSet((file_->headerFlags & 1) != 0);
+    renderedSet((file_->headerFlags & 4) != 0);
+    if (wasApplied && !applied() && owner() && (owner()->control & obj::GameObject::kControlApplied))
+        zd_ApplyChanged(false, false);
     if (!entity_) return;
     if (owner()) skeleton_ = static_cast<skl::Modifier*>(owner()->modifier(skl::kComponent, 0));  // 0x752120
     entity_->activationFrame = Physics::instance() ? Physics::instance()->frame() : 0;

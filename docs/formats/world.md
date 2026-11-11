@@ -175,3 +175,7 @@ The GRP modifier (class 4, vtable `0xCA4228`) links each member's object `+0x60`
 The Bunker collapse prefab `E6D08C5A` (`Passerelle_Destroy_Retake.obj`, `MBukPaBH_GEN.wor`) starts with control `0x12000C46`: applied, but not rendered. Its debris must stay hidden on the M06 visit. `SEQ_M15_Pont` (`AFD0E2AD`) enables it only after M15 objective 5 or possession of the doctor's eye (item 535). Previously the host expanded `.igr` members but discarded their group link, so the debris rendered immediately. The early and late `bunker_bridge_*` renders cover both states.
 
 `bunker_bridge_early` and `bunker_bridge_collapse` cover visibility before and after the scripted collapse.
+
+## Data censuses
+
+Which of the formats' features the shipped files use (the modifier headers' apply and render bits by component class, the AI classes the gamecode doesn't register, the zone queries' callers and pair types, the animation features) is in [census.md](census.md); the engine reads every modifier class's header bits as `0x63EBC0` does.

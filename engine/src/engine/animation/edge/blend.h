@@ -11,14 +11,16 @@
 // The animation job (docs/formats/animation.md 2.2 and 2.3): a blend tree, given as the lists of
 // branches and leaves an ACT tree generates, turned into a command list (0xC34F70 -> 0xC34E40),
 // run on a stack of poses (0xC34750: evaluate a leaf, blend the top two), and the top pose turned
-// into joint matrices (0xC2E3A0).
+// into joint matrices (0xC2E3A0). A leaf whose animation carries per-joint weights makes a weighted
+// pose, which the blends combine and the joint matrices apply (towards the skeleton's bind pose).
 namespace edge {
 
 // A child reference in a branch: 0x8000 | leaf index, or 0x4000 | branch index; 0 is none.
 constexpr u16 kLeaf = 0x8000, kBranch = 0x4000;
 
 // A leaf (16 bytes in the exe, 0x781D20): the animation, its header size, flags (0 from the ACT;
-// 0x6 a stored pose is copied instead, 0x1 a command 4 follows: neither implemented) and the time.
+// 0x6 a stored pose is copied instead, 0x1 a command 4 follows: neither implemented, and nothing
+// builds them: docs/formats/census.md) and the time.
 struct Leaf {
     const Animation* animation = nullptr;
     u16 headerSize = 0;
@@ -26,8 +28,9 @@ struct Leaf {
     f32 time = 0;
 };
 
-// A branch (16 bytes): the operation (0, a linear blend, is the only one the ACT builds; 1..6,
-// the relative blends, aren't implemented), its left and right children, flags and α.
+// A branch (16 bytes): the operation (0, a linear blend, is the only one the ACT builds, the blend
+// node's too, 0x780920; 1..6, the relative blends, aren't implemented and nothing builds them:
+// docs/formats/census.md), its left and right children, flags and α.
 struct Branch {
     u16 operation = 0;
     u16 left = 0, right = 0;

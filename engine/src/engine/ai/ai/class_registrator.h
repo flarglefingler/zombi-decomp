@@ -35,6 +35,9 @@ public:
     // (tools) every registered method, by class hash then name hash
     const std::unordered_map<u32, std::unordered_map<u32, const reflx::zd_Method*>>& methods() const { return methods_; }
 
+    // (tools) every registered class, by name hash
+    const std::unordered_map<u32, std::string>& classNames() const { return hashes_; }
+
     // The name a class registered under, null for a hash none did
     const std::string* className(u32 hash) const {
         const auto it = hashes_.find(hash);

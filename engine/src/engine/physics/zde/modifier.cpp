@@ -14,8 +14,9 @@ std::unique_ptr<Modifier> Modifier::load(const big::Library& library, u32 zdeKey
 Modifier::~Modifier() { World::remove(this); }
 
 void Modifier::enterWorld() {
-    // [I] 0x75CA50(applies): the object's run-time control flag 0x400 (above)
-    if (owner()) controlApply((owner()->control & obj::GameObject::kControlApplied) != 0);
+    // 0x75DB20: flag 8 is the modifier's apply flag (+0xC & 2, from the header's bit 0) with its object's
+    // run-time control flag 0x400 [I] (above)
+    controlApply(applied() && owner() && (owner()->control & obj::GameObject::kControlApplied) != 0);
     World::add(this);
 }
 

@@ -33,6 +33,9 @@ Animation Animation::parse(std::vector<u8> blob) {
     for (int i = 0; i < 8; i++) a.counts_[i] = core::readU16(p + 0x16 + 2 * i);
     if (p[0x26]) throw core::LoadError(core::format("edgeAnim: bit-packed channels (flags %02X) aren't implemented", p[0x26]));
     a.weightsSize_ = core::readU32(p + 0x28);
+    a.weightsAt_ = core::readU32(p + 0x34);
+    if (a.weightsSize_ && size_t(a.weightsAt_) + a.weightsSize_ > blob.size())
+        throw core::LoadError("edgeAnim: the joint weights are out of the animation");
     a.hashes_ = rel(blob, 0x60);
     size_t at = 0x70;
     for (int i = 0; i < 8; i++) {

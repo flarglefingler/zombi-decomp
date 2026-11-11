@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""The data censuses (docs/formats/census.md) against the engine: what the shipped data names, and what the
+gamecode and the engine register or read.
+
+  methods   every trigger method the data calls (the AI instances' and the event lists') is registered by the
+            gamecode (`--script-methods`); every trigger finds an AI instance of its class on its target, but
+            the seven that name a prefab model without one
+  classes   the AI classes the gamecode doesn't register are the ones census.md 2 lists, none of which has a
+            frame of logic a level reaches that the gamecode lacks (the three that had, CheckPoint,
+            SFX_MaterialSetup and ProhibitedPlayerZombie, are registered)
+  headers   the component classes whose files lack the header's apply or render bit, and the ones the engine
+            reads it for (census.md 2)
+  animation what the shipped animations and trees use (census.md 3): two animations with per-joint weights, no
+            bit-packed or user channels, anim and mix nodes only
+  weights   the per-joint weights through the animation job (`zd_dump --check-edge-weights`)
+  zones     a CheckPoint's zone makes its object the player's spawn (ZD_CHECKPOINT_TRACE); a death inside a
+            ProhibitedPlayerZombie zone puts the dead survivor's zombie at the zone's object
+
+Uses the installed game Data and temporary save/config folders; nothing enters the repo.
+"""
+
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+from check_saves import DATA, ROOT
+from zombi_app import HEADLESS
+
+PYTHON = sys.executable
+
+# census.md 2: the classes of the data the gamecode doesn't register, none of them with logic a level reaches
+UNREGISTERED = {
+    "rabbids::Section_LD", "rabbids::AutoTestPathNode",
+    "rabbids::RTSPickableObject", "rabbids::TextDisplayer", "rabbids::SoundLimit", "rabbids::AimingHelper",
+    "rabbids::Crystal", "rabbids::CrystalPuppet", "rabbids::CrateItem", "rabbids::EnergyItem", "rabbids::AIDirector",
+    "rabbids::AI_Spawner_Multiple", "rabbids::APPDefend", "rabbids::APPDoorHacking", "rabbids::APPOnline",
+    "rabbids::APPPaintSpray", "rabbids::AimingHelpManager", "rabbids::AppDRC", "rabbids::AppFPS",
+    "rabbids::AppRadar", "rabbids::AsyncDownloadManager", "rabbids::BonjourMadame", "rabbids::CAM_DebugEntityCamera",
+    "rabbids::ChillManager", "rabbids::ControlTuner", "rabbids::CoverManager", "rabbids::DifficultyManager",
+    "rabbids::DoorInteraction", "rabbids::LeaderboardManager", "rabbids::Message", "rabbids::MessageManager",
+    "rabbids::NetworkManager", "rabbids::OnlineNotificationManager", "rabbids::PlayerItemMineActor",
+    "rabbids::PlayerItemMinePuppet", "rabbids::PlayerItemTurret", "rabbids::PlayerItemTurretPuppet",
+    "rabbids::Projectile_Fluide", "rabbids::ProjectilesEffectsManager", "rabbids::Puppet", "rabbids::REDGlobalManager",
+    "rabbids::RumbleManager", "rabbids::ScoreboardManager", "rabbids::TrackingGlobalManager",
+    "rabbids::TrackingManager", "rabbids::TrapManager", "rabbids::ZombiFriendManager",
+}
+
+
+def run(*args, env=None, check=True):
+    result = subprocess.run(args, cwd=ROOT, text=True, errors="backslashreplace", capture_output=True,
+                            env={**os.environ, **(env or {})})
+    if check:
+        assert result.returncode == 0, result.stderr[-2000:]
+    return result.stdout, result.stderr
+
+
+def zombi(folder, *args, env=None):
+    return run(*HEADLESS, str(DATA), *args,
+               env={"ZD_SAVE_DIR": str(folder / "save"), "ZD_CONFIG_DIR": str(folder / "config"), **(env or {})})
+
+
+def census(folder):
+    """Registries from the engine, then the censuses of the data (one index of the archives each)."""
+    methods, _ = zombi(folder, "--wog", "M00_Nightmare", "--script-methods")
+    (folder / "methods.txt").write_text(methods)
+    classes, _ = zombi(folder, "--wog", "M00_Nightmare", "--script-classes")
+    (folder / "classes.txt").write_text(classes)
+    scripts = str(ROOT / "tools/level_scripts.py")
+    out, _ = run(PYTHON, scripts, str(DATA), "--methods", "--registered", str(folder / "methods.txt"), "--bindings",
+                 "--classes", "--registered-classes", str(folder / "classes.txt"))
+    return out
+
+
+def methods_and_bindings(out):
+    called = re.search(r"^(\d+) methods, (\d+) calls \((\d+) in event lists\)$", out, re.M)
+    assert called and tuple(map(int, called.groups())) == (169, 6600, 298), called and called.groups()
+    assert re.search(r"^0 of them not registered by the gamecode$", out, re.M), "a called method isn't registered"
+    bound = {m[1]: int(m[0]) for m in re.findall(r"^\s*(\d+) bound \((AI instances|event lists)\)$", out, re.M)}
+    assert bound == {"AI instances": 6295, "event lists": 298}, bound
+    unbound = re.findall(r"^\s*(\d+) rabbids::Door::(\w+): no AI on (\S+); e\.g\. (\S+)$", out, re.M)
+    assert sum(int(n) for n, *_ in unbound) == 7, unbound
+    assert {t for _, _, t, _ in unbound} == {"PFB_GPE_MetalShutterDoor.obj", "PFB_GPE_Door_WoodCardLock_80.obj"}, unbound
+    assert "derives from the class" not in out and "has other AI classes" not in out, "a trigger needs a base-class walk"
+    print("ok  methods: 169 called (6,600 calls, 298 in event lists), all registered; 6,295 + 298 triggers bind "
+          "exactly, the 7 unbound name a prefab model without a Door (M02's shutter, two Nursery sound kits)")
+
+
+def classes(out):
+    listed = set(re.findall(r"^\s*\d+ objects \(\d+ applied at load\),\s+\d+ level states\s+(\S+)\s+e\.g\.", out, re.M))
+    assert re.search(r"^47 of the classes are not registered by the gamecode$", out, re.M), out[-300:]
+    assert listed == UNREGISTERED, (sorted(listed - UNREGISTERED), sorted(UNREGISTERED - listed))
+    assert not listed & {"rabbids::CheckPoint", "rabbids::SFX_MaterialSetup", "rabbids::ProhibitedPlayerZombie"}
+    print("ok  classes: 169 in the data, 47 not registered (census.md 2); CheckPoint, SFX_MaterialSetup and "
+          "ProhibitedPlayerZombie are")
+
+
+def data_censuses():
+    out, _ = run(PYTHON, str(ROOT / "tools/data_census.py"), str(DATA), "animation", "modifiers", "zones", "fields",
+                 "movers")
+    assert "bit-packed channels (header +0x26 != 0): 0" in out
+    assert "per-joint weight bytes (+0x28 != 0): 2" in out
+    assert "constant user channels: 0; animated user channels: 0" in out
+    assert "node types: {'mix': 212, 'anim': 320}" in out and "mix modes: {0: 212}" in out
+    print("ok  animation: 1,542 animations (two with per-joint weights, none bit-packed or with user channels), "
+          "1,695 actions whose trees hold anim and mix (mode 0) nodes only")
+
+    wanted = {"ZDE": ("19 ZDE zone", 2607, 208, 0), "MTN": ("68 MTN motion", 18780, 28, 0),
+              "AI": ("69 AI", 8034, 202, 0), "TRG": ("39 TRG trail", 4, 2, 2), "SKM": ("22 SKM sound kit", 2023, 1291, 3)}
+    for name, (label, files, no_apply, no_render) in wanted.items():
+        m = re.search(rf"^{re.escape(label)}\s+(\d+)\s+(\d+)\s+(\d+)\s", out, re.M)
+        assert m and tuple(map(int, m.groups())) == (files, no_apply, no_render), (name, m and m.groups())
+    print("ok  headers: files without the apply bit: 208 of 2,607 zones, 28 of 18,780 motion modifiers, 202 of 8,034 AI "
+          "instances, 2 of 4 trails (the engine reads it for every one)")
+    m = re.search(r"^104 AI_Mover instances$", out, re.M)
+    assert m, "the AI_Mover census"
+    print("ok  movers: 104 AI_Mover instances in 7 (reach, cycles, rotation, start) combinations")
+
+
+def weights():
+    out, _ = run(os.environ.get("ZD_DUMP", str(ROOT / "engine/build/zd_dump")), str(DATA), "--check-edge-weights")
+    assert "FAIL" not in out, out
+    print("ok  weights: " + "; ".join(l.split("  ", 1)[1].strip() for l in out.splitlines() if l.startswith("ok")))
+
+
+def zones(folder):
+    # LD_Checkpoint($95D)_0 (MBukPa_M04M05_LD) at -40.34,-31.54,1.25: a player standing there takes it as the spawn
+    _, err = zombi(folder / "in", "--wog", "M04M05_FrontGatesSASsheltertoFrontGates", "--start", "-40.34,-31.54,1.25,0",
+                   "--input", "30 .", "--every", "1000", env={"ZD_CHECKPOINT_TRACE": "1"})
+    taken = re.findall(r"^checkpoint t=([\d.]+) at (-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$", err, re.M)
+    assert len(taken) == 1 and abs(float(taken[0][1]) + 40.34) < 0.01, taken
+    _, err = zombi(folder / "out", "--wog", "M04M05_FrontGatesSASsheltertoFrontGates", "--start", "0,0,0,0",
+                   "--input", "30 .", "--every", "1000", env={"ZD_CHECKPOINT_TRACE": "1"})
+    assert "checkpoint t=" not in err, err[-400:]
+    print(f"ok  CheckPoint: the player in its zone makes it the level manager's spawn at {taken[0][0]} s, once; none elsewhere")
+
+    # LD_ZDE_NoPlayersZombies($ADD)_1 (the Safe House's subway) at -35.369,-37.670,60.960, a box -3.6..2.07 x
+    # -17.95..-3.33 x -0.5..3.05 in its space: a death at -36.14,-48.31 (inside) puts the zombie at the object, a
+    # death in the hall at -11,-14.278 (outside) where it happened
+    for name, start, expected in (("inside", "-36.14,-48.31,60.96,180", "-35.369 -37.670 60.960"),
+                                  ("outside", "-11,-14.278,60.92,180", "-11.000 -14.278 60.913")):
+        out, _ = zombi(folder / name, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", start, "--give",
+                       "WPN_HandGunBrowningMP_Entity,6,9", "--input", "500 .;2 Enter;100 W;75 .", "--every", "20",
+                       "--paf", "0x1008001,1000,2", "--paf-count", "1", "--flow", "--loot-zombie", "9.3")
+        spawned = re.findall(r"flow death: player zombie spawned at (\S+ \S+ \S+), fake 0", out)
+        assert spawned == [expected], (name, spawned)
+    print("ok  ProhibitedPlayerZombie: a death inside a zone puts the survivor's zombie at the zone's object, "
+          "outside it where the survivor died")
+
+
+def main():
+    with tempfile.TemporaryDirectory(prefix="zd-data-census-") as tmp:
+        folder = Path(tmp)
+        out = census(folder)
+        methods_and_bindings(out)
+        classes(out)
+        data_censuses()
+        weights()
+        zones(folder)
+
+
+if __name__ == "__main__":
+    main()

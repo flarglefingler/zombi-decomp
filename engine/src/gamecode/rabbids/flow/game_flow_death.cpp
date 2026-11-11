@@ -65,9 +65,10 @@ void zd_GameFlow::deathBookkeeping(i32, bool infected) {
         if (trigger.hasMethod()) trigger.run();  // 0x101A03E0, before the inventory snapshot
 
     if (rule_ & 1) {
-        // 0x1019A150; 0x10288EA0 can move a death inside a ProhibitedPlayerZombie zone to that
-        // zone's object. The zones' class is not mirrored yet, so keep the measured position [I].
-        const core::Vec3 position = actor->object->zd_PosGet();
+        // 0x1019A150, then 0x10288EA0 on the game manager (the AI manager's +0x44): a death inside a
+        // ProhibitedPlayerZombie zone is moved to that zone's object (every record below takes it)
+        core::Vec3 position = actor->object->zd_PosGet();
+        if (GameManager* game = GameManager::instance()) game->prohibitedZoneMove(position);
         inventoryHotkeysReset();  // after 0x10288EA0, before bits 3/4
         // The GamePad's macro map (0x102AAE70; bit 1's 0x102AABF0(0x18), the same application)
         DRCManager* drc = DRCManager::instance();

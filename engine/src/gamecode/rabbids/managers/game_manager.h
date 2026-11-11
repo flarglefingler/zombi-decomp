@@ -99,6 +99,15 @@ public:
     // application (the DLL dereferences it)
     static std::string itemName(i32 type);
 
+    // --- The prohibited player-zombie zones (game_manager_prohibited_zones.cpp; docs/gameplay/flow/death.md 4) ---
+    // +0x4FC (count +0x500): the objects of the rabbids::ProhibitedPlayerZombie instances, which the class's
+    // init adds (0x10289200) and its destructor takes out (0x10289830)
+    void prohibitedZoneAdd(zd_OBJ* object);
+    void prohibitedZoneRemove(zd_OBJ* object);
+    // 0x10288EA0: when `position` is in an applied zone of a listed object that applies, it becomes that
+    // object's position and the answer is true
+    bool prohibitedZoneMove(core::Vec3& position) const;
+
     // --- The scanner's pickables (game_manager_scanner.cpp; docs/gameplay/scanner.md 2) ---
     // 0x10288A10: an object with a rabbids::ScannerPickable into the list (+0x4E8: data +0x4EC, count
     // +0x4F0) unless it's there already (its first update, 0x101E1350)
@@ -185,6 +194,7 @@ private:
 
     std::unique_ptr<zd_Hud> hud_;  // +0x508
     std::vector<zd_OBJRef*> scannables_;  // +0x4E8
+    std::vector<zd_OBJRef*> prohibitedZones_;  // +0x4FC
     std::vector<zd_Marker> markers_;      // +0x4D8
     std::vector<zd_ShortcutItem> shortcuts_;  // +0x3E8 m_ShortcutMap's m_ShortcutList
     bool twoDiscovered_ = false;              // +0x3F8
