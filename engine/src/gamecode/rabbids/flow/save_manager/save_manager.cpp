@@ -90,6 +90,10 @@ void SaveManager::zd_TestSequenceDone(i32 map, u32 key, u32 index) {
     // read their records under before the state's MapOverwriter publishes the map (currentMap)
     if (!resumeMapId_) resumeMapId_ = map;
     SequencerRecord& r = recordForWrite(recordForWrite(worlds_, map).sequencers, key);
+    if (index == kSequencerComplete) {
+        r.complete = true;  // the record of a sequencer all complete (0x10248D30: complete, no details)
+        return;
+    }
     if (r.details.size() <= index) r.details.resize(index + 1);
     r.details[index] |= 1;
 }

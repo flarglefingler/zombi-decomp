@@ -372,6 +372,7 @@ int headlessMain(int argc, char** argv) {
     bool chicken = false;    // --chicken: the menu's Chicken (Easy) difficulty choice
     bool opening = false;    // --opening: the run keeps the M01 opening
     bool generator = false;  // --generator: the direct start begins past M01's generator too
+    std::vector<std::pair<i32, std::string>> sequencersDone;  // --seq-done MAP,NAME: a sequencer's record complete
     struct BedUse { std::string name; f32 start = 0; };
     std::vector<BedUse> bedUses;
     std::vector<f32> zombieLootTimes;  // --loot-zombie T: corpse callback's item handover
@@ -811,6 +812,14 @@ int headlessMain(int argc, char** argv) {
             opening = true;
         } else if (a == "--generator") {
             generator = true;
+        } else if (a == "--seq-done") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            if (comma == std::string::npos || !std::atoi(v.c_str())) {
+                std::fprintf(stderr, "--seq-done needs MAP,OBJECT\n");
+                return 2;
+            }
+            sequencersDone.emplace_back(std::atoi(v.c_str()), v.substr(comma + 1));
         } else if (a == "--bed-use") {
             const std::string spec = value();
             const size_t comma = spec.find(',');
@@ -1558,6 +1567,8 @@ int headlessMain(int argc, char** argv) {
     const bool pastOpening = !opening && continueSlot < 0;
     if (pastOpening) player.openingDoneSet();
     if (pastOpening && generator) player.generatorDoneSet();
+    if (pastOpening)
+        for (const auto& [map, name] : sequencersDone) player.sequencerDoneSet(map, name);
     if (continueSlot >= 0) player.saveContinueSet(u32(continueSlot));
     player.startSession(start ? &*start : nullptr);
     if (continueSlot >= 0 && player.saveContinueSucceeded()) {

@@ -893,6 +893,8 @@ void PlayerSession::openingDone() {
     tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_RTC_SafeHouse_M01_BOB.obj"));
     if (generatorDone_)
         tools_->zd_TestActivatorDone(kSafeHouseMap, requireKey(library, "CineEVT_M01_GenOn.obj"));
+    for (const auto& [map, name] : sequencersDone_)
+        tools_->zd_TestSequenceDone(map, requireKey(library, name.c_str()), 0xFFFFFFFFu);
 }
 
 void PlayerSession::setSound(snd::System* system) {
