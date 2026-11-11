@@ -30,9 +30,12 @@ public:
     void prepare() override;
     // vt+0x80 (0x7AA910): params 0x67 and 0x68 the fade-in and fade-out (+8, +0xC), 0x6E..0x71 the
     // precomputed light's group factors (+0xB0..+0xBC), 0x72 the environment intensity (+0xC0).
-    // DOF, vignette, noise and radial-blur floats are also live. [I] The remaining fields
-    // aren't mirrored (deviations.md T165).
+    // The border, AO, camera, fog, bloom, DOF, vignette, noise and radial-blur floats are also live.
+    // [I] The fields the engine's settings don't keep aren't written (deviations.md T165 (4)).
     void zd_Setf(u64 key, f32 value) override;
+    // vt+0x7C (0x7AB580): the block's integer fields (colours, fog flags and colour, the border
+    // and anti-aliasing switches) and its effect switches
+    void zd_Seti(u64 key, i64 value) override;
     // vt+0x1C (0x7475B0) at the world's reinit: the copy of the settings back (flag 0x10000), then
     // the header's flags again (0x63EBC0: applied from bit 0)
     void zd_Reinit() override;
@@ -42,6 +45,7 @@ public:
     const wor::RenderSettings& settings() const { return settings_; }
 
 private:
+    void effectSet(bool on, u32 effectBit);
     u32 headerFlags_ = 0;
     wor::RenderSettings settings_;      // +0x2C
     wor::RenderSettings fileSettings_;  // +0x30: the copy the reinit restores (header 0x10000)

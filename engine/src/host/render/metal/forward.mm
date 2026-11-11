@@ -250,9 +250,9 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
                 : (en.item->palette ? forwardBasicSkinned[b] : forwardBasic[b])];
             DrawItem d = *en.item;
             if (mat.vertexTransparency && !mat.vertexNoLighting)
-                setForwardLights(d.uniforms, pickForwardLights(d.center, d.bvRadius > 0 ? d.bvRadius : d.radius, d.lightMask), false);
+                setForwardLights(d.uniforms, pickForwardLightsFor(d), false);
             else if (litForward(d))
-                setForwardLights(d.uniforms, pickForwardLights(d.center, d.bvRadius > 0 ? d.bvRadius : d.radius, d.lightMask),
+                setForwardLights(d.uniforms, pickForwardLightsFor(d),
                                  d.material->forwardFlags & k3d::BasicRabbidsFlags::kBoxEnv);
             for (int k = 0; k < 2; k++) [enc setFragmentTexture:forwardEnvMap(d.uniforms.forwardCounts[2 + k]) atIndex:8 + k];  // BOX_ENV0/1
             // a run-time item's: its depth range and its skinning (drawVisualItem); the scene's
@@ -264,7 +264,7 @@ void Renderer::Impl::encodeForward(id<MTLCommandBuffer> cb, const FrameUniforms&
         const SfxMaterial& m = en.item ? *en.item->material->sfx : *en.particles->material->sfx;
         ForwardLights fl;
         if (m.lit && en.item)
-            fl = pickForwardLights(en.item->center, en.item->bvRadius > 0 ? en.item->bvRadius : en.item->radius, en.item->lightMask);
+            fl = pickForwardLightsFor(*en.item);
         if (m.lit && en.particles) fl = pickForwardLights(en.particles->batch->center, en.particles->gpu->radius, 0xFF);  // the system's mask isn't traced
         SfxUniforms u = en.item ? sfxUniforms(m, en.item->uniforms, fl, viewFog, precompFactor(*en.item))
                                 : sfxUniforms(m, en.particles->gpu->uniforms, fl, viewFog);

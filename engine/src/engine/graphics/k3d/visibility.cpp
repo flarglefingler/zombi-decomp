@@ -88,6 +88,33 @@ bool boxInside(const ViewVolume& v, core::Vec3 c, core::Vec3 h, const std::array
     return planeDistance(nearPlane, c) + far + reach(nearPlane) >= 0;
 }
 
+// 0xB70D30: the planes carried into the box's space, (n . axis0, n . axis1, n . axis2, w + n . origin),
+// where the box is a centre and half-extents; outside when its centre is past the plane by more than
+// the extents' reach. The far distance is tested the same way along the near plane.
+bool orientedBoxInside(const ViewVolume& v, const core::Mat4& world, core::Vec3 c, core::Vec3 e,
+                       const std::array<f32, 4>& nearPlane, f32 far) {
+    const core::Vec3 axis[3] = {{world.m[0], world.m[1], world.m[2]},
+                                {world.m[4], world.m[5], world.m[6]},
+                                {world.m[8], world.m[9], world.m[10]}};
+    const core::Vec3 origin{world.m[12], world.m[13], world.m[14]};
+    auto test = [&](const std::array<f32, 4>& p, f32 pad, bool& outside) {
+        const core::Vec3 n{p[0], p[1], p[2]};
+        const f32 local[3] = {core::dot(n, axis[0]), core::dot(n, axis[1]), core::dot(n, axis[2])};
+        const f32 d = p[3] + core::dot(n, origin) + local[0] * c.x + local[1] * c.y + local[2] * c.z;
+        const f32 reach = std::fabs(local[0]) * e.x + std::fabs(local[1]) * e.y + std::fabs(local[2]) * e.z;
+        outside = d + pad - reach > 0;
+        return d + pad + reach;
+    };
+    bool outside = false;
+    for (const auto& p : v.planes) {
+        test(p, 0.0f, outside);
+        if (outside) return false;
+    }
+    // along the near plane's normal the far distance is added; inside when the farthest point
+    // of the box is not short of it
+    return test(nearPlane, far, outside) >= 0;
+}
+
 }  // namespace
 
 // 0x47C890 / 0x47C670: the camera frustum as five outward planes, near first (skipped when
@@ -132,6 +159,18 @@ bool SectorView::acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
             if (boxInside(volumes[pairs[size_t(p)].volume], c, h, nearPlane, farDistance)) return true;
+        }
+    }
+    return false;
+}
+
+bool SectorView::acceptsOrientedBox(const SectorList& list, const core::Mat4& world, core::Vec3 lo,
+                                    core::Vec3 hi) const {
+    if (everything) return true;
+    const core::Vec3 c = (lo + hi) * 0.5f, e = hi - c;
+    for (u8 i = 0; i < list.count; i++) {
+        for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
+            if (orientedBoxInside(volumes[pairs[size_t(p)].volume], world, c, e, nearPlane, farDistance)) return true;
         }
     }
     return false;
