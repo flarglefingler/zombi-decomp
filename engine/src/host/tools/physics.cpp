@@ -11,6 +11,11 @@
 //   --quiet                 only the first and last frames
 //   --dump text             the world triangles of the COBs whose object name contains the text
 //   --motion-check          every .mtn read to its last byte (motion/mtn/file.h), with the counts
+//   --motion-pairs-check F  the narrowphase's sphere/capsule pair routines against the exe's own
+//                           (tools/motion_pairs.h; F = tools/motion_pairs_golden.txt)
+//   --motion-census         the moving round shapes, the CCD shapes and the sphere/capsule pairs the
+//                           groups let meet, over every .mtn (tools/motion_census.h)
+//   --cob-census            the modifier flags of every .coi (tools/cob_census.h)
 //   --motion <file or key>  one .mtn as read and as the engine makes it (its bodies, shapes,
 //                           joints, effectors; the library's masses, groups and rules)
 //   --motion-chain [powered] the zombie ragdoll's 11 bodies and 10 joints let fall limp from 1 m
@@ -41,10 +46,13 @@
 #include "core/log.h"
 #include "dyn/dyn.h"
 #include "k3d/scene.h"
+#include "tools/cob_census.h"
 #include "tools/gmat_census.h"
+#include "tools/motion_census.h"
 #include "tools/motion_chain.h"
 #include "tools/motion_drop.h"
 #include "tools/motion_overlap.h"
+#include "tools/motion_pairs.h"
 #include "tools/motion_listing.h"
 #include "wor/group.h"
 
@@ -105,10 +113,12 @@ int main(int argc, char** argv) {
         return 2;
     }
     if (argc > 2 && std::string(argv[2]) == "--motion-overlap-check") return tools::motionOverlapCheck();
+    if (argc > 3 && std::string(argv[2]) == "--motion-pairs-check") return tools::motionPairsCheck(argv[3]);
+    if (argc > 2 && std::string(argv[2]) == "--motion-pairs-settle") return tools::motionPairsSettle();
     const std::string dataDir = argv[1];
     std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel;
     bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false, motionDrop = false,
-         motionChain = false, motionChainPowered = false;
+         motionChain = false, motionChainPowered = false, motionCensus = false, cobCensus = false;
     std::vector<std::string> motionFiles;
     std::vector<u32> censusIds;
     core::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
@@ -128,6 +138,10 @@ int main(int argc, char** argv) {
             dumpName = value();
         } else if (a == "--motion-check") {
             motionCheck = true;
+        } else if (a == "--motion-census") {
+            motionCensus = true;
+        } else if (a == "--cob-census") {
+            cobCensus = true;
         } else if (a == "--motion-hulls") {
             motionHulls = true;
         } else if (a == "--motion") {
@@ -172,6 +186,8 @@ int main(int argc, char** argv) {
 
     big::Library lib(dataDir);
     if (motionCheck) return tools::motionCheck(lib);
+    if (motionCensus) return tools::motionCensus(lib);
+    if (cobCensus) return tools::cobCensus(lib);
     if (motionHulls) return tools::motionHulls(lib), 0;
     for (const std::string& name : motionFiles) {
         char* end = nullptr;

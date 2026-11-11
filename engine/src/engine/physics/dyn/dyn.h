@@ -53,6 +53,21 @@ constexpr u32 BackFace = 0x10000000;
 constexpr u32 NoMove = 0x40000000;    // the centre moved less than 1 mm (the report keeps the start)
 }  // namespace contact
 
+// The owner object's hierarchy as BasicApply reads and changes it: the engine's object layer
+// implements it (dyn/modifier.cpp), the tools that run a DYN without objects pass none.
+class Parenting {
+public:
+    virtual ~Parenting() = default;
+    // 0x7BEC80's start: the owner has a hierarchy with a father (obj+0xC, its +8)
+    virtual bool hasFather() const = 0;
+    // 0x7B8F60: the COB's object is the owner's father, whose COB the first pass leaves alone
+    virtual bool isFather(const cob::Instance& cob) const = 0;
+    // 0x7BE260, a ground report taken: a COB whose modifier has flag 0x20000 becomes the owner's
+    // father (zd_OBJ_CreateHierarchy 0x62ED80 when it has no hierarchy, else 0x62F1D0 with the COB's
+    // object); any other COB drops the father (0x62F1D0(0))
+    virtual void groundOn(const cob::Instance& cob, bool parents) = 0;
+};
+
 class Dyn {
 public:
     // The constructor's defaults (0x74D300): mass 1, gravity (0, 0, −9.81), WallCos 0.5,
@@ -140,7 +155,7 @@ public:
     // once per frame with the frame dt. `owner` is the object's world matrix, moved in place.
     // `world` may be null (no collision objects). The sweep starts from the old transform, which
     // apply leaves as it found it.
-    void apply(f32 dt, core::Mat4& owner, const cob::World* world);
+    void apply(f32 dt, core::Mat4& owner, const cob::World* world, Parenting* parenting = nullptr);
     // The end of the frame (the world's 0x610BE0, after every object's update): the old transform
     // becomes the owner's current one. Call it once per frame after apply and after anything else
     // that moved or turned the owner (the player's body turns after its DYN applies).
@@ -204,6 +219,7 @@ private:
     f32 frameDt_ = 0;  // the frame's dt (DAT_00D93A64), which the friction model's timer adds
     u32 lastIterations_ = 0;
     const cob::World* world_ = nullptr;
+    Parenting* parenting_ = nullptr;  // during apply
     std::vector<u32> unCol_;  // +0x2AC / +0x2B0
 
     // The per-shape sweep in COB space (dyn+0x58..0xA4, 0x1C8, 0x138, 0x258..0x264)

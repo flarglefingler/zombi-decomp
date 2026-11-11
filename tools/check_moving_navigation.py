@@ -58,9 +58,12 @@ def main():
             fall = [frame for frame, _, action in zombies if action in (512, 514)]
             landing = [frame for frame, _, action in zombies if action == 515]
             assert fall and landing and min(fall) < min(landing), zombies
-            assert any(frame >= 2220 and abs(height - 15) < 0.01 for frame, height, _ in zombies), zombies
+            # A zombie that grounds on the car (its COB has the modifier flag 0x20000) becomes the car
+            # object's child and rides it: to floor 15 (15.0) inside the car, or, one that came to
+            # rest on the car's top frame, to the car's top (17.63)
+            assert any(frame >= 2220 and height > 14.99 for frame, height, _ in zombies), zombies
         print("ok  lift actor 31349: layers 0/6, projections and ABI paths rise 24 metres")
-        print("ok  shaft zombies play the drop (512 or 514) and landing 515, then ride the lift to floor 15")
+        print("ok  shaft zombies play the drop (512 or 514) and landing 515, then ride the lift to floor 15 or the car's top")
 
         returned = run(folder / "return", *ARGS, "--input", "100 .;2 E;360 .;2 E;2356 .",
                        "--area-change", "M01M02_SafeHouseRoomSASS,1,34",

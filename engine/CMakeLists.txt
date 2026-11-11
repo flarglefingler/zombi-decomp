@@ -202,6 +202,9 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/collision/polygon_clip.cpp
   src/engine/physics/mot/collision/collide_box_box.cpp
   src/engine/physics/mot/collision/collide_sphere_box.cpp
+  src/engine/physics/mot/collision/collide_sphere_sphere.cpp
+  src/engine/physics/mot/collision/collide_sphere_capsule.cpp
+  src/engine/physics/mot/collision/collide_capsule_capsule.cpp
   src/engine/physics/mot/collision/collide_triangle_hull.cpp
   src/engine/physics/mot/collision/collide_mesh_hull.cpp
   src/engine/physics/mot/collision/collide_box_hull.cpp
@@ -460,6 +463,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/collision/collide_mesh_sphere.cpp src/engine/physics/mot/collision/collide_mesh_capsule.cpp
                             src/engine/physics/mot/collision/polytope_sat.cpp src/engine/physics/mot/collision/polytope_contacts.cpp src/engine/physics/mot/collision/collide_triangle_box.cpp src/engine/physics/mot/collision/collide_mesh_box.cpp src/engine/physics/mot/collision/mpr.cpp src/engine/physics/mot/collision/polygon_clip.cpp src/engine/physics/mot/collision/collide_box_box.cpp src/engine/physics/mot/collision/collide_sphere_box.cpp src/engine/physics/mot/collision/collide_triangle_hull.cpp src/engine/physics/mot/collision/box_polytope.cpp src/engine/physics/mot/collision/collide_mesh_hull.cpp src/engine/physics/mot/collision/collide_box_hull.cpp src/engine/physics/mot/collision/collide_hull_hull.cpp
                             src/engine/physics/mot/collision/gjk_box_segment.cpp src/engine/physics/mot/collision/collide_box_capsule.cpp
+                            src/engine/physics/mot/collision/collide_sphere_sphere.cpp src/engine/physics/mot/collision/collide_sphere_capsule.cpp src/engine/physics/mot/collision/collide_capsule_capsule.cpp
                             src/engine/physics/mot/collision/gjk_simplex.cpp src/engine/physics/mot/collision/gjk_hull.cpp
                             src/engine/physics/mot/collision/polytope_segment.cpp src/engine/physics/mot/collision/collide_sphere_hull.cpp src/engine/physics/mot/collision/collide_capsule_hull.cpp
                             src/engine/physics/mot/collision/collision_dispatcher.cpp src/engine/physics/mot/rotation.cpp src/engine/physics/mot/collision/manifold.cpp
@@ -1064,7 +1068,7 @@ add_executable(zd_scene src/host/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/host/tools/sound.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)
