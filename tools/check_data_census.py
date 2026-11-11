@@ -165,7 +165,9 @@ def zones(folder):
                    "--input", "30 .", "--every", "1000", env={"ZD_CHECKPOINT_TRACE": "1"})
     taken = re.findall(r"^checkpoint t=([\d.]+) at (-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$", err, re.M)
     assert len(taken) == 1 and abs(float(taken[0][1]) + 40.34) < 0.01, taken
-    _, err = zombi(folder / "out", "--wog", "M04M05_FrontGatesSASsheltertoFrontGates", "--start", "0,0,0,0",
+    # (Not the world's origin: a zone whose object has just entered the world has its body at the origin until the first
+    # step carries it, so a player standing exactly there is in every such zone for that frame, as in the exe)
+    _, err = zombi(folder / "out", "--wog", "M04M05_FrontGatesSASsheltertoFrontGates", "--start", "20,20,0,0",
                    "--input", "30 .", "--every", "1000", env={"ZD_CHECKPOINT_TRACE": "1"})
     assert "checkpoint t=" not in err, err[-400:]
     print(f"ok  CheckPoint: the player in its zone makes it the level manager's spawn at {taken[0][0]} s, once; none elsewhere")

@@ -33,10 +33,6 @@ struct Zone {
     // body sits at the object's matrix, scaled by it unless flag 1 is set; the library's test is
     // taken as inclusive.
     bool contains(const core::Mat4& objectWorld, core::Vec3 point) const;
-    // The body's world bounding box, with the same placement as `contains` (the sweep-and-prune's
-    // box, [I]): the box's corners, or the sphere (its radius by the largest scale), through the
-    // object's matrix.
-    void worldBox(const core::Mat4& objectWorld, core::Vec3& min, core::Vec3& max) const;
     // ZDE_GlobalPosGet (0x75CFA0): the shape's centre (0x75D090: t_Center for both shapes) through
     // the object's matrix (0x75CEA0's: with its scale unless flag 1 is set, as `contains`)
     core::Vec3 worldCenter(const core::Mat4& objectWorld) const;

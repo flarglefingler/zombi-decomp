@@ -512,8 +512,7 @@ void PhysicsBody::makeContactReports() {
         ContactReport r = ContactReport::from(contacts_[i]);  // 0x7A0990
         // 0x7A07F0 / 0x7A08E0: each side's object (its entity's MTN modifier's, +0x20), destroyed
         auto destroyed = [](const PhysicsBody* b) {
-            const Modifier* m = b ? b->entity().owner : nullptr;
-            const obj::GameObject* o = m ? m->owner() : nullptr;
+            const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;
             return o && o->destroyed;
         };
         if (!destroyed(r.body) && !destroyed(r.other)) reports_.push_back(r);  // 0x79AE00
@@ -552,8 +551,7 @@ void PhysicsBody::makeOverlapReports() {
         r.other = static_cast<PhysicsBody*>(overlaps_[i].other->userData);
         // 0x846D50 / 0x846E80: each side's object (its entity's MTN modifier's, +0x20), destroyed
         auto destroyed = [](const PhysicsBody* b) {
-            const Modifier* m = b ? b->entity().owner : nullptr;
-            const obj::GameObject* o = m ? m->owner() : nullptr;
+            const obj::GameObject* o = b ? b->entity().ownerObject() : nullptr;
             return o && o->destroyed;
         };
         if (!destroyed(r.body) && !destroyed(r.other)) overlapReports_.push_back(r);  // 0x79AEC0

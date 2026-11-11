@@ -75,15 +75,17 @@ Not upgrades, though the words turned up: `ADVSONAR=`, `NBJAMMERKILLED=`, `NBWEA
 
 ### 2.1 The pad's script surface that nothing uses [V]
 
-The DLL registers more pad methods than the data calls. The ones the data calls are all registered and checked. These are not registered, because no object in the data names them (so there is nothing to bind or verify them against); their bodies are traced here for the day an object does:
+The DLL registers more pad methods than the data calls. The ones the data calls are all registered and checked. These six are named by no object of the data; **registered since 2026-11-11** as the DLL registers them (`0x10036F60` for the tests, `0x10027890` for the exec) and pinned through `--call` by `tools/check_pad_methods.py` (regress case `pad_methods`):
 
-| Method | Thunk → body | What it does |
-|---|---|---|
-| `Test_ObjectIsScannerFocused` {`m_ObjectToScan`} | `0x1002E7C0` → `0x10032B30` | the object's scanner pickable's focused flag (`+0xC2`) |
-| `Test_BlueLightEnter` / `Test_BlueLightExit` | `0x1002DF80` → `0x100302D0` / `0x1002DFB0` → `0x100302F0` | the DRC manager's events `+0x6E0` bit 22 (`0x400000`) / 23 (`0x800000`): the scanner's look turned on / off the frame before |
-| `Test_DRCApplicationActive` {two words} | `0x1002E0D0` → `0x10030770` | the DRC manager's `+0x658` (the current application) equals the second word (`0x102ABD10`) |
-| `Test_DRCIsPressedByPlayer` {player} | `0x1002E100` → `0x100307D0` | the GamePad touch screen pressed (the io interface `+0xA8`): never on PC |
-| `Exec_ActivatorEventDRCUnlockDoorPlaceholder` | `0x1015FFDC` (a door's activator-event scan) | a Wii U GamePad door unlock cinematic hook |
+| Method | Thunk → body | What it does | Pinned |
+|---|---|---|---|
+| `Test_ObjectIsScannerFocused` {`m_ObjectToScan`} | `0x1002E7C0` → `0x10032B30` | the object's scanner pickable's focused flag (`+0xC2`, the scanner's current target); false without one | the Prepper door: 0 before the scanner's crosshair is on it, 1 from its focus frame, 0 after the scanner closes and with no object named |
+| `Test_BlueLightEnter` / `Test_BlueLightExit` | `0x1002DF80` → `0x100302D0` / `0x1002DFB0` → `0x100302F0` | the DRC manager's events `+0x6E0` bit 22 (`0x400000`) / 23 (`0x800000`), set by the scanner's look turning on / off (`0x101D88C0`, `0x101D74B0`) and cleared at the start of the manager's next update (`0x102ACE00`: `& 0xFE3FFFFF`) | 1 in the frame the scanner's look turns on (88) and the frame after it turns off (381), else 0 |
+| `Test_DRCApplicationActive` {`i_playerID`, `i_applicationType`} | `0x1002E0D0` → `0x10030770` | the manager's current application (`+0x658`) is `i_applicationType` (`0x102ABD10`); the player word is never read | 18 while the scanner is up, none before and after, 12 and 19 never |
+| `Test_DRCIsPressedByPlayer` {`m_PlayerId`} | `0x1002E100` → `0x100307D0` | the slot's game player with a controller (`0x102DBCF0`'s test, record `+0x34`), then the io interface's just-released test (`vt+0xA8`) on the Xbox pad (`vt+0x20`) with mask 1 (known-bugs.md 238) | 0 with no button released, 0 for a slot not in use |
+| `Exec_ActivatorEventDRCUnlockDoorPlaceholder` {`m_Source`} | `0x1001B2B0` → `0x1001EA30` (a door's activator-event scan, `0x1015FF90`, names it) | opens GamePad application 6 (`0x102AC4B0`), then writes through that null table entry (known-bugs.md 237) | the manager's current becomes 6 and nothing opens after it; the engine stops where the DLL would fault (T321) |
+
+`--call` takes the stock's second word and an object (`W0:W1@OBJECT`, [engine](../engine.md)) for these.
 
 ## 3. Obtaining the device at M11 (the one path the other cases did not cover) [V data, DLL]
 
@@ -102,6 +104,8 @@ Our run (`pad_upgrades`): level 4, objective 4 active; E on the pickup: the pad'
 - **Noticed, not this task's**: in the regress baseline `scanner_script_scan_state` the patient (`SPW_ZombieAScanner`) walks toward an interest point (`0x11` behaviour, point (-42.36, -44.90)) and the 0.5 s analysis is lost at frame 117 (state 3 → 0), where [scanner.md](scanner.md) 8 says it was analysed on frame 127; the case no longer shows `Test_ZombieScanState` 5 completing M06's step. It looks like the interest-point work of 2026-11-10 ([zombies.md](zombies.md) 5.11); to be checked by the zombie-brain owner.
 
 ## 5. Checks
+
+`pad_methods` (`tools/check_pad_methods.py`): the six methods of 2.1 called through `--call` in the Supermarket's scanner run; `drc_apps` (`tools/check_drc_apps.py`): the GamePad applications table ([census](../formats/census.md) 2.3).
 
 `pad_upgrades` (`tools/check_pad_upgrades.py`, texts):
 

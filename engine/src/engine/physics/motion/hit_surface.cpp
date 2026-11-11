@@ -44,7 +44,7 @@ bool elementOf(const MeshGeometry& g, u32 triangle, u32& element, u32& local) {
 u32 hitSurface(PhysicsBody& body, u32 entry, u32 triangle) {
     // 0x645540
     const PhysicsShape* s = shapeOf(body, entry);
-    if (!s) return 0;
+    if (!s || !s->hasData()) return 0;
     if (s->type() != 5) return s->data().soundMaterialId;  // the shape's own (+0x14)
     const Modifier* m = body.entity().owner;
     if (!m) return 0;
@@ -61,7 +61,7 @@ u32 hitSurface(PhysicsBody& body, u32 entry, u32 triangle) {
 u32 hitGameMaterial(PhysicsBody& body, u32 entry, u32 triangle) {
     // 0x645210
     const PhysicsShape* s = shapeOf(body, entry);
-    if (!s) return 0;
+    if (!s || !s->hasData()) return 0;
     if (s->type() != 5) return s->data().gameMaterialId;  // the shape's own (+0x10)
     const Modifier* m = body.entity().owner;
     if (!m) return 0;
