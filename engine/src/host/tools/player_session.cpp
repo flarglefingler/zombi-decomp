@@ -19,6 +19,7 @@
 #include "fire/manager_file.h"
 #include "fire/player.h"
 #include "mth/matrix.h"
+#include "nav/nmob/modifier.h"
 #include "obj/game_object.h"
 #include "obj/natives.h"
 #include "obj/object.h"
@@ -35,6 +36,11 @@
 #include <thread>
 
 namespace tools {
+
+void PlayerSession::setDeterministicRun(bool on) {
+    deterministicSaveJobs_ = on;
+    nav::zd_NmobClockStepped(on);
+}
 
 void PlayerSession::setSoundWorld(snd::SoundWorld* world) {
     snf_.setWorld(world);

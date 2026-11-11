@@ -6,6 +6,7 @@
 #include "k3d/curve.h"
 #include "k3d/light.h"  // readModifierHeader
 #include "obj/game_object.h"
+#include "snd/slib/modifier_owner.h"
 #include "wor/objects.h"
 
 namespace snd {
@@ -67,7 +68,7 @@ System::InstanceId SnlModifier::instancePlay(u32 type, u32 key, bool hole) {
     if (!s) return 0;
     PlayParams p;
     p.deferred = (playFlags_ & 0x20) != 0;
-    p.owner = Owner(reinterpret_cast<uintptr_t>(this));
+    p.owner = modifierOwner(this);
     p.positioned = true;
     p.position = position_;
     if (!key) return hole ? s->playHole(1.0f, true, p) : 0;

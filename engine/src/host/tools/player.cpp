@@ -987,7 +987,7 @@ int headlessMain(int argc, char** argv) {
     std::unique_ptr<snd::SoundWorld> soundWorld;
     tools::PlayerSession player(lib, noCollision ? nullptr : &collision);
     if (kitTriggers) return tools::kitTriggerCensus(lib, player);
-    player.setDeterministicSaveJobs(true);
+    player.setDeterministicRun(true);
     player.setSectors(&scene.sectors);
     player.setLevelObjects(&scene.aiObjects, &scene.placedObjects, &scene.zoneObjects,
                            &scene.autoEventObjects);

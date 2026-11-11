@@ -193,7 +193,8 @@ RENDERS=(
   "ui_cursor_centre||--front-end-screen main --front-end-pointer 0.5,0.5"
   "ui_cursor_right||--front-end-screen main --front-end-pointer 0.92,0.5"
   # the live loop's main menu after a Down key with the mouse at (0.3, 0.55): the pointer, a white "+" (the
-  # three above stop on the start screen, whose menu has no pointer yet)
+  # three above are the main menu too, Enter taken at frame 30 since the offscreen runs finish the save jobs
+  # in step, docs/engine.md Headless determinism)
   "ui_cursor_menu||--front-end-play 200~.;1~Enter;100~.;1~Down;40~.~pointer=0.3,0.55"
   # the start screen again after Enter then Esc: "Press" at its first show's place, before the key's box
   "ui_start_screen_return||--front-end-play 200~.;1~Enter;80~.;1~Esc;120~."

@@ -13,6 +13,7 @@
 #include "mth/quaternion.h"
 #include "obj/game_object.h"
 #include "skl/modifier.h"
+#include "snd/slib/modifier_owner.h"
 #include "snd/slib/system.h"
 #include "snd/snk/kit_modifier.h"
 #include "wor/objects.h"
@@ -187,7 +188,7 @@ void AnimationTrack::apply(EventModifier& event, size_t track, size_t cue, f32 f
                             snd::PlayParams params;
                             params.positioned = true;
                             params.position = target->zd_PosGet();
-                            params.owner = reinterpret_cast<uintptr_t>(kit);
+                            params.owner = snd::modifierOwner(kit);
                             for (int col = 0; col < 3; ++col)
                                 params.axes[col] = {target->matrix.at(0,col), target->matrix.at(1,col),
                                                     target->matrix.at(2,col)};
