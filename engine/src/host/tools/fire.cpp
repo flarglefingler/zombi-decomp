@@ -26,6 +26,13 @@
 //   --run-swf FILE [steps...]   an uncompressed SWF file's ActionScript, as --run, its trace() output
 //                           printed as Flash prints it (for testing the runtime against other
 //                           players' test files)
+//   --shapes                what every movie's shapes ask of the tessellator (fills by kind, strokes by
+//                           width and flags, curves, the winding flag)
+//   --tess-all              every movie's shapes meshed at a few scales and turns, placed or not
+//   --tess-dump SCALE       every shape's fills as paths with their triangles' hashes at that 16.16 scale, for
+//                           tools/fire_tess_golden.py --check-dump (the game's art: keep it out of the repository)
+//   --tess-check F          FIRe's tessellator against the exe's own (tools/fire_tess_golden.txt); needs no data
+//   --tess-coverage         with any run: the tessellator's branches that run reached, at the end
 //   --run-all N             every movie with its ActionScript, N frames each: its objects, the
 //                           events it listens to and the script errors it hit
 //   The movie's trace() output (ZD_FIRE_TRACE=1: also every action; 2: the calls and events),
@@ -36,6 +43,8 @@
 #include <cstdio>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -52,8 +61,13 @@
 #include "fire/movie_element.h"
 #include "fire/player.h"
 #include "fire/render_device.h"
+#include "fire/tess/coverage.h"
+#include "fire/tess/mesh.h"
+#include "fire/tess/shape_paths.h"
+#include "fire/tessellator.h"
 #include "fire/display_list/text_field.h"
 #include "res/resource.h"
+#include "tools/fire_tess.h"
 
 namespace {
 
@@ -110,6 +124,112 @@ void printMovie(const big::Library& lib, u32 key) {
                 key, lib.nameOf(key).c_str(), m->version(), (s.xMax - s.xMin) / 20.0, (s.yMax - s.yMin) / 20.0,
                 m->frameRate(), m->root().frameCount, m->tagCount(), sprites, m->characterCount(), m->exports().size(),
                 m->initActions().size(), shapes, texts, bitmaps, fonts);
+}
+
+// What the movie's shapes ask of the tessellator, over every shape character and morph shape
+// (at its ends): the fills by kind, the strokes by width, caps, joins and flags, the curves, the
+// winding flag (docs/formats/fire.md 8.7)
+void printShapes(const big::Library& lib, u32 key) {
+    auto m = loadMovie(lib, key);
+    size_t shapes = 0, edges = 0, curves = 0, layers = 0, winding = 0;
+    std::map<std::string, size_t> fills, lines;
+    auto scan = [&](const fire::Shape& s) {
+        shapes++;
+        edges += s.edges.size();
+        for (const fire::Edge& e : s.edges) curves += e.curve;
+        layers += s.layers.size() > 1;
+        winding += s.nonZeroWinding();
+        for (const fire::FillStyle& f : s.fills) fills[core::format("type %#x", f.type)]++;
+        for (const fire::LineStyle& l : s.lines) {
+            const u32 startCap = (l.flags >> 6) & 3, join = (l.flags >> 4) & 3, endCap = (l.flags >> 8) & 3;
+            lines[core::format("width %u v%u flags %#06x (start cap %u, join %u, end cap %u, fill %d)", l.width, s.version,
+                               l.flags, startCap, join, endCap, int(l.hasFill))]++;
+        }
+    };
+    for (u32 id = 0; id < 0x10000; id++) {
+        if (const fire::Shape* s = m->shape(u16(id))) scan(*s);
+        if (const fire::MorphShape* ms = m->morphShape(u16(id))) {
+            scan(ms->at(0));
+            scan(ms->at(65535));
+        }
+    }
+    std::printf("%08X %-24s %zu shapes, %zu edges (%zu curves), %zu with new styles, %zu with the winding flag\n", key,
+                lib.nameOf(key).c_str(), shapes, edges, curves, layers, winding);
+    for (const auto& [k, n] : fills) std::printf("    fill %s x %zu\n", k.c_str(), n);
+    for (const auto& [k, n] : lines) std::printf("    line %s x %zu\n", k.c_str(), n);
+}
+
+u32 g_dumpScale = 0;
+
+// The fills of every shape (and morph shape ends) of a movie as the tessellator takes them, with what it
+// makes of them at a scale, in the format of tools/fire_tess_golden.txt: `tools/fire_tess_golden.py
+// --check-dump` runs the exe's code on the same paths. For checking against the shipped movies' shapes;
+// the output holds the game's vector art and stays out of the repository.
+void dumpFills(const big::Library& lib, u32 key) {
+    auto m = loadMovie(lib, key);
+    auto dump = [&](const fire::Shape& s) {
+        const fire::tess::ShapePaths sp = fire::tess::buildShapePaths(s);
+        const auto out = fire::tess::tessellateFills(sp.records, g_dumpScale);
+        std::printf("fills %u %zu\n", g_dumpScale, sp.records.size());
+        for (const fire::tess::FillPaths& r : sp.records) {
+            std::printf("fill %u %zu\n", r.flags, r.paths.size());
+            for (const fire::tess::Path& p : r.paths) {
+                std::printf("path %zu %d %d", p.nodes.size() + 1, p.x0, p.y0);
+                for (const fire::tess::PathNode& n : p.nodes) std::printf(" %d %d %d %d", n.cx, n.cy, n.ex, n.ey);
+                std::printf("\n");
+            }
+        }
+        for (const std::vector<f32>& v : out) {
+            if (v.empty()) continue;
+            u64 h = 0xCBF29CE484222325ull;
+            for (f32 f : v) {
+                u32 w;
+                std::memcpy(&w, &f, 4);
+                for (int i = 0; i < 4; i++) {
+                    h ^= (w >> (8 * i)) & 0xFF;
+                    h *= 0x100000001B3ull;
+                }
+            }
+            std::printf("out %zu %016llx\n", v.size(), (unsigned long long)h);
+        }
+    };
+    for (u32 id = 0; id < 0x10000; id++) {
+        if (const fire::Shape* s = m->shape(u16(id))) dump(*s);
+        if (const fire::MorphShape* ms = m->morphShape(u16(id))) {
+            dump(ms->at(0));
+            dump(ms->at(65535));
+        }
+    }
+}
+
+// Every shape and morph shape of a movie meshed as if drawn at a few scales and turns (twips to quarter
+// pixels: the stage at 1:1 is 0.2, 16.16 0x3333), whether or not the timelines place it: the
+// tessellator's branches the movie can ask for (--tess-coverage prints them)
+void meshAll(const big::Library& lib, u32 key) {
+    auto m = loadMovie(lib, key);
+    struct Turn {
+        f64 scale, angle;
+    };
+    static const Turn turns[] = {{0.2, 0}, {0.1, 0}, {0.6, 0}, {1.7, 0}, {0.2, 0.52}, {0.4, 1.5708}, {0.25, 3.0}};
+    size_t shapes = 0;
+    auto mesh = [&](const fire::Shape& s) {
+        shapes++;
+        fire::ShapeMeshes meshes(s);
+        for (const Turn& t : turns) {
+            const f64 c = std::cos(t.angle), sn = std::sin(t.angle);
+            const i32 matrix[4] = {i32(std::lround(c * t.scale * 65536)), i32(std::lround(sn * t.scale * 65536)),
+                                   i32(std::lround(-sn * t.scale * 65536)), i32(std::lround(c * t.scale * 65536))};
+            meshes.at(matrix);
+        }
+    };
+    for (u32 id = 0; id < 0x10000; id++) {
+        if (const fire::Shape* s = m->shape(u16(id))) mesh(*s);
+        if (const fire::MorphShape* ms = m->morphShape(u16(id))) {
+            mesh(ms->at(0));
+            mesh(ms->at(65535));
+        }
+    }
+    std::printf("%08X %-24s %zu shapes meshed\n", key, lib.nameOf(key).c_str(), shapes);
 }
 
 void printFont(const big::Library& lib, u32 key) {
@@ -387,8 +507,15 @@ int main(int argc, char** argv) {
         std::fprintf(stderr, "usage: zd_fire <Data dir> [--check] [--movie name|key ...] [--run name|key steps...]\n");
         return 2;
     }
+    // FIRe's tessellator against the exe's: no data needed (docs/formats/fire.md 8.7)
+    for (int i = 1; i + 1 < argc && i < 3; i++)
+        if (std::string(argv[i]) == "--tess-check") return tools::fireTessCheck(argv[i + 1]);
+    // the tessellator's branches reached, printed when the run ends
+    for (int i = 1; i < argc; i++)
+        if (std::string(argv[i]) == "--tess-coverage")
+            std::atexit([] { std::printf("tessellator branches reached:\n%s", fire::tess::coverage().describe().c_str()); });
     big::Library lib(argv[1]);
-    bool check = false, tree = false, draws = false;
+    bool check = false, tree = false, draws = false, shapesScan = false, meshScan = false, dumpScan = false;
     std::string movieArg, setArg;
     u32 frame = 1;
     f32 advance = 0;
@@ -441,6 +568,14 @@ int main(int argc, char** argv) {
         else if (a == "--advance") advance = f32(std::atof(value().c_str()));
         else if (a == "--tree") tree = true;
         else if (a == "--draws") draws = true;
+        else if (a == "--shapes") shapesScan = true;
+        else if (a == "--tess-all") meshScan = true;
+        else if (a == "--tess-dump") {
+            g_dumpScale = u32(std::strtoul(value().c_str(), nullptr, 0));
+            dumpScan = true;
+        }
+        else if (a == "--tess-coverage") {
+        }
         else {
             LOG_ERROR("unknown option %s", a.c_str());
             return 2;
@@ -455,6 +590,15 @@ int main(int argc, char** argv) {
             failures++;
         }
     };
+    if (dumpScan) {
+        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(dumpFills, key);
+    }
+    if (meshScan) {
+        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(meshAll, key);
+    }
+    if (shapesScan) {
+        for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printShapes, key);
+    }
     if (check) {
         for (const auto& [name, key] : filesOf(lib, ".feu")) guarded(printMovie, key);
         for (const auto& [name, key] : filesOf(lib, ".ffd")) guarded(printFont, key);

@@ -69,14 +69,24 @@ void colorConstants(const ColorTransform& cx, const Rgba& c, bool premultiply, D
     }
 }
 
-// A matrix's scale (0xB53950: the square root of its determinant)
-f32 scaleOf(const Matrix& m) { return std::sqrt(std::fabs(m.a * m.d - m.b * m.c)); }
+// A matrix's a b c d as the exe's, twips to quarter pixels in 16.16 (the matrices are floats here:
+// docs/deviations.md T30 (2))
+void fixedElements(const Matrix& m, i32 out[4]) {
+    const f32 e[4] = {m.a, m.b, m.c, m.d};
+    for (int i = 0; i < 4; i++) {
+        const f64 v = std::nearbyint(f64(e[i]) * 4.0 * 65536.0);
+        out[i] = i32(std::clamp(v, -2147483648.0, 2147483647.0));
+    }
+}
 
 void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matrix& m, const ColorTransform& cx,
                BlendMode blend) {
-    const ShapeMesh& mesh = ctx.player.mesh(shape, scaleOf(m) * 4.0f);  // quarter pixels per twip
+    i32 elements[4];
+    fixedElements(m, elements);
+    const ShapeMesh* mesh = ctx.player.mesh(shape, elements);
+    if (!mesh) return;
     std::vector<VertexXYUV> verts;
-    for (const ShapeMesh::Batch& b : mesh.batches) {
+    for (const ShapeMesh::Batch& b : mesh->batches) {
         DrawState s;
         s.matrix = m;
         s.blend = blend;
@@ -120,9 +130,18 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
             }
         }
         s.uvMatrix = uv;
+        // a stroke's vertices are in quarter pixels with the matrix applied: drawn with its translation
+        // alone (0xB3DD30)
+        const f32 unit = b.line ? 1.0f : mesh->toTwips;
+        if (b.line) {
+            s.matrix = Matrix{};
+            s.matrix.a = s.matrix.d = 0.25f;
+            s.matrix.tx = m.tx;
+            s.matrix.ty = m.ty;
+        }
         verts.resize(b.xy.size() / 2);
         for (size_t i = 0; i < verts.size(); i++) {
-            const f32 x = b.xy[i * 2], y = b.xy[i * 2 + 1];
+            const f32 x = b.xy[i * 2] * unit, y = b.xy[i * 2 + 1] * unit;
             f32 u, v;
             uv.apply(x, y, u, v);
             verts[i] = {x, y, u, v};
