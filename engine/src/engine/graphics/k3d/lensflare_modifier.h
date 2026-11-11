@@ -37,6 +37,9 @@ public:
     // keys do nothing (rabbids::SynchronizedBlink drives its lenses with it)
     void zd_Setf(u64 key, f32 value) override;
 
+    // vt+0x4C (0x76D370): the render instance's volume (k3d::lensFlareVolume)
+    std::optional<ObjectVolume> zd_Volume() const override;
+
     const LensFlare& flare() const { return *file_; }
     bool registered() const { return registered_; }
     f32 intensity() const { return intensity_; }

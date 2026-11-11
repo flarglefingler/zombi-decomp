@@ -505,7 +505,7 @@ end-to-end verification limits are in [gameplay/flow/scripts.md](gameplay/flow/s
 
 ### Mine inspection
 
-`ZOMBI --headless --mines` adds rows for mine objects: resource key, copy/apply flags, trap state, player-safe flag, pickup availability, fuse and world position. It observes the gamecode through `abi/tools.h`; it does not arm or trigger a mine. The placement, Gas Station, Catacombs and save checks are described in [gameplay/throwables.md](gameplay/throwables.md) 7.
+`ZOMBI --headless --mines` adds rows for mine objects: resource key, copy/apply flags, trap state, player-safe flag, pickup availability, fuse and world position. With `--paf-records` each mine also prints how many paf listener records name it (`paf-records mine <key> copy <n> records <n>`: one after a reinit, [formats/census.md](formats/census.md) 7.1). It observes the gamecode through `abi/tools.h`; it does not arm or trigger a mine. The placement, Gas Station, Catacombs and save checks are described in [gameplay/throwables.md](gameplay/throwables.md) 7.
 
 ### Destructibles and explosions
 

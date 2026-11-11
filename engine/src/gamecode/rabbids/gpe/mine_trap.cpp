@@ -53,6 +53,9 @@ AI_MineTrap::AI_MineTrap(const reflx::View& v) : AI_Trap(v.base(AI_Trap::kClassN
     beepMedium_ = t.f("m_BipFrequenceBySeconde_ZoneMedium");
     beepFar_ = t.f("m_BipFrequenceBySeconde_ZoneLight");
 }
+u32 AI_MineTrap::pafRecords() const {
+    return pafTarget_ ? u32(zd_PafListenerCount(pafTarget_, const_cast<AI_MineTrap*>(this), &onPaf)) : 0;
+}
 AI_MineTrap::~AI_MineTrap() {
     if (pafTarget_) zd_PafListenerRemove(pafTarget_, this, &onPaf);
 }

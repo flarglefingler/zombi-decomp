@@ -19,10 +19,12 @@
 //   0x8000000  vt+0x30, a modifier destroyed (0x463F10 from 0x63E9F0, which the modifiers'
 //           destructors call, with the modifier): the paf listeners' list (DAT_1035C364,
 //           0x10010BD0) drops its records
+//   4  vt+0xC, the world's reinit begins (0x603290 -> 0x463490, before 0x601880(0)): the paf
+//           listeners' list (DAT_1035C364, 0x10010BC0) is emptied, the instances' resets and inits add
+//           theirs again
+//   8  vt+0x10, the world's reinit is done (0x4639E0, after 0x601880(0)): no shipped listener has it
 // The others (0x10 vt+0x14, 0x4000 vt+0x44, 0x20000 vt+0x50, 0x40000 vt+0x54, 0x200000 vt+0x60,
-// 0x400000 vt+0x64, called at other points of the world's frame, 0x603290; 4 vt+0xC and 8
-// vt+0x10 around the world's reinit, 0x463490 and 0x4639E0 on either side of 0x601880) aren't
-// mirrored.
+// 0x400000 vt+0x64, called at other points of the world's frame, 0x603290) aren't mirrored.
 
 // A listener (the DLL's base vtable 0x1031AD60; names not known).
 class zd_LyNUser {
@@ -31,6 +33,10 @@ public:
     virtual void zd_ObjectPassEnd() {}
     // vt+0x6C: event 0x1000000.
     virtual void zd_PrepareEnd() {}
+    // vt+0xC: event 4, the world's reinit begins.
+    virtual void zd_WorldReinitBegin() {}
+    // vt+0x10: event 8, the world's reinit is done.
+    virtual void zd_WorldReinitEnd() {}
     // vt+0x30: event 0x8000000, the modifier being destroyed.
     virtual void zd_ModifierDestroyed(zd_MDF*) {}
 
@@ -40,6 +46,8 @@ protected:
 
 class LyNUserManagerInterface {
 public:
+    static constexpr u32 kWorldReinitBegin = 4;
+    static constexpr u32 kWorldReinitEnd = 8;
     static constexpr u32 kObjectPassEnd = 0x2000;
     static constexpr u32 kPrepareEnd = 0x1000000;
     static constexpr u32 kModifierDestroyed = 0x8000000;

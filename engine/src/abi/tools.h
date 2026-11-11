@@ -656,6 +656,7 @@ struct zd_MineState {
     i32 state = 0;
     bool playerSafe = false, pickup = false;
     f32 fuse = 0;
+    u32 pafRecords = 0;  // the paf listeners' records that name this mine (one after the world's reinit, T94)
 };
 
 // A rabbids::GPE_Destructible_Gen's state (ZOMBI --headless --destructibles; docs/gameplay/throwables.md
