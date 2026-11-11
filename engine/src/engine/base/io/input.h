@@ -14,7 +14,7 @@ struct Input {
     std::array<bool, 256> vk{};  // Windows virtual-key states
     u32 mouseButtons = 0;        // bit 0 left, 1 right, 2 middle (masks 8 and 16 are the wheel's below)
     f32 mouseX = 0, mouseY = 0;  // the mouse's move since the last frame, in counts (x right, y down)
-    f32 pointerX = 0, pointerY = 0;  // window-normalized pointer (0x10009A60, io vt+0xB8)
+    f32 pointerX = 0, pointerY = 0;  // the pointer normalised to the 16:9 rectangle centred in the window (0x45EB30, io vt+0xB8; the host's app.mm)
     // The wheel's move this frame (DirectInput's lZ: 120 a notch, up positive), which the exe's mouse
     // "buttons" 8 (up) and 16 (down) read (0x45F0F0, 0x45EF90, 0x45F040; the poll 0x45EEE0 keeps it
     // at 0xD92834 and the change, the last poll's less this one, at 0xD92838)

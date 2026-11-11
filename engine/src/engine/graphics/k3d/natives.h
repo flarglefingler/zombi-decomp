@@ -5,8 +5,8 @@
 
 // The K3D_* natives of the AI function table (abi/ai_function_table.h) that set the renderer's
 // globals; the views manager's init and update call them (rabbids::ViewportManager, 0x102E09A0,
-// 0x102E0A60). Kept for the renderer to read. [I] Nothing reads them yet: what the exe's renderer
-// does with them is the renderer's trace (docs/deviations.md T82).
+// 0x102E0A60). The renderer reads them: the ratio lays the game's viewport in the window
+// (display_viewport.h), and the uncovered part of the screen is cleared to the colour every frame.
 namespace k3d {
 
 // 603, exe 0x6BE560: the render's ratio (DAT_00D93F68 +4), the AI integer's low word
@@ -18,7 +18,7 @@ void K3D_ClearUncoveredScreenSet(i64 on, u32 colour);
 void K3D_LodOffsetSet(i64 offset);
 
 struct RenderGlobals {
-    u32 ratio = 0;
+    u32 ratio = 3;  // the display object's constructor (0x48D200) sets +4 to 3
     bool clearUncovered = false;
     u32 clearColour = 0;
     u8 lodOffset = 0;

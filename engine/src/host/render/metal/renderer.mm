@@ -5,6 +5,8 @@
 #include "fire/draw.h"
 #include "fire/player.h"
 #include "str/system.h"
+#include "k3d/display_viewport.h"
+#include "k3d/natives.h"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
@@ -324,6 +326,33 @@ void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& 
 }
 
 FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h) {
+    // The game draws everything (the 3D view, the post chain, the cinematic bars, FIRe, STR) into a
+    // viewport of the window at the screen ratio the gamecode set, 16:9 (0x48D2D0), and clears the
+    // rest of the back buffer each frame (0x482BB0 -> 0x4828E0, K3D_ClearUncoveredScreenSet). In a
+    // window of that aspect the viewport is the window; otherwise the frame is drawn at the
+    // viewport's size into viewportTarget and set into the window after the ramp (docs/formats/
+    // postprocess.md, The game's viewport in the window)
+    const k3d::RenderGlobals& globals = k3d::renderGlobals();
+    const k3d::Viewport viewport = k3d::displayViewport(globals.ratio, w, h);
+    MTLRenderPassDescriptor* const windowOutput = output;
+    const u32 windowWidth = w, windowHeight = h;
+    const bool boxed = !viewport.covers(w, h) && viewport.width > 0 && viewport.height > 0;
+    if (boxed) {
+        if (!viewportTarget || viewportTarget.width != viewport.width || viewportTarget.height != viewport.height) {
+            MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                                                                                    width:viewport.width height:viewport.height
+                                                                                mipmapped:NO];
+            d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+            d.storageMode = MTLStorageModePrivate;
+            viewportTarget = [device newTextureWithDescriptor:d];
+        }
+        output = [MTLRenderPassDescriptor renderPassDescriptor];
+        output.colorAttachments[0].texture = viewportTarget;
+        output.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        output.colorAttachments[0].storeAction = MTLStoreActionStore;
+        w = viewport.width;
+        h = viewport.height;
+    }
     // 0x5A02B0 builds a 256-entry gamma ramp and sets it on the D3D device
     // after the frame. [I] Metal has no per-window hardware ramp: render the
     // entire retail frame (including FIRe) into a temporary target, then map
@@ -422,7 +451,34 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [e endEncoding];
     }
-    if (overlay) overlay((__bridge void*)cb, (__bridge void*)output.colorAttachments[0].texture, w, h);  // the host's
+    if (boxed) {
+        // The uncovered part: the whole back buffer cleared to the game's colour (a D3DCOLOR, 0x4828E0;
+        // black until the gamecode asks), then the viewport over it. The exe's ramp covers the whole
+        // screen, the bars included, so their colour goes through it here.
+        const u32 colour = globals.clearUncovered ? globals.clearColour : 0;
+        const f32 inverse = 1.0f / displayGamma;
+        auto channel = [&](u32 byte) {
+            const f32 level = f32(byte) / 255.0f;
+            if (std::fabs(displayGamma - 1.0f) <= 1e-5f) return f64(level);
+            return std::floor(std::min(std::pow(f64(level), f64(inverse)) * 65535.0, 65535.0)) / 65535.0;
+        };
+        MTLRenderPassDescriptor* const compose = [windowOutput copy];
+        compose.colorAttachments[0].loadAction = MTLLoadActionClear;
+        compose.colorAttachments[0].clearColor = MTLClearColorMake(channel(colour & 0xFF), channel((colour >> 8) & 0xFF),
+                                                                   channel((colour >> 16) & 0xFF), 1.0);
+        id<MTLRenderCommandEncoder> e = beginPass(cb, compose, "display: viewport");
+        {
+            [e setRenderPipelineState:viewportPass];
+            [e setViewport:MTLViewport{f64(viewport.x), f64(viewport.y), f64(viewport.width), f64(viewport.height), 0, 1}];
+            const u32 origin[2] = {viewport.x, viewport.y};
+            [e setFragmentBytes:origin length:sizeof(origin) atIndex:0];
+            [e setFragmentTexture:viewportTarget atIndex:0];
+            [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        }
+        [e endEncoding];
+    }
+    if (overlay)  // the host's
+        overlay((__bridge void*)cb, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth, windowHeight);
     if (profiler)
         profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
     return stats;
@@ -1012,53 +1068,9 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
         [enc endEncoding];
     }
 
-    // Smog: the volumes' depths into the smog buffer, then the scene fogged by the thickness
-    // in front of each pixel; forward draws read the buffer too
-    if (fu.smog[2] > 0) {
-        MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
-        sp.colorAttachments[0].texture = smogRT;
-        sp.colorAttachments[0].loadAction = MTLLoadActionClear;
-        sp.colorAttachments[0].storeAction = MTLStoreActionStore;
-        sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -vs.camera.far, 0, 0);  // (0, -settings +0xD4, 0, 0), 0x4BE2E0
-        enc = beginPass(cb, sp, "smog objects");
-        [enc setRenderPipelineState:smogObjectsPass];
-        [enc setCullMode:MTLCullModeNone];
-        [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
-        const Frustum view(vp);
-        for (const DrawItem& d : smogItems) {
-            if (!visible(view, d)) continue;
-            struct {
-                f32 model[16];
-                f32 noise[4];
-                u32 mode[4];
-            } sd{};
-            std::copy(d.uniforms.model, d.uniforms.model + 16, sd.model);
-            const f32 clock = std::fmod(globalTime, 1000.0f);  // the material clock (+0x84), wrapped at 1000 s
-            sd.noise[0] = d.material->smogNoise[0] * 0.15915494f;
-            sd.noise[1] = d.material->smogNoise[1] * clock;
-            sd.noise[2] = d.material->smogNoise[2];
-            sd.mode[0] = d.material->smogMode;
-            [enc setVertexBytes:&sd length:sizeof(sd) atIndex:2];
-            [enc setFragmentBytes:&sd length:sizeof(sd) atIndex:2];
-            drawIndexed(enc, d, stats);
-        }
-        [enc endEncoding];
-        MTLRenderPassDescriptor* fp = [MTLRenderPassDescriptor renderPassDescriptor];
-        fp.colorAttachments[0].texture = hdrRT;
-        fp.colorAttachments[0].loadAction = MTLLoadActionLoad;
-        fp.colorAttachments[0].storeAction = MTLStoreActionStore;
-        enc = beginPass(cb, fp, "smog");
-        [enc setRenderPipelineState:smogFinalPass];
-        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
-        [enc setFragmentTexture:smogRT atIndex:0];
-        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-        [enc endEncoding];
-    }
-
-    // Skies (the sky renderer, view+0x2F18): after the lights and the fog, unlit, depth-tested
-    // against the scene without writing depth.
+    // Skies (the sky renderer, view+0x2F18, mask 0x20000; formats/render_order.md): after the lights
+    // and the fog, before the smog (0x47FD00: 0x4862E0 draws the fog, then the sky pass, then the smog
+    // objects and "Smog Final", 0x4BE060), unlit, depth-tested against the scene without writing depth.
     if (!skies.empty()) {
         MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
         sp.colorAttachments[0].texture = hdrRT;
@@ -1108,6 +1120,52 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
                      indexBufferOffset:d.part->firstIndex * sizeof(u32)];
             stats.drawCalls++;
         }
+        [enc endEncoding];
+    }
+
+    // Smog: the volumes' depths into the smog buffer, then the scene fogged by the thickness
+    // in front of each pixel (after the sky, so the sky is fogged too: 0x47FD00); forward draws read
+    // the buffer too
+    if (fu.smog[2] > 0) {
+        MTLRenderPassDescriptor* sp = [MTLRenderPassDescriptor renderPassDescriptor];
+        sp.colorAttachments[0].texture = smogRT;
+        sp.colorAttachments[0].loadAction = MTLLoadActionClear;
+        sp.colorAttachments[0].storeAction = MTLStoreActionStore;
+        sp.colorAttachments[0].clearColor = MTLClearColorMake(0, -vs.camera.far, 0, 0);  // (0, -settings +0xD4, 0, 0), 0x4BE2E0
+        enc = beginPass(cb, sp, "smog objects");
+        [enc setRenderPipelineState:smogObjectsPass];
+        [enc setCullMode:MTLCullModeNone];
+        [enc setVertexBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentTexture:zReadRT atIndex:0];  // GBufferZRead
+        const Frustum view(vp);
+        for (const DrawItem& d : smogItems) {
+            if (!visible(view, d)) continue;
+            struct {
+                f32 model[16];
+                f32 noise[4];
+                u32 mode[4];
+            } sd{};
+            std::copy(d.uniforms.model, d.uniforms.model + 16, sd.model);
+            const f32 clock = std::fmod(globalTime, 1000.0f);  // the material clock (+0x84), wrapped at 1000 s
+            sd.noise[0] = d.material->smogNoise[0] * 0.15915494f;
+            sd.noise[1] = d.material->smogNoise[1] * clock;
+            sd.noise[2] = d.material->smogNoise[2];
+            sd.mode[0] = d.material->smogMode;
+            [enc setVertexBytes:&sd length:sizeof(sd) atIndex:2];
+            [enc setFragmentBytes:&sd length:sizeof(sd) atIndex:2];
+            drawIndexed(enc, d, stats);
+        }
+        [enc endEncoding];
+        MTLRenderPassDescriptor* fp = [MTLRenderPassDescriptor renderPassDescriptor];
+        fp.colorAttachments[0].texture = hdrRT;
+        fp.colorAttachments[0].loadAction = MTLLoadActionLoad;
+        fp.colorAttachments[0].storeAction = MTLStoreActionStore;
+        enc = beginPass(cb, fp, "smog");
+        [enc setRenderPipelineState:smogFinalPass];
+        [enc setFragmentBytes:&fu length:sizeof(fu) atIndex:1];
+        [enc setFragmentTexture:smogRT atIndex:0];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [enc endEncoding];
     }
 

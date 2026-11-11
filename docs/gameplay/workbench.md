@@ -1,6 +1,6 @@
 # The workbench
 
-The workbench's weapon upgrades: the perk kits the survivor finds (the fire power, firing speed, clip capacity and precision upgrades), the Safe House's and the shelters' workbenches where one is fitted to a weapon, the GamePad's workbench application ("My Workbench"), what an upgrade changes on the weapon, and the save of the upgrades. Conventions as [flow.md](flow.md): `0x10…` the DLL, [V] read in the DLL or the data, [I] inferred; `WE+0x…` a `rabbids::Weapon_Entity`. The inventory and the GamePad's framework are [inventory.md](inventory.md); the weapons [firearms.md](firearms.md); the score's event 5 for a perk kit found [score.md](score.md).
+The workbench's weapon upgrades: the perk kits the survivor finds (the fire power, firing speed, clip capacity and precision upgrades), the Safe House's and the shelters' workbenches where one is fitted to a weapon, the GamePad's workbench application ("My Workbench"), what an upgrade changes on the weapon, and the save of the upgrades. Conventions as [flow.md](flow.md): `0x10…` the DLL, [V] read in the DLL or the data, [I] inferred; `WE+0x…` a `rabbids::Weapon_Entity`. The inventory and the GamePad's framework are [inventory.md](inventory.md); the pad's other upgrades (its level, the device, the decipher) [pad_upgrades.md](pad_upgrades.md); the weapons [firearms.md](firearms.md); the score's event 5 for a perk kit found [score.md](score.md).
 
 ## 1. Summary
 
