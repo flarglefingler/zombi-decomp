@@ -23,7 +23,9 @@ public:
         // A COB the world runs is its object's, with the sectors it is in now; the others' are the
         // scene's
         if (obj::GameObject* o = objectOf(cob)) return o->world().sectorsActive(o->sectors, o->control);
-        return owner_.world().sectorsActive(cob.sectors, cob.controlFlags);
+        // (the scene keeps the file's control flags; 0x602FE0 reads the object's run-time ones, whose
+        // 0x40000, "active whatever the sectors", 0x632250 sets from the file's 0x20000)
+        return owner_.world().sectorsActive(cob.sectors, (cob.controlFlags & 0x20000u) ? 0x40000u : 0u);
     }
 
     bool isFather(const cob::Instance& cob) const override { return owner_.father && objectOf(cob) == owner_.father; }
