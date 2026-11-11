@@ -60,7 +60,7 @@ def main():
     first = first_voice(rows)
     assert first[0][2] == -10000, first[:3]  # held silent while the probe has no result
     held = [r for r in first if r[2] == -10000]
-    assert 5 <= len(held) <= 14, len(held)  # 0.07 s of timer, then the probe's states one a frame
+    assert len(held) == 8, len(held)  # 0.07 s of timer (5 updates), the ray, its result with the paths, their pick: 0x5CE550
     rise = [r[2] for r in first[len(held):len(held) + 8]]
     assert rise == sorted(rise), rise  # then the quarter-steps bring it up
     steady = first[len(held) + 12:len(held) + 40]
@@ -74,7 +74,7 @@ def main():
     assert near, "the clear-line probe never played"
     start = first_voice(near)
     held = [r for r in start if r[2] == -10000]
-    assert 5 <= len(held) <= 14 and start[len(held)][2] > -10000, start[:12]
+    assert len(held) == 7 and start[len(held)][2] > -10000, start[:12]  # 5 updates, the ray, its result
     final = start[len(held) + 12]
     assert -1500 <= final[2] <= -300 and final[3] > 10000, final  # its distance level and cutoff
     print(f"ok  lab clear line: {len(held)} frames silent, then fades to {final[2]} mB at {final[3]} Hz "

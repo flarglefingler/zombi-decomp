@@ -181,7 +181,9 @@ u32 Propagation::pathCutoff(const Probe::Path& path) const {
 
 void Propagation::step(Probe& p, core::Vec3 listener, core::Vec3 source, f32 dt) const {
     if (!physics_ || !navigation_ || config_.probeInterval <= 0) return;
-    switch (p.state) {  // 0x5CE550: one state per game frame, with the ray batch run in state 2
+    // 0x5CE550, one state per update (the exe's states 1, 2, 4, 7 and 6 are ours 1, 2, 3, 4 and 6; its
+    // state 5, the path requests, runs in the same update as the state 4 that found the ray blocked)
+    switch (p.state) {
         case 1:
             p.timer += dt;
             if (p.timer < config_.probeInterval) break;
@@ -194,17 +196,16 @@ void Propagation::step(Probe& p, core::Vec3 listener, core::Vec3 source, f32 dt)
                 p.state = 6;
             } else p.state = 2;
             break;
-        case 2:
+        case 2:  // the ray is issued (0x5CF860); its result is read on the next update
             p.blocked = rayBlocked(p.listener, p.source);
             p.state = 3;
             break;
-        case 3:
+        case 3: {  // state 4: the result; clear, the cutoff target is 20 kHz; blocked, the paths are requested at once
             if (!p.blocked) {
                 p.target = 20000;
                 p.state = 6;
-            } else p.state = 4;
-            break;
-        case 4: {
+                break;
+            }
             const core::Vec3 d = p.source - p.listener;
             const f32 xy = std::hypot(d.x, d.y);
             const f32 offset = p.distance < config_.offset * 2 ? 0 : config_.offset;
@@ -214,10 +215,10 @@ void Propagation::step(Probe& p, core::Vec3 listener, core::Vec3 source, f32 dt)
             const f32 spacing = p.distance < config_.sampleSpacing ? p.distance * 0.1f : config_.sampleSpacing;
             p.paths[0] = findPath(p.listener + side, p.source + side, spacing);
             p.paths[1] = findPath(p.listener - side, p.source - side, spacing);
-            p.state = 5;
+            p.state = 4;
             break;
         }
-        case 5: {
+        case 4: {  // state 7: the paths are in (here at once), and the cutoff target is picked
             const Probe::Path& a = p.paths[0], &b = p.paths[1];
             if (!a.valid && !b.valid) p.target = config_.noPathCutoff;
             else if (!a.valid) p.target = std::min(config_.noPathCutoff, pathCutoff(b));
