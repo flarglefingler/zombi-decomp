@@ -19,6 +19,7 @@ struct JointRowContext {
     f32 invH = 0;
     f32 h = 0;
     V4 beta;
+    f32 allowedPenetration = 0;  // S+0x1C (the description's +0x18), which the CCD rows' bias reads
 };
 
 // A joint's two bodies as its setup reads them: their packed frames (rows and translation, w

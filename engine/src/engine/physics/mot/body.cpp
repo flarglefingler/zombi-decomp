@@ -92,6 +92,27 @@ void Body::updateFilter() {
     flags6E = u8(reports ? flags6E & ~NoReports : flags6E | NoReports);
 }
 
+void Body::updateCcd() {
+    // 0x8794B0: the first entry with a shape and the flag 0x10
+    bool any = false;
+    for (const ShapeEntry& e : entries_) {
+        if (e.shape && (e.flags & ShapeEntry::Flag10)) {
+            any = true;
+            break;
+        }
+    }
+    if (any) {
+        if (ccd_) return;
+        ccd_ = true;
+        if (proxy.entity)
+            if (World* w = world()) w->ccdChanged(*this, true);  // the listeners' event 4
+    } else if (ccd_) {
+        if (proxy.entity)
+            if (World* w = world()) w->ccdChanged(*this, false);  // event 5
+        ccd_ = false;
+    }
+}
+
 void Body::setTransform(const Transform& t) {
     // 0x8E6C00: the listeners' event 0xC before, 0 after
     transform_ = t;

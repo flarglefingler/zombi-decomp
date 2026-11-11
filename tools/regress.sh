@@ -1064,6 +1064,12 @@ TEXTS=(
   "motion_pairs|zd_physics --motion-pairs-check tools/motion_pairs_golden.txt"
   # the same pairs in a library world: a sphere or capsule dropped on a static sphere or capsule comes to rest on it (3 cm)
   "motion_pairs_settle|zd_physics --motion-pairs-settle"
+  # the CCD pass (docs/formats/motion_library.md 7): the constraint's rows, its points, and the sphere/capsule
+  # contact queries against spheres, capsules, boxes and triangles, against the exe's own results on 1,680
+  # synthetic cases (tools/motion_ccd_golden.py)
+  "motion_ccd|zd_physics --motion-ccd-check tools/motion_ccd_golden.txt"
+  # a capsule or a sphere shot at 40-80 m/s at a 1 cm wall: held with the shape's CCD flag, through without it
+  "motion_ccd_world|zd_physics --motion-ccd-world"
   "motion_check|zd_physics --motion-check"
   "motion_files|zd_physics --motion Fixed_Part_skeleton.mtn --motion PFB_GPE_PHY_DetergentDrum.mtn"
   "motion_zombie_bones|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5.5,55.5,-90 --input 70~. --every 35 --zombie Roaming_00 --motion Third_Z"
@@ -1134,6 +1140,11 @@ TEXTS=(
   "sound_snf_global|check_snf_global.py"
   "sound_snf_binds_market|zd_sound --wog M02_SupermarketEXTtoSupermarketSAS1 --scan-binds"
   "sound_snf_binds_nightmare|zd_sound --wog M00_Nightmare --scan-binds"
+  # The type 4 (perimeter) shape: the Tower beach's UnderPerimeter binds and the Brick Lane street's, sampled over their
+  # boxes, and the listener walked across them (the beds' levels)
+  "sound_snf_binds_tower|zd_sound --wog M10_TowerBeachtoTowerSAS1 --scan-binds"
+  "sound_snf_binds_gas|zd_sound --wog M11_GasStationtoGasStationSAS1 --scan-binds"
+  "sound_snf_perimeter|check_snf_perimeter.py"
   "sound_echo|zd_sound --selftest-echo"
   # Every shipped sound kit's trigger method against the registered ones (docs/deviations.md T283): the unregistered ones are listed
   "sound_kit_triggers|ZOMBI --headless --kit-triggers"

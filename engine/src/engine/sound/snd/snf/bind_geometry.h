@@ -31,6 +31,17 @@ bool inQuad(const V3& p, const V3& a, const V3& b, const V3& c, const V3& d);
 f32 lengthSq(const V3& v);
 // 0x498B10 with 0xDB9350 = (0, 0, 1) (set by 0xC5A6D0): z × v
 V3 upCross(const V3& v);
+// 0x498C00: the vector over its length, in place; a null vector becomes zero
+V3 normalized(const V3& v);
+// 0x4B5CB0: the same without the null check (a null vector gives NaN)
+V3 normalizedUnchecked(const V3& v);
+// 0x498B10: a × b
+V3 cross(const V3& a, const V3& b);
+f32 dot(const V3& a, const V3& b);
+// 0x4A6B20: the length of the vector's x and y
+f32 length2D(f32 x, f32 y);
+// 0xB6BCD0: the signed angle between two vectors about z (DAT_00DB9350), in radians
+f32 signedAngle(const V3& a, const V3& b);
 // 0x47EBF0: p + n · d
 V3 offset(const V3& p, const V3& n, f32 d);
 // The side normal 0x84DD90 builds for an edge: z × (to − from) / |to − from|

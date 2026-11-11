@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "mot/body.h"
+#include "mot/ccd/ccd_pass.h"
 #include "mot/joints/constraint.h"
 #include "mot/collision/contact_record.h"
 #include "mot/entity.h"
@@ -10,6 +11,29 @@
 namespace mot {
 
 World::World(std::string name) : name_(std::move(name)) {}
+
+bool World::SerialLess::operator()(const Body* a, const Body* b) const { return a->proxy.serial < b->proxy.serial; }
+
+void World::ccdChanged(Body& body, bool flagged) {
+    // 0x890EB0 cases 4 / 5: an enabled body only (proxy +0x4A bit 0 clear)
+    if (!body.enabled()) return;
+    if (flagged)
+        ccdBodies_.insert(&body);
+    else
+        ccdBodies_.erase(&body);
+}
+
+void World::removeConstraint(Constraint& c) {
+    // 0x891800: 0x892DB0, then (in an island) 0x88FCD0
+    unlinkConstraint(c);
+    if (c.island) islands_.removeConstraint(c);
+    for (size_t i = 0; i < constraints_.size(); i++) {
+        if (constraints_[i].get() != &c) continue;
+        constraints_[i] = std::move(constraints_.back());
+        constraints_.pop_back();
+        return;
+    }
+}
 
 World::~World() {
     for (Entity* e : entities_) e->world_ = nullptr;
@@ -36,7 +60,10 @@ void World::addEntity(Entity& entity) {
     entities_.push_back(&entity);
     for (Body* b : entity.bodies()) {
         if (!b->enabled()) continue;
-        if (islands_.addBody(*b, false)) broadphase_.add(*b);
+        if (islands_.addBody(*b, false)) {
+            broadphase_.add(*b);
+            if (b->ccd()) ccdBodies_.insert(b);  // 0x892AE0
+        }
     }
     // Its joints into the islands
     for (const auto& c : entity.constraints())
@@ -85,6 +112,7 @@ void World::removeEntity(Entity& entity) {
         std::vector<std::unique_ptr<ContactRecord>> records = narrowphase_.removeBody(*b);
         release(records);
         broadphase_.remove(*b);
+        ccdBodies_.erase(b);  // 0x8934B0
     }
     entities_.erase(std::find(entities_.begin(), entities_.end(), &entity));
     entity.world_ = nullptr;
@@ -117,11 +145,16 @@ void World::collide() {
 }
 
 void World::solve(f32 h) {
-    // 0x891B50: [I] no callback constraints, actions nor CCD yet (docs/deviations.md)
+    // 0x891B50: [I] no callback constraints nor actions (docs/deviations.md T54); the CCD pass
+    // (0x90E300, 0x90F150) casts the flagged bodies and adds its constraints before the islands
+    // take the new contacts, and takes them out (0x90E700) after the solve
     state_ = 3;
+    CcdPass ccd(*this, h);
+    ccd.run();
     islands_.addContacts(narrowphase_.newRecords());
     for (ContactRecord* r : islands_.revalidate()) broadphase_.append({r->bodyA, r->bodyB, r->serialA, r->serialB});
     islands_.solve(h);
+    ccd.removeConstraints();
     state_ = 0;
 }
 
@@ -190,6 +223,7 @@ void World::bodyEnabled(Body& body, bool on) {
         // 0x891300: its joints whose other body is enabled into the islands, when A isn't
         // keyframed or B moves and isn't
         broadphase_.add(body);
+        if (body.ccd()) ccdBodies_.insert(&body);  // 0x892AE0
         islands_.addBody(body, false);
         if (body.enabled() && body.island) {
             islands_.updateBody(body);
@@ -211,6 +245,7 @@ void World::bodyEnabled(Body& body, bool on) {
         if (c->island) islands_.removeConstraint(*c);
     }
     broadphase_.remove(body);
+    ccdBodies_.erase(&body);  // 0x8934B0
     if (body.island) islands_.removeBody(body);
     std::vector<std::unique_ptr<ContactRecord>> records = narrowphase_.removeBody(body);
     release(records);
