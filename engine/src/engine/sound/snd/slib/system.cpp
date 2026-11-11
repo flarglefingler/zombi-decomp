@@ -542,9 +542,34 @@ void System::startInstance(Instance& inst) {
             updateUsers(inst, sp, 0);  // init (0x5CC160)
             updateUsers(inst, sp, 4);  // start (sent by 0x5C7980 to the inserts with flag 0x10)
             signalsStart(sp);          // and to the signal inserts (flag 0x30: events 4 and 5)
+            registerPropagation(inst, sp);
         }
     }
     if (inst.hole.used) inst.hole.playing = true;
+}
+
+void System::registerPropagation(const Instance& inst, SetPlay& sp) {
+    // The filter insert's event 0 (0x5F5250): a set whose insert flags have 0x40000000 asks the
+    // propagation object for a probe (0x5CFBA0). It is refused while 0x40 are live (+0xAC); the set
+    // then has no probe, no cutoff and no mute.
+    const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
+    if (!filter || !(filter->insertFlag & Insert::kFilterPropagation) || !inst.params.positioned) return;
+    constexpr size_t kMaxProbes = 0x40;
+    size_t live = 0;
+    auto count = [&](const Instance& other) {
+        if (other.ended) return;
+        for (const SetPlay& s : other.sets)
+            if (s.propagationRegistered && !s.finished) ++live;
+    };
+    for (const auto& other : instances_)
+        if (other.get() != &inst) count(*other);
+    count(inst);
+    if (live >= kMaxProbes) return;
+    sp.propagationRegistered = true;
+    sp.propagation = Propagation::Probe{};  // the probe's reset, 0x5E7860: state 1, no cutoff yet
+    // 0x5F5250 then writes 0xFFFFD8F0 (-10000 mB) to the insert instance's +0xC: until the probe
+    // has its first cutoff the voice is silent
+    sp.propagationMb = -10000;
 }
 
 System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
@@ -1352,12 +1377,15 @@ void System::applyGains(Instance& inst) {
                 lowpass = std::min(lowpass, std::clamp(fieldHz, filter->occlusionFrequency, 20000u));
             }
         }
-        if (filter && (filter->insertFlag & Insert::kFilterPropagation) && inst.params.positioned) {
-            // 0x5F5250 opts this set into propagation; 0x5F5612 -> 0x5CF1F0
-            // reads its probe's +0x1D0, clamped to the
-            // filter insert's floor, then the lesser cutoff wins (0x5F52A0).
-            lowpass = std::min(lowpass, std::clamp(sp.propagation.cutoff,
-                                                   filter->occlusionFrequency, 20000u));
+        if (filter && sp.propagationRegistered) {
+            // 0x5F5250 opts this set into propagation; 0x5F52A0 -> 0x5CF1F0 reads its probe's +0x1D0,
+            // 0 until the probe's first result (no limit then), clamped to the filter insert's floor,
+            // then the lesser cutoff wins. The insert instance's +0xC (-10000 at the start, a quarter
+            // each update once the cutoff exists, update()) goes into the level register all the while.
+            if (sp.propagation.cutoff != 0)
+                lowpass = std::min(lowpass, std::clamp(sp.propagation.cutoff,
+                                                       filter->occlusionFrequency, 20000u));
+            mb += sp.propagationMb;
         }
         // The user inserts' cutoffs (0x5CB710 into +0x30 / +0x34): the lowest low-pass and the
         // highest high-pass win (0x5F52A0); a zombie's helmet (instance parameter 10) muffles its
@@ -1502,9 +1530,12 @@ void System::update(f32 dt) {
         inst.lastPosition = inst.params.position;
         if (inst.params.positioned)
             for (SetPlay& sp : inst.sets) {
-                const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
-                if (!sp.finished && filter && (filter->insertFlag & Insert::kFilterPropagation))
-                    propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
+                if (sp.finished || !sp.propagationRegistered) continue;
+                propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
+                // 0x5F52A0, once the probe has a cutoff: the insert instance's +0xC >>= 2 (an
+                // arithmetic shift: -10000, -2500, -625, -157, -40, -10, -3, then -1 for good).
+                // [I] the frame order of the probe's step and the filter's update isn't isolated.
+                if (sp.propagation.cutoff != 0 && sp.propagationMb != 0) sp.propagationMb >>= 2;
             }
         if (inst.stopping && !inst.sets.empty()) {
             inst.stopAge += dt;

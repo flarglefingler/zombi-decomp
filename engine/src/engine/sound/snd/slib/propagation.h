@@ -32,7 +32,9 @@ public:
         f32 timer = 0, distance = 0;
         core::Vec3 listener, source;
         bool blocked = false;
-        u32 target = 20000, cutoff = 20000;
+        // The reset (0x5E7860) leaves +0x1D0 at 0: no result yet, which 0x5CF1F0 hands on as "none".
+        // The first completed cycle (state 6) blends from it: 0.9 of the target at the config's 0.1.
+        u32 target = 20000, cutoff = 0;
         struct Path {
             bool valid = false;
             f32 length = 0;
