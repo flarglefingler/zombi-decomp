@@ -18,6 +18,8 @@
 //   --motion-ccd-check F    the CCD's constraint rows, points and round-shape contact queries against the
 //                           exe's own (tools/motion_ccd.h; F = tools/motion_ccd_golden.txt)
 //   --motion-ccd-world      a capsule or a sphere shot at a thin wall, held with the CCD flag and not without
+//   --reaper-check F        the mesh reaper (the DYN's max-step walk) and the collision mesh's edge adjacency
+//                           against the exe's own (tools/reaper_check.h; F = tools/reaper_golden.txt)
 //   --motion-census         the moving round shapes, the CCD shapes and the sphere/capsule pairs the
 //                           groups let meet, over every .mtn (tools/motion_census.h)
 //   --cob-census            the modifier flags of every .coi (tools/cob_census.h)
@@ -59,6 +61,7 @@
 #include "tools/motion_overlap.h"
 #include "tools/motion_ccd.h"
 #include "tools/motion_pairs.h"
+#include "tools/reaper_check.h"
 #include "tools/motion_listing.h"
 #include "wor/group.h"
 
@@ -139,6 +142,7 @@ int main(int argc, char** argv) {
     if (argc > 3 && std::string(argv[2]) == "--motion-ccd-check") return tools::motionCcdCheck(argv[3]);
     if (argc > 2 && std::string(argv[2]) == "--motion-ccd-world") return tools::motionCcdWorld();
     if (argc > 2 && std::string(argv[2]) == "--motion-pairs-settle") return tools::motionPairsSettle();
+    if (argc > 3 && std::string(argv[2]) == "--reaper-check") return tools::reaperCheck(argv[3]);
     const std::string dataDir = argv[1];
     std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel, outOfRange;
     bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false, motionDrop = false,
