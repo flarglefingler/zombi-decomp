@@ -26,6 +26,11 @@ BlendMode blendModeOf(u8 swf) {
     return swf < 15 ? kModes[swf] : BlendMode::Normal;
 }
 
+MaskCoverage& maskCoverage() {
+    static MaskCoverage c;
+    return c;
+}
+
 namespace {
 
 struct VertexXYUV {
@@ -79,6 +84,43 @@ void fixedElements(const Matrix& m, i32 out[4]) {
     }
 }
 
+// A gradient fill (0xAD7FD0, then 0xB3C4B0 for two stops or more) [V, docs/formats/fire.md 8.9]: up
+// to sixteen stops (0xAE7770 takes the count's low nibble and reads no spread or interpolation
+// mode, nor a focal point); none is opaque black, one is that stop's colour as a solid fill;
+// otherwise the ramp texture (fire/gradient_ramp.h), the colour white once it's made (0xB07AC0),
+// sampled linearly with the wrap sampler (0x4BF660). 0xB3C4B0 sets the texture matrix to the fill
+// matrix's inverse (0xAEE230) with its elements x 2^-17 and translation x 2^-23 + 0.5, over the
+// vertices x 2^-14: the gradient square's 32768 twips across the texture, from its centre.
+void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx, DrawState& s, Matrix& uv) {
+    const std::vector<GradientRecord>& stops = f.gradient.records;
+    const u32 count = u32(std::min<size_t>(stops.size(), 16));
+    if (count < 2) {
+        colorConstants(cx, count ? stops[0].color : Rgba{0, 0, 0, 255}, true, s);
+        return;
+    }
+    GradientKey key;
+    key.count = u8(count);
+    key.mode = f.type == FillStyle::kLinearGradient ? 0 : f.type == FillStyle::kRadialGradient ? 1 : 2;
+    for (u32 i = 0; i < count; i++) {
+        key.ratio[i] = stops[i].ratio;
+        key.rgba[i][0] = stops[i].color.r;
+        key.rgba[i][1] = stops[i].color.g;
+        key.rgba[i][2] = stops[i].color.b;
+        key.rgba[i][3] = stops[i].color.a;
+    }
+    colorConstants(cx, Rgba{255, 255, 255, 255}, true, s);
+    s.ramp = &ctx.player.ramp(key);
+    s.repeat = true;
+    s.smooth = true;
+    const Matrix inverse = f.matrix.inverse();
+    uv.a = inverse.a / 32768.0f;
+    uv.b = inverse.b / 32768.0f;
+    uv.c = inverse.c / 32768.0f;
+    uv.d = inverse.d / 32768.0f;
+    uv.tx = inverse.tx / 32768.0f + 0.5f;
+    uv.ty = inverse.ty / 32768.0f + 0.5f;
+}
+
 void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matrix& m, const ColorTransform& cx,
                BlendMode blend) {
     i32 elements[4];
@@ -124,8 +166,10 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                 // device smooths every bitmap anyway (0x4BF700, the players' flag 4)
                 s.repeat = !((f.type - FillStyle::kRepeatingBitmap) & 1);
                 s.smooth = !((f.type - FillStyle::kRepeatingBitmap) & 2);
+            } else if (f.isGradient()) {
+                drawGradientFill(ctx, f, cx, s, uv);
             } else {
-                warnOnce("fill type", f.type);  // gradients: a ramp texture (0xB3C4B0), stage 5
+                warnOnce("fill type", f.type);
                 continue;
             }
         }
@@ -212,21 +256,39 @@ void submitMasks(Context& ctx) {
     ctx.device.endSubmitMask();
 }
 
-// Whether a mask has anything to draw into the stencil now: a shape, a morph shape or a text field
-// among its children and theirs (visible or not)
-bool maskDraws(const DisplayObject& obj) {
+// What a mask puts in the stencil, as 0xB0B7C0 -> 0xB0B8F0 find it [V, docs/formats/fire.md 8.8,
+// 2026-11-11]: a mask with children (0x98) has its record filled from their subtree (0xB08D40 ->
+// 0xB0B270, then 0xB08450 over the children: the shapes, morph shapes and text fields in it, 0xB09980);
+// a mask without children is drawn as the node it is (0xB09980 -> its own records), and for a clip
+// that is nothing: no record is made (a clip's case 6 there goes to the drawing API's recorder 0xB08E20
+// only when the movie drew into it, and no movie does), so the masked siblings are handed back to
+// the parent's loop (0xB0B8F0 sets the next-sibling cursor) and draw as if the mask weren't
+// there. A record with children but nothing in it stays empty (+0x1C null), and the chain driver
+// 0xAD8050 then refuses it: what it masks isn't drawn.
+enum class MaskContent { NoRecord, Empty, Draws };
+
+// A shape, a morph shape or a text field among a mask's children and theirs (visible or not)
+bool drawsInto(const DisplayObject& obj) {
     switch (obj.kind()) {
         case DisplayObject::Kind::MovieClip:
             for (const auto& [depth, child] : static_cast<const MovieClip&>(obj).children())
-                if (maskDraws(*child)) return true;
+                if (drawsInto(*child)) return true;
             return false;
         default:
             return true;
     }
 }
 
+MaskContent maskContent(const DisplayObject& obj) {
+    if (obj.kind() != DisplayObject::Kind::MovieClip) return MaskContent::Draws;
+    const MovieClip& clip = static_cast<const MovieClip&>(obj);
+    if (clip.children().empty()) return MaskContent::NoRecord;
+    return drawsInto(clip) ? MaskContent::Draws : MaskContent::Empty;
+}
+
 void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const ColorTransform& cx, BlendMode blend) {
     std::vector<u16> clipDepths;  // this clip's masks in force (0xB0B7C0)
+    u16 emptyUntil = 0;           // the depth up to which an empty mask's siblings aren't drawn
     auto popMask = [&]() {
         clipDepths.pop_back();
         ctx.masks.pop_back();
@@ -234,18 +296,23 @@ void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const Co
     };
     for (const auto& [depth, child] : clip.children()) {
         while (!clipDepths.empty() && depth > clipDepths.back()) popMask();
+        if (depth > emptyUntil) emptyUntil = 0;
         if (child->clipDepth()) {
             // a mask: its triangles mask the siblings up to its clip depth; not drawn itself
             if (ctx.submittingMask) continue;  // [I] masks inside a mask aren't drawn
-            // [I] A mask with nothing in it masks nothing: its siblings draw as if it weren't
-            // there. Only HUD_MENU's loading title has one (#251, its frame only stop()), and the
-            // retail game shows that title (docs/deviations.md T169)
-            if (!maskDraws(*child)) continue;
+            const MaskContent content = maskContent(*child);
+            maskCoverage().count[size_t(content)]++;
+            if (content == MaskContent::NoRecord) continue;  // docs/deviations.md T169: resolved, the exe does the same
+            if (content == MaskContent::Empty) {
+                emptyUntil = std::max(emptyUntil, child->clipDepth());  // [I] what the refused chain stops is only these siblings
+                continue;
+            }
             clipDepths.push_back(child->clipDepth());
             ctx.masks.push_back({child.get(), m});
             submitMasks(ctx);
             continue;
         }
+        if (emptyUntil) continue;
         drawObject(ctx, *child, m, cx, blend);
     }
     while (!clipDepths.empty()) popMask();

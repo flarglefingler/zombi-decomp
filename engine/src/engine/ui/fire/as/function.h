@@ -51,12 +51,14 @@ public:
         : Function(std::move(proto)), fn_(std::move(fn)), ctor_(std::move(ctor)) {}
     Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) override;
     Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) override;
+    u64 calls() const { return calls_; }  // how often it ran (as/coverage.h)
 
 protected:
     bool nativeConstructor() const override { return ctor_ != nullptr; }
 
 private:
     NativeFn fn_, ctor_;
+    u64 calls_ = 0;
 };
 
 using ConstantPool = std::vector<std::string>;

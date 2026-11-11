@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "core/log.h"
+#include "fire/as/coverage.h"
 #include "fire/as/action_names.h"
 #include "fire/as/array_object.h"
 #include "fire/as/builtins/movie_clip_methods.h"
@@ -443,6 +444,7 @@ Value Activation::run(std::span<const u8> code) {
     while (pc < code.size()) {
         const size_t start = pc;
         const u8 op = code[pc++];
+        coverage().actions[op]++;
         std::span<const u8> payload;
         if (op >= 0x80) {
             if (pc + 2 > code.size()) break;

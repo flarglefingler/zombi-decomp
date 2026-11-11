@@ -76,7 +76,7 @@ i32 activatorEventDrcUnlockDoorPlaceholder(ai::Model*, const reflx::zd_MethodPar
     // is null and the DLL writes through address 0xB0: an access violation. No shipped object names the method
     // (census.md 1), so retail never reaches it. [I] Here the call stops after the open: the manager's current
     // application is 6 (nothing opens afterwards, entry 6's group being 0), and the write isn't made
-    // (known-bugs.md 236)
+    // (known-bugs.md 237)
     const reflx::View* view = rabbids::methodParams(params);
     if (!view && rabbids::methodStock(params).empty()) return 0;  // 0x1001EA30's `*param == 0`
     if (rabbids::DRCManager* drc = rabbids::DRCManager::instance()) drc->applicationOpen(6);

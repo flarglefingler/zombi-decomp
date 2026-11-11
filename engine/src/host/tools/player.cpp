@@ -314,7 +314,7 @@ int headlessMain(int argc, char** argv) {
     bool c4Rows = false;
     bool ladderRows = false;
     bool mountedRows = false;
-    bool motionRows = false, motionZombies = false, mineRows = false, destructibleRows = false, explosionRows = false;
+    bool motionRows = false, motionZombies = false, mineRows = false, pafRows = false, destructibleRows = false, explosionRows = false;
     std::string motionFilter;
     bool motionSupportRows = false;
     std::string motionSupportFilter;
@@ -763,6 +763,8 @@ int headlessMain(int argc, char** argv) {
             c4Rows = true;
         } else if (a == "--mines") {
             mineRows = true;
+        } else if (a == "--paf-records") {
+            pafRows = true;  // with --mines: the paf listener records each mine has (docs/formats/world.md, loader)
         } else if (a == "--destructibles") {
             destructibleRows = true;
         } else if (a == "--explosions") {
@@ -3333,6 +3335,9 @@ int headlessMain(int argc, char** argv) {
                     std::printf("%6u %7.3f mine %s (%08X) copy %d apply %d state %d safe %d pickup %d fuse %.3f at %.4f,%.4f,%.4f\n",
                                 frame, frame*dt, lib.nameOf(o->key()).c_str(), o->key(), o->duplicated, int((o->control & obj::GameObject::kControlApplied) != 0),
                                 m.state, m.playerSafe, m.pickup, m.fuse, pos.x, pos.y, pos.z);
+                    if (pafRows)
+                        std::printf("%6u %7.3f paf-records mine %08X copy %d records %u\n", frame, frame*dt, o->key(),
+                                    o->duplicated, m.pafRecords);
                 }
             }
             if (destructibleRows) {

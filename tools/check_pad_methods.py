@@ -17,7 +17,7 @@ scanner run (pad level 2, the scanner raised at frame 88 and lowered at 380):
                                (0x100307D0): 0 with no pad, and 0 for a player slot that is not in use
   Exec_ActivatorEventDRCUnlockDoorPlaceholder
                                opens application 6 (0x102AC4B0(6, 1)), which no table entry holds (the DLL's next
-                               step writes through the null entry: known-bugs 236); the manager's current is 6
+                               step writes through the null entry: known-bugs 237); the manager's current is 6
 
 Uses the installed game Data and temporary save/config folders; nothing enters the repo.
 """

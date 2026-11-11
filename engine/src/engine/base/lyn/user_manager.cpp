@@ -37,6 +37,16 @@ void UserManager::dispatch(u32 event, Call call) {
     for (zd_LyNUser* u : removed) zd_UserRemove(u);
 }
 
+void UserManager::worldReinitBegin() {
+    // 0x463490: event 4
+    dispatch(kWorldReinitBegin, [](zd_LyNUser* u) { u->zd_WorldReinitBegin(); });
+}
+
+void UserManager::worldReinitEnd() {
+    // 0x4639E0: event 8
+    dispatch(kWorldReinitEnd, [](zd_LyNUser* u) { u->zd_WorldReinitEnd(); });
+}
+
 void UserManager::objectPassEnd() {
     // 0x4632E0: event 0x2000
     dispatch(kObjectPassEnd, [](zd_LyNUser* u) { u->zd_ObjectPassEnd(); });

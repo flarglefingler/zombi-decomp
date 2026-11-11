@@ -1,6 +1,6 @@
 # Data censuses: what the shipped files use
 
-Status: 2026-11-11 (audit batches B10 and B10b). The censuses answer, from the game's own data, which parts of the formats and which gamecode classes a level can reach. Every number below is printed by a program (`tools/level_scripts.py`, `tools/data_census.py`, `ZOMBI --headless --script-methods` / `--script-classes`, `zd_dump --check-edge-weights`), and `tools/check_data_census.py` (regress case `data_census`) asserts them, so a change to the data reading, the registrations or the engine's reading of the files that moves one fails the case until this page is updated.
+Status: 2026-11-11 (audit batches B10, B10b and the world and loader rows, §7). The censuses answer, from the game's own data, which parts of the formats and which gamecode classes a level can reach. Every number below is printed by a program (`tools/level_scripts.py`, `tools/data_census.py`, `ZOMBI --headless --script-methods` / `--script-classes`, `zd_dump --check-edge-weights`), and `tools/check_data_census.py` (regress case `data_census`) asserts them, so a change to the data reading, the registrations or the engine's reading of the files that moves one fails the case until this page is updated.
 
 ```
 python tools/level_scripts.py <Data> --methods --registered methods.txt --bindings --classes --registered-classes classes.txt
@@ -110,7 +110,7 @@ The DRC manager (`Mng_DRC.obj`, `rabbids::DRCManager`, registration `0x102AFF70`
 
 Five DRC objects no list names (`DRC_AppBM` `BonjourMadame`, `DRC_AppControlTuner`, `DRC_AppDoorHacking` `APPDoorHacking`, `DRC_Apps_DRC` `AppDRC`, `DRC_Apps_FPS` `AppFPS`) are never reached from the manager.
 
-**Verdict.** The 18 listed types the table fills and the engine mirrors are the ones the campaign reaches (each has its own spec and checks). The three empty entries (6, 14, 15) are unreachable in the shipped data (a lock of type 1 has no object; the placeholder no caller; 15 no call at all), and 14's read is mirrored in the door code. 28 and 31 are the two with an instance in the DLL that the engine lacks, and their per-frame update runs in the DLL, so what it does while the application is off matters. `APPPaintSpray`'s update (`0x1022BB00`) is gated by its on flag (`+0xA4`, false while nothing opens it) after the base's prelude (`0x101CF790`, which keeps a timer only while on); `APPOnline`'s (`0x10231170`) first step is its one-time initialisation (`0x10230860`: it asks the Rendezvous interface, whose `vt+0x1C` is true on PC, `0x6278E0`, creates its sub-objects and FIRe player 5's `dps_app_*` elements (`HUD_ONLINE_DRC`, 854×480 on the GamePad screen), sends it `InitAppEvent`, and idles in state 3, which only an open, never made, leaves). Neither is mirrored (deviations.md T320): the observable effect would be FIRe player 5's elements existing, which nothing draws on PC (a retail check).
+**Verdict.** The 18 listed types the table fills and the engine mirrors are the ones the campaign reaches (each has its own spec and checks). The three empty entries (6, 14, 15) are unreachable in the shipped data (a lock of type 1 has no object; the placeholder no caller; 15 no call at all), and 14's read is mirrored in the door code. 28 and 31 are the two with an instance in the DLL that the engine lacks, and their per-frame update runs in the DLL, so what it does while the application is off matters. `APPPaintSpray`'s update (`0x1022BB00`) is gated by its on flag (`+0xA4`, false while nothing opens it) after the base's prelude (`0x101CF790`, which keeps a timer only while on); `APPOnline`'s (`0x10231170`) first step is its one-time initialisation (`0x10230860`: it asks the Rendezvous interface, whose `vt+0x1C` is true on PC, `0x6278E0`, creates its sub-objects and FIRe player 5's `dps_app_*` elements (`HUD_ONLINE_DRC`, 854×480 on the GamePad screen), sends it `InitAppEvent`, and idles in state 3, which only an open, never made, leaves). Neither is mirrored (deviations.md T321): the observable effect would be FIRe player 5's elements existing, which nothing draws on PC (a retail check).
 
 ## 3. Animation features
 
@@ -169,7 +169,14 @@ The **object filters** (`0x63CDB0`) the callers queue (`0x10000`, `0x90000`, `0x
 | WLD-01 | **Done**: §2.1; `CheckPoint`, `ProhibitedPlayerZombie` and `SFX_MaterialSetup` registered; the rest unreachable or other batches' (aim assist: B1); the GamePad applications table enumerated (§2.3: 18 mirrored, 3 empty entries, 2 dormant) |
 | WLD-02 | **Done**: §4: object filters implemented; pair types resolved; the pairs are the library's (T26 (5) closed) |
 | WLD-03 | **Done**: §2.2; ZDE, MTN and TRG read the header |
-| WLD-04, WLD-06 to WLD-12 | host adaptations and untraced volumes, none data-driven: unchanged |
+| WLD-04 | §7.1: SwapRef has no input (0 `.swp`); the deletion queue is traced (count 1, always ready, 5 ms wall-clock budget) and not applied; the paf listeners' list is emptied at the reinit (**done**, `world_loader`) |
+| WLD-06 | §7.2: eleven classes give a volume; the lens flare's is **done**; the particle systems', occluders', effects' and FIRe's are traced and not built (counts) |
+| WLD-07 | §7.3: hierarchy and scale reach two lights, the render ranks are unobservable; no output depends on the host forms |
+| WLD-08 | §7.4: the format guesses resolved from the exe (`MOTI`, `.coi`, `.igr`, the reference flags); the material-less mesh skip needs no code |
+| WLD-09 | §7.5: the registrator's lookup is the engine's walk; callbacks and the registry are structure |
+| WLD-10 | §7.6: the SKL global offset is the constant zero; `OBJ_RenderRankSet` is the preparation's order, unobservable |
+| WLD-11 | §7.7: the weather's lists are static level objects; the message manager's list belongs to the online system |
+| WLD-12 | §7.8: the sound component's transfer and the followed zombie are deliberate host forms |
 | ANI-02 | **Done**: §3: weights implemented, the rest unreachable |
 | ANI-06, ANI-08, ANI-09 | unchanged; ANI-09's `.ani` census (§3) shows nothing unmirrored is used |
 | ANI-07 | **Done**: §3, no shipped value tells the unknown fields' meaning |
@@ -177,8 +184,60 @@ The **object filters** (`0x63CDB0`) the callers queue (`0x10000`, `0x90000`, `0x
 | DOR-03 | **Done** (B10b): the door's save record is written and read (T83 (4) was stale: `saves`, `save_records`); `DoorBlocker::saveUnlocked` and its restore re-read against `0x1016DE20` / `0x1016D600` (known-bugs 148); the nailed planks' loss over a save stays a retail check |
 | FLW-11 | **Traced** (B10b): every writer of the game flow's word and the test `0x10288E70` are mirrored; reading the real bit moves only the tools' pre-session frames (three zombie cases), so the test stays taken as set (T151, a main-session call) |
 | KBG-01 | **Checked** (B10b): #111 (76 indices of 29 waves, none outside the list) and #34 (both type 3 ladders have both parts) are data-unreachable (`data_census.py hordes ladders`); #148 above; #104, #35 and #141 are retail or untraceable and unchanged |
-| REN-16 | retail item: unchanged |
+| REN-16 | §7.9: the retail look checks gathered, each with the spec that holds its procedure; no trace settles them |
 | TLS-01 | **Traced** (B10b): the DLL's `m_CheatMode_God` (`Universe+0x106B`, read through `0x101242B0` at nine gameplay sites) and `m_CheatMode_Buddha` (`+0x106C`) are off in the data and gated by the debug menu's object; `m_CheatMode_Invisible` (`+0x106D`) has no reader outside the menu, so the console's `notarget` has no DLL counterpart; no hook is added (devconsole.md) |
 | TLS-02 | **Permanent platform adaptations** (B10b): T124 (the overlay has no counterpart and the application's `+8` has no writer in the exe), T126 (SDL's relative mode for `SetCursorPos`), T276 (the native save worker) |
 
-**Retail checks** raised: the GamePad `Online` and `PaintSpray` applications' dormant updates (§2.3: whether HUD_ONLINE_DRC, FIRe player 5, ever shows on PC); a trigger or door zone entered at speed (the pair is the shapes' at the last step: a fast body that skims a zone's corner between steps is no longer paired by its bounding box); the pistol and shotgun muzzle have no bullet trail (the `.trg` header says so, the engine drew none that a view shows); the `TextDisplayer` labels (§2.1); a death inside an `AI_NoRespawn` zone (the Safe House's subway, `LD_ZDE_NoPlayersZombies*`): the survivor's zombie waits at the zone's object, not where the survivor fell.
+**Retail checks** raised: the pistol and shotgun muzzle have no bullet trail (the `.trg` header says so, the engine drew none that a view shows); the `TextDisplayer` labels (§2.1); a death inside an `AI_NoRespawn` zone (the Safe House's subway, `LD_ZDE_NoPlayersZombies*`): the survivor's zombie waits at the zone's object, not where the survivor fell.
+
+## 7. The world manager, the loader and the retail looks (audit rows WLD-04, WLD-06 to WLD-12, REN-16)
+
+`data_census.py world` prints the numbers; `tools/check_world_loader.py` (regress case `world_loader`) asserts them and the run-time changes. The addresses are in the deviations named in each item.
+
+### 7.1 The loader (WLD-04)
+
+- **The key swap** (`0xB88910`, T260 (5)): the resource types hold `.swp` (`SWP_`, the SwapRef) and the queue reads its pairs; the 213,235 shipped resources hold **none**. Unreachable.
+- **The deletion queue** (`0x6014C0`, T27 (1)): `OBJ_DestroyRequest` queues an object with a count of 1 (`0x632A60`; `OBJ_DestroyWithDelay` has no call site in the DLL), the frame deletes it at its second visit once every modifier agrees (vt+`0xC`: all 50 modifier vtables answer 1), and stops after a deletion when 5 ms of wall clock have passed. Every destroy reaches it; **not applied**: the engine deletes before the frame renders, one frame earlier, and moving every destroyed object's callbacks by a frame needs the full suite. The 5 ms budget is host timing.
+- **The paf listeners at the reinit** (T94): event 4 empties the gamecode's list (`0x10010BC0`), event 8 follows (no listener). **Done**: a map mine had one more record at every reinit (2 after the load's, so a shot ran its callback twice); now 1.
+- The world pause and the sliced commit's order are mirrored ([world.md](world.md)) and need no further data.
+
+### 7.2 Object volumes and sector placement (WLD-06)
+
+Of the 50 modifier vtables only eleven give a volume at vt+`0x4C` (T34): the visual, table, light, class 53, particles, effect (18), trail (39), occluder (35), FIRe (56), class 82 and the lens flare (83). Of the 39,268 objects with a sector mask, by class: visual 26,081, light 3,516, table 399, **lens flare 491**, **particles 737**, occluder 11, effect 2, FIRe 1. The objects whose only volume is from a class the scene lacked: 489 flares, 620 particle systems, 9 occluders, 2 flare effects, 1 FIRe manager.
+
+- **Lens flare: done.** The box `0x8342A0` reads (min and max vec3) is the object's volume: the Circus's 15 flare objects now place by their box (the `ZD_FIND` log), none straddles a sector border (the same sector lists as by position), so no render moves; the other 476 flare objects of the data can change where one does.
+- **Not built**: the particle system's (`+0xD0`, the union of its emitters' boxes and particle volumes, rebuilt by `0x538730` / `0x538C70` when its state changes; the engine tracks no per-emitter volume), the occluder's (`+0x38`; the engine draws no occluders), the effect's and trail's (`+0xF0`), FIRe's. An emitter placed by its box instead of its position differs only where the box crosses a sector border or the position is outside every sector; no shipped view is known to show it.
+- The classes that give none (texts, collision, sound field, render parameters, camera, SSG, group, events, ...) no longer reset a run-time object's volume: it is built from its visual and light, as `0x63DB30` does. No regress case moved (door, loot, fire, flare, pickup, barrel, c4, lockpick and player-door families, compared with and without the change).
+
+### 7.3 Hierarchy and transforms (WLD-07)
+
+218 objects have a father (87 distinct), 3,471 carry a scale block (2,071 non-uniform), 31 have both; only **two** children have a scaled father (`VFX_VaultSmall_LightGreen` and `_LightRed` under `GPE_VaultSmallDoor`, scale (1, 1, 1.8)): the exe's composition (`0x62EC80`) and the engine's affine matrices could differ there, and a light's orientation and scale show nowhere. T104 (scene-only children), T281, T39 and T140 stay host forms with this evidence. The render ranks (`ApplyAlwaysPrio`): 32 for 39,857 objects, 30 for 1,112, 50 for 304 (the camera rank), a few others; the preparation walks them in rank order (`0x63B9C0`), the engine in load order. Only the action kit, the table and the render-parameter modifiers prepare, the render-parameter objects all have rank 32 and the others touch their own object (T26 (4)).
+
+### 7.4 Format guesses (WLD-08)
+
+- `.mtn` is `MOTI`, the MOTION component (class 68), not a mesh binding; `.coi` is `COB` v27 (class 20), `.igr` `GRP` v2 (class 4): [world.md](world.md) no longer calls them guesses.
+- The reference flag `0x10000000` (`0x10000001`): `big::RefSerializer` (`0x47A570`) sets a ref record's flags to `0x10000000` and reads the 4-byte key from the stream; the table entry's role is that key's byte offset in section 1. They are serialised key fields (the editor links `mh_Prefab_Grp` and `mh_Prefab_OriginalObj`, the father), not "cross-world links"; the two that land are fathers in the Safe House subway world.
+- The material-less meshes (130 `LD_Col*` / `COL_*` / rain-shape meshes) have no draw to submit; the engine skips them with the same result.
+- The reflection reader is the gamecode's (T9); the 111 hashes `PC_Actor.reflx` holds that its class no longer registers are ignored by it.
+
+### 7.5 The engine / gamecode interface (WLD-09)
+
+`0x1001AE70` is `instanceOf`: the first AI modifier of the object whose class derives from a hash. The gamecode's template walks the same modifiers with `dynamic_cast`; 1,062 objects hold two to five AI components, so the order matters, and it is the same. Callbacks by hash, the registry class and the interface registry's entry are structure (T9, T11) with no data input.
+
+### 7.6 The natives' edges (WLD-10)
+
+`DAT_00DB932C` (the SKL global offset) is the constant 0.0 vector (`0xC5A650`). `OBJ_RenderRankSet` sets the preparation's order (7.3). `OBJ_OldPosGet` reads the transform block selected by control flags `0x100` / `0x80` (`0x633B20`), as T25 (1) does. The null and out-of-range arguments are the exe's own crashes; no shipped script passes one.
+
+### 7.7 The weather's bridges (WLD-11)
+
+List 5 (puddles, 92 objects), list 6 (rain-view volumes, 29) and list 7 (flash zones, 9) hold placed level objects that nothing copies or destroys: the host's read at each commit gives the members the exe's live lists hold. The message manager's list (`0x102BFD80`) is the online system's. T159's difference comes from our load timing (T22).
+
+### 7.8 The retained sound component and the followed zombie (WLD-12)
+
+T105 (object and component keys in place of the retail pointer) and T178 (the followed zombie held by reference, not by address) are deliberate host forms: the retail behaviour depends on the allocator.
+
+### 7.9 Retail look checks (REN-16)
+
+All the user's: the Front Gates tree cards ([material.md](material.md): the blended cards of `BUCK_Background01` draw in list order), the special zombies' hair and visors, the hairlines and the eyes, the heads at doorways and the first-person arms in the dark ([visual.md](visual.md), Retail checks 1 to 4), and the Circus arena lamps' flares ([postprocess.md](postprocess.md), lens dirt). No trace settles them.
+
+**Retail checks** raised (zones and the GamePad): the GamePad `Online` and `PaintSpray` applications' dormant updates (§2.3: whether HUD_ONLINE_DRC, FIRe player 5, ever shows on PC); a trigger or door zone entered at speed (the pair is the shapes' at the last step: a fast body that skims a zone's corner between steps is no longer paired by its bounding box); the pistol and shotgun muzzle have no bullet trail (the `.trg` header says so, the engine drew none that a view shows); the `TextDisplayer` labels (§2.1); a death inside an `AI_NoRespawn` zone (the Safe House's subway, `LD_ZDE_NoPlayersZombies*`): the survivor's zombie waits at the zone's object, not where the survivor fell.

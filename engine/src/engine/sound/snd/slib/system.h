@@ -270,6 +270,7 @@ private:
     void addChild(Instance& inst, u32 key, u32 type, int depth);
     void startSet(SetPlay& sp);
     void startInstance(Instance& inst);  // 0x5D5500's start: the sets started, a hole playing
+    void registerPropagation(const Instance& inst, SetPlay& sp);  // 0x5F5250 event 0 -> 0x5CFBA0
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
     bool startTrack(SetPlay& sp, u32 slot, bool withDelay);
     // The play modes that play several files one after another (play_modes.cpp): the sequences

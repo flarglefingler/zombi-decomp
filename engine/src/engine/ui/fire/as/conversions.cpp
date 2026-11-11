@@ -38,9 +38,11 @@ int digitValue(char c, u32 radix) {
     return d >= 0 && u32(d) < radix ? d : -1;
 }
 
-// "+0x.." / "0x.." 16, "0" followed only by octal digits 8, else 10 (the sign skipped)
+// ToNumber of a string (0xAFF110, type 4) [V]: "0x.." 16, "0" followed only by octal digits 8, else
+// 10, judged on the first characters as they stand (0xB2DA90, 0xB2DB10: a sign or a space before
+// them makes it decimal)
 u32 guessRadix(const std::string& s) {
-    size_t i = (!s.empty() && (s[0] == '+' || s[0] == '-')) ? 1 : 0;
+    const size_t i = 0;
     if (i < s.size() && s[i] == '0') {
         if (i + 1 < s.size() && (s[i + 1] == 'x' || s[i + 1] == 'X')) return 16;
         for (size_t j = i + 1; j < s.size(); j++)
@@ -207,7 +209,8 @@ std::string numberToString(f64 n) {
     return buf.substr(start);
 }
 
-// After Ruffle's string_to_f64 for SWF 6+ (core/src/avm1/value.rs, MIT)
+// 0xAFF110's string case: the radix of 0xB2DA90 / 0xB2DB10, the whole string then an int (0xAF3480) or a
+// decimal number (0xAF3340), NaN if there's more
 f64 stringToNumber(const std::string& s) {
     const u32 radix = guessRadix(s);
     if (radix != 10) {
@@ -221,47 +224,49 @@ f64 stringToNumber(const std::string& s) {
 
 f64 parseFloatPrefix(const std::string& s) { return parseFloatImpl(s, false); }
 
-// After Ruffle's parse_int_internal (core/src/avm1/globals.rs, MIT), with Flash's quirks: "0x"
-// stripped whatever the radix, "+0x"/"-0x" NaN, octal auto-detected
-f64 parseIntString(const std::string& str, i32 radixArg) {
-    if (radixArg != 0 && (radixArg < 2 || radixArg > 36)) return NAN;
-    std::string s = str;
-    const bool hasSign = !s.empty() && (s[0] == '+' || s[0] == '-');
-    const size_t off = hasSign ? 1 : 0;
-    const bool zero = off < s.size() && s[off] == '0';
-    const bool hex = zero && off + 1 < s.size() && (s[off + 1] == 'x' || s[off + 1] == 'X');
-    u32 radix = radixArg ? u32(radixArg) : 10;
-    bool ignoreSign = false;
-    if (hex) {
-        if (hasSign) {
-            if (!radixArg || radixArg <= 33) return NAN;
-            ignoreSign = true;
-        } else {
-            radix = radixArg ? u32(radixArg) : 16;
-            s = s.substr(2);
+// parseInt (ASnative 100, 2: 0xB2D300 case 2) [V]: without a radix, a string that starts "0x" or
+// "0X" is read in 16 after those two characters (0xB2DA90, the first characters as they stand: no
+// sign or space before them), a "0" followed by nothing but 0-7 (0xB2DB10, "0" alone too) in 8, else
+// in 10; with one, the radix is the argument as an integer and only the "0x" is skipped. Then
+// (0xB2FE20): a radix outside 2-36 is NaN; spaces, tabs, CRs and LFs skipped, one sign, the digits
+// 0-9 a-z A-Z below the radix up to the first other character (the value built as radix x value +
+// digit), none at all NaN; the sign applies at the end.
+f64 parseIntString(const std::string& str, i32 radixArg, bool radixGiven) {
+    const char* p = str.c_str();
+    const bool hex = p[0] == '0' && (p[1] == 'x' || p[1] == 'X');
+    i32 radix;
+    if (radixGiven) {
+        radix = radixArg;
+        if (hex) p += 2;
+    } else if (hex) {
+        radix = 16;
+        p += 2;
+    } else {
+        bool octal = false;
+        if (p[0] == '0') {
+            octal = true;
+            for (const char* q = p + 1; *q; q++)
+                if (*q < '0' || *q > '7') {
+                    octal = false;
+                    break;
+                }
         }
-    } else if (zero && !radixArg) {
-        bool octal = true;
-        for (size_t i = 1; i < s.size(); i++)
-            if (s[i] < '0' || s[i] > '7') octal = false;
-        if (octal) radix = 8;
+        radix = octal ? 8 : 10;
     }
-    size_t p = 0;
-    while (p < s.size() && (s[p] == '\t' || s[p] == '\n' || s[p] == '\r' || s[p] == ' ')) p++;
-    f64 sign = 1;
-    if (p < s.size() && (s[p] == '+' || s[p] == '-')) {
-        if (!ignoreSign && s[p] == '-') sign = -1;
-        p++;
-    }
-    bool empty = true;
+    if (radix < 2 || radix > 36) return NAN;
+    while (*p == ' ' || *p == '\t' || *p == '\r' || *p == '\n') p++;
+    bool negative = false;
+    if (*p == '+' || *p == '-') negative = *p++ == '-';
+    bool any = false;
     f64 result = 0;
-    for (; p < s.size(); p++) {
-        const int d = digitValue(s[p], radix);
+    for (; *p; p++) {
+        const int d = digitValue(*p, u32(radix));
         if (d < 0) break;
-        result = result * radix + d;
-        empty = false;
+        result = f64(radix) * result + d;
+        any = true;
     }
-    return empty ? NAN : std::copysign(result, sign);
+    if (!any) return NAN;
+    return negative ? -result : result;
 }
 
 i32 toInt32(f64 n) { return i32(toUint32(n)); }

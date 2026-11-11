@@ -90,9 +90,8 @@ void installGlobalFunctions(Runtime& rt, Object* global) {
     global->define("Infinity", Value(f64(INFINITY)), kDontEnum);
     rt.defineMethod(global, "parseInt", [](Runtime& rt, const Value&, Args args) -> Value {
         if (args.empty()) return Value();
-        const i32 radix = args.size() > 1 ? rt.toInt32(args[1]) : 0;
-        if (args.size() > 1 && radix == 0) return Value(f64(NAN));
-        return Value(parseIntString(rt.toString(args[0]), radix));
+        const bool radixGiven = args.size() > 1;
+        return Value(parseIntString(rt.toString(args[0]), radixGiven ? rt.toInt32(args[1]) : 0, radixGiven));
     });
     rt.defineMethod(global, "parseFloat", [](Runtime& rt, const Value&, Args args) -> Value {
         if (args.empty()) return Value();

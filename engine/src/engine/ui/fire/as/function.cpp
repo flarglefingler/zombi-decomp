@@ -25,6 +25,7 @@ void Function::constructOn(Runtime& rt, Object* object, Args args, u8 depth) {
 }
 
 Value NativeFunction::call(Runtime& rt, const Value& thisVal, Args args, u8 depth) {
+    calls_++;
     return fn_ ? fn_(rt, thisVal, args) : Value();
 }
 
