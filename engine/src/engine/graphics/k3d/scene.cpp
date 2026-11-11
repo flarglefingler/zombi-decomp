@@ -684,6 +684,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                 inst.dynamicState = o.dynamicState;
                 inst.drawMask = vi->drawMask;
                 inst.viewportVisibility = vi->viewportVisibility;
+                inst.farCullFactor = vi->farCullFactor;
                 inst.instanceFlags = vi->instanceFlags;
                 vi->instanceColorRgba(inst.instanceColor);
                 std::copy(vi->extra, vi->extra + 3, inst.extraParam);

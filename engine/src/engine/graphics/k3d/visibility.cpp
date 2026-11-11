@@ -164,6 +164,41 @@ bool SectorView::acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi
     return false;
 }
 
+i32 SectorView::firstPair(const SectorList& list, core::Vec3 center, f32 radius) const {
+    if (everything) return 0;
+    i32 best = -1;
+    for (u8 i = 0; i < list.count; i++) {
+        // a sector's chain runs from its latest pair back: the lowest accepting index is the first collected
+        for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
+            if (sphereInside(volumes[pairs[size_t(p)].volume], center, radius, nearPlane, farDistance) && (best < 0 || p < best))
+                best = p;
+        }
+    }
+    return best;
+}
+
+i32 SectorView::firstPairBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const {
+    if (everything) return 0;
+    const core::Vec3 c = (lo + hi) * 0.5f, h = hi - c;
+    i32 best = -1;
+    for (u8 i = 0; i < list.count; i++) {
+        for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
+            if (boxInside(volumes[pairs[size_t(p)].volume], c, h, nearPlane, farDistance) && (best < 0 || p < best)) best = p;
+        }
+    }
+    return best;
+}
+
+i32 SectorView::firstPairAny(const SectorList& list) const {
+    if (everything) return 0;
+    i32 best = -1;
+    for (u8 i = 0; i < list.count; i++) {
+        for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next)
+            if (best < 0 || p < best) best = p;
+    }
+    return best;
+}
+
 bool SectorView::acceptsOrientedBox(const SectorList& list, const core::Mat4& world, core::Vec3 lo,
                                     core::Vec3 hi) const {
     if (everything) return true;

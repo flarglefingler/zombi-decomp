@@ -306,7 +306,7 @@ The settings' camera block (`0x489DE0`, `+0xD4..+0xF8`, group `0x10`) is applied
 | `+0xD4` | 10000 | the camera's far clip plane (camera `+0x11C`, `0x4A0910`), only when > 0 |
 | `+0xD8` (v > 2) | 0.05 | the near clip plane (camera `+0x118`), kept within [far × 5e-6, far × 0.999] |
 | `+0xDC` (v > 3) | 1 | camera `+0x120` (`0x4A0C50`): render instances with draw flag `0x100` get `+0xBC` = 1 − min(0.05 × it, 0.999) unless their `.vii`'s `+0xAC` gives their own (`0x497E30`, `0x4D3E70`), which their draws set as the viewport's MaxZ (`0x5A24D0`): the first-person arms ([visual.md](visual.md#the-first-person-body)) |
-| `+0xE0` | 100 | the objects' own view distances, in percent (view `+0x2F0` = `+0xE0` / 100, `0x47C7B0`; `0x47D820` caps an object's distance at its `+0x64` × that) |
+| `+0xE0` | 100 | the objects' own view distances, in percent (view `+0x2F0`, `0x47C7B0`: `+0xE0` / 100, and for a perspective view (the projection copy's `_34`, `+0x24C`, not 0) × min(`_11`, `_22`) × 0.6553853; `0x47D820` caps an item's far distance at its `+0x64` × that, [View distances](visual.md#view-distances)) |
 | `+0xE4` | 100000 | the view's object distance (view `+0x358`, `0x480C60` → `0x476EC0`): the collection leaves out what lies entirely beyond min(`+0x358`, far − near) × 1.05 along the view axis (`0x47E0A0`, `0x4A5B70`) |
 | `+0xE8..+0xF8` | 0 | 0 in every block; no reader found |
 
@@ -314,7 +314,7 @@ The projection is D3D's perspective (`0x48C9F0` → `0xB63BA0`) between those pl
 
 What depends on the planes: the projection (and so what the far plane clips: skies included, drawn with the view's own matrices, `0x4D3B30`), the un-divided clip z that soft edges and forward fog read (clip z = (depth − near) × far / (far − near)), the smog near plane (`0x4FD470`, camera near + 1 cm) and the smog buffer's clear (0, −settings far, 0, 0; `0x4BE2E0`), the object distance, and the environment captures (Environment lights). Not the background: FillHole writes a depth of 10000 whatever the far plane (`tech_FillZPos` in the PC cache: `def c1, 0, 10000, 1, 0`).
 
-The engine combines the group like the original and applies it every frame (`Renderer::encode`: `clipNear`, `clipFar`, `depthCull`); it loads the kit worlds' world modifiers (not their objects) with every scene (`wor::kitWorlds`, `k3d::buildScene`). `ZD_LOG_VIEW=1` logs the winner. Scripts run nowhere yet, so the FrontGates modifier never applies. Camera `+0x120`'s render-instance factor is done for the run-time objects' visuals (`render/metal/visual_items.mm`). Not done: the objects' own view distances (`0x47D820`, an object's `+0x64` × view `+0x2F0`, only when view `+0x2BC & 8`; where `+0x64` comes from isn't traced).
+The engine combines the group like the original and applies it every frame (`Renderer::encode`: `clipNear`, `clipFar`, `depthCull`); it loads the kit worlds' world modifiers (not their objects) with every scene (`wor::kitWorlds`, `k3d::buildScene`). `ZD_LOG_VIEW=1` logs the winner. Scripts run nowhere yet, so the FrontGates modifier never applies. Camera `+0x120`'s render-instance factor is done for the run-time objects' visuals (`render/metal/visual_items.mm`). The objects' own view distances (`0x47D820`, an item's `+0x64` × view `+0x2F0`, only when view flag 8) are done since 2026-11-11: [visual.md](visual.md#view-distances).
 
 ## Lightmaps
 
