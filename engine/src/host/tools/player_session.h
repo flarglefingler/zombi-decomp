@@ -401,6 +401,10 @@ public:
     // docs/deviations.md 7); false without the object or the modifier
     bool mdfActive(const big::Library& library, const std::string& object, i32 type, i32 rank, bool on);
     bool objectApply(const big::Library& library, const std::string& object, bool on, bool initial = false);
+    // --play-light: the level object `object`'s light modifier's multiplier set (MDF_Setf 1, 0x7E8750), as the gamecode
+    // sets a lamp's; a test switch for a light that loads at 0 and is raised (docs/deviations.md T167); false without
+    // the object or its light
+    bool lightMultiplierSet(const big::Library& library, const std::string& object, f32 multiplier);
     // ZOMBI --headless --omniscient: a spawner's zombie made omniscient (abi/tools.h)
     bool zombieOmniscient(zd_OBJ* spawner) { return tools_->zd_ZombieOmniscientSet(spawner); }
     // --eval-triggers: the activation triggers of the named sequencer run once (-2: no such object)

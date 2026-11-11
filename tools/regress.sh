@@ -117,6 +117,12 @@ RENDERS=(
   "gs_park_ao|ZD_FORCE_AO=0.55|--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
   "gs_park_ao_lyngame|ZD_FORCE_AO=0.55 ZD_AO_LYNGAME=1|--wog MBrkLnGS_TopoNIGHT --camera -148.4,75.6,0.5,101,16"
   "gs_shadows||--wog MBrkLnGS_TopoNIGHT --camera -138.9,128.5,11.1,200,-18"
+  # Level lights that load at multiplier 0 stay in the exe's light list and are collected when a script raises them
+  # (docs/deviations.md T167): the Front Gates' two LCD lamps (VFX_LCD_Flicking01/02, 2.2 m far) raised to 8 with
+  # --play-light light the wall, the door and the monitors of the room they hang in; the second case is the same
+  # view with the lamps as the level loads them (off)
+  "light_raised_lcd|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 2.3,23.5,0.1,90 --play-light VFX_LCD_Flicking02,8 --play-light VFX_LCD_Flicking01,8 --play-input 20~. --play-camera -47.3,-25.5,2.2,0,0"
+  "light_raised_lcd_off|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontGatestoFrontGatesSASshelter --play --play-start 2.3,23.5,0.1,90 --play-input 20~. --play-camera -47.3,-25.5,2.2,0,0"
   # --play-generator: the Safe House room lit, as a save after M01's generator has it (docs/engine.md, Direct
   # starts), for the cases about what the room's light shows; the arrival's and the generator's own stay dark
   "safehouse_torch||--wog M01M02_SafeHouseRoomSASS --play --play-generator --play-torch-full --play-input 10~.~-31,0;20~.;30~F;5~."

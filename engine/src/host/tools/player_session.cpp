@@ -849,6 +849,16 @@ bool PlayerSession::mdfActive(const big::Library& library, const std::string& ob
     return true;
 }
 
+bool PlayerSession::lightMultiplierSet(const big::Library& library, const std::string& object, f32 multiplier) {
+    const bool hex = object.rfind("0x", 0) == 0;
+    const u32 key = hex ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
+    obj::GameObject* o = key ? objects_.levelObject(key, false) : nullptr;
+    obj::Modifier* m = o ? o->modifier(9, 0) : nullptr;  // the light's component class, rank 0
+    if (!m) return false;
+    m->zd_Setf(1, multiplier);
+    return true;
+}
+
 bool PlayerSession::objectApply(const big::Library& library, const std::string& object, bool on, bool initial) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
     obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
