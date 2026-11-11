@@ -174,6 +174,8 @@ struct HingeRow2 {
 struct SolverRows {
     std::deque<NormalRow> normals;        // 0
     std::deque<NormalRow2> normals2;      // 1
+    std::deque<NormalRow> ccd;            // 2: a CCD contact against a static body (0x937120)
+    std::deque<NormalRow2> ccd2;          // 3: ... between two moving ones
     std::deque<PatchRow> patches;         // 4
     std::deque<PatchRow2> patches2;       // 5
     std::deque<FrictionRow> frictions;    // 6

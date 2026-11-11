@@ -103,6 +103,11 @@ public:
     // The ORs of the entries' filters into the proxy, the detection flag and +0x6E bit 0 (the tail
     // of 0x8E56D0, which every entry setter repeats)
     void updateFilter();
+    // 0x8794B0: the body's +0x6C bit 0 (a shape entry with the flag 0x10, the .mtn shape flag 0x4:
+    // the CCD pass casts it) kept to the entries: set (with the listeners' event 4) when one has it,
+    // cleared (event 5) when none does. In a world the body enters or leaves its CCD set
+    void updateCcd();
+    bool ccd() const { return ccd_; }
 
     const Transform& transform() const { return transform_; }
     std::vector<ShapeEntry>& entries() { return entries_; }
@@ -151,6 +156,7 @@ public:
 protected:
     Transform transform_;  // +0x20
     std::vector<ShapeEntry> entries_;
+    bool ccd_ = false;     // +0x6C bit 0
 };
 
 }  // namespace mot
