@@ -714,6 +714,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_test_actors.cpp
   src/gamecode/rabbids/scripts/trigger_test_spawners.cpp
   src/gamecode/rabbids/scripts/trigger_test_scanner.cpp
+  src/gamecode/rabbids/scripts/trigger_test_drc.cpp
   src/gamecode/rabbids/dialog/dialog.cpp
   src/gamecode/rabbids/managers/tutorial_manager.cpp
   src/gamecode/rabbids/dialog/dialog_manager.cpp

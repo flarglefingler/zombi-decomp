@@ -476,7 +476,7 @@ int headlessMain(int argc, char** argv) {
     // --call OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD] (any number): a script method of the level object's RANKth AI instance of
     // CLASS called by hand at T seconds, before the frame (and every PERIOD seconds after), with the 0x8C-byte stock of
     // an SCR call whose first word is ARG: `--call AI_Mover_Pursuer,rabbids::AI_Mover,0,Exec_Move,1,2`
-    struct ScriptCall { std::string object, className, method; i32 rank = 0; u32 argument = 0; f32 start = 0, period = 0; };
+    struct ScriptCall { std::string object, className, method; i32 rank = 0; u32 argument = 0, argument1 = 0; std::string stockObject; f32 start = 0, period = 0; };
     std::vector<ScriptCall> scriptCalls;
     // --teleport T,x,y,z,yawDeg (any number): the player placed there at T seconds, before the frame,
     // as ZOMBI's teleport (the feet at the point, the sight at the yaw): a test switch for a run
@@ -684,7 +684,15 @@ int headlessMain(int argc, char** argv) {
             item.className = parts[1];
             item.rank = std::atoi(parts[2].c_str());
             item.method = parts[3];
-            item.argument = u32(std::strtoul(parts[4].c_str(), nullptr, 0));
+            // ARG is the stock's first word, or two words as W0:W1, with an object at +0x28 as ...@OBJECT
+            std::string arg = parts[4];
+            if (const size_t at = arg.find('@'); at != std::string::npos) {
+                item.stockObject = arg.substr(at + 1);
+                arg.resize(at);
+            }
+            item.argument = u32(std::strtoul(arg.c_str(), nullptr, 0));
+            if (const size_t colon = arg.find(':'); colon != std::string::npos)
+                item.argument1 = u32(std::strtoul(arg.c_str() + colon + 1, nullptr, 0));
             item.start = std::strtof(parts[5].c_str(), nullptr);
             if (parts.size() == 7) item.period = std::strtof(parts[6].c_str(), nullptr);
             scriptCalls.push_back(std::move(item));
@@ -3513,7 +3521,7 @@ int headlessMain(int argc, char** argv) {
                 const u32 period = call.period > 0.0f ? std::max(1u, u32(std::lround(call.period / dt))) : 0u;
                 if (frame == first || (period && frame > first && (frame - first) % period == 0)) {
                     const i32 result = player.scriptMethodCall(lib, call.object, call.className, call.rank, call.method,
-                                                               call.argument);
+                                                               call.argument, call.argument1, call.stockObject);
                     std::printf("%6u %7.3f call %s %s[%d].%s(%u) -> %d%s\n", frame, frame * dt, call.object.c_str(),
                                 call.className.c_str(), call.rank, call.method.c_str(), call.argument, result,
                                 result == -4 ? " (no object)" : (result == -3 ? " (no method)" : (result == -2 ? " (no instance)" : "")));

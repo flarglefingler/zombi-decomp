@@ -8,6 +8,7 @@
 #include "rabbids/flow/flow_log.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/hud/hud.h"
+#include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/viewport_manager.h"
@@ -63,6 +64,22 @@ i32 activatorEventHidePlayer(ai::Model*, const reflx::zd_MethodParams* params) {
         event->zd_HidePlayersSet(view->boolField("m_HidePlayer").value_or(false));
         if (auto* views = rabbids::ViewportManager::instance()) views->layout();
     }
+    return 0;
+}
+
+i32 activatorEventDrcUnlockDoorPlaceholder(ai::Model*, const reflx::zd_MethodParams* params) {
+    // 0x1001B2B0 -> 0x1001EA30 {m_Source} (0x50DB69AA; the SCR stock's object at +0x28): a Wii U GamePad "unlock
+    // the door" hook that was never finished. The DRC manager opens its application 6 (0x102AC4B0(6, 1): current
+    // when entry 6's group, 0 since the table never fills 6, is nonzero, none is current or the current one's group
+    // is nonzero), then hands the object to entry 6's application (0x102AABF0(6) -> 0x101CF4F0: the reference at
+    // +0xB0). No application is listed for 6 (APPDefend's class is not the table's; the fills skip 6), so the entry
+    // is null and the DLL writes through address 0xB0: an access violation. No shipped object names the method
+    // (census.md 1), so retail never reaches it. [I] Here the call stops after the open: the manager's current
+    // application is 6 (nothing opens afterwards, entry 6's group being 0), and the write isn't made
+    // (known-bugs.md 236)
+    const reflx::View* view = rabbids::methodParams(params);
+    if (!view && rabbids::methodStock(params).empty()) return 0;  // 0x1001EA30's `*param == 0`
+    if (rabbids::DRCManager* drc = rabbids::DRCManager::instance()) drc->applicationOpen(6);
     return 0;
 }
 

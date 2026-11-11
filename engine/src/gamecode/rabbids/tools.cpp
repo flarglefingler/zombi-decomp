@@ -485,7 +485,8 @@ public:
                    record, nullptr);
         return true;
     }
-    i32 zd_ScriptMethodCall(zd_OBJ* object, const char* className, i32 rank, const char* method, u32 argument) override {
+    i32 zd_ScriptMethodCall(zd_OBJ* object, const char* className, i32 rank, const char* method, u32 argument,
+                            u32 argument1, zd_OBJ* stockObject) override {
         // The binding of ai::Trigger (0x6DBA50: the object's rank-th AI modifier of the class, 0x102FE760: the
         // class registrator's method of the name), then the call with the SCR stock (0x6688B0)
         const u32 classId = reflx::hashName(className);
@@ -502,6 +503,11 @@ public:
         if (!record) return -3;
         std::array<u8, 0x8c> stock{};
         std::memcpy(stock.data(), &argument, sizeof(argument));
+        std::memcpy(stock.data() + sizeof(argument), &argument1, sizeof(argument1));
+        if (stockObject) {
+            const u32 word = g_ai_EngineInterface->zd_ScrObjectWordGet(stockObject);  // the SCR object word at +0x28
+            std::memcpy(stock.data() + 0x28, &word, sizeof(word));
+        }
         const reflx::zd_MethodParams params{stock.data(), u32(stock.size()), 0xA423B612u, false};
         return record->function(instance, &params);
     }

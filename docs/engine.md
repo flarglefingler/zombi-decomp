@@ -534,7 +534,7 @@ Headless `--give-item type,count[,frame[,capacityMax]]` optionally supplies the 
 `ZOMBI --headless --object-transform NAME` adds live matrix axis lengths to the
 `--object-state` listing, for authored-scale and physics write-back checks.
 `--object-state NAME[,NAME...]` takes a list; `--object-matrix NAME[,NAME...]` lists the same objects' X axis, sight and
-banking. `--call OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD]` makes a script call by hand (the object's RANKth AI
+banking. `--call OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD]` makes a script call by hand (ARG: the stock's first word, or two as `W0:W1`, and an object at +0x28 as `...@OBJECT`; the object's RANKth AI
 instance of CLASS, an SCR call's 0x8C-byte stock whose first word is ARG; `zd_ScriptMethodCall`, `abi/tools.h`):
 `--call AI_Mover_ASCMotion,rabbids::AI_Mover,0,Exec_Move,1,1`. `--seq-done MAP,NAME[,SEQUENCE]` sets a
 sequencer's saved record complete, or one sequence's bit. `ZD_MOVER_TRACE=<key text|1>` prints the movers' events

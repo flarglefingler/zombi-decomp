@@ -870,10 +870,19 @@ bool PlayerSession::objectApply(const big::Library& library, const std::string& 
 }
 
 i32 PlayerSession::scriptMethodCall(const big::Library& library, const std::string& object, const std::string& className,
-                                    i32 rank, const std::string& method, u32 argument) {
+                                    i32 rank, const std::string& method, u32 argument, u32 argument1,
+                                    const std::string& stockObject) {
     const u32 key = object.rfind("0x", 0) == 0 ? u32(std::strtoul(object.c_str(), nullptr, 16)) : library.keyByName(object + ".obj");
     obj::GameObject* found = key ? objects_.levelObject(key, false) : nullptr;
-    return found ? tools_->zd_ScriptMethodCall(found, className.c_str(), rank, method.c_str(), argument) : -4;
+    if (!found) return -4;
+    obj::GameObject* named = nullptr;
+    if (!stockObject.empty()) {
+        const u32 k = stockObject.rfind("0x", 0) == 0 ? u32(std::strtoul(stockObject.c_str(), nullptr, 16))
+                                                      : library.keyByName(stockObject + ".obj");
+        named = k ? objects_.levelObject(k, false) : nullptr;
+        if (!named) return -4;
+    }
+    return tools_->zd_ScriptMethodCall(found, className.c_str(), rank, method.c_str(), argument, argument1, named);
 }
 
 i32 PlayerSession::sequencerTriggersRun(const big::Library& library, const std::string& object, i32 sequence,

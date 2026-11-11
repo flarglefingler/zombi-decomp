@@ -77,6 +77,12 @@ i32 objectIsScannerAnalyzed(ai::Model*, const reflx::zd_MethodParams*);  // 0x10
 i32 blueLightMsgLDIsAnalyzed(ai::Model*, const reflx::zd_MethodParams*);  // 0x10030310
 i32 objectIsScannerMarked(ai::Model*, const reflx::zd_MethodParams*);    // 0x10032BD0
 i32 isAutoInjectorIsFull(ai::Model*, const reflx::zd_MethodParams*);     // 0x10030C50
+i32 objectIsScannerFocused(ai::Model*, const reflx::zd_MethodParams*);   // 0x10032B30
+i32 blueLightEnter(ai::Model*, const reflx::zd_MethodParams*);           // 0x100302D0
+i32 blueLightExit(ai::Model*, const reflx::zd_MethodParams*);            // 0x100302F0
+// (rabbids/scripts/trigger_test_drc.cpp)
+i32 drcApplicationActive(ai::Model*, const reflx::zd_MethodParams*);     // 0x10030770
+i32 drcIsPressedByPlayer(ai::Model*, const reflx::zd_MethodParams*);     // 0x100307D0
 }  // namespace test
 
 }  // namespace sharedLib
