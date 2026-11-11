@@ -274,6 +274,7 @@ Renderer::Impl::Impl(id<MTLDevice> dev, const std::string& shaderDir) : device(d
     dofBlur = makePipeline(quad, fn("postprocess/postprocess_main", "PS_DOF_BlurPass"), {kLdrFormat}, noDepth, nil);
     postPass = makePipeline(quad, fn("postprocess/postprocess_main", "PS_Main"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
     gammaPass = makePipeline(quad, fn("zd/core/gamma", "ps_DisplayGamma"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
+    viewportPass = makePipeline(quad, fn("zd/core/gamma", "ps_DisplayViewport"), {MTLPixelFormat(kColorFormat)}, noDepth, nil);
     {
         // Blend state 14 (0x4ABA00): SrcAlpha / One, into the A8R8G8B8 lens flare buffer (lensRT).
         // A fixed-point target takes the pixel shader's colour and alpha clamped to 0..1 before

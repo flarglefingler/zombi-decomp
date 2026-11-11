@@ -644,6 +644,11 @@ struct Renderer::Impl {
     // rectangle shows where its view drew nothing (docs/deviations.md T250)
     id<MTLTexture> tvViewCopy;
     id<MTLTexture> gammaTarget;
+    // The game's viewport in a window of another aspect (k3d/display_viewport.h): the whole frame is
+    // drawn at the viewport's size into viewportTarget, then set into the window over the uncovered
+    // part's colour by viewportPass (zd/core/gamma.metal, ps_DisplayViewport)
+    id<MTLRenderPipelineState> viewportPass;
+    id<MTLTexture> viewportTarget;
     f32 displayGamma = 1.0f;
     id<MTLRenderPipelineState> dofFirst, dofBorder, dofBlur, zoomBlurPass;
     id<MTLRenderPipelineState> aaPass, postPassHdr, chromaticPass, fogPass, skyPass;

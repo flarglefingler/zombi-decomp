@@ -5,6 +5,8 @@
 #include "fire/draw.h"
 #include "fire/player.h"
 #include "str/system.h"
+#include "k3d/display_viewport.h"
+#include "k3d/natives.h"
 
 #import <CoreGraphics/CoreGraphics.h>
 #import <ImageIO/ImageIO.h>
@@ -324,6 +326,33 @@ void Renderer::Impl::setParticles(const vfx::ParticleWorld* world, k3d::Assets& 
 }
 
 FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, const Camera& cam, u32 w, u32 h) {
+    // The game draws everything (the 3D view, the post chain, the cinematic bars, FIRe, STR) into a
+    // viewport of the window at the screen ratio the gamecode set, 16:9 (0x48D2D0), and clears the
+    // rest of the back buffer each frame (0x482BB0 -> 0x4828E0, K3D_ClearUncoveredScreenSet). In a
+    // window of that aspect the viewport is the window; otherwise the frame is drawn at the
+    // viewport's size into viewportTarget and set into the window after the ramp (docs/formats/
+    // postprocess.md, The game's viewport in the window)
+    const k3d::RenderGlobals& globals = k3d::renderGlobals();
+    const k3d::Viewport viewport = k3d::displayViewport(globals.ratio, w, h);
+    MTLRenderPassDescriptor* const windowOutput = output;
+    const u32 windowWidth = w, windowHeight = h;
+    const bool boxed = !viewport.covers(w, h) && viewport.width > 0 && viewport.height > 0;
+    if (boxed) {
+        if (!viewportTarget || viewportTarget.width != viewport.width || viewportTarget.height != viewport.height) {
+            MTLTextureDescriptor* d = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormat(kColorFormat)
+                                                                                    width:viewport.width height:viewport.height
+                                                                                mipmapped:NO];
+            d.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+            d.storageMode = MTLStorageModePrivate;
+            viewportTarget = [device newTextureWithDescriptor:d];
+        }
+        output = [MTLRenderPassDescriptor renderPassDescriptor];
+        output.colorAttachments[0].texture = viewportTarget;
+        output.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+        output.colorAttachments[0].storeAction = MTLStoreActionStore;
+        w = viewport.width;
+        h = viewport.height;
+    }
     // 0x5A02B0 builds a 256-entry gamma ramp and sets it on the D3D device
     // after the frame. [I] Metal has no per-window hardware ramp: render the
     // entire retail frame (including FIRe) into a temporary target, then map
@@ -422,7 +451,34 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
         [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
         [e endEncoding];
     }
-    if (overlay) overlay((__bridge void*)cb, (__bridge void*)output.colorAttachments[0].texture, w, h);  // the host's
+    if (boxed) {
+        // The uncovered part: the whole back buffer cleared to the game's colour (a D3DCOLOR, 0x4828E0;
+        // black until the gamecode asks), then the viewport over it. The exe's ramp covers the whole
+        // screen, the bars included, so their colour goes through it here.
+        const u32 colour = globals.clearUncovered ? globals.clearColour : 0;
+        const f32 inverse = 1.0f / displayGamma;
+        auto channel = [&](u32 byte) {
+            const f32 level = f32(byte) / 255.0f;
+            if (std::fabs(displayGamma - 1.0f) <= 1e-5f) return f64(level);
+            return std::floor(std::min(std::pow(f64(level), f64(inverse)) * 65535.0, 65535.0)) / 65535.0;
+        };
+        MTLRenderPassDescriptor* const compose = [windowOutput copy];
+        compose.colorAttachments[0].loadAction = MTLLoadActionClear;
+        compose.colorAttachments[0].clearColor = MTLClearColorMake(channel(colour & 0xFF), channel((colour >> 8) & 0xFF),
+                                                                   channel((colour >> 16) & 0xFF), 1.0);
+        id<MTLRenderCommandEncoder> e = beginPass(cb, compose, "display: viewport");
+        {
+            [e setRenderPipelineState:viewportPass];
+            [e setViewport:MTLViewport{f64(viewport.x), f64(viewport.y), f64(viewport.width), f64(viewport.height), 0, 1}];
+            const u32 origin[2] = {viewport.x, viewport.y};
+            [e setFragmentBytes:origin length:sizeof(origin) atIndex:0];
+            [e setFragmentTexture:viewportTarget atIndex:0];
+            [e drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        }
+        [e endEncoding];
+    }
+    if (overlay)  // the host's
+        overlay((__bridge void*)cb, (__bridge void*)windowOutput.colorAttachments[0].texture, windowWidth, windowHeight);
     if (profiler)
         profiler->endFrame(cb, std::chrono::duration<f64, std::milli>(std::chrono::steady_clock::now() - cpuStart).count());
     return stats;

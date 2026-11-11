@@ -200,6 +200,10 @@ RENDERS=(
   "ui_start_screen_return||--front-end-play 200~.;1~Enter;80~.;1~Esc;120~."
   "ui_pause_root||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
   "ui_pause_cursor||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~pointer=0.5,0.5"
+  "ui_pause_tall||--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
+  "ui_pause_wide||--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;60~."
+  "view_viewport_tall||--size 1440x900 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~."
+  "view_viewport_wide||--size 2560x1080 --wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~."
   "ui_pause_options||--wog M01M02_SafeHouseRoomSASS --play --play-profile rebirth --play-input 120~.;1~Esc;20~.;1~Down;20~.;1~Enter;60~."
   # the M00 exit's airlock load 3 frames into its loading's end: "Loading..." over the black, top right (the menu
   # movie's title under its empty mask, docs/deviations.md T169)

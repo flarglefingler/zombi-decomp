@@ -302,6 +302,7 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/visual/visual.cpp
   src/engine/graphics/k3d/curve.cpp
   src/engine/graphics/k3d/natives.cpp
+  src/engine/graphics/k3d/display_viewport.cpp
   src/engine/graphics/k3d/lensflare.cpp
   src/engine/graphics/k3d/lensflare_modifier.cpp
   src/engine/graphics/k3d/light.cpp
