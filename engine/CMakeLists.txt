@@ -865,6 +865,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/base_enemy_puppet.cpp
   src/gamecode/rabbids/bunny/base_enemy_puppet_look_at.cpp
   src/gamecode/rabbids/bunny/bunny_puppet.cpp
+  src/gamecode/rabbids/bunny/bunny_puppet_anti_penetration.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_generic_actions.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_helmet.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_super.cpp

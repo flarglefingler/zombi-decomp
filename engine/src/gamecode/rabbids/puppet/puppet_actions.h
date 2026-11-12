@@ -111,6 +111,9 @@ public:
     // while it plays an action it hasn't finished; else +0x118 kept with +0xF6, zeroed without;
     // returned through the object's axes (OBJ_VecLocalToGlobal).
     core::Vec3 mbMove(zd_OBJ* object);
+    // +0x124: the magic box's end in the world's axes, as the last action set left it (the zombie's
+    // anti-penetration reads it as the direction the body is going)
+    core::Vec3 mbFinal() const { return mbFinal_; }
 
     // vt+0x134 (0x10273880, from 0x102751A0): the action on the node when it isn't the one wanted
     // (ACT_NodeActionSet, and the magic box's end ACT_MBFinalPosGet), its speed

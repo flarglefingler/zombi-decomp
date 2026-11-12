@@ -71,10 +71,13 @@ zd_OBJRef* Puppet::effectSpawn(u32 templateKey, u32 bone, const core::Mat4* matr
     }
     ai.OBJ_ControlApplySet(o, 1);
     ai.OBJ_ControlRenderSet(o, 1);
-    // Every .mtn of it activated (physics::Interface vt+0x2C -> the body's vt+0x40: the pendulums',
-    // the debris'). [I] MOTION isn't in the engine: nothing
+    // Every .mtn of it activated: physics::Interface vt+0x2C (the modifier's MOTION entity) and its
+    // vt+0x40 (0x72CD10, the bodies each placed on their target, the pendulums' and the debris')
     const i64 bodies = ai.OBJ_MdfCountGetByType(o, kMotion);
-    (void)bodies;
+    for (i64 i = 0; i < bodies; i++) {
+        zd_MDF* motion = ai.OBJ_MDFGet(o, kMotion, i);
+        if (physics::zd_Entity* entity = g_physics_Interface->zd_EntityGet(motion)) entity->zd_ResetBodiesToTargets();
+    }
     zd_OBJRef* ref = ai.OBJ_ObjRefGet(o);
     // (tools: the spawn recorded for ZOMBI --headless --gore, rabbids/vfx/gore_log.h)
     zd_GoreEvent e;
