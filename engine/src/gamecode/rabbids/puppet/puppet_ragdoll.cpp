@@ -6,8 +6,10 @@
 // for the zombies); the enemy manager caps how many run awake (+0x29C, physics::Interface
 // vt+0x10C). docs/gameplay/melee.md 5.3; docs/formats/motion.md 5.3, 5.4.
 
+#include <algorithm>
 #include <cmath>
 
+#include "abi/tools.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/puppet/puppet.h"
@@ -54,6 +56,32 @@ void Puppet::ragdollStateUpdate() {
     ragdollIdle_ = idle;
     // The AI manager's enemies (DAT_1038D7B4 +0x54) written without a check
     if (EnemyManager* m = EnemyManager::instance()) m->ragdollAwake(!idle);
+}
+
+void Puppet::zd_RagdollBodies(zd_ZombieState& out) const {
+    // (tools) the same walk as 0x10275F30, read only
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_MDF* motion = ai.OBJ_MDFGet(object, kMotion, 1);
+    if (!motion) return;
+    physics::zd_Entity* e = g_physics_Interface->zd_EntityGet(motion);
+    if (!e) return;
+    const u32 n = e->zd_BodyCountGet();
+    out.ragdollBodies = n;
+    for (u32 i = 0; i < n && i < 32; i++) {
+        const physics::zd_Body* b = e->zd_BodyGet(i);
+        const u32 mode = b->zd_MoveModeGet();
+        if (mode != 0 && mode != 2) continue;
+        out.ragdollCountedMask |= 1u << i;
+        if (b->zd_IsAsleep()) out.ragdollAsleepMask |= 1u << i;
+        if (b->zd_IsEnabled()) out.ragdollEnabledMask |= 1u << i;
+        core::Vec3 v, w;
+        b->zd_LinearVelocityGet(&v);
+        b->zd_AngularVelocityGet(&w);
+        const f32 lv = std::sqrt(v.x * v.x + v.y * v.y + v.z * v.z), aw = std::sqrt(w.x * w.x + w.y * w.y + w.z * w.z);
+        if (i < 12) out.ragdollBodyLinear[i] = lv, out.ragdollBodyAngular[i] = aw;
+        out.ragdollMaxLinear = std::max(out.ragdollMaxLinear, lv);
+        out.ragdollMaxAngular = std::max(out.ragdollMaxAngular, aw);
+    }
 }
 
 void Puppet::repulsiveZonesUpdate() {

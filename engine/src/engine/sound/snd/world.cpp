@@ -560,7 +560,7 @@ void SoundWorld::playKit(Emitter& e) {
             system_.trackObject(id, follows);
             // [I] The exe plays with SLib's flag 0x20 (vt+4 with 0x20, 0x5C3860), so its start waits for the next update
             // and this follow comes before the filter insert registered a probe, which 0x5C82B0 tests (flag 0x80000):
-            // it joins no keyed probe there. Here the play starts at once and the follow joins one (T326)
+            // it joins no keyed probe there. Here the play starts at once and the follow joins one (T331)
             if (follows) system_.followObject(id, follows, follows->ref(), 0xFF, true);
             if (placed) localizerApply(e, id);
             if (e.kit.localizerMode == 1) zoneOffsetApply(e, id);
@@ -721,12 +721,12 @@ void SoundWorld::updateFields() {
     globalSnfUpdate(system_, global);
 }
 
-void SoundWorld::update(f32 dt, const Listener& listener) {
+void SoundWorld::update(f32 dt, const Listener& listener, f32 wallDt) {
     listener_ = listener;
     system_.setListener(listener);
     updateFields();
     if (!sourceOnly_) for (auto& e : emitters_) updateEmitter(*e, dt);
-    system_.update(dt);
+    system_.update(dt, wallDt);
 }
 
 SoundWorld::Field* SoundWorld::field(u32 objectKey) const {

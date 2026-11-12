@@ -67,7 +67,8 @@ public:
     // by itself again
     void reinit();
 
-    void update(f32 dt, const Listener& listener);
+    // `wallDt`: the wall-clock time of the frame for SLib's clock (System::update), none: `dt`
+    void update(f32 dt, const Listener& listener, f32 wallDt = -1.0f);
     // Offline sound diagnostics: keep field states and room mixes, omit ambient beds/emitters.
     void setSourceOnly(bool on) { sourceOnly_ = on; }
     // "Hall · reverb Hall" for the window title: the current areas of each field.

@@ -150,9 +150,9 @@ void APPAim::focusClear() {
 }
 
 void APPAim::scannerActiveSet(bool on) {
-    // 0x101DB490's mode-3 parts. ([I] Not mirrored: the GamePad's fade (0x101DB420), its touch zones
-    // (0x10196AF0 / 0x10196BE0), the pad's model (0x102B8A60), the DRC manager's touch requests
-    // (0x102AC460).)
+    // 0x101DB490's mode-3 parts. (Not mirrored, GamePad only: the fade of FIRe's player 2 element
+    // (0x101DB420) and the touch zone (0x10196AF0 / 0x10196BE0, rectangle 0.78, 0.63 .. 0.92, 0.88 at
+    // +0x3BC), which nothing reads: docs/open-traces/a-player-ui.md OT-0271.)
     if (!on) {
         // The ambient and the scan's loop stopped (0x1003A440 on +0x528 and +0x53C), the look off
         if (ambientPlaying_) {
@@ -180,9 +180,13 @@ void APPAim::scannerActiveSet(bool on) {
     previousFocus_.clear();
     scanning_.clear();
     // The DRC manager's elements (0x102AF880 with this one)
-    if (manager_) manager_->elementsShow(this);
+    if (manager_) {
+        manager_->elementsShow(this);
+        manager_->applicationInputClear();  // 0x102AC460: the pending pull and key requests cleared
+    }
     scannerShown_ = true;  // +0x3B9 (never cleared: every later close hides the look again)
-    // (+0x3C0 cleared; 0x101D83E0(0, 1): the HUD's scanner page 0, [I] its GamePad part's 0x1000A660)
+    // (+0x3C0 cleared) 0x101D83E0(0, 1): the HUD's blue light button hidden
+    scannerLightPage(0, true);
     lootState_ = 0;
     deviceScan_ = false;
 }

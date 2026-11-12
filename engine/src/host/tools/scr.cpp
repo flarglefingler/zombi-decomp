@@ -9,6 +9,7 @@
 #include <limits>
 #include <string>
 
+#include "core/fatal.h"
 #include "big/archive.h"
 #include "ai/class_registrator.h"
 #include "ai/modifier.h"
@@ -705,6 +706,7 @@ int vmCheck() {
 }  // namespace
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc == 2 && std::string(argv[1]) == "--vm-check") return vmCheck();
     if (argc == 3 && std::string(argv[2]) == "--vm-check") return vmCheck();  // the Data dir unused
     if (argc != 3 || std::string(argv[2]) != "--check") {

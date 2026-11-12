@@ -3,6 +3,8 @@
 #include <cmath>
 
 #include "rabbids/curves.h"
+#include "rabbids/flow/game_flow.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
@@ -11,6 +13,16 @@
 #include "rabbids/tuning.h"
 
 namespace rabbids {
+
+void CAM_PlayableActorCamera::frameEnd() {
+    // 0x10193660: the base's (0x10190910), then, with the game flags' bits 3, 4 and 8 clear (0x8,
+    // 0x10, 0x100: the torch's own test) and the game manager's HUD gauges shown (0x10288C10), the
+    // game manager's walk of the scannables (0x10289BA0)
+    CAM_BaseCamera::frameEnd();
+    const zd_GameFlow* flow = zd_GameFlow::instance();
+    if (flow && (flow->flags() & (0x10u | 0x100u | 0x8u))) return;
+    if (GameManager* gm = GameManager::instance(); gm && gm->zd_HudGaugesShown()) gm->scannableMarkers();
+}
 
 CAM_PlayableActorCamera::CAM_PlayableActorCamera(const reflx::View& camera) : CAM_BaseCamera(camera) {
     // The registration 0x10195CD0's fields (the base's, m_DisplayTarget, m_Focale_Current and

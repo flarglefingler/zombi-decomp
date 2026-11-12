@@ -19,6 +19,8 @@
 // helper on its object's sound kits, the footsteps' and the animation signals'), and the objects
 // its DYN doesn't collide with. docs/player.md, Objects and frame order; docs/gameplay/zombies.md
 // 7.1.
+struct zd_ZombieState;  // abi/tools.h
+
 namespace sharedLib {
 class SoftCol;
 }
@@ -122,6 +124,12 @@ public:
     // actor's follow takes off (0x1025B140)
     void steeringCorrectionSet(core::Vec3 move) { steeringCorrection_ = move; }
     core::Vec3 steeringCorrection() const { return steeringCorrection_; }
+    // +0xD4: the sight the interactions' walk-in (0x101049C0) last gave the player's puppet once it
+    // stood at its point; the constructor (0x102708B0) and the reset (0x10276570) zero it. [I] No
+    // reader of the word turned up in the DLL (a scan of every use of the displacement), so it is
+    // kept, not used (docs/deviations.md T330).
+    void keptSightSet(core::Vec3 sight) { keptSight_ = sight; }
+    core::Vec3 keptSight() const { return keptSight_; }
     // vt+0x118: the custom flags the steering reads (the Puppet's 0x10271EC0, the current item's;
     // BunnyPuppet's 0x10086540 adds 0x16000 with a command)
     virtual u32 customFlags() const { return actions_.customFlags(); }
@@ -394,6 +402,8 @@ public:
     // Tools: the commands sent to the ragdoll since the last take, and the flags +0x280..+0x285 as
     // bits 1, 2, 4, 8, 0x10, 0x20
     std::vector<std::pair<i32, f32>> zd_RagdollCommandsTake() { return std::exchange(zd_ragdollCommands_, {}); }
+    // Tools: the ragdoll's bodies as 0x10275F30 sees them (zd_ZombieState's ragdollBodies ...)
+    void zd_RagdollBodies(zd_ZombieState& out) const;
     u32 zd_RagdollFlagsGet() const {
         return u32(ragdollSome_) | u32(ragdollIdle_) << 1 | u32(ragdollFull_) << 2 | u32(ragdoll283_) << 3 |
                u32(ragdollUsed_) << 4 | u32(ragdollLimp_) << 5;
@@ -454,6 +464,7 @@ protected:
     Entity* actor_ = nullptr;       // +0xBC
     SteeringTarget target_;         // +0x68 (vt+0x110)
     core::Vec3 steeringCorrection_;  // +0xC0
+    core::Vec3 keptSight_;           // +0xD4
     PuppetActions actions_;         // +0xE4 (the action kit)..+0x21C
     // The category (+0x130) and its parents (+0x134, 8-byte entries, the parent first)
     i32 category_ = 0;

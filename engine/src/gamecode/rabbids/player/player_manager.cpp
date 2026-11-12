@@ -164,10 +164,39 @@ PlayerManager::~PlayerManager() {
 }
 
 void PlayerManager::zd_Init() {
-    // vt+0x14 (0x102DD2B0): of its work, the sound helper (+0x11A4) on m_LoadingSoundBank's object
-    // (+0x1018, 0x10039B30), which the camera's death flag plays from (0x10191E10). [I] The rest
-    // (the lists, the localisation and dialog banks, +0x1198 = 99) isn't mirrored
+    // vt+0x14 (0x102DD2B0). Run at the modifier's init and again at every WOR_Reinit (ai/modifier.cpp).
+    // Of its work: the sound helper (+0x11A4) on m_LoadingSoundBank's object (+0x1018, 0x10039B30),
+    // which the camera's death flag plays from (0x10191E10)
     loadingSounds_.init(g_ai_EngineInterface->zd_ObjectGet(loadingSoundBank_));
+
+    // The lists the world's objects register in are emptied (their counts set to 0; the objects
+    // register again from their own starts, which a reinit re-arms). The elements are not told: a
+    // door keeps its flag 0x20 ("listed", 0x10152090), which no reset or init clears
+    // (0x10157F80, 0x101574C0), so after a reinit no door is in the list again (docs/known-bugs.md)
+    floors_.clear();       // +0x1170 count, the 0x14-byte rows destroyed (0x102DD170)
+    objectives_.clear();   // +0x112C (0x101E1310)
+    dangers_.clear();      // +0x113C (0x10293B30)
+    doors_.clear();        // +0x111C
+    for (zd_SonarActor* a : sonarActors_) a->listedIn = nullptr;
+    sonarActors_.clear();  // +0x115C
+    // (+0x1164, +0x1170's neighbour, set to 0: nothing here is that word)
+    //
+    // The minimap's floor events are due (+0x1194 := 1) and the reveal's blink is at its end
+    // (+0x1198 := 99.0, +0x119C := 0: not waiting, not blinking)
+    floorsChanged_ = true;
+    revealTime_ = 99.0f;
+    revealWaiting_ = false;
+    revealBlinking_ = false;
+    //
+    // The rest, traced 2026-11-12 and with no effect here: 0x102DB9C0 keeps references to the objects
+    // of the manager's keys (+0x9C, +0x34, +0x38, +0x40, +0x3C into +0x1024..+0x1048) once each is
+    // loaded, which the lookups by key do on demand here; +0x10BC and +0x10C0 are the
+    // PlayableActor and the second class (0x820B6D9E) found in the objects of the keys at +0x103C
+    // and +0x102C (0x10140FB0, 0x102D73A0), which the player's copy (below) finds the same way;
+    // 0x101BE360 and 0x101BE750 copy the universe's per-survivor 'used' bytes (the universe
+    // +0xA4 + 0xD70 list) into the name database (+0xDD of each row) and four option bytes into
+    // +0x104C..+0x104F (the online part), which the save's 'used' list passed to survivorNext
+    // and the unmirrored online part stand in for
 }
 
 void PlayerManager::zd_Start() {
@@ -392,6 +421,26 @@ PlayerManager::Survivor PlayerManager::survivorNext(i32 current, std::vector<u8>
     entry.used = true;
     used = survivorUsed();
     return result;
+}
+
+bool PlayerManager::actionAllowed(i32 set, u32 action) {
+    // 0x1000A7B0. The masks (the controller's +0x8 + 8 × set, then +0xC) as 0x101997A0 fills them
+    // once: set 0 every bit of both words, set 1 0x7FFF3FFF (not bits 14, 15 and 31), set 2 0x1FF,
+    // set 3 none
+    static constexpr u32 kMasks[4][2] = {{0xFFFFFFFFu, 0xFFFFFFFFu}, {0x7FFF3FFFu, 0}, {0x1FFu, 0}, {0, 0}};
+    // The action's group: 0 below 0x100, else the highest set bit's index less 7
+    i32 group = 0;
+    if (action & 0xFFFFFF00u) {
+        i32 bit = 31;
+        while (!((action >> bit) & 1u)) bit--;
+        group = bit - 7;
+    }
+    if (set < 0 || set > 3 || set != group) return false;
+    const u32 low = action & 0xFFu;
+    const u32 bit = 1u << (low & 31);
+    if (low < 32) return (bit & kMasks[set][0]) != 0;
+    if (low < 64) return (bit & kMasks[set][1]) != 0;
+    return false;  // (past 63 the DLL's masks are both 0)
 }
 
 bool zd_KeySlotJustPressed(i32 slot, bool force) {

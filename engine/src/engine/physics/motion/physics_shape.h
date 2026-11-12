@@ -49,8 +49,8 @@ public:
     void setLocalGroup(u32 group);     // vt+0x48 (0x79FEB0 -> 0x87B390: the bit 1 << group)
     void setLocalRules(u32 rules);     // vt+0x50 (0x79FF10 -> 0x87B430)
     void setQueryFlags(u64 flags);     // vt+0x58 (0x7A0180 -> 0x87B640)
-    // vt+0x68 (0x79FFB0 -> 0x87B290): the entry's collision detection. [I] Switching it on also
-    // makes the body ignore what it overlaps (0x726080), which isn't implemented
+    // vt+0x68 (0x79FFB0 -> 0x87B290): the entry's collision detection. Switching it on also makes the
+    // body ignore what it overlaps (0x726080, PhysicsBody::ignoreOverlappedBodies)
     void setDetects(bool on);
     // vt+0x6C (0x736CD0 -> 0x87AFF0): the entry collides and detects (its bits 0x2 and 0x4)
     bool detects() const;

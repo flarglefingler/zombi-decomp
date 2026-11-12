@@ -18,7 +18,9 @@
 #include "motion/physics_world.h"
 #include "ai/instance.h"
 #include "dyn/modifier.h"
+#include "fire/manager.h"
 #include "fire/manager_file.h"
+#include "io/input.h"
 #include "fire/player.h"
 #include "mth/matrix.h"
 #include "nav/nmob/modifier.h"
@@ -814,7 +816,21 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     { core::perf::Scope scope(core::perf::AiSound); slibAi_.update(); }
     // The render's HUD step (0x4C1050): FIRe's players advance by the frame's dt (0x62A9A0, the
     // dt in microseconds) before they draw (0x62A6D0, the renderer)
-    { core::perf::Scope scope(core::perf::Fire); if (fire_) fire_->advance(dt); }
+    {
+        core::perf::Scope scope(core::perf::Fire);
+        if (fire_) {
+            // FIRe's own mouse feed (0x70EB90) and then the players' advance
+            const io::Input& in = io::current();
+            fire::Manager::PointerInput pointer;
+            pointer.x = in.pointerX;
+            pointer.y = in.pointerY;
+            pointer.moved = in.mouseX != 0 || in.mouseY != 0;
+            pointer.pressed = io::IO_MouseButtonJustPressed(1) != 0;
+            pointer.released = io::IO_MouseButtonJustReleased(1) != 0;
+            fire_->feedPointer(pointer);
+            fire_->advance(dt);
+        }
+    }
     // The world's frame's end (0x603290): the deferred pauses, the reinit (WOR_Reinit); [I] the
     // loader's commit done
     objects_.worldFrameEnd();

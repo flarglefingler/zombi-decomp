@@ -8,6 +8,8 @@
 // towards the bind pose; a blend rescales alpha by the weights.
 // zd_dump <Data dir> --check-render-sort <file>
 // The view's list sort (k3d/render_list.h) against the exe's own results (tools/render_sort_golden.py).
+// zd_dump <Data dir> --check-occluders <file>
+// The occluders (k3d/occluder/) against the exe's own results (tools/occluder_golden.py).
 // zd_dump <Data dir> --check-view-pointer
 // A cursor on the game's viewport rows in letterboxed windows reads as that row through the IO pointer.
 // zd_dump <Data dir> --check-lights
@@ -17,6 +19,9 @@
 // zd_dump <Data dir> --check-texts
 // Parses every .txd (txt/text_file.h) and prints how many read to their last byte, their entries
 // and those marked as messages (mu16_User0 1) with their English line.
+// zd_dump <Data dir> --check-text-markup
+// The markup in every language of every text line the .txd files list (the HTML the movies' text
+// fields would parse: docs/formats/fire.md 8.10): the tags by name and attribute, the entities.
 // zd_dump <Data dir> --reflx <file name or key> <class> <field>[/<field>|[i]]...
 // Prints reflection fields (docs/formats/reflection.md), the instance's value over its class's
 // defaults, e.g. --reflx PC_Actor.reflx rabbids::PlayableActor m_flashLight_ConsumeSpeed
@@ -30,11 +35,13 @@
 // must give the mesh's own positions back. Prints the largest difference.
 
 #include <algorithm>
+#include "core/fatal.h"
 #include "edge_weights_check.h"
 #include "world_natives_check.h"
 #include "item_spans_check.h"
 #include "save_stream_check.h"
 #include "particle_follow_check.h"
+#include "occluder_check.h"
 #include "render_sort_check.h"
 #include "view_pointer_check.h"
 #include "str_timed_check.h"
@@ -237,6 +244,92 @@ static int checkTexts(const big::Library& lib) {
     return failed || exact != files ? 1 : 0;
 }
 
+// Every language of every text line: the '<name ...>' tags with their attributes and the '&name;'
+// entities (the census behind docs/formats/fire.md 8.10's HTML subset)
+static int checkTextMarkup(const big::Library& lib) {
+    std::unordered_set<u32> seen, lines;
+    std::map<std::string, size_t> tags, attributes, entities;
+    std::map<std::string, std::vector<std::string>> samples;
+    std::map<std::string, size_t> imgSources, imgFiles;
+    size_t files = 0, texts = 0, withMarkup = 0;
+    for (const auto& archive : lib.archives()) {
+        for (const big::Entry& e : archive->entries()) {
+            if (e.name.size() < 4 || strcasecmp(e.name.c_str() + e.name.size() - 4, ".txd") != 0) continue;
+            if (!seen.insert(e.key).second) continue;
+            try {
+                const txt::TextFile f = txt::parseTextFile(res::Resource(archive->read(e)));
+                files++;
+                for (const txt::TextFile::Entry& t : f.entries) {
+                    if (!lines.insert(t.lineKey).second) continue;
+                    auto bytes = lib.read(t.lineKey);
+                    if (!bytes) continue;
+                    const txt::Line line = txt::parseLine(res::Resource(std::move(*bytes)));
+                    for (const auto& language : line.languages) {
+                        texts++;
+                        const std::string& text = language.text;
+                        bool any = false;
+                        for (size_t i = 0; i < text.size(); i++) {
+                            if (text[i] == '<') {
+                                const size_t end = text.find('>', i);
+                                if (end == std::string::npos) break;
+                                std::string body = text.substr(i + 1, end - i - 1), name;
+                                size_t k = 0;
+                                if (k < body.size() && body[k] == '/') k++;
+                                while (k < body.size() && std::isalpha(u8(body[k]))) name += char(std::tolower(u8(body[k++])));
+                                tags[name]++;
+                                if (samples[name].size() < 3) samples[name].push_back(text.substr(i > 40 ? i - 40 : 0, 120));
+                                for (size_t a = k; a < body.size(); a++)
+                                    if (body[a] == '=') {
+                                        size_t b = a;
+                                        while (b > k && body[b - 1] == ' ') b--;
+                                        size_t c = b;
+                                        while (c > k && std::isalpha(u8(body[c - 1]))) c--;
+                                        std::string attr = body.substr(c, b - c);
+                                        for (char& ch : attr) ch = char(std::tolower(u8(ch)));
+                                        attributes[name + " " + attr]++;
+                                    }
+                                if (name == "img") {
+                                    const size_t q = body.find("src=");
+                                    if (q != std::string::npos && q + 5 < body.size()) {
+                                        const size_t r = body.find(body[q + 4], q + 5);
+                                        imgFiles[e.name]++;
+                                        imgSources[body.substr(q + 5, r == std::string::npos ? std::string::npos : r - q - 5)]++;
+                                    }
+                                }
+                                any = true;
+                                i = end;
+                            } else if (text[i] == '&') {
+                                const size_t end = text.find(';', i);
+                                if (end != std::string::npos && end - i < 10) {
+                                    entities[text.substr(i, end - i + 1)]++;
+                                    any = true;
+                                }
+                            }
+                        }
+                        withMarkup += any;
+                    }
+                }
+            } catch (const core::LoadError&) {
+            }
+        }
+    }
+    std::printf("text files: %zu; texts (every language): %zu, with markup: %zu\ntags:", files, texts, withMarkup);
+    for (auto& [n, c] : tags) std::printf(" <%s> x%zu", n.c_str(), c);
+    std::printf("\nattributes:");
+    for (auto& [n, c] : attributes) std::printf(" %s x%zu", n.c_str(), c);
+    std::printf("\nentities:");
+    for (auto& [n, c] : entities) std::printf(" %s x%zu", n.c_str(), c);
+    std::printf("\n");
+    std::printf("img in:");
+    for (auto& [n, c] : imgFiles) std::printf(" %s x%zu", n.c_str(), c);
+    std::printf("\nimg sources:");
+    for (auto& [n, c] : imgSources) std::printf(" %s x%zu", n.c_str(), c);
+    std::printf("\n");
+    for (auto& [n, v] : samples)
+        for (const std::string& t : v) std::printf("sample <%s>: %s\n", n.c_str(), t.c_str());
+    return 0;
+}
+
 static int checkVfx(const big::Library& lib) {
     std::unordered_set<u32> seen;
     size_t par = 0, parExact = 0, pam = 0, pamExact = 0, failed = 0, elements = 0;
@@ -410,6 +503,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
 }
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_dump <Data dir> <key hex>...\n");
         return 2;
@@ -422,6 +516,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-save-stream") == 0) return tools::saveStreamCheck();
     if (std::strcmp(argv[2], "--check-view-pointer") == 0) return tools::viewPointerCheck();
     if (std::strcmp(argv[2], "--check-render-sort") == 0 && argc > 3) return tools::renderSortCheck(argv[3]);
+    if (std::strcmp(argv[2], "--check-occluders") == 0 && argc > 3) return tools::occluderCheck(argv[3]);
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     if (std::strcmp(argv[2], "--check-particle-follow") == 0) return tools::particleFollowCheck();
@@ -429,6 +524,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-vfx") == 0) return checkVfx(lib);
     if (std::strcmp(argv[2], "--check-worlds") == 0) return checkWorlds(lib);
     if (std::strcmp(argv[2], "--check-texts") == 0) return checkTexts(lib);
+    if (std::strcmp(argv[2], "--check-text-markup") == 0) return checkTextMarkup(lib);
     if (std::strcmp(argv[2], "--reflx") == 0 && argc >= 5) return printReflection(lib, argc - 3, argv + 3);
     if (std::strcmp(argv[2], "--skin") == 0 && argc == 5) {
         try {

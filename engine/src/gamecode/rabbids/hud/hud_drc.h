@@ -40,6 +40,9 @@ public:
     void scannerLineDisplay(bool shown, i32 index, const std::string& text, i32 icon, bool flag);
     // 0x1012B170: scannerInitEvent with its four texts
     static void scannerInit(const std::string& a, const std::string& b, const std::string& c, const std::string& d);
+    // 0x1012B1B0: setScannerLightEvent(visible, state, "") on player 4, the numbers as "%d": HUD.feu's
+    // setScannerLight shows or hides its blue light button (BLUE_LIGHT_BUTTON_CONTENT) at that frame
+    static void scannerLight(i32 visible, i32 state);
 
     // The minimap's (rabbids/hud/hud_drc_minimap.cpp; docs/gameplay/minimap.md 4), on HUD_MENU_COMMANDER
     // (FIRe's player 7), the numbers as "%d" (DAT_10319260):

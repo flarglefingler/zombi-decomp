@@ -71,6 +71,13 @@ void SlibAi::zd_InstanceResume(i32 instance) {
     if (system_) system_->resume(System::InstanceId(instance));
 }
 
+void SlibAi::zd_EmitterRegister(zd_OBJ* object, u32 bone) {
+    // 0xC33640 -> 0x5CD200 (the registry of the environment part, +0x181C: the keyed probes' table)
+    if (!system_ || !object) return;
+    obj::GameObject* o = obj::GameObject::from(object);
+    system_->keyedWarm(o, bone, o->ref());
+}
+
 void SlibAi::zd_InstancePosSet(i32 instance, const core::Vec3* position) {
     // 0xC32C10: the instance's position (its vt+0x1C), which ends its following of an object (0x5D58A0 clears the
     // position object, 0x5C8370 the keyed probe)

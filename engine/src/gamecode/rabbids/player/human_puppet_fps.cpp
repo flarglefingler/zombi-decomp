@@ -203,6 +203,16 @@ void HumanPuppetFPS::lookSet(core::Vec3 look, core::Vec3, f32 pitch) {
     pitch_ = pitch;
 }
 
+void HumanPuppetFPS::pitchEase(f32 dt) {
+    // 0x100F68A0: t = dt * 5, 1 once it passes 1; +0x6A4 set (the look rebuilt by 0x1007A630, look());
+    // +0x6A0 = -pitch * t + pitch
+    f32 t = dt * 5.0f;
+    if (1.0f - t < 0.0f) t = 1.0f;
+    lookDirty_ = true;
+    pitch_ = -pitch_ * t + pitch_;
+    look();  // 0x1007A630
+}
+
 core::Vec3 HumanPuppetFPS::look() {
     // vt+0xFC (0x10076670 -> 0x1007A630): when the pitch changed (+0x6A4), the up pitched about the
     // body's X (+0x6B4), crossed with X
@@ -397,7 +407,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             viewBlend_ = b;
         }
     }
-    // (0x10077BB0, the hands' IK: not mirrored)
+    handIk();  // 0x10077BB0, after the view blend (0x100795AC)
 
     // FUN_10077E10: the crouch, then the landing, move the hips (SKL_OwnerTranslationSet), which
     // carry the upper body: Spine2 and CamProp1 are under them

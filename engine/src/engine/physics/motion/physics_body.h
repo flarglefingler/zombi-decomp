@@ -292,9 +292,19 @@ public:
     size_t rippleCount() const { return ripples_.size(); }
 
     // 0x726490 (its entity leaving the world, 0x72E3F0): its overlaps' exits marked (0x799F00) and,
-    // a floating zone, its bodies let go (0x79C010). [I] The overlaps' ignore (0x726010(0)) isn't
-    // mirrored (T51 (9))
+    // a floating zone, its bodies let go (0x79C010). [I] 0x726010(0) (which calls 0x72E290, on the
+    // slots +0x94 and +0x118) isn't mirrored; it has nothing to do with the pairs of 0x726080
     void leaveWorld();
+
+    // 0x726080 (from the keyframed switch, 0x729350, and from a shape's collision detection coming
+    // on, 0x79FFB0): a body with the wrapper's flag 0x2000 (the .mtn's 0x800) asks the Main World
+    // for the bodies its box overlaps (body_box_query.h, room for 20) and has its world keep every
+    // other apart from it (PhysicsWorld::disablePair with the flag), until the post-frame's re-test
+    // finds them apart
+    void ignoreOverlappedBodies();
+    // 0x72A600 (the post-frame's step 12, per recorded pair): its box against `other` only; with no
+    // hit the pair is enabled again (PhysicsWorld::enablePair with the flag)
+    void enableWhenApart(PhysicsBody& other);
     // 0x799F00 (its deactivation and destruction, before the library lets it go): a body that isn't
     // a zone has its overlaps gathered and its reports made now; each zone it overlaps marks its
     // reports of it state 3 (and gets one more on its list +0x78, which nothing reads)

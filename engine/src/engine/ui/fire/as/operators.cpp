@@ -3,6 +3,7 @@
 #include <cmath>
 #include <vector>
 
+#include "fire/as/arithmetic.h"
 #include "fire/as/conversions.h"
 #include "fire/as/object.h"
 #include "fire/as/runtime.h"
@@ -14,7 +15,7 @@ Value add2(Runtime& rt, const Value& a, const Value& b) {
     const Value pb = rt.toPrimitive(b);
     const Value pa = rt.toPrimitive(a);
     if (pa.isString() || pb.isString()) return Value(rt.toString(pa) + rt.toString(pb));
-    return Value(rt.toNumber(pa) + rt.toNumber(pb));
+    return Value(arith::add(rt.toNumber(pa), rt.toNumber(pb)));
 }
 
 namespace {
@@ -26,7 +27,7 @@ bool equalsImpl(Runtime& rt, const Value& a, const Value& b, int depth) {
             case T::Boolean: return a.boolean() == b.boolean();
             case T::String: return a.string() == b.string();
             case T::Object: return a.object() == b.object();
-            case T::Number: return a.number() == b.number() || (std::isnan(a.number()) && std::isnan(b.number()));
+            case T::Number: return a.number() == b.number();  // 0xAF9C10 case 1: NaN is not equal to itself
             default: return true;
         }
     }
@@ -57,7 +58,7 @@ bool strictEquals(const Value& a, const Value& b) {
         case T::Undefined:
         case T::Null: return true;
         case T::Boolean: return a.boolean() == b.boolean();
-        case T::Number: return a.number() == b.number() || (std::isnan(a.number()) && std::isnan(b.number()));
+        case T::Number: return a.number() == b.number();  // 0x66 -> 0xAF9C10 case 1
         case T::String: return a.string() == b.string();
         case T::Object: return a.object() == b.object();
     }

@@ -115,6 +115,23 @@ void PlayerManager::readPadActions(f32 dt) {
     doublePressUpdate(dt);
 }
 
+void PlayerManager::actionSetSet(i32 set) {
+    // 0x10196A90
+    if (actionSet_ == set) return;
+    actionSet_ = set;
+    // vt+0x24 of the bindings that keep a history: 0x10005B40 (the double presses: timer, waiting,
+    // pressed twice and the just-pressed flag cleared) and 0x10005B60 (the trigger's short and long
+    // presses: timer and result cleared; one timer here stands for both)
+    for (zd_DoublePress& d : dpadDouble_) {
+        d.timer = 0;
+        d.waiting = false;
+        d.active = false;
+        d.justPressed = false;
+    }
+    rightTriggerTime_ = 0;
+    rightTriggerWasHeld_ = false;
+}
+
 void PlayerManager::doublePressUpdate(f32 dt) {
     // 0x10005B80 for groups 23 and 24 (io::Interface +0xA4 just pressed, +0xA8 just released; the
     // window's test is the reads', not the update's)

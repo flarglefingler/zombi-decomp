@@ -120,13 +120,13 @@ What each piece of the exe does, where we mirror it, and what checks it. "Check"
 | Random draws from the shared table (volume, slot, delay, pitch, pan spread, multi-player child) | `0x5C7980`, `0x5CA5E0`, `0x5C9510`, `0x5F6C10`, `0x5F2980`, `0x5EB6F0` | MIRRORED+golden | `random_draws.*` | `sound_rng` (8,259 results) |
 | Set instance: modes 0, 1, 4 (files at once), 2 / 3 chains, 5 / 6 sequences, 7 voice by language | `0x5C7980`..`0x5E4B50` | MIRRORED | `play_modes.cpp`, `chain_source.*` | `sound_play_modes`, `sound_chain_source`, `sound_sequence_stop` |
 | Play mode 9, chain stop `0x100` | `0x5E47B0`..`0x5E4B50`, `0x5E2530`, `0x5E3120` | UNREACHABLE | not mirrored | `sound_census` |
-| Playing limits: set count 1..4, category 5, steal order, priorities | `0x5C9030`, `0x5C90D0`, `0x5CB200`, `0x5C6C40` | MIRRORED, the steal's fade is 6 ms not 2 frames (SA-023) | `category.*`, `System::admitSet` | `zombie_voices`, `sound_play_modes` |
+| Playing limits: set count 1..4, category 5, steal order, priorities | `0x5C9030`, `0x5C90D0`, `0x5CB200`, `0x5C6C40` | MIRRORED; the stolen set's urgent fade `0x5C8500` and the 90-channel budget `0x5D18B0` too (SA-023) | `category.*`, `System::admitSet` | `zombie_voices`, `sound_play_modes` |
 | Switch variables per owner, global variables, Material / MC_State / Weapon_Level / Stamina | `0x5CAC40`..`0x5CAEC0`, `0x5E5DE0`, `0x5E5F10` | MIRRORED | `System::setSwitch`, `modifier_owner.h` | `sound_steps`, `player_footsteps`, `sound_walk_wood` |
 | Instance and global parameters (16 + 32) | `0xC32B90` | MIRRORED; global 0 is written by the DLL and read by nothing | `System::setParam` | `sound_door_hack_pitch` |
 | World pause levels 0..2, fades, exemptions, reinit | `0xC31AA0` codes 0..3, `0x5C4070`, `0x5C4230`, `0x5C4440`, `0x5C3E60`, `0x5FEA10` | MIRRORED | `System::worldPause`, `worldReinit` | `sound_play_modes`, `ui_pause_sounds`, `video_loading_sounds`, `wake_resume` |
 | Engine-to-SLib object notifications (codes 4..0x12: followed object destroyed / unapplied, flags `0x100` / `0x200` / `0x400`) | `0xC31AA0`, `0x5E6C10`..`0x5E7570` | **PARTIAL** (SA-012) | none | none |
-| Voice virtualisation below `SND_EmulationThreshold`, flag `0x2000`, `SND_EmulationTime` | `0x5C8CC0` | PARTIAL: the voice is muted at once, no timer, no exemption; inaudible | `System` threshold | |
-| default.cfg | `0x5D0C70` | PARTIAL (SA-023) | `System::loadConfig` | |
+| Voice virtualisation below `SND_EmulationThreshold`, flag `0x2000`, `SND_VirtualizationTime` | `0x5C8CC0` | MIRRORED (SA-023): the timer, the exemptions, the budget it frees; the voice is silenced, not released | `System::virtualise` | `sound_voices` |
+| default.cfg | `0x5D0C70`, `0x5C0990` | MIRRORED (SA-023): every key read with its default and scaling | `parseConfig` | `sound_voices` |
 
 ### SLib: inserts
 
@@ -195,7 +195,7 @@ What each piece of the exe does, where we mirror it, and what checks it. "Check"
 | SNL modifier: StartRq, apply, transitions, stingers, the hole, reinit | `0x762390`, `0x778D20`, `0x7771C0`, `0x5C0E40` | MIRRORED | `sound_music_*` |
 | Cue-synchronised transitions, held sound, aux punch, SNL natives | `0x7786A0`, `0x7782E0`, `0x777E70`, `0x7779F0`, `0x819630` | UNREACHABLE (the 42 transitions use none) | `sound_census` |
 | `.sld` loader and lookups | `0x81A1B0`, `0x81AE20` | MIRRORED | `sound --music` |
-| `slib::ai` (88 methods; the DLL calls about 20) | vtable `0xD20FB0` | MIRRORED for the 20 the DLL calls; vt+`0x150` untraced (SA-021) | |
+| `slib::ai` (88 methods; the DLL calls about 20) | vtable `0xD20FB0` | MIRRORED for the 20 the DLL calls; vt+`0x150` (`0xC33640` -> `0x5CD200`) is `System::keyedWarm` (SA-021) | |
 | `SND_*` natives (52 in the exe's table; the DLL calls 6 of them) | `0x80EB90`..`0x812880` | MIRRORED for Play, InstanceRqPlay, InstanceIsPlaying, InstanceStop, InstanceParamSet, Stop; the others are called by nothing shipped | `circus_cage_sound` |
 
 ### Streaming, decoding, output
@@ -203,6 +203,6 @@ What each piece of the exe does, where we mirror it, and what checks it. "Check"
 | Feature | Exe | Status | Check |
 |---|---|---|---|
 | `.son` waves, headers, `SoundHeaders.bin` | `0x5D15F0` | MIRRORED | all |
-| Streaming thread, 10 streams, 2 s rings | `0x5D3900` | host form (SA-032) | |
+| Streaming thread, 32 KB reads, request queue sized by `SND_MaxStream` | `0x5D3900`, `0x5D3850`, `0x5D24A0`, `0x5D4790` | host form; no stream limit (SA-032) | `snd/slib/stream.*` | `sound_voices` |
 | Platform output: XAudio2 2.7, 48 kHz, mastering voice | `0x5C1700`, `0x5D86A0`..`0x5DA830` | host form: CoreAudio, own mixer (SA-025) | |
-| Bink 1 audio | `binkw32.dll` | host form (SA-031) | `video_audio_tracks` |
+| Bink 1 audio | `binkw32.dll` | host form, permanent (SA-031) | `video_audio_tracks` |

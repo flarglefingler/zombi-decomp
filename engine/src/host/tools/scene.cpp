@@ -9,10 +9,12 @@
 #include <map>
 #include <set>
 
+#include "core/fatal.h"
 #include "core/log.h"
 #include "k3d/scene.h"
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_scene <Data dir> <world key hex>...\n");
         return 2;
@@ -345,6 +347,20 @@ int main(int argc, char** argv) {
                         o.point.y, o.point.z, names.c_str());
         }
     }
+    // ZD_OCCLUDERS=1: the occluders the worlds place (component class 35): polygon in the world, sectors, whether
+    // registered with the visibility manager (k3d/occluder/)
+    if (std::getenv("ZD_OCCLUDERS")) {
+        size_t registered = 0;
+        for (const auto& o : scene.occluders) {
+            registered += o.registered;
+            std::string names;
+            for (u8 i = 0; i < o.sectors.count; i++) names += (i ? ", " : "") + scene.sectors.name(o.sectors.sector[i]);
+            std::printf("occluder %-44s %zu points%s in %s\n", assets.library().nameOf(o.objectKey).c_str(), o.polygon.size(),
+                        o.registered ? ", registered" : ", not registered", names.c_str());
+            for (const auto& p : o.polygon) std::printf("    %9.2f %9.2f %9.2f\n", p.x, p.y, p.z);
+        }
+        std::printf("occluders: %zu placed, %zu registered\n", scene.occluders.size(), registered);
+    }
     if (const char* sc = std::getenv("ZD_SECTOR_CAMERA")) {
         f32 x = 0, y = 0, z = 0, yaw = 0, pitch = 0, fov = 60, aspect = 16.0f / 9.0f;
         std::sscanf(sc, "%f,%f,%f,%f,%f,%f,%f", &x, &y, &z, &yaw, &pitch, &fov, &aspect);
@@ -353,9 +369,20 @@ int main(int argc, char** argv) {
         const core::Vec3 fwd{std::cos(pitch * k) * std::cos(yaw * k), std::cos(pitch * k) * std::sin(yaw * k), std::sin(pitch * k)};
         const core::Mat4 vp = core::Mat4::perspective(fov * k, aspect, 0.05f, 3000.0f) * core::Mat4::lookAt(eye, eye + fwd, {0, 0, 1});
         k3d::SectorView view;
-        scene.sectors.traverse(k3d::SectorCamera::fromViewProj(vp, eye, 0.05f, 3000.0f), view);
-        std::printf("sector view: %s; %zu pairs, %zu volumes\n", scene.sectors.describe(view).c_str(), view.pairs.size(),
-                    view.volumes.size());
+        k3d::SectorCamera cam = k3d::SectorCamera::fromViewProj(vp, eye, 0.05f, 3000.0f);
+        k3d::OcclusionView occlusion;
+        if (scene.sectors.occluderCount() > 0 && !std::getenv("ZD_NO_OCCLUDERS")) {
+            const core::Vec3 rt = core::normalize(core::cross(fwd, {0, 0, 1})), up = core::cross(rt, fwd);
+            const f32 e[3] = {eye.x, eye.y, eye.z}, r[3] = {rt.x, rt.y, rt.z}, u[3] = {up.x, up.y, up.z}, f[3] = {fwd.x, fwd.y, fwd.z};
+            occlusion = k3d::occlusionViewForCamera(e, r, u, f, fov * k, aspect, 0.05f, 3000.0f, cam.frustum.planes[0].data(),
+                                                    cam.farDistance);
+            cam.occlusion = &occlusion;
+        }
+        scene.sectors.traverse(cam, view);
+        size_t withGroups = 0;
+        for (const auto& pr : view.pairs) withGroups += !pr.groups.empty();
+        std::printf("sector view: %s; %zu pairs (%zu with occluder groups), %zu volumes\n", scene.sectors.describe(view).c_str(),
+                    view.pairs.size(), withGroups, view.volumes.size());
         for (size_t s = 0; s < view.first.size(); s++) {
             if (view.first[s] < 0) continue;
             size_t pairs = 0;

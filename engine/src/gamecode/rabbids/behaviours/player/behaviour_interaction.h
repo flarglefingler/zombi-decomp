@@ -34,11 +34,13 @@ private:
     void viewMode(bool on);  // 0x100F6450
     // 0x100F8520's part for a template with the third-person view (+0x34): the camera's request
     void thirdPersonEnter();
-    // 0x101049C0's walk-in: the teleport to the reach point
-    void walkIn();
+    // 0x101049C0's walk-in (state 0 while the time left is above 0): walks to the interaction's
+    // point or waypoint, or is placed there at once with m_Reach_Teleport; true once it stands there
+    bool walkIn(f32 dt);
+    // The walk-in's teleport branch: the sweeps and the placement at the frame's point
+    void teleport(core::Mat4& frame);
 
     i32 state_ = 0;                          // +8: 0 the walk-in, 1 the action, 2 done
-    bool placed_ = false;                    // (the walk-in's teleport done)
     f32 waitTrace_ = 0;                      // (ZD_LOOT_TRACE: the time since the wait's last line)
     std::weak_ptr<const char> templateLife_;
     InteractiveTemplate* template_ = nullptr;  // +0x10 (+0xC its object)

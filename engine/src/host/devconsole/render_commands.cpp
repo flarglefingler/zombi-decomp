@@ -103,6 +103,7 @@ void RenderCommands::registerVariables() {
                   "ZD_NO_LIGHT_CULL"));
     r.add(withEnv(bindInverse("no_frustum_cull", &d.frustumCulling, "Draws everything (no frustum culling)"), "ZD_NO_FRUSTUM_CULL"));
     r.add(withEnv(bindInverse("no_sectors", &d.sectors, "No sector visibility: everything shows"), "ZD_NO_SECTORS"));
+    r.add(withEnv(bindInverse("no_occluders", &d.occluders, "No occluders: the sectors' occluder polygons hide nothing"), "ZD_NO_OCCLUDERS"));
     r.add(withEnv(bindBool("log_sectors", &d.logSectors, "Logs the camera's sectors and what it sees when they change"),
                   "ZD_LOG_SECTORS"));
     r.add(withEnv(bindString("log_items", &d.logItems,
