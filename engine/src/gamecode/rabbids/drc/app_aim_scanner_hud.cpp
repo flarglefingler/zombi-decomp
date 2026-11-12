@@ -138,6 +138,21 @@ void APPAim::textsLoad() {
     }
 }
 
+void APPAim::scannerLightPage(i32 page, bool force) {
+    // 0x101D83E0
+    if (!force && lightPage_ == page) return;
+    if (!player_) return;
+    textsLoad();
+    if (!hudPart()) return;
+    // Page 0 hides the button (state 1); 1 and 2 show it at state 2 and 3; another page hides it at 0
+    i32 visible = 0, state = 0;
+    if (page == 0) state = 1;
+    else if (page == 1) visible = 1, state = 2;
+    else if (page == 2) visible = 1, state = 3;
+    zd_HudDrc::scannerLight(visible, state);  // 0x1012B1B0
+    lightPage_ = page;
+}
+
 void APPAim::linesClear(i32 count) {
     // 0x101DB180: the lines from 4 − count to 3 shown (+0x340 + i) hidden (0x1012A790(0, i, "", 1, 0))
     zd_HudDrc* part = hudPart();

@@ -7,7 +7,10 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/characters_cycling_manager.h"
+#include "rabbids/hud/hud.h"
+#include "rabbids/hud/hud_crosshair.h"
 #include "rabbids/managers/drc_manager.h"
+#include "rabbids/managers/game_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/managers/viewport_manager.h"
 #include "rabbids/managers/weather_manager.h"
@@ -81,11 +84,14 @@ void PlayableActor::zd_PrepareThirdOutfit() {
 
 CAM_BaseCamera* PlayableActor::gamePlayerCamera(i32 screen) const {
     // 0x100DF330: the game player's (+0x328) camera slots (+0x38, +0x3C), the first there is of the
-    // screen (4: any, else its m_DisplayTarget). [I] Without one, the game manager's HUD's call
-    // (0.5, 0.5) on its current element isn't mirrored
+    // screen (4: any, else its m_DisplayTarget). Without one, the game manager's HUD's current
+    // crosshair (+0x30 + +0xC × 4) is put at the screen's centre (vt+0x04 with 0.5, 0.5)
     if (!player_) return nullptr;
     for (CAM_BaseCamera* c : player_->cameras)
         if (c && (screen == 4 || c->displayTarget == screen)) return c;
+    if (const GameManager* gm = GameManager::instance())
+        if (zd_Hud* hud = gm->hud())
+            if (zd_Crosshair* crosshair = hud->crosshair()) crosshair->positionSet(0.5f, 0.5f);
     return nullptr;
 }
 
@@ -214,7 +220,7 @@ void PlayableActor::setupPuppets() {
         if (blood) {
             shapes->channelSet(bloodChannel, true, 0x7F);
             shapes->channelFloatSet(bloodChannel, 0x1C, 0.0f);
-            // (+0xF88 = 0: [I] what reads it isn't traced)
+            bloodOn_ = false;  // +0xF88 (0x100E47B0): the headshot blood's update reads the channel again
         }
         // 0x100E47B0: the current weather state selects channel 1 or 2 on the
         // newly set-up puppet. The manager's 0x102BAB30 updates an existing one.
@@ -236,7 +242,8 @@ void PlayableActor::setupPuppets() {
     }
     if (main != oldMain && oldMain) main->stateFrom(*oldMain);  // vt+0xA0
     if (main->kind() == 1 && weaponInUse_) main->depthRangeSet(true, false);  // vt+0x14C(1, 0)
-    // (0x100E1EF0(+0xF89): [I] never set here)
+    // 0x100E1EF0(+0xF89): the weather's state on the weapon puppet the new main puppet holds
+    weatherWeaponApply(weatherWeaponOn_);
     (void)ai;
 }
 

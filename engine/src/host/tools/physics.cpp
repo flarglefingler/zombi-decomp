@@ -56,6 +56,7 @@
 #include <string>
 #include <vector>
 
+#include "core/fatal.h"
 #include "cob/cob.h"
 #include "core/log.h"
 #include "dyn/dyn.h"
@@ -143,6 +144,7 @@ std::string reportText(const dyn::Dyn::Report& r) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_physics <Data dir> [--wog <state>] [world keys] [--list] [--pos x,y,z] "
                              "[--speed vx,vy[,vz]] [--frames N] [--dt a/b] [--dyn file] [--quiet]\n");

@@ -62,7 +62,7 @@ public:
     // vt+0x68 (0x101CED20): its name, m_nameID's entry of the players list's menu bank (file 7),
     // "Unamed Application" without one
     virtual std::string name() const;
-    // vt+0x6C (0x1000E5E0): 1. [I] What reads it isn't traced
+    // vt+0x6C (0x1000E5E0): 1. The DRC manager never calls it (checked over the whole DLL, 2026-11-12)
     virtual bool zd_Vt6C() const { return true; }
     // vt+0x70 (0x101CF350): on or off. The base: rabbids::TrackingGlobalManager's time on of the
     // type's tracked slot (0x102E10C0(type) and 0x102E1280(0x24, …): the rendezvous tracking's, [I]
@@ -82,10 +82,11 @@ public:
     virtual void zd_FlagACSet(bool on) { flagAC_ = on; }
     // vt+0x80 (0x101CF0B0): the game player 0 (0x102DBCF0, the players list's +0x10C8) and its
     // controller (+0x34) found (+0x98, +0xA0): the views manager's +0x8C 2 (its 4 cleared) and its
-    // layout (0x102DF440), the opening phase; false without them. [I] The touch's set-up (+0x9C =
-    // 0x1000E540()) and +0x68 (the manager's +0x410) aren't mirrored
+    // layout (0x102DF440), the opening phase; false without them. The touch's set-up (+0x9C =
+    // 0x1000E540(), the constant 2: the GamePad view's index, which the base's debug screens draw on)
+    // isn't kept; +0x68 (the manager's +0x410) is the notice's sound helper
     virtual bool ready();
-    // vt+0x84 (0x1000B910 in the base: false). [I] What reads it isn't traced
+    // vt+0x84 (0x1000B910 in the base: false). The DRC manager never calls it either
     virtual bool zd_Vt84() const { return false; }
     // vt+0x88 (0x101CF4C0 in the base: the base's vt+0x70 body, 0x101CF350)
     virtual void activeSetBase(bool on) { DRCApplication::activeSet(on); }
@@ -114,7 +115,7 @@ public:
     // vt+0x94
     virtual void closingStart(f32 dt);
     // vt+0xA4 (0x1000B910 in the base: false): asked by the manager's update on the current
-    // application before its touch's own handling ([I] taken as "handles the touch itself")
+    // application before its touch's own handling (0x102AEA00, its only caller; taken as "handles the touch itself")
     virtual bool zd_Vt_A4() const { return false; }
     // vt+0xA8 (0x101CF500): +0xC0
     virtual void zd_FieldC0Set(i32 v) { fieldC0_ = v; }

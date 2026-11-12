@@ -7,6 +7,7 @@
 #include <string_view>
 #include <unordered_set>
 
+#include "core/fatal.h"
 #include "big/archive.h"
 #include "core/log.h"
 #include "ai/class_registrator.h"
@@ -768,6 +769,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 2 || argc > 6) {
             std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-sound-clock-check event frames audio-delay-frames | --event-bindings event | --event-param-check event world.wor frames | --animation-signals list.trl | --transport-check list.tre | --transport-sound-check list.tre loop-seconds | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";
         return 2;

@@ -128,15 +128,39 @@ i32 zd_BehaviourScanner::update(f32 dt, bool abort) {
                 state_ = 2;
             } else {
                 // The pad's turns toward the scanner's sight: the loop's blend within 1.3 rad (its
-                // weights, vt+0x13C: [I] not mirrored, the first-person kit's loop is no tree), else
-                // 354 / 355; after the take-out, the loop; a turn over (or past 0.95 of it and still
+                // weights, vt+0x13C), else 354 / 355; after the take-out, the loop; a turn over (or past 0.95 of it and still
                 // more than 1 rad off): the loop, or 356 / 357
                 const i32 cur = puppet ? puppet->actions().action() : -1;  // (+0xE8)
                 const f32 angle = signedAngle({sight.x, sight.y, 0.0f}, {aim_.x, aim_.y, 0.0f}, kUp);  // 0x10300540
                 switch (cur) {
                     case kLoop:
-                        if (1.3f < angle) puppet->playAction(kTurnLeft, false, true, 0);
-                        else if (angle < -1.3f) puppet->playAction(kTurnRight, false, true, 0);
+                        if (1.3f < angle) {
+                            puppet->playAction(kTurnLeft, false, true, 0);
+                        } else if (angle < -1.3f) {
+                            puppet->playAction(kTurnRight, false, true, 0);
+                        } else if (Puppet* f = puppet->puppetOfKind(0)) {
+                            // 0x10102830: within 1.3 rad the loop's tree variables (vt+0x13C on the
+                            // first person, action 351) lean to the side the scanner's sight is on:
+                            // 0 and 1 for a turn to the left (angle / 1.3, 1 - that), 1 and 2 for the
+                            // right (1 - |angle| / 1.3, |angle| / 1.3), then 3..7 fixed. A kit action
+                            // without that tree takes none of them (Puppet::actionVariableSet)
+                            const f32 lean = std::fabs(angle) * 0.7692308f;  // DAT 1 / 1.3
+                            f32 right = 0.0f;
+                            if (0.0f <= angle) {
+                                f->actionVariableSet(kLoop, 0, lean);
+                                f->actionVariableSet(kLoop, 1, 1.0f - lean);
+                            } else {
+                                right = lean;
+                                f->actionVariableSet(kLoop, 0, 0.0f);
+                                f->actionVariableSet(kLoop, 1, 1.0f - right);
+                            }
+                            f->actionVariableSet(kLoop, 2, right);
+                            f->actionVariableSet(kLoop, 3, 0.0f);
+                            f->actionVariableSet(kLoop, 4, 1.0f);
+                            f->actionVariableSet(kLoop, 5, 0.0f);
+                            f->actionVariableSet(kLoop, 6, 1.0f);
+                            f->actionVariableSet(kLoop, 7, 0.0f);
+                        }
                         break;
                     case kScary:
                         break;

@@ -17,6 +17,7 @@
 
 #include "app/data_folder.h"
 #include "app/viewer.h"
+#include "core/fatal.h"
 #include "tools/player.h"
 
 namespace {
@@ -24,6 +25,7 @@ namespace {
 // --headless: the Data folder given first (as the former zd_player took it) or with --data, else
 // looked for (never with a picker); then the headless mode, with argv[1] the folder.
 int runHeadless(int argc, char** argv) {
+    core::installFatalHandler();  // a bad argument prints and exits instead of opening the crash window
     std::vector<std::string> options(argv + 2, argv + argc);  // after "ZOMBI --headless"
 
     // No options: the headless mode's usage

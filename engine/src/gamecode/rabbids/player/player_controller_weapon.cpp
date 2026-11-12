@@ -302,8 +302,9 @@ void zd_PlayerController::weaponControl(f32 dt) {
         // aim in mode 1 (93 / 94 ReloadToAim)
         const Weapon_Entity* held = a.weaponInHand();
         const bool b = a.isRunning(0x22) && in->changed(action::Aim) && held && held->reloadOneByOne();
-        if (a.canDo(0x32, b) && !a.isRunning(0x32)) {
-            // (and the camera's +0x38 at 0: [I] taken as 0)
+        // and only once the camera's blend is over (its +0x38, 0x100F3307; no camera: [I] none to wait for)
+        const CAM_PlayableActorCamera* camera = a.camera();
+        if (a.canDo(0x32, b) && !a.isRunning(0x32) && (!camera || camera->blend() == 0.0f)) {
             auto aim = std::make_unique<zd_BehaviourAim>();  // 0x100EB600
             aim->modeSet(b ? 1 : 2);
             zd_BehaviourHandle h;
@@ -320,12 +321,22 @@ void zd_PlayerController::weaponControl(f32 dt) {
     // DRC manager's 0x102ABDB0): its key held (0x100E2350) and the pad not jammed (+0x660), the
     // scanner's application (18, the controller's +0x34; its levels, 0x101DCFF0) enabled (+0x17C),
     // behaviour 0x47 may start (CanDo(0x47, 1)) and isn't running: started resumable (0x100EB7D0,
-    // 0x10253DA0) into a handle let go. (With the game flags' bit 6, or jammed, a running 0x47 stopped
-    // (0x100EB8F0, 0x10097990): [I] the game flags are 0 and the jamming isn't mirrored)
+    // 0x10253DA0) into a handle let go. With the key held and the pad jammed (or the game flags'
+    // bit 6, clear here [I]) a running 0x47 is killed instead.
     if (!a.isRunning(0x43) && !a.isRunning(0x46)) {
         const HumanPuppet* pp = a.puppet();
         DRCManager* drc = DRCManager::instance();
         const AppInventory* inv = drc ? drc->inventory() : nullptr;
+        if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) &&
+            drc && drc->jammed()) {
+            // 0x100F344C..0x100F3470: the key held with the pad jammed, a running 0x47 is killed
+            // (0x100EB8F0 finds its record, 0x10097990 with 1 clears its resumable flag)
+            if (zd_BehaviourRecord* running = a.behaviours().first(0x47)) {
+                zd_BehaviourHandle h;
+                h.assign(running);
+                h.kill(true);
+            }
+        }
         if (!(pp && pp->zd_InDeepWater()) && !(inv && inv->naked()) && zd_BehaviourScanner::keyHeld(a) &&
             !(drc && drc->jammed())) {
             if (APPAim* s = drc ? dynamic_cast<APPAim*>(drc->applicationAt(DRCManager::kAim)) : nullptr) {

@@ -14,7 +14,7 @@ add_compile_options(-Wall -Wextra -Wno-unused-parameter)
 
 # The base code both sides compile in (the DLL imports only system DLLs, so LyN's base code is
 # linked into it as well): types, byte readers, math, logging, the random table.
-add_library(zd_core STATIC src/core/log.cpp src/core/random.cpp)
+add_library(zd_core STATIC src/core/log.cpp src/core/random.cpp src/core/fatal.cpp)
 
 # The gamecode's include root: only src/abi, src/core, src/gamecode/reflx and src/gamecode/rabbids,
 # so the gamecode and its reflection reader can't include an engine or host module
