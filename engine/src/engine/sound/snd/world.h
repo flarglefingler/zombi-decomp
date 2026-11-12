@@ -3,6 +3,7 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <set>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -11,6 +12,7 @@
 #include "zde/zone.h"
 #include "snd/snf/field.h"
 #include "snd/snk/kit.h"
+#include "snd/snk/kit_player.h"
 #include "snd/slib/smp.h"
 #include "snd/slib/system.h"
 
@@ -26,6 +28,9 @@
 //    listener's position inside a door (bind), steepened by the bind's open level, which the
 //    gamecode's doors set through snf::Interface (snd/snf/snf_interface.h).
 namespace wor { class Objects; }
+
+namespace obj { class GameObject; }
+namespace snd { class KitModifier; }
 
 namespace snd {
 
@@ -45,8 +50,17 @@ public:
     static SoundWorld* active();
 
     // The sound-kit modifier's vt+0x9C (0x75EFC0) changes its live player when
-    // MDF_ControlApplySet or the owner's apply state changes.
+    // MDF_ControlApplySet or the owner's apply state changes. A scene object's kit is found by its keys; a run-time
+    // object's kit has its player in its modifier (snd/snk/kit_modifier.h).
     void kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, bool flag);
+    void kitApplyChanged(KitModifier& modifier, bool applies, bool flag);
+    // A run-time object's kit modifier, stepped at its object's turn in the object pass (its vt+0x38, 0x6E0240; the
+    // player is made at the first step, as the loader makes it): the object's matrix places it, its zones and
+    // triggers are the object's. A kit the scene's sound objects also hold is the scene's (a level object the
+    // gamecode also runs), not stepped here.
+    void kitApply(KitModifier& modifier, f32 dt);
+    // The kit modifier's unload (vt+0x10, 0x75F140 -> 0x8138E0): every instance of its player destroyed
+    void kitPlayerRelease(KitPlayer& player);
     // The world's reinit (0x601880 -> 0x601CF0 -> 0x632250), after SLib's (System::worldReinit): each
     // kit's modifier's vt+0x1C (0x75F340: its player reset, 0x813BE0) and each field's (0x738D50: its
     // layers back to no area, their beds' instances destroyed), so the next update starts what plays
@@ -104,7 +118,7 @@ public:
     // A bind's name by its UID on a layer, in any field ("-" for none)
     std::string bindName(u32 layer, i32 uid) const;
 
-    struct Emitter;
+    using Emitter = KitPlayer;
     struct Field;
 
 private:
@@ -114,6 +128,7 @@ private:
     Field* field(u32 objectKey) const;  // the field the scene's object carries
     i32 runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const;
     std::optional<core::Vec3> activatorPosition(bool isMicro, u32 value) const;
+    bool zoneHolds(const Emitter& e, u32 index, core::Vec3 point) const;  // 0x775D90
     bool playCondition(Emitter& e) const;
     bool stopCondition(Emitter& e) const;
     wor::Objects* objects_ = nullptr;
@@ -128,12 +143,26 @@ private:
     std::optional<core::Vec3> localizerObject(u32 objectKey, bool needsApplied) const;
     // 0x6E0D70 / 0x6E0240: the position (and the silence) a placed instance gets
     void localizerApply(const Emitter& e, System::InstanceId id);
+    // 0x6E0D70, mode 1: the instance put at a random point of the kit's event zone, its offset from the object kept
+    void zoneOffsetApply(Emitter& e, System::InstanceId id);
+    void reinitPlayer(Emitter& e);  // 0x75F340
     // 0x813BE0: the player's instances destroyed, its signals | 5, its state 0 (a once-limited kit's
     // finished state 7 kept), its timers 0, its counts 0 for the limit kinds that reset
     void playerReset(Emitter& e);
 
+    // The player of a run-time object's kit made from the object (its matrix, zones and applied state)
+    std::unique_ptr<KitPlayer> kitPlayerMake(const KitModifier& modifier) const;
+    // A run-time kit's place against its object as it is now (the instances follow it: SLib's vt+0x2C)
+    void kitPlayerPlace(KitPlayer& e) const;
+    void kitApplyChanged(Emitter& e, bool applies, bool flag);  // 0x75EFC0 on one player
+    bool sceneKit(u32 objectKey, u32 componentKey) const { return sceneKits_.count({objectKey, componentKey}) != 0; }
+    // The scene's emitter stands for a level object itself (a loaded one), not for a copy of it (OBJ_Duplicate): every
+    // copy has its own kit player
+    static bool sceneKit(const obj::GameObject* object);
+
     System& system_;
     Listener listener_;
+    std::set<std::pair<u32, u32>> sceneKits_;  // the (object, kit file) pairs of the scene's emitters
     std::vector<std::unique_ptr<Emitter>> emitters_;
     std::vector<std::unique_ptr<Field>> fields_;
     std::unordered_map<u32, k3d::ScenePlacement> placements_;  // the scene's objects by key (localizer objects)

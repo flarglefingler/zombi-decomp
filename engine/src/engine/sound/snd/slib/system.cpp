@@ -115,6 +115,19 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
         }
     }
     try {
+        // The micros' definitions and the curves of the first one's angle insert (the sets' insert type 27)
+        if (auto bytes = lib_.read(config_.microConfig)) {
+            microConfig_ = parseMicroConfig(res::Resource(std::move(*bytes)));
+            if (!microConfig_.micros.empty() && microConfig_.micros[0].hasAngleInsert) {
+                const MicroDef::AngleInsert& insert = microConfig_.micros[0].angleInsert;
+                const u32 keys[4] = {insert.volumeAngle, insert.filterAngle, insert.volumeDistance, insert.filterDistance};
+                for (int i = 0; i < 4; i++) micCurves_[i] = keys[i] ? curve(keys[i]) : nullptr;
+            }
+        }
+    } catch (const std::exception& e) {
+        LOG_WARN("micro config %08X: %s; no angle insert", config_.microConfig, e.what());
+    }
+    try {
         auto bytes = lib_.read(config_.sceneMix);
         if (!bytes) throw core::LoadError("not in any archive");
         sceneMix_ = parseSceneMix(res::Resource(std::move(*bytes)));
@@ -1427,6 +1440,15 @@ void System::applyGains(Instance& inst) {
                 lowpass = std::min(lowpass, std::clamp(sp.propagation.cutoff,
                                                        filter->occlusionFrequency, 20000u));
             mb += sp.propagationMb;
+        }
+        if (sp.set && sp.set->insert(Insert::kMicAngle)) {
+            // The micros' angle insert (0x5F6450, its update event): a level on the micro and a cutoff
+            Millibel angleLevel = 0;
+            u32 angleCutoff = 0;
+            if (microAngle(*sp.set, inst.params.positioned ? inst.params.position : core::Vec3{}, angleLevel, angleCutoff)) {
+                mb += angleLevel;
+                lowpass = std::min(lowpass, angleCutoff);
+            }
         }
         // The user inserts' cutoffs (0x5CB710 into +0x30 / +0x34): the lowest low-pass and the
         // highest high-pass win (0x5F52A0); a zombie's helmet (instance parameter 10) muffles its

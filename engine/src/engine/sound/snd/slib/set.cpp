@@ -120,7 +120,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             skipU32(3);  // mt_Orientation
             skipU32(1);  // mask (u16 + u16 before version 2)
             break;
-        case 27:
+        case Insert::kMicAngle:  // 0xC8D990: no data (its curves are the micros', micro_config.h)
             break;
         case Insert::kSignal:  // 0x5FCBC0: the signal tracks' mask (+0xC), then the signal's id (+0x10)
             in.signalTracks = r.readU32();

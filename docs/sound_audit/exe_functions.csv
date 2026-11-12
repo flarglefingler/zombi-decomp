@@ -749,7 +749,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5e0700,0x40,slib,"Micros (listeners), weights",MISSING,,m_autoExclusiveDucking weight cap and its registry (14 mixes),SA-002
 0x5e0740,0x60,slib,"Micros (listeners), weights",MISSING,,m_autoExclusiveDucking weight cap and its registry (14 mixes),SA-002
 0x5e07a0,0x90,slib,"Micros (listeners), weights",HELPER,,,
-0x5e0830,0x50,slib,"Micros (listeners), weights",DOC-ONLY,docs/formats/sound.md:291,,
+0x5e0830,0x50,slib,"Micros (listeners), weights",MIRRORED,engine/src/engine/sound/snd/slib/mic_angle.cpp,the micro level as a weight,
 0x5e0880,0x380,slib,"Micros (listeners), weights",UNATTRIBUTED,,,
 0x5e0c00,0xc0,slib,"Micros (listeners), weights",HELPER,,,
 0x5e0cc0,0x40,slib,"Micros (listeners), weights",DOC-ONLY,docs/formats/sound.md:380,,
@@ -780,7 +780,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5e1a80,0x40,slib,"Insert factory, pan store, misc",TRIVIAL,,,
 0x5e1ac0,0xb0,slib,"Insert factory, pan store, misc",UNATTRIBUTED,,,
 0x5e1b70,0x30,slib,"Insert factory, pan store, misc",MIRRORED,engine/src/engine/sound/snd/slib/system_state.h:77,,
-0x5e1ba0,0x30,slib,"Insert factory, pan store, misc",TRIVIAL,,,
+0x5e1ba0,0x30,slib,"Insert factory, pan store, misc",MIRRORED,engine/src/engine/sound/snd/slib/system_micro.cpp,the instance level register of a micro (one micro here),
 0x5e1bd0,0x110,slib,"Insert factory, pan store, misc",HELPER,,,
 0x5e1ce0,0x50,slib,"Insert factory, pan store, misc",TRIVIAL,,,
 0x5e1d30,0x60,slib,"Insert factory, pan store, misc",DOC-ONLY,docs/formats/sound.md:317,,
@@ -876,30 +876,30 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5e6700,0x50,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/abi/slib_ai.h:65,,
 0x5e6750,0x40,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/abi/slib_ai.h:66,,
 0x5e6790,0x120,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
-0x5e68b0,0x120,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
-0x5e69d0,0x120,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
+0x5e68b0,0x120,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
+0x5e69d0,0x120,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e6af0,0x120,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
-0x5e6c10,0x90,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
+0x5e6c10,0x90,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e6ca0,0x80,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
 0x5e6d20,0x80,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
-0x5e6da0,0x80,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
+0x5e6da0,0x80,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e6e20,0x80,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
-0x5e6ea0,0x70,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
+0x5e6ea0,0x70,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e6f10,0x80,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
 0x5e6f90,0x80,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
-0x5e7010,0x80,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
+0x5e7010,0x80,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e7090,0x80,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
-0x5e7110,0x70,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
+0x5e7110,0x70,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e7180,0x70,slib,"User-insert data class, object-event notifications",UNATTRIBUTED,,,
 0x5e71f0,0x70,slib,"User-insert data class, object-event notifications",UNATTRIBUTED,,,
-0x5e7260,0x70,slib,"User-insert data class, object-event notifications",UNATTRIBUTED,,,
+0x5e7260,0x70,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e72d0,0x70,slib,"User-insert data class, object-event notifications",UNATTRIBUTED,,,
-0x5e7340,0x70,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
+0x5e7340,0x70,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e73b0,0x70,slib,"User-insert data class, object-event notifications",UNATTRIBUTED,,,
 0x5e7420,0x70,slib,"User-insert data class, object-event notifications",UNATTRIBUTED,,,
-0x5e7490,0x70,slib,"User-insert data class, object-event notifications",UNATTRIBUTED,,,
+0x5e7490,0x70,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e7500,0x70,slib,"User-insert data class, object-event notifications",UNATTRIBUTED,,,
-0x5e7570,0x70,slib,"User-insert data class, object-event notifications",PARTIAL,,engine-to-SLib object notifications: only codes 0..3 (pause) and the reinit are mirrored; object destroy / apply events that stop or pause followers by set flags 0x100 / 0x200 / 0x400 are not,SA-012
+0x5e7570,0x70,slib,"User-insert data class, object-event notifications",MIRRORED,engine/src/engine/sound/snd/slib/system_objects.cpp,object events 0xE .. 0x12 (SA-012): sound_object_events,SA-012
 0x5e75e0,0x120,slib,"User-insert data class, object-event notifications",HELPER,,,
 0x5e7700,0xe0,slib,"User-insert data class, object-event notifications",HELPER,,,
 0x5e77e0,0x20,slib,"User-insert data class, object-event notifications",TRIVIAL,,,
@@ -947,7 +947,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5ea460,0x760,slib,"Scene-mix, multi-player, switch-variable loaders",MIRRORED,engine/src/engine/sound/snd/slib/reverb.h:10,,
 0x5eabc0,0x40,slib,"Scene-mix, multi-player, switch-variable loaders",TRIVIAL,,,
 0x5eac00,0x20,slib,"Scene-mix, multi-player, switch-variable loaders",TRIVIAL,,,
-0x5eac20,0x6b0,slib,"Scene-mix, multi-player, switch-variable loaders",DOC-ONLY,docs/formats/sound.md:317,,
+0x5eac20,0x6b0,slib,"Scene-mix, multi-player, switch-variable loaders",MIRRORED,engine/src/engine/sound/snd/slib/micro_config.cpp,_Mic_Config.mic loader (version 0x1008),
 0x5eb2d0,0x80,slib,"Scene-mix, multi-player, switch-variable loaders",UNATTRIBUTED,,,
 0x5eb350,0x260,slib,"Scene-mix, multi-player, switch-variable loaders",MIRRORED,engine/src/engine/sound/snd/slib/smp.h:8,,
 0x5eb5b0,0x60,slib,"Scene-mix, multi-player, switch-variable loaders",HELPER,,,
@@ -1152,13 +1152,13 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5f6170,0xb0,slib,"Fade-out, filter, cone inserts",HELPER,,,
 0x5f6220,0x50,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
 0x5f6270,0x20,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
-0x5f6290,0x20,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
+0x5f6290,0x20,slib,"Fade-out, filter, cone inserts",MIRRORED,engine/src/engine/sound/snd/slib/mic_angle.h,the type 27 instance constructor (base flags 2: the update event),SA-026
 0x5f62b0,0x30,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
 0x5f62e0,0x30,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
 0x5f6310,0x10,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
-0x5f6320,0x20,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
-0x5f6340,0x110,slib,"Fade-out, filter, cone inserts",UNATTRIBUTED,,,
-0x5f6450,0x3d0,slib,"Fade-out, filter, cone inserts",UNATTRIBUTED,,,
+0x5f6320,0x20,slib,"Fade-out, filter, cone inserts",MIRRORED,engine/src/engine/sound/snd/slib/system_micro.cpp,the type 27 instance event -> 0x5F6450,SA-026
+0x5f6340,0x110,slib,"Fade-out, filter, cone inserts",MIRRORED,engine/src/engine/sound/snd/slib/mic_angle.cpp,the angle insert level (curves x 100),SA-026
+0x5f6450,0x3d0,slib,"Fade-out, filter, cone inserts",MIRRORED,engine/src/engine/sound/snd/slib/mic_angle.cpp,"insert type 27, the micros angle insert (SA-026): sound_mic_angle",SA-026
 0x5f6820,0x20,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
 0x5f6840,0x40,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
 0x5f6880,0x50,slib,"Fade-out, filter, cone inserts",TRIVIAL,,,
@@ -1189,7 +1189,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5f6ea0,0x160,slib,"Pitch, signal, aux-send classes",MIRRORED,engine/src/engine/sound/snd/slib/smx.cpp:94,,
 0x5f7000,0x250,slib,Mix group and mix object classes,MIRRORED,engine/src/engine/sound/snd/slib/smx.cpp:110,,
 0x5f7250,0x1f0,slib,Mix group and mix object classes,MISSING,docs/formats/sound.md:232,"scene-mix tag 19 object: unsized by the parser, the tags after it are lost (3 mixes)",SA-003
-0x5f7440,0x1c0,slib,Mix group and mix object classes,UNATTRIBUTED,,,
+0x5f7440,0x1c0,slib,Mix group and mix object classes,MIRRORED,engine/src/engine/sound/snd/slib/micro_config.cpp,the micro insert type 1 loader (four curve keys),
 0x5f7600,0x190,slib,Mix group and mix object classes,HELPER,,,
 0x5f7790,0xb0,slib,Mix group and mix object classes,MIRRORED,engine/src/engine/sound/snd/slib/smx.cpp:21,,
 0x5f7840,0x20,slib,Mix group and mix object classes,TRIVIAL,,,
@@ -1476,7 +1476,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x75ef80,0x40,kit_mod,"Sound-kit modifier (component 22, apply / reset)",TRIVIAL,,,
 0x75efc0,0x150,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/engine/sound/snd/world.h:21,,
 0x75f110,0x30,kit_mod,"Sound-kit modifier (component 22, apply / reset)",TRIVIAL,,,
-0x75f140,0x200,kit_mod,"Sound-kit modifier (component 22, apply / reset)",HELPER,,,
+0x75f140,0x200,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/engine/sound/snd/snk/kit_modifier.cpp,kit modifier unload: instances destroyed,SA-015
 0x75f340,0x180,kit_mod,"Sound-kit modifier (component 22, apply / reset)",MIRRORED,engine/src/engine/world/wor/objects.cpp:1180,,
 0x75f4c0,0x250,kit_mod,"Sound-kit modifier (component 22, apply / reset)",HELPER,,,
 0x75f710,0x20,kit_mod,"Sound-kit modifier (component 22, apply / reset)",TRIVIAL,,,

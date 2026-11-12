@@ -7,13 +7,17 @@
 
 #include "ai/class_registrator.h"
 #include "core/log.h"
+#include "core/random.h"
 #include "obj/game_object.h"
 #include "wor/objects.h"
 #include "k3d/visual/visual.h"
 #include "snd/snf/area_ray.h"
 #include "snd/snf/bind_shape.h"
 #include "snd/snf/field_runtime.h"
+#include "snd/slib/modifier_owner.h"
 #include "snd/snk/kit_localizer.h"
+#include "snd/snk/kit_modifier.h"
+#include "zde/modifier.h"
 
 namespace snd {
 
@@ -40,27 +44,6 @@ const char* modeName(u8 mode) {
 core::Vec3 axisOf(const core::Mat4& m, int i) { return core::normalize({m.m[i * 4], m.m[i * 4 + 1], m.m[i * 4 + 2]}); }
 
 }  // namespace
-
-// A sound kit on its object, with the player's state (the player data at SNK +0x48).
-struct SoundWorld::Emitter {
-    u32 objectKey = 0;
-    u32 componentKey = 0;
-    std::string name;
-    SoundKit kit;
-    std::unique_ptr<reflx::zd_TriggerStock> triggers[SoundKit::TriggerCount];
-    core::Mat4 transform;
-    core::Vec3 position;
-    core::Vec3 axes[3];
-    bool applied = false;             // active at load: the player runs
-    std::vector<zde::Zone> zones;     // the object's event zones, in component order
-    int state = 0;                    // +0x64
-    f32 playTimer = 0;                // +0x68
-    f32 stopTimer = 0;                // +0x6C
-    u16 playCount = 0;                // +0x70
-    u16 stopCount = 0;                // +0x72
-    u32 signals = 0;                  // +0x54: 1/4 activation, 2/8 deactivation
-    std::vector<System::InstanceId> instances;  // +0x5C list
-};
 
 SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system) {
     const big::Library& lib = system.library();
@@ -98,6 +81,7 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     e->applied = (so.controlFlags & kControlApplyAtLoad) && (e->kit.modifierFlags & 1);
                     e->zones = zones;
                     e->signals = 1 | 4;  // FUN_00813BE0: the player's reset sets the activation bits
+                    sceneKits_.insert({e->objectKey, e->componentKey});
                     emitters_.push_back(std::move(e));
                 } else if (ref.role == kComponentSoundField && (so.controlFlags & kControlApplyAtLoad)) {
                     // (All 53 sound-field objects in the game are applied at load.)
@@ -139,35 +123,106 @@ void SoundWorld::activate() {
 
 SoundWorld* SoundWorld::active() { return gActiveSoundWorld; }
 
+bool SoundWorld::sceneKit(const obj::GameObject* object) { return !object->duplicated; }
+
 void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, bool flag) {
     for (auto& ptr : emitters_) {
         Emitter& e = *ptr;
         if (e.objectKey != objectKey || e.componentKey != componentKey) continue;
-        if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s %s (flag %d)", e.name.c_str(), applies ? "applies" : "unapplies", flag ? 1 : 0);
-        if (applies) {
-            // 0x75EFC0: the control and ordinary activation bits of the kit player.
-            if (flag) e.signals |= 1;
-            e.signals |= 4;
-            e.applied = true;
-        } else {
-            // 0x75EFC0 reads player +0x20, the stop mode, not the play mode.
-            // Stop modes 5/6 step their 0x6E0240 state machine
-            // through the stop signal before the component stops updating.
-            if (flag) e.signals = 2;
-            e.signals = 8;
-            if (e.kit.stopModeByte() == SoundKit::ActivatedWithControl ||
-                e.kit.stopModeByte() == SoundKit::Activated) {
-                for (int i = 0; i < 10; ++i) {
-                    updateEmitter(e, 0);
-                    if (e.state == 7 || e.state == 4 || e.state == 0 || e.state == 1) break;
-                }
-                // 0x813BE0 if ten updates cannot settle the player
-                if (e.state != 7 && e.state != 4 && e.state != 0 && e.state != 1) playerReset(e);
-            }
-            e.signals &= ~0xAu;
-            e.applied = false;
-        }
+        kitApplyChanged(e, applies, flag);
     }
+}
+
+void SoundWorld::kitApplyChanged(KitModifier& modifier, bool applies, bool flag) {
+    if (!modifier.owner()) return;
+    // A kit of the scene's sound objects is found by its keys; else it is a run-time object's, whose player (once it
+    // has stepped) is its modifier's
+    if (sceneKit(modifier.owner()) && sceneKit(modifier.owner()->key(), modifier.fileKey())) {
+        kitApplyChanged(modifier.owner()->key(), modifier.fileKey(), applies, flag);
+    } else if (KitPlayer* player = modifier.player()) {
+        kitApplyChanged(*player, applies, flag);
+    }
+}
+
+void SoundWorld::kitApplyChanged(Emitter& e, bool applies, bool flag) {
+    if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s %s (flag %d)", e.name.c_str(), applies ? "applies" : "unapplies", flag ? 1 : 0);
+    if (applies) {
+        // 0x75EFC0: the control and ordinary activation bits of the kit player.
+        if (flag) e.signals |= 1;
+        e.signals |= 4;
+        e.applied = true;
+    } else {
+        // 0x75EFC0 reads player +0x20, the stop mode, not the play mode.
+        // Stop modes 5/6 step their 0x6E0240 state machine
+        // through the stop signal before the component stops updating.
+        if (flag) e.signals = 2;
+        e.signals = 8;
+        if (e.kit.stopModeByte() == SoundKit::ActivatedWithControl ||
+            e.kit.stopModeByte() == SoundKit::Activated) {
+            for (int i = 0; i < 10; ++i) {
+                updateEmitter(e, 0);
+                if (e.state == 7 || e.state == 4 || e.state == 0 || e.state == 1) break;
+            }
+            // 0x813BE0 if ten updates cannot settle the player
+            if (e.state != 7 && e.state != 4 && e.state != 0 && e.state != 1) playerReset(e);
+        }
+        e.signals &= ~0xAu;
+        e.applied = false;
+    }
+}
+
+std::unique_ptr<KitPlayer> SoundWorld::kitPlayerMake(const KitModifier& modifier) const {
+    // The loader makes the player with the component (0x80B8B0) and its init resets it (0x75F340 -> 0x813BE0, which sets
+    // the activation bits); the zones are the object's own class 19 components (0x6E1C60)
+    auto e = std::make_unique<KitPlayer>();
+    obj::GameObject* object = modifier.owner();
+    e->objectKey = object->key();
+    e->componentKey = modifier.fileKey();
+    e->name = system_.library().nameOf(e->objectKey);
+    e->kit = modifier.kit();
+    e->owner = object;
+    e->switchOwner = modifierOwner(&modifier);
+    for (const auto& m : object->modifiers())
+        if (const auto* zone = dynamic_cast<const zde::Modifier*>(m.get())) {
+            e->zones.push_back(zone->zone());
+            e->zoneModifiers.push_back(zone);
+        }
+    e->signals = 1 | 4;
+    return e;
+}
+
+void SoundWorld::kitPlayerPlace(KitPlayer& e) const {
+    e.transform = e.owner->matrix;
+    e.position = e.owner->zd_PosGet();
+    for (int i = 0; i < 3; i++) e.axes[i] = axisOf(e.transform, i);
+}
+
+void SoundWorld::kitApply(KitModifier& modifier, f32 dt) {
+    // 0x63D530 applies the modifier (vt+0x38) at its object's turn, when the object and the modifier are applied
+    if (sourceOnly_ || !modifier.owner()) return;
+    obj::GameObject* object = modifier.owner();
+    if (sceneKit(object) && sceneKit(object->key(), modifier.fileKey())) return;
+    if (!modifier.player()) {
+        modifier.playerSet(kitPlayerMake(modifier));
+        if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s's kit steps (mode %u)", modifier.player()->name.c_str(), modifier.kit().mode());
+    }
+    KitPlayer& e = *modifier.player();
+    e.owner = object;
+    e.applied = true;  // (the pass only reaches an applied modifier)
+    kitPlayerPlace(e);
+    updateEmitter(e, dt);
+    // SLib's instances follow their object (the player's start gave them the owner, vt+0x2C): the localizers that
+    // place the sound themselves (modes 1, 3, 4, 7) do so in the update's last loop
+    if (!localizerPlaces(e) && e.kit.localizerMode != 1)
+        for (System::InstanceId id : e.instances)
+            if (system_.playing(id)) system_.setPosition(id, e.position);
+}
+
+void SoundWorld::kitPlayerRelease(KitPlayer& e) {
+    // 0x75F140 -> 0x8138E0: each instance of the player's list that is still alive (0x5C37D0) destroyed (SLib vt+8)
+    for (System::InstanceId id : e.instances) system_.destroy(id);
+    e.instances.clear();
+    e.offsets.clear();
 }
 
 void SoundWorld::playerReset(Emitter& e) {
@@ -175,6 +230,7 @@ void SoundWorld::playerReset(Emitter& e) {
     e.signals |= 5;
     for (System::InstanceId id : e.instances) system_.destroy(id);  // SLib vt+8 (DAT_00D9B7A4)
     e.instances.clear();
+    e.offsets.clear();
     if (e.kit.limitKind() == 3 || e.state != 7) e.state = 0;
     e.playTimer = 0;
     e.stopTimer = 0;
@@ -184,23 +240,30 @@ void SoundWorld::playerReset(Emitter& e) {
         if (trigger) trigger->reset();  // 0x7AC660 / 0x7AC8F0
 }
 
-void SoundWorld::reinit() {
-    for (auto& ptr : emitters_) {
-        Emitter& e = *ptr;
-        // 0x75F340: the player reset (0x813BE0), then a once-at-start kit with a negative delay
-        // (+0x10) waits at state 1, or ends (7) once its limit is reached (kinds 1 and 3, or the
-        // custom kind 2's, 0x6E1690: the shipped data has no such kit)
-        playerReset(e);
-        const SoundKit& k = e.kit;
-        if (e.state == 0 && k.mode() == SoundKit::OnceAtStart && k.playDelay <= 0.0f && k.playDelay != 0.0f) {
-            e.state = 1;
-            if (k.limitKind() == 2) {
-                if (!system_.customLimitHolds(e.componentKey, e.playCount, k.playLimit)) e.state = 7;
-            } else if ((k.limitKind() == 1 || k.limitKind() == 3) && k.playLimit <= e.playCount) {
-                e.state = 7;
-            }
+void SoundWorld::reinitPlayer(Emitter& e) {
+    // 0x75F340: the player reset (0x813BE0), then a once-at-start kit with a negative delay
+    // (+0x10) waits at state 1, or ends (7) once its limit is reached (kinds 1 and 3, or the
+    // custom kind 2's, 0x6E1690: the shipped data has no such kit)
+    playerReset(e);
+    const SoundKit& k = e.kit;
+    if (e.state == 0 && k.mode() == SoundKit::OnceAtStart && k.playDelay <= 0.0f && k.playDelay != 0.0f) {
+        e.state = 1;
+        if (k.limitKind() == 2) {
+            if (!system_.customLimitHolds(e.componentKey, e.playCount, k.playLimit)) e.state = 7;
+        } else if ((k.limitKind() == 1 || k.limitKind() == 3) && k.playLimit <= e.playCount) {
+            e.state = 7;
         }
     }
+}
+
+void SoundWorld::reinit() {
+    for (auto& ptr : emitters_) reinitPlayer(*ptr);
+    // (the run-time objects' kit modifiers get the same vt+0x1C)
+    if (objects_)
+        for (const auto& object : objects_->all())
+            for (const auto& modifier : object->modifiers())
+                if (const auto* kit = dynamic_cast<const KitModifier*>(modifier.get()); kit && kit->player())
+                    reinitPlayer(*kit->player());
     for (auto& ptr : fields_)
         for (Field::Layer& st : ptr->layers) {
             // 0x738D50, per layer: no area (+0x44 0, +0x48 −1, +0x4C..+0x54 0), the four slots'
@@ -232,10 +295,13 @@ void SoundWorld::takeRetainedFrom(SoundWorld& previous) {
 SoundWorld::~SoundWorld() {
     if (gActiveSoundWorld == this) gActiveSoundWorld = nullptr;
     system_.setOcclusionEvaluator({});
-    for (auto& e : emitters_) stopKit(*e);
+    // The objects of the worlds a commit drops are deleted (0x6311A0), each kit modifier's unload destroys its
+    // player's instances (0x75F140 -> 0x8138E0: SLib vt+8, at once, with no fade-out) and each field's layers their
+    // beds' (0x738D50); the engine's sound objects are the scene's, so the world's end does it for the ones it holds
+    for (auto& e : emitters_) kitPlayerRelease(*e);
     for (auto& f : fields_) {
         for (auto& layer : f->layers) {
-            for (auto& slot : layer.slots) system_.stop(slot.instance);
+            for (auto& slot : layer.slots) system_.destroy(slot.instance);
         }
     }
 }
@@ -307,7 +373,8 @@ i32 SoundWorld::runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const {
         trigger = objects_->classes().triggerStock(resource);
         if (!trigger) return -2;
     }
-    return trigger->run(objects_->loadedObject(e.objectKey));
+    // (a run-time object's kit runs its triggers on its own object, the model's key being a copy's too)
+    return trigger->run(e.owner ? e.owner : objects_->loadedObject(e.objectKey));
 }
 
 // The position of a zone-mode kit's activator (0x771630, from 0x846F50's record). A micro (the byte 1: its ID
@@ -329,6 +396,23 @@ std::optional<core::Vec3> SoundWorld::activatorPosition(bool isMicro, u32 value)
     return object->zd_PosGet();
 }
 
+// 0x775D90 (the kit's zone test, 0x6E1770 / 0x6E19C0 case 1): the zone applied (0x775DE0: its body in the zone world)
+// and the body's point test. A run-time object's zone is its modifier, which asks its physics body where it has one
+// (ZDE_OverlapBvPos, the library's shape test); the scene's sound objects have no modifier, so their zone is
+// applied when its object is, its file says so (the header's apply bit, not disabled, not a navmesh zone, 0x75E3B0)
+// and the sphere or box at the object holds the point [I] (the library's test of that shape).
+bool SoundWorld::zoneHolds(const Emitter& e, u32 index, core::Vec3 point) const {
+    if (index >= e.zones.size()) return false;
+    if (index < e.zoneModifiers.size() && e.zoneModifiers[index]) {
+        const zde::Modifier& zone = *e.zoneModifiers[index];
+        if (zone.entity()) return zone.overlapPos(point);
+        return zone.active() && zone.zone().contains(e.transform, point);  // (no physics world: the tools)
+    }
+    const zde::Zone& zone = e.zones[index];
+    if (!e.applied || !(zone.headerFlags & 1) || (zone.flags & 2) || zone.affectsNavmesh) return false;
+    return zone.contains(e.transform, point);
+}
+
 // Play conditions (0x6E1770).
 bool SoundWorld::playCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
@@ -348,7 +432,7 @@ bool SoundWorld::playCondition(Emitter& e) const {
             if (k.playZone >= e.zones.size()) return false;
             const std::optional<core::Vec3> at = activatorPosition(k.playActivatorIsMicro, k.playActivator);
             if (!at) return false;
-            c = e.zones[k.playZone].contains(e.transform, *at);
+            c = zoneHolds(e, k.playZone, *at);
             return k.inverted() ? !c : c;
         }
         case SoundKit::MixState: {  // 0x6E1770: the group's count of updated set instances, last update's
@@ -373,7 +457,7 @@ bool SoundWorld::stopCondition(Emitter& e) const {
             if (k.stopZone >= e.zones.size()) return false;
             const std::optional<core::Vec3> at = activatorPosition(k.stopActivatorIsMicro, k.stopActivator);
             if (!at) return false;
-            const bool c = e.zones[k.stopZone].contains(e.transform, *at);
+            const bool c = zoneHolds(e, k.stopZone, *at);
             return inverted ? !c : c;
         }
         case SoundKit::Condition: {
@@ -431,11 +515,29 @@ void SoundWorld::localizerApply(const Emitter& e, System::InstanceId id) {
     }
 }
 
+// 0x6E0D70, localizer mode 1: the sound is put at a random point of the kit's event zone (0x6E1C60: the object's
+// component of the kit's zone index, none for -1 or past the end; 0x775940 for the point, from three reads of the shared
+// random table, taken whether or not the zone exists) and its offset from the object kept (the list node's +4..+0xC) for
+// the update's last loop. With no zone the point is the origin of the world.
+void SoundWorld::zoneOffsetApply(Emitter& e, System::InstanceId id) {
+    core::RandomTable& table = core::randomTable();
+    const core::Vec3 draw{table.next() * 1.0f + 0.0f, table.next() * 1.0f + 0.0f, table.next() * 1.0f + 0.0f};
+    core::Vec3 point{0, 0, 0};
+    const u32 index = e.kit.localizerZone;
+    if (index != 0xFFFFFFFFu && index < e.zones.size()) point = e.zones[index].randomPoint(e.transform, draw);
+    system_.setPosition(id, point);
+    e.offsets[id] = point - e.position;
+}
+
 // FUN_006E0C20: plays the kit's sound (or every item of its first bank) while under
 // mu_MaxInstance; the localizer (mode 0: static at the object) places it.
 void SoundWorld::playKit(Emitter& e) {
     e.instances.erase(std::remove_if(e.instances.begin(), e.instances.end(),
-                                     [&](System::InstanceId id) { return !system_.playing(id); }),
+                                     [&](System::InstanceId id) {
+                                         const bool dead = !system_.playing(id);
+                                         if (dead) e.offsets.erase(id);
+                                         return dead;
+                                     }),
                       e.instances.end());
     if (e.instances.size() >= e.kit.maxInstance) return;
     runTrigger(e, SoundKit::PlayExec);  // 0x6E0C20: before starting the sound, result ignored
@@ -449,10 +551,16 @@ void SoundWorld::playKit(Emitter& e) {
         if (const auto place = localizerPlace(e)) p.position = *place;
     }
     for (int i = 0; i < 3; i++) p.axes[i] = e.axes[i];
-    p.owner = Owner(reinterpret_cast<uintptr_t>(&e));  // the kit is its instances' switch owner
+    p.owner = e.switchOwner ? e.switchOwner : Owner(reinterpret_cast<uintptr_t>(&e));  // the kit is its instances' switch owner
     auto start = [&](u32 key, u32 type) {
         if (System::InstanceId id = system_.play(key, type, p)) {
+            // 0x6E0D70 gives every instance its kit's object to follow (vt+0x2C), which the object system's events
+            // name; the scene's sound objects have one only where the gamecode runs the object too
+            system_.trackObject(id, e.owner ? static_cast<const void*>(e.owner)
+                                            : (objects_ ? static_cast<const void*>(objects_->loadedObject(e.objectKey))
+                                                        : nullptr));
             if (placed) localizerApply(e, id);
+            if (e.kit.localizerMode == 1) zoneOffsetApply(e, id);
             e.instances.push_back(id);
             if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s plays %s", e.name.c_str(), system_.describe(id).c_str());
         } else if (std::getenv("ZD_SND_LOG")) {
@@ -471,6 +579,7 @@ void SoundWorld::playKit(Emitter& e) {
 void SoundWorld::stopKit(Emitter& e) {
     for (System::InstanceId id : e.instances) system_.stop(id);
     e.instances.clear();
+    e.offsets.clear();
 }
 
 // The player's state machine (0x6E0240).
@@ -575,9 +684,16 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
     }
     if (entry != 0) e.signals &= ~5u;
     // 0x6E0240's last loop: each instance the player has left, placed again against the micro as it is now
+    // (modes 3, 4, 7), or at its offset from the object as it stands (mode 1: the zone's random point of the start)
     if (localizerPlaces(e)) {
         for (System::InstanceId id : e.instances) {
             if (system_.playing(id)) localizerApply(e, id);
+        }
+    } else if (k.localizerMode == 1) {
+        for (System::InstanceId id : e.instances) {
+            const auto offset = e.offsets.find(id);
+            if (!system_.playing(id) || offset == e.offsets.end()) continue;
+            system_.setPosition(id, e.position + offset->second);
         }
     }
 }

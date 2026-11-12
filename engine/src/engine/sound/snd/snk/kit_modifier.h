@@ -6,12 +6,14 @@
 #include "big/archive.h"
 #include "obj/modifier.h"
 #include "snd/snk/kit.h"
+#include "snd/snk/kit_player.h"
 
 // The sound kit modifier (component class 22, .skm; vtable 0xCA4B50, loader 0x80B8B0) of a
 // run-time object (wor/objects.h): its kit, whose banks (+0x3C, count +0x38) the gamecode plays
 // items of through snk::Interface and slib::ai (snd/snk/snk_interface.h, snd/slib/slib_ai.h). The kit's
-// own player (play and stop modes, zones) isn't run here: the objects that have one are still
-// the scene's (snd/world.h), and the player's kits are bank-only (mode 0).
+// own player (play and stop modes, zones) is stepped by the modifier's apply, at its object's turn in the object pass
+// (vt+0x38, 0x6E0240), through the sound world (snd/world.h): the scene's sound objects, which the world takes in
+// whole, are stepped by the world itself.
 namespace snd {
 
 class KitModifier final : public obj::Modifier {
@@ -20,10 +22,20 @@ public:
         : obj::Modifier(kComponentSoundKit, fileKey, objectKey), kit_(std::move(kit)) {
         appliedSet((kit_.modifierFlags & 1) != 0);
     }
+    // A copy has the kit, not its player: that is made when it first steps
+    KitModifier(const KitModifier& o) : obj::Modifier(o), kit_(o.kit_), merged_(o.merged_) {}
+    // The unload (vt+0x10, 0x75F140): the player's instances destroyed
+    ~KitModifier() override;
     // Reads the .skm. Throws core::LoadError.
     static std::unique_ptr<KitModifier> load(const big::Library& library, u32 skmKey, u32 objectKey);
     std::unique_ptr<obj::Modifier> copy() const override { return std::make_unique<KitModifier>(*this); }
     void zd_ApplyChanged(bool applies, bool flag) override;
+    // vt+0x38 (0x6E0240): the kit player's update
+    void apply(f32 dt) override;
+
+    // The kit's player (the data at +0x48): none until the modifier first steps in a sound world
+    KitPlayer* player() const { return player_.get(); }
+    void playerSet(std::unique_ptr<KitPlayer> player) { player_ = std::move(player); }
 
     const SoundKit& kit() const { return kit_; }
     // [I] A bank of this kit a merge replaced (snk::Interface::zd_KitBankSet), owned by the sound system;
@@ -36,6 +48,7 @@ public:
 
 private:
     SoundKit kit_;
+    std::unique_ptr<KitPlayer> player_;
     std::vector<const zd_SNK_Bank*> merged_;
 };
 

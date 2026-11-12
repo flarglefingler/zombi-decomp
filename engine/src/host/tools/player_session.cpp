@@ -286,6 +286,16 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // silence, music 0 at priority 1, asked for once each world's reinit)
         if (!loadKitObject(requireKey(library, "Mng_Music.obj"))) LOG_WARN("player: no music manager");
         if (!loadKitObject(requireKey(library, "SND_Music_AllMap.obj"))) LOG_WARN("player: no kit music player");
+        // The dialogues' ducking (SND_Dialog_Ducking.obj, in _kit_interne, [I] by name): a sound kit of play mode 7
+        // whose player (the sound world steps it at its object's turn) plays the snapshot SMX_DIALOG_Ducking while
+        // any set instance plays on the dialogue bus (docs/formats/sound.md, Sound kits)
+        if (!loadKitObject(requireKey(library, "SND_Dialog_Ducking.obj"))) LOG_WARN("player: no dialogue ducking kit");
+        // The weapon-upgrade jingle (SND_UpgradeWeapon.obj, in _kit_interne, [I] by name: a sound kit of play mode 6, which
+        // plays when its object is switched on) and its sequencer, which switches it on for each upgrade item the
+        // inventory gets (SND_Seq_ActivateUpgradeWeapon.obj, six sequences testing items 451 .. 456)
+        if (!loadKitObject(requireKey(library, "SND_UpgradeWeapon.obj"))) LOG_WARN("player: no weapon upgrade jingle");
+        if (!loadKitObject(requireKey(library, "SND_Seq_ActivateUpgradeWeapon.obj")))
+            LOG_WARN("player: no weapon upgrade sequencer");
         // The SFX manager (Mng_SFX.obj, in _kit_interne, [I] by name): the impacts' effects on the
         // environment (docs/gameplay/gore.md 6.2)
         if (!loadKitObject(requireKey(library, "Mng_SFX.obj"))) LOG_WARN("player: no SFX manager");

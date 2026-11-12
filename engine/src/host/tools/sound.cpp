@@ -23,6 +23,8 @@
 //   --scan-aux                  the aux sends of the shipped sets and mixes by slot, and their effect classes
 //   --selftest-chain            the chain queue's gapless hand-over, flush and cut (no data needed)
 //   --selftest-echo             the echo effect's repeats for an impulse (no data needed)
+//   --selftest-object-events    SLib's object events (an instance that follows an object is stopped or held by its set's flags)
+//   --selftest-mic-angle        the sets' insert type 27: a voice heard from behind is 12 dB down and low-passed to 5 kHz
 //   --selftest-mix-state        the scene-mix group states (a dialogue line on bus 35 makes 35 and the DIALOGS bus above
 //                               it active for the next update, not the sibling bus 34) and the kits' custom play limit
 //   --rng-check <file>          SLib's random draws and gain tables against the exe's own, to the bit
@@ -31,6 +33,7 @@
 //                               inherited): unique sets per mode, and each chain / sequence set
 //                               (modes 2, 3, 5, 6, 9) with its loop region, flags and who plays it
 //   --scan-limits               the shipped sets per play limitation and maximum, and the ones the exe's SLib never admits (deviations.md T323 admits them)
+//   --kit-check FILE            the sound kits' pieces against the exe's own code (tools/sound_kit_golden.py)
 //   --scan-fields               list the shipped sound-field flags
 //   --scan-localizers           the kits whose sound is not placed at its object (mu_LocalizerMode 3 and up)
 //   --scan-census               the sets' insert types and user-insert targets, the scene mixes' group inserts and
@@ -80,6 +83,8 @@
 #include "snd/propagation_world.h"
 #include "snd/snl/link.h"
 #include "wor/group.h"
+#include "mth/trmatrix.h"
+#include "zde/zone.h"
 
 namespace {
 
@@ -609,6 +614,247 @@ int rngCheck(const std::string& path) {
     return failed ? 1 : 0;
 }
 
+// --kit-check FILE (tools/sound_kit_golden.py): the sound kits' pieces against ZOMBI.exe's own code under an x86
+// emulator. zonepoint: the random point of an event zone (0x775940, the localizer mode 1's) from the zone's shape, its
+// object's transform block and three draws, the boxes to the bit and the sphere (whose sinf and cosf are the host's) to 1e-5
+int kitCheck(const std::string& path) {
+    std::ifstream in(path);
+    if (!in) {
+        std::fprintf(stderr, "kit-check: cannot read %s\n", path.c_str());
+        return 2;
+    }
+    auto bitsOf = [](f32 f) { return std::bit_cast<u32>(f); };
+    auto floatOf = [](u32 b) { return std::bit_cast<f32>(b); };
+    std::string line;
+    size_t checked = 0, failed = 0;
+    std::map<std::string, size_t> counts;
+    while (std::getline(in, line)) {
+        std::istringstream words(line);
+        std::string kind;
+        words >> kind;
+        if (kind.empty()) continue;
+        auto hex = [&]() {
+            std::string w;
+            words >> w;
+            return u32(std::strtoul(w.c_str(), nullptr, 16));
+        };
+        auto bar = [&]() {
+            std::string w;
+            words >> w;
+        };
+        bool ok = true;
+        if (kind == "zonepoint") {
+            u32 shape = 0, flags = 0;
+            words >> shape >> flags;
+            bar();
+            mth::TrMatrix block;
+            for (f32& v : block.m) v = floatOf(hex());
+            for (f32& v : block.r) v = floatOf(hex());
+            block.t = {floatOf(hex()), floatOf(hex()), floatOf(hex())};
+            block.flags = hex();
+            bar();
+            f32 data[9];
+            for (f32& v : data) v = floatOf(hex());
+            bar();
+            const core::Vec3 draw{floatOf(hex()), floatOf(hex()), floatOf(hex())};
+            bar();
+            const f32 expected[3] = {floatOf(hex()), floatOf(hex()), floatOf(hex())};
+            zde::Zone zone;
+            zone.shape = u8(shape);
+            zone.flags = u8(flags);
+            zone.center = {data[0], data[1], data[2]};
+            if (shape == 0) {
+                zone.radius = data[3];
+            } else {
+                zone.min = {data[3], data[4], data[5]};
+                zone.max = {data[6], data[7], data[8]};
+            }
+            const core::Vec3 got = zone.randomPoint(block, draw);
+            const f32 gotv[3] = {got.x, got.y, got.z};
+            for (int i = 0; i < 3; i++) {
+                if (shape == 0) ok &= std::fabs(gotv[i] - expected[i]) <= 1e-4f * std::max(1.0f, std::fabs(expected[i]));
+                else ok &= bitsOf(gotv[i]) == bitsOf(expected[i]);
+            }
+            kind += core::format(" shape %u", shape);
+        } else {
+            std::fprintf(stderr, "kit-check: unknown line '%s'\n", kind.c_str());
+            return 2;
+        }
+        checked++;
+        counts[kind]++;
+        if (!ok) {
+            failed++;
+            if (failed <= 10) std::printf("kit-check MISMATCH: %s\n", line.substr(0, 160).c_str());
+        }
+    }
+    for (const auto& [kind, n] : counts) std::printf("kit-check %s: %zu\n", kind.c_str(), n);
+    std::printf("kit-check: %zu checked, %zu mismatches\n", checked, failed);
+    return failed ? 1 : 0;
+}
+
+// --selftest-object-events: SLib's object events (0xC31AA0 cases 0xE .. 0x12, 0x5E6C10 ..): a sound that follows an object
+// is stopped or held by its set's flags (us_Flags 0x100 / 0x200 / 0x400 for the object's death and apply, 0x800 / 0x1000
+// for its sector), and an event for another object leaves it alone
+int selfTestObjectEvents(const big::Library& lib, snd::System& system) {
+    int failures = 0;
+    auto expect = [&](bool ok, const char* what) {
+        std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) failures++;
+    };
+    using Event = snd::System::ObjectEvent;
+    const int object = 0, other = 0;  // two addresses to stand for objects
+    const void* thing = &object;
+    const void* another = &other;
+    auto start = [&](const char* name, const void* follows) {
+        const u32 key = findByName(lib, name, ".set");
+        snd::PlayParams params;
+        params.positioned = true;
+        const snd::System::InstanceId id = key ? system.play(key, u32(snd::SlibType::Set), params) : 0;
+        if (id) system.trackObject(id, follows);
+        for (int i = 0; i < 3; i++) system.update(1.0f / 60);
+        return id;
+    };
+    // (a stop request: what SND_InstanceStop and the events make; the sound may play on for its release or its file's end)
+    auto stopped = [&](snd::System::InstanceId id) { return system.stopRequested(id); };
+    // 0x200: stopped when the object stops applying (0xF)
+    snd::System::InstanceId id = start("Mus_Gen_Menu_Screen_Start_Lp", thing);
+    expect(id && system.playing(id), "a flag 0x200 set plays");
+    system.objectEvent(Event::Deactivated, another);
+    expect(system.playing(id) && system.instancePauseFlags(id) == 0 && !stopped(id), "the event of another object leaves it alone");
+    system.objectEvent(Event::SectorInactive, thing);
+    expect(system.playing(id) && system.instancePauseFlags(id) == 0, "the sector event is not its (0x800 / 0x1000 are clear)");
+    system.objectEvent(Event::Deactivated, thing);
+    expect(stopped(id), "the object's apply going off (0xF) stops it");
+    // 0x300: the object's death (0xE) stops it
+    id = start("GPE_Door_Metal_Shutter_Safehouse_Slide_Lp", thing);
+    expect(id && system.playing(id), "a flag 0x300 set plays");
+    system.objectEvent(Event::Destroyed, thing);
+    expect(stopped(id), "the object's death (0xE) stops it (flag 0x100)");
+    // 0x1000: held while the object's sector is inactive (0x11), released with it (0x12)
+    id = start("Amb_Sfx_Neon_Buzz_Lp_02", thing);
+    expect(id && system.playing(id) && system.instancePauseFlags(id) == 0, "a flag 0x1000 set plays");
+    system.objectEvent(Event::Deactivated, thing);
+    expect(system.instancePauseFlags(id) == 0, "its apply going off does nothing (flags 0x200 / 0x400 clear)");
+    system.objectEvent(Event::SectorInactive, thing);
+    expect((system.instancePauseFlags(id) & 0x400) != 0, "its sector going inactive (0x11) holds it (0x400)");
+    system.objectEvent(Event::SectorActive, thing);
+    expect(system.instancePauseFlags(id) == 0 && system.playing(id), "its sector going active (0x12) releases it");
+    system.destroy(id);
+    // 0x800: stopped when the sector goes inactive
+    id = start("Amb_Sfx_LowRumble_Mines_Lp", thing);
+    expect(id && system.playing(id), "a flag 0x800 set plays");
+    expect(!stopped(id), "...and it is not stopped before the event");
+    system.objectEvent(Event::SectorInactive, thing);
+    expect(stopped(id), "its sector going inactive (0x11) stops it");
+    // a set without the flags is not touched by any of the events
+    id = start("Wea_Imp_Bullet_Dirt", thing);
+    for (Event e : {Event::Deactivated, Event::SectorInactive, Event::Destroyed}) system.objectEvent(e, thing);
+    expect(id && system.instancePauseFlags(id) == 0 && !stopped(id), "a set without the flags is neither held nor stopped");
+    return failures ? 1 : 0;
+}
+
+// --selftest-mic-angle: the sets' insert type 27 (0x5F6450): a zombie voice heard from the front, the side and behind the
+// listener at one distance gets the micro's angle curves (Curves_Mic_Vol: 0 dB in front, -12 dB behind, Curves_Mic_Filt:
+// 20 kHz in front, 5 kHz behind) on top of its distance law; a set without the insert does not
+int selfTestMicAngle(const big::Library& lib, snd::System& system) {
+    int failures = 0;
+    auto expect = [&](bool ok, const char* what) {
+        std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) failures++;
+    };
+    // The first shipped set with the insert and a 3D volume (a Zmb_ voice), and one with a 3D volume but no insert
+    u32 withKey = 0, withoutKey = 0;
+    u32 withCount = 0;
+    std::vector<u32> candidates;
+    for (const auto& a : lib.archives())
+        for (const big::Entry& e : a->entries()) {
+            if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
+            const auto set = system.set(e.key);
+            if (!set || !set->insert(snd::Insert::kVolume3d)) continue;
+            if (set->insert(snd::Insert::kMicAngle)) {
+                withCount++;
+                // (a set with a propagation probe is silent until its probe has a result, which this tool has no
+                // physics world to give)
+                const snd::Insert* filter = set->insert(snd::Insert::kFilter);
+                const bool probed = filter && (filter->insertFlag & snd::Insert::kFilterPropagation);
+                if (!probed && e.name.rfind("Zmb_", 0) == 0) candidates.push_back(e.key);
+            } else if (!withoutKey && e.name.rfind("Wea_", 0) == 0) {
+                withoutKey = e.key;
+            }
+        }
+    expect(!candidates.empty() && withoutKey && withCount > 100, "the data has sets with the angle insert (Zmb_ voices) and sets without");
+    const snd::MicroConfig& micros = system.microConfig();
+    expect(!micros.micros.empty() && micros.micros[0].hasAngleInsert, "micro 0 has the type 1 insert (Curves_Mic_Vol / _Filt)");
+    if (failures) return 1;
+    const auto volume = system.curve(micros.micros[0].angleInsert.volumeAngle);
+    const auto filter = system.curve(micros.micros[0].angleInsert.filterAngle);
+    expect(volume && filter && !micros.micros[0].angleInsert.volumeDistance, "the angle curves load, the distance curves are none");
+    // The listener at the origin looking along +Y; the source 5 m away at 0, 90 and 180 degrees
+    snd::Listener listener;
+    listener.position = {0, 0, 0};
+    listener.forward = {0, 1, 0};
+    listener.up = {0, 0, 1};
+    system.setListener(listener);
+    struct Place {
+        const char* name;
+        f32 angle;
+        core::Vec3 at;
+    };
+    const Place places[3] = {{"front", 0, {0, 5, 0}}, {"side", 90, {5, 0, 0}}, {"behind", 180, {0, -5, 0}}};
+    auto hear = [&](u32 key, core::Vec3 at, i32& level, u32& cutoff) {
+        snd::PlayParams params;
+        params.positioned = true;
+        params.position = at;
+        const snd::System::InstanceId id = system.play(key, u32(snd::SlibType::Set), params);
+        for (int frame = 0; frame < 20; frame++) system.update(1.0f / 60);  // (a voice starts after its delay)
+        level = -100000;
+        cutoff = 20000;
+        for (const auto& voice : system.voices(id))
+            if (!voice.snapshot) {
+                level = std::max(level, voice.level);
+                cutoff = std::min(cutoff, voice.lowpass);
+            }
+        system.destroy(id);
+        return id != 0;
+    };
+    // The first candidate that is audible 5 m in front (the loops and one-shots of the flies, steps and cloth)
+    for (u32 key : candidates) {
+        i32 l;
+        u32 c;
+        if (hear(key, places[0].at, l, c) && l > -6000) {
+            withKey = key;
+            break;
+        }
+    }
+    std::printf("  zombie set %s, weapon set %s, %u sets with the insert\n", lib.nameOf(withKey).c_str(),
+                lib.nameOf(withoutKey).c_str(), withCount);
+    expect(withKey != 0, "a zombie set with the insert is audible");
+    if (!withKey) return 1;
+    i32 level[2][3];
+    u32 cutoff[2][3];
+    for (int k = 0; k < 3; k++) {
+        expect(hear(withKey, places[k].at, level[0][k], cutoff[0][k]), "the zombie voice plays");
+        expect(hear(withoutKey, places[k].at, level[1][k], cutoff[1][k]), "the weapon sound plays");
+    }
+    for (int k = 0; k < 3; k++)
+        std::printf("  %s: zombie voice %d mB %u Hz, weapon %d mB %u Hz\n", places[k].name, level[0][k], cutoff[0][k],
+                    level[1][k], cutoff[1][k]);
+    for (int k = 1; k < 3; k++) {
+        const f32 x = std::clamp(places[k].angle, volume->minX, volume->maxX);
+        const i32 wantLevel = snd::roundAway(volume->evaluate(x) * 100.0f);
+        const i32 gotLevel = level[0][k] - level[0][0];
+        std::printf("  %s: level %+d mB against the front (the curve says %+d), cutoff %u Hz (front %u)\n", places[k].name,
+                    gotLevel, wantLevel, cutoff[0][k], cutoff[0][0]);
+        expect(std::abs(gotLevel - wantLevel) <= 2, "the level moves by the volume curve's value");
+        const u32 wantCut = u32(filter->evaluate(std::clamp(places[k].angle, filter->minX, filter->maxX)));
+        expect(cutoff[0][k] <= wantCut + 1, "the cutoff is at most the filter curve's value");
+        expect(std::abs(level[1][k] - level[1][0]) <= 2, "a set without the insert is not moved by the angle");
+    }
+    expect(level[0][2] - level[0][0] <= -1000, "behind the listener the voice is at least 10 dB down");
+    expect(cutoff[0][2] <= 5001 && cutoff[0][0] > 5001, "behind it is low-passed to 5 kHz, in front it is not");
+    return failures ? 1 : 0;
+}
+
 // --selftest-mix-state: the group counts the sound kits' mode 7 reads (0x5C8A20 counts an updated set instance on its
 // bus, 0x5DF210 adds a group's count to every group above it and commits them) and the custom limit's registry
 // (0x6E1690: the play count plus what the kit registered before, against the limit)
@@ -998,8 +1244,8 @@ int main(int argc, char** argv) {
          sourceOnly = false;
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
-         selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false;
-    std::string rngFile;
+         selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false, selfTestMic = false, selfTestEvents = false;
+    std::string rngFile, kitFile;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
@@ -1043,7 +1289,10 @@ int main(int argc, char** argv) {
         else if (a == "--selftest-chain") selfTest = true;
         else if (a == "--selftest-echo") selfTestEchoOnly = true;
         else if (a == "--selftest-mix-state") selfTestMix = true;
+        else if (a == "--selftest-mic-angle") selfTestMic = true;
+        else if (a == "--selftest-object-events") selfTestEvents = true;
         else if (a == "--rng-check") rngFile = value();
+        else if (a == "--kit-check") kitFile = value();
         else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--probe-reverb") probeReverb = true;
         else if (a == "--snapshot") snapshots.push_back(value());
@@ -1065,10 +1314,13 @@ int main(int argc, char** argv) {
     if (selfTest) return selfTestChain();
     if (selfTestEchoOnly) return selfTestEcho();
     if (!rngFile.empty()) return rngCheck(rngFile);
+    if (!kitFile.empty()) return kitCheck(kitFile);
     big::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
     if (selfTestMix) return selfTestMixState(lib, system);
+    if (selfTestMic) return selfTestMicAngle(lib, system);
+    if (selfTestEvents) return selfTestObjectEvents(lib, system);
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);
     if (scanLimits) return scanPlayLimits(lib, system);
