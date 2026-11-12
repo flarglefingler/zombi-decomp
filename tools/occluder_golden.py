@@ -1,0 +1,401 @@
+"""Golden vectors for the occluders (the visibility manager's, K3D), made by running ZOMBI.exe's own code.
+
+    python3 tools/occluder_golden.py <ZOMBI.exe> tools/occluder_golden.txt
+
+Each routine is called under Unicorn (an x86 emulator; pip install unicorn pefile numpy, as for
+tools/motion_pairs_golden.py, whose emulator this uses) on invented cameras and polygons:
+
+  H  0xB72F10, the convex polygon (weld, flatten, sort by angle, drop what does not turn);
+  V  0x4A5860, the manager's matrices from the device's camera (the yaw-only view, the narrowed projection);
+  S  a sector entry (0x4A1FE0's occluder half): the sector's occluders made by 0x4A3910 / 0x4A5640, gathered by 0x4A1E60
+     (0x4A5B70, 0x4A4820), pruned by 0x4A52E0 (0x4A5D60, 0x4A5CD0, 0x4A4C80, 0x4A3A40, 0x4A52B0) and the first three
+     copied into groups by 0x4A3960, from a list the parents carried and a volume (plane list and skip);
+  G  0xB65A20, a sphere against a volume with plane groups (the exe's sphere test).
+
+The file is the input of `zd_dump --check-occluders` (tools/regress.sh, occluders), which runs the engine's
+k3d/occluder code on the same input and compares every output to the bit. Floats are hex bits. Line formats:
+
+    H <weld> <n> <points x y z> | <count> <points>
+    V <projection 16> <cameraToWorld 16> | <toClip 16> <fromClip 16>
+    S <view: toClip 16, fromClip 16, viewProj 16, near 4, far, direction 3, eye 3, merge> <gathers 0/1> <stamp>
+      <volume: skip, planes n then 4 each> <carried: count, per occluder its index in the case's occluder list>
+      <occluders: count, per occluder n then x y z points> | <out count> <out: index> ... <groups: count, per group planes n then 4 each>
+      <per out entry: area planeCount key>
+    G <centre 3> <radius> <matrix 16> <near 4> <far> <volume planes: n then 4 each> <groups: count, each planes n then 4> | <0/1>
+
+Nothing of the game's data is in the file: only numbers the exe's code makes of invented input.
+"""
+import math
+import random
+import struct
+import sys
+
+import numpy as np
+from unicorn import UC_HOOK_CODE, UC_PROT_ALL
+from unicorn.x86_const import *
+
+from motion_pairs_golden import Emu
+from reaper_golden import setup_allocator
+
+f32 = np.float32
+rng = random.Random(777)
+
+MANAGER = 0x50000000       # DAT_00D93DCC
+DEVICE = 0x50100000        # DAT_00D93CB0
+PAIRS = 0x50200000         # the manager's pair table (8 bytes each)
+POOL = 0x50300000          # its 16-byte block pool (0x19000)
+STUBS = 0x7F000100         # the C runtime's functions the image imports, replaced by hooks
+
+
+def bits(x):
+    return struct.unpack('<I', struct.pack('<f', x))[0]
+
+
+def hx(vals):
+    return ' '.join('%08X' % bits(v) for v in vals)
+
+
+class Occ(Emu):
+    def __init__(self, exe):
+        super().__init__(exe)
+        setup_allocator(self)
+        uc = self.uc
+        for base, size in ((MANAGER, 0x1000), (DEVICE, 0x2000), (PAIRS, 0x10000), (POOL, 0x20000)):
+            uc.mem_map(base, size, UC_PROT_ALL)
+        # IAT: memmove (0xC5E3F8), memcpy (0xC5E3FC; 0xAA1C3A jumps through it), malloc (0xC5E414), free (0xC5E41C), qsort (0xC5E464)
+        self.stub = {}
+        for i, (iat, name) in enumerate(((0xC5E3F8, 'memmove'), (0xC5E414, 'malloc'), (0xC5E41C, 'free'), (0xC5E464, 'qsort'),
+                                         (0xC5E3FC, 'memmove'))):
+            addr = STUBS + 0x10 * i
+            uc.mem_write(addr, b'\xC3')
+            self.write_u32(iat, [addr])
+            self.stub[addr] = name
+        uc.hook_add(UC_HOOK_CODE, self.on_code, begin=STUBS, end=STUBS + 0x80)
+        self.write_u32(0xD93DCC, [MANAGER])
+        self.write_u32(0xD93CB0, [DEVICE])
+        self.write_u32(MANAGER + 0x2AC, [PAIRS])
+        self.write_u32(MANAGER + 0x2A4, [POOL])
+
+    def arg(self, n):
+        sp = self.uc.reg_read(UC_X86_REG_ESP)
+        return struct.unpack('<I', bytes(self.uc.mem_read(sp + 4 + 4 * n, 4)))[0]
+
+    def on_code(self, uc, address, size, user):
+        name = self.stub.get(address)
+        if name == 'memmove':
+            dst, src, n = self.arg(0), self.arg(1), self.arg(2)
+            if n:
+                uc.mem_write(dst, bytes(uc.mem_read(src, n)))
+            uc.reg_write(UC_X86_REG_EAX, dst)
+        elif name == 'malloc':
+            uc.reg_write(UC_X86_REG_EAX, self.alloc(self.arg(0)))
+        elif name == 'free':
+            pass
+        elif name == 'qsort':
+            base, num, width, cmp = self.arg(0), self.arg(1), self.arg(2), self.arg(3)
+            items = [bytes(uc.mem_read(base + i * width, width)) for i in range(num)]
+            if cmp == 0x4A52B0:   # the occluders by area, largest first (pointers to entries)
+                def key(b):
+                    p = struct.unpack('<I', b)[0]
+                    return struct.unpack('<f', bytes(uc.mem_read(p + 0x6C, 4)))[0]
+                items.sort(key=key, reverse=True)
+            elif cmp == 0xB749C0:  # 16-byte records by the float at +12, descending
+                items.sort(key=lambda b: struct.unpack('<f', b[12:16])[0], reverse=True)
+            else:
+                raise RuntimeError('qsort comparator %X' % cmp)
+            for i, b in enumerate(items):
+                uc.mem_write(base + i * width, b)
+
+    def set_frustum(self, near, far, ortho, direction, eye):
+        self.write_floats(0xD93D00, list(near))
+        self.write_floats(0xD93CA4, [far])
+        self.uc.mem_write(0xD93D60, bytes([1 if ortho else 0]))
+        self.write_floats(0xD93D8C, list(direction))
+        self.write_floats(0xD93D9C, list(eye))
+
+
+def rand_dir():
+    v = np.array([rng.uniform(-1, 1) for _ in range(3)], dtype=np.float64)
+    return v / np.linalg.norm(v)
+
+
+def frame(yaw, pitch, roll=0.0):
+    """right, up, forward in the world (Z up) for a camera looking along (cos yaw cos pitch, sin yaw cos pitch, sin pitch)."""
+    fwd = np.array([math.cos(yaw) * math.cos(pitch), math.sin(yaw) * math.cos(pitch), math.sin(pitch)])
+    right = np.cross(fwd, [0, 0, 1.0])
+    right /= np.linalg.norm(right)
+    up = np.cross(right, fwd)
+    c, s = math.cos(roll), math.sin(roll)
+    r2 = right * c + up * s
+    u2 = -right * s + up * c
+    return r2, u2, fwd
+
+
+def rand_camera():
+    yaw = rng.uniform(0, 2 * math.pi)
+    pitch = rng.uniform(-0.8, 0.8)
+    roll = rng.choice([0.0, rng.uniform(-0.3, 0.3)])
+    r, u, f = frame(yaw, pitch, roll)
+    pos = [rng.uniform(-50, 50), rng.uniform(-50, 50), rng.uniform(0, 12)]
+    c2w = [r[0], r[1], r[2], 0.0, u[0], u[1], u[2], 0.0, f[0], f[1], f[2], 0.0, pos[0], pos[1], pos[2], 1.0]
+    fov = rng.uniform(0.6, 1.6)
+    aspect = rng.uniform(1.2, 2.0)
+    zn = rng.choice([0.05, 0.1, 0.3])
+    zf = rng.choice([300.0, 1000.0, 3000.0])
+    ys = 1.0 / math.tan(fov / 2)
+    P = [ys / aspect, 0, 0, 0, 0, ys, 0, 0, 0, 0, zf / (zf - zn), 1.0, 0, 0, -zn * zf / (zf - zn), 0]
+    return [float(f32(v)) for v in c2w], [float(f32(v)) for v in P], zn, zf, (r, u, f), pos
+
+
+def mat_mul(a, b):
+    a = np.array(a, dtype=np.float32).reshape(4, 4)
+    b = np.array(b, dtype=np.float32).reshape(4, 4)
+    return [float(v) for v in (a @ b).astype(np.float32).reshape(16)]
+
+
+def view_proj(c2w, P):
+    """The device's clip matrix: the inverse of the camera's frame, then the projection (row vectors)."""
+    m = np.array(c2w, dtype=np.float64).reshape(4, 4)
+    view = np.linalg.inv(m)
+    return [float(f32(v)) for v in (view @ np.array(P, dtype=np.float64).reshape(4, 4)).reshape(16)]
+
+
+def case_hull(e, out):
+    n = rng.choice([3, 4, 4, 4, 5, 6])
+    # points about a random plane
+    centre = np.array([rng.uniform(-30, 30) for _ in range(3)])
+    nrm = rand_dir()
+    a = np.cross(nrm, rand_dir())
+    a /= np.linalg.norm(a)
+    b = np.cross(nrm, a)
+    pts = []
+    mode = rng.choice(['convex', 'shuffled', 'dup', 'loose'])
+    ang0 = rng.uniform(0, 6.28)
+    for i in range(n):
+        ang = ang0 + 2 * math.pi * i / n + rng.uniform(-0.2, 0.2)
+        rad = rng.uniform(1, 12)
+        p = centre + a * math.cos(ang) * rad + b * math.sin(ang) * rad
+        if mode == 'loose':
+            p = p + nrm * rng.uniform(-0.01, 0.01)
+        pts.append([float(f32(v)) for v in p])
+    if mode == 'shuffled':
+        rng.shuffle(pts)
+    if mode == 'dup':
+        pts.append(list(pts[0]))
+        pts.append([pts[1][0] + 1e-6, pts[1][1], pts[1][2]])
+    n = len(pts)
+    weld = struct.unpack('<f', struct.pack('<I', 0x38D1B717))[0]
+    src = e.alloc(12 * n)
+    flat = [v for p in pts for v in p]
+    e.write_floats(src, flat)
+    dst = e.alloc(12 * n + 64)
+    cnt = e.alloc(16)
+    e.write_u32(cnt, [0xDEAD])
+    e.call(0xB72F10, [dst, cnt, src, n, bits(weld)])
+    c = e.read_u32(cnt, 1)[0] & 0xFFFF
+    res = e.read_floats(dst, 3 * c)
+    out.append('H %08X %d %s | %d %s' % (bits(weld), n, hx(flat), c, hx(res)))
+
+
+def case_view(e, out):
+    c2w, P, zn, zf, _, _ = rand_camera()
+    e.write_floats(DEVICE + 0xA0, P)
+    e.write_floats(DEVICE + 0x120, c2w)
+    e.call(0x4A5860, [], ecx=MANAGER)
+    A = e.read_floats(MANAGER + 0x2F4, 16)
+    B = e.read_floats(MANAGER + 0x334, 16)
+    out.append('V %s %s | %s %s' % (hx(P), hx(c2w), hx(A), hx(B)))
+
+
+def rand_polygon(cam_pos, fwd, right):
+    """A quad (or a triangle) standing 4 to 90 units in front of the camera, upright or tilted, wide or small."""
+    dist = rng.uniform(4, 90)
+    lateral = rng.uniform(-0.8, 0.8) * dist
+    centre = np.array(cam_pos) + np.array([fwd[0], fwd[1], 0]) * dist + np.array([right[0], right[1], 0]) * lateral
+    centre[2] = rng.uniform(-2, 12)
+    width = rng.uniform(2, 40)
+    height = rng.uniform(2, 30)
+    yaw = rng.uniform(0, 6.28)
+    ax = np.array([math.cos(yaw), math.sin(yaw), 0.0])
+    tilt = rng.uniform(-0.3, 0.3)
+    up = np.array([math.sin(tilt) * -math.sin(yaw), math.sin(tilt) * math.cos(yaw), math.cos(tilt)])
+    corners = [centre - ax * width / 2 + up * height / 2, centre + ax * width / 2 + up * height / 2,
+               centre + ax * width / 2 - up * height / 2, centre - ax * width / 2 - up * height / 2]
+    if rng.random() < 0.15:
+        corners = corners[:3]
+    return [[float(f32(v)) for v in p] for p in corners]
+
+
+def make_entry(e, poly):
+    """0x4A3910 -> 0x4A5640: the 0xB4-byte entry from the world polygon (0xB72F10 inside)."""
+    entry = e.alloc(0xB4)
+    e.uc.mem_write(entry, b'\x00' * 0xB4)
+    src = e.alloc(12 * len(poly))
+    e.write_floats(src, [v for p in poly for v in p])
+    info = e.alloc(16)
+    e.write_u32(info, [src, len(poly)])
+    e.call(0x4A3910, [info], ecx=entry)
+    return entry
+
+
+def entry_state(e, entry):
+    f = e.read_floats(entry + 0x68, 2)
+    return f[0], f[1], e.read_u32(entry + 0x64, 1)[0] & 0xFF
+
+
+def case_sector(e, out):
+    c2w, P, zn, zf, (r, u, f), pos = rand_camera()
+    e.write_floats(DEVICE + 0xA0, P)
+    e.write_floats(DEVICE + 0x120, c2w)
+    e.call(0x4A5860, [], ecx=MANAGER)
+    vp = view_proj(c2w, P)
+    e.write_floats(DEVICE + 0x1A0, vp)
+    merge = 1 if rng.random() < 0.8 else 0
+    e.write_u32(DEVICE + 0x3CC, [merge])
+    # the frustum: the near plane (the camera's forward as its normal, outward), the far distance
+    fwd = [float(f32(v)) for v in f]
+    near = [-fwd[0], -fwd[1], -fwd[2], float(f32(np.dot(fwd, pos) + zn))]
+    far = float(f32(1.05 * (zf - zn)))
+    eye = [float(f32(v)) for v in pos]
+    e.set_frustum(near, far, False, fwd, eye)
+    toClip = e.read_floats(MANAGER + 0x2F4, 16)
+    fromClip = e.read_floats(MANAGER + 0x334, 16)
+    count = rng.choice([1, 2, 3, 4, 5, 6])
+    polys = [rand_polygon(pos, f, r) for _ in range(count)]
+    entries = [make_entry(e, p) for p in polys]
+    # the sector's array (the sub-object's +0xC array and +0x10 count)
+    sub = e.alloc(0x40)
+    arr = e.alloc(4 * len(entries))
+    e.write_u32(arr, entries)
+    e.write_u32(sub + 0xC, [arr, len(entries)])
+    # the volume: the frustum's sides as planes pointing out (a convex wedge about the view), skip 1
+    planes = []
+    nside = rng.choice([0, 4, 5])
+    for k in range(nside):
+        nrm = rand_dir()
+        planes.append([float(f32(nrm[0])), float(f32(nrm[1])), float(f32(nrm[2])),
+                       float(f32(-np.dot(nrm, pos) - rng.uniform(20, 160)))])
+    skip = rng.choice([0, 1]) if planes else 0
+    rec = e.alloc(0x40)
+    pl = e.alloc(16 * max(1, len(planes)))
+    e.write_floats(pl, [v for p in planes for v in p] or [0.0] * 4)
+    e.uc.mem_write(rec, bytes([len(planes), skip, 0, 0]))
+    e.write_u32(rec + 8, [pl])
+    # the list the parents carried: some of the occluders, in an order
+    carried_idx = []
+    if rng.random() < 0.4 and len(entries) > 1:
+        carried_idx = rng.sample(range(len(entries)), rng.randint(1, min(3, len(entries) - 1)))
+    lst = e.alloc(4 * 32)
+    e.write_u32(lst, [entries[i] for i in carried_idx] + [0] * 8)
+    cnt = e.alloc(16)
+    e.write_u32(cnt, [len(carried_idx)])
+    stamp = rng.randint(1, 1000)
+    e.write_u32(MANAGER + 0x34, [stamp])
+    # the carried occluders were gathered earlier in the view: project them so they have their extremes (a previous
+    # entry would have; with the stamp of an earlier entry, so this one gathers them again)
+    for i in carried_idx:
+        e.call(0x4A4820, [], ecx=entries[i])
+        e.write_u32(entries[i] + 8, [stamp - 1])
+    gathers = 1 if rng.random() < 0.85 else 0
+    e.write_u32(MANAGER + 0x2A4, [POOL])
+    # 0x4A1FE0: gather, then prune (the sub-object `sub` is the sector's +0x20)
+    e.call(0x4A1E60, [rec, lst, cnt], ecx=sub)
+    e.call(0x4A52E0, [lst, cnt], ecx=MANAGER)
+    n = e.read_u32(cnt, 1)[0]
+    got = e.read_u32(lst, n)
+    # the groups: the sector's flag set -> 0x47C540 then 0x4A3960 for the first three
+    groups = []
+    if gathers:
+        sector = e.alloc(0x80)
+        e.uc.mem_write(sector, b'\x00' * 0x80)
+        e.write_u32(MANAGER + 0x2B0, [0])  # pair count (u16) and the next u16
+        e.call(0x47C540, [sector + 0x20, rec], ecx=MANAGER)
+        pairidx = struct.unpack('<H', bytes(e.uc.mem_read(sector + 0x48, 2)))[0]
+        k = min(n, 3)
+        e.call(0x4A3960, [pairidx, lst, (1 << k) - 1], ecx=MANAGER)
+        pair = e.read_u32(PAIRS + pairidx * 8, 2)
+        block = pair[1]
+        gptr, gcount = e.read_u32(block + 4, 1)[0], e.uc.mem_read(block + 8, 1)[0]
+        for g in range(gcount):
+            rec16 = bytes(e.uc.mem_read(gptr + 16 * g, 16))
+            cnt_g = rec16[0]
+            pp = struct.unpack('<I', rec16[8:12])[0]
+            groups.append(e.read_floats(pp, 4 * cnt_g))
+    idx = {p: i for i, p in enumerate(entries)}
+    fl = hx
+    parts = ['S', fl(toClip), fl(fromClip), fl(vp), fl(near), fl([far]), fl(fwd), fl(eye), str(merge), str(gathers), str(stamp)]
+    parts += [str(skip), str(len(planes)), fl([v for p in planes for v in p])]
+    parts += [str(len(carried_idx))] + [str(i) for i in carried_idx]
+    parts += [str(len(polys))]
+    for p in polys:
+        parts += [str(len(p)), fl([v for q in p for v in q])]
+    parts += ['|', str(n)] + [str(idx[g]) for g in got]
+    parts += [str(len(groups))]
+    for g in groups:
+        parts += [str(len(g) // 4), fl(g)]
+    for g in got:
+        a, k, pc = entry_state(e, g)
+        parts += ['%08X' % bits(e.read_floats(g + 0x6C, 1)[0]), str(pc), '%08X' % bits(a)]
+    out.append(' '.join(p for p in parts if p != ''))
+
+
+def case_group(e, out):
+    # 0xB65A20: a sphere under a matrix against a volume's planes, its far test and the plane groups
+    radius = float(f32(rng.uniform(0.1, 20)))
+    centre = [float(f32(rng.uniform(-60, 60))) for _ in range(3)]
+    M = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0] + [float(f32(rng.uniform(-30, 30))) for _ in range(3)] + [1.0]
+    near = [float(f32(v)) for v in list(rand_dir()) + [rng.uniform(-50, 50)]]
+    far = float(f32(1e30))  # the volume's own planes and the far test pass: the answer is the groups'
+    planes = []
+    groups = []
+    for _ in range(rng.choice([0, 1, 2, 3])):
+        g = []
+        for _ in range(rng.choice([1, 2, 4])):
+            n = rand_dir()
+            g.append([float(f32(n[0])), float(f32(n[1])), float(f32(n[2])), float(f32(rng.uniform(-100, 100)))])
+        groups.append(g)
+    sphere = e.alloc(0x40)
+    e.uc.mem_write(sphere, b'\x00' * 0x40)
+    e.write_floats(sphere + 0x10, centre)
+    e.write_floats(sphere + 0x20, [radius])
+    mat = e.alloc(64)
+    e.write_floats(mat, M)
+    rec = e.alloc(0x40)
+    pl = e.alloc(16 * max(1, len(planes)))
+    e.write_floats(pl, [v for p in planes for v in p] or [0.0] * 4)
+    e.uc.mem_write(rec, bytes([len(planes), 0, 0, 0]))
+    e.write_u32(rec + 8, [pl])
+    garr = e.alloc(16 * max(1, len(groups)))
+    for gi, g in enumerate(groups):
+        gp = e.alloc(16 * len(g))
+        e.write_floats(gp, [v for p in g for v in p])
+        e.uc.mem_write(garr + 16 * gi, bytes([len(g)]) + b'\x00' * 15)
+        e.write_u32(garr + 16 * gi + 8, [gp])
+    block = e.alloc(16)
+    e.write_u32(block, [rec, garr, len(groups)])
+    # the near plane goes in XMM0 (the routine's vec4 argument)
+    e.uc.reg_write(UC_X86_REG_XMM0, int.from_bytes(struct.pack('<4f', *near), 'little'))
+    ret = e.call(0xB65A20, [sphere, mat, block, bits(far)])
+    parts = ['G', hx(centre), '%08X' % bits(radius), hx(M), hx(near), '%08X' % bits(far), str(len(planes)), hx([v for p in planes for v in p]),
+             str(len(groups))]
+    for g in groups:
+        parts += [str(len(g)), hx([v for p in g for v in p])]
+    parts += ['|', str(ret & 0xFF)]
+    out.append(' '.join(x for x in parts if x != ''))
+
+
+def main():
+    exe, path = sys.argv[1], sys.argv[2]
+    e = Occ(exe)
+    out = []
+    counts = {'H': 400, 'V': 120, 'S': 600, 'G': 400}
+    for kind, fn in (('H', case_hull), ('V', case_view), ('S', case_sector), ('G', case_group)):
+        for _ in range(counts[kind]):
+            fn(e, out)
+    with open(path, 'w') as fh:
+        fh.write('\n'.join(out) + '\n')
+    print(len(out), 'cases')
+
+
+if __name__ == '__main__':
+    main()

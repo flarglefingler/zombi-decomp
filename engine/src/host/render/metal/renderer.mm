@@ -539,7 +539,7 @@ void Renderer::Impl::encodeView(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor
     // (the environment lights' too)
     depthCull = {std::min(vs.camera.objectDistance, clipFar - clipNear) * 1.05f, cam.position, cam.forward()};
     const f32 aspect = cam.aspect > 0 ? cam.aspect : f32(w) / f32(std::max(h, 1u));
-    updateSectors(cam, core::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar) * cam.view(), display);
+    updateSectors(cam, core::Mat4::perspective(cam.fovY, aspect, clipNear, clipFar) * cam.view(), aspect, display);
     depthCull.distance = 0;
     // The view's sun, and its shadow buffer's cascades drawn with the other shadow buffers before
     // the scene (0x4B3F30; sun.mm). The captures below are views of their own without it.
@@ -685,7 +685,7 @@ FrameUniforms Renderer::Impl::encodeScene(id<MTLCommandBuffer> cb, const Camera&
     // This view's sectors (0x47D990 from its camera; a capture face is a view of its own,
     // 0x4B2ED0 with sectors on): the lights of sectors it doesn't reach aren't collected, so
     // nothing of theirs is drawn (also kept out of the tiles and the forward list below)
-    updateSectors(cam, vp, capture);
+    updateSectors(cam, vp, aspect, capture);
     std::vector<GpuLight> sectorLights;
     const bool lightsHidden = std::find(lightHidden.begin(), lightHidden.end(), 1) != lightHidden.end();
     if (lightsHidden) {

@@ -338,6 +338,12 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/visual/natives.cpp
   src/engine/graphics/k3d/lightmap.cpp
   src/engine/graphics/k3d/visibility.cpp
+  src/engine/graphics/k3d/occluder/hull.cpp
+  src/engine/graphics/k3d/occluder/occluder.cpp
+  src/engine/graphics/k3d/occluder/occluder_narrow.cpp
+  src/engine/graphics/k3d/occluder/occluder_select.cpp
+  src/engine/graphics/k3d/occluder/occluder_file.cpp
+  src/engine/graphics/k3d/occluder/occlusion_view.cpp
   src/engine/graphics/k3d/render_list.cpp
   src/engine/graphics/k3d/object_volume.cpp
   src/engine/graphics/k3d/scene.cpp
@@ -531,6 +537,8 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
   src/engine/physics/mot/queries/world_overlaps.cpp
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the occluders (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
+set_source_files_properties(src/engine/graphics/k3d/occluder/hull.cpp src/engine/graphics/k3d/occluder/occluder.cpp src/engine/graphics/k3d/occluder/occluder_narrow.cpp src/engine/graphics/k3d/occluder/occluder_select.cpp src/engine/graphics/k3d/occluder/occluder_file.cpp src/engine/graphics/k3d/occluder/occlusion_view.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), the K3D mesh ray (0x512940, k3d/visual/geometric_ray.h) and the sound fields' bind shapes (snd/snf/bind_shape.h).
 set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/graphics/k3d/visual/geometric_ray.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp src/engine/sound/snd/snf/bind_perimeter.cpp src/engine/sound/snd/snf/area_ray.cpp src/engine/sound/snd/snk/kit_localizer.cpp src/engine/physics/zde/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
@@ -1123,7 +1131,7 @@ add_dependencies(zd_play rabbids)
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
 add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/edge_weights_check.cpp src/host/tools/world_natives_check.cpp src/host/tools/item_spans_check.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
-  src/host/tools/str_timed_check.cpp src/host/tools/render_sort_check.cpp src/host/tools/view_pointer_check.cpp)
+  src/host/tools/str_timed_check.cpp src/host/tools/render_sort_check.cpp src/host/tools/occluder_check.cpp src/host/tools/view_pointer_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
 add_executable(zd_scene src/host/tools/scene.cpp)

@@ -8,6 +8,8 @@
 // towards the bind pose; a blend rescales alpha by the weights.
 // zd_dump <Data dir> --check-render-sort <file>
 // The view's list sort (k3d/render_list.h) against the exe's own results (tools/render_sort_golden.py).
+// zd_dump <Data dir> --check-occluders <file>
+// The occluders (k3d/occluder/) against the exe's own results (tools/occluder_golden.py).
 // zd_dump <Data dir> --check-view-pointer
 // A cursor on the game's viewport rows in letterboxed windows reads as that row through the IO pointer.
 // zd_dump <Data dir> --check-lights
@@ -35,6 +37,7 @@
 #include "item_spans_check.h"
 #include "save_stream_check.h"
 #include "particle_follow_check.h"
+#include "occluder_check.h"
 #include "render_sort_check.h"
 #include "view_pointer_check.h"
 #include "str_timed_check.h"
@@ -422,6 +425,7 @@ int main(int argc, char** argv) {
     if (std::strcmp(argv[2], "--check-save-stream") == 0) return tools::saveStreamCheck();
     if (std::strcmp(argv[2], "--check-view-pointer") == 0) return tools::viewPointerCheck();
     if (std::strcmp(argv[2], "--check-render-sort") == 0 && argc > 3) return tools::renderSortCheck(argv[3]);
+    if (std::strcmp(argv[2], "--check-occluders") == 0 && argc > 3) return tools::occluderCheck(argv[3]);
     if (std::strcmp(argv[2], "--check-lights") == 0) return checkLights(lib);
     if (std::strcmp(argv[2], "--check-materials") == 0) return checkMaterials(lib);
     if (std::strcmp(argv[2], "--check-particle-follow") == 0) return tools::particleFollowCheck();

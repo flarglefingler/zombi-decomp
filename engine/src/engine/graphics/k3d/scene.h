@@ -13,6 +13,7 @@
 #include "eve/track_list.h"
 #include "k3d/curve.h"
 #include "k3d/lensflare.h"
+#include "k3d/occluder/occluder_file.h"
 #include "k3d/light.h"
 #include "k3d/lightmap.h"
 #include "k3d/material.h"
@@ -55,6 +56,7 @@ public:
     std::shared_ptr<const Light> light(u32 ligKey);
     std::shared_ptr<const Curve> curve(u32 crvKey);
     std::shared_ptr<const LensFlare> lensFlare(u32 lnsKey);
+    std::shared_ptr<const OccluderFile> occluder(u32 occKey);
 
     std::shared_ptr<const VisualInstance> visualInstance(u32 viiKey);
 
@@ -73,6 +75,7 @@ private:
     std::unordered_map<u32, std::shared_ptr<const Light>> lights_;
     std::unordered_map<u32, std::shared_ptr<const Curve>> curves_;
     std::unordered_map<u32, std::shared_ptr<const LensFlare>> lensFlares_;
+    std::unordered_map<u32, std::shared_ptr<const OccluderFile>> occluders_;
     std::unordered_map<u32, std::shared_ptr<const VisualInstance>> visualInstances_;
     std::unordered_set<u32> failed_;
 };
@@ -195,6 +198,17 @@ struct SceneLensFlare {
     core::Mat4 transform;
     core::Vec3 position;
     SectorList sectors;     // its object's sectors
+};
+
+// An occluder (component class 35) placed by its object: the polygon in the world and whether it was
+// registered with the visibility manager (SectorSystem::addOccluder; a triangle, or an object not
+// rendered from load, is not: OccluderFile::registers).
+struct SceneOccluder {
+    u32 objectKey = 0;
+    u32 occKey = 0;
+    bool registered = false;
+    std::vector<core::Vec3> polygon;  // the welded points in the world (0x7607B0)
+    SectorList sectors;               // its object's sectors
 };
 
 // A render-parameter volume placed by its object.
@@ -320,6 +334,7 @@ struct Scene {
     std::vector<SceneLight> lights;
     std::vector<SceneParticles> particles;
     std::vector<SceneLensFlare> lensFlares;
+    std::vector<SceneOccluder> occluders;
     std::vector<SceneRenderParams> renderParams;
     std::vector<SceneLight> probeClouds;              // active PointCloud items, in world order (0x4D0570)
     std::optional<wor::RenderSettings> settings;     // from the first world that has them

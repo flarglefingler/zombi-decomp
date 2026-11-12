@@ -15,12 +15,25 @@ u32 Renderer::Impl::sectorListIndex(const k3d::SectorList& s) {
 
 // 0x47D990 for a view's camera (between the camera's clip planes), and the lights it leaves
 // out. The main view's result also goes to the window title and the log.
-void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, bool capture) {
+void Renderer::Impl::updateSectors(const Camera& cam, const core::Mat4& vp, f32 aspect, bool capture) {
     if (sectorSystem && debug.sectors && !sectorSystem->empty()) {
         k3d::SectorCamera sc = k3d::SectorCamera::fromViewProj(vp, cam.position, clipNear, clipFar);
         // DAT_00D93CA4: 1.05 x the view's object distance or the clip range, whichever is less
         // (depthCull's distance while a view is drawn)
         if (depthCull.distance > 0) sc.farDistance = depthCull.distance;
+        // The sectors' occluders (0x4A1FE0 with the device camera, 0x4A5860): the view's matrices from this camera
+        // (k3d/occluder/occlusion_view.h). The shadow views and the sun's cascades don't take them [I]: their
+        // device cameras aren't traced.
+        k3d::OcclusionView occlusion;
+        if (debug.occluders && sectorSystem->occluderCount() > 0) {
+            const core::Vec3 fw = cam.forward(), rt = cam.right();
+            const core::Vec3 up = core::cross(rt, fw);  // the view's up (lookAt's)
+            const f32 e[3] = {cam.position.x, cam.position.y, cam.position.z}, r[3] = {rt.x, rt.y, rt.z},
+                      u[3] = {up.x, up.y, up.z}, f[3] = {fw.x, fw.y, fw.z};
+            occlusion = k3d::occlusionViewForCamera(e, r, u, f, cam.fovY, aspect, clipNear, clipFar, sc.frustum.planes[0].data(),
+                                                    sc.farDistance);
+            sc.occlusion = &occlusion;
+        }
         sectorSystem->traverse(sc, sectorView);
     } else {
         sectorView = k3d::SectorView{};
