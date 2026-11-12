@@ -3221,10 +3221,25 @@ int headlessMain(int argc, char** argv) {
                     where = core::format("%.1f,%.1f,%.1f", at->x, at->y, at->z);
                 std::printf("%6u %7.3f   instance %u %s @ %s owner %llx\n", frame, frame * dt, id, sound->describe(id).c_str(),
                             where.c_str(), static_cast<unsigned long long>(sound->owner(id)));
-                for (const auto& v : sound->voices(id))
-                    std::printf("%6u %7.3f     voice %s: %s %d mB bus %u low-pass %u Hz high-pass %u Hz%s\n", frame, frame * dt,
+                for (const auto& v : sound->voices(id)) {
+                    std::printf("%6u %7.3f     voice %s: %s %d mB bus %u low-pass %u Hz high-pass %u Hz%s", frame, frame * dt,
                                 lib.nameOf(v.setKey).c_str(), lib.nameOf(v.waveKey).c_str(), v.level, v.bus, v.lowpass, v.highpass,
                                 v.snapshot ? " (snapshot)" : "");
+                    if (v.snapshot) std::printf(" weight %.4f", v.weight);
+                    std::printf("\n");
+                    // The bus's low-pass insert of a snapshot (0x5F52A0's last step): the set's cutoff moves toward the
+                    // insert's frequency by the snapshot's weight
+                    if (v.busInsertHz)
+                        std::printf("%6u %7.3f       bus low-pass insert %u Hz weight %.4f from %u Hz\n", frame, frame * dt,
+                                    v.busInsertHz, v.busInsertWeight, v.preBusLowpass);
+                    // The propagation probe of a set that asked for one (0x5F5250): its cutoff, the filter insert's
+                    // mute, whether it is an object's keyed probe, the state and the last ray (listener to source)
+                    if (v.probed)
+                        std::printf("%6u %7.3f       probe cutoff %u Hz mute %d mB %s state %u ray %s from %.2f,%.2f,%.2f to %.2f,%.2f,%.2f\n",
+                                    frame, frame * dt, v.probeCutoff, v.probeMute, v.keyed ? "keyed" : "own", v.probeState,
+                                    v.blocked ? "blocked" : "clear", v.probeListener.x, v.probeListener.y, v.probeListener.z,
+                                    v.probeSource.x, v.probeSource.y, v.probeSource.z);
+                }
             }
         }
         if (zombies) zombiesCheck(frame);

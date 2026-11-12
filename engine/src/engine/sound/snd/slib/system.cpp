@@ -1091,6 +1091,15 @@ Owner System::owner(InstanceId id) const {
 }
 
 void System::setPosition(InstanceId id, core::Vec3 position) {
+    Instance* inst = find(id);
+    if (!inst) return;
+    // 0x5C8370 (vt+0x1C) first lets go of the keyed probe the set shares (0x5D01C0 with no object: the set's own probe
+    // runs again), then 0x5D58A0 stores the position and clears the position object (+0x9C = 0, bone 0xFF)
+    for (SetPlay& sp : inst->sets) probeLetGo(sp);
+    inst->params.position = position;
+}
+
+void System::followPosition(InstanceId id, core::Vec3 position) {
     if (Instance* inst = find(id)) inst->params.position = position;
 }
 
@@ -1542,7 +1551,10 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
             ending = done;
             break;
     }
-    i64 volume = i64(inst.params.volume) + s.fade;
+    // 0x5DBF40: the weight is the linear gain of the instance's level register (+0x24: what the callers added to it
+    // this update, a sound field's progression through its bind, 0x6DBDC0, among them) plus its volume (+0x1C), and
+    // the fade is added to the register first
+    i64 volume = i64(inst.params.volume) + inst.frameVolume + s.fade;
     if (mix.paramVolume.present) {
         // 0x5DBF40 -> 0x5EF6D0, before the weight is taken: tag 19's curve of a game value (mix_param_volume.h)
         const auto paramCurve = curve(mix.paramVolume.curveKey);
@@ -1746,8 +1758,12 @@ void System::applyGains(Instance& inst) {
             // type-1 insert is a low-pass target: 0x5F52A0 interpolates the set's
             // final cutoff toward that target using the snapshot's linear weight.
             u32 group = sp.set->group;
+            sp.preBusLowpass = lowpass;
+            sp.busInsertHz = 0;
             for (int depth = 0; depth < 16; depth++) {
                 if (const auto it = busLowpasses_.find(group); it != busLowpasses_.end()) {
+                    sp.busInsertHz = it->second.frequency;
+                    sp.busInsertWeight = it->second.weight;
                     lowpass = u32(std::clamp(roundAway(f32(lowpass) +
                         (f32(it->second.frequency) - f32(lowpass)) * it->second.weight), 0, 20000));
                     break;
@@ -2096,6 +2112,19 @@ std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
             v.right = t.right;
             v.wetSend = sp.wetSend;
             v.echoSend = sp.echoSend;
+            if (sp.propagationRegistered) {
+                v.probed = true;
+                v.keyed = sp.probeObject != nullptr;
+                v.blocked = sp.propagation.blocked;
+                v.probeCutoff = sp.propagation.cutoff;
+                v.probeState = sp.propagation.state;
+                v.probeMute = sp.propagationMb;
+                v.probeListener = sp.propagation.listener;
+                v.probeSource = sp.propagation.source;
+            }
+            v.preBusLowpass = sp.preBusLowpass;
+            v.busInsertHz = sp.busInsertHz;
+            v.busInsertWeight = sp.busInsertWeight;
             out.push_back(v);
         }
     }
