@@ -42,6 +42,7 @@ Preset blendPreset(const Preset& a, f32 wa, const Preset& b, f32 wb) {
 // 0x5ED330: exact integer/byte comparison, 1e-7 tolerance for the floats.
 bool equalPreset(const Preset& a, const Preset& b) {
     if (a.type != b.type) return false;
+    if (a.type == 3) return true;  // 0x5F7860: the no-effect class has nothing to compare
     if (a.type == 0)  // 0x5EC7A0
         return a.words[0] == b.words[0] && !(1e-07f < std::fabs(a.echoDelay() - b.echoDelay())) &&
                !(1e-07f < std::fabs(a.echoFeedback() - b.echoFeedback()));
@@ -180,11 +181,13 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
     const Preset* chosen = candidate_ ? &*candidate_ : base.reverb[slot_].defined ? &base.reverb[slot_] : nullptr;
     if (chosen && (!current_ || (!equalPreset(*current_, *chosen) && (!next_ || !equalPreset(*next_, *chosen))))) {
         if (current_) {
-            if (next_) current_ = blendPreset(*current_, 1.0f - blend_, *next_, blend_);
+            // A pending effect of the same class is folded into the current one by how far its blend got; one of
+            // another class (a fade-out in progress) is dropped, and the new one goes in its place
+            if (next_ && state_ == State::Blend) current_ = blendPreset(*current_, 1.0f - blend_, *next_, blend_);
             next_ = *chosen;
             blend_ = 0;
             gain_ = 1;
-            state_ = State::Blend;
+            state_ = next_->type == current_->type ? State::Blend : State::FadeOut;  // 0x5DDF90 picks the state
         } else {
             current_ = *chosen;
             gain_ = 0;
@@ -209,7 +212,28 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
 
     // 0x5DE5A0 / 0x5DE6B0: the no-curve fallback really is 0.1 per update,
     // rather than dt. Curved transitions sample the old time, then advance it.
-    if (state_ == State::FadeIn) {
+    if (state_ == State::FadeOut) {
+        // 0x5DE620: the gain falls as one minus the curve (or by 0.1); at 0 the effect is swapped
+        gain_ = curve_ ? 1.0f - curve_->evaluate(time_ * curveScale_) : gain_ - 0.1f;
+        time_ += dt;
+        if (gain_ <= 0) {
+            gain_ = 0;
+            time_ = 0;
+            state_ = State::Swap;
+        }
+    } else if (state_ == State::Swap) {
+        // 0x5DE520: the first update destroys the old effect and takes the pending one (+0x28 = +0x2C); the
+        // next starts the fade-in from a time of one frame
+        gain_ = 0;
+        if (time_ < 1e-07f) {
+            current_ = next_;
+            next_.reset();
+        } else {
+            time_ = 0;
+            state_ = State::FadeIn;
+        }
+        time_ += dt;
+    } else if (state_ == State::FadeIn) {
         gain_ = curve_ ? curve_->evaluate(time_ * curveScale_) : gain_ + 0.1f;
         time_ += dt;
         if (gain_ >= 1) {
@@ -227,7 +251,7 @@ ReverbSettings AuxBus::update(f32 dt, const SceneMix& base, const CurveGet& curv
         }
     }
     output_ = current_ ? *current_ : Preset{};
-    if (next_) output_ = blendPreset(output_, 1.0f - blend_, *next_, blend_);
+    if (next_ && state_ == State::Blend) output_ = blendPreset(output_, 1.0f - blend_, *next_, blend_);
     return settings(output_, gain_);
 }
 

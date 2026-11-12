@@ -20,11 +20,10 @@
 // k3d::ObjectPlacement). The fields and states: docs/gpe/doors.md 3-9. The states' delegates are in
 // door_states.cpp.
 //
-// Stages 1 and 2 (docs/gpe/doors.md 12): the ordinary doors, their sound-field door and their zone's
-// queries. Not mirrored yet, each noted where it would run: the locks' own interactions
-// (rabbids::DoorBlocker), the streaming and special gates' answers (they refuse, as the data has none on an
-// ordinary door), the zombies' damage and shakes, the smashing's duplicate, the save, the HUD's
-// loading icon, the noise stimulus.
+// The ordinary doors, their sound-field door and their zone's queries, the locks'
+// own interactions (rabbids::DoorBlocker), the zombies' damage and shakes, the save, the HUD's
+// loading icon and the bash's noise stimulus. The streaming and special gates' answers refuse, as the
+// data has none on an ordinary door (docs/gpe/doors.md 12, docs/deviations.md T27).
 namespace rabbids {
 
 class Crossable_Gen;

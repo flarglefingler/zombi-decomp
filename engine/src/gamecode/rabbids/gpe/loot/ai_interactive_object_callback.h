@@ -82,7 +82,7 @@ public:
     // vt+0x68 (0x101775F0): the entries emptied (+0x574 0)
     void emptied() override { items_.clear(); }
     // 0x10178060: entry i out (a body's bolt (0x68) out of its body too, 0x100985A0); false past the
-    // entries. [I] The objectives' notice for a hub's container (0x102C4D80) isn't mirrored
+    // entries; with a hub's container (0x10169670) the resources manager told (0x102C4D80)
     bool remove(i32 i);
     // 0x101F9550 (the inventory application's stack onto a slot from the loot, 0x101F3EA0, on the
     // container): entry i's count less n, at least 0 (no bound test, as the DLL)

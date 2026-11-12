@@ -16,6 +16,7 @@ GameManager::GameManager(const reflx::View& values) {
     for (size_t i = 0, n = values.arraySize("m_EllipseList"); i < n; i++)
         ellipseList_.push_back(values.keyElement("m_EllipseList", i).value_or(0));
     shortcutsRead(values);
+    skipPromptDuration_ = values.f32Field("m_SkipRTCPromptDuration").value_or(0.0f);  // +0xDC
 }
 
 GameManager::~GameManager() {
@@ -35,6 +36,8 @@ void GameManager::zd_Init() {
 
 void GameManager::worldInit() {
     // 0x10289080
+    // The cinematics' background list emptied (0x10289E70) and the current one (+0x518) dropped
+    if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicReset();
     // 0x101B3320: the save manager's shortcuts (+0xD50) restored (0x101BE6B0 -> 0x101B3430), then the
     // two discovered
     if (const Universe* u = Universe::instance()) shortcutsRestore(u->saves().shortcuts());
@@ -82,7 +85,8 @@ void zd_PromptToHud(const InteractiveTemplate& t, bool show, const std::string& 
 }
 
 void GameManager::update(f32) {
-    // 0x10289910: returns while +0x518 is null (the rest, the pause's timer, isn't mirrored)
+    // 0x10289910: the current cinematic's skip (PlayerManager::cinematicSkipUpdate)
+    if (PlayerManager* pm = PlayerManager::instance()) pm->cinematicSkipUpdate(skipPromptDuration_);
 }
 
 }  // namespace rabbids

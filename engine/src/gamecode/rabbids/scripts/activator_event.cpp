@@ -56,8 +56,9 @@ ActivatorEvent::~ActivatorEvent() {
     // 0x1014D890: a kind-0 event that isn't the flow's loading cinematic leaves the player
     // manager's background list (0x102897D0); the machine's memory is freed (0x10013590,
     // 0x100135E0) without running its states' exits, so no lock, view or FIRe refresh runs here.
-    // [I] The player manager also forgets the event as its current one: the DLL would keep a
-    // dangling +0x518 until its next reset, the host's object teardown order differs.
+    // [I] The player manager also forgets the event as its current one: the DLL keeps a dangling
+    // +0x518 until the game manager's next world reset (0x10289080, PlayerManager::cinematicReset);
+    // the host's objects are freed, so it can't.
     if (PlayerManager* pm = PlayerManager::instance()) pm->zd_CinematicForget(this);
 }
 

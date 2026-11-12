@@ -233,7 +233,7 @@ private:
     core::Vec3 onPosition_;     // +0x418
     core::Vec3 offPosition_;    // +0x424
     // +0x430: a type 5 a save restored as moved from its initial state (0x101BDFA0 -> 0x10156330 ->
-    // 0x1016D600: not active, its m_DestroyedBlocker shown in its place). No save here: never set.
+    // 0x1016D600: not active, its m_DestroyedBlocker shown in its place), set by saveUnlockedRestore.
     bool restoredMoved_ = false;
     Door* door() const;         // +0x434: the door's AI (0x100A6800 on +0x3D8)
     u32 tries_ = 0;             // +0x444: 2 at a begin, counting down by the updates

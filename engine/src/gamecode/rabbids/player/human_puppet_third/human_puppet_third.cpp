@@ -275,10 +275,13 @@ void HumanPuppetThird::jump(f32 vz) {
 }
 
 void HumanPuppetThird::depthRangeSet(bool on, bool shapes) {
-    // 0x1007F7D0: with a table and `shapes`, the outfit's draw masks asked for (0x1007F720: the
-    // Shape_Manager's +0xA0 / +0xA1 / +0xA2, which its update applies: [I] 0x1027B950 isn't
-    // mirrored); else the object's visuals (0x10275430)
-    if (table_ && shapes) return;
+    // 0x1007F7D0: with a table and `shapes`, the outfit's draw masks asked for of the object's
+    // Shape_Manager (0x100717c0; none, nothing) by 0x1007F720 (its +0xA0 / +0xA1 / +0xA2, which its
+    // update applies, 0x1027B950); else the object's visuals (0x10275430)
+    if (table_ && shapes) {
+        if (Shape_Manager* manager = instanceOf<Shape_Manager>(object)) manager->drawMasksSet(on, shapes, object);
+        return;
+    }
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     const i64 n = ai.OBJ_MdfCountGet(object);
     for (i64 r = 0; r < n; r++)

@@ -81,6 +81,7 @@
 #include "snd/slib/random_draws.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
+#include "tools/sound_mixer_check.h"
 #include "snd/snl/link.h"
 #include "wor/group.h"
 #include "mth/trmatrix.h"
@@ -1244,7 +1245,8 @@ int main(int argc, char** argv) {
          sourceOnly = false;
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
-         selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false, selfTestMic = false, selfTestEvents = false;
+         selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false,
+         selfTestMixerFlag = false, scanMixTagsFlag = false, selfTestMic = false, selfTestEvents = false;
     std::string rngFile, kitFile;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
@@ -1291,6 +1293,8 @@ int main(int argc, char** argv) {
         else if (a == "--selftest-mix-state") selfTestMix = true;
         else if (a == "--selftest-mic-angle") selfTestMic = true;
         else if (a == "--selftest-object-events") selfTestEvents = true;
+        else if (a == "--selftest-mixer") selfTestMixerFlag = true;
+        else if (a == "--scan-mix-tags") scanMixTagsFlag = true;
         else if (a == "--rng-check") rngFile = value();
         else if (a == "--kit-check") kitFile = value();
         else if (a == "--probe-propagation") probePropagation = true;
@@ -1321,6 +1325,8 @@ int main(int argc, char** argv) {
     if (selfTestMix) return selfTestMixState(lib, system);
     if (selfTestMic) return selfTestMicAngle(lib, system);
     if (selfTestEvents) return selfTestObjectEvents(lib, system);
+    if (selfTestMixerFlag) return selfTestMixer(lib, system);
+    if (scanMixTagsFlag) return scanMixTags(lib, system);
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);
     if (scanLimits) return scanPlayLimits(lib, system);
@@ -1470,7 +1476,9 @@ int main(int argc, char** argv) {
         }
         for (size_t i = 0; i < mix->reverb.size(); i++) {
             const auto& p = mix->reverb[i];
-            if (p.defined && p.type == 0)
+            if (p.defined && p.type == 3)
+                std::printf("  aux %zu: class 3, no effect (the aux voice is silent)\n", i);
+            else if (p.defined && p.type == 0)
                 std::printf("  aux %zu echo: level %d mB, delay %.3f s, feedback %.3f\n", i, p.echoLevel(), p.echoDelay(),
                             p.echoFeedback());
             else if (p.defined) std::printf("  aux %zu reverb: wet %d mB, reflection %u ms, late %u ms, "

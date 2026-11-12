@@ -17,6 +17,9 @@
 #include "snd/slib/category.h"
 #include "snd/slib/mic_angle.h"
 #include "snd/slib/micro_config.h"
+#include "snd/slib/mix_ducking.h"
+#include "snd/slib/mix_files.h"
+#include "snd/slib/mix_group_inserts.h"
 #include "snd/slib/mixer.h"
 #include "snd/slib/pan.h"
 #include "snd/slib/propagation.h"
@@ -53,6 +56,8 @@ struct Config {
     Millibel emulationThreshold = kEmulationThreshold;  // SND_EmulationThreshold
     u32 maxStreams = 10;                         // SND_MaxStream[PC]
     f32 rolloff = 1.0f;                          // SND_Rolloff (absent: 1)
+    f32 doppler = 1.0f;                          // SND_Doppler (absent: 1; SLib +0x28, 0x5F44E0)
+    f32 micAccMax = 10.0f;                       // SND_MicAccMax (absent: 10; SLib +0x30, 0x5E0880)
     u32 occlusionInitFreq = 800;                 // SND_OcclusionInitFreq, clamped to 50..20000
     f32 filterResonanceFactor = 1.0f;            // SND_FilterResonanceFactor, clamped to 0.7..10
     // SND_FadeInCurve[Pauselevel<l>] / SND_FadeOutCurve[Pauselevel<l>] (0x5D0C70: the config's +0xC..
@@ -100,6 +105,7 @@ public:
     Mixer& mixer() { return mixer_; }
     const SceneMix& sceneMix() const { return sceneMix_; }
     const SceneMix::ReverbPreset& zd_ReverbPreset() const { return reverbBus_.preset(); }
+    const SceneMix::ReverbPreset& zd_EchoPreset() const { return echoBus_.preset(); }
     SceneMix::Group::AuxSend zd_ReverbSend(u32 group) const { return reverbBus_.groupSend(sceneMix_, group); }
     const Config& config() const { return config_; }
     const MicroConfig& microConfig() const { return microConfig_; }  // _Mic_Config.mic
@@ -248,6 +254,9 @@ public:
     // A bus's level: its group's level plus what active snapshots add, summed up to MASTER.
     Millibel busLevel(u32 group) const;
     Millibel busOffset(u32 group) const;  // what snapshots add to that group this frame
+    // The level a set's voice takes from its bus (0x5E0190): the bus's, with the registered snapshot's levels
+    // left out for the sets it excludes, then the set's per-file levels
+    Millibel setBusLevel(u32 group, u32 setKey) const;
 
     size_t instanceCount() const { return instances_.size(); }
     // Tools: the live instances held by the world's pause (a level's flag in their pause flags)
@@ -267,6 +276,8 @@ public:
         u32 lowpass = 20000, highpass = 0;  // the cutoffs last applied (Hz)
         u32 userLowCut = 20000;             // of which the user inserts' low-pass
         bool snapshot = false;
+        f32 left = 0, right = 0;        // the first channel's gain to each speaker
+        f32 wetSend = 0, echoSend = 0;  // the aux sends (linear gain of the set's and its bus's send)
         f32 weight = 0;       // snapshot: its weight (1 while on)
     };
     std::vector<VoiceInfo> voices(InstanceId id) const;
@@ -322,6 +333,8 @@ private:
     f32 userSource(const Instance& inst, const UserState& u) const;
     void userEvent(Instance& inst, SetPlay& sp, UserState& u, int event);
     void userApply(SetPlay& sp, const UserState& u);
+    void applyDoppler(Instance& inst, SetPlay& sp, const Insert& in);  // 0x5F44E0: the Doppler insert's update
+    void applyCone(Instance& inst, SetPlay& sp, const Insert& in);     // 0x5F5AD0: the cone insert's update
     void updateUsers(Instance& inst, SetPlay& sp, int event);
     // The signal inserts (type 29): event 4 raises their signals, event 5 (the set's end) lets them go
     void signalsStart(SetPlay& sp);
@@ -363,6 +376,9 @@ private:
     u64 nextSetOrder_ = 1;
     std::unordered_map<const Insert*, f32> pitchLast_;  // pitch resource +0x18, shared by its instances
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
+    // The micro's velocity (0x5E0880): the position's change over the frame time, each component held within
+    // SND_MicAccMax x the frame time of the last one. Starts at rest with the last position at the origin.
+    core::Vec3 micVelocity_, micLastPosition_;
     // The world pause: the levels paused (+0x68, 4 << level), and per level its fade (+0x48's bits
     // 0x10000000 << l fading out, 0x1000000 << l fading in), the time on its curve (+0x70) and its
     // level (+0x7C, an integer: round(curve(t) x 100), mB; 0x5D59A0 adds it to each instance's +0x24)
@@ -379,6 +395,11 @@ private:
     f32 gameParams_[32] = {};
     std::vector<SwitchEntry> switches_;
     std::unordered_map<u32, i64> busOffsets_;  // group id -> mB from snapshots, this frame
+    // group id -> mB from the snapshot that holds the excluded-file registry (+0x2014), kept apart
+    std::unordered_map<u32, i64> exclusionOffsets_;
+    MixDucking mixDucking_;   // the exclusive-ducking sums (+0x70 of each flagged mix)
+    MixFiles mixFiles_;       // the per-file levels and the excluded files of this frame
+    GroupInserts groupInserts_;  // the pan bounds (type 0) and 3D volume scale (type 2) inserts of this frame
     AuxBus reverbBus_{0};  // aux slot 0: the room reverb
     AuxBus echoBus_{1};    // aux slot 1: the echo
     struct ActiveBusLowpass {

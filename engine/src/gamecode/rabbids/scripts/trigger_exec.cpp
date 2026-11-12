@@ -41,6 +41,7 @@ reflx::zd_Method g_methods[] = {
     {"Exec_MiniMap_VisibilitySet", 0, 0, &exec::miniMapVisibilitySet},                  // 0x1001B9D0
     {"ExecDRCUpgrade", 0, 0, &exec::drcUpgrade},                               // 0x1001B190
     {"Exec_ShortcutLoadingLocking", 0, 0, &exec::shortcutLoadingLocking},     // 0x1001BCA0 -> 0x10022AF0
+    {"Exec_AddSurvivorScorePoints", 0, 0, &exec::addSurvivorScorePoints},      // 0x1001B460 -> 0x1001F420
     {"Exec_ResetScanState", 0, 0, &exec::resetScanState},                      // 0x1001BB80
     {"Exec_ForcePlayerMoves_Set", 0, 0, &exec::forcePlayerMovesSet},           // 0x1001B700
     {"Exec_ForcePlayerDyn", 0, 0, &exec::forcePlayerDyn},                      // 0x1001B6D0

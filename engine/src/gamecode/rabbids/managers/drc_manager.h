@@ -18,7 +18,7 @@
 // current application on and the others off, starts the player's behaviour 0x43 for a group-1
 // application and runs the present applications' updates every frame, and the inventory's enter
 // and exit events (+0x6E0), the jamming (drc_manager_jamming.cpp). The GamePad's touch, its carousel
-// and its call buttons and the FIRe elements aren't mirrored.
+// and its call buttons and the FIRe elements are mirrored (drc_manager_carousel.cpp); the touch's pulls and swipes aren't.
 namespace rabbids {
 
 class AI_InteractiveObjectCallback;

@@ -28,7 +28,14 @@ public:
     // on player 2, the scrollbar's zone none
     explicit MissionRecap(const reflx::View& values);
     ~MissionRecap() override;
+    static constexpr i32 kApplication = 21;  // the DRC manager's table (+0x2A0)
 
+    // The mission manager's write of +0x13C as 0x101 (0x102E71B0, 0x102E83F0, 0x102E82C0, 0x102E68E0): the
+    // list to remake (+0x13D) and the description to send again (+0x13C)
+    void objectivesChanged() {
+        rebuilt_ = true;
+        remake_ = true;
+    }
     // vt+0x10 (0x1020FAD0): the base's, not ready (+0xD0's 2), the lists forgotten (their counts
     // 0: the items and zones aren't freed), the selection 0, rebuilt (+0x13C), the scrollbar's zone
     // none, the scroll 0

@@ -5,6 +5,8 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/score_manager.h"
+#include "rabbids/player/player_manager.h"
 
 namespace rabbids {
 
@@ -67,8 +69,12 @@ void GameManager::shortcutDiscover(i32 shortcutId) {
     if (APPMacroMap* map = macroMap()) map->sewersSet(item->targetMapId, true);  // 0x102159D0
     item->discovered = true;
     recordToSave(*this);
-    // (Each active player's score notice 3, 0x10024280 / 0x102A80E0: [I] the score's events aren't
-    // mirrored)
+    // Each active player (0x102DBCF0 over the four slots, set) gets the score's event 3
+    // (0x10024280, 0x102A80E0)
+    if (ScoreManager* score = ScoreManager::instance())
+        for (i32 i = 0; i < 4; i++)
+            if (const PlayerManager* pm = PlayerManager::instance(); pm && pm->player(u32(i)))
+                score->award(i, ScoreManager::kManhole);
     shortcutsCount();
 }
 

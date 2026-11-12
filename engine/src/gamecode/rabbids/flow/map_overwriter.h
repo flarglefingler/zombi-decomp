@@ -29,8 +29,8 @@ public:
     // flags (the d-pad's bit 2, and 4), DAT_1035EC94 the map type.
     // [I] Not mirrored: the AI director's (0x1029F730, 0x1029F290), the async download manager's
     // (0x102EDAB0), the RTS branch (m_activateRTS), the
-    // sound propagation and the GMat debug (slib::ai vt+0x12C, +0x4C), the Buddha cheat, the
-    // weather (m_WeatherManager_State: 0x102B91D0 / 0x102B8700 / 0x102B8570)
+    // sound propagation and the GMat debug (slib::ai vt+0x12C, +0x4C), the Buddha cheat and the game
+    // manager's +0x30 / +0x34 (m_LifePool, m_MapType: no reader in the campaign, open-traces OT-0411)
     void zd_Init() override;
     // vt+0x18 (0x10243BC0): the first apply's: when +0x4F0 (the priority checked again), the enemy
     // manager's struct (m_EnemyManager_IsUsed), the achievements, GF+0x88 = m_GameModeType when it

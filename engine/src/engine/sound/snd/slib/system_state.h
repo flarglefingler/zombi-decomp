@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "snd/slib/chain_source.h"
+#include "snd/slib/mix_param_volume.h"
 #include "snd/slib/system.h"
 
 // The instances snd::System keeps (private to the module: system.cpp and play_modes.cpp include it).
@@ -32,6 +33,7 @@ struct System::Track {
     u32 rate = 48000; // +0x128: current voice frequency; 0x5C9260 defaults to 48 kHz
     Millibel level = kSilence;  // last applied total, for tools
     u32 lowpass = 20000, highpass = 0;  // last applied cutoffs, for tools
+    f32 left = 0, right = 0;            // source channel 0's gains to the two speakers, for tools
 };
 
 // A user insert's runtime state (the insert instance, 0x5CB570; events 0x5CC0D0).
@@ -75,6 +77,12 @@ struct System::SetPlay {
     u64 startOrder = 0;                   // +0x290 (start time), ordered within one frame
     Millibel userMb = 0;                  // this update's user-insert volume (+0x24)
     std::array<Millibel, 8> userChannelMb{};  // 0x5CB710 -> 0x5E1B70, mask +8 on a multichannel source
+    // Target 3 (0x5E1DF0 / 0x5E1D30): the pan coordinate a user insert sets for every source channel, or (an insert with
+    // a channel mask) for the channels of the mask
+    std::optional<f32> userPanAll;
+    std::array<std::optional<f32>, 8> userPanChannel{};
+    f32 wetSend = 0, echoSend = 0;            // the aux sends applyGains last used (linear, before the voice level)
+    std::array<Millibel, 4> userSendMb{};     // 0x5CB710 targets 5..8: this update's aux send levels (+0x150..+0x15C)
     f32 pitch = 1;                        // this update's pitch factor (+0x28, x the base +0x20 = 1)
     // This update's cutoffs from the user inserts (+0x30 the low-pass, +0x34 the high-pass; the
     // filter insert takes the lowest and the highest with its own, 0x5F52A0)
@@ -109,6 +117,8 @@ struct System::Snapshot {
     f32 timer = 0;      // +0x164: mf_Time, then a stop
     Millibel fade = 0;  // +0x158 (in) or +0x15C (out)
     f32 weight = 0;     // the linear gain its levels are scaled by
+    ParamVolumeState paramVolume;  // +0x168: tag 19's state, made at the start (0x5DC280)
+    bool stopRequested = false;    // +0x14 = 2: the timer asked for the stop (0x5D5560), SLib runs it at the next update
 };
 
 struct System::Instance {
