@@ -11,7 +11,8 @@ given once the objective is active. Checks:
     shown being fitted, 4, as its kit is selected), the four kits (setAvailablePerkInInventoryEvent);
   - E on the fire power kit: the popup; E (yes): the game player's bit, the weapon in hand's damage
     77 -> 88, the kit taken from the quest items (0x101F4450), the statistics' state 3; the score
-    unchanged by the fit (the kits' 50 each counted when they came in, the score's event 5);
+    unchanged by the fit (the kits' 50 each counted when they came in, the score's event 5),
+    and M01's objective rewards counted (50 at the start, 10 with objective 8: 260 in all);
   - the firing speed kit selected (D) with no kit held: E opens nothing (the refusal);
   - the clip capacity kit (D to the fourth): fitted, the weapon in hand's capacity 13 -> 16 and both
     L9A1 slots' maximum 16 (0x101FF700);
@@ -121,7 +122,13 @@ def main():
         assert after and after[0][1].startswith('"L9A1 Pistol", "3", "3", "88", "88"'), "the statistics after the fit"
         scores = [int(s[1]) for s in SCORE.findall(out)]
         print(f"scores: {scores}")
-        assert scores[-1] == 200, "the score isn't the pad's 100 and the two kits' 50"
+        # The pad's 100 and the two kits' 50 each, and the objective rewards (m_ScoreReward, 0x102E71B0 ->
+        # 0x102A8160) that the mission's own sequences pay on the way: the 50 of M01's first four
+        # objectives (10 10 10 20) that the direct start's opening validates at frame 0 (the score's 50
+        # before the pad's) and the 10 of objective 8, which "Equip BOB" (LD_Seq_COmmon 3) validates once
+        # objective 7 is done (frame 15: scores [0, 50, 250, 260]; docs/gameplay/score.md 4)
+        assert scores[-1] == 260, "the score isn't the pad's 100, the two kits' 50 and M01's objective rewards 50 + 10"
+        assert scores[:2] == [0, 50], f"the opening's first four objectives (10 10 10 20) didn't pay 50: {scores}"
         # The firing speed kit selected with none held: no popup until the capacity kit's
         refused = [r for r in rows if r["kit"] == 1]
         assert refused and all(r["popup"] == 0 for r in refused), "the firing speed kit with none held opened the popup"
