@@ -195,7 +195,7 @@ What each piece of the exe does, where we mirror it, and what checks it. "Check"
 | SNL modifier: StartRq, apply, transitions, stingers, the hole, reinit | `0x762390`, `0x778D20`, `0x7771C0`, `0x5C0E40` | MIRRORED | `sound_music_*` |
 | Cue-synchronised transitions, held sound, aux punch, SNL natives | `0x7786A0`, `0x7782E0`, `0x777E70`, `0x7779F0`, `0x819630` | UNREACHABLE (the 42 transitions use none) | `sound_census` |
 | `.sld` loader and lookups | `0x81A1B0`, `0x81AE20` | MIRRORED | `sound --music` |
-| `slib::ai` (88 methods; the DLL calls about 20) | vtable `0xD20FB0` | MIRRORED for the 20 the DLL calls; vt+`0x150` untraced (SA-021) | |
+| `slib::ai` (88 methods; the DLL calls about 20) | vtable `0xD20FB0` | MIRRORED for the 20 the DLL calls; vt+`0x150` (`0xC33640` -> `0x5CD200`) is `System::keyedWarm` (SA-021) | |
 | `SND_*` natives (52 in the exe's table; the DLL calls 6 of them) | `0x80EB90`..`0x812880` | MIRRORED for Play, InstanceRqPlay, InstanceIsPlaying, InstanceStop, InstanceParamSet, Stop; the others are called by nothing shipped | `circus_cage_sound` |
 
 ### Streaming, decoding, output

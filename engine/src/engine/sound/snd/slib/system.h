@@ -189,6 +189,8 @@ public:
     // `keyedGrace` seconds after the last of them goes (system_keyed_probes.cpp). A bone other than 0xFF [I] keeps the
     // instance's own probe. `ref` is the object's handle (GameObject::ref), which gives the probe its position.
     void followObject(InstanceId id, const void* object, zd_OBJRef* ref, u32 bone, bool position);
+    // slib::ai vt+0x150 (0x5CD200): the keyed probe of (object, bone) made ahead, held by no sound (on the grace list)
+    void keyedWarm(const void* object, u32 bone, zd_OBJRef* ref);
     size_t keyedProbeCount() const { return keyed_.size(); }  // tools
     f32 propagationGrace() const { return propagation_.config().keyedGrace; }  // tools
     size_t keyedGraceCount() const;
@@ -333,6 +335,8 @@ private:
         f32 grace = 0;
     };
     bool keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref);
+    bool keyedMakeRoom();
+    KeyedProbe& keyedMake(const void* object, u32 bone, zd_OBJRef* ref, i32 refs);
     void keyedRelease(const void* object, u32 bone);
     void keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* ref);
     void keyedDestroyObject(const void* object);  // 0x5D00C0

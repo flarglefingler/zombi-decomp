@@ -85,6 +85,7 @@ public:
 
 private:
     std::vector<Field> fields_;
+    size_t fieldsTraced_ = size_t(-1);  // tools: ZD_SOUND_FIELDS_TRACE prints the list's size when it changes
     f32 progression_ = 0;  // +0x84
     i32 weaponSwitchVarId_ = 0;  // +0x30 m_Sound_WeaponSwitch_VarId (6 in Mng_Sound.reflx)
     // The impacts' sounds: the objects (their keys) and each one's helper and list (+0x88 / +0xCC
