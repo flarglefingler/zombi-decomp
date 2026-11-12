@@ -55,7 +55,8 @@ def main():
         assert heard and all(wave == "Mus_Extract_Tower_Intro.PC.son" for _, wave, _ in heard), heard
         # The end of the fade is the set's -1200 mB and the bus chain's -834 plus the set's random volume, round(rand
         # x (max + 1 - min) + min) = 0 or 1 mB for the authored 0..0 (0x5C7980): -2034 or -2033 by the draw
-        assert heard[0][2] < -9000 and heard[-1][2] in (-2034, -2033), heard
+        # (a Prepper line plays at 20 s: the dialogue ducking, SMX_DIALOG_Ducking, takes the music bus 304 mB down: -2338 or -2337)
+        assert heard[0][2] < -9000 and heard[-1][2] in (-2034, -2033, -2338, -2337), heard
         assert "asks for music 50 priority 110" in music
         print("ok  evacuation starts the 36.43-second intro and follows its authored 15-second fade to -20.34 dB (the set's 0..1 mB random volume aside)")
 

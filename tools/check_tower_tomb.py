@@ -26,7 +26,9 @@ def breathing(folder):
     voices = re.findall(r"^\s*(\d+)\s+\S+ sound watched voice " + re.escape(BREATH) +
                         r": (\S+) (-?\d+) mB bus 2:(-?\d+) user 0", log, re.M)
     at_view = [(wave, int(level), int(bus)) for frame, wave, level, bus in voices if 240 <= int(frame) < 1200]
-    assert at_view and all(bus == -634 for _, _, bus in at_view), at_view
+    # The ambience bus is at -634 mB, or under a Prepper line at the dialogue ducking's -189 mB (SMX_DIALOG_Ducking, the kit
+    # SND_Dialog_Ducking of _kit_interne, 0.1 s in and 3 s out): -823 .. -634; never the 24 dB of a distant chill mix
+    assert at_view and all(-823 <= bus <= -634 for _, _, bus in at_view), at_view
     assert all(-3000 < level < -1500 for _, level, _ in at_view), at_view
     assert any("BreathIn_" in wave for wave, _, _ in at_view), at_view
     assert any("BreathOut_" in wave for wave, _, _ in at_view), at_view
