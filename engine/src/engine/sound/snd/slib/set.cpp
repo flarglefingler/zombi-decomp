@@ -82,7 +82,7 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
                 } else {
                     v.mask = r.readU32();
                     if (version > 2) {
-                        for (u32& c : v.curves) c = r.readU32();
+                        for (u32& c : v.curves) c = key();  // 0x5FBEE0: a key per axis, 0 for none
                     }
                 }
             }

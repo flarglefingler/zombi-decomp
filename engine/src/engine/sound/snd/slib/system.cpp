@@ -323,6 +323,10 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
             s.timer = s.mix->time;
             curve(s.mix->fadeInCurve);
             curve(s.mix->fadeOutCurve);
+            if (s.mix->paramVolume.present) {  // 0x5DC280 -> 0x5EF9F0: tag 19's state, at the curve's start
+                const auto paramCurve = curve(s.mix->paramVolume.curveKey);
+                s.paramVolume = startParamVolume(paramCurve.get());
+            }
             inst.snapshots.push_back(std::move(s));
             break;
         }
@@ -1064,9 +1068,8 @@ f32 System::userSource(const Instance& inst, const UserState& u) const {
 // (+0x2C, 0 low-pass or 1 high-pass) when no insert has yet: [I] not kept, the mixer runs both
 // cutoffs (every one in the data is a zombie voice's low-pass: its set's filter insert, when it has
 // one, a low-pass too; docs/deviations.md T66 (5)).
-// The others aren't applied: 3 / 4 the child filters, 5..8 the four send levels (mB), 0x12
-// per-voice. The per-channel form (with a mu_InsertFlag mask on a multichannel instance) isn't
-// used by the data seen.
+// 5..8 the four aux sends' levels (+0x150..+0x15C; round(y x 100) mB, added to the set's and its bus's send).
+// Not applied: 3 / 4 (the two pan coordinates, 5E1DF0 / 5E1E20) and 0x12 (a crossfade of source channels 0 and 2).
 void System::userApply(SetPlay& sp, const UserState& u) {
     switch (u.in->userTarget()) {
         case 1: {
@@ -1084,6 +1087,15 @@ void System::userApply(SetPlay& sp, const UserState& u) {
             break;
         }
         case 2: sp.pitch *= u.y; break;
+        case 5:
+        case 6:
+        case 7:
+        case 8:
+            // The four aux sends' levels (+0x150..+0x15C, round(y x 100) mB): only for an unmasked insert (or a
+            // single channel); a masked one on several channels has no case for them in 0x5CB710
+            if (!(sp.tracks.size() && sp.tracks.front().channels >= 2 && (u.in->insertFlag & 0x1FFu)))
+                sp.userSendMb[u.in->userTarget() - 5] += roundAway(u.y * 100.0f);
+            break;
         case 0x11: sp.userLowCut = std::min(sp.userLowCut, u32(i64(std::nearbyint(u.y)))); break;
         case 9:
             sp.userLowCut = std::min(sp.userLowCut, 20000u);
@@ -1209,6 +1221,7 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
     // 0, 1, 20 kHz and 50 Hz; the high-pass's 50 counts only in a high-pass mode, so 0 here)
     sp.userMb = 0;
     sp.userChannelMb.fill(0);
+    sp.userSendMb.fill(0);
     sp.pitch = 1;
     sp.userLowCut = 20000;
     sp.userHighCut = 0;
@@ -1274,12 +1287,17 @@ void System::stopSnapshot(Snapshot& s) {
 // aren't applied.
 void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
     if (s.state == 0) return;
+    if (s.stopRequested) {
+        // 0x5D5500, at the start of the instance's update: the stop the last update asked for
+        s.stopRequested = false;
+        stopSnapshot(s);
+        if (s.state == 0) return;
+    }
     if (s.timer != 0) {
         s.timer -= dt;
         if (s.timer <= 0) {
             s.timer = 0;
-            stopSnapshot(s);  // FUN_005D5560(2): the stop request
-            if (s.state == 0) return;
+            s.stopRequested = true;  // FUN_005D5560(2) only asks: the stop runs at the next update (0x5D5500)
         }
     }
     const SceneMix& mix = *s.mix;
@@ -1311,6 +1329,12 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
             break;
     }
     i64 volume = i64(inst.params.volume) + s.fade;
+    if (mix.paramVolume.present) {
+        // 0x5DBF40 -> 0x5EF6D0, before the weight is taken: tag 19's curve of a game value (mix_param_volume.h)
+        const auto paramCurve = curve(mix.paramVolume.curveKey);
+        volume += stepParamVolume(s.paramVolume, mix.paramVolume, paramCurve.get(),
+                                  {inst.instanceParams, gameParams_}, dt);
+    }
     if (mix.nearFar) {
         // 0x5DBB80, called by 0x5DBF40 before its final weight: the loudest micro's
         // linear near/far distance ramp, converted to mB. There is one FPS micro here.
@@ -1320,19 +1344,30 @@ void System::updateSnapshot(Instance& inst, Snapshot& s, f32 dt) {
                                         : kSilence;
     }
     s.weight = mbToLinear(clampMb(volume));
+    s.weight = mixDucking_.cap(mix, s.weight);  // 0x5D68F0: the instances of one flagged mix weigh 1 at most
     for (const SceneMix::Group& g : mix.groups) {
         if (!g.defined) continue;
-        if (!(g.flags & 1)) busOffsets_[g.id] += clampMb(roundAway(f32(g.level) * s.weight));
+        if (mix.excludedFiles && mixFiles_.registerExcluded(mix)) {
+            // 0x5DFB20: the snapshot that holds the excluded-file registry keeps its levels apart (+0x2014)
+            if (!(g.flags & 1)) exclusionOffsets_[g.id] = clampMb(roundAway(f32(g.level) * s.weight));
+        } else if (!(g.flags & 1)) {
+            busOffsets_[g.id] += clampMb(roundAway(f32(g.level) * s.weight));
+        }
         // 0x5DBF40 writes the snapshot weight into every group insert's +8 before
         // 0x5DFB20 registers it. A higher-priority insert of the same type replaces an
         // active one; an equal-priority insert leaves the first one in place.
         for (const SceneMix::GroupInsert& in : g.inserts) {
+            if (in.type == 0 || in.type == 2) {
+                groupInserts_.add(in.type, g.id, mix.priority, in.data, s.weight);  // 0x5DFB20
+                continue;
+            }
             if (in.type != 1 || in.data.empty()) continue;
             auto [it, added] = busLowpasses_.try_emplace(g.id);
             if (added || mix.priority > it->second.priority)
                 it->second = {mix.priority, in.data[0], s.weight};
         }
     }
+    if (mix.mixFiles) mixFiles_.add(mix, s.weight);  // 0x5E04B0, after the groups, with the capped weight
     if (ending) s.state = 0;  // FUN_005D5910: ended (its last levels still count this frame)
 }
 
@@ -1349,10 +1384,30 @@ Millibel System::busLevel(u32 group) const {
         if (!g) break;
         sum += g->level;
         if (!busOffsets_.empty()) sum += busOffset(id);
+        if (const auto it = exclusionOffsets_.find(id); it != exclusionOffsets_.end()) sum += it->second;
         if (g->output >= 0x80000000u || g->output == g->id) break;
         id = g->output;
     }
     return clampMb(sum);
+}
+
+Millibel System::setBusLevel(u32 group, u32 setKey) const {
+    // 0x5E0190: a set the registered snapshot excludes reads the buses without that snapshot's levels
+    // (the table 0x5DF210 commits at +0x2014); then its file's record from the snapshots' per-file levels
+    Millibel base = busLevel(group);
+    if (mixFiles_.excludes(setKey) && !exclusionOffsets_.empty()) {
+        i64 sum = 0;
+        u32 id = group;
+        for (int depth = 0; depth < 16; depth++) {
+            const SceneMix::Group* g = sceneMix_.find(id);
+            if (!g) break;
+            sum += g->level + busOffset(id);
+            if (g->output >= 0x80000000u || g->output == g->id) break;
+            id = g->output;
+        }
+        base = clampMb(sum);
+    }
+    return mixFiles_.level(setKey, base);
 }
 
 // ---- Per frame ----
@@ -1364,7 +1419,7 @@ void System::applyGains(Instance& inst) {
         const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
         const bool is3d = v3 && inst.params.positioned;
         i64 mb = i64(sp.volume) + inst.params.volume + inst.frameVolume + fade(inst, sp) + clampMb(sp.userMb) + pauseFade(sp.levelBits);
-        if (sp.set) mb += busLevel(sp.set->group);
+        if (sp.set) mb += setBusLevel(sp.set->group, sp.key);
         // 0x5CA040: a group send cannot introduce a slot absent from the set. Override replaces the set send;
         // otherwise their levels add in mB. Slot 0 feeds the room reverb, slot 1 the echo.
         auto auxSend = [&](u32 slot, const AuxBus& bus) -> f32 {
@@ -1379,20 +1434,48 @@ void System::applyGains(Instance& inst) {
                 const f32 distance = core::length(inst.params.position - listener_.position);
                 return roundAway(c->evaluate(std::clamp(distance, c->minX, c->maxX)) * 100.0f);
             };
-            const i64 level = group.present && (group.flags & 1) ? sendLevel(group)
-                : i64(sendLevel(source)) + (group.present ? group.level : 0);
+            const i64 level = (group.present && (group.flags & 1) ? sendLevel(group)
+                : i64(sendLevel(source)) + (group.present ? group.level : 0)) + sp.userSendMb[slot];
             return mbToLinear(clampMb(level));
         };
         const f32 wetSend = auxSend(0, reverbBus_);
         const f32 echoSend = auxSend(1, echoBus_);
         if (is3d) {
-            mb += attenuation(v3->volume3d, inst.params.position, inst.params.axes, listener_.position, config_.rolloff);
+            // 0x5F3830: the per-axis curves of a version-3 insert (resource +0x14..), when its keys name one
+            std::array<const k3d::Curve*, 3> axisCurves{};
+            std::array<std::shared_ptr<const k3d::Curve>, 3> held;
+            for (u32 axis = 0; axis < 3; axis++) {
+                if (!v3->volume3d.curves[axis]) continue;
+                held[axis] = curve(v3->volume3d.curves[axis]);
+                axisCurves[axis] = held[axis].get();
+            }
+            // 0x5F3DC0: the set's bus's type-2 group insert scales the distances (0x5E0430 finds it)
+            Volume3dScale scale;
+            bool scaled = false;
+            if (sp.set) {
+                if (const ActiveGroupInsert* g = groupInserts_.resolve(2, sp.set->group, sceneMix_)) {
+                    scale = {g->values[0], g->values[1], g->values[2], g->values[3], g->weight};
+                    scaled = true;
+                }
+            }
+            mb += attenuation(v3->volume3d, inst.params.position, inst.params.axes, listener_.position, config_.rolloff,
+                              axisCurves, scaled ? &scale : nullptr);
         }
         const bool matrixPan = panInsert != nullptr;
+        // 0x5F26E0: the set's bus's type-0 group insert moves the pan bounds
+        PanBoundsOverride panOverride;
+        bool panOverridden = false;
+        if (matrixPan && sp.set) {
+            if (const ActiveGroupInsert* g = groupInserts_.resolve(0, sp.set->group, sceneMix_)) {
+                panOverride = {g->values, g->weight};
+                panOverridden = true;
+            }
+        }
         const auto positioned = matrixPan && inst.params.positioned ?
             positionedPan(panInsert->pan, panInsert->flags, inst.params.position,
             listener_.position, listener_.forward, listener_.up, panThresholds_,
-            v3 ? &v3->volume3d : nullptr, inst.params.axes) : std::array<PanPair, 8>{};
+            v3 ? &v3->volume3d : nullptr, inst.params.axes, panOverridden ? &panOverride : nullptr)
+            : std::array<PanPair, 8>{};
         u32 lowpass = 20000, highpass = 0;
         if (filter) {
             // 0x5F52A0: the nested filter's mode 0 uses the low cutoff, 1 the high
@@ -1512,6 +1595,10 @@ void System::update(f32 dt) {
     }
     // Snapshots first, so every voice this frame hears the buses they set.
     busOffsets_.clear();
+    exclusionOffsets_.clear();
+    mixDucking_.begin();
+    mixFiles_.begin();
+    groupInserts_.begin();
     reverbBus_.begin(sceneMix_);
     echoBus_.begin(sceneMix_);
     busLowpasses_.clear();

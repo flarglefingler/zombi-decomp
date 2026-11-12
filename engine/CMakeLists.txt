@@ -353,6 +353,8 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/smx.cpp
   src/engine/sound/snd/slib/aux_bus.cpp
   src/engine/sound/snd/slib/attenuation.cpp
+  src/engine/sound/snd/slib/mix_files.cpp
+  src/engine/sound/snd/slib/mix_param_volume.cpp
   src/engine/sound/snd/slib/pan.cpp
   src/engine/sound/snd/slib/category.cpp
   src/engine/sound/snd/slib/mixer.cpp
@@ -1119,7 +1121,7 @@ target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
 add_executable(zd_scene src/host/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
-add_executable(zd_sound src/host/tools/sound.cpp)
+add_executable(zd_sound src/host/tools/sound.cpp src/host/tools/sound_mixer_check.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
 add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/geo_ray_check.cpp src/host/tools/motion_ccd.cpp src/host/tools/reaper_check.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)

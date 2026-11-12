@@ -14,7 +14,9 @@ namespace snd {
 
 // SLib's auxiliary bus (0x5DDF90): snapshot selection and the effect's own transition. One bus per aux
 // slot: the native mixer processes the type-1 reverb on slot 0 and the type-0 echo on slot 1 (DSP
-// deviation 11); the other slots and effect classes are not routed.
+// deviation 11); the other classes are not routed. A slot with no snapshot preset falls back to the project
+// mix's (0x5D6B70), class 3: no effect, whose aux voice is silent, so the room's reverb fades out when the
+// player leaves for an area whose mix has no reverb.
 class AuxBus {
 public:
     using CurveGet = std::function<std::shared_ptr<const k3d::Curve>(u32)>;
@@ -42,7 +44,10 @@ private:
     u32 priority_ = 0;
     u32 count_ = 0;
     f32 weight_ = 0;
-    enum class State { Idle, FadeIn, Blend };
+    // The slot's transition (the state function +0x120): 0x5DE5A0 fades the effect in, 0x5DE6B0 blends it
+    // into another of its class, and 0x5DE620 -> 0x5DE520 -> 0x5DE5A0 fades it out, swaps it for one of
+    // another class (the room reverb for the project's no-effect class, or back) and fades that in
+    enum class State { Idle, FadeIn, Blend, FadeOut, Swap };
     State state_ = State::Idle;
     u32 curveKey_ = 0;
     std::shared_ptr<const k3d::Curve> curve_;

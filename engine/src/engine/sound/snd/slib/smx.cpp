@@ -177,8 +177,19 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 const u32 slot = r.readU32(), type = r.readU32();
                 if (slot < mix.auxTypes.size()) mix.auxTypes[slot] = type + 1;
                 SceneMix::ReverbPreset ignored;
-                if (!readAuxPreset(r, type, slot < mix.reverb.size() ? &mix.reverb[slot] : &ignored))
-                    walking = false;
+                SceneMix::ReverbPreset& preset = slot < mix.reverb.size() ? mix.reverb[slot] : ignored;
+                if (type == 3) {
+                    // Class 3 (0x5F7840, vtable 0xC8DA3C): no effect. Its Load (vt+4, 0x5F7880) reads nothing and
+                    // returns 1, and the factory 0x5EBE20 gives it the type 3 that 0x5D8E70 turns into no platform
+                    // effect, so its aux voice is silent (0x5D86A0 mutes a voice without an effect). The project mix
+                    // gives all four slots this one (the walk goes on with the next tag), and a slot falls back to
+                    // it when no snapshot has a preset (0x5DDF90)
+                    preset = {};
+                    preset.defined = true;
+                    preset.type = 3;
+                    break;
+                }
+                if (!readAuxPreset(r, type, &preset)) walking = false;
                 break;
             }
             case 0: {  // old group definition
@@ -231,23 +242,45 @@ SceneMix parseSceneMix(const res::Resource& resource) {
                 mix.near = r.readF32();
                 mix.far = r.readF32();
                 break;
-            case 14:
+            case 14:  // the keys go through the reference table (0x5E62B0)
                 mix.excludedFiles = r.readU32();
-                r.skip(size_t(mix.excludedFiles) * 4);
+                for (u32 i = 0; i < mix.excludedFiles; i++) mix.excludedKeys.push_back(key());
                 break;
             case 15:
             case 16: r.skip(4); break;  // i32_Trash, b_Trash
-            case 17:
+            case 17: {  // mu_MixFileCount: all the keys, then all the levels (0x5EA460 loads both arrays in step)
                 mix.mixFiles = r.readU32();
-                r.skip(size_t(mix.mixFiles) * 8);  // key + u32 each
+                for (u32 i = 0; i < mix.mixFiles; i++) {
+                    SceneMix::MixFile file;
+                    file.key = key();
+                    file.level = Millibel(r.readU32());
+                    mix.mixFileLevels.push_back(file);
+                }
                 break;
+            }
             case 18: mix.overriding = r.readU32(); break;
+            case 19: {  // 0x5EABC0 makes the object, 0x5F7250 loads it: a version (anything but 0 reads no more)
+                mix.paramVolume.present = true;
+                if (r.readU32() != 0) break;
+                SceneMix::zd_ParamVolume& pv = mix.paramVolume;
+                pv.mode = r.readU32();
+                pv.mute = r.readU32();
+                pv.source = r.readU32();
+                pv.smooth = r.readF32();
+                pv.rate = r.readF32();    // +0x14 is read before +0x10
+                pv.target = r.readF32();
+                pv.curveKey = key();
+                break;
+            }
             case 20: mix.autoDucking = r.readU32(); break;
             case 0xFFFFFFFF:
                 mix.complete = true;
+                // 0x5EA460's end: older versions are exempt from the world's pause, and before 0x100B a flag
+                // bit 0x40 is set
+                if (mix.version < 0x1003) mix.flags |= 0x18;
+                if (mix.version < 0x100B) mix.flags |= 0x40;
                 return mix;
-            default:  // 19 or unknown class-sized payloads
-                walking = false;
+            default:  // an unknown tag reads nothing and the next word is taken as the next tag
                 break;
         }
     }

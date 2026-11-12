@@ -15,6 +15,9 @@
 #include "snd/snk/kit.h"
 #include "snd/slib/aux_bus.h"
 #include "snd/slib/category.h"
+#include "snd/slib/mix_ducking.h"
+#include "snd/slib/mix_files.h"
+#include "snd/slib/mix_group_inserts.h"
 #include "snd/slib/mixer.h"
 #include "snd/slib/pan.h"
 #include "snd/slib/propagation.h"
@@ -98,6 +101,7 @@ public:
     Mixer& mixer() { return mixer_; }
     const SceneMix& sceneMix() const { return sceneMix_; }
     const SceneMix::ReverbPreset& zd_ReverbPreset() const { return reverbBus_.preset(); }
+    const SceneMix::ReverbPreset& zd_EchoPreset() const { return echoBus_.preset(); }
     SceneMix::Group::AuxSend zd_ReverbSend(u32 group) const { return reverbBus_.groupSend(sceneMix_, group); }
     const Config& config() const { return config_; }
     // slib::ai vt+0x154 (0xC32380): whether a signal is raised on the tracks of the mask (signal_tracks.h)
@@ -231,6 +235,9 @@ public:
     // A bus's level: its group's level plus what active snapshots add, summed up to MASTER.
     Millibel busLevel(u32 group) const;
     Millibel busOffset(u32 group) const;  // what snapshots add to that group this frame
+    // The level a set's voice takes from its bus (0x5E0190): the bus's, with the registered snapshot's levels
+    // left out for the sets it excludes, then the set's per-file levels
+    Millibel setBusLevel(u32 group, u32 setKey) const;
 
     size_t instanceCount() const { return instances_.size(); }
     // Tools: the live instances held by the world's pause (a level's flag in their pause flags)
@@ -358,6 +365,11 @@ private:
     f32 gameParams_[32] = {};
     std::vector<SwitchEntry> switches_;
     std::unordered_map<u32, i64> busOffsets_;  // group id -> mB from snapshots, this frame
+    // group id -> mB from the snapshot that holds the excluded-file registry (+0x2014), kept apart
+    std::unordered_map<u32, i64> exclusionOffsets_;
+    MixDucking mixDucking_;   // the exclusive-ducking sums (+0x70 of each flagged mix)
+    MixFiles mixFiles_;       // the per-file levels and the excluded files of this frame
+    GroupInserts groupInserts_;  // the pan bounds (type 0) and 3D volume scale (type 2) inserts of this frame
     AuxBus reverbBus_{0};  // aux slot 0: the room reverb
     AuxBus echoBus_{1};    // aux slot 1: the echo
     struct ActiveBusLowpass {

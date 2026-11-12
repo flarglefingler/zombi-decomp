@@ -78,6 +78,7 @@
 #include "snd/slib/random_draws.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
+#include "tools/sound_mixer_check.h"
 #include "snd/snl/link.h"
 #include "wor/group.h"
 
@@ -998,7 +999,8 @@ int main(int argc, char** argv) {
          sourceOnly = false;
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
-         selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false;
+         selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false,
+         selfTestMixerFlag = false;
     std::string rngFile;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
@@ -1043,6 +1045,7 @@ int main(int argc, char** argv) {
         else if (a == "--selftest-chain") selfTest = true;
         else if (a == "--selftest-echo") selfTestEchoOnly = true;
         else if (a == "--selftest-mix-state") selfTestMix = true;
+        else if (a == "--selftest-mixer") selfTestMixerFlag = true;
         else if (a == "--rng-check") rngFile = value();
         else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--probe-reverb") probeReverb = true;
@@ -1069,6 +1072,7 @@ int main(int argc, char** argv) {
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
     if (selfTestMix) return selfTestMixState(lib, system);
+    if (selfTestMixerFlag) return selfTestMixer(lib, system);
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);
     if (scanLimits) return scanPlayLimits(lib, system);
@@ -1218,7 +1222,9 @@ int main(int argc, char** argv) {
         }
         for (size_t i = 0; i < mix->reverb.size(); i++) {
             const auto& p = mix->reverb[i];
-            if (p.defined && p.type == 0)
+            if (p.defined && p.type == 3)
+                std::printf("  aux %zu: class 3, no effect (the aux voice is silent)\n", i);
+            else if (p.defined && p.type == 0)
                 std::printf("  aux %zu echo: level %d mB, delay %.3f s, feedback %.3f\n", i, p.echoLevel(), p.echoDelay(),
                             p.echoFeedback());
             else if (p.defined) std::printf("  aux %zu reverb: wet %d mB, reflection %u ms, late %u ms, "
