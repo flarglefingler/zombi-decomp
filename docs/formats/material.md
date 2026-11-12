@@ -394,6 +394,8 @@ Loader: `zd_TEX_Load` (`0x54E8E0`) + `zd_TEX_LoadImageDesc` (`0x54E730`).
 
 `u32 flags, u8, u8, u16 width, u16 height, u8 format, u8, 2 skipped bytes, u8, u8, u32 optional key, u32, u16`, 20 skipped bytes (16 in version 16: the fifth u32 comes with version 17; version 16 ships too, `FONTS.mat`'s `RGH` page `HUD_Scan_DA.tex`, STR's font 8 whose `C` the minimap's sonar dots draw), optional blocks by flag (bit `0x1`: 5 bytes, bit `0x8`: animated texture, bit `0x1000000`: 8 bytes), `m_colorScaleAndOffset[0..1]` (16 bytes each), then **`u32 .tdt key`** (+0x10). The pixels are streamed in later.
 
+**The address bytes** [V]: the last two u8 before the optional key (file bytes 14 and 15 of the data: `+0x4E` U, `+0x4F` V of the texture object) are the texture's address modes, which `0x54D430` hands to the sampler state's builder `0x54D970` (a cube map's are forced to 0): 0 clamp, 1 wrap, 2 mirror, 3 mirror once, 4 border. 25,475 of the 25,482 textures (version 16 and up) say 1, 1; the exceptions are `VFX_Blood_Splatter_03_DA`, `VFX_Flesh_Pendulum4_DA`, `VFX_Distortion_LiquidDrips_1_DA` and `Tire_Stack_01_D` (0, 0), `water_D` and `VFX_Fire_GazFlameHalo_01_DA` (2, 2: the burner's halo, [vfx.md](vfx.md), The burner's ring) and `Pr_Vg_Par_KitGrassTall_DA` (1, 0). The engine gives a layer's draw the sampler of its diffuse's modes ([../deviations.md](../deviations.md) T310).
+
 ## .tdt (tag `TDT_`)
 
 Layout worked out from all 25,306 files; it matches the `.tex` descriptions:

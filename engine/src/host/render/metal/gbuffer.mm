@@ -79,6 +79,8 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
             }
             [enc setFragmentBytes:&u length:sizeof(DrawUniforms) atIndex:2];
             [enc setFragmentTexture:d.material->diffuse atIndex:0];
+            // The diffuse's own address modes (0x54D430), set for every draw: the next may not have any
+            [enc setFragmentSamplerState:d.material->diffuseSampler ? d.material->diffuseSampler : sampler atIndex:0];
             [enc setFragmentTexture:m.selfIllum ? (m.selfIllumMaskTexture ? m.selfIllumMaskTexture : white) : d.lightmap atIndex:1];
             [enc setFragmentTexture:d.material->uv1Params ? d.material->uv1Params : white atIndex:2];
             [enc setFragmentTexture:d.material->rgbao ? d.material->rgbao : white atIndex:3];

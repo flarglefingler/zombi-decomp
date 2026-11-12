@@ -43,6 +43,10 @@ struct TextureDesc {
     u16 width = 0;
     u16 height = 0;
     u8 format = 0;
+    // The texture's address modes, the bytes at +0x4E (U) and +0x4F (V) that 0x54D430 hands to the sampler
+    // state's builder 0x54D970: 0 clamp, 1 wrap, 2 mirror, 3 mirror once, 4 border
+    u8 addressU = 1;
+    u8 addressV = 1;
     f32 colorScale[4] = {1, 1, 1, 1};   // m_colorScaleAndOffset[0]; for lightmaps: PS_LMScale
     f32 colorOffset[4] = {0, 0, 0, 0};  // m_colorScaleAndOffset[1]; for lightmaps: PS_LMOffset
     u32 tdtKey = 0;  // pixel data, streamed in by the engine

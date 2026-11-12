@@ -81,6 +81,9 @@ void Renderer::Impl::bindSfx(id<MTLRenderCommandEncoder> enc, const SfxMaterial&
     [enc setFragmentBytes:&u length:sizeof(u) atIndex:2];
     id<MTLTexture> tex[7] = {m.diffuse, m.normal, m.encoded, m.refract1, m.refract2, copy ? copy : white, lightmap ? lightmap : white};
     for (int i = 0; i < 7; i++) [enc setFragmentTexture:tex[i] atIndex:i];
+    // The diffuse's own address modes (0x54D430; the one shipped user is the burner halo's mirrored arc,
+    // VFX_Fire_GazFlameHalo_01_DA): every draw sets its state, as the next draw may not have one
+    [enc setFragmentSamplerState:m.diffuseSampler ? m.diffuseSampler : sampler atIndex:0];
     for (int k = 0; k < 2; k++) [enc setFragmentTexture:forwardEnvMap(u.lightCounts[2 + k]) atIndex:8 + k];
 }
 
