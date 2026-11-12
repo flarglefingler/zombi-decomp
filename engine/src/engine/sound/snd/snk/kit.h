@@ -42,7 +42,7 @@ struct SoundKit {
     u32 playZone = 0;            // mu_PlayActivationZde: index among the object's zones (mode 1)
     u32 playArg = 0;             // mode 7: the group index
     bool playActivatorIsMicro = true;  // 0x846F50: u8 1 = a micro (mu_MicId), else an object
-    u32 playActivator = 0;
+    u32 playActivator = 0;             // the micro's ID (100: the camera's), or the object's key (0: none)
     struct TriggerStock {
         std::vector<u8> bytes;
         std::vector<reflx::zd_Reference> refs;
@@ -54,9 +54,30 @@ struct SoundKit {
     u16 stopLimit = 0;           // mu_StopLimit
     u32 stopMode = 0;            // mu_StopMode, same encoding
     u32 stopZone = 0;
+    bool stopActivatorIsMicro = true;  // mu_StopMode 1's activator, the same encoding
+    u32 stopActivator = 0;
+    u32 stopArg = 0;             // stop mode 7: the scene-mix group index
     f32 stopDelay = 0;           // (+0x30)
-    u16 localizerMode = 0;       // mu_LocalizerMode: 0 static at the object, 1 follows it...
-    u16 localizerFlag = 0;
+    // mu_LocalizerMode (+0x38): how the sound is placed (0x6E0D70 at its start, then every update of 0x6E0240):
+    // 0 / 1 static at the object (1 with the zone's random offset: +0x3C), 2 following the object, 3 at the
+    // weighted centre of the localizer objects, 4 (and 7) in the direction of that centre at the nearest
+    // one's distance, 5 and 6 per channel (a position for each channel, 5: the objects' own, 6: a weighted
+    // centre per channel)
+    u16 localizerMode = 0;
+    u16 localizerFlag = 0;       // mu_LocalizerFlag (+0x3A): bit 0 counts only the objects that are applied
+    u32 localizerZone = 0xFFFFFFFFu;  // +0x3C: mode 1's event zone (an index among the object's), -1 none (0x6E1C60)
+    u32 localizerRange = 0xFF;   // +0x40: passed to the instance's follow of the owner (mode 2: vt+0x2C)
+    u32 localizerCount = 0;      // mu_LocalizerCount (+0x44)
+    struct Localizer {
+        u32 object = 0;          // an object's key (the loader resolves it to the object)
+        i32 weightMb = 0;        // its weight in millibels (0x5C2B20), or for mode 5 the channel it places
+    };
+    std::vector<Localizer> localizers;  // modes 3, 4 and 5
+    struct ChannelLocalizer {
+        u32 channel = 0;
+        std::vector<Localizer> objects;
+    };
+    std::vector<ChannelLocalizer> channelLocalizers;  // mode 6
     u32 maxInstance = 0;         // mu_MaxInstance
     bool complete = false;       // the player data was read to its end
 

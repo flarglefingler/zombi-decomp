@@ -41,6 +41,9 @@ public:
     // (0x10238F60), the items emptied for the resources manager, else with m_isRandomGenerated each
     // item drawn (DAT_1035C010: kept when (s >> 8 ^ s) % 100 < m_randomPercent, never 0x219)
     void zd_Reset() override;
+    // InteractiveApplyOff_CB (0x10176830 -> 0x101779B0), hooked by the reset on the AI modifier's
+    // apply-off event (0x15FFFF): the enter and the exit callbacks off (+0x109, +0x379)
+    static void callbackApplyOff(ai::Model* instance);
     // vt+0x14 (0x10178540): the locks' reset (none in the data); with m_Save, the saved items and
     // dialogs' index (0x101BE180, savedRead); an empty container of the types 1, 3, 4, 5, 7, 8 and 13 shown open
     // (0x10177E90); the empty text's latch cleared (+0x5AD)

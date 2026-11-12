@@ -74,12 +74,19 @@ AI_InteractiveObjectCallback::~AI_InteractiveObjectCallback() {
     a.erase(std::remove(a.begin(), a.end(), this), a.end());
 }
 
+void AI_InteractiveObjectCallback::callbackApplyOff(ai::Model* instance) {
+    // 0x10176830 -> 0x101779B0
+    auto& c = *static_cast<AI_InteractiveObjectCallback*>(instance);
+    c.enter_->enable(false);  // +0x109
+    c.exit_->enable(false);   // +0x379
+}
+
 void AI_InteractiveObjectCallback::zd_Reset() {
     // 0x10178660
     RessourceSpawner::zd_Reset();  // 0x10238FB0
     flag54_ = 1;
-    // (InteractiveApplyOff_CB on the modifier's apply-off event 0x15FFFF, 0x1000B280: both
-    // callbacks off, 0x101779B0. [I] Not hooked: the engine doesn't fire the event, T27 (1))
+    // InteractiveApplyOff_CB on the modifier's apply-off event 0x15FFFF (0x1000B280)
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     enter_->objectSet(object, modifier);  // +0x88 the modifier, 0x1015E270
     enter_->zd_Reset();                   // vt+0x10
     enter_->testSet([this](zd_Player* p) { return enterTest(p); });          // +0x1D0: 0x101774D0
@@ -332,8 +339,8 @@ i32 noDialogByMission(ai::Model* instance, const reflx::zd_MethodParams*) {
     return 1;
 }
 
-// (InteractiveApplyOff_CB, 0x10176830, and BeforeDestroy_InteractiveTemplate_CB, 0x101767A0: the
-// modifier's callbacks registered by name; the first isn't hooked (T27), nothing hooks the second)
+// (InteractiveApplyOff_CB, 0x10176830, is hooked by the reset; BeforeDestroy_InteractiveTemplate_CB,
+// 0x101767A0, registered by name too: nothing hooks it)
 reflx::zd_Method g_methods[] = {
     {"Exec_AddItem", 0, 0, &addItem},
     {"Exec_NoDialogByMission", 0, 0, &noDialogByMission},

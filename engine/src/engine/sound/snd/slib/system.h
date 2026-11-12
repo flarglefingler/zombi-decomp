@@ -169,6 +169,14 @@ public:
     // to be 0 as play's, else its first file that has a wave, 0x5E4E80); 0 without one
     f32 duration(u32 key, u32 type);
     bool playing(InstanceId id) const;  // SND_InstanceIsPlaying: the instance is still alive
+    // Whether any set instance on a scene-mix group, or on a group below it, was updated in the last update
+    // (the exe's per-group counts, committed at +0x2F14 by 0x5DF210 and read by the sound kits' mix-state
+    // modes, 0x6E1770 / 0x6E19C0): false for a group past 63
+    bool groupActive(u32 group) const { return group < kGroupStates && groupState_[group] != 0; }
+    // The sound kits' custom play limit (limit kind 2, 0x6E1690): the emitter's play count plus what the same
+    // kit file registered before, in a map for the whole run (DAT_00DAD330, released with the engine,
+    // 0x605A50), registered again; true while the kit's play limit is not below that total
+    bool customLimitHolds(u32 kitKey, u16 playCount, u16 playLimit);
     // Tools: a positioned instance's position (its localizer's), none for an unpositioned one
     std::optional<core::Vec3> positionOf(InstanceId id) const;
     // The live instances that play the resource `key` (SLib's instance +8, its id +4: slib::ai vt+0x14
@@ -263,12 +271,15 @@ private:
     template <class T, class Parse>
     std::shared_ptr<const T> cached(std::unordered_map<u32, std::shared_ptr<const T>>& cache, u32 key, const char* what,
                                     Parse parse);
-    f32 random();  // [0, 1): SLib's table of 2048 random floats (DAT_00DB9360)
+    f32 random();  // [0, 1): the engine's shared table of 2048 random floats (DAT_00DB9360, cursor DAT_00DBB360)
     Instance* find(InstanceId id);
     const Instance* find(InstanceId id) const;
     void addSet(Instance& inst, u32 key, int depth);
     void addChild(Instance& inst, u32 key, u32 type, int depth);
     void startSet(SetPlay& sp);
+    void createSet(Instance& inst, SetPlay& sp);  // 0x5C9260: the draws of a set instance's creation
+    void panDraw(SetPlay& sp, const Insert& pan);  // 0x5F2980
+    Cursor& cursor(const SoundSet& set, u32 key);
     void startInstance(Instance& inst);  // 0x5D5500's start: the sets started, a hole playing
     void registerPropagation(const Instance& inst, SetPlay& sp);  // 0x5F5250 event 0 -> 0x5CFBA0
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
@@ -296,6 +307,7 @@ private:
     // The signal inserts (type 29): event 4 raises their signals, event 5 (the set's end) lets them go
     void signalsStart(SetPlay& sp);
     void signalsEnd(SetPlay& sp);
+    void commitGroupStates();  // 0x5DF210's tail
     f32 zd_PitchDraw(const Insert& insert);
     void stopSnapshot(Snapshot& s);
     void updateSnapshot(Instance& inst, Snapshot& s, f32 dt);
@@ -328,12 +340,14 @@ private:
     std::vector<std::unique_ptr<Instance>> instances_;
     InstanceId nextId_ = 1;
     u64 nextSetOrder_ = 1;
-    u32 rng_ = 0x2545F491;
     std::unordered_map<const Insert*, f32> pitchLast_;  // pitch resource +0x18, shared by its instances
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
     // The world pause: the levels paused (+0x68, 4 << level), and per level its fade (+0x48's bits
     // 0x10000000 << l fading out, 0x1000000 << l fading in), the time on its curve (+0x70) and its
     // level (+0x7C, an integer: round(curve(t) x 100), mB; 0x5D59A0 adds it to each instance's +0x24)
+    static constexpr u32 kGroupStates = 64;
+    std::array<u16, kGroupStates> groupCounts_{}, groupState_{};  // +0x2E94 this update's, +0x2F14 committed
+    std::unordered_map<u32, u32> customLimits_;                   // DAT_00DAD330
     u32 pausedLevels_ = 0;
     struct PauseLevel {
         int fade = 0;  // 1 fading out, 2 fading in
