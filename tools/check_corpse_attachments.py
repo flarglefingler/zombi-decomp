@@ -16,10 +16,12 @@ os.environ["ZD_NO_IDLE_VARIATIONS"] = "1"
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-corpse-attachments-") as scratch:
         folder = Path(scratch)
+        # The player is put 1.4 m from where the corpse settles (3.27,1.98 before 2026-11-11, 4.04,0.76 since the
+        # first-person puppet's base reset shifted the shot's draws by one: tools/check_crossbow_head.py)
         log = run(folder / "bolt", "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
                   "--start", "3.99,6.3,55.5,270", "--local-second", "0",
                   "--give", "WPN_Crossbow_Entity,1,9", "--give-item", "520,1,1",
-                  "--give-item", "532,1,2", "--teleport", "3.8,3.4,3.4,55.46,270",
+                  "--give-item", "532,1,2", "--teleport", "3.8,4.17,2.18,55.46,270",
                   "--input", "60 .;14 RMB 0,1;26 RMB;2 RMB+LMB;130 .;1 . 0,90;90 .;3 E;260 .;"
                   "5 pointer=0.431,0.522;10 LMB pointer=0.431,0.522;10 LMB pointer=0.30,0.48;"
                   "2 pointer=0.30,0.48;120 .", "--corpse-attachments", "--loot", "Zombie_Actor",

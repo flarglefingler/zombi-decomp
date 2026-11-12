@@ -13,11 +13,17 @@ The player stands far from the spawner (-24, -10): from the earlier start (-3, 2
 the player after 24 s, and in the game flow's life-end state the passive AI keeps it idle (zombies.md 11.3).
 """
 
+import os
 from pathlib import Path
 import re
 import tempfile
 
 from check_saves import run
+
+# The roam's picks ride on a fixed run of the gamecode's random draws: the arms' idle variation would draw from it
+# (docs/engine.md). With them the first-person puppet's reset (2026-11-11) left 2 interest point visits in the
+# 14,000 frames, without them 4.
+os.environ["ZD_NO_IDLE_VARIATIONS"] = "1"
 
 # The interest points' positions (the data's, by their objects' transforms)
 POINTS = {(-23.957, 6.817, -0.091), (-17.81, 38.836, -0.016), (-21.195, 29.207, -0.011), (-11.551, 26.187, -0.117),
