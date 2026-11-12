@@ -186,6 +186,9 @@ private:
     // object's deletion after OBJ_DestroyRequest): its world callbacks taken out (ai::EngineInterface
     // vt+0x58), its apply and render off (vt+0x54), vt+0xB4
     static void callbackBeforeDestroy(ai::Model* entity);
+    // ApplyOff_CB (0x1025AD80 -> 0x1025B8E0), hooked by the reset on the AI modifier's apply-off event
+    // (0x15FFFF): an entity that was active becomes inactive at once (vt+0xBC)
+    static void callbackApplyOff(ai::Model* entity);
     // 0x1025C2F0, the init's request's callback (on the entity itself): spawned where its object is,
     // applied and rendered (vt+0x58 with 0x101)
     static void spawnCallback(ai::Model* owner, Entity* model, Entity* ready, i32 param);

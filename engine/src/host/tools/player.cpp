@@ -303,6 +303,7 @@ int headlessMain(int argc, char** argv) {
     bool zombies = false;
     bool outfits = false;  // --outfits
     bool lookRows = false;
+    bool penetrationRows = false;  // --penetration: each zombie's anti-penetration reach and shift
     std::string zombieFilter;
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
@@ -746,6 +747,8 @@ int headlessMain(int argc, char** argv) {
             omniscientFilter = value();
         } else if (a == "--look") {
             zombies = lookRows = true;
+        } else if (a == "--penetration") {
+            zombies = penetrationRows = true;
         } else if (a == "--melee") {
             melee = true;
         } else if (a == "--bone-reads") {
@@ -2503,6 +2506,10 @@ int headlessMain(int argc, char** argv) {
                         objName(z.spawner).c_str(), z.lookAtWeight, z.lookType, head.x, head.y, head.z,
                         std::atan2(-head.x, head.y) * 57.29578f, bearing);
         }
+        if (penetrationRows && z.puppet)
+            std::printf("%6u %7.3f penetration %s reach %.4f,%.4f,%.4f shift %.4f,%.4f,%.4f\n", f, f * dt,
+                        objName(z.spawner).c_str(), z.penetrationReach.x, z.penetrationReach.y, z.penetrationReach.z,
+                        z.penetrationShift.x, z.penetrationShift.y, z.penetrationShift.z);
         if (z.brainState < 0) return;
         std::printf("%6u %7.3f brain %s st 0x%X beh 0x%X/%03X [%s] tgt %s pt %d %.3f,%.3f,%.3f stim 0x%X phase %u path %d/%d "
                     "wp %.3f,%.3f,%.3f det 0x%X slot 0x%X %.2f run %d best %s rage %.2f spdcat %d max %.3f\n",

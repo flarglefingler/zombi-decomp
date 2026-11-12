@@ -45,6 +45,7 @@ void BunnyPuppet::signals() {
 
 BunnyPuppet::~BunnyPuppet() {
     // 0x10085E60: with the AI manager's game manager, its object's marker out (0x102893A0(object, none))
+    antiPenetrationRelease();
     if (GameManager* gm = GameManager::instance()) gm->markerRemove(object, nullptr);
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&user_);
 }
@@ -84,7 +85,7 @@ void BunnyPuppet::zd_Init() {
     categorySet(0);
     ragdollFlagsSet(false, ragdollUsed());
     effects_.clear(true);
-    // (The anti-penetration bones' lists, +0xAD4 and +0xAE4: [I] not mirrored)
+    antiPenetrationInit();  // the bones' lists (+0xAD0, +0xAE0), the cast let go
     standRoom_ = true;                                   // +0xAC8 (a 16-bit 1: +0xAC9 0)
     crawlZone_ = false;
     forcedCategory_ = -1;                                // +0xACC
@@ -95,6 +96,8 @@ void BunnyPuppet::zd_Start() {
     // 0x1008DEB0: (0x101FFEF0: nothing) the ragdoll's MOTION component kept (+0xB1C), the target at
     // its position, its axes the object's
     ragdollMotion_ = g_AIFunctionTable->OBJ_MDFGet(object, 0x44, 1);
+    // BeforeDestroy_CB first (0x1000B280, id 0xDFFFF), then the target and the three callbacks
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
     SteeringTarget t;
     t.pos = object->zd_PosGet();
     t.dir = object->zd_SightGet();
@@ -224,18 +227,27 @@ void BunnyPuppet::callbackAfterDyna(ai::Model* puppet) {
 }
 
 void BunnyPuppet::callbackAfterPhysics(ai::Model* puppet) {
-    // 0x10085A20 -> 0x100867A0: the look-at (0x100CF1F0, with TIME's dt), the hung zombie's rope
-    // (+0xA68 / +0xA6C), the head's and the spine's matrices cached (+0x96C, +0x9AC: the eye, the
-    // actor's vt+0x5C), the effects' update (0x1026AC20), then the water ray last (0x102754D0, at
-    // 0x100869B1; docs/gameplay/water.md 3). [I] Its anti-penetration (0x1008CD50, before the
-    // look-at) isn't mirrored.
+    // 0x10085A20 -> 0x100867A0: the anti-penetration (0x1008CD50), the look-at (0x100CF1F0, with
+    // TIME's dt), the hung zombie's rope (+0xA68 / +0xA6C), the head's and the spine's matrices cached
+    // (+0x96C, +0x9AC: the eye, the actor's vt+0x5C), the effects' update (0x1026AC20), then the water
+    // ray last (0x102754D0, at 0x100869B1; docs/gameplay/water.md 3)
     BunnyPuppet& p = *static_cast<BunnyPuppet*>(puppet);
     const f32 dt = g_AIFunctionTable->TIME_GetDT();
+    p.antiPenetration(dt);
     p.lookAtUpdate(dt);
     if (p.rope_ && p.ropeSkeleton_) p.ropeFollow();
     p.headMatricesCache();
     p.effects_.update(dt);
     p.waterRay();
+}
+
+void BunnyPuppet::callbackBeforeDestroy(ai::Model* puppet) {
+    // 0x100866D0
+    BunnyPuppet& p = *static_cast<BunnyPuppet*>(puppet);
+    soundListStop(p.smellSounds_);                            // 0x10274FF0 on +0xA84
+    g_ai_EngineInterface->zd_WorldCallbacksRemove(p.modifier);  // vt+0x58 on +0x20
+    p.effects_.clear(false);                                  // 0x10269930(0)
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&p.user_);  // vt+0x10
 }
 
 void BunnyPuppet::ropeSet(zd_OBJ* rope) {

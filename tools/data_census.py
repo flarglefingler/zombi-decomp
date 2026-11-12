@@ -13,6 +13,7 @@ Usage (from the repo root):
     ladders     the type 3 ladders' parts (known-bugs 34)
     scr         the SCR streams' wait opcodes: library procedures, script functions and rules
     skips       the sequencers' bypass fields (m_SkipActivate / Deactivate / Triggers) and their sequences' m_Skip
+    steering    the puppets' m_Steering blocks: STEERING_SPEED_MAX_RUN_CURVE and SlopeGravityCurve, class defaults and instances
 
 Prints to stdout only; the first run indexes the archives (about 30 s). Needs `dissect.util` (requirements.txt).
 """
@@ -485,17 +486,44 @@ def world(d):
     print("list flags (m_ListFlagInit): %s" % {hex(k): v for k, v in sorted(flags.items())})
 
 
+def steering(d):
+    """The steering blocks' two curve keys (docs/gameplay/puppets.md, Steering): in the puppet classes' defaults
+    (.rflxi) and in the AI instances; a key counts when its value is not 0."""
+    from zombi import reflection
+    wanted = ("STEERING_SPEED_MAX_RUN_CURVE", "SlopeGravityCurve")
+    found = collections.defaultdict(collections.Counter)
+
+    def walk(n, where):
+        for c in n.children:
+            if c.children and not c.is_array:
+                walk(c, where)
+            elif d.names(c.hash) in wanted:
+                found[d.names(c.hash)][(where, bool(c.value))] += 1
+    for key, name, data in entries(d, ".rflxi"):
+        if "puppet" in name.lower():
+            for root in reflection.parse(Resource(data).data):
+                walk(root, "default " + name)
+    for ok, on, c, rk in d.instances():
+        roots, refs = d.reflx(rk)
+        for root in roots:
+            walk(root, "instance " + c)
+    for field in wanted:
+        print("  %-30s %s" % (field, dict(sorted(found[field].items()))))
+    if not any(found.values()):
+        print("  (neither key is in any puppet default or instance)")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data")
-    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world"))
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "steering"))
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, data_dir.parent)
     for census in a.census:
         print("== %s" % census)
         {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers,
-         "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world}[census](d)
+         "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world, "steering": steering}[census](d)
 
 
 if __name__ == "__main__":
