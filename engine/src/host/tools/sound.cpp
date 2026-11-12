@@ -32,6 +32,7 @@
 //                               (modes 2, 3, 5, 6, 9) with its loop region, flags and who plays it
 //   --scan-limits               the shipped sets per play limitation and maximum, and the ones SLib never starts
 //   --scan-fields               list the shipped sound-field flags
+//   --scan-localizers           the kits whose sound is not placed at its object (mu_LocalizerMode 3 and up)
 //   --scan-census               the sets' insert types and user-insert targets, the scene mixes' group inserts and
 //                               overrides, the multi-players' histories and the sound kits' play and stop modes and
 //                               limit kinds (the censuses of the "not applied" pieces, docs/formats/sound.md)
@@ -73,6 +74,7 @@
 #include "k3d/scene.h"
 #include "snd/slib/chain_source.h"
 #include "snd/slib/echo.h"
+#include "snd/snk/kit.h"
 #include "snd/slib/random_draws.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
@@ -992,7 +994,7 @@ int main(int argc, char** argv) {
     }
     const std::string dataDir = argv[1];
     std::string wog, renderPath, cameraArg, pathArg, waveKey, wavePath, sourceSet, sourceArg, inspectSet, inspectMix;
-    bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, scanBinds = false, probeSources = false,
+    bool list = false, listVars = false, scanEnvironment = false, scanFields = false, scanLocalizers = false, probeFields = false, scanBinds = false, probeSources = false,
          sourceOnly = false;
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
@@ -1048,6 +1050,7 @@ int main(int argc, char** argv) {
         else if (a == "--inspect-mix") inspectMix = value();
         else if (a == "--scan-environment") scanEnvironment = true;
         else if (a == "--scan-fields") scanFields = true;
+        else if (a == "--scan-localizers") scanLocalizers = true;
         else if (a == "--scan-user") scanUser = i32(std::strtol(value().c_str(), nullptr, 0));
         else if (a == "--probe-fields") probeFields = true;
         else if (a == "--scan-binds") scanBinds = true;
@@ -1173,6 +1176,14 @@ int main(int argc, char** argv) {
                 std::printf("    channels");
                 for (u32 value : in.pan.channelFlags) std::printf(" %08X", value);
                 std::printf("\n");
+            }
+            if (in.type == snd::Insert::kVolume3d) {
+                const snd::Volume3d& v = in.volume3d;
+                std::printf("  3D volume: flags %X box size %.3f\n", v.flags, v.boxSize);
+                for (int axis = 0; axis < 3; axis++)
+                    std::printf("    axis %d near/mid/far %.3f/%.3f/%.3f rolloff %.3f slope %.5f gain at mid %.5f curve %08X\n",
+                                axis, v.range[axis][0], v.range[axis][1], v.range[axis][2], v.rolloff[axis],
+                                v.slope[axis], v.gainMid[axis], v.curves[axis]);
             }
             if (in.type == snd::Insert::kFilter)
                 std::printf("  filter: version %u low %u Hz, words %u/%u/%u, curves %08X/%08X, flags %08X, occlusion floor %u Hz\n",
@@ -1321,6 +1332,35 @@ int main(int argc, char** argv) {
         std::printf("distance: %zu volume inserts (%zu spherical, %zu per-axis), near minimum %.2f m, far maximum %.2f m; "
                     "%zu group low-passes, %zu overriding group definitions\n",
                     volumes3d, spherical, perAxis, nearest, farthest, busLowpasses, overriding);
+        return 0;
+    }
+    if (scanLocalizers) {
+        // The kits' localizers (mu_LocalizerMode, 0x80B8B0): which kits are not placed at their object
+        std::map<u32, std::set<u32>> kitsByMode;
+        std::map<u32, std::map<u32, size_t>> zoneRanges;  // +0x40 by mode
+        for (const auto& archive : lib.archives()) for (const big::Entry& e : archive->entries()) {
+            if (e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".skm") continue;
+            if (auto bytes = lib.read(e.key)) {
+                try {
+                    const snd::SoundKit k = snd::parseSoundKit(res::Resource(std::move(*bytes)));
+                    if (k.mode() == snd::SoundKit::None && !k.complete) continue;
+                    kitsByMode[k.localizerMode].insert(e.key);
+                    if (k.localizerMode == 1 && k.localizerZone != 0xFFFFFFFFu)
+                        std::printf("kit %08X %s: mode 1 with the zone %u\n", e.key, e.name.c_str(), k.localizerZone);
+                    if (k.localizerMode == 2 || k.localizerMode == 1)
+                        zoneRanges[k.localizerMode][k.localizerRange]++;
+                    if (k.localizerMode >= 3)
+                        std::printf("kit %08X %s: localizer mode %u flag %u, %u localizers (%zu, %zu per channel), play mode %u\n",
+                                    e.key, e.name.c_str(), k.localizerMode, k.localizerFlag, k.localizerCount,
+                                    k.localizers.size(), k.channelLocalizers.size(), k.mode());
+                } catch (const std::exception& ex) {
+                    std::fprintf(stderr, "kit %08X: %s\n", e.key, ex.what());
+                }
+            }
+        }
+        for (const auto& [mode, keys] : kitsByMode) std::printf("localizer mode %u: %zu kits\n", mode, keys.size());
+        for (const auto& [mode, ranges] : zoneRanges)
+            for (const auto& [range, count] : ranges) std::printf("mode %u: +0x40 = %u in %zu kits\n", mode, range, count);
         return 0;
     }
     if (scanFields) {

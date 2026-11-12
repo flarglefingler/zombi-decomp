@@ -5,6 +5,42 @@
 #include "k3d/light.h"  // readModifierHeader
 
 namespace snd {
+namespace {
+
+// The localizer tables after mu_MaxInstance (0x80B8B0): mu_LocalizerCount, then by the mode: 3, 4 and 5 a pair
+// (an object's reference, a weight in mB) per localizer (+0x48 / +0x4C of the player data), 6 per entry a channel
+// (+0x4C) and its own list of such pairs (+0x50, three words each). Other modes read nothing.
+void parseLocalizers(SoundKit& k, res::Reader& r, const res::Resource& resource) {
+    k.localizerCount = r.readU32();  // mu_LocalizerCount (+0x44)
+    if (k.localizerCount == 0) return;
+    auto pair = [&]() {
+        SoundKit::Localizer l;
+        const size_t at = r.pos();
+        l.object = resource.keyAt(at, r.readU32());
+        l.weightMb = i32(r.readU32());
+        return l;
+    };
+    switch (k.localizerMode) {
+        case 3:
+        case 4:
+        case 5:
+            for (u32 i = 0; i < k.localizerCount; i++) k.localizers.push_back(pair());
+            break;
+        case 6:
+            for (u32 i = 0; i < k.localizerCount; i++) {
+                SoundKit::ChannelLocalizer c;
+                c.channel = r.readU32();
+                const u32 n = r.readU32();  // pt_ChannelLocalizer->u_LocalizerCount
+                for (u32 j = 0; j < n; j++) c.objects.push_back(pair());
+                k.channelLocalizers.push_back(std::move(c));
+            }
+            break;
+        default:
+            break;
+    }
+}
+
+}  // namespace
 
 SoundKit parseSoundKit(const res::Resource& resource) {
     resource.expectTag("SNK");
@@ -88,9 +124,12 @@ SoundKit parseSoundKit(const res::Resource& resource) {
     k.stopDelay = r.readF32();
     k.localizerMode = r.readU16();      // mu_LocalizerMode
     k.localizerFlag = r.readU16();      // mu_LocalizerFlag
-    r.skip(8);                          // +0x3C, +0x40
+    k.localizerZone = r.readU32();      // +0x3C: mode 1's zone index (0x6E1C60), -1 for none
+    k.localizerRange = r.readU32();     // +0x40 (-1 is read as 0xFF)
+    if (k.localizerRange == 0xFFFFFFFFu) k.localizerRange = 0xFF;
     k.maxInstance = r.readU32();        // mu_MaxInstance
-    k.complete = true;                  // the localizer tables follow; not needed yet
+    parseLocalizers(k, r, resource);
+    k.complete = true;
     return k;
 }
 
