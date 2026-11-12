@@ -73,12 +73,12 @@ void zd_BehaviourInteraction::enter(bool) {
         if (HumanPuppet* p = a.puppet()) p->playAction(a.inCrouchArea() ? kCrouchMove : kMove, true, false, 0);
     }
     a.interactionsAllow(template_->canUseInteractiveTemp());  // +0xF60 = m_CanUseInteractiveTemp
-    // A generic action 0x1000008 (a loot's opening): the actor's object's matrix kept (0x100F6900), which
-    // the actor's update puts it back at if its puppet's DYN runs out of iterations
+    // A generic action 0x1000008 (a corpse's loot): the actor's object matrix kept (0x100F6900), to
+    // be put back after the exit
     if (template_->genericAction() == 0x1000008) {
-        core::Mat4 m;
-        a.object->zd_MatrixGetM44(&m);  // vt+0x3C
-        a.interactionMatrixKeep(m);
+        core::Mat4 frame;
+        a.object->zd_MatrixGetM44(&frame);
+        a.interactionFrameKeep(frame);
     }
 }
 
@@ -413,8 +413,9 @@ void zd_BehaviourInteraction::exit(bool aborted) {
     // 0x100FA480: the template's use over (vt+0xCC), the collisions back, the camera back to the
     // first person (0x101935F0(0)), interactions allowed again, with the third-person view the
     // weapon raised (0x100E5870, waiting unless aborted), the render-parameter modifier off, the
-    // soft collision's excluded bits 6 cleared, a generic action 0x1000008 or 0x1000009's re-placement
-    // counter started (0x100E0770), the view mode back
+    // soft collision's excluded bits 6 cleared; a generic action 0x1000008 or 0x1000009 (a corpse's
+    // loot) arms the six frames after which the actor is put back at the frame the enter kept
+    // (0x100E0770); the view mode back.
     loot_trace::line("interaction 0x34 EXIT: aborted %d state %d", aborted ? 1 : 0, state_);
     PlayableActor& a = *actor_;
     HumanPuppet* p = a.puppet();
@@ -432,8 +433,10 @@ void zd_BehaviourInteraction::exit(bool aborted) {
             if (zd_MDF* md = g_AIFunctionTable->WOR_MDFGetByID(0x28, id)) g_AIFunctionTable->MDF_ControlApplySet(md, 0);
     p = a.puppet();
     if (p) p->softColGet()->excludedSet(0, 6);
-    if (template_ && (template_->genericAction() == 0x1000008 || template_->genericAction() == 0x1000009))
-        a.interactionReplaceStart();  // 0x100E0770
+    if (template_) {
+        const i32 action = template_->genericAction();  // vt+0xB0
+        if (action == 0x1000008 || action == 0x1000009) a.interactionFrameRestore();
+    }
     if (viewMode_ && p) p->viewModeSet(0, 0.2f);
 }
 

@@ -35,25 +35,6 @@ Ladder* ladderOf(zd_OBJ* o) {
 }
 }  // namespace
 
-void PlayableActor::interactionReplaceUpdate() {
-    // 0x100DB340's end: while the counter (+0xC08) runs it counts down once a frame, and with the
-    // first-person puppet (vt+0x94(1)) whose DYN (OBJ_MDFGet class 0x15) ran out of iterations in its
-    // last apply (flag 0x10000000) the actor is placed back at the matrix kept when the loot's
-    // opening animation started (0x1025C8C0(position +0xBF8, sight +0xBD8, up +0xBE8, 0, 0, 0, 1)),
-    // and the counter cleared
-    if (replaceFrames_ == 0) return;
-    replaceFrames_--;
-    HumanPuppet* p = puppet();
-    const HumanPuppet* first = p ? p->puppetOfType(1) : nullptr;
-    if (!first) return;
-    zd_MDF* dyn = g_AIFunctionTable->OBJ_MDFGet(first->object, 0x15, 0);
-    if (!dyn || !(g_AIFunctionTable->DYN_FlagsGet(dyn) & 0x10000000)) return;
-    const core::Mat4& m = keptMatrix_;
-    placeAt({m.at(0, 3), m.at(1, 3), m.at(2, 3)}, {m.at(0, 1), m.at(1, 1), m.at(2, 1)},
-            {m.at(0, 2), m.at(1, 2), m.at(2, 2)}, false, false, false, true);
-    replaceFrames_ = 0;
-}
-
 void PlayableActor::startInteraction(InteractiveTemplate* t) {
     // 0x100E0190: by the template's type (+0x30). The behaviour started directly, its handle kept
     // (+0xE44), the template the current one (+0xE40)

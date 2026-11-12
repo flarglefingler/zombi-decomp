@@ -67,11 +67,11 @@ public:
     virtual void zd_ListenerObjectSet(u32 listener, zd_OBJ* object) = 0;
     // vt+0x148 (0xC337B0): the object SLib's environment part (+0x181C, its +0x108) listens from
     virtual void zd_EnvironmentListenerSet(zd_OBJ* object) = 0;
-    // vt+0x150 (0xC33640 -> 0x5CD200, while the environment part exists): a propagation probe made for
-    // (object, bone 0xFF: the object itself) before any sound of the object asks for one, sat on the
-    // grace list for the grace time (the door's shake, 0x1015D790, once per shake). Nothing when the
-    // object has one
-    virtual void zd_EmitterWarm(zd_OBJ* object, u32 bone) = 0;
+    // vt+0x150 (0xC33640 -> 0x5CD200, only while SLib's environment part, +0x181C, exists): the keyed
+    // propagation probe of (`object`, `bone`; the DLL's door shake passes 0xFF) made ahead of any sound,
+    // with no sound holding it: it sits at the object, steps, and waits on the grace list for a sound
+    // that follows the object. Nothing happens when the probe is already there
+    virtual void zd_EmitterRegister(zd_OBJ* object, u32 bone) = 0;
     // [I] Host bridge for the PC mastering-voice call outside slib::ai:
     // 0x101A0D00 -> 0x10004820 applies the saved volume / 100 each frame.
     virtual void zd_OutputVolumeSet(f32 linear) = 0;

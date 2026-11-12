@@ -15,6 +15,7 @@
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
 #include "fire/as/timeline_scripts.h"
+#include "fire/as/x87.h"
 #include "fire/draw.h"
 #include "fire/display_list/text_field.h"
 #include "res/resource.h"
@@ -66,6 +67,11 @@ struct Player::Host : as::Host {
         const std::optional<std::string> text = player.localize_(strings);
         return text ? as::Value(*text) : as::Value();
     }
+    bool pointer(i32& x, i32& y) override {
+        x = player.pointer_.x;
+        y = player.pointer_.y;
+        return player.pointer_.valid;
+    }
     void dpsRegister(const std::string& name, DisplayObject& d) override { player.dps_.registerObject(name, d); }
     void dpsUnregister(DisplayObject& d) override {
         player.dps_.forget(d);  // 0xAC34D0: clear the entry's object and its back link
@@ -78,6 +84,8 @@ Player::Player(std::shared_ptr<const Movie> movie, const big::Library& library, 
                const std::function<void(as::Runtime&)>& setup, bool engineClock)
     : movie_(std::move(movie)), library_(library), language_(std::move(language)), engineClock_(engineClock),
       loadedAtUs_(wallClockUs()) {
+    // the movie starts inside 0xACD3C0, which sets the x87 to 64-bit precision (docs/formats/fire.md 8.11)
+    const as::x87::PrecisionScope extended(as::x87::Precision::Extended);
     if (scripts) {
         host_ = std::make_unique<Host>(*this);
         runtime_ = std::make_unique<as::Runtime>(*host_, movie_->version());
@@ -121,6 +129,7 @@ void Player::advance(f32 dt) {
         nextFrameMs_ = lastFrameMs_ + period;
         framesRun_++;
         if (scripts_) {
+            const as::x87::PrecisionScope extended(as::x87::Precision::Extended);  // 0xABFC30
             runtime_->intervals().run(*runtime_, timerMs());
             scripts_->runFrame();
             collectGarbage();
@@ -135,6 +144,28 @@ void Player::advance(f32 dt) {
     if (runtime_) runtime_->tweens().advance(*runtime_, dt);
 }
 
+void Player::pointerArea(i32& width, i32& height) const {
+    const Rect& r = movie_->stage();
+    width = (r.xMax - r.xMin) / 20;
+    height = (r.yMax - r.yMin) / 20;
+}
+
+// 0xAD2640: refused while an event call runs; the pointer's place goes to the movie, which keeps
+// it (for _xmouse) and sends the mouse events to the clips and listeners that ask for them: none of
+// the nine movies does (no onPress, onMouseMove, Mouse.addListener), so only the position is kept.
+// The place is taken as stage pixels x 20 [I: the units 0xAD1D90 and 0xAFB1B0 pass on]. The call
+// ends with the queue's flush at 64-bit precision (0xAC05A0 -> 0xABFC30).
+bool Player::pointerEvent(PointerEvent kind, i32 x, i32 y) {
+    if (!runtime_ || eventDepth_ > 0) return false;
+    (void)kind;
+    pointer_.valid = true;
+    pointer_.x = x * 20;
+    pointer_.y = y * 20;
+    const as::x87::PrecisionScope extended(as::x87::Precision::Extended);
+    runtime_->queue().run(*runtime_);
+    return true;
+}
+
 bool Player::event(const std::string& name, const std::vector<std::string>& args) {
     if (!runtime_) return false;
     // 0xAD27A0 refuses an event while the player runs one (its +0xD44 count, up by one around the
@@ -146,6 +177,25 @@ bool Player::event(const std::string& name, const std::vector<std::string>& args
     eventDepth_--;
     collectGarbage();
     return sent;
+}
+
+bool Player::callMethod(const std::string& path, const std::vector<std::string>& args, std::string& answer) {
+    if (!runtime_) return false;
+    const size_t dot = path.find_last_of('.');
+    DisplayObject* d = dot == std::string::npos ? root_.get() : root_->find(path.substr(0, dot));
+    if (!d) return false;
+    const std::string name = dot == std::string::npos ? path : path.substr(dot + 1);
+    std::vector<as::Value> values;
+    for (const std::string& a : args) {
+        char* end = nullptr;
+        const double n = std::strtod(a.c_str(), &end);
+        values.push_back(!a.empty() && end && *end == '\0' ? as::Value(n) : as::Value(a));
+    }
+    const as::Value self = as::objectOf(*runtime_, d);
+    const as::Value result = runtime_->call(self.object()->get(*runtime_, name), self, values);
+    answer = runtime_->toString(result);
+    collectGarbage();
+    return true;
 }
 
 // The heap is collected between frames when it has doubled since the last time (every time with

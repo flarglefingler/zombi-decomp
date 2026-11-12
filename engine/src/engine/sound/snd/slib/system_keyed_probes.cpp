@@ -24,28 +24,8 @@ bool System::probeFollowsKeyed(InstanceId id) const {
     return inst && std::any_of(inst->sets.begin(), inst->sets.end(), [](const SetPlay& sp) { return sp.probeObject != nullptr; });
 }
 
-// 0x5CFC50: the keyed probe of (object, bone) counted one more, made when there is none. At 0x40 live ones the one on
-// the grace list with the least time left is freed (0x5CEE90), none: refused, and the set keeps its own probe.
-bool System::keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref) {
-    for (KeyedProbe& k : keyed_) {
-        if (k.object != object || k.bone != bone) continue;
-        if (++k.refs == 1) k.graced = false;  // taken back from the grace list (0x5CFF50)
-        return true;
-    }
-    if (!keyedMakeRoom()) return false;
-    KeyedProbe k;
-    k.object = object;
-    k.bone = bone;
-    k.ref = ref;
-    k.probe = Propagation::Probe{};  // the reset, 0x5E7860
-    k.refs = 1;
-    if (const obj::GameObject* o = obj::GameObject::resolve(ref)) k.position = o->zd_PosGet();
-    keyed_.push_back(k);
-    return true;
-}
-
-// The room for one more keyed probe (0x5CFC50, 0x5CD200): at 0x40 live ones the one on the grace list with the least
-// time left is freed (0x5CEE90); false when there is none to free.
+// 0x5CFC50 and 0x5CD200 make room the same way: at 0x40 live probes the one on the grace list with the least time left
+// is freed (0x5CEE90); with none on it there is no room
 bool System::keyedMakeRoom() {
     if (keyed_.size() < kMaxKeyed) return true;
     auto least = keyed_.end();
@@ -56,27 +36,46 @@ bool System::keyedMakeRoom() {
     return true;
 }
 
-// 0x5CD200 (slib::ai vt+0x150, 0xC33640 while SLib's propagation exists): a keyed probe of (object, bone) made on the
-// grace list at once, with nobody following it: it sits at the object, steps like any other, and goes when its grace
-// time (+0x94) runs out unless a set follows it first (keyedAcquire then takes it back off the list, 0x5CFF50). Nothing
-// when the object already has one (0x5CF5F0), when no room can be made, or when the grace list is full (0x5CF550).
-// [I] A bone other than 0xFF (a position through the skeleton, 0x5CD8E0) is not made, as keyedFollow keeps its own probe.
-void System::keyedWarm(const void* object, u32 bone, zd_OBJRef* ref) {
-    if (!object || bone != 0xFF) return;
-    for (const KeyedProbe& k : keyed_)
-        if (k.object == object && k.bone == bone) return;
-    if (!keyedMakeRoom()) return;
-    if (keyedGraceCount() >= propagation_.config().keyedGraceMax) return;
+// The probe made at the object (the reset, 0x5E7860), held by `refs` sets
+System::KeyedProbe& System::keyedMake(const void* object, u32 bone, zd_OBJRef* ref, i32 refs) {
     KeyedProbe k;
     k.object = object;
     k.bone = bone;
     k.ref = ref;
-    k.probe = Propagation::Probe{};  // the reset, 0x5E7860
-    k.refs = 0;                      // +0x1FC := 0: nobody follows it yet
-    k.graced = true;
-    k.grace = propagation_.config().keyedGrace;
+    k.probe = Propagation::Probe{};
+    k.refs = refs;
     if (const obj::GameObject* o = obj::GameObject::resolve(ref)) k.position = o->zd_PosGet();
     keyed_.push_back(k);
+    return keyed_.back();
+}
+
+// 0x5CFC50: the keyed probe of (object, bone) counted one more, made when there is none. At 0x40 live ones the one on
+// the grace list with the least time left is freed (0x5CEE90), none: refused, and the set keeps its own probe.
+bool System::keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref) {
+    for (KeyedProbe& k : keyed_) {
+        if (k.object != object || k.bone != bone) continue;
+        if (++k.refs == 1) k.graced = false;  // taken back from the grace list (0x5CFF50)
+        return true;
+    }
+    if (!keyedMakeRoom()) return false;
+    keyedMake(object, bone, ref, 1);
+    return true;
+}
+
+// 0xC33640 -> 0x5CD200 (slib::ai vt+0x150; the DLL's door shake, once per door, passes bone 0xFF): the keyed probe of
+// (object, bone) made with no sound holding it (its count 0, +0x1FC), straight onto the grace list (0x5CF550, which
+// refuses when that list is full), where the first sound that follows the object takes it back already stepping. Done
+// when the probe exists. [I] (T326) The exe does it only while SLib's environment part (+0x181C) exists and registers
+// the object for SLib's events (0x5E6700); here the part always exists and every object's death event reaches
+// keyedDestroyObject, which frees the probe.
+void System::keyedWarm(const void* object, u32 bone, zd_OBJRef* ref) {
+    for (const KeyedProbe& k : keyed_)
+        if (k.object == object && k.bone == bone) return;  // 0x5CF5F0
+    if (!keyedMakeRoom()) return;
+    if (keyedGraceCount() >= propagation_.config().keyedGraceMax) return;  // 0x5CF550
+    KeyedProbe& k = keyedMake(object, bone, ref, 0);
+    k.graced = true;
+    k.grace = propagation_.config().keyedGrace;
 }
 
 // 0x5D06E0: a set let go of the probe. The last one's puts it on the grace list (up to `keyedGraceMax` of them,

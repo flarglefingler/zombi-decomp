@@ -4,17 +4,17 @@
 
 #include "core/types.h"
 
-// The conversions between numbers and strings that need no objects (ECMA-262 2nd edition's, with
-// Flash 8's differences; docs/formats/fire.md 8.5), and ActionScript's UTF-16 strings over the
-// engine's UTF-8 ones. [I] FIRe's own conversion routines aren't traced: these are Flash Player
-// 8's rules, which FIRe (Adobe's player core, "FIRE 9,1,116,0") is taken to share.
+// The conversions between numbers and strings that need no objects, and ActionScript's UTF-16
+// strings over the engine's UTF-8 ones. The number conversions are FIRe's own x87 routines,
+// transcribed (number_string.cpp, docs/formats/fire.md 8.11); they round at the precision
+// x87::precision() holds.
 namespace fire::as {
 
-// ToString of a number: integers in the int32 range as such, others with 15 significant digits,
-// rounded half up on the 16th, exponential below 1e-5 and from 1e15 ("1e+21", "1.5e-7").
+// ToString of a number (0xAF2E10): integers in the int32 range as such, others with 15 significant
+// digits, rounded half up on the 16th, exponential below 1e-5 and from 1e15 ("1e+21", "1.5e-7").
 std::string numberToString(f64 n);
 
-// ToNumber of a string (SWF 6+): "0x..." hexadecimal and "0..." octal integers (an int32, NaN
+// ToNumber of a string (0xAFF110): "0x..." hexadecimal and "0..." octal integers (an int32, NaN
 // past it), else a decimal number with optional sign, fraction and exponent, leading white space
 // allowed, nothing after it (NaN otherwise; "" is NaN).
 f64 stringToNumber(const std::string& s);

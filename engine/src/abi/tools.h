@@ -102,6 +102,11 @@ struct zd_PlayerState {
     // the kick the IK added to the view's pitch and yaw (radians)
     i32 weaponCategory = -1, weaponLevel = 0;
     f32 recoilGauge = 0, recoilGaugeAtShot = 0, recoilPitch = 0, recoilYaw = 0;
+    // The first-person hand IK (0x10077BB0, docs/player.md): the frames it ran, and the last run's
+    // gap between the hand's owner position and the target bone's after the set (metres; the hand
+    // takes the target's frame, so it is 0 up to the float rounding of the locals)
+    u32 handIkRuns = 0;
+    f32 handIkGap = 0;
     // Its reserve (0x100533F0: the tools' stand-in reserve), the actor's reload blocking flags
     // (+0xDE8, firearms.md 6.5) and the automatic reload request (+0xDF4)
     i32 weaponReserve = 0;
@@ -405,6 +410,12 @@ struct zd_ZombieState {
     bool decaying = false, keepCadaver = false;
     f32 decayClock = 0, decayOpacity = 0, decayThreshold = 0;
     u32 ragdollsAwake = 0, ragdollMax = 0, deadCount = 0, cadaverCount = 0;
+    // Its ragdoll's bodies for ZOMBI --headless --ragdoll-slots: how many, the bits of those in mode 0 or 2
+    // (the ones 0x10275F30 counts), asleep (vt+0xD8) and enabled (vt+0xE0), and the fastest of the counted
+    // bodies (m/s, rad/s) and every counted body's own speeds
+    u32 ragdollBodies = 0, ragdollCountedMask = 0, ragdollAsleepMask = 0, ragdollEnabledMask = 0;
+    f32 ragdollMaxLinear = 0, ragdollMaxAngular = 0;
+    f32 ragdollBodyLinear[12] = {}, ragdollBodyAngular[12] = {};  // each counted body's speeds
 };
 
 // The game flow's and the level scripts' events (docs/gameplay/flow/plan.md 2: ZOMBI --headless --flow,

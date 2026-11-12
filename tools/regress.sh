@@ -277,6 +277,8 @@ RENDERS=(
   "remington_scope_tv||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.99,7.3,55.5,270 --play-give WPN_Remington770_Entity,5,10 --play-input 60~.;80~RMB+Space"
   "nursery_booh_scan||--wog M12_NurserySAS1toNursery --play --play-start 38.714,178.232,-20.097,194 --play-zplace Nursery_,3000,3000,0,0 --play-zplace Nurse.obj,37.2,178.3,-20.097,0 --play-zapply Nurse.obj --play-zpaf 0x100032,10000,6,6,0.2,0.1,1 --play-drc-level 4,10 --play-input 420~.;1~.~0,270;60~c+LMB"
   "nursery_booh_search||--wog M12_NurserySAS1toNursery --play --play-start 38.714,178.232,-20.097,176 --play-zplace Nursery_,3000,3000,0,0 --play-zplace Nurse.obj,37.2,178.3,-20.097,0 --play-zapply Nurse.obj --play-zpaf 0x100032,10000,6,6,0.2,0.1,1 --play-drc-level 4,10 --play-input 420~.;2~E;70~."
+  # what the scanner detected stays marked in the TV view (0x101DF630): the ammunition box on the Safe House shelf after the scan, its glyph over it
+  "scanner_marker_tv||--wog M01M02_SafeHouseRoomSASS --play --play-start -47.7,-11.41,57.93,180 --play-give-item 520,1,30 --play-input 100~.;10~.~0,10;10~.;40~c;4~c~0,10;106~c;30~."
   "scanner_pad_tv||--wog M01M02_SafeHouseRoomSASS --play --play-torch-full --play-start -47.7,-11.41,57.93,180 --play-drc-level 2 --play-input 60~.;90~c"
   # a virucide carrier lit green by the scanner's opening (its Shape_Manager's channels 0x20 / 0x21): M06's lab
   # patient, SPW_ZombieAScanner, a carrier by its spawner's m_VirucidePolicy 1, so whatever the random table gives
@@ -421,6 +423,10 @@ RENDERS=(
   # The pad's notebook (HUD_DRC_APPLICATION): the page shading and the flip's shadow are gradient fills
   # (docs/formats/fire.md 8.9), drawn from the ramp textures the host makes of their stops
   "fire_gradients|ZD_FIRE=HUD_DRC_APPLICATION ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~addNotebookPagesEvent~start;event~displayNotebookEvent~1;frames~10|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
+  # the notebook's page turn with its script mask (MovieClip.setMask: pages.note_mask masks pages.flip, formats/fire.md 8.5):
+  # the book with its pages, a turn begun by the pointer's place (UpdateNotebookEvent) and autoflip run twice (the
+  # first prepares the pages, the second starts the turn)
+  "fire_notebook_flip|ZD_FIRE=HUD_DRC_APPLICATION ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayNotebookEvent~1;event~addNotebookPagesEvent~start;event~addNotebookPagesEvent~'';event~addNotebookPagesEvent~news_0;event~addNotebookPagesEvent~'';event~addNotebookPagesEvent~end;event~setSummaryEntriesEvent~'',NEWSPAPERS,'','','','';event~UpdateNotebookEvent~-100.00,-192.00;frames~5;call~mc_notebook.autoflip;call~mc_notebook.autoflip;frames~4|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "subway_zombie_putrefaction||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.284,1.427,55.6,45 --play-matanim zombie,0xB,1,1 --play-input 170~.;10~.~0,3"
   "zombie_ladder_mid|ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -38.48,-35.52,65.1,0 --play-zplace Roaming_00,-38.48,-35.52,61.0,0 --play-zevolved Roaming_00 --play-omniscient Roaming_00 --play-input 400~. --play-camera -35,-38,63,144,8"
@@ -485,6 +491,8 @@ TEXTS=(
   # M14's confiscation puts the arms' unarmed actions back (the kit merge without a weapon,
   # 0x10074960 / 0x100DF670), and the arena pistol's kit and depth range (inventory.md 13)
   "circus_arms|check_circus_arms.py"
+  # the first-person hand IK (0x10077BB0): it runs for the guns, never for the bat, and the hand lands on the target
+  "hand_ik|check_hand_ik.py"
   "circus_button_presentation|check_circus_presentation.py"
   "circus_drop_rooms|check_circus_drop.py"
   "circus_cage_sound|ZOMBI --headless --wog M14_ChurchCircustoChurchCatacombs --start 113.178,12.096,-0.6,270 --input 900~. --sound-watch GPE_Cage01_lp.set --seq --every 60"
@@ -573,6 +581,8 @@ TEXTS=(
   "str_timed|zd_dump --check-str-timed"
   # the view list sort against the exe's own (0x4A6BA0, run under Unicorn): 172 key sets, ties included
   "render_sort|zd_dump --check-render-sort tools/render_sort_golden.txt"
+  # the occluders (k3d/occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20 under Unicorn): 1,920 cases
+  "occluders|zd_dump --check-occluders tools/occluder_golden.txt"
   # the IO pointer in letterboxed windows against the game viewport (1440x900, 2560x1080 and eight more sizes)
   "view_pointer|zd_dump --check-view-pointer"
   # The text submitted afresh each frame is drawn (the entry's last frame, flag 8): the menu's pointer after a
@@ -690,6 +700,7 @@ TEXTS=(
   "zombie_voices|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 4.43,7.12,55.5,-95 --input 300~. --every 60 --zombie Roaming_00 --sound"
   "zombie_grab|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,5,55.5,-90 --input 900~. --every 30 --zombie Roaming_00 --melee --sound"
   "corpse_lifecycle|check_corpses.py"
+  "ragdoll_slots|check_ragdoll_slots.py"
   "corpse_attachments|check_corpse_attachments.py"
   "effect_motion|check_effect_motion.py"
   "zombie_anti_penetration|check_anti_penetration.py"
@@ -1115,6 +1126,10 @@ TEXTS=(
   "physics_rays|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"
   "physics_rays_room|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 60~. --every 60 --ray-eye 60,40 --ray 60,-60,8,58.5,0,0,-2"
   "motion_overlap|zd_physics --motion-overlap-check"
+  # the library's triangle-against-box overlap test (0x8CD280, the per-triangle test of the box-mesh overlap 0x91EE90) against the exe's own answers on 6,000 synthetic cases (tools/motion_tribox_golden.py)
+  "motion_tribox|zd_physics --motion-tribox-check tools/motion_tribox_golden.txt"
+  # the pairs a body ignores while it overlaps (0x726080: a .mtn-flag-0x800 body leaving keyframed or switching its collision on; the post-frame's re-test 0x72A600), in a MOTION world of the manager's classes
+  "motion_ignore|zd_physics --motion-ignore-check"
   # the sphere/capsule pair routines (0x925C90, 0x926680, 0x92D100) against the exe's own results on 416 synthetic pairs
   "motion_pairs|zd_physics --motion-pairs-check tools/motion_pairs_golden.txt"
   # the DYN's max-step walk (the mesh reaper 0x6B87A0 and the edge adjacency 0x52A5D0) and its sphere-against-triangle sweep (Wml 0xBBA750) against the exe's own results: 1,780 walks and 5,000 sweeps on invented meshes
@@ -1228,6 +1243,14 @@ TEXTS=(
   # Propagation's keyed probes (SA-016, 0x5CFC50 / 0x5D06E0 / 0x5D00C0): the sounds that follow one object share one probe, kept 5 s after the last
   # of them (taken back by a new one), 0x40 of them at most
   "sound_keyed_probes|zd_sound --selftest-keyed-probes"
+  # The probe made ahead of any sound (slib::ai vt+0x150 = 0xC33640 -> 0x5CD200, SA-021): the door's first shake makes its keyed probe at
+  # the frame of its Shake sound, a second shake none (selftest above: the grace list, the cap)
+  "sound_door_probe|check_sound_door_probe.py"
+  # The sound manager's list of fields across an area change (SA-019, SoundAreaForManager's BeforeDestroy_CB 0x102A5F00): the new state's only
+  "sound_manager_fields|check_sound_manager_fields.py"
+  # The gamecode's sound classes and fields no shipped data reaches (SA-017, 018, 028, 029, 030, 034): the camera control TV, the chill manager and
+  # effect, the ravens' impact effects, the language slot, the unread, empty and stale fields; the DLL's code and the data
+  "sound_gamecode_census|check_sound_gamecode_census.py"
   # Dialogue ducking (SA-001, SA-011): the kit SND_Dialog_Ducking of _kit_interne is a run-time object whose kit modifier is stepped at its
   # object's turn; while a line plays the music, ambience, zombies, GPE, weapons and player buses sit at SMX_DIALOG_Ducking's offsets
   "sound_dialogue_ducking|check_dialogue_ducking.py"
@@ -1243,6 +1266,10 @@ TEXTS=(
   # mix's tags 14, 17, 18, 19 and 20 against an independent walk of the data (tools/sound_smx_tags.py)
   "sound_mixer|zd_sound --selftest-mixer"
   "sound_scene_mix_tags|check_scene_mix_tags.py"
+  # SLib's voices (docs/sound_audit/gaps.md, area F): every default.cfg key the exe reads and its default (SA-023), the urgent fade of a stolen
+  # set (0x5C8500), the 90-channel polyphony budget (0x5D18B0), the emulation of quiet sets (0x5C8CC0), the wall clock apart from the frame
+  # time (SA-033, 0x5C1EC0) and an instance's playback clock (SA-020, slib::ai vt+0x7C)
+  "sound_voices|zd_sound --selftest-voices"
   # what the shipped sound data reaches: the insert types, user-insert targets, group inserts, histories, kit modes and limit kinds (docs/formats/sound.md, Not done)
   "sound_census|zd_sound --scan-census"
   # Every shipped sound kit's trigger method against the registered ones (docs/deviations.md T283): the unregistered ones are listed
@@ -1297,6 +1324,12 @@ TEXTS=(
   "video_event_components|zd_bink --event-components-check"
   "all_event_components|zd_bink --all-event-components-check"
   "video_intro_transport|zd_bink --transport-check CineEVT_INTRO.tre"
+  # The sound clock (SA-020: 0x770B90, 0x770770, 0x6FF170, 0x839CD0): the event's first sound track is advanced first, takes the playback
+  # position of its sound, and every other track follows it. The audio started at once, and 30 frames late (the picture waits); a transport
+  # given a sound that loops every half second (the other tracks are walked back with it)
+  "video_sound_clock_intro|zd_bink --event-sound-clock-check CineEVT_INTRO 1,30,31,32,60,120,300 0"
+  "video_sound_clock_late_audio|zd_bink --event-sound-clock-check CineEVT_INTRO 1,30,31,32,60,120,300 30"
+  "video_sound_clock_loop|zd_bink --transport-sound-check CineEVT_INTRO.tre 0.5"
   "video_audio_tracks|zd_bink --audio-audit"
   "video_cctv_event|zd_bink --event-play-check CineEVT_CCTVmonitor_MB_M01_BOB_Intro"
   "video_cina_bucket15|zd_bink --cina-play-check CineEvt_seauanim 15"
@@ -1320,6 +1353,10 @@ TEXTS=(
   # FIRe's gradient ramp texture against the exe's own code (docs/formats/fire.md 8.9): every size and texel
   # of invented gradients, run under an emulator; and what the shipped movies' gradients and masks are
   "fire_ramp|zd_fire --ramp-check tools/fire_ramp_golden.txt"
+  # FIRe's number arithmetic and conversions against the exe's own code (docs/formats/fire.md 8.11): the
+  # formatter, the decimal parser, the power-of-ten scaler and +, -, *, / at the x87's three precisions,
+  # run under an emulator on invented numbers
+  "fire_number|zd_fire --number-check tools/fire_number_golden.txt"
   "fire_gradients_census|zd_fire --gradients"
   "fire_masks|zd_fire --masks"
   "texts_check|zd_dump --check-texts"
@@ -1330,8 +1367,17 @@ TEXTS=(
   "fire_draws_commander|zd_fire --movie HUD_COMMANDER --draws"
   "fire_draws_asymetric|zd_fire --movie HUD_ASYMETRIC --draws"
   "fire_draws_drc_application|zd_fire --movie HUD_DRC_APPLICATION --draws"
+  # the same turn without a window: autoflip's answers, the pair of masks the draw hands the device (a mask around the
+  # masked page, a nested mask inside it) and no script error (setMask used to raise one and stop the script)
+  "fire_notebook_flip_run|zd_fire --run HUD_DRC_APPLICATION --frames 2 --event setInitalizeEvent 0 0 --event displayNotebookEvent 1 --event addNotebookPagesEvent start --event addNotebookPagesEvent '' --event addNotebookPagesEvent news_0 --event addNotebookPagesEvent '' --event addNotebookPagesEvent end --event setSummaryEntriesEvent '' NEWSPAPERS '' '' '' '' --event UpdateNotebookEvent -100.00 -192.00 --frames 5 --call mc_notebook.autoflip --get mc_notebook.preflip --call mc_notebook.autoflip --get mc_notebook.flip --frames 3 --draws"
+  # the markup of every language of every text line (the HTML the movies' text fields would parse, fire.md 8.10): tags,
+  # attributes, the <img> sources and the one file that holds them (Multiplayer_texts.txd), the entities
+  "text_markup|zd_dump --check-text-markup"
   "fire_run_all|zd_fire --run-all 300"
   "fire_run_prompt|zd_fire --run HUD --frames 2 --event setInitalizeEvent 0 0 --event setKeyMappingEvent 2 E --event displayActiveTextEvent 1 0 OPEN '' '' '' --frames 1 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 7 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 10 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --get mc_cross_hud.cross_hud.button_down.easing --event displayActiveTextEvent 0 0 '' '' '' '' --frames 15 --get mc_cross_hud.cross_hud.button_down._y --get mc_cross_hud.cross_hud.button_down._alpha --get mc_cross_hud.cross_hud._visible"
+  # FIRe's own mouse feed (docs/formats/fire.md 8.12): a pointer move in the stage's pixels reads back as _xmouse /
+  # _ymouse (0 before the first), a press and a release too
+  "fire_pointer|zd_fire --run HUD_DRC_APPLICATION --frames 2 --get _xmouse --get _ymouse --pointer move 640 360 --get _xmouse --get _ymouse --pointer press 100 50 --get _xmouse --get _ymouse --pointer release 853 479 --get _xmouse --get _ymouse"
   "nav_nmob_delay|zd_nav --nmob-delay-check"
   "nav_moving_lift|check_moving_navigation.py"
   "dyn_lift_ride|check_lift_ride.py"
@@ -1376,7 +1422,7 @@ run_text() {
   # stdout's buffer happened to flush, even inside a line: stderr goes after stdout instead
   local filter=" ms\b|[0-9]+ archives|^[0-9-]+ [0-9:.]+ "
   {
-    if [[ $tool == check_data_census.py || $tool == check_pause_gate.py || $tool == check_zombie_difficulty.py || $tool == check_zombie_kit_families.py || $tool == check_chase_voice.py || $tool == check_weapon_level_switch.py || $tool == check_dialogue_sources.py || $tool == check_uturn.py || $tool == check_hit_feedback.py || $tool == check_idle_variation.py || $tool == check_script_methods.py || $tool == check_front_gates_fire.py || $tool == check_vault_vent.py || $tool == check_fauna.py || $tool == check_sequencer_bypass.py || $tool == check_ending.py || $tool == check_circus_drop.py || $tool == check_circus_presentation.py || $tool == check_final_presentation.py || $tool == check_object_scale.py || $tool == check_credits.py || $tool == check_survivor_corpse.py || $tool == check_crossbow_head.py || $tool == check_torch_handoff.py || $tool == check_palace_fire.py || $tool == check_corpse_attachments.py || $tool == check_dee_letters.py || $tool == check_fatal_fall.py || $tool == check_john_doe_persistence.py || $tool == check_nightmare_death.py || $tool == check_circus.py || $tool == check_event_execs.py || $tool == check_nursery_environment.py || $tool == check_horde_trigger.py || $tool == check_room_mix.py || $tool == check_nursery_approach.py || $tool == check_mission_items.py || $tool == check_nursery_manager.py || $tool == check_audio_propagation_flags.py || $tool == check_lab_fence_audio.py || $tool == check_helmet_ejection.py || $tool == check_moving_navigation.py || $tool == check_lift_ride.py || $tool == check_lift_arrival.py || $tool == check_lift_puppets.py || $tool == check_zombie_fall.py || $tool == check_window_encounter.py || $tool == check_window_audio.py || $tool == check_door_bullets.py || $tool == check_tower_audio.py || $tool == check_helicopter_attachments.py || $tool == check_tower_tomb.py || $tool == check_corpses.py || $tool == check_shove.py || $tool == check_molotov_held.py || $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_virucide.py || $tool == check_grab_counter.py || $tool == check_live_encounters.py || $tool == check_sondra.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_zone_activator.py || $tool == check_underground_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mission_restore.py || $tool == check_cinematic_skip.py || $tool == check_door_bash_noise.py || $tool == check_score_awards.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py || $tool == check_survival_death.py || $tool == check_door_tries.py || $tool == check_grab_exclusive.py || $tool == check_play_modes.py || $tool == check_snf_global.py || $tool == check_snf_perimeter.py || $tool == check_str_drawn.py || $tool == check_hanged_loot.py || $tool == check_interest_points.py || $tool == check_zombie_passive_ai.py || $tool == check_surface_noise.py || $tool == check_chicken_profile.py || $tool == check_pad_upgrades.py || $tool == check_pad_methods.py || $tool == check_drc_apps.py || $tool == check_zone_pairs.py || $tool == check_sound_navlinks.py || $tool == check_movers.py || $tool == check_circus_arms.py || $tool == check_wound_offset.py || $tool == check_world_loader.py || $tool == check_dyn_cut.py || $tool == check_effect_motion.py || $tool == check_anti_penetration.py || $tool == check_reload_fire.py || $tool == check_ravens_music.py || $tool == check_dialogue_ducking.py || $tool == check_scene_mix_tags.py || $tool == check_player_ui.py || $tool == check_hud_reset.py ]]; then
+    if [[ $tool == check_data_census.py || $tool == check_pause_gate.py || $tool == check_zombie_difficulty.py || $tool == check_zombie_kit_families.py || $tool == check_chase_voice.py || $tool == check_weapon_level_switch.py || $tool == check_dialogue_sources.py || $tool == check_uturn.py || $tool == check_hit_feedback.py || $tool == check_idle_variation.py || $tool == check_script_methods.py || $tool == check_front_gates_fire.py || $tool == check_vault_vent.py || $tool == check_fauna.py || $tool == check_sequencer_bypass.py || $tool == check_ending.py || $tool == check_circus_drop.py || $tool == check_circus_presentation.py || $tool == check_final_presentation.py || $tool == check_object_scale.py || $tool == check_credits.py || $tool == check_survivor_corpse.py || $tool == check_crossbow_head.py || $tool == check_torch_handoff.py || $tool == check_palace_fire.py || $tool == check_corpse_attachments.py || $tool == check_dee_letters.py || $tool == check_fatal_fall.py || $tool == check_john_doe_persistence.py || $tool == check_nightmare_death.py || $tool == check_circus.py || $tool == check_event_execs.py || $tool == check_nursery_environment.py || $tool == check_horde_trigger.py || $tool == check_room_mix.py || $tool == check_nursery_approach.py || $tool == check_mission_items.py || $tool == check_nursery_manager.py || $tool == check_audio_propagation_flags.py || $tool == check_lab_fence_audio.py || $tool == check_helmet_ejection.py || $tool == check_moving_navigation.py || $tool == check_lift_ride.py || $tool == check_lift_arrival.py || $tool == check_lift_puppets.py || $tool == check_zombie_fall.py || $tool == check_window_encounter.py || $tool == check_window_audio.py || $tool == check_door_bullets.py || $tool == check_tower_audio.py || $tool == check_helicopter_attachments.py || $tool == check_tower_tomb.py || $tool == check_corpses.py || $tool == check_ragdoll_slots.py || $tool == check_shove.py || $tool == check_molotov_held.py || $tool == check_weather_loading.py || $tool == check_bunker.py || $tool == check_virucide.py || $tool == check_grab_counter.py || $tool == check_live_encounters.py || $tool == check_sondra.py || $tool == check_equip_aim.py || $tool == check_subway_keycard.py || $tool == check_mounted_weapon.py || $tool == check_save_records.py || $tool == check_save_weapons.py || $tool == check_area_cinematic.py || $tool == check_survivor_look.py || $tool == check_survivor_sequence.py || $tool == check_drc_stick.py || $tool == check_survivor_arms.py || $tool == check_hand_ik.py || $tool == check_door_attachments.py || $tool == check_door_rebirth.py || $tool == check_area_ambience.py || $tool == check_zone_activator.py || $tool == check_underground_ambience.py || $tool == check_weather.py || $tool == check_scr.py || $tool == check_scr_worlds.py || $tool == check_nursery_followups.py || $tool == check_death.py || $tool == check_zombie_outfits.py || $tool == check_rebirth_wake.py || $tool == check_loading_video.py || $tool == check_nightmare_shaft.py || $tool == check_shutter_slide.py || $tool == check_loading_sounds.py || $tool == check_john_doe.py || $tool == check_items_drop.py || $tool == check_ressources.py || $tool == check_lost_items.py || $tool == check_notebook.py || $tool == check_game_manual.py || $tool == check_character_id.py || $tool == check_mission_recap.py || $tool == check_weapon_level.py || $tool == check_quest_items.py || $tool == check_backpack_capture.py || $tool == check_kill_credit.py || $tool == check_mission_restore.py || $tool == check_cinematic_skip.py || $tool == check_door_bash_noise.py || $tool == check_score_awards.py || $tool == check_mines.py || $tool == check_bed.py || $tool == check_workbench.py || $tool == check_door_minigames.py || $tool == check_wake_resume.py || $tool == check_survival_death.py || $tool == check_door_tries.py || $tool == check_grab_exclusive.py || $tool == check_play_modes.py || $tool == check_snf_global.py || $tool == check_snf_perimeter.py || $tool == check_str_drawn.py || $tool == check_hanged_loot.py || $tool == check_interest_points.py || $tool == check_zombie_passive_ai.py || $tool == check_surface_noise.py || $tool == check_chicken_profile.py || $tool == check_pad_upgrades.py || $tool == check_pad_methods.py || $tool == check_drc_apps.py || $tool == check_zone_pairs.py || $tool == check_sound_navlinks.py || $tool == check_movers.py || $tool == check_circus_arms.py || $tool == check_wound_offset.py || $tool == check_world_loader.py || $tool == check_dyn_cut.py || $tool == check_effect_motion.py || $tool == check_anti_penetration.py || $tool == check_reload_fire.py || $tool == check_ravens_music.py || $tool == check_dialogue_ducking.py || $tool == check_scene_mix_tags.py || $tool == check_player_ui.py || $tool == check_sound_door_probe.py || $tool == check_sound_manager_fields.py || $tool == check_sound_gamecode_census.py || $tool == check_hud_reset.py ]]; then
       local sound_bin=$BIN/zd_sound
       [[ $sound_bin == /* ]] || sound_bin=$ROOT/$sound_bin
       local dump_bin=$BIN/zd_dump

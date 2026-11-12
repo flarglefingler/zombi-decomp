@@ -337,6 +337,16 @@ public:
         out.resize(size_t(tools_->zd_ZombiesGet(out.data(), i32(out.size()))));
         return out;
     }
+    // Every zombie actor the world holds, alive or dead, held by a spawner or not (--ragdoll-slots).
+    std::vector<zd_ZombieState> actors() const {
+        std::vector<zd_ZombieState> out;
+        for (const auto& object : objects_.all()) {
+            if (object->destroyed) continue;
+            zd_ZombieState state;
+            if (tools_->zd_ZombieInspect(object.get(), &state)) out.push_back(state);
+        }
+        return out;
+    }
     // Include corpses no longer held by their spawners, using the world's live objects.
     std::vector<zd_ZombieState> corpses() const {
         std::vector<zd_ZombieState> out;

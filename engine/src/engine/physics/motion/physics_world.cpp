@@ -140,11 +140,41 @@ void PhysicsWorld::cancelEffectors(const Modifier& owner) {
 
 void PhysicsWorld::disablePair(PhysicsBody& a, PhysicsBody& b, bool flag) {
     // 0x7307A0
-    (void)flag;
     auto ready = [](PhysicsBody& x) { return x.library().enabled() && x.collides() && x.entity().world(); };
     if (!ready(a) || !ready(b)) return;
     if (pairDisabled(a, b)) return;
     if (mot::World* w = a.library().world()) w->broadPhase().exclude(a.library(), b.library());  // 0x8779F0
+    // With the flag, a pair that is now excluded is recorded for the re-test (0x7302B0, 0x730A00)
+    if (flag && pairDisabled(a, b)) listPair(a, b);
+}
+
+void PhysicsWorld::enablePair(PhysicsBody& a, PhysicsBody& b, bool flag) {
+    // 0x731410: 0x877AF0, the library's broadphase letting the pair go (the world of `a`)
+    if (mot::World* w = a.library().world()) w->broadPhase().include(a.library(), b.library());
+    // With the flag, the pair out of the list (0x731480)
+    if (flag) unlistPair(a, b);
+}
+
+bool PhysicsWorld::listPair(PhysicsBody& a, PhysicsBody& b) {
+    // 0x730A00: the pair appended unless the list holds {a, b} or {b, a}
+    for (const DisabledPair& p : disabledPairs_)
+        if ((p.a == &a && p.b == &b) || (p.a == &b && p.b == &a)) return false;
+    disabledPairs_.push_back({&a, &b});  // 0x731360
+    return true;
+}
+
+bool PhysicsWorld::unlistPair(PhysicsBody& a, PhysicsBody& b) {
+    // 0x731480: the first entry that is {a, b} or {b, a} erased, the rest kept in order (0x7252C0)
+    for (auto it = disabledPairs_.begin(); it != disabledPairs_.end(); ++it) {
+        if (!((it->a == &a && it->b == &b) || (it->a == &b && it->b == &a))) continue;
+        disabledPairs_.erase(it);
+        return true;
+    }
+    return false;
+}
+
+void PhysicsWorld::forgetPairsOf(const PhysicsEntity& entity) {
+    std::erase_if(disabledPairs_, [&](const DisabledPair& p) { return &p.a->entity() == &entity || &p.b->entity() == &entity; });
 }
 
 void PhysicsWorld::disablePairs(PhysicsBody& a, PhysicsEntity& b, bool flag) {
@@ -172,8 +202,7 @@ bool PhysicsWorld::pairDisabled(PhysicsBody& a, PhysicsBody& b) const {
 }
 
 void PhysicsWorld::postFrame_(f32 dt) {
-    // 0x730AE0, in this order. [I] The disabled pairs (12, 0x72A600) aren't run (docs/deviations.md
-    // T51 (8)).
+    // 0x730AE0, in this order.
     // 1: the floating zones' exits (0x79D6C0, the list +0x9C)
     size_t n = floating.size();
     for (size_t i = 0; i < n && i < floating.size(); i++) floating[i]->floatingZoneExits();
@@ -207,6 +236,13 @@ void PhysicsWorld::postFrame_(f32 dt) {
     for (size_t i = 0; i < n && i < analysis.size(); i++) analysis[i]->analyzeContacts(dt);
     n = sounds.size();
     for (size_t i = 0; i < n && i < sounds.size(); i++) sounds[i]->contactSounds();
+    // 12: the disabled pairs' re-test, last to first (0x72A600 on each pair's first body: the pair let
+    // go when its box no longer meets the other body)
+    for (size_t i = disabledPairs_.size(); i-- > 0;)
+        if (i < disabledPairs_.size()) {
+            const DisabledPair pair = disabledPairs_[i];
+            pair.a->enableWhenApart(*pair.b);
+        }
     // 13: extraction, last to first (0x730200)
     for (size_t i = extraction.size(); i-- > 0;)
         if (i < extraction.size()) extraction[i]->extractPeriodically(dt);

@@ -15,6 +15,7 @@ namespace motion {
 PhysicsEntity::PhysicsEntity(std::string name, u32 worldIndex) : library_(std::move(name)), worldIndex_(worldIndex) {}
 
 PhysicsEntity::~PhysicsEntity() {
+    if (Physics::instance()) managerWorld().forgetPairsOf(*this);  // [I] T51 (8)
     removeFromWorld();
     for (auto& b : bodies_) library_.removeBody(b->library());
 }

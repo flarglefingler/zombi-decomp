@@ -49,7 +49,7 @@ def data():
     assert ("only from a class the loader's scene lacked: {('FIRe',): 1, ('effect', 'lens flare'): 2, "
             "('lens flare',): 489, ('occluder',): 9, ('particles',): 620}") in out
     print("ok  volumes: of 39,268 objects with a sector mask only 11 classes give a volume; the lens flare's 491 "
-          "(489 with nothing else) are mirrored, the particle systems' 737 (620 alone), 11 occluders, 2 effects "
+          "(489 with nothing else) and the 11 occluders are mirrored, the particle systems' 737 (620 alone), 2 effects "
           "and the FIRe manager are traced and not built (census.md 7)")
     assert ("objects with a father: 218, scaled: 3471, scaled with a father: 31; children of a scaled father: "
             "['VFX_VaultSmall_LightGreen.obj', 'VFX_VaultSmall_LightRed.obj']") in out

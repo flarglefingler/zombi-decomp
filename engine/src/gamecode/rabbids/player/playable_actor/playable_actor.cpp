@@ -172,6 +172,22 @@ PlayableActor::~PlayableActor() {
     if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
 }
 
+void PlayableActor::teardown() {
+    // 0x100E11A0
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (flashLightRef_) {
+        // The reference holds a live object (its serial +8 positive, the object +4)
+        if (zd_OBJ* torch = ai.SCR_ObjRefResolve(flashLightRef_)) ai.OBJ_DestroyRequest(torch);
+        flashLightRef_ = nullptr;
+        flashLight_ = nullptr;
+        for (zd_MDF*& l : highLights_) l = nullptr;  // +0xE88..+0xE90
+        lowLights_[0] = nullptr;                    // +0xE94
+    }
+    forcedMove_.reset();  // +0x1010
+    g_ai_EngineInterface->zd_WorldCallbacksRemove(modifier);  // vt+0x58
+    if (g_LyNUserManagerInterface) g_LyNUserManagerInterface->zd_UserRemove(&flashLightUser_);
+}
+
 void PlayableActor::zd_Init() {
     // 0x100E72C0 (after the base's, 0x102562C0): the health's maximum (+0x2C0) m_HealthMax_Story
     // (m_HealthMax_RTS with the game flags' bit 6, [I] 0: no game flow), the health set to it
@@ -220,9 +236,12 @@ void PlayableActor::zd_Update(f32 dt) {
     vomitUpdate(dt);
     hudUpdate(dt);
     weaponAimUpdate(dt);  // 0x100E6DF0
+    // Then, as 0x100DB340 orders them (the DLL's first game flag test, bit 6 with the game flow's mode
+    // 1, is the multiplayer's: clear in the campaign): the noise (0x100DC590), the anxious voice's
+    // list stopped or kept, then the running zoom (vt+0x204)
+    noiseUpdate();
+    anxiousVoice();
     updateRunningZoom(dt);
-    noiseUpdate();  // 0x100DC590 ([I] after the running zoom here; the steps between aren't mirrored)
-    anxiousVoice();  // right after the noise, as 0x100DB340's
     // The time since the last grab (+0xE60) counted, the invincibility's timer (+0xE64) down
     sinceGrab_ = sinceGrab_ + dt;
     if (0.0f < invincibility_) invincibility_ = invincibility_ - dt;
@@ -232,7 +251,7 @@ void PlayableActor::zd_Update(f32 dt) {
         if (0.0f < s.timer) s.timer = s.timer - dt < 0.0f ? 0.0f : s.timer - dt;
     weaponRenderFollow();  // +0xE58: the weapon hidden while list 1013 is live
     armsStart();
-    interactionReplaceUpdate();
+    interactionFrameUpdate();  // the vt+0x48's end: the corpse loot's frame put back (0x100DB340)
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
     // table), then the behaviours
     input_ = manager_->controlInput();

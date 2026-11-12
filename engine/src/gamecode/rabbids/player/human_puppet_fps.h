@@ -151,6 +151,8 @@ public:
     void kitMerge() override;
 
     f32 airTime() const { return airTime_; }  // +0x734
+    u32 handIkRuns() const { return handIkRuns_; }
+    f32 handIkGap() const { return handIkGap_; }
     f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
     f32 pitch() const override { return pitch_; }   // +0x6A0 (vt+0x104)
     // 0x100F68A0 (called with this puppet by the interaction behaviour's wait, 0x101049C0): the
@@ -193,6 +195,12 @@ private:
     void idleVariationsArm(i32 previousAction, i32 action);  // 0x100762D0's end
     void idleVariationsUpdate(f32 dt);                       // 0x100765B0
     void ik(f32 dt);
+    // 0x10077BB0 (human_puppet_fps_hand_ik.cpp): the holding arm onto the weapon's attachment bone,
+    // the IK's first step
+    void handIk();
+    u32 handIkRuns_ = 0;  // (tools) the frames the hand IK ran
+    f32 handIkGap_ = 0;   // (tools) the hand's distance from the target bone after the last run
+
     // human_puppet_fps_recoil.cpp: the puppet's default recoil curves (the constructor), and the
     // IK's recoil (0x10079530's part): the kick's pitch added to `pitch`, its yaw into `yaw`
     void recoilDefaultsRead(const reflx::View& values);

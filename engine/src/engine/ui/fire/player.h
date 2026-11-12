@@ -64,6 +64,19 @@ public:
     // the movie's ExtendedEvents listeners of `name` get onEvent with the arguments (strings);
     // true when one did
     bool event(const std::string& name, const std::vector<std::string>& args);
+    // The host's mouse events (FIRe's own feed, 0xAC05A0 -> 0xAD2640 -> 0xAFB1B0; docs/formats/fire.md
+    // 8.12): the kind and the position in the movie's pointer area (the stage's pixels). The movie
+    // keeps the position for _xmouse / _ymouse; false when the call was refused (an event call
+    // running, 0xAD2640's gates)
+    enum class PointerEvent : u8 { Move, Release, Press };
+    bool pointerEvent(PointerEvent kind, i32 x, i32 y);
+    // The movie's pointer area (0xAB26E0): the stage's size in pixels
+    void pointerArea(i32& width, i32& height) const;
+    // The debug path's call of a script method from outside (`--call`, ZD_FIRE_RUN's `call`): the
+    // method `path` ("mc_notebook.autoflip": an instance path, then the name) of that instance with
+    // its `this`, the arguments numbers where they read as one, else strings; the answer as text.
+    // False when no such instance or no script
+    bool callMethod(const std::string& path, const std::vector<std::string>& args, std::string& answer);
     // fscommand2 from the movie (action 0x2D, 0xB1EC10): the command and its arguments to the
     // host (stage 4: the HUD's gamecode watches "ClearCross"): only `Send` with arguments reaches it
     // and answers 1; the other commands are Flash Lite's table's (fire/fscommand2.h)
@@ -112,6 +125,10 @@ private:
     u64 clockUs_ = 0;  // the dt summed (0xABFC30)
     u32 lastFrameMs_ = 0, nextFrameMs_ = 0;
     u32 eventDepth_ = 0;  // event calls running (0xAD27A0: +0xD44)
+    struct Pointer {
+        bool valid = false;
+        i32 x = 0, y = 0;  // stage twips
+    } pointer_;
     u32 framesRun_ = 0;
     bool engineClock_ = false;
     u64 loadedAtUs_ = 0;  // the wall clock when the movie loaded

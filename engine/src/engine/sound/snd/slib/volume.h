@@ -14,9 +14,6 @@ using Millibel = i32;
 
 constexpr Millibel kSilence = -10000;  // the floor every SLib volume clamps to
 constexpr Millibel kMaxVolume = 600;
-// SND_EmulationThreshold (default.cfg): voices quieter than this are virtualised, i.e. keep
-// running without being heard.
-constexpr Millibel kEmulationThreshold = -6500;
 
 inline Millibel clampMb(i64 mb) { return Millibel(std::clamp<i64>(mb, kSilence, kMaxVolume)); }
 

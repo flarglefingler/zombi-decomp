@@ -48,6 +48,7 @@ struct Context {
     };
     std::vector<Mask> masks;
     bool submittingMask = false;
+    Matrix stage;  // the stage's matrix to the display (0xADF8F0), under every object
 };
 
 void warnOnce(const char* what, u32 value) {
@@ -318,8 +319,31 @@ void drawChildren(Context& ctx, const MovieClip& clip, const Matrix& m, const Co
     while (!clipDepths.empty()) popMask();
 }
 
+// The matrix of a node's parent to the display, as 0xB0CDF0 builds it for a script mask: the
+// ancestors' matrices from the outermost, under the stage's
+Matrix worldOfParent(const Context& ctx, const DisplayObject& obj) {
+    std::vector<const DisplayObject*> chain;
+    for (const DisplayObject* p = obj.parent(); p; p = p->parent()) chain.push_back(p);
+    Matrix m = ctx.stage;
+    for (size_t i = chain.size(); i-- > 0;) m = m * chain[i]->matrix();
+    return m;
+}
+
+// Pops the mask a masked node pushed
+struct MaskScope {
+    Context& ctx;
+    bool on;
+    ~MaskScope() {
+        if (!on) return;
+        ctx.masks.pop_back();
+        submitMasks(ctx);
+    }
+};
+
 void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, const ColorTransform& parentCx, BlendMode blend) {
     if (!obj.visible() && !ctx.submittingMask) return;  // [I] +0xDC bit 3 as _visible
+    // a script mask (MovieClip.setMask, flag +0xDC & 0x40) isn't drawn itself (0xB0B440)
+    if (obj.isScriptMask() && !ctx.submittingMask) return;
     const Matrix m = parent * obj.matrix();
     const ColorTransform cx = parentCx * obj.colorTransform();
     // a subtree whose alpha comes to nothing isn't drawn (0xB0B440: a colour transform that isn't
@@ -327,6 +351,17 @@ void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, co
     if (!ctx.submittingMask && !cx.isIdentity() && cx.mult[3] + cx.add[3] <= 0) return;
     // [I] the object's own blend mode, else the one it's drawn in (+0xDA, else +0xDB)
     if (obj.blendMode() > 1) blend = blendModeOf(obj.blendMode());
+    // A masked node (+0xA4 set, 0xB0BE10): the mask's record is made from its subtree under its own
+    // global matrix (0xB08D40 with no parent matrix: 0xB0CDF0) and masks this node and everything
+    // under it, on top of the masks the ancestors put in force. A mask with nothing to draw masks
+    // everything out (8.8). [I] masks inside a mask aren't drawn.
+    const DisplayObject* scriptMask = !ctx.submittingMask ? obj.maskPartner() : nullptr;
+    if (scriptMask) {
+        if (!drawsInto(*scriptMask)) return;
+        ctx.masks.push_back({scriptMask, worldOfParent(ctx, *scriptMask)});
+        submitMasks(ctx);
+    }
+    const MaskScope maskScope{ctx, scriptMask != nullptr};
     switch (obj.kind()) {
         case DisplayObject::Kind::Shape:
             drawShape(ctx, static_cast<const ShapeObject&>(obj).shape(), obj.movie(), m, cx, blend);
@@ -373,10 +408,11 @@ void zd_FireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 ta
 }
 
 void drawPlayer(Player& player, RenderDevice& device) {
-    Context ctx{player, device, {}, false};
+    Context ctx{player, device, {}, false, {}};
     u32 w = 0, h = 0;
     device.displaySize(w, h);
     const Matrix stage = stageMatrix(player.movie().stage(), w, h);
+    ctx.stage = stage;
     device.beginDisplay();
     drawObject(ctx, player.root(), stage, ColorTransform{}, BlendMode::Normal);
     device.endDisplay();

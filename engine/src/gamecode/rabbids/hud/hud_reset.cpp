@@ -13,7 +13,7 @@ namespace {
 constexpr u32 kDrcFirePlayer = 8;  // watchYourDRCEvent's player (0x1012DB2B: the call's first argument)
 // The game flow's +0xFC, 7 from its constructor (0x1019B040): the human and zombie point events send it
 // (0x1012CC90, 0x1012CE00). [I] Nothing else is known to write it in the campaign: not mirrored as a
-// member, taken at its constructor's value (docs/deviations.md T326)
+// member, taken at its constructor's value (docs/deviations.md T330)
 constexpr i32 kFlowPointsValue = 7;
 
 void event(u32 player, const char* name, std::initializer_list<std::string> args) {

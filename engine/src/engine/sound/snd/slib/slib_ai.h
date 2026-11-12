@@ -39,7 +39,7 @@ public:
     void zd_ListenerPositionSet(u32 listener, const core::Vec3* position) override;     // 0xC333E0
     void zd_ListenerObjectSet(u32 listener, zd_OBJ* object) override;                   // 0xC333C0
     void zd_EnvironmentListenerSet(zd_OBJ* object) override { environmentListener_ = object; }  // 0xC337B0
-    void zd_EmitterWarm(zd_OBJ* object, u32 bone) override;                                     // 0xC33640
+    void zd_EmitterRegister(zd_OBJ* object, u32 bone) override;                          // 0xC33640
     void zd_OutputMuteSet(bool mute) override {
         outputMuted_ = mute;
         if (system_) system_->mixer().setMasterGain(outputMuted_ ? 0.0f : outputGain_);

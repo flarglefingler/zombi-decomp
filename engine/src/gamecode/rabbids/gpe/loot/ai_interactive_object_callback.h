@@ -65,6 +65,7 @@ public:
     void lootTypeSet(i32 t) { lootType_ = t; }   // (the previous survivor's spawner: 9, 0x102373B0)
     // vt+0x58 (0x10177910): the entries
     i32 entryCount() const { return i32(items_.size()); }
+    bool emptyShown() const { return emptyShown_; }  // +0x5AD
     // vt+0x5C (0x10177920): their counts added up
     i32 itemTotal() const override;
     // vt+0x60 (0x101778F0): the screen's entries: the chest's (type 6) at least 30, the others' the

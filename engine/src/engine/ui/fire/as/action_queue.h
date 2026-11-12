@@ -34,7 +34,11 @@ class ActionQueue {
 public:
     enum Bucket : u8 { kInitialize, kConstruct, kDefault, kBuckets };
 
-    void push(Bucket bucket, QueuedAction action) { buckets_[bucket].push_back(std::move(action)); }
+    void push(Bucket bucket, QueuedAction action) { buckets_[fifo() ? kDefault : bucket].push_back(std::move(action)); }
+    // ZD_FIRE_QUEUE_FIFO=1: every action in one list in the order queued (the construct bucket
+    // merged into the rest), to see whether the order of Flash 8's buckets is observable in a
+    // movie (docs/formats/fire.md 8.5, the actions' order; open trace OT-0245)
+    static bool fifo();
     bool empty() const;
     // Runs until every bucket is empty (actions can queue more)
     void run(Runtime& rt);

@@ -1,6 +1,8 @@
 // rabbids::AppInventory's use of a slot (0x101F8B30): what E on the screen's selection and the
 // game's quick-slot keys do (docs/gameplay/inventory.md 9.4). The game flags' bit 6 (the versus
 // modes) is taken as 0, the campaign's (docs/deviations.md T18).
+#include <bit>
+
 #include "rabbids/drc/app_inventory.h"
 
 #include "rabbids/behaviours/player/behaviour_weapon_switch.h"
@@ -113,7 +115,7 @@ bool AppInventory::use(i32 slot, bool forced) {
             hotkeyClear(slot);
             for (i32 i = 0; i < nbSlot_; i++) {
                 if (hotkeyHolding(i) != -1 || !medicine(slots_[size_t(i)].type)) continue;
-                if (i32* w = hotkeyWord(held)) *w = i;
+                hotkeyWordSet(held, i);
                 break;
             }
             return true;
@@ -183,13 +185,38 @@ i32 AppInventory::hotkeyHolding(i32 slot) const {
     return -1;
 }
 
-i32* AppInventory::hotkeyWord(i32 i) {
-    if (i < 0) return nullptr;
-    if (i < 4) return &hotkeys_[i];           // +0x894
-    if (i < 8) return &hotkeyTypes_[i - 4];   // +0x8A4
-    if (i < 12) return &hotkeyCounts_[i - 8]; // +0x8B4
-    if (i == 12) return &quickBlink_;         // +0x8C4
-    return nullptr;
+void AppInventory::hotkeyWordSet(i32 i, i32 value) {
+    // 0x101F8B30's write at +0x894 + 4 i (docs/known-bugs.md #107). The words past the hotkeys' array
+    // are the screen's own members (the offsets above; a float's bits, a flag's low byte)
+    if (i < 0) return;
+    const auto bits = [](i32 v) { return std::bit_cast<f32>(v); };
+    switch (i) {
+        case 0: case 1: case 2: case 3: hotkeys_[i] = value; return;                // +0x894
+        case 4: case 5: case 6: case 7: hotkeyTypes_[i - 4] = value; return;        // +0x8A4
+        case 8: case 9: case 10: case 11: hotkeyCounts_[i - 8] = value; return;     // +0x8B4
+        case 12: quickBlink_ = value; return;                                       // +0x8C4
+        case 13: quickBlinkTimer_ = bits(value); return;                            // +0x8C8
+        case 14: target_ = value; return;                                           // +0x8CC
+        case 15: lootTarget_ = value; return;                                       // +0x8D0
+        case 16:                                                                    // +0x8D4
+            intoBag_ = (value & 0xFF) != 0;
+            intoHolster_ = ((value >> 8) & 0xFF) != 0;
+            return;
+        case 17: pressTime_ = bits(value); return;                                  // +0x8D8
+        case 18: dragScale_ = bits(value); return;                                  // +0x8DC
+        case 19: elementsMade_ = (value & 0xFF) != 0; return;                       // +0x8E0
+        case 20: elementsWait_ = value; return;                                     // +0x8E4
+        case 21: stack_ = value; return;                                            // +0x8E8
+        case 22: equipped_ = value; return;                                         // +0x8EC
+        case 23: currentType_ = value; return;                                      // +0x8F0
+        case 24: currentSlot_ = value; return;                                      // +0x8F4
+        case 25: forward_ = (value & 0xFF) != 0; return;                            // +0x8F8
+        case 26: alphaTarget_ = bits(value); return;                                // +0x8FC
+        case 27: alpha_ = bits(value); return;                                      // +0x900
+        case 28: return;                                                            // +0x904: nothing reads it
+        case 29: yOffset_ = bits(value); return;                                    // +0x908
+        default: return;
+    }
 }
 
 void AppInventory::dragCancel() {

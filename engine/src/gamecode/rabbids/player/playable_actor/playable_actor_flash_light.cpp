@@ -47,6 +47,7 @@ void PlayableActor::flashLightCreate() {
     }
     flashLight_ = ai.OBJ_Duplicate(model);  // OBJ_Duplicate (0x1000B810 keeps it in +0xE68)
     if (!flashLight_) return;
+    flashLightRef_ = ai.OBJ_ObjRefGet(flashLight_);
     flashLight_->zd_ControlRenderSet(false);  // vt+0x74(0): not rendered until the first update
     // Its lights by index among the object's lights, each one's base intensity (its multiplier)
     for (int k = 0; k < 3; k++) {

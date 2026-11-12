@@ -407,7 +407,7 @@ void HumanPuppetFPS::ik(f32 dt) {
             viewBlend_ = b;
         }
     }
-    // (0x10077BB0, the hands' IK: not mirrored)
+    handIk();  // 0x10077BB0, after the view blend (0x100795AC)
 
     // FUN_10077E10: the crouch, then the landing, move the hips (SKL_OwnerTranslationSet), which
     // carry the upper body: Spine2 and CamProp1 are under them

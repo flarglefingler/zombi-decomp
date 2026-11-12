@@ -147,7 +147,9 @@ bool SectorView::accepts(const SectorList& list, core::Vec3 center, f32 radius) 
     if (everything) return true;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
-            if (sphereInside(volumes[pairs[size_t(p)].volume], center, radius, nearPlane, farDistance)) return true;
+            if (sphereInside(volumes[pairs[size_t(p)].volume], center, radius, nearPlane, farDistance) &&
+                !groupsHideSphere(pairs[size_t(p)].groups, center, radius))
+                return true;
         }
     }
     return false;
@@ -158,7 +160,11 @@ bool SectorView::acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi
     const core::Vec3 c = (lo + hi) * 0.5f, h = hi - c;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
-            if (boxInside(volumes[pairs[size_t(p)].volume], c, h, nearPlane, farDistance)) return true;
+            if (boxInside(volumes[pairs[size_t(p)].volume], c, h, nearPlane, farDistance) &&
+                !groupsHideBox(pairs[size_t(p)].groups, c, [&h](const std::array<f32, 4>& pl) {
+                    return std::fabs(pl[0]) * h.x + std::fabs(pl[1]) * h.y + std::fabs(pl[2]) * h.z;
+                }))
+                return true;
         }
     }
     return false;
@@ -170,7 +176,8 @@ i32 SectorView::firstPair(const SectorList& list, core::Vec3 center, f32 radius)
     for (u8 i = 0; i < list.count; i++) {
         // a sector's chain runs from its latest pair back: the lowest accepting index is the first collected
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
-            if (sphereInside(volumes[pairs[size_t(p)].volume], center, radius, nearPlane, farDistance) && (best < 0 || p < best))
+            if (sphereInside(volumes[pairs[size_t(p)].volume], center, radius, nearPlane, farDistance) &&
+                !groupsHideSphere(pairs[size_t(p)].groups, center, radius) && (best < 0 || p < best))
                 best = p;
         }
     }
@@ -183,7 +190,12 @@ i32 SectorView::firstPairBox(const SectorList& list, core::Vec3 lo, core::Vec3 h
     i32 best = -1;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
-            if (boxInside(volumes[pairs[size_t(p)].volume], c, h, nearPlane, farDistance) && (best < 0 || p < best)) best = p;
+            if (boxInside(volumes[pairs[size_t(p)].volume], c, h, nearPlane, farDistance) &&
+                !groupsHideBox(pairs[size_t(p)].groups, c, [&h](const std::array<f32, 4>& pl) {
+                    return std::fabs(pl[0]) * h.x + std::fabs(pl[1]) * h.y + std::fabs(pl[2]) * h.z;
+                }) &&
+                (best < 0 || p < best))
+                best = p;
         }
     }
     return best;
@@ -205,7 +217,9 @@ bool SectorView::acceptsOrientedBox(const SectorList& list, const core::Mat4& wo
     const core::Vec3 c = (lo + hi) * 0.5f, e = hi - c;
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
-            if (orientedBoxInside(volumes[pairs[size_t(p)].volume], world, c, e, nearPlane, farDistance)) return true;
+            if (orientedBoxInside(volumes[pairs[size_t(p)].volume], world, c, e, nearPlane, farDistance) &&
+                !groupsHideOrientedBox(pairs[size_t(p)].groups, world, c, e))
+                return true;
         }
     }
     return false;
@@ -576,20 +590,50 @@ void SectorSystem::traverse(const SectorCamera& cam, SectorView& out) const {
     out.cameraSectors = start;
     out.volumes.push_back(cam.frustum);
     std::vector<u8> busy(portals_.size(), 0);
-    for (u16 s : start) traverseSector(s, 0, true, cam, out, busy);
-    traverseSector(0, 0, false, cam, out, busy);  // sector 0 with the frustum, without its (empty) lists
+    // The occluders: copies for this view, listed per sector in registration order (the sector's +0xC array)
+    OccluderPass pass;
+    OccluderPass* occ = nullptr;
+    if (cam.occlusion && !occluders_.empty()) {
+        pass.work = occluders_;
+        for (size_t s = 0; s < occluderSectors_.size(); s++)
+            for (u32 index : occluderSectors_[s]) pass.bySector[s].push_back(&pass.work[index]);
+        occ = &pass;
+    }
+    for (u16 s : start) traverseSector(s, 0, true, cam, out, busy, occ, {});
+    traverseSector(0, 0, false, cam, out, busy, occ, {});  // sector 0 with the frustum, without its (empty) lists
+}
+
+void SectorSystem::addOccluder(const Occluder& entry, const SectorList& sectors) {
+    // 0x4A2D70: the entry goes to each of the object's sectors (a missing sector does nothing; sector 0's
+    // is the base class's, which keeps no occluders)
+    const u32 index = u32(occluders_.size());
+    occluders_.push_back(entry);
+    for (u8 i = 0; i < sectors.count; i++) {
+        const u16 sector = sectors.sector[i];
+        if (sector != 0 && sector < sectors_.size() && sectors_[sector].used) occluderSectors_[sector].push_back(index);
+    }
 }
 
 // 0x4A1FE0: records the sector with the volume it's seen through, then looks through its
 // portals and, when asked, its visible list (0x50D2F0).
 void SectorSystem::traverseSector(u16 sector, u32 volume, bool followVisible, const SectorCamera& cam, SectorView& out,
-                                  std::vector<u8>& busy) const {
+                                  std::vector<u8>& busy, OccluderPass* occ, std::vector<Occluder*> carried) const {
+    // The occluders first (0x4A1E60, 0x4A52E0): the list the parents carried, with this sector's
+    // gathered in and pruned, handed on to the portals and the visible list
+    std::vector<PlaneGroup> groups;
+    if (occ && sector != 0) {
+        occ->stamp++;
+        if (occ->stamp == 0) occ->stamp = 1;
+        const VolumePlanes vp{&out.volumes[volume].planes, out.volumes[volume].skip};
+        groups = enterSector(*cam.occlusion, occ->bySector[sector], !(sectors_[sector].flags & wor::SectorFlags::kNoOccluders), vp, occ->stamp,
+                             carried);
+    }
     if (out.pairs.size() < kMaxPairs) {
-        out.pairs.push_back({sector, volume, out.first[sector]});
+        out.pairs.push_back({sector, volume, out.first[sector], std::move(groups)});
         out.first[sector] = i32(out.pairs.size() - 1);
     }
     const Sector& s = sectors_[sector];
-    for (const Sector::Link& l : s.portals) traversePortal(l.portal, volume, l.sector, cam, out, busy);
+    for (const Sector::Link& l : s.portals) traversePortal(l.portal, volume, l.sector, cam, out, busy, occ, carried);
     if (!followVisible) return;
     for (u16 v : s.visible) {
         const Sector& t = sectors_[v];
@@ -619,7 +663,7 @@ void SectorSystem::traverseSector(u16 sector, u32 volume, bool followVisible, co
                 next = u32(out.volumes.size() - 1);
             }
         }
-        traverseSector(v, next, false, cam, out, busy);
+        traverseSector(v, next, false, cam, out, busy, occ, carried);
     }
 }
 
@@ -649,7 +693,7 @@ bool SectorSystem::portalInVolume(const Portal& p, const ViewVolume& v, const Se
 // of the portal it isn't tested against the volume, and within 0.001 (or from behind, within
 // 0.1 of the quad) the whole portal is used.
 void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorCamera& cam, SectorView& out,
-                                  std::vector<u8>& busy) const {
+                                  std::vector<u8>& busy, OccluderPass* occ, const std::vector<Occluder*>& carried) const {
     const Portal& p = portals_[index];
     if (!p.linked || busy[index]) return;
     const f32 dist = core::dot(p.normal, cam.eye) + p.d;
@@ -695,7 +739,7 @@ void SectorSystem::traversePortal(u32 index, u32 volume, u16 dest, const SectorC
     }
     out.volumes.push_back(std::move(next));
     busy[index] = 1;
-    traverseSector(dest, u32(out.volumes.size() - 1), true, cam, out, busy);
+    traverseSector(dest, u32(out.volumes.size() - 1), true, cam, out, busy, occ, carried);
     busy[index] = 0;
 }
 
