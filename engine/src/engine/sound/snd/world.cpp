@@ -141,6 +141,7 @@ void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, 
     for (auto& ptr : emitters_) {
         Emitter& e = *ptr;
         if (e.objectKey != objectKey || e.componentKey != componentKey) continue;
+        if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s %s (flag %d)", e.name.c_str(), applies ? "applies" : "unapplies", flag ? 1 : 0);
         if (applies) {
             // 0x75EFC0: the control and ordinary activation bits of the kit player.
             if (flag) e.signals |= 1;
@@ -303,6 +304,24 @@ i32 SoundWorld::runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const {
     return trigger->run(objects_->loadedObject(e.objectKey));
 }
 
+// The position of a zone-mode kit's activator (0x771630, from 0x846F50's record). A micro (the byte 1: its ID
+// 100 + n, n below 16): the micro's position, here the one camera micro's, the listener. An object: its position
+// when the world has it (the record's object, resolved from m_ref.m_key; the exe's loader reads the byte as the
+// object type 0 and 0x771630 answers 0 for a record without the object), none when the key is 0 or no object has
+// it. The shipped kits: 73 name micro 100; SND_MC_Out_0 (the Front Gates' distant screams) an object with the key 0,
+// so its zone test never holds and the kit never plays [V EXE 0x846F50, 0x771630, 0x6E1770].
+std::optional<core::Vec3> SoundWorld::activatorPosition(bool isMicro, u32 value) const {
+    if (isMicro) {
+        // ([I] the micros 101..115 are never active here: the exe answers their stored position, none shipped asks)
+        if (value == 100) return listener_.position;
+        return std::nullopt;
+    }
+    if (!value || !objects_) return std::nullopt;
+    const obj::GameObject* object = objects_->loadedObject(value);
+    if (!object) return std::nullopt;
+    return object->zd_PosGet();
+}
+
 // Play conditions (0x6E1770).
 bool SoundWorld::playCondition(Emitter& e) const {
     const SoundKit& k = e.kit;
@@ -316,11 +335,15 @@ bool SoundWorld::playCondition(Emitter& e) const {
             const i32 result = runTrigger(e, SoundKit::PlayTest);
             return result >= 0 && ((result != 0) != k.inverted());
         }
-        case SoundKit::Zone:
-            // The activator (the player, or a micro) stands in for the listener here.
+        case SoundKit::Zone: {
+            // 0x6E1770 case 1: the object's zone of that index (0x6E1C60) and the activator's position
+            // (0x771630); with either missing the result stays 0, whether or not the condition is inverted
             if (k.playZone >= e.zones.size()) return false;
-            c = e.zones[k.playZone].contains(e.transform, listener_.position);
+            const std::optional<core::Vec3> at = activatorPosition(k.playActivatorIsMicro, k.playActivator);
+            if (!at) return false;
+            c = e.zones[k.playZone].contains(e.transform, *at);
             return k.inverted() ? !c : c;
+        }
         case SoundKit::MixState:  // no scene-mix group is ever active without gamecode
             return k.inverted();
         default: return false;
@@ -337,8 +360,11 @@ bool SoundWorld::stopCondition(Emitter& e) const {
         case SoundKit::Activated: return (e.signals & 8) != 0;
         case SoundKit::OnceAtStart: return e.stopCount == 0;
         case SoundKit::Zone: {
+            // 0x6E19C0 case 1, as the play condition's
             if (k.stopZone >= e.zones.size()) return false;
-            const bool c = e.zones[k.stopZone].contains(e.transform, listener_.position);
+            const std::optional<core::Vec3> at = activatorPosition(k.stopActivatorIsMicro, k.stopActivator);
+            if (!at) return false;
+            const bool c = e.zones[k.stopZone].contains(e.transform, *at);
             return inverted ? !c : c;
         }
         case SoundKit::Condition: {
@@ -367,6 +393,8 @@ void SoundWorld::playKit(Emitter& e) {
         if (System::InstanceId id = system_.play(key, type, p)) {
             e.instances.push_back(id);
             if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s plays %s", e.name.c_str(), system_.describe(id).c_str());
+        } else if (std::getenv("ZD_SND_LOG")) {
+            LOG_INFO("sound: %s plays nothing (%s, type %u)", e.name.c_str(), system_.library().nameOf(key).c_str(), type);
         }
     };
     if (!e.kit.useBank) {
@@ -775,10 +803,16 @@ void SoundWorld::list() const {
         const SoundKit& k = e->kit;
         const bool autoStart = e->applied && k.complete && k.mode() >= SoundKit::OnceAtStart && k.mode() <= SoundKit::Activated;
         std::string sound = k.useBank ? core::format("%zu bank(s)", k.banks.size()) : lib.nameOf(k.soundKey);
-        std::printf("emitter %-44s %s %-15s play %08X stop %08X delay %.1f max %u %s @ %.1f,%.1f,%.1f: %s\n",
+        // A zone-mode kit's activator (0x846F50): "micro 100" (the camera's) or "object 8B0114C0" (0: none)
+        std::string activator;
+        if (k.mode() == SoundKit::Zone)
+            activator = k.playActivatorIsMicro ? core::format(" zone %u activator micro %u", k.playZone, k.playActivator)
+                                               : core::format(" zone %u activator object %08X", k.playZone, k.playActivator);
+        std::printf("emitter %-44s %s %-15s play %08X stop %08X delay %.1f max %u loc %u/%u limits %u/%u%s %s @ %.1f,%.1f,%.1f: %s\n",
                     e->name.c_str(), autoStart ? "AUTO" : (e->applied ? "on  " : "off "), modeName(k.mode()), k.playMode,
-                    k.stopMode, k.playDelay, k.maxInstance, k.complete ? "" : "(graph)", e->position.x, e->position.y,
-                    e->position.z, sound.c_str());
+                    k.stopMode, k.playDelay, k.maxInstance, unsigned(k.localizerMode), unsigned(k.localizerFlag),
+                    unsigned(k.playLimit), unsigned(k.stopLimit), activator.c_str(), k.complete ? "" : "(graph)", e->position.x,
+                    e->position.y, e->position.z, sound.c_str());
         if (!k.useBank && k.soundType == u32(SlibType::Set)) {
             if (auto s = system_.set(k.soundKey)) {
                 const Insert* v3 = s->insert(Insert::kVolume3d);

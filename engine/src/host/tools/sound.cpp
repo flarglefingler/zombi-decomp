@@ -812,6 +812,8 @@ int main(int argc, char** argv) {
         std::printf("set %08X %s, group %u, priority %u, max %u, limitation %u, category %08X\n",
                     key, lib.nameOf(key).c_str(), set->group, set->priority,
                     set->playingMax, set->playingLimitation, set->category);
+        std::printf("  play mode %u, mode flags %X, loop files %u..%u x %d, volume %d mB, %zu files\n", unsigned(set->playMode),
+                    set->modeFlags, set->loopBegin, set->loopEnd, set->loopCount, set->volume, set->files.size());
         for (size_t j = 0; j < set->files.size(); j++) {
             const u32 wave = set->files[j];
             if (const auto* format = system.waveFormat(wave))
