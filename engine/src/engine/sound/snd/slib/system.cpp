@@ -375,7 +375,7 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
 bool System::admitSet(Instance& inst, SetPlay& sp) {
     if (!sp.set || sp.set->playingLimitation == 0) return true;
     const SoundSet& set = *sp.set;
-    // Deviation T322 [I]: a limitation of 1 to 4 with a maximum of 0 is admitted. The exe refuses it
+    // Deviation T323 [I]: a limitation of 1 to 4 with a maximum of 0 is admitted. The exe refuses it
     // (0x5C9030: the count 0 is already "full" and there is nothing to steal from), but the only such set
     // in the data is the armored zombie's helmet pop (Zmb_Armo_Sfx_Hit_Helmet_Explo.set, which 0x1008CA20
     // plays on purpose) and the original is heard to play it (the user, 2026-11-11).

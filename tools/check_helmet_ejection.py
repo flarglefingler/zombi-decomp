@@ -16,7 +16,7 @@ its sound parameter 10 to 0, item 0x1B through the sound helper). Checks, in bot
   plays the item. The set has a play limitation of 3 (steal the lowest frequency) and a maximum of 0, which
   SLib's admission (0x5C9030: the count 0 is already "full", and there is no other instance of the set to
   steal from) refuses in the exe as traced. It is the only set of the shipped data with a limitation of 1 to 4
-  and no maximum, and the engine admits it (deviations.md T322, known-bugs.md 239: the user hears the pop in
+  and no maximum, and the engine admits it (deviations.md T323, known-bugs.md 239: the user hears the pop in
   retail). Without that deviation this check fails here.
 """
 
@@ -94,7 +94,7 @@ def main():
         print(f"ok  helmet ({label}): the third blow (frame {ejection}) takes the helmet off; the pop starts at frame "
               f"{pop[0]} at {pop[1]} mB; the hat lands at frame {hat[0]} at {hat[1]} mB")
     print("ok  helmet: item 0x1B (Zmb_Armo_Sfx_Hit_Helmet_Explo.set, limitation 3, maximum 0, refused by the exe's "
-          "admission as traced) is admitted by deviations.md T322, the only such set in the data")
+          "admission as traced) is admitted by deviations.md T323, the only such set in the data")
 
 
 if __name__ == "__main__":
