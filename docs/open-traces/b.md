@@ -1,6 +1,6 @@
 # Open traces B: unreachable with shipped data
 
-Category B of [open-traces](../open-traces.md). 334 items (327, and the four of round 3 of the enemies-combat group: OT-0323, OT-0324, OT-0328, OT-0355). Each is a piece of the original the shipped data never reaches (the evidence column cites the census or the code path); the proposal is the default policy of [open-traces](../open-traces.md) section "How to work B", overridable per item. Entries that say "not verified" need the census count before the call stands (if the count is non-zero they move to A).
+Category B of [open-traces](../open-traces.md). 338 items (327, the four of round 3 of the enemies-combat group: OT-0323, OT-0324, OT-0328, OT-0355, and the five of round 3 of the flow-gpe group: OT-0365, OT-0367, OT-0374, OT-0411, OT-0412, less OT-0734, transcribed). Each is a piece of the original the shipped data never reaches (the evidence column cites the census or the code path); the proposal is the default policy of [open-traces](../open-traces.md) section "How to work B", overridable per item. Entries that say "not verified" need the census count before the call stands (if the count is non-zero they move to A).
 
 | ID | Where | Missing piece | Size | Module | Needs / related | Evidence (why unreachable) | Proposal |
 |---|---|---|---|---|---|---|---|

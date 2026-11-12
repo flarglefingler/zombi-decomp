@@ -1,6 +1,6 @@
 # Open traces D: stale, duplicate or already done
 
-Category D of [open-traces](../open-traces.md). 156 findings: text in the docs or code comments that still says "not mirrored / not traced / open" although the code has since mirrored it. The status column says what was done in the commit that introduced this list (docs only; code comments were not touched in this round).
+Category D of [open-traces](../open-traces.md). 166 findings (the ten of round 3 of the flow-gpe group: OT-0360, OT-0361, OT-0366, OT-0371, OT-0375, OT-0377, OT-0390, OT-0397, OT-0405, OT-0408 included): text in the docs or code comments that still says "not mirrored / not traced / open" although the code has since mirrored it. The status column says what was done in the commit that introduced this list (docs only; code comments were not touched in this round).
 
 | ID | Where | Stale claim | What closed it, and the fix | Status |
 |---|---|---|---|---|
