@@ -193,7 +193,7 @@ void Door::zd_Reset() {
     previousState_ = state_ = kInit;
     triedToOpen_ = 0;
     fastClose_ = false;
-    // (+0x61C, the shake's sound latch: not mirrored)
+    shakeSoundOnce_ = false;  // +0x61C (0x10157FCC), the shake's probe latch (door_zombies.cpp)
     turned_ = 0;
     direction_ = 1.0f;
     // The initial frame (vt+0x2C the sight, vt+0x34 the rotation axis, vt+0x24 X, vt+0x18 the position)

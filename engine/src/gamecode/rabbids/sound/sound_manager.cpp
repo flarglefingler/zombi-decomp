@@ -1,5 +1,8 @@
 #include "rabbids/sound/sound_manager.h"
 
+#include <cstdio>
+#include <cstdlib>
+
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/tuning.h"
@@ -57,7 +60,7 @@ i32 SoundManager::areaPairClass(i32 first, i32 second) {
 }
 
 i32 SoundManager::weaponBindAreas(i32& first, i32& second) const {
-    // 0x102A4800: the fields in order (an entry whose object is gone erased on the way, [I] none here);
+    // 0x102A4800: the fields in order (an entry whose object is gone erased on the way: none is left, see fieldAdd);
     // the first with a current bind on layer 1 (vt+0x10) is the one asked (vt+0x14), and the walk ends
     // there whether or not it gives two areas
     i32 sides[4] = {-1, -1, -1, -1};
@@ -133,7 +136,8 @@ void SoundManager::impactSoundPlay(i32 material, zd_OBJ* object, i32 weaponType)
 
 void SoundManager::fieldAdd(zd_MDF* field, zd_OBJ* object) {
     // 0x102A45B0: no duplicate; the entries whose object is gone are dropped as the walk passes
-    // them ([I] none here, the handles stay valid)
+    // them (none is left to drop here: a field's object takes it out when it is deleted,
+    // SoundAreaForManager::beforeDestroy)
     for (const Field& f : fields_)
         if (f.field == field) return;
     fields_.push_back({field, object});  // 0x102A5B40
@@ -149,6 +153,12 @@ void SoundManager::fieldRemove(zd_MDF* field) {
 }
 
 void SoundManager::update(f32 dt) {
+    // Tools: ZD_SOUND_FIELDS_TRACE prints "sound fields N" (stderr) when the number of fields the manager holds changes
+    static const bool trace = std::getenv("ZD_SOUND_FIELDS_TRACE") != nullptr;
+    if (trace && fieldsTraced_ != fields_.size()) {
+        fieldsTraced_ = fields_.size();
+        std::fprintf(stderr, "sound fields %zu\n", fieldsTraced_);
+    }
     // 0x102A51A0: the impacts' play limits
     if (dt <= impactTime_) {
         impactTime_ = 0;
