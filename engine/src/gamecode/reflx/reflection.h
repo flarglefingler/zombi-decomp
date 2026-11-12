@@ -56,6 +56,8 @@ public:
     std::optional<bool> boolField(std::string_view name) const;
     std::optional<std::string> stringField(std::string_view name) const;
     std::optional<core::Vec3> vec3Field(std::string_view name) const;
+    // Four floats (a 16-byte vector field), into out[0..3]; false when the field is missing
+    bool f32x4Field(std::string_view name, f32 out[4]) const;
     // A 4×4 matrix (64 bytes: the X, Y, Z rows and the translation, as the game's transform block
     // and core::Mat4 keep them)
     std::optional<core::Mat4> mat4Field(std::string_view name) const;

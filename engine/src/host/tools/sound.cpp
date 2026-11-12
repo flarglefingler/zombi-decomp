@@ -75,6 +75,7 @@
 #include <string>
 #include <vector>
 
+#include "core/fatal.h"
 #include "core/log.h"
 #include "k3d/scene.h"
 #include "snd/slib/chain_source.h"
@@ -1365,6 +1366,7 @@ int scanVoiceSlots(const big::Library& lib, snd::System& system) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_sound <Data dir> [--wog <state>] [world keys] [--list] [--render out.wav] "
                              "[--seconds N] [--camera x,y,z[,yaw]] [--path x,y,z;...] [--wave key out.wav]\n"

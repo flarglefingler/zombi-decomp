@@ -33,6 +33,7 @@
 #include <string>
 #include <vector>
 
+#include "core/fatal.h"
 #include "big/archive.h"
 #include "core/log.h"
 #include "nav/modifier.h"
@@ -119,6 +120,7 @@ void printPoint(const pilot::Vec4& p) { std::printf("(%.4f, %.4f, %.4f)", p.x, p
 }  // namespace
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 2) {
         std::fprintf(stderr,
                      "usage: zd_nav <Data dir> [--wog <state>] [world keys] [--path x,y,z:x,y,z]... [--layer L] "

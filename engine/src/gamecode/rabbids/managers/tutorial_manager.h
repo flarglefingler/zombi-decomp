@@ -35,6 +35,9 @@ public:
     // 0x102F1410: the tutorial of that id shown (`visible`, as its template allows: section 2) or its
     // window hidden; true when it was shown
     bool display(bool visible, i32 id, f32 time);
+    // 0x102F1980 (the HUD's reset, 0x1012DAD0): the shown tutorial's window sent again, shown or hidden
+    // as asked; a tutorial of ids 10 to 14 is just let go (+0x50 cleared, nothing sent), none: nothing
+    void windowRefresh(bool visible);
     // 0x102F18E0 (the save manager's 0x101BE730 with its records, SM+0xD80: {id, ..., count}): each
     // recorded tutorial's count and whether it may show again; then +0x44 = 1
     struct Record {

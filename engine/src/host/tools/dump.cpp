@@ -35,6 +35,7 @@
 // must give the mesh's own positions back. Prints the largest difference.
 
 #include <algorithm>
+#include "core/fatal.h"
 #include "edge_weights_check.h"
 #include "world_natives_check.h"
 #include "item_spans_check.h"
@@ -502,6 +503,7 @@ int checkSkin(const big::Library& lib, const char* meshName, const char* sknName
 }
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_dump <Data dir> <key hex>...\n");
         return 2;

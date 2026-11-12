@@ -34,6 +34,8 @@
 //   --tess-all              every movie's shapes meshed at a few scales and turns, placed or not
 //   --tess-dump SCALE       every shape's fills as paths with their triangles' hashes at that 16.16 scale, for
 //                           tools/fire_tess_golden.py --check-dump (the game's art: keep it out of the repository)
+//   --number-check F        FIRe's number arithmetic and conversions against the exe's (tools/fire_number_golden.txt);
+//                           needs no data
 //   --tess-check F          FIRe's tessellator against the exe's own (tools/fire_tess_golden.txt); needs no data
 //   --tess-coverage         with any run: the tessellator's branches that run reached, at the end
 //   --run-all N             every movie with its ActionScript, N frames each: its objects, the
@@ -53,6 +55,7 @@
 #include <string>
 #include <vector>
 
+#include "core/fatal.h"
 #include "big/archive.h"
 #include "core/log.h"
 #include "fire/as/conversions.h"
@@ -75,6 +78,7 @@
 #include "fire/tessellator.h"
 #include "fire/display_list/text_field.h"
 #include "res/resource.h"
+#include "tools/fire_number.h"
 #include "tools/fire_ramp.h"
 #include "tools/fire_tess.h"
 
@@ -539,6 +543,16 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
             std::printf("frame %u: event %s(", player.framesRun(), name.c_str());
             for (size_t k = 0; k < args.size(); k++) std::printf("%s\"%s\"", k ? ", " : "", args[k].c_str());
             std::printf(") %s\n", sent ? "sent" : "no listener");
+        } else if (a == "--pointer") {
+            // FIRe's mouse feed (docs/formats/fire.md 8.12): a move / press / release at the pointer area's x y
+            const std::string kind = value();
+            const i32 x = std::atoi(value().c_str());
+            const i32 y = std::atoi(value().c_str());
+            const bool ok = player.pointerEvent(kind == "press"     ? fire::Player::PointerEvent::Press
+                                                : kind == "release" ? fire::Player::PointerEvent::Release
+                                                                    : fire::Player::PointerEvent::Move,
+                                                x, y);
+            std::printf("frame %u: pointer %s %d,%d %s\n", player.framesRun(), kind.c_str(), x, y, ok ? "sent" : "refused");
         } else if (a == "--set") {
             fire::applyElementSettings(player.root(), value());
         } else if (a == "--tree") {
@@ -626,6 +640,7 @@ int runAll(const big::Library& lib, u32 frames) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_fire <Data dir> [--check] [--movie name|key ...] [--run name|key steps...]\n");
         return 2;
@@ -633,6 +648,9 @@ int main(int argc, char** argv) {
     // FIRe's tessellator against the exe's: no data needed (docs/formats/fire.md 8.7)
     for (int i = 1; i + 1 < argc && i < 3; i++)
         if (std::string(argv[i]) == "--tess-check") return tools::fireTessCheck(argv[i + 1]);
+    // FIRe's number arithmetic and conversions against the exe's: no data needed (docs/formats/fire.md 8.11)
+    for (int i = 1; i + 1 < argc && i < 3; i++)
+        if (std::string(argv[i]) == "--number-check") return tools::fireNumberCheck(argv[i + 1]);
     // FIRe's gradient ramp against the exe's, and one ramp printed (docs/formats/fire.md 8.9)
     for (int i = 1; i + 1 < argc && i < 3; i++) {
         if (std::string(argv[i]) == "--ramp-check") return tools::fireRampCheck(argv[i + 1]);

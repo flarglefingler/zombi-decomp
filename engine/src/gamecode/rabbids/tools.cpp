@@ -1177,6 +1177,7 @@ public:
                 }
                 std::snprintf(s.ragdollCommands, sizeof(s.ragdollCommands), "%s", cmds.c_str());
                 s.ragdollFlags = rp->zd_RagdollFlagsGet();
+                rp->zd_RagdollBodies(s);
             }
             const Puppet* p = a->puppet();
             if (!p) return;

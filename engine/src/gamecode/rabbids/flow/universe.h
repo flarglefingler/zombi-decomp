@@ -37,8 +37,8 @@ public:
     void zd_Update(f32 dt) override;
 
     // 0x1018F7E0, the AI manager's reset (rabbids::AIManager vt+0x10, 0x10285070): the game flow's
-    // direct start (0x1019CAC0), then +0x1090 (|x| at least 1e-7) to io::Interface vt+0x28 ([I] not
-    // mirrored: the interface has no such slot here)
+    // direct start (0x1019CAC0), then +0x1090 m_ControlTweaks_DeadZonesPercentage (kept as |x|, at
+    // least 1e-7) to io::Interface vt+0x28: the pad threshold of the interface (0xBB4D00)
     void managerReset();
 
     zd_GameFlow& gameFlow() { return *gameFlow_; }      // +0x10CC
@@ -68,6 +68,7 @@ private:
     std::unique_ptr<zd_GameFlow> gameFlow_;
     u32 loadingCine_ = 0, introCine_ = 0;
     f32 minimumSavingDisplayDuration_ = 0;
+    f32 deadZonesPercentage_ = 0;  // +0x1090 m_ControlTweaks_DeadZonesPercentage
     bool ammoUnlimited_ = false;
     bool japanVersion_ = false;  // +0x1139
     bool subtitlesOff_ = true;  // +0x10D5
