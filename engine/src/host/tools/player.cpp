@@ -309,6 +309,7 @@ int headlessMain(int argc, char** argv) {
     bool fields = false;
     bool soundSources = false;
     bool soundVoices = false;   // --sound-voices: every live instance and its voices, each --every frames
+    bool soundKeyed = false;    // --sound-keyed: a line whenever the propagation's keyed probes (or those waiting) change in number
     bool zombies = false;
     bool outfits = false;  // --outfits
     bool lookRows = false;
@@ -1005,6 +1006,8 @@ int headlessMain(int argc, char** argv) {
             kitTriggers = true;
         } else if (a == "--sound") {
             withSound = true;
+        } else if (a == "--sound-keyed") {
+            soundKeyed = withSound = true;
         } else if (a == "--sound-filters") {
             soundFilters = withSound = true;
         } else if (a == "--sound-mute") {
@@ -2153,6 +2156,7 @@ int headlessMain(int argc, char** argv) {
     bool anxiousPlaying = false;
     std::string anxiousSet;
     std::string lastInteract = "|";  // --interact: the prompt and behaviours last seen
+    size_t lastKeyedProbes = size_t(-1), lastKeyedWaiting = size_t(-1);  // --sound-keyed: the counts last printed
     k3d::RenderParamsManager::View lastRenderParams;  // --render-params: the view last printed
     // --doors: each door's state, angle and progress as the last frame left them; a line whenever
     // they change (a door moving: every frame), the list itself on the first frame
@@ -3149,6 +3153,15 @@ int headlessMain(int argc, char** argv) {
         if (ressLog) ressCheck(frame);
         if (soundWorld) fieldsCheck(frame);
         if (soundSources && soundWorld) sourcesCheck(frame);
+        if (soundKeyed && sound) {
+            // SLib's keyed propagation probes (one per object that has sounds following it) and the ones waiting on the
+            // grace list for a sound; the door shake's slib::ai vt+0x150 makes one ahead (0x5CD200)
+            const size_t probes = sound->keyedProbeCount(), waiting = sound->keyedGraceCount();
+            if (probes != lastKeyedProbes || waiting != lastKeyedWaiting)
+                std::printf("%6u %7.3f sound keyed probes %zu, waiting %zu\n", frame, frame * dt, probes, waiting);
+            lastKeyedProbes = probes;
+            lastKeyedWaiting = waiting;
+        }
         if (soundVoices && rows && frame % u32(std::max(every, 1)) == 0) {
             // Every live SLib instance, whoever started it (a field's bed, a kit's player, the gamecode's SND_Play):
             // its sets, where it is (none: unpositioned), the switch owner, and each voice's level and cutoffs

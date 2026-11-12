@@ -49,19 +49,29 @@ Config parseConfig(const std::string& text) {
         };
         const std::string key = trim(line.substr(0, eq)), value = trim(line.substr(eq + 1));
         const long long v = std::strtoll(value.c_str(), nullptr, 0);
+        // (the integers the exe reads with 0x460A90: hundredths for the scaled ones)
+        const f32 hundredths = f32(v) * 0.01f;
         if (key == "SND_SceneMix") c.sceneMix = u32(v);
         else if (key == "SND_PropagationConfigFile") c.propagationConfig = u32(v);
         else if (key == "SND_SoundVariablesFile") c.variables = u32(v);
         else if (key == "SND_Category") c.categories = u32(v);
         else if (key == "SND_MicroConfig") c.microConfig = u32(v);
         else if (key == "SND_EmulationThreshold") c.emulationThreshold = Millibel(v);
+        else if (key == "SND_VirtualizationTime") c.virtualizationTime = hundredths;
+        else if (key == "SND_ProjectOptions") c.projectOptions = u32(v);
+        else if (key == "SND_UrgentFadeOutFrames") c.urgentFadeOutFrames = u32(v);
+        else if (key == "SND_PolyphonyThreshold[PC]") c.polyphonyThreshold = u32(v);
         else if (key == "SND_MaxStream[PC]") c.maxStreams = u32(v);
-        else if (key == "SND_Rolloff") c.rolloff = std::strtof(value.c_str(), nullptr);
-        else if (key == "SND_Doppler") c.doppler = std::strtof(value.c_str(), nullptr);
-        else if (key == "SND_MicAccMax") c.micAccMax = std::strtof(value.c_str(), nullptr);
+        else if (key == "SND_MemorySize[Total][PC]") c.memorySizeTotal = u32(v);
+        else if (key == "SND_MemorySize[Prefetch][PC]") c.memorySizePrefetch = u32(v);
+        else if (key == "SND_Rolloff") c.rolloff = hundredths;
+        else if (key == "SND_Doppler") c.doppler = hundredths;
+        else if (key == "SND_Surround") c.surround = hundredths;
+        else if (key == "SND_MicAccMax") c.micAccMax = hundredths;
         else if (key == "SND_OcclusionInitFreq") c.occlusionInitFreq = std::clamp<u32>(u32(v), 50, 20000);
-        else if (key == "SND_FilterResonanceFactor")
-            c.filterResonanceFactor = std::clamp(f32(v) * 0.01f, 0.7f, 10.0f);
+        else if (key == "SND_OcclusionInitUpdatePeriod") c.occlusionInitUpdatePeriod = u32(v);
+        else if (key == "SND_AutoSwitchCurveKey") c.autoSwitchCurveKey = u32(v);
+        else if (key == "SND_FilterResonanceFactor") c.filterResonanceFactor = std::clamp(hundredths, 0.7f, 10.0f);
         else
             for (u32 l = 0; l < 3; ++l) {
                 if (key == core::format("SND_FadeInCurve[Pauselevel%u]", l)) c.pauseFadeIn[l] = u32(v);
@@ -369,6 +379,10 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     }
     const WaveFormat* format = waveFormat(waveKey);
     if (!format) return false;  // cut content: the key isn't in the data
+    // 0x5E7AE0 -> 0x5D18B0: the wave's channels are added to the platform voices' budget (SND_PolyphonyThreshold[PC]). Past it
+    // the exe looks for sets to cut (0x5D18E0), but a voice made by a set carries the priority 0 (0x5C3860's fifth argument), no
+    // set is lower, and the new voice is refused: the set plays nothing of this file
+    if (voiceChannelsInUse() + format->channels > config_.polyphonyThreshold) return false;
     auto source = streamer_.open(waveKey, *format, fd.loop());
     if (!source) return false;
     // Start delay (0x5C9510): f_Delay +- f_DeltaDelay, at least 0.
@@ -380,6 +394,8 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     t.channels = format->channels;
     t.formatRate = format->sampleRate;
     t.rate = format->sampleRate;
+    t.frames = format->frames();
+    t.loops = fd.loop();
     t.voice = mixer_.play(std::move(source), 0, 0, delay);
     // The file volume is added for every mode except the chains (0x5C6EB0).
     if (sp.set && sp.set->playMode != 2 && sp.set->playMode != 3) t.fileVolume = roundAway(fd.volume * 100.0f);
@@ -407,7 +423,7 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
     std::vector<Candidate> active;
     auto collect = [&](Instance& owner) {
         for (SetPlay& other : owner.sets)
-            if (&other != &sp && other.admitted && !other.finished && other.set) active.push_back({&owner, &other});
+            if (&other != &sp && other.admitted && !other.finished && !other.urgent && other.set) active.push_back({&owner, &other});
     };
     for (auto& other : instances_) if (!other->ended) collect(*other);
     collect(inst);
@@ -467,11 +483,81 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
         if (count < set.playingMax) return true;
         if (set.playingLimitation == 1 || !victim.set) return false;
     }
-    // 0x5C8500 stops the chosen set and releases its playing count. Its urgent fade still uses
-    // the mixer's short stop ramp here (T40); the choice and admission above follow the exe.
-    for (Track& track : victim.set->tracks) mixer_.stop(track.voice);
-    victim.set->finished = true;
+    urgentStop(*victim.set);  // 0x5C8500: the chosen set stops counting and fades out
     return true;
+}
+
+// 0x5C8500: with SND_UrgentFadeOutFrames n (not 0) and the set's level (the instance volume +0x1C and the register +0x24)
+// above -10000, the set is not cut: its count is released at once (+0x290, the resource's +0xEE) and its register takes a
+// step each update, a 2^n-th of the way from here to -10000 (kept within -10000..-1), doubled every update
+// (0x5C8A20's end), until the register is below -10000 and the set is destroyed. Without n, or with the set already
+// silent, it is destroyed (0x5D5560(2), vt+8, 0x5C7900).
+void System::urgentStop(SetPlay& sp) {
+    const i32 level = i32(sp.volume) + sp.userMb;
+    const u32 frames = config_.urgentFadeOutFrames;
+    if (frames != 0 && -10000 < level) {
+        i32 step = (-10000 - level) / (1 << (frames & 31));
+        step = std::max(step, -10000);
+        step = std::min(step, -1);
+        sp.urgentStep = step;
+        sp.urgent = true;
+        return;
+    }
+    for (Track& track : sp.tracks) mixer_.stop(track.voice);
+    sp.finished = true;
+}
+
+void System::urgentUpdate(SetPlay& sp) {
+    if (sp.urgentStep == 0) {
+        sp.urgentMb = 0;
+        return;
+    }
+    sp.urgentMb = sp.urgentStep;
+    if (sp.urgentStep > -(1 << 24)) sp.urgentStep *= 2;  // (the exe's int doubles on; past -10000 the set is gone)
+    if (i64(sp.userMb) + sp.urgentMb < -10000) {
+        for (Track& track : sp.tracks) mixer_.stop(track.voice);
+        sp.finished = true;
+    }
+}
+
+// 0x5C8CC0, each update of a set (SND_ProjectOptions bit 0 on; not a chain, not a set whose flags have 0x2000): the
+// loudest channel of its voices (0x5CA0D0) against SND_EmulationThreshold. Quieter for the whole SND_VirtualizationTime and the set is
+// emulated: its platform voices are released (they stop counting for the polyphony budget) and its time goes on; louder
+// again and it takes them back. The mixer keeps the voice and silences it, which is what emulating one comes to
+void System::virtualise(SetPlay& sp) {
+    if (!(config_.projectOptions & 1) || !sp.set || sp.tracks.empty()) return;
+    if (sp.set->playMode == 2 || sp.set->playMode == 3 || (sp.set->flags & 0x2000)) return;
+    Millibel loudest = kSilence;
+    for (const Track& t : sp.tracks) loudest = std::max(loudest, t.level);
+    if (sp.emulated) {
+        if (config_.emulationThreshold <= loudest) sp.emulated = false;
+        return;
+    }
+    if (loudest < config_.emulationThreshold) {
+        if (!sp.virtualCounting) {
+            sp.virtualCounting = true;
+            sp.virtualTimer = config_.virtualizationTime;
+        } else if ((sp.virtualTimer -= wallDt_) <= 0.0f) {
+            sp.emulated = true;
+            sp.virtualCounting = false;
+        }
+    } else {
+        sp.virtualCounting = false;
+    }
+}
+
+// 0x5D18B0: the wave voices' channels in use. The platform voices of a set that is emulated or being cut are released
+u32 System::voiceChannelsInUse() const {
+    u32 used = 0;
+    for (const auto& ip : instances_) {
+        if (ip->ended) continue;
+        for (const SetPlay& sp : ip->sets) {
+            if (sp.finished || sp.emulated || sp.urgent) continue;
+            for (const Track& t : sp.tracks)
+                if (t.voice && mixer_.playing(t.voice)) used += t.channels;
+        }
+    }
+    return used;
 }
 
 // Set instance start (0x5C7980): the volume, then the file(s) by play mode. The order of the draws is the
@@ -641,6 +727,7 @@ void System::registerPropagation(const Instance& inst, SetPlay& sp) {
 System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     auto inst = std::make_unique<Instance>();
     inst->key = key;
+    inst->type = type;
     inst->params = params;
     addChild(*inst, key, type, 0);
     for (SetPlay& sp : inst->sets) createSet(*inst, sp);
@@ -964,6 +1051,25 @@ f32 System::duration(u32 key, u32 type) {
 bool System::playing(InstanceId id) const {
     const Instance* inst = find(id);
     return inst && !inst->ended;
+}
+
+std::optional<f32> System::playPosition(InstanceId id) const {
+    // slib::ai vt+0x78 (0xC32E10) asks the instance's vt+0x18: a set forwards to its wave voice (0x5C8FC0, 1 without one),
+    // a wave is 1 (0x5DA460), a multi-player and a scene mix are 0 (0x404A30): those have no clock. vt+0x7C (0xC32F30 ->
+    // 0x5D6130) is the voice's position (vt+0x10: 0x5CA3F0 -> 0x5D4A20, the platform voice's samples played, 0x5E80E0)
+    // over the wave's rate (the wave info's +0x30); a looping voice's channel 0 is held within the wave's length (0x5CA3F0).
+    const Instance* inst = find(id);
+    if (!outputPresent_ || !inst || inst->ended) return std::nullopt;
+    if (inst->type != u32(SlibType::Set) && inst->type != u32(SlibType::Wave)) return std::nullopt;
+    for (const SetPlay& sp : inst->sets) {
+        for (const Track& t : sp.tracks) {
+            if (!t.voice) continue;
+            f64 frames = mixer_.playedFrames(t.voice);
+            if (t.loops && t.frames) frames = std::fmod(frames, f64(t.frames));
+            return t.formatRate ? f32(frames / f64(t.formatRate)) : 0.0f;
+        }
+    }
+    return 0.0f;
 }
 
 std::optional<core::Vec3> System::positionOf(InstanceId id) const {
@@ -1526,7 +1632,7 @@ void System::applyGains(Instance& inst) {
         const Insert* panInsert = sp.set ? sp.set->insert(Insert::kPan) : nullptr;
         const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
         const bool is3d = v3 && inst.params.positioned;
-        i64 mb = i64(sp.volume) + inst.params.volume + inst.frameVolume + fade(inst, sp) + clampMb(sp.userMb) + pauseFade(sp.levelBits);
+        i64 mb = i64(sp.volume) + inst.params.volume + inst.frameVolume + fade(inst, sp) + clampMb(sp.userMb + sp.urgentMb) + pauseFade(sp.levelBits);
         if (sp.set) mb += setBusLevel(sp.set->group, sp.key);
         // 0x5CA040: a group send cannot introduce a slot absent from the set. Override replaces the set send;
         // otherwise their levels add in mB. Slot 0 feeds the room reverb, slot 1 the echo.
@@ -1660,7 +1766,7 @@ void System::applyGains(Instance& inst) {
             for (u32 c = 0; c < t.channels; c++) {
                 const Millibel channel = clampMb(common + (c < sp.userChannelMb.size() ? sp.userChannelMb[c] : 0));
                 t.level = std::max(t.level, channel);
-                const f32 g = channel < config_.emulationThreshold ? 0.0f : mbToLinear(channel);
+                const f32 g = sp.emulated ? 0.0f : mbToLinear(channel);
                 // A user insert's pan coordinate (target 3) on a set with no pan insert: every shipped set that has
                 // one is such a set (the pan insert's own values would win over it)
                 const std::optional<f32> userPan = c < sp.userPanChannel.size() && sp.userPanChannel[c]
@@ -1694,8 +1800,9 @@ void System::applyGains(Instance& inst) {
     }
 }
 
-void System::update(f32 dt) {
+void System::update(f32 dt, f32 wallDt) {
     dt_ = dt;
+    wallDt_ = wallDt < 0 ? dt : wallDt;
     // 0x5E0880: the micro's velocity from its position, held to SND_MicAccMax per second of change
     {
         const f32 limit = dt * config_.micAccMax;
@@ -1730,7 +1837,7 @@ void System::update(f32 dt) {
                           std::any_of(inst.snapshots.begin(), inst.snapshots.end(), [](const Snapshot& s) { return s.pauseFlags != 0; });
         if (held) continue;
         if (inst.startDelay > 1e-7f) {
-            inst.startDelay -= dt;
+            inst.startDelay -= wallDt_;  // (a wall-clock time, 0x5D5820 against 0x462670)
             continue;
         }
         inst.startDelay = 0;
@@ -1834,6 +1941,9 @@ void System::update(f32 dt) {
                 }
             }
             chainFeed(sp);  // a chain's queue, a few files ahead (0x5E2A90, 0x5E39B0)
+            virtualise(sp);  // 0x5C8CC0, from the levels of the last update
+            urgentUpdate(sp);  // 0x5C8A20's end
+            if (sp.finished) continue;
             bool playing = false;
             for (const Track& t : sp.tracks) playing |= mixer_.playing(t.voice);
             if (!playing && sp.seqStopping && sp.sequence) {
@@ -1896,7 +2006,7 @@ void System::update(f32 dt) {
         // 0x5D5390's commit: +0x128 = +0x1C + +0x24, then +0x24 cleared
         if (!inst.sets.empty())
             inst.committed = clampMb(i64(inst.sets.front().volume) + inst.params.volume + inst.frameVolume +
-                                     clampMb(inst.sets.front().userMb));
+                                     clampMb(inst.sets.front().userMb + inst.sets.front().urgentMb));
         inst.frameVolume = 0;
     }
     for (auto& inst : instances_)

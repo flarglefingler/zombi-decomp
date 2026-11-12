@@ -148,6 +148,25 @@ bool Player::event(const std::string& name, const std::vector<std::string>& args
     return sent;
 }
 
+bool Player::callMethod(const std::string& path, const std::vector<std::string>& args, std::string& answer) {
+    if (!runtime_) return false;
+    const size_t dot = path.find_last_of('.');
+    DisplayObject* d = dot == std::string::npos ? root_.get() : root_->find(path.substr(0, dot));
+    if (!d) return false;
+    const std::string name = dot == std::string::npos ? path : path.substr(dot + 1);
+    std::vector<as::Value> values;
+    for (const std::string& a : args) {
+        char* end = nullptr;
+        const double n = std::strtod(a.c_str(), &end);
+        values.push_back(!a.empty() && end && *end == '\0' ? as::Value(n) : as::Value(a));
+    }
+    const as::Value self = as::objectOf(*runtime_, d);
+    const as::Value result = runtime_->call(self.object()->get(*runtime_, name), self, values);
+    answer = runtime_->toString(result);
+    collectGarbage();
+    return true;
+}
+
 // The heap is collected between frames when it has doubled since the last time (every time with
 // ZD_FIRE_GC=1, a check that nothing reachable is freed); the roots beyond the runtime's own are
 // the display list's script objects

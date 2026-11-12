@@ -611,7 +611,13 @@ public:
         { core::perf::Scope scope(core::perf::SceneUpdate); renderer_.advance(dt); }
         particles_.update(std::min(dt, 1.0f / 6.0f));  // TIME's clamp
         { core::perf::Scope scope(core::perf::Sound);
-          if (sound_) sound_->update(dt, {camera_.position, camera_.forward(), {0, 0, 1}}); }
+          if (sound_) {
+              // SLib's clocks (0x5C1EC0): the frame time is the game's (0x469930's cap), the wall-clock time between its updates the
+              // real one (1/60 s on the first update): the music's fades and the start delays follow the real time of a long frame
+              sound_->update(gameDt(dt, !soundUpdated_), {camera_.position, camera_.forward(), {0, 0, 1}},
+                             soundUpdated_ ? dt : 1.0f / 60.0f);
+              soundUpdated_ = true;
+          } }
         fps_ = dt > 0 ? fps_ * 0.9f + (1.0f / dt) * 0.1f : fps_;
         if (hud_ && hudPlays_) hud_->advance(dt);  // ZD_FIRE_PLAY: the movie's timelines run
     }
@@ -826,6 +832,7 @@ private:
     render::Camera camera_;
     render::FrameStats stats_;
     snd::SoundWorld* sound_;
+    bool soundUpdated_ = false;  // SLib has had its first update
     f32 speed_ = 6.0f;
     f32 fps_ = 0;
     char status_[384] = {};
@@ -1707,7 +1714,10 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         snd::System* system = soundSystem.get();
         if (frontEndPlay.empty()) {  // (--front-end-play pulls the audio itself, below)
             audio = platform::AudioOutput::open(system->outputRate(), [system](f32* out, u32 n) { system->render(out, n); });
-            if (!audio) LOG_WARN("no audio output: sound is off");
+            if (!audio) {
+                LOG_WARN("no audio output: sound is off");
+                system->setOutputPresent(false);  // nothing pulls the mixer: no playback clock for the events to follow
+            }
         }
         // The player's sounds (the torch's On / Off) play in the same system, heard from the camera,
         // and its doors open and close the fields' binds (snf::Interface)
