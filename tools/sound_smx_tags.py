@@ -5,7 +5,7 @@ exe's loader (0x5EA460) as the model, independent of the engine's parser (snd/sl
     ZD_DATA=... python tools/sound_smx_tags.py --json          # the same as JSON (used by the checks)
     ZD_DATA=... python tools/sound_smx_tags.py NAME...         # only the mixes whose name contains NAME
 
-A mix that the walk cannot size (an aux preset type other than 0 or 1, a group insert the factory
+A mix that the walk cannot size (an aux preset class other than 0, 1 or 3, a group insert the factory
 0x5F24D0 does not know) has "complete": false.
 """
 import collections
@@ -124,7 +124,7 @@ def walk(res, names):
         if tag == 3:
             slot, typ = w.u32(), w.u32()
             ok = True
-            while True:
+            while typ != 3:  # class 3 (0x5F7840, no effect): its Load reads nothing, the walk goes on
                 if w.left() < 4:
                     ok = False
                     break
@@ -189,7 +189,8 @@ def walk(res, names):
             n, sz = w.u32(), w.u32()
             w.p += n * sz
         elif tag == 11:
-            w.p += w.u32() * 4
+            n = w.u32()
+            w.p += n * 4
         elif tag == 12:
             mix["flags"] = w.u16()
         elif tag == 13:

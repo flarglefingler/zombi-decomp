@@ -1000,7 +1000,7 @@ int main(int argc, char** argv) {
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
          selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false,
-         selfTestMixerFlag = false;
+         selfTestMixerFlag = false, scanMixTagsFlag = false;
     std::string rngFile;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
@@ -1046,6 +1046,7 @@ int main(int argc, char** argv) {
         else if (a == "--selftest-echo") selfTestEchoOnly = true;
         else if (a == "--selftest-mix-state") selfTestMix = true;
         else if (a == "--selftest-mixer") selfTestMixerFlag = true;
+        else if (a == "--scan-mix-tags") scanMixTagsFlag = true;
         else if (a == "--rng-check") rngFile = value();
         else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--probe-reverb") probeReverb = true;
@@ -1073,6 +1074,7 @@ int main(int argc, char** argv) {
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
     if (selfTestMix) return selfTestMixState(lib, system);
     if (selfTestMixerFlag) return selfTestMixer(lib, system);
+    if (scanMixTagsFlag) return scanMixTags(lib, system);
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);
     if (scanLimits) return scanPlayLimits(lib, system);

@@ -1,5 +1,6 @@
 #include "tools/sound_mixer_check.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <string>
@@ -47,6 +48,36 @@ snd::Millibel groupLevel(const snd::SceneMix& mix, u32 group) {
 }
 
 }  // namespace
+
+int scanMixTags(const big::Library& lib, snd::System& system) {
+    std::vector<std::pair<std::string, u32>> mixes;
+    for (const auto& archive : lib.archives())
+        for (const big::Entry& e : archive->entries())
+            if (e.name.size() > 4 && e.name.substr(e.name.size() - 4) == ".smx") mixes.push_back({e.name, e.key});
+    std::sort(mixes.begin(), mixes.end());
+    mixes.erase(std::unique(mixes.begin(), mixes.end()), mixes.end());
+    for (const auto& [name, key] : mixes) {
+        const auto mix = system.sceneMixResource(key);
+        if (!mix) {
+            std::printf("%s unreadable\n", name.c_str());
+            continue;
+        }
+        std::printf("%s complete=%d version=%#x priority=%u time=%.6g", name.c_str(), mix->complete ? 1 : 0, mix->version,
+                    mix->priority, mix->time);
+        std::printf(" excluded=[");
+        for (size_t i = 0; i < mix->excludedKeys.size(); i++) std::printf("%s%08X", i ? "," : "", mix->excludedKeys[i]);
+        std::printf("] files=[");
+        for (size_t i = 0; i < mix->mixFileLevels.size(); i++)
+            std::printf("%s%08X:%d", i ? "," : "", mix->mixFileLevels[i].key, mix->mixFileLevels[i].level);
+        std::printf("] overriding=%u ducking=%u", mix->overriding, mix->autoDucking);
+        const auto& pv = mix->paramVolume;
+        if (pv.present)
+            std::printf(" paramVolume=%u,%u,%u,%.6g,%.6g,%.6g,%08X", pv.mode, pv.mute, pv.source, pv.smooth, pv.target, pv.rate,
+                        pv.curveKey);
+        std::printf(" groups=%zu\n", std::count_if(mix->groups.begin(), mix->groups.end(), [](const auto& g) { return g.defined; }));
+    }
+    return 0;
+}
 
 int selfTestMixer(const big::Library& lib, snd::System& system) {
     Check c;
@@ -176,12 +207,16 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
         snd::PlayParams halfWeight;
         halfWeight.volume = snd::linearToMb(0.5f);
         const auto needleId = system.play(needle, mixType, halfWeight);
-        frames(system, 12);  // past its 0.5 s fade in's start; the weight is read below
+        frames(system, 24);  // into its 0.5 s fade in; the weight is read below
         const f32 w = system.voices(needleId).empty() ? 0.0f : system.voices(needleId).front().weight;
-        const snd::Millibel expected = snd::clampMb(snd::roundAway((-10000.0f - f32(base)) * w + f32(base)));
-        c.expect(base > snd::kSilence && w > 0 && levelOf(system, sp) == expected,
-                 "SA-004 an overriding snapshot moves the file's level toward its own by the weight: " + std::to_string(base) +
-                     " -> " + std::to_string(levelOf(system, sp)) + " at weight " + std::to_string(w));
+        // the snapshot also ducks buses (15, 29, 33) by its weight: the set's bus level is what the record moves
+        const u32 bus = system.set(speaker)->group;
+        const snd::Millibel busNow = system.busLevel(bus);
+        const snd::Millibel expected = snd::clampMb(snd::roundAway((-10000.0f - f32(busNow)) * w + f32(busNow)));
+        c.expect(base > snd::kSilence && w > 0 && system.setBusLevel(bus, speaker) == expected,
+                 "SA-004 an overriding snapshot moves the set's bus level toward its file's by the weight: bus " +
+                     std::to_string(busNow) + " -> " + std::to_string(system.setBusLevel(bus, speaker)) + " at weight " +
+                     std::to_string(w) + " (" + std::to_string(expected) + ")");
         system.destroy(needleId);
         system.destroy(sp);
         frames(system, 3);
@@ -288,16 +323,20 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
             const auto curve = system.curve(v.curves[0]);
             snd::Millibel measured[3] = {};
             const f32 distances[3] = {2.0f, 9.0f, 26.0f};
+            // one instance moved along the x axis: its random volume stays, and so do all but the distance's terms
+            snd::PlayParams p;
+            p.positioned = true;
+            p.position = {distances[0], 0, 0};
+            const auto id = system.play(setKey, setType, p);
             for (int i = 0; i < 3; i++) {
-                snd::PlayParams p;
-                p.positioned = true;
-                p.position = {distances[i], 0, 0};
-                const auto id = system.play(setKey, setType, p);
+                system.setPosition(id, {distances[i], 0, 0});
                 frames(system, 3);
-                measured[i] = levelOf(system, id);
-                system.destroy(id);
-                frames(system, 2);
+                // the level without the user inserts' (some of these sets also read the distance, source 0x33)
+                const auto voices = system.voices(id);
+                measured[i] = voices.empty() ? 0 : voices.front().level - voices.front().userVolume;
             }
+            system.destroy(id);
+            frames(system, 2);
             auto atDistance = [&](f32 d) {
                 return snd::roundAway(curve->evaluate(std::min(std::max(d, curve->minX), curve->maxX)) * 100.0f);
             };
@@ -307,7 +346,9 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                                  snd::attenuationAxis(v, 0, 2.0f) - snd::attenuationAxis(v, 0, 26.0f);
             c.expect(shape && differs, "SA-007 the level follows the authored curve with distance, not the near/mid/far law: " +
                                            std::to_string(measured[0]) + " / " + std::to_string(measured[1]) + " / " +
-                                           std::to_string(measured[2]) + " mB at 2 / 9 / 26 m");
+                                           std::to_string(measured[2]) + " mB at 2 / 9 / 26 m; the curve " +
+                                           std::to_string(atDistance(2.0f)) + " / " + std::to_string(atDistance(9.0f)) + " / " +
+                                           std::to_string(atDistance(26.0f)));
         }
     }
 
