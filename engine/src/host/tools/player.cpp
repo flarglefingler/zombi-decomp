@@ -26,6 +26,8 @@
 // out and end) and prints each one it starts ("frame sound set level"); --sound-filters (implies
 // --sound) adds, after the frame's sound update, the user inserts' low-pass of each sound started
 // that frame (a zombie's helmet, instance parameter 10, muffles its voice: docs/formats/sound.md);
+// --sound-mute (implies --sound) follows each sound whose set asks for propagation for its first 20
+// frames: its level and low-pass (a new probe mutes its voice until its first cutoff: docs/formats/sound.md);
 // --switches (implies --sound) adds a line per row with the enemy manager's sound switches, MC_State and
 // Weapon_Level (docs/gameplay/zombies.md 5.9).
 // --breath (implies --sound) adds a line per row with the stamina's low flag, the actor's breath
@@ -272,6 +274,7 @@ int headlessMain(int argc, char** argv) {
     bool withSound = false;
     bool kitTriggers = false;  // --kit-triggers: the sound kits' trigger methods against the registered ones
     bool soundFilters = false;  // --sound-filters
+    bool soundMute = false;     // --sound-mute
     bool soundBuses = false;    // --sound-buses: compare the live SFX and voice routes
     std::string soundWav;      // --sound-wav: the frame audio, outside the repository
     std::string soundProbeSet; // --sound-probe SET,x,y,z: repeat a positioned source for door checks
@@ -975,6 +978,8 @@ int headlessMain(int argc, char** argv) {
             withSound = true;
         } else if (a == "--sound-filters") {
             soundFilters = withSound = true;
+        } else if (a == "--sound-mute") {
+            soundMute = withSound = true;
         } else if (a == "--sound-wav") {
             soundWav = value();
             withSound = true;
@@ -2096,6 +2101,7 @@ int headlessMain(int argc, char** argv) {
     const u32 mixFrames = sound ? u32(std::lround(f32(sound->outputRate()) * dt)) : 0;
     std::vector<f32> mixBuffer;
     std::vector<i16> soundPcm;
+    std::vector<std::pair<snd::System::InstanceId, u32>> muteWatch;  // --sound-mute: the instance, its first frame
     u32 soundProbeKey = soundProbeSet.empty() ? 0 : lib.keyByName(soundProbeSet);
     if (!soundProbeSet.empty() && !soundProbeKey && soundProbeSet.find('.') == std::string::npos)
         soundProbeKey = lib.keyByName(soundProbeSet + ".set");
@@ -3016,6 +3022,31 @@ int headlessMain(int argc, char** argv) {
                             std::printf("%6u %7.3f sound filter %s: p10 %.0f, user low-pass %u Hz, low-pass %u Hz\n", frame,
                                         frame * dt, lib.nameOf(v.setKey).c_str(), sound->instanceParam(id, 10),
                                         v.userLowCut, v.lowpass);
+            if (soundMute) {
+                // A set whose filter insert asks for propagation starts muted (-10000 mB) until its probe has a cutoff
+                for (snd::System::InstanceId id : started) {
+                    for (const auto& v : sound->voices(id)) {
+                        const auto set = v.snapshot ? nullptr : sound->set(v.setKey);
+                        const snd::Insert* filter = set ? set->insert(snd::Insert::kFilter) : nullptr;
+                        if (filter && (filter->insertFlag & snd::Insert::kFilterPropagation)) {
+                            muteWatch.emplace_back(id, frame);
+                            break;
+                        }
+                    }
+                }
+                for (auto it = muteWatch.begin(); it != muteWatch.end();) {
+                    const auto voices = sound->voices(it->first);
+                    if (frame - it->second >= 20 || voices.empty()) {
+                        it = muteWatch.erase(it);
+                        continue;
+                    }
+                    for (const auto& v : voices)
+                        if (!v.snapshot)
+                            std::printf("%6u %7.3f sound mute %s: age %u, level %d mB, low-pass %u Hz\n", frame, frame * dt,
+                                        lib.nameOf(v.setKey).c_str(), frame - it->second, int(v.level), v.lowpass);
+                    ++it;
+                }
+            }
             if (breath) {
                 // The breath list after the frame and the sound system's update: a line when its
                 // item or instance changes, or the instance ends (an ended one's set is the one
