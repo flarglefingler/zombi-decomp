@@ -1125,10 +1125,6 @@ void Objects::worldFrameEnd() {
         scr::zd_WorldReinit();  // 0x618D10, with 0x601880's parameter 0, before 0x601CF0
         if (soundReinit_) soundReinit_();  // 0x5C0D60 (parameter 0): the sound system's pauses dropped
         flags_ &= ~0x3000u;
-        // The models are objects of the exe's world (0x601B00 queues every object): their pause bits go with the
-        // others' (0x632250 clears +0x18 & 0x30C000 and sets them from the world's pauses, none now)
-        for (const auto& [key, o] : models_)
-            if (o) o->flags &= ~0x30C000u;
         // 0x601CF0(0): 0x601B00 queues every object but a table's shape object (+0x18 & 0x200; and
         // those with +0x18 & 4 or 0x80000000, or +0x60, which [I] none has here) for its re-init
         // (0x6306C0: +0x18 | 0x10), and each queued one is re-initialised (0x601E90 -> 0x632250): its
