@@ -10,9 +10,9 @@
 #include "txt/text_file.h"
 
 // The engine's TeXTs::DialogSDK (abi/texts.h): a TXT modifier's text files, their entries by rank
-// and their lines, loaded once, in the current language. [I] The languages (DAT_00DA7650,
-// DAT_00DA7658) aren't traced: English, the lines' first block, for the texts and the voices.
-// docs/deviations.md T36.
+// and their lines, loaded once, in the current language. The languages (DAT_00DA7650, DAT_00DA7658)
+// are set through 0x6A1A60's table; [I] the start's own language (0x6A1AE0: the system's, 0x462D90)
+// is English, the lines' first block, for the texts and the voices. docs/deviations.md T36.
 namespace txt {
 
 class DialogSdk final : public TeXTs::DialogSDK {
@@ -23,7 +23,15 @@ public:
 
     i32 zd_AudioLanguageGet() override { return audioLanguage_; }  // vt+0x10 (0x6E22B0)
     i32 zd_TextLanguageGet() override { return textLanguage_; }    // vt+0x18 (0x6E22C0)
-    void zd_LanguagesSet(i32 audio, i32 text) override { audioLanguage_ = audio; textLanguage_ = text; }
+    void zd_LanguagesSet(i32 audio, i32 text) override {
+        // 0x6A1C60 / 0x6A1C90 (the DialogSDK's setters, vt at 0xC9D4EC / 0xC9D4F4): each language is
+        // taken through 0x6A1A60 first
+        audioLanguage_ = languageMap(audio, true);
+        textLanguage_ = languageMap(text, false);
+    }
+    // 0x6A1A60 (LyN's language table): 0, 2, 3, 4, 5 and 0x1A stay; 6, 7 and 0xB stay for the texts and
+    // become 0 for the voices (`audio`); every other value, a negative one too, becomes 0
+    static i32 languageMap(i32 language, bool audio);
     bool zd_FileGet(zd_MDF* txt, i32 rank, TeXTs::zd_TextCursor* cursor) override;
     u32 zd_FileCountGet(zd_MDF* txt) override;
     bool zd_EntrySelect(TeXTs::zd_TextCursor* cursor, i32 txdRank, i32 sub) override;

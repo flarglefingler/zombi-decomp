@@ -92,10 +92,10 @@ bool APPAim::targetTest(f32 dt, const Target& c, const core::Vec3& camera, const
     const i32 type = p ? p->type() : 0;
     const MiniMap_Objective* objective = nullptr;
     if (type == ScannerPickable::kMiniMapObjective) {
-        // An objective: its marker applied (its object's vt+0x68) ([I] the save manager's +0xBF8 and the
-        // mission's +0x26 with it, 0x101BCE00 / 0x102E6B40, taken as clear: the test passes)
+        // An objective: its marker applied (its object's vt+0x68) and not left out by the lost items
+        // (the save manager's +0xBF8 with the missions' +0x26: 0x101BCE00 / 0x102E6C50 / 0x102E6B40)
         objective = instanceOf<MiniMap_Objective>(obj);  // 0x1001AFB0
-        if (objective && ai.OBJ_IsApply(objective->object) == 0) return false;
+        if (objective && (ai.OBJ_IsApply(objective->object) == 0 || objective->hiddenByLostItems())) return false;
     }
     // Its point. A zombie's (type 1; the candidate's object is its puppet's, whose rabbids::Puppet
     // 0x10140E70 finds): the puppet's Spine1 (bone 0x8F39FA4E) world matrix (0x10273E30) moved 0.2 m

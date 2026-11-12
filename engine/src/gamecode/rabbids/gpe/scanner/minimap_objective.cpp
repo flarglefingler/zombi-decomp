@@ -1,6 +1,8 @@
 #include "rabbids/gpe/scanner/minimap_objective.h"
 
 #include "rabbids/flow/key_by_mission.h"
+#include "rabbids/flow/save_manager/save_manager.h"
+#include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/missions/mission.h"
 #include "rabbids/missions/mission_manager.h"
@@ -89,5 +91,15 @@ reflx::zd_Method g_methods[] = {
 }  // namespace
 
 void MiniMap_Objective::methodsRegister() { rabbids::methodsRegister(kClassName, g_methods); }
+
+bool MiniMap_Objective::hiddenByLostItems() const {
+    // 0x101BCE00 (the save manager's +0xBF8 is the count of its lost-items records), 0x102E6C50, 0x102E6B40
+    Universe* u = Universe::instance();
+    if (!u || !u->saves().hasLostItems()) return false;
+    MissionManager* mm = MissionManager::instance();
+    if (!mm || !mm->activeWithGenericObjective()) return false;
+    const s_mission* m = mm->mission(missionEnumId_);
+    return m && m->hasGenericObjective && objectiveEnumId_ != 0xB;
+}
 
 }  // namespace rabbids

@@ -437,7 +437,8 @@ public:
     SpoolableAction& spoolableAction(size_t i) { return spoolableActions_[i]; }
     // The load's torch (0x101F9610): on (503) or off (502) without the drain (0x100E2470) and its
     // battery (+0xEC0)
-    // 0x10263490: override one torch update with this world frame.
+    // 0x10263490: override one torch update with this world frame (its only caller is the death
+    // behaviour's update, 0x10262D80, behaviour_death.cpp).
     void zd_FlashLightMatrixSet(const core::Mat4& frame) {
         savedMatrix_ = frame;
         overrideMatrix_ = true;
@@ -914,7 +915,7 @@ private:
     bool glitchSound_ = false;                   // +0xECC: only ever written 0, so the Glitch sound never plays
     bool drainWhileOff_ = false;                 // +0xECD: SetOn's third argument (0 in every caller)
     bool overrideMatrix_ = false;                // +0xECE: place it at +0xED0 once (set with it by 0x10263490,
-    core::Mat4 savedMatrix_;                     // +0xED0   whose callers aren't traced)
+    core::Mat4 savedMatrix_;                     // +0xED0   called by the death behaviour's update)
     f32 glitchLast_ = 0;                         // +0xF54: the factor the last Glitch check saw
     f32 flashLightFactor_ = 0;                   // (the update's local, kept for the tools)
     FlashLightUser flashLightUser_;              // +0x378

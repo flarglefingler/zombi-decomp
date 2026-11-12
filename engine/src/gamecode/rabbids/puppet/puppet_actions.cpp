@@ -270,8 +270,10 @@ void PuppetActions::variablesSet(const PuppetAnimationInputs& in) {
         case 40:
         case 41:
         case 42:
-            // The iron-sight weights, with bit 0x1000 of a global setting
-            // ([DAT_10379E8C+0x10CC]+0x84): [I] that setting is taken as off (not traced)
+            // The iron-sight weights, with bit 0x1000 of a global setting ([DAT_10379E8C+0x10CC]+0x84):
+            // off. Its only writer is 0x1019CBD0 (bit = display mode 5), called by the flow's 0x1019CD10
+            // when io::Interface vt+0x10(pad) (0xBA0970: 2 for a pad in 0..6 that answers, else 3) is 1,
+            // which the PC's never returns; 0x1019CDE0 clears it for a single player
             break;
         case 71:     // Water_Move
         case 122: {  // Backpack_Lift_Move

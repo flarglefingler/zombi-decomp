@@ -647,7 +647,7 @@ void Dyn::collideOctreeLeaf(u32 j, u16 node, u32& colFlags) {
 // triangle's box, then the shape's test.
 void Dyn::testAndCollideTriangle(u32 j, u32 e, u32 t, Vec3 lo, Vec3 hi, u32& colFlags) {
     const cob::Geometry& g = *sweep_.cob->geometry;
-    const Vec3 n = g.elements[e].normals[t];  // snapped at load, as this function does in place
+    const Vec3 n = g.normalSnapped(e, t);  // 0x7BA650 snaps the face normal in place, on its first test
     if (mth::isZero(n)) return;
     if (1e-7f < (n.x * sweep_.dir.x + n.y * sweep_.dir.y) + n.z * sweep_.dir.z) colFlags |= 4;
     const auto& tri = g.elements[e].triangles[t];

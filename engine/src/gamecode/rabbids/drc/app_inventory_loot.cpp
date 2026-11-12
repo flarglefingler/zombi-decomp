@@ -8,6 +8,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/loot/ai_interactive_object_callback.h"
 #include "rabbids/gpe/loot/loot_trace.h"
+#include "rabbids/hud/hud_bag_item.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/inventory/inventory.h"
 #include "rabbids/managers/drc_manager.h"
@@ -44,8 +45,12 @@ void AppInventory::lootEnd() {
                      lootRef_ && on_ ? "the container is closed by the game player (the exit follows)"
                                      : "NO close of the container: the exit callback never starts");
     if (lootRef_ && on_) {
-        // (0x101F4690: with +0x9C6, each slot's bag item's 0x10125D20, +0x9C6 cleared: [I] the
-        // screen's, with the loot screen)
+        // 0x101F4690: with +0x9C6, the zones of the loot entries' bag items (+0x4A4, 0x1C apart, m_NbSlot
+        // of them) freed (0x10125D20) and +0x9C6 cleared
+        if (lootZonesMade_) {
+            for (i32 i = 0; i < nbSlot_; i++) lootScreen_[size_t(i)].element->zoneRemove();
+            lootZonesMade_ = false;
+        }
         if (AI_InteractiveObjectCallback* c = lootContainer()) c->closeByApp(player_);  // 0x10177710
     }
     lootRef_ = nullptr;

@@ -49,6 +49,12 @@ public:
     bool tvDisplayOn() const { return tvDisplayOn_; }         // mb_TV_Display_ON (+0x108)
     f32 tvDisplayZOffset() const { return tvDisplayZOffset_; }  // m_TV_Display_Z_Offset (+0x10C)
     bool useObjectiveFloor() const { return useObjectiveFloor_; }  // +0x110
+    // The test the minimap's icons (0x101E9F10), its floors' counts (0x101E9990) and the scanner's
+    // candidates (0x101D8B20) make before showing the objective: the save manager has lost-items records
+    // (0x101BCE00: its +0xBF8 count) and a mission with m_HasGenericObjective_GetBackLostMissionItems is
+    // active (0x102E6C50), and the objective's own mission (0x102E6B40 by +0xF0) has the flag (+0x26),
+    // and the objective is not number 0xB (+0xF8, the generic "get back the lost items" one): hidden
+    bool hiddenByLostItems() const;
     i32 objectiveFloor() const { return objectiveFloor_; }          // +0x114
 
 private:
