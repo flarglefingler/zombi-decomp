@@ -68,14 +68,23 @@ def scan_exe_registrations(exe_path):
     while i != -1 and i < t1:
         rel = struct.unpack("<i", img[i + 6 : i + 10])[0]
         if base + i + 10 + rel == EXE_REGISTER_FUNC:
-            leas = list(re.finditer(rb"\x8d[\x85\x8d\x95\x9d\xb5\xbd](....)", img[i - 48 : i], re.S))
+            # The descriptor sits at [ebp + disp] with a 32-bit displacement (lea r,[ebp+disp32]; mov
+            # [ebp+disp32],imm32) when the frame is large, and with an 8-bit one (8d 45.. / c7 45 ..)
+            # near the frame's top: ACT_KitMerge (0x802719, descriptor at ebp-0x74) is one of those
+            leas = list(re.finditer(rb"\x8d[\x85\x8d\x95\x9d\xb5\xbd](....)|\x8d[\x45\x4d\x55\x5d\x75\x7d](.)",
+                                    img[i - 48 : i], re.S))
             if leas:
-                frame = struct.unpack("<i", leas[-1].group(1))[0]
+                last = leas[-1]
+                frame = struct.unpack("<i", last.group(1))[0] if last.group(1) else struct.unpack("<b", last.group(2))[0]
                 fields = {}
-                for m in re.finditer(rb"\xc7\x85(....)(....)", img[i - 0x300 : i], re.S):
-                    off = struct.unpack("<i", m.group(1))[0] - frame
+                for m in re.finditer(rb"\xc7\x85(....)(....)|\xc7\x45(.)(....)", img[i - 0x300 : i], re.S):
+                    if m.group(1):
+                        disp, value = struct.unpack("<i", m.group(1))[0], m.group(2)
+                    else:
+                        disp, value = struct.unpack("<b", m.group(3))[0], m.group(4)
+                    off = disp - frame
                     if 0 <= off < 0x20:
-                        fields[off] = struct.unpack("<I", m.group(2))[0]
+                        fields[off] = struct.unpack("<I", value)[0]
                 name = cstr(fields[0x14]) if 0x14 in fields else None
                 if name:
                     regs[name] = {

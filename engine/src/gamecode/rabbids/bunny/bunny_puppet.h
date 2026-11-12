@@ -1,6 +1,9 @@
 #pragma once
 
+#include <vector>
+
 #include "abi/lyn_user_manager.h"
+#include "abi/physics.h"
 #include "rabbids/bunny/base_enemy_puppet.h"
 
 // rabbids::BunnyPuppet (Zombie_Puppet_Fixed_Part_Ref.obj's AI, Fixed_Part_Puppet_AI.reflx; hash
@@ -28,15 +31,15 @@ public:
     void zd_Reset() override;
     // vt+0x14 (0x1008E180): the BaseEnemy_Puppet's init (with the zombies' generic-action map, the
     // tree of one action node playing action 0), the skeleton (+0x1FC), the ZDE of id 4 (+0xA60),
-    // vt+0x18C(1) (the effects started: their visual id, the category 0, the blood mouth); [I] the
-    // anti-penetration bones' lists aren't mirrored
+    // vt+0x18C(1) (the effects started: their visual id, the category 0, the blood mouth), the
+    // anti-penetration bones' lists (bunny_puppet_anti_penetration.cpp)
     void zd_Init() override;
     // vt+0x18 (0x1008DEB0): the target at its position, the callbacks (Callback_AfterAnim_Update on
     // the action kit, Callback_AfterDyna_Update on the DYN, Callback_AfterPhysics_Update on the
     // world's event 1), its user-manager listener (+0xA40, event 0x2000), the sound helper on its
     // object's sound kits again (0x10039B30: the voice merged after the init), the ragdoll's MTN
-    // (+0xB1C) and start command (0xE). [I] BeforeDestroy_CB and the Wii U aim scales aren't
-    // mirrored.
+    // (+0xB1C) and start command (0xE), BeforeDestroy_CB (0x100866D0). [I] The Wii U aim scales
+    // aren't mirrored (game flags 6 and 12, the versus modes': never set).
     void zd_Start() override;
     // vt+0xB4 (0x1008D780): the rest test, the ragdoll's when fully ragdolled (docs/formats/
     // motion.md 5.3)
@@ -81,6 +84,9 @@ public:
     // update pushes its neighbours (BunnyActor 0x100953D0, docs/gameplay/melee.md 5.4)
     void signals() override;
     i32 pushedId() const { return pushedId_; }  // +0xA64
+    // The anti-penetration's smoothed reach (+0xAF0) and the hips' shift (+0xAFC), for the tools
+    core::Vec3 penetrationReach() const { return penetrationReach_; }
+    core::Vec3 penetrationShift() const { return penetrationShift_; }
     // --- The hat and the armored zombie's helmet (bunny_puppet_helmet.cpp; docs/gameplay/
     // zombie_types.md 4) ---
     // 0x1008CA20(dir, pos, sound): the hat comes off once (+0xACA): the worn part of body part 0x40
@@ -156,10 +162,32 @@ private:
     static void callbackAfterAnim(ai::Model* puppet);
     // Callback_AfterDyna_Update (0x100859F0 -> 0x10086760): vt+0x74 (0x100D0200)
     static void callbackAfterDyna(ai::Model* puppet);
-    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the look-at, the hung zombie's rope
-    // kept on its neck, the head's matrices, the effects' update, the water ray (0x102754D0). [I]
-    // Its anti-penetration isn't mirrored.
+    // Callback_AfterPhysics_Update (0x10085A20 -> 0x100867A0): the anti-penetration (0x1008CD50), the
+    // look-at, the hung zombie's rope kept on its neck, the head's matrices, the effects' update, the
+    // water ray (0x102754D0)
     static void callbackAfterPhysics(ai::Model* puppet);
+    // BeforeDestroy_CB (0x100866D0, id 0xDFFFF on the AI modifier): the smell sound stopped (+0xA84,
+    // 0x10274FF0), the modifier's world callbacks taken out (the engine's vt+0x58), the effects cleared
+    // (0x10269930(0)), the user-manager listener removed
+    static void callbackBeforeDestroy(ai::Model* puppet);
+
+    // 0x1008CD50 (bunny_puppet_anti_penetration.cpp, docs/deviations.md T309): the hips moved off a
+    // keyframed body the limbs lean into. The bones' lists (0x1008E180), the cast and its smoothed
+    // state are released with the puppet
+    void antiPenetration(f32 dt);
+    void antiPenetrationInit();
+    void antiPenetrationRelease();
+    struct PenetrationBone {
+        u32 bone;
+        f32 radius;
+    };
+    std::vector<PenetrationBone> penetrationBones_;     // +0xAD0: a body on its feet (7)
+    std::vector<PenetrationBone> penetrationBonesLow_;  // +0xAE0: category 7 or 4 (5)
+    core::Vec3 penetrationReach_;                       // +0xAF0: the reach smoothed toward the wanted one
+    core::Vec3 penetrationShift_;                       // +0xAFC: the hips' shift
+    physics::zd_Ray* penetrationRay_ = nullptr;           // +0xB08
+    physics::zd_QueryParams* penetrationParams_ = nullptr; // +0xB0C
+    physics::zd_Result* penetrationResult_ = nullptr;     // +0xB10: the last frame's cast
     // vt+0x6C (0x1008DA80): the soft collision's push (its excluded bit 4 while the command's root
     // motion blend is positive) times the maximum speed; the obstacle avoidance's yaw (× (1 − the
     // blend)) while the DYN's feet sphere is on, else its reset; the compass rose's speed into the

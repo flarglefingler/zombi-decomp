@@ -11,6 +11,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/entity/entity_command.h"
 #include "rabbids/interfaces.h"
+#include "rabbids/msvc_algorithm.h"
 #include "rabbids/managers/enemy_manager.h"
 #include "rabbids/paf.h"
 #include "rabbids/player/player_manager.h"
@@ -106,15 +107,16 @@ void zd_BehaviourScream::scream() {
     if (!zombie->screamerSpawners(list)) return;
     u32 n = zombie->screamerSpawnCount();  // +0x56C m_Screamer_NbZombiToSpawn
     if (n < list.size()) {
-        // The nearest him first (0x100ACE50: MSVC's sort, an insertion sort for these sizes, by
-        // the 3D distance to his object; [I] above 32 entries its introsort isn't mirrored)
+        // The nearest him first (0x100ACE50 over 0x100AC580: MSVC's sort, an introsort whose
+        // insertion sort takes 32 entries or fewer, rabbids/msvc_algorithm.h), by the 3D distance
+        // to his object
         const core::Vec3 at = zombie->object->zd_PosGet();
         auto distance = [&](zd_OBJ* o) {
             const core::Vec3 p = o->zd_PosGet();
             const f32 dz = p.z - at.z, dy = p.y - at.y, dx = p.x - at.x;
             return std::sqrt(dy * dy + dx * dx + dz * dz);
         };
-        std::stable_sort(list.begin(), list.end(), [&](zd_OBJ* a, zd_OBJ* b) { return distance(a) < distance(b); });
+        zd_MsvcSort(list.begin(), list.end(), [&](zd_OBJ* a, zd_OBJ* b) { return distance(a) < distance(b); });
     } else {
         n = u32(list.size());
     }

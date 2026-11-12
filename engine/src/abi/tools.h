@@ -361,6 +361,8 @@ struct zd_ZombieState {
     // The look-at (docs/gameplay/zombies.md 7.6): its weight (+0x950) and the target's look type (+0xB4)
     f32 lookAtWeight = 0;
     i32 lookType = -1;
+    // The anti-penetration (docs/deviations.md T309): the smoothed reach (+0xAF0) and the hips' shift (+0xAFC)
+    core::Vec3 penetrationReach, penetrationShift;
     f32 maxSpeed = 0;
     // Its hits (docs/gameplay/melee.md 5.3): how many, the last one's bone (0x102668E0's hash),
     // damage after the headshot multiplier, the combo's grade, dead or knocked down, a headshot, its

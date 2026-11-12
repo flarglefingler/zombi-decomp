@@ -528,8 +528,11 @@ looting without the exit: the screen never shows and 0x34 never ends. The contai
 is the other gate (the activation skips the open and the screen while it isn't 0 and still answers success):
 only the callback's update (`0x10176DC0`, while its modifier applies) brings it back to 0, so a body whose loot
 modifier is applied off between the activation and that update (the body's lootable test, `0x1009A930`) leaves
-it at 1. `InteractiveApplyOff_CB` (`0x10176830` → `0x101779B0`: both callbacks' enable bytes cleared) isn't hooked
-(T93 (6)), so a body that stops being lootable keeps its callbacks enabled and offered here. Every one of these
+it at 1. `InteractiveApplyOff_CB` (`0x10176830` → `0x101779B0`: both callbacks' enable bytes cleared) is hooked
+since 2026-11-11 (OT-0339, T93 (6)), so a body whose loot modifier stops applying has its callbacks disabled at
+once: in `loot_body_punched` the 39 loot modifiers that go off at 0.067 s clear their callbacks, and the
+interaction prompt's first sample of frame 0 reads "" where it read "LOOT" (the body's own update enables it again
+the same frame). Every one of these
 paths is traced by `ZD_LOOT_TRACE`; none printed in the runs above.
 
 ### Status [2026-11-10]
