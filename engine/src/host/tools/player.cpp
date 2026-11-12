@@ -72,6 +72,9 @@
 // --zroam NAME,RADIUS (implies --zombies; any number) gives the next zombie of the spawners whose object's
 // name contains NAME that m_RoamingRadius before the first frame (0: it stays where it spawns, as a player
 // holding the scanner on a roaming zombie would follow it): a test switch (docs/deviations.md 7).
+// --zitem NAME,TYPE,COUNT (implies --zombies; any number) gives the next zombie of the spawners whose object's name
+// contains NAME that item in its loot (m_ItemPolicy 1 and an m_Items entry, 6.1 of docs/gameplay/loot.md) before the
+// first frame, so a check can loot a body: a test switch (docs/deviations.md 7).
 // --omniscient NAME makes the living zombie of each spawner whose object's name contains NAME
 // omniscient once it has spawned (a line when it's done), as a script would, so it comes after the
 // player through the navigation links and doors: a test switch (docs/deviations.md 7).
@@ -342,6 +345,11 @@ int headlessMain(int argc, char** argv) {
         f32 radius = 0;
     };
     std::vector<ZRoam> zroams;  // --zroam NAME,RADIUS: a matching spawner's next zombie takes that m_RoamingRadius
+    struct ZItem {
+        std::string name;
+        i32 type = 0, count = 1;
+    };
+    std::vector<ZItem> zitems;  // --zitem NAME,TYPE,COUNT: a matching spawner's next zombie carries that item
     // --zpaf type,damage,weaponType,part,start,period,count (any number)
     struct ZPaf {
         u32 type = 0;
@@ -860,6 +868,17 @@ int headlessMain(int argc, char** argv) {
             }
             zr.name = v.substr(0, comma);
             zroams.push_back(zr);
+            zombies = true;
+        } else if (a == "--zitem") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            ZItem zi;
+            if (comma == std::string::npos || std::sscanf(v.c_str() + comma + 1, "%i,%i", &zi.type, &zi.count) != 2) {
+                std::fprintf(stderr, "--zitem needs name,type,count (e.g. AscShaft_A1_4,101,3)\n");
+                return 2;
+            }
+            zi.name = v.substr(0, comma);
+            zitems.push_back(zi);
             zombies = true;
         } else if (a == "--matanim") {
             char target[16] = {};
@@ -1707,6 +1726,9 @@ int headlessMain(int argc, char** argv) {
     for (const ZRoam& zr : zroams)
         std::printf("zroam %s %.2f: %d spawner(s)\n", zr.name.c_str(), double(zr.radius),
                     player.spawnerRoamingRadius(lib, zr.name, zr.radius));
+    for (const ZItem& zi : zitems)
+        std::printf("zitem %s %d x%d: %d spawner(s)\n", zi.name.c_str(), zi.type, zi.count,
+                    player.spawnerItem(lib, zi.name, zi.type, zi.count));
     for (const std::string& name : zapplies)
         std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(lib, name));
 
@@ -3310,6 +3332,12 @@ int headlessMain(int argc, char** argv) {
                                 int((object->control & obj::GameObject::kControlApplied) != 0),
                                 int((object->control & obj::GameObject::kControlRendered) != 0),
                                 position.x, position.y, position.z);
+                    // (the hierarchy the object hangs in: a lift's rider, 0x62F1D0; a separate row, so the
+                    // rows above keep their form)
+                    if (object->father)
+                        std::printf("%6u %7.3f object-father %s father %s local %.4f,%.4f,%.4f\n", frame, frame * dt,
+                                    name.c_str(), lib.nameOf(object->father->key()).c_str(), object->hierarchyLocal.at(0, 3),
+                                    object->hierarchyLocal.at(1, 3), object->hierarchyLocal.at(2, 3));
                     if (objectMatrix) {
                         const core::Vec3 x = object->zd_XAxisGet(), sight = object->zd_SightGet(), up = object->zd_BankingGet();
                         std::printf("%6u %7.3f object-matrix %s x %.5f,%.5f,%.5f sight %.5f,%.5f,%.5f up %.5f,%.5f,%.5f\n",

@@ -552,6 +552,15 @@ public:
         }
         return false;
     }
+    bool zd_ZombieSpawnerItemAdd(zd_OBJ* spawner, i32 type, i32 count) override {
+        for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+            if (sp->object != spawner) continue;
+            if (sp->zombieObject()) return false;
+            sp->zd_ItemForCheckAdd(type, count);
+            return true;
+        }
+        return false;
+    }
     i32 zd_PafsGet(zd_PafInfo* out, i32 max) override {
         i32 n = 0;
         for (const zd_Paf& paf : zd_PafsTake()) {

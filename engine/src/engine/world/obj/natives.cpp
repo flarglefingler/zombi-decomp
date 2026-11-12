@@ -455,15 +455,19 @@ zd_OBJ* MDF_OwnerGet(zd_MDF* modifier) {
 }
 
 void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
-    // 0x6D0730: the position set, the old transform set to the new one (0x62FA10), and the
-    // object's DYN (0x633D90(0x15, -1)) given flag 8. Here the DYN's cut() stands for the old
-    // transform (the DYN keeps it); flag 8 isn't set, as before the split [I: its effect on the
-    // next apply isn't checked].
+    // 0x6D0730: the object's matrix with the position, set through 0x62F880(m, 1, 1) (the chain of
+    // OBJ_PosSet / zd_MatrixSetM44: a child keeps its place in its father's space, 0x62EC80, the
+    // change is queued for the flush and the object's children are placed), the old transform set
+    // to the new one (0x62FA10), and the object's DYN (0x633D90(0x15, -1)) given flag 8. Here the
+    // DYN's cut() stands for the old transform (the DYN keeps it); flag 8 isn't set, as before the
+    // split [I: its effect on the next apply isn't checked]. Until 2026-11-11 the translation was
+    // written into the matrix alone: a child's local stayed where it was and the next object pass
+    // put the child back at it, so a parked puppet of the player's (the third person's, which the
+    // backpack and every loot bring out) that had last been a rider of the Ravens Flat lift's car
+    // came out of the swap in the car, wherever the player was (docs/gameplay/loot.md 9; check_lift_puppets.py).
     if (!object) return;
     GameObject& o = *GameObject::from(object);
-    o.matrix.at(0, 3) = position->x;
-    o.matrix.at(1, 3) = position->y;
-    o.matrix.at(2, 3) = position->z;
+    o.zd_PosSet(position);
     if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) d->dyn.cut();
 }
 

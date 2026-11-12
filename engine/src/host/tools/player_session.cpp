@@ -724,7 +724,13 @@ void PlayerSession::frame(f32 dt, const io::Input& input) {
 void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // [I] T31: finish NAV Attach once the selective host load has created NMOB actors.
     // The EXE does both in its world loading walk before the first play frame.
-    for (auto& modifier : navModifiers_) modifier->attach();
+    // Not while an area change's commit is still initialising the new objects (the loader's 5 ms
+    // slices, the live window's and ZD_ASYNC_LOADING's path): the NMOBs register their actors as
+    // their objects initialise, and an actor-bound mesh attached before that is dropped for want of
+    // its actor (NAV Attach, 0xB9F440's check), which took the Ravens Flat lift car's two meshes and
+    // every link to them: the shaft zombies had no path to the car (docs/formats/nav.md 4, deviations T31 (3)).
+    if (!pendingSwap_)
+        for (auto& modifier : navModifiers_) modifier->attach();
     // Headless runs otherwise execute hundreds of frames before the OS schedules a file worker.
     // Keep the gamecode's operation/delay polls, but finish each worker before its next poll.
     if (deterministicSaveJobs_) saves_.zd_WaitForWorker();
@@ -944,6 +950,15 @@ int PlayerSession::spawnerRoamingRadius(const big::Library& library, const std::
     for (const zd_ZombieState& z : zombies()) {
         if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos) continue;
         if (tools_->zd_ZombieSpawnerRoamingRadiusSet(z.spawner, radius)) changed++;
+    }
+    return changed;
+}
+
+int PlayerSession::spawnerItem(const big::Library& library, const std::string& name, i32 type, i32 count) {
+    int changed = 0;
+    for (const zd_ZombieState& z : zombies()) {
+        if (!z.spawner || library.nameOf(obj::GameObject::from(z.spawner)->key()).find(name) == std::string::npos) continue;
+        if (tools_->zd_ZombieSpawnerItemAdd(z.spawner, type, count)) changed++;
     }
     return changed;
 }

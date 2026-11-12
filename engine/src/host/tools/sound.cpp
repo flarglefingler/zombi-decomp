@@ -30,7 +30,7 @@
 //   --scan-modes                census of the shipped sets' play modes (me_PlayMode, parents' fields
 //                               inherited): unique sets per mode, and each chain / sequence set
 //                               (modes 2, 3, 5, 6, 9) with its loop region, flags and who plays it
-//   --scan-limits               the shipped sets per play limitation and maximum, and the ones SLib never starts
+//   --scan-limits               the shipped sets per play limitation and maximum, and the ones the exe's SLib never admits (deviations.md T323 admits them)
 //   --scan-fields               list the shipped sound-field flags
 //   --scan-localizers           the kits whose sound is not placed at its object (mu_LocalizerMode 3 and up)
 //   --scan-census               the sets' insert types and user-insert targets, the scene mixes' group inserts and
@@ -954,7 +954,7 @@ int scanPlayModes(const big::Library& lib, snd::System& system) {
 // --scan-limits: the play limits of every shipped set (the inherited me_PlayingLimitation and
 // mu_PlayingMaxCount): the sets per limitation and maximum, and the ones SLib's admission (0x5C9030)
 // can never start: a limitation 1..4 with a maximum of 0 (the count 0 is already "full", and no
-// other instance of the set is there to steal from)
+// other instance of the set is there to steal from). The engine admits them (deviations.md T323)
 int scanPlayLimits(const big::Library& lib, snd::System& system) {
     std::map<std::pair<u32, bool>, size_t> counts;  // (limitation, maximum is 0) -> sets
     std::vector<u32> never;
@@ -974,7 +974,7 @@ int scanPlayLimits(const big::Library& lib, snd::System& system) {
     for (u32 key : never) {
         const auto set = system.set(key);
         const auto parent = set->parentKey ? system.set(set->parentKey) : nullptr;
-        std::printf("never starts: %08X %s limitation %u, own tags: maximum %u limitation %u, parent %08X%s\n", key,
+        std::printf("refused by the exe: %08X %s limitation %u, own tags: maximum %u limitation %u, parent %08X%s\n", key,
                     lib.nameOf(key).c_str(), set->playingLimitation, (set->overrideMask >> 16) & 1,
                     (set->overrideMask >> 17) & 1, set->parentKey,
                     parent ? core::format(" (max %u limitation %u)", parent->playingMax, parent->playingLimitation).c_str() : "");
