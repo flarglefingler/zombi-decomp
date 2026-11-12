@@ -568,6 +568,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/player/human_puppet_fps.cpp
   src/gamecode/rabbids/player/human_puppet_fps_effects.cpp
   src/gamecode/rabbids/player/human_puppet_fps_idle_variations.cpp
+  src/gamecode/rabbids/player/human_puppet_fps_hand_ik.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_effects.cpp
   src/gamecode/rabbids/player/human_puppet_third/human_puppet_third_generic_actions.cpp
@@ -672,6 +673,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/hud/hud_hit_screen.cpp
   src/gamecode/rabbids/hud/string_format.cpp
   src/gamecode/rabbids/player/playable_actor/playable_actor_hud.cpp
+  src/gamecode/rabbids/player/playable_actor/playable_actor_reset.cpp
   src/gamecode/rabbids/weapons/weapon_entity_crosshair.cpp
   src/gamecode/rabbids/weapons/weapon_stats.cpp
   src/gamecode/rabbids/weapons/weapon_perk_for_upgrade.cpp
@@ -1018,6 +1020,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/gpe/scanner/scanner_pickable_type.cpp
   src/gamecode/rabbids/gpe/scanner/scanner_pickable_result.cpp
   src/gamecode/rabbids/gpe/scanner/scanner_pickable_mark.cpp
+  src/gamecode/rabbids/gpe/scanner/scanner_pickable_marker.cpp
   src/gamecode/rabbids/gpe/scanner/minimap_objective.cpp
   src/gamecode/rabbids/gpe/minimap/nav_geometry_ghost.cpp
   src/gamecode/rabbids/gpe/minimap/minimap_sector.cpp

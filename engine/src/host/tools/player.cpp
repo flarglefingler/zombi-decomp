@@ -1523,6 +1523,7 @@ int headlessMain(int argc, char** argv) {
                     case 6: return core::format("scanner %s hacked", name.c_str());
                     case 7: return core::format("scanner %s lit green (%s)", name.c_str(), e.b ? "analysed" : "opening");
                     case 8: return core::format("zombie %s carries the virucide (%s)", name.c_str(), e.b ? "its policy" : "the roll");
+                    case 12: return core::format("scanner marker on the TV %s: %s", e.b ? "on" : "off", name.c_str());
                     // --scanner-channels: the Virucide channels of a zombie from the enemy manager's alive (0), dead (1)
                     // or cadaver (2) list, lit by the opening (11), cleared (9) or left lit (10) by the closing
                     case 9: case 10: case 11: {
@@ -2450,8 +2451,9 @@ int headlessMain(int argc, char** argv) {
 
         const u32 slots = kLastWeaponAction - kFirstWeaponAction + 1;
         const std::string line = core::format(
-            "weapon %s kit own %u/%u held %u/%u range arms %u/%u weapon %u/%u",
-            weapon ? lib.nameOf(weapon->key()).c_str() : "-", own, slots, held, slots, armsOn, armsAll, weaponOn, weaponAll);
+            "weapon %s kit own %u/%u held %u/%u range arms %u/%u weapon %u/%u hand-ik %s",
+            weapon ? lib.nameOf(weapon->key()).c_str() : "-", own, slots, held, slots, armsOn, armsAll, weaponOn, weaponAll,
+            !p.handIkRuns ? "none" : p.handIkGap < 1e-3f ? "runs on-target" : "runs off-target");
         if (line != lastArms) std::printf("%6u %7.3f arms %s\n", f, f * dt, line.c_str());
         lastArms = line;
     };

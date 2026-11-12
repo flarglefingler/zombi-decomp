@@ -102,6 +102,11 @@ struct zd_PlayerState {
     // the kick the IK added to the view's pitch and yaw (radians)
     i32 weaponCategory = -1, weaponLevel = 0;
     f32 recoilGauge = 0, recoilGaugeAtShot = 0, recoilPitch = 0, recoilYaw = 0;
+    // The first-person hand IK (0x10077BB0, docs/player.md): the frames it ran, and the last run's
+    // gap between the hand's owner position and the target bone's after the set (metres; the hand
+    // takes the target's frame, so it is 0 up to the float rounding of the locals)
+    u32 handIkRuns = 0;
+    f32 handIkGap = 0;
     // Its reserve (0x100533F0: the tools' stand-in reserve), the actor's reload blocking flags
     // (+0xDE8, firearms.md 6.5) and the automatic reload request (+0xDF4)
     i32 weaponReserve = 0;

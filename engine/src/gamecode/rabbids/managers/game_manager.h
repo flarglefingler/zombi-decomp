@@ -115,6 +115,9 @@ public:
     // The list (0x100446C0 copies it): the objects' references (OBJ_ObjRefGet), which resolve to
     // null once an object is gone (the DLL keeps handles on them)
     const std::vector<zd_OBJRef*>& scannables() const { return scannables_; }
+    // 0x10289BA0 (the player camera's frame end): each scannable that applies, its pickable's
+    // marker in the view (ScannerPickable::worldMarker, 0x101DF630)
+    void scannableMarkers();
 
     // --- The markers (game_manager_markers.cpp; docs/gameplay/minimap.md 5) ---
     // A marker (+0x4D8: data +0x4DC, count +0x4E0; 0x1C bytes, 0x101DEE20): an object the minimap shows
