@@ -552,7 +552,7 @@ TEXTS=(
   "wake_resume|check_wake_resume.py"
   # The sounds across a bed's wake-up, from the Safe House bed and a shelter's, slept and continued: the get-up (0x23)
   # leaves the player in the air (feet sphere off, no ground report), so its end plays one landing (item 5, 0x100DB340)
-  # 50 frames before the control returns, and none before or after it (known-bugs.md #243; retail unobserved, OT-1198)
+  # 50 frames before the control returns, and none before or after it (known-bugs.md #243; retail plays it, confirmed by the user 2026-11-12, OT-1198)
   "wake_landing|check_wake_landing.py"
   # Esc closes an open backpack instead of pausing (the GamePad manager's gate 0x102AA5C0, 0x1019EFF0)
   "ui_pause_backpack_gate|check_pause_gate.py"

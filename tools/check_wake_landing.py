@@ -22,11 +22,9 @@ For each: the behaviour spans (0x23, 0x48, then 0x12 = the control handed back),
 0x48, before the control comes back), none from there to the hand-over; the puppet in the air (no ground
 report) all through the get-up with over 3 s of air time and on the ground again after it.
 
-RETAIL_LANDS says what the original does, and it is NOT observed: the DLL, the exe's DYN and the data
-make it play (the chain above), but the user remembers silence. If a retail recording (open-traces C,
-OT-1198) shows silence there, the divergence is below the gamecode (the DYN's report, or the ground
-timer's input) and this flag flips the expectation once the cause is found: no landing sound anywhere
-from the sleep to the hand-over. Uses the installed data and isolated save and config folders.
+RETAIL_LANDS says what the original does: it plays the landing (the user confirmed it in retail on 2026-11-12,
+OT-1198), so the port does too. False would be the enhancement (no landing sound anywhere from the sleep to the
+hand-over; docs/after-finishing/enhancements.md). Uses the installed data and isolated save and config folders.
 """
 import os
 from pathlib import Path
