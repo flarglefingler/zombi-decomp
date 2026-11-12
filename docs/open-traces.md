@@ -12,10 +12,10 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 |---|---|---:|---|
 | A | traceable and implementable now | 298 | one file per agent group, below |
 | B | unreachable with shipped data | 344 | [b.md](open-traces/b.md) |
-| C | needs a retail check by the user | 200 | [c.md](open-traces/c.md) |
+| C | needs a retail check by the user | 201 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 166 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
-| | total | 1116 | |
+| | total | 1117 | |
 
 By module group (the six groups are also the six agents of category A):
 
@@ -23,7 +23,7 @@ By module group (the six groups are also the six agents of category A):
 |---|---:|---:|---:|---:|---:|
 | physics-world | 50 | 76 | 16 | 3 | 26 |
 | rendering | 92 | 63 | 35 | 15 | 8 |
-| sound-misc | 41 | 49 | 35 | 69 | 41 |
+| sound-misc | 41 | 49 | 36 | 69 | 41 |
 | player-ui | 89 | 51 | 32 | 21 | 8 |
 | enemies-combat | 18 | 46 | 29 | 19 | 2 |
 | flow-gpe | 6 | 59 | 50 | 39 | 23 |
@@ -87,7 +87,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 | Front Gates and the Bunker | 29 |
 | Brick Lane, the supermarket (M02) and early levels | 23 |
 | Circus, Nightmare, Nursery and Church | 12 |
-| Palace, Tower, Swamp, Ravens Flat, crypt and lifts | 11 |
+| Palace, Tower, Swamp, Ravens Flat, crypt and lifts | 12 |
 | Window, display, menus, options and input | 22 |
 | Audio (any level) | 2 |
 | Rendering look (any level) | 15 |

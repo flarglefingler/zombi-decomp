@@ -2,10 +2,13 @@
 """The world's sounds through a loading video: held by the world's pause, released when it ends.
 
 The game flow's loading (0x1019E040) pauses the world, and the world's pause pauses SLib's level 0
-(0x601720 -> 0xC31AA0 -> 0x5C4070): what the commit starts meanwhile (M00's self-starting horde
-scream, its map fade-in snapshot, the area beds) starts held (0x5C3860), and the end of loading's
-world reinit (0x1019DA00 -> WOR_Reinit -> 0x601880 -> 0x5C0D60 -> 0x5C3E60) releases it, so it plays
-when the player gets in, whether the video was skipped or ran to its end. The survivor's own sounds
+(0x601720 -> 0xC31AA0 -> 0x5C4070): what the commit starts meanwhile (M00's map fade-in snapshot,
+the area beds) starts held (0x5C3860), and the end of loading's world reinit (0x1019DA00 ->
+WOR_Reinit -> 0x601880 -> 0x5C0D60 -> 0x5C3E60) releases it, so it plays when the player gets in,
+whether the video was skipped or ran to its end. M00's horde scream (SND_Amb_Sfx_Horde_Spawn_Part1)
+is a kit of sector 1 without the control 0x20000, so the object pass does not step it before the
+player's landing raises the sector (0x602FE0, deviations.md T333): it was started during the video
+(and held) until then, and now starts when the player has landed. The survivor's own sounds
 (footsteps, foley) play once in play.
 
 Runs the live window's own frames offscreen (ZOMBI --front-end-play, synchronous loads) with the
@@ -61,12 +64,13 @@ def check(name, lines, horde=True):
     play = index(lines[setup:], r"frame \d+ state 0x14 ") + setup
     if horde:
         scream = index(lines, re.escape(HORDE))
-        assert screen < scream < end, f"{name}: the horde's scream didn't start during the loading video"
+        assert play < scream, f"{name}: the horde's scream started before the player's landing raised its sector"
     assert held(lines[end]) >= 1, f"{name}: nothing held at the end of loading"
     assert held(lines[setup]) == 0, f"{name}: still held at the set-up"
     survivor = [l for l in lines[play:] if re.search(r"sound PC_(Fs|Fol)_", l)]
     assert survivor, f"{name}: no footstep or foley in play"
-    what = "M00's horde scream starts during the loading video, " if horde else "the new area's sounds started meanwhile "
+    what = ("M00's horde scream starts once the player has landed in its sector; what else the commit starts meanwhile is "
+            if horde else "the new area's sounds started meanwhile ")
     print(f"ok  {name}: {what}held by the world's pause until the end of loading, released at the set-up; "
           f"the survivor's footsteps and foley play")
 

@@ -27,10 +27,18 @@ def main():
         bell = run(folder / "bell", *args, "--input", "60 .;6 E;60 .;" + code_input(code) + "360 .",
                    "--drc", "--sound-sources", "--sound-watch", sound)
         assert "keypad digits 4 accepted 1" in bell
+        # `SND_Bell` is a condition kit on the unlocked keypad door, but its object stands in sector 22 (-240.3, -57.3,
+        # -14.1), where the nerve centre (sectors 17 to 21) does not reach: the object pass applies only active objects
+        # (0x602FE0), so the kit's player is not stepped and the bell stays silent from the nerve centre (T333)
+        assert not voices(bell, sound), voices(bell, sound)
+        # the player at the bell's sector 6 s in (frame 360): the kit is applied as the sector turns active (0x630A10)
+        # and its condition (the door unlocked) holds, so the loop starts at once
+        bell = run(folder / "bell-sector", *args[:-1], "15", "--input", "60 .;6 E;60 .;" + code_input(code) + "360 .",
+                   "--drc", "--sound-sources", "--sound-watch", sound, "--teleport", "6,-240.34,-57.29,-14.1,0")
         heard = voices(bell, sound)
-        assert heard and heard[0][0] == 240, heard
+        assert heard and 360 < heard[0][0] <= 375, heard
         assert all(wave == "Amb_Sfx_Tower_Bell_Lp.PC.son" and level > -2000 for _, wave, level in heard), heard
-        print("ok  nerve-centre keypad unlock starts the authored bell loop, audible on the following sampled tick")
+        print("ok  nerve-centre keypad unlock: the bell (sector 22) is silent from the nerve centre and starts its authored loop when the player reaches its sector")
 
         sound = "GPE_Doors_WallGate_Open.set"
         for index, start in enumerate(("-235.55,-35.75,-24.85,270", "-257.15,-48.66,-26.15,180"), 1):

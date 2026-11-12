@@ -81,6 +81,8 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
                     e->applied = (so.controlFlags & kControlApplyAtLoad) && (e->kit.modifierFlags & 1);
                     e->zones = zones;
                     e->signals = 1 | 4;  // FUN_00813BE0: the player's reset sets the activation bits
+                    e->sectors = so.sectors;
+                    e->sectorControl = (so.controlFlags & 0x20000u) ? 0x40000u : 0u;  // 0x632250
                     sceneKits_.insert({e->objectKey, e->componentKey});
                     emitters_.push_back(std::move(e));
                 } else if (ref.role == kComponentSoundField && (so.controlFlags & kControlApplyAtLoad)) {
@@ -129,6 +131,12 @@ void SoundWorld::kitApplyChanged(u32 objectKey, u32 componentKey, bool applies, 
     for (auto& ptr : emitters_) {
         Emitter& e = *ptr;
         if (e.objectKey != objectKey || e.componentKey != componentKey) continue;
+        // 0x75EFC0 does nothing for a control change (no sector flag) of an object whose sector is inactive
+        // (+0x18 & 0x10000 set); its kit comes back applied or not as the control left it (0x630A10, sectorsPass)
+        if (e.sectorOff && !flag) {
+            e.sectorHeld = applies;
+            continue;
+        }
         kitApplyChanged(e, applies, flag);
     }
 }
@@ -282,6 +290,9 @@ void SoundWorld::takeRetainedFrom(SoundWorld& previous) {
         for (auto& old : previous.emitters_)
             if (current->objectKey == old->objectKey && current->componentKey == old->componentKey) {
                 current.swap(old);
+                // (the sector table is rebuilt with the scene: the kept player's sectors are the new scene's)
+                current->sectors = old->sectors;
+                current->sectorControl = old->sectorControl;
                 break;
             }
     for (auto& current : fields_)
@@ -557,7 +568,9 @@ void SoundWorld::playKit(Emitter& e) {
             // 0x6E0D70 gives every instance its kit's object to follow (vt+0x2C), which the object system's events
             // name; the scene's sound objects have one only where the gamecode runs the object too
             obj::GameObject* follows = e.owner ? e.owner : (objects_ ? objects_->loadedObject(e.objectKey) : nullptr);
-            system_.trackObject(id, follows);
+            // (a scene object the gamecode doesn't run has none: the player stands for it in the sector events,
+            // sectorsPass)
+            system_.trackObject(id, follows ? static_cast<const void*>(follows) : static_cast<const void*>(&e));
             // [I] The exe plays with SLib's flag 0x20 (vt+4 with 0x20, 0x5C3860), so its start waits for the next update
             // and this follow comes before the filter insert registered a probe, which 0x5C82B0 tests (flag 0x80000):
             // it joins no keyed probe there. Here the play starts at once and the follow joins one (T331)
@@ -721,11 +734,57 @@ void SoundWorld::updateFields() {
     globalSnfUpdate(system_, global);
 }
 
+// The object pass applies only the active objects (0x601010, 0x602FE0): the object's control 0x40000, or no sector
+// (or the sector 0), or one of its sectors raised by the player's landing (ViD_SectoUpdateApply). The engine's world
+// runs the objects with an AI instance (their kit modifiers hear of a change through KitModifier::zd_ApplyChanged);
+// the scene's other sound objects (a kit alone on its object) are tested here, and change as 0x630A10 changes an
+// object: SLib is told first (0x11 / 0x12: the instances that follow the object are stopped or held by their sets'
+// flags 0x800 / 0x1000), then the kit's callback (0x75EFC0 with the sector flag). An inactive object's kit is not
+// stepped, so a condition kit whose object lies in a sector the player isn't near (SND_Chill_Tunnel_BooStinger,
+// sector 21 beside the crawler's 19) doesn't play (T333).
+void SoundWorld::sectorsPass() {
+    if (!objects_) return;
+    for (auto& ptr : emitters_) {
+        Emitter& e = *ptr;
+        const bool active = objects_->sectorsActive(e.sectors, e.sectorControl);
+        if (active && !e.sectorOff) continue;  // (sectorOff is the inactive bit)
+        if (objects_->loadedObject(e.objectKey)) {
+            // The world runs the object (a script named it and levelObject took it in, or its load had not reached
+            // it yet at the first frames): its object pass tells the kit modifier from here (KitModifier::
+            // zd_ApplyChanged), starting from an active object (0x632250), so a hold made before is undone
+            if (e.sectorOff) {
+                e.sectorOff = false;
+                if (e.sectorHeld) {
+                    e.sectorHeld = false;
+                    kitApplyChanged(e, true, true);
+                }
+            }
+            continue;
+        }
+        if (!active == e.sectorOff) continue;  // inactive and was: no change
+        e.sectorOff = !active;
+        // (0x630A10: the SLib event names the object; the player stands for a scene object the gamecode doesn't run)
+        system_.objectEvent(active ? System::ObjectEvent::SectorActive : System::ObjectEvent::SectorInactive, &e);
+        if (!active) {
+            if (e.applied) {
+                kitApplyChanged(e, false, true);
+                e.sectorHeld = true;
+            }
+        } else if (e.sectorHeld) {
+            e.sectorHeld = false;
+            kitApplyChanged(e, true, true);
+        }
+    }
+}
+
 void SoundWorld::update(f32 dt, const Listener& listener, f32 wallDt) {
     listener_ = listener;
     system_.setListener(listener);
     updateFields();
-    if (!sourceOnly_) for (auto& e : emitters_) updateEmitter(*e, dt);
+    if (!sourceOnly_) {
+        sectorsPass();
+        for (auto& e : emitters_) updateEmitter(*e, dt);
+    }
     system_.update(dt, wallDt);
 }
 

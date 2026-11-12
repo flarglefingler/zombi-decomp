@@ -124,6 +124,7 @@ public:
 
 private:
     void updateEmitter(Emitter& e, f32 dt);
+    void sectorsPass();  // 0x602FE0 / 0x630A10 for the scene's sound objects the engine's world doesn't run
     void updateFields();
     u32 occlusionFrequency(core::Vec3 source) const;
     Field* field(u32 objectKey) const;  // the field the scene's object carries

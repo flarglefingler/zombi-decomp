@@ -7,6 +7,7 @@
 
 #include "abi/reflx.h"
 #include "core/math.h"
+#include "k3d/visibility.h"
 #include "snd/slib/system.h"
 #include "snd/snk/kit.h"
 #include "zde/zone.h"
@@ -48,6 +49,15 @@ struct KitPlayer {
     // Whose switch values its instances read (SLib's instance +0x14C): a run-time kit's is its modifier (what the
     // gamecode's SND_SwitchSet names, snd/slib/modifier_owner.h), the scene's the player itself; 0: the player's address
     Owner switchOwner = 0;
+    // The scene's sound objects the gamecode doesn't run (no AI instance, so no engine object): the object pass's
+    // activity test for them (0x602FE0, SoundWorld::sectorsPass). The object's sectors (0x63E1E0) and its control
+    // (0x40000: active whatever its sectors, from the file's 0x20000); `sectorOff` is the object's inactive bit
+    // (+0x18 & 0x10000, 0x632E70), `sectorHeld` that the kit was applied (or script-applied meanwhile) when its sector
+    // went inactive, so that its coming back applies it again (0x630A10 with the sector flag)
+    k3d::SectorList sectors;
+    u32 sectorControl = 0;
+    bool sectorOff = false;
+    bool sectorHeld = false;
 };
 
 }  // namespace snd

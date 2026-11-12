@@ -469,7 +469,9 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             }
 
             // Sound components are only collected here; snd::SoundWorld reads them.
+            size_t soundAt = size_t(-1);  // its sectors are placed below, with the others'
             if (o.component(19) || o.component(22) || o.component(23)) {
+                soundAt = scene.soundObjects.size();
                 scene.soundObjects.push_back({objectKey, o.controlFlags, world, o.refs});
             }
             // Collision objects (role 20) likewise, for cob::World: before the render filter, since
@@ -554,6 +556,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
             if (!scene.sectors.empty() || !o.sectoExceptions.empty()) {
                 const SectorPlacement placed = placeObject(scene.sectors, volume, o.controlFlags, o.sectoMask, o.sectoExceptions, world);
                 sectors = placed.sectors;
+                if (soundAt != size_t(-1)) scene.soundObjects[soundAt].sectors = sectors;
                 for (size_t c = firstCollision; c < scene.collisionObjects.size(); c++) scene.collisionObjects[c].sectors = sectors;
                 const bool byBox = placed.hasVolume && !placed.byCenter;
                 if (placed.outside && !hiddenAtLoad) scene.sectorless.push_back({objectKey, byBox ? placed.box.center : placed.point, sectors});
