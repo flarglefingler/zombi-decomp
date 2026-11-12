@@ -151,7 +151,9 @@ What each piece of the exe does, where we mirror it, and what checks it. "Check"
 | Bus tree (36 groups) and chain levels | `0x5D6640`, `0x5F7000`, `0x5DF210`, `0x5DFEA0` | MIRRORED | all |
 | Snapshot instance: fades, timer, weight curve, near / far | `0x5DB9C0`..`0x5DC530`, `0x5DBB80`, `0x5E6650` | MIRRORED; stop timer a frame early (SA-022) | `sound_room_mix`, `tower_audio` |
 | Group levels (additive), type-1 group inserts, aux sends | `0x5DFB20`, `0x5DF0B0`, `0x5CA040` | MIRRORED | `sound_room_reverb`, `zombie_screamer_bus_filter` |
-| `m_autoExclusiveDucking`, per-file levels, excluded files, tag 19, override groups, group inserts 0 / 2 / 3 | `0x5D68F0`, `0x5E04B0`, `0x5F7250`, `0x5DF0B0` | **MISSING** (SA-002, 003, 004, 006) | |
+| `m_autoExclusiveDucking`, per-file levels, excluded files, tag 19, group inserts 0 / 2 | `0x5D68F0`, `0x5E04B0`, `0x5E0190`, `0x5E0130`, `0x5F7250`, `0x5EF6D0`, `0x5F26E0`, `0x5FB4D0` | MIRRORED 2026-11-11 (SA-002, 003, 004, 006; `sound_mixer`, `sound_scene_mix_tags`); override groups `0x5DF0B0` and group insert 3 are in no shipped mix | `sound_mixer` |
+| The slot's class change and the no-effect class 3 | `0x5DDF90`, `0x5DE620`, `0x5DE520`, `0x5DE5A0`, `0x5F7840`, `0x5D8E70` | MIRRORED 2026-11-11 (SA-005) | `sound_mixer` |
+| Doppler insert, cone insert, the micro's velocity, 3D per-axis curves | `0x5F44E0`, `0x5F5AD0`, `0x5E0880`, `0x5F3830` | MIRRORED 2026-11-11 (SA-007, 009) | `sound_mixer` |
 | Scene-mix group states and mode 7 | `0x5C8A20`, `0x5DF210`, `0x6E1770` | MIRRORED (the kit has no emitter: SA-001) | `sound_mix_state` |
 | Aux bus slot 0: reverb (type 1) preset selection, blending, fades | `0x5DDF90`, `0x5DE740`, `0x5DE5A0`, `0x5DE6B0`, `0x5ECC90` | MIRRORED; DSP approximate (SA-024) | `sound_room_reverb`, `sound_room_mix` |
 | Aux bus slot 1: echo (type 0) | `0x5EC5B0`, `0x5D73B0` | MIRRORED; DSP approximate | `sound_echo` |

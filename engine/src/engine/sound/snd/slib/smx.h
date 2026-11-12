@@ -78,9 +78,30 @@ struct SceneMix {
     bool nearFar = false;       // tag 13 (+0x44): mf_Near / mf_Far weight by distance (0x5DBB80)
     f32 near = 5, far = 10;
     u32 excludedFiles = 0;      // tag 14 mu_ExcludedFileCount (+0x50)
-    u32 mixFiles = 0;           // tag 17 mu_MixFileCount (+0x58): per-file overrides (not applied)
-    u32 overriding = 0;         // tag 18 mb_MixIsOverriding
-    u32 autoDucking = 0;        // tag 20 m_autoExclusiveDucking.on (+0x6C) (not applied)
+    std::vector<u32> excludedKeys;  // its keys (+0x54): the sets this snapshot's group levels do not touch
+    u32 mixFiles = 0;           // tag 17 mu_MixFileCount (+0x58)
+    // The per-file levels (0x5E04B0): the keys (+0x5C) and the levels (+0x60)
+    struct MixFile {
+        u32 key = 0;
+        Millibel level = 0;
+    };
+    std::vector<MixFile> mixFileLevels;
+    u32 overriding = 0;         // tag 18 mb_MixIsOverriding (+0x64): the per-file levels replace instead of add
+    // Tag 19 (+0x68; object 0x5EABC0, loader 0x5F7250): a curve of one of the game's values (time, an instance
+    // parameter or a global parameter) whose y, in dB, is added to the snapshot's volume while it lives.
+    // The exe gives the object no name; zd_ParamVolume is ours.
+    struct zd_ParamVolume {
+        bool present = false;
+        u32 mode = 2;      // +0x00 beyond the curve's x range: 0 wraps, 1 holds the end, 3 moves to `target`, else clamps
+        u32 mute = 0;      // +0x04 not 0: the curve is followed but the volume is not changed
+        u32 source = 1;    // +0x08 0 time, 1..16 instance parameter, 0x11..0x30 global parameter
+        f32 smooth = 1;    // +0x0C how far the smoothed x moves toward the source each update
+        f32 target = 0;    // +0x10 mode 3: the y it moves to
+        f32 rate = 0;      // +0x14 mode 3: the time that move takes
+        u32 curveKey = 0;  // +0x18
+    };
+    zd_ParamVolume paramVolume;
+    u32 autoDucking = 0;        // tag 20 m_autoExclusiveDucking.on (+0x6C): 0x5D68F0 caps the weights (mix_ducking.h)
     bool complete = false;      // the walk reached the end tag (else a class-sized payload stopped it)
 
     // The sum of the levels from `group` up to the master (a bus's effective level).

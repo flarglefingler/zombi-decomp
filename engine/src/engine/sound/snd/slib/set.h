@@ -53,6 +53,17 @@ struct Insert {
     u32 curveKey = 0;       // fade in / out, user and filter curves
     // Type 1, 0x5FCB10: base ratio, random upper/lower factors.
     f32 pitchRatio = 1, pitchMax = 1.02f, pitchMin = .98f;
+    // Type 2, the Doppler insert (class 0x5F4350, loader 0x5FC450; defaults 1, 1, 10): the pitch factor's scale
+    // (+0xC), its floor (+0x10) and ceiling (+0x14), a curve of the relative speed giving a volume in dB (+0x18) and a
+    // curve of the radial relative speed giving the pitch factor itself (+0x1C)
+    f32 dopplerFactor = 1, dopplerMin = 1, dopplerMax = 10;
+    u32 dopplerVolumeCurve = 0, dopplerCurve = 0;
+    // Type 26, the cone insert (class 0x5F5790, loader 0x5FC770): the cosines of the inner (+0xC) and outer (+0x10) angles
+    // around the orientation (+0x1C, in the emitter's axes), and the curves over how far the listener is between them:
+    // a volume in dB (+0x14) and a low-pass frequency (+0x18)
+    f32 coneInner = 0.866f, coneOuter = 0.504f;
+    u32 coneVolumeCurve = 0, coneFilterCurve = 0;
+    std::array<f32, 3> coneOrientation{1, 0, 0};
     f32 duration = 0;       // fade in (3) / out (4): seconds
     Volume3d volume3d;      // type 6
     struct Pan {
@@ -80,7 +91,8 @@ struct Insert {
     u32 signalTracks = 0;   // +0xC
     u32 signalId = 0;       // +0x10
 
-    static constexpr u16 kPitch = 1, kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24, kSignal = 29;
+    static constexpr u16 kPitch = 1, kDoppler = 2, kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24,
+                         kCone = 26, kSignal = 29;
     // Filter event handler 0x5F5250 registers wall propagation only with this flag.
     static constexpr u32 kFilterPropagation = 0x40000000u;
     // User-insert flag bits (byte 2 and up), from 0x5CC0D0's handlers and 0x5CC650.
