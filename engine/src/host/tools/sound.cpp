@@ -630,6 +630,16 @@ int selfTestMixState(const big::Library& lib, snd::System& system) {
     system.update(1.0f / 60);
     expect(!system.groupActive(35) && !system.groupActive(4), "after the line ends the next update clears them");
     expect(!system.groupActive(64) && !system.groupActive(0xFFFFFFFFu), "a group past 63 is never active");
+    // The signal insert's end (event 5, 0x5F6DA0, sent by the set instance's release 0x5C83C0): a set with a signal
+    // insert raises its signal while it plays and drops it as the instance is destroyed, not at the next update
+    const u32 shot = findByName(lib, "Wea_ShotGun_Shoot_Gen", ".set");
+    const auto shotSet = system.set(shot);
+    expect(shot && shotSet && shotSet->insert(snd::Insert::kSignal), "the shotgun's shot set carries a signal insert");
+    const snd::System::InstanceId signalId = system.play(shot, u32(snd::SlibType::Set));
+    expect(signalId != 0 && system.signalTest(0xFFFF, 0), "while it plays its signal is raised");
+    system.destroy(signalId);
+    expect(!system.signalTest(0xFFFF, 0), "the destroy drops the signal at once (0x5C72B0 releases the set first)");
+    system.update(1.0f / 60);
     // The custom limit: a kit that has played once (count 1) against a limit of 1: the first test adds nothing yet
     // registered, the next ones add its count again (the registry is the cumulative total)
     expect(system.customLimitHolds(0x1234, 0, 1), "custom limit: count 0 holds (total 0)");

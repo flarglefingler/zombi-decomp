@@ -10,10 +10,10 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 
 | Category | Meaning | Items | File |
 |---|---|---:|---|
-| A | traceable and implementable now | 417 | one file per agent group, below |
-| B | unreachable with shipped data | 327 | [b.md](open-traces/b.md) |
+| A | traceable and implementable now | 395 | one file per agent group, below |
+| B | unreachable with shipped data | 330 | [b.md](open-traces/b.md) |
 | C | needs a retail check by the user | 196 | [c.md](open-traces/c.md) |
-| D | stale, duplicate or already done | 147 | [d.md](open-traces/d.md) |
+| D | stale, duplicate or already done | 156 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 107 | [e.md](open-traces/e.md) |
 | | total | 1194 | |
 
@@ -23,7 +23,7 @@ By module group (the six groups are also the six agents of category A):
 |---|---:|---:|---:|---:|---:|
 | physics-world | 76 | 70 | 15 | 3 | 25 |
 | rendering | 93 | 63 | 35 | 15 | 8 |
-| sound-misc | 63 | 46 | 35 | 60 | 41 |
+| sound-misc | 41 | 49 | 35 | 69 | 41 |
 | player-ui | 89 | 51 | 32 | 21 | 8 |
 | enemies-combat | 35 | 42 | 29 | 19 | 2 |
 | flow-gpe | 61 | 55 | 50 | 29 | 23 |
