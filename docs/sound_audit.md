@@ -85,7 +85,7 @@ Cross-area order: A003 → A002 → B011 → (B001 verify) are the changes with 
 
 ## Retail checks
 
-[26 checks](sound_audit/retail-checks.md), in the order that pays most: R01 dialogue ducking (SA-001), R02 gunfire ducking (SA-002), R04 reverb tail on leaving a room (SA-005), R08 several zombies behind a wall (SA-016), R11 cinematic sound sync (SA-020), R14 underground ambience, R15 the nightclub, R16 the armored helmet.
+[27 checks](sound_audit/retail-checks.md), in the order that pays most: R01 dialogue ducking (SA-001), R02 gunfire ducking (SA-002), R04 reverb tail on leaving a room (SA-005), R08 several zombies behind a wall (SA-016), R11 cinematic sound sync (SA-020), R14 underground ambience, R15 the nightclub, R16 the armored helmet.
 
 ## How this was done, and what it cannot say
 

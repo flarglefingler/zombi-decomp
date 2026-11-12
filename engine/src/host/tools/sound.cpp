@@ -799,7 +799,7 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     // position the object's follow gives (the instance's +0x9C) leaves it
     const snd::System::InstanceId moved = follow(&objects[70]), carried = follow(&objects[71]);
     expect(moved && carried && system.probeFollowsKeyed(moved) && system.probeFollowsKeyed(carried), "two more sounds follow their objects");
-    const size_t graced = system.keyedGraceCount();  // (the two freed instances' probes wait there)
+    const size_t graced = system.keyedGraceCount();  // (the freed instances' probes wait there)
     system.setPosition(moved, {1.0f, 2.0f, 3.0f});
     system.followPosition(carried, {4.0f, 5.0f, 6.0f});
     expect(!system.probeFollowsKeyed(moved) && system.keyedGraceCount() == graced + 1,
