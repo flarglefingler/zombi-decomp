@@ -573,6 +573,20 @@ int runMovie(const big::Library& lib, std::shared_ptr<const fire::Movie> movie, 
             }
             fire::as::Value v = fire::as::objectOf(rt, d).object()->get(rt, name);
             std::printf("get %s = %s\n", path.c_str(), valueText(rt, v).c_str());
+        } else if (a == "--call") {
+            // PATH.method [args...]: a script method of the instance at PATH called from outside
+            // (numbers and strings as the arguments), its answer printed
+            const std::string path = value();
+            std::vector<std::string> callArgs;
+            while (i + 1 < argc && std::string(argv[i + 1]).rfind("--", 0) != 0) {
+                const std::string arg = argv[++i];
+                callArgs.push_back(arg == "''" ? std::string() : arg);
+            }
+            std::string answer;
+            if (player.callMethod(path, callArgs, answer))
+                std::printf("call %s = %s\n", path.c_str(), answer.c_str());
+            else
+                std::printf("call %s: no such instance\n", path.c_str());
         } else if (a == "--events") {
             for (const auto& [name, n] : rt.extendedEvents().events()) std::printf("listens to %s (%zu)\n", name.c_str(), n);
         } else if (a == "--wallclock") {

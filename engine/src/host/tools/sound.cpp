@@ -34,7 +34,8 @@
 //                               inherited): unique sets per mode, and each chain / sequence set
 //                               (modes 2, 3, 5, 6, 9) with its loop region, flags and who plays it
 //   --scan-limits               the shipped sets per play limitation and maximum, and the ones the exe's SLib never admits (deviations.md T323 admits them)
-//   --kit-check FILE            the sound kits' pieces against the exe's own code (tools/sound_kit_golden.py)
+//   --scan-voice-slots          the sets of play mode 7 (a voice per language): how many have English's slot 0, and the ones without
+//   --kit-check FILE           the sound kits' pieces against the exe's own code (tools/sound_kit_golden.py)
 //   --scan-fields               list the shipped sound-field flags
 //   --scan-localizers           the kits whose sound is not placed at its object (mu_LocalizerMode 3 and up)
 //   --scan-census               the sets' insert types and user-insert targets, the scene mixes' group inserts and
@@ -751,6 +752,24 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     expect(system.keyedGraceCount() == 1, "...and it waits again");
     settle(5.2f);
     expect(system.keyedProbeCount() == 0, "the grace time out, the probe is freed");
+    // slib::ai vt+0x150 (0xC33640 -> 0x5CD200, the door shake's call): a probe made ahead of any sound
+    system.keyedWarm(&objects[70], 0xFF, nullptr);
+    expect(system.keyedProbeCount() == 1 && system.keyedGraceCount() == 1, "a probe made ahead (vt+0x150) waits on the grace list");
+    system.keyedWarm(&objects[70], 0xFF, nullptr);
+    expect(system.keyedProbeCount() == 1, "...and asking again for the same object makes no second");
+    const snd::System::InstanceId warm = follow(&objects[70]);
+    expect(warm && system.keyedProbeCount() == 1 && system.keyedGraceCount() == 0 && system.probeFollowsKeyed(warm),
+           "the first sound that follows the object takes it back");
+    system.destroy(warm);
+    settle(0.1f);
+    expect(system.keyedGraceCount() == 1, "...and it waits again when the sound goes");
+    settle(5.2f);
+    expect(system.keyedProbeCount() == 0, "a probe nothing took is freed when the grace time runs out");
+    for (int i = 0; i < 10; i++) system.keyedWarm(&objects[10 + i], 0xFF, nullptr);
+    system.keyedWarm(&objects[20], 0xFF, nullptr);
+    expect(system.keyedProbeCount() == 10 && system.keyedGraceCount() == 10, "the grace list takes 10 (0x5CF550): an 11th is refused");
+    settle(5.2f);
+    expect(system.keyedProbeCount() == 0, "...and they all go when the time is out");
     // 0x40 objects fill the table; a 65th is refused (its sound keeps its own probe)
     std::vector<snd::System::InstanceId> ids;
     for (int i = 0; i < 64; i++) ids.push_back(follow(&objects[i]));
@@ -764,6 +783,16 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     // an object's death frees its probes and the sets that followed them go back to their own
     system.objectEvent(snd::System::ObjectEvent::Destroyed, &objects[5]);
     expect(system.keyedProbeCount() == 63 && !system.probeFollowsKeyed(ids[5]), "an object's death frees its keyed probe and its sounds' follow");
+    // 0x5CD200 makes room as 0x5CFC50 does: at 0x40 live probes it frees one on the grace list, with none there is no room
+    for (int i = 10; i < 15; i++) system.destroy(ids[i]);  // five probes to the grace list (the instances are gone)
+    settle(0.1f);
+    expect(system.keyedProbeCount() == 63 && system.keyedGraceCount() == 5, "five probes wait on the grace list");
+    system.keyedWarm(&objects[66], 0xFF, nullptr);
+    expect(system.keyedProbeCount() == 64 && system.keyedGraceCount() == 6, "a probe made ahead takes the 64th place");
+    system.keyedWarm(&objects[67], 0xFF, nullptr);
+    expect(system.keyedProbeCount() == 64 && system.keyedGraceCount() == 6, "the next one frees the one with the least time left");
+    const snd::System::InstanceId held = follow(&objects[67]);
+    expect(held && system.probeFollowsKeyed(held) && system.keyedGraceCount() == 5, "...and a sound of that object takes it");
     return failures ? 1 : 0;
 }
 
@@ -1303,6 +1332,36 @@ int scanPlayLimits(const big::Library& lib, snd::System& system) {
     return 0;
 }
 
+// --scan-voice-slots: the sets of play mode 7 (one file per audio language; SLib's DAT_00DA7650 picks the slot, 0x5C2D80,
+// and slot 0 is English's, SA-030). The engine plays slot 0. Which of them have no slot-0 wave: the parents the dialogue
+// banks inherit their inserts from (DIAL_*_Mod, no files at all) and any line that exists in other languages only
+int scanVoiceSlots(const big::Library& lib, snd::System& system) {
+    size_t modeSeven = 0, withEnglish = 0;
+    std::set<u32> seen;
+    std::vector<u32> without;
+    for (const auto& archive : lib.archives())
+        for (const big::Entry& entry : archive->entries()) {
+            const std::string& n = entry.name;
+            if (n.size() < 4 || n.compare(n.size() - 4, 4, ".set") != 0 || !seen.insert(entry.key).second) continue;
+            const auto set = system.set(entry.key);
+            if (!set || set->playMode != 7) continue;
+            modeSeven++;
+            if (!set->files.empty() && set->files[0])
+                withEnglish++;
+            else
+                without.push_back(entry.key);
+        }
+    std::printf("play mode 7: %zu sets, %zu with a slot-0 (English) wave, %zu without\n", modeSeven, withEnglish, without.size());
+    for (u32 key : without) {
+        const auto set = system.set(key);
+        std::string slots;
+        for (size_t i = 0; i < set->files.size(); i++)
+            if (set->files[i]) slots += core::format(" %zu", i);
+        std::printf("no English: %s, files in slots:%s\n", lib.nameOf(key).c_str(), slots.empty() ? " none" : slots.c_str());
+    }
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -1318,7 +1377,7 @@ int main(int argc, char** argv) {
     bool list = false, listVars = false, scanEnvironment = false, scanFields = false, scanLocalizers = false, probeFields = false, scanBinds = false, probeSources = false,
          sourceOnly = false;
     bool source2d = false;
-    bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
+    bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false, scanVoiceSlots_ = false,
          selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false,
          selfTestMixerFlag = false, scanMixTagsFlag = false, selfTestMic = false, selfTestEvents = false, selfTestKeyed = false,
          selfTestVoicesFlag = false;
@@ -1361,6 +1420,7 @@ int main(int argc, char** argv) {
         else if (a == "--scan-pan") scanPan = true;
         else if (a == "--scan-modes") scanModes = true;
         else if (a == "--scan-limits") scanLimits = true;
+        else if (a == "--scan-voice-slots") scanVoiceSlots_ = true;
         else if (a == "--scan-aux") scanAux = true;
         else if (a == "--scan-census") scanCensus_ = true;
         else if (a == "--selftest-chain") selfTest = true;
@@ -1409,6 +1469,7 @@ int main(int argc, char** argv) {
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);
     if (scanLimits) return scanPlayLimits(lib, system);
+    if (scanVoiceSlots_) return scanVoiceSlots(lib, system);
     if (scanAux) return scanAuxSends(lib, system);
     if (scanCensus_) return scanCensus(lib, system);
     if (scanPan) {

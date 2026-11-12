@@ -1,5 +1,6 @@
 #include "fire/as/coverage.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <set>
@@ -48,19 +49,56 @@ Coverage& coverage() {
 
 namespace {
 
-void walk(Object* o, const std::string& path, std::set<Object*>& seen, std::map<std::string, u64>& out, u32 depth) {
+std::string kindOf(const Value& v) {
+    switch (v.type()) {
+        case Value::Type::Undefined: return "undefined";
+        case Value::Type::Null: return "null";
+        case Value::Type::Boolean: return "boolean";
+        case Value::Type::String: return v.string().empty() ? "string(empty)" : "string";
+        case Value::Type::Number: {
+            const f64 n = v.number();
+            if (n != n) return "NaN";
+            if (std::isinf(n)) return n < 0 ? "-Infinity" : "Infinity";
+            if (n != std::floor(n)) return n < 0 ? "fraction<0" : "fraction>0";
+            return n < 0 ? "int<0" : n == 0 ? "int=0" : "int>0";
+        }
+        case Value::Type::Object: {
+            static const char* names[] = {"Object", "Function", "Array", "String", "Number", "Boolean", "Stage", "Super", "TextFormat"};
+            return names[size_t(v.object()->cls())];
+        }
+    }
+    return "?";
+}
+
+void walk(Object* o, const std::string& path, std::set<Object*>& seen, std::map<std::string, u64>& out, u32 depth,
+          std::map<std::string, std::map<std::string, u64>>* signatures = nullptr) {
     if (!o || depth > 4 || !seen.insert(o).second) return;
     if (const NativeFunction* f = dynamic_cast<const NativeFunction*>(o)) {
         u64& n = out[path];
         n += f->calls();
+        if (signatures)
+            for (const auto& [sig, calls] : f->signatures()) (*signatures)[path][sig] += calls;
     }
     for (const auto& [name, p] : o->properties().entries()) {
         if (p.isVirtual || name == "__proto__" || name == "__constructor__" || name == "constructor") continue;
-        if (Object* c = p.value.object()) walk(c, path.empty() ? name : path + "." + name, seen, out, depth + 1);
+        if (Object* c = p.value.object()) walk(c, path.empty() ? name : path + "." + name, seen, out, depth + 1, signatures);
     }
 }
 
 }  // namespace
+
+std::string callSignature(const Value& thisVal, Args args) {
+    std::string out = "this=" + kindOf(thisVal) + " (";
+    for (size_t i = 0; i < args.size(); i++) out += (i ? ", " : "") + kindOf(args[i]);
+    return out + ")";
+}
+
+bool coverageOn() { return coverage().enabled; }
+
+void noteEvent(const std::string& what) {
+    Coverage& c = coverage();
+    if (c.enabled) c.events[what]++;
+}
 
 std::map<std::string, u64> nativesOf(Runtime& rt) {
     std::map<std::string, u64> out;
@@ -72,7 +110,10 @@ std::map<std::string, u64> nativesOf(Runtime& rt) {
 void collectNativeCoverage(Runtime& rt) {
     Coverage& c = coverage();
     c.runtimes++;
-    for (const auto& [path, n] : nativesOf(rt)) c.natives[path] += n;
+    std::map<std::string, u64> natives;
+    std::set<Object*> seen;
+    walk(rt.global(), "", seen, natives, 0, &c.signatures);
+    for (const auto& [path, n] : natives) c.natives[path] += n;
 }
 
 std::string describeCoverage() {
@@ -86,6 +127,11 @@ std::string describeCoverage() {
     out += "natives never called:\n";
     for (const auto& [path, n] : c.natives)
         if (!n) out += core::format("    %s\n", path.c_str());
+    out += "native call shapes:\n";
+    for (const auto& [path, sigs] : c.signatures)
+        for (const auto& [sig, n] : sigs) out += core::format("    %-40s %-60s %llu\n", path.c_str(), sig.c_str(), (unsigned long long)n);
+    out += "events:\n";
+    for (const auto& [what, n] : c.events) out += core::format("    %-48s %llu\n", what.c_str(), (unsigned long long)n);
     return out;
 }
 
