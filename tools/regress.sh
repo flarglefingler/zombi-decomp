@@ -1113,6 +1113,10 @@ TEXTS=(
   "physics_rays|ZOMBI --headless --wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --start 3.99,3.3,55.5,270 --local-second 4 --input 60~. --every 60 --ray-eye 60,30 --ray-eye 60,30,0x52801,8 --ray 60,3.99,3.6,57,0,0,-3 --ray 60,3.99,3.6,55.6,0,-10,0,0x52801,5 --ray 60,3.99,3.6,57,0,0,-3,1,3"
   "physics_rays_room|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --input 60~. --every 60 --ray-eye 60,40 --ray 60,-60,8,58.5,0,0,-2"
   "motion_overlap|zd_physics --motion-overlap-check"
+  # the library's triangle-against-box overlap test (0x8CD280, the per-triangle test of the box-mesh overlap 0x91EE90) against the exe's own answers on 6,000 synthetic cases (tools/motion_tribox_golden.py)
+  "motion_tribox|zd_physics --motion-tribox-check tools/motion_tribox_golden.txt"
+  # the pairs a body ignores while it overlaps (0x726080: a .mtn-flag-0x800 body leaving keyframed or switching its collision on; the post-frame's re-test 0x72A600), in a MOTION world of the manager's classes
+  "motion_ignore|zd_physics --motion-ignore-check"
   # the sphere/capsule pair routines (0x925C90, 0x926680, 0x92D100) against the exe's own results on 416 synthetic pairs
   "motion_pairs|zd_physics --motion-pairs-check tools/motion_pairs_golden.txt"
   # the DYN's max-step walk (the mesh reaper 0x6B87A0 and the edge adjacency 0x52A5D0) and its sphere-against-triangle sweep (Wml 0xBBA750) against the exe's own results: 1,780 walks and 5,000 sweeps on invented meshes

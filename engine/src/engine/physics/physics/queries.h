@@ -51,6 +51,14 @@ public:
                                      zd_QueryParams* params) override;
     zd_Sphere* zd_SphereNew() override;
     void zd_SphereRelease(zd_Sphere* sphere) override;
+    // vt+0xB4 (0x732F30) / vt+0xB0 (0x732DB0): a box against a world / against some bodies, like the
+    // sphere's (the library's box overlaps, mot/queries/world_overlaps.cpp); vt+0xEC / +0xF0 the box
+    zd_Result* zd_OverlapBoxWorld(i32 context, zd_World* world, zd_Box* box, i32 maxHits,
+                                  zd_QueryParams* params) override;
+    zd_Result* zd_OverlapBoxBodies(i32 context, zd_Body* const* bodies, u32 bodyCount, zd_Box* box, i32 maxHits,
+                                   zd_QueryParams* params) override;
+    zd_Box* zd_BoxNew() override;
+    void zd_BoxRelease(zd_Box* box) override;
     void zd_ResultRelease(zd_Result* result) override;
     zd_Ray* zd_RayNew() override;
     void zd_RayRelease(zd_Ray* ray) override;
@@ -76,6 +84,7 @@ private:
     struct Ray;
     struct Sweep;
     struct Sphere;
+    struct Box;
     struct Capsule;
     struct Params;
     struct Hit;

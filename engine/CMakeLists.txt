@@ -171,6 +171,8 @@ add_library(zd_engine STATIC
   src/engine/physics/motion/physics_world.cpp
   src/engine/physics/motion/physics_entity.cpp
   src/engine/physics/motion/physics_body.cpp
+  src/engine/physics/motion/physics_body_ignore.cpp
+  src/engine/physics/motion/body_box_query.cpp
   src/engine/physics/motion/zone_repulsive.cpp
   src/engine/physics/motion/zone_door.cpp
   src/engine/physics/motion/zone_floating.cpp
@@ -233,6 +235,8 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/collision/narrowphase_overlaps.cpp
   src/engine/physics/mot/collision/overlap_record.cpp
   src/engine/physics/mot/collision/overlap_tests.cpp
+  src/engine/physics/mot/collision/overlap_mesh_box.cpp
+  src/engine/physics/mot/collision/overlap_triangle_box.cpp
   src/engine/physics/mot/solver/island.cpp
   src/engine/physics/mot/solver/island_manager.cpp
   src/engine/physics/mot/solver/solver_rows.cpp
@@ -503,6 +507,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/zone_repulsive.cpp src/engine/physics/motion/zone_door.cpp src/engine/physics/motion/zone_floating.cpp src/engine/physics/motion/physics_shape.cpp
                             src/engine/physics/motion/mtn/effector.cpp src/engine/physics/motion/contact_report.cpp src/engine/physics/motion/contact_analysis.cpp
                             src/engine/physics/motion/extraction.cpp src/engine/physics/mot/body_contacts.cpp src/engine/physics/mot/body_overlaps.cpp
+                            src/engine/physics/motion/body_box_query.cpp src/engine/physics/motion/physics_body_ignore.cpp
                             src/engine/physics/mot/world.cpp src/engine/physics/mot/entity.cpp src/engine/physics/mot/body.cpp src/engine/physics/mot/rigid_body.cpp
                             src/engine/physics/mot/shapes/shape_sphere.cpp src/engine/physics/mot/shapes/shape_box.cpp src/engine/physics/mot/shapes/shape_capsule.cpp
                             src/engine/physics/mot/shapes/shape_convex.cpp src/engine/physics/mot/shapes/convex/quickhull.cpp src/engine/physics/mot/shapes/convex/convex_polytope.cpp src/engine/physics/mot/shapes/convex/face_planes.cpp src/engine/physics/mot/shapes/convex/mass_properties.cpp src/engine/physics/mot/shapes/convex/support_map.cpp
@@ -518,6 +523,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/collision/collision_dispatcher.cpp src/engine/physics/mot/rotation.cpp src/engine/physics/mot/collision/manifold.cpp
                             src/engine/physics/mot/collision/contact_record.cpp src/engine/physics/mot/collision/broadphase.cpp src/engine/physics/mot/collision/narrowphase.cpp
                             src/engine/physics/mot/collision/narrowphase_overlaps.cpp src/engine/physics/mot/collision/overlap_record.cpp src/engine/physics/mot/collision/overlap_tests.cpp
+                            src/engine/physics/mot/collision/overlap_mesh_box.cpp src/engine/physics/mot/collision/overlap_triangle_box.cpp
                             src/engine/physics/mot/solver/island.cpp src/engine/physics/mot/solver/island_manager.cpp src/engine/physics/mot/solver/solver_rows.cpp
                             src/engine/physics/mot/solver/solver_contacts.cpp src/engine/physics/mot/solver/solver.cpp src/engine/base/crt/qsort.cpp
                             src/engine/physics/mot/joints/constraint.cpp src/engine/physics/mot/joints/joint_rows.cpp src/engine/physics/mot/joints/cone_limit.cpp
@@ -1130,7 +1136,7 @@ add_executable(zd_scene src/host/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/host/tools/sound.cpp src/host/tools/sound_mixer_check.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/geo_ray_check.cpp src/host/tools/motion_ccd.cpp src/host/tools/reaper_check.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/motion_tribox.cpp src/host/tools/motion_ignore.cpp src/host/tools/motion_ignore_census.cpp src/host/tools/geo_ray_check.cpp src/host/tools/motion_ccd.cpp src/host/tools/reaper_check.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp src/host/tools/fire_tess.cpp src/host/tools/fire_ramp.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)

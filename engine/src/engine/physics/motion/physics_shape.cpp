@@ -95,11 +95,14 @@ void PhysicsShape::setQueryFlags(u64 flags) {
 }
 
 void PhysicsShape::setDetects(bool on) {
-    // 0x79FFB0 -> 0x87B290 (0x87A2C0: the entry's bit 0x4, the proxy's "no detection" flag)
+    // 0x79FFB0 -> 0x87B290 (0x87A2C0: the entry's bit 0x4, the proxy's "no detection" flag); unless the
+    // entry already collides and detects as asked (0x87AFF0)
     mot::ShapeEntry& e = entryOf(body_, entry_);
-    if (bool(e.flags & mot::ShapeEntry::Detects) == on) return;
+    if (detects() == on) return;
     e.flags = u8(on ? e.flags | mot::ShapeEntry::Detects : e.flags & ~mot::ShapeEntry::Detects);
     refresh(body_);
+    // Switching it on makes its body ignore what it overlaps (0x726080, only with the .mtn flag 0x800)
+    if (on) body_.ignoreOverlappedBodies();
 }
 
 bool PhysicsShape::detects() const {

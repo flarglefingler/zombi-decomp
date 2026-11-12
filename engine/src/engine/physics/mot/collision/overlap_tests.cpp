@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "mot/collision/mpr.h"
+#include "mot/collision/overlap_mesh_box.h"
 #include "mot/shapes/shape.h"
 #include "mot/shapes/shape_box.h"
 #include "mot/shapes/shape_capsule.h"
@@ -167,6 +168,15 @@ bool overlapShapes(const CollisionPair& p) {
     if ((ta == 3 && tb == 4) || (hull && ta <= tb)) return mprOverlap(p);
     if ((ta == 4 && tb == 3) || (hull && tb < ta)) return mprOverlap(p.swapped());
     return false;  // [I] the meshes' and type 7's not decoded (overlap_tests.h)
+}
+
+bool overlapShapesQuery(const CollisionPair& p, u32 materialAny, u32 materialAll) {
+    // 0x88C150's table entry, then its vt+8
+    const u32 ta = p.shapeA->type() & 0x7FFF, tb = p.shapeB->type() & 0x7FFF;
+    constexpr u32 mesh = Shape::TriMesh, box = Shape::Box & 0x7FFF;
+    if (ta == mesh && tb == box) return overlapMeshBox(p, materialAny, materialAll);          // 0x91EE90
+    if (ta == box && tb == mesh) return overlapMeshBox(p.swapped(), materialAny, materialAll);  // 0x908860
+    return overlapShapes(p);
 }
 
 }  // namespace mot
