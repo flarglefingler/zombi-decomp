@@ -4,6 +4,8 @@
 #include <string>
 
 #include "core/types.h"
+#include "fire/as/value.h"
+#include "fire/as/function.h"
 
 // What the movies' scripts reach of the ActionScript runtime (docs/formats/fire.md 8.10): how
 // often each action runs and each native function is called, summed over every runtime that ran
@@ -16,11 +18,22 @@ class Runtime;
 struct Coverage {
     u64 actions[256] = {};
     std::map<std::string, u64> natives;  // by path from _global: "Math.min", "String.prototype.substr"
+    // each native's call shapes by path (callSignature): which kinds of `this` and arguments the scripts gave it
+    std::map<std::string, std::map<std::string, u64>> signatures;
+    // other events the scripts' runs raised (the display list's placements that FIRe treats in its own way)
+    std::map<std::string, u64> events;
     u64 runtimes = 0;
     bool enabled = false;  // collect the natives of each runtime as it goes (its destructor)
 };
 
 Coverage& coverage();
+
+// A call's shape as text: `this` and each argument by type, a number by its kind (a whole number's
+// sign, a fraction, NaN), an object by its class: "this=Array (int>=0, string)"
+std::string callSignature(const Value& thisVal, Args args);
+
+// One event of the display list or the runtime, counted when the coverage is on
+void noteEvent(const std::string& what);
 
 // Adds the native calls of a runtime that is going away (walks _global's graph for the natives that
 // were called)

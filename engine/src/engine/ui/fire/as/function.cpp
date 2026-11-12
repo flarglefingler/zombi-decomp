@@ -1,4 +1,5 @@
 #include "fire/as/function.h"
+#include "fire/as/coverage.h"
 
 #include "fire/as/activation.h"
 #include "fire/as/runtime.h"
@@ -26,6 +27,7 @@ void Function::constructOn(Runtime& rt, Object* object, Args args, u8 depth) {
 
 Value NativeFunction::call(Runtime& rt, const Value& thisVal, Args args, u8 depth) {
     calls_++;
+    if (coverage().enabled) signatures_[callSignature(thisVal, args)]++;
     return fn_ ? fn_(rt, thisVal, args) : Value();
 }
 

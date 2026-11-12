@@ -64,6 +64,11 @@ public:
     // the movie's ExtendedEvents listeners of `name` get onEvent with the arguments (strings);
     // true when one did
     bool event(const std::string& name, const std::vector<std::string>& args);
+    // The debug path's call of a script method from outside (`--call`, ZD_FIRE_RUN's `call`): the
+    // method `path` ("mc_notebook.autoflip": an instance path, then the name) of that instance with
+    // its `this`, the arguments numbers where they read as one, else strings; the answer as text.
+    // False when no such instance or no script
+    bool callMethod(const std::string& path, const std::vector<std::string>& args, std::string& answer);
     // fscommand2 from the movie (action 0x2D, 0xB1EC10): the command and its arguments to the
     // host (stage 4: the HUD's gamecode watches "ClearCross"): only `Send` with arguments reaches it
     // and answers 1; the other commands are Flash Lite's table's (fire/fscommand2.h)

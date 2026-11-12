@@ -1,4 +1,5 @@
 #include "fire/as/stage_object.h"
+#include "fire/as/coverage.h"
 
 #include <algorithm>
 #include <cctype>
@@ -311,7 +312,10 @@ bool setDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
 }
 
 bool StageObject::getLocal(Runtime& rt, const std::string& name, Value& out) {
-    if (!display_) return false;
+    if (!display_) {
+        noteEvent("script: a removed clip's object read, " + name);  // the census of OT-0248
+        return false;
+    }
     if (!name.empty() && name[0] == '_') {
         // the path names (SWF 7+: case-sensitive)
         if (name == "_root") {
@@ -344,6 +348,7 @@ bool StageObject::setLocal(Runtime& rt, const std::string& name, const Value& va
     // a script setting a clip's onEnterFrame turns its enterFrame flag back on (0xAEDF9D)
     if (name == "onEnterFrame")
         if (MovieClip* c = clip()) c->setEnterFrameFlag(true);
+    if (!display_) noteEvent("script: a removed clip's object set, " + name);
     if (!display_ || hasOwn(name)) return false;
     if (TextField* f = textField(); f && setTextFieldProperty(rt, *f, name, value)) return true;
     return setDisplayProperty(rt, *display_, name, value);
