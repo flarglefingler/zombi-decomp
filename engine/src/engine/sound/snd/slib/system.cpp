@@ -1065,6 +1065,13 @@ std::optional<f32> System::playPosition(InstanceId id) const {
         for (const Track& t : sp.tracks) {
             if (!t.voice) continue;
             f64 frames = mixer_.playedFrames(t.voice);
+            // [I] A voice that has played out and that SLib has not yet let go (the instance ends at the next update): its
+            // samples played stay at the wave's length. The mixer drops the finished voice (playedFrames then reads 0), which
+            // would put an event's sound track back to its start for the frame between the end and the update: the track
+            // would play its whole cue again (Sondra's cinematic, swamp M09: the sound is 3.84 s, its cue 3.85 s; the event,
+            // the dialogue line and the objective that waits on it all ran twice). docs/deviations.md (T332)
+            if (frames == 0 && !t.loops && t.frames && !inst->stopping && !sp.finished && !mixer_.playing(t.voice))
+                frames = f64(t.frames);
             if (t.loops && t.frames) frames = std::fmod(frames, f64(t.frames));
             return t.formatRate ? f32(frames / f64(t.formatRate)) : 0.0f;
         }
