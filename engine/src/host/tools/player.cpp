@@ -321,6 +321,8 @@ int headlessMain(int argc, char** argv) {
     bool corpseAttachments = false;  // --corpse-attachments: retained bolts and hanging rope
     bool corpseBehaviours = false;   // --corpse-behaviours: the dead actors' behaviour lists and brain states
     bool corpseRows = false;  // --corpses: actors retained after their spawners report death
+    bool ragdollBodiesToo = false;  // --ragdoll-bodies: --ragdoll-slots with every counted body's speed
+    bool ragdollSlots = false;  // --ragdoll-slots: the enemy manager's ragdoll count, each ragdoll's bodies asleep
     bool c4Rows = false;
     bool ladderRows = false;
     bool mountedRows = false;
@@ -759,6 +761,10 @@ int headlessMain(int argc, char** argv) {
             corpseBehaviours = true;
         } else if (a == "--corpses") {
             corpseRows = true;
+        } else if (a == "--ragdoll-slots") {
+            ragdollSlots = true;
+        } else if (a == "--ragdoll-bodies") {
+            ragdollSlots = ragdollBodiesToo = true;
         } else if (a == "--outfits") {
             zombies = outfits = true;
         } else if (a == "--zombie") {
@@ -2920,6 +2926,48 @@ int headlessMain(int argc, char** argv) {
                             corpse.ragdollsAwake, corpse.ragdollMax, corpse.deadCount, corpse.cadaverCount,
                             corpse.effects);
             }
+        }
+        if (rows && ragdollSlots) {
+            // A line each frame the awake count or a ragdoll's bodies asleep change (and every `--every` frames):
+            // the count and the cap, then every ragdoll with a body in mode 0 or 2 (the ones 0x10275F30 counts),
+            // as #index of the world's actors: its counted, asleep and enabled bodies (bit i body i), the fastest
+            // counted body (m/s, rad/s) and its time dead
+            std::string line, key;
+            u32 awake = 0, cap = 0, sleeping = 0, index = 0;
+            for (const zd_ZombieState& z : player.actors()) {
+                ++index;
+                awake = z.ragdollsAwake;
+                cap = z.ragdollMax;
+                if (z.ragdollCommands[0])
+                    std::printf("%6u %7.3f slots cmd #%u %s awake %u/%u: %s\n", frame, frame * dt, index,
+                                objName(z.puppet).c_str(), awake, cap, z.ragdollCommands);
+                if (!z.ragdollCountedMask && (z.ragdollFlags & 2)) continue;  // (idle with no ragdoll body: nothing to say)
+                char one[200];
+                std::snprintf(one, sizeof one, " [#%u %s fl%02X c%03X s%03X e%03X v%.2f w%.2f d%.2f p%.2f,%.2f,%.2f]", index, objName(z.puppet).c_str(),
+                              z.ragdollFlags, z.ragdollCountedMask, z.ragdollAsleepMask, z.ragdollEnabledMask,
+                              z.ragdollMaxLinear, z.ragdollMaxAngular, z.timeDead, z.position.x, z.position.y, z.position.z);
+                line += one;
+                if (ragdollBodiesToo) {
+                    std::string b = "   bodies";
+                    for (u32 k = 0; k < z.ragdollBodies && k < 12; k++) {
+                        char bb[40];
+                        std::snprintf(bb, sizeof bb, " %u:%.2f/%.2f%s", k, z.ragdollBodyLinear[k], z.ragdollBodyAngular[k],
+                                      (z.ragdollAsleepMask >> k) & 1 ? "z" : "");
+                        b += bb;
+                    }
+                    line += "\n" + b;
+                }
+                std::snprintf(one, sizeof one, "#%u:%X:%X:%X;", index, z.ragdollFlags, z.ragdollCountedMask,
+                              z.ragdollAsleepMask);
+                key += one;
+                if (z.ragdollAsleepMask == z.ragdollCountedMask) ++sleeping;
+            }
+            key = core::format("%u/%u;", awake, cap) + key;
+            static std::string lastSlots;
+            if (frame % u32(std::max(1, every)) == 0 || key != lastSlots)
+                std::printf("%6u %7.3f slots awake %u/%u asleep-ragdolls %u%s\n", frame, frame * dt, awake, cap, sleeping,
+                            line.c_str());
+            lastSlots = key;
         }
         if (rows && corpseAttachments && frame % u32(std::max(1, every)) == 0) {
             for (const zd_ZombieState& corpse : player.corpses()) {
