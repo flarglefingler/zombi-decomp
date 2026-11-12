@@ -274,8 +274,8 @@ The script natives take 64-bit integers: each int argument is two dwords.
 | Bit | Meaning |
 |---|---|
 | 1 | kinematic: pos += v·dt |
-| 2 | integrate in the object's local frame |
-| 8 | skip the rest and tiny-move checks |
+| 2 | integrate in the object's local frame (nothing sets it: the files carry no flags and the DLL's two `DYN_FlagsSet` calls set 0x40 and 0x200; not implemented) |
+| 8 | skip the rest and tiny-move checks; set by `OBJ_PosSetCut` (`0x6D0730`) and never cleared, so a puppet placed once keeps it: its `moveLen` (`local_30`, filled by the tiny-move loop) stays 0 and the remaining time isn't reduced after a contact |
 | 0x10 | resting (output) |
 | 0x20 | on ground (output) |
 | 0x40 | always collide |

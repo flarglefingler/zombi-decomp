@@ -893,7 +893,8 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
 }
 
 obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
-    // The object's init (0x632250, unless its control bit 0x4000000: [I] never set here): its pause
+    // The object's init (0x632250, unless its control bit 0x4000000, which 0x633320 sets on a copy and
+    // GameObject::duplicate answers by taking the model's bits instead): its pause
     // flags (+0x18 & 0x300000, and 0xC000) cleared, then set from the world's pauses for a pausable
     // object, so an object made while the world is paused (an area change's, during the loading) waits
     // for the unpause
@@ -1127,7 +1128,7 @@ void Objects::worldFrameEnd() {
         // those with +0x18 & 4 or 0x80000000, or +0x60, which [I] none has here) for its re-init
         // (0x6306C0: +0x18 | 0x10), and each queued one is re-initialised (0x601E90 -> 0x632250): its
         // pause flags (+0x18 & 0x300000, and 0xC000) cleared and set again from the world's (unless its
-        // +0x14 & 0x4000000, [I] never set here), none since they were just cleared. [I] Of the
+        // +0x14 & 0x4000000, which only a copy's first init has), none since they were just cleared. [I] Of the
         // 0x601CF0 calls 0x601BC0 before reinitialising retained objects. The latter queues
         // every OBJ_Duplicate copy without an owner (+0x60) for removal; that includes the
         // previous life's player and every spawned zombie. Without the sweep, the spawners'

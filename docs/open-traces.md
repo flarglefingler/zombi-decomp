@@ -10,25 +10,25 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 
 | Category | Meaning | Items | File |
 |---|---|---:|---|
-| A | traceable and implementable now | 360 | one file per agent group, below |
-| B | unreachable with shipped data | 340 | [b.md](open-traces/b.md) |
+| A | traceable and implementable now | 355 | one file per agent group, below |
+| B | unreachable with shipped data | 341 | [b.md](open-traces/b.md) |
 | C | needs a retail check by the user | 197 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 156 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
-| | total | 1161 | |
+| | total | 1157 | |
 
 By module group (the six groups are also the six agents of category A):
 
 | Group | A | B | C | D | E |
 |---|---:|---:|---:|---:|---:|
-| physics-world | 58 | 76 | 16 | 3 | 26 |
+| physics-world | 53 | 77 | 16 | 3 | 26 |
 | rendering | 93 | 63 | 35 | 15 | 8 |
 | sound-misc | 41 | 49 | 35 | 69 | 41 |
 | player-ui | 89 | 51 | 32 | 21 | 8 |
 | enemies-combat | 18 | 46 | 29 | 19 | 2 |
 | flow-gpe | 61 | 55 | 50 | 29 | 23 |
 
-Category A by size (S about an agent-hour, M a few hours, L a day or more): S 241, M 113, L 28.
+Category A by size (S about an agent-hour, M a few hours, L a day or more): S 241, M 109, L 27.
 
 IDs are `OT-0001` and up, numbered by category, group and source, and are stable: when an item closes, delete its row and leave the number unused (do not renumber).
 
@@ -47,7 +47,7 @@ IDs are `OT-0001` and up, numbered by category, group and source, and are stable
 
 | Agent | File | Items | Size S/M/L | Modules touched (items) |
 |---|---|---:|---|---|
-| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 58 | 27 / 17 / 14 | `engine/world/wor` 20, `engine/physics/mot` 9, `engine/world/obj` 8, `engine/physics/motion` 6, `engine/physics/dyn` 3, `engine/data/txt` 3 |
+| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 53 | 27 / 13 / 13 | `engine/world/wor` 20, `engine/physics/mot` 9, `engine/world/obj` 8, `engine/physics/motion` 6, `engine/physics/dyn` 3, `engine/data/txt` 3 |
 | Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 43 / 40 / 10 | `host/render/metal` 23, `engine/graphics/k3d` 19, `engine/graphics/vfx` 14, `engine/graphics/render` 8, `gamecode/rabbids/vfx` 5, `engine/graphics/cam` 3 |
 | Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 63 | 48 / 13 / 2 | `engine/sound/snd` 30, `engine/animation/act` 11, `engine/animation/eve` 6, `engine/animation/skl` 3, `host/tools` 2, `gamecode/reflx` 2 |
 | Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 89 | 58 / 30 / 1 | `gamecode/rabbids/player` 30, `engine/ui/fire` 22, `gamecode/rabbids/drc` 20, `gamecode/rabbids/camera` 2, `gamecode/rabbids/player (player_manager_touch)` 2, `gamecode/rabbids/inventory` 2 |
