@@ -175,6 +175,17 @@ symptoms.
 `(-91, 43, -7.97)`, yaw 180°, aim down with the same mouse input and differ by an actual
 flashlight toggle. The beam's three light objects were present only in the on capture's
 water light list. Saves/configuration are scratch directories.
+The two torch captures start with the player standing in the water. Until 2026-11-12 they showed
+the water and walls lit (mean brightness 15 of 255): the first-person puppet's reset
+(`0x10276570`, the base puppet's, which the object's init runs through the AI modifier's reset,
+`0x632250` -> `0x7032B0`) was not run, the puppet's ground timer started at 0 and the player's
+first water update counted as airborne, which made the entry splash (`0x6F`, `…_Splash_Water`) and
+the fall's sound at the start. With the reset (OT-0243) the timer is 0.1 s from the start, as in the
+exe, so no splash is made and the captures are dark (mean 6.5 on, 5.7 off): the earlier pictures
+were the spray of that splash in front of the camera, lit by the beam, not the water. Turning the
+splash off alone (the rest of the old behaviour kept) gives the dark pictures back, and turning
+the timer's 0.1 off alone gives the bright ones. The captures therefore no longer show the beam's
+effect on the water well; a view aimed at the water from a standing start outside it would.
 Against the pre-correction build, those four renders, `nursery_water` and
 `zombie_visor_armored` are pixel-identical (maximum channel difference 0). Only those six
 cases ran, with `-j 2`; no full suite. These views exercise the water and another user of

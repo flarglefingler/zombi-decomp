@@ -176,7 +176,11 @@ RENDERS=(
   "swamp_crypt_shaft||--wog M04M05_FrontSwamptoFrontSwampSAS2 --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
   "swamp_crypt_gate_loaded||--wog M04M05_FrontSwamptoFrontGates --fov 60 --camera -89.737,-45.829,-1.144,311.6,-3.6 --time 10.56"
   # Water visual audit: the same pool across its caustic sort boundary, and an actual
-  # flashlight toggle aimed at Front Underground's water (gameplay/water.md 8).
+  # flashlight toggle aimed at Front Underground's water (gameplay/water.md 8). The torch pair starts
+  # in the water: since the first-person puppet's reset (0x10276570, OT-0243) the player's ground timer
+  # is 0.1 s at its first frame, so no entry splash (0x6F) is made at the start (before it, the player
+  # counted as airborne on its first water update and the splash's spray, lit by the beam, made the
+  # frames bright: mean 15 against 6 now). The dark frames are the faithful ones.
   "water_visual_crypt_90||--wog M04M05_FrontSwamptoFrontSwampSAS2 --camera -88.5,-49.5,-4.9,90,-50 --time 10.56"
   "water_visual_crypt_100||--wog M04M05_FrontSwamptoFrontSwampSAS2 --camera -88.5,-49.5,-4.9,100,-50 --time 10.56"
   "water_visual_underground_torch_on|ZD_HIDE_GAME_HUD=1|--wog M04M05_FrontUndergroundtoFrontGates --play --play-torch-full --play-start -91,43,-7.97,180 --play-input 45~.;1~.~0,150;14~."
