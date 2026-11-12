@@ -308,8 +308,9 @@ i32 SoundWorld::runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const {
 // 100 + n, n below 16): the micro's position, here the one camera micro's, the listener. An object: its position
 // when the world has it (the record's object, resolved from m_ref.m_key; the exe's loader reads the byte as the
 // object type 0 and 0x771630 answers 0 for a record without the object), none when the key is 0 or no object has
-// it. The shipped kits: 73 name micro 100; SND_MC_Out_0 (the Front Gates' distant screams) an object with the key 0,
-// so its zone test never holds and the kit never plays [V EXE 0x846F50, 0x771630, 0x6E1770].
+// it ([I] for a key: no shipped kit names one; where the exe resolves a record's object isn't traced). The shipped kits:
+// 73 name micro 100; SND_MC_Out_0 (the Front Gates' distant screams) an object with the key 0, so its zone test never
+// holds and the kit never plays [V EXE 0x846F50, 0x771630, 0x6E1770].
 std::optional<core::Vec3> SoundWorld::activatorPosition(bool isMicro, u32 value) const {
     if (isMicro) {
         // ([I] the micros 101..115 are never active here: the exe answers their stored position, none shipped asks)
