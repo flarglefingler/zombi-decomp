@@ -473,10 +473,12 @@ void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
     o.zd_PosSet(position);
     if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) {
         d->dyn.cut();
-        // (ZD_NO_CUT_SKIP_REST=1 leaves the flag off: a switch for a side-by-side with the earlier
-        // behaviour, docs/engine.md)
-        static const bool flagOff = std::getenv("ZD_NO_CUT_SKIP_REST") != nullptr;
-        if (!flagOff) d->dyn.flagsSet(dyn::flag::SkipRest, 0);
+        // The flag is OFF by default until a retail timing of a straight walk settles it (OT-1195):
+        // with it the player's 3.0 m/s keyboard walk covers 3.31 m/s (about 10% faster than the
+        // retail feel the user has verified in play); ZD_CUT_SKIP_REST=1 sets it as the trace says
+        // (docs/engine.md, docs/open-traces/a-physics-world.md)
+        static const bool flagOn = std::getenv("ZD_CUT_SKIP_REST") != nullptr;
+        if (flagOn) d->dyn.flagsSet(dyn::flag::SkipRest, 0);
     }
 }
 

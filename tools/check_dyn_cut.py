@@ -9,6 +9,7 @@ DYN has 0x8 beside the steering's 0x40 (always collide, `rabbids::Steering`, DYN
 on: 0x48 (0x68 on the ground), where without the call it held 0x40 (0x60).
 """
 from pathlib import Path
+import os
 import re
 import tempfile
 from check_saves import run
@@ -21,6 +22,8 @@ def flags(output, name):
 
 
 def main():
+    # the flag is opt-in until retail confirms the walking speed (OT-1195)
+    os.environ["ZD_CUT_SKIP_REST"] = "1"
     with tempfile.TemporaryDirectory(prefix="zd-dyn-cut-") as tmp:
         out = run(Path(tmp), "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "-11,-14.278,60.92,180",
                   "--input", "90 .", "--object-dyn", "_Third_Z", "--every", "30")
