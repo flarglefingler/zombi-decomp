@@ -12,13 +12,24 @@ std::unique_ptr<KitModifier> KitModifier::load(const big::Library& library, u32 
     return std::make_unique<KitModifier>(skmKey, objectKey, parseSoundKit(res::Resource(std::move(*bytes))));
 }
 
+KitModifier::~KitModifier() {
+    // 0x75F140 (vt+0x10) -> 0x8138E0: the instances of the player's list destroyed. Without a sound world there are
+    // none (the world made them) or the sound system is gone
+    if (player_)
+        if (SoundWorld* world = SoundWorld::active()) world->kitPlayerRelease(*player_);
+}
+
 void KitModifier::zd_ApplyChanged(bool applies, bool flag) {
     // ZOMBI.exe 0x75EFC0, the sound-kit modifier's vtable +0x9C.
     if (!owner()) return;
     if (flag && !(owner()->control & obj::GameObject::kControlApplied)) return;
     if (!flag && (owner()->flags & 0x10000)) return;
-    if (SoundWorld* world = SoundWorld::active())
-        world->kitApplyChanged(owner()->key(), fileKey(), applies, flag);
+    if (SoundWorld* world = SoundWorld::active()) world->kitApplyChanged(*this, applies, flag);
+}
+
+void KitModifier::apply(f32 dt) {
+    // 0x6E0240 (vt+0x38), run by the object pass (0x63D530) for the applied modifiers of an applied object
+    if (SoundWorld* world = SoundWorld::active()) world->kitApply(*this, dt);
 }
 
 }  // namespace snd

@@ -33,6 +33,7 @@
 #include "k3d/render_params_manager.h"
 #include "rdp/modifier.h"
 #include "skl/modifier.h"
+#include "snd/slib/system.h"
 #include "snd/snk/kit_modifier.h"
 #include "snd/snl/modifier.h"
 #include "scr/modifier.h"
@@ -1234,6 +1235,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
         if (sectorActive != !wasInactive) {
             if (sectorActive) o.flags &= ~0x10000u;
             else o.flags |= 0x10000u;
+            soundObjectEvent(sectorActive ? 0x12 : 0x11, o);  // 0x630A10 tells SLib first
             for (const auto& m : o.modifiers())
                 if (m->applied()) m->zd_ApplyChanged(sectorActive, true);
         }
@@ -1323,6 +1325,10 @@ obj::ObjectRef* Objects::refMake(obj::GameObject& o) {
     return refs_.back().get();
 }
 
+void Objects::soundObjectEvent(u32 code, const obj::GameObject& object) const {
+    if (eventSound_) eventSound_->objectEvent(static_cast<snd::System::ObjectEvent>(code), &object);
+}
+
 void Objects::destroy(obj::GameObject& o) {
     // 0x632A60: flagged (+0x18 | 2), out of the world's lists, deleted later (0x614290). Its
     // pending changes are dropped; the world drops it at the next flush.
@@ -1377,6 +1383,7 @@ void Objects::flush() {
             if (!o->destroyed || std::find(deleted.begin(), deleted.end(), o) != deleted.end()) continue;
             deleted.push_back(o);
             more = true;
+            soundObjectEvent(0xE, *o);  // 0x6311A0: SLib's event first (the instances that follow it let go)
             for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroy);
             if (o->control & obj::GameObject::kControlDestroyRequested)
                 for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackBeforeDestroyRequested);

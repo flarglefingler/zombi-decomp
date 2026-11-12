@@ -92,7 +92,7 @@ struct Insert {
     u32 signalId = 0;       // +0x10
 
     static constexpr u16 kPitch = 1, kDoppler = 2, kFadeIn = 3, kFadeOut = 4, kPan = 5, kVolume3d = 6, kFilter = 24,
-                         kCone = 26, kSignal = 29;
+                         kCone = 26, kMicAngle = 27, kSignal = 29;
     // Filter event handler 0x5F5250 registers wall propagation only with this flag.
     static constexpr u32 kFilterPropagation = 0x40000000u;
     // User-insert flag bits (byte 2 and up), from 0x5CC0D0's handlers and 0x5CC650.

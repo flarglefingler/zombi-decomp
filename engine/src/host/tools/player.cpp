@@ -279,6 +279,7 @@ int headlessMain(int argc, char** argv) {
     bool soundFilters = false;  // --sound-filters
     bool soundMute = false;     // --sound-mute
     bool soundBuses = false;    // --sound-buses: compare the live SFX and voice routes
+    bool soundMix = false;      // --sound-mix: the buses the dialogue ducking (SMX_DIALOG_Ducking) lowers, and its trigger
     std::string soundWav;      // --sound-wav: the frame audio, outside the repository
     std::string soundProbeSet; // --sound-probe SET,x,y,z: repeat a positioned source for door checks
     core::Vec3 soundProbePosition;
@@ -746,6 +747,8 @@ int headlessMain(int argc, char** argv) {
             soundSources = fields = withSound = true;
         } else if (a == "--sound-voices") {
             soundVoices = fields = withSound = true;
+        } else if (a == "--sound-mix") {
+            soundMix = fields = withSound = true;  // (the kit that ducks is stepped by the sound world)
         } else if (a == "--sound-buses") {
             soundBuses = withSound = true;
         } else if (a == "--zombies") {
@@ -3031,6 +3034,11 @@ int headlessMain(int argc, char** argv) {
                 std::printf("%6u %7.3f sound buses zombie %d zombie-fx %d player-fx %d voice %d voices %zu streams %zu\n",
                             frame, frame * dt, sound->busLevel(16), sound->busLevel(17),
                             sound->busLevel(20), sound->busLevel(36), sound->voiceCount(), sound->streamCount());
+            if (soundMix && rows && frame % u32(std::max(every, 1)) == 0)
+                std::printf("%6u %7.3f sound mix music %d ambience %d zombies %d gpe %d weapons %d pc %d dialogue-group %d\n",
+                            frame, frame * dt, sound->busLevel(12), sound->busLevel(1), sound->busLevel(15),
+                            sound->busLevel(11), sound->busLevel(27), sound->busLevel(19),
+                            sound->groupActive(35) ? 1 : 0);
             if (musicLog) musicCheck(frame, rows && frame % u32(std::max(every, 1)) == 0);
             // The frame's audio pulled from the mixer (discarded), which streams and plays the
             // voices, so the instances run their course and end as they would on a device

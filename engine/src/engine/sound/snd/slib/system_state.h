@@ -59,6 +59,9 @@ struct System::SetPlay {
     // insert instance's +0xC (propagationMb) starts at -10000 and, once the probe has a cutoff, loses
     // two bits a frame (0x5F52A0); it is added to the voice's level register all the while
     bool propagationRegistered = false;
+    // 0x5D01C0: the object (+0x1F4) and bone (+0x1F8) whose keyed probe this set's probe follows, none: its own
+    const void* probeObject = nullptr;
+    u32 probeBone = 0xFF;
     Millibel propagationMb = 0;
     // The world pause: the levels whose fade it takes (+4's 4 << l, set by a level's pause, 0x5C4070),
     // its pause flags (+0x18: 4 << l a level's hold, 0x800 SND_InstancePause; it isn't updated while
@@ -137,6 +140,9 @@ struct System::Instance {
     std::vector<SetPlay> sets;
     std::vector<Snapshot> snapshots;
     std::vector<MultiGroup> multiGroups;
+    // +0x84: the object the instance follows (the instance's vt+0x2C, slib::ai's InstanceOwnerSet and every kit's start,
+    // 0x6E0D70), which the object system's events name (0xC31AA0's cases 0xE..0x12, system_objects.cpp); an opaque handle
+    const void* trackedObject = nullptr;
     f32 instanceParams[16] = {};  // +0xDC (a multi-player copies them to its children, 0x5DAD30)
     // 0x5D5CE0, each update: +0x78 = (position - last position) / frame time, 0 on the first
     // update (flag 0x2000000); +0x6C the last position.

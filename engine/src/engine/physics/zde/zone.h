@@ -3,6 +3,10 @@
 #include "core/math.h"
 #include "res/resource.h"
 
+namespace mth {
+struct TrMatrix;
+}
+
 // ZDE zones (.zde, tag ZDE, version 7; object component class 19): a sphere or a box in the
 // object's space, a phantom body of "Physics Zde World" that the gamecode tests points and
 // objects against (ZDE_OverlapBvPos, ZDE_OverlapSnPBv*), sound kits test their activator against
@@ -33,6 +37,11 @@ struct Zone {
     // body sits at the object's matrix, scaled by it unless flag 1 is set; the library's test is
     // taken as inclusive.
     bool contains(const core::Mat4& objectWorld, core::Vec3 point) const;
+    // 0x775940: a point of the zone in the world for three draws of [0, 1) (physics/zde/zone_point.cpp): a sphere's
+    // by angles and a fraction of its radius, a box's between its two corners, through the object's matrix. The sound
+    // kits' localizer mode 1 places a sound at one (0x6E0D70).
+    core::Vec3 randomPoint(const core::Mat4& objectWorld, core::Vec3 draw) const;
+    core::Vec3 randomPoint(const mth::TrMatrix& block, core::Vec3 draw) const;  // from the object's transform block
     // ZDE_GlobalPosGet (0x75CFA0): the shape's centre (0x75D090: t_Center for both shapes) through
     // the object's matrix (0x75CEA0's: with its scale unless flag 1 is set, as `contains`)
     core::Vec3 worldCenter(const core::Mat4& objectWorld) const;

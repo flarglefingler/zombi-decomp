@@ -55,6 +55,10 @@ public:
     navigation::EditorImplementation* navigationEditor() const { return navigationEditor_; }
     void setEventSound(snd::System* sound) { eventSound_ = sound; }
     snd::System* eventSound() const { return eventSound_; }
+    // SLib's object events (0xC31AA0 cases 0xE .. 0x12, snd::System::ObjectEvent): the object is deleted (0xE), stops or
+    // starts applying (0xF / 0x10: 0x630A10 from 0x632BA0), its sector goes inactive or active (0x11 / 0x12: 0x630A10
+    // with the flag). The sets that follow the object are stopped or held by their flags (system_objects.cpp)
+    void soundObjectEvent(u32 code, const obj::GameObject& object) const;
     // The level's collision objects, which the DYNs collide with (null for none). The COBs of the
     // level objects the world runs follow them (cob/modifier.h).
     void setCollision(cob::World* world) { collision_ = world; }

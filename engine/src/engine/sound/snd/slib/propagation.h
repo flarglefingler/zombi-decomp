@@ -26,6 +26,8 @@ public:
         f32 angle1 = 0, angle2 = 0, angle3 = 0;
         u32 angleCutoff1 = 0, angleCutoff2 = 0, angleCutoff3 = 0;
         u32 noPathCutoff = 0;
+        f32 keyedGrace = 0;     // P+0x94: seconds a keyed probe outlives its last sound (on the grace list)
+        u32 keyedGraceMax = 0;  // P+0x98: entries the grace list takes
     };
     struct Probe {
         u32 state = 1;  // 0x5CE550's states 1..6

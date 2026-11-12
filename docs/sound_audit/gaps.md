@@ -4,6 +4,23 @@ Part of [../sound_audit.md](../sound_audit.md). Every row is a piece of the orig
 
 Impact scale: **high** the user can hear it in ordinary play, **medium** it changes a sound in a common situation, **low** a rare situation or a small change, **none** reached by no shipped data or by nothing audible. Ranked by area, not by importance: the ranking is in [the top 15](../sound_audit.md#the-top-15-audible-gaps).
 
+## Status of areas B and C (2026-11-12)
+
+The kits, emitters and triggers (B) and the fields, propagation and micros (C) after the implementation pass. "Check" is the regress case that fails without the change.
+
+| ID | Status | What was done | Check / commit |
+|---|---|---|---|
+| SA-011 | **closed** | A kit modifier of a run-time object (the kit worlds' objects, the copies the gamecode makes) has its player and is stepped in the object pass at its object's turn (`KitModifier::apply` = `0x6E0240`); its instances follow the object and are destroyed at its unload. The scene's sound objects stay the world's (OT-0177 remainder: they and the fields are stepped after the objects) | `sound_dialogue_ducking`, `sound_kit`; c3b9c784 |
+| SA-001 | **closed** | `SND_Dialog_Ducking.obj` is taken in by name; while a line plays the music bus is 304 mB down, the ambience 189, the zombies 425, GPE 520, weapons 312 and the player 234, and they come back in the 3 s release. Overlapping lines stack their snapshots until SA-002 (area A) caps them | `sound_dialogue_ducking`; c3b9c784 |
+| SA-012 | **closed for the classes the data has** | The object events 0xE .. 0x12 (`snd::System::objectEvent`): the follow of an instance (`trackObject`), the flags 0x100 / 0x200 / 0x400 (death, apply) and 0x800 / 0x1000 (sector). No set has 0x400. Codes 4 .. 0xD of `0xC31AA0` have no sender in the exe | `sound_object_events`; c3b9c784 |
+| SA-013 | **closed** | `zoneHolds` = `0x775D90`: the zone applied (`0x775DE0`) and the body's point test (`ZDE_OverlapBvPos` for a run-time object's zone, the file's apply state and shape for the scene's) | `sound_zone_activator`; c3b9c784 |
+| SA-015 | **closed (as far as the exe is visible)** | A dropped world's kits and beds are destroyed at once (the modifier unload `0x75F140` -> `0x8138E0`, `0x738D50`), not stopped with a fade; a run-time kit's instances are destroyed with its modifier | covered by the area-change runs; c3b9c784 |
+| SA-026 | **not inert: insert type 27 is the micros' angle insert, now applied** | Its instance (`0xC8D9A0`) runs every update: a level and a low-pass cutoff from the micro's angle curves (-12 dB and 5 kHz behind the listener, -2.7 dB and 14.7 kHz at the side) on every `Zmb_` voice, step and cloth. The set flags 0x800 / 0x1000 are SA-012's; 0x4 has no consumer | `sound_mic_angle`; c3b9c784 |
+| T322 | **closed** | Localizer mode 1's random zone offset (three draws of the shared random table, the offset kept per instance) | `sound_kit` (900 zone points against the exe's code, the boxes to the bit); c3b9c784 |
+| SA-016 | **partly closed** | The keyed probe pool (`0x5CFC50`), its reference counts and the 5 s grace list (`0x5D06E0`, `0x5CF550`), the cap, the freeing on the object's death (`0x5D00C0`): all the sounds that follow one object (zombie voices, steps, cloth; every run-time kit's sounds) share one probe at the object, a new sound of an object heard in the last 5 s finds it warm. **Open:** the followers by angle (`0x5CF960`, `0x5CD610`: probes within 15 degrees share a leader's result, 2 s), the perceived point (`0x5D0310`), the keyed probes of a bone (`0x5CD8E0` through the skeleton) | `sound_keyed_probes`; 2b99a9f0 |
+| SA-010 | open | the micro config is parsed (`micro_config.*`, the GamePad micro is the second definition); the second micro is not played through (retail checks R17 / R20) | |
+| SA-014, SA-027 | unchanged | no shipped data reaches them | |
+
 ## A. Mixer, DSP, snapshots, inserts
 
 | ID | Where (exe) | Missing piece | Size | Audible impact | Notes / OT |

@@ -297,6 +297,7 @@ void GameObject::zd_AppliedUpdate() {
     const u32 before = control;
     control = applies ? (control | kControlApplied) : (control & ~kControlApplied);
     if ((before & kControlApplied) == (control & kControlApplied)) return;
+    world_.soundObjectEvent(applies ? 0x10 : 0xF, *this);  // 0x630A10 tells SLib first
     for (const auto& m : modifiers_)
         if (m->applied()) m->zd_ApplyChanged(applies, false);
 }

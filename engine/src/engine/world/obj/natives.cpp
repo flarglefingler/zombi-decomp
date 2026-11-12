@@ -272,11 +272,12 @@ void OBJ_DestroyRequest(zd_OBJ* object) {
     // when +0x18 & 0x10000200 is 0x10000000: OBJ_Duplicate's flag, not a table's shape object);
     // the world drops it at the next flush (wor::Objects::destroy). Another object (a level's or a
     // kit's) stays, switched off, until OBJ_Resurrect or the world's reinit (0x632250) switches it
-    // on again: the cinematics' 0x19D2FFFF / 0x1BEFFFFF pairs on CinePj_Survivor. [I] The event
-    // broadcast first (0xE, DAT_00D9CCAC vt+0x2C) isn't mirrored.
+    // on again: the cinematics' 0x19D2FFFF / 0x1BEFFFFF pairs on CinePj_Survivor. SLib's event
+    // broadcast comes first (0xE, DAT_00D9CCAC vt+0x2C).
     if (!object) return;
     GameObject* o = GameObject::from(object);
     if (o->destroyed) return;
+    o->world().soundObjectEvent(0xE, *o);
     if (o->control & GameObject::kControlApply) o->zd_ControlApplySet(false);
     o->zd_ControlRenderSet(false);
     for (const auto& m : o->modifiers()) m->callbacksRun(ai::kCallbackDestroyRequest);

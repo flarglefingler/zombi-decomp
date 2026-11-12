@@ -10,7 +10,7 @@ The completeness audit of everything sound-related: what the exe and the DLL do,
 | [sound_audit/dll_functions.csv](sound_audit/dll_functions.csv) | the 89 DLL functions that call a sound native or interface, with status |
 | [sound_audit/census.md](sound_audit/census.md) | how every shipped sound feature is used (3,834 sets, 480 multi-players, 228 banks, 120 scene mixes, 1,985 kits, 669 level states) |
 | [sound_audit/gaps.md](sound_audit/gaps.md) | the 34 gaps SA-001..SA-034: where, what is missing, size, audible impact with its reason |
-| [sound_audit/retail-checks.md](sound_audit/retail-checks.md) | 22 things to listen for in the retail game |
+| [sound_audit/retail-checks.md](sound_audit/retail-checks.md) | 26 things to listen for in the retail game |
 | `tools/sound_census/` | the census programs (`parse.py`, `graph.py`, `report.py`, `names.py`); `ZD_DATA=... python tools/sound_census/parse.py` and so on, about 20 s |
 
 Confidence marks: **[V]** was read in the exe, the DLL or the data in this audit; **[I]** is inferred. A claim without a mark is the repository's own earlier verified statement, cited.
@@ -37,6 +37,10 @@ Confidence marks: **[V]** was read in the exe, the DLL or the data in this audit
 **What the census settled** (so it is not work): the play modes 8 and 9, a chain's `0x100` stop, insert types 7, 25 and 28, group-insert type 3, random multi-player history and follow variables, aux slots 2 and 3 and the effect types 2, 6, 7, 8, 13 are used by **no shipped resource**; global parameter 0 (the sound zones' fade) is read by no insert; the DLL never writes global parameters 18 and 26; the DLL's propagation switch (`m_SoundPropagation_IsUsed`) is 1 everywhere; the language slot 0 is English; `PC_Fs_Male_Walk_Wood.set` and `PC_Sfx_Male_Jump.set` load.
 
 **Area A status (2026-11-11):** SA-002, 003, 004, 005, 006 (types 0 and 2), 007, 009 and 022 (the snapshot's timer) are closed, SA-008 for targets 3 and 5..8; SA-024 is documented (the exact parameter mapping: [formats/sound.md](formats/sound.md), The reverb's platform parameters) and waits for a retail capture, SA-025 is open. See [sound_audit/gaps.md](sound_audit/gaps.md).
+
+## Update, areas B and C (2026-11-12)
+
+The kits, emitters, triggers, fields, propagation and micros pass is in [sound_audit/gaps.md](sound_audit/gaps.md), "Status of areas B and C": **SA-011 and SA-001 closed** (run-time kit emitters are stepped in the object pass; the dialogue ducking plays and measures at the audit's numbers), **SA-012, 013, 015 closed**, the mode 1 localizer's random zone offset closed (T322), **SA-016 partly** (the keyed probes and their grace list; the followers by angle and the perceived point are traced and open) and **SA-010 open**. **SA-026 was wrong in the audit's favour of "inert"**: the sets' insert type 27, in the 861 sets (1,673 with the parents' inserts) of the zombie voices, steps and cloth, is the micros' angle insert (`0x5F6450`): a source behind the listener is 12 dB quieter and low-passed to 5 kHz, a real and now mirrored effect ([formats/sound.md](formats/sound.md), Micros). The set flags `0x800` / `0x1000` are SLib's object events (SA-012); `0x4` still has no consumer. [Retail checks](sound_audit/retail-checks.md) R23 to R26 are the listens for these.
 
 ## The top 15 audible gaps
 
@@ -79,7 +83,7 @@ Cross-area order: A003 → A002 → B011 → (B001 verify) are the changes with 
 
 ## Retail checks
 
-[22 checks](sound_audit/retail-checks.md), in the order that pays most: R01 dialogue ducking (SA-001), R02 gunfire ducking (SA-002), R04 reverb tail on leaving a room (SA-005), R08 several zombies behind a wall (SA-016), R11 cinematic sound sync (SA-020), R14 underground ambience, R15 the nightclub, R16 the armored helmet.
+[26 checks](sound_audit/retail-checks.md), in the order that pays most: R01 dialogue ducking (SA-001), R02 gunfire ducking (SA-002), R04 reverb tail on leaving a room (SA-005), R08 several zombies behind a wall (SA-016), R11 cinematic sound sync (SA-020), R14 underground ambience, R15 the nightclub, R16 the armored helmet.
 
 ## How this was done, and what it cannot say
 

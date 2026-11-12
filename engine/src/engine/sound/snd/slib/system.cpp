@@ -117,6 +117,19 @@ System::System(const big::Library& library, const std::filesystem::path& dataDir
         }
     }
     try {
+        // The micros' definitions and the curves of the first one's angle insert (the sets' insert type 27)
+        if (auto bytes = lib_.read(config_.microConfig)) {
+            microConfig_ = parseMicroConfig(res::Resource(std::move(*bytes)));
+            if (!microConfig_.micros.empty() && microConfig_.micros[0].hasAngleInsert) {
+                const MicroDef::AngleInsert& insert = microConfig_.micros[0].angleInsert;
+                const u32 keys[4] = {insert.volumeAngle, insert.filterAngle, insert.volumeDistance, insert.filterDistance};
+                for (int i = 0; i < 4; i++) micCurves_[i] = keys[i] ? curve(keys[i]) : nullptr;
+            }
+        }
+    } catch (const std::exception& e) {
+        LOG_WARN("micro config %08X: %s; no angle insert", config_.microConfig, e.what());
+    }
+    try {
         auto bytes = lib_.read(config_.sceneMix);
         if (!bytes) throw core::LoadError("not in any archive");
         sceneMix_ = parseSceneMix(res::Resource(std::move(*bytes)));
@@ -1608,6 +1621,15 @@ void System::applyGains(Instance& inst) {
                                                        filter->occlusionFrequency, 20000u));
             mb += sp.propagationMb;
         }
+        if (sp.set && sp.set->insert(Insert::kMicAngle)) {
+            // The micros' angle insert (0x5F6450, its update event): a level on the micro and a cutoff
+            Millibel angleLevel = 0;
+            u32 angleCutoff = 0;
+            if (microAngle(*sp.set, inst.params.positioned ? inst.params.position : core::Vec3{}, angleLevel, angleCutoff)) {
+                mb += angleLevel;
+                lowpass = std::min(lowpass, angleCutoff);
+            }
+        }
         // The user inserts' cutoffs (0x5CB710 into +0x30 / +0x34): the lowest low-pass and the
         // highest high-pass win (0x5F52A0); a zombie's helmet (instance parameter 10) muffles its
         // voice this way (docs/formats/sound.md, User inserts)
@@ -1695,9 +1717,10 @@ void System::update(f32 dt) {
         Instance& inst = *ip;
         if (inst.ended || inst.pending || !inst.params.positioned) continue;
         for (SetPlay& sp : inst.sets)
-            if (!sp.finished && sp.propagationRegistered)
+            if (!sp.finished && sp.propagationRegistered && !sp.probeObject)  // (a follower's cutoff is its keyed probe's)
                 propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
     }
+    keyedStep(dt);  // 0x5CD310: the keyed probes step after the instances', the followers take their cutoff, the grace runs
     // 0x5C24E0's start requests: a deferred instance (play flag 0x20) starts on an update after its
     // play, the first its start delay (+0xD0) is over at; a held one (pause flags) waits
     for (auto& ip : instances_) {
@@ -1878,7 +1901,10 @@ void System::update(f32 dt) {
     }
     for (auto& inst : instances_)
         for (SetPlay& sp : inst->sets)
-            if (sp.finished || inst->ended) signalsEnd(sp);
+            if (sp.finished || inst->ended) {
+                signalsEnd(sp);
+                probeLetGo(sp);  // 0x5C72C9 / 0x5C74E8 -> 0x5D0630: the instance's probe goes, a keyed one is let go of
+            }
     instances_.erase(std::remove_if(instances_.begin(), instances_.end(), [](const auto& i) { return i->ended; }),
                      instances_.end());
     commitGroupStates();

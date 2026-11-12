@@ -15,6 +15,8 @@
 #include "snd/snk/kit.h"
 #include "snd/slib/aux_bus.h"
 #include "snd/slib/category.h"
+#include "snd/slib/mic_angle.h"
+#include "snd/slib/micro_config.h"
 #include "snd/slib/mix_ducking.h"
 #include "snd/slib/mix_files.h"
 #include "snd/slib/mix_group_inserts.h"
@@ -106,6 +108,7 @@ public:
     const SceneMix::ReverbPreset& zd_EchoPreset() const { return echoBus_.preset(); }
     SceneMix::Group::AuxSend zd_ReverbSend(u32 group) const { return reverbBus_.groupSend(sceneMix_, group); }
     const Config& config() const { return config_; }
+    const MicroConfig& microConfig() const { return microConfig_; }  // _Mic_Config.mic
     // slib::ai vt+0x154 (0xC32380): whether a signal is raised on the tracks of the mask (signal_tracks.h)
     bool signalTest(u32 trackMask, u32 id) const { return signals_.test(trackMask, id); }
     const SwitchVariables& switchVariables() const { return variables_; }
@@ -170,6 +173,29 @@ public:
     // and resumed. [I] What else the flag holds (its sequences' delays) isn't traced: they run on
     void pause(InstanceId id);
     void resume(InstanceId id);
+    // The object system's events (0xC31AA0 cases 0xE .. 0x12; the engine sends them from its object passes, 0x630A10,
+    // 0x6311A0, 0x6CDCF0): a set whose flags (+0xA) ask for it is stopped or held, resumed, when the object its instance
+    // follows (`trackObject`: the instance's vt+0x2C) goes away or stops applying
+    enum class ObjectEvent : u32 {
+        Destroyed = 0xE,        // the object is deleted (OBJ_DestroyRequest, the flush): flag 0x100 stops
+        Deactivated = 0xF,      // its apply (control 0x400) went off: flag 0x400 holds, else 0x200 stops
+        Activated = 0x10,       // ... and on: flag 0x400 resumes
+        SectorInactive = 0x11,  // its sector stopped being active (0x630A10 with the flag): 0x1000 holds, else 0x800 stops
+        SectorActive = 0x12,    // ... and active again: 0x1000 resumes
+    };
+    void trackObject(InstanceId id, const void* object);
+    // slib::ai's InstanceOwnerSet and every kit's start (vt+0x2C, 0x5D01C0): the instance's propagation probe follows the
+    // keyed probe of (object, bone) when `position`, the one probe all the sounds that follow that object share, kept
+    // `keyedGrace` seconds after the last of them goes (system_keyed_probes.cpp). A bone other than 0xFF [I] keeps the
+    // instance's own probe. `ref` is the object's handle (GameObject::ref), which gives the probe its position.
+    void followObject(InstanceId id, const void* object, zd_OBJRef* ref, u32 bone, bool position);
+    size_t keyedProbeCount() const { return keyed_.size(); }  // tools
+    f32 propagationGrace() const { return propagation_.config().keyedGrace; }  // tools
+    size_t keyedGraceCount() const;
+    bool probeFollowsKeyed(InstanceId id) const;  // tools: one of the instance's sets follows a keyed probe
+    bool stopRequested(InstanceId id) const;      // tools: SND_InstanceStop (or an object event) has been asked of the instance
+    u32 instancePauseFlags(InstanceId id) const;  // tools: the pause flags (+0x18) of the instance's sets, 0 for none
+    void objectEvent(ObjectEvent code, const void* object);
     // slib::ai vt+0x34 (0xC323A0): a resource's duration in seconds, its wave's frames over its rate
     // (the resource's vt+0x14: a wave itself; a set in play mode 7 its language slot, English assumed
     // to be 0 as play's, else its first file that has a wave, 0x5E4E80); 0 without one
@@ -293,6 +319,25 @@ private:
     Cursor& cursor(const SoundSet& set, u32 key);
     void startInstance(Instance& inst);  // 0x5D5500's start: the sets started, a hole playing
     void registerPropagation(const Instance& inst, SetPlay& sp);  // 0x5F5250 event 0 -> 0x5CFBA0
+    // The set's insert type 27 (system_micro.cpp, 0x5F6450): the instance's level on the micro and its angle cutoff
+    bool microAngle(const SoundSet& set, core::Vec3 source, Millibel& level, u32& cutoff) const;
+    // The keyed probes (system_keyed_probes.cpp: 0x5CFC50 find or make, 0x5D06E0 let go, 0x5CEE90 free, 0x5CD310's loops)
+    struct KeyedProbe {
+        const void* object = nullptr;
+        u32 bone = 0xFF;
+        zd_OBJRef* ref = nullptr;
+        Propagation::Probe probe;
+        core::Vec3 position;
+        i32 refs = 0;          // +0x1FC: the sets that follow it
+        bool graced = false;   // on the grace list (+0x120): nobody follows it, it goes when `grace` runs out
+        f32 grace = 0;
+    };
+    bool keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref);
+    void keyedRelease(const void* object, u32 bone);
+    void keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* ref);
+    void keyedDestroyObject(const void* object);  // 0x5D00C0
+    void keyedStep(f32 dt);
+    void probeLetGo(SetPlay& sp);                 // the set let go of its keyed probe (0x5D0630)
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
     bool startTrack(SetPlay& sp, u32 slot, bool withDelay);
     // The play modes that play several files one after another (play_modes.cpp): the sequences
@@ -347,6 +392,9 @@ private:
     bool background_;
     Listener listener_;
     PanThresholds panThresholds_;
+    MicroConfig microConfig_;  // _Mic_Config.mic (0x5EAC20)
+    std::vector<KeyedProbe> keyed_;  // the keyed probes (+0xC0), in the order they were made
+    std::shared_ptr<const k3d::Curve> micCurves_[4];  // micro 0's type 1 insert: vol / filter by angle, then by distance
     Propagation propagation_{Propagation::Config{}};
     std::function<u32(core::Vec3)> occlusion_;
     SignalTracks signals_;  // 0xD9C8F0

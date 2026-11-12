@@ -282,6 +282,7 @@ add_library(zd_engine STATIC
   src/engine/data/txt/text_file.cpp
   src/engine/data/txt/dialog_sdk.cpp
   src/engine/physics/zde/zone.cpp
+  src/engine/physics/zde/zone_point.cpp
   src/engine/physics/zde/modifier.cpp
   src/engine/physics/zde/natives.cpp
   src/engine/physics/zde/world.cpp
@@ -349,6 +350,11 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/set.cpp
   src/engine/sound/snd/slib/smp.cpp
   src/engine/sound/snd/slib/random_draws.cpp
+  src/engine/sound/snd/slib/micro_config.cpp
+  src/engine/sound/snd/slib/mic_angle.cpp
+  src/engine/sound/snd/slib/system_micro.cpp
+  src/engine/sound/snd/slib/system_objects.cpp
+  src/engine/sound/snd/slib/system_keyed_probes.cpp
   src/engine/sound/snd/slib/gain_tables.cpp
   src/engine/sound/snd/slib/smx.cpp
   src/engine/sound/snd/slib/aux_bus.cpp
@@ -526,9 +532,9 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), the K3D mesh ray (0x512940, k3d/visual/geometric_ray.h) and the sound fields' bind shapes (snd/snf/bind_shape.h).
-set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/graphics/k3d/visual/geometric_ray.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp src/engine/sound/snd/snf/bind_perimeter.cpp src/engine/sound/snd/snf/area_ray.cpp src/engine/sound/snd/snk/kit_localizer.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/graphics/k3d/visual/geometric_ray.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp src/engine/sound/snd/snf/bind_perimeter.cpp src/engine/sound/snd/snf/area_ray.cpp src/engine/sound/snd/snk/kit_localizer.cpp src/engine/physics/zde/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
-set_source_files_properties(src/engine/sound/snd/slib/random_draws.cpp src/engine/sound/snd/slib/gain_tables.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/engine/sound/snd/slib/random_draws.cpp src/engine/sound/snd/slib/gain_tables.cpp src/engine/sound/snd/slib/mic_angle.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
 set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
