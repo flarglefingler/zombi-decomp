@@ -1,6 +1,7 @@
 #pragma once
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <span>
 #include <string>
@@ -52,6 +53,8 @@ public:
     Value call(Runtime& rt, const Value& thisVal, Args args, u8 depth = 0) override;
     Value callConstructor(Runtime& rt, const Value& thisVal, Args args, u8 depth) override;
     u64 calls() const { return calls_; }  // how often it ran (as/coverage.h)
+    // Per call shape (`this` and the arguments' types, as/coverage.h), kept only while the coverage is on
+    const std::map<std::string, u64>& signatures() const { return signatures_; }
 
 protected:
     bool nativeConstructor() const override { return ctor_ != nullptr; }
@@ -59,6 +62,7 @@ protected:
 private:
     NativeFn fn_, ctor_;
     u64 calls_ = 0;
+    std::map<std::string, u64> signatures_;
 };
 
 using ConstantPool = std::vector<std::string>;
