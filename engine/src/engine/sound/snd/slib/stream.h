@@ -25,16 +25,13 @@ public:
     explicit Streamer(const big::Library& library, bool background = true);
     ~Streamer();
 
-    // A source for one voice of `waveKey`. nullptr if the wave can't be played or the stream
-    // limit (SND_MaxStream[PC] = 10) is reached.
+    // A source for one voice of `waveKey`. nullptr if the wave can't be played.
     std::shared_ptr<Source> open(u32 waveKey, const WaveFormat& format, bool loop);
 
     size_t activeStreams() const;
     // Loads every pending resident wave and fills every stream before returning. Only for a
     // Streamer without its background thread (offline rendering and tests).
     void flush();
-
-    static constexpr size_t kMaxStreams = 10;
 
     struct Pcm;
     class StreamSource;

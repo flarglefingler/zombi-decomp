@@ -83,6 +83,7 @@
 #include "snd/world.h"
 #include "snd/propagation_world.h"
 #include "tools/sound_mixer_check.h"
+#include "tools/sound_voices_check.h"
 #include "snd/snl/link.h"
 #include "wor/group.h"
 #include "mth/trmatrix.h"
@@ -1319,7 +1320,8 @@ int main(int argc, char** argv) {
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
          selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false,
-         selfTestMixerFlag = false, scanMixTagsFlag = false, selfTestMic = false, selfTestEvents = false, selfTestKeyed = false;
+         selfTestMixerFlag = false, scanMixTagsFlag = false, selfTestMic = false, selfTestEvents = false, selfTestKeyed = false,
+         selfTestVoicesFlag = false;
     std::string rngFile, kitFile;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
@@ -1368,6 +1370,7 @@ int main(int argc, char** argv) {
         else if (a == "--selftest-object-events") selfTestEvents = true;
         else if (a == "--selftest-keyed-probes") selfTestKeyed = true;
         else if (a == "--selftest-mixer") selfTestMixerFlag = true;
+        else if (a == "--selftest-voices") selfTestVoicesFlag = true;
         else if (a == "--scan-mix-tags") scanMixTagsFlag = true;
         else if (a == "--rng-check") rngFile = value();
         else if (a == "--kit-check") kitFile = value();
@@ -1401,6 +1404,7 @@ int main(int argc, char** argv) {
     if (selfTestEvents) return selfTestObjectEvents(lib, system);
     if (selfTestKeyed) return selfTestKeyedProbes(lib, system);
     if (selfTestMixerFlag) return selfTestMixer(lib, system);
+    if (selfTestVoicesFlag) return selfTestVoices(lib, system);
     if (scanMixTagsFlag) return scanMixTags(lib, system);
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);

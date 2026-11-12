@@ -46,20 +46,42 @@
 //                                   the object; here the caller moves the instance)
 namespace snd {
 
-// The project config (default.cfg, tag CFG_, text; SND_* keys read by 0x5D0C70).
+// The project config (default.cfg, tag CFG_, text; every SND_* key 0x5D0C70 reads, with the exe's default for a key the
+// file lacks; the engine copies it into SLib's fields at 0x5C0990). The numbers are integers in the file: the ones the
+// exe scales read as hundredths. Keys of the file the exe never reads (SND_EmulationTime, SND_XtraReroute[...],
+// SND_DefaultScp) are not here; docs/sound_audit/gaps.md SA-023 lists what each key does.
 struct Config {
     u32 sceneMix = 0;                            // SND_SceneMix: _Smx_Config.smx
     u32 propagationConfig = 0;                   // SND_PropagationConfigFile: Default_Propagation.spo
     u32 variables = 0;                           // SND_SoundVariablesFile: Variables_SWITCH.sva
     u32 categories = 0;                          // SND_Category: Categories.sca
     u32 microConfig = 0;                         // SND_MicroConfig: _Mic_Config.mic
-    Millibel emulationThreshold = kEmulationThreshold;  // SND_EmulationThreshold
-    u32 maxStreams = 10;                         // SND_MaxStream[PC]
-    f32 rolloff = 1.0f;                          // SND_Rolloff (absent: 1)
-    f32 doppler = 1.0f;                          // SND_Doppler (absent: 1; SLib +0x28, 0x5F44E0)
-    f32 micAccMax = 10.0f;                       // SND_MicAccMax (absent: 10; SLib +0x30, 0x5E0880)
-    u32 occlusionInitFreq = 800;                 // SND_OcclusionInitFreq, clamped to 50..20000
-    f32 filterResonanceFactor = 1.0f;            // SND_FilterResonanceFactor, clamped to 0.7..10
+    Millibel emulationThreshold = -9000;         // SND_EmulationThreshold (SLib +0x38): the exe's default without the key
+    // SND_VirtualizationTime (SLib +0x34, hundredths in the file, 1 s without the key): how long a set stays below the
+    // threshold before it is emulated (0x5C8CC0)
+    f32 virtualizationTime = 1.0f;
+    // SND_ProjectOptions (SLib +0x4C): bit 0 turns the emulation on, bit 0x80 the clustering (0x5C0990); the file has 1
+    u32 projectOptions = 0;
+    // SND_UrgentFadeOutFrames (SLib +0x3C): a set stolen by the playing limits fades out over 2^n updates (0x5C8500), 4
+    // without the key, 0: it is cut. The file has 2
+    u32 urgentFadeOutFrames = 4;
+    // SND_PolyphonyThreshold[PC] (SLib +0x1820 object's +4): the channels of waves the platform voices can hold at once
+    // (0x5D18B0); 96 without the key, the file has 90
+    u32 polyphonyThreshold = 96;
+    u32 maxStreams = 8;                          // SND_MaxStream[PC] (SLib +0x17F8, 0x5C2AE0): 8 without the key, the file has 10
+    u32 memorySizeTotal = 0xA00000;              // SND_MemorySize[Total][PC] (0x5C2A90)
+    u32 memorySizePrefetch = 0x400000;           // SND_MemorySize[Prefetch][PC]
+    f32 rolloff = 1.0f;                          // SND_Rolloff (hundredths; SLib +0x24)
+    f32 doppler = 1.0f;                          // SND_Doppler (hundredths; SLib +0x28, 0x5F44E0)
+    f32 surround = 1.0f;                         // SND_Surround (hundredths; SLib +0x2C)
+    f32 micAccMax = 10.0f;                       // SND_MicAccMax (hundredths; SLib +0x30, 0x5E0880)
+    // SND_OcclusionInitFreq (the SNF manager's +0x1C, clamped to 50..20000 by 0x6DE7F0) and
+    // SND_OcclusionInitUpdatePeriod (its +0x20, 20 without the key): the closed bind's cutoff, and how many calls a
+    // source keeps the area it was found in
+    u32 occlusionInitFreq = 800;
+    u32 occlusionInitUpdatePeriod = 20;
+    f32 filterResonanceFactor = 1.0f;            // SND_FilterResonanceFactor (hundredths), clamped to 0.7..10
+    u32 autoSwitchCurveKey = 0;                  // SND_AutoSwitchCurveKey: the curve of the output speakers 2..5 (0x5C4E60)
     // SND_FadeInCurve[Pauselevel<l>] / SND_FadeOutCurve[Pauselevel<l>] (0x5D0C70: the config's +0xC..
     // +0x14 and +0x18..+0x20): the world pause's fades, SLib's +0x50[l] and +0x50[l + 3]
     u32 pauseFadeIn[3] = {};
@@ -160,6 +182,9 @@ public:
     // advance by. [I] SLib's is the wall clock's (QueryPerformanceCounter, 1/60 s on the first
     // update); here the last update's dt (docs/deviations.md T176)
     f32 frameTime() const { return dt_; }
+    // SLib +0x1834: the wall-clock time between its last two updates (0x5C1EC0), which the music's fades advance by
+    // (0x777FC0, 0x778xxx) and an instance's start delay counts down by (0x5D5820 against 0x462670)
+    f32 wallTime() const { return wallDt_; }
     // The world's pause (WOR_PauseApply's 0x601720 / 0x6021F0 -> DAT_00D9CCAC vt+0x2C, 0xC31AA0): code
     // 0 / 2 pauses SLib's level 0 / 1 (0x5C4070: the instances fade out over the level's fade-out
     // curve, then are held, 0x5C4440; those started meanwhile start held, 0x5C3860), 1 / 3 resumes it
@@ -201,6 +226,14 @@ public:
     // to be 0 as play's, else its first file that has a wave, 0x5E4E80); 0 without one
     f32 duration(u32 key, u32 type);
     bool playing(InstanceId id) const;  // SND_InstanceIsPlaying: the instance is still alive
+    // The instance's playback clock in seconds (slib::ai vt+0x78 and vt+0x7C, 0xC32E10 / 0xC32F30): how far its wave has
+    // been played by the mixer, which advances as the audio is pulled (the platform voice's samples played), not by the
+    // game's time. None for an instance that has no clock (a scene mix, a multi-player) or that is gone. The event
+    // tracks of type 10 follow it (eve/tracks/sound.h, SA-020)
+    std::optional<f32> playPosition(InstanceId id) const;
+    // Whether anything pulls the mixer (render): false when the host found no audio device, so no instance has a clock to
+    // follow (the exe makes no voices without its XAudio2 engine)
+    void setOutputPresent(bool present) { outputPresent_ = present; }
     // Whether any set instance on a scene-mix group, or on a group below it, was updated in the last update
     // (the exe's per-group counts, committed at +0x2F14 by 0x5DF210 and read by the sound kits' mix-state
     // modes, 0x6E1770 / 0x6E19C0): false for a group past 63
@@ -255,7 +288,12 @@ public:
 
     // Game thread, once per frame: delays, sequences, fades, inserts, snapshots, 3D and bus
     // levels -> voice gains and pitches.
-    void update(f32 dt);
+    // `dt` is the engine's frame time (SLib +0x182C: DAT_00D93A64, the frame's dt capped as the game's), which the inserts' time,
+    // the pauses' fades and the propagation count by; `wallDt` the wall-clock time since SLib's last update (+0x1834,
+    // 0x5C1EC0's QueryPerformanceCounter, 1/60 s on the first), which the music's fades and the instances' start delays count by.
+    // A negative `wallDt` is `dt`: the headless runs and the offline renders have no wall clock, so their SLib clock is
+    // the engine's (docs/deviations.md T176). The windowed game passes the real time of the frame.
+    void update(f32 dt, f32 wallDt = -1.0f);
     // Audio thread (or the offline renderer): interleaved stereo float at outputRate().
     void render(f32* out, u32 frames);
     u32 outputRate() const { return mixer_.outputRate(); }
@@ -339,6 +377,12 @@ private:
     void keyedStep(f32 dt);
     void probeLetGo(SetPlay& sp);                 // the set let go of its keyed probe (0x5D0630)
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
+    void urgentStop(SetPlay& sp);                // 0x5C8500: the set stolen by a limit fades out over 2^SND_UrgentFadeOutFrames updates
+    void urgentUpdate(SetPlay& sp);              // 0x5C8A20's end: the step added to the level, doubled; the set ends at -10000
+    void virtualise(SetPlay& sp);                // 0x5C8CC0: a quiet set is emulated, a loud one wakes up
+    // 0x5D18B0 / 0x5E7AE0: the channels the platform voices hold (the budget SND_PolyphonyThreshold[PC] caps); a set that is
+    // emulated, stolen or over holds none
+    u32 voiceChannelsInUse() const;
     bool startTrack(SetPlay& sp, u32 slot, bool withDelay);
     // The play modes that play several files one after another (play_modes.cpp): the sequences
     // (5, 6, 9: 0x5E3C50, 0x5E3FE0), the chains (2, 3: 0x5E2250, 0x5E2BC0) and their stops (0x5C85F0)
@@ -403,6 +447,8 @@ private:
     u64 nextSetOrder_ = 1;
     std::unordered_map<const Insert*, f32> pitchLast_;  // pitch resource +0x18, shared by its instances
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
+    bool outputPresent_ = true;
+    f32 wallDt_ = 1.0f / 60;  // SLib's wall-clock time between updates (+0x1834)
     // The micro's velocity (0x5E0880): the position's change over the frame time, each component held within
     // SND_MicAccMax x the frame time of the last one. Starts at rest with the last position at the origin.
     core::Vec3 micVelocity_, micLastPosition_;

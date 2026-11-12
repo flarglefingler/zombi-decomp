@@ -162,10 +162,8 @@ std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bo
     if (stream) {
         streams_.erase(std::remove_if(streams_.begin(), streams_.end(), [](const auto& w) { return w.expired(); }),
                        streams_.end());
-        if (streams_.size() >= kMaxStreams) {
-            LOG_WARN("stream limit reached, not playing %s", loc->entry->name.c_str());
-            return nullptr;
-        }
+        // SND_MaxStream[PC] sizes the exe's read-request queue (twice the streams, at most 100: 0x5D4790), not a limit on
+        // the streams: a request past it makes the queue grow (0x5D24A0 -> 0x5D20E0), so every stream plays
         auto s = std::make_shared<StreamSource>(*loc->archive, *loc->entry, format, loop);
         streams_.push_back(s);
         lock.unlock();
