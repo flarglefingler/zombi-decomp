@@ -699,7 +699,7 @@ The weapon's play (vt+`0x98` = `0x10053020`; vt+`0x94` = `0x100531C0` with an ow
 | Expert reload | 81 / 82 at 0 s | rank 0 bank 1, 61 | `Wea_HandGun_Reload_Expert.set` | 20 |
 | Impact | 8.4 | the sound manager's impact helper (`+0xCC`), 0 | `Wea_Imp_Bullet_SWITCH.smp` (variable 4 = the material) | 28 `WEAPON_Impacts`, −640 mB (the zombie's parts: 18) |
 
-No sound signal in 30, 40, 41, 54, 62, 93 or the weapon puppet's kit; no bullet whizz (`Projectile_Bullet` has no kit: its items 1 and 2 never play). The reload's `SND` global 15 (`0xA5`) = its speed [I: what it drives].
+No sound signal in 30, 40, 41, 54, 62, 93 or the weapon puppet's kit; no bullet whizz (`Projectile_Bullet` has no kit: its items 1 and 2 never play). The reload's `SND` global 15 (`0xA5`) = its speed [V: it drives the pitch of the reload sets, 226 user inserts on source `0x22` with target 2, x 0.7..2.0 (`Wea_Reload_MODEL.set`, `Wea_Turret_Reload.set` and the weapons' own); `zd_sound --scan-user 34`].
 
 ### 8.4 The impacts [V code and data]
 
@@ -942,7 +942,7 @@ Retail comparisons still needed are listed below.
 4. **The aim assist's strafe tracking** on PC (7.4): its gate's bit (`+0x33A8` bit 14) has no writer found; the snap's option item's label.
 5. The GamePad inventory's reload pick (`Inv+0x584`) through the PC inventory screen. Quick-slot keys 1–4 are implemented ([inventory.md](inventory.md)).
 6. Whether the looted pistol equips automatically when the bat was skipped. The rebirth loadout and slot/stack caps are specified in [inventory.md](inventory.md) and [flow/death.md](flow/death.md).
-7. What the reload-speed and aim globals (SND 15/22) drive. Area membership and room/aux-send blending are implemented ([../formats/sound.md](../formats/sound.md)).
+7. ~~What the reload-speed and aim globals (SND 15/22) drive.~~ Answered 2026-11-11 by the user-insert census (`zd_sound --scan-user 34` and `41`): global 15 is the pitch of the reload sets (226 inserts), global 22 (0 to 1) the volumes of two breath sets, cross-faded (`ONO_GUNAIMBRE_PANIC_*` silent at 0 and full at 1, `ONO_ISANXIOUS_*` the reverse, 14 inserts on source `0x29`); both are read by the user-insert state machine like every global. Area membership and room/aux-send blending are implemented ([../formats/sound.md](../formats/sound.md)).
 8. Unshipped `.trg` paths and the writer of custom bit `0x40000000` (no impact). The decal service is implemented ([gore.md](gore.md)).
 9. Signal list 1006 in 34 (no reader); `PA` vt+`0x1E8` and `m_Reload_BlankShotBeforeForced` (no caller); `PA+0xDE8` bits 2 and `0x20`.
 10. `WE+0x628` (the cone's radius at the aim point) and `WE+0x5E8` have no reader found.

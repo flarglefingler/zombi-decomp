@@ -116,7 +116,7 @@ The instance volume is `mi_Volume + round((VolRandomMax + 1 − VolRandomMin) ×
 
 The factory is `0x5E1250`; each class's Load is at its vtable + 8. The engine applies types 1, 3, 4, 5, 6, 24 and the user inserts' volume and pitch targets; the others are parsed to stay in step.
 
-An insert instance gets events through its vtable + 4 (`0x5CC0D0` for user inserts): 0 init, 1 update (each frame, from the set's update `0x5C8A20`), 2 stop (`0x5C85F0` → `0x5C81A0(2)`), 4 start (`0x5C7980`), 5 (treated like 2 by `0x5C81A0`; its sender isn't traced). Its flags byte (`+4`, from the constructor) says which events it takes, bit `1 << event`: user inserts `0x17` (0, 1, 2, 4), type 1 `3` (0, 1); type 29 `0x30` (4, 5).
+An insert instance gets events through its vtable + 4 (`0x5CC0D0` for user inserts): 0 init, 1 update (each frame, from the set's update `0x5C8A20`), 2 stop (`0x5C85F0` → `0x5C81A0(2)`), 4 start (`0x5C7980`), 5 (the set instance's release, `0x5C83C0`, which `0x5C87A0` runs when the instance moves to state 2 (finished), `0x5C72B0` when it is destroyed, `0x5C7900` when it is stopped at once and `0x5C7980` before it starts again; `0x5C81A0` treats it like 2 for the sound kit's trigger feedback). Its flags byte (`+4`, from the constructor) says which events it takes, bit `1 << event`: user inserts `0x17` (0, 1, 2, 4), type 1 `3` (0, 1); type 29 `0x30` (4, 5).
 
 | type | data | what |
 |---|---|---|
@@ -131,7 +131,7 @@ An insert instance gets events through its vtable + 4 (`0x5CC0D0` for user inser
 | 25 | u32, [2 × u32] | UNVERIFIED |
 | 26 | 8 bytes, 2 × u32, 2 curve keys, `mt_Orientation`, mask | cone / orientation (`0x5FC770`) |
 | 27 | none | UNVERIFIED |
-| 29 | 2 × u32: track mask, signal id | **signal** (class `0xC8DA10`, `0x5F6D20`, load `0x5FCBC0`, events 4 and 5 `0x5F6DA0`): while its instance plays it raises the signal `id` on SLib's signal tracks of the mask (16 tracks of id → count, `DAT_00D9C8F0`; `0x5D3130` add, `0x5D32D0` remove, `0x5D35F0` test, `slib::ai` vt+`0x154`), which `Test_SoundSignal` reads ([../gameplay/ambient_animals.md](../gameplay/ambient_animals.md) 6; `snd/slib/signal_tracks.*`; the end event's sender [I], T294) |
+| 29 | 2 × u32: track mask, signal id | **signal** (class `0xC8DA10`, `0x5F6D20`, load `0x5FCBC0`, events 4 and 5 `0x5F6DA0`): while its instance plays it raises the signal `id` on SLib's signal tracks of the mask (16 tracks of id → count, `DAT_00D9C8F0`; `0x5D3130` add, `0x5D32D0` remove, `0x5D35F0` test, `slib::ai` vt+`0x154`), which `Test_SoundSignal` reads ([../gameplay/ambient_animals.md](../gameplay/ambient_animals.md) 6; `snd/slib/signal_tracks.*`; the end event is the set instance's release, `0x5C83C0`: finish, destroy, stop at once, restart; T294 retired) |
 
 **Pitch** [V]. `0x5F6C10` draws between minimum and maximum and retains the previous draw on the resource (`+0x18`, initially 1). If the draw is within `min((max-min)/2, 0.03)` of the previous value, it draws again; a second close value becomes previous + separation, or previous − separation if that exceeds the maximum. Instances hold their own result and apply it in insert order. [I] The shared random table is still represented by the sound system's generator (T66). The Prepper door's `C2D041F6` has base **3.174098**, min=max=1: its `DDD00111` card-refusal sample must play at that pitch. The previous type-1 description incorrectly cited type 29's registration handler `0x5F6DA0`.
 
@@ -679,7 +679,7 @@ Engine-side, no gamecode needed:
 
 Needing gamecode or scripts:
 - Kit trigger methods missing from the gamecode registry are listed in T283. Mode 2 now reads and runs its serialized `ai::Trigger`.
-- Scene-mix group-state triggers (mode 7); object activation and deactivation modes 5 / 6 are mirrored through the kit modifier callback (`0x75EFC0`).
+- Object activation and deactivation modes 5 / 6 are mirrored through the kit modifier callback (`0x75EFC0`); the scene-mix group states (kit mode 7) are the exe's: each updated set instance adds one to its bus's count (`0x5C8A20`'s `+0x2E94`), `0x5DF210` adds a group's count to every group above it and commits the counts (`+0x2F14`), and the kit's play (`0x6E1770`, `+4`) and stop (`0x6E19C0`, `+0x24`) conditions read whether a group's committed count is not 0 (`System::groupActive`, `commitGroupStates`). Two shipped kits use it, `SND_Dialog_Ducking` (bus 35, DIALOG_WITH_DUCKING) and `SND_Dialog_Ducking_SpecialCircus`; the first is an object of `_kit_interne` (its snapshot would lower the other buses while any dialogue plays), which the engine does not take in: a sound kit of a run-time object has no emitter (T28 (1), T10), so only the circus's runs.
 - Voice language-slot selection: slot 0 is English's [V]: the audio language `DAT_00DA7650` is `0x6A1A60(language, 1)` of the language id (`0x6A1FF0`, from `0x462D90`: the config's `Language` string table at `0xC920B0`, else the Windows locale, `0x464FD0`: LANG_ENGLISH is id 0), which keeps only ids 0, 2, 3, 4, 5 and 0x1A and maps every other to 0; the engine always runs English (T36). Scripted snapshots, pause/fade control and music already run through their respective callers ([Music](#music)).
 
 ## Open retail checks

@@ -666,6 +666,7 @@ void System::destroy(InstanceId id) {
     Instance* inst = find(id);
     if (!inst || inst->ended) return;
     for (SetPlay& sp : inst->sets) {
+        signalsEnd(sp);  // 0x5C72B0 releases the set (0x5C83C0) before its voices
         for (Track& t : sp.tracks) mixer_.stop(t.voice);
         sp.finished = true;
     }
@@ -1236,8 +1237,9 @@ void System::signalsStart(SetPlay& sp) {
 }
 
 void System::signalsEnd(SetPlay& sp) {
-    // 0x5F6DA0 event 5. [I] Its sender isn't traced (0x5C81A0 sends only 2 and 4 through the code
-    // read): it's taken as the set instance's end, when it finishes or its instance is released
+    // 0x5F6DA0 event 5, sent by the set instance's release 0x5C83C0 (to the inserts whose flags take bit 5):
+    // when the instance finishes (0x5C87A0 moves it to state 2), is destroyed (0x5C72B0), is stopped at once
+    // (0x5C7900) or is started again (0x5C7980)
     if (!sp.signalsRaised || !sp.set) return;
     for (size_t i = 0; i < sp.set->inserts.size(); ++i) {
         const Insert& in = sp.set->inserts[i];
@@ -1577,6 +1579,7 @@ void System::update(f32 dt) {
                 any = true;
                 continue;
             }
+            if (sp.set && sp.set->group < kGroupStates) ++groupCounts_[sp.set->group];  // 0x5C8A20's +0x2E94 count
             if (sp.groupStopping) {
                 sp.groupStopAge += dt;
                 if (sp.groupStopAge >= sp.groupStopDuration) {
@@ -1656,7 +1659,33 @@ void System::update(f32 dt) {
             if (sp.finished || inst->ended) signalsEnd(sp);
     instances_.erase(std::remove_if(instances_.begin(), instances_.end(), [](const auto& i) { return i->ended; }),
                      instances_.end());
+    commitGroupStates();
     pauseStep(dt);  // 0x5C1EC0's 0x5C4440, after the lists' updates
+}
+
+// 0x5DF210's tail: each group's count is added to every group above it (the groups in the scene mix's order, so
+// a parent listed after its child counts the child twice: only zero or not is read), then this update's counts
+// become the committed ones the sound kits read and the next update's start from zero
+void System::commitGroupStates() {
+    for (const SceneMix::Group& g : sceneMix_.groups) {
+        if (!g.defined || g.id >= kGroupStates || groupCounts_[g.id] == 0) continue;
+        u32 parent = g.output;
+        for (int depth = 0; parent < kGroupStates && depth < int(kGroupStates); depth++) {
+            groupCounts_[parent] = u16(groupCounts_[parent] + groupCounts_[g.id]);
+            const SceneMix::Group* above = sceneMix_.find(parent);
+            if (!above) break;
+            parent = above->output;
+        }
+    }
+    groupState_ = groupCounts_;
+    groupCounts_.fill(0);
+}
+
+bool System::customLimitHolds(u32 kitKey, u16 playCount, u16 playLimit) {
+    u32 total = playCount;
+    if (const auto it = customLimits_.find(kitKey); it != customLimits_.end()) total += it->second;  // 0x00B7E870
+    customLimits_[kitKey] = total;                                                                      // 0x6E1690's register
+    return total <= playLimit;
 }
 
 void System::render(f32* out, u32 frames) {
