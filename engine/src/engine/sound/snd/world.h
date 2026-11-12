@@ -2,7 +2,9 @@
 
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 #include "k3d/scene.h"
@@ -116,6 +118,15 @@ private:
     wor::Objects* objects_ = nullptr;
     void playKit(Emitter& e);
     void stopKit(Emitter& e);
+    // 0x6E10C0 (modes 3, 4 and 7 of the kit's localizer): the place the localizer objects give the sound against
+    // the listener, none when none of them exists (or is applied, with the localizer flag's bit 0)
+    std::optional<core::Vec3> localizerPlace(const Emitter& e) const;
+    static bool localizerPlaces(const Emitter& e);  // the kit's mode is 3, 4 or 7
+    // 0x6E2140: where the object of a localizer entry stands, none when the loader found no such object or it is
+    // not requested active (control flag 0x8) while the flag asks for that
+    std::optional<core::Vec3> localizerObject(u32 objectKey, bool needsApplied) const;
+    // 0x6E0D70 / 0x6E0240: the position (and the silence) a placed instance gets
+    void localizerApply(const Emitter& e, System::InstanceId id);
     // 0x813BE0: the player's instances destroyed, its signals | 5, its state 0 (a once-limited kit's
     // finished state 7 kept), its timers 0, its counts 0 for the limit kinds that reset
     void playerReset(Emitter& e);
@@ -124,6 +135,7 @@ private:
     Listener listener_;
     std::vector<std::unique_ptr<Emitter>> emitters_;
     std::vector<std::unique_ptr<Field>> fields_;
+    std::unordered_map<u32, k3d::ScenePlacement> placements_;  // the scene's objects by key (localizer objects)
     bool sourceOnly_ = false;
 };
 

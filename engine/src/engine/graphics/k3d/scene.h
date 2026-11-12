@@ -212,6 +212,15 @@ struct SceneSoundObject {
     std::vector<res::Ref> refs;  // the object's references; component class in the role
 };
 
+// Where a level object stands at load and whether it is requested active (control flag 0x8, from the file's 0x4:
+// 0x632250), for what finds an object by its key before the world runs it (snd: a sound kit's localizer objects,
+// whose loader keeps the object's pointer, 0x80B8B0).
+struct ScenePlacement {
+    u32 objectKey = 0;
+    core::Vec3 position;
+    bool requested = false;
+};
+
 // An object with a collision object (component class 20, .coi), for cob::World. Collected whether
 // or not the object renders: collision-only objects (DEC_MAP_*, COL_*) are hidden and have no visual.
 struct SceneCollisionObject {
@@ -318,6 +327,7 @@ struct Scene {
     // compete by priority (only those applied at start count without scripts).
     std::vector<SceneRenderParams> worldModifiers;
     std::vector<SceneSoundObject> soundObjects;
+    std::vector<ScenePlacement> placements;              // every object, in object order
     std::vector<SceneCollisionObject> collisionObjects;  // every COB component, in object order
     std::vector<SceneMotionObject> motionObjects;        // every MOTION component, in object order
     std::vector<SceneAiObject> aiObjects;                // every object with an AI component, in object order

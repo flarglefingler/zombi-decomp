@@ -13,6 +13,7 @@
 #include "snd/snf/area_ray.h"
 #include "snd/snf/bind_shape.h"
 #include "snd/snf/field_runtime.h"
+#include "snd/snk/kit_localizer.h"
 
 namespace snd {
 
@@ -63,6 +64,7 @@ struct SoundWorld::Emitter {
 
 SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system) {
     const big::Library& lib = system.library();
+    for (const k3d::ScenePlacement& placement : scene.placements) placements_.emplace(placement.objectKey, placement);
     for (const k3d::SceneSoundObject& so : scene.soundObjects) {
         const std::string objName = lib.nameOf(so.objectKey);
         std::vector<zde::Zone> zones;
@@ -350,6 +352,50 @@ bool SoundWorld::stopCondition(Emitter& e) const {
     }
 }
 
+bool SoundWorld::localizerPlaces(const Emitter& e) {
+    if (std::getenv("ZD_ZZ_BASE")) return false;  // TEMPORARY: the baseline's outputs, removed before the commit
+    const u16 mode = e.kit.localizerMode;
+    return mode == 3 || mode == 4 || mode == 7;
+}
+
+std::optional<core::Vec3> SoundWorld::localizerObject(u32 objectKey, bool needsApplied) const {
+    // The loader keeps the object's pointer (a reference nothing loaded is none). The world's own object, when the
+    // gamecode runs one, carries the state the apply controls changed since the load.
+    if (objects_) {
+        if (const obj::GameObject* object = objects_->loadedObject(objectKey)) {
+            if (needsApplied && !(object->control & obj::GameObject::kControlApply)) return std::nullopt;
+            return object->zd_PosGet();
+        }
+    }
+    const auto it = placements_.find(objectKey);
+    if (it == placements_.end()) return std::nullopt;
+    if (needsApplied && !it->second.requested) return std::nullopt;
+    return it->second.position;
+}
+
+std::optional<core::Vec3> SoundWorld::localizerPlace(const Emitter& e) const {
+    const SoundKit& k = e.kit;
+    std::vector<LocalizerObject> found;
+    for (const SoundKit::Localizer& entry : k.localizers) {
+        const auto position = localizerObject(entry.object, (k.localizerFlag & 1) != 0);
+        if (!position) continue;
+        found.push_back({*position, mbToLinear(entry.weightMb)});
+    }
+    // 0x6E10C0 gives the one micro of the engine, the listener's, to 0x6E1CF0
+    return snd::localizerPlace(found, u32(k.localizers.size()), listener_.position, k.localizerMode != 3);
+}
+
+void SoundWorld::localizerApply(const Emitter& e, System::InstanceId id) {
+    // 0x6E10C0: the place when an object was found; else the kit's own object, and the instance is held at -10000 mB
+    // for this update (its level register, +0x24)
+    if (const auto place = localizerPlace(e)) {
+        system_.setPosition(id, *place);
+    } else {
+        system_.setPosition(id, e.position);
+        system_.volumeAdd(id, kSilence);
+    }
+}
+
 // FUN_006E0C20: plays the kit's sound (or every item of its first bank) while under
 // mu_MaxInstance; the localizer (mode 0: static at the object) places it.
 void SoundWorld::playKit(Emitter& e) {
@@ -361,10 +407,17 @@ void SoundWorld::playKit(Emitter& e) {
     PlayParams p;
     p.positioned = true;
     p.position = e.position;
+    // 0x6E0D70: the localizer places the sound as it starts (modes 3, 4, 7: the localizer objects, held silent when
+    // there are none); the other modes put it at the object
+    const bool placed = localizerPlaces(e);
+    if (placed) {
+        if (const auto place = localizerPlace(e)) p.position = *place;
+    }
     for (int i = 0; i < 3; i++) p.axes[i] = e.axes[i];
     p.owner = Owner(reinterpret_cast<uintptr_t>(&e));  // the kit is its instances' switch owner
     auto start = [&](u32 key, u32 type) {
         if (System::InstanceId id = system_.play(key, type, p)) {
+            if (placed) localizerApply(e, id);
             e.instances.push_back(id);
             if (std::getenv("ZD_SND_LOG")) LOG_INFO("sound: %s plays %s", e.name.c_str(), system_.describe(id).c_str());
         }
@@ -483,6 +536,12 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
             break;
     }
     if (entry != 0) e.signals &= ~5u;
+    // 0x6E0240's last loop: each instance the player has left, placed again against the micro as it is now
+    if (localizerPlaces(e)) {
+        for (System::InstanceId id : e.instances) {
+            if (system_.playing(id)) localizerApply(e, id);
+        }
+    }
 }
 
 void SoundWorld::updateFields() {
