@@ -475,7 +475,7 @@ The timer advances by the frame's dt at every ground contact, so up to RecCount 
 4. If every |wanted| component ≤ MinSpeed: on the ground, clamp v.z to ≥ 0, and set MinSpeed = 2·dt·|g_z|.
 5. `FlagsSet(0x200)`.
 6. **`SpeedSet(wanted.x, wanted.y, v.z + wanted.z)`**.
-7. `GravitySet(factor · DYN_GRAVITY)`. The factor is 1, or `SlopeGravityCurve(acos(n_ground·up) / maxFloorAngle)` from the ground report's triangle normal; special states make it 0.
+7. `GravitySet(factor · DYN_GRAVITY)`. The factor is 1, or `SlopeGravityCurve(acos(n_ground·up) / maxFloorAngle)` from the ground report's triangle normal, and on a slope (the normal's z past 1e-4 and 1e-4 short of 1) the larger of that and how much the steering's direction goes along the slope's horizontal normal (`FUN_100110E0`, a maximum; mirrored 2026-11-11, OT-0355: downhill adds weight, uphill doesn't; the three BunnyPuppet instances that name the curve are the zombies on slopes, whose positions it moves by millimetres, e.g. the Tower Beach); special states make it 0.
 8. `ZDMFlagsSet`: ZDM 0 is disabled in special states; **ZDM 1 (the head) is disabled in states 7 and 4**, presumably crouch [I].
 
 The values [V: the reflection data]:

@@ -17,6 +17,7 @@
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/bunny/bunny_controller.h"
+#include "rabbids/class_registration.h"
 #include "rabbids/curves.h"
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/gpe/crouch_area.h"
@@ -538,16 +539,25 @@ void zd_BunnyController::engageDecide() {
             // The target's playable actor (its actor, vt+0xAC, then vt+0x128: the player's itself,
             // none for a zombie's target): the objects of its puppets of kinds 1 and 2 (vt+0x94:
             // the first-person puppet, which answers any kind, with the capsule the default mask
-            // meets by 0x2000); its grabber's and puncher's (+0xE50, +0xE54: [I] the slots aren't
-            // mirrored, none) puppets' objects
+            // meets by 0x2000); its grabber's and puncher's (+0xE50, +0xE54) puppets' objects
             if (Entity* ta = tgt->zd_ActorGet())
-                if (Entity* pa = ta->zd_PlayableGet())
+                if (Entity* pa = ta->zd_PlayableGet()) {
                     if (Puppet* pp = pa->puppet()) {
                         Puppet* p1 = pp->puppetOfKind(1);
                         Puppet* p2 = pp->puppetOfKind(2);
                         if (p1) q->zd_IgnoreObject(p1->object);
                         if (p2) q->zd_IgnoreObject(p2->object);
                     }
+                    if (player) {
+                        // The zombies holding its slots: each one's actor (0x10090330) and its first
+                        // puppet's object (vt+0x94(0))
+                        for (zd_OBJ* holder : {player->grabber(), player->puncher()}) {
+                            Actor* h = holder ? instanceOf<Actor>(holder) : nullptr;
+                            Puppet* hp = h && h->puppet() ? h->puppet()->puppetOfKind(0) : nullptr;
+                            if (hp) q->zd_IgnoreObject(hp->object);
+                        }
+                    }
+                }
             sw->zd_Commit();  // 0x10064DA0(4, world 0)
             q->zd_Commit();
             physics::zd_Result* res = phys.zd_CastSphereSweepWorld(0, phys.zd_WorldGet(0), sw, 4, q);

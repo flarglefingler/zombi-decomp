@@ -11,6 +11,7 @@
 
 #include "core/log.h"
 #include "snd/slib/attenuation.h"
+#include "snd/slib/random_draws.h"
 #include "snd/slib/system_state.h"
 
 namespace snd {
@@ -23,23 +24,6 @@ constexpr u32 kDefaultCategories = 0x87006F2C; // Categories.sca, likewise
 constexpr u32 kDefaultMicroConfig = 0x87006F29; // _Mic_Config.mic, likewise
 constexpr u32 kDefaultPropagationConfig = 0x8B00EC7D; // Default_Propagation.spo
 constexpr int kMaxDepth = 8;                   // nested multi-players
-
-// FUN_005CA5E0: an index drawn with probability weights[i] / sum; -1 when the weights sum to
-// (about) nothing.
-int pickWeighted(const std::vector<f32>& weights, f32 r) {
-    f32 sum = 0;
-    for (f32 w : weights) sum += w;
-    if (std::fabs(sum) <= 0.1f) return -1;
-    f32 x = r * sum;
-    for (size_t i = 0; i < weights.size(); i++) {
-        if (x < weights[i]) return int(i);
-        x -= weights[i];
-    }
-    for (size_t i = weights.size(); i-- > 0;) {
-        if (weights[i] > 0) return int(i);
-    }
-    return -1;
-}
 
 // FUN_005E6650: a fade curve over `duration` seconds at time t; `done` once past its end.
 f32 fadeCurve(const k3d::Curve& c, f32 t, f32 duration, bool& done) {
@@ -221,12 +205,9 @@ const WaveFormat* System::waveFormat(u32 key) {
     return nullptr;
 }
 
-f32 System::random() {
-    rng_ ^= rng_ << 13;
-    rng_ ^= rng_ >> 17;
-    rng_ ^= rng_ << 5;
-    return f32(rng_ >> 8) * (1.0f / 16777216.0f);
-}
+// The engine's shared table and its one cursor (DAT_00DB9360, DAT_00DBB360), as every SLib draw reads
+// them (random_draws.h)
+f32 System::random() { return core::randomTable().next(); }
 
 System::Instance* System::find(InstanceId id) {
     if (!id) return nullptr;
@@ -298,10 +279,11 @@ void System::addChild(Instance& inst, u32 key, u32 type, int depth) {
             auto m = multiPlayer(key);
             if (!m || m->children.empty()) return;
             if (m->mode == MultiPlayer::Random) {
-                std::vector<f32> w;
-                for (size_t i = 0; i < m->children.size(); i++) w.push_back(i < m->chances.size() ? m->chances[i] : 1.0f);
-                const int i = pickWeighted(w, random());
-                if (i >= 0) addChild(inst, m->children[i].key, m->children[i].type, depth + 1);
+                // 0x5DAED0 -> 0x5EB790 -> 0x5EB6F0: the chances are the file's u16 totals, one draw (history
+                // depth 0 in every shipped file; the history modes of 0x5EB790 are not built, B)
+                const int i = multiPlayerPick(m->chances, core::randomTable());
+                if (i >= 0 && size_t(i) < m->children.size())
+                    addChild(inst, m->children[i].key, m->children[i].type, depth + 1);
             } else if (m->mode == MultiPlayer::Switch) {
                 // 0x5DB050: the child whose value is the variable's for this instance's owner.
                 // A value no slot has plays nothing (Material 50 NONE on the walk switches).
@@ -372,7 +354,7 @@ bool System::startTrack(SetPlay& sp, u32 slot, bool withDelay) {
     if (!source) return false;
     // Start delay (0x5C9510): f_Delay +- f_DeltaDelay, at least 0.
     f32 delay = 0;
-    if (withDelay) delay = std::max(0.0f, (2 * fd.deltaDelay) * random() - fd.deltaDelay + fd.delay);
+    if (withDelay) delay = startDelayDraw(fd, core::randomTable());
     Track t;
     t.slot = slot;
     t.waveKey = waveKey;
@@ -468,7 +450,9 @@ bool System::admitSet(Instance& inst, SetPlay& sp) {
     return true;
 }
 
-// Set instance start (0x5C7980): the volume, then the file(s) by play mode.
+// Set instance start (0x5C7980): the volume, then the file(s) by play mode. The order of the draws is the
+// exe's: the volume, then for each voice its start delay (0x5CA2F0 -> 0x5C9510) before the draw of the
+// slot that comes next (0x5CA5E0).
 void System::startSet(SetPlay& sp) {
     if (!sp.set) {  // a bare wave
         if (!startTrack(sp, 0, false)) sp.finished = true;
@@ -479,10 +463,8 @@ void System::startSet(SetPlay& sp) {
         sp.finished = true;
         return;
     }
-    sp.volume = s.volume + roundAway(f32(s.volRandomMax + 1 - s.volRandomMin) * random() + f32(s.volRandomMin));
-    auto& cp = cursors_[sp.key];
-    if (!cp) cp = std::make_unique<Cursor>();
-    Cursor& c = *cp;
+    sp.volume = volumeDraw(s, core::randomTable());
+    Cursor& c = cursor(s, sp.key);
     auto chance = [&](u32 i) { return i < s.fileDescs.size() ? s.fileDescs[i].chance : 0.0f; };
     switch (s.playMode) {
         case 0: {  // sorted: play the current slot, then advance with wrap-around
@@ -491,19 +473,19 @@ void System::startSet(SetPlay& sp) {
             startTrack(sp, slot, true);
             break;
         }
-        case 1: {  // weighted random: play the current slot, then draw the next (FUN_005CA5E0)
+        case 1: {  // weighted random: play the current slot, then draw the next (0x5CA5E0)
             const u32 slot = c.current;
-            if (c.weights.size() != s.fileCount) c.weights.assign(s.fileCount, 0.0f);
+            if (slot >= s.fileCount) break;  // 0x5CA2F0 finds no file past the count (the draw found none)
+            startTrack(sp, slot, true);
             if (s.modeFlags & 6) c.weights[c.current] = 0;
-            int next = pickWeighted(c.weights, random());
+            i32 next = weightedDraw(c.weights, 0, s.fileCount, core::randomTable());
             if (next == -1) {
                 for (u32 i = 0; i < s.fileCount; i++) c.weights[i] = chance(i);
                 if (s.modeFlags & 6) c.weights[c.current] = 0;
-                next = pickWeighted(c.weights, random());
+                next = weightedDraw(c.weights, 0, s.fileCount, core::randomTable());
             }
             if (s.modeFlags & 2) c.weights[c.current] = chance(c.current);
-            c.current = next < 0 ? 0 : u32(next);
-            startTrack(sp, slot, true);
+            c.current = u32(next);
             break;
         }
         case 4:  // multi: every file whose chance passes plays at once
@@ -511,7 +493,7 @@ void System::startSet(SetPlay& sp) {
                 if (random() * 100.0f <= chance(i)) startTrack(sp, i, true);
             }
             break;
-        case 7:  // one slot per audio language (DAT_00DA7650); English assumed to be 0 (UNVERIFIED)
+        case 7:  // one slot per audio language (DAT_00DA7650, 0x5C2D80); slot 0 is English's (T36)
             startTrack(sp, 0, true);
             break;
         case 2:  // chains and sequences (play_modes.cpp: 0x5E2250, 0x5E2BC0, 0x5E3C50, 0x5E3FE0)
@@ -529,6 +511,67 @@ void System::startSet(SetPlay& sp) {
     if (sp.tracks.empty() && !sp.sequence) sp.finished = true;
 }
 
+// The set resource's file selection state (+0x34 the current slot, +0x3C the weights, made from the files'
+// f_Chance by the loader 0x5E9560), made on first use. Its mode flags start with the top bit the
+// constructor sets (0x5D64A0) and the data usually keeps (1,511 of the 1,693 random sets): the first
+// instance made of a random set draws its current slot and clears the bit (0x5C9260), so the first play of
+// such a set isn't always its slot 0.
+System::Cursor& System::cursor(const SoundSet& s, u32 key) {
+    auto& cp = cursors_[key];
+    if (!cp) {
+        cp = std::make_unique<Cursor>();
+        cp->weights.resize(s.fileCount);
+        for (u32 i = 0; i < s.fileCount; i++) cp->weights[i] = i < s.fileDescs.size() ? s.fileDescs[i].chance : 0.0f;
+        cp->drawsCurrent = (s.modeFlags & kModeFlagUninitialised) != 0;
+    }
+    return *cp;
+}
+
+// A set instance's creation (0x5C9260, the instance's vt+0x60, which the play runs: 0x5C3860 -> 0x5D6050),
+// before its start (0x5C7980, at the next update for a deferred play). Its draws: a random set's first
+// instance draws the resource's current slot, then each insert's init (event 0) in resource order: the
+// pitch inserts' value (0x5F6B90 -> 0x5F6C10), the pan insert's spread (0x5F2950 -> 0x5F2980), the user
+// inserts' first value (0x5CC160). [I] A multi-player's children are made here with the play, where SLib
+// makes them when the multi-player starts (0x5DAED0 -> 0x5DB5A0), so the draws of a deferred multi-player
+// come before the update's start draws of the plays made first (T66, OT-0223).
+void System::createSet(Instance& inst, SetPlay& sp) {
+    if (!sp.set) return;
+    const SoundSet& s = *sp.set;
+    Cursor& c = cursor(s, sp.key);
+    if (c.drawsCurrent) {
+        c.drawsCurrent = false;  // 0x5C9260 clears the top bit (flags &= 0x7FFFFFFF)
+        if (s.playMode == 1) c.current = u32(weightedDraw(c.weights, 0, s.fileCount, core::randomTable()));
+    }
+    sp.sourceChannels = 1;  // +0x124: the first file with a wave's channels, else 1 (and 48 kHz)
+    for (u32 slot = 0; slot < s.fileCount && slot < s.files.size() && slot < s.fileTypes.size(); slot++) {
+        if (s.fileTypes[slot] != u32(SlibType::Wave)) continue;
+        if (const WaveFormat* format = waveFormat(s.files[slot])) {
+            sp.sourceChannels = format->channels;
+            break;
+        }
+    }
+    updateUsers(inst, sp, 0);  // init (0x5CC160)
+}
+
+// 0x5F2980 (the pan insert's event 0): the spread draws of the channels the insert randomises
+// (flag 0x100000: the insert's for a source of one channel, else that channel's), two table draws each
+void System::panDraw(SetPlay& sp, const Insert& pan) {
+    sp.panDraws.fill(0);
+    if (sp.sourceChannels < 2) {
+        if (pan.flags & 0x100000u) {
+            sp.panDraws[0] = random();
+            sp.panDraws[1] = random();
+        }
+        return;
+    }
+    for (u32 c = 0; c < std::min(sp.sourceChannels, 8u); c++) {
+        if (pan.pan.channelFlags[c] & 0x100000u) {
+            sp.panDraws[c * 2] = random();
+            sp.panDraws[c * 2 + 1] = random();
+        }
+    }
+}
+
 void System::startInstance(Instance& inst) {
     // The start (0x5D5500 with request 1 -> the instance's vt+4): each set admitted and started
     // (0x5C7980), a hole playing (0x5DB770)
@@ -539,7 +582,6 @@ void System::startInstance(Instance& inst) {
         sp.startOrder = nextSetOrder_++;
         startSet(sp);
         if (!sp.finished) {
-            updateUsers(inst, sp, 0);  // init (0x5CC160)
             updateUsers(inst, sp, 4);  // start (sent by 0x5C7980 to the inserts with flag 0x10)
             signalsStart(sp);          // and to the signal inserts (flag 0x30: events 4 and 5)
             registerPropagation(inst, sp);
@@ -577,6 +619,7 @@ System::InstanceId System::play(u32 key, u32 type, const PlayParams& params) {
     inst->key = key;
     inst->params = params;
     addChild(*inst, key, type, 0);
+    for (SetPlay& sp : inst->sets) createSet(*inst, sp);
     if (params.deferred) {
         // Play flag 0x20 (0x5C3860): the start waits for the next update (0x5C24E0)
         if (inst->sets.empty() && inst->snapshots.empty()) return 0;
@@ -623,6 +666,7 @@ void System::destroy(InstanceId id) {
     Instance* inst = find(id);
     if (!inst || inst->ended) return;
     for (SetPlay& sp : inst->sets) {
+        signalsEnd(sp);  // 0x5C72B0 releases the set (0x5C83C0) before its voices
         for (Track& t : sp.tracks) mixer_.stop(t.voice);
         sp.finished = true;
     }
@@ -1147,21 +1191,10 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
     }
 }
 
-// 0x5F6C10: two attempts to avoid the preceding draw, then an offset on either side.
-// The last draw belongs to the resource, not to a playing voice. [I] System::random uses
-// the host generator instead of DAT_00DB9360's shared table (deviations.md T66).
+// 0x5F6C10 (random_draws.cpp): the last draw belongs to the resource, not to a playing voice
 f32 System::zd_PitchDraw(const Insert& in) {
     f32& last = pitchLast_.try_emplace(&in, 1.0f).first->second;  // 0x5F6AD0
-    const f32 span = in.pitchMax - in.pitchMin;
-    const f32 separation = std::min(span * 0.5f, 0.03f);
-    f32 value = in.pitchMin + span * random();
-    if (std::fabs(last - value) <= separation) {
-        value = in.pitchMin + span * random();
-        if (std::fabs(last - value) <= separation) {
-            value = last + separation;
-            if (value > in.pitchMax) value = last - separation;
-        }
-    }
+    const f32 value = pitchDraw(in, last, core::randomTable());
     last = value;
     return in.pitchRatio * value;
 }
@@ -1185,6 +1218,8 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
             else if (event == 1 && pitchIndex < sp.pitchDraws.size())
                 sp.pitch = std::clamp(sp.pitch * sp.pitchDraws[pitchIndex], 0.001f, 20.0f);
             ++pitchIndex;
+        } else if (in.type == Insert::kPan) {
+            if (event == 0) panDraw(sp, in);
         } else if (userIndex < sp.users.size() && sp.users[userIndex].in == &in) {
             userEvent(inst, sp, sp.users[userIndex++], event);
         }
@@ -1202,8 +1237,9 @@ void System::signalsStart(SetPlay& sp) {
 }
 
 void System::signalsEnd(SetPlay& sp) {
-    // 0x5F6DA0 event 5. [I] Its sender isn't traced (0x5C81A0 sends only 2 and 4 through the code
-    // read): it's taken as the set instance's end, when it finishes or its instance is released
+    // 0x5F6DA0 event 5, sent by the set instance's release 0x5C83C0 (to the inserts whose flags take bit 5):
+    // when the instance finishes (0x5C87A0 moves it to state 2), is destroyed (0x5C72B0), is stopped at once
+    // (0x5C7900) or is started again (0x5C7980)
     if (!sp.signalsRaised || !sp.set) return;
     for (size_t i = 0; i < sp.set->inserts.size(); ++i) {
         const Insert& in = sp.set->inserts[i];
@@ -1409,19 +1445,6 @@ void System::applyGains(Instance& inst) {
             }
         }
         for (Track& t : sp.tracks) {
-            if (matrixPan && !inst.params.positioned) {
-                // 0x5F2980 takes two consecutive table draws (both pan axes) for
-                // each random channel. Cache them with the set instance so a
-                // steady 2D source does not redraw on every mix update.
-                for (u32 c = sp.panDrawChannels; c < std::min(t.channels, 8u); c++) {
-                    const u32 mode = t.channels < 2 ? panInsert->flags : panInsert->pan.channelFlags[c];
-                    if (mode & 0x100000u) {
-                        sp.panDraws[c * 2] = random();
-                        sp.panDraws[c * 2 + 1] = random();
-                    }
-                }
-                sp.panDrawChannels = std::max(sp.panDrawChannels, std::min(t.channels, 8u));
-            }
             const auto pan = !matrixPan ? std::array<PanPair, 8>{} : inst.params.positioned ?
                 positioned : unpositionedPan(panInsert->pan, panInsert->flags, t.channels, sp.panDraws);
             const Millibel common = clampMb(mb + t.fileVolume);
@@ -1456,6 +1479,17 @@ void System::applyGains(Instance& inst) {
 
 void System::update(f32 dt) {
     dt_ = dt;
+    // 0x5C1EC0 runs the propagation update (0x5CD310: every probe takes its state) before the instances'
+    // update (0x5C24E0), which starts a deferred instance and runs the filters (0x5F52A0): a voice's probe
+    // has its first step on the update after the one its filter insert registered it in, and a voice
+    // started by the gamecode before this call has it on this one
+    for (auto& ip : instances_) {
+        Instance& inst = *ip;
+        if (inst.ended || inst.pending || !inst.params.positioned) continue;
+        for (SetPlay& sp : inst.sets)
+            if (!sp.finished && sp.propagationRegistered)
+                propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
+    }
     // 0x5C24E0's start requests: a deferred instance (play flag 0x20) starts on an update after its
     // play, the first its start delay (+0xD0) is over at; a held one (pause flags) waits
     for (auto& ip : instances_) {
@@ -1531,10 +1565,9 @@ void System::update(f32 dt) {
         if (inst.params.positioned)
             for (SetPlay& sp : inst.sets) {
                 if (sp.finished || !sp.propagationRegistered) continue;
-                propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
-                // 0x5F52A0, once the probe has a cutoff: the insert instance's +0xC >>= 2 (an
-                // arithmetic shift: -10000, -2500, -625, -157, -40, -10, -3, then -1 for good).
-                // [I] the frame order of the probe's step and the filter's update isn't isolated.
+                // 0x5F52A0, once the probe has a cutoff (its step is above, 0x5CD310 runs first): the
+                // insert instance's +0xC >>= 2 (an arithmetic shift: -10000, -2500, -625, -157, -40,
+                // -10, -3, then -1 for good), then the level register adds it
                 if (sp.propagation.cutoff != 0 && sp.propagationMb != 0) sp.propagationMb >>= 2;
             }
         if (inst.stopping && !inst.sets.empty()) {
@@ -1556,6 +1589,7 @@ void System::update(f32 dt) {
                 any = true;
                 continue;
             }
+            if (sp.set && sp.set->group < kGroupStates) ++groupCounts_[sp.set->group];  // 0x5C8A20's +0x2E94 count
             if (sp.groupStopping) {
                 sp.groupStopAge += dt;
                 if (sp.groupStopAge >= sp.groupStopDuration) {
@@ -1635,7 +1669,33 @@ void System::update(f32 dt) {
             if (sp.finished || inst->ended) signalsEnd(sp);
     instances_.erase(std::remove_if(instances_.begin(), instances_.end(), [](const auto& i) { return i->ended; }),
                      instances_.end());
+    commitGroupStates();
     pauseStep(dt);  // 0x5C1EC0's 0x5C4440, after the lists' updates
+}
+
+// 0x5DF210's tail: each group's count is added to every group above it (the groups in the scene mix's order, so
+// a parent listed after its child counts the child twice: only zero or not is read), then this update's counts
+// become the committed ones the sound kits read and the next update's start from zero
+void System::commitGroupStates() {
+    for (const SceneMix::Group& g : sceneMix_.groups) {
+        if (!g.defined || g.id >= kGroupStates || groupCounts_[g.id] == 0) continue;
+        u32 parent = g.output;
+        for (int depth = 0; parent < kGroupStates && depth < int(kGroupStates); depth++) {
+            groupCounts_[parent] = u16(groupCounts_[parent] + groupCounts_[g.id]);
+            const SceneMix::Group* above = sceneMix_.find(parent);
+            if (!above) break;
+            parent = above->output;
+        }
+    }
+    groupState_ = groupCounts_;
+    groupCounts_.fill(0);
+}
+
+bool System::customLimitHolds(u32 kitKey, u16 playCount, u16 playLimit) {
+    u32 total = playCount;
+    if (const auto it = customLimits_.find(kitKey); it != customLimits_.end()) total += it->second;  // 0x00B7E870
+    customLimits_[kitKey] = total;                                                                      // 0x6E1690's register
+    return total <= playLimit;
 }
 
 void System::render(f32* out, u32 frames) {

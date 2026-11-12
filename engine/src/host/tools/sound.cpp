@@ -23,11 +23,19 @@
 //   --scan-aux                  the aux sends of the shipped sets and mixes by slot, and their effect classes
 //   --selftest-chain            the chain queue's gapless hand-over, flush and cut (no data needed)
 //   --selftest-echo             the echo effect's repeats for an impulse (no data needed)
+//   --selftest-mix-state        the scene-mix group states (a dialogue line on bus 35 makes 35 and the DIALOGS bus above
+//                               it active for the next update, not the sibling bus 34) and the kits' custom play limit
+//   --rng-check <file>          SLib's random draws and gain tables against the exe's own, to the bit
+//                               (tools/sound_rng_golden.py makes the file; no data needed)
 //   --scan-modes                census of the shipped sets' play modes (me_PlayMode, parents' fields
 //                               inherited): unique sets per mode, and each chain / sequence set
 //                               (modes 2, 3, 5, 6, 9) with its loop region, flags and who plays it
+//   --scan-limits               the shipped sets per play limitation and maximum, and the ones SLib never starts
 //   --scan-fields               list the shipped sound-field flags
 //   --scan-localizers           the kits whose sound is not placed at its object (mu_LocalizerMode 3 and up)
+//   --scan-census               the sets' insert types and user-insert targets, the scene mixes' group inserts and
+//                               overrides, the multi-players' histories and the sound kits' play and stop modes and
+//                               limit kinds (the censuses of the "not applied" pieces, docs/formats/sound.md)
 //   --scan-user N               list the sets whose user inserts read source N (3..18: instance
 //                               parameter N - 3; 0x13..0x32: global parameter N - 0x13)
 //   --music                     the music's description (ZombiU_Musics.sld, snd/snl/link.h): each
@@ -49,6 +57,7 @@
 //   --vars                       list the switch variables
 
 #include <algorithm>
+#include <bit>
 #include <cctype>
 #include <cmath>
 #include <cstdio>
@@ -66,6 +75,7 @@
 #include "snd/slib/chain_source.h"
 #include "snd/slib/echo.h"
 #include "snd/snk/kit.h"
+#include "snd/slib/random_draws.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
 #include "snd/snl/link.h"
@@ -491,6 +501,157 @@ int selfTestEcho() {
     return failures;
 }
 
+// --rng-check: SLib's draws (snd/slib/random_draws.h) and gain tables (snd/slib/volume.h) on the inputs of
+// tools/sound_rng_golden.txt, which the exe's own functions answered under an x86 emulator, with the same
+// table and the cursor at the same start: every result and the cursor after it must be the same bits
+int rngCheck(const std::string& path) {
+    std::ifstream in(path);
+    if (!in) {
+        std::fprintf(stderr, "rng-check: cannot read %s\n", path.c_str());
+        return 2;
+    }
+    core::RandomTable& table = core::randomTable();
+    auto bitsOf = [](f32 f) { return std::bit_cast<u32>(f); };
+    auto floatOf = [](u32 b) { return std::bit_cast<f32>(b); };
+    std::string line;
+    size_t checked = 0, failed = 0;
+    std::map<std::string, size_t> counts;
+    while (std::getline(in, line)) {
+        std::istringstream words(line);
+        std::string kind;
+        words >> kind;
+        if (kind.empty()) continue;
+        auto hex = [&]() {
+            std::string w;
+            words >> w;
+            return u32(std::strtoul(w.c_str(), nullptr, 16));
+        };
+        auto dec = [&]() {
+            i64 v = 0;
+            words >> v;
+            return v;
+        };
+        auto bar = [&]() {
+            std::string w;
+            words >> w;
+        };
+        bool ok = true;
+        if (kind == "table") {
+            u32 sum = 0;
+            for (f32 v : table.values) sum += bitsOf(v);
+            for (size_t i = 0; i < 8; i++) ok &= bitsOf(table.values[i]) == hex();
+            ok &= sum == hex();
+        } else if (kind == "weighted") {
+            table.cursor = u32(dec());
+            const u32 from = u32(dec()), to = u32(dec());
+            const size_t n = size_t(dec());
+            std::vector<f32> weights;
+            for (size_t i = 0; i < n; i++) weights.push_back(floatOf(hex()));
+            bar();
+            const i64 expected = dec();
+            const u32 cursor = u32(dec());
+            const i32 got = snd::weightedDraw(weights, from, to, table);
+            ok = got == expected && table.cursor == cursor;
+        } else if (kind == "pick") {
+            table.cursor = u32(dec());
+            const size_t n = size_t(dec());
+            std::vector<u16> totals;
+            for (size_t i = 0; i < n; i++) totals.push_back(u16(dec()));
+            bar();
+            const i64 expected = dec();
+            const u32 cursor = u32(dec());
+            const i32 got = snd::multiPlayerPick(totals, table);
+            ok = got == expected && table.cursor == cursor;
+        } else if (kind == "delay") {
+            table.cursor = u32(dec());
+            dec();  // the descriptor's index in the exe's array
+            snd::FileDesc file;
+            file.delay = floatOf(hex());
+            file.deltaDelay = floatOf(hex());
+            bar();
+            const u32 expected = hex();
+            const u32 cursor = u32(dec());
+            const f32 got = snd::startDelayDraw(file, table);
+            ok = bitsOf(got) == expected && table.cursor == cursor;
+        } else if (kind == "pitch") {
+            table.cursor = u32(dec());
+            snd::Insert pitch;
+            pitch.pitchRatio = floatOf(hex());
+            pitch.pitchMax = floatOf(hex());
+            pitch.pitchMin = floatOf(hex());
+            const f32 last = floatOf(hex());
+            bar();
+            const u32 expected = hex();
+            const u32 cursor = u32(dec());
+            const f32 got = snd::pitchDraw(pitch, last, table);
+            ok = bitsOf(got) == expected && table.cursor == cursor;
+        } else if (kind == "mb") {
+            const f32 gain = floatOf(hex());
+            bar();
+            ok = snd::linearToMb(gain) == dec();
+        } else if (kind == "log10") {
+            const f32 x = floatOf(hex());
+            bar();
+            ok = bitsOf(snd::log10Table(x)) == hex();
+        } else {
+            std::fprintf(stderr, "rng-check: unknown line '%s'\n", kind.c_str());
+            return 2;
+        }
+        checked++;
+        counts[kind]++;
+        if (!ok) {
+            failed++;
+            if (failed <= 10) std::printf("rng-check MISMATCH: %s\n", line.substr(0, 160).c_str());
+        }
+    }
+    for (const auto& [kind, n] : counts) std::printf("rng-check %s: %zu\n", kind.c_str(), n);
+    std::printf("rng-check: %zu checked, %zu mismatches\n", checked, failed);
+    return failed ? 1 : 0;
+}
+
+// --selftest-mix-state: the group counts the sound kits' mode 7 reads (0x5C8A20 counts an updated set instance on its
+// bus, 0x5DF210 adds a group's count to every group above it and commits them) and the custom limit's registry
+// (0x6E1690: the play count plus what the kit registered before, against the limit)
+int selfTestMixState(const big::Library& lib, snd::System& system) {
+    int failures = 0;
+    auto expect = [&](bool ok, const char* what) {
+        std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) failures++;
+    };
+    const u32 line = findByName(lib, "VO_ACT3_M15_FD_11_DRKNI_LOG_0007511", ".set");  // a dialogue line, bus 35
+    const auto set = system.set(line);
+    expect(line && set && set->group == 35, "the test line is on bus 35 (DIALOG_WITH_DUCKING)");
+    expect(!system.groupActive(35) && !system.groupActive(4), "no group is active before a sound plays");
+    const snd::System::InstanceId id = system.play(line, u32(snd::SlibType::Set));
+    expect(id != 0, "the line plays");
+    expect(!system.groupActive(35), "the count is committed by the update, not by the play");
+    system.update(1.0f / 60);
+    expect(system.groupActive(35), "after an update the line's bus is active");
+    expect(system.groupActive(4), "and the DIALOGS bus above it");
+    expect(!system.groupActive(34), "not DIALOG_NO_DUCKING beside it");
+    system.destroy(id);
+    system.update(1.0f / 60);
+    expect(!system.groupActive(35) && !system.groupActive(4), "after the line ends the next update clears them");
+    expect(!system.groupActive(64) && !system.groupActive(0xFFFFFFFFu), "a group past 63 is never active");
+    // The signal insert's end (event 5, 0x5F6DA0, sent by the set instance's release 0x5C83C0): a set with a signal
+    // insert raises its signal while it plays and drops it as the instance is destroyed, not at the next update
+    const u32 shot = findByName(lib, "Wea_ShotGun_Shoot_Gen", ".set");
+    const auto shotSet = system.set(shot);
+    expect(shot && shotSet && shotSet->insert(snd::Insert::kSignal), "the shotgun's shot set carries a signal insert");
+    const snd::System::InstanceId signalId = system.play(shot, u32(snd::SlibType::Set));
+    expect(signalId != 0 && system.signalTest(0xFFFF, 0), "while it plays its signal is raised");
+    system.destroy(signalId);
+    expect(!system.signalTest(0xFFFF, 0), "the destroy drops the signal at once (0x5C72B0 releases the set first)");
+    system.update(1.0f / 60);
+    // The custom limit: a kit that has played once (count 1) against a limit of 1: the first test adds nothing yet
+    // registered, the next ones add its count again (the registry is the cumulative total)
+    expect(system.customLimitHolds(0x1234, 0, 1), "custom limit: count 0 holds (total 0)");
+    expect(system.customLimitHolds(0x1234, 1, 1), "custom limit: count 1 holds (total 1)");
+    expect(!system.customLimitHolds(0x1234, 1, 1), "custom limit: the same count again does not (total 2 > 1)");
+    expect(system.customLimitHolds(0x4321, 1, 1), "custom limit: another kit's total starts again");
+    return failures ? 1 : 0;
+}
+
 int selfTestChain() {
     int failures = 0;
     for (const u32 piece : {1u, 7u, 1000u}) {
@@ -555,6 +716,116 @@ int selfTestChain() {
 
 // --scan-aux: the aux sends the shipped sets and scene mixes use, by slot and by effect class (SLib's
 // 0x5EBE20 makes the effect of a slot's preset by its type; the engine routes slot 0's type 1 to its reverb)
+// --scan-census: how many shipped resources reach each piece of SLib the engine doesn't apply, so that each is
+// either a piece to build or one nothing uses (the counts are in docs/formats/sound.md, Not done)
+int scanCensus(const big::Library& lib, snd::System& system) {
+    std::map<u32, u32> insertTypes, userTargets, groupInsertTypes, histories, playModes, stopModes, playKinds, stopKinds;
+    std::map<u32, std::set<std::string>> examples;
+    std::set<u32> seen;
+    auto ext = [](const std::string& name, const char* e) {
+        const size_t n = std::strlen(e);
+        return name.size() >= n && name.compare(name.size() - n, n, e) == 0;
+    };
+    u32 sets = 0, mixes = 0, multiPlayers = 0, kits = 0, groupOverrides = 0, mixFiles = 0, mixOverriding = 0, ducking = 0;
+    u32 historyDepth = 0, kind2Play = 0, kind2Stop = 0, mode7Play = 0, mode7Stop = 0, kind2Negative = 0;
+    for (const auto& archive : lib.archives())
+        for (const big::Entry& entry : archive->entries()) {
+            if (!seen.insert(entry.key).second) continue;
+            if (ext(entry.name, ".set")) {
+                const auto set = system.set(entry.key);
+                if (!set) continue;
+                sets++;
+                std::set<u32> own;
+                for (const snd::Insert& in : set->inserts) {
+                    if (in.isUser()) {
+                        userTargets[in.userTarget()]++;
+                        if (in.userTarget() != 1 && in.userTarget() != 2 && examples[1000 + in.userTarget()].size() < 3)
+                            examples[1000 + in.userTarget()].insert(entry.name);
+                        own.insert(100);
+                    } else {
+                        own.insert(in.type);
+                    }
+                }
+                for (u32 type : own) {
+                    insertTypes[type]++;
+                    if (examples[type].size() < 3) examples[type].insert(entry.name);
+                }
+            } else if (ext(entry.name, ".smx")) {
+                const auto mix = system.sceneMixResource(entry.key);
+                if (!mix) continue;
+                mixes++;
+                if (mix->mixFiles) mixFiles++;
+                if (mix->overriding) mixOverriding++;
+                if (mix->autoDucking) ducking++;
+                for (const snd::SceneMix::Group& g : mix->groups) {
+                    if (!g.defined) continue;
+                    if (g.flags & 1) groupOverrides++;
+                    for (const snd::SceneMix::GroupInsert& in : g.inserts) groupInsertTypes[in.type]++;
+                }
+            } else if (ext(entry.name, ".smp")) {
+                const auto smp = system.multiPlayer(entry.key);
+                if (!smp) continue;
+                multiPlayers++;
+                if (smp->mode == snd::MultiPlayer::Random) histories[smp->history]++;
+                if (smp->history) historyDepth++;
+            } else if (ext(entry.name, ".skm")) {
+                try {
+                    if (auto bytes = lib.read(entry.key)) {
+                        const snd::SoundKit kit = snd::parseSoundKit(res::Resource(std::move(*bytes)));
+                        kits++;
+                        playModes[kit.mode()]++;
+                        stopModes[kit.stopModeByte()]++;
+                        playKinds[kit.limitKind()]++;
+                        stopKinds[u8((kit.stopMode >> 16) & 0xFF)]++;
+                        if (kit.mode() != 0 && kit.limitKind() == 2) {
+                            kind2Play++;
+                            if (kit.playDelay < 0.0f) kind2Negative++;
+                            if (examples[2000].size() < 4) examples[2000].insert(entry.name);
+                        }
+                        if (kit.stopModeByte() != 0 && ((kit.stopMode >> 16) & 0xFF) == 2) kind2Stop++;
+                        if (kit.mode() == snd::SoundKit::MixState) {
+                            mode7Play++;
+                            examples[2001].insert(entry.name + " (play, group " + std::to_string(kit.playArg) + ")");
+                        }
+                        if (kit.stopModeByte() == snd::SoundKit::MixState) {
+                            mode7Stop++;
+                            examples[2001].insert(entry.name + " (stop)");
+                        }
+                    }
+                } catch (const std::exception&) {
+                }
+            }
+        }
+    std::printf("%u sets, %u scene mixes, %u multi-players, %u sound kits\n", sets, mixes, multiPlayers, kits);
+    for (const auto& [type, n] : insertTypes) {
+        std::printf("sets with an insert of type %u%s: %u", type, type == 100 ? " (user)" : "", n);
+        for (const std::string& name : examples[type]) std::printf(" [%s]", name.c_str());
+        std::printf("\n");
+    }
+    for (const auto& [target, n] : userTargets) std::printf("user inserts with target %u: %u\n", target, n);
+    for (const auto& [target, n] : userTargets) {
+        if (target == 1 || target == 2) continue;
+        std::printf("  target %u example sets:", target);
+        for (const std::string& name : examples[1000 + target]) std::printf(" [%s]", name.c_str());
+        std::printf("\n");
+    }
+    for (const auto& [type, n] : groupInsertTypes) std::printf("scene-mix group inserts of type %u: %u\n", type, n);
+    std::printf("scene-mix groups with the override flag: %u; mixes with mixFiles: %u, mb_MixIsOverriding: %u, auto ducking: %u\n",
+                groupOverrides, mixFiles, mixOverriding, ducking);
+    for (const auto& [h, n] : histories) std::printf("random multi-players with history depth %u: %u\n", h, n);
+    for (const auto& [m, n] : playModes) std::printf("sound kits with play mode %u: %u\n", m, n);
+    for (const auto& [m, n] : stopModes) std::printf("sound kits with stop mode %u: %u\n", m, n);
+    for (const auto& [k, n] : playKinds) std::printf("sound kits with play limit kind %u: %u\n", k, n);
+    for (const auto& [k, n] : stopKinds) std::printf("sound kits with stop limit kind %u: %u\n", k, n);
+    std::printf("kits with a player and limit kind 2 (custom): %u play, %u stop (%u with a negative play delay)", kind2Play,
+                kind2Stop, kind2Negative);
+    for (const std::string& name : examples[2000]) std::printf(" [%s]", name.c_str());
+    std::printf("\nkits with play mode 7 (scene-mix group state): %u, with stop mode 7: %u", mode7Play, mode7Stop);
+    for (const std::string& name : examples[2001]) std::printf(" [%s]", name.c_str());
+    std::printf("\n");
+    return 0;
+}
+
 int scanAuxSends(const big::Library& lib, snd::System& system) {
     std::map<u32, u32> setSlots, groupSlots;      // slot -> sets / (mix, group) pairs that send on it
     std::map<std::pair<u32, u32>, u32> presets;   // (slot, type + 1) -> mixes
@@ -641,6 +912,25 @@ int scanPlayModes(const big::Library& lib, snd::System& system) {
             }
         }
     for (const auto& [mode, keys] : byMode) std::printf("play mode %u: %zu sets\n", mode, keys.size());
+    // The random mode's first-play draw (0x5C9260): a set's mode flags start as 0x80000000 (constructor 0x5D64A0)
+    // and its tag 11 or its parent's replaces them, so the top bit survives only for a set whose chain has no
+    // tag 11, and that set's first instance draws its current slot (and clears the bit)
+    if (const auto it = byMode.find(1); it != byMode.end()) {
+        size_t withTag = 0, noTag = 0, topBitInData = 0;
+        for (u32 key : it->second) {
+            auto chain = system.set(key);
+            for (int depth = 0; chain && !chain->has(11) && chain->parentKey && depth < 16; depth++)
+                chain = system.set(chain->parentKey);
+            if (chain && chain->has(11)) {
+                withTag++;
+                if (chain->modeFlags & 0x80000000u) topBitInData++;
+            } else {
+                noTag++;
+            }
+        }
+        std::printf("play mode 1 mode flags: %zu sets with a tag 11 in their chain (%zu with the top bit), %zu without"
+                    " (top bit from the constructor)\n", withTag, topBitInData, noTag);
+    }
     for (u32 mode : {2u, 3u, 5u, 6u, 9u}) {
         const auto it = byMode.find(mode);
         if (it == byMode.end()) continue;
@@ -661,6 +951,37 @@ int scanPlayModes(const big::Library& lib, snd::System& system) {
     return 0;
 }
 
+// --scan-limits: the play limits of every shipped set (the inherited me_PlayingLimitation and
+// mu_PlayingMaxCount): the sets per limitation and maximum, and the ones SLib's admission (0x5C9030)
+// can never start: a limitation 1..4 with a maximum of 0 (the count 0 is already "full", and no
+// other instance of the set is there to steal from)
+int scanPlayLimits(const big::Library& lib, snd::System& system) {
+    std::map<std::pair<u32, bool>, size_t> counts;  // (limitation, maximum is 0) -> sets
+    std::vector<u32> never;
+    std::set<u32> seen;
+    for (const auto& archive : lib.archives())
+        for (const big::Entry& entry : archive->entries()) {
+            const std::string& n = entry.name;
+            if (n.size() < 4 || n.compare(n.size() - 4, 4, ".set") != 0 || !seen.insert(entry.key).second) continue;
+            const auto set = system.set(entry.key);
+            if (!set) continue;
+            counts[{set->playingLimitation, set->playingMax == 0}]++;
+            if (set->playingLimitation >= 1 && set->playingLimitation <= 4 && set->playingMax == 0)
+                never.push_back(entry.key);
+        }
+    for (const auto& [k, n] : counts)
+        std::printf("limitation %u, maximum %s: %zu sets\n", k.first, k.second ? "0" : "above 0", n);
+    for (u32 key : never) {
+        const auto set = system.set(key);
+        const auto parent = set->parentKey ? system.set(set->parentKey) : nullptr;
+        std::printf("never starts: %08X %s limitation %u, own tags: maximum %u limitation %u, parent %08X%s\n", key,
+                    lib.nameOf(key).c_str(), set->playingLimitation, (set->overrideMask >> 16) & 1,
+                    (set->overrideMask >> 17) & 1, set->parentKey,
+                    parent ? core::format(" (max %u limitation %u)", parent->playingMax, parent->playingLimitation).c_str() : "");
+    }
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -676,8 +997,9 @@ int main(int argc, char** argv) {
     bool list = false, listVars = false, scanEnvironment = false, scanFields = false, scanLocalizers = false, probeFields = false, scanBinds = false, probeSources = false,
          sourceOnly = false;
     bool source2d = false;
-    bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false,
-         selfTest = false, selfTestEchoOnly = false, scanAux = false;
+    bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
+         selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false;
+    std::string rngFile;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
     f32 seconds = 10, stopSourceAt = -1;
@@ -715,9 +1037,13 @@ int main(int argc, char** argv) {
         else if (a == "--inspect-set") inspectSet = value();
         else if (a == "--scan-pan") scanPan = true;
         else if (a == "--scan-modes") scanModes = true;
+        else if (a == "--scan-limits") scanLimits = true;
         else if (a == "--scan-aux") scanAux = true;
+        else if (a == "--scan-census") scanCensus_ = true;
         else if (a == "--selftest-chain") selfTest = true;
         else if (a == "--selftest-echo") selfTestEchoOnly = true;
+        else if (a == "--selftest-mix-state") selfTestMix = true;
+        else if (a == "--rng-check") rngFile = value();
         else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--probe-reverb") probeReverb = true;
         else if (a == "--snapshot") snapshots.push_back(value());
@@ -738,12 +1064,16 @@ int main(int argc, char** argv) {
 
     if (selfTest) return selfTestChain();
     if (selfTestEchoOnly) return selfTestEcho();
+    if (!rngFile.empty()) return rngCheck(rngFile);
     big::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
+    if (selfTestMix) return selfTestMixState(lib, system);
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);
+    if (scanLimits) return scanPlayLimits(lib, system);
     if (scanAux) return scanAuxSends(lib, system);
+    if (scanCensus_) return scanCensus(lib, system);
     if (scanPan) {
         std::map<u32, u32> insertFlags, channelFlags;
         u32 panSets = 0, stereoSets = 0, printed = 0, randomPrinted = 0, monoPrinted = 0;
@@ -815,6 +1145,9 @@ int main(int argc, char** argv) {
         std::printf("set %08X %s, group %u, priority %u, max %u, limitation %u, category %08X\n",
                     key, lib.nameOf(key).c_str(), set->group, set->priority,
                     set->playingMax, set->playingLimitation, set->category);
+        if (std::getenv("ZD_INSPECT_SET_PLAY"))  // the play mode and loop region (an endless sequence, a chain...)
+            std::printf("  play mode %u, mode flags %X, loop files %u..%u x %d, volume %d mB, %zu files\n", unsigned(set->playMode),
+                        set->modeFlags, set->loopBegin, set->loopEnd, set->loopCount, set->volume, set->files.size());
         for (size_t j = 0; j < set->files.size(); j++) {
             const u32 wave = set->files[j];
             if (const auto* format = system.waveFormat(wave))

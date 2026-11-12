@@ -113,6 +113,7 @@ private:
     u32 occlusionFrequency(core::Vec3 source) const;
     Field* field(u32 objectKey) const;  // the field the scene's object carries
     i32 runTrigger(Emitter& e, SoundKit::TriggerSlot slot) const;
+    std::optional<core::Vec3> activatorPosition(bool isMicro, u32 value) const;
     bool playCondition(Emitter& e) const;
     bool stopCondition(Emitter& e) const;
     wor::Objects* objects_ = nullptr;

@@ -69,7 +69,9 @@ SoundKit parseSoundKit(const res::Resource& resource) {
     // The activation zone and its activator (0x846F50: u8 1 = a micro id, else an object ref).
     auto activator = [&](bool& isMicro, u32& value) {
         isMicro = r.readU8() == 1;
-        value = r.readU32();
+        const size_t at = r.pos();
+        const u32 raw = r.readU32();
+        value = isMicro ? raw : resource.keyAt(at, raw);  // mu_MicId, or m_ref.m_key (0: none)
     };
     // 0x7AC550: read the KUHC archive and retain its reference relocations.
     auto trigger = [&](SoundKit::TriggerSlot slot) {
@@ -85,8 +87,6 @@ SoundKit parseSoundKit(const res::Resource& resource) {
                 stock.refs.push_back({ref.key, ref.flags, u32(ref.role - start)});
         }
     };
-    bool stopIsMicro = true;
-    u32 stopActivator = 0;
     switch (k.mode()) {
         case SoundKit::Zone:
             k.playZone = r.readU32();  // mpt_PlayerData->mu_PlayActivationZde
@@ -109,13 +109,13 @@ SoundKit parseSoundKit(const res::Resource& resource) {
     switch (k.stopModeByte()) {
         case SoundKit::Zone:
             k.stopZone = r.readU32();   // mu_StopActivationZde
-            activator(stopIsMicro, stopActivator);
+            activator(k.stopActivatorIsMicro, k.stopActivator);
             break;
         case SoundKit::Condition:
             trigger(SoundKit::StopTest);
             break;
         case SoundKit::MixState:
-            r.readU32();
+            k.stopArg = r.readU32();
             break;
         default:
             break;
