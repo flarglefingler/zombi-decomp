@@ -1107,7 +1107,7 @@ add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/edge_weights_check.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
+add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/edge_weights_check.cpp src/host/tools/world_natives_check.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
   src/host/tools/str_timed_check.cpp src/host/tools/render_sort_check.cpp src/host/tools/view_pointer_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with

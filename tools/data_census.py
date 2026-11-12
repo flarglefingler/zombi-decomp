@@ -13,6 +13,11 @@ Usage (from the repo root):
     ladders     the type 3 ladders' parts (known-bugs 34)
     scr         the SCR streams' wait opcodes: library procedures, script functions and rules
     skips       the sequencers' bypass fields (m_SkipActivate / Deactivate / Triggers) and their sequences' m_Skip
+    dynamics    the .dyn files' shapes and whether any centre is off the object's axis (open-traces OT-0051, OT-0052)
+    groups      the objects with a group component against those with an AI instance (OT-0037)
+    controls    the objects' control flag bit 26 and the modifier headers' flag 0x40 by class (OT-0005, OT-0022, OT-0025)
+    worldmods   the modifiers the worlds list themselves, by tag (OT-0035)
+    orphans     the .obj files no world lists, and those no resource names (OT-0076; slow)
 
 Prints to stdout only; the first run indexes the archives (about 30 s). Needs `dissect.util` (requirements.txt).
 """
@@ -485,17 +490,164 @@ def world(d):
     print("list flags (m_ListFlagInit): %s" % {hex(k): v for k, v in sorted(flags.items())})
 
 
+def dynamics(d):
+    """The .dyn files' shapes (docs/formats/physics.md 2; open-traces OT-0051, OT-0052): the DYN's flag 2 (local
+    frame) is set by nothing in the data (the files carry no flags, the DLL's two DYN_FlagsSet calls set 0x40 and
+    0x200), and the contact's turn for a shape off the object's axis needs a shape whose centre is."""
+    shapes = collections.Counter()
+    off_axis = []
+    files = 0
+    for key, name, data in entries(d, ".dyn"):
+        res = Resource(data)
+        b, version = res.data, res.version
+        p = 4
+        p += 2 + (2 if struct.unpack_from("<H", b, p)[0] == 3 else 0)
+        p += 4 + 2 + 2 + 4 + (4 if version >= 1 else 0) + 1 + 16 + 4 + (4 if version >= 2 else 0) + 8
+        count = 1
+        if version >= 3:
+            count = struct.unpack_from("<I", b, p)[0]
+            p += 4
+        files += 1
+        for _ in range(count):
+            kind = b[p]
+            p += 2
+            if kind == 0:      # sphere: radius, centre, 4 bytes
+                centre = struct.unpack_from("<3f", b, p + 4)
+                p += 20
+            elif kind == 1:    # box: min, max, centre, 4 bytes
+                centre = struct.unpack_from("<3f", b, p + 24)
+                p += 40
+            else:              # ellipsoid: radii, centre, flags
+                centre = struct.unpack_from("<3f", b, p + 12)
+                p += 28
+            shapes[("sphere", "box", "ellipsoid")[kind]] += 1
+            if centre[0] != 0.0 or centre[1] != 0.0:
+                off_axis.append((name, centre))
+    print("%d .dyn files, shapes %s" % (files, dict(shapes)))
+    print("shapes whose centre is off the object's vertical axis: %d" % len(off_axis))
+
+
+def groups(d):
+    """The objects that carry a group component (role 4, IGR) against the ones that carry an AI instance (role 69):
+    open-traces OT-0037. The rabbids::APPAim scan's candidates are AI instances (zombies, loot, animals), and a
+    group's members are left out of the sight ray (OBJ_MDFGet class 4, GRP_ObjGetCount / GRP_ObjGetByRank)."""
+    grouped = both = 0
+    for key, name, data in entries(d, ".obj"):
+        try:
+            o = obj.parse(data)
+        except Exception:
+            continue
+        roles = {r.role for r in o.refs if not r.flags & 0x10000000}
+        if 4 in roles:
+            grouped += 1
+            both += 69 in roles
+    print("objects with a group component: %d, of them with an AI instance: %d" % (grouped, both))
+
+
+def controls(d):
+    """The objects' control flags (file field mu32_ControlFlags, obj+0x14) and the modifier headers' flag bits above
+    the apply/render ones: open-traces OT-0005, OT-0022, OT-0025."""
+    bits = collections.Counter()
+    objects = 0
+    both = ai_first = 0
+    for key, name, data in entries(d, ".obj"):
+        try:
+            o = obj.parse(data)
+        except Exception:
+            continue
+        objects += 1
+        for b in range(32):
+            bits[b] += o.control_flags >> b & 1
+        roles = [r.role for r in o.refs if not r.flags & 0x10000000]
+        if 21 in roles and 69 in roles:  # the object pass applies the modifiers in the list's (file) order, 0x63D530
+            both += 1
+            ai_first += roles.index(69) < roles.index(21)
+    print("%d objects; with control flag 0x4000000 (obj+0x14 bit 26, 0x632250's 'initialised already'): %d" % (
+        objects, bits[26]))
+    print("objects with a DYN and an AI instance: %d, the AI listed first in %d" % (both, ai_first))
+    seen = set()
+    header_bits = collections.defaultdict(collections.Counter)
+    for key, name, data in entries(d, ".obj"):
+        try:
+            o = obj.parse(data)
+        except Exception:
+            continue
+        for ref in o.refs:
+            if ref.role == 0 or (ref.role, ref.key) in seen:
+                continue
+            seen.add((ref.role, ref.key))
+            found = d.files.get(ref.key)
+            if not found:
+                continue
+            try:
+                flags = header_flags(Resource(found[0].read(found[1])).data)
+            except Exception:
+                continue
+            if flags is not None:
+                header_bits[ref.role][6] += flags >> 6 & 1
+    print("component classes with a header flag 0x40 (the modifier flag the apply and render changes test): %s" % {
+        ROLE_NAMES.get(r, r): c[6] for r, c in sorted(header_bits.items()) if c[6]})
+
+
+def worldmods(d):
+    """The modifiers the worlds list themselves (their MDF_ lists, not an object's components), by resource tag
+    (open-traces OT-0035): the engine loads RDP, AI and SCR (wor::Objects::loadWorldModifiers)."""
+    tags = collections.Counter()
+    for key, (archive, entry) in d.files.items():
+        if not entry.name.lower().endswith(".wor"):
+            continue
+        try:
+            world = Resource(archive.read(entry))
+        except Exception:
+            continue
+        for ref in world.refs:
+            listed = d.files.get(ref.key)
+            if not listed:
+                continue
+            try:
+                lst = Resource(listed[0].read(listed[1]))
+            except Exception:
+                continue
+            if lst.tag != "MDF_":
+                continue
+            for member in lst.refs:
+                found = d.files.get(member.key)
+                if found:
+                    try:
+                        tags[Resource(found[0].read(found[1])).tag] += 1
+                    except Exception:
+                        pass
+    print("world modifiers by tag: %s" % dict(sorted(tags.items())))
+
+
+def orphans(d):
+    """The .obj files no world lists (open-traces OT-0076), and how many of them no other resource's reference
+    table names either (slow: reads every resource)."""
+    listed, named = set(), set()
+    for key, (archive, entry) in d.files.items():
+        try:
+            refs = Resource(archive.read(entry)).refs
+        except Exception:
+            continue
+        (listed if entry.name.lower().endswith(".wor") else named).update(r.key for r in refs)
+    objects = {key for key, name, data in entries(d, ".obj")}
+    unlisted = objects - listed
+    print("objects: %d, listed by no world: %d, of them named by no other resource: %d" % (
+        len(objects), len(unlisted), len(unlisted - named)))
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("data")
-    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world"))
+    ap.add_argument("census", nargs="+", choices=("animation", "modifiers", "zones", "fields", "movers", "skips", "scr", "hordes", "ladders", "world", "dynamics", "groups", "controls", "worldmods", "orphans"))
     a = ap.parse_args()
     data_dir = Path(a.data)
     d = Data(data_dir, data_dir.parent)
     for census in a.census:
         print("== %s" % census)
         {"animation": animations, "modifiers": modifiers, "zones": zones, "fields": fields, "movers": movers,
-         "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world}[census](d)
+         "skips": skips, "scr": scr_waits, "hordes": hordes, "ladders": ladders, "world": world, "dynamics": dynamics,
+         "groups": groups, "controls": controls, "worldmods": worldmods, "orphans": orphans}[census](d)
 
 
 if __name__ == "__main__":

@@ -290,6 +290,7 @@ int headlessMain(int argc, char** argv) {
     bool navActors = false;  // --nav-actors: moving mesh frames, projection and path points
     std::string placementFilter;  // --placement NAME: world matrix of a placed child through an opening door
     bool objectTransform = false;  // --object-transform NAME adds matrix axis lengths
+    bool objectDyn = false;        // --object-dyn NAME adds the DYN's flags (+0x308)
     bool objectMatrix = false;     // --object-matrix NAME adds the matching objects' X axis, sight and banking
     std::string objectStateFilter;  // --object-state NAME[,NAME...]: effective apply/render state of live objects
     std::string faunaFilter;        // --fauna NAME: the animals' (rabbids::GPE_Raven) action, signals and position
@@ -710,6 +711,9 @@ int headlessMain(int argc, char** argv) {
             objectStateFilter = value();
         } else if (a == "--object-transform") {
             objectTransform = true;
+            objectStateFilter = value();
+        } else if (a == "--object-dyn") {
+            objectDyn = true;
             objectStateFilter = value();
         } else if (a == "--fauna") {
             faunaFilter = value();
@@ -3256,6 +3260,11 @@ int headlessMain(int argc, char** argv) {
                         const core::Vec3 x = object->zd_XAxisGet(), sight = object->zd_SightGet(), up = object->zd_BankingGet();
                         std::printf("%6u %7.3f object-matrix %s x %.5f,%.5f,%.5f sight %.5f,%.5f,%.5f up %.5f,%.5f,%.5f\n",
                                     frame, frame * dt, name.c_str(), x.x, x.y, x.z, sight.x, sight.y, sight.z, up.x, up.y, up.z);
+                    }
+                    if (objectDyn) {
+                        const auto* dynamics = dynamic_cast<dyn::Modifier*>(object->modifier(dyn::kComponent, 0));
+                        std::printf("%6u %7.3f object-dyn %s flags %#x\n", frame, frame * dt, name.c_str(),
+                                    dynamics ? dynamics->dyn.flags() : 0u);
                     }
                     if (objectTransform) {
                         f32 lengths[3];

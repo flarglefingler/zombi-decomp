@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <optional>
 
 #include "abi/ai_engine_interface.h"
@@ -456,15 +457,23 @@ zd_OBJ* MDF_OwnerGet(zd_MDF* modifier) {
 
 void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
     // 0x6D0730: the position set, the old transform set to the new one (0x62FA10), and the
-    // object's DYN (0x633D90(0x15, -1)) given flag 8. Here the DYN's cut() stands for the old
-    // transform (the DYN keeps it); flag 8 isn't set, as before the split [I: its effect on the
-    // next apply isn't checked].
+    // object's DYN (0x633D90(0x15, -1): its first component of class 0x15) given flag 8
+    // (SkipRest: BasicApply 0x7BEC80 then skips its resting and tiny-move shortcuts). Nothing in
+    // BasicApply clears the flag again, and the DLL's two DYN_FlagsSet calls set 0x40 and 0x200, so
+    // an object that was placed once keeps it. Here the DYN's cut() stands for the old transform
+    // (the DYN keeps it).
     if (!object) return;
     GameObject& o = *GameObject::from(object);
     o.matrix.at(0, 3) = position->x;
     o.matrix.at(1, 3) = position->y;
     o.matrix.at(2, 3) = position->z;
-    if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) d->dyn.cut();
+    if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) {
+        d->dyn.cut();
+        // (ZD_NO_CUT_SKIP_REST=1 leaves the flag off: a switch for a side-by-side with the earlier
+        // behaviour, docs/engine.md)
+        static const bool flagOff = std::getenv("ZD_NO_CUT_SKIP_REST") != nullptr;
+        if (!flagOff) d->dyn.flagsSet(dyn::flag::SkipRest, 0);
+    }
 }
 
 namespace {

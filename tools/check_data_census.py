@@ -103,7 +103,7 @@ def classes(out):
 
 def data_censuses():
     out, _ = run(PYTHON, str(ROOT / "tools/data_census.py"), str(DATA), "animation", "modifiers", "zones", "fields",
-                 "movers", "skips", "scr", "hordes", "ladders")
+                 "movers", "skips", "scr", "hordes", "ladders", "dynamics", "groups", "controls", "worldmods")
     assert "bit-packed channels (header +0x26 != 0): 0" in out
     assert "per-joint weight bytes (+0x28 != 0): 2" in out
     assert "constant user channels: 0; animated user channels: 0" in out
@@ -145,6 +145,25 @@ def data_censuses():
         "39 Ladder instances by type: {0: 19, 1: 15, 3: 2, 5: 3}" in out, "ladders"
     print("ok  known bugs: the 76 spawn point indices of 29 waves in 25 hordes are inside their lists (111); both type 3 "
           "ladders have both parts (34)")
+
+    # open-traces A1 (census.md 7.4): what the DYN, the group natives, the object control flags and the worlds' own
+    # modifiers never reach. The DYN's flag 2 (local frame) and the contact turn for a shape off the object's axis:
+    # 11 .dyn files, 16 spheres, none off the axis; OBJ_PosSetCut's flag 8 stays
+    assert "11 .dyn files, shapes {'sphere': 16}" in out and \
+        "shapes whose centre is off the object's vertical axis: 0" in out, "dynamics"
+    # the group exclusion of the aim scan's sight ray: no object with a group component has an AI instance
+    assert "objects with a group component: 804, of them with an AI instance: 0" in out, "groups"
+    # obj+0x14 bit 26 ('initialised already', 0x632250) is in no file; the header bit 6 (modifier flag 0x40) only in
+    # sound kits, which are no world's own modifiers: a world's init sets 0x40 on its own (0x6A2C40)
+    assert "41326 objects; with control flag 0x4000000 (obj+0x14 bit 26, 0x632250's 'initialised already'): 0" in out
+    assert "{'SKM sound kit': 38, 273: 87}" in out, "controls"
+    # physics.md 8: an object applies its modifiers in the list's order, so the AI tick is before the DYN's by data
+    assert "objects with a DYN and an AI instance: 10, the AI listed first in 6" in out, "frame order"
+    # the worlds list RDP, AI, SCR (loaded), NET, NAV_ and LML modifiers: the gamecode asks for class 0x28 (RDP) only
+    assert "world modifiers by tag: {'AI': 111, 'LML': 52, 'NAV_': 120, 'NET': 3, 'RDP': 141, 'SCR': 23}" in out, "worldmods"
+    print("ok  open traces: 11 .dyn files hold 16 spheres on their axis; 804 group objects carry no AI instance; no "
+          "object has control bit 26; header bit 6 only in sound kits; worlds list 141 RDP, 111 AI, 23 SCR (loaded) "
+          "and 120 NAV_, 52 LML, 3 NET modifiers")
 
     # scripts.md 6: no shipped library procedure holds a wait opcode, so no wait is ever nested in a call
     assert re.search(r"library procedures: 149, with a wait opcode: 0$", out, re.M), "a library procedure waits"

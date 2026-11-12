@@ -44,6 +44,21 @@ const TextFile::Entry* DialogSdk::entry(zd_MDF* txt, i32 txtRank, i32 txdRank, i
     return e;
 }
 
+i32 DialogSdk::languageMap(i32 language, bool audio) {
+    switch (language) {
+        case 0:
+        case 2:
+        case 3:
+        case 4:
+        case 5:
+        case 0x1A: return language;
+        case 6:
+        case 7:
+        case 0xB: return audio ? 0 : language;
+        default: return 0;
+    }
+}
+
 const char* DialogSdk::zd_LineGet(zd_MDF* txt, i32 txtRank, i32 txdRank, i32 sub) {
     // then 0x6E2430: the line's string
     const TextFile::Entry* e = entry(txt, txtRank, txdRank, sub);

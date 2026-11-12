@@ -1,5 +1,6 @@
 #include "tools/cob_census.h"
 
+#include <cmath>
 #include <cstdio>
 #include <map>
 #include <string>
@@ -8,12 +9,14 @@
 #include "big/archive.h"
 #include "cob/cob.h"
 #include "core/log.h"
+#include "k3d/visual/visual.h"
 #include "res/resource.h"
 
 namespace tools {
 
 int cobCensus(const big::Library& lib) {
     std::unordered_set<u32> seen;
+    std::unordered_set<u32> meshes;
     size_t files = 0;
     std::map<std::string, size_t> counts;
     for (const auto& archive : lib.archives()) {
@@ -39,6 +42,31 @@ int cobCensus(const big::Library& lib) {
             if (c.mdfFlags & 0x10000) counts["flag 0x10000"]++;
             if (c.mdfFlags & 0x20000000) counts["flag 0x20000000"]++;
             counts["type " + std::to_string(c.type)]++;
+            // OT-0002: 0x7BA650 snaps a face normal's components under 1e-5 to 0 in place at its first
+            // test; the mesh reaper reads a neighbour's normal, which may not have been tested yet. It
+            // matters only for a normal with a component that is tiny and not zero.
+            if (c.geoKey && meshes.insert(c.geoKey).second) {
+                try {
+                    auto geo = lib.read(c.geoKey);
+                    if (!geo) continue;
+                    const k3d::Visual visual = k3d::parseVisual(res::Resource(std::move(*geo)));
+                    if (visual.type != k3d::VisualType::Mesh) continue;
+                    counts["collision meshes"]++;
+                    bool tiny = false;
+                    for (const k3d::Element& element : visual.mesh.elements)
+                        for (const core::Vec3& n : element.faceNormals) {
+                            counts["face normals"]++;
+                            for (const f32 v : {n.x, n.y, n.z})
+                                if (v != 0.0f && std::fabs(v) < 1e-5f) {
+                                    counts["normal components in (0, 1e-5)"]++;
+                                    tiny = true;
+                                }
+                        }
+                    if (tiny) counts["collision meshes with such a component"]++;
+                } catch (const std::exception&) {
+                    counts["unreadable collision meshes"]++;
+                }
+            }
         }
     }
     std::printf("%zu .coi\n", files);

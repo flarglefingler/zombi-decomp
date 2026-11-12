@@ -403,6 +403,13 @@ obj::GameObject* Objects::model(u32 key) {
     } catch (const std::exception& e) {
         LOG_WARN("object %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }
+    // A model is an object of the exe's world: made while a pause is on, it is paused (0x632250, as add()
+    // does), and the pauses reach it (pauseApply), so the copies that take its bits (GameObject::
+    // duplicate: 0x633320) are paused exactly when the world is
+    if (o) {
+        if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
+        if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
+    }
     return models_.emplace(key, std::move(o)).first->second.get();
 }
 
@@ -1077,6 +1084,8 @@ void Objects::pauseApply(i32 level) {
     flags_ |= bit;
     for (const auto& o : objects_)
         if (!(o->control & (level == 0 ? 0x4000u : 0x8000u))) o->flags |= level == 0 ? 0x100000u : 0x200000u;
+    for (const auto& [key, o] : models_)  // (the models are objects of the exe's world too)
+        if (o && !(o->control & (level == 0 ? 0x4000u : 0x8000u))) o->flags |= level == 0 ? 0x100000u : 0x200000u;
     // the sound system's pause, DAT_00D9CCAC vt+0x2C(level ? 2 : 0, 0, 0); (the physics'
     // 0x647610(level ? 2 : 0) is physicsPaused())
     if (soundPause_) soundPause_(level == 0 ? 0u : 2u);
@@ -1088,6 +1097,8 @@ void Objects::unpauseApply(i32 level) {
     if (!(flags_ & bit)) return;
     flags_ &= ~bit;
     for (const auto& o : objects_) o->flags &= ~(level == 0 ? 0x100000u : 0x200000u);
+    for (const auto& [key, o] : models_)
+        if (o) o->flags &= ~(level == 0 ? 0x100000u : 0x200000u);
     if (soundPause_) soundPause_(level == 0 ? 1u : 3u);  // DAT_00D9CCAC vt+0x2C(level ? 3 : 1, 0, 0)
 }
 
