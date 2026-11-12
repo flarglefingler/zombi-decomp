@@ -325,7 +325,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5cd1c0,0x40,slib,"Propagation (probes, paths, cutoffs)",TRIVIAL,,,
 0x5cd200,0x110,slib,"Propagation (probes, paths, cutoffs)",UNATTRIBUTED,,,
 0x5cd310,0x300,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/propagation.h:12,,
-0x5cd610,0x1f0,slib,"Propagation (probes, paths, cutoffs)",MISSING,docs/formats/sound.md:307,propagation followers / keyed pool / perceived point,SA-016
+0x5cd610,0x1f0,slib,"Propagation (probes, paths, cutoffs)",MISSING,docs/formats/sound.md:307,"followers by angle / perceived point: traced (formats/sound.md), not ported",SA-016
 0x5cd800,0x60,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
 0x5cd860,0x80,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
 0x5cd8e0,0xb0,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
@@ -342,7 +342,7 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5ce540,0x10,slib,"Propagation (probes, paths, cutoffs)",TRIVIAL,,,
 0x5ce550,0x930,slib,"Propagation (probes, paths, cutoffs)",PARTIAL,engine/src/engine/sound/snd/slib/propagation.cpp:184,probe step mirrored; async path jobs run synchronously (permanent),SA-016
 0x5cee80,0x10,slib,"Propagation (probes, paths, cutoffs)",TRIVIAL,,,
-0x5cee90,0x240,slib,"Propagation (probes, paths, cutoffs)",UNATTRIBUTED,,,
+0x5cee90,0x240,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/system_keyed_probes.cpp,"a keyed probe freed (eviction, the object death)",SA-016
 0x5cf0d0,0x120,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/propagation.cpp:128,,
 0x5cf1f0,0x40,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/propagation.h:14,,
 0x5cf230,0x30,slib,"Propagation (probes, paths, cutoffs)",DOC-ONLY,docs/formats/sound.md:297,,
@@ -350,27 +350,27 @@ address,size,module,cluster,status,evidence (first citation),note,gap
 0x5cf2c0,0x210,slib,"Propagation (probes, paths, cutoffs)",UNATTRIBUTED,,,
 0x5cf4d0,0x40,slib,"Propagation (probes, paths, cutoffs)",TRIVIAL,,,
 0x5cf510,0x40,slib,"Propagation (probes, paths, cutoffs)",TRIVIAL,,,
-0x5cf550,0xa0,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
-0x5cf5f0,0xb0,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
+0x5cf550,0xa0,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/system_keyed_probes.cpp,the grace list,SA-016
+0x5cf5f0,0xb0,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/system_keyed_probes.cpp,the keyed lookup,SA-016
 0x5cf6a0,0x60,slib,"Propagation (probes, paths, cutoffs)",DOC-ONLY,docs/formats/sound.md:307,,
 0x5cf700,0x30,slib,"Propagation (probes, paths, cutoffs)",TRIVIAL,,,
 0x5cf730,0x30,slib,"Propagation (probes, paths, cutoffs)",TRIVIAL,,,
 0x5cf760,0x100,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/propagation.cpp:99,,
 0x5cf860,0x100,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/propagation.cpp:68,,
-0x5cf960,0x240,slib,"Propagation (probes, paths, cutoffs)",MISSING,docs/formats/sound.md:307,propagation followers / keyed pool / perceived point,SA-016
+0x5cf960,0x240,slib,"Propagation (probes, paths, cutoffs)",MISSING,docs/formats/sound.md:307,"followers by angle / perceived point: traced (formats/sound.md), not ported",SA-016
 0x5cfba0,0xb0,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/system_state.h:55,,
-0x5cfc50,0x160,slib,"Propagation (probes, paths, cutoffs)",MISSING,docs/formats/sound.md:307,propagation followers / keyed pool / perceived point,SA-016
+0x5cfc50,0x160,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/system_keyed_probes.cpp,keyed probe find or make (SA-016),SA-016
 0x5cfdb0,0x70,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/physics/motion/extraction.cpp:43,,
 0x5cfe20,0xd0,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
 0x5cfef0,0x60,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
 0x5cff50,0x60,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
 0x5cffb0,0x90,slib,"Propagation (probes, paths, cutoffs)",UNATTRIBUTED,,,
 0x5d0040,0x80,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/propagation.cpp:33,,
-0x5d00c0,0x100,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
-0x5d01c0,0x150,slib,"Propagation (probes, paths, cutoffs)",UNATTRIBUTED,,,
-0x5d0310,0x320,slib,"Propagation (probes, paths, cutoffs)",MISSING,docs/formats/sound.md:307,propagation followers / keyed pool / perceived point,SA-016
+0x5d00c0,0x100,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/system_keyed_probes.cpp,the object death frees its keyed probes,SA-016
+0x5d01c0,0x150,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/system_keyed_probes.cpp,an instance follows a keyed probe (bone 0xFF),SA-016
+0x5d0310,0x320,slib,"Propagation (probes, paths, cutoffs)",MISSING,docs/formats/sound.md:307,"followers by angle / perceived point: traced (formats/sound.md), not ported",SA-016
 0x5d0630,0xb0,slib,"Propagation (probes, paths, cutoffs)",HELPER,,,
-0x5d06e0,0xb0,slib,"Propagation (probes, paths, cutoffs)",UNATTRIBUTED,,,
+0x5d06e0,0xb0,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/sound/snd/slib/system_keyed_probes.cpp,"keyed probe let go of, grace list",SA-016
 0x5d0790,0x160,slib,"Propagation (probes, paths, cutoffs)",UNATTRIBUTED,,,
 0x5d08f0,0xe0,slib,"Propagation (probes, paths, cutoffs)",UNATTRIBUTED,,,
 0x5d09d0,0x210,slib,"Propagation (probes, paths, cutoffs)",MIRRORED,engine/src/engine/physics/motion/zone_repulsive.cpp:29,,

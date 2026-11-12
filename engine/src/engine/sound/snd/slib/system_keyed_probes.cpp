@@ -1,5 +1,6 @@
 #include <algorithm>
 
+#include "obj/game_object.h"
 #include "snd/slib/system.h"
 #include "snd/slib/system_state.h"
 
@@ -44,8 +45,7 @@ bool System::keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref) {
     k.ref = ref;
     k.probe = Propagation::Probe{};  // the reset, 0x5E7860
     k.refs = 1;
-    if (probeObjectPosition_)
-        if (const auto at = probeObjectPosition_(ref)) k.position = *at;
+    if (const obj::GameObject* o = obj::GameObject::resolve(ref)) k.position = o->zd_PosGet();
     keyed_.push_back(k);
     return true;
 }
@@ -135,8 +135,8 @@ void System::keyedDestroyObject(const void* object) {
 // grace list counts down (a probe whose time is out is let go of once more, which frees it)
 void System::keyedStep(f32 dt) {
     for (KeyedProbe& k : keyed_) {
-        if (probeObjectPosition_)
-            if (const auto at = probeObjectPosition_(k.ref)) k.position = *at;
+        // 0x5CD8E0: the object's position (bone 0xFF); an object that is gone leaves the probe where it was
+        if (const obj::GameObject* o = obj::GameObject::resolve(k.ref)) k.position = o->zd_PosGet();
         propagation_.step(k.probe, listener_.position, k.position, dt);
     }
     for (auto& inst : instances_) {

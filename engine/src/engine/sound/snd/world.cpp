@@ -119,11 +119,6 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
 void SoundWorld::activate() {
     gActiveSoundWorld = this;
     system_.setOcclusionEvaluator([this](core::Vec3 source) { return occlusionFrequency(source); });
-    // 0x5CD8E0: a keyed probe sits at its object (the engine's handle of it)
-    system_.setProbeObjectPosition([](zd_OBJRef* ref) -> std::optional<core::Vec3> {
-        if (const obj::GameObject* object = obj::GameObject::resolve(ref)) return object->zd_PosGet();
-        return std::nullopt;
-    });
 }
 
 SoundWorld* SoundWorld::active() { return gActiveSoundWorld; }

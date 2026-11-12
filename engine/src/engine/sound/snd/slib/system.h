@@ -189,9 +189,6 @@ public:
     // `keyedGrace` seconds after the last of them goes (system_keyed_probes.cpp). A bone other than 0xFF [I] keeps the
     // instance's own probe. `ref` is the object's handle (GameObject::ref), which gives the probe its position.
     void followObject(InstanceId id, const void* object, zd_OBJRef* ref, u32 bone, bool position);
-    void setProbeObjectPosition(std::function<std::optional<core::Vec3>(zd_OBJRef*)> callback) {
-        probeObjectPosition_ = std::move(callback);
-    }
     size_t keyedProbeCount() const { return keyed_.size(); }  // tools
     f32 propagationGrace() const { return propagation_.config().keyedGrace; }  // tools
     size_t keyedGraceCount() const;
@@ -397,7 +394,6 @@ private:
     PanThresholds panThresholds_;
     MicroConfig microConfig_;  // _Mic_Config.mic (0x5EAC20)
     std::vector<KeyedProbe> keyed_;  // the keyed probes (+0xC0), in the order they were made
-    std::function<std::optional<core::Vec3>(zd_OBJRef*)> probeObjectPosition_;  // 0x5CD8E0 for bone 0xFF
     std::shared_ptr<const k3d::Curve> micCurves_[4];  // micro 0's type 1 insert: vol / filter by angle, then by distance
     Propagation propagation_{Propagation::Config{}};
     std::function<u32(core::Vec3)> occlusion_;
