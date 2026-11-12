@@ -27,10 +27,15 @@ def main():
                                log, re.M)
         # Where the head settles is the ragdoll's outcome: it moved 2026-11-11 (2.7088,1.8024,55.6330 before) when the
         # MOTION CCD pass began casting the zombie's small shapes (2.8183,1.8908,55.7723) and the skeleton's older
-        # buffer began to serve the reads made before the frame's animation (this value)
-        assert positions == ["2.8231,1.8908,55.7708"], positions
+        # buffer began to serve the reads made before the frame's animation (2.8231,1.8908,55.7708), and again the
+        # same day when the first-person puppet's base reset (0x10276570, its vtable's vt+0x10) gave the arms the
+        # category tree: they play one more action at the start (38), whose variation pick steps the generator once
+        # more, so the shot's spread draws shifted by one (0.85456 0.51017 became 0.51017 0.46380: the arrow hits
+        # the head 2 cm from where it did, the corpse flies 0.8 m in its first 12 frames where it moved 0.1 m)
+        # and the head settles 1.5 m further down the corridor (this value)
+        assert positions == ["3.9048,0.3405,55.5360"], positions
         print("ok  lethal headshot: one live rendered bolt and one loot round remain after the corpse settles")
-        print("ok  settled head attachment: DLL local-X-axis insertion, at 2.8231,1.8908,55.7708")
+        print("ok  settled head attachment: DLL local-X-axis insertion, at 3.9048,0.3405,55.5360")
 
 
 if __name__ == "__main__":

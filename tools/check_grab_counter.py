@@ -14,11 +14,17 @@ def counter(folder, crawler):
     # window opens later, after the crawl to the player and the paired entry.
     hit = ("--zpaf", "0x100,150,1,1,2,0.5,1") if crawler else ()
     # The prompt is up for about 100 frames (the counter window); the press is 20 frames into it. The roamer's
-    # arrival rides on the run's random draws and on the ragdolls' physics (the CCD pass moves the dead zombies of
-    # the Safe House, so the zombie's draws and its timings shifted 2026-11-11: prompt 417 / 922, was 503 / 1040).
-    before_press = 942 if crawler else 437
+    # arrival and its choice between the punch and the grab ride on the run's random draws (on the ragdolls'
+    # physics too: the CCD pass moved the dead zombies of the Safe House, prompt 417 / 922, was 503 / 1040). The
+    # first-person puppet's base reset (0x10276570, its vtable's vt+0x10) gives it the category tree, so its
+    # generic actions resolve through the parents and the arms play one more action (38) at the start, whose
+    # pick steps the generator once more (PuppetActions::pick): the draws shifted by one. With seed 0 the
+    # roamer then arrives at 527 and the crawler only punches, never grabs (no counter prompt in 2,400
+    # frames, the player dead by its punches: the punch-or-grab choice is a draw, zombies.md 4.4). Seed 1:
+    # prompt 318 / 714.
+    before_press = 734 if crawler else 338
     return run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
-               "--start", "3.99,5,55.5,-90", "--give-item", "507,1,1", *hit,
+               "--start", "3.99,5,55.5,-90", "--give-item", "507,1,1", *hit, "--local-second", "1",
                "--input", f"{before_press} .;1 LMB;510 .", "--every", "15",
                "--zombie", "Roaming_00", "--melee", "--drc", "--hud")
 

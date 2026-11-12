@@ -10,10 +10,12 @@ from check_saves import child, read_save, run, value
 
 
 def overflow(folder):
+    # 3,000 frames: the last ragdoll falls asleep at frame 2,580 (it did before frame 1,800 until the first-person
+    # puppet's base reset shifted the run's draws by one, 2026-11-11: another body falls another way)
     log = run(folder, "--wog", "M02_SupermarketEXTtoSupermarketSAS1",
               "--start", "-29,106,0.1,180", "--local-second", "4",
               "--zplace", "Spawn_,-26,106.665,0.08,180", "--zapply", "Spawn_",
-              "--zpaf", "0x100032,1000,6,6,1,0.3,30", "--input", "1800 .",
+              "--zpaf", "0x100032,1000,6,6,1,0.3,30", "--input", "3000 .",
               "--every", "30", "--corpses", "--gore")
     rows = [line for line in log.splitlines() if " corpse " in line]
     decays = [line for line in rows if "decaying 1" in line]

@@ -8,7 +8,8 @@ action 0x10001 = action 201, no idle timer), where the earlier port roamed on.
 
 The Safe House subway's roaming zombie, the player killed at 2 s by a paf (the death screen follows):
   - before the death it roams (state 6, going to its points);
-  - once its look-around at the point it was walking to ends (9.2 s), it goes idle with action 201 and stays so:
+  - once its look-around at the point it was walking to ends (17 s: the point it picks rides on the random draws,
+    which the first-person puppet's reset shifted; it was 9.2 s), it goes idle with action 201 and stays so:
     no brain row shows state 6 again, and no walking action plays.
 Uses the installed game Data and temporary save/config folders; nothing enters the repo.
 """
@@ -24,7 +25,7 @@ from check_saves import run
 def main():
     with tempfile.TemporaryDirectory(prefix="zd-passive-ai-") as temporary:
         log = run(Path(temporary), "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "7,-7,55.5,-90",
-                  "--local-second", "34", "--input", "1000 .", "--every", "30", "--zombie", "Roaming_00", "--paf",
+                  "--local-second", "34", "--input", "1500 .", "--every", "30", "--zombie", "Roaming_00", "--paf",
                   "0x1008001,1000,2", "--paf-count", "1", "--flow", "--melee")
     death = re.search(r"^\s*(\d+) flow enter 0x1b ", log, re.M)
     assert death, "the player never died (no life-end state)"

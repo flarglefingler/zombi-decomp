@@ -10,9 +10,14 @@ from check_saves import run
 
 
 def encounter(folder, weapon):
+    # Seed 8. The second roamer has to be standing near its spawn when the player is put behind it (5 s): the
+    # first-person puppet's base reset (0x10276570, the base puppet's, which its vtable names) gave the arms one
+    # more action at the start (38), so the generator is stepped once more (PuppetActions::pick), and with the
+    # earlier seed 4 the second roamer wandered up to the ledge at (-2.73,-7.69,56.50) by 5 s, out of the shove's
+    # reach (seeds 0 to 3, 5 to 7, 9, 11, 14 and 17 fail too; 8, 10, 12, 13, 15 and 16 pass all four weapons)
     equipped = ("--give", weapon) if weapon else ()
     log = run(folder, "--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1",
-              "--start", "3.99,3.3,55.5,270", "--local-second", "4", *equipped,
+              "--start", "3.99,3.3,55.5,270", "--local-second", "8", *equipped,
               "--teleport", "5,-1.756,-10.4,55.5,90",
               "--input", "122 .;5 LMB;253 .;5 LMB;100 .",
               "--every", "10", "--melee", "--zombie", "Roaming")
