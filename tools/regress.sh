@@ -421,6 +421,10 @@ RENDERS=(
   # The pad's notebook (HUD_DRC_APPLICATION): the page shading and the flip's shadow are gradient fills
   # (docs/formats/fire.md 8.9), drawn from the ramp textures the host makes of their stops
   "fire_gradients|ZD_FIRE=HUD_DRC_APPLICATION ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~addNotebookPagesEvent~start;event~displayNotebookEvent~1;frames~10|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
+  # the notebook's page turn with its script mask (MovieClip.setMask: pages.note_mask masks pages.flip, formats/fire.md 8.5):
+  # the book with its pages, a turn begun by the pointer's place (UpdateNotebookEvent) and autoflip run twice (the
+  # first prepares the pages, the second starts the turn)
+  "fire_notebook_flip|ZD_FIRE=HUD_DRC_APPLICATION ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayNotebookEvent~1;event~addNotebookPagesEvent~start;event~addNotebookPagesEvent~'';event~addNotebookPagesEvent~news_0;event~addNotebookPagesEvent~'';event~addNotebookPagesEvent~end;event~setSummaryEntriesEvent~'',NEWSPAPERS,'','','','';event~UpdateNotebookEvent~-100.00,-192.00;frames~5;call~mc_notebook.autoflip;call~mc_notebook.autoflip;frames~4|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "fire_battery|ZD_FIRE=HUD ZD_FIRE_RUN=frames~2;event~setInitalizeEvent~0,0;event~displayBatteryEvent~1,2;event~setBatteryEvent~0.70000;frames~2|--map /SafeHouse_Room/MAP_Topo/ --camera -58.5,8.5,59.7,98,7"
   "subway_zombie_putrefaction||--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start 3.284,1.427,55.6,45 --play-matanim zombie,0xB,1,1 --play-input 170~.;10~.~0,3"
   "zombie_ladder_mid|ZD_DEBUG_VIEW=3|--wog M01M02_SafeHouseSUBtoSafeHouseSAS1 --play --play-torch-full --play-start -38.48,-35.52,65.1,0 --play-zplace Roaming_00,-38.48,-35.52,61.0,0 --play-zevolved Roaming_00 --play-omniscient Roaming_00 --play-input 400~. --play-camera -35,-38,63,144,8"
@@ -1336,6 +1340,12 @@ TEXTS=(
   "fire_draws_commander|zd_fire --movie HUD_COMMANDER --draws"
   "fire_draws_asymetric|zd_fire --movie HUD_ASYMETRIC --draws"
   "fire_draws_drc_application|zd_fire --movie HUD_DRC_APPLICATION --draws"
+  # the same turn without a window: autoflip's answers, the pair of masks the draw hands the device (a mask around the
+  # masked page, a nested mask inside it) and no script error (setMask used to raise one and stop the script)
+  "fire_notebook_flip_run|zd_fire --run HUD_DRC_APPLICATION --frames 2 --event setInitalizeEvent 0 0 --event displayNotebookEvent 1 --event addNotebookPagesEvent start --event addNotebookPagesEvent '' --event addNotebookPagesEvent news_0 --event addNotebookPagesEvent '' --event addNotebookPagesEvent end --event setSummaryEntriesEvent '' NEWSPAPERS '' '' '' '' --event UpdateNotebookEvent -100.00 -192.00 --frames 5 --call mc_notebook.autoflip --get mc_notebook.preflip --call mc_notebook.autoflip --get mc_notebook.flip --frames 3 --draws"
+  # the markup of every language of every text line (the HTML the movies' text fields would parse, fire.md 8.10): tags,
+  # attributes, the <img> sources and the one file that holds them (Multiplayer_texts.txd), the entities
+  "text_markup|zd_dump --check-text-markup"
   "fire_run_all|zd_fire --run-all 300"
   "fire_run_prompt|zd_fire --run HUD --frames 2 --event setInitalizeEvent 0 0 --event setKeyMappingEvent 2 E --event displayActiveTextEvent 1 0 OPEN '' '' '' --frames 1 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 7 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 10 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --get mc_cross_hud.cross_hud.button_down.easing --event displayActiveTextEvent 0 0 '' '' '' '' --frames 15 --get mc_cross_hud.cross_hud.button_down._y --get mc_cross_hud.cross_hud.button_down._alpha --get mc_cross_hud.cross_hud._visible"
   "nav_nmob_delay|zd_nav --nmob-delay-check"

@@ -5,11 +5,24 @@
 #include <vector>
 
 #include "core/log.h"
+#include "fire/as/coverage.h"
 #include "fire/movie.h"
 #include "fire/script_host.h"
 #include "fire/display_list/text_field.h"
 
 namespace fire {
+
+namespace {
+const char* kindName(DisplayObject::Kind k) {
+    switch (k) {
+        case DisplayObject::Kind::Shape: return "shape";
+        case DisplayObject::Kind::MorphShape: return "morph shape";
+        case DisplayObject::Kind::MovieClip: return "clip";
+        case DisplayObject::Kind::TextField: return "text field";
+    }
+    return "?";
+}
+}  // namespace
 
 MovieClip::MovieClip(const Movie& movie, u16 id, const SpriteDef& def, ScriptHost* host)
     : DisplayObject(Kind::MovieClip, movie, id), def_(def), host_(host) {}
@@ -41,17 +54,23 @@ void MovieClip::firstFrame() {
 // The PlaceObject's properties, unless a script has moved the object (Ruffle's
 // apply_place_object, MIT; the name and clip depth only at the first placement)
 void MovieClip::applyPlace(DisplayObject& target, const PlaceObject& p) {
-    if (target.scripted()) return;
+    if (target.scripted()) {
+        if (as::coverageOn()) as::noteEvent("place: a tag's change dropped on a scripted object");
+        return;
+    }
     if (p.matrix) target.setMatrix(*p.matrix);
     if (p.colorTransform) target.setColorTransform(*p.colorTransform);
     if (p.ratio) target.setRatio(*p.ratio);
     if (p.blendMode) target.setBlendMode(*p.blendMode);
 }
 
-// A character placed at a free depth (Flash's instantiate_child: an occupied depth keeps what's
-// there), its first frame run at once, its class's constructor queued
+// A character placed at a free depth [V 0xADE670: an occupied depth keeps what's there and the
+// placement is dropped], its first frame run at once (0xAE5E30), its class's constructor queued
 DisplayObject* MovieClip::placeNew(u16 characterId, const PlaceObject& p) {
-    if (children_.count(p.depth)) return nullptr;
+    if (children_.count(p.depth)) {
+        if (as::coverageOn()) as::noteEvent("place: a character at an occupied depth dropped (0xADE670)");
+        return nullptr;
+    }
     std::unique_ptr<DisplayObject> obj = instantiate(characterId);
     if (!obj) return nullptr;
     DisplayObject* d = obj.get();
@@ -70,16 +89,34 @@ DisplayObject* MovieClip::placeNew(u16 characterId, const PlaceObject& p) {
     return d;
 }
 
-// PlaceObject2/3 as a frame runs (0xAEABB0): a new character at a free depth; a replacement
-// (move with a character), which swaps a shape for another and leaves a clip or a text field as
-// it is [I: Flash's replace_with as Ruffle has it]; a move of what's there
+// PlaceObject2/3 as a frame runs (0xAEABB0): a new character at a free depth (0xADE670); a
+// replacement (a move with a character, 0xADE520), which swaps the node's definition when the kinds
+// match or neither is a sprite or a button and leaves a live clip or text field as it is (its
+// object isn't rebuilt), so a shape is swapped for another shape here [the shipped movies reach no
+// other replacement: the census of zd_fire --as-coverage]; a move of what's there (a node a script
+// moved, flag +0xDC & 1, is left alone)
 void MovieClip::place(const PlaceObject& p) {
     DisplayObject* target = childAt(p.depth);
     if (p.character && !p.move) {
         placeNew(*p.character, p);
         return;
     }
-    if (!target) return;
+    if (!target) {
+        if (as::coverageOn()) as::noteEvent("place: a move at a free depth ignored (0xADE520)");
+        return;
+    }
+    if (p.character && as::coverageOn()) {
+        // a move with a character: replaced by the exe when the kinds match, or neither is a
+        // sprite or a button (0xADE520); only shapes are swapped here
+        const Movie& m = movie();
+        const char* to = m.shape(*p.character)       ? "shape"
+                         : m.sprite(*p.character)    ? "clip"
+                         : m.editText(*p.character)  ? "text field"
+                         : m.morphShape(*p.character) ? "morph shape"
+                                                      : "?";
+        as::noteEvent(*p.character == target->characterId() ? std::string("place: replace ") + kindName(target->kind()) + " by itself"
+                                                           : std::string("place: replace ") + kindName(target->kind()) + " by " + to);
+    }
     if (p.character && *p.character != target->characterId() && target->kind() == Kind::Shape) {
         std::unique_ptr<DisplayObject> obj = instantiate(*p.character);
         if (obj && obj->kind() == Kind::Shape) {
@@ -171,8 +208,16 @@ void merge(GotoPlace& cur, const GotoPlace& next) {
 
 }  // namespace
 
-// Flash's goto, after Ruffle's run_goto (core/src/display_object/movie_clip.rs, MIT) [I: FIRe's
-// own goto isn't traced]
+// Flash's goto, after Ruffle's run_goto (core/src/display_object/movie_clip.rs, MIT). FIRe's own
+// (0xAE5E30 with its goto flag) runs the frames before the target with its actions off and the
+// target's with them, and on a goto back first moves the clip's children aside (0xADD990) and
+// rebuilds the list from frame 0, then reconciles old and new by depth (0xADDD80): a timeline child
+// with no new one goes; a child at a script depth (0x4000 and up) stays; the old one stays when
+// the new one has the same ratio and both are sprites (any definition), or, for a text field, the
+// same definition, ratio and clip depth, or, for a shape, those and the same matrix and colour
+// transform (0xADDCE0); a kept sprite or text field takes the new matrix and colour transform when
+// they differ and it isn't scripted. That is the rule below; [I] only that the frames between are merged by depth
+// here, where the exe places them tag by tag (the same end state)
 void MovieClip::gotoFrame(u32 target) {
     // past the end: the last frame without its scripts (0xAE5E30 seeks to the frame before with
     // actions off, then can't step to the target; Ruffle's run_goto: "actions don't run")
@@ -180,6 +225,7 @@ void MovieClip::gotoFrame(u32 target) {
     target = std::min(target, frameCount() - 1);
     if (target == frame_) return;
     const bool rewind = target < frame_;
+    if (as::coverageOn()) as::noteEvent(rewind ? "goto: back to an earlier frame" : "goto: forward over frames");
     const u32 from = rewind ? 0 : frame_ + 1;
     std::vector<GotoPlace> commands;
     u32 index = 0;
@@ -237,7 +283,13 @@ void MovieClip::gotoFrame(u32 target) {
             }
             if (!survives) gone.push_back(depth);
         }
-        for (i32 d : gone) erase(d);
+        for (i32 d : gone) {
+            if (const DisplayObject* c = childAt(d))
+                if (as::coverageOn()) as::noteEvent(std::string("goto: a rewind removes a ") + kindName(c->kind()) + (c->placedByScript() ? " made by a script" : " of the timeline"));
+            erase(d);
+        }
+        for (const auto& [depth, child] : children_)
+            if (depth < kScriptDepthOffset && as::coverageOn()) as::noteEvent(std::string("goto: a rewind keeps a ") + kindName(child->kind()));
     }
     std::sort(commands.begin(), commands.end(), [](const GotoPlace& a, const GotoPlace& b) { return a.index < b.index; });
     auto apply = [&](const GotoPlace& c) {

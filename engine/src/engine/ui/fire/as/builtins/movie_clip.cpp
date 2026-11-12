@@ -285,12 +285,24 @@ void installMovieClipClass(Runtime& rt, Object* global) {
         clip.setPlacedByScript(true);
         return Value();
     });
-    // setMask(clip): [I] a script mask isn't drawn (one use, in HUD_MENU); kept as a property
+    // setMask(mask) [V 0xB2E8F0 case 0xB]: with no argument nothing (undefined); undefined or null
+    // unlinks this node and its partner and answers true; otherwise the argument is turned to a
+    // path string (0xAFF990: a clip's own path) and found from the root (0xAF70A0), and when that
+    // is another node the two are linked (DisplayObject::linkMask) and the answer is true, else
+    // false. The masked node is drawn through the mask's shape, the mask not at all (draw.cpp).
     clipMethod(rt, proto, "setMask", [](Runtime& rt, MovieClip& clip, Args args) -> Value {
         if (args.empty()) return Value();
-        rt.objectFor(clip)->define("__zd_mask", args[0], kDontEnum);
-        rt.error("setMask: script masks aren't drawn");
-        return Value(true);
+        if (args[0].isUndefined() || args[0].isNull()) {
+            clip.unlinkMask();
+            return Value(true);
+        }
+        DisplayObject* mask = displayOf(args[0]);
+        if (!mask) {
+            MovieClip* root = &clip;
+            while (root->parent()) root = root->parent();
+            mask = root->find(rt.toString(args[0]));
+        }
+        return Value(mask && clip.linkMask(*mask));
     });
     for (const char* name : {"startDrag", "stopDrag", "attachAudio", "attachVideo"})
         rt.defineMethod(proto, name, [](Runtime&, const Value&, Args) -> Value { return Value(); });
