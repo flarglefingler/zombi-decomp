@@ -241,3 +241,11 @@ T105 (object and component keys in place of the retail pointer) and T178 (the fo
 All the user's: the Front Gates tree cards ([material.md](material.md): the blended cards of `BUCK_Background01` draw in list order), the special zombies' hair and visors, the hairlines and the eyes, the heads at doorways and the first-person arms in the dark ([visual.md](visual.md), Retail checks 1 to 4), and the Circus arena lamps' flares ([postprocess.md](postprocess.md), lens dirt). No trace settles them.
 
 **Retail checks** raised (zones and the GamePad): the GamePad `Online` and `PaintSpray` applications' dormant updates (§2.3: whether HUD_ONLINE_DRC, FIRe player 5, ever shows on PC); a trigger or door zone entered at speed (the pair is the shapes' at the last step: a fast body that skims a zone's corner between steps is no longer paired by its bounding box); the pistol and shotgun muzzle have no bullet trail (the `.trg` header says so, the engine drew none that a view shows); the `TextDisplayer` labels (§2.1); a death inside an `AI_NoRespawn` zone (the Safe House's subway, `LD_ZDE_NoPlayersZombies*`): the survivor's zombie waits at the zone's object, not where the survivor fell.
+
+## 8. Player, GamePad and UI paths without a shipped user (open-traces A4, 2026-11-11)
+
+`tools/check_player_ui.py` (regress case `player_ui_census`) states three counts over the Data; a part that finds a user moves its item out of category B ([open-traces/a-player-ui.md](../open-traces/a-player-ui.md)):
+
+- **Scanner messages** (OT-0270): the 14 `rabbids::ScannerPickable` of type `0x4B` all have `m_messageLdType` 2 (`0x101DAD30`'s four-digit code); the branch for 1 (the menu bank's file 4, entry `m_Text_Oasis_ID`) is mirrored in `APPAim::messageCode` and nothing reaches it. The one pickable with ldType 1 is type `0x4D`, which has its own path.
+- **Calibration curves** (OT-0238, OT-0261): the only `rabbids::PlayableActor` (`PC_Actor.obj`) holds 0 in all nine `CalibrationCurve` fields (its move, rotation and view tweaks), so `0x100E3290` / `0x100E33B0` multiply by 1 and are not needed.
+- **Power-ups** (OT-0311): no loot list (`m_itemsToLoot`) names inventory type 209, 210 or 214 (`0xD1`, `0xD2`, `0xD6`), and their prefabs (`PFB_Pick_Power_Speedup`, `PFB_Pick_Power_Lockdown`) exist only in the kit world `_kit_PC_Pickable.wor`, placed in no level.
