@@ -171,6 +171,8 @@ add_library(zd_engine STATIC
   src/engine/physics/motion/physics_world.cpp
   src/engine/physics/motion/physics_entity.cpp
   src/engine/physics/motion/physics_body.cpp
+  src/engine/physics/motion/physics_body_ignore.cpp
+  src/engine/physics/motion/body_box_query.cpp
   src/engine/physics/motion/zone_repulsive.cpp
   src/engine/physics/motion/zone_door.cpp
   src/engine/physics/motion/zone_floating.cpp
@@ -233,6 +235,8 @@ add_library(zd_engine STATIC
   src/engine/physics/mot/collision/narrowphase_overlaps.cpp
   src/engine/physics/mot/collision/overlap_record.cpp
   src/engine/physics/mot/collision/overlap_tests.cpp
+  src/engine/physics/mot/collision/overlap_mesh_box.cpp
+  src/engine/physics/mot/collision/overlap_triangle_box.cpp
   src/engine/physics/mot/solver/island.cpp
   src/engine/physics/mot/solver/island_manager.cpp
   src/engine/physics/mot/solver/solver_rows.cpp
@@ -338,6 +342,12 @@ add_library(zd_engine STATIC
   src/engine/graphics/k3d/visual/natives.cpp
   src/engine/graphics/k3d/lightmap.cpp
   src/engine/graphics/k3d/visibility.cpp
+  src/engine/graphics/k3d/occluder/hull.cpp
+  src/engine/graphics/k3d/occluder/occluder.cpp
+  src/engine/graphics/k3d/occluder/occluder_narrow.cpp
+  src/engine/graphics/k3d/occluder/occluder_select.cpp
+  src/engine/graphics/k3d/occluder/occluder_file.cpp
+  src/engine/graphics/k3d/occluder/occlusion_view.cpp
   src/engine/graphics/k3d/render_list.cpp
   src/engine/graphics/k3d/object_volume.cpp
   src/engine/graphics/k3d/scene.cpp
@@ -503,6 +513,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/motion/physics_entity.cpp src/engine/physics/motion/physics_body.cpp src/engine/physics/motion/zone_repulsive.cpp src/engine/physics/motion/zone_door.cpp src/engine/physics/motion/zone_floating.cpp src/engine/physics/motion/physics_shape.cpp
                             src/engine/physics/motion/mtn/effector.cpp src/engine/physics/motion/contact_report.cpp src/engine/physics/motion/contact_analysis.cpp
                             src/engine/physics/motion/extraction.cpp src/engine/physics/mot/body_contacts.cpp src/engine/physics/mot/body_overlaps.cpp
+                            src/engine/physics/motion/body_box_query.cpp src/engine/physics/motion/physics_body_ignore.cpp
                             src/engine/physics/mot/world.cpp src/engine/physics/mot/entity.cpp src/engine/physics/mot/body.cpp src/engine/physics/mot/rigid_body.cpp
                             src/engine/physics/mot/shapes/shape_sphere.cpp src/engine/physics/mot/shapes/shape_box.cpp src/engine/physics/mot/shapes/shape_capsule.cpp
                             src/engine/physics/mot/shapes/shape_convex.cpp src/engine/physics/mot/shapes/convex/quickhull.cpp src/engine/physics/mot/shapes/convex/convex_polytope.cpp src/engine/physics/mot/shapes/convex/face_planes.cpp src/engine/physics/mot/shapes/convex/mass_properties.cpp src/engine/physics/mot/shapes/convex/support_map.cpp
@@ -518,6 +529,7 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/collision/collision_dispatcher.cpp src/engine/physics/mot/rotation.cpp src/engine/physics/mot/collision/manifold.cpp
                             src/engine/physics/mot/collision/contact_record.cpp src/engine/physics/mot/collision/broadphase.cpp src/engine/physics/mot/collision/narrowphase.cpp
                             src/engine/physics/mot/collision/narrowphase_overlaps.cpp src/engine/physics/mot/collision/overlap_record.cpp src/engine/physics/mot/collision/overlap_tests.cpp
+                            src/engine/physics/mot/collision/overlap_mesh_box.cpp src/engine/physics/mot/collision/overlap_triangle_box.cpp
                             src/engine/physics/mot/solver/island.cpp src/engine/physics/mot/solver/island_manager.cpp src/engine/physics/mot/solver/solver_rows.cpp
                             src/engine/physics/mot/solver/solver_contacts.cpp src/engine/physics/mot/solver/solver.cpp src/engine/base/crt/qsort.cpp
                             src/engine/physics/mot/joints/constraint.cpp src/engine/physics/mot/joints/joint_rows.cpp src/engine/physics/mot/joints/cone_limit.cpp
@@ -531,6 +543,8 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
   src/engine/physics/mot/queries/world_overlaps.cpp
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And the occluders (0x4A4820, 0x4A4C80, 0x4A3A40, 0x4A5D60, 0xB72F10, the matrix routines 0x478AA0 ...: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
+set_source_files_properties(src/engine/graphics/k3d/occluder/hull.cpp src/engine/graphics/k3d/occluder/occluder.cpp src/engine/graphics/k3d/occluder/occluder_narrow.cpp src/engine/graphics/k3d/occluder/occluder_select.cpp src/engine/graphics/k3d/occluder/occluder_file.cpp src/engine/graphics/k3d/occluder/occlusion_view.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), the K3D mesh ray (0x512940, k3d/visual/geometric_ray.h) and the sound fields' bind shapes (snd/snf/bind_shape.h).
 set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/graphics/k3d/visual/geometric_ray.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp src/engine/sound/snd/snf/bind_perimeter.cpp src/engine/sound/snd/snf/area_ray.cpp src/engine/sound/snd/snk/kit_localizer.cpp src/engine/physics/zde/zone_point.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
@@ -1128,14 +1142,14 @@ add_dependencies(zd_play rabbids)
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
 add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/edge_weights_check.cpp src/host/tools/world_natives_check.cpp src/host/tools/item_spans_check.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
-  src/host/tools/str_timed_check.cpp src/host/tools/render_sort_check.cpp src/host/tools/view_pointer_check.cpp)
+  src/host/tools/str_timed_check.cpp src/host/tools/render_sort_check.cpp src/host/tools/occluder_check.cpp src/host/tools/view_pointer_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
 add_executable(zd_scene src/host/tools/scene.cpp)
 target_link_libraries(zd_scene PRIVATE zd_engine)
 add_executable(zd_sound src/host/tools/sound.cpp src/host/tools/sound_mixer_check.cpp src/host/tools/sound_voices_check.cpp)
 target_link_libraries(zd_sound PRIVATE zd_engine)
-add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/geo_ray_check.cpp src/host/tools/motion_ccd.cpp src/host/tools/reaper_check.cpp)
+add_executable(zd_physics src/host/tools/physics.cpp src/host/tools/motion_census.cpp src/host/tools/cob_census.cpp src/host/tools/gmat_census.cpp src/host/tools/motion_listing.cpp src/host/tools/motion_drop.cpp src/host/tools/motion_chain.cpp src/host/tools/motion_overlap.cpp src/host/tools/motion_pairs.cpp src/host/tools/motion_tribox.cpp src/host/tools/motion_ignore.cpp src/host/tools/motion_ignore_census.cpp src/host/tools/geo_ray_check.cpp src/host/tools/motion_ccd.cpp src/host/tools/reaper_check.cpp)
 target_link_libraries(zd_physics PRIVATE zd_engine)
 add_executable(zd_fire src/host/tools/fire.cpp src/host/tools/fire_tess.cpp src/host/tools/fire_ramp.cpp)
 target_link_libraries(zd_fire PRIVATE zd_engine)

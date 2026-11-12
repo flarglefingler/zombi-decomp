@@ -66,10 +66,25 @@ public:
 
     // The disabled pairs. vt+0x14 (0x7307A0): the collisions between two bodies switched off: when
     // both are enabled in the library (0x878B10), one of their shapes detects (vt+0x98) and their
-    // entities are inserted (+8's +0x14), and the pair isn't apart already (vt+0x1C), the
-    // library's broadphase keeps it apart (0x8779F0: `a`'s world's, its vt+0x10). [I] With
-    // `flag`, the pair's contacts dropped (0x7302B0, 0x730A00) aren't mirrored: no caller passes it
+    // entities are inserted (+8's +0x14), and the pair isn't excluded already (vt+0x1C), the
+    // library's broadphase keeps it apart (0x8779F0: `a`'s world's, its vt+0x10). With `flag` the
+    // pair is also recorded in the list +0xDC (0x7302B0, 0x730A00: a pair already there in either order
+    // isn't recorded again), which the post-frame's step 12 re-tests (0x72A600: PhysicsBody::
+    // enableWhenApart). Only 0x726080 passes the flag; the gamecode's callers don't
     void disablePair(PhysicsBody& a, PhysicsBody& b, bool flag);
+    // vt+0x18 (0x731410): the pair let go again (the library's broadphase, 0x877AF0: `a`'s world's, its
+    // vt+0x14); with `flag` also taken out of the list +0xDC (0x731480, order kept)
+    void enablePair(PhysicsBody& a, PhysicsBody& b, bool flag);
+    // The pairs recorded by disablePair with the flag (+0xDC, 8 bytes each: 0x7302B0's {a, b})
+    struct DisabledPair {
+        PhysicsBody* a = nullptr;
+        PhysicsBody* b = nullptr;
+    };
+    const std::vector<DisabledPair>& disabledPairs() const { return disabledPairs_; }
+    // [I] The exe keeps the list's raw pointers past a body's destruction (a pair outliving the
+    // zombie that was half of it would read freed memory in the next post-frame); here an entity's
+    // pairs go from the list when it is destroyed (docs/deviations.md T51 (8))
+    void forgetPairsOf(const PhysicsEntity& entity);
     // vt+0x10 (0x7308E0): `a` and each body of `b`
     void disablePairs(PhysicsBody& a, PhysicsEntity& b, bool flag);
     // vt+0xC (0x730950): each body of `a` with each body of `b`
@@ -88,8 +103,11 @@ private:
     void substep_(f32 h);      // 0x731EE0
     void postSubstep();        // 0x730FD0
     void postFrame_(f32 dt);   // 0x730AE0
+    bool listPair(PhysicsBody& a, PhysicsBody& b);    // 0x730A00
+    bool unlistPair(PhysicsBody& a, PhysicsBody& b);  // 0x731480
 
     mot::World library_;  // +4
+    std::vector<DisabledPair> disabledPairs_;  // +0xDC
 };
 
 template <class T>

@@ -176,6 +176,20 @@ std::shared_ptr<const LensFlare> Assets::lensFlare(u32 lnsKey) {
     }
 }
 
+std::shared_ptr<const OccluderFile> Assets::occluder(u32 occKey) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (auto it = occluders_.find(occKey); it != occluders_.end()) return it->second;
+    if (failedBefore(occKey)) return nullptr;
+    try {
+        auto f = std::make_shared<const OccluderFile>(parseOccluder(*load(occKey)));
+        occluders_.emplace(occKey, f);
+        return f;
+    } catch (const std::exception& e) {
+        markFailed(occKey, "occluder", e);
+        return nullptr;
+    }
+}
+
 std::shared_ptr<const Curve> Assets::curve(u32 crvKey) {
     std::lock_guard<std::mutex> lock(mutex_);
     if (auto it = curves_.find(crvKey); it != curves_.end()) return it->second;
@@ -585,6 +599,21 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
                     sf.sectors = sectors;
                     scene.lensFlares.push_back(std::move(sf));
                 }
+            }
+
+            // Its occluders (0x7606C0): a quad or more of a rendered object is entered in the sectors
+            // of the object (SectorSystem::addOccluder)
+            for (const res::Ref* occRef : o.components(kComponentOccluder)) {
+                auto file = assets.occluder(occRef->key);
+                if (!file) continue;
+                SceneOccluder so;
+                so.objectKey = objectKey;
+                so.occKey = occRef->key;
+                so.polygon = file->worldPolygon(world);
+                so.sectors = sectors;
+                so.registered = file->registers(!hiddenAtLoad);
+                if (so.registered) scene.sectors.addOccluder(Occluder::make(so.polygon), sectors);
+                scene.occluders.push_back(std::move(so));
             }
 
             // Every light component (0x63DB30 hands each component the object's state, and each
