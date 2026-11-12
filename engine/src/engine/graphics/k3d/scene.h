@@ -224,6 +224,7 @@ struct SceneSoundObject {
     u32 controlFlags = 0;        // mu32_ControlFlags: bit 0x4 = applied (active) at load
     core::Mat4 transform;        // world transform (rows = axes)
     std::vector<res::Ref> refs;  // the object's references; component class in the role
+    SectorList sectors;          // its object's sectors (0x63E1E0): the object pass applies it only while one is active (0x602FE0)
 };
 
 // Where a level object stands at load and whether it is requested active (control flag 0x8, from the file's 0x4:
