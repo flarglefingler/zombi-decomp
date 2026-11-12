@@ -470,13 +470,34 @@ std::optional<EventSpin> parseEventSpin(const res::Resource& resource) {
         frames += delay;
         if (words.empty()) continue;
         // OBJ_RotateLocal(me, vector(x, y, z)): push the owner (0x190000), build a vector
-        // (0x80C0000) from three float constants (0x150000 + value), call 0x1BBCFFFF.
+        // (0x80C0000) from three float constants (0x150000 + value), call 0x1BBCFFFF. The
+        // Nursery's ceiling-star lights (OMNI_10, OMNI_12) call OBJ_RotateLocalY(me, angle)
+        // instead (token 0x1BC3FFFF, wrapper 0x6D1860 -> 0x6D18F0): the same push of the
+        // owner, the same 0x80C0000, one float constant, and the native calls
+        // OBJ_RotateLocal(me, 0, angle, 0) (0x6D1A00). The X (0x1BC2FFFF, 0x6D1790 ->
+        // 0x6D1820) and Z (0x1BC4FFFF, 0x6D1930 -> 0x6D19C0) forms are the same with the angle
+        // on that axis.
         static constexpr std::array<u32, 11> kPattern = {0x00190000, 0, 0x080C0000, 0x00150000, 0, 0x00150000, 0,
                                                          0x00150000, 0, 0x1BBCFFFF, 0};
-        if (words.size() != kPattern.size() || (flags & 6)) return std::nullopt;  // 2, 4: not run
-        for (size_t i = 0; i < kPattern.size(); i++)
-            if (i != 4 && i != 6 && i != 8 && words[i] != kPattern[i]) return std::nullopt;
-        spin.step += core::Vec3{asFloat(words[4]), asFloat(words[6]), asFloat(words[8])};
+        static constexpr std::array<u32, 7> kPatternOne = {0x00190000, 0, 0x080C0000, 0x00150000, 0, 0, 0};
+        if (flags & 6) return std::nullopt;  // 2, 4: not run
+        if (words.size() == kPattern.size()) {
+            for (size_t i = 0; i < kPattern.size(); i++)
+                if (i != 4 && i != 6 && i != 8 && words[i] != kPattern[i]) return std::nullopt;
+            spin.step += core::Vec3{asFloat(words[4]), asFloat(words[6]), asFloat(words[8])};
+        } else if (words.size() == kPatternOne.size()) {
+            for (size_t i = 0; i < kPatternOne.size(); i++)
+                if (i != 4 && i != 5 && words[i] != kPatternOne[i]) return std::nullopt;
+            const f32 angle = asFloat(words[4]);
+            switch (words[5]) {
+                case 0x1BC2FFFF: spin.step += core::Vec3{angle, 0, 0}; break;  // OBJ_RotateLocalX
+                case 0x1BC3FFFF: spin.step += core::Vec3{0, angle, 0}; break;  // OBJ_RotateLocalY
+                case 0x1BC4FFFF: spin.step += core::Vec3{0, 0, angle}; break;  // OBJ_RotateLocalZ
+                default: return std::nullopt;
+            }
+        } else {
+            return std::nullopt;
+        }
     }
     spin.period = f32(frames) * frameDelay;
     if (!(spin.period > 0) || (spin.step.x == 0 && spin.step.y == 0 && spin.step.z == 0)) return std::nullopt;
