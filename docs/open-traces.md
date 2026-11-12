@@ -12,10 +12,10 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 |---|---|---:|---|
 | A | traceable and implementable now | 298 | one file per agent group, below |
 | B | unreachable with shipped data | 344 | [b.md](open-traces/b.md) |
-| C | needs a retail check by the user | 201 | [c.md](open-traces/c.md) |
+| C | needs a retail check by the user | 202 | [c.md](open-traces/c.md) |
 | D | stale, duplicate or already done | 166 | [d.md](open-traces/d.md) |
 | E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
-| | total | 1117 | |
+| | total | 1118 | |
 
 By module group (the six groups are also the six agents of category A):
 
