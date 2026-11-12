@@ -178,6 +178,11 @@ private:
     // 0x101DB200: the texts loaded once (+0x3F0: the menus' bank's file 1, entries 0..46), then the
     // HUD's scannerInitEvent (+0x4AC: 0, 1, 2)
     void textsLoad();
+    // 0x101D83E0(page, force): the HUD's blue light button page (+0x3C4): unless it is the page already
+    // shown (and not `force`), with the game player (+0x98) and the HUD's GamePad part: the texts loaded
+    // (0x101DB200), then setScannerLightEvent for the page (0 hidden, 1 and 2 shown at state 2 and 3).
+    // Only the activation's (0, 1) is ever asked
+    void scannerLightPage(i32 page, bool force);
     // 0x101DAB00 -> 0x101D5F30: the HUD's icon of a target (its type and variant)
     i32 iconOf(const Target& t, i32 count);
     // 0x101DA670 (rabbids/drc/app_aim_scanner_hud.cpp): a target's name, details, contents' count and
@@ -307,6 +312,7 @@ private:
     i32 lootState_ = 0;               // +0x3CC: the loot's sequence (type 0xB)
     bool deviceScan_ = false;         // +0x3D0: the door hacking device's scan
     std::vector<std::string> texts_;  // +0x3F0: 47 texts (+0x4AC loaded)
+    i32 lightPage_ = -1;              // +0x3C4: the blue light button's page (-1 after the reset, 0x101DD3D0)
     bool scannerInitSent_ = false;    // +0x4AC's 2
     std::vector<std::unique_ptr<zd_HudElement>> tags_;  // +0x34C: scanTag_%d on player 4
     u32 tagsUsed_ = 0;                // +0x358

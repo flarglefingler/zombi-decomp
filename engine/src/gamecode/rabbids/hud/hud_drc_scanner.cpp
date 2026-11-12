@@ -43,4 +43,13 @@ void zd_HudDrc::scannerInit(const std::string& a, const std::string& b, const st
     g_FIRe_FIRe_Interface->zd_EventCall(4, "scannerInitEvent", 4, args);
 }
 
+void zd_HudDrc::scannerLight(i32 visible, i32 state) {
+    // 0x1012B1B0: setScannerLightEvent(visible, state, text) on player 4; the text is the empty wide string
+    // (0x103191A0) whatever 0x101D83E0 loaded for its page
+    if (!g_FIRe_FIRe_Interface) return;
+    const std::string a0 = std::to_string(visible), a1 = std::to_string(state);
+    const char* args[3] = {a0.c_str(), a1.c_str(), ""};
+    g_FIRe_FIRe_Interface->zd_EventCall(4, "setScannerLightEvent", 3, args);
+}
+
 }  // namespace rabbids
