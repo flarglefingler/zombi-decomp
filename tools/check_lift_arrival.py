@@ -71,7 +71,7 @@ def main():
         reached.append((name, bool(second), inside))
     assert any(second for _, second, _ in reached), f"no zombie took the drop from the roof into the car: {reached}"
     assert any(inside for _, _, inside in reached), f"no zombie reached the car's floor: {reached}"
-    print(f"ok  the sliced loader keeps the lift car's meshes: both layers rise 24 m ({len(rows)} rows)")
+    print(f"ok  the sliced loader keeps the lift car's meshes: both layers rise 24 m")  # the row count varies with the slices' load timing: not printed
     print("ok  the shaft zombies drop to the car (start 516 to 518, fall 512 to 514, landing 515), then drop from its roof into it")
 
 
