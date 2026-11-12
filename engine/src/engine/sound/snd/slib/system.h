@@ -259,6 +259,8 @@ public:
         u32 lowpass = 20000, highpass = 0;  // the cutoffs last applied (Hz)
         u32 userLowCut = 20000;             // of which the user inserts' low-pass
         bool snapshot = false;
+        f32 left = 0, right = 0;        // the first channel's gain to each speaker
+        f32 wetSend = 0, echoSend = 0;  // the aux sends (linear gain of the set's and its bus's send)
         f32 weight = 0;       // snapshot: its weight (1 while on)
     };
     std::vector<VoiceInfo> voices(InstanceId id) const;

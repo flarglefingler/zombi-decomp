@@ -37,6 +37,10 @@ std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Ve
 
 // 0x5F2980: an unpositioned sound uses fixed per-channel positions, or draws
 // from the insert's spread bounds when its random-pan flag is set.
+// The speaker levels of one pan coordinate (-1 left .. 1 right; 0x5D3D90), what 0x5D4A70 turns the value that a user
+// insert's target 3 (0x5E1DF0) leaves on a source channel into
+PanPair panFromCoordinate(f32 coordinate);
+
 std::array<PanPair, 8> unpositionedPan(const Insert::Pan& pan, u32 flags, u32 channels,
                                        const std::array<f32, 16>& draws);
 

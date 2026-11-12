@@ -6,7 +6,11 @@
 #include <string>
 #include <vector>
 
+#include <array>
+#include <bit>
+
 #include "snd/slib/attenuation.h"
+#include "snd/slib/pan.h"
 #include "snd/slib/volume.h"
 
 // Every scenario plays real snapshots and sets through snd::System, one update at a time, and compares what the mixer
@@ -374,6 +378,212 @@ int selfTestMixer(const big::Library& lib, snd::System& system) {
                  "SA-022 the timer that runs out on update " + std::to_string(expiry) +
                      " starts the fade out on the next: weights " + std::to_string(weights[expiry - 1]) + " " +
                      std::to_string(weights[expiry]) + " " + std::to_string(weights[expiry + 1]));
+        system.destroy(id);
+        frames(system, 3);
+    }
+
+    // ---- SA-006: group inserts 0 (the pan insert's bounds) and 2 (the 3D volume insert's distances), 0x5E0430 ----
+    {
+        // type 0 at the function the engine calls (0x5F26E0): a scale of 0 centres a source off to the side
+        snd::Insert::Pan pan;
+        pan.bounds[0] = {2.0f, -1.0f, 1.0f, 0.0f};
+        pan.bounds[1] = {2.0f, -1.0f, 1.0f, 0.0f};
+        pan.channelFlags[0] = 0x10000u;
+        const snd::PanThresholds thresholds;
+        const core::Vec3 axes[3] = {{1, 0, 0}, {0, 1, 0}, {0, 0, 1}};
+        const auto plain = snd::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1}, thresholds, nullptr, axes);
+        snd::PanBoundsOverride centre;
+        centre.values = {0, 0, -1, -1, 1, 1};
+        centre.weight = 1.0f;
+        const auto centred = snd::positionedPan(pan, 0x10000u, {1, -5, 0}, {0, 0, 0}, {0, 1, 0}, {0, 0, 1}, thresholds, nullptr,
+                                                axes, &centre);
+        c.expect(plain[0].left != plain[0].right && std::fabs(centred[0].left - centred[0].right) < 1e-6f,
+                 "SA-006 a type-0 group insert with scale 0 centres a positioned source (" + std::to_string(plain[0].left) + "/" +
+                     std::to_string(plain[0].right) + " -> " + std::to_string(centred[0].left) + "/" +
+                     std::to_string(centred[0].right) + ")");
+        const auto labyrinth = system.sceneMixResource(keyOf(lib, "Tower_WaterLabyrinth.smx"));
+        u32 bus = 0;
+        std::array<f32, 6> words{};
+        if (labyrinth)
+            for (const auto& g : labyrinth->groups)
+                for (const auto& in : g.inserts)
+                    if (g.defined && in.type == 2 && in.data.size() == 4) {
+                        bus = g.id;
+                        for (size_t i = 0; i < 4; i++) words[i] = std::bit_cast<f32>(in.data[i]);
+                    }
+        // a positioned set on that bus (or below it) whose 3D volume has no curve
+        u32 setKey = 0;
+        for (const auto& archive : lib.archives()) {
+            for (const big::Entry& e : archive->entries()) {
+                if (setKey || e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
+                const auto s = system.set(e.key);
+                const snd::Insert* v3 = s ? s->insert(snd::Insert::kVolume3d) : nullptr;
+                bool audible = false;  // loud enough between mid and far to see a change
+                if (s && v3 && s->playMode == 0 && !s->files.empty()) {
+                    snd::PlayParams probe;
+                    probe.positioned = true;
+                    probe.position = {v3->volume3d.range[0][1] + 0.1f * (v3->volume3d.range[0][2] - v3->volume3d.range[0][1]), 0, 0};
+                    const auto pid = system.play(e.key, setType, probe);
+                    frames(system, 3);
+                    audible = pid && levelOf(system, pid) > -4000;
+                    if (pid) system.destroy(pid);
+                    frames(system, 2);
+                }
+                if (audible && v3 && (v3->volume3d.flags & 1) && !v3->volume3d.curves[0] && (s->group == bus || s->group == 16 || s->group == 17) &&
+                    s->playMode == 0 && !s->files.empty() && s->fileDescs[0].delay == 0 && v3->volume3d.range[0][2] > v3->volume3d.range[0][1] + 5)
+                    setKey = e.key;
+            }
+        }
+        c.expect(bus == 15 && setKey != 0, "SA-006 Tower_WaterLabyrinth has its type-2 insert on bus 15, and a 3D set plays below it");
+        if (bus && setKey) {
+            const auto set = system.set(setKey);
+            const snd::Volume3d& v = set->insert(snd::Insert::kVolume3d)->volume3d;
+            snd::PlayParams p;
+            p.positioned = true;
+            const f32 d = v.range[0][1] + 0.1f * (v.range[0][2] - v.range[0][1]);  // between mid and far
+            p.position = {d, 0, 0};
+            const auto id = system.play(setKey, setType, p);
+            frames(system, 3);
+            const snd::Millibel before = levelOf(system, id);
+            const snd::Millibel busBefore = system.busLevel(set->group);
+            const auto mixId = system.play(keyOf(lib, "Tower_WaterLabyrinth.smx"), mixType);
+            frames(system, 3);
+            const f32 w = system.voices(mixId).empty() ? 0.0f : system.voices(mixId).front().weight;
+            snd::Volume3dScale scale{words[0], words[1], words[2], words[3], w};
+            const snd::Millibel delta = snd::attenuationAxis(v, 0, d, 1.0f, nullptr, &scale) - snd::attenuationAxis(v, 0, d);
+            const snd::Millibel busDelta = system.busLevel(set->group) - busBefore;
+            c.expect(w > 0.99f && delta != 0 && levelOf(system, id) - before == delta + busDelta,
+                     "SA-006 a type-2 group insert stretches the 3D law of a set on its bus: " + std::to_string(before) + " -> " +
+                         std::to_string(levelOf(system, id)) + " mB (" + std::to_string(delta) + " from the law, " +
+                         std::to_string(busDelta) + " from the bus)");
+            system.destroy(mixId);
+            system.destroy(id);
+            frames(system, 3);
+        }
+    }
+
+    // ---- SA-009: the Doppler insert (0x5F44E0) ----
+    {
+        const u32 heli = keyOf(lib, "GPE_Helicopter_Lp.set");
+        const auto set = system.set(heli);
+        const snd::Insert* dop = set ? set->insert(snd::Insert::kDoppler) : nullptr;
+        c.expect(dop != nullptr, "SA-009 the helicopter loop carries a Doppler insert");
+        if (dop) {
+            snd::PlayParams p;
+            p.positioned = true;
+            p.position = {100, 0, 0};
+            const auto id = system.play(heli, setType, p);
+            frames(system, 4);
+            const f32 rest = system.voices(id).front().pitch;
+            f32 x = 100;
+            for (int i = 0; i < 5; i++) {  // 2 m a frame toward the listener: 120 m/s
+                x -= 2.0f;
+                system.setPosition(id, {x, 0, 0});
+                system.update(kFrame);
+            }
+            const f32 moving = system.voices(id).front().pitch;
+            const f32 length = x;
+            const f32 along = 120.0f * length;  // (micro velocity - source velocity) . (source - micro)
+            f32 factor;
+            if (dop->dopplerCurve) {
+                factor = system.curve(dop->dopplerCurve)->evaluate(along / length);
+            } else {
+                factor = dop->dopplerFactor * (along / (length * 300.0f)) + 1.0f;
+                factor = std::min(std::max(factor, dop->dopplerMin), dop->dopplerMax);
+            }
+            c.expect(std::fabs(moving / rest - factor) < 2e-3f && factor != 1.0f,
+                     "SA-009 a helicopter closing at 120 m/s is heard at the Doppler pitch: x" + std::to_string(moving / rest) +
+                         " (the insert: x" + std::to_string(factor) + ")");
+            system.destroy(id);
+            frames(system, 3);
+        }
+    }
+
+    // ---- SA-009: the cone insert (0x5F5890, 0x5F5AD0) ----
+    {
+        u32 coneSet = 0;
+        for (const char* name : {"Amb_Sfx_Neon_Buzz_Lp_01.set", "Amb_Sfx_Neon_Buzz_Lp_02.set", "Amb_Sfx_WaterStream_Sink.set"}) {
+            const auto s = system.set(keyOf(lib, name));
+            if (!coneSet && s && s->insert(snd::Insert::kCone)) coneSet = keyOf(lib, name);
+        }
+        c.expect(coneSet != 0, "SA-009 a neon buzz carries a cone insert");
+        if (coneSet) {
+            const auto set = system.set(coneSet);
+            const snd::Insert& cone = *set->insert(snd::Insert::kCone);
+            const core::Vec3 o{cone.coneOrientation[0], cone.coneOrientation[1], cone.coneOrientation[2]};
+            const core::Vec3 axis = o * (1.0f / core::length(o));
+            snd::PlayParams p;
+            p.positioned = true;
+            p.position = {0, 0, 0};
+            const auto id = system.play(coneSet, setType, p);
+            snd::Listener ahead;
+            ahead.position = axis * 1.5f;
+            system.setListener(ahead);
+            frames(system, 3);
+            const auto front = system.voices(id).front();
+            snd::Listener behind;
+            behind.position = axis * -1.5f;
+            system.setListener(behind);
+            frames(system, 3);
+            const auto back = system.voices(id).front();
+            const auto volume = cone.coneVolumeCurve ? system.curve(cone.coneVolumeCurve) : nullptr;
+            const snd::Millibel inside = volume ? snd::roundAway(volume->evaluate(volume->minX) * 100.0f) : 0;
+            const snd::Millibel outside = volume ? snd::roundAway(volume->evaluate(volume->maxX) * 100.0f) : -10000;
+            c.expect(front.userVolume - back.userVolume == inside - outside && inside != outside,
+                     "SA-009 the cone is " + std::to_string(inside) + " mB inside and " + std::to_string(outside) +
+                         " mB behind its axis (measured " + std::to_string(front.userVolume) + " / " +
+                         std::to_string(back.userVolume) + ")");
+            system.setListener(snd::Listener{});
+            system.destroy(id);
+            frames(system, 3);
+        }
+    }
+
+    // ---- SA-008: user-insert targets 5..8 (the sends) and 3 (a pan coordinate), 0x5CB710 ----
+    {
+        const u32 choir = keyOf(lib, "Music_Radio_Choir_Rd.set");
+        const auto set = system.set(choir);
+        const snd::Insert* send5 = nullptr;
+        if (set)
+            for (const snd::Insert& in : set->inserts)
+                if (in.isUser() && in.userTarget() == 5) send5 = &in;
+        c.expect(send5 != nullptr, "SA-008 the choir radio has a user insert on aux send 0 (target 5)");
+        if (send5) {
+            const auto curve = system.curve(send5->curveKey);
+            const auto id = system.play(choir, setType);
+            frames(system, 2);
+            const f32 early = system.voices(id).front().wetSend;
+            const int count = 300;  // 5 s: the insert's clock starts at the curve's first x (0x5CC160 clamps it) and runs on
+            f32 t = 0;
+            for (int i = 2; i < count; i++) {
+                system.update(kFrame);
+            }
+            t = std::min(std::max(0.0f, curve->minX), curve->maxX);
+            for (int i = 0; i < count; i++) t += kFrame;  // the insert's clock, as it accumulates it
+            const f32 late = system.voices(id).front().wetSend;
+            const snd::Millibel y = snd::roundAway(curve->evaluate(std::min(std::max(t, curve->minX), curve->maxX)) * 100.0f);
+            c.expect(early > 0 && std::fabs(late / early - snd::mbToLinear(snd::clampMb(y))) < 0.02f * (late / early + 1e-6f) + 1e-4f,
+                     "SA-008 the send follows the insert's curve: x" + std::to_string(late / early) + " after 5 s, the curve's " +
+                         std::to_string(y) + " mB is x" + std::to_string(snd::mbToLinear(snd::clampMb(y))));
+            system.destroy(id);
+            frames(system, 3);
+        }
+        // target 3 on a set with no pan insert: a whisper at coordinate -1 is heard on the left only
+        const u32 whisper = keyOf(lib, "Amb_Sfx_Whisper_Child1_Rd.set");
+        const auto id = system.play(whisper, setType);
+        snd::System::VoiceInfo voice;
+        bool got = false;
+        for (int i = 0; i < 600 && !got; i++) {  // its first file starts after a delay of 3 s
+            system.update(kFrame);
+            const auto v = system.voices(id);
+            if (!v.empty() && v.front().level > snd::kSilence) {
+                voice = v.front();
+                got = true;
+            }
+        }
+        c.expect(got && voice.left > 1e-3f && voice.right < voice.left * 1e-3f,
+                 "SA-008 a user insert's pan coordinate -1 puts a set with no pan insert on the left speaker only (" +
+                     std::to_string(voice.left) + " / " + std::to_string(voice.right) + ")");
         system.destroy(id);
         frames(system, 3);
     }

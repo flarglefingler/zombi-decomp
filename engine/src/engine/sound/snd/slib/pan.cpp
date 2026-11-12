@@ -60,6 +60,8 @@ core::Vec3 volumePanOffset(const Volume3d* volume, const core::Vec3 axes[3],
 
 }  // namespace
 
+PanPair panFromCoordinate(f32 coordinate) { return stereoLevels(coordinate); }
+
 std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Vec3 source,
                                       core::Vec3 listener, core::Vec3 forward, core::Vec3 up,
                                       const PanThresholds& thresholds, const Volume3d* volume,

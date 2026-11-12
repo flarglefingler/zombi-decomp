@@ -1089,6 +1089,18 @@ void System::userApply(SetPlay& sp, const UserState& u) {
             break;
         }
         case 2: sp.pitch *= u.y; break;
+        case 3: {
+            // 0x5CB710: pan coordinate 0. Unmasked, every source channel's value (0x5E1DF0: clamped by the pan
+            // code); with a mask on a multichannel source, the masked channels' own (0x5E1D30, clamped to -1..1)
+            const u32 mask = u.in->insertFlag & 0x1FFu;
+            if (!sp.tracks.empty() && sp.tracks.front().channels >= 2 && mask) {
+                for (u32 c = 0; c < sp.userPanChannel.size(); ++c)
+                    if (mask & (1u << c)) sp.userPanChannel[c] = std::clamp(u.y, -1.0f, 1.0f);
+            } else {
+                sp.userPanAll = u.y;
+            }
+            break;
+        }
         case 5:
         case 6:
         case 7:
@@ -1299,6 +1311,8 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
     sp.userMb = 0;
     sp.userChannelMb.fill(0);
     sp.userSendMb.fill(0);
+    sp.userPanAll.reset();
+    sp.userPanChannel.fill(std::nullopt);
     sp.pitch = 1;
     sp.userLowCut = 20000;
     sp.userHighCut = 0;
@@ -1521,6 +1535,8 @@ void System::applyGains(Instance& inst) {
         };
         const f32 wetSend = auxSend(0, reverbBus_);
         const f32 echoSend = auxSend(1, echoBus_);
+        sp.wetSend = wetSend;
+        sp.echoSend = echoSend;
         if (is3d) {
             // 0x5F3830: the per-axis curves of a version-3 insert (resource +0x14..), when its keys name one
             std::array<const k3d::Curve*, 3> axisCurves{};
@@ -1623,7 +1639,15 @@ void System::applyGains(Instance& inst) {
                 const Millibel channel = clampMb(common + (c < sp.userChannelMb.size() ? sp.userChannelMb[c] : 0));
                 t.level = std::max(t.level, channel);
                 const f32 g = channel < config_.emulationThreshold ? 0.0f : mbToLinear(channel);
-                if (matrixPan && c < pan.size()) {
+                // A user insert's pan coordinate (target 3) on a set with no pan insert: every shipped set that has
+                // one is such a set (the pan insert's own values would win over it)
+                const std::optional<f32> userPan = c < sp.userPanChannel.size() && sp.userPanChannel[c]
+                                                       ? sp.userPanChannel[c] : sp.userPanAll;
+                if (!panInsert && userPan) {
+                    const PanPair pair = panFromCoordinate(*userPan);
+                    matrix[size_t(c) * 2] = g * pair.left;
+                    matrix[size_t(c) * 2 + 1] = g * pair.right;
+                } else if (matrixPan && c < pan.size()) {
                     matrix[size_t(c) * 2] = g * pan[c].left;
                     matrix[size_t(c) * 2 + 1] = g * pan[c].right;
                 } else if (t.channels == 1) {
@@ -1633,6 +1657,8 @@ void System::applyGains(Instance& inst) {
                 }
             }
             mixer_.setMatrix(t.voice, matrix);
+            t.left = matrix.size() >= 2 ? matrix[0] : 0.0f;
+            t.right = matrix.size() >= 2 ? matrix[1] : 0.0f;
             mixer_.setPitch(t.voice, sp.pitch);
             // 0x5D5390 writes the pitched integer frequency to the instance's +0x128,
             // which limitation 3 compares on the next admission (0x5C8F60).
@@ -1930,6 +1956,10 @@ std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
             v.lowpass = t.lowpass;
             v.highpass = t.highpass;
             v.userLowCut = sp.userLowCut;
+            v.left = t.left;
+            v.right = t.right;
+            v.wetSend = sp.wetSend;
+            v.echoSend = sp.echoSend;
             out.push_back(v);
         }
     }
