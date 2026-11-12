@@ -45,6 +45,10 @@ void GameObject::apply(f32 dt) {
 
 GameObject* GameObject::duplicate(const core::Mat4* transform) {
     GameObject* o = world_.add(std::make_unique<GameObject>(world_, key_, true));
+    // 0x633320 copies the model's +0x18 (the pause bits 0x300000 and the 0xC000 bits among them) and
+    // sets the copy's control flag 0x4000000 before its initialisation (0x632250), which then leaves
+    // those bits as copied instead of setting them from the world's pauses (add() did)
+    o->flags = (o->flags & ~0x30C000u) | (flags & 0x30C000u);
     o->matrix = transform ? *transform : matrix;
     o->scale = scale;  // 0x633320 copies the transform block, including scale.
     o->scaled = scaled;

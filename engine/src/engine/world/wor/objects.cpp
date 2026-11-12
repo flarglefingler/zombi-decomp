@@ -403,6 +403,13 @@ obj::GameObject* Objects::model(u32 key) {
     } catch (const std::exception& e) {
         LOG_WARN("object %08X (%s): %s", key, library_.nameOf(key).c_str(), e.what());
     }
+    // A model is an object of the exe's world: made while a pause is on, it is paused (0x632250, as add()
+    // does), and the pauses reach it (pauseApply), so the copies that take its bits (GameObject::
+    // duplicate: 0x633320) are paused exactly when the world is
+    if (o) {
+        if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
+        if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
+    }
     return models_.emplace(key, std::move(o)).first->second.get();
 }
 
@@ -886,7 +893,8 @@ std::vector<k3d::ObjectPlacement> Objects::placements() const {
 }
 
 obj::GameObject* Objects::add(std::unique_ptr<obj::GameObject> o) {
-    // The object's init (0x632250, unless its control bit 0x4000000: [I] never set here): its pause
+    // The object's init (0x632250, unless its control bit 0x4000000, which 0x633320 sets on a copy and
+    // GameObject::duplicate answers by taking the model's bits instead): its pause
     // flags (+0x18 & 0x300000, and 0xC000) cleared, then set from the world's pauses for a pausable
     // object, so an object made while the world is paused (an area change's, during the loading) waits
     // for the unpause
@@ -1077,6 +1085,8 @@ void Objects::pauseApply(i32 level) {
     flags_ |= bit;
     for (const auto& o : objects_)
         if (!(o->control & (level == 0 ? 0x4000u : 0x8000u))) o->flags |= level == 0 ? 0x100000u : 0x200000u;
+    for (const auto& [key, o] : models_)  // (the models are objects of the exe's world too)
+        if (o && !(o->control & (level == 0 ? 0x4000u : 0x8000u))) o->flags |= level == 0 ? 0x100000u : 0x200000u;
     // the sound system's pause, DAT_00D9CCAC vt+0x2C(level ? 2 : 0, 0, 0); (the physics'
     // 0x647610(level ? 2 : 0) is physicsPaused())
     if (soundPause_) soundPause_(level == 0 ? 0u : 2u);
@@ -1088,6 +1098,8 @@ void Objects::unpauseApply(i32 level) {
     if (!(flags_ & bit)) return;
     flags_ &= ~bit;
     for (const auto& o : objects_) o->flags &= ~(level == 0 ? 0x100000u : 0x200000u);
+    for (const auto& [key, o] : models_)
+        if (o) o->flags &= ~(level == 0 ? 0x100000u : 0x200000u);
     if (soundPause_) soundPause_(level == 0 ? 1u : 3u);  // DAT_00D9CCAC vt+0x2C(level ? 3 : 1, 0, 0)
 }
 
@@ -1116,7 +1128,7 @@ void Objects::worldFrameEnd() {
         // those with +0x18 & 4 or 0x80000000, or +0x60, which [I] none has here) for its re-init
         // (0x6306C0: +0x18 | 0x10), and each queued one is re-initialised (0x601E90 -> 0x632250): its
         // pause flags (+0x18 & 0x300000, and 0xC000) cleared and set again from the world's (unless its
-        // +0x14 & 0x4000000, [I] never set here), none since they were just cleared. [I] Of the
+        // +0x14 & 0x4000000, which only a copy's first init has), none since they were just cleared. [I] Of the
         // 0x601CF0 calls 0x601BC0 before reinitialising retained objects. The latter queues
         // every OBJ_Duplicate copy without an owner (+0x60) for removal; that includes the
         // previous life's player and every spawned zombie. Without the sweep, the spawners'

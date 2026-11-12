@@ -79,6 +79,18 @@ const std::vector<std::vector<Geometry::Adjacent>>& Geometry::adjacency() const 
     return adjacency_;
 }
 
+const core::Vec3& Geometry::normalSnapped(u32 element, u32 triangle) const {
+    const Element& e = elements[element];
+    core::Vec3& n = const_cast<core::Vec3&>(e.normals[triangle]);
+    if (!e.snapped[triangle]) {
+        if (!(1e-5f <= std::fabs(n.x))) n.x = 0;
+        if (!(1e-5f <= std::fabs(n.y))) n.y = 0;
+        if (!(1e-5f <= std::fabs(n.z))) n.z = 0;
+        e.snapped[triangle] = 1;
+    }
+    return n;
+}
+
 Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
     Geometry g;
     g.points = mesh.points;
@@ -96,12 +108,8 @@ Geometry buildGeometry(const k3d::GeometricMesh& mesh) {
                 e.triangles[t][k] = p;
             }
         }
-        e.normals = src.faceNormals;
-        for (core::Vec3& n : e.normals) {  // 0x7BA650 snaps them in place before its first use
-            if (!(1e-5f <= std::fabs(n.x))) n.x = 0;
-            if (!(1e-5f <= std::fabs(n.y))) n.y = 0;
-            if (!(1e-5f <= std::fabs(n.z))) n.z = 0;
-        }
+        e.normals = src.faceNormals;  // (unsnapped: normalSnapped does what 0x7BA650 does in place)
+        e.snapped.assign(e.normals.size(), 0);
         g.firstTriangle.push_back(g.triangleCount);
         g.triangleCount += u32(e.triangles.size());
     }

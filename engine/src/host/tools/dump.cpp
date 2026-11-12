@@ -31,6 +31,7 @@
 
 #include <algorithm>
 #include "edge_weights_check.h"
+#include "world_natives_check.h"
 #include "item_spans_check.h"
 #include "save_stream_check.h"
 #include "particle_follow_check.h"
@@ -416,6 +417,7 @@ int main(int argc, char** argv) {
     big::Library lib(argv[1]);
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
     if (std::strcmp(argv[2], "--check-edge-weights") == 0) return tools::edgeWeightsCheck(lib);
+    if (std::strcmp(argv[2], "--check-world-natives") == 0) return tools::worldNativesCheck(lib);
     if (std::strcmp(argv[2], "--check-item-spans") == 0) return tools::itemSpansCheck(lib);
     if (std::strcmp(argv[2], "--check-save-stream") == 0) return tools::saveStreamCheck();
     if (std::strcmp(argv[2], "--check-view-pointer") == 0) return tools::viewPointerCheck();

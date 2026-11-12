@@ -43,8 +43,11 @@ struct Geometry {
         u16 materialId = 0;          // +4: the visual material (RAY_MatIdGet)
         u16 flags = 0;               // +6
         std::vector<std::array<u16, 3>> triangles;  // +8: the point indices (the first 3 of 15 u16)
-        std::vector<core::Vec3> normals;  // +0xC: face normals, snapped (components under 1e-5 are 0,
-                                          // what 0x7BA650 does in place); empty: the element is skipped
+        // +0xC: face normals as the file has them; empty: the element is skipped. 0x7BA650 snaps a
+        // triangle's in place (components under 1e-5 become 0) at its first test, so a neighbour the
+        // mesh reaper reads before then is unsnapped: `snapped` marks the tested ones
+        std::vector<core::Vec3> normals;
+        mutable std::vector<u8> snapped;
     };
     std::vector<Element> elements;
     std::vector<u32> firstTriangle;  // per element, the global index of its first triangle
@@ -55,6 +58,10 @@ struct Geometry {
     k3d::Octree octree;  // no nodes: the triangles are tested one by one
     // The visual's bounding volume (geo+0x10), mesh space: the broadphase box (0x6B3CB0).
     core::Vec3 boundsMin, boundsMax;
+
+    // 0x7BA650's first lines: the triangle's normal with its components under 1e-5 set to 0, in
+    // place (the mesh is shared by every COB that names it), as the exe does at each test
+    const core::Vec3& normalSnapped(u32 element, u32 triangle) const;
 
     // 0x511E00: a triangle's id in a layer (0 or 1), 0 when absent.
     u16 materialId(int layer, u32 element, u32 triangle) const;

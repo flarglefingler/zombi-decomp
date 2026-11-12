@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <optional>
 
 #include "abi/ai_engine_interface.h"
@@ -458,9 +459,11 @@ void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
     // 0x6D0730: the object's matrix with the position, set through 0x62F880(m, 1, 1) (the chain of
     // OBJ_PosSet / zd_MatrixSetM44: a child keeps its place in its father's space, 0x62EC80, the
     // change is queued for the flush and the object's children are placed), the old transform set
-    // to the new one (0x62FA10), and the object's DYN (0x633D90(0x15, -1)) given flag 8. Here the
-    // DYN's cut() stands for the old transform (the DYN keeps it); flag 8 isn't set, as before the
-    // split [I: its effect on the next apply isn't checked]. Until 2026-11-11 the translation was
+    // to the new one (0x62FA10), and the object's DYN (0x633D90(0x15, -1): its first component of class
+    // 0x15) given flag 8 (SkipRest: BasicApply 0x7BEC80 then skips its resting and tiny-move shortcuts;
+    // nothing in BasicApply clears it and the DLL's two DYN_FlagsSet calls set 0x40 and 0x200, so an
+    // object that was placed once keeps it). Here the DYN's cut() stands for the old transform (the DYN
+    // keeps it). Until 2026-11-11 the translation was
     // written into the matrix alone: a child's local stayed where it was and the next object pass
     // put the child back at it, so a parked puppet of the player's (the third person's, which the
     // backpack and every loot bring out) that had last been a rider of the Ravens Flat lift's car
@@ -468,7 +471,13 @@ void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
     if (!object) return;
     GameObject& o = *GameObject::from(object);
     o.zd_PosSet(position);
-    if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) d->dyn.cut();
+    if (auto* d = static_cast<dyn::Modifier*>(o.modifier(dyn::kComponent, 0))) {
+        d->dyn.cut();
+        // (ZD_NO_CUT_SKIP_REST=1 leaves the flag off: a switch for a side-by-side with the earlier
+        // behaviour, docs/engine.md)
+        static const bool flagOff = std::getenv("ZD_NO_CUT_SKIP_REST") != nullptr;
+        if (!flagOff) d->dyn.flagsSet(dyn::flag::SkipRest, 0);
+    }
 }
 
 namespace {
