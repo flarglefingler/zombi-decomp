@@ -54,12 +54,18 @@ float firstFileSeconds(snd::System& system, const snd::SoundSet& set, u32* chann
 
 // The first set (by name) of the plain kind a scenario needs: no limit of its own, no category, a mode that plays its first
 // file, and at least `seconds` of it. `channels` 0: any
-std::pair<std::string, u32> pickPlain(const big::Library& lib, snd::System& system, float seconds, u32 channels) {
+std::pair<std::string, u32> pickPlain(const big::Library& lib, snd::System& system, float seconds, u32 channels,
+                                      float atMostSeconds = 1.0e9f) {
     for (const auto& [name, key] : shippedSets(lib)) {
         const auto set = system.set(key);
         if (!set || set->playingLimitation != 0 || set->category != 0 || set->playMode > 1 || (set->flags & 0x2000)) continue;
+        // (a set that plays out its one file at once)
+        if (atMostSeconds < 1.0e8f && (set->fileCount != 1 || set->fileDescs.empty() || set->fileDescs[0].loop() ||
+                                       set->fileDescs[0].delay != 0.0f || set->fileDescs[0].deltaDelay != 0.0f))
+            continue;
         u32 ch = 0;
-        if (firstFileSeconds(system, *set, &ch) < seconds || (channels && ch != channels)) continue;
+        const float length = firstFileSeconds(system, *set, &ch);
+        if (length < seconds || length > atMostSeconds || (channels && ch != channels)) continue;
         return {name, key};
     }
     return {"", 0};
@@ -336,6 +342,24 @@ int selfTestVoices(const big::Library& lib, snd::System& system) {
             system.setOutputPresent(true);
             system.stop(id);
             for (int i = 0; i < 6; i++) frame(system);
+        }
+        // [I] a voice that has played out and that SLib has not let go yet (its instance ends at the next update) reads the
+        // wave's length, not 0: a sound track whose cue outlasts its sound (the swamp's Sondra cinematic: 3.84 s of sound, a
+        // 3.85 s cue) must not be put back to its start by the frame between the end and the update
+        const auto [shortName, shortKey] = pickPlain(lib, system, 0.5f, 0, 2.0f);
+        c.expect(shortKey != 0, "a short set without limits is shipped: " + shortName);
+        if (shortKey) {
+            const auto id = system.play(shortKey, u32(snd::SlibType::Set));
+            frame(system);
+            for (int i = 0; i < 60 * 3; i++) {  // the audio pulled for longer than the sound, no update in between
+                std::vector<float> pcm(system.outputRate() / 60 * 2);
+                system.render(pcm.data(), u32(pcm.size() / 2));
+            }
+            const auto played = system.playPosition(id);
+            c.expect(played && *played > 0.4f, "a played-out voice reads the wave's length before the instance is let go: " +
+                                                    shortName + " " + std::to_string(played ? *played : -1.0f) + " s");
+            system.update(kFrame);
+            c.expect(!system.playing(id) && !system.playPosition(id), "and nothing once the update has let the instance go");
         }
         const u32 mix = keyOf(lib, "SMX_CINE.smx");
         if (mix) {
