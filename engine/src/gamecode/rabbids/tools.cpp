@@ -254,6 +254,8 @@ public:
         s.anxiousItem = a.anxiousSounds().item;
         s.anxiousInstance = a.anxiousSounds().instances.empty() ? 0 : a.anxiousSounds().instances[0];
         s.roll = f ? f->roll() : 0.0f;
+        s.handIkRuns = f ? f->handIkRuns() : 0;
+        s.handIkGap = f ? f->handIkGap() : 0.0f;
         s.groundTimer = p.groundTimer();
         s.airTime = f ? f->airTime() : 0.0f;
         s.landingTime = f ? f->landingTime() : 0.0f;

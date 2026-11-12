@@ -93,6 +93,7 @@ std::vector<EventVideoFrame> EventModifier::videoFrames() const {
 
 void EventModifier::advance(f32 dt) {
     zd_eventCueScale().applying = true;   // 0x770770: DAT_00DAD3B8 = 1
+    frameDt_ = dt;
     transport_.update(dt, applyCue_, stopTrack_);
     zd_eventCueScale().applying = false;  // and 0 at its end
 }

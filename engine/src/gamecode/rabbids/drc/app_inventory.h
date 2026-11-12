@@ -305,9 +305,16 @@ private:
     // 0x101F69A0: `slot` itself when a hotkey holds it, else -1 (what the medicine's use takes for
     // the hotkey's index: docs/known-bugs.md #107)
     i32 hotkeyHolding(i32 slot) const;
-    // The i32 at +0x894 + 4 i (the hotkeys, their types and counts, the blink): what the medicine's
-    // use writes as hotkeys_[i] (#107); null from +0x8C8 on ([I] the rest of the layout isn't kept)
-    i32* hotkeyWord(i32 i);
+    // The word at +0x894 + 4 i set to `value`, as the medicine's use writes hotkeys_[i] (#107): the
+    // hotkeys (0..3), their types (4..7) and counts (8..11), the blink's old slot (12), then past the
+    // array the screen's own state: +0x8C8 the blink's time (a float's bits), +0x8CC the drop's
+    // slot, +0x8D0 its loot entry, +0x8D4 (its first two bytes the flags into the bag and out of a
+    // holster), +0x8D8 the press time, +0x8DC the drag scale, +0x8E0 (its first byte: the elements
+    // made), +0x8E4 their wait, +0x8E8 the stack the transfer takes from, +0x8EC the equipped slot,
+    // +0x8F0 its type, +0x8F4 the current slot, +0x8F8 (its first byte: the search's forward),
+    // +0x8FC / +0x900 the alpha's target and value, +0x904 (nothing reads it) and +0x908 the y offset
+    // (slot 29, the last). The bytes of a flag's word the code has no member for are dropped
+    void hotkeyWordSet(i32 i, i32 value);
     // 0x101F9400: with something dragged, the drag ended: the dragged item cleared, nothing dragged,
     // the times (+0x9AC, +0x83C), +0x838 cleared
     void dragCancel();

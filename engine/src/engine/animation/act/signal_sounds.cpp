@@ -29,8 +29,9 @@ void SignalSounds::dispatch(const CurSignals& signals, obj::GameObject& owner) {
             current.soundStarted = true;
             snd::zd_SignalSoundPlay(kit->handle(), signal.soundBank, signal.soundId, &owner, signal.channel);
         } else if (crossing & kEndCrossing) {
-            // 0x84BF30 -> 0x812880: that sound's instances following the owner stop
-            if (!current.soundStarted) return;
+            // 0x84BDA0 -> 0x84BF30 -> 0x812880: every instance of that sound that follows the owner stops, whoever
+            // started it (another signal of the same sound, the gamecode's SND_Play) and whether or not this signal's
+            // start was seen: the exe's end has no guard (SA-029, OT-0197). Only the start keeps the [I] guard above
             auto* kit = dynamic_cast<snd::KitModifier*>(owner.modifier(snd::kComponentSoundKit, size_t(signal.id)));
             if (kit) snd::zd_SignalSoundStop(kit->handle(), signal.soundBank, signal.soundId, &owner);
             current.soundStarted = false;
