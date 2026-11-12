@@ -28,6 +28,7 @@ u32 System::instancePauseFlags(InstanceId id) const {
 // control, 0x800 / 0x1000 by its sector. [I] An instance flagged 0x4000000 (+4: which no instance here is) is left alone.
 void System::objectEvent(ObjectEvent code, const void* object) {
     if (!object) return;
+    if (code == ObjectEvent::Destroyed) keyedDestroyObject(object);  // 0x5E6C10 -> 0x5D00C0
     for (auto& ip : instances_) {
         Instance& inst = *ip;
         if (inst.ended || inst.trackedObject != object) continue;

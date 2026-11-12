@@ -23,6 +23,7 @@
 //   --scan-aux                  the aux sends of the shipped sets and mixes by slot, and their effect classes
 //   --selftest-chain            the chain queue's gapless hand-over, flush and cut (no data needed)
 //   --selftest-echo             the echo effect's repeats for an impulse (no data needed)
+//   --selftest-keyed-probes     the keyed propagation probes: one probe for the sounds that follow an object, the grace list, the 64 cap
 //   --selftest-object-events    SLib's object events (an instance that follows an object is stopped or held by its set's flags)
 //   --selftest-mic-angle        the sets' insert type 27: a voice heard from behind is 12 dB down and low-passed to 5 kHz
 //   --selftest-mix-state        the scene-mix group states (a dialogue line on bus 35 makes 35 and the DIALOGS bus above
@@ -693,6 +694,78 @@ int kitCheck(const std::string& path) {
     return failed ? 1 : 0;
 }
 
+// --selftest-keyed-probes: the keyed propagation probes (0x5CFC50, 0x5D06E0, 0x5D00C0): the sounds that follow one object
+// share one probe, which outlives the last of them by the grace time and is taken back by a new sound; 0x40 of them at
+// most, a full table refusing a new object unless a probe waits on the grace list; the object's death frees its probes
+int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
+    int failures = 0;
+    auto expect = [&](bool ok, const char* what) {
+        std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) failures++;
+    };
+    // A set whose filter insert has the propagation flag and whose category has no polyphony limit (64 of them play at once)
+    u32 key = 0;
+    for (const auto& a : lib.archives())
+        for (const big::Entry& e : a->entries()) {
+            if (key || e.name.size() < 4 || e.name.substr(e.name.size() - 4) != ".set") continue;
+            const auto set = system.set(e.key);
+            const snd::Insert* filter = set ? set->insert(snd::Insert::kFilter) : nullptr;
+            if (!filter || !(filter->insertFlag & snd::Insert::kFilterPropagation)) continue;
+            if (set->category != 0 || set->playingLimitation != 0 || set->playingMax != 0) continue;
+            if (set->loops() || set->fileCount == 0) continue;
+            key = e.key;
+        }
+    expect(key != 0, "a test set with the propagation flag and no limits is there");
+    if (!key) return 1;
+    system.setPropagationInterfaces(nullptr, nullptr);
+    auto follow = [&](const void* object) {
+        snd::PlayParams params;
+        params.positioned = true;
+        const snd::System::InstanceId id = system.play(key, u32(snd::SlibType::Set), params);
+        if (id) system.followObject(id, object, nullptr, 0xFF, true);
+        return id;
+    };
+    auto settle = [&](f32 seconds) {
+        for (int i = 0; i < int(seconds * 60.0f); i++) system.update(1.0f / 60);
+    };
+    const f32 grace = system.propagationGrace();
+    expect(grace > 4.9f && grace < 5.1f, "the config's grace time is 5 s");
+    int objects[80];
+    const void* x = &objects[0];
+    snd::System::InstanceId a = follow(x), b = follow(x);
+    expect(a && b && system.keyedProbeCount() == 1, "two sounds that follow one object share one keyed probe");
+    expect(system.probeFollowsKeyed(a) && system.probeFollowsKeyed(b), "...and follow it");
+    system.destroy(a);
+    settle(0.1f);
+    expect(system.keyedProbeCount() == 1 && system.keyedGraceCount() == 0, "one of them going leaves the probe with the other");
+    system.destroy(b);
+    settle(0.1f);
+    expect(system.keyedProbeCount() == 1 && system.keyedGraceCount() == 1, "the last one going puts the probe on the grace list");
+    settle(3.0f);
+    expect(system.keyedProbeCount() == 1, "...where it stays for the grace time");
+    const snd::System::InstanceId c = follow(x);
+    expect(c && system.keyedProbeCount() == 1 && system.keyedGraceCount() == 0, "a new sound of the object takes it back");
+    system.destroy(c);
+    settle(0.1f);
+    expect(system.keyedGraceCount() == 1, "...and it waits again");
+    settle(5.2f);
+    expect(system.keyedProbeCount() == 0, "the grace time out, the probe is freed");
+    // 0x40 objects fill the table; a 65th is refused (its sound keeps its own probe)
+    std::vector<snd::System::InstanceId> ids;
+    for (int i = 0; i < 64; i++) ids.push_back(follow(&objects[i]));
+    expect(system.keyedProbeCount() == 64, "64 objects, 64 keyed probes");
+    const snd::System::InstanceId extra = follow(&objects[64]);
+    expect(extra && system.keyedProbeCount() == 64 && !system.probeFollowsKeyed(extra), "a 65th sound gets no probe while 64 are live (the instance cap, 0x5CFBA0)");
+    system.destroy(ids[3]);
+    settle(0.1f);
+    const snd::System::InstanceId again = follow(&objects[65]);
+    expect(system.keyedProbeCount() == 64 && system.probeFollowsKeyed(again), "a probe on the grace list is freed for a new object");
+    // an object's death frees its probes and the sets that followed them go back to their own
+    system.objectEvent(snd::System::ObjectEvent::Destroyed, &objects[5]);
+    expect(system.keyedProbeCount() == 63 && !system.probeFollowsKeyed(ids[5]), "an object's death frees its keyed probe and its sounds' follow");
+    return failures ? 1 : 0;
+}
+
 // --selftest-object-events: SLib's object events (0xC31AA0 cases 0xE .. 0x12, 0x5E6C10 ..): a sound that follows an object
 // is stopped or held by its set's flags (us_Flags 0x100 / 0x200 / 0x400 for the object's death and apply, 0x800 / 0x1000
 // for its sector), and an event for another object leaves it alone
@@ -1246,7 +1319,7 @@ int main(int argc, char** argv) {
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
          selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false,
-         selfTestMixerFlag = false, scanMixTagsFlag = false, selfTestMic = false, selfTestEvents = false;
+         selfTestMixerFlag = false, scanMixTagsFlag = false, selfTestMic = false, selfTestEvents = false, selfTestKeyed = false;
     std::string rngFile, kitFile;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
@@ -1293,6 +1366,7 @@ int main(int argc, char** argv) {
         else if (a == "--selftest-mix-state") selfTestMix = true;
         else if (a == "--selftest-mic-angle") selfTestMic = true;
         else if (a == "--selftest-object-events") selfTestEvents = true;
+        else if (a == "--selftest-keyed-probes") selfTestKeyed = true;
         else if (a == "--selftest-mixer") selfTestMixerFlag = true;
         else if (a == "--scan-mix-tags") scanMixTagsFlag = true;
         else if (a == "--rng-check") rngFile = value();
@@ -1325,6 +1399,7 @@ int main(int argc, char** argv) {
     if (selfTestMix) return selfTestMixState(lib, system);
     if (selfTestMic) return selfTestMicAngle(lib, system);
     if (selfTestEvents) return selfTestObjectEvents(lib, system);
+    if (selfTestKeyed) return selfTestKeyedProbes(lib, system);
     if (selfTestMixerFlag) return selfTestMixer(lib, system);
     if (scanMixTagsFlag) return scanMixTags(lib, system);
     if (music) return listMusic(lib, system);

@@ -354,6 +354,7 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/mic_angle.cpp
   src/engine/sound/snd/slib/system_micro.cpp
   src/engine/sound/snd/slib/system_objects.cpp
+  src/engine/sound/snd/slib/system_keyed_probes.cpp
   src/engine/sound/snd/slib/gain_tables.cpp
   src/engine/sound/snd/slib/smx.cpp
   src/engine/sound/snd/slib/aux_bus.cpp

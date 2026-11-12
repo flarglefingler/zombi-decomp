@@ -49,7 +49,9 @@ void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32
     // (update); the orientation and the mode aren't mirrored.
     if (!system_ || !object || !instance || !position) return;
     if (obj::GameObject::from(object)->destroyed) return;  // (+0x18 & 2: the exe reports it, 0xE)
-    system_->trackObject(System::InstanceId(instance), obj::GameObject::from(object));  // the instance's +0x84 (vt+0x2C's first argument)
+    system_->trackObject(System::InstanceId(instance), obj::GameObject::from(object));
+    system_->followObject(System::InstanceId(instance), obj::GameObject::from(object), obj::GameObject::from(object)->ref(),
+                          u32(mode), position != 0);  // the instance's +0x84 (vt+0x2C's first argument)
     following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref()});
 }
 

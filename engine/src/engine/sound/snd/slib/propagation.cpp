@@ -56,6 +56,8 @@ Propagation::Config Propagation::parse(std::span<const u8> d) {
     c.angle3 = real(d, 0x7C);
     c.angleCutoff3 = word(d, 0x78);
     c.noPathCutoff = word(d, 0x80);           // +0x84
+    c.keyedGrace = real(d, 0x90);             // +0x94 (5 s)
+    c.keyedGraceMax = word(d, 0x94);          // +0x98 (10)
     return c;
 }
 

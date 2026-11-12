@@ -119,6 +119,11 @@ SoundWorld::SoundWorld(System& system, const k3d::Scene& scene) : system_(system
 void SoundWorld::activate() {
     gActiveSoundWorld = this;
     system_.setOcclusionEvaluator([this](core::Vec3 source) { return occlusionFrequency(source); });
+    // 0x5CD8E0: a keyed probe sits at its object (the engine's handle of it)
+    system_.setProbeObjectPosition([](zd_OBJRef* ref) -> std::optional<core::Vec3> {
+        if (const obj::GameObject* object = obj::GameObject::resolve(ref)) return object->zd_PosGet();
+        return std::nullopt;
+    });
 }
 
 SoundWorld* SoundWorld::active() { return gActiveSoundWorld; }
@@ -556,9 +561,9 @@ void SoundWorld::playKit(Emitter& e) {
         if (System::InstanceId id = system_.play(key, type, p)) {
             // 0x6E0D70 gives every instance its kit's object to follow (vt+0x2C), which the object system's events
             // name; the scene's sound objects have one only where the gamecode runs the object too
-            system_.trackObject(id, e.owner ? static_cast<const void*>(e.owner)
-                                            : (objects_ ? static_cast<const void*>(objects_->loadedObject(e.objectKey))
-                                                        : nullptr));
+            obj::GameObject* follows = e.owner ? e.owner : (objects_ ? objects_->loadedObject(e.objectKey) : nullptr);
+            system_.trackObject(id, follows);
+            if (follows) system_.followObject(id, follows, follows->ref(), 0xFF, true);
             if (placed) localizerApply(e, id);
             if (e.kit.localizerMode == 1) zoneOffsetApply(e, id);
             e.instances.push_back(id);

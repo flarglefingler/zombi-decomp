@@ -184,6 +184,18 @@ public:
         SectorActive = 0x12,    // ... and active again: 0x1000 resumes
     };
     void trackObject(InstanceId id, const void* object);
+    // slib::ai's InstanceOwnerSet and every kit's start (vt+0x2C, 0x5D01C0): the instance's propagation probe follows the
+    // keyed probe of (object, bone) when `position`, the one probe all the sounds that follow that object share, kept
+    // `keyedGrace` seconds after the last of them goes (system_keyed_probes.cpp). A bone other than 0xFF [I] keeps the
+    // instance's own probe. `ref` is the object's handle (GameObject::ref), which gives the probe its position.
+    void followObject(InstanceId id, const void* object, zd_OBJRef* ref, u32 bone, bool position);
+    void setProbeObjectPosition(std::function<std::optional<core::Vec3>(zd_OBJRef*)> callback) {
+        probeObjectPosition_ = std::move(callback);
+    }
+    size_t keyedProbeCount() const { return keyed_.size(); }  // tools
+    f32 propagationGrace() const { return propagation_.config().keyedGrace; }  // tools
+    size_t keyedGraceCount() const;
+    bool probeFollowsKeyed(InstanceId id) const;  // tools: one of the instance's sets follows a keyed probe
     bool stopRequested(InstanceId id) const;      // tools: SND_InstanceStop (or an object event) has been asked of the instance
     u32 instancePauseFlags(InstanceId id) const;  // tools: the pause flags (+0x18) of the instance's sets, 0 for none
     void objectEvent(ObjectEvent code, const void* object);
@@ -312,6 +324,23 @@ private:
     void registerPropagation(const Instance& inst, SetPlay& sp);  // 0x5F5250 event 0 -> 0x5CFBA0
     // The set's insert type 27 (system_micro.cpp, 0x5F6450): the instance's level on the micro and its angle cutoff
     bool microAngle(const SoundSet& set, core::Vec3 source, Millibel& level, u32& cutoff) const;
+    // The keyed probes (system_keyed_probes.cpp: 0x5CFC50 find or make, 0x5D06E0 let go, 0x5CEE90 free, 0x5CD310's loops)
+    struct KeyedProbe {
+        const void* object = nullptr;
+        u32 bone = 0xFF;
+        zd_OBJRef* ref = nullptr;
+        Propagation::Probe probe;
+        core::Vec3 position;
+        i32 refs = 0;          // +0x1FC: the sets that follow it
+        bool graced = false;   // on the grace list (+0x120): nobody follows it, it goes when `grace` runs out
+        f32 grace = 0;
+    };
+    bool keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref);
+    void keyedRelease(const void* object, u32 bone);
+    void keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* ref);
+    void keyedDestroyObject(const void* object);  // 0x5D00C0
+    void keyedStep(f32 dt);
+    void probeLetGo(SetPlay& sp);                 // the set let go of its keyed probe (0x5D0630)
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
     bool startTrack(SetPlay& sp, u32 slot, bool withDelay);
     // The play modes that play several files one after another (play_modes.cpp): the sequences
@@ -367,6 +396,8 @@ private:
     Listener listener_;
     PanThresholds panThresholds_;
     MicroConfig microConfig_;  // _Mic_Config.mic (0x5EAC20)
+    std::vector<KeyedProbe> keyed_;  // the keyed probes (+0xC0), in the order they were made
+    std::function<std::optional<core::Vec3>(zd_OBJRef*)> probeObjectPosition_;  // 0x5CD8E0 for bone 0xFF
     std::shared_ptr<const k3d::Curve> micCurves_[4];  // micro 0's type 1 insert: vol / filter by angle, then by distance
     Propagation propagation_{Propagation::Config{}};
     std::function<u32(core::Vec3)> occlusion_;

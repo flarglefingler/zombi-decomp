@@ -42,7 +42,7 @@ Done (rows deleted from the open table above; the commit and the check that fail
 | (SA-026) | The sets' insert type 27 is the micros' angle insert (`0x5F6450`): a level and a low-pass cutoff from `Curves_Mic_Vol` / `Curves_Mic_Filt` by the angle to the listener's forward axis, on the `Zmb_` voices, steps and cloth; the micro config (`_Mic_Config.mic`) is parsed | {COMMIT} | sound_mic_angle |
 | (SA-012) | SLib's object events 0xE .. 0x12 and the flags 0x100 / 0x200 / 0x400 / 0x800 / 0x1000 | {COMMIT} | sound_object_events |
 
-Still open from this pass: SA-016 (the keyed probe pool, the followers and the grace list: traced and written up in [formats/sound.md](../formats/sound.md), Obstruction; OT-0182 stays open) and SA-010 (the GamePad micro).
+Still open from this pass: SA-016's followers by angle, perceived point and bone keys (the keyed probe pool and its grace list are done: `sound_keyed_probes`; traced in [formats/sound.md](../formats/sound.md), Obstruction; OT-0182 stays open for the rest) and SA-010 (the GamePad micro).
 
 ## Open
 

@@ -1717,9 +1717,10 @@ void System::update(f32 dt) {
         Instance& inst = *ip;
         if (inst.ended || inst.pending || !inst.params.positioned) continue;
         for (SetPlay& sp : inst.sets)
-            if (!sp.finished && sp.propagationRegistered)
+            if (!sp.finished && sp.propagationRegistered && !sp.probeObject)  // (a follower's cutoff is its keyed probe's)
                 propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
     }
+    keyedStep(dt);  // 0x5CD310: the keyed probes step after the instances', the followers take their cutoff, the grace runs
     // 0x5C24E0's start requests: a deferred instance (play flag 0x20) starts on an update after its
     // play, the first its start delay (+0xD0) is over at; a held one (pause flags) waits
     for (auto& ip : instances_) {
@@ -1900,7 +1901,10 @@ void System::update(f32 dt) {
     }
     for (auto& inst : instances_)
         for (SetPlay& sp : inst->sets)
-            if (sp.finished || inst->ended) signalsEnd(sp);
+            if (sp.finished || inst->ended) {
+                signalsEnd(sp);
+                probeLetGo(sp);  // 0x5C72C9 / 0x5C74E8 -> 0x5D0630: the instance's probe goes, a keyed one is let go of
+            }
     instances_.erase(std::remove_if(instances_.begin(), instances_.end(), [](const auto& i) { return i->ended; }),
                      instances_.end());
     commitGroupStates();

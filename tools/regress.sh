@@ -1211,6 +1211,9 @@ TEXTS=(
   # SLib's object events (SA-012: 0xC31AA0 cases 0xE .. 0x12): the sets that follow an object are stopped or held by their flags (0x100 / 0x200 /
   # 0x400 for the object's death and apply, 0x800 / 0x1000 for its sector)
   "sound_object_events|zd_sound --selftest-object-events"
+  # Propagation's keyed probes (SA-016, 0x5CFC50 / 0x5D06E0 / 0x5D00C0): the sounds that follow one object share one probe, kept 5 s after the last
+  # of them (taken back by a new one), 0x40 of them at most
+  "sound_keyed_probes|zd_sound --selftest-keyed-probes"
   # Dialogue ducking (SA-001, SA-011): the kit SND_Dialog_Ducking of _kit_interne is a run-time object whose kit modifier is stepped at its
   # object's turn; while a line plays the music, ambience, zombies, GPE, weapons and player buses sit at SMX_DIALOG_Ducking's offsets
   "sound_dialogue_ducking|check_dialogue_ducking.py"

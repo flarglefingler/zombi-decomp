@@ -59,6 +59,9 @@ struct System::SetPlay {
     // insert instance's +0xC (propagationMb) starts at -10000 and, once the probe has a cutoff, loses
     // two bits a frame (0x5F52A0); it is added to the voice's level register all the while
     bool propagationRegistered = false;
+    // 0x5D01C0: the object (+0x1F4) and bone (+0x1F8) whose keyed probe this set's probe follows, none: its own
+    const void* probeObject = nullptr;
+    u32 probeBone = 0xFF;
     Millibel propagationMb = 0;
     // The world pause: the levels whose fade it takes (+4's 4 << l, set by a level's pause, 0x5C4070),
     // its pause flags (+0x18: 4 << l a level's hold, 0x800 SND_InstancePause; it isn't updated while
