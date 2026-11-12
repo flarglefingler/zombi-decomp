@@ -1,8 +1,9 @@
 // Math (ASnative 200; "abs,min,max,sin,cos,atan2,tan,exp,log,sqrt,round,random,floor,ceil,atan,
 // asin,acos,pow" and the constants the bootstrap sets). After Ruffle's math.rs (MIT): the first two
-// arguments always converted, min / max NaN if either is, round = floor(x + 0.5).
+// arguments always converted, min / max NaN if either is, round = floor(x + 0.5) with the sum in the x87's registers (0xB32D90).
 #include <cmath>
 
+#include "fire/as/arithmetic.h"
 #include "fire/as/builtins/builtins.h"
 #include "fire/as/function.h"
 #include "fire/as/runtime.h"
@@ -47,7 +48,7 @@ void installMath(Runtime& rt, Object* global) {
                     case Exp: return Value(std::exp(x));
                     case Log: return Value(std::log(x));
                     case Sqrt: return Value(std::sqrt(x));
-                    case Round: return Value(std::floor(x + 0.5));
+                    case Round: return Value(arith::made(std::floor(arith::add(x, 0.5))));  // 0xB32D90: x + 0.5 in the registers
                     case Random: return Value(f64(rt.random()) / 2147483648.0);
                     case Floor: return Value(std::floor(x));
                     case Ceil: return Value(std::ceil(x));

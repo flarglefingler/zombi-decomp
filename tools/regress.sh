@@ -1351,6 +1351,10 @@ TEXTS=(
   # FIRe's gradient ramp texture against the exe's own code (docs/formats/fire.md 8.9): every size and texel
   # of invented gradients, run under an emulator; and what the shipped movies' gradients and masks are
   "fire_ramp|zd_fire --ramp-check tools/fire_ramp_golden.txt"
+  # FIRe's number arithmetic and conversions against the exe's own code (docs/formats/fire.md 8.11): the
+  # formatter, the decimal parser, the power-of-ten scaler and +, -, *, / at the x87's three precisions,
+  # run under an emulator on invented numbers
+  "fire_number|zd_fire --number-check tools/fire_number_golden.txt"
   "fire_gradients_census|zd_fire --gradients"
   "fire_masks|zd_fire --masks"
   "texts_check|zd_dump --check-texts"
@@ -1369,6 +1373,9 @@ TEXTS=(
   "text_markup|zd_dump --check-text-markup"
   "fire_run_all|zd_fire --run-all 300"
   "fire_run_prompt|zd_fire --run HUD --frames 2 --event setInitalizeEvent 0 0 --event setKeyMappingEvent 2 E --event displayActiveTextEvent 1 0 OPEN '' '' '' --frames 1 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 7 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 10 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --get mc_cross_hud.cross_hud.button_down.easing --event displayActiveTextEvent 0 0 '' '' '' '' --frames 15 --get mc_cross_hud.cross_hud.button_down._y --get mc_cross_hud.cross_hud.button_down._alpha --get mc_cross_hud.cross_hud._visible"
+  # FIRe's own mouse feed (docs/formats/fire.md 8.12): a pointer move in the stage's pixels reads back as _xmouse /
+  # _ymouse (0 before the first), a press and a release too
+  "fire_pointer|zd_fire --run HUD_DRC_APPLICATION --frames 2 --get _xmouse --get _ymouse --pointer move 640 360 --get _xmouse --get _ymouse --pointer press 100 50 --get _xmouse --get _ymouse --pointer release 853 479 --get _xmouse --get _ymouse"
   "nav_nmob_delay|zd_nav --nmob-delay-check"
   "nav_moving_lift|check_moving_navigation.py"
   "dyn_lift_ride|check_lift_ride.py"

@@ -72,6 +72,15 @@ public:
     // whose instance is loaded and whose display is −1 or `display`, in order
     std::vector<Player*> drawn(i16 display);
 
+    // FIRe's own mouse feed (0x70EB90, once a frame before the players advance; docs/formats/fire.md
+    // 8.12): the IO's pointer (fractions of the 16:9 view), whether the mouse moved and whether the
+    // left button went down or up this frame
+    struct PointerInput {
+        f32 x = 0, y = 0;
+        bool moved = false, pressed = false, released = false;
+    };
+    void feedPointer(const PointerInput& in);
+
     // 0x628A90: the element of that name, made in a free slot (or at the end) with its entry when
     // there's none (0x628CD0 finds an element by its entry's name); −1 without an instance
     i32 elementCreate(PlayerSlot& p, const std::string& name);
