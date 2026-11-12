@@ -70,6 +70,10 @@ public:
     void setPaused(VoiceId id, bool paused);
     // False once the voice has played out, was stopped, or never existed.
     bool playing(VoiceId id) const;
+    // The source frames a voice has consumed so far: XAudio2's SamplesPlayed for the voice (what SLib's
+    // wave instance reports as its position, 0x5D4A20 -> 0x5E80E0), which advances as the audio is pulled; 0 while it
+    // waits for its delay or its data, or for an id that isn't playing
+    f64 playedFrames(VoiceId id) const;
     size_t voiceCount() const;
 
     // Audio thread: mixes `frames` interleaved stereo float frames into `out` (overwrites).

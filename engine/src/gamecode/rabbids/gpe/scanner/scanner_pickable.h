@@ -95,6 +95,13 @@ public:
     // unless the analysis is the restored one's (+0xE7), and the floors changed (+0x1194)
     void relatedMiniMapsReveal();
 
+    // --- Its marker on the TV (scanner_pickable_marker.cpp) ---
+    // 0x101DF630 (the camera's frame end, through the game manager's 0x10289BA0): a scanned (detected
+    // or analysed) thing marked in the player's view, a small glyph of its colour at its place, fading
+    // out with the distance within the scanner's m_scannerDistanceDetection
+    void worldMarker();
+    bool worldMarkerDraw();  // the drawing: true when a glyph was shown
+
     // --- Its mark on the minimap (scanner_pickable_mark.cpp; docs/gameplay/minimap.md 5) ---
     // 0x101DF190 (its restored analysis, 0x101E1350; the scanner's analysis of a persistent one,
     // 0x101DBA40): the game manager's marker of `marked` (its own object for none) with the icon of its
@@ -188,6 +195,7 @@ protected:
     // +0xE6, +0xE7: set with a restored analysis (+0xE6: its marker without the grow, 0x101DF010, which
     // clears it; +0xE7: no reveal's blink, 0x101E04B0)
     bool flagE6_ = false, flagE7_ = false;
+    bool markerShown_ = false;  // (the tools' row: the TV marker drew last frame)
 };
 
 }  // namespace rabbids

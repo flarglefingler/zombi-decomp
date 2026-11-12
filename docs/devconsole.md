@@ -166,6 +166,7 @@ The renderer's switches that it reads every frame are a plain struct, `render::D
 | `tonemap` | `ZD_TONEMAP` | the old Reinhard tone map |
 | `no_bloom`, `no_sfx`, `no_particles`, `no_refraction` | `ZD_NO_BLOOM`, `ZD_NO_SFX`, `ZD_NO_PARTICLES`, `ZD_NO_REFRACTION` | skip the bloom, the forward SplashRabbids draws, the particles, the refraction post effect |
 | `no_light_cull`, `no_frustum_cull`, `no_sectors` | `ZD_NO_LIGHT_CULL`, `ZD_NO_FRUSTUM_CULL`, `ZD_NO_SECTORS` | every light on every pixel; everything drawn; no sector visibility |
+| `no_occluders` | `ZD_NO_OCCLUDERS` | the sectors' occluder polygons hide nothing |
 | `log_sectors`, `log_items` | `ZD_LOG_SECTORS`, `ZD_LOG_ITEMS` | the sectors' and the run-time items' logs |
 | `smog_scale` | `ZD_SMOG_SCALE` | the smog's thickness scale |
 | `profile` | `ZD_PROFILE` | the passes' GPU times, a table every 120 frames (the profiler, once made, is kept: frames in flight report to it) |

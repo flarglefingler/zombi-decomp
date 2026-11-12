@@ -15,6 +15,9 @@ Each part states a count over the game data; a part that finds a user moves its 
   masks       the controller's set 1 mask (0x7FFF3FFF, filled by 0x101997A0) leaves out menu actions 0x10E,
               0x10F and 0x11F: the keyboard table binds 0x10E and the Xbox table 0x10E and 0x10F, which no
               code reads (OT-0263)
+  dps         the _fireDPSId names the nine movies register and the gamecode makes elements of have distinct
+              CRC32s: FIRe's registry finds an entry by the name's CRC32 (0xAB7530 -> 0xAB5610 with the
+              standard table at 0xCFC5A8, seed 0), the engine's by the name (OT-0252)
 
 Uses the installed game Data; nothing enters the repo.
 """
@@ -22,7 +25,9 @@ Uses the installed game Data; nothing enters the repo.
 import collections
 import os
 from pathlib import Path
+import re
 import sys
+import zlib
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
@@ -120,6 +125,26 @@ def masks(d):
     print(f"masks: bound menu actions the set 1 mask leaves out: {bound}")
     assert bound == {"m_PadMapping_KeyboardMouse": [0x10E], "m_PadMapping_Xbox360Pad": [0x10E, 0x10F]}
 
+def dps(data):
+    from zombi.bfz import BfzLibrary
+    from zombi.fir import parse
+    lib = BfzLibrary(data)
+    movies, _, _ = parse(lib.read(0x44D02AB8))
+    names = collections.defaultdict(set)
+    for m in movies:
+        for name in set(re.findall(rb"dps_[A-Za-z0-9_]*", lib.read(m.key))):
+            names[name.decode()].add("movie")
+    literal = re.compile(r'"(dps_[A-Za-z0-9_]*|viseur[0-9A-Za-z]*|hitScreen)"')
+    for path in (ROOT / "engine/src/gamecode").rglob("*.cpp"):
+        for name in literal.findall(path.read_text(errors="replace")):
+            names[name].add("gamecode")
+    by_crc = collections.defaultdict(list)
+    for name in names:
+        by_crc[zlib.crc32(name.encode())].append(name)
+    clashes = [sorted(v) for v in by_crc.values() if len(v) > 1]
+    print(f"dps: {len(names)} names, {len(by_crc)} distinct CRC32s, clashes {clashes}")
+    assert len(names) > 300 and not clashes, "two registered names share a CRC32"
+
 
 def main():
     assert DATA.is_dir(), "provide the shipped Data (ZD_DATA)"
@@ -129,6 +154,8 @@ def main():
     powerups(d)
     loot(d)
     masks(d)
+
+    dps(DATA)
     print("ok  the player / UI censuses hold")
 
 

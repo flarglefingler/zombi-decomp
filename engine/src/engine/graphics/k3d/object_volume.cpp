@@ -148,6 +148,8 @@ ObjectVolume objectVolume(Assets& assets, const obj::Object& o) {
             }
         } else if (ref.role == obj::kComponentLensFlare) {
             if (auto flare = assets.lensFlare(ref.key)) volume.add(lensFlareVolume(*flare));
+        } else if (ref.role == kComponentOccluder) {
+            if (auto occ = assets.occluder(ref.key)) volume.add(occ->volume());
         }
     }
     return volume;

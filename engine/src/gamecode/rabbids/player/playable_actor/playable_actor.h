@@ -79,13 +79,21 @@ public:
     static constexpr const char* kClassName = "rabbids::PlayableActor";
 
     explicit PlayableActor(const reflx::View& actor);
-    // vt+0xB4 (0x100E11A0) takes the torch's listener out of the user manager. [I] When the
-    // engine calls vt+0xB4 isn't traced; here it's the instance's end.
+    // The instance's end: its manager's game player forgets it and the torch's listener leaves the
+    // user manager (vt+0xB4, 0x100E11A0, does the latter earlier, below, when the object is destroyed)
     ~PlayableActor() override;
+    // vt+0xB4 (0x100E11A0): the BeforeDestroy_CB the Entity's reset hooks (0x1025B930) calls it
+    // after the object's apply and render are off: the torch's copy destroyed (when its
+    // reference still holds one) and its lights forgotten, the forced move deleted, the
+    // modifier's world callbacks taken out and the listener out of the user manager. The
+    // puppet is not released here (the Entity's teardown is not called)
+    void teardown() override;
 
-    // vt+0x10 (0x100E7C70): [I] not mirrored (the Actor's and the Entity's resets it reaches
-    // included: the actor keeps its file's ranks, 10, the value of its vt+0xC4, 0x1017B820)
-    void zd_Reset() override { staminaRumbleQueued_ = false; }
+    // vt+0x10 (0x100E7C70, playable_actor_reset.cpp): the state the constructor leaves, set again
+    // (the movement, the torch, the landing, the stamina, the HUD's timers, the weapons through
+    // vt+0x218 = 0x100E66E0, the references let go), then the Actor's reset (0x10256AC0, which
+    // runs the Entity's, 0x1025CE00). The fields the campaign has no user for are listed there.
+    void zd_Reset() override;
     // vt+0x14 (0x100E72C0): the torch (flashLightCreate); the behaviour manager's mask (vt+0x104,
     // 0x100E00A0: 0xBF); the rest of the init isn't mirrored.
     void zd_Init() override;
@@ -100,6 +108,12 @@ public:
     // position kept (+0x188, what the next AfterPhysics_CB moves the actor by) and the fall's
     // reference height (+0x304) at the actor's.
     void placed();
+
+    // The corpse loot's frame (docs/gameplay/loot.md): kept when the interaction starts a generic
+    // action 0x1000008 (0x100F6900), put back by interactionFrameUpdate() six frames after its
+    // exit (0x100E0770) or once the puppet's DYN has stopped iterating
+    void interactionFrameKeep(const core::Mat4& frame) { interactionFrame_ = frame; }
+    void interactionFrameRestore() { interactionFrameFrames_ = 6; }
 
     // vt+0x60 (0x100E1670): the puppet's (vt+0x94(0): itself) look at the actor's sight
     // (OBJ_SightGet), Z up, the pitch 0 (vt+0x108)
@@ -666,6 +680,11 @@ private:
     // time 10) held at a level with m_displayBloodScreen
     void grabLevelUpdate();
 
+    // vt+0x218 (0x100E66E0): the weapon state the reset clears (playable_actor_reset.cpp)
+    void weaponsReset();
+    // 0x100DB340's end (playable_actor_reset.cpp): the frames of +0xC08 counted, the actor placed
+    // at the kept frame
+    void interactionFrameUpdate();
     void flashLightCreate();                                // 0x100E72C0's torch part
     void flashLightUpdate(f32 dt);                          // 0x100E36F0
     void flashLightSetBeam(bool high);                      // 0x100E2550
@@ -783,6 +802,11 @@ private:
     InteractiveTemplate* currentTemplate_ = nullptr;  // +0xE40
     std::weak_ptr<const char> zd_currentTemplateLife_;  // (tools, zd_CurrentTemplateAlive)
     zd_BehaviourHandle interaction_;       // +0xE44: its behaviour
+    // The frame a corpse's loot action 0x1000008 started at (+0xBC8, the actor's object matrix,
+    // 0x100F6900 from the interaction's enter 0x100F8520), and the frames left (+0xC08) before the
+    // exit puts the actor back there (0x100E0770 from 0x100FA480 arms 6; 0x100DB340's end)
+    core::Mat4 interactionFrame_;          // +0xBC8
+    i32 interactionFrameFrames_ = 0;       // +0xC08
     CrouchArea* crouchArea_ = nullptr;     // +0xC90
     CrouchArea* crouchAreaIn_ = nullptr;   // +0xC98
     bool interactionsAllowed_ = true;      // +0xF60
@@ -899,6 +923,7 @@ private:
     zd_OBJRef* torchHalo_ = nullptr;   // +0xF5C
     zd_OBJRef* torchFlare_ = nullptr; // +0xF58
     zd_OBJ* flashLight_ = nullptr;               // +0xE68: the torch, a copy of the template
+    zd_OBJRef* flashLightRef_ = nullptr;         // +0xE68's reference (valid while the copy lives)
     // The lights of the two beams and their base intensities (MDF_Getf param 1 at the spawn): the
     // spot, the third-person fill and the first-person fill. High: components 0, 1, 2 (+0xE88..,
     // bases +0xE70..); low: 4, 5, 6 (+0xE94.., bases +0xE7C..). Component 3, the specular-only

@@ -97,6 +97,8 @@ public:
     static bool containerType(i32 type);
     // 0x101DA530: an item's type (the pickups')
     static bool itemType(i32 type);
+    // +0x178 m_scannerDistanceDetection: how far the TV's markers of scanned things show (0x101DF630)
+    f32 distanceDetection() const { return distanceDetection_; }
 
 private:
     // A pickable the scanner keeps (8 bytes: the object's reference, OBJ_ObjRefGet, and the instance)

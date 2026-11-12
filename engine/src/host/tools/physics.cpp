@@ -15,6 +15,10 @@
 //   --motion-check          every .mtn read to its last byte (motion/mtn/file.h), with the counts
 //   --motion-pairs-check F  the narrowphase's sphere/capsule pair routines against the exe's own
 //                           (tools/motion_pairs.h; F = tools/motion_pairs_golden.txt)
+//   --motion-ignore-check   the pairs a body ignores while it overlaps (0x726080, the post-frame's re-test
+//                           0x72A600) in a MOTION world of the manager's classes (tools/motion_ignore.h)
+//   --motion-tribox-check F the library's triangle-against-box overlap test (0x8CD280) against the exe's
+//                           own (tools/motion_tribox.h; F = tools/motion_tribox_golden.txt)
 //   --geo-ray-check F       K3D_geometric's ray cast (the sound fields' area ray) against the exe's own
 //                           (tools/geo_ray_check.h; F = tools/geo_ray_golden.txt)
 //   --motion-ccd-check F   the CCD's constraint rows, points and round-shape contact queries against the
@@ -22,7 +26,8 @@
 //   --motion-ccd-world      a capsule or a sphere shot at a thin wall, held with the CCD flag and not without
 //   --reaper-check F        the mesh reaper (the DYN's max-step walk) and the collision mesh's edge adjacency
 //                           against the exe's own (tools/reaper_check.h; F = tools/reaper_golden.txt)
-//   --motion-census         the moving round shapes, the CCD shapes and the sphere/capsule pairs the
+//   --motion-ignore-census  the .mtn bodies with the flag 0x800 (0x726080) and the shapes their box query finds
+//   --motion-census        the moving round shapes, the CCD shapes and the sphere/capsule pairs the
 //                           groups let meet, over every .mtn (tools/motion_census.h)
 //   --cob-census            the modifier flags of every .coi (tools/cob_census.h)
 //   --motion <file or key>  one .mtn as read and as the engine makes it (its bodies, shapes,
@@ -58,12 +63,15 @@
 #include "tools/cob_census.h"
 #include "tools/gmat_census.h"
 #include "tools/motion_census.h"
+#include "tools/motion_ignore_census.h"
 #include "tools/motion_chain.h"
 #include "tools/motion_drop.h"
 #include "tools/motion_overlap.h"
 #include "tools/motion_ccd.h"
 #include "tools/geo_ray_check.h"
 #include "tools/motion_pairs.h"
+#include "tools/motion_tribox.h"
+#include "tools/motion_ignore.h"
 #include "tools/reaper_check.h"
 #include "tools/motion_listing.h"
 #include "wor/group.h"
@@ -142,6 +150,8 @@ int main(int argc, char** argv) {
     }
     if (argc > 2 && std::string(argv[2]) == "--motion-overlap-check") return tools::motionOverlapCheck();
     if (argc > 3 && std::string(argv[2]) == "--motion-pairs-check") return tools::motionPairsCheck(argv[3]);
+    if (argc > 2 && std::string(argv[2]) == "--motion-ignore-check") return tools::motionIgnoreCheck();
+    if (argc > 3 && std::string(argv[2]) == "--motion-tribox-check") return tools::motionTriboxCheck(argv[3]);
     if (argc > 3 && std::string(argv[2]) == "--geo-ray-check") return tools::geoRayCheck(argv[3]);
     if (argc > 3 && std::string(argv[2]) == "--motion-ccd-check") return tools::motionCcdCheck(argv[3]);
     if (argc > 2 && std::string(argv[2]) == "--motion-ccd-world") return tools::motionCcdWorld();
@@ -150,7 +160,7 @@ int main(int argc, char** argv) {
     const std::string dataDir = argv[1];
     std::string wog, dynArg = "Puppet_HM_First($38D)_0.dyn", dumpName, motionLevel, outOfRange;
     bool list = false, quiet = false, run = false, motionCheck = false, motionHulls = false, listMotionLevel = false, motionDrop = false,
-         motionChain = false, motionChainPowered = false, motionCensus = false, cobCensus = false;
+         motionChain = false, motionChainPowered = false, motionCensus = false, cobCensus = false, motionIgnoreCensus = false;
     std::vector<std::string> motionFiles;
     std::vector<u32> censusIds;
     core::Vec3 pos{-83.720f, -5.064f, 57.913f};  // Player_Start_LD (docs/player.md, Spawn)
@@ -170,6 +180,8 @@ int main(int argc, char** argv) {
             dumpName = value();
         } else if (a == "--motion-check") {
             motionCheck = true;
+        } else if (a == "--motion-ignore-census") {
+            motionIgnoreCensus = true;
         } else if (a == "--motion-census") {
             motionCensus = true;
         } else if (a == "--cob-census") {
@@ -221,6 +233,7 @@ int main(int argc, char** argv) {
     big::Library lib(dataDir);
     if (motionCheck) return tools::motionCheck(lib);
     if (motionCensus) return tools::motionCensus(lib);
+    if (motionIgnoreCensus) return tools::motionIgnoreCensus(lib);
     if (cobCensus) return tools::cobCensus(lib);
     if (motionHulls) return tools::motionHulls(lib), 0;
     for (const std::string& name : motionFiles) {
