@@ -1178,6 +1178,15 @@ void Objects::worldFrameEnd() {
             if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
             if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
         }
+        // The models are objects of the exe's world (Objects::model): 0x601B00 queues them too and
+        // 0x632250 clears their pause flags the same, so a model paused by the death screen's pause
+        // isn't a paused model for the next survivor's copy (GameObject::duplicate takes its bits)
+        for (const auto& [key, o] : models_) {
+            if (!o) continue;
+            o->flags &= ~0x30C000u;
+            if ((flags_ & 0x1000u) && !(o->control & 0x4000u)) o->flags |= 0x100000u;
+            if ((flags_ & 0x2000u) && !(o->control & 0x8000u)) o->flags |= 0x200000u;
+        }
         pauseDeferred_ = unpauseDeferred_ = 0;
         // 0x601B00 / 0x601E90: reinit walks the retained objects queued above. A reset
         // may OBJ_Duplicate (AI_MineTrap, 0x10167BF0), which appends to objects_. Keep
