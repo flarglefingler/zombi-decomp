@@ -25,7 +25,7 @@ from check_circus import ENTRY
 from check_saves import run
 
 ARMS = re.compile(r"^\s*(\d+)\s+\S+ arms weapon (\S+) kit own (\d+)/(\d+) held (\d+)/(\d+) "
-                  r"range arms (\d+)/(\d+) weapon (\d+)/(\d+)$", re.M)
+                  r"range arms (\d+)/(\d+) weapon (\d+)/(\d+)(?: hand-ik .*)?$", re.M)
 BAT, SHOTGUN, PISTOL = "WPN_BaseballBat_Entity.obj", "WPN_ShotGun01_Entity.obj", "WPN_HandGunBrowningMP_Entity.obj"
 # The fountain's pistol, as circus_campaign takes it: look down 65 degrees, then E
 PICKUP = ("--teleport", "8,99.5,12,-0.6,270", "--input", "540 .;1 . 0,65;20 .;3 E;400 .")
