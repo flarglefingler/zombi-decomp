@@ -101,6 +101,7 @@ public:
     // m_WhichController (+0x658) is 3 (0 in every zombie: the default controller)
     bool attacking() const;
     BaseEnemy_Puppet* body() const;                        // vt+0xA4
+    bool hitReceived() const { return hitReceived_; }      // +0xEA8
     // --- Damage (bunny_actor_damage.cpp; docs/gameplay/melee.md 5.3) ---
     // vt+0x160 (0x10097F20): a sleeper's (or a jammer's) player attacker kept (+0x410), the
     // explosive's trigger (+0xD26, bunny_actor_explosive.cpp) and the tank's weak point (+0xE94,

@@ -44,9 +44,22 @@ bool runDebugSteps(Player& player, const std::string& steps) {
             const std::string name = rest.substr(0, gap);
             std::vector<std::string> parts;
             if (gap != std::string::npos) parts = split(rest.substr(gap + 1), ',');
+            for (std::string& part : parts)
+                if (part == "''") part.clear();  // '' stands for an empty argument, as in zd_fire --event
             const bool sent = player.event(name, parts);
             LOG_INFO("fire: frame %u, event %s (%zu arguments) %s", player.framesRun(), name.c_str(), parts.size(),
                      sent ? "sent" : "with no listener");
+        } else if (verb == "call") {
+            // `call PATH.method arg,arg`
+            const size_t gap = rest.find(' ');
+            const std::string path = rest.substr(0, gap);
+            std::vector<std::string> parts;
+            if (gap != std::string::npos) parts = split(trim(rest.substr(gap + 1)), ',');
+            for (std::string& part : parts)
+                if (part == "''") part.clear();
+            std::string answer;
+            const bool ok = player.callMethod(path, parts, answer);
+            LOG_INFO("fire: frame %u, call %s = %s", player.framesRun(), path.c_str(), ok ? answer.c_str() : "(no such instance)");
         } else if (verb == "set") {
             applyElementSettings(player.root(), rest);
         } else {
