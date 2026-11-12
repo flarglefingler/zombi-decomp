@@ -438,6 +438,7 @@ Scene buildScene(Assets& assets, const std::vector<u32>& worldKeys) {
         const core::Mat4& world = l.world;
         const core::Vec3 position{world.m[12], world.m[13], world.m[14]};
         positions.push_back(position);
+        scene.placements.push_back({objectKey, position, (o.controlFlags & obj::kControlApplyInit) != 0});
         try {
             if (const res::Ref* rdp = o.component(obj::kComponentRenderParams)) {
                 try {

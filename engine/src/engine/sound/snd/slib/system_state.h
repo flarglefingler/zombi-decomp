@@ -19,6 +19,7 @@ namespace snd {
 struct System::Cursor {
     u32 current = 0;            // +0x34: the slot the next play uses
     std::vector<f32> weights;   // +0x3C: remaining weights for the no-repeat random mode
+    bool drawsCurrent = false;  // the mode flags' top bit (+0x2C): the first instance draws `current`
 };
 
 struct System::Track {
@@ -65,7 +66,7 @@ struct System::SetPlay {
     std::shared_ptr<const SoundSet> set;  // null for a bare wave
     Millibel volume = 0;                  // mi_Volume + random (the instance's +0x1C)
     std::array<f32, 16> panDraws{};        // 0x5F2980's two spread draws per source channel
-    u32 panDrawChannels = 0;
+    u32 sourceChannels = 1;               // +0x124: the channels of the first file with a wave (0x5C9260)
     std::vector<Track> tracks;
     std::vector<UserState> users;         // the set's user inserts
     std::vector<f32> pitchDraws;          // type-1 instances +0xC, in resource insert order

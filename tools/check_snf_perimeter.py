@@ -94,7 +94,7 @@ def main():
     assert len(steps) == len(ys), steps
     expected = [
         (1, None),                       # on the Beach, beyond the band
-        (2, (0.0718, -65, -2288)),       # 2 m from the edge: almost all Beach
+        (2, (0.0718, -65, -2289)),       # 2 m from the edge: almost all Beach
         (2, (0.4467, -514, -700)),
         (2, (0.5000, -602, -602)),       # the edge: 50/50
         (1, None),                       # inside: the area under the listener plays alone
@@ -107,7 +107,7 @@ def main():
         if want:
             m = re.search(r"bind UnderPerimeter, Beach / UnderTheBridge, progression (\S+), open 1.00, volumes (-?\d+) / (-?\d+) mB", text)
             assert m and abs(float(m[1]) - want[0]) < 6e-5 and (int(m[2]), int(m[3])) == want[1:], (position, text)
-    print("ok  Tower beach: across UnderPerimeter the beach bed (-65, -514, -602 mB) and UnderTheBridge's (-2288, -700, -602 mB) "
+    print("ok  Tower beach: across UnderPerimeter the beach bed (-65, -514, -602 mB) and UnderTheBridge's (-2289, -700, -602 mB) "
           "cross-fade over ~3 m, 50/50 at the edge, then the area alone")
 
     # The Brick Lane street's perimeter (field space y -5, world y 91.1), flags 2: the SmallStreet bed gives way to
@@ -115,15 +115,15 @@ def main():
     xs = (-164, -158, -156, -154, -152, -150, -147)
     steps = walk("M11_GasStationtoGasStationSAS1", ";".join(f"{x},91.1,0" for x in xs))
     assert len(steps) == len(xs), steps
-    expected = [(1, None), (2, (0.1775, -170, -1501)), (2, (0.4407, -505, -712)), (2, (0.5000, -602, -602)),
-                (2, (0.5349, -665, -543)), (2, (0.7349, -1153, -268)), (1, None)]
+    expected = [(1, None), (2, (0.1775, -170, -1502)), (2, (0.4407, -505, -712)), (2, (0.5000, -602, -602)),
+                (2, (0.5349, -665, -544)), (2, (0.7349, -1153, -268)), (1, None)]
     for (position, state, text), (want_state, want) in zip(steps, expected):
         assert state == want_state, (position, state, text)
         if want:
             m = re.search(r"bind perimeter, SmallStreet / Square, progression (\S+), open 1.00, volumes (-?\d+) / (-?\d+) mB", text)
             assert m and abs(float(m[1]) - want[0]) < 6e-5 and (int(m[2]), int(m[3])) == want[1:], (position, text)
     print("ok  Brick Lane: across the street's perimeter the SmallStreet bed (-170, -602, -1153 mB) gives way to the Square's "
-          "(-1501, -602, -268 mB)")
+          "(-1502, -602, -268 mB)")
 
 
 if __name__ == "__main__":

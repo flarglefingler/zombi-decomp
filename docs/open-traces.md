@@ -10,25 +10,25 @@ Written 2026-11-11 from a docs-and-code-comments sweep (read and grep only; noth
 
 | Category | Meaning | Items | File |
 |---|---|---:|---|
-| A | traceable and implementable now | 417 | one file per agent group, below |
-| B | unreachable with shipped data | 327 | [b.md](open-traces/b.md) |
-| C | needs a retail check by the user | 196 | [c.md](open-traces/c.md) |
-| D | stale, duplicate or already done | 147 | [d.md](open-traces/d.md) |
-| E | blocked on tooling or a permanent platform adaptation | 107 | [e.md](open-traces/e.md) |
-| | total | 1194 | |
+| A | traceable and implementable now | 360 | one file per agent group, below |
+| B | unreachable with shipped data | 340 | [b.md](open-traces/b.md) |
+| C | needs a retail check by the user | 197 | [c.md](open-traces/c.md) |
+| D | stale, duplicate or already done | 156 | [d.md](open-traces/d.md) |
+| E | blocked on tooling or a permanent platform adaptation | 108 | [e.md](open-traces/e.md) |
+| | total | 1161 | |
 
 By module group (the six groups are also the six agents of category A):
 
 | Group | A | B | C | D | E |
 |---|---:|---:|---:|---:|---:|
-| physics-world | 76 | 70 | 15 | 3 | 25 |
+| physics-world | 58 | 76 | 16 | 3 | 26 |
 | rendering | 93 | 63 | 35 | 15 | 8 |
-| sound-misc | 63 | 46 | 35 | 60 | 41 |
+| sound-misc | 41 | 49 | 35 | 69 | 41 |
 | player-ui | 89 | 51 | 32 | 21 | 8 |
-| enemies-combat | 35 | 42 | 29 | 19 | 2 |
+| enemies-combat | 18 | 46 | 29 | 19 | 2 |
 | flow-gpe | 61 | 55 | 50 | 29 | 23 |
 
-Category A by size (S about an agent-hour, M a few hours, L a day or more): S 273, M 116, L 28.
+Category A by size (S about an agent-hour, M a few hours, L a day or more): S 241, M 113, L 28.
 
 IDs are `OT-0001` and up, numbered by category, group and source, and are stable: when an item closes, delete its row and leave the number unused (do not renumber).
 
@@ -47,11 +47,11 @@ IDs are `OT-0001` and up, numbered by category, group and source, and are stable
 
 | Agent | File | Items | Size S/M/L | Modules touched (items) |
 |---|---|---:|---|---|
-| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 76 | 44 / 18 / 14 | `engine/world/wor` 20, `engine/physics/mot` 9, `engine/world/obj` 8, `engine/physics/motion` 6, `engine/physics/dyn` 3, `engine/data/txt` 3 |
+| Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 58 | 27 / 17 / 14 | `engine/world/wor` 20, `engine/physics/mot` 9, `engine/world/obj` 8, `engine/physics/motion` 6, `engine/physics/dyn` 3, `engine/data/txt` 3 |
 | Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 43 / 40 / 10 | `host/render/metal` 23, `engine/graphics/k3d` 19, `engine/graphics/vfx` 14, `engine/graphics/render` 8, `gamecode/rabbids/vfx` 5, `engine/graphics/cam` 3 |
 | Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 63 | 48 / 13 / 2 | `engine/sound/snd` 30, `engine/animation/act` 11, `engine/animation/eve` 6, `engine/animation/skl` 3, `host/tools` 2, `gamecode/reflx` 2 |
 | Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 89 | 58 / 30 / 1 | `gamecode/rabbids/player` 30, `engine/ui/fire` 22, `gamecode/rabbids/drc` 20, `gamecode/rabbids/camera` 2, `gamecode/rabbids/player (player_manager_touch)` 2, `gamecode/rabbids/inventory` 2 |
-| Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 35 | 30 / 5 / 0 | `gamecode/rabbids/bunny` 12, `gamecode/rabbids/weapons` 7, `gamecode/rabbids/behaviours` 6, `gamecode/rabbids/entity` 5, `gamecode/rabbids/puppet` 4, `gamecode/rabbids/projectiles` 1 |
+| Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 18 | 15 / 3 / 0 | `gamecode/rabbids/bunny` 12, `gamecode/rabbids/weapons` 7, `gamecode/rabbids/behaviours` 6, `gamecode/rabbids/entity` 5, `gamecode/rabbids/puppet` 4, `gamecode/rabbids/projectiles` 1 |
 | Agent A6: game flow, world gameplay and scripts | [a-flow-gpe.md](open-traces/a-flow-gpe.md) | 61 | 50 / 10 / 1 | `gamecode/rabbids/gpe` 15, `gamecode/rabbids/managers` 13, `gamecode/rabbids/flow` 13, `gamecode/rabbids/scripts` 6, `gamecode/rabbids/missions` 4, `gamecode/rabbids/gpe (door_blocker)` 2 |
 
 Cross-group dependencies to schedule: the occluder groups and sun-cascade hull planes (A1 builds the volumes in `wor`, A2 draws and culls with them); the MOTION trees (A1 only, a full-suite round, do them alone); render collection order ties (A2 with `sector` arrays from A1: agree the interface first); score awards (A6) and the zombie class by score (A5); the sound RNG (A3, `DAT_00DB9360`) and the particle RNG (A2, `0x4E60A0`) both stand in for the exe's shared random generators and may be one generator: look at both before choosing, and do them in one branch if so.
@@ -79,7 +79,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 
 ## 4. Category C: retail checks (the user)
 
-196 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
+197 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
 
 | Area | Checks |
 |---|---:|
@@ -92,7 +92,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 | Window, display, menus, options and input | 22 |
 | Audio (any level) | 2 |
 | Rendering look (any level) | 15 |
-| Any level (general) | 28 |
+| Any level (general) | 29 |
 
 How to use it: play with the checklist open, tick a line when done, and note the result as one of *same as ours* (close the doc text, no code), *differs* (give the observation; it becomes an A item) or *cannot tell*. The areas with the most value for the least time are the ones where several checks share one spot (the Safe House subway, the Front Gates tunnels, the supermarket). Checks marked size S are quick, a few minutes each; M need a prepared save or a short play. Several are live reports that are not reproduced (the hanged-corpse loot stall, John Doe after the M02 round trip, the wet arms below the Front Gates manhole, the Tower helicopter at arrival, the water flicker): run those with `ZD_LOOT_TRACE=1` or the notes in the spec and keep the trace.
 

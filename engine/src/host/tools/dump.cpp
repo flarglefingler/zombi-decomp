@@ -2,6 +2,7 @@
 // Prints name, size and FNV-1a hash of each file, for comparing with the Python tools, and
 // the main fields of lights (.lig).
 // zd_dump <Data dir> --check-edge-weights
+// zd_dump <Data dir> --check-item-spans
 // The per-joint weights of the first-person take-in animations through the animation job
 // (docs/formats/census.md 3): a joint weighed 0 is the bind pose, 0xFF the pose, between the pose
 // towards the bind pose; a blend rescales alpha by the weights.
@@ -31,6 +32,7 @@
 #include <algorithm>
 #include "edge_weights_check.h"
 #include "world_natives_check.h"
+#include "item_spans_check.h"
 #include "save_stream_check.h"
 #include "particle_follow_check.h"
 #include "render_sort_check.h"
@@ -416,6 +418,7 @@ int main(int argc, char** argv) {
     LOG_INFO("%zu archives, %zu keys", lib.archiveCount(), lib.keyCount());
     if (std::strcmp(argv[2], "--check-edge-weights") == 0) return tools::edgeWeightsCheck(lib);
     if (std::strcmp(argv[2], "--check-world-natives") == 0) return tools::worldNativesCheck(lib);
+    if (std::strcmp(argv[2], "--check-item-spans") == 0) return tools::itemSpansCheck(lib);
     if (std::strcmp(argv[2], "--check-save-stream") == 0) return tools::saveStreamCheck();
     if (std::strcmp(argv[2], "--check-view-pointer") == 0) return tools::viewPointerCheck();
     if (std::strcmp(argv[2], "--check-render-sort") == 0 && argc > 3) return tools::renderSortCheck(argv[3]);

@@ -98,8 +98,10 @@ def main():
         assert names[:3] == ["GPE_Cage01_start.PC.son", "GPE_Cage01_lp.PC.son", "GPE_Cage01_stop.PC.son"], order
         assert abs(order[2][0] - 3.1) < 0.1, order
         lengths = frames(log)
-        # the intro's length at the set's pitch (x0.95, its pitch insert): the loop starts as it ends
-        intro = lengths["GPE_Cage01_start.PC.son"] / 32000.0 / 0.95
+        # the intro's length at the set's pitch (its pitch insert's draw from the engine's shared random table,
+        # which the log prints): the loop starts as it ends
+        pitch = float(re.search(r"GPE_Cage01_start\.PC\.son: bus .*pitch x([\d.]+)", log).group(1))
+        intro = lengths["GPE_Cage01_start.PC.son"] / 32000.0 / pitch
         assert abs(order[1][0] - intro) < 0.05, (order, lengths)
         print("ok  mode 2 chain: the loop file follows the intro at its end, a stop cuts to the outro")
 

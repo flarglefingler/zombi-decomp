@@ -817,12 +817,20 @@ void Steering::applyToDyn(zd_MDF* dyn, f32 dt, zd_OBJ* object, f32 groundTimer, 
         factor = 1.0f;
         if (slopeGravity_ && ai.DYN_HasGroundReport(dyn) != 0) {
             // The ground's slope as a fraction of the steepest floor: ground report 0's triangle
-            // normal (field 1; up, DAT_1035C0E8, if there's none). (FUN_100110E0 then blends it
-            // with the direction across the slope; no player curve, not implemented.)
+            // normal (field 1; up, DAT_1035C0E8, if there's none). On a slope (the normal's z past 1e-4
+            // and 1e-4 short of 1) FUN_100110E0, a maximum, takes the larger of the curve's value and
+            // how much the steering's direction goes along the slope's horizontal normal
+            // (MTH_FloatCurveMarkerSet, the curve editor's marker, is not mirrored)
             core::Vec3 n{0, 0, 1};
             ai.DYN_ReportGetV(dyn, 0, 2, 1, &n);
             const f32 slope = std::acos(std::fmin(1.0f, std::fmax(-1.0f, n.z)));
             factor = ai.MTH_FloatCurve(slopeGravity_, slope / (maxFloorAngleDeg_ * 0.017453292f));
+            if (1e-4f < n.z && 1e-4f < 1.0f - n.z) {
+#pragma clang fp contract(off)
+                const f32 inverse = 1.0f / std::sqrt(n.x * n.x + n.y * n.y);
+                const f32 along = inverse * n.x * dir_.x + dir_.y * inverse * n.y + dir_.z * inverse * 0.0f;
+                if (!(0.0f <= factor - along)) factor = along;
+            }
         }
     }
     const core::Vec3 gravity = gravity_ * (special2 ? 0.0f : factor);

@@ -32,11 +32,11 @@ void NodeItem::itemSet(const act::Item* it) {
     if (!item) return;
     if (!item->tree) {
         if (item->trlKey) {
-            // An anim node as the item's tree's root (0x8368F0 gives the range: [I] the whole
-            // track list, (−1, −1), for the items read here)
+            // An anim node as the item's tree's root, over the item's span (0x8368F0)
             auto* anim = static_cast<NodeAnim*>(itemTree.nodeMake(kAnim));
             itemTree.root = anim;
-            anim->trackListSet(item->trl, -1.0f, -1.0f);
+            const act::Item::Range span = item->range();
+            anim->trackListSet(item->trl, span.start, span.end);
         }
     } else {
         itemTree.copyFrom(*item->tree);

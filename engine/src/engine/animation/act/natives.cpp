@@ -134,14 +134,7 @@ i64 ACT_ActionItemBonePosGet(zd_MDF* kit, i64 action, i64 item, f32 time, i64 bo
     if (!a || u64(item) >= a->items.size()) return 0;
     const Item& it = a->items[size_t(item)];
     if (!it.trlKey || !it.trl) return 0;
-    f32 start = 0.0f;
-    if (it.byte10 != 0xFF && (it.trl->flags() & 2) != 0) {
-        for (const anim::SignalList& l : it.trl->signalLists()) {
-            if (l.id != 60000) continue;
-            if (it.byte10 < l.signals.size()) start = l.signals[it.byte10].time;
-            break;
-        }
-    }
+    const f32 start = it.range().start;
     if (!it.trl->hasAnimation() || !k->skeletonModifier()) return 1;
     const skl::Skeleton& s = k->skeletonModifier()->skeleton();
     const int b = s.find(u32(bone));
@@ -297,16 +290,16 @@ void ACT_KitMerge(zd_MDF* kit, zd_MDF* source, i64 flags, i64 from, i64 to) {
 f32 ACT_ActionDurationGet(zd_MDF* kit, i64 action, i64 item) {
     // 1956, 0x7F5EE0: every item's (0x8071F0) with item -1, else that item's (0x8367B0): its
     // repeats × (its span's end − start) / f32_FreqMul, 0 for a speed at most 0. The span
-    // (0x8368F0): its track list's duration from 0; [I] a sub-range by signal list 60000 (its byte
-    // +0x10 not 0xFF with the track list's flag 2) and a tree item's (its root's vt+0x20) aren't
-    // mirrored: 0 for a tree item
+    // (0x8368F0, Item::range): the item's span, its track list's duration from 0 or the signal of list
+    // 60000 its byte +0x10 names (with the track list's flag 2); [I] a tree item's (its root's vt+0x20)
+    // isn't mirrored: 0 for a tree item
     Modifier* k = kitOf(kit);
     const Action* a = k ? actionOf(*k, action) : nullptr;
     if (!a) return 0.0f;
     auto length = [](const Item& it) {
-        const f32 end = it.trl ? it.trl->duration() : 0.0f;
+        const Item::Range span = it.range();
         if (it.freqMul <= 0.0f) return 0.0f;
-        return (f32(it.repeats) * (end - 0.0f)) / it.freqMul;
+        return (f32(it.repeats) * (span.end - span.start)) / it.freqMul;
     };
     if (item == -1) {
         f32 sum = 0.0f;
