@@ -9,8 +9,8 @@ The completeness audit of everything sound-related: what the exe and the DLL do,
 | [sound_audit/dll-map.md](sound_audit/dll-map.md) | the gamecode's sound classes and the four ways the DLL reaches the sound system |
 | [sound_audit/dll_functions.csv](sound_audit/dll_functions.csv) | the 89 DLL functions that call a sound native or interface, with status |
 | [sound_audit/census.md](sound_audit/census.md) | how every shipped sound feature is used (3,834 sets, 480 multi-players, 228 banks, 120 scene mixes, 1,985 kits, 669 level states) |
-| [sound_audit/gaps.md](sound_audit/gaps.md) | the 34 gaps SA-001..SA-034: where, what is missing, size, audible impact with its reason |
-| [sound_audit/retail-checks.md](sound_audit/retail-checks.md) | 26 things to listen for in the retail game |
+| [sound_audit/gaps.md](sound_audit/gaps.md) | the 36 gaps SA-001..SA-036: where, what is missing, size, audible impact with its reason |
+| [sound_audit/retail-checks.md](sound_audit/retail-checks.md) | 27 things to listen for in the retail game |
 | `tools/sound_census/` | the census programs (`parse.py`, `graph.py`, `report.py`, `names.py`); `ZD_DATA=... python tools/sound_census/parse.py` and so on, about 20 s |
 
 Confidence marks: **[V]** was read in the exe, the DLL or the data in this audit; **[I]** is inferred. A claim without a mark is the repository's own earlier verified statement, cited.
@@ -32,7 +32,7 @@ Confidence marks: **[V]** was read in the exe, the DLL or the data in this audit
 
 **DLL, 89 functions that call the sound system**: 77 mirrored, 6 unreachable (King of Zombies multiplayer), 4 not users, **2 unmapped** (SA-017).
 
-**Gaps, 34**: impact **high** 1 (SA-001) and 1 of high uncertainty (SA-024); **medium** 6 (SA-002, 003, 004, 005, 016, 020) and 1 medium-low (SA-007); **low-medium** 5 (SA-008, 009, 012, 021, 023); **low** 13; **none** 2 (SA-014, 027); **unknown** 4 (SA-017, 018, 026, 034); and SA-011, the enabler of SA-001. Sizes: S 17, S-M 3, M 10, L 3 (SA-001 / 011, SA-024), 1 permanent (SA-031).
+**Gaps, 36**: impact **high** 1 (SA-001) and 1 of high uncertainty (SA-024); **medium** 6 (SA-002, 003, 004, 005, 016, 020) and 1 medium-low (SA-007); **low-medium** 5 (SA-008, 009, 012, 021, 023); **low** 13; **none** 2 (SA-014, 027); **unknown** 4 (SA-017, 018, 026, 034); and SA-011, the enabler of SA-001. Sizes: S 17, S-M 3, M 10, L 3 (SA-001 / 011, SA-024), 1 permanent (SA-031).
 
 **What the census settled** (so it is not work): the play modes 8 and 9, a chain's `0x100` stop, insert types 7, 25 and 28, group-insert type 3, random multi-player history and follow variables, aux slots 2 and 3 and the effect types 2, 6, 7, 8, 13 are used by **no shipped resource**; global parameter 0 (the sound zones' fade) is read by no insert; the DLL never writes global parameters 18 and 26; the DLL's propagation switch (`m_SoundPropagation_IsUsed`) is 1 everywhere; the language slot 0 is English; `PC_Fs_Male_Walk_Wood.set` and `PC_Sfx_Male_Jump.set` load.
 

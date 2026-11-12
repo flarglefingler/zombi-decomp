@@ -215,7 +215,7 @@ void SoundWorld::kitApply(KitModifier& modifier, f32 dt) {
     // place the sound themselves (modes 1, 3, 4, 7) do so in the update's last loop
     if (!localizerPlaces(e) && e.kit.localizerMode != 1)
         for (System::InstanceId id : e.instances)
-            if (system_.playing(id)) system_.setPosition(id, e.position);
+            if (system_.playing(id)) system_.followPosition(id, e.position);
 }
 
 void SoundWorld::kitPlayerRelease(KitPlayer& e) {
@@ -558,6 +558,9 @@ void SoundWorld::playKit(Emitter& e) {
             // name; the scene's sound objects have one only where the gamecode runs the object too
             obj::GameObject* follows = e.owner ? e.owner : (objects_ ? objects_->loadedObject(e.objectKey) : nullptr);
             system_.trackObject(id, follows);
+            // [I] The exe plays with SLib's flag 0x20 (vt+4 with 0x20, 0x5C3860), so its start waits for the next update
+            // and this follow comes before the filter insert registered a probe, which 0x5C82B0 tests (flag 0x80000):
+            // it joins no keyed probe there. Here the play starts at once and the follow joins one (T326)
             if (follows) system_.followObject(id, follows, follows->ref(), 0xFF, true);
             if (placed) localizerApply(e, id);
             if (e.kit.localizerMode == 1) zoneOffsetApply(e, id);

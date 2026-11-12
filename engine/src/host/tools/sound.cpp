@@ -763,6 +763,20 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     // an object's death frees its probes and the sets that followed them go back to their own
     system.objectEvent(snd::System::ObjectEvent::Destroyed, &objects[5]);
     expect(system.keyedProbeCount() == 63 && !system.probeFollowsKeyed(ids[5]), "an object's death frees its keyed probe and its sounds' follow");
+    // the instance's vt+0x1C (0x5C8370 -> 0x5D01C0 with no object, 0x5D58A0): a position set ends the follow, the keyed
+    // probe is let go of and the sound's own probe runs at the position (the localizers of the sound kits do this); the
+    // position the object's follow gives (the instance's +0x9C) leaves it
+    system.destroy(ids[10]);
+    system.destroy(ids[11]);
+    settle(0.1f);
+    const snd::System::InstanceId moved = follow(&objects[70]), carried = follow(&objects[71]);
+    expect(moved && carried && system.probeFollowsKeyed(moved) && system.probeFollowsKeyed(carried), "two more sounds follow their objects");
+    const size_t graced = system.keyedGraceCount();  // (the two freed instances' probes wait there)
+    system.setPosition(moved, {1.0f, 2.0f, 3.0f});
+    system.followPosition(carried, {4.0f, 5.0f, 6.0f});
+    expect(!system.probeFollowsKeyed(moved) && system.keyedGraceCount() == graced + 1,
+           "a position set ends the follow: its keyed probe is let go of (the grace list)");
+    expect(system.probeFollowsKeyed(carried) && system.keyedGraceCount() == graced + 1, "the object's own follow keeps its probe");
     return failures ? 1 : 0;
 }
 

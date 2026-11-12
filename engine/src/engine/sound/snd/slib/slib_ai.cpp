@@ -72,8 +72,13 @@ void SlibAi::zd_InstanceResume(i32 instance) {
 }
 
 void SlibAi::zd_InstancePosSet(i32 instance, const core::Vec3* position) {
-    // 0xC32C10: the instance's position (its vt+0x1C)
-    if (system_ && position) system_->setPosition(System::InstanceId(instance), *position);
+    // 0xC32C10: the instance's position (its vt+0x1C), which ends its following of an object (0x5D58A0 clears the
+    // position object, 0x5C8370 the keyed probe)
+    if (!system_ || !position) return;
+    following_.erase(std::remove_if(following_.begin(), following_.end(),
+                                    [&](const auto& f) { return f.first == System::InstanceId(instance); }),
+                     following_.end());
+    system_->setPosition(System::InstanceId(instance), *position);
 }
 
 const zd_SLIB_Sound* SlibAi::zd_BankItemGet(const zd_SNK_Bank* bank, u32 item) {
@@ -148,7 +153,7 @@ void SlibAi::update() {
                                         return !system_->playing(f.first) || !obj::GameObject::resolve(f.second);
                                     }),
                      following_.end());
-    for (const auto& [id, ref] : following_) system_->setPosition(id, obj::GameObject::resolve(ref)->zd_PosGet());
+    for (const auto& [id, ref] : following_) system_->followPosition(id, obj::GameObject::resolve(ref)->zd_PosGet());
 }
 
 }  // namespace snd

@@ -184,7 +184,8 @@ public:
         SectorActive = 0x12,    // ... and active again: 0x1000 resumes
     };
     void trackObject(InstanceId id, const void* object);
-    // slib::ai's InstanceOwnerSet and every kit's start (vt+0x2C, 0x5D01C0): the instance's propagation probe follows the
+    // slib::ai's InstanceOwnerSet and every kit's start (vt+0x2C, 0x5D01C0; the exe joins only an instance already started,
+    // T326): the instance's propagation probe follows the
     // keyed probe of (object, bone) when `position`, the one probe all the sounds that follow that object share, kept
     // `keyedGrace` seconds after the last of them goes (system_keyed_probes.cpp). A bone other than 0xFF [I] keeps the
     // instance's own probe. `ref` is the object's handle (GameObject::ref), which gives the probe its position.
@@ -215,7 +216,14 @@ public:
     // walks its four lists for them)
     std::vector<InstanceId> instances(u32 key) const;
     Owner owner(InstanceId id) const;   // whose switch values it reads (+0x14C), 0 for none (tools)
+    // The instance's vt+0x1C (slib::ai's InstancePosSet 0xC32C10, the kits' localizers 0x6E10C0 / 0x6E0D70 / 0x6E0240,
+    // the music's 0x5D58A0): its position is set, which ends the instance's following of an object (0x5C8370 lets go of
+    // the keyed probe it shares, 0x5D01C0(.., 0, 0), and 0x5D58A0 clears the position object +0x9C): the instance's own
+    // probe is at the position from then on
     void setPosition(InstanceId id, core::Vec3 position);
+    // The position an instance that follows an object has because it follows it (the instance's +0x9C, read by
+    // 0x5D6220 whenever the sound is placed): moved with the object, still following it
+    void followPosition(InstanceId id, core::Vec3 position);
     void setVolume(InstanceId id, Millibel volume);
     void setListener(const Listener& listener) { listener_ = listener; }
     const Listener& listener() const { return listener_; }
@@ -288,6 +296,15 @@ public:
         f32 left = 0, right = 0;        // the first channel's gain to each speaker
         f32 wetSend = 0, echoSend = 0;  // the aux sends (linear gain of the set's and its bus's send)
         f32 weight = 0;       // snapshot: its weight (1 while on)
+        // The propagation probe (tools): its cutoff (+0x1D0, 0 until the first cycle's result), the mute the filter
+        // insert holds (+0xC), whether the probe is the keyed probe of an object, and the last ray's ends and result
+        bool probed = false, keyed = false, blocked = false;
+        u32 probeCutoff = 0, probeState = 0;
+        Millibel probeMute = 0;
+        core::Vec3 probeListener, probeSource;
+        // The bus's low-pass insert (a snapshot's group insert type 1): the cutoff before it, its frequency, its weight
+        u32 preBusLowpass = 20000, busInsertHz = 0;
+        f32 busInsertWeight = 0;
     };
     std::vector<VoiceInfo> voices(InstanceId id) const;
 

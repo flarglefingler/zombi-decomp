@@ -63,6 +63,10 @@ struct System::SetPlay {
     const void* probeObject = nullptr;
     u32 probeBone = 0xFF;
     Millibel propagationMb = 0;
+    // The bus's low-pass insert (group insert type 1, 0x5F52A0's last step) as last applied, for tools: the cutoff before
+    // it, its frequency (0: none on the set's buses) and its snapshot weight
+    u32 preBusLowpass = 20000, busInsertHz = 0;
+    f32 busInsertWeight = 0;
     // The world pause: the levels whose fade it takes (+4's 4 << l, set by a level's pause, 0x5C4070),
     // its pause flags (+0x18: 4 << l a level's hold, 0x800 SND_InstancePause; it isn't updated while
     // any is set, 0x5C24E0) and the levels it's exempt from (its resource's flags +0xA: 0x8 level 0,
