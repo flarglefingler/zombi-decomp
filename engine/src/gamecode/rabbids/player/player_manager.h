@@ -590,6 +590,9 @@ public:
     void cinematicSet(ActivatorEvent* event);
     void cinematicRemove(ActivatorEvent* event);
     void cinematicRefresh(ActivatorEvent* event);  // 0x102898F0
+    // The game manager's world reset (0x10289080): the background list emptied (0x10289E70) and the
+    // current event dropped without a cancel (+0x518 := 0)
+    void cinematicReset();
     // A destroyed event (ActivatorEvent's destructor 0x1014D890): out of the background list
     // (0x102897D0); [I] the current slot cleared too, without a refresh
     void zd_CinematicForget(const ActivatorEvent* event);
@@ -602,6 +605,11 @@ public:
     void cineBackpackShow(i32 level);
     i32 zd_CineBackpackLevel() const { return cineBackpackLevel_; }  // tools: the last size asked
     const ActivatorEvent* cinematicCurrent() const { return cinematicCurrent_; }
+    // 0x10289910 (the game manager's update): while the current event can be skipped (its +0x94), a
+    // press (a pad's button, any key) starts the skip prompt's timer (+0x52C) and shows the skip
+    // button (0x101A4950(1)); for `promptDuration` (m_SkipRTCPromptDuration, GM+0xDC) only the skip
+    // keys count (+0x530), and one pressed 0.2 s or more after the first cancels the event (0x10289730)
+    void cinematicSkipUpdate(f32 promptDuration);
     bool cinematicLocksInputs() const;     // 0x10288D60
     bool cinematicLocksPlayers() const;    // 0x10288DF0
     // 0x10288D00: the pause may come: in multiplayer (the flow's bit 0x40) always, else with neither
@@ -746,6 +754,8 @@ private:
     u32 floorsFrame_ = 0;                                         // +0x11A0
     u32 revealBlinkCurve_ = 0;                                    // m_crvMiniMapRevealBlink (+0xFF8)
     ActivatorEvent* cinematicCurrent_ = nullptr;  // +0x518
+    f32 cinematicSkipStart_ = -1.0f;              // +0x52C: the first press's time, -1 none
+    bool cinematicSkipArmed_ = false;             // +0x530: only the skip keys count
     std::vector<ActivatorEvent*> cinematicList_;  // +0x520, kind 0
     struct NameEntry {
         reflx::View spawn;

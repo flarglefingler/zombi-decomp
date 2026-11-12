@@ -13,9 +13,11 @@
 #include "rabbids/flow/key_by_mission.h"
 #include "rabbids/drc/app_inventory.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
+#include "rabbids/drc/mission_recap/mission_recap.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/score_manager.h"
 #include "rabbids/player/player_manager.h"
 
 namespace rabbids {
@@ -158,7 +160,7 @@ bool MissionManager::genericObjectiveDone(i32 type) {
             if (!o.validated) {
                 o.active = true;
                 objectiveComplete(o);  // 0x102E83F0
-                playerFlags_ = 0x101;  // (+0xB4's +0x13C)
+                recapChanged();  // (+0xB4's +0x13C := 0x101)
             }
             if (type == 1) {
                 m->hasGenericObjective = false;
@@ -366,6 +368,22 @@ void MissionManager::objectiveStart(s_objective& o, f32 delay) {
     macroMapPlace(o, true);
 }
 
+MissionRecap* MissionManager::recapApplication() const {
+    // 0x102AABF0(21) on the AI manager's DRC manager
+    const DRCManager* drc = DRCManager::instance();
+    return drc ? dynamic_cast<MissionRecap*>(drc->applicationAt(MissionRecap::kApplication)) : nullptr;
+}
+
+void MissionManager::recapChanged() {
+    // +0xB4's +0x13C := 0x101 (the stored pointer is the DRC manager's application, always the same)
+    if (player_)
+        if (MissionRecap* recap = recapApplication()) recap->objectivesChanged();
+}
+
+void MissionManager::zd_TestPlayerTake() {
+    player_ = true;
+}
+
 bool MissionManager::validate(i32 missionID, i32 objectiveID) {
     // 0x102E71B0
     sound(4);
@@ -376,10 +394,14 @@ bool MissionManager::validate(i32 missionID, i32 objectiveID) {
     if (!o->validated) {
         if (o->enumID == i32(m->objectives.size())) completionMask(*m);
         o->active = o->validated = true;
-        playerFlags_ = 0x101;
+        recapChanged();
         missionLog(m->enumID, o->enumID, 2);
-        // (each player in the manager's slots, PM+0x10C4: the objective's m_ScoreReward, "Objective
-        // reward", 0x10024280 and 0x102A8160: [I] no score)
+        // Each active player (0x102DBCF0 over the four slots, PM+0x10C8 + 8 × i set) gets the
+        // objective's m_ScoreReward ("Objective reward": 0x10024280, 0x102A8160)
+        if (ScoreManager* score = ScoreManager::instance())
+            for (i32 i = 0; i < 4; i++)
+                if (const PlayerManager* pm = PlayerManager::instance(); pm && pm->player(u32(i)))
+                    score->awardPoints(i, u32(o->scoreReward));
     }
     return true;
 }
@@ -522,7 +544,7 @@ void MissionManager::objectiveComplete(s_objective& o) {
     }
     if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     entryAdd(1, 0, o.missionIndex, o.index, 0.0f);
-    playerFlags_ = 0x101;
+    recapChanged();
     markerApply(o, false);
     macroMapPlace(o, false);
 }
@@ -534,7 +556,7 @@ void MissionManager::missionComplete(s_mission& m) {
     if (Universe* universe = Universe::instance()) universe->saves().missionsCapture();
     completionMask(m);
     missionEntryAdd(0, m.index);
-    playerFlags_ = 0x101;
+    recapChanged();
     missionLog(m.enumID, 0, 2);
     // (the AI director, DAT_10395FF4: 0x102E2950(2, -1), (1, 1), (4, the mission), (5, ...), 0x102E14E0,
     // (5, ...): [I] not mirrored)
@@ -582,8 +604,8 @@ void MissionManager::zd_Update(f32 dt) {
             reminderDone_ = true;
         }
     }
-    // +0xB4 from the DRC manager's +0x2A0 (AIManager +0x5C): [I] the stand-in
-    if (!player_) player_ = true;
+    // +0xB4 from the DRC manager's +0x2A0 (AIManager +0x5C), once it has one
+    if (!player_ && recapApplication()) player_ = true;
     for (size_t i = 0; i < active_.size();) {
         s_mission* m = active_[i];
         if (!missionStep(*m)) {

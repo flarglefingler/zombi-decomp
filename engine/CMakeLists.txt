@@ -742,6 +742,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/scripts/trigger_exec_scanner.cpp
   src/gamecode/rabbids/scripts/trigger_exec_minimap.cpp
   src/gamecode/rabbids/scripts/trigger_exec_shortcuts.cpp
+  src/gamecode/rabbids/scripts/trigger_exec_score.cpp
   src/gamecode/rabbids/scripts/trigger_test_missions.cpp
   src/gamecode/rabbids/scripts/trigger_test_inventory.cpp
   src/gamecode/rabbids/scripts/trigger_test_door_picking.cpp

@@ -14,6 +14,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/characters_cycling_manager.h"
 #include "rabbids/managers/entity_manager.h"
+#include "rabbids/managers/score_manager.h"
 #include "rabbids/managers/shape_manager.h"
 #include "rabbids/puppet/puppet.h"
 #include "rabbids/tuning.h"
@@ -135,10 +136,13 @@ void PlayerZombieSpawner::ready(Entity* entity) {
     for (const SaveManager::ZombieItem& item : record->inventory) loot.push_back({item.type, item.count});
     // 0x102373B0 compares ScoreWhenDead (+0x98) with the ScoreManager's +0x54/+0x58,
     // then calls 0x100960D0 or 0x100993E0. The shipped Mng_Score.reflx has 500 and 2000.
-    // The fake John Doe takes the stuck branch before this comparison.
+    // The fake John Doe takes the stuck branch before this comparison. [I] Without a score manager
+    // (the DLL reads it unchecked) the shipped 500 and 2000.
     if (!record->fake) {
-        if (record->score >= 2000) zombie_->superZombieSet(true);
-        else if (record->score >= 500) zombie_->evolvedSet(true);
+        const ScoreManager* scores = ScoreManager::instance();
+        const u32 evolvedFrom = scores ? scores->minScoreEvolved() : 500, superFrom = scores ? scores->minScoreSuper() : 2000;
+        if (record->score >= superFrom) zombie_->superZombieSet(true);
+        else if (record->score >= evolvedFrom) zombie_->evolvedSet(true);
         if (zombie_->evolved() || zombie_->superZombie()) {
             char variant[96];
             std::snprintf(variant, sizeof(variant), "death: player zombie score %u, variant %s, hp %.0f, door %.1f",

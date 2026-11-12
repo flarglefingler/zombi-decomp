@@ -20,11 +20,10 @@
 
 namespace rabbids {
 
-namespace {
-// 0x101A4950: the loading screen's skip button: FIRe's player 9 (HUD_VIDEO) DisplaySkipButtonEvent
-// with "1" and "4" (shown) or "0" and "10" (hidden), and the prompt, the players list's menu bank's
-// (+0x1000) file 7, entry 0x25 (0x10010D10); the flow's log notes it too (tools)
-void skipButtonShow(bool on) {
+// 0x101A4950: the skip button: FIRe's player 9 (HUD_VIDEO) DisplaySkipButtonEvent with "1" and "4"
+// (shown) or "0" and "10" (hidden), and the prompt, the players list's menu bank's (+0x1000) file 7,
+// entry 0x25 (0x10010D10); the flow's log notes it too (tools)
+void zd_SkipButtonShow(bool on) {
     if (g_FIRe_FIRe_Interface) {
         const PlayerManager* pm = PlayerManager::instance();
         StringStruct s;
@@ -41,17 +40,22 @@ void skipButtonShow(bool on) {
     zd_FlowLogAdd(e);
 }
 
-// The press that ends the loading screen: a pad's button 2 just pressed (0x101A13A0(2): each pad that
-// exists and is in use, io::Interface vt+0x2C, +0x64, +0xA4), or the keyboard table's slots 0, 0x65 and
-// 0x63 (0x100015C0: Escape, Enter, the slot 0x63 key)
+bool zd_PadsJustPressed(u32 mask) {
+    // 0x101A13A0: each pad that exists and is in use (io::Interface vt+0x2C, +0x64), its just-pressed
+    // test (+0xA4) with the mask
+    if (!g_io_Interface) return false;
+    for (i32 pad = 0; pad < 4; pad++)
+        if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) && g_io_Interface->zd_PadJustPressed(pad, mask))
+            return true;
+    return false;
+}
+
+namespace {
+// The press that ends the loading screen: a pad's button 2 just pressed (0x101A13A0(2)), or the
+// keyboard table's slots 0, 0x65 and 0x63 (0x100015C0: Escape, Enter, the slot 0x63 key)
 bool skipPressed() {
-    if (g_io_Interface) {
-        // (the pads' count, io::Interface vt+0xC: [I] the four XInput pads)
-        for (i32 pad = 0; pad < 4; pad++)
-            if (g_io_Interface->zd_PadExists(pad) && g_io_Interface->zd_PadInUse(pad) && g_io_Interface->zd_PadJustPressed(pad, 2))
-                return true;
-    }
-    return zd_KeySlotJustPressed(0, false) || zd_KeySlotJustPressed(0x65, false) || zd_KeySlotJustPressed(0x63, false);
+    return zd_PadsJustPressed(2) || zd_KeySlotJustPressed(0, false) || zd_KeySlotJustPressed(0x65, false) ||
+           zd_KeySlotJustPressed(0x63, false);
 }
 }  // namespace
 
@@ -141,7 +145,7 @@ void zd_GameFlow::loadingCineExit() {
     }
     if (skipShown_) {
         skipShown_ = false;
-        skipButtonShow(false);
+        zd_SkipButtonShow(false);
     }
 }
 
@@ -152,11 +156,11 @@ void zd_GameFlow::loadingCineUpdate() {
     if (loaded_ && cine_.instance && cine_.instance->userCanSkip()) {
         if (!skipShown_) {
             skipShown_ = true;
-            skipButtonShow(true);
+            zd_SkipButtonShow(true);
         }
         if (skipPressed()) {
             skipShown_ = false;
-            skipButtonShow(false);
+            zd_SkipButtonShow(false);
             // [I] The PC's player-manager skip path (0x10289910 -> 0x10289730)
             // dispatches event 6 to the activator; the flow's own
             // 0x1019D710 only posts 0x19. Our loading cinematic is not in

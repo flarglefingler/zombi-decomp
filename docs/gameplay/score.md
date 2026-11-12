@@ -34,12 +34,12 @@ Three places credit a kill to its player:
 
 `0x1019AB40(category, n)` [V]: (`0x101BB530`, unused) the level before (`0x10289C40` on the category's kills, [weapon_level.md](weapon_level.md)), the category's kills (`+category × 4`) `n` more, the level after; for each level gained the score's event 8 (`0x102A80E0` with `+0x1C`). The DLL doesn't bound the category; its callers pass 0..5 (`0x10059710`'s −1, a type without a category, is tested by the hit before). The cricket bat (weapon type 6) has no category: its kills score but add no weapon kill. The HUD's notices of the weapon level ("almost", the level gained and its loot log line) follow the kills ([weapon_level.md](weapon_level.md)).
 
-## 4. Not wired yet
+## 4. The other awards
 
-The award exists; these callers do not call it yet [I, noted at their sites]. CCTV analysis already calls event 4 after its sound (`0x101DBA40`, `rabbids/drc/app_aim_scan.cpp`):
+Mirrored 2026-11-11 (open-traces OT-0389, OT-0403, OT-0414; `tools/check_score_awards.py`, the regress case `score_awards`). CCTV analysis calls event 4 after its sound (`0x101DBA40`, `rabbids/drc/app_aim_scan.cpp`):
 
-- the shortcut's discovery (`0x101B38D0`, `rabbids/managers/game_manager_shortcuts.cpp`): event 3 for each active player (`0x102DBCF0`, the slot's `+0x10C8` set);
-- **an objective's reward** (`0x102A8160(player, points)`: the same award with the points given instead of an event's): the mission manager's validation (`0x102E71B0`, "Objective reward") gives each active player the objective's own points (`+0x34` of its record), `rabbids/missions/mission_manager.cpp`; and the script's `Exec_AddSurvivorScorePoints` (`0x1001F420`) its argument to player 0.
+- the shortcut's discovery (`0x101B38D0`, `rabbids/managers/game_manager_shortcuts.cpp`): event 3 for each active player (`0x102DBCF0`, the slot's `+0x10C8` set), once per shortcut (a shortcut discovered again returns before it);
+- **an objective's reward** (`0x102A8160(player, points)`, `ScoreManager::awardPoints`: the same award with the points given instead of an event's): the mission manager's validation (`0x102E71B0`, "Objective reward") gives each active player the objective's own points (`m_ScoreReward`, `+0x34` of its record) the first time a plain objective (`m_type` 0) is validated, `rabbids/missions/mission_manager.cpp`; an item objective (type 1) is refused by the validation and gives nothing. The data's rewards (`tools/level_scripts.py --missions`): M01 10 10 10 20 10 20 10 10, M02 10 0 20 20 50 0 10 0 10 10 10, M03 10 200, M04 10 10 100 200 10 200 100, M05 50, M06 50 20 200 100 10 10 10 50, M07 100 200 200, M08 20 200 100 100 20 50, M09 10 20 50 50 20 and so on, and the score at the survivor's death (`ScoreWhenDead`, [flow/death.md](flow/death.md)) decides the former survivor's zombie: 500 or more (`m_MinScoreToSpawnEvolvedZombi`, `ScoreManager::minScoreEvolved`) comes back evolved, 2000 or more (`m_MinScoreToSpawnSuperZombi`) super (`rabbids/flow/player_zombie_spawner.cpp`, `0x102373B0`); the script's `Exec_AddSurvivorScorePoints` (`0x1001F420` through `0x1001B460`, `rabbids/scripts/trigger_exec_score.cpp`; the SCR stock's word 0 or the trigger's `SurvivorScorePointsParam` (`0xBA5369FF`, `m_Points`) gives player 0 its argument; no shipped trigger or script calls it, census.md).
 
 ## 5. Achievements and external services
 
@@ -55,5 +55,7 @@ The external platform and telemetry parts remain separate (T128):
 ## 6. In the engine
 
 `rabbids/managers/score_manager.{h,cpp}` (`ScoreManager::award`, `instance`), `rabbids/player/player_manager.{h,cpp}` (`zd_Player::weaponXpAdd`), the credits in `rabbids/behaviours/behaviour_hit.cpp`, `rabbids/entity/actor_damage.cpp` (the kill paf) and `rabbids/behaviours/bunny/behaviour_grab.cpp`; the gear's and the perk's in `rabbids/drc/app_inventory_add.cpp`. `ZOMBI --headless --score` prints the game player 0's score, kills, deaths and six weapon kills whenever one changes ([../engine.md](../engine.md)).
+
+`score_awards` (`tools/check_score_awards.py`) in the Supermarket: mission 2's objective 1 validated (10), validated again (nothing), its objective 5 (50), its item objective 3 (nothing), shortcut 2 discovered (150) and discovered again (nothing), and `Exec_AddSurvivorScorePoints` with 7 (7): 0, 10, 60, 210, 217.
 
 `kill_credit` (`tools/check_kill_credit.py`) in the subway: new gear (the lock pick kit, 100) and a perk (50); four handgun kills: 10, 10, 10, then John Doe's 50 with the handgun's level 1's 50, the handgun's kills 1..4, the weapon level's "almost" after the third and the level gained with "LEVEL UP! Level 1" after the fourth; then a bat's kill (10, no weapon kill) and a kill paf's (10, a handgun kill).

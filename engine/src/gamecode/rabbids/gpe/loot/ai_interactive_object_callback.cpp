@@ -289,8 +289,10 @@ void AI_InteractiveObjectCallback::load(const std::vector<Saved>& saved, i32 pla
     // 0x10178170
     randomGenerated_ = false;
     items_.clear();
-    const bool filter = player != 4 && !noPlayer && PlayerManager::instance() && PlayerManager::instance()->slot(player);
-    (void)filter;  // (0x1019A210: the player's item table, +0x54 + 8 i: [I] every type taken, T93)
+    // A player (not 4) given and not refused: the game player of that slot (0x102DBCF0) keeps only the
+    // types its item table has seen (0x1019A210: +0x54 + 8 × the type's slot, 0x1019A2E0)
+    const PlayerManager* players = PlayerManager::instance();
+    const zd_Player* seer = player != 4 && !noPlayer && players && player >= 0 ? players->player(u32(player)) : nullptr;
     for (const Saved& s : saved) {
         i32 type = s.type;
         if (weaponsCounted && ((-1 < type && type < 0x56) || type == 0x12E || type == 0x12F)) {
@@ -299,6 +301,7 @@ void AI_InteractiveObjectCallback::load(const std::vector<Saved>& saved, i32 pla
             if (type == -1 || s.count == 0) continue;
         }
         if (type == -1) continue;
+        if (seer && !seer->itemIsSeen(type)) continue;
         items_.push_back({type, s.count, 100});
     }
 }

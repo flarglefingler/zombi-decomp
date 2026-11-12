@@ -631,7 +631,9 @@ void DRCManager::groupOneStart(i32 type) {
     // player)
     if (entries_[size_t(type)].type == kMacroMap && travelAsked_) return;
     if (actor->isRunning(0x43) && !backpack_.null()) {
-        // (Its vt+0x20 and 0x10105E30: [I] not mirrored)
+        // The running behaviour's id (vt+0x20, no effect) and its restart (0x10105E30)
+        if (zd_BehaviourRecord* record = backpack_.record())
+            if (auto* b = dynamic_cast<zd_BehaviourBackpack*>(record->behaviour.get())) b->restart();
         return;
     }
     if (actor->canDo(0x43, true)) actor->startDirect(backpack_, zd_BehaviourBackpackMake());  // 0x102A9C40

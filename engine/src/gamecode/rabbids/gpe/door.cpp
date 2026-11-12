@@ -4,6 +4,7 @@
 
 #include "core/log.h"
 #include "rabbids/managers/ai_manager.h"
+#include "rabbids/managers/interest_manager.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/gpe/crossable_gen.h"
 #include "rabbids/curves.h"
@@ -678,11 +679,14 @@ void Door::streamingRequest(zd_Player* opener) {
 
 void Door::smash(bool stimulus, bool hit) {
     // 0x10156930: the smash motion (0x80, not 0x100), item 3 (4 with a hit), and with `stimulus`
-    // the noise (0x10295490(position, 5, 20, 20, 2, 0, 0, 0x10, 0): [I] not mirrored, no perception)
+    // the noise (the interest manager's 0x10295490(the object's position (vt+0x18), life 5, radius 20,
+    // path radius 20, priority 2, follow 0, no emitter, type 0x10, for all))
     flags_ = (flags_ & ~kFlagUsed) | kFlagSmash;
     hitEnemies_ = hit;
     sounds_.playItem(hit ? 4 : 3, true, nullptr, 0, false, i64(0xFFFFFFFFu));
-    (void)stimulus;
+    if (stimulus)
+        if (InterestManager* interests = InterestManager::instance())
+            interests->emit(object->zd_PosGet(), 5.0f, 20.0f, 20.0f, 2, false, nullptr, 0x10, nullptr);
 }
 
 void Door::unstick() {
