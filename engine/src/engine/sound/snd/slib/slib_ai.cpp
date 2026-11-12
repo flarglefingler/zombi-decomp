@@ -55,13 +55,6 @@ void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32
     following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref()});
 }
 
-void SlibAi::zd_EmitterWarm(zd_OBJ* object, u32 bone) {
-    // 0xC33640: only while SLib's environment part exists (+0x181C), then 0x5CD200(object, bone)
-    if (!system_ || !object) return;
-    obj::GameObject* o = obj::GameObject::from(object);
-    system_->keyedWarm(o, bone, o->ref());
-}
-
 f32 SlibAi::zd_SoundDurationGet(const zd_SLIB_Sound* sound) {
     // 0xC323A0: the sound's wave's frames over its rate, 0 without a sound or a wave
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);
