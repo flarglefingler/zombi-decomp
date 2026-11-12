@@ -185,13 +185,17 @@ void SoundWorld::reinit() {
     for (auto& ptr : emitters_) {
         Emitter& e = *ptr;
         // 0x75F340: the player reset (0x813BE0), then a once-at-start kit with a negative delay
-        // (+0x10) waits at state 1, or ends (7) once its limit is reached (kinds 1 and 3; the
-        // custom kind 2's test, 0x6E1690, needs a condition graph: [I] taken as passing)
+        // (+0x10) waits at state 1, or ends (7) once its limit is reached (kinds 1 and 3, or the
+        // custom kind 2's, 0x6E1690: the shipped data has no such kit)
         playerReset(e);
         const SoundKit& k = e.kit;
         if (e.state == 0 && k.mode() == SoundKit::OnceAtStart && k.playDelay <= 0.0f && k.playDelay != 0.0f) {
             e.state = 1;
-            if ((k.limitKind() == 1 || k.limitKind() == 3) && k.playLimit <= e.playCount) e.state = 7;
+            if (k.limitKind() == 2) {
+                if (!system_.customLimitHolds(e.componentKey, e.playCount, k.playLimit)) e.state = 7;
+            } else if ((k.limitKind() == 1 || k.limitKind() == 3) && k.playLimit <= e.playCount) {
+                e.state = 7;
+            }
         }
     }
     for (auto& ptr : fields_)
@@ -321,8 +325,10 @@ bool SoundWorld::playCondition(Emitter& e) const {
             if (k.playZone >= e.zones.size()) return false;
             c = e.zones[k.playZone].contains(e.transform, listener_.position);
             return k.inverted() ? !c : c;
-        case SoundKit::MixState:  // no scene-mix group is ever active without gamecode
-            return k.inverted();
+        case SoundKit::MixState: {  // 0x6E1770: the group's count of updated set instances, last update's
+            const bool active = system_.groupActive(k.playArg);
+            return k.inverted() ? !active : active;
+        }
         default: return false;
     }
 }
@@ -345,7 +351,10 @@ bool SoundWorld::stopCondition(Emitter& e) const {
             const i32 result = runTrigger(e, SoundKit::StopTest);
             return result >= 0 && ((result != 0) != inverted);
         }
-        case SoundKit::MixState: return inverted;
+        case SoundKit::MixState: {  // 0x6E19C0
+            const bool active = system_.groupActive(k.stopArg);
+            return inverted ? !active : active;
+        }
         default: return false;
     }
 }
@@ -396,7 +405,8 @@ void SoundWorld::updateEmitter(Emitter& e, f32 dt) {
     };
     auto limitReached = [&] {
         const u8 kind = k.limitKind();
-        return (kind == 1 || kind == 3) && k.playLimit <= e.playCount;  // kind 2 (custom) isn't traced
+        if (kind == 2) return !system_.customLimitHolds(e.componentKey, e.playCount, k.playLimit);  // 0x6E1690
+        return (kind == 1 || kind == 3) && k.playLimit <= e.playCount;
     };
     auto retriggerPlay = [&] {
         if (playCondition(e)) {

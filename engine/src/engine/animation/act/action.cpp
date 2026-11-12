@@ -67,6 +67,22 @@ TreeData readTree(res::Reader& r, u32 version) {
 
 }  // namespace
 
+Item::Range Item::range() const {
+    Range r;
+    if (!trlKey || !trl) return r;
+    r.end = trl->duration();
+    if (byte10 == 0xFF || (trl->flags() & 2) == 0) return r;
+    for (const anim::SignalList& list : trl->signalLists()) {
+        if (list.id != kSpanSignalList) continue;
+        if (byte10 < list.signals.size()) {
+            r.start = list.signals[byte10].time;
+            r.end = r.start + list.signals[byte10].length;
+        }
+        break;
+    }
+    return r;
+}
+
 const Transition* Item::transition(u16 dest) const {
     for (const Transition& t : transitions)
         if (t.destAction == dest) return &t;

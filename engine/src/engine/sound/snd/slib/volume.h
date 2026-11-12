@@ -24,27 +24,18 @@ inline Millibel clampMb(i64 mb) { return Millibel(std::clamp<i64>(mb, kSilence, 
 // ("if (f <= 0) f -= 0.5 else f += 0.5", then truncate).
 inline i32 roundAway(f32 f) { return i32(f <= 0 ? f - 0.5f : f + 0.5f); }
 
-// Linear gain -> mB (0x5C2C30). The exe interpolates a 256-entry table of 2000*log10(g);
-// this computes the same curve directly, with the same limits: a gain that rounds to less
-// than 1e-5 is silence, above 1.99217 is +600.
-inline Millibel linearToMb(f32 gain) {
-    const i32 scaled = roundAway(gain * 100000.0f);
-    if (scaled > 0x30A31) return kMaxVolume;
-    if (scaled < 1) return kSilence;
-    return clampMb(roundAway(2000.0f * std::log10(gain)));
-}
+// Linear gain -> mB (0x5C2C30, gain_tables.cpp): the exe interpolates a table of 256 steps of 1 / 128 of
+// 2000 x log10(g) (in thousandths of a millibel); a gain that rounds to less than 1e-5 is silence, one
+// of 1.99218 or more is +600.
+Millibel linearToMb(f32 gain);
 
 inline f32 mbToLinear(Millibel mb) {
     if (mb <= kSilence) return 0.0f;
     return std::pow(10.0f, f32(mb) / 2000.0f);
 }
 
-// log10 for x in (0, 1] (0x5C4BB0, a 512-entry table): 0 from 1 up, -1000 (a sentinel that
-// ends up as silence) at or below 0.0076314984.
-inline f32 log10Table(f32 x) {
-    if (x >= 1.0f) return 0.0f;
-    if (x <= 0.0076314984f) return -1000.0f;
-    return std::log10(x);
-}
+// log10 for x in (0, 1] (0x5C4BB0, gain_tables.cpp): the interpolation of a 512-entry table, 0 from 1 up,
+// -1000 (a sentinel that ends up as silence) at or below 0.0076314984.
+f32 log10Table(f32 x);
 
 }  // namespace snd

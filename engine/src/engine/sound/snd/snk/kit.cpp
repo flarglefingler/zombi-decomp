@@ -79,7 +79,7 @@ SoundKit parseSoundKit(const res::Resource& resource) {
             trigger(SoundKit::StopTest);
             break;
         case SoundKit::MixState:
-            r.readU32();
+            k.stopArg = r.readU32();
             break;
         default:
             break;
