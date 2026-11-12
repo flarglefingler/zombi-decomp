@@ -13,6 +13,8 @@ namespace rabbids {
 ScoreManager::ScoreManager(const reflx::View& values) {
     // 0x102A83A0: the AI manager's +0x64 (the table at +0x64..+0x6C emptied)
     deathDialogProba_ = values.f32Field("m_DeathDialogProba").value_or(0.0f);
+    minScoreEvolved_ = values.u32Field("m_MinScoreToSpawnEvolvedZombi").value_or(0);
+    minScoreSuper_ = values.u32Field("m_MinScoreToSpawnSuperZombi").value_or(0);
     for (size_t i = 0; i < scoreIncrease_.size(); i++)
         scoreIncrease_[i] = values.keyElement("m_ScoreIncreasePerEvents", i).value_or(0);  // (packed u32s)
     for (size_t i = 0, n = values.arraySize("m_DeathDialogs"); i < n; i++) {
@@ -39,10 +41,15 @@ ScoreManager* ScoreManager::instance() {
 void ScoreManager::award(i32 player, i32 event) {
     // 0x102A80E0
     if (event < 0 || i32(scoreIncrease_.size()) <= event) return;
+    awardPoints(player, scoreIncrease_[size_t(event)]);
+}
+
+void ScoreManager::awardPoints(i32 player, u32 points) {
+    // 0x102A8160 (the body of 0x102A80E0 with the points given: the objectives' rewards, the script)
     PlayerManager* pm = PlayerManager::instance();
     zd_Player* gp = pm ? pm->player(u32(player)) : nullptr;  // 0x102DBCF0, +0x10C8 + 8 × player
     if (!gp) return;  // ([I] the DLL reads and writes +0x458 of null)
-    gp->score = gp->score + scoreIncrease_[size_t(event)];  // 0x1019A170, 0x1019A8D0
+    gp->score = gp->score + points;  // 0x1019A170, 0x1019A8D0
     // 0x102A81E0: threshold comes from PlayerManager +0x1020.
     if (gp->score >= pm->scoreToBite())
         if (AchievementManager* manager = AchievementManager::instance()) manager->award(16);

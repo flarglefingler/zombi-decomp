@@ -189,7 +189,7 @@ Back Lost Mission Items") to the active mission that has an item objective (`m_t
 place, set the mission's `m_HasGenericObjective_GetBackLostMissionItems` (`+0x26`: only the generic
 objective's banners show) and start it; the reset (`0x102E6810`) takes it out again.
 
-Not mirrored: T162 (the bag's minimap marker above all). Check: `inventory_lost_items` (`tools/check_lost_items.py`: a mission item (0x1F9) given in the airlock, a death at
+Not mirrored: the restore's placement bound (T162 (1): the DLL writes past 18 entries; here they are dropped). The bag's minimap marker and the missions' restore are mirrored. Check: `inventory_lost_items` (`tools/check_lost_items.py`: a mission item (0x1F9) given in the airlock, a death at
 frame 123 keeps it in record 0 at (−11, −14.278, 60.913), which the death's save holds; after the rebirth the
 banner "Recover previous survivor's mission items." at 601 and the bag (`PFB_Pick_Quest_LostMissionItems`, 1/0)
 laid at the death's position; the player taken there picks it up at 1824: the record found, the item back, the

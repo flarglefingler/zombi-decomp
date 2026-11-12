@@ -37,7 +37,40 @@ void Shape_Manager::zd_Update(f32) {
             }
         }
     }
-    // (+0xA2: 0x1027B950, the parts' draw masks: [I] not mirrored, the flag is never set here)
+    // 0x10278D90's end: with +0xA2 and a live puppet, the parts' draw masks, the flag cleared
+    if (drawMaskPending_ && puppet_) {
+        drawMasksApply();
+        drawMaskPending_ = false;
+    }
+}
+
+void Shape_Manager::drawMasksSet(bool on, bool shapes, zd_OBJ* puppet) {
+    // 0x1007F720
+    drawMaskOn_ = on;
+    drawMaskShapes_ = shapes;
+    drawMaskPending_ = true;
+    if (!puppet_) puppet_ = puppet;
+}
+
+void Shape_Manager::drawMasksApply() {
+    // 0x1027B950
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    zd_MDF* table = puppet_ ? ai.OBJ_MDFGet(puppet_, kTable, 0) : nullptr;
+    if (!table || !drawMaskShapes_) return;
+    const i64 set = drawMaskOn_ ? 0x100 : 0, clear = drawMaskOn_ ? 0 : 0x100;
+    const i64 n = ai.TBL_NumShapeObjsGet(table);
+    if (n > 0) {
+        std::vector<zd_OBJ*> objects(size_t(n), nullptr);
+        ai.TBL_ShapeObjsGet(table, objects.data(), n);
+        for (zd_OBJ* o : objects) {
+            const i64 count = ai.OBJ_MdfCountGet(o);
+            for (i64 r = 0; r < count; r++)
+                if (zd_MDF* m = ai.OBJ_MdfByRankGet(o, r); m && ai.MDF_GetType(m) == kVisual) ai.VIS_DrawMaskSet(m, set, clear);
+        }
+    }
+    for (const zd_OBJRef* ref : {head_, accessory_})
+        if (zd_OBJ* o = ref ? entryObject(ref) : nullptr)
+            if (zd_MDF* m = ai.OBJ_MDFGet(o, kVisual, 0)) ai.VIS_DrawMaskSet(m, set, clear);
 }
 
 void Shape_Manager::channelAdd(zd_OBJ* object, zd_MDF* visual, i64 inst, i64 sub, i64 level, i32 region, i32 group) {

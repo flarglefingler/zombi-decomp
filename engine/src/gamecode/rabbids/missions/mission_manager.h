@@ -16,6 +16,7 @@
 namespace rabbids {
 
 class zd_Hud;
+class MissionRecap;
 
 class MissionManager final : public ai::Model {
 public:
@@ -74,8 +75,8 @@ public:
     bool activate(i32 mission, i32 objective);
     // 0x102E71B0: the validation's sound (item 4); a plain objective (m_type 0) not yet validated is
     // validated and active (+0x38 = 0x101), the mission's completion's mask (0x102E7C00) when its
-    // number is the mission's objective count, the pad's flags; [I] the score reward to the players
-    // (0x10024280, 0x102A8160) isn't mirrored. False without the mission or the objective, or for an
+    // number is the mission's objective count, the pad's flags, each active player given the
+    // objective's m_ScoreReward (0x10024280, 0x102A8160). False without the mission or the objective, or for an
     // objective of another type
     bool validate(i32 mission, i32 objective);
     // 0x102E8650: the mission and every objective validated, inactive, their markers off, out of the
@@ -110,14 +111,15 @@ public:
     // marker); nothing for an empty record list
     void saveRestore(const std::vector<SaveMission>& saved);
 
-    // +0xB4: the pad's player data (the DRC manager's +0x2A0, AIManager +0x5C), which the validation
-    // (0x10023F50) needs. [I] The DRC manager isn't mirrored: a stand-in from the first update
+    // +0xB4: the DRC manager's application 21 (+0x2A0, AIManager +0x5C: the mission recap), taken at the
+    // first update with one (0x102E8B50) and kept (only the constructor clears it), which the validation
+    // (0x10023F50) needs
     bool hasPlayer() const { return player_; }
     // tools (the direct-start fixture, docs/engine.md Direct starts): +0xB4 as the session's first
     // play frame leaves it; the update takes it there (0x102E8B50) and only the constructor clears
     // it (0x102E5970: the kit's Mng_Mission.obj, made once), so every arrival after a level's play
     // holds it
-    void zd_TestPlayerTake() { player_ = true; }
+    void zd_TestPlayerTake();
 
     // One recap banner waiting or showing (0x24 bytes; 0x102E7A60, 0x102E7B90)
     struct zd_DisplayEntry {
@@ -215,8 +217,10 @@ private:
     std::vector<zd_DisplayEntry> objectiveEntries_;  // +0x9C (data +0xA0, count +0xA4)
     bool showMissions_ = true;                   // +0xAC: the missions' queue steps (else the objectives')
     f32 bannerClock_ = 0;                        // +0xB0
-    bool player_ = false;                        // +0xB4 (a stand-in)
-    u16 playerFlags_ = 0;                        // the pad's +0x13C (0x101: the objectives changed)
+    bool player_ = false;                        // +0xB4 taken
+    // The recap's +0x13C := 0x101 (its list to remake, its description to send again)
+    void recapChanged();
+    MissionRecap* recapApplication() const;  // 0x102AABF0(21)
     std::vector<s_mission*> active_;             // +0xBC (data), +0xC0 (count)
     bool reminderDone_ = false;                  // +0xCA
     u32 reminderFrames_ = 0;                     // +0xCC

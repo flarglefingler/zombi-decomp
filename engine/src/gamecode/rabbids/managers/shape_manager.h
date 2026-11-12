@@ -127,9 +127,13 @@ public:
     // updates (+0xEC), at the second the material animation channels' map made of the puppet
     // (0x1027A4B0), then, unless +0xF1, the weather's rain channel on (the AI manager's +0x84's +0xDC,
     // 1 or 2: 0x1027B550(rain, 1, 0x7F)) and the channel calls queued until then; then, with +0xA2,
-    // the parts' draw masks (0x1027B950). [I] The weather manager isn't mirrored (no rain), nor
-    // 0x1027B950 (the draw masks' flags +0xA0..+0xA2 are never set here)
+    // the parts' draw masks (0x1027B950, drawMasksApply)
     void zd_Update(f32 dt) override;
+
+    // 0x1007F720(on, shapes, puppet's reference), from HumanPuppetThird::depthRangeSet (0x1007F7D0):
+    // the depth range's flags (+0xA0 on, +0xA1 shapes) set and the draw masks' apply asked for (+0xA2);
+    // the puppet (+0xAC) taken from the given object only while it holds no live one
+    void drawMasksSet(bool on, bool shapes, zd_OBJ* puppet);
 
     // The material animation channels (shape_manager_channels.cpp; docs/gameplay/gore.md 7.1): the
     // map (+0xA4, a std::map by group: the node's +0x14 its state, +0x1C its entries of 0x20 bytes)
@@ -242,6 +246,13 @@ private:
     i64 accessoryLink_ = -1;       // +0xE8
     i32 setupState_ = 0;           // +0xEC: 2 without a puppet or a shape, else 0; the update counts on
     bool setUp_ = false;           // +0xF0
+    bool drawMaskOn_ = false;      // +0xA0
+    bool drawMaskShapes_ = false;  // +0xA1
+    bool drawMaskPending_ = false;  // +0xA2
+    // 0x1027B950: with the puppet's table (type 7) and +0xA1, the draw mask 0x100 set (+0xA0) or
+    // cleared on the first visual (type 3) of every shape object of the table, on each of their
+    // visuals, and on the head's (+0xC0) and the accessory's (+0xE4) first visual
+    void drawMasksApply();
 
     // The channels' map (0x10279720 adds an entry): an entry's object (its reference, +0), visual
     // modifier (+4), .mat entry (+8), level (+0xC), instance (+0x10) and region (+0x18)

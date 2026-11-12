@@ -8,6 +8,7 @@
 #include <cstring>
 #include <vector>
 
+#include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/entity/actor.h"
@@ -278,10 +279,9 @@ bool zoneHasPivotClass(zd_OBJ* pivot, zd_OBJ* bv, i32 lifeType) {
 
 // 0x10031440 (mode 1, key types 0 and 1): an object in the zone with, for 0, a rabbids::HumanPuppetFPS
 // (0x1002DD80) with the life type; for 1, a rabbids::BunnyPuppet (0x1002DCE0) with the life type, a
-// player's zombie (its actor's +0xE7A) only with m_IncludeZombiePlayer. [I] No zombie is a player's
-// (death and rebirth's package): +0xE7A is 0
+// player's zombie (its actor's +0xE7A, BunnyActor::playerZombie: a former survivor's) only with
+// m_IncludeZombiePlayer
 bool zoneHasPuppet(i32 keyType, zd_OBJ* bv, i32 lifeType, bool includeZombiePlayer) {
-    (void)includeZombiePlayer;
     bool r = false;
     for (zd_OBJ* o : zoneObjects(bv)) {
         if (r) return r;
@@ -295,7 +295,13 @@ bool zoneHasPuppet(i32 keyType, zd_OBJ* bv, i32 lifeType, bool includeZombiePlay
                 r = false;
                 continue;
             }
-            r = instanceLifeOk(p, lifeType);
+            if (includeZombiePlayer) {
+                r = instanceLifeOk(p, lifeType);
+            } else {
+                // (the actor's +0xE7A read unchecked)
+                const BunnyActor* actor = dynamic_cast<const BunnyActor*>(p->entity());
+                if (!(actor && actor->playerZombie())) r = instanceLifeOk(p, lifeType);
+            }
         }
     }
     return r;

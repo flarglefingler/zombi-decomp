@@ -252,4 +252,10 @@ private:
     u32 rule_ = 0x6F;             // +0xE0
 };
 
+// 0x101A13A0(mask): a button of the mask just pressed on a pad that exists and is in use (the pads'
+// count, io::Interface vt+0xC: [I] the four XInput pads)
+bool zd_PadsJustPressed(u32 mask);
+// 0x101A4950: the skip button ("press to continue") of FIRe's player 9 shown or hidden
+void zd_SkipButtonShow(bool on);
+
 }  // namespace rabbids

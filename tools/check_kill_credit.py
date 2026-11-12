@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
 from zombi_app import HEADLESS, ZOMBI
 START = ["--wog", "M01M02_SafeHouseSUBtoSafeHouseSAS1", "--start", "3.99,9,55.5,270", "--local-second", "4"]
+OPENING = 50  # the M01 opening objectives' rewards
 SCORE = re.compile(r"(\d+) +[\d.]+ player score (\d+) kills (\d+) deaths \d+ xp ([-\d ]+)$", re.M)
 
 
@@ -59,13 +60,18 @@ def main():
     for f, s, k, xp in rows:
         print(f"kills: frame {f}: score {s} kills {k} xp {xp}")
     got = [(s, k, xp[0]) for f, s, k, xp in rows]
-    want = [(0, 0, 0), (100, 0, 0), (150, 0, 0), (160, 1, 1), (170, 2, 2), (180, 3, 3), (280, 4, 4)]
+    # The direct start plays M01's opening: its first four objectives validated by the script at frame 0 pay
+    # their rewards (10 + 10 + 10 + 20, mission_manager.cpp validate, 0x102E71B0), as the survivor's score after the
+    # opening in a real game
+    o = OPENING
+    want = [(0, 0, 0), (o, 0, 0), (o + 100, 0, 0), (o + 150, 0, 0), (o + 160, 1, 1), (o + 170, 2, 2), (o + 180, 3, 3),
+            (o + 280, 4, 4)]
     assert got == want, f"the score, kills and handgun kills: {got}, not {want}"
     assert all(xp[1:] == [0] * 5 for f, s, k, xp in rows), "another category's kills"
     victims = re.findall(r"\d+ +[\d.]+ paf to (\S+) type 0x100032", out)
     print(f"kills: the zombies hit {victims}")
     assert len(victims) == 4 and victims[3] == "Casual_Third_Z0_M_Fat.obj", "not the four zombies"
-    kill3, kill4 = rows[5][0], rows[6][0]
+    kill3, kill4 = rows[6][0], rows[7][0]
     levels = [(int(f), k) for f, k in re.findall(r'(\d+) +[\d.]+ hud 2 displayHUDWeaponLevelEvent\("1", "\d+", "\d+", "(\d)"\)', out)]
     almost = [f for f, k in levels if k == "1" and kill3 <= f < kill4]
     gained = [f for f, k in levels if k == "2" and f >= kill4]
@@ -78,7 +84,7 @@ def main():
     for f, s, k, xp in rows:
         print(f"melee: frame {f}: score {s} kills {k} xp {xp}")
     got = [(s, k, xp) for f, s, k, xp in rows]
-    want = [(0, 0, [0] * 6), (10, 1, [0] * 6), (20, 2, [1, 0, 0, 0, 0, 0])]
+    want = [(0, 0, [0] * 6), (o, 0, [0] * 6), (o + 10, 1, [0] * 6), (o + 20, 2, [1, 0, 0, 0, 0, 0])]
     assert got == want, f"the bat's and the kill paf's credit: {got}, not {want}"
     print("ok  the kills' score, kill count and weapon kills, the level gained's score, gear's and a perk's")
 

@@ -103,6 +103,7 @@ void Shape_Manager::zd_Reset() {
     accessoryLink_ = -1;
     accessory_ = nullptr;
     noChannels_ = false;  // +0xF1
+    drawMaskOn_ = drawMaskShapes_ = drawMaskPending_ = false;  // +0xA0..+0xA2
 }
 
 Shape_Manager::SpawnData Shape_Manager::spawnDataOf(const reflx::View& spawn) {

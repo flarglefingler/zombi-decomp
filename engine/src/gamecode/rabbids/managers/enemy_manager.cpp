@@ -219,7 +219,7 @@ void EnemyManager::update(f32 dt) {
             Puppet* main = m->puppet() ? m->puppet()->puppetOfKind(0) : nullptr;
             m->underWaterCurtainSet((m->alive() || (main && !main->category(2))) && inZone(e.position));
         }
-        // Alive, or (vt+0x180: [I] false) a jammer whose death isn't handled yet (0x10098320)
+        // Alive, or (vt+0x180: a BunnyActor's 0x10098320) a jammer whose death isn't handled yet
         const auto* bunny = dynamic_cast<const BunnyActor*>(m);
         if (m && (m->alive() || (bunny && bunny->jammerAlive()))) {
             auto* det = dynamic_cast<ActorDetector*>(m);

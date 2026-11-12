@@ -45,8 +45,8 @@ public:
     // here (docs/deviations.md T24).
     void zd_Init() override;
 
-    // vt+0x4C (0x102898D0 -> 0x10289910), the AIManager's update: nothing until its +0x518 is set
-    // [I: what sets it isn't traced; nothing here does], which it returns on at once
+    // vt+0x4C (0x102898D0 -> 0x10289910), the AIManager's update: the current cinematic's skip (its
+    // +0x518 is the player manager's current event here: PlayerManager::cinematicSkipUpdate)
     void update(f32 dt);
 
     // +0x508
@@ -199,6 +199,7 @@ private:
     std::vector<zd_ShortcutItem> shortcuts_;  // +0x3E8 m_ShortcutMap's m_ShortcutList
     bool twoDiscovered_ = false;              // +0x3F8
     std::vector<u32> ellipseList_;  // +0xE0 m_EllipseList
+    f32 skipPromptDuration_ = 0;    // +0xDC m_SkipRTCPromptDuration: how long the skip button waits for its key
     u32 ingameMenuSoundBank_ = 0;    // +0x3FC m_IngameMenuSoundBank
     zd_SoundKitPlayer ingameMenuSounds_; // +0x470 (host representation)
     // rabbids::s_XP_WeaponProficiencyTweaksByLevel (0x74 bytes)
