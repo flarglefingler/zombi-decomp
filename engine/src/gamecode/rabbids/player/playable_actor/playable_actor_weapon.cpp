@@ -47,6 +47,14 @@ void PlayableActor::weatherWeaponSet(bool exposed, i32 weatherState) {
     if (weatherWeaponOn_ == exposed && weatherWeaponState_ == weatherState) return;
     weatherWeaponOn_ = exposed;
     weatherWeaponState_ = weatherState;
+    weatherWeaponApply(exposed);
+}
+
+void PlayableActor::weatherWeaponApply(bool exposed) {
+    // 0x100E1EF0: the held weapon's puppet (+0xDE0's, kind 0) without one clears +0xF89 when asked to
+    // set it; else the exact material group 1/2 and the emitters of ID 1/2 on when the weapon is
+    // exposed to the weather of that state (+0xF8C)
+    const i32 weatherState = weatherWeaponState_;
     Weapon_Puppet* puppet = weaponInUse_ ? weaponInUse_->weaponPuppet(0) : nullptr;
     if (!puppet || !puppet->object) {
         if (exposed) weatherWeaponOn_ = false;

@@ -279,6 +279,9 @@ public:
     Weapon_Entity* weaponInUse() const { return weaponInUse_; }  // +0xDE0
     // 0x100E1EC0 / 0x100E1EF0: rain channels and emitters on the held weapon.
     void weatherWeaponSet(bool exposed, i32 weatherState);
+    // 0x100E1EF0(+0xF89): the held weapon's puppet given the stored state again (the swap's end,
+    // 0x100E47B0, for the weapon puppet the new main puppet holds)
+    void weatherWeaponApply(bool exposed);
     Weapon_Entity* frontKick() const { return frontKick_; }      // +0xE18
     // 0x100E6890: the weapon in use lowered, then the weapon in hand taken out
     void switchWeapon();

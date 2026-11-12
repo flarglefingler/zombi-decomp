@@ -514,7 +514,8 @@ TEXTS=(
   # (docs/formats/census.md)
   "data_census|check_data_census.py"
   # What the player / GamePad / UI paths mirrored without a shipped user count: the scanner's message with m_messageLdType 1,
-  # the move/look/view calibration curves, the power-up items (docs/open-traces/a-player-ui.md)
+  # the move/look/view calibration curves, the power-up items, the scanner's loot sequence (type 0xB: the online
+  # message only) and the controller's masked menu actions (docs/open-traces/a-player-ui.md)
   "player_ui_census|check_player_ui.py"
   # rabbids::AI_Mover on its real objects, one run for each of the data's seven combinations (reach type, cycles,
   # continuous rotation, automatic start): the DLL's update, legs, waits and tests (docs/gpe/mover.md)
