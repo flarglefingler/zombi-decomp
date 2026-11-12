@@ -168,6 +168,8 @@ checks the delayed refresh’s time/error thresholds, matrix comparison and rese
 The viewer's `--front-end-play` driver also accepts `--play-teleport T,x,y,z,yaw`
 and `--play-camera x,y,z,yaw,pitch` for its final capture, allowing a copied-save
 arrival to be captured while the asynchronous loader runs.
+**Tool and headless failures.** The headless mode and every command-line tool (`zd_*`) install `core::installFatalHandler()` (`src/core/fatal.cpp`): an uncaught exception prints `fatal: <what>` and exits with status 3, rather than aborting, which makes macOS open its crash window over whatever the user is doing. The windowed game doesn't install it, so a real crash there leaves its report.
+
 
 ## Layout
 

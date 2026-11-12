@@ -9,10 +9,12 @@
 #include <map>
 #include <set>
 
+#include "core/fatal.h"
 #include "core/log.h"
 #include "k3d/scene.h"
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 3) {
         std::fprintf(stderr, "usage: zd_scene <Data dir> <world key hex>...\n");
         return 2;

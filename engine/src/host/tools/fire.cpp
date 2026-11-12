@@ -55,6 +55,7 @@
 #include <string>
 #include <vector>
 
+#include "core/fatal.h"
 #include "big/archive.h"
 #include "core/log.h"
 #include "fire/as/conversions.h"
@@ -639,6 +640,7 @@ int runAll(const big::Library& lib, u32 frames) {
 }  // namespace
 
 int main(int argc, char** argv) {
+    core::installFatalHandler();
     if (argc < 2) {
         std::fprintf(stderr, "usage: zd_fire <Data dir> [--check] [--movie name|key ...] [--run name|key steps...]\n");
         return 2;
