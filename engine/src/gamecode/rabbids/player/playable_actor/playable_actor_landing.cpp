@@ -28,6 +28,9 @@ void PlayableActor::landing(f32 dt) {
     // action's length), sound global 10 (0xA0) the fall's height
     // (the reference +0x304 less the object's height, at least 0), and item 5 (Land_SWITCH) on the
     // surface. Otherwise the air time counts, up to 3600 s.
+    // A get-up out of a bed (behaviour 0x23, action 500) keeps the feet sphere and gravity off, so the puppet
+    // reports no ground for its length and this plays at its end: docs/player.md, The wake's landing
+    // (known-bugs.md #242, `wake_landing`; +0xC70 is cleared only by the vault and the ladder).
     const Puppet* first = puppet_ ? puppet()->puppetOfKind(0) : nullptr;
     const bool onGround = first && first->onGround();
     i32 m = -1;
