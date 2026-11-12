@@ -20,7 +20,7 @@ What the current survivor's score counts and when it goes up: the score manager'
 
 **The award** (`0x102A80E0(player, event)`) [V]: `0x101BB530` (its result unused); the players list's game player of that index (`0x102DBCF0`: its slot `+0x10C8` + 8 × index) gets its score (`0x1019A170`, `+0x458`) plus the event's increase (`+0x30` + 4 × event), set (`0x1019A8D0`); then `0x102A81E0` with the new score, the platform's (§5). The DLL bounds neither the event nor the game player [I: here an event past the nine or no game player does nothing].
 
-Of the gear types, the backpacks (`0x214`..`0x216`) and `0x209` never score: `0x10210870` returns false for them (the backpack's branch returns after `0x10211450`, [inventory.md](inventory.md) 9.1). The perk's award is outside the versus modes, whatever the add placed; the gear's needs the survivor not naked (the quest items' path). With the rebirth loadout's start, the Prepper pad (`0x208`) given scores 100 at once: the identity card's best score after the first survivor's death is 100 (`character_id_card`).
+Of the gear types, the backpacks (`0x214`..`0x216`) and `0x209` never score: `0x10210870` returns false for them (the backpack's branch returns after `0x10211450`, [inventory.md](inventory.md) 9.1). The perk's award is outside the versus modes, whatever the add placed; the gear's needs the survivor not naked (the quest items' path). With the rebirth loadout's start, the Prepper pad (`0x208`) given scores 100 at once: the identity card's best score after the first survivor's death is 100 (`character_id_card`: 150 in the direct start, which adds M01's first four objectives' 50).
 
 ## 2. The kills' credit
 
