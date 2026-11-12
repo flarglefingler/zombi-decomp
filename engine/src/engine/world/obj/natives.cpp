@@ -464,7 +464,7 @@ void OBJ_PosSetCut(zd_OBJ* object, const core::Vec3* position) {
     // written into the matrix alone: a child's local stayed where it was and the next object pass
     // put the child back at it, so a parked puppet of the player's (the third person's, which the
     // backpack and every loot bring out) that had last been a rider of the Ravens Flat lift's car
-    // came out of the swap in the car, wherever the player was (docs/gameplay/loot.md 9, T323).
+    // came out of the swap in the car, wherever the player was (docs/gameplay/loot.md 9; check_lift_puppets.py).
     if (!object) return;
     GameObject& o = *GameObject::from(object);
     o.zd_PosSet(position);

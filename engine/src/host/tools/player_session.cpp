@@ -728,7 +728,7 @@ void PlayerSession::frameRun(f32 dt, const io::Input& input) {
     // slices, the live window's and ZD_ASYNC_LOADING's path): the NMOBs register their actors as
     // their objects initialise, and an actor-bound mesh attached before that is dropped for want of
     // its actor (NAV Attach, 0xB9F440's check), which took the Ravens Flat lift car's two meshes and
-    // every link to them: the shaft zombies had no path to the car (docs/formats/nav.md 4, T31, T322).
+    // every link to them: the shaft zombies had no path to the car (docs/formats/nav.md 4, deviations T31 (3)).
     if (!pendingSwap_)
         for (auto& modifier : navModifiers_) modifier->attach();
     // Headless runs otherwise execute hundreds of frames before the OS schedules a file worker.
