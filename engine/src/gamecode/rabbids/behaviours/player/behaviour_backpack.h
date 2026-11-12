@@ -30,6 +30,11 @@ public:
     // weapon raised (0x100E5870(1)); the camera's first person (0x101935F0(1)); not aborted, the
     // puppet looks along its object's sight (vt+0x108)
     void exit(bool aborted) override;
+    // 0x10105E30: the DRC manager's start (0x102AC4F0) while it runs: in its closing states (3 and 4)
+    // the search begins again (state 0)
+    void restart() {
+        if (state_ == 3 || state_ == 4) state_ = 0;
+    }
 
 private:
     i32 state_ = 0;            // +8

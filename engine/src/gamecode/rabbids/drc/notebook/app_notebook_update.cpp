@@ -248,8 +248,8 @@ void APPNotebook::zd_Update(f32 dt) {
         if (touch & 0x10) popupTime_ = popupTime_ + dt;
         bool scrolled = false;
         if (!scrollDrag_) {
-            // Action 0x107's vector (the right stick), up unless the options invert it (U+0x10D0,
-            // [I] taken as isInvertedYaxis), 200 a second
+            // Action 0x107's vector (the right stick), up unless the options invert it (the byte
+            // U+0x10D0 is isInvertedYaxis: the controller page's item 1, 0x101A8CD0), 200 a second
             core::Vec3 right{};
             if (c) c->menuStickRight(&right);
             if (0.5f < std::fabs(right.y)) {

@@ -328,8 +328,8 @@ public:
     // A group-1 or group-2 action's binding held (vt+0x1C) or changed (vt+0x20) read straight off the
     // controller's table (its group's +0x2C + 4 × the low byte), in any set and through a cinematic's
     // lock, as the notebook reads 0x101, 0x103, 0x202 and 0x203 (0x1021B700). Group 2 is the
-    // keyboard's W 0x202, S 0x203, D 0x204, A 0x207 and 0x200. [I] The pad's group-2 bindings aren't
-    // mirrored: the keyboard's alone
+    // keyboard's W 0x202, S 0x203, D 0x204, A 0x207 and 0x200 and the Xbox table's groups listing
+    // them (A 0x200, B 0x201, up 0x202, right 0x204, down 0x203, left 0x207, Start 0x208)
     bool bindingHeld(u32 action) const {
         if (action - 0x100 < 0x21) return menuHeld_[action - 0x100];
         if (action - 0x200 < 0x21) return group2Held_[action - 0x200];
@@ -590,6 +590,9 @@ public:
     void cinematicSet(ActivatorEvent* event);
     void cinematicRemove(ActivatorEvent* event);
     void cinematicRefresh(ActivatorEvent* event);  // 0x102898F0
+    // The game manager's world reset (0x10289080): the background list emptied (0x10289E70) and the
+    // current event dropped without a cancel (+0x518 := 0)
+    void cinematicReset();
     // A destroyed event (ActivatorEvent's destructor 0x1014D890): out of the background list
     // (0x102897D0); [I] the current slot cleared too, without a refresh
     void zd_CinematicForget(const ActivatorEvent* event);
@@ -602,6 +605,11 @@ public:
     void cineBackpackShow(i32 level);
     i32 zd_CineBackpackLevel() const { return cineBackpackLevel_; }  // tools: the last size asked
     const ActivatorEvent* cinematicCurrent() const { return cinematicCurrent_; }
+    // 0x10289910 (the game manager's update): while the current event can be skipped (its +0x94), a
+    // press (a pad's button, any key) starts the skip prompt's timer (+0x52C) and shows the skip
+    // button (0x101A4950(1)); for `promptDuration` (m_SkipRTCPromptDuration, GM+0xDC) only the skip
+    // keys count (+0x530), and one pressed 0.2 s or more after the first cancels the event (0x10289730)
+    void cinematicSkipUpdate(f32 promptDuration);
     bool cinematicLocksInputs() const;     // 0x10288D60
     bool cinematicLocksPlayers() const;    // 0x10288DF0
     // 0x10288D00: the pause may come: in multiplayer (the flow's bit 0x40) always, else with neither
@@ -746,6 +754,8 @@ private:
     u32 floorsFrame_ = 0;                                         // +0x11A0
     u32 revealBlinkCurve_ = 0;                                    // m_crvMiniMapRevealBlink (+0xFF8)
     ActivatorEvent* cinematicCurrent_ = nullptr;  // +0x518
+    f32 cinematicSkipStart_ = -1.0f;              // +0x52C: the first press's time, -1 none
+    bool cinematicSkipArmed_ = false;             // +0x530: only the skip keys count
     std::vector<ActivatorEvent*> cinematicList_;  // +0x520, kind 0
     struct NameEntry {
         reflx::View spawn;

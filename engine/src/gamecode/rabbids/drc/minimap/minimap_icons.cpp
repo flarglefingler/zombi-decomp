@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "rabbids/class_registration.h"
+#include "rabbids/flow/flow_log.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/gpe/minimap/minimap_area_text.h"
 #include "rabbids/gpe/minimap/sonar_actor.h"
@@ -213,8 +214,15 @@ void MiniMap::objectivesUpdate(f32 dt) {
         zd_HudElement* icon = objectiveIcons_[i].get();
         zd_OBJ* obj = resolve(entry.object);
         bool shown = obj != nullptr;
-        // (The save manager's +0xBF8 with the active mission of m_HasGenericObjective: its objectives
-        // hidden but the generic one 0xB's. [I] +0xBF8 isn't mirrored, taken as clear)
+        // The save manager's +0xBF8 with the active mission of m_HasGenericObjective: its objectives
+        // hidden but the generic one 0xB's (0x101E9F10)
+        const bool lostHidden = shown && entry.instance && entry.instance->hiddenByLostItems();
+        if (lostHidden) shown = false;
+        if (lostHiddenLogged_.size() != n) lostHiddenLogged_.resize(n, false);
+        if (lostHidden != lostHiddenLogged_[i]) {  // (tools only: the original keeps no such record)
+            lostHiddenLogged_[i] = lostHidden;
+            zd_MinimapLog(14, obj, lostHidden);
+        }
         // The game manager's HUD gauges hidden by a cinematic (0x10288C10): hidden
         if (shown)
             if (const GameManager* gm = GameManager::instance(); gm && !gm->zd_HudGaugesShown()) shown = false;

@@ -275,6 +275,7 @@ private:
     u32 markersCount_ = 0;                                  // +0x378: the markers drawn as icons
     core::Vec3 cameraBanking_{};                            // +0x37C
     std::vector<std::unique_ptr<zd_HudElement>> objectiveIcons_;  // +0x38C (miniMapObj_%d)
+    std::vector<bool> lostHiddenLogged_;  // tools only: the icons the lost items hide, to log the changes
     std::vector<std::unique_ptr<zd_HudElement>> arrowIcons_;      // +0x39C (miniMapObjArrow_%d)
     u32 arrowsUsed_ = 0;                                    // +0x3A8
     std::vector<std::unique_ptr<zd_HudElement>> dangerIcons_;     // +0x3B0 (miniMapDanger_%d)

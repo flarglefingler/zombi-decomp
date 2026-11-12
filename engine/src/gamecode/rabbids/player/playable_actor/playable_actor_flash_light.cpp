@@ -290,15 +290,17 @@ void PlayableActor::flashLightUpdate(f32 dt) {
 
     // The Torch action (PA+0x328 -> +0x34): on at the press; while on, a press waits: released
     // within HighBeamToggleHoldTime it switches the torch off, held longer it switches the beam
-    // and the torch stays on. [I] The action's "just pressed" test (its history at +0x250 and
-    // vt+0x20) is taken as held now and not in the last frame (PlayerManager::pressed).
+    // and the torch stays on. The held test is the action's vt+0x1C (the end of 0x100E36F0); the "just
+    // pressed" one is its set bit 31 (+0x8 + set × 8, the controller's set +0x250 being 0) and its
+    // vt+0x20 "changed" (a key of the action went down or up this frame): held and changed, not held
+    // now and not in the last frame. [I] The set's mask bit is taken as set.
     if (!manager_) return;
     if (!manager_->held(action::Torch)) {
         if (togglePending_) {
             flashLightSetOn(false, false);
             togglePending_ = false;
         }
-    } else if (manager_->pressed(action::Torch)) {
+    } else if (manager_->changed(action::Torch)) {
         if (displayFlashLight_) {
             togglePending_ = true;
             pressTime_ = ai.TIME_Get();

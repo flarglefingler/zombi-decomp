@@ -60,10 +60,12 @@ core::Vec3 volumePanOffset(const Volume3d* volume, const core::Vec3 axes[3],
 
 }  // namespace
 
+PanPair panFromCoordinate(f32 coordinate) { return stereoLevels(coordinate); }
+
 std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Vec3 source,
                                       core::Vec3 listener, core::Vec3 forward, core::Vec3 up,
                                       const PanThresholds& thresholds, const Volume3d* volume,
-                                      const core::Vec3 sourceAxes[3]) {
+                                      const core::Vec3 sourceAxes[3], const PanBoundsOverride* over) {
     std::array<PanPair, 8> result{};
     source = source + volumePanOffset(volume, sourceAxes, source, listener);
     const core::Vec3 delta = source - listener;
@@ -83,9 +85,14 @@ std::array<PanPair, 8> positionedPan(const Insert::Pan& pan, u32 flags, core::Ve
             const f32 aim = directionCoordinate(core::dot(unit, axes[side]),
                 thresholds.inner[side], thresholds.outer[side]);
             const auto& b = pan.bounds[side];
-            const f32 low = b[1], high = b[2];
+            f32 scale = b[0], low = b[1], high = b[2];
+            if (over) {  // 0x5F26E0: (group - pan) x weight + pan, for each of the three
+                scale = (over->values[side] - scale) * over->weight + scale;
+                low = (over->values[2 + side] - low) * over->weight + low;
+                high = (over->values[4 + side] - high) * over->weight + high;
+            }
             dynamic[side] = std::clamp((low + high) * 0.5f + (high - low) * 0.5f *
-                std::clamp(aim * b[0], -1.0f, 1.0f), -1.0f, 1.0f);
+                std::clamp(aim * scale, -1.0f, 1.0f), -1.0f, 1.0f);
         }
     }
     for (size_t channel = 0; channel < result.size(); channel++) {

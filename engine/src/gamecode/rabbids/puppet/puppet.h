@@ -427,8 +427,7 @@ protected:
     // 22, 23, 29..32, 42, 44 its others; 28 a child of 7; each parent marked as having children),
     // then the category set to 0 (vt+0x120), the sounds into the own list (+0x1C8), the object's
     // visuals' draw mask bit 0x1000000 cleared (VIS_DrawMaskSet), the ground timer 0.1 s and the
-    // speeds and rates 0. [I] The first-person puppet's reset isn't run (as before the bases): the
-    // player's category tree stays empty and its ground timer 0 at the start.
+    // speeds and rates 0. (The first-person puppet's vt+0x10 is this one too, slot 0x10322B08.)
     void puppetReset();
     // The tree's has-children flags (+0x134's +5), for vt+0x120's tests (0x10272110) and its random
     // children (0x10271E30 with the random flag +4)

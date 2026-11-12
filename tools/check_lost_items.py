@@ -8,6 +8,9 @@ seconds in. Checks:
     asks for holds it (questItemsState.lostItems: items, world 1, position, id 0) with no mission items;
   - after the rebirth's load the bag (item 0x204, its maximum the record's id) is laid near that position;
   - the generic objective "Recover previous survivor's mission items" is added after the rebirth;
+  - the minimap's objective markers other than the generic one are hidden while the record exists and the
+    active mission holds the generic objective (rabbids::MiniMap_Objective::hiddenByLostItems: the save manager's
+    +0xBF8 with the mission's +0x26, 0x101E9F10), while the record exists (the minimap updates only with the pad raised);
   - the player taken to it picks it up: the record is found, the item is a mission item again and the
     generic objective is done.
 Uses the installed game Data and temporary save/config folders; nothing enters the repo.
@@ -65,7 +68,7 @@ def main():
                   "--give-item", "520,1,20", "--give-item", "532,1,25", "--give-item", "505,1,30",
                   "--paf", "0x1008001,1000,2", "--paf-count", "1", "--teleport", "30,-11,-13.0,60.92,-90",
                   "--input", "500 .;2 Enter;1300 .;20 . 0,12;30 E;150 .", "--every", "6000", "--flow", "--missions",
-                  "--pickups", "LostMission")
+                  "--pickups", "LostMission", "--minimap")
         missions, lost = quest(folder / "save" / "ZombiU_data_0")
     lines = out.splitlines()
     keep = [l.strip() for l in lines if " save: " in l or "Recover previous" in l
@@ -85,6 +88,11 @@ def main():
     found = re.search(r"(\d+) flow save: lost record 0 found, 1 mission items back", out)
     assert found, "the bag wasn't taken back"
     assert re.search(r"displayRecapObjectiveEvent validate \"Recover previous survivor", out), "the generic objective isn't done"
+    hidden = [int(m.group(1)) for m in re.finditer(r"^ *(\d+) +minimap objective \S+ hidden by the lost items", out, re.M)]
+    assert hidden, "no minimap objective hidden by the lost items"
+    # (the minimap only updates while the pad is raised: the objectives hide after the death's record, before the bag's pickup)
+    assert all(int(found.group(1)) > f > 123 for f in hidden), "an objective hid outside the lost record's time"
+    print(f"minimap objectives hidden by the lost items at frames {hidden}")
     print(f"ok  the mission item lost and saved, its bag at {bx:.3f},{by:.3f}, taken back at frame {found.group(1)}")
 
 

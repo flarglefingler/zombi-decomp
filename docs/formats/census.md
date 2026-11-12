@@ -254,3 +254,11 @@ Censuses (`tools/data_census.py dynamics groups controls worldmods orphans`, ass
 - **Worlds' own modifiers** (their `MDF_` lists): RDP 141, AI 111, NAV_ 120, LML 52, SCR 23, NET 3 (`WOR_MDFGetByID` asks the DLL for class `0x28`, the RDP, by ID: OT-0035). `WOR_CountGet` counts the worlds passed to `loadWorldModifiers`, every world the state loads (OT-0045).
 - **Unlisted objects** (`orphans`): 41,326 objects, 5,244 listed by no world, none named by no other resource (OT-0076: they are the prefab-group members and other objects a listed one reaches).
 - **Rotations of scaled objects** (OT-0042): no object with an event modifier has a scale block; of the 101 mover-class objects (`AI_Mover`, `GPE_Lift`, `Door`) the only scaled one is `GPE_VaultSmallDoor` (scale 1, 1, 1.8), which no mover turns.
+
+## 8. Player, GamePad and UI paths without a shipped user (open-traces A4, 2026-11-11)
+
+`tools/check_player_ui.py` (regress case `player_ui_census`) states three counts over the Data; a part that finds a user moves its item out of category B ([open-traces/a-player-ui.md](../open-traces/a-player-ui.md)):
+
+- **Scanner messages** (OT-0270): the 14 `rabbids::ScannerPickable` of type `0x4B` all have `m_messageLdType` 2 (`0x101DAD30`'s four-digit code); the branch for 1 (the menu bank's file 4, entry `m_Text_Oasis_ID`) is mirrored in `APPAim::messageCode` and nothing reaches it. The one pickable with ldType 1 is type `0x4D`, which has its own path.
+- **Calibration curves** (OT-0238, OT-0261): the only `rabbids::PlayableActor` (`PC_Actor.obj`) holds 0 in all nine `CalibrationCurve` fields (its move, rotation and view tweaks), so `0x100E3290` / `0x100E33B0` multiply by 1 and are not needed.
+- **Power-ups** (OT-0311): no loot list (`m_itemsToLoot`) names inventory type 209, 210 or 214 (`0xD1`, `0xD2`, `0xD6`), and their prefabs (`PFB_Pick_Power_Speedup`, `PFB_Pick_Power_Lockdown`) exist only in the kit world `_kit_PC_Pickable.wor`, placed in no level.

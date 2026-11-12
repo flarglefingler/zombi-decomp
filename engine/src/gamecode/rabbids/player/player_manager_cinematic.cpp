@@ -7,6 +7,7 @@
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/drc/minimap/minimap.h"
 #include "rabbids/flow/game_flow.h"
+#include "rabbids/interfaces.h"
 #include "rabbids/managers/drc_manager.h"
 #include "rabbids/managers/viewport_manager.h"
 #include "rabbids/scripts/activator_event.h"
@@ -34,15 +35,19 @@ void minimapVisibleSet(bool visible) {
 }  // namespace
 
 void PlayerManager::cinematicSet(ActivatorEvent* event) {
-    // 0x10289660 first cancels the old current event (0x10289730: the minimap shown again), then replaces
-    // it, the minimap hidden
+    // 0x10289660 first clears the skip prompt's armed flag (the old event's cancel hides no button),
+    // cancels the old current event (0x10289730: the minimap shown again), then replaces it, the skip
+    // timer reset, the minimap hidden
+    cinematicSkipArmed_ = false;
     if (cinematicCurrent_ && cinematicCurrent_ != event) {
         ActivatorEvent* old = cinematicCurrent_;
         cinematicCurrent_ = nullptr;
         old->zd_Cancel();
+        cinematicSkipStart_ = -1.0f;
         minimapVisibleSet(true);
     }
     cinematicCurrent_ = event;
+    cinematicSkipStart_ = -1.0f;
     minimapVisibleSet(false);
     cinematicRefresh(event);
 }
@@ -52,6 +57,13 @@ void PlayerManager::cinematicRemove(ActivatorEvent* event) {
         // 0x10289730: event 6 leaves the whole state-6 branch; the minimap shown again
         cinematicCurrent_ = nullptr;
         event->zd_Cancel();
+        // The skip prompt's timer reset; an armed prompt disarmed and its button hidden (with the
+        // game flow's menu, GF+0xCC)
+        cinematicSkipStart_ = -1.0f;
+        if (cinematicSkipArmed_) {
+            cinematicSkipArmed_ = false;
+            if (zd_GameFlow::instance()) zd_SkipButtonShow(false);  // 0x101A4950(0)
+        }
         minimapVisibleSet(true);
         cinematicRefresh(nullptr);
     }
@@ -59,9 +71,55 @@ void PlayerManager::cinematicRemove(ActivatorEvent* event) {
     std::erase(cinematicList_, event);
 }
 
+void PlayerManager::cinematicReset() {
+    cinematicList_.clear();
+    cinematicCurrent_ = nullptr;
+}
+
 void PlayerManager::zd_CinematicForget(const ActivatorEvent* event) {
     std::erase(cinematicList_, event);
     if (cinematicCurrent_ == event) cinematicCurrent_ = nullptr;
+}
+
+namespace {
+// 0x100013D0: any slot of the keyboard table just pressed
+bool anyKeySlotJustPressed() {
+    for (i32 slot = 0; slot < 128; slot++)
+        if (zd_KeySlotJustPressed(slot, false)) return true;
+    return false;
+}
+}  // namespace
+
+void PlayerManager::cinematicSkipUpdate(f32 promptDuration) {
+    // 0x10289910
+    ActivatorEvent* event = cinematicCurrent_;
+    if (!event || !event->userCanSkip()) return;
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    // The skip keys (a pad's button 2, the keyboard table's slots 0, 0x65 and 0x63: 0x101A13A0(2),
+    // 0x100015C0), or else any of the pads' other buttons or any key
+    const bool skipKey = zd_PadsJustPressed(2) || zd_KeySlotJustPressed(0, false) || zd_KeySlotJustPressed(0x65, false) ||
+                         zd_KeySlotJustPressed(0x63, false);
+    bool pressed = skipKey;
+    if (!pressed) {
+        for (const u32 mask : {1u, 4u, 8u, 0x10u, 0x20u, 0x40u, 0x80u, 0x400u, 0x800u, 0x1000u, 0x4000u, 0x8000u, 0x2000u, 0x200u})
+            pressed = pressed || zd_PadsJustPressed(mask);
+        pressed = pressed || anyKeySlotJustPressed();
+    }
+    if (cinematicSkipArmed_) pressed = skipKey;
+    if (pressed) {
+        if (cinematicSkipStart_ < 0.0f) {
+            cinematicSkipStart_ = ai.TIME_Get();
+            cinematicSkipArmed_ = false;
+            if (zd_GameFlow::instance()) zd_SkipButtonShow(true);  // 0x101A4950(1)
+        } else if (ai.TIME_Elapsed(cinematicSkipStart_, 0.2f) != 0) {
+            cinematicRemove(event);  // 0x10289730
+        }
+    } else if (cinematicSkipStart_ >= 0.0f) {
+        if (ai.TIME_Elapsed(cinematicSkipStart_, promptDuration) == 0)
+            cinematicSkipArmed_ = true;
+        else
+            cinematicSkipStart_ = -1.0f;
+    }
 }
 
 void PlayerManager::cinematicRefresh(ActivatorEvent* event) {

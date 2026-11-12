@@ -6,8 +6,9 @@ seconds in and continues (Enter) to the next survivor; after the wake-up the bac
 the carousel turned to the identity card (V three times: "4 - MY ID"). Checks:
   - setCharacterIDEvent on FIRe's player 2: the reborn survivor's first and last names, job and age as
     the rebirth log shows them, the sex "M" or "F", the score and kills 0, the survivor's number 2 (the
-    profile's one death + 1) and the best score 100, the first survivor's (the Prepper pad new gear, the
-    score's event 6: docs/gameplay/score.md);
+    profile's one death + 1) and the best score 150, the first survivor's (the Prepper pad new gear, the
+    score's event 6, 100, and the 50 of M01's first four objectives, which the direct start's opening
+    validates: docs/gameplay/score.md);
   - the time survived (dps_time_survived) written as %02d:%02d:%02d every frame, a second later a second
     more.
 Uses the installed game Data and temporary save/config folders; nothing enters the repo.
@@ -59,7 +60,7 @@ def main():
           f"job {log.group(3)!r}")
     first, last, job, age, sex, score, kills, survivor, best = args
     assert f"{first} {last}" == log.group(1) and job == log.group(3) and age == log.group(2), "not the survivor's identity"
-    assert sex in ("M", "F") and score == "0" and kills == "0" and survivor == "2" and best == "100", "the card's numbers"
+    assert sex in ("M", "F") and score == "0" and kills == "0" and survivor == "2" and best == "150", "the card's numbers"
     times = [(int(f), t) for f, t in re.findall(r"(\d+) +[\d.]+ hud 2 dps_time_survived\.text = (\d\d:\d\d:\d\d)", out)]
     assert times and times[0][0] == int(card.group(1)), "the time survived isn't written with the card"
     secs = [(f, int(t[:2]) * 3600 + int(t[3:5]) * 60 + int(t[6:])) for f, t in times]
