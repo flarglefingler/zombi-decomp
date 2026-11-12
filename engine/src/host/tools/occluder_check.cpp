@@ -202,6 +202,26 @@ void checkGroups(Reader& r, Tally& t, int line) {
     t.note(!k3d::groupsHideSphere(groups, c, radius) == accepted, "sphere groups", line);
 }
 
+void checkBoxGroups(Reader& r, Tally& t, int line) {
+    core::Vec3 centre, half;
+    centre.x = r.flt();
+    centre.y = r.flt();
+    centre.z = r.flt();
+    half.x = r.flt();
+    half.y = r.flt();
+    half.z = r.flt();
+    core::Mat4 world;
+    r.floats(world.m, 16);
+    std::vector<k3d::PlaneGroup> groups(size_t(r.num()));
+    for (auto& g : groups) {
+        g.planes.resize(size_t(r.num()));
+        for (auto& p : g.planes) r.floats(p.data(), 4);
+    }
+    r.word();  // |
+    const bool accepted = r.num() != 0;
+    t.note(!k3d::groupsHideOrientedBox(groups, world, centre, half) == accepted, "box groups", line);
+}
+
 }  // namespace
 
 int occluderCheck(const char* path) {
@@ -229,6 +249,9 @@ int occluderCheck(const char* path) {
             sectors++;
         } else if (kind == "G") {
             checkGroups(r, t, line);
+            groupsN++;
+        } else if (kind == "B") {
+            checkBoxGroups(r, t, line);
             groupsN++;
         }
     }

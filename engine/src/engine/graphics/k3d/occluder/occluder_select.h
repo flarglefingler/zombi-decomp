@@ -69,4 +69,8 @@ bool groupsHideBox(const std::vector<PlaneGroup>& groups, core::Vec3 c, Reach re
     return false;
 }
 
+// The oriented box of an item (a centre and half-extents in its space under `world`, 0xB70D30): its centre moved by
+// the matrix ((r0.x c.x + r3.x) + r1.x c.y) + r2.x c.z and its axes the matrix's rows times the half-sizes
+bool groupsHideOrientedBox(const std::vector<PlaneGroup>& groups, const core::Mat4& world, core::Vec3 c, core::Vec3 e);
+
 }  // namespace k3d

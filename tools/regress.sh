@@ -571,7 +571,7 @@ TEXTS=(
   "str_timed|zd_dump --check-str-timed"
   # the view list sort against the exe's own (0x4A6BA0, run under Unicorn): 172 key sets, ties included
   "render_sort|zd_dump --check-render-sort tools/render_sort_golden.txt"
-  # the occluders (k3d/occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20 under Unicorn): 1,520 cases
+  # the occluders (k3d/occluder/) against the exe's own (0xB72F10, 0x4A5860, 0x4A1E60, 0x4A52E0, 0x4A3960, 0xB65A20 under Unicorn): 1,920 cases
   "occluders|zd_dump --check-occluders tools/occluder_golden.txt"
   # the IO pointer in letterboxed windows against the game viewport (1440x900, 2560x1080 and eight more sizes)
   "view_pointer|zd_dump --check-view-pointer"

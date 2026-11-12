@@ -115,21 +115,6 @@ bool orientedBoxInside(const ViewVolume& v, const core::Mat4& world, core::Vec3 
     return test(nearPlane, far, outside) >= 0;
 }
 
-// The oriented box (a centre and half-extents in the item's space under `world`, 0xB70D30): its centre
-// moved by the matrix ((r0.x c.x + r3) + r1.x c.y) + r2.x c.z and its axes the matrix's rows times the half-sizes
-bool orientedHiddenByGroups(const std::vector<PlaneGroup>& groups, const core::Mat4& world, core::Vec3 c, core::Vec3 e) {
-    if (groups.empty()) return false;
-    const f32* m = world.m;
-    const core::Vec3 ctr{((m[0] * c.x + m[12]) + m[4] * c.y) + m[8] * c.z, ((m[1] * c.x + m[13]) + m[5] * c.y) + m[9] * c.z,
-                         ((m[2] * c.x + m[14]) + m[6] * c.y) + m[10] * c.z};
-    const core::Vec3 a0{m[0] * e.x, m[1] * e.x, m[2] * e.x}, a1{m[4] * e.y, m[5] * e.y, m[6] * e.y},
-        a2{m[8] * e.z, m[9] * e.z, m[10] * e.z};
-    return groupsHideBox(groups, ctr, [&](const std::array<f32, 4>& p) {
-        return std::fabs(p[0] * a0.x + p[1] * a0.y + p[2] * a0.z) + std::fabs(p[0] * a1.x + p[1] * a1.y + p[2] * a1.z) +
-               std::fabs(p[0] * a2.x + p[1] * a2.y + p[2] * a2.z);
-    });
-}
-
 }  // namespace
 
 // 0x47C890 / 0x47C670: the camera frustum as five outward planes, near first (skipped when
@@ -233,7 +218,7 @@ bool SectorView::acceptsOrientedBox(const SectorList& list, const core::Mat4& wo
     for (u8 i = 0; i < list.count; i++) {
         for (i32 p = first[list.sector[i] & 0xFF]; p >= 0; p = pairs[size_t(p)].next) {
             if (orientedBoxInside(volumes[pairs[size_t(p)].volume], world, c, e, nearPlane, farDistance) &&
-                !orientedHiddenByGroups(pairs[size_t(p)].groups, world, c, e))
+                !groupsHideOrientedBox(pairs[size_t(p)].groups, world, c, e))
                 return true;
         }
     }

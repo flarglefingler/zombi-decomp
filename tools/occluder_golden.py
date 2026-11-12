@@ -10,7 +10,8 @@ tools/motion_pairs_golden.py, whose emulator this uses) on invented cameras and 
   S  a sector entry (0x4A1FE0's occluder half): the sector's occluders made by 0x4A3910 / 0x4A5640, gathered by 0x4A1E60
      (0x4A5B70, 0x4A4820), pruned by 0x4A52E0 (0x4A5D60, 0x4A5CD0, 0x4A4C80, 0x4A3A40, 0x4A52B0) and the first three
      copied into groups by 0x4A3960, from a list the parents carried and a volume (plane list and skip);
-  G  0xB65A20, a sphere against a volume with plane groups (the exe's sphere test).
+  G  0xB65A20, a sphere against a volume with plane groups (the exe's sphere test);
+  B  0xB70D30, an oriented box under a matrix against plane groups (the exe's box test).
 
 The file is the input of `zd_dump --check-occluders` (tools/regress.sh, occluders), which runs the engine's
 k3d/occluder code on the same input and compares every output to the bit. Floats are hex bits. Line formats:
@@ -21,6 +22,7 @@ k3d/occluder code on the same input and compares every output to the bit. Floats
       <volume: skip, planes n then 4 each> <carried: count, per occluder its index in the case's occluder list>
       <occluders: count, per occluder n then x y z points> | <out count> <out: index> ... <groups: count, per group planes n then 4 each>
       <per out entry: area planeCount key>
+    B <centre 3> <half 3> <matrix 16> <groups: count, each planes n then 4> | <0/1>
     G <centre 3> <radius> <matrix 16> <near 4> <far> <volume planes: n then 4 each> <groups: count, each planes n then 4> | <0/1>
 
 Nothing of the game's data is in the file: only numbers the exe's code makes of invented input.
@@ -384,13 +386,75 @@ def case_group(e, out):
     out.append(' '.join(x for x in parts if x != ''))
 
 
+def case_box_group(e, out):
+    # 0xB70D30: an oriented box (centre, half-sizes in its own space) under a matrix against plane groups (no volume
+    # planes, a far distance that passes: the answer is the groups')
+    half = [float(f32(rng.uniform(0.2, 8))) for _ in range(3)]
+    centre = [float(f32(rng.uniform(-20, 20))) for _ in range(3)]
+    R = rand_rot3()
+    sx = [rng.choice([1.0, 1.0, rng.uniform(0.5, 3)]) for _ in range(3)]
+    M = [float(f32(R[0][0] * sx[0])), float(f32(R[0][1] * sx[0])), float(f32(R[0][2] * sx[0])), 0.0,
+         float(f32(R[1][0] * sx[1])), float(f32(R[1][1] * sx[1])), float(f32(R[1][2] * sx[1])), 0.0,
+         float(f32(R[2][0] * sx[2])), float(f32(R[2][1] * sx[2])), float(f32(R[2][2] * sx[2])), 0.0] + \
+        [float(f32(rng.uniform(-40, 40))) for _ in range(3)] + [1.0]
+    near = [float(f32(v)) for v in list(rand_dir()) + [rng.uniform(-50, 50)]]
+    far = float(f32(1e30))
+    groups = []
+    for _ in range(rng.choice([1, 1, 2, 3])):
+        g = []
+        for _ in range(rng.choice([1, 2, 4])):
+            n = rand_dir()
+            g.append([float(f32(n[0])), float(f32(n[1])), float(f32(n[2])), float(f32(rng.uniform(-60, 60)))])
+        groups.append(g)
+    box = e.alloc(0x40)
+    e.uc.mem_write(box, b'\x00' * 0x40)
+    e.write_floats(box + 0x10, centre + [0.0])
+    e.write_floats(box + 0x20, half + [0.0])
+    mat = e.alloc(64)
+    e.write_floats(mat, M)
+    rec = e.alloc(0x40)
+    pl = e.alloc(16)
+    e.write_floats(pl, [0.0] * 4)
+    e.uc.mem_write(rec, bytes([0, 0, 0, 0]))
+    e.write_u32(rec + 8, [pl])
+    garr = e.alloc(16 * len(groups))
+    for gi, g in enumerate(groups):
+        gp = e.alloc(16 * len(g))
+        e.write_floats(gp, [v for p in g for v in p])
+        e.uc.mem_write(garr + 16 * gi, bytes([len(g)]) + b'\x00' * 15)
+        e.write_u32(garr + 16 * gi + 8, [gp])
+    block = e.alloc(16)
+    e.write_u32(block, [rec, garr, len(groups)])
+    nearp = e.alloc(16)
+    e.write_floats(nearp, near)
+    ret = e.call(0xB70D30, [mat, block, bits(far), nearp], ecx=box)
+    parts = ['B', hx(centre), hx(half), hx(M), str(len(groups))]
+    for g in groups:
+        parts += [str(len(g)), hx([v for p in g for v in p])]
+    parts += ['|', str(ret & 0xFF)]
+    out.append(' '.join(parts))
+
+
+def rand_rot3():
+    ax = rand_dir()
+    ang = rng.uniform(0, 6.2831853)
+    a = np.array(ax, dtype=np.float64)
+    c, s = math.cos(ang), math.sin(ang)
+    x, y, z = a
+    return np.array([[c + x * x * (1 - c), x * y * (1 - c) - z * s, x * z * (1 - c) + y * s],
+                     [y * x * (1 - c) + z * s, c + y * y * (1 - c), y * z * (1 - c) - x * s],
+                     [z * x * (1 - c) - y * s, z * y * (1 - c) + x * s, c + z * z * (1 - c)]]).astype(np.float64)
+
+
 def main():
     exe, path = sys.argv[1], sys.argv[2]
     e = Occ(exe)
     out = []
-    counts = {'H': 400, 'V': 120, 'S': 600, 'G': 400}
-    for kind, fn in (('H', case_hull), ('V', case_view), ('S', case_sector), ('G', case_group)):
+    heap0 = e.heap_top
+    counts = {'H': 400, 'V': 120, 'S': 600, 'G': 400, 'B': 400}
+    for kind, fn in (('H', case_hull), ('V', case_view), ('S', case_sector), ('G', case_group), ('B', case_box_group)):
         for _ in range(counts[kind]):
+            e.heap_top = heap0  # each case builds its own memory image
             fn(e, out)
     with open(path, 'w') as fh:
         fh.write('\n'.join(out) + '\n')
