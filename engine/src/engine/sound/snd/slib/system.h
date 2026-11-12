@@ -54,6 +54,8 @@ struct Config {
     Millibel emulationThreshold = kEmulationThreshold;  // SND_EmulationThreshold
     u32 maxStreams = 10;                         // SND_MaxStream[PC]
     f32 rolloff = 1.0f;                          // SND_Rolloff (absent: 1)
+    f32 doppler = 1.0f;                          // SND_Doppler (absent: 1; SLib +0x28, 0x5F44E0)
+    f32 micAccMax = 10.0f;                       // SND_MicAccMax (absent: 10; SLib +0x30, 0x5E0880)
     u32 occlusionInitFreq = 800;                 // SND_OcclusionInitFreq, clamped to 50..20000
     f32 filterResonanceFactor = 1.0f;            // SND_FilterResonanceFactor, clamped to 0.7..10
     // SND_FadeInCurve[Pauselevel<l>] / SND_FadeOutCurve[Pauselevel<l>] (0x5D0C70: the config's +0xC..
@@ -310,6 +312,8 @@ private:
     f32 userSource(const Instance& inst, const UserState& u) const;
     void userEvent(Instance& inst, SetPlay& sp, UserState& u, int event);
     void userApply(SetPlay& sp, const UserState& u);
+    void applyDoppler(Instance& inst, SetPlay& sp, const Insert& in);  // 0x5F44E0: the Doppler insert's update
+    void applyCone(Instance& inst, SetPlay& sp, const Insert& in);     // 0x5F5AD0: the cone insert's update
     void updateUsers(Instance& inst, SetPlay& sp, int event);
     // The signal inserts (type 29): event 4 raises their signals, event 5 (the set's end) lets them go
     void signalsStart(SetPlay& sp);
@@ -349,6 +353,9 @@ private:
     u64 nextSetOrder_ = 1;
     std::unordered_map<const Insert*, f32> pitchLast_;  // pitch resource +0x18, shared by its instances
     f32 dt_ = 1.0f / 60;  // SLib's frame time (+0x182C), the last update's
+    // The micro's velocity (0x5E0880): the position's change over the frame time, each component held within
+    // SND_MicAccMax x the frame time of the last one. Starts at rest with the last position at the origin.
+    core::Vec3 micVelocity_, micLastPosition_;
     // The world pause: the levels paused (+0x68, 4 << level), and per level its fade (+0x48's bits
     // 0x10000000 << l fading out, 0x1000000 << l fading in), the time on its curve (+0x70) and its
     // level (+0x7C, an integer: round(curve(t) x 100), mB; 0x5D59A0 adds it to each instance's +0x24)

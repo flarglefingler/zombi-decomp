@@ -57,6 +57,8 @@ Config parseConfig(const std::string& text) {
         else if (key == "SND_EmulationThreshold") c.emulationThreshold = Millibel(v);
         else if (key == "SND_MaxStream[PC]") c.maxStreams = u32(v);
         else if (key == "SND_Rolloff") c.rolloff = std::strtof(value.c_str(), nullptr);
+        else if (key == "SND_Doppler") c.doppler = std::strtof(value.c_str(), nullptr);
+        else if (key == "SND_MicAccMax") c.micAccMax = std::strtof(value.c_str(), nullptr);
         else if (key == "SND_OcclusionInitFreq") c.occlusionInitFreq = std::clamp<u32>(u32(v), 50, 20000);
         else if (key == "SND_FilterResonanceFactor")
             c.filterResonanceFactor = std::clamp(f32(v) * 0.01f, 0.7f, 10.0f);
@@ -1216,6 +1218,81 @@ f32 System::zd_PitchDraw(const Insert& in) {
     return in.pitchRatio * value;
 }
 
+// 0x5F44E0 for the one micro: the instance's pitch moves by the Doppler factor of the micro's and the source's
+// velocities along the line between them, and the relative speed may add a volume (a curve in dB).
+//   d = source - micro; L = |d|; rel = micro velocity - source velocity; dot = rel . d
+//   factor = clamp(F x dot / (300 L - micro velocity . d) x SND_Doppler + 1, min, max)
+//   or, with the radial curve, factor = curve(dot / L)
+//   volume += round(100 x curve(+-|rel|)) mB, the sign that of dot
+void System::applyDoppler(Instance& inst, SetPlay& sp, const Insert& in) {
+    // The exe takes the instance's +0x3C as the source whatever it is; an instance without a position (a sound of
+    // the menus) is [I] taken to have none to move relative to
+    if (!inst.params.positioned) return;
+    const core::Vec3 d = inst.params.position - listener_.position;
+    const f32 length = core::length(d);
+    f32 factor = 1.0f;
+    f32 speed = 0.0f;
+    if (length >= 1e-5f) {
+        const core::Vec3 rel = micVelocity_ - inst.velocity;
+        const f32 along = core::dot(rel, d);
+        speed = core::length(rel);
+        if (along < 0.0f) speed = -speed;
+        if (!in.dopplerCurve) {
+            const f32 denominator = length * 300.0f - core::dot(micVelocity_, d);
+            const f32 ratio = denominator != 0.0f ? along / denominator : 1.0f;
+            factor = in.dopplerFactor * ratio * config_.doppler + 1.0f;
+            if (factor < in.dopplerMin) factor = in.dopplerMin;
+            if (in.dopplerMax < factor) factor = in.dopplerMax;
+        } else if (const auto c = curve(in.dopplerCurve)) {
+            factor = c->evaluate(along / length);
+        }
+    }
+    sp.pitch = std::clamp(factor * sp.pitch, 0.001f, 20.0f);
+    if (in.dopplerVolumeCurve) {
+        if (const auto c = curve(in.dopplerVolumeCurve))
+            sp.userMb += std::max<Millibel>(kSilence, roundAway(c->evaluate(speed) * 100.0f));
+    }
+}
+
+// 0x5F5890 and 0x5F5AD0 for the one micro: the cone's axis is the insert's orientation in the emitter's rotation
+// (normalised); the cosine of the angle between it and the direction to the micro goes through 0x5F5E30:
+//   inside the inner cosine the curves' first values (0 mB, 20 kHz without curves), outside the outer one their last
+//   (-10000 mB, 50 Hz), between them the curves at the fraction of the way out (-10000 t mB, (1 - t) x 20 kHz)
+// The volume is added to the voice; a filter curve sets the low-pass (the lower wins).
+void System::applyCone(Instance& inst, SetPlay& sp, const Insert& in) {
+    if (!inst.params.positioned) return;  // [I] as applyDoppler
+    const auto& axes = inst.params.axes;
+    const core::Vec3 o{in.coneOrientation[0], in.coneOrientation[1], in.coneOrientation[2]};
+    core::Vec3 axis = axes[0] * o.x + axes[1] * o.y + axes[2] * o.z;
+    const f32 axisLength = core::length(axis);
+    axis = axisLength != 0.0f ? axis * (1.0f / axisLength) : core::Vec3{};
+    const core::Vec3 toMicro = listener_.position - inst.params.position;
+    const f32 length = core::length(toMicro);
+    const f32 cosine = length > 1e-7f ? core::dot(axis, toMicro * (1.0f / length)) : 1.0f;
+    const auto volumeCurve = in.coneVolumeCurve ? curve(in.coneVolumeCurve) : nullptr;
+    const auto filterCurve = in.coneFilterCurve ? curve(in.coneFilterCurve) : nullptr;
+    auto atMb = [](const k3d::Curve& c, f32 x) { return roundAway(c.evaluate(x) * 100.0f); };
+    auto atHz = [](const k3d::Curve& c, f32 x) { return i32(std::nearbyint(c.evaluate(x))); };
+    auto held = [](const k3d::Curve& c, f32 x) { return std::min(std::max(x, c.minX), c.maxX); };
+    Millibel volume;
+    i32 frequency;
+    const f32 inside = cosine - in.coneInner;
+    if (inside >= 0.0f) {
+        volume = volumeCurve ? atMb(*volumeCurve, volumeCurve->minX) : 0;
+        frequency = filterCurve ? atHz(*filterCurve, filterCurve->minX) : 20000;
+    } else if (cosine < in.coneOuter) {
+        volume = volumeCurve ? atMb(*volumeCurve, volumeCurve->maxX) : -10000;
+        frequency = filterCurve ? atHz(*filterCurve, filterCurve->maxX) : 50;
+    } else {
+        const f32 t = inside / (in.coneOuter - in.coneInner);
+        volume = volumeCurve ? atMb(*volumeCurve, held(*volumeCurve, t)) : roundAway(t * -10000.0f);
+        frequency = filterCurve ? atHz(*filterCurve, held(*filterCurve, t))
+                                : i32(std::nearbyint((1.0f - t) * 20000.0f));
+    }
+    sp.userMb += volume;
+    if (filterCurve) sp.userLowCut = std::min(sp.userLowCut, u32(std::max(frequency, 0)));
+}
+
 void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
     // +0x24 / +0x28 and the cutoffs +0x30 / +0x34 are rebuilt every update (0x5D5390 resets them to
     // 0, 1, 20 kHz and 50 Hz; the high-pass's 50 counts only in a high-pass mode, so 0 here)
@@ -1236,6 +1313,10 @@ void System::updateUsers(Instance& inst, SetPlay& sp, int event) {
             else if (event == 1 && pitchIndex < sp.pitchDraws.size())
                 sp.pitch = std::clamp(sp.pitch * sp.pitchDraws[pitchIndex], 0.001f, 20.0f);
             ++pitchIndex;
+        } else if (in.type == Insert::kDoppler) {
+            if (event == 1) applyDoppler(inst, sp, in);
+        } else if (in.type == Insert::kCone) {
+            if (event == 1) applyCone(inst, sp, in);
         } else if (in.type == Insert::kPan) {
             if (event == 0) panDraw(sp, in);
         } else if (userIndex < sp.users.size() && sp.users[userIndex].in == &in) {
@@ -1567,6 +1648,19 @@ void System::applyGains(Instance& inst) {
 
 void System::update(f32 dt) {
     dt_ = dt;
+    // 0x5E0880: the micro's velocity from its position, held to SND_MicAccMax per second of change
+    {
+        const f32 limit = dt * config_.micAccMax;
+        const f32 inverse = dt > 0 ? 1.0f / dt : 0.0f;
+        auto follow = [&](f32 position, f32 last, f32 velocity) {
+            const f32 raw = (position - last) * inverse;
+            return std::min(std::max(raw, velocity - limit), velocity + limit);
+        };
+        micVelocity_ = {follow(listener_.position.x, micLastPosition_.x, micVelocity_.x),
+                        follow(listener_.position.y, micLastPosition_.y, micVelocity_.y),
+                        follow(listener_.position.z, micLastPosition_.z, micVelocity_.z)};
+        micLastPosition_ = listener_.position;
+    }
     // 0x5C1EC0 runs the propagation update (0x5CD310: every probe takes its state) before the instances'
     // update (0x5C24E0), which starts a deferred instance and runs the filters (0x5F52A0): a voice's probe
     // has its first step on the update after the one its filter insert registered it in, and a voice

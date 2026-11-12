@@ -23,9 +23,14 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             in.pitchMax = r.readF32();
             in.pitchMin = r.readF32();
             break;
-        case 2:
-            skipU32(2);
-            if (version) skipU32(3);
+        case Insert::kDoppler:  // 0x5FC450
+            in.dopplerFactor = r.readF32();
+            in.dopplerMax = r.readF32();
+            if (version) {
+                in.dopplerMin = r.readF32();
+                in.dopplerVolumeCurve = key();
+                in.dopplerCurve = key();
+            }
             break;
         case Insert::kFadeIn:   // curve key + duration (In_FastExp.crv, 2 s)
         case Insert::kFadeOut:  // (Out_FastExp.crv)
@@ -114,10 +119,13 @@ Insert readInsert(res::Reader& r, const res::Resource& resource, u16 type, u16 v
             skipU32(1);
             if (version) skipU32(2);
             break;
-        case 26:  // cone / orientation (0x5FC770)
+        case Insert::kCone:  // cone / orientation (0x5FC770)
             r.skip(8);
-            skipU32(4);
-            skipU32(3);  // mt_Orientation
+            in.coneInner = r.readF32();
+            in.coneOuter = r.readF32();
+            in.coneVolumeCurve = key();
+            in.coneFilterCurve = key();
+            for (f32& component : in.coneOrientation) component = r.readF32();  // mt_Orientation
             skipU32(1);  // mask (u16 + u16 before version 2)
             break;
         case 27:
