@@ -42,7 +42,7 @@ struct SoundKit {
     u32 playZone = 0;            // mu_PlayActivationZde: index among the object's zones (mode 1)
     u32 playArg = 0;             // mode 7: the group index
     bool playActivatorIsMicro = true;  // 0x846F50: u8 1 = a micro (mu_MicId), else an object
-    u32 playActivator = 0;
+    u32 playActivator = 0;             // the micro's ID (100: the camera's), or the object's key (0: none)
     struct TriggerStock {
         std::vector<u8> bytes;
         std::vector<reflx::zd_Reference> refs;
@@ -54,6 +54,8 @@ struct SoundKit {
     u16 stopLimit = 0;           // mu_StopLimit
     u32 stopMode = 0;            // mu_StopMode, same encoding
     u32 stopZone = 0;
+    bool stopActivatorIsMicro = true;  // mu_StopMode 1's activator, the same encoding
+    u32 stopActivator = 0;
     u32 stopArg = 0;             // stop mode 7: the scene-mix group index
     f32 stopDelay = 0;           // (+0x30)
     u16 localizerMode = 0;       // mu_LocalizerMode: 0 static at the object, 1 follows it...

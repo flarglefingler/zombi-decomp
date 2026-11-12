@@ -303,6 +303,7 @@ int headlessMain(int argc, char** argv) {
     bool loot = false;
     bool fields = false;
     bool soundSources = false;
+    bool soundVoices = false;   // --sound-voices: every live instance and its voices, each --every frames
     bool zombies = false;
     bool outfits = false;  // --outfits
     bool lookRows = false;
@@ -731,6 +732,8 @@ int headlessMain(int argc, char** argv) {
             fields = withSound = true;
         } else if (a == "--sound-sources") {
             soundSources = fields = withSound = true;
+        } else if (a == "--sound-voices") {
+            soundVoices = fields = withSound = true;
         } else if (a == "--sound-buses") {
             soundBuses = withSound = true;
         } else if (a == "--zombies") {
@@ -3109,6 +3112,23 @@ int headlessMain(int argc, char** argv) {
         if (ressLog) ressCheck(frame);
         if (soundWorld) fieldsCheck(frame);
         if (soundSources && soundWorld) sourcesCheck(frame);
+        if (soundVoices && rows && frame % u32(std::max(every, 1)) == 0) {
+            // Every live SLib instance, whoever started it (a field's bed, a kit's player, the gamecode's SND_Play):
+            // its sets, where it is (none: unpositioned), the switch owner, and each voice's level and cutoffs
+            const auto live = sound->liveInstances();
+            std::printf("%6u %7.3f sound voices: %zu instances\n", frame, frame * dt, live.size());
+            for (const snd::System::InstanceId id : live) {
+                std::string where = "2D";
+                if (const auto at = sound->positionOf(id))
+                    where = core::format("%.1f,%.1f,%.1f", at->x, at->y, at->z);
+                std::printf("%6u %7.3f   instance %u %s @ %s owner %llx\n", frame, frame * dt, id, sound->describe(id).c_str(),
+                            where.c_str(), static_cast<unsigned long long>(sound->owner(id)));
+                for (const auto& v : sound->voices(id))
+                    std::printf("%6u %7.3f     voice %s: %s %d mB bus %u low-pass %u Hz high-pass %u Hz%s\n", frame, frame * dt,
+                                lib.nameOf(v.setKey).c_str(), lib.nameOf(v.waveKey).c_str(), v.level, v.bus, v.lowpass, v.highpass,
+                                v.snapshot ? " (snapshot)" : "");
+            }
+        }
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
         survivorVisualsCheck(frame);
