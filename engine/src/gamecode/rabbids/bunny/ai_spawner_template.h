@@ -26,8 +26,7 @@ public:
     ~AI_Spawner_Template() override;
 
     // vt+0x10 (0x1023DD80): status −1, no zombie, the timer 0, the door's position 0; a copy doesn't
-    // save (m_Save 0). (BeforeDestroy_CB on its AI modifier, 0xDFFFF: not hooked, the engine fires
-    // no such event.)
+    // save (m_Save 0). (BeforeDestroy_CB on its AI modifier, 0xDFFFF: hooked, ai_spawner_template.cpp.)
     void zd_Reset() override;
     // vt+0x14 (0x1023DC60): its object's reference (+0x158); with m_Save and the save's
     // rabbids_save::SpawnerTemplate{dontRespawn} for its id, status 2 (the save manager's record).

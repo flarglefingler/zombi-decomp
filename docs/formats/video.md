@@ -408,7 +408,7 @@ restoring the player view. The host now follows both state boundaries.
 On intro skip, the flow's key test (`0x1019D710`) posts event `0x19`; the
 PC player-manager skip handler (`0x10289910` → `0x10289730`) dispatches event
 6 to the activator, whose exit (`0x1014E330`) stops every EVE track. The host
-delivers that cancel at the flow's skip test [I: T121]. The EXE separately
+delivers that cancel at the flow's skip test [I: T121]. In play the same handler is the game manager's update (`0x10289910`, `PlayerManager::cinematicSkipUpdate`): while the player manager's current cinematic has `m_UserCanSkip` (in the data the Tower's three final films, `CineEVT_Outro_EvacFinal`, `CineEVT_Render_Outro_EvacFinal` and `CineEVT_BK_FinalEVAC_EndVideo`), a pad's button or any key just pressed starts the prompt (`+0x52C` the time, the skip button shown, `0x101A4950(1)`); from then on only the skip keys count (a pad's button 2, the key slots 0, `0x65` and `0x63`: Escape, Enter) and one pressed 0.2 s or more after the first cancels the event (`0x10289730`); when no key is pressed for `m_SkipRTCPromptDuration` (`+0xDC`) the prompt is over. `tools/check_cinematic_skip.py`. The EXE separately
 resets retained EVE modifiers on `WOR_Reinit`: object `0x632250` calls the
 class-13 vt+`0x1C` (`0x6DFF10` → `0x6FF5E0` → `0x6FFA40` → `0x6FF6B0`),
 closing a type-24 Bink player via `0x796D50`. This reinit is now mirrored,

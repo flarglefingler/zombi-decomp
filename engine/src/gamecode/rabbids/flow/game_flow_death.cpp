@@ -54,7 +54,8 @@ void inventoryHotkeysReset() {
 
 void zd_GameFlow::deathBookkeeping(i32, bool infected) {
     // 0x101A03E0: once in a life, and never for multiplayer. The Buddha and online guards are
-    // not reachable in this local session. Map pins remain an [I] gap.
+    // not reachable in this local session. Its map pins are the macro map's (below); the rest of the
+    // function is telemetry (0x102E2950, 0x102E14E0) and the UbiServices leaderboard (0x1019A960).
     if (lifeEnded_ || (flags_ & kFlagMultiplayer)) return;
     Universe* universe = Universe::instance();
     SaveManager* saves = universe ? &universe->saves() : nullptr;

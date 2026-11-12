@@ -793,7 +793,7 @@ bool Door::hackArmed() const {
 
 void Door::locksOff() {
     // 0x10155F40: every lock off, a commode's only while it blocks (its visual stays); the others'
-    // visuals off (0x1016D5A0) and switched off (0x1016DE80(0)); the save (not mirrored)
+    // visuals off (0x1016D5A0) and switched off (0x1016DE80(0))
     for (DoorBlocker& l : locks_) {
         if (l.type() == 5) {
             if (l.active() && l.on()) l.enableSet(0);
