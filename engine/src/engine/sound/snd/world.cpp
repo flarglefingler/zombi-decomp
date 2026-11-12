@@ -718,12 +718,12 @@ void SoundWorld::updateFields() {
     globalSnfUpdate(system_, global);
 }
 
-void SoundWorld::update(f32 dt, const Listener& listener) {
+void SoundWorld::update(f32 dt, const Listener& listener, f32 wallDt) {
     listener_ = listener;
     system_.setListener(listener);
     updateFields();
     if (!sourceOnly_) for (auto& e : emitters_) updateEmitter(*e, dt);
-    system_.update(dt);
+    system_.update(dt, wallDt);
 }
 
 SoundWorld::Field* SoundWorld::field(u32 objectKey) const {

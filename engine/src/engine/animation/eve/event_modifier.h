@@ -66,6 +66,8 @@ public:
     }
     // 0x770770's walk of the tracks, with DAT_00DAD3B8 set while it runs (zd_eventCueScale)
     void advance(f32 dt);
+    // The frame time of the advance in progress (DAT_00D93A64, which the sound track's apply tests: eve/tracks/sound.h)
+    f32 frameDt() const { return frameDt_; }
     std::vector<EventVideoFrame> videoFrames() const;
     // The object a track is bound to (0x6FE970): the event's own for index 0xFFFF or without
     // bindings; null for a binding that's gone
@@ -82,6 +84,7 @@ private:
     EventTransport::ApplyCue applyCue_;
     EventTransport::StopTrack stopTrack_;
     std::vector<std::unique_ptr<EventTrack>> tracks_;
+    f32 frameDt_ = 0;
     void applyCue(size_t track, size_t cue, f32 fraction);
     void stopTrack(size_t track);
 };

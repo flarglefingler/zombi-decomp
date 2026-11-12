@@ -446,6 +446,11 @@ void System::chainStart(SetPlay& sp) {
     t.channels = format->channels;
     t.formatRate = format->sampleRate;
     t.rate = format->sampleRate;
+    // 0x5E7AE0: the platform voice's channels against the budget (SND_PolyphonyThreshold[PC]), as a file's (System::startTrack)
+    if (voiceChannelsInUse() + format->channels > config_.polyphonyThreshold) {
+        sp.finished = true;
+        return;
+    }
     t.voice = mixer_.play(sp.chain, 0, 0, delay);  // no file volume: 0x5C6EB0 skips the chains
     if (!t.voice) {
         sp.finished = true;

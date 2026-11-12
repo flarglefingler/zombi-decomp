@@ -311,6 +311,9 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
     for (int frame = 0; frame < 60; ++frame) {
         event->advance(1.0f / 60.0f);
         sound.update(1.0f / 60.0f);
+        // The frame's audio pulled (discarded): the sound tracks follow the playback position (SA-020)
+        std::vector<f32> pcm(size_t(sound.outputRate() / 60) * 2);
+        sound.render(pcm.data(), u32(pcm.size() / 2));
     }
     for (const auto& video : event->videoFrames())
         std::cout << name << " video " << lib.nameOf(video.textureKey) << " full " << video.fullScreen
@@ -338,7 +341,10 @@ void eventPlaybackCheck(const big::Library& lib, const std::filesystem::path& da
 // ("N" or "N,M,..." ascending).
 void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dataDir,
                        std::string_view name, std::string_view frameList,
-                       bool skeletons = false, bool sounds = false, std::string_view paramsWorld = {}) {
+                       bool skeletons = false, bool sounds = false, std::string_view paramsWorld = {},
+                       int audioDelay = -1) {
+    // audioDelay >= 0 (--event-sound-clock-check): the mixer is not pulled for that many frames, as when the audio device
+    // starts late, and each listed frame reports the event's sound clock (SA-020: the tracks follow the sound's playback)
     std::vector<int> samples;
     for (size_t at = 0; at <= frameList.size();) {
         const size_t comma = std::min(frameList.find(',', at), frameList.size());
@@ -364,7 +370,12 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
     for (const int frames : samples) {
     for (; frame < frames; ++frame) {
         event->advance(1.0f / 60.0f);
-        if (sound) sound->update(1.0f / 60.0f);
+        if (sound) {
+            sound->update(1.0f / 60.0f);
+            // The frame's audio pulled from the mixer (discarded): the sound tracks follow the playback position (SA-020)
+            std::vector<f32> pcm(size_t(sound->outputRate() / 60) * 2);
+            if (audioDelay < 0 || frame >= audioDelay) sound->render(pcm.data(), u32(pcm.size() / 2));
+        }
     }
     if (!paramsWorld.empty()) {
         std::unordered_set<u32> shown;
@@ -379,6 +390,16 @@ void cinaPlaybackCheck(const big::Library& lib, const std::filesystem::path& dat
         continue;
     }
     if (sound) std::cout << name << " frame " << frames << " sound instances " << sound->instanceCount() << '\n';
+    if (sound && audioDelay >= 0) {
+        // The sound track the others follow, its position, and where each track is, in seconds
+        const auto& transport = event->transport();
+        std::cout << name << " frame " << frames << " clock " << std::fixed << std::setprecision(3) << transport.clock()
+                  << " sound track " << (transport.soundTrack() ? int(*transport.soundTrack()) : -1) << " positions";
+        for (size_t i = 0; i < transport.size(); ++i)
+            if (transport.running(i) && !event->component().timeline.tracks[i].cues.empty())
+                std::cout << ' ' << i << '=' << transport.position(i);
+        std::cout << '\n';
+    }
     if (sounds && !skeletons) continue;
     for (const auto& binding : event->component().bindings) {
         obj::GameObject* target = world.loadedObject(binding.key);
@@ -527,6 +548,44 @@ void transportCheck(const big::Library& lib, std::string_view name) {
         std::cout << name << " track " << i << " type " << unsigned(timeline->tracks[i].type)
                   << " first " << seen[i].first << " last " << seen[i].last
                   << " stop " << seen[i].stop << " applications " << seen[i].applications << '\n';
+}
+
+// The transport slaved to a sound clock that is not the frame time (SA-020, 0x770B90 / 0x770770 / 0x6FF170): the list's first
+// sound track is given the playback position of a sound that loops every `loop` seconds, as the sound track's apply does with
+// a looping wave (0x839CD0 -> 0x5CA3F0; its first 0.1 s skipped), and every other track follows it: at the loop's end it is walked back
+// (a negative step of 0x791060), so each of its cues is applied again
+void transportSoundCheck(const big::Library& lib, std::string_view name, float loop) {
+    const u32 key = lib.keyByName(name);
+    if (!key) throw std::runtime_error("TRE list not found: " + std::string(name));
+    auto bytes = lib.read(key);
+    if (!bytes) throw std::runtime_error("TRE list unreadable: " + std::string(name));
+    const res::Resource resource(std::move(*bytes));
+    const auto timeline = eve::parseEventTimeline(resource);
+    if (!timeline) throw std::runtime_error("TRE list has an unsupported serializer");
+    eve::EventTransport transport(*timeline);
+    transport.playAll();
+    std::vector<u32> applications(timeline->tracks.size());
+    int frame = 0;
+    const float dt = 1.0f / 60.0f;
+    for (; frame < 150; ++frame) {
+        transport.update(dt,
+                         [&](size_t track, size_t, f32) {
+                             ++applications[track];
+                             if (timeline->tracks[track].type == 10)  // the sound track's apply: the playback position
+                                 transport.stateMutable(track).cueTime = 0.1f + std::fmod(float(frame + 1) * dt, loop);
+                         },
+                         [](size_t) {});
+        if (frame == 29 || frame == 30 || frame == 31 || frame == 59 || frame == 60 || frame == 61 || frame == 149) {
+            std::cout << name << " frame " << frame + 1 << " clock " << std::fixed << std::setprecision(3) << transport.clock()
+                      << " sound track " << (transport.soundTrack() ? int(*transport.soundTrack()) : -1) << " positions";
+            for (size_t i = 0; i < transport.size() && i < 8; ++i)
+                if (transport.running(i) && !timeline->tracks[i].cues.empty()) std::cout << ' ' << i << '=' << transport.position(i);
+            std::cout << '\n';
+        }
+    }
+    for (size_t i = 0; i < applications.size() && i < 8; ++i)
+        std::cout << name << " track " << i << " type " << unsigned(timeline->tracks[i].type) << " applications "
+                  << applications[i] << '\n';
 }
 
 void eventListsCheck(const big::Library& lib) {
@@ -710,7 +769,7 @@ void eventComponentsCheck(const big::Library& lib, bool all) {
 
 int main(int argc, char** argv) {
     if (argc < 2 || argc > 6) {
-            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-bindings event | --event-param-check event world.wor frames | --animation-signals list.trl | --transport-check list.tre | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";
+            std::cerr << "usage: zd_bink <Data folder> [clip.bik frame | --audio-audit | --tracks list.tre | --script-cues list.tre | --all-script-cues | --event-types list.tre | --event-audit list.tre | --event-hex list.tre [type] | --event-play-check event | --event-play-all-check | --cina-play-check event frames | --event-pose-check event frames | --event-sound-check event frames | --event-sound-clock-check event frames audio-delay-frames | --event-bindings event | --event-param-check event world.wor frames | --animation-signals list.trl | --transport-check list.tre | --transport-sound-check list.tre loop-seconds | --event-lists-check | --cina-lists-check | --cina-users list.cina | --event-components-check | --all-event-components-check | --startup-check | --snapshot-check | --worker-check clip.bik]\n";
         return 2;
     }
     try {
@@ -755,12 +814,16 @@ int main(int argc, char** argv) {
             cinaPlaybackCheck(lib, argv[1], argv[3], argv[4], true);
         } else if (argc == 5 && std::string_view(argv[2]) == "--event-sound-check") {
             cinaPlaybackCheck(lib, argv[1], argv[3], argv[4], false, true);
+        } else if (argc == 6 && std::string_view(argv[2]) == "--event-sound-clock-check") {
+            cinaPlaybackCheck(lib, argv[1], argv[3], argv[4], false, true, {}, std::stoi(argv[5]));
         } else if (argc == 6 && std::string_view(argv[2]) == "--event-param-check") {
             cinaPlaybackCheck(lib, argv[1], argv[3], argv[5], false, false, argv[4]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--event-bindings") {
             eventBindings(lib, argv[3]);
         } else if (argc == 4 && std::string_view(argv[2]) == "--animation-signals") {
             animationSignals(lib, argv[3]);
+        } else if (argc == 5 && std::string_view(argv[2]) == "--transport-sound-check") {
+            transportSoundCheck(lib, argv[3], std::stof(argv[4]));
         } else if (argc == 4 && std::string_view(argv[2]) == "--transport-check") {
             transportCheck(lib, argv[3]);
         } else if (argc == 4) {

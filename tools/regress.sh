@@ -1253,6 +1253,10 @@ TEXTS=(
   # mix's tags 14, 17, 18, 19 and 20 against an independent walk of the data (tools/sound_smx_tags.py)
   "sound_mixer|zd_sound --selftest-mixer"
   "sound_scene_mix_tags|check_scene_mix_tags.py"
+  # SLib's voices (docs/sound_audit/gaps.md, area F): every default.cfg key the exe reads and its default (SA-023), the urgent fade of a stolen
+  # set (0x5C8500), the 90-channel polyphony budget (0x5D18B0), the emulation of quiet sets (0x5C8CC0), the wall clock apart from the frame
+  # time (SA-033, 0x5C1EC0) and an instance's playback clock (SA-020, slib::ai vt+0x7C)
+  "sound_voices|zd_sound --selftest-voices"
   # what the shipped sound data reaches: the insert types, user-insert targets, group inserts, histories, kit modes and limit kinds (docs/formats/sound.md, Not done)
   "sound_census|zd_sound --scan-census"
   # Every shipped sound kit's trigger method against the registered ones (docs/deviations.md T283): the unregistered ones are listed
@@ -1307,6 +1311,12 @@ TEXTS=(
   "video_event_components|zd_bink --event-components-check"
   "all_event_components|zd_bink --all-event-components-check"
   "video_intro_transport|zd_bink --transport-check CineEVT_INTRO.tre"
+  # The sound clock (SA-020: 0x770B90, 0x770770, 0x6FF170, 0x839CD0): the event's first sound track is advanced first, takes the playback
+  # position of its sound, and every other track follows it. The audio started at once, and 30 frames late (the picture waits); a transport
+  # given a sound that loops every half second (the other tracks are walked back with it)
+  "video_sound_clock_intro|zd_bink --event-sound-clock-check CineEVT_INTRO 1,30,31,32,60,120,300 0"
+  "video_sound_clock_late_audio|zd_bink --event-sound-clock-check CineEVT_INTRO 1,30,31,32,60,120,300 30"
+  "video_sound_clock_loop|zd_bink --transport-sound-check CineEVT_INTRO.tre 0.5"
   "video_audio_tracks|zd_bink --audio-audit"
   "video_cctv_event|zd_bink --event-play-check CineEVT_CCTVmonitor_MB_M01_BOB_Intro"
   "video_cina_bucket15|zd_bink --cina-play-check CineEvt_seauanim 15"
