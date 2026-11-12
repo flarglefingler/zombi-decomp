@@ -113,8 +113,9 @@ void APPWeaponLevel::noticeSend(i32 shown, i32 category, i32 level, i32 kind) co
     PlayableActor* actor = player_ ? player_->actor : nullptr;  // (+0x98's +0x44, vt+0x12C)
     if (kind == 2 && actor) {
         // A level gained: the DRC manager's sound helper's (+0x410) item 0x18 at the game player's
-        // camera (0x100DF330(4), 0x1003A180) and, with the HUD's GamePad part, the loot log's line
-        if (manager_) manager_->soundPlay(0x18);
+        // camera (0x100DF330(4), 0x1003A180), only when the actor has that camera, and with the HUD's
+        // GamePad part, the loot log's line
+        if (manager_ && player_->camera()) manager_->soundPlay(0x18);
         zd_Hud* hud = zd_GameHud();
         if (hud && hud->drcPart()) {
             const std::string text =

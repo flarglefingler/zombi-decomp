@@ -1551,6 +1551,7 @@ int headlessMain(int argc, char** argv) {
                                        : core::format("minimap floors' indicator: %d IDs, the player's rank %d", e.b, e.c);
                     case 12: return core::format("minimap exit %d: %s", e.b, name.c_str());
                     case 13: return core::format("minimap %s", e.b ? "visible" : "hidden");
+                    case 14: return core::format("minimap objective %s %s by the lost items", name.c_str(), e.b ? "hidden" : "shown again");
                     default: return "";
                 }
             }
