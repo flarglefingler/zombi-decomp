@@ -1,5 +1,7 @@
 #include "rabbids/flow/universe.h"
 
+#include <cmath>
+
 #include "rabbids/flow/game_flow.h"
 #include "rabbids/flow/loading_manager.h"
 #include "rabbids/flow/save_manager/save_manager.h"
@@ -19,6 +21,7 @@ Universe::Universe(const reflx::View& values) {
     loadingCine_ = values.keyField("m_LoadingCine").value_or(0);
     introCine_ = values.keyField("m_IntroCine").value_or(0);
     minimumSavingDisplayDuration_ = values.f32Field("m_MinimumSavingDisplayDuration").value_or(0.0f);
+    deadZonesPercentage_ = values.f32Field("m_ControlTweaks_DeadZonesPercentage").value_or(0.0f);
     ammoUnlimited_ = values.boolField("m_CheatMode_AmmoUnlimited").value_or(false);
     // +0x1139 (0x1018F507): bootEnvironment::Interface vt+0x18 == 2; on PC the territory is -1 (read
     // as 1), so japanVersion_ stays false. (The debug and cheat fields: not read here)
@@ -48,6 +51,10 @@ void Universe::zd_Update(f32 dt) {
 void Universe::managerReset() {
     // 0x1018F7E0
     gameFlow_->directStartCheck();  // 0x1019CAC0
+    f32 zone = std::fabs(deadZonesPercentage_);
+    if (zone - 1e-07f < 0.0f) zone = 1e-07f;
+    deadZonesPercentage_ = zone;
+    if (g_io_Interface) g_io_Interface->zd_PadDeadZoneSet(zone);  // vt+0x28
 }
 
 }  // namespace rabbids

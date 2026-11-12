@@ -87,6 +87,7 @@ void Puppet::puppetReset() {
     const i64 n = ai.OBJ_MdfCountGet(object);
     for (i64 r = 0; r < n; r++)
         if (zd_MDF* m = ai.OBJ_MdfByRankGet(object, r); m && ai.MDF_GetType(m) == 3) ai.VIS_DrawMaskSet(m, 0, 0x1000000);
+    keptSight_ = {};      // +0xD4
     groundTimer_ = 0.1f;  // +0x234
     speed_ = yawSpeed_ = pitchSpeed_ = 0;  // +0x264, +0x268, +0x26C
 }

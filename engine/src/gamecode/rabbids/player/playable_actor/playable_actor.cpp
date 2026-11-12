@@ -232,6 +232,7 @@ void PlayableActor::zd_Update(f32 dt) {
         if (0.0f < s.timer) s.timer = s.timer - dt < 0.0f ? 0.0f : s.timer - dt;
     weaponRenderFollow();  // +0xE58: the weapon hidden while list 1013 is live
     armsStart();
+    interactionReplaceUpdate();
     // vt+0x4C (0x10253CB0): the controller (the input read through the PlayerManager's key
     // table), then the behaviours
     input_ = manager_->controlInput();

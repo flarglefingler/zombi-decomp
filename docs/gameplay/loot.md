@@ -185,7 +185,7 @@ The exit (`0x100FA480`) asks the first person back and raises the weapon.
 
 2026-10-18: the adjustment and teleport sweeps are mirrored. Build verification only at the
 user's request; live corpse looting from opposite sides and ordinary container placement
-remain to be checked. Non-teleport walking and final look interpolation remain T93.
+remain to be checked. The walk without `m_Reach_Teleport` (the steering toward the point or the waypoint, the look's pitch, the orientation's slerp, the arrival tests; 2026-11-12, OT-0402) is `zd_BehaviourInteraction::walkIn`; no shipped loot callback uses it (all 164 teleport: its users are the lockpick locks and the removal barricades, gpe/doors.md 7.2). The matrix kept at `0x1000008`'s start and the 6-frame re-placement counter (`0x100F6900`, `0x100E0770`, `PlayableActor::interactionReplaceUpdate`), the aim's reset (`0x100F68A0`, `HumanPuppetFPS::pitchEase`) and `m_CameraViewControlledLimits` are mirrored too.
 
 ### 4.1 The save and the dialogues (L3)
 

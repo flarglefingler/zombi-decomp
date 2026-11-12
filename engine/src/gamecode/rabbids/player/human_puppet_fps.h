@@ -153,6 +153,9 @@ public:
     f32 airTime() const { return airTime_; }  // +0x734
     f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
     f32 pitch() const override { return pitch_; }   // +0x6A0 (vt+0x104)
+    // 0x100F68A0 (called with this puppet by the interaction behaviour's wait, 0x101049C0): the
+    // pitch eased toward 0 by 5 per second (at most all of it), the look marked to be rebuilt
+    void pitchEase(f32 dt);
     // vt+0x100 (0x10076660): the look's up (+0x6B4), the body's up pitched about its X (as look())
     core::Vec3 lookUp() override;
     f32 roll() const { return roll_; }     // +0x738

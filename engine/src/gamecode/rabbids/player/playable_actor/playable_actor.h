@@ -489,6 +489,13 @@ public:
     // template is gone, and reads it only behind its interaction's handle)
     bool zd_CurrentTemplateAlive() const { return currentTemplate_ && !zd_currentTemplateLife_.expired(); }
     void interactionsAllow(bool on) { interactionsAllowed_ = on; }  // +0xF60
+    // 0x100F6900: the matrix kept (+0xBC8..+0xC07) when a loot's opening animation (generic action
+    // 0x1000008) starts; 0x100E0770: the re-placement counter (+0xC08) set to 6 when it starts or
+    // its closing one (0x1000009) ends. 0x100DB340's end counts it down and, while the first-person
+    // puppet's DYN has run out of iterations (flag 0x10000000), places the actor back at the kept
+    // matrix (0x1025C8C0 with the position, sight and up, cut)
+    void interactionMatrixKeep(const core::Mat4& m) { keptMatrix_ = m; }
+    void interactionReplaceStart() { replaceFrames_ = 6; }
     // +0xCAE: the scanner raised (behaviour 0x47's enter and exit, docs/gameplay/scanner.md 3)
     bool scannerRaised() const { return scannerRaised_; }
     void scannerRaisedSet(bool on) { scannerRaised_ = on; }
@@ -783,6 +790,10 @@ private:
     CrouchArea* crouchArea_ = nullptr;     // +0xC90
     CrouchArea* crouchAreaIn_ = nullptr;   // +0xC98
     bool interactionsAllowed_ = true;      // +0xF60
+    core::Mat4 keptMatrix_;                // +0xBC8 (the identity until the first loot)
+    i32 replaceFrames_ = 0;                // +0xC08
+    // 0x100DB340's end (see interactionReplaceStart)
+    void interactionReplaceUpdate();
     bool scannerRaised_ = false;           // +0xCAE
     // +0xDE8: the reasons the weapon can't be used (docs/gameplay/firearms.md 6.5: 1 no reserve, 4
     // crouched, 8 deep water, 0x10 reloading, 0x40 the clip full, 0x100 no weapon, 0x200 a ladder)

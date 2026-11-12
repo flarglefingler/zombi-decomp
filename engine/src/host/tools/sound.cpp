@@ -750,6 +750,21 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     expect(system.keyedGraceCount() == 1, "...and it waits again");
     settle(5.2f);
     expect(system.keyedProbeCount() == 0, "the grace time out, the probe is freed");
+    // slib::ai vt+0x150 (0xC33640 -> 0x5CD200): a probe made on the grace list before any sound of the object
+    const void* warm = &objects[70];
+    system.keyedWarm(warm, 0xFF, nullptr);
+    expect(system.keyedProbeCount() == 1 && system.keyedGraceCount() == 1, "a warmed object has a keyed probe, on the grace list");
+    system.keyedWarm(warm, 0xFF, nullptr);
+    expect(system.keyedProbeCount() == 1, "...made once, a second warm-up finds it");
+    const snd::System::InstanceId warmed = follow(warm);
+    expect(warmed && system.keyedProbeCount() == 1 && system.keyedGraceCount() == 0 && system.probeFollowsKeyed(warmed),
+           "a sound of it takes the warm probe off the grace list");
+    system.destroy(warmed);
+    settle(0.1f);
+    settle(5.2f);
+    expect(system.keyedProbeCount() == 0, "...and it goes with its grace time");
+    system.keyedWarm(warm, 0x10, nullptr);
+    expect(system.keyedProbeCount() == 0, "a bone other than 0xFF makes none");
     // 0x40 objects fill the table; a 65th is refused (its sound keeps its own probe)
     std::vector<snd::System::InstanceId> ids;
     for (int i = 0; i < 64; i++) ids.push_back(follow(&objects[i]));

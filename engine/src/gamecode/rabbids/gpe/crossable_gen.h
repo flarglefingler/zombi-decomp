@@ -25,7 +25,8 @@ public:
     // 0x1014B6E0 with the reflected fields (0x1014CA40): the link's client id from the navigation
     // (vt+0x34)
     explicit Crossable_Gen(const reflx::View& values);
-    // 0x1014B9C0: (the link removed with the instance; [I] the destructor's own work isn't traced)
+    // 0x1014B9C0 -> 0x1014B830: the link removed (0x1014BF20, `remove`), the crosser's reference let go and
+    // the NET's two vectors freed (memory only); nothing else
     ~Crossable_Gen() override;
 
     // vt+0x10 (0x1014C970): the link removed (vt+0x54), the object's run-time control bit 0x40000

@@ -10,6 +10,7 @@
 #include "rabbids/flow/universe.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/viewport_manager.h"
 #include "rabbids/managers/outgame_manager.h"
 #include "rabbids/player/player_manager.h"
 #include "rabbids/string_struct.h"
@@ -146,7 +147,12 @@ void MainMenu::reset(bool start) {
     // 0x101AFF50
     selection_ = 0;
     optionsSelection_ = pauseSelection_ = topSelection_ = 0;
-    // (the views manager's +0x8C bits and its 0x102DF440: [I] T122's controller set-up, not mirrored)
+    // The views manager's +0x8C: 4 cleared, 2 set (as DRCApplication::ready does), then its layout
+    // (0x102DF440)
+    if (ViewportManager* views = ViewportManager::instance()) {
+        views->flags = (views->flags & ~4u) | 2u;
+        views->layout();
+    }
     stateToLoad_ = 0;  // DAT_1037B2E8, the null state
     mapToLoad_ = 0;
     if (zd_GameFlow* flow = zd_GameFlow::instance()) {

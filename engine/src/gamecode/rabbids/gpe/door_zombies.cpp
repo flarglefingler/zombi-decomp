@@ -104,8 +104,10 @@ void Door::shake(f32 dt) {
     f32 side = 1.0f;
     if (shaking_) {
         if (!shakeSoundOnce_) {
-            // (+0x61C = 1 and slib::ai vt+0x150(object, 0xFF): [I] not traced or mirrored)
+            // +0x61C = 1 and slib::ai vt+0x150(object, 0xFF) (0xC33640 -> 0x5CD200: the door's
+            // propagation probe made, the Shake sound that just started follows it)
             shakeSoundOnce_ = true;
+            if (g_slib_ai) g_slib_ai->zd_EmitterWarm(object, 0xFF);
         }
         shakeTimer_ = shakeTimer_ + dt;
         offset = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurve(shakeCurve_, shakeTimer_) : 0.0f;  // 0x10011490

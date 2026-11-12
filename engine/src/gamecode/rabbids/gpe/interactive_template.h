@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <unordered_map>
 #include <vector>
 
 #include "abi/ai_model.h"
@@ -115,6 +116,9 @@ public:
 
     // vt+0xF4, 0x101613D0: remove this interaction before its owner is destroyed.
     virtual void beforeDestroy();
+    // BeforeDestroy_InteractiveTemplate_CB (0xDFFFF on the modifier): the callback of the owner of
+    // modifier `owner`
+    static void callbackBeforeDestroy(ai::Model* owner);
 
     // State, for the manager, the behaviours and the tools
     u32 type() const { return type_; }      // +0x30 m_InteractiveTemplateType (the classes set it)
@@ -152,6 +156,7 @@ public:
         f32 blendIn = 0;              // +0x84 m_CameraBlendInTime
         f32 blendOut = 0;             // +0x88 m_CameraBlendOutTime
         bool viewControlled = false;  // +0x8C m_CameraViewControlled
+        f32 viewLimits[4] = {-1, 1, -1, 1};  // +0x90..+0x9C m_CameraViewControlledLimits (left, right, down, up)
     };
     const zd_Camera& camera() const { return camera_; }
     i32 cameraActionDefault() const { return camera_.actionDefault; }
@@ -168,6 +173,8 @@ protected:
     u32 type_ = 0;                // +0x30
 
 private:
+    // The templates each AI modifier holds (a door's callback and its locks' share the door's)
+    static std::unordered_map<zd_MDF*, std::vector<InteractiveTemplate*>>& holders();
     // FUN_10161CC0: StartUse when there's a player
     void startUseFor(zd_Player* player);
 
