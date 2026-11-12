@@ -1187,6 +1187,10 @@ TEXTS=(
   "sound_rng|zd_sound --rng-check tools/sound_rng_golden.txt"
   # a set whose file carries spare bytes after its sections (PC_Fs_Male_Walk_Wood, 0x208 bytes for sections of 0x160) loads: the exe reads a resource by its header's sizes
   "sound_walk_wood|zd_sound --inspect-set PC_Fs_Male_Walk_Wood"
+  # the scene-mix group states the sound kits' mode 7 reads (0x5C8A20, 0x5DF210, 0x6E1770) and the custom play limit (0x6E1690)
+  "sound_mix_state|zd_sound --selftest-mix-state"
+  # what the shipped sound data reaches: the insert types, user-insert targets, group inserts, histories, kit modes and limit kinds (docs/formats/sound.md, Not done)
+  "sound_census|zd_sound --scan-census"
   # Every shipped sound kit's trigger method against the registered ones (docs/deviations.md T283): the unregistered ones are listed
   "sound_kit_triggers|ZOMBI --headless --kit-triggers"
   "sound_propagation_door_closed|ZOMBI --headless --wog M01M02_SafeHouseRoomSASS --start -77.5,11.156,57.922,0 --input 252~. --every 1000 --sound-probe Zmb_Bsc_M1_Vox_Hit_Door_LightGrowl.set,-73,11.156,59.2 --sound-probe-every 60 --sound-wav /tmp/zdecomp-regress-zombie-door-closed.wav"

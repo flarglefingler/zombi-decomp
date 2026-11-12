@@ -23,6 +23,8 @@
 //   --scan-aux                  the aux sends of the shipped sets and mixes by slot, and their effect classes
 //   --selftest-chain            the chain queue's gapless hand-over, flush and cut (no data needed)
 //   --selftest-echo             the echo effect's repeats for an impulse (no data needed)
+//   --selftest-mix-state        the scene-mix group states (a dialogue line on bus 35 makes 35 and the DIALOGS bus above
+//                               it active for the next update, not the sibling bus 34) and the kits' custom play limit
 //   --rng-check <file>          SLib's random draws and gain tables against the exe's own, to the bit
 //                               (tools/sound_rng_golden.py makes the file; no data needed)
 //   --scan-modes                census of the shipped sets' play modes (me_PlayMode, parents' fields
@@ -604,6 +606,39 @@ int rngCheck(const std::string& path) {
     return failed ? 1 : 0;
 }
 
+// --selftest-mix-state: the group counts the sound kits' mode 7 reads (0x5C8A20 counts an updated set instance on its
+// bus, 0x5DF210 adds a group's count to every group above it and commits them) and the custom limit's registry
+// (0x6E1690: the play count plus what the kit registered before, against the limit)
+int selfTestMixState(const big::Library& lib, snd::System& system) {
+    int failures = 0;
+    auto expect = [&](bool ok, const char* what) {
+        std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) failures++;
+    };
+    const u32 line = findByName(lib, "VO_ACT3_M15_FD_11_DRKNI_LOG_0007511", ".set");  // a dialogue line, bus 35
+    const auto set = system.set(line);
+    expect(line && set && set->group == 35, "the test line is on bus 35 (DIALOG_WITH_DUCKING)");
+    expect(!system.groupActive(35) && !system.groupActive(4), "no group is active before a sound plays");
+    const snd::System::InstanceId id = system.play(line, u32(snd::SlibType::Set));
+    expect(id != 0, "the line plays");
+    expect(!system.groupActive(35), "the count is committed by the update, not by the play");
+    system.update(1.0f / 60);
+    expect(system.groupActive(35), "after an update the line's bus is active");
+    expect(system.groupActive(4), "and the DIALOGS bus above it");
+    expect(!system.groupActive(34), "not DIALOG_NO_DUCKING beside it");
+    system.destroy(id);
+    system.update(1.0f / 60);
+    expect(!system.groupActive(35) && !system.groupActive(4), "after the line ends the next update clears them");
+    expect(!system.groupActive(64) && !system.groupActive(0xFFFFFFFFu), "a group past 63 is never active");
+    // The custom limit: a kit that has played once (count 1) against a limit of 1: the first test adds nothing yet
+    // registered, the next ones add its count again (the registry is the cumulative total)
+    expect(system.customLimitHolds(0x1234, 0, 1), "custom limit: count 0 holds (total 0)");
+    expect(system.customLimitHolds(0x1234, 1, 1), "custom limit: count 1 holds (total 1)");
+    expect(!system.customLimitHolds(0x1234, 1, 1), "custom limit: the same count again does not (total 2 > 1)");
+    expect(system.customLimitHolds(0x4321, 1, 1), "custom limit: another kit's total starts again");
+    return failures ? 1 : 0;
+}
+
 int selfTestChain() {
     int failures = 0;
     for (const u32 piece : {1u, 7u, 1000u}) {
@@ -919,7 +954,7 @@ int main(int argc, char** argv) {
          sourceOnly = false;
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false,
-         selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false;
+         selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false;
     std::string rngFile;
     std::vector<std::string> snapshots;
     i32 scanUser = -1;
@@ -962,6 +997,7 @@ int main(int argc, char** argv) {
         else if (a == "--scan-census") scanCensus_ = true;
         else if (a == "--selftest-chain") selfTest = true;
         else if (a == "--selftest-echo") selfTestEchoOnly = true;
+        else if (a == "--selftest-mix-state") selfTestMix = true;
         else if (a == "--rng-check") rngFile = value();
         else if (a == "--probe-propagation") probePropagation = true;
         else if (a == "--probe-reverb") probeReverb = true;
@@ -986,6 +1022,7 @@ int main(int argc, char** argv) {
     big::Library lib(dataDir);
     snd::System system(lib, dataDir, /*background=*/false);
     std::printf("scene mix: %zu groups\n", system.sceneMix().groups.size());
+    if (selfTestMix) return selfTestMixState(lib, system);
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);
     if (scanAux) return scanAuxSends(lib, system);
