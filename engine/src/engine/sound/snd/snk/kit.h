@@ -56,6 +56,7 @@ struct SoundKit {
     u32 stopZone = 0;
     bool stopActivatorIsMicro = true;  // mu_StopMode 1's activator, the same encoding
     u32 stopActivator = 0;
+    u32 stopArg = 0;             // stop mode 7: the scene-mix group index
     f32 stopDelay = 0;           // (+0x30)
     u16 localizerMode = 0;       // mu_LocalizerMode: 0 static at the object, 1 follows it...
     u16 localizerFlag = 0;

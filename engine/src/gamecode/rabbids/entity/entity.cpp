@@ -22,9 +22,10 @@ Entity::~Entity() {
 }
 
 void Entity::zd_Reset() {
-    // 0x1025CE00: BeforeDestroy_CB hooked on the AI modifier with 0xEFFFF (0x1000B280). (ApplyOff_CB
-    // with 0x15FFFF is still unbound here; docs/deviations.md T27)
+    // 0x1025CE00: BeforeDestroy_CB hooked on the AI modifier with 0xEFFFF (0x1000B280), then
+    // ApplyOff_CB with 0x15FFFF
     g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroyRequested, modifier, &callbackBeforeDestroy);
+    g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackApplyOff, modifier, &callbackApplyOff);
     if (active_) {
         active_ = false;
         deactivated();  // vt+0xBC
@@ -294,6 +295,14 @@ void Entity::commandResolve() {
     ctx.puppetPos = lastPuppetPos_;         // +0x188
     ctx.i14C = command_.look.type;          // +0x14C: the command's look type, before its resolve
     puppet_->targetSet(zd_EntityCommandResolve(command_, ctx));  // vt+0x110
+}
+
+void Entity::callbackApplyOff(ai::Model* instance) {
+    // 0x1025AD80 -> 0x1025B8E0: active, it is not any more (vt+0xBC: an actor's paf record taken out)
+    Entity& e = *static_cast<Entity*>(instance);
+    if (!e.active_) return;
+    e.active_ = false;
+    e.deactivated();
 }
 
 void Entity::callbackBeforeDestroy(ai::Model* instance) {

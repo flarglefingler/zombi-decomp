@@ -51,6 +51,9 @@ struct TreeData {
     std::vector<Variable> variables;       // 0x77A010
 };
 
+// The track list signals' list whose signals are the spans items play (0x8368F0)
+constexpr u32 kSpanSignalList = 60000;
+
 // An item (0x836A80; 0x18 bytes in memory).
 struct Item {
     u32 trlKey = 0;                           // +0x00 m_ref: a .trl, or 0 when the item has a tree
@@ -66,6 +69,16 @@ struct Item {
 
     // 0x836750: the transition to that destination, null if none.
     const Transition* transition(u16 dest) const;
+
+    // 0x8368F0: the span of the item's track list it plays, [start, end] in seconds: all of it, or with the
+    // item's byte +0x10 not 0xFF and the track list's signals (m_Flags 2), the span of that signal of the
+    // list 60000 (its time, and its time plus its length). An item with a tree has no span here (its root's
+    // vt+0x20 gives the end in the exe: 0 for these static items).
+    struct Range {
+        f32 start = 0.0f;
+        f32 end = 0.0f;
+    };
+    Range range() const;
 };
 
 struct Action {
