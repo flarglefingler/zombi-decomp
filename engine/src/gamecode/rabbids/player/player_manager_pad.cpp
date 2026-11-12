@@ -99,6 +99,13 @@ void PlayerManager::readPadActions(f32 dt) {
                 if (down) menuHeld_[action - 0x100] = menuPadHeld_[action - 0x100] = true;
                 if (changed) menuChanged_[action - 0x100] = menuPadChanged_[action - 0x100] = true;
             }
+            // The group-2 actions (0x200..0x208: A, B, up, down, right, left, Start) are conditions
+            // of the same kind (0x10005210): the notebook's popup scrolls with up and down (0x202,
+            // 0x203, 0x1021B700)
+            if (action - 0x200 < 0x21) {
+                if (down) group2Held_[action - 0x200] = true;
+                if (changed) group2Changed_[action - 0x200] = true;
+            }
             if (action >= action::kCount) continue;
             if (down) held_[action] = true;
             if (changed) changed_[action] = true;

@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""The censuses behind the player / GamePad / UI paths that no shipped data reaches (docs/open-traces/a-player-ui.md).
+
+Each part states a count over the game data; a part that finds a user moves its item out of "unreachable".
+
+  scanner     every scanner pickable of type 0x4B (a message) has m_messageLdType 2: the code of 0x101DAD30's
+              ldType 1 branch (the menu bank's text of m_Text_Oasis_ID) is mirrored and unreached (OT-0270)
+  calibration the player's only rabbids::PlayableActor (PC_Actor.obj) has no CalibrationCurve in its move, rotation
+              and view tweaks (0x100E3290 / 0x100E33B0 are not needed: OT-0238, OT-0261)
+  powerups    inventory types 0xD1, 0xD2 and 0xD6 (209, 210, 214: the power-ups) are in no loot list and in no
+              placed pickup: their prefabs are only in the kit's _kit_PC_Pickable.wor (OT-0311)
+
+Uses the installed game Data; nothing enters the repo.
+"""
+
+import collections
+import os
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import level_scripts as ls  # noqa: E402
+
+DATA = Path(os.environ.get("ZD_DATA", ROOT / "references/app_339230/depot_339231/Data"))
+POWER_UPS = {209, 210, 214}
+KIT = "_kit_PC_Pickable.wor"
+
+
+def fields(d, node, wanted, path, out):
+    """Every node named in `wanted`, with the names of its parents."""
+    name = d.names(node.hash)
+    if name in wanted:
+        try:
+            value = node.value
+        except Exception:
+            value = None
+        out.append((tuple(path), name, value))
+    for child in node.children or []:
+        fields(d, child, wanted, path + [name], out)
+
+
+def instances(d, cls, wanted):
+    for key, name, c, reflx in d.instances(cls):
+        roots, _ = d.reflx(reflx)
+        out = []
+        for root in roots:
+            fields(d, root, wanted, [], out)
+        yield key, name, out
+
+
+def scanner(d):
+    types = collections.Counter()
+    for _, _, out in instances(d, "rabbids::ScannerPickable", {"m_type", "m_messageLdType"}):
+        found = {name: value for _, name, value in out}
+        if found.get("m_type") == 0x4B:
+            types[found.get("m_messageLdType")] += 1
+    print(f"scanner: messages (type 0x4B) by m_messageLdType: {dict(sorted(types.items(), key=str))}")
+    assert types and set(types) == {2}, "a message pickable has an m_messageLdType other than 2"
+
+
+def calibration(d):
+    curves = []
+    actors = 0
+    for _, name, out in instances(d, "rabbids::PlayableActor", {"CalibrationCurve"}):
+        actors += 1
+        curves += [value for _, _, value in out]
+    print(f"calibration: {actors} PlayableActor(s), {len(curves)} CalibrationCurve fields, values {sorted(set(curves))}")
+    assert actors == 1 and curves and set(curves) == {0}, "a CalibrationCurve is set"
+
+
+def powerups(d):
+    loot = collections.Counter()
+    for _, _, out in instances(d, "rabbids::AI_InteractiveObjectCallback", {"m_type"}):
+        for path, _, value in out:
+            if "m_itemsToLoot" in path:
+                loot[value] += 1
+    used = sorted(t for t in loot if t in POWER_UPS)
+    pickups = []
+    for key, name, out in instances(d, "rabbids::PickableObject", {"m_Pickable_InventoryType"}):
+        if any(value in POWER_UPS for _, _, value in out):
+            pickups.append((name, sorted(d.obj_worlds.get(key, []))))
+    print(f"powerups: loot lists name types {used}; pickups of those types: {sorted(pickups)}")
+    assert not used, "a loot list holds a power-up"
+    assert pickups and all(worlds == [KIT] for _, worlds in pickups), "a power-up pickup is placed in a level"
+
+
+def main():
+    assert DATA.is_dir(), "provide the shipped Data (ZD_DATA)"
+    d = ls.Data(DATA, DATA.parent)
+    scanner(d)
+    calibration(d)
+    powerups(d)
+    print("ok  the player / UI censuses hold")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (AssertionError, OSError) as error:
+        print(f"FAIL {error}", file=sys.stderr)
+        sys.exit(1)

@@ -41,14 +41,14 @@ void MiniMap::floorsUpdate() {
     // (The lowest, highest and range of the IDs asked, 0x102DA990 / 0x102DA900 / 0x102DAB00: unused)
     const i32 idCount = pm->minimapFloorCount();  // 0x102DAA20
     // The objectives on each floor: an objective's own floor (+0x110, +0x114), else its object's floor's
-    // (0x102DAE30) rank (0x102D9040), at least 0. (The save manager's +0xBF8 with the active mission of
-    // m_HasGenericObjective leaves out its objectives but the generic one 0xB's. [I] +0xBF8 isn't
-    // mirrored, taken as clear: every one counted)
+    // (0x102DAE30) rank (0x102D9040), at least 0. Not the ones the lost items leave out (the save
+    // manager's +0xBF8 with the active mission of m_HasGenericObjective: all but the generic one 0xB's)
     std::array<i32, 6> counts{};
     for (const auto& entry : pm->minimapObjectives()) {
         const MiniMap_Objective* objective = entry.instance;
         zd_OBJ* obj = entry.object ? ai.SCR_ObjRefResolve(entry.object) : nullptr;
         if (!objective || !obj) continue;  // [I] the DLL reads a gone object's position: none listed here
+        if (objective->hiddenByLostItems()) continue;  // 0x101E9990: not counted
         i32 rank = 0;
         if (!objective->useObjectiveFloor()) {
             u32 index = 0;

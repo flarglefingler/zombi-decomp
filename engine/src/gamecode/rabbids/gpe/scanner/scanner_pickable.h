@@ -47,6 +47,7 @@ public:
     // The scanner's HUD writes it (0x101DA670: a container's type by its m_lootType, else its own)
     void typeSet(i32 type) { type_ = type; }
     i32 messageLdType() const { return messageLdType_; }  // +0x34 m_messageLdType
+    i32 textOasisId() const { return textOasisId_; }      // +0x38 m_Text_Oasis_ID
     i32 code() const { return code_; }                    // +0x3C m_Code
     bool mask(int i) const { return masks_[i]; }           // +0x48..+0x4B m_Mask_1000 .. m_Mask_0001
     i32 state() const { return state_; }  // +0xC8

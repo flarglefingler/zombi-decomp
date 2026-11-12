@@ -162,9 +162,24 @@ void APPAim::lineShow(const std::string& text, i32 icon, bool flag) {
 std::string APPAim::messageCode(const ScannerPickable& p) {
     // 0x101DAD30: a message's (0x4B) code. Its m_messageLdType 2: m_Code's four digits, each shown with
     // its m_Mask_1000 .. m_Mask_0001 set, else "X" ("%d" / "X" joined by "-"). Its m_messageLdType 1: the
-    // minimap's +0x1000 object's text of rank m_Code (0x10010D10): [I] the minimap isn't mirrored, so
-    // the buffer keeps its last text (empty here)
+    // text of the players list's +0x1000 object (the menu bank) in file 4, entry m_Text_Oasis_ID (+0x38;
+    // 0x10010D10), written "%ls" into the 0x40-character buffer. No shipped message carries it (the 14
+    // 0x4B pickables all have 2, tools/check_scanner_message.py), so it is a transcription nothing reaches
     textsLoad();  // 0x101DB200
+    if (p.messageLdType() == 1) {
+        // (a buffer of 0x40 wide characters: 63 and the end)
+        const std::string full = text(4, p.textOasisId());
+        size_t at = 0, units = 0;
+        while (at < full.size() && units < 0x3F) {
+            const u8 c = u8(full[at]);
+            const size_t len = c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+            const size_t w = len == 4 ? 2 : 1;
+            if (units + w > 0x3F) break;
+            units += w;
+            at += len;
+        }
+        messageCode_ = full.substr(0, at);
+    }
     if (p.messageLdType() == 2) {
         const u32 code = u32(p.code());
         const u32 lowThree = code % 1000, lowTwo = lowThree % 100;

@@ -34,6 +34,9 @@ public:
     // The live puppet's values (Puppet_HM_First($38D)_1.reflx over rabbids_HumanPuppetFPS.rflxi).
     explicit HumanPuppetFPS(const reflx::View& puppet);
 
+    // vt+0x10 (0x10276570, the base Puppet's: the vtable's slot 0x10322B08 names it): the category
+    // tree, the draw mask bit 0x1000000 cleared, the ground timer 0.1 s, the speeds 0
+    void zd_Reset() override { puppetReset(); }
     // vt+0x14 (0x1007B560): the object's skeleton (component 6) and DYN (21), the after-apply
     // callback hooked onto its action kit, the sound helper on its object's sound kits (the base's
     // 0x10275DC0), the DYN's spheres (0x1007B780).

@@ -328,8 +328,8 @@ public:
     // A group-1 or group-2 action's binding held (vt+0x1C) or changed (vt+0x20) read straight off the
     // controller's table (its group's +0x2C + 4 × the low byte), in any set and through a cinematic's
     // lock, as the notebook reads 0x101, 0x103, 0x202 and 0x203 (0x1021B700). Group 2 is the
-    // keyboard's W 0x202, S 0x203, D 0x204, A 0x207 and 0x200. [I] The pad's group-2 bindings aren't
-    // mirrored: the keyboard's alone
+    // keyboard's W 0x202, S 0x203, D 0x204, A 0x207 and 0x200 and the Xbox table's groups listing
+    // them (A 0x200, B 0x201, up 0x202, right 0x204, down 0x203, left 0x207, Start 0x208)
     bool bindingHeld(u32 action) const {
         if (action - 0x100 < 0x21) return menuHeld_[action - 0x100];
         if (action - 0x200 < 0x21) return group2Held_[action - 0x200];
