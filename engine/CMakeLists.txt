@@ -681,6 +681,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/string_struct.cpp
   src/gamecode/rabbids/hud/hud.cpp
   src/gamecode/rabbids/hud/hud_recap.cpp
+  src/gamecode/rabbids/hud/hud_reset.cpp
   src/gamecode/rabbids/hud/hud_cctv_log.cpp
   src/gamecode/rabbids/hud/hud_loot_log.cpp
   src/gamecode/rabbids/hud/hud_bag_item.cpp

@@ -13,7 +13,8 @@ class PadInterface final : public Interface {
 public:
     i32 zd_DrcPadIndex() const override { return -1; }  // 0xBA0A00
     i32 zd_XboxPadIndex() const override;
-    f32 zd_PadDeadZone() const override { return 0.1f; }
+    f32 zd_PadDeadZone() const override { return deadZone_; }
+    void zd_PadDeadZoneSet(f32 zone) override { deadZone_ = zone; }  // 0xBB4D00
     bool zd_PadExists(i32 pad) const override;
     void zd_PadStick(core::Vec3* out, i32 pad, i32 stick) const override;
     bool zd_PadInUse(i32 pad) const override;
@@ -37,6 +38,7 @@ public:
     }
 
 private:
+    f32 deadZone_ = 0.1f;  // +4, 0xBA0790
     std::function<void(i32, u16, u16, u32)> rumble_;
     bool cursorCentred_ = false;
 };

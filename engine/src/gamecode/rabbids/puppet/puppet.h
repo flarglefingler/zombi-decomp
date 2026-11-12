@@ -124,6 +124,12 @@ public:
     // actor's follow takes off (0x1025B140)
     void steeringCorrectionSet(core::Vec3 move) { steeringCorrection_ = move; }
     core::Vec3 steeringCorrection() const { return steeringCorrection_; }
+    // +0xD4: the sight the interactions' walk-in (0x101049C0) last gave the player's puppet once it
+    // stood at its point; the constructor (0x102708B0) and the reset (0x10276570) zero it. [I] No
+    // reader of the word turned up in the DLL (a scan of every use of the displacement), so it is
+    // kept, not used (docs/deviations.md T330).
+    void keptSightSet(core::Vec3 sight) { keptSight_ = sight; }
+    core::Vec3 keptSight() const { return keptSight_; }
     // vt+0x118: the custom flags the steering reads (the Puppet's 0x10271EC0, the current item's;
     // BunnyPuppet's 0x10086540 adds 0x16000 with a command)
     virtual u32 customFlags() const { return actions_.customFlags(); }
@@ -458,6 +464,7 @@ protected:
     Entity* actor_ = nullptr;       // +0xBC
     SteeringTarget target_;         // +0x68 (vt+0x110)
     core::Vec3 steeringCorrection_;  // +0xC0
+    core::Vec3 keptSight_;           // +0xD4
     PuppetActions actions_;         // +0xE4 (the action kit)..+0x21C
     // The category (+0x130) and its parents (+0x134, 8-byte entries, the parent first)
     i32 category_ = 0;

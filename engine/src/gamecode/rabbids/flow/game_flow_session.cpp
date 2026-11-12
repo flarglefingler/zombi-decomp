@@ -433,14 +433,15 @@ void zd_GameFlow::frontEndLoadUpdate() {
 
 void zd_GameFlow::frontEndLoadExit() {
     // 0x1019F7F0: the loading texts' flags off (+0x18, +0x19, +0x20; +0x1B the change of +0x20), the
-    // menu closed (0x101A6B30), (the game manager's HUD reset, 0x1012DAD0: [I] T125), the world
-    // unpaused, the loading flag cleared and every FIRe player off (0x1019F8E0): the main menu's
+    // menu closed (0x101A6B30), the game manager's HUD reset (0x1012DAD0, with the managers),
+    // the world unpaused, the loading flag cleared and every FIRe player off (0x1019F8E0): the main menu's
     // reset turns its own on (0x101AFF50)
     displayDirty_ = displayDirty_ || display18_ || display20_ || display19_;
     display18_ = display19_ = false;
     display1B_ = display20_;
     display20_ = false;
     mainMenu_.close();
+    if (zd_Hud* hud = zd_GameHud()) hud->reset();
     g_AIFunctionTable->WOR_UnPauseApply(0, 0, 0, 0);
     flags_ &= ~kFlagLoading;
     firePlayersOff();

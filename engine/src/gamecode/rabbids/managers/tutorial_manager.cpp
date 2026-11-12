@@ -172,6 +172,16 @@ bool TutorialManager::display(bool visible, i32 id, f32 time) {
     return false;
 }
 
+void TutorialManager::windowRefresh(bool visible) {
+    // 0x102F1980
+    if (!shown_) return;
+    if (u32(shown_->id) - 10u < 5u) {
+        shown_ = nullptr;
+        return;
+    }
+    windowEvent(visible, StringStruct::textOf(object, 0, i32(shown_->oasisId), 0));
+}
+
 namespace {
 i32 displayTutorial(ai::Model* instance, const reflx::zd_MethodParams* p) {
     // Exec_DisplayTutorial (0x102F1200 -> 0x102F16F0) {m_visible, m_tutorialId, m_time}: the display's

@@ -274,6 +274,13 @@ std::optional<core::Vec3> View::vec3Field(std::string_view name) const {
     return core::Vec3{core::readF32(p), core::readF32(p + 4), core::readF32(p + 8)};
 }
 
+bool View::f32x4Field(std::string_view name, f32 out[4]) const {
+    const Found f = find(name);
+    if (!f.node || f.node->value.size() < 16) return false;
+    for (int i = 0; i < 4; i++) out[i] = core::readF32(f.node->value.data() + 4 * i);
+    return true;
+}
+
 std::optional<core::Mat4> View::mat4Field(std::string_view name) const {
     const Found f = find(name);
     if (!f.node || f.node->value.size() < 64) return std::nullopt;

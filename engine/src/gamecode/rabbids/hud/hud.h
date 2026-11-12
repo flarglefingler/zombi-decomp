@@ -78,6 +78,9 @@ public:
     // 0x1012C6B0), which its update sends (0x1012C6D0)
     void hitScreenAlphaSet(f32 a);
     void hitScreenVisibleSet(bool v);
+    // 0x1012DAD0 (hud_reset.cpp), from the game flow's front-end return (0x1019F7F0): the movie's variables
+    // sent back to their blank values, the logs emptied and the parts deleted
+    void reset();
     // 0x1012E070 (hud_loot_log.cpp): the loot log emptied (DisplayLogLootEvent "0", every line's
     // RemoveLogLootEvent and its element deleted); the player's death does it too
     void lootLogClear();
@@ -138,6 +141,8 @@ public:
     u32 firePlayer() const { return firePlayer_; }
 
 private:
+    // 0x1012CC90 / 0x1012CE00 (hud_reset.cpp): displayHumanPointEvent / displayZombiePointEvent
+    void pointEvent(const char* name, i32 points, i32 level);
     // 0x1012E190: the parts deleted
     void partsDelete();
     // 0x1012DF50: the info log emptied

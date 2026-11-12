@@ -154,6 +154,8 @@ private:
     };
     // AfterAction_CB (0x1007CED0 -> 0x1007D9D0): the camera box's matrix (CamBox) into +0x6A8
     static void callbackAfterAction(ai::Model* puppet);
+    // BeforeDestroy_CB (0x10073BD0 -> 0x10074AB0): the listener (+0x300) out of the user manager
+    static void callbackBeforeDestroy(ai::Model* puppet);
     // 0x1007FBA0 (the object pass's end, while the object applies: vt+0x68 of the object's base):
     // the steering's root motion and DYN push (0x1027FAF0) with TIME's dt, its per-frame states
     // cleared (0x10280C20), the table +0x200 kept (+0x264 of the listener: the puppet's +0x564);

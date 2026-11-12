@@ -1,5 +1,7 @@
 #include "rabbids/gpe/interactive_template.h"
 
+#include <algorithm>
+
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/gpe/interactive_objects_manager.h"
 #include "rabbids/interfaces.h"
@@ -44,12 +46,21 @@ InteractiveTemplate::InteractiveTemplate(const reflx::View& values, const char* 
     c.blendIn = values.f32Field("m_CameraBlendInTime").value_or(0.0f);
     c.blendOut = values.f32Field("m_CameraBlendOutTime").value_or(0.0f);
     c.viewControlled = values.boolField("m_CameraViewControlled").value_or(false);
+    values.f32x4Field("m_CameraViewControlledLimits", c.viewLimits);
     for (size_t i = 0, n = values.arraySize("m_CollisionExclusionObject"); i < n; i++)
         exclusionKeys_.push_back(values.keyElement("m_CollisionExclusionObject", i).value_or(0));
 }
 
 InteractiveTemplate::~InteractiveTemplate() {
     // 0x10161220
+    if (modifier) {
+        auto it = holders().find(modifier);
+        if (it != holders().end()) {
+            auto& v = it->second;
+            v.erase(std::remove(v.begin(), v.end(), this), v.end());
+            if (v.empty()) holders().erase(it);
+        }
+    }
     if (InteractiveObjectsManager* m = manager()) m->unregisterTemplate(this, true);
 }
 
@@ -69,8 +80,30 @@ void InteractiveTemplate::zd_Reset() {
     // through ai::EngineInterface's stand-in: docs/deviations.md T9), null for the others
     exclusions_.clear();
     for (u32 key : exclusionKeys_) exclusions_.push_back(key ? g_ai_EngineInterface->zd_ObjectGet(key) : nullptr);
-    // (BeforeDestroy_InteractiveTemplate_CB is hooked on the AI modifier with id 0xDFFFF: objects
-    // aren't destroyed here, not mirrored)
+    // BeforeDestroy_InteractiveTemplate_CB on the AI modifier with id 0xDFFFF (0x1000B280, which finds the
+    // class's callback by name: each class's calls vt+0xF4 of the templates it holds, a door's of its
+    // callback and every lock's, 0x10152620). Here the templates of a modifier are kept in a list the
+    // one callback walks (the owner is the model of the modifier, not the template).
+    if (modifier) {
+        std::vector<InteractiveTemplate*>& held = holders()[modifier];
+        if (std::find(held.begin(), held.end(), this) == held.end()) held.push_back(this);
+        g_ai_EngineInterface->zd_CallbackRemove(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+        g_ai_EngineInterface->zd_CallbackAdd(modifier, ai::kCallbackBeforeDestroy, modifier, &callbackBeforeDestroy);
+    }
+}
+
+std::unordered_map<zd_MDF*, std::vector<InteractiveTemplate*>>& InteractiveTemplate::holders() {
+    static std::unordered_map<zd_MDF*, std::vector<InteractiveTemplate*>> map;
+    return map;
+}
+
+void InteractiveTemplate::callbackBeforeDestroy(ai::Model* owner) {
+    // The class's callback (0x10152620 for a door, 0x10183C70 for a workbench, 0x10161150's base): vt+0xF4 of
+    // each template its modifier holds
+    auto it = holders().find(owner->modifier);
+    if (it == holders().end()) return;
+    const std::vector<InteractiveTemplate*> held = it->second;
+    for (InteractiveTemplate* t : held) t->beforeDestroy();
 }
 
 void InteractiveTemplate::beforeDestroy() {
