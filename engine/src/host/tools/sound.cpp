@@ -30,6 +30,7 @@
 //   --scan-modes                census of the shipped sets' play modes (me_PlayMode, parents' fields
 //                               inherited): unique sets per mode, and each chain / sequence set
 //                               (modes 2, 3, 5, 6, 9) with its loop region, flags and who plays it
+//   --scan-limits               the shipped sets per play limitation and maximum, and the ones SLib never starts
 //   --scan-fields               list the shipped sound-field flags
 //   --scan-census               the sets' insert types and user-insert targets, the scene mixes' group inserts and
 //                               overrides, the multi-players' histories and the sound kits' play and stop modes and
@@ -948,6 +949,37 @@ int scanPlayModes(const big::Library& lib, snd::System& system) {
     return 0;
 }
 
+// --scan-limits: the play limits of every shipped set (the inherited me_PlayingLimitation and
+// mu_PlayingMaxCount): the sets per limitation and maximum, and the ones SLib's admission (0x5C9030)
+// can never start: a limitation 1..4 with a maximum of 0 (the count 0 is already "full", and no
+// other instance of the set is there to steal from)
+int scanPlayLimits(const big::Library& lib, snd::System& system) {
+    std::map<std::pair<u32, bool>, size_t> counts;  // (limitation, maximum is 0) -> sets
+    std::vector<u32> never;
+    std::set<u32> seen;
+    for (const auto& archive : lib.archives())
+        for (const big::Entry& entry : archive->entries()) {
+            const std::string& n = entry.name;
+            if (n.size() < 4 || n.compare(n.size() - 4, 4, ".set") != 0 || !seen.insert(entry.key).second) continue;
+            const auto set = system.set(entry.key);
+            if (!set) continue;
+            counts[{set->playingLimitation, set->playingMax == 0}]++;
+            if (set->playingLimitation >= 1 && set->playingLimitation <= 4 && set->playingMax == 0)
+                never.push_back(entry.key);
+        }
+    for (const auto& [k, n] : counts)
+        std::printf("limitation %u, maximum %s: %zu sets\n", k.first, k.second ? "0" : "above 0", n);
+    for (u32 key : never) {
+        const auto set = system.set(key);
+        const auto parent = set->parentKey ? system.set(set->parentKey) : nullptr;
+        std::printf("never starts: %08X %s limitation %u, own tags: maximum %u limitation %u, parent %08X%s\n", key,
+                    lib.nameOf(key).c_str(), set->playingLimitation, (set->overrideMask >> 16) & 1,
+                    (set->overrideMask >> 17) & 1, set->parentKey,
+                    parent ? core::format(" (max %u limitation %u)", parent->playingMax, parent->playingLimitation).c_str() : "");
+    }
+    return 0;
+}
+
 }  // namespace
 
 int main(int argc, char** argv) {
@@ -963,7 +995,7 @@ int main(int argc, char** argv) {
     bool list = false, listVars = false, scanEnvironment = false, scanFields = false, probeFields = false, scanBinds = false, probeSources = false,
          sourceOnly = false;
     bool source2d = false;
-    bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false,
+    bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false,
          selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false;
     std::string rngFile;
     std::vector<std::string> snapshots;
@@ -1003,6 +1035,7 @@ int main(int argc, char** argv) {
         else if (a == "--inspect-set") inspectSet = value();
         else if (a == "--scan-pan") scanPan = true;
         else if (a == "--scan-modes") scanModes = true;
+        else if (a == "--scan-limits") scanLimits = true;
         else if (a == "--scan-aux") scanAux = true;
         else if (a == "--scan-census") scanCensus_ = true;
         else if (a == "--selftest-chain") selfTest = true;
@@ -1035,6 +1068,7 @@ int main(int argc, char** argv) {
     if (selfTestMix) return selfTestMixState(lib, system);
     if (music) return listMusic(lib, system);
     if (scanModes) return scanPlayModes(lib, system);
+    if (scanLimits) return scanPlayLimits(lib, system);
     if (scanAux) return scanAuxSends(lib, system);
     if (scanCensus_) return scanCensus(lib, system);
     if (scanPan) {

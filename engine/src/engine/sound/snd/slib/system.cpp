@@ -1479,6 +1479,17 @@ void System::applyGains(Instance& inst) {
 
 void System::update(f32 dt) {
     dt_ = dt;
+    // 0x5C1EC0 runs the propagation update (0x5CD310: every probe takes its state) before the instances'
+    // update (0x5C24E0), which starts a deferred instance and runs the filters (0x5F52A0): a voice's probe
+    // has its first step on the update after the one its filter insert registered it in, and a voice
+    // started by the gamecode before this call has it on this one
+    for (auto& ip : instances_) {
+        Instance& inst = *ip;
+        if (inst.ended || inst.pending || !inst.params.positioned) continue;
+        for (SetPlay& sp : inst.sets)
+            if (!sp.finished && sp.propagationRegistered)
+                propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
+    }
     // 0x5C24E0's start requests: a deferred instance (play flag 0x20) starts on an update after its
     // play, the first its start delay (+0xD0) is over at; a held one (pause flags) waits
     for (auto& ip : instances_) {
@@ -1554,10 +1565,9 @@ void System::update(f32 dt) {
         if (inst.params.positioned)
             for (SetPlay& sp : inst.sets) {
                 if (sp.finished || !sp.propagationRegistered) continue;
-                propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
-                // 0x5F52A0, once the probe has a cutoff: the insert instance's +0xC >>= 2 (an
-                // arithmetic shift: -10000, -2500, -625, -157, -40, -10, -3, then -1 for good).
-                // [I] the frame order of the probe's step and the filter's update isn't isolated.
+                // 0x5F52A0, once the probe has a cutoff (its step is above, 0x5CD310 runs first): the
+                // insert instance's +0xC >>= 2 (an arithmetic shift: -10000, -2500, -625, -157, -40,
+                // -10, -3, then -1 for good), then the level register adds it
                 if (sp.propagation.cutoff != 0 && sp.propagationMb != 0) sp.propagationMb >>= 2;
             }
         if (inst.stopping && !inst.sets.empty()) {
