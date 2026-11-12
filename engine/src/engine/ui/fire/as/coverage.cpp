@@ -93,6 +93,8 @@ std::string callSignature(const Value& thisVal, Args args) {
     return out + ")";
 }
 
+bool coverageOn() { return coverage().enabled; }
+
 void noteEvent(const std::string& what) {
     Coverage& c = coverage();
     if (c.enabled) c.events[what]++;

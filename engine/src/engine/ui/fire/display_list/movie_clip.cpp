@@ -55,7 +55,7 @@ void MovieClip::firstFrame() {
 // apply_place_object, MIT; the name and clip depth only at the first placement)
 void MovieClip::applyPlace(DisplayObject& target, const PlaceObject& p) {
     if (target.scripted()) {
-        as::noteEvent("place: a tag's change dropped on a scripted object");
+        if (as::coverageOn()) as::noteEvent("place: a tag's change dropped on a scripted object");
         return;
     }
     if (p.matrix) target.setMatrix(*p.matrix);
@@ -68,7 +68,7 @@ void MovieClip::applyPlace(DisplayObject& target, const PlaceObject& p) {
 // placement is dropped], its first frame run at once (0xAE5E30), its class's constructor queued
 DisplayObject* MovieClip::placeNew(u16 characterId, const PlaceObject& p) {
     if (children_.count(p.depth)) {
-        as::noteEvent("place: a character at an occupied depth dropped (0xADE670)");
+        if (as::coverageOn()) as::noteEvent("place: a character at an occupied depth dropped (0xADE670)");
         return nullptr;
     }
     std::unique_ptr<DisplayObject> obj = instantiate(characterId);
@@ -102,12 +102,12 @@ void MovieClip::place(const PlaceObject& p) {
         return;
     }
     if (!target) {
-        as::noteEvent("place: a move at a free depth ignored (0xADE520)");
+        if (as::coverageOn()) as::noteEvent("place: a move at a free depth ignored (0xADE520)");
         return;
     }
-    if (p.character) {
+    if (p.character && as::coverageOn()) {
         // a move with a character: replaced by the exe when the kinds match, or neither is a
-        // sprite (0xADE520); only shapes are swapped here
+        // sprite or a button (0xADE520); only shapes are swapped here
         const Movie& m = movie();
         const char* to = m.shape(*p.character)       ? "shape"
                          : m.sprite(*p.character)    ? "clip"
@@ -225,7 +225,7 @@ void MovieClip::gotoFrame(u32 target) {
     target = std::min(target, frameCount() - 1);
     if (target == frame_) return;
     const bool rewind = target < frame_;
-    as::noteEvent(rewind ? "goto: back to an earlier frame" : "goto: forward over frames");
+    if (as::coverageOn()) as::noteEvent(rewind ? "goto: back to an earlier frame" : "goto: forward over frames");
     const u32 from = rewind ? 0 : frame_ + 1;
     std::vector<GotoPlace> commands;
     u32 index = 0;
@@ -285,11 +285,11 @@ void MovieClip::gotoFrame(u32 target) {
         }
         for (i32 d : gone) {
             if (const DisplayObject* c = childAt(d))
-                as::noteEvent(std::string("goto: a rewind removes a ") + kindName(c->kind()) + (c->placedByScript() ? " made by a script" : " of the timeline"));
+                if (as::coverageOn()) as::noteEvent(std::string("goto: a rewind removes a ") + kindName(c->kind()) + (c->placedByScript() ? " made by a script" : " of the timeline"));
             erase(d);
         }
         for (const auto& [depth, child] : children_)
-            if (depth < kScriptDepthOffset) as::noteEvent(std::string("goto: a rewind keeps a ") + kindName(child->kind()));
+            if (depth < kScriptDepthOffset && as::coverageOn()) as::noteEvent(std::string("goto: a rewind keeps a ") + kindName(child->kind()));
     }
     std::sort(commands.begin(), commands.end(), [](const GotoPlace& a, const GotoPlace& b) { return a.index < b.index; });
     auto apply = [&](const GotoPlace& c) {

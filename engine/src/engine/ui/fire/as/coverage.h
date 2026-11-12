@@ -32,8 +32,10 @@ Coverage& coverage();
 // sign, a fraction, NaN), an object by its class: "this=Array (int>=0, string)"
 std::string callSignature(const Value& thisVal, Args args);
 
-// One event of the display list or the runtime, counted when the coverage is on
+// One event of the display list or the runtime, counted when the coverage is on (callers that build
+// the text first ask coverageOn())
 void noteEvent(const std::string& what);
+bool coverageOn();
 
 // Adds the native calls of a runtime that is going away (walks _global's graph for the natives that
 // were called)
