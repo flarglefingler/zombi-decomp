@@ -361,6 +361,8 @@ struct zd_ZombieState {
     // The look-at (docs/gameplay/zombies.md 7.6): its weight (+0x950) and the target's look type (+0xB4)
     f32 lookAtWeight = 0;
     i32 lookType = -1;
+    // The anti-penetration (docs/deviations.md T309): the smoothed reach (+0xAF0) and the hips' shift (+0xAFC)
+    core::Vec3 penetrationReach, penetrationShift;
     f32 maxSpeed = 0;
     // Its hits (docs/gameplay/melee.md 5.3): how many, the last one's bone (0x102668E0's hash),
     // damage after the headshot multiplier, the combo's grade, dead or knocked down, a headshot, its
@@ -826,6 +828,9 @@ public:
     // Tool-only check setup (ZOMBI --headless --zroam): the spawner's next zombie takes this m_RoamingRadius
     // (before it spawns; false once it has one), so a check can keep a roaming zombie where it spawns
     virtual bool zd_ZombieSpawnerRoamingRadiusSet(zd_OBJ* spawner, f32 radius) = 0;
+    // Tool-only check setup (ZOMBI --headless --zitem): the spawner's next zombie is given this item in its loot
+    // (m_ItemPolicy 1 and an m_Items entry), so a check can loot a body that would carry nothing
+    virtual bool zd_ZombieSpawnerItemAdd(zd_OBJ* spawner, i32 type, i32 count) = 0;
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target, as the gamecode switches it: target 0 the living
     // zombie nearest the player and 2 the first-person arms through their puppet's Shape_Manager's

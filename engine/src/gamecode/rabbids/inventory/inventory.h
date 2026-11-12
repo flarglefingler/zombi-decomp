@@ -127,10 +127,9 @@ public:
     void equip(i32 type);
     // 0x1024A800: the current type (0x101FA470)
     void currentSet(i32 type, bool forward);
-    // +0x584, the GamePad inventory's reload pick (the byte after the application, at the Inventory's
-    // construction 0, 0x10249DDD): the screen's use of an ammunition stack for the weapon in hand sets it
-    // (0x101F8D25); the player controller's weapon part ORs it into the reload request (0x100F1D8B)
-    // and clears it once the reload behaviour started (0x100F3803)
+    // +0x584 (0x10249D80 clears it): the GamePad inventory's reload pick, set by the screen's use of an
+    // ammunition slot (0x101F8B30, 0x101F8D25) and read, then cleared, by the weapon controller's reload
+    // request (0x100F1D8B, 0x100F3803)
     bool reloadPick() const { return reloadPick_; }
     void reloadPickSet(bool on) { reloadPick_ = on; }
 

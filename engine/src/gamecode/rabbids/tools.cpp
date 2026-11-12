@@ -23,6 +23,7 @@
 #include "rabbids/behaviours/bunny/behaviour_path_move.h"
 #include "rabbids/bunny/bunny_actor.h"
 #include "rabbids/bunny/bunny_controller.h"
+#include "rabbids/bunny/bunny_puppet.h"
 #include "rabbids/class_registration.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/drc/app_inventory.h"
@@ -547,6 +548,15 @@ public:
             if (sp->object != spawner) continue;
             if (sp->zombieObject()) return false;
             sp->zd_RoamingRadiusForCheckSet(radius);
+            return true;
+        }
+        return false;
+    }
+    bool zd_ZombieSpawnerItemAdd(zd_OBJ* spawner, i32 type, i32 count) override {
+        for (AI_Spawner_Template* sp : AI_Spawner_Template::zd_All()) {
+            if (sp->object != spawner) continue;
+            if (sp->zombieObject()) return false;
+            sp->zd_ItemForCheckAdd(type, count);
             return true;
         }
         return false;
@@ -1102,6 +1112,10 @@ public:
                 s.puppetSpeedCategory = bp->speedCategory();
                 s.lookAtWeight = bp->lookAtWeight();
                 s.lookType = bp->target().i4C;
+                if (const auto* bunny = dynamic_cast<const BunnyPuppet*>(bp)) {
+                    s.penetrationReach = bunny->penetrationReach();
+                    s.penetrationShift = bunny->penetrationShift();
+                }
             }
             s.hits = a->zd_lastHit().count;
             s.boltLootCount = a->boltLootCount();

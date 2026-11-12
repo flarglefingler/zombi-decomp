@@ -95,13 +95,12 @@ bool AppInventory::use(i32 slot, bool forced) {
             return false;
         case 0x65: case 0x66: case 0x67: case 0x68: case 0x6A: case 0x6B: case 0x6C: case 0x6D:
             // Off only, with the weapon in hand of this ammunition (0x100537A0): the stack the
-            // transfer takes from (+0x8E8), and the actor's inventory's reload pick (+0x584 = 1,
-            // 0x101F8D25), which the weapon part of the controller reads as a reload request
-            // (0x100F1D8B)
+            // transfer takes from (+0x8E8), and the actor's inventory's reload pick set (+0x584 = 1,
+            // 0x101F8D25: the weapon controller's reload request reads it)
             if (!inHand || on_) return false;
             if (inHand->weaponType() != weaponOfAmmunition(type)) return false;
             stack_ = slot;
-            if (Inventory* inv = a->inventory()) inv->reloadPickSet(true);
+            if (Inventory* inventory = a->inventory()) inventory->reloadPickSet(true);
             return true;
         case 0xC9: case 0xCA: case 0xCB: case 0xCC: case 0xCD: case 0xCE: case 0xCF: case 0xD0: case 0xD3:
         case 0xD4: case 0xD5: {

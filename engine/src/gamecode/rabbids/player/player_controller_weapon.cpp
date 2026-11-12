@@ -56,8 +56,8 @@ void zd_PlayerController::weaponControl(f32 dt) {
     // controller's set 1 (0x10196A90(1) at the scope's opening), each its binding's held (vt+0x1C)
     // while the set is the action's group: 0x10B (LMB) the shot, 0x10A (RMB) the aim, 0x10C (R)
     // the reload, 0x10D (T) held and changed (vt+0x20). [I] The pad's slot and the game flow's
-    // sequence check pass, as elsewhere here; its application 12's +0xA4 is clear (no GamePad screen);
-    // the inventory's reload pick (+0xDB0's +0x584) is or'd into the reload request (reloadControl)
+    // sequence check pass, as elsewhere here; the GamePad inventory's reload pick (+0xDB0's +0x584,
+    // or'd into the reload, 0x100F1D8B) is read in reloadControl; its application 12's +0xA4 is clear
     bool drcFire = false, drcAim = false, drcReload = false, drcPress = false;  // local_5, _15, _17, _21
     if (const DRCManager* drc = DRCManager::instance();
         drc && w && w->drcHaveAimApplication() && drc->current() == DRCManager::kSniper) {
@@ -387,7 +387,8 @@ void zd_PlayerController::reloadControl(bool drcReload) {
     // 0x100F1A90's end (0x100F3507..0x100F388A): the blocking flags 8 (the puppet in deep water) and
     // 0x100 (no weapon in hand) set or cleared (the prompt refreshed through 0x100594B0 /
     // 0x100594F0's tests, inline); then a request: the GamePad inventory's reload pick (Inv+0x584,
-    // set by the screen's use of an ammunition stack) or the scope's 0x10C held, else action 20 (R) held, else the
+    // set by the screen's use of an ammunition slot, 0x101F8D25, and cleared when the reload
+    // starts, 0x100F3803) or the scope's 0x10C held, else action 20 (R) held, else the
     // automatic request (0x100E6880); forced unless the shot (0x20) or a reload (0x22) runs, and
     // while running (action 2 held) only with R held and just pressed; with the actor's vt+0x1F0
     // and CanDo(0x22, forced): the requests cleared (0x100E6AB0), and the weapon usable (vt+0x1E4):
@@ -398,10 +399,6 @@ void zd_PlayerController::reloadControl(bool drcReload) {
     const PlayerManager* in = a.manager();
     if (!in) return;
     HumanPuppet* p = a.puppet();
-    // The GamePad inventory's reload pick (the actor's inventory's +0x584, 0x100F1D8B) is a reload
-    // request too (the scope's 0x10C held, or it)
-    Inventory* inventory = a.inventory();
-    drcReload = drcReload || (inventory && inventory->reloadPick());
     u32 set = 0, clear = 0;
     if (p && p->zd_InDeepWater())
         set |= 8;
@@ -414,7 +411,9 @@ void zd_PlayerController::reloadControl(bool drcReload) {
     a.weaponFlagsSet(set);
     a.weaponFlagsClear(clear);
     const bool rHeld = in->held(action::Reload);
-    if (!drcReload && !rHeld && !a.reloadRequested()) return;
+    Inventory* inventory = a.inventory();  // +0xDB0
+    const bool request = drcReload || (inventory && inventory->reloadPick());  // local_17, 0x100F1D8B
+    if (!request && !rHeld && !a.reloadRequested()) return;
     bool force = !a.isRunning(0x20) && !a.isRunning(0x22);
     if (in->held(action::Run)) force = force && rHeld && in->pressed(action::Reload);
     if (!a.reloadAllowed()) return;  // vt+0x1F0

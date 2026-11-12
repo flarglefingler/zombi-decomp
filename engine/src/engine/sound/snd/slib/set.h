@@ -98,6 +98,10 @@ struct Insert {
     u32 userTarget() const { return (flags >> 8) & 0xFF; }
 };
 
+// The mode flags' top bit (the constructor 0x5D64A0 sets +0x2C to 0x80000000 and the data keeps it for most
+// sets): the resource's current slot isn't drawn yet (0x5C9260)
+constexpr u32 kModeFlagUninitialised = 0x80000000u;
+
 struct SoundSet {
     struct AuxSend {
         bool present = false;

@@ -26,6 +26,8 @@
 // out and end) and prints each one it starts ("frame sound set level"); --sound-filters (implies
 // --sound) adds, after the frame's sound update, the user inserts' low-pass of each sound started
 // that frame (a zombie's helmet, instance parameter 10, muffles its voice: docs/formats/sound.md);
+// --sound-mute (implies --sound) follows each sound whose set asks for propagation for its first 20
+// frames: its level and low-pass (a new probe mutes its voice until its first cutoff: docs/formats/sound.md);
 // --switches (implies --sound) adds a line per row with the enemy manager's sound switches, MC_State and
 // Weapon_Level (docs/gameplay/zombies.md 5.9).
 // --breath (implies --sound) adds a line per row with the stamina's low flag, the actor's breath
@@ -70,6 +72,9 @@
 // --zroam NAME,RADIUS (implies --zombies; any number) gives the next zombie of the spawners whose object's
 // name contains NAME that m_RoamingRadius before the first frame (0: it stays where it spawns, as a player
 // holding the scanner on a roaming zombie would follow it): a test switch (docs/deviations.md 7).
+// --zitem NAME,TYPE,COUNT (implies --zombies; any number) gives the next zombie of the spawners whose object's name
+// contains NAME that item in its loot (m_ItemPolicy 1 and an m_Items entry, 6.1 of docs/gameplay/loot.md) before the
+// first frame, so a check can loot a body: a test switch (docs/deviations.md 7).
 // --omniscient NAME makes the living zombie of each spawner whose object's name contains NAME
 // omniscient once it has spawned (a line when it's done), as a script would, so it comes after the
 // player through the navigation links and doors: a test switch (docs/deviations.md 7).
@@ -272,6 +277,7 @@ int headlessMain(int argc, char** argv) {
     bool withSound = false;
     bool kitTriggers = false;  // --kit-triggers: the sound kits' trigger methods against the registered ones
     bool soundFilters = false;  // --sound-filters
+    bool soundMute = false;     // --sound-mute
     bool soundBuses = false;    // --sound-buses: compare the live SFX and voice routes
     std::string soundWav;      // --sound-wav: the frame audio, outside the repository
     std::string soundProbeSet; // --sound-probe SET,x,y,z: repeat a positioned source for door checks
@@ -300,9 +306,11 @@ int headlessMain(int argc, char** argv) {
     bool loot = false;
     bool fields = false;
     bool soundSources = false;
+    bool soundVoices = false;   // --sound-voices: every live instance and its voices, each --every frames
     bool zombies = false;
     bool outfits = false;  // --outfits
     bool lookRows = false;
+    bool penetrationRows = false;  // --penetration: each zombie's anti-penetration reach and shift
     std::string zombieFilter;
     std::string omniscientFilter;  // --omniscient NAME: the spawners' zombies made omniscient once they live
     bool melee = false;
@@ -337,6 +345,11 @@ int headlessMain(int argc, char** argv) {
         f32 radius = 0;
     };
     std::vector<ZRoam> zroams;  // --zroam NAME,RADIUS: a matching spawner's next zombie takes that m_RoamingRadius
+    struct ZItem {
+        std::string name;
+        i32 type = 0, count = 1;
+    };
+    std::vector<ZItem> zitems;  // --zitem NAME,TYPE,COUNT: a matching spawner's next zombie carries that item
     // --zpaf type,damage,weaponType,part,start,period,count (any number)
     struct ZPaf {
         u32 type = 0;
@@ -727,6 +740,8 @@ int headlessMain(int argc, char** argv) {
             fields = withSound = true;
         } else if (a == "--sound-sources") {
             soundSources = fields = withSound = true;
+        } else if (a == "--sound-voices") {
+            soundVoices = fields = withSound = true;
         } else if (a == "--sound-buses") {
             soundBuses = withSound = true;
         } else if (a == "--zombies") {
@@ -746,6 +761,8 @@ int headlessMain(int argc, char** argv) {
             omniscientFilter = value();
         } else if (a == "--look") {
             zombies = lookRows = true;
+        } else if (a == "--penetration") {
+            zombies = penetrationRows = true;
         } else if (a == "--melee") {
             melee = true;
         } else if (a == "--bone-reads") {
@@ -851,6 +868,17 @@ int headlessMain(int argc, char** argv) {
             }
             zr.name = v.substr(0, comma);
             zroams.push_back(zr);
+            zombies = true;
+        } else if (a == "--zitem") {
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            ZItem zi;
+            if (comma == std::string::npos || std::sscanf(v.c_str() + comma + 1, "%i,%i", &zi.type, &zi.count) != 2) {
+                std::fprintf(stderr, "--zitem needs name,type,count (e.g. AscShaft_A1_4,101,3)\n");
+                return 2;
+            }
+            zi.name = v.substr(0, comma);
+            zitems.push_back(zi);
             zombies = true;
         } else if (a == "--matanim") {
             char target[16] = {};
@@ -972,6 +1000,8 @@ int headlessMain(int argc, char** argv) {
             withSound = true;
         } else if (a == "--sound-filters") {
             soundFilters = withSound = true;
+        } else if (a == "--sound-mute") {
+            soundMute = withSound = true;
         } else if (a == "--sound-wav") {
             soundWav = value();
             withSound = true;
@@ -1697,6 +1727,9 @@ int headlessMain(int argc, char** argv) {
     for (const ZRoam& zr : zroams)
         std::printf("zroam %s %.2f: %d spawner(s)\n", zr.name.c_str(), double(zr.radius),
                     player.spawnerRoamingRadius(lib, zr.name, zr.radius));
+    for (const ZItem& zi : zitems)
+        std::printf("zitem %s %d x%d: %d spawner(s)\n", zi.name.c_str(), zi.type, zi.count,
+                    player.spawnerItem(lib, zi.name, zi.type, zi.count));
     for (const std::string& name : zapplies)
         std::printf("zapply %s: %d spawner(s)\n", name.c_str(), player.spawnerApply(lib, name));
 
@@ -2094,6 +2127,7 @@ int headlessMain(int argc, char** argv) {
     const u32 mixFrames = sound ? u32(std::lround(f32(sound->outputRate()) * dt)) : 0;
     std::vector<f32> mixBuffer;
     std::vector<i16> soundPcm;
+    std::vector<std::pair<snd::System::InstanceId, u32>> muteWatch;  // --sound-mute: the instance, its first frame
     u32 soundProbeKey = soundProbeSet.empty() ? 0 : lib.keyByName(soundProbeSet);
     if (!soundProbeSet.empty() && !soundProbeKey && soundProbeSet.find('.') == std::string::npos)
         soundProbeKey = lib.keyByName(soundProbeSet + ".set");
@@ -2504,6 +2538,10 @@ int headlessMain(int argc, char** argv) {
                         objName(z.spawner).c_str(), z.lookAtWeight, z.lookType, head.x, head.y, head.z,
                         std::atan2(-head.x, head.y) * 57.29578f, bearing);
         }
+        if (penetrationRows && z.puppet)
+            std::printf("%6u %7.3f penetration %s reach %.4f,%.4f,%.4f shift %.4f,%.4f,%.4f\n", f, f * dt,
+                        objName(z.spawner).c_str(), z.penetrationReach.x, z.penetrationReach.y, z.penetrationReach.z,
+                        z.penetrationShift.x, z.penetrationShift.y, z.penetrationShift.z);
         if (z.brainState < 0) return;
         std::printf("%6u %7.3f brain %s st 0x%X beh 0x%X/%03X [%s] tgt %s pt %d %.3f,%.3f,%.3f stim 0x%X phase %u path %d/%d "
                     "wp %.3f,%.3f,%.3f det 0x%X slot 0x%X %.2f run %d best %s rage %.2f spdcat %d max %.3f\n",
@@ -3010,6 +3048,31 @@ int headlessMain(int argc, char** argv) {
                             std::printf("%6u %7.3f sound filter %s: p10 %.0f, user low-pass %u Hz, low-pass %u Hz\n", frame,
                                         frame * dt, lib.nameOf(v.setKey).c_str(), sound->instanceParam(id, 10),
                                         v.userLowCut, v.lowpass);
+            if (soundMute) {
+                // A set whose filter insert asks for propagation starts muted (-10000 mB) until its probe has a cutoff
+                for (snd::System::InstanceId id : started) {
+                    for (const auto& v : sound->voices(id)) {
+                        const auto set = v.snapshot ? nullptr : sound->set(v.setKey);
+                        const snd::Insert* filter = set ? set->insert(snd::Insert::kFilter) : nullptr;
+                        if (filter && (filter->insertFlag & snd::Insert::kFilterPropagation)) {
+                            muteWatch.emplace_back(id, frame);
+                            break;
+                        }
+                    }
+                }
+                for (auto it = muteWatch.begin(); it != muteWatch.end();) {
+                    const auto voices = sound->voices(it->first);
+                    if (frame - it->second >= 20 || voices.empty()) {
+                        it = muteWatch.erase(it);
+                        continue;
+                    }
+                    for (const auto& v : voices)
+                        if (!v.snapshot)
+                            std::printf("%6u %7.3f sound mute %s: age %u, level %d mB, low-pass %u Hz\n", frame, frame * dt,
+                                        lib.nameOf(v.setKey).c_str(), frame - it->second, int(v.level), v.lowpass);
+                    ++it;
+                }
+            }
             if (breath) {
                 // The breath list after the frame and the sound system's update: a line when its
                 // item or instance changes, or the instance ends (an ended one's set is the one
@@ -3072,6 +3135,23 @@ int headlessMain(int argc, char** argv) {
         if (ressLog) ressCheck(frame);
         if (soundWorld) fieldsCheck(frame);
         if (soundSources && soundWorld) sourcesCheck(frame);
+        if (soundVoices && rows && frame % u32(std::max(every, 1)) == 0) {
+            // Every live SLib instance, whoever started it (a field's bed, a kit's player, the gamecode's SND_Play):
+            // its sets, where it is (none: unpositioned), the switch owner, and each voice's level and cutoffs
+            const auto live = sound->liveInstances();
+            std::printf("%6u %7.3f sound voices: %zu instances\n", frame, frame * dt, live.size());
+            for (const snd::System::InstanceId id : live) {
+                std::string where = "2D";
+                if (const auto at = sound->positionOf(id))
+                    where = core::format("%.1f,%.1f,%.1f", at->x, at->y, at->z);
+                std::printf("%6u %7.3f   instance %u %s @ %s owner %llx\n", frame, frame * dt, id, sound->describe(id).c_str(),
+                            where.c_str(), static_cast<unsigned long long>(sound->owner(id)));
+                for (const auto& v : sound->voices(id))
+                    std::printf("%6u %7.3f     voice %s: %s %d mB bus %u low-pass %u Hz high-pass %u Hz%s\n", frame, frame * dt,
+                                lib.nameOf(v.setKey).c_str(), lib.nameOf(v.waveKey).c_str(), v.level, v.bus, v.lowpass, v.highpass,
+                                v.snapshot ? " (snapshot)" : "");
+            }
+        }
         if (zombies) zombiesCheck(frame);
         survivorLookCheck(frame);
         survivorVisualsCheck(frame);
@@ -3253,6 +3333,12 @@ int headlessMain(int argc, char** argv) {
                                 int((object->control & obj::GameObject::kControlApplied) != 0),
                                 int((object->control & obj::GameObject::kControlRendered) != 0),
                                 position.x, position.y, position.z);
+                    // (the hierarchy the object hangs in: a lift's rider, 0x62F1D0; a separate row, so the
+                    // rows above keep their form)
+                    if (object->father)
+                        std::printf("%6u %7.3f object-father %s father %s local %.4f,%.4f,%.4f\n", frame, frame * dt,
+                                    name.c_str(), lib.nameOf(object->father->key()).c_str(), object->hierarchyLocal.at(0, 3),
+                                    object->hierarchyLocal.at(1, 3), object->hierarchyLocal.at(2, 3));
                     if (objectMatrix) {
                         const core::Vec3 x = object->zd_XAxisGet(), sight = object->zd_SightGet(), up = object->zd_BankingGet();
                         std::printf("%6u %7.3f object-matrix %s x %.5f,%.5f,%.5f sight %.5f,%.5f,%.5f up %.5f,%.5f,%.5f\n",

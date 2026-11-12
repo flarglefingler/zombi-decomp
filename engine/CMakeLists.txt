@@ -348,6 +348,8 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/wave.cpp
   src/engine/sound/snd/slib/set.cpp
   src/engine/sound/snd/slib/smp.cpp
+  src/engine/sound/snd/slib/random_draws.cpp
+  src/engine/sound/snd/slib/gain_tables.cpp
   src/engine/sound/snd/slib/smx.cpp
   src/engine/sound/snd/slib/aux_bus.cpp
   src/engine/sound/snd/slib/attenuation.cpp
@@ -364,6 +366,7 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/signal_tracks.cpp
   src/engine/sound/snd/slib/system.cpp
   src/engine/sound/snd/snk/kit.cpp
+  src/engine/sound/snd/snk/kit_localizer.cpp
   src/engine/sound/snd/snf/field.cpp
   src/engine/sound/snd/snf/bind_shape.cpp
   src/engine/sound/snd/snf/bind_geometry.cpp
@@ -521,7 +524,9 @@ set_source_files_properties(src/engine/physics/motion/mtn/motion_body.cpp src/en
                             src/engine/physics/mot/queries/sweep_shapes.cpp src/engine/physics/mot/queries/sweep_mesh.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the skin palette (0x5199A0, k3d/visual/skin.h), the K3D mesh ray (0x512940, k3d/visual/geometric_ray.h) and the sound fields' bind shapes (snd/snf/bind_shape.h).
-set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/graphics/k3d/visual/geometric_ray.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp src/engine/sound/snd/snf/bind_perimeter.cpp src/engine/sound/snd/snf/area_ray.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+set_source_files_properties(src/engine/graphics/k3d/visual/skin.cpp src/engine/graphics/k3d/visual/geometric_ray.cpp src/engine/sound/snd/snf/bind_shape.cpp src/engine/sound/snd/snf/bind_geometry.cpp src/engine/sound/snd/snf/bind_progress.cpp src/engine/sound/snd/snf/bind_perimeter.cpp src/engine/sound/snd/snf/area_ray.cpp src/engine/sound/snd/snk/kit_localizer.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
+# And SLib's random draws (0x5CA5E0, 0x5EB6F0, 0x5C9510, 0x5F6C10: scalar SSE, no fused multiply-adds), which the golden compares to the bit.
+set_source_files_properties(src/engine/sound/snd/slib/random_draws.cpp src/engine/sound/snd/slib/gain_tables.cpp PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
 # And the GPU sprites' generation and packs (0xC16A30, 0x4EB7E0: the exe's scalar SSE, no fused multiply-adds).
 set_source_files_properties(src/engine/graphics/k3d/gpu_sprite/shape_sprite_gen.cpp src/engine/graphics/k3d/gpu_sprite/sprite_pack.cpp
                             PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
@@ -865,6 +870,7 @@ add_library(rabbids SHARED
   src/gamecode/rabbids/bunny/base_enemy_puppet.cpp
   src/gamecode/rabbids/bunny/base_enemy_puppet_look_at.cpp
   src/gamecode/rabbids/bunny/bunny_puppet.cpp
+  src/gamecode/rabbids/bunny/bunny_puppet_anti_penetration.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_generic_actions.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_helmet.cpp
   src/gamecode/rabbids/bunny/bunny_puppet_super.cpp
@@ -1107,7 +1113,7 @@ add_dependencies(zd_play rabbids)
 
 # The dev-only command-line tools for checking the engine against the Python tools: built next to
 # the build directory's ffmpeg/lib, never part of ZOMBI.app.
-add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/edge_weights_check.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
+add_executable(zd_dump src/host/tools/dump.cpp src/host/tools/edge_weights_check.cpp src/host/tools/item_spans_check.cpp src/host/tools/save_stream_check.cpp src/host/tools/particle_follow_check.cpp
   src/host/tools/str_timed_check.cpp src/host/tools/render_sort_check.cpp src/host/tools/view_pointer_check.cpp)
 target_link_libraries(zd_dump PRIVATE zd_engine zd_reflx)
 target_include_directories(zd_dump PRIVATE src/gamecode)  # reflx/, the gamecode's reader it lists files with
