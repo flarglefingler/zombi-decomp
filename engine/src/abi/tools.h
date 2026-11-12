@@ -828,6 +828,9 @@ public:
     // Tool-only check setup (ZOMBI --headless --zroam): the spawner's next zombie takes this m_RoamingRadius
     // (before it spawns; false once it has one), so a check can keep a roaming zombie where it spawns
     virtual bool zd_ZombieSpawnerRoamingRadiusSet(zd_OBJ* spawner, f32 radius) = 0;
+    // Tool-only check setup (ZOMBI --headless --zitem): the spawner's next zombie is given this item in its loot
+    // (m_ItemPolicy 1 and an m_Items entry), so a check can loot a body that would carry nothing
+    virtual bool zd_ZombieSpawnerItemAdd(zd_OBJ* spawner, i32 type, i32 count) = 0;
     // A material animation channel (the group of a sub-material library's layers, docs/gameplay/
     // gore.md 7.1) switched on or off on a target, as the gamecode switches it: target 0 the living
     // zombie nearest the player and 2 the first-person arms through their puppet's Shape_Manager's

@@ -356,7 +356,7 @@ Use the same save, camera, resolution and inputs on a cool machine for an A/B co
 The live loader prepares scene and COB data on a worker, then commits objects, zones, MOTION entities,
 props and world modifiers in sequence within a 5 ms frame budget. An indivisible initializer may exceed
 that budget. The renderer prewarms mesh/material/lightmap caches before swapping scene draw lists.
-`ZD_ASYNC_LOADING=1` exercises this path in offline checks; `ZD_NO_SCENE_PREWARM=1` disables preparation.
+`ZD_ASYNC_LOADING=1` exercises this path in offline checks; `ZD_NO_SCENE_PREWARM=1` disables preparation. Anything the host finishes after the loader (NAV Attach, [formats/nav.md](formats/nav.md) 4) waits for the slices: the Ravens Flat lift lost its car's navigation on every live arrival until 2026-11-11 (`nav_lift_arrival`).
 See `host/tools/player_session_level.cpp` and `host/render/metal/renderer.mm`.
 
 The SDL window uses native drawable pixels, so Retina points and render pixels differ. The bundle enables
@@ -533,7 +533,7 @@ Headless `--give-item type,count[,frame[,capacityMax]]` optionally supplies the 
 
 `ZOMBI --headless --object-transform NAME` adds live matrix axis lengths to the
 `--object-state` listing, for authored-scale and physics write-back checks.
-`--object-state NAME[,NAME...]` takes a list; `--object-matrix NAME[,NAME...]` lists the same objects' X axis, sight and
+`--object-state NAME[,NAME...]` takes a list, and adds an `object-father` row (the father and the local position in its space) for the objects hanging in a hierarchy; `--zitem NAME,TYPE,COUNT` gives the next zombie of the spawners whose object's name contains NAME that item in its loot (a test switch, so a check can loot a body); `--object-matrix NAME[,NAME...]` lists the same objects' X axis, sight and
 banking. `--call OBJECT,CLASS,RANK,METHOD,ARG,T[,PERIOD]` makes a script call by hand (ARG: the stock's first word, or two as `W0:W1`, and an object at +0x28 as `...@OBJECT`; the object's RANKth AI
 instance of CLASS, an SCR call's 0x8C-byte stock whose first word is ARG; `zd_ScriptMethodCall`, `abi/tools.h`):
 `--call AI_Mover_ASCMotion,rabbids::AI_Mover,0,Exec_Move,1,1`. `--seq-done MAP,NAME[,SEQUENCE]` sets a

@@ -64,6 +64,14 @@ public:
     void zd_EvolvedForCheckSet() { tuning_.evolved = true; }
     // Tool only: the roaming radius the next zombie takes (ZOMBI --headless --zroam).
     void zd_RoamingRadiusForCheckSet(f32 radius) { tuning_.roamingRadius = radius; }
+    // Tool only: an item the next zombie's loot is given (ZOMBI --headless --zitem), as m_ItemPolicy 1 with an m_Items entry.
+    void zd_ItemForCheckAdd(i32 type, i32 count) {
+        tuning_.itemPolicy = 1;
+        zd_ZombiTunning::Item item;
+        item.type = type;
+        item.quantity = count;
+        tuning_.items.push_back(item);
+    }
     // Tools only (ZOMBI --headless --zombies, rabbids/tools.cpp): the spawners alive, in the order they
     // were made. The DLL keeps no such list.
     static const std::vector<AI_Spawner_Template*>& zd_All();
