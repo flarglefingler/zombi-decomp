@@ -191,7 +191,7 @@ def check_same_session_rebirths(folder):
     # The sector-gated spawners consume a different number of character draws. Both
     # human head skins and both upper-garment selections occur in this shipped outfit;
     # check the selected life and its corpse agree instead of fixing one RNG outcome.
-    head_material = re.search(r"\bmaterial (05D1905[78]|05D1904F|C5000890)/05D1904E/05D1904E\b", trader)
+    head_material = re.search(r"\bmaterial (05D1905[78]|05D1904F|C5000890|05D1904B)/(05D1904[EC])/\2\b", trader)
     # MNG_SkinSet_List set 16 -> material id 15 -> C5000890,
     # ChCom_M_Head00_Skin_AS_H_AsiatMale_D.mta (human). Reinit's corrected
     # request order can select this third variant. Keep its selected head/skin
@@ -200,6 +200,13 @@ def check_same_session_rebirths(folder):
     # Loading the requested outfit kit restores this valid draw too.
     if head_material and head_material[1] == "05D1904F":
         assert "skin 12/" in trader, trader
+    # Skin set 11 (the police survivor's dark head, material 05D1904B over the lower-body 05D1904C) is
+    # a draw of the same sets: a change in the gamecode's draws before this life (Round 3's) moved this
+    # run's onto it. The exe colours the arms of a skin set whose head
+    # material is 11 with the police RGBA whatever the skin colour (0x1027A0C0, shape_manager.cpp), so
+    # the arms' and the body's tints agree only for the other skins (below)
+    if head_material and head_material[1] == "05D1904B":
+        assert "skin 11/" in trader, trader
     if head_material and head_material[1] == "C5000890":
         assert "head-id 9 accessory 0 - skin 16/" in trader, trader
     # The human trader's third-person part definitions name no garment sub-material
@@ -213,11 +220,14 @@ def check_same_session_rebirths(folder):
                             "third Trader_Third_H_M_Reg_Test.obj")
     arms_tint = re.search(r"\barmsDraw [0-9A-F]{8}/([0-9A-F]{8})\b", assembled_trader)
     body_tint = re.search(r"\btint ([0-9A-F]{8})/([0-9A-F]{8})/([0-9A-F]{8})\b", assembled_trader)
-    assert arms_tint and body_tint and all(arms_tint[1] == channel for channel in body_tint.groups()), (
-        f"new-character preview did not commit the selected colour before arm creation: {assembled_trader}")
+    if head_material[1] == "05D1904B":
+        assert arms_tint and arms_tint[1] == "FF757989", f"skin set 11's arms aren't the police colour: {assembled_trader}"
+    else:
+        assert arms_tint and body_tint and all(arms_tint[1] == channel for channel in body_tint.groups()), (
+            f"new-character preview did not commit the selected colour before arm creation: {assembled_trader}")
     # The body and corpse must agree on the selected human material.
     expect(rows, "corpse human body Trader_Third_H_M_Reg_Test.obj",
-           f"material {head_material[1]}/05D1904E")
+           f"material {head_material[1]}/{head_material[2]}")
     # After the fifth death the profile has advanced again, but this script does
     # not confirm the sixth loading state. Match the loaded fifth actor only.
     next_woman = expect(rows, "survivor 4 ", "first Chav_First_H_F_Reg.obj", "third Chav_Third_H_F_Reg.obj",
