@@ -127,6 +127,12 @@ public:
     void equip(i32 type);
     // 0x1024A800: the current type (0x101FA470)
     void currentSet(i32 type, bool forward);
+    // +0x584, the GamePad inventory's reload pick (the byte after the application, at the Inventory's
+    // construction 0, 0x10249DDD): the screen's use of an ammunition stack for the weapon in hand sets it
+    // (0x101F8D25); the player controller's weapon part ORs it into the reload request (0x100F1D8B)
+    // and clears it once the reload behaviour started (0x100F3803)
+    bool reloadPick() const { return reloadPick_; }
+    void reloadPickSet(bool on) { reloadPick_ = on; }
 
 private:
     struct Template {
@@ -140,6 +146,7 @@ private:
     std::array<Template, 112> templates_{};  // m_InventoryItemsTemplate (+0x30)
     std::vector<Item> items_;                // m_InventoryItems (+0x570)
     AppInventory* app_ = nullptr;            // +0x580
+    bool reloadPick_ = false;                // +0x584
     zd_Player* player_ = nullptr;            // +0x58C
 };
 

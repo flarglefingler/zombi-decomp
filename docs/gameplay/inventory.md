@@ -134,7 +134,7 @@ with w: unless the unlimited ammunition (off in retail) or an endless clip, WE+0
 PA+0xDDC = i, PA+0xDD8 = w (the weapon selected, vt+0x1D4's second choice); the switch (0x100E6890, firearms.md 2.4)
 ```
 
-The arming (the weapon's state 7, `0x10052CC0` …) makes the current slot the equipped one: `Inv 0x1024A7E0` → `App 0x101FA450(type)`: `+0x8EC` = `+0x8F4` when `+0x8F0` is the type [I: the arming's call site isn't traced; firearms.md 2.3 places it there].
+The arming (the weapon's state 7, `0x10052CC0` …) makes the current slot the equipped one: `Inv 0x1024A7E0` → `App 0x101FA450(type)`: `+0x8EC` = `+0x8F4` when `+0x8F0` is the type [V: the arming's call site is that state, `0x10052E7B` in `0x10052CC0`, the only caller of `0x1024A7E0`].
 
 ### 4.2 Behaviour `0x25` (vtable `0x1031A938`, `0x14` bytes: `+8` aim afterwards, `+0xC` mode, `+0x10` type; priority 4, channels `0x11`, blocks `0x10`) [V]
 
