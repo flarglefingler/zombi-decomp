@@ -441,9 +441,9 @@ void PhysicsBody::setKeyframed(bool on) {
     for (auto& s : shapes_) s->swapRagdollGroup(on);  // 0x79FD00, 0x7A0320
     updateLists(false);
     entity_.updateLists();
-    // [I] leaving it, the bodies its box overlaps ignored until apart (0x726080, the .mtn flag
-    // 0x800): an overlap query, with the queries' package (T51 (9)). 0x72A700 calls an empty
-    // function (0x627F00) for each shape: nothing to do
+    // Leaving it, the bodies its box overlaps ignored until apart (0x726080, the .mtn flag 0x800).
+    // 0x72A700 then calls an empty function (0x627F00) for each shape: nothing to do
+    if (!on) ignoreOverlappedBodies();
 }
 
 void PhysicsBody::setIgnoreOverlapOnUnkeyframe(bool on) { flags = on ? flags | 0x2000 : flags & ~0x2000u; }

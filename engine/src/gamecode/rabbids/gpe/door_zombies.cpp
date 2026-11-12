@@ -104,8 +104,11 @@ void Door::shake(f32 dt) {
     f32 side = 1.0f;
     if (shaking_) {
         if (!shakeSoundOnce_) {
-            // (+0x61C = 1 and slib::ai vt+0x150(object, 0xFF): [I] not traced or mirrored)
+            // 0x10156582: the latch (+0x61C, a float, 0 until the door's first shake and again after its reset) set
+            // to 1, and the sound system makes the door's propagation probe ahead (slib::ai vt+0x150 =
+            // 0xC33640 -> 0x5CD200, bone 0xFF), so that the sounds of the door's bangs find it warm
             shakeSoundOnce_ = true;
+            g_slib_ai->zd_EmitterRegister(object, 0xFF);
         }
         shakeTimer_ = shakeTimer_ + dt;
         offset = shakeCurve_ ? g_AIFunctionTable->MTH_FloatCurve(shakeCurve_, shakeTimer_) : 0.0f;  // 0x10011490

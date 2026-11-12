@@ -194,12 +194,15 @@ bool Interface::movieElementSetAlpha(u32 player, i32 element, f32 alpha) {
     return logged(player, element, "alpha", num(alpha), ok);
 }
 
-// 0x6E51E0 -> 0x70DDD0 -> 0xAB4C30 -> 0xAC0D90. [I] A text field's htmlText (0xAD4E50 isn't
-// read); nothing for another object
+// 0x6E51E0 -> 0x70DDD0 -> 0xAB4C30 -> 0xAC0D90 -> 0xAD4E50 [V]: refused (status 2, then -1 or, for a
+// null text, -12) without a text, an element or a field's host; a clip or any element that isn't a text
+// field is status 1 (-15); else the text goes through the field's own text setter (0xB1B770) with the
+// field's HTML flag (+0x314 bit 9) as its mode, so an HTML field parses it as HTML and a plain one
+// takes it as it is (TextField::setHtmlText is both), then the field is laid out again
 bool Interface::movieElementSetText(u32 player, i32 element, const char* text) {
     const Target t = target(manager_, player, element);
-    const bool ok = t.object && t.object->kind() == DisplayObject::Kind::TextField;
-    if (ok) static_cast<TextField*>(t.object)->setHtmlText(text ? text : "");
+    const bool ok = text && t.object && t.object->kind() == DisplayObject::Kind::TextField;
+    if (ok) static_cast<TextField*>(t.object)->setHtmlText(text);
     return logged(player, element, "text", text ? text : "", ok);
 }
 

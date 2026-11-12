@@ -105,6 +105,17 @@ public:
     void dpsLink(DpsRegistry* r) { dpsRegistry_ = r; }
     void dpsUnlink() { dpsRegistry_ = nullptr; }
 
+    // Script masks (MovieClip.setMask, 0xB2E8F0 case 0xB): the masked node and its mask point at
+    // each other (node +0xA4); the mask carries the flag +0xDC & 0x40 and isn't drawn itself
+    // (0xB0B440), the masked node's subtree is drawn through the mask's shape (0xB0BE10 ->
+    // 0xB08D40). A node has at most one partner; both lose their clip depth (+0xD6 = 0).
+    DisplayObject* maskPartner() const { return maskPartner_; }
+    bool isScriptMask() const { return isScriptMask_; }
+    // this.setMask(mask): each side first drops its old partner's link; true when linked
+    bool linkMask(DisplayObject& mask);
+    // this.setMask(null): drops the link of this node and its partner
+    void unlinkMask();
+
     // The display list's own time step (a clip's timeline; nothing for the others)
     virtual void advance() {}
 
@@ -131,6 +142,8 @@ private:
     as::StageObject* scriptObject_ = nullptr;
     std::string fireDPSId_;
     DpsRegistry* dpsRegistry_ = nullptr;
+    DisplayObject* maskPartner_ = nullptr;
+    bool isScriptMask_ = false;
 };
 
 // A shape (DefineShape 1-4) on a display list.

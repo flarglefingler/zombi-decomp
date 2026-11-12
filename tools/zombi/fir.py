@@ -4,16 +4,21 @@ game, FireGlobalMng.fir (44D02AB8), a component of FireGlobalMng.obj in the kit 
 
   modifier header (18 bytes: C0DEC0DE, u16 4, u16 flags, u16 0, u32 class 0x38, u32 0)
   u8 1                         [I]
-  u32 movie count
-  u32 0                        [I]
-  u32 player count
-  movies: u32 .feu key, u32 flags, then a u32 when flags & 0x20 [I: its meaning]
-  players: u32 name size, name (null-terminated), u32 0x137 [I], u32 1 [I], u32 .feu key,
-           u16 screen [I: 0 the TV, 2 the GamePad (the DRC movies), 1 one menu movie]
+  u32 movie count              "numMovies"
+  u32 0                        "num3DPlayerModels"
+  u32 player count             "num2DPlayers"
+  movies: u32 .feu key ("m_ref.m_key"), u32 flags ("m_initFlags": 0x20 a vertex cache size follows, 0x40
+          the quad batch, 0x80 the anti-aliasing fringe), then a u32 when flags & 0x20 ("m_vertexCacheMinSize":
+          8 for HUD_MENU, 256 for HUD_VIDEO)
+  players: u32 name size, name (null-terminated), u32 0x137 ("m_flags": 1 screen space, 0x10 active, 0x100
+           drawn, ...), u16 1 ("m_playerCount") and u16 0 ("m_modelID"), u32 .feu key ("m_ref.m_key"),
+           u16 screen ("m_viewportIndex": 0 the TV, 2 the GamePad (the DRC movies), 1 one menu movie)
   u32 0
 
-The layout is read off the data (the loader isn't traced); every byte of the one file is
-accounted for, and its reference table lists the 19 keys at the offsets read here.
+The layout and the field names are the exe's own: its serializer 0x62BCB0 reads numMovies,
+num3DPlayerModels and num2DPlayers, each movie through 0x70CE90 and each player through 0x70CB20 (with
+0x70CDC0 for the flags, count and model), which name them through zd_Stream_Serialize*; every byte of the
+one file is accounted for, and its reference table lists the 19 keys at the offsets read here.
 
   python -m zombi.fir <file.fir | key --data DIR>
 """

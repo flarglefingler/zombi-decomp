@@ -951,6 +951,12 @@ Value Activation::run(std::span<const u8> code) {
                 push(Value());  // the end of the names
                 if (Object* o = v.object()) {
                     std::vector<std::string> keys = o->keys(rt_);
+                    if (coverage().enabled) {  // what the scripts enumerate (docs/open-traces: OT-0246)
+                        static const char* kinds[] = {"an object", "a function", "an array", "a string object", "a number object",
+                                                      "a boolean object", "a clip or text field", "a super object", "a text format"};
+                        noteEvent(o == rt_.global() ? std::string("enumerate: _global")
+                                                    : std::string("enumerate: ") + kinds[size_t(o->cls())]);
+                    }
                     for (size_t i = keys.size(); i-- > 0;) push(Value(keys[i]));
                 }
                 break;

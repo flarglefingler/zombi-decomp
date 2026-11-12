@@ -63,13 +63,13 @@ address,size,SND natives called,interfaces used,status,evidence (first citation)
 0x10243bc0,0x430,,slib::ai,MIRRORED,engine/src/gamecode/rabbids/flow/map_overwriter.h:35,
 0x10250d40,0x80,,slib::ai,MIRRORED,engine/src/gamecode/rabbids/sound/snd_distance_player.cpp:34,
 0x10250dc0,0x100,,slib::ai,MIRRORED,engine/src/gamecode/rabbids/sound/snd_distance_player.cpp:14,
-0x102510f0,0xa0,"SND_InstanceRqPlayx1,SND_InstanceStopx1",,UNMAPPED,,"stops an instance at +0x30 when a condition holds (a vtable slot of the camera-control class at 0x10345624, rabbids::Cam...ControlVT); no mirror found"
+0x102510f0,0xa0,"SND_InstanceRqPlayx1,SND_InstanceStopx1",,UNREACHED,tools/check_sound_gamecode_census.py,"slot 7 of rabbids::CameraControlTV (vtable 0x10345650; the play is slot 4, 0x10251150): the class has no instance in the data (SA-017)"
 0x10254900,0x190,COB_GMATGetSoundx2,,MIRRORED,engine/src/gamecode/rabbids/entity/actor.h:230,
 0x102553c0,0x60,,slib::ai,MIRRORED,engine/src/gamecode/rabbids/paf.h:14,
 0x10274d00,0xb0,SND_InstanceIsPlayingx1,,MIRRORED,engine/src/gamecode/rabbids/puppet/puppet.h:321,
 0x10274de0,0xb0,,slib::ai,MIRRORED,engine/src/gamecode/rabbids/entity/entity.cpp:261,
 0x1028e960,0x310,"SND_InstanceIsPlayingx1,SND_InstanceRqPlayx1,SND_InstanceStopx1",,MIRRORED,engine/src/gamecode/rabbids/drc/macro_map/app_macro_map.h:182,
-0x10291050,0x2d0,,slib::ai,UNMAPPED,,enemy-manager-sized destructor: stops the instances at +0x27C / +0x280 (slib::ai +0x68); our manager has no destructor stop
+0x10291050,0x2d0,,slib::ai,UNREACHED,tools/check_sound_gamecode_census.py,"the enemy manager destructor: the handles at +0x27C / +0x280 are only ever set to -1, so its stops stop nothing (SA-017)"
 0x10292110,0x320,,slib::ai,MIRRORED,engine/src/gamecode/rabbids/managers/enemy_manager.h:44,
 0x10292d70,0xc90,,slib::ai,MIRRORED,engine/src/gamecode/rabbids/entity/actor.h:70,
 0x10298420,0x70,,slib::ai,MIRRORED,engine/src/gamecode/rabbids/dialog/dialog_manager.h:32,

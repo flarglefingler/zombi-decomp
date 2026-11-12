@@ -74,6 +74,18 @@ struct Queries::Sphere final : zd_Sphere {
     f32 radius = 0;
 };
 
+struct Queries::Box final : zd_Box {
+    void zd_Set(const core::Mat4* m, const core::Vec3* h) override {
+        // 0x645BE0: the matrix copied whole (0x476350) and the half extents (+0x44)
+        frame = *m;
+        halfExtents = *h;
+    }
+    // vt+0xC (0x733EC0): the descriptor's matrix without its w lanes (0x79FA10) and half extents
+    void zd_Commit() override {}
+    core::Mat4 frame = core::Mat4::identity();  // 0x6477B0: the identity and zero half extents
+    core::Vec3 halfExtents;
+};
+
 struct Queries::Capsule final : zd_CapsuleSweep {
     void zd_Set(const core::Vec3* a, f32 r, f32 h, const core::Vec3* c, const core::Vec3* d, f32 l) override {
         axis = *a;
@@ -278,7 +290,7 @@ struct Queries::Result final : zd_Result {
 };
 
 struct Queries::Cast {
-    enum Kind { Ray, Sphere, Capsule, OverlapSphere } kind = Ray;
+    enum Kind { Ray, Sphere, Capsule, OverlapSphere, OverlapBox, OverlapBoxBodies } kind = Ray;
     i32 context = 0;
     zd_World* world = nullptr;
     i32 maxHits = 0;
@@ -293,6 +305,11 @@ struct Queries::Cast {
     // radius, a capsule's axis and half length
     core::Vec3 origin, dir, axis;
     f32 length = 0, radius = 0, halfLength = 0;
+    // A box overlap's frame (rows X, Y, Z, T) and half extents, and for the body list (vt+0xB0,
+    // 0x732A80) the library bodies behind the wrappers
+    core::Mat4 frame = core::Mat4::identity();
+    core::Vec3 halfExtents;
+    std::vector<mot::Body*> bodies;
 };
 
 Queries::Queries() = default;
@@ -421,6 +438,46 @@ zd_Result* Queries::zd_OverlapSphereWorld(i32 context, zd_World* world, zd_Spher
     return result;
 }
 
+zd_Result* Queries::zd_OverlapBoxWorld(i32 context, zd_World* world, zd_Box* box, i32 maxHits,
+                                       zd_QueryParams* params) {
+    // vt+0xB4 (0x732F30) -> 0x881160 -> 0x880AC0, run with its context
+    auto* result = new Result;
+    const Box& b = *static_cast<Box*>(box);
+    Cast c;
+    c.kind = Cast::OverlapBox;
+    c.context = context;
+    c.world = world;
+    c.frame = b.frame;
+    c.halfExtents = b.halfExtents;
+    c.maxHits = maxHits;
+    filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
+    c.result = result;
+    queued_.push_back(std::move(c));
+    return result;
+}
+
+zd_Result* Queries::zd_OverlapBoxBodies(i32 context, zd_Body* const* bodies, u32 bodyCount, zd_Box* box, i32 maxHits,
+                                        zd_QueryParams* params) {
+    // vt+0xB0 (0x732DB0) -> 0x8812B0 -> 0x880AC0: 0x732A80 takes each wrapper's library body
+    auto* result = new Result;
+    const Box& b = *static_cast<Box*>(box);
+    Cast c;
+    c.kind = Cast::OverlapBoxBodies;
+    c.context = context;
+    c.frame = b.frame;
+    c.halfExtents = b.halfExtents;
+    c.maxHits = maxHits;
+    for (u32 i = 0; i < bodyCount; i++)
+        if (auto* wrapper = dynamic_cast<motion::PhysicsBody*>(bodies[i])) c.bodies.push_back(&wrapper->library());
+    filterOf(static_cast<Params*>(params), c.mask, c.all, c.flags, c.entities);
+    c.result = result;
+    queued_.push_back(std::move(c));
+    return result;
+}
+
+zd_Box* Queries::zd_BoxNew() { return new Box; }
+void Queries::zd_BoxRelease(zd_Box* box) { delete static_cast<Box*>(box); }
+
 zd_Result* Queries::zd_CastCapsuleSweepWorld(i32 context, zd_World* world, zd_CapsuleSweep* sweep, i32 maxHits,
                                              zd_QueryParams* params) {
     // vt+0x94 (0x7331B0) -> 0x87E790 -> 0x87D810
@@ -465,8 +522,9 @@ void Queries::libraryCast(const Cast& c) {
     // the engine's (0x7348A0): its entity (+4), body wrapper (+8), shape wrapper (+0xC), entry
     // (+0x10), triangle (+0x14), position, normal and distance
     motion::Physics* p = motion::Physics::instance();
-    if (!p || !c.world || u32(c.world->index) >= p->worldCount()) return;
-    const mot::World& world = p->world(u32(c.world->index)).library();
+    const bool bodyList = c.kind == Cast::OverlapBoxBodies;
+    if (!p || (!bodyList && (!c.world || u32(c.world->index) >= p->worldCount()))) return;
+    const mot::World& world = p->world(bodyList ? 0u : u32(c.world->index)).library();
     mot::QueryFilter f;
     f.any = c.mask;
     f.all = c.all;
@@ -480,6 +538,10 @@ void Queries::libraryCast(const Cast& c) {
         r = mot::castSphereWorld(world, mot::sphereDescriptor(c.origin, c.radius, c.dir, c.length), maxHits, f);
     else if (c.kind == Cast::OverlapSphere)
         r = mot::overlapSphereWorld(world, c.origin, c.radius, maxHits, f);
+    else if (c.kind == Cast::OverlapBox)
+        r = mot::overlapBoxWorld(world, mot::Transform::fromMat4(c.frame), c.halfExtents, maxHits, f);
+    else if (c.kind == Cast::OverlapBoxBodies)
+        r = mot::overlapBoxBodies(c.bodies, mot::Transform::fromMat4(c.frame), c.halfExtents, maxHits, f);
     else
         r = mot::castCapsuleWorld(
             world, mot::capsuleDescriptor(c.origin, c.axis, c.halfLength, c.radius, c.dir, c.length), maxHits, f);
@@ -518,7 +580,7 @@ void Queries::libraryHitSet(Hit& h, motion::PhysicsBody& body, u32 entry, u32 tr
 void Queries::zd_QueriesRun(i32 context) {
     // vt+0xFC (0x8D2760): the context's queued casts, in the order they were queued
     for (const Cast& c : queued_)
-        if (c.context == context && c.world && c.maxHits >= 0) libraryCast(c);
+        if (c.context == context && (c.world || c.kind == Cast::OverlapBoxBodies) && c.maxHits >= 0) libraryCast(c);
     std::erase_if(queued_, [&](const Cast& c) { return c.context == context; });
 }
 

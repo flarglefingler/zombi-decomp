@@ -1099,7 +1099,7 @@ struct Renderer::Impl {
     void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
     void placeItem(DrawItem& d, const core::Mat4& m);
     u32 sectorListIndex(const k3d::SectorList& s);
-    void updateSectors(const Camera& cam, const core::Mat4& vp, bool capture);
+    void updateSectors(const Camera& cam, const core::Mat4& vp, f32 aspect, bool capture);
 
     // Shader libraries: one per shaders/<dir>/<name>.metal, as the game compiles each .fx on its
     // own (CMakeLists.txt builds shaders/<dir>/<name>.metallib in ZOMBI.app's Contents/Resources). Each

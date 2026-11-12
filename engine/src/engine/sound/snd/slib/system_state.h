@@ -31,6 +31,8 @@ struct System::Track {
     u32 channels = 1;
     u32 formatRate = 48000; // first wave's decoded sample rate (0x5C9260)
     u32 rate = 48000; // +0x128: current voice frequency; 0x5C9260 defaults to 48 kHz
+    u32 frames = 0;   // the wave's frames (the wave info's +0x64), for a looping voice's position
+    bool loops = false;  // the file's loop flag (the wave instance's +0xC)
     Millibel level = kSilence;  // last applied total, for tools
     u32 lowpass = 20000, highpass = 0;  // last applied cutoffs, for tools
     f32 left = 0, right = 0;            // source channel 0's gains to the two speakers, for tools
@@ -104,6 +106,18 @@ struct System::SetPlay {
     std::shared_ptr<ChainSource> chain;   // modes 2, 3: the one voice's queue
     bool chainSealed = false;             // nothing more will be queued on it
     ChainPlan plan;                       // what's left to queue on it
+    // The urgent stop (0x5C8500, SND_UrgentFadeOutFrames): +0x2B8 is the step in mB the set's level register takes each
+    // update, doubled after every one (urgentStep), 0 when the set isn't being cut; urgentMb is this update's share. The set
+    // stops counting for the playing limits at once (+0x290 cleared) and is destroyed when the register is below -10000
+    i32 urgentStep = 0;
+    Millibel urgentMb = 0;
+    bool urgent = false;
+    // The emulation (0x5C8CC0, SND_EmulationThreshold / SND_VirtualizationTime): a set below the threshold for the whole
+    // virtualisation time gives up its platform voices (+0x2B0) and takes them back when it is loud enough again. The
+    // timer (+0x2B4) is the time left; 0 when it isn't running
+    bool emulated = false;
+    bool virtualCounting = false;
+    f32 virtualTimer = 0;
     bool finished = false;
     bool groupStopping = false;           // the enclosing all-children multi-player stopped it
     f32 groupStopAge = 0;
@@ -136,6 +150,7 @@ struct System::Instance {
     };
     InstanceId id = 0;
     u32 key = 0;  // the resource it plays (+8)
+    u32 type = 0; // its SLib type (+8's +8): 3 set, 5 scene mix, 7 multi-player, 10 wave
     PlayParams params;
     std::vector<SetPlay> sets;
     std::vector<Snapshot> snapshots;

@@ -702,7 +702,7 @@ applies the current cue through `+0x38`, moves at the serialized frame delay,
 loops at flag `0x200`, and calls `+0x54` to stop a completed track. `0x795490`
 seeks by cue and local time without executing passed cues. The last cue is a
 terminal marker. `eve::EventTransport` keeps this common timing and exposes the
-per-type apply and stop callbacks. `eve/tracks/` supplies sound, video, dialogue, camera, script, animation and world-action consumers, installed before the modifier advances. The separate running-sound synchronization branch at `0x770B90` still needs a behavioral check.
+per-type apply and stop callbacks. `eve/tracks/` supplies sound, video, dialogue, camera, script, animation and world-action consumers, installed before the modifier advances. The running-sound synchronization of `0x770B90` is mirrored (SA-020): the first running type-10 track is advanced first and takes the playback position of its sound as its cue time (`0x839CD0`, the instance's vt+`0x7C`); `0x770770` advances every other track by the distance from its position (`0x6FF170`) to that track's, backwards (a negative step of `0x791060`) when it is ahead, or rewinding it (`0x795490`) when it has run out; the event's clock (+`0x2C`) is that position. A sound that starts late, or is paused, holds the picture, the cameras and the scripts; one that has ended, or a scene mix or multi-player (no clock: `0x404A30`), lets the track go by dt. Checks `video_sound_clock_intro`, `video_sound_clock_late_audio`, `video_sound_clock_loop`.
 
 The EVE AI-table functions currently mirrored are indices 451
 (`IsTrackRunning`, `0x7725C0`), 452 (`PlayAll`, `0x772760`), 453

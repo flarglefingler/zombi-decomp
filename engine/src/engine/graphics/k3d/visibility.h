@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "core/math.h"
+#include "k3d/occluder/occluder_select.h"
 #include "wor/world.h"
 
 // Sector visibility, after K3D_VisibilityManager (0x47BFF0, DAT_00D93DCC): the render side of
@@ -56,6 +57,9 @@ struct SectorCamera {
     ViewVolume frustum;
     f32 nearDistance = 0.05f;  // DAT_00D93D64 (frustum +0xA4): how close to a portal counts as at it
     f32 farDistance = 3000;    // DAT_00D93CA4: 1.05 x the depth from the near to the far plane
+    // The view's occlusion state (manager matrices, near plane, direction; k3d/occluder/occluder.h). Without
+    // it the traversal gathers no occluders.
+    const OcclusionView* occlusion = nullptr;
 
     // From a view-projection with Metal's 0..1 depth: the near plane, then the four sides.
     static SectorCamera fromViewProj(const core::Mat4& viewProj, core::Vec3 eye, f32 zNear, f32 zFar);
@@ -72,6 +76,9 @@ struct SectorView {
         u16 sector = 0;
         u32 volume = 0;
         i32 next = -1;  // the sector's next pair
+        // The plane groups of the occluders this entry of the sector gathered (0x4A3960, at most 3): an
+        // item reached through the pair is refused when it lies behind every plane of one
+        std::vector<PlaneGroup> groups;
     };
     std::vector<Pair> pairs;               // in traversal order, at most 1000 (0x47C540)
     std::array<i32, 256> first = [] {      // per sector, its first pair (-1 none)
@@ -86,7 +93,7 @@ struct SectorView {
     bool sees(const SectorList& list) const;
     // 0x47D820 for an item with a bounding sphere: in a reached sector, inside the volume it was
     // reached through (0xB65A20: outside a plane by more than the radius, or beyond the far
-    // distance, fails). Occluders aren't done.
+    // distance, fails), or hidden by a group of the pair's occluder planes.
     bool accepts(const SectorList& list, core::Vec3 center, f32 radius) const;
     // The same with a world box (lights whose volume isn't a sphere).
     bool acceptsBox(const SectorList& list, core::Vec3 lo, core::Vec3 hi) const;
@@ -130,6 +137,12 @@ public:
     // 0x600E50: raising a sector also raises the sectors in its au32_Actif list.
     const std::vector<u16>& activeLinks(u16 sector) const;
     bool registered(u16 sector) const { return sector < sectors_.size() && sectors_[sector].used; }
+
+    // 0x4A2D70 (vt+0xAC of the manager, from the occluder modifier's update 0x7606C0): an occluder
+    // entered in each of its object's sectors, in the order the objects update. The entries are
+    // copied for every view (the exe's are shared and change during it).
+    void addOccluder(const Occluder& entry, const SectorList& sectors);
+    size_t occluderCount() const { return occluders_.size(); }
 
     // 0x47D990: the sectors around the camera, then through portals and visible lists.
     void traverse(const SectorCamera& camera, SectorView& out) const;
@@ -189,16 +202,25 @@ private:
     void boxQueryNode(i32 node, const WorldBox& box, u8 mask, u32 cap, std::vector<Hit>& hits,
                       std::vector<u8>& visited) const;                          // 0x4A2AB0
     std::vector<u16> keepHighest(const std::vector<Hit>& hits, u32 max) const;  // 0x4A28D0
+    // The occluders of a view: its working copies, the stamp the manager counts sector entries with (+0x34)
+    // and each sector's list of them (the sector's +0xC array)
+    struct OccluderPass {
+        std::vector<Occluder> work;
+        std::array<std::vector<Occluder*>, 256> bySector;
+        u32 stamp = 0;
+    };
     void traverseSector(u16 sector, u32 volume, bool followVisible, const SectorCamera& cam, SectorView& out,
-                        std::vector<u8>& busy) const;                                          // 0x4A1FE0
+                        std::vector<u8>& busy, OccluderPass* occ, std::vector<Occluder*> carried) const;  // 0x4A1FE0
     void traversePortal(u32 portal, u32 volume, u16 dest, const SectorCamera& cam, SectorView& out,
-                        std::vector<u8>& busy) const;                                          // 0x50B800
+                        std::vector<u8>& busy, OccluderPass* occ, const std::vector<Occluder*>& carried) const;  // 0x50B800
     bool portalInVolume(const Portal& p, const ViewVolume& v, const SectorView& out) const;   // 0x50BE40
 
     std::array<Sector, 256> sectors_{};
     std::vector<u16> located_;  // the spatial tree's sectors, by index
     std::vector<Node> tree_;    // tree_[0] the root when there are located sectors
     std::vector<Portal> portals_;
+    std::vector<Occluder> occluders_;                      // the registered entries, in registration order
+    std::array<std::vector<u32>, 256> occluderSectors_{};  // per sector, indices into occluders_
 };
 
 }  // namespace k3d

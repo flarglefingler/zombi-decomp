@@ -57,6 +57,7 @@ struct Mixer::Voice {
     std::vector<f32> buf;      // interleaved float input frames
     u32 bufFrames = 0;
     f64 pos = 0;               // read position in buf (frames)
+    f64 played = 0;            // source frames dropped from the front of buf so far
     f64 end = kNoEnd;          // buf index where the real data ends
     std::vector<i16> pcm;      // read scratch
     std::vector<f32> gain;    // source channel × stereo output
@@ -83,6 +84,7 @@ struct Mixer::Voice {
         if (drop > 0) {
             std::memmove(buf.data(), buf.data() + size_t(drop) * channels, size_t(bufFrames - drop) * channels * sizeof(f32));
             bufFrames -= u32(drop);
+            played += f64(drop);
             pos -= f64(drop);
             end -= f64(drop);
         }
@@ -261,6 +263,13 @@ bool Mixer::playing(VoiceId id) const {
         if (v->id == id) return !v->done;
     }
     return false;
+}
+
+f64 Mixer::playedFrames(VoiceId id) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    for (const auto& v : voices_)
+        if (v->id == id) return std::max(0.0, v->played + v->pos - f64(kHalfTaps - 1));
+    return 0;
 }
 
 size_t Mixer::voiceCount() const {

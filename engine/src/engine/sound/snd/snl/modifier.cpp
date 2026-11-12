@@ -234,7 +234,7 @@ void SnlModifier::oldInstanceFadeOutUpdate() {
     // committed volume (+0x128) is below -9999, or without a rate, is destroyed
     System* s = system();
     if (!s || (!old_.sound && !oldXtra_.sound)) return;
-    oldTime_ += s->frameTime();
+    oldTime_ += s->wallTime();
     for (Instance* i : {&old_, &oldXtra_}) {
         if (!i->sound) continue;
         if (s->committedVolume(i->sound) < -9999 || oldRate_ == 0) {
@@ -395,7 +395,7 @@ void SnlModifier::apply(f32) {
                 if (!t) {
                     zd_Reinit();
                 } else {
-                    backTime_ += s->frameTime();
+                    backTime_ += s->wallTime();
                     if (backTime_ <= t->backInDelay) {
                         curr_.volume = roundHalfAway(f32(backRate_) * backTime_) + backFrom_;
                         s->volumeAdd(curr_.sound, curr_.volume);
@@ -407,7 +407,7 @@ void SnlModifier::apply(f32) {
             break;
         case 2:
         case 3: {
-            f32 dt = s->frameTime();
+            f32 dt = s->wallTime();
             const Transition* t = link_->transition(u32(currIdx_), u32(nextIdx_));
             if (!t) {
                 zd_Reinit();
