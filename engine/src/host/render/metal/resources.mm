@@ -103,6 +103,42 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
     return it->second;
 }
 
+// The sampler state of a texture's own address modes (0x54D430 builds it from the .tex's bytes +0x4E and +0x4F
+// through 0x54D970: 0 clamp, 1 wrap, 2 mirror, 3 mirror once, 4 border). nil for the engine's default sampler
+// (wrap on both axes, the 25,475 textures that say so) and for cube maps (the exe's builder sets both to clamp
+// for them; they are read by direction). Only the .tex's modes are taken: the filter bytes still aren't
+// (deviations.md T310). Border (4) takes transparent black [I]: no shipped texture has it.
+id<MTLSamplerState> Renderer::Impl::textureSampler(u32 texKey, k3d::Assets& assets) {
+    if (!texKey) return nil;
+    auto t = assets.texture(texKey);
+    if (!t || t->data.faces == 6) return nil;
+    const u8 u = t->desc.addressU, v = t->desc.addressV;
+    if (u == 1 && v == 1) return nil;
+    const u32 key = u32(u) << 8 | v;
+    auto it = addressSamplers.find(key);
+    if (it == addressSamplers.end()) {
+        auto mode = [](u8 m) {
+            switch (m) {
+                case 0: return MTLSamplerAddressModeClampToEdge;
+                case 2: return MTLSamplerAddressModeMirrorRepeat;
+                case 3: return MTLSamplerAddressModeMirrorClampToEdge;
+                case 4: return MTLSamplerAddressModeClampToBorderColor;
+                default: return MTLSamplerAddressModeRepeat;
+            }
+        };
+        MTLSamplerDescriptor* sd = [MTLSamplerDescriptor new];
+        sd.minFilter = MTLSamplerMinMagFilterLinear;
+        sd.magFilter = MTLSamplerMinMagFilterLinear;
+        sd.mipFilter = MTLSamplerMipFilterLinear;
+        sd.sAddressMode = mode(u);
+        sd.tAddressMode = mode(v);
+        sd.borderColor = MTLSamplerBorderColorTransparentBlack;
+        sd.maxAnisotropy = 8;
+        it = addressSamplers.emplace(key, [device newSamplerStateWithDescriptor:sd]).first;
+    }
+    return it->second;
+}
+
 // Undecoded classes the engine draws as a white opaque stand-in when they're a base layer.
 // The ones below never draw into the scene colour (a shadow caster, the post chain's
 // refraction and mask buffers, smog volumes), so they're skipped instead.
@@ -239,7 +275,10 @@ const GpuMaterial* Renderer::Impl::gpuMaterial(u32 mtaKey, int layerIndex, k3d::
         } else if (layer.isClass("Projector")) {
             setupProjector(gm, layer, assets);
         } else if (!layer.textureSlots.empty() && layer.textureSlots[0]) {
-            if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) gm.diffuse = tex;
+            if (id<MTLTexture> tex = texture(layer.textureSlots[0], assets)) {
+                gm.diffuse = tex;
+                gm.diffuseSampler = textureSampler(layer.textureSlots[0], assets);
+            }
         }
         // The layer's spot shadow mask (the class's +0x34, read by 0x4D3DE0): an alpha-tested
         // layer's diffuse (0x4FF6A0, 0x500D50), which the shadow pass tests with USE_MASK
@@ -290,7 +329,10 @@ void Renderer::Impl::setupSfx(GpuMaterial& gm, const k3d::MaterialLayer& l, k3d:
     // enabled and lit, or for the G-buffer; the refraction layer 2 whenever it has a key.
     m.diffuse = white;
     if (u32 key = l.slotKey(0)) {
-        if (id<MTLTexture> t = texture(key, assets)) m.diffuse = t;
+        if (id<MTLTexture> t = texture(key, assets)) {
+            m.diffuse = t;
+            m.diffuseSampler = textureSampler(key, assets);
+        }
     }
     m.normal = m.encoded = m.refract1 = m.refract2 = white;
     if (u32 key = l.slotKey(1); key && (m.lit || blend == 0)) {
@@ -505,6 +547,7 @@ void Renderer::Impl::setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3
     };
     if (auto t = slotTexture(0)) {  // USE_DIFFUSE (+ DXT1_DIFFUSE)
         gm.diffuse = texture(l.textureSlots[0], assets);
+        gm.diffuseSampler = textureSampler(l.textureSlots[0], assets);
         gm.decalTargets |= 1;
         gm.features2[1] |= 1;
         gm.features2[3] = t->data.format == k3d::PixelFormat::DXT1 ? 1 : 0;

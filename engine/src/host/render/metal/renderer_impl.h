@@ -413,6 +413,7 @@ struct SfxMaterial {
     bool onlyRefract = false;     // tech_OnlyRefract
     bool lit = false;             // flags 0x180
     id<MTLTexture> diffuse, normal, encoded, refract1, refract2;
+    id<MTLSamplerState> diffuseSampler;  // the diffuse's own address modes, nil for the default (wrap)
     std::shared_ptr<const k3d::Curve> curves[4];  // threshold, opacity, U, V
     f32 curveTables[12][4] = {};  // USE_PARTICLE_TIME: the curves as 4 linear segments (0x502560)
     f32 anim[4] = {}, noiseSpeed[4] = {}, noiseIntensity[4] = {}, noiseScale[4] = {}, animLines[4] = {}, fades[4] = {};
@@ -495,6 +496,7 @@ struct ForwardLights {
 
 struct GpuMaterial {
     id<MTLTexture> diffuse;
+    id<MTLSamplerState> diffuseSampler;  // the diffuse's own address modes, nil for the default (wrap)
     id<MTLTexture> uv1Params;  // nil: no specular
     id<MTLTexture> rgbao;      // nil: no AO / self-illumination
     id<MTLTexture> normalMap;  // nil: vertex normal
@@ -730,6 +732,7 @@ struct Renderer::Impl {
     std::unordered_map<u32, GpuMesh> meshes;
     std::unordered_map<u32, f32> bvRadii;  // per mesh: DrawItem::bvRadius
     std::unordered_map<u32, id<MTLTexture>> textures;
+    std::unordered_map<u32, id<MTLSamplerState>> addressSamplers;  // by (U << 8 | V), see textureSampler
     struct VideoTexture {
         std::unique_ptr<bink::Player> player;
         const bink::Frame* eventFrame = nullptr;
@@ -1124,6 +1127,7 @@ struct Renderer::Impl {
     id<MTLTexture> makeShadowMaps(u32 slices);
     id<MTLTexture> uploadTexture(const k3d::TextureData& t, bool srgb = false);
     id<MTLTexture> texture(u32 texKey, k3d::Assets& assets);
+    id<MTLSamplerState> textureSampler(u32 texKey, k3d::Assets& assets);
     void uploadVideoPlanes(VideoTexture& video, const bink::Frame* frame);
     void encodeVideo(id<MTLCommandBuffer> cb);
     void encodeFullScreenVideo(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h);
