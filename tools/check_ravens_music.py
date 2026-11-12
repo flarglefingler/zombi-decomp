@@ -31,7 +31,7 @@ PLACES = [
     ("dance room, west", 110.0, 40.0, 14.8, True),
     ("dance room, centre", 116.5, 41.5, 14.8, True),
     ("dance room, near the speakers", 121.5, 43.0, 14.8, True),
-    ("dance room, east end", 124.0, 45.0, 14.8, True),
+    ("dance room, east end", 122.0, 40.5, 14.8, True),
     ("bedroom", 127.0, 40.0, 14.4, False),
     ("hall", 115.0, 52.0, 14.8, False),
 ]

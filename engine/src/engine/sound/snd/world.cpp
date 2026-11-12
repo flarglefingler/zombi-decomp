@@ -353,7 +353,6 @@ bool SoundWorld::stopCondition(Emitter& e) const {
 }
 
 bool SoundWorld::localizerPlaces(const Emitter& e) {
-    if (std::getenv("ZD_ZZ_BASE")) return false;  // TEMPORARY: the baseline's outputs, removed before the commit
     const u16 mode = e.kit.localizerMode;
     return mode == 3 || mode == 4 || mode == 7;
 }
