@@ -36,6 +36,8 @@ Confidence marks: **[V]** was read in the exe, the DLL or the data in this audit
 
 **What the census settled** (so it is not work): the play modes 8 and 9, a chain's `0x100` stop, insert types 7, 25 and 28, group-insert type 3, random multi-player history and follow variables, aux slots 2 and 3 and the effect types 2, 6, 7, 8, 13 are used by **no shipped resource**; global parameter 0 (the sound zones' fade) is read by no insert; the DLL never writes global parameters 18 and 26; the DLL's propagation switch (`m_SoundPropagation_IsUsed`) is 1 everywhere; the language slot 0 is English; `PC_Fs_Male_Walk_Wood.set` and `PC_Sfx_Male_Jump.set` load.
 
+**Area A status (2026-11-11):** SA-002, 003, 004, 005, 006 (types 0 and 2), 007, 009 and 022 (the snapshot's timer) are closed, SA-008 for targets 3 and 5..8; SA-024 is documented (the exact parameter mapping: [formats/sound.md](formats/sound.md), The reverb's platform parameters) and waits for a retail capture, SA-025 is open. See [sound_audit/gaps.md](sound_audit/gaps.md).
+
 ## The top 15 audible gaps
 
 Ranked by what a player hears, and how often. "Reached" is the share of the 669 level states that load the feature.
