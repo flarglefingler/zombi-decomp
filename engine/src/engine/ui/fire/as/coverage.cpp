@@ -80,6 +80,15 @@ std::string describeCoverage() {
     std::string out = core::format("actions run, over %llu runtimes:\n", (unsigned long long)c.runtimes);
     for (u32 op = 0; op < 256; op++)
         if (c.actions[op]) out += core::format("    %-18s 0x%02X  %llu\n", actionName(u8(op)), op, (unsigned long long)c.actions[op]);
+    const char* const names[3] = {"24-bit", "53-bit", "64-bit"};
+    const std::pair<const char*, const NumberCensus*> censuses[3] = {
+        {"arithmetic", &c.arithmetic}, {"number formats", &c.formats}, {"decimal parses", &c.parses}};
+    out += "x87 (operations at the precision in force; of them, other results at 53 and at 64 bits):\n";
+    for (const auto& [what, n] : censuses)
+        for (int p = 0; p < 3; p++)
+            if (n->total[p])
+                out += core::format("    %-15s %s  %llu  %llu  %llu\n", what, names[p], (unsigned long long)n->total[p],
+                                    (unsigned long long)n->differFromDouble[p], (unsigned long long)n->differFromExtended[p]);
     out += "natives called:\n";
     for (const auto& [path, n] : c.natives)
         if (n) out += core::format("    %-48s %llu\n", path.c_str(), (unsigned long long)n);

@@ -66,6 +66,25 @@ void Manager::advance(f32 dt) {
     }
 }
 
+// 0x70EB90, for each player whose flags have bit 0 (screen space): the cursor's client pixels times the
+// movie's pointer area over the viewport (x = trunc(client x * area width / view width), so a cursor
+// in the 16:9 view is its fraction of the area; the exe never takes the bars' offset off, which a
+// letterboxed window would show [I: not mirrored, the IO gives the pointer in the view's fractions]);
+// strictly inside the area (not its first row or column) a move is posted when the mouse moved, then a
+// press (0x45EF90) or else a release (0x45F040) of the left button. Mouse event kinds 0xABF450.
+void Manager::feedPointer(const PointerInput& in) {
+    for (PlayerSlot& p : players_) {
+        if (!p.player || !(p.flags & kScreenSpace)) continue;
+        i32 w = 0, h = 0;
+        p.player->pointerArea(w, h);
+        const i32 x = i32(in.x * f32(w)), y = i32(in.y * f32(h));
+        if (!(x < w && y < h && x > 0 && y > 0)) continue;
+        if (in.moved) p.player->pointerEvent(Player::PointerEvent::Move, x, y);
+        if (in.pressed) p.player->pointerEvent(Player::PointerEvent::Press, x, y);
+        else if (in.released) p.player->pointerEvent(Player::PointerEvent::Release, x, y);
+    }
+}
+
 std::vector<Player*> Manager::drawn(i16 display) {
     std::vector<Player*> out;
     for (PlayerSlot& p : players_) {

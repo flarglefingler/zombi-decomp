@@ -15,6 +15,7 @@
 #include "fire/as/runtime.h"
 #include "fire/as/stage_object.h"
 #include "fire/as/timeline_scripts.h"
+#include "fire/as/x87.h"
 #include "fire/draw.h"
 #include "fire/display_list/text_field.h"
 #include "res/resource.h"
@@ -66,6 +67,11 @@ struct Player::Host : as::Host {
         const std::optional<std::string> text = player.localize_(strings);
         return text ? as::Value(*text) : as::Value();
     }
+    bool pointer(i32& x, i32& y) override {
+        x = player.pointer_.x;
+        y = player.pointer_.y;
+        return player.pointer_.valid;
+    }
     void dpsRegister(const std::string& name, DisplayObject& d) override { player.dps_.registerObject(name, d); }
     void dpsUnregister(DisplayObject& d) override {
         player.dps_.forget(d);  // 0xAC34D0: clear the entry's object and its back link
@@ -78,6 +84,8 @@ Player::Player(std::shared_ptr<const Movie> movie, const big::Library& library, 
                const std::function<void(as::Runtime&)>& setup, bool engineClock)
     : movie_(std::move(movie)), library_(library), language_(std::move(language)), engineClock_(engineClock),
       loadedAtUs_(wallClockUs()) {
+    // the movie starts inside 0xACD3C0, which sets the x87 to 64-bit precision (docs/formats/fire.md 8.11)
+    const as::x87::PrecisionScope extended(as::x87::Precision::Extended);
     if (scripts) {
         host_ = std::make_unique<Host>(*this);
         runtime_ = std::make_unique<as::Runtime>(*host_, movie_->version());
@@ -121,6 +129,7 @@ void Player::advance(f32 dt) {
         nextFrameMs_ = lastFrameMs_ + period;
         framesRun_++;
         if (scripts_) {
+            const as::x87::PrecisionScope extended(as::x87::Precision::Extended);  // 0xABFC30
             runtime_->intervals().run(*runtime_, timerMs());
             scripts_->runFrame();
             collectGarbage();
@@ -133,6 +142,28 @@ void Player::advance(f32 dt) {
     // made (the credits' labels and logos: LaunchNextEntry's FireTween) is queued by that step and
     // takes its first value in the same update, before the draw.
     if (runtime_) runtime_->tweens().advance(*runtime_, dt);
+}
+
+void Player::pointerArea(i32& width, i32& height) const {
+    const Rect& r = movie_->stage();
+    width = (r.xMax - r.xMin) / 20;
+    height = (r.yMax - r.yMin) / 20;
+}
+
+// 0xAD2640: refused while an event call runs; the pointer's place goes to the movie, which keeps
+// it (for _xmouse) and sends the mouse events to the clips and listeners that ask for them: none of
+// the nine movies does (no onPress, onMouseMove, Mouse.addListener), so only the position is kept.
+// The place is taken as stage pixels x 20 [I: the units 0xAD1D90 and 0xAFB1B0 pass on]. The call
+// ends with the queue's flush at 64-bit precision (0xAC05A0 -> 0xABFC30).
+bool Player::pointerEvent(PointerEvent kind, i32 x, i32 y) {
+    if (!runtime_ || eventDepth_ > 0) return false;
+    (void)kind;
+    pointer_.valid = true;
+    pointer_.x = x * 20;
+    pointer_.y = y * 20;
+    const as::x87::PrecisionScope extended(as::x87::Precision::Extended);
+    runtime_->queue().run(*runtime_);
+    return true;
 }
 
 bool Player::event(const std::string& name, const std::vector<std::string>& args) {

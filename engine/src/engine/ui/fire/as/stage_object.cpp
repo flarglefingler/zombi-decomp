@@ -1,5 +1,7 @@
 #include "fire/as/stage_object.h"
 
+#include "fire/as/arithmetic.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -237,7 +239,22 @@ bool getDisplayProperty(Runtime& rt, DisplayObject& d, const std::string& name, 
         case 18: out = Value(5); break;
         case 19: out = Value("HIGH"); break;
         case 20:
-        case 21: out = Value(0); break;  // [I] no pointer over the HUD
+        case 21: {
+            // 0xAF79F0 case 0x14 / 0x15: the pointer's position taken into the clip's own space
+            // (0xAF90B0: the clips' matrices from the clip up to the root, inverted), in twips
+            // truncated to ints, then / 20; 0 before any pointer event
+            i32 px = 0, py = 0;
+            if (!rt.host().pointer(px, py)) {
+                out = Value(arith::made(0.0));
+                break;
+            }
+            Matrix chain = d.matrix();
+            for (DisplayObject* o = d.parent(); o && o->parent(); o = o->parent()) chain = o->matrix() * chain;
+            f32 lx = f32(px), ly = f32(py);
+            if (d.parent()) chain.inverse().apply(f32(px), f32(py), lx, ly);
+            out = Value(arith::made(f64(i32(i == 20 ? lx : ly)) / 20.0));
+            break;
+        }
         case 24: out = d.fireDPSId().empty() ? Value() : Value(d.fireDPSId()); break;
         default: out = Value(); break;
     }

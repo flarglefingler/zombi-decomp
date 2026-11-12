@@ -6,6 +6,7 @@
 #include "core/log.h"
 #include "fire/as/coverage.h"
 #include "fire/as/action_names.h"
+#include "fire/as/arithmetic.h"
 #include "fire/as/array_object.h"
 #include "fire/as/builtins/movie_clip_methods.h"
 #include "fire/as/conversions.h"
@@ -624,27 +625,27 @@ Value Activation::run(std::span<const u8> code) {
             }
             case 0x0A: {  // Add (SWF 4)
                 const f64 a = rt_.toNumber(pop()), b = rt_.toNumber(pop());
-                push(Value(b + a));
+                push(Value(arith::add(b, a)));
                 break;
             }
             case 0x0B: {  // Subtract
                 const f64 a = rt_.toNumber(pop()), b = rt_.toNumber(pop());
-                push(Value(b - a));
+                push(Value(arith::subtract(b, a)));
                 break;
             }
             case 0x0C: {  // Multiply
                 const Value a = pop(), b = pop();
-                push(Value(rt_.toNumber(b) * rt_.toNumber(a)));
+                push(Value(arith::multiply(rt_.toNumber(b), rt_.toNumber(a))));
                 break;
             }
             case 0x0D: {  // Divide (SWF 5+: NaN or an infinity by zero)
                 const f64 a = rt_.toNumber(pop()), b = rt_.toNumber(pop());
-                push(Value(b / a));
+                push(Value(arith::divide(b, a)));
                 break;
             }
             case 0x3F: {  // Modulo
                 const f64 a = rt_.toNumber(pop()), b = rt_.toNumber(pop());
-                push(Value(std::fmod(b, a)));
+                push(Value(arith::modulo(b, a)));
                 break;
             }
             case 0x47: {  // Add2
@@ -653,10 +654,10 @@ Value Activation::run(std::span<const u8> code) {
                 break;
             }
             case 0x50:  // Increment
-                push(Value(rt_.toNumber(pop()) + 1.0));
+                push(Value(arith::add(rt_.toNumber(pop()), 1.0)));
                 break;
             case 0x51:  // Decrement
-                push(Value(rt_.toNumber(pop()) - 1.0));
+                push(Value(arith::subtract(rt_.toNumber(pop()), 1.0)));
                 break;
             case 0x4A:  // ToNumber
                 push(Value(rt_.toNumber(pop())));

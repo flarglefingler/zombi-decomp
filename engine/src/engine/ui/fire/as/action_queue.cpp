@@ -1,5 +1,7 @@
 #include "fire/as/action_queue.h"
 
+#include <cstdlib>
+
 #include "core/log.h"
 #include "fire/as/activation.h"
 #include "fire/as/function.h"
@@ -7,6 +9,11 @@
 #include "fire/as/stage_object.h"
 
 namespace fire::as {
+
+bool ActionQueue::fifo() {
+    static const bool on = std::getenv("ZD_FIRE_QUEUE_FIFO") != nullptr;
+    return on;
+}
 
 bool ActionQueue::empty() const {
     for (const auto& b : buckets_)
