@@ -86,6 +86,15 @@ QueryResult castCapsuleBodies(const std::vector<Body*>& candidates, const Capsul
 QueryResult overlapSphereWorld(const World& world, Vec3 centre, f32 radius, u32 maxHits,
                                const QueryFilter& filter);
 
+// Stationary box overlap (0x881160 -> 0x880AC0, physics::Interface vt+0xB4; and against a given
+// list of bodies, 0x8812B0, vt+0xB0): the box of `halfExtents` in `frame`, the same records as the
+// sphere's (the mesh pair's test filters the mesh's triangles by the filter's material masks).
+// The library box's frame is the query's: the engine's queries give it the identity rotation.
+QueryResult overlapBoxWorld(const World& world, const Transform& frame, Vec3 halfExtents, u32 maxHits,
+                            const QueryFilter& filter);
+QueryResult overlapBoxBodies(const std::vector<Body*>& candidates, const Transform& frame, Vec3 halfExtents,
+                             u32 maxHits, const QueryFilter& filter);
+
 // The hits a query keeps (the context's arrays: the hits' slots and their order by distance)
 class QueryHits {
 public:

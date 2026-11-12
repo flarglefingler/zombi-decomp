@@ -57,6 +57,21 @@ protected:
     ~zd_Sphere() = default;
 };
 
+// A stationary box (vt+0xEC / +0xF0, vtable 0xC94A0C): an axis-aligned or turned box for the overlap
+// queries (vt+0xB4 against a world, vt+0xB0 against some bodies).
+class zd_Box {
+public:
+    // vt+8 (0x645BE0): the box's frame as a matrix (rows X, Y, Z, T, copied whole, 0x476350) and its
+    // half extents (+0x44 of the wrapper)
+    virtual void zd_Set(const core::Mat4* frame, const core::Vec3* halfExtents) = 0;
+    // vt+0xC (0x733EC0): committed into the library's descriptor (the matrix without its w lanes,
+    // 0x79FA10, and the half extents) before the query
+    virtual void zd_Commit() = 0;
+
+protected:
+    ~zd_Box() = default;
+};
+
 // A capsule sweep's shape (vtable 0xC949B4, made by vt+0xCC, released by vt+0xD0): the cricket
 // bat's and the push's hit tests (docs/gameplay/melee.md 4.2, 4.3).
 class zd_CapsuleSweep {
@@ -295,6 +310,16 @@ public:
                                              zd_QueryParams* params) = 0;
     virtual zd_Sphere* zd_SphereNew() = 0;
     virtual void zd_SphereRelease(zd_Sphere* sphere) = 0;
+    // vt+0xB4 (0x732F30 -> 0x881160): a box against a world, queued in `context` like the sphere's,
+    // with room for `maxHits` hits (one per intersecting shape, discovery order). vt+0xB0 (0x732DB0 ->
+    // 0x8812B0): the same against the given bodies only (their wrappers; the library bodies behind
+    // them, 0x732A80). vt+0xEC / +0xF0: the box shape's make and release
+    virtual zd_Result* zd_OverlapBoxWorld(i32 context, zd_World* world, zd_Box* box, i32 maxHits,
+                                          zd_QueryParams* params) = 0;
+    virtual zd_Result* zd_OverlapBoxBodies(i32 context, zd_Body* const* bodies, u32 bodyCount, zd_Box* box,
+                                           i32 maxHits, zd_QueryParams* params) = 0;
+    virtual zd_Box* zd_BoxNew() = 0;
+    virtual void zd_BoxRelease(zd_Box* box) = 0;
     virtual void zd_ResultRelease(zd_Result* result) = 0;         // vt+0xB8
     virtual zd_Ray* zd_RayNew() = 0;                               // vt+0xBC (0x6441A0)
     virtual void zd_RayRelease(zd_Ray* ray) = 0;                   // vt+0xC0
