@@ -1,6 +1,7 @@
 #pragma once
 
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -25,6 +26,12 @@ struct Entry {
 class Archive {
 public:
     explicit Archive(std::filesystem::path path);  // throws core::LoadError
+    ~Archive();
+    Archive(const Archive&) = delete;
+    Archive& operator=(const Archive&) = delete;
+
+    // Names this archive's chunks in the shared cache (big/chunk_cache.h); never reused in a run
+    u64 id() const { return id_; }
 
     const std::filesystem::path& path() const { return path_; }
     const std::vector<Entry>& entries() const { return entries_; }
@@ -44,14 +51,13 @@ private:
     };
 
     std::shared_ptr<const std::vector<u8>> chunkData(const Chunk& chunk) const;
+    // How a chunk is read and decoded (the LZO block, big/lzo.h); the shared cache runs it
+    std::function<std::shared_ptr<const std::vector<u8>>()> chunkDecoder(const Chunk& chunk) const;
 
+    u64 id_;
     std::filesystem::path path_;
     std::vector<Entry> entries_;
     std::vector<Chunk> chunks_;  // sorted by unpackedOffset
-
-    // Small cache of decompressed chunks; neighbouring files usually share one.
-    mutable std::mutex cacheMutex_;
-    mutable std::vector<std::pair<u64, std::shared_ptr<const std::vector<u8>>>> cache_;
 };
 
 // Every archive in a Data directory, indexed by key.

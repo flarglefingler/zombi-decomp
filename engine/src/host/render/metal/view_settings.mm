@@ -92,7 +92,8 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
         if (t && options.restoreVignette) {
             auto [at, fresh] = blank.try_emplace(key, false);
             if (fresh) {
-                at->second = isBlank(t->data);
+                const auto full = assets.texturePixels(key);  // (the pixels may be on the GPU already and let go)
+                at->second = full && isBlank(full->data);
                 if (at->second)
                     LOG_INFO("renderer: vignette %s is blank; using %s instead (deviation, see docs/deviations.md)",
                              assets.library().nameOf(key).c_str(), assets.library().nameOf(kWiiUVignetteStandIn).c_str());
