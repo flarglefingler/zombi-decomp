@@ -6,4 +6,10 @@
 // all it takes). The windowed game doesn't install it: a crash there should leave its report.
 namespace core {
 void installFatalHandler();
+
+// The offline entry points (headless mode, the tools, a screenshot or front-end-play run) must never write the
+// player's real saves or config: when ZD_SAVE_DIR / ZD_CONFIG_DIR are unset they are pointed at a fresh temporary
+// folder (removed at exit), with one line on stderr. installFatalHandler calls it, so every such entry point has it.
+// To read the real saves from a tool, set ZD_SAVE_DIR to the real folder explicitly.
+void isolateUserFolders();
 }
