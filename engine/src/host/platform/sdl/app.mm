@@ -17,6 +17,7 @@
 #include "io/input.h"
 #include "platform/sdl/gamepad.h"
 #include "platform/sdl/keyboard.h"
+#include "platform/sdl/mouse_diag.h"
 #include "render/renderer.h"
 
 namespace {
@@ -94,7 +95,16 @@ private:
         switch (e.type) {
             case SDL_EVENT_QUIT:
             case SDL_EVENT_WINDOW_CLOSE_REQUESTED: gRunning = false; break;
-            case SDL_EVENT_WINDOW_FOCUS_LOST: syncCapture(); break;  // the mouse released at once
+            case SDL_EVENT_WINDOW_FOCUS_LOST:
+                syncCapture();  // the mouse released at once
+                // A button held as the focus goes (Cmd-Tab, a click elsewhere) is let go somewhere else, so
+                // its release never comes here: it would stay down, and the next real press (no edge) and
+                // the GamePad applications' touch with it. The game pauses on a focus loss, which is
+                // where the release is seen
+                realButtons_ = 0;
+                pressedSinceFrame_ = 0;
+                in.mouseDown = false;
+                break;
             case SDL_EVENT_KEY_DOWN: {
                 // The handler first (the console's keys), then Esc, then the game's keys
                 if (handler_.keyPress(platform::sdl::keyPress(e.key))) {
@@ -124,11 +134,16 @@ private:
                 break;
             case SDL_EVENT_MOUSE_BUTTON_DOWN:
             case SDL_EVENT_MOUSE_BUTTON_UP:
-                if (e.button.down)
-                    in.mouseButtons |= buttonBit(e.button.button);
-                else
-                    in.mouseButtons &= ~buttonBit(e.button.button);
-                in.mouseDown = (in.mouseButtons & 3) != 0;
+                // The buttons as the events left them; a frame's Input::mouseButtons is these, plus a
+                // click that came and went between two frames (frame())
+                if (e.button.down) {
+                    realButtons_ |= buttonBit(e.button.button);
+                    pressedSinceFrame_ |= buttonBit(e.button.button);
+                } else {
+                    realButtons_ &= ~buttonBit(e.button.button);
+                }
+                in.mouseDown = (realButtons_ & 3) != 0;
+                buttonEvent_ = true;
                 break;
             case SDL_EVENT_MOUSE_WHEEL: in.scroll += e.wheel.y; break;
             case SDL_EVENT_GAMEPAD_ADDED: pads_.added(e.gdevice.which); break;
@@ -163,12 +178,33 @@ private:
             // The pointer is normalised to the 16:9 rectangle centred in the window, as the exe's is
             // (io::zd_PointerInWindow: 0x45EB30 with 0x45EE70's sizes, in the window's own units)
             io::zd_PointerInWindow(px, py, ww, wh, input_.pointerX, input_.pointerY);
+            // A click that came and went between two frames (a long frame, a quick tap) is shown down for
+            // one frame, as DirectInput's "pressed since the last poll" (0x45EF90, 0x45F040) reports it
+            // to the exe; the frame-to-frame edges the game's IO takes would otherwise never see it
+            input_.mouseButtons = realButtons_ | (pressedSinceFrame_ & ~realButtons_ & ~deliveredButtons_);
+            if (platform::sdl::MouseDiag::enabled()) {  // ZD_MOUSE_LOG
+                platform::sdl::MouseSample s;
+                s.focus = input_.windowActive;
+                s.captured = captured_;
+                s.sdlRelative = SDL_GetWindowRelativeMouseMode(window_);
+                s.wanted = handler_.wantsMouseCapture();
+                s.buttons = input_.mouseButtons;
+                s.pointerX = input_.pointerX;
+                s.pointerY = input_.pointerY;
+                s.rawX = input_.rawMouseX;
+                s.rawY = input_.rawMouseY;
+                s.seconds = double(SDL_GetTicksNS()) * 1e-9;
+                diag_.frame(s, buttonEvent_);
+                buttonEvent_ = false;
+            }
             }
             // The frame time: since the last frame, 0 on the first (the app clamps and scales it)
             const Uint64 now = SDL_GetTicksNS();
             const f32 dt = last_ ? f32(double(now - last_) * 1e-9) : 0.0f;
             last_ = now;
             { core::perf::Scope scope(core::perf::Update); handler_.update(dt, input_); }
+            deliveredButtons_ = input_.mouseButtons;
+            pressedSinceFrame_ = 0;
             input_.mouseDX = input_.mouseDY = input_.scroll = 0;
             input_.rawMouseX = input_.rawMouseY = 0;
             if (!drawable) return;
@@ -238,6 +274,9 @@ private:
     platform::sdl::Gamepads pads_;
     id<MTLCommandBuffer> lastFrame_;
     bool captured_ = false, typing_ = false;
+    u32 realButtons_ = 0, pressedSinceFrame_ = 0, deliveredButtons_ = 0;  // see the button events and frame()
+    bool buttonEvent_ = false;  // a button press or release came since the last frame (ZD_MOUSE_LOG)
+    platform::sdl::MouseDiag diag_;
     Uint64 last_ = 0;
 };
 

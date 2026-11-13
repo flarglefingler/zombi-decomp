@@ -375,6 +375,13 @@ public:
     u32 touchFlags() const { return touch_.flags; }
     void zd_TouchFlagsAdd(u32 flags) { touch_.flags |= flags; }
     bool touching() const { return touch_.down; }               // +0x29
+    // [diagnostic, not the exe's] the zones in use (+0x2A6 clear): all 0x80 taken is a mouse that
+    // no longer reaches the GamePad applications (docs/known-bugs.md, ZD_MOUSE_LOG)
+    u32 zonesUsed() const {
+        u32 n = 0;
+        for (const zd_TouchZone& z : touch_.zones) n += z.free ? 0 : 1;
+        return n;
+    }
     f32 touchTime() const { return touch_.time; }               // +0x3398: since the press
     bool zd_PointerShown() const { return touch_.cursor; }      // +0x33A4
     core::Vec3 zd_TouchPosition() const { return touch_.position; }  // +0x2C68
@@ -386,6 +393,8 @@ public:
     // 0x10196AF0: a rectangle zone (x0, y0)-(x1, y1) in the window, its index (0xFFFF all taken)
     u32 zoneAdd(f32 x0, f32 y0, f32 x1, f32 y1);
     void zoneRemove(u32 zone);         // 0x10196BE0
+    // 0x102D90A0 + 0x1019A870 (the actor's making): the controller's touch and zones made again
+    void controllerRenew();
     // 0x10197DE0: a zone's rectangle and centre moved (no free test)
     void zoneMove(u32 zone, f32 x0, f32 y0, f32 x1, f32 y1);
     // The zone's state this frame (0x10199200), false for a free one or while a cinematic locks the

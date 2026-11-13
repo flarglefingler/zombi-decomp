@@ -412,6 +412,7 @@ int headlessMain(int argc, char** argv) {
     bool drcLog = false;        // --drc
     bool scoreLog = false;      // --score
     bool mouseLog = false;      // --mouse
+    bool mouseZones = false;    // --mouse-zones: --mouse with the controller's touch zones in use
     bool displaysLog = false;   // --displays
     bool firePlayersLog = false;  // --fire-players
     struct ItemGive {
@@ -966,6 +967,8 @@ int headlessMain(int argc, char** argv) {
             inventoryLog = true;
         } else if (a == "--mouse") {
             mouseLog = true;
+        } else if (a == "--mouse-zones") {
+            mouseLog = mouseZones = true;
         } else if (a == "--displays") {
             displaysLog = true;
         } else if (a == "--fire-players") {
@@ -1824,16 +1827,18 @@ int headlessMain(int argc, char** argv) {
     };
     // --mouse: a line whenever the keyboard input's mouse hold (+0x428), the cursor's recentring
     // (0x10004500 this frame: the host's capture), the controller's touch and pointer, or the
-    // inventory screen's selection, dragged entry, trash and quick slots change
+    // inventory screen's selection, dragged entry, trash and quick slots change (--mouse-zones adds the
+    // touch zones in use)
     std::string mouseLast;
     auto mouseCheck = [&](u32 frame) {
         if (!mouseLog) return;
         const zd_DrcInfo d = player.drc();
-        const std::string line =
+        std::string line =
             core::format("held %d centred %d touch %X down %d at %.3f %.3f pointer %d | sel %d drag %d%s trash %d hk %d %d %d %d",
                          int(d.mouseHeld), int(player.cursorCentredTake()), d.touchFlags, int(d.touchDown), d.touchX, d.touchY,
                          int(d.pointerShown), d.selection, d.dragged, d.draggedLoot ? "L" : "", int(d.trashShown), d.hotkeys[0],
                          d.hotkeys[1], d.hotkeys[2], d.hotkeys[3]);
+        if (mouseZones) line += core::format(" | zones %u", d.zonesUsed);  // --mouse-zones: of 128 (all taken: no UI answers)
         if (line == mouseLast) return;
         mouseLast = line;
         std::printf("%6u %7.3f mouse %s\n", frame, frame * dt, line.c_str());
