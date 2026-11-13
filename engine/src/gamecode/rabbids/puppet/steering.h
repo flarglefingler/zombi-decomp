@@ -194,6 +194,15 @@ public:
     void mbTimeScaleSet(f32 k) { mbTimeScale_ = k; }
     // +0x1B4: gravity and the feet sphere off (the scripted move's exit clears it, 0x100ADC50)
     void noGravityHoldSet(bool on) { noGravityHold_ = on; }
+    // 0x10072530 (the puppet's vt+0xDC) on the steering: when +0x22C differs from `on`, +0x22C, +0x1A9
+    // (m_bSteering_ForceNoDYN) and +0x14C (STEERING_ON_Z) all become `on`: the steering moves the object by
+    // its velocity in 3D without the DYN (no collision, no gravity, no ground snap). The Fly cheat's
+    // (0x100EC380) and the slave puppet's (0x100725C0)
+    void unboundSet(bool on) {
+        if (unbound_ == on) return;
+        unbound_ = forceNoDyn_ = onZ_ = on;
+    }
+    bool unbound() const { return unbound_; }
 
     // Set by the puppet's gait (vt+0x1A0; 1 = run; the path following's +0x19C for the zombies):
     // the maximum speed is RUN's.
@@ -236,6 +245,7 @@ private:
     zd_MTH_tt_Curve* slopeGravity_ = nullptr;
     core::Vec3 gravity_;                    // DYN_GRAVITY
     bool forceNoDyn_ = false;               // m_bSteering_ForceNoDYN (+0x1A9)
+    bool unbound_ = false;                  // +0x22C: unboundSet's
     bool noGravityHold_ = false;            // +0x1B4: gravity and the feet sphere off (the reset's push)
     bool sightImmediate_ = false;           // m_bSight_ForceImmediate (+0x1AA)
     bool useBezier_ = false;                // m_bSteering_UseBezier (+0x1AB)

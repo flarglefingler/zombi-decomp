@@ -160,6 +160,12 @@ public:
         Steering& s = steeringMutable();
         s.controlBits = (s.controlBits | set) & ~clear;
     }
+    // vt+0xDC (0x10072530, whose first act on the puppet's DYN, MDF_ControlApplySet(+0x1F8, !on) from
+    // 0x10274B80, is undone by its last, which puts back the apply the DYN had: no net change): the steering
+    // unbound (3D, without the DYN) or bound again. 0x100EC380 calls it every frame with the Fly cheat's
+    // state; the slave puppet's (0x100725C0) is the split screen's
+    void unboundSet(bool on) { steeringMutable().unboundSet(on); }
+    bool unbound() { return steeringMutable().unbound(); }
     // vt+0xD4 -> the steering's +0x23D: this frame, no ground snap nor gravity
     void steeringNoGravityFrame() { steeringMutable().noGravityFrame = true; }
 

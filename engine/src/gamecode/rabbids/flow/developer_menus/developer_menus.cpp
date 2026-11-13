@@ -20,6 +20,8 @@ void DeveloperMenus::update(f32 dt) {
     debug_.update();
     pause_.update();
     cheat_.update();
+    // (0x10124030's last lines, run by the pause menu's machine whichever page holds the screen)
+    pause_.actionSetKeep();
 }
 
 void DeveloperMenus::open() {
@@ -40,8 +42,8 @@ void PauseDebugMenu::show() {
     // (+0x4C, on the first show); then the machine's event 8 -> state 6, the list
     if (!active_) {
         if (PlayerManager* controller = PlayerManager::instance()) {
-            savedActionSet_ = controller->actionSet();
-            controller->actionSetSet(1);  // the menus' set: the gameplay's actions don't act
+            savedActionSet_ = controller->actionSet();  // +0x4C (0x10123B10, on the first show)
+            controller->actionSetSet(kPagesActionSet);  // 0x10124030 sets it each frame from here
         }
     }
     active_ = true;
@@ -57,6 +59,12 @@ void PauseDebugMenu::hide() {
     active_ = false;
     suspended_ = false;
     list_.selection = 0;
+}
+
+void PauseDebugMenu::actionSetKeep() {
+    // 0x10124030: with the context held (+0x30 != 0), 0x10196A90(2): a change tells every binding
+    if (!active_) return;
+    if (PlayerManager* controller = PlayerManager::instance()) controller->actionSetSet(kPagesActionSet);
 }
 
 void PauseDebugMenu::update() {

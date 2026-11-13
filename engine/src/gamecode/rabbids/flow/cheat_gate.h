@@ -3,6 +3,7 @@
 namespace rabbids {
 
 class Puppet;
+class PlayerManager;
 
 // The DLL's tests of the developer cheats (docs/debug_features.md), each one a read of
 // rabbids::Universe (DAT_10379E8C) and false while the flag is off, as it is in retail.
@@ -20,5 +21,9 @@ bool zd_CheatAmmoUnlimited();
 bool zd_CheatStaminaUnlimited();
 // m_CheatMode_Fly (+0x106F, 0x101242A0)
 bool zd_CheatFly();
+// 0x100DD180: the controller's action 1 (the Xbox table's group 19, LB and RB together) held, and the Fly
+// cheat on. It is the combination 0x100EC380 (the move input), 0x100E2350 (the scanner's key) and
+// 0x100F1A90 / 0x10102830 (through it) test
+bool zd_CheatFlyHeld(const PlayerManager* controller);
 
 }  // namespace rabbids

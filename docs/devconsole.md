@@ -1,6 +1,6 @@
 # The developer console
 
-ZOMBI.app's Source-style console: our tool, not the game's (the retail ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into ZOMBI only, never into the engine library or `librabbids.dylib`. With the console and overlays disabled, it adds no drawing to the game.
+ZOMBI.app's Source-style console: our tool, not the game's (the retail ZOMBI has no console). It lives in `engine/src/host/devconsole/` and builds into ZOMBI only, never into the engine library or `librabbids.dylib`. With the console and overlays disabled, it adds no drawing to the game. The game's own developer tools are meant to replace it; [devconsole_vs_game_tools.md](devconsole_vs_game_tools.md) maps each command to them.
 
 ## The window
 

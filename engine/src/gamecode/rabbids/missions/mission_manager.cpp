@@ -65,7 +65,7 @@ MissionManager::MissionManager(const reflx::View& values) {
     for (size_t i = 0, n = values.arraySize("m_genericObjectives"); i < n; i++)
         genericObjectives_.emplace_back(values.element("m_genericObjectives", i));
     displayTree_ = values.boolField("m_displayTree").value_or(false) ||
-                   core::debugWordHas(core::debugDisplayWords(), "missiontree");  // ZD_DEBUG_DISPLAYS
+                   core::debugWordNamed(core::debugDisplayWords(), "missiontree");  // ZD_DEBUG_DISPLAYS
     missionActivationDuration_ = values.f32Field("m_missionActivationDisplayDuration").value_or(0.0f);
     missionValidationDuration_ = values.f32Field("m_missionValidationDisplayDuration").value_or(0.0f);
     missionDeactivationDuration_ = values.f32Field("m_missionDesactivationDisplayDuration").value_or(0.0f);
