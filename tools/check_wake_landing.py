@@ -121,8 +121,12 @@ def main():
         wake("Safe House bed, slept", out)
         wake("Safe House bed, save continued", resume("safehouse_continue", folder, 900))
 
+        # The bed's zone covers the shelter's yard and a living zombie in it refuses the sleep: the roamer
+        # AI_SpawnT_Seq04_BuckDoor_D_0 of the neighbour world stands inside it from frame 150 to about 1340
+        # (tools/check_bed.py), so the sleep is after the teleport at 22 s
         folder, out = start("shelter", "--wog", SHELTER, "--profile", "rebirth", "--sound", "--teleport",
-                            "2,16.0,22.4,-0.09,90", "--input", "240 .;2 E;1400 .", "--interact", "--every", "5")
+                            "2,16.0,22.4,-0.09,90", "--teleport", "22,16.0,22.4,-0.09,90",
+                            "--input", "1380 .;2 E;1400 .", "--interact", "--every", "5")
         wake("Front Gates shelter bed, slept", out)
         wake("Front Gates shelter bed, save continued", resume("shelter_continue", folder, 1500))
 
