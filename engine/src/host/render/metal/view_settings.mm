@@ -85,11 +85,21 @@ ViewSettings Renderer::Impl::resolveSettings(const wor::RenderSettings& rs, k3d:
     if (pp.vignetteTexture) {
         u32 key = pp.vignetteTexture;
         auto t = assets.texture(key);
-        if (t && isBlank(t->data) && options.restoreVignette) {
-            key = kWiiUVignetteStandIn;
-            LOG_INFO("renderer: vignette %s is blank; using %s instead (deviation, see docs/deviations.md)",
-                     assets.library().nameOf(pp.vignetteTexture).c_str(), assets.library().nameOf(key).c_str());
+        // Whether a texture is blank never changes, and this runs for every settings block every frame
+        // (setRenderParams): the scan of its pixels is done once per texture, and so is the note
+        static std::unordered_map<u32, bool> blank;
+        bool useStandIn = false;
+        if (t && options.restoreVignette) {
+            auto [at, fresh] = blank.try_emplace(key, false);
+            if (fresh) {
+                at->second = isBlank(t->data);
+                if (at->second)
+                    LOG_INFO("renderer: vignette %s is blank; using %s instead (deviation, see docs/deviations.md)",
+                             assets.library().nameOf(key).c_str(), assets.library().nameOf(kWiiUVignetteStandIn).c_str());
+            }
+            useStandIn = at->second;
         }
+        if (useStandIn) key = kWiiUVignetteStandIn;
         v.vignette = texture(key, assets);
         v.vignetteStrength = pp.vignetteStrength;
         v.vignetteCenter = pp.vignetteCenter;

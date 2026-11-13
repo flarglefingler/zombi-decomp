@@ -27,6 +27,8 @@ public:
     MTLComputePassDescriptor* computePass(const char* label);
     MTLBlitPassDescriptor* blitPass(const char* label);
     void endFrame(id<MTLCommandBuffer> cb, f64 cpuMs);
+    // Forgets the frames so far (the benchmark runs measure after their warm-up: host/app/bench_run.h)
+    void reset();
 
 private:
     struct Slot {

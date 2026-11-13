@@ -1,0 +1,417 @@
+# Performance report: phase 1 (measure, find, plan)
+
+2026-11-13. The game is beatable start to finish, and the user's live game "already runs pretty good but it maximizes all of my PC so eventually it gets hot and also shit starts to lag". The machine is a fanless MacBook Air (Apple M4: 10 CPU cores, 10 GPU cores, 24 GB, a 2560 x 1664 display), which throttles under sustained CPU and GPU load, so less work per frame (fewer instructions, less GPU bandwidth, less RAM traffic) matters more than peak speed. A live overlay in a recent screenshot showed 41 fps, 24.4 ms a frame, at about 2000 x 1300 in the Church Catacombs / Circus.
+
+This is phase 1: a benchmark harness, the measurements, the findings ranked, and the plan for phase 2. It changes the game's behaviour in one place only, proven identical (section 8). The rules are in [after-finishing/performance.md](after-finishing/performance.md); the method's commands are in section 11.
+
+## 1. Summary
+
+**What the numbers say.** Eight levels, a menu and a level change, at 2000 x 1300 (the user's window), run offscreen through the live loop's own frames on this very machine (section 2):
+
+- **Cool, the game is well inside a 16.7 ms frame.** The main thread takes **3.7 to 8.6 ms a frame** (43 to 85 million instructions) and the GPU **2.5 to 8 ms** by the command buffers' own timestamps (the per-pass profile, which slows the GPU, shows 6 to 12 ms): Safe House 5.0 ms CPU and 4.4 GPU, Front Gates horde 6.4 and 5.2, Circus 6.7 and 8.0, Palace 3.7 and 6.7. So the user's **24.4 ms is 2.5 to 4 times these costs**: a throttled machine, a heavier moment or the window's own overhead, not the game's steady cost. At the display's native 2560 x 1664 (a fullscreen window: 64 % more pixels) the same Circus takes **17.9 ms on the main thread and 11.4 ms of GPU, 56 fps**, within 1.4 times of the user's 41: the CPU and GPU share one memory and one heat budget, and the CPU's frame (same instructions, 1.9 instead of 3 per cycle) slows down behind a heavier GPU frame, so **both sides' work matters for the heat**.
+- **Wall-clock milliseconds here are not a measure.** The same scene and instruction count took 6, 10 and 17 ms a frame in three runs, as the scheduler moved the thread between P and E cores and the machine's other work (a Ghidra session, builds) came and went. Every claim below is in instructions, cycles, shares of a profile or GPU timestamps.
+- **Where the CPU goes**: no one function. The game's own logic (gamecode, AI, animation, physics) is 10 to 25 % of the main thread; **a fifth (16 to 25 %) is the hand-over of the game's state to the renderer**, and 13 to 25 % is inside Apple's Metal driver. The update and the renderer's encode run one after the other on one thread, about 55 : 45. The audio mixer's 0.3 to 1.6 ms per frame of sound is on the audio thread in the game; the streamer, loader and save threads take almost nothing.
+- **Where the GPU goes**: the **spot shadow maps are up to 4.8 ms** (4 to 20 maps redrawn every frame; **with them off the Circus, Nursery and Tower lose 25 to 28 % of their GPU time and 25 to 31 % of their instructions**), the **deferred lights 1.1 to 3.6 ms**, then a dozen passes of 0.1 to 0.6 ms (the post chain, eight bloom blurs, the letterbox and gamma copies). The menu costs **7.8 ms of GPU**, more than the Safe House, for its animated 3D backdrop.
+- **Memory**: the footprint is **1.9 to 3.0 GB** (Safe House 2.15 GB at 2000 x 1300: about 1.1 GB of heap and 0.9 GB of GPU resources). **About 0.5 GB of the heap is the textures' pixels, still held after they went to the GPU**, plus 110 to 135 MB of decompressed archive chunks and 50 MB of mesh copies. **Nothing leaks in a level** (17,700 frames: +17 MiB; the Circus's 11,800: +8 MiB, instructions flat) and **a level change keeps what the last level loaded**.
+- **The defects with the largest shares** (main thread, from `sample`):
+
+| Share | What | Fix |
+|---|---|---|
+| 4.5 to 12 % (28 % in the menu) | `resolveSettings`: every settings block resolved every frame, each scanning a whole blank texture | **fixed in this change: 7 to 17 % fewer instructions a frame (44 % in the menu), output identical** (section 8) |
+| 7 to 10 % | `dynamic_cast` in eight sweeps of every object and modifier each frame; `placements` also builds a hash map of every object (about 1,000 allocations) | per-kind registries |
+| 13 to 25 % | inside the Metal driver: 345 to 3,900 draws and 1,100 to 5,100 texture binds a frame, 35 to 52 % of the texture binds and 45 to 60 % of the pipeline sets re-setting what was already set | skip unchanged state |
+| 2 to 6 % | 31 to 138 new `MTLBuffer`s a frame (skinned palettes, particle, trail and effect vertices, lights, FIRe) | one allocator per frame in flight |
+| 5 to 15 % (audio thread) | the mixer's scalar 16-tap resampling | block processing, bit exact |
+| 4 to 6 % (11 % in the menu) | FIRe's timelines and display list | caching |
+| 3 to 5 % | 4,700 to 6,900 `malloc`s a frame (2.8 to 4 MB) | scratch vectors kept |
+
+- **The compiler is not where the gain is**: -O3 saves 2 to 4 % of the instructions and ThinLTO 3 to 5 %, byte-identical on 25 regression cases, at 30 to 37 s a link; `-mcpu=apple-m4` is not safe to ship (section 7).
+
+**The biggest wins found**, in the order phase 2 should take them (section 9): (1) the hand-over, the driver's state churn and the per-frame allocations: 20 to 30 % of the CPU in small changes; (2) dropping the CPU copy of every uploaded texture and pruning the caches on a level change: 0.5 to 0.6 GB; (3) redrawing a shadow map only when something in it moved (the maps are 25 to 31 % of a lit level's instructions and 25 to 28 % of its GPU time: half of that is the estimate), output unchanged; (4) the GPU's bandwidth (tile-memory deferred lighting, the display path's copies); (5) the mixer; (6) the hitches (17 to 28 ms the first time a zombie's model shows) and the 2 to 8 s, 17 to 32 billion instruction start-up. A frame cap and a render scale would cut the heat most and are not faithful: they are opt-in enhancements (section 9).
+
+**What could not be measured**: the live window itself (vsync, the compositor, the real thermal state over half an hour); section 10.
+
+## 2. Method
+
+### 2.1 The harness
+
+`tools/perf_bench.py` runs fixed scenes through the live loop's frames, offscreen, with no window:
+
+- `ZOMBI --front-end-play <script> --bench N` plays the script's input at 60 Hz through `Viewer::update` (the same function the window calls) and then `Viewer::render`, encoded and committed into a private offscreen target with **three frames in flight** (the window's `maximumDrawableCount`: the CPU waits for the frame three back, so a GPU-bound scene shows as `gpu wait`), no present. The first N frames are not measured.
+- Measured per frame: the process's CPU time, **retired instructions and cycles** (`proc_pid_rusage`), the CPU phases (`ZD_CPU_PROFILE`'s slots, now also the state handed to the renderer and the particles), the audio mixer's time for the frame's samples, the wait for the GPU, the GPU's own time (the command buffers' timestamps), per-thread CPU, the main thread's malloc counts, memory (footprint, peak, resident, compressed; the GPU's allocated size; the renderer's caches), and, in a run of their own because they wrap Metal's calls, the draws, triangles, state sets, binds and buffer creations. `ZD_PROFILE=1` runs separately for the GPU's time per pass; `sample` for the CPU hot spots; `--alloc-sites` and `ZD_BENCH_LARGE=1` for who allocates and who holds the memory.
+- Every result carries the conditions: load average, thermal and power state (`pmset`), the busiest other processes, the build's commit and flags.
+- A run gets its own scratch save and config folders; nothing touches the user's.
+
+The scenes are the project's own recipes (regress.sh, the `check_*.py` scripts), played at 2000 x 1300 (the user's window, a 16:9 viewport inside it, as the game draws):
+
+| Scene | What | Warm-up + measured frames |
+|---|---|---|
+| `safehouse` | Safe House room, generator on, torch lit, walking and looking around | 120 + 900 |
+| `horde` | Front Gates, the lockpick horde's waves running | 500 + 600 |
+| `circus` | Church Circus arena, the first wave in the ring | 700 + 964 |
+| `nursery` | Nursery, night, lights and swamp water | 120 + 900 |
+| `palace` | Buckingham Palace interior, torch | 120 + 900 |
+| `tower` | Tower of London outdoors, the helicopter level | 120 + 900 |
+| `rain` | Front Gates in heavy rain (splashes, rain sheets, thunder: the heavy-effects scene) | 120 + 900 |
+| `street` | Spitalfields gas station, the street at night | 120 + 900 |
+| `menu` | The front end's main menu (FIRe movies, STR text) | 150 + 1032 |
+| `door_load` | The Safe House subway door loads the airlock: a level change | 0 + 532 |
+| `subway_stay` | The same start without the door, to see what the change adds and leaves | 0 + 532 |
+| `soak_safehouse`, `soak_circus` | 17,700 and 12,600 frames (4.9 and 3.5 minutes of game time) for a trend: footprint, instructions, the clock | |
+
+### 2.2 Reading the numbers
+
+- **Instructions and cycles per frame are the metric.** The machine was never idle (another agent analyses in Ghidra for hours; load average 4 to 40), and a fanless Air moves a thread between 4.4 GHz P cores and slower E cores at will. The same instruction count showed 22, 24 and 36 million cycles a frame in three runs of one scene. Wall and CPU milliseconds are in the tables to show the machine, not the code.
+- The offscreen loop leaves out the window (SDL's events, the pad poll, `nextDrawable`, the present and the compositor) and the developer console's overlay (idle). It runs the audio mixer on the main thread, at the frame's dt, where the game runs it on the audio thread: its time is reported on its own and kept out of the main thread's phases below.
+- GPU times from `ZD_PROFILE` charge each pass the time from the previous pass's end to its own end (passes overlap), so a pass can absorb its neighbour's time; the sum (GPU busy) is exact. The profile's timestamps cost something, so the CPU numbers come from runs without it.
+- The three compiler builds and the baseline were built from the same sources and run on the same scenes within minutes of each other.
+
+## 3. Measurements
+
+Baseline: RelWithDebInfo (`-O2 -g -DNDEBUG`, no LTO), Apple clang 21, arm64 with the default `-mcpu=apple-m1`, 2000 x 1300. Machine load during the runs: 3 to 12 (a Ghidra session and builds). The CPU and GPU numbers are from a run made when the load had fallen to 3 to 5 (`base2_quiet`); the instruction counts, which do not depend on the load, agree to 1 % with the earlier runs.
+
+### 3.1 Per scene, per frame
+
+| scene | main thread ms | CPU ms (all threads) | Minstr | Mcycles | GPU ms | draws | ktri | start-up s |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| safehouse | 5.0 | 5.5 | 62 | 22 | 4.4 | 1176 | 297 | 2.2 |
+| horde | 6.4 | 6.9 | 85 | 28 | 5.2 | 664 | 362 | 2.4 |
+| circus | 6.7 | 6.8 | 76 | 26 | 8.0 | 2353 | 1727 | 2.9 |
+| nursery | 5.2 | 5.9 | 72 | 22 | 4.3 | 2980 | 869 | 3.2 |
+| palace | 3.7 | 3.6 | 43 | 13 | 6.7 | 950 | 418 | 2.6 |
+| tower | 8.6 | 9.7 | 79 | 25 | 6.6 | 3854 | 1034 | 2.4 |
+| rain | 8.4 | 9.2 | 68 | 21 | 6.0 | 899 | 449 | 2.3 |
+| street | 8.2 | 8.9 | 66 | 22 | 5.5 | 345 | 155 | 4.2 |
+| menu | 6.8 | 2.5 | 13 | 5 | 7.8 | 68 | 5 | 0.3 |
+| door_load (a level change) | 4.2 | 4.5 | 51 | 18 | 2.5 | 159 | 38 | 2.6 |
+
+"Main thread ms" is the wall time of a frame's update, encode and audio mix on the main thread (the mixer is 0.3 to 1.6 ms of it); "GPU ms" is the command buffers' own start-to-end time, with no counters on. In most scenes the CPU never waited for the GPU; in the Circus (0.8 ms a frame), the Palace (0.5) and the menu (4.9) the GPU is the longer and the CPU waited in `nextDrawable`'s place. Cool, no scene is near 16.7 ms on either side at 2000 x 1300 (the CPU 22 to 52 % of a frame, the GPU 15 to 48 %); the **menu costs more GPU (7.8 ms) than the Safe House (4.4)**, for a screen with 68 draws.
+
+### 3.2 The CPU's phases
+
+| ms per frame | safehouse | horde | circus | nursery | palace | tower | rain | street |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| main thread, per frame | 4.97 | 6.43 | 6.73 | 5.22 | 3.67 | 8.63 | 8.43 | 8.20 |
+| update | 2.95 | 3.68 | 2.60 | 2.71 | 1.69 | 3.66 | 4.27 | 4.86 |
+| . object pass (AI, gamecode, animation) | 0.49 | 0.83 | 0.44 | 0.48 | 0.27 | 0.87 | 0.90 | 1.01 |
+| . MOTION (physics) | 0.26 | 0.66 | 0.40 | 0.61 | 0.23 | 0.29 | 0.60 | 0.61 |
+| . **state to renderer (the sweeps)** | 1.03 | 1.31 | 1.13 | 1.06 | 0.80 | 1.78 | 1.76 | 2.04 |
+| . render update | 0.24 | 0.24 | 0.18 | 0.16 | 0.11 | 0.18 | 0.30 | 0.29 |
+| . FIRe (HUD) update | 0.16 | 0.12 | 0.14 | 0.19 | 0.11 | 0.19 | 0.22 | 0.27 |
+| . scene update (clocks, video) | 0.57 | 0.01 | 0.01 | 0.01 | 0.00 | 0.01 | 0.01 | 0.01 |
+| render encode | 1.51 | 1.64 | 2.16 | 2.09 | 1.07 | 3.27 | 2.43 | 1.71 |
+| . visual items | 0.46 | 0.55 | 0.26 | 0.19 | 0.11 | 0.49 | 0.59 | 0.55 |
+| . shadow maps | 0.30 | 0.21 | 0.92 | 0.97 | 0.32 | 1.48 | 0.43 | 0.10 |
+| . scene | 0.48 | 0.54 | 0.52 | 0.45 | 0.30 | 0.59 | 0.92 | 0.66 |
+| . post | 0.08 | 0.08 | 0.09 | 0.08 | 0.09 | 0.13 | 0.14 | 0.14 |
+| . FIRe | 0.04 | 0.07 | 0.07 | 0.04 | 0.06 | 0.09 | 0.09 | 0.11 |
+| audio mixer (the audio thread in the game) | 0.43 | 1.00 | 0.98 | 0.32 | 0.35 | 1.58 | 1.59 | 1.49 |
+| wait for the GPU | 0.00 | 0.00 | 0.84 | 0.00 | 0.49 | 0.00 | 0.00 | 0.00 |
+
+The slots are `ZD_CPU_PROFILE`'s, plus two added for this report (the state handed to the renderer, and the particles); the sub-rows do not add to their parent because only some calls are scoped. **The update is 55 to 60 % of the main thread, and a fifth of the frame is the sweeps that copy the game's state into the renderer** (1.0 to 2.0 ms), not the game's logic (AI, gamecode, animation and physics: 0.5 to 1.6 ms). The encode is cheap per draw already: 345 to 3,900 draws in 1.1 to 3.3 ms, the shadow maps 0.1 to 1.5 ms of it. The Safe House's 0.57 ms of scene update is its CCTV monitors' Bink video, decoded on the main thread. The other threads are idle: the loader, streamer and save workers took 0.02 to 0.7 ms a frame together.
+
+Frame times are even: the 99th percentile frame is 1.3 to 1.5 times the mean in the Safe House, horde, Circus, Nursery and Palace (p99 5 to 9 ms), 1.9 to 2.6 times in the Tower, rain and street, where something else on the machine ran during the run (p99 17 to 21 ms; 1 to 2 frames over 50 ms in 900).
+
+### 3.3 The GPU's passes
+
+| pass (ms per frame, x = passes a frame) | safehouse | horde | circus | nursery | palace | tower | rain | street | menu |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| shadow map | 1.48 (x5.0) | 1.34 (x4.0) | **4.83 (x19.9)** | **3.48 (x13.5)** | 1.54 (x6.0) | **3.85 (x15.0)** | 1.00 (x6.0) | 0.16 |  |
+| forward | 0.40 (x3.7) | 1.18 (x2.6) | 0.59 (x6.5) | 0.66 (x2.3) | 0.03 (x1.1) | 0.53 (x1.4) | 0.60 (x6.3) | 0.13 (x1.3) | **4.20** |
+| deferred lights | 2.44 | 1.10 | 3.60 | 1.91 | 2.82 | 3.01 | 1.61 | 1.21 | 0.10 |
+| G-buffer | 1.22 | 0.77 | 0.04 | 0.04 | 0.04 | 0.06 | 0.41 | 1.33 |  |
+| post: main | 0.52 | 0.51 | 0.53 | 0.57 | 0.49 | 0.59 | 0.40 | 0.46 | 0.50 |
+| post: bloom | 0.47 (x9.0) | 0.54 (x9.0) | 0.20 (x9.0) | 0.23 (x9.0) | 0.21 (x9.0) | 0.22 (x9.0) | 0.19 (x9.0) | 0.19 (x9.0) | 0.23 (x9.0) |
+| sky |  |  | 0.50 | 0.05 | 0.02 | 0.45 |  | 0.27 |  |
+| post: AA | 0.38 | 0.42 | 0.48 | 0.36 | 0.37 | 0.40 | 0.26 | 0.31 | 0.28 |
+| post: scene | 0.37 | 0.39 | 0.28 | 0.23 | 0.45 | 0.32 | 0.19 | 0.27 | 0.33 |
+| forward: refraction copy | 0.38 (x2.7) | 0.32 (x1.6) | 0.34 (x5.5) | 0.29 (x1.3) | 0.03 | 0.15 | 0.29 (x5.3) | 0.04 |  |
+| fog |  | 0.38 |  |  |  |  | 0.28 |  |  |
+| light culling | 0.33 | 0.35 | 0.11 | 0.32 | 0.29 | 0.21 | 0.24 | 0.33 | 0.20 |
+| display: gamma ramp | 0.27 | 0.31 | 0.26 | 0.27 | 0.22 | 0.28 | 0.18 | 0.21 | 0.12 |
+| G-buffer depth | 0.24 | 0.18 | 0.03 | 0.05 | 0.13 | 0.08 | 0.12 | 0.25 |  |
+| post: chromatic aberration | 0.22 | 0.23 | 0.19 | 0.20 | 0.17 | 0.20 | 0.14 | 0.16 | 0.15 |
+| **busy (sum of the passes)** | **9.2** | **8.7** | **12.4** | **9.0** | **7.2** | **11.0** | **6.2** | **5.6** | **6.6** |
+| command buffer (profile on) | 10.6 | 9.9 | 13.2 | 9.7 | 7.6 | 11.9 | 6.7 | 6.0 | 7.7 |
+
+(The first six scenes were profiled in an earlier run of the same build, the last three in the final one.) In the passes' shares: the **spot shadow maps are 35 to 39 % of the GPU's time in the Circus, Nursery and Tower** and 16 % in the Safe House; the deferred lights 15 to 40 % (the Palace's 2.8 of 7.2 ms); the post chain's twelve small passes (main, bloom's nine blurs, AA, scene, chromatic aberration, downscale, the gamma ramp) together 2.2 to 3 ms, a quarter to a third of the GPU's busy time in every scene. The menu's **forward pass takes 4.2 ms** with 68 draws: the front end is a live 3D backdrop (the tentacles, nano-fibres, smoke, bubbles and camera rain, SplashRabbids and particles in the transparency list, at full size), and everything else in it is the post chain. The Circus has 61 render passes a frame, 20 of them shadow maps.
+
+The per-pass table comes from `ZD_PROFILE=1`, whose stage timestamps stop the GPU overlapping its passes, so its busy time is often 1.5 to 2 times the command buffers' own (3.1's GPU column; not in the menu or the Palace: the two come from different runs and machine states); read the shares. At 60 Hz the cool GPU is busy 15 to 48 % of the frame.
+
+### 3.4 What the encoders were given
+
+| scene | draws | pipeline sets (same as before) | depth-stencil sets (same) | texture binds (same) | buffer binds (same) | bytes binds | render passes | new buffers (KiB) |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|
+| safehouse | 1176 | 473 (268) | 409 (389) | 3386 (1210) | 1202 (363) | 1858 | 38 | 138 (164) |
+| horde | 664 | 372 (180) | 318 (293) | 2165 (1008) | 733 (262) | 1100 | 39 | 134 (490) |
+| circus | 2353 | 370 (219) | 201 (158) | 4249 (1687) | 2509 (924) | 3241 | 61 | 41 (224) |
+| nursery | 2980 | 337 (168) | 210 (182) | 3470 (1675) | 3078 (896) | 3786 | 46 | 40 (183) |
+| palace | 950 | 169 (86) | 92 (70) | 1108 (486) | 1053 (438) | 1198 | 35 | 34 (402) |
+| tower | 3854 | 449 (276) | 249 (217) | 5068 (2618) | 4068 (1701) | 4902 | 48 | 68 (172) |
+| rain | 899 | 409 (196) | 350 (320) | 2784 (1347) | 1010 (370) | 1432 | 45 | 81 (427) |
+| street | 345 | 286 (168) | 231 (212) | 1452 (664) | 367 (127) | 645 | 30 | 83 (315) |
+| menu | 68 | 68 (33) | 52 (47) | 346 (254) | 53 (17) | 135 | 23 | 3 (248) |
+
+(Per frame; "same as before" is a set of what that encoder already had in that slot, which a state cache would skip.) The triangle counts are 155 to 1,727 thousand a frame; the Circus's 1.7 million are mostly the shadow maps and the arena's geometry.
+
+### 3.5 Memory
+
+| scene | footprint MiB | peak MiB | GPU allocated MiB | game textures MiB (n) | render targets MiB | meshes MiB | materials |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| safehouse | 2149 | 2152 | 901 | 560 (1537) | 260 | 34 | 430 |
+| horde | 2351 | 2362 | 1009 | 569 (2671) | 333 | 56 | 544 |
+| circus | 2309 | 2384 | 1043 | 551 (1783) | 370 | 65 | 546 |
+| nursery | 2394 | 2394 | 1076 | 641 (3023) | 333 | 56 | 676 |
+| palace | 1889 | 1890 | 854 | 469 (2359) | 281 | 60 | 424 |
+| tower | 2120 | 2120 | 928 | 503 (1191) | 333 | 47 | 449 |
+| rain | 1965 | 1966 | 832 | 467 (1617) | 273 | 41 | 434 |
+| street | 3046 | 3047 | 1347 | 916 (2751) | 293 | 92 | 758 |
+| menu | 552 | 552 | 288 | 24 (38) | 228 | 0 | 48 |
+
+The footprint (what Activity Monitor calls Memory) counts the GPU's allocations: unified memory. The Safe House's 2,149 MiB is about **1.1 GB of malloc'd heap** and **0.9 GB of GPU resources**: 560 MiB of block-compressed textures (1,537 of them, all with their mips), 260 MiB of render targets at 2000 x 1300 (a G-buffer of 29 bytes a pixel and eight half-float full-size targets), 34 MiB of meshes, 36 MiB of spot shadow maps (137 MiB in the Circus: one slice a shadowed light) and the rest in buffers.
+
+Who holds the heap (`ZD_BENCH_LARGE`: every block of 64 KiB or more, by call stack, taken at the end of the run; the rest, under 64 KiB, is about 350 MB of small objects):
+
+| held by | safehouse | circus |
+|---|--:|--:|
+| **texture pixels** (`k3d::parseTdt`, in `Assets`, kept after the upload) | **507 MiB** | **479 MiB** |
+| decompressed archive chunks and read buffers (`big::Archive::chunkData`) | 111 MiB | 135 MiB |
+| mesh vertex and index copies (`k3d::buildRenderMesh`) | 49 MiB | 55 MiB |
+| sound waves (`snd::Streamer`) | 20 MiB | 47 MiB |
+| collision meshes (`motion::loadMeshGeometry`) | 17 MiB | 27 MiB |
+| archive indexes (531 archives) | 9 MiB | 12 MiB |
+
+**Nothing leaks in a level.** The soaks: the Safe House walked for 17,700 frames (4.9 minutes of game time) went from 2,155 to 2,172 MiB (+17 MiB), 52.6 to 53.1 million instructions a frame, no trend; the Circus's waves for 11,800 frames from 2,307 to 2,315 MiB (+8), 71 to 74 million instructions a frame. A **level change keeps the old level's resources**: after the subway door's load the footprint fell only from 2,314 to 2,290 MiB while the new area needs about half the instructions a frame; every cache listed in F6 stays.
+
+### 3.6 Allocations
+
+The main thread makes **4,700 to 6,900 `malloc`s a frame and frees about as many: 2.8 to 4 MB a frame** (the Safe House 5,633 a frame, the horde 6,874). From the call stacks (900 frames):
+
+| allocations a frame | where |
+|---|---|
+| 708 | `wor::Objects::placements`: an `unordered_map` node for every object, every frame |
+| 346 + 242 | lists in `encodeScene` and `VisualModifier::zd_RenderUpdate` |
+| 316 + 199 + 62 | the rest of `placements`' vectors |
+| 298 | `collectVisualItems` |
+| 189 (1 MB) | `MatAnimInstance::draw`: a `MatAnimDraw` copy with a `Layer` vector per visual per frame |
+| 131 (112 KB) | `k3d::paletteBuild`: a bone palette vector per skinned part |
+| 131 (53 KB) | `newBufferWithBytes`: the GPU's buffers (counted above) |
+| 81 | `edge::Animation::remap` |
+| 55 + 53 | `SectorSystem::boxQuery`/`keepHighest` while placing objects |
+
+### 3.7 Start-up, level changes and hitches
+
+- **Start-up**: 0.3 s to the menu; 2.2 to 4.2 s to a level on a quiet P core (4 to 8 s when the machine was busy), **17 to 32 billion instructions** before the first frame, 1.2 to 2.3 GB of footprint by then. The archives are opened, read and LZO-decoded a 6-chunk cache at a time, with an `open`, a `pread` and a `close` per chunk.
+- **A level change** in the offscreen loop (synchronous, one frame): 380 to 880 ms (`update`), 21 billion instructions for the subway door's airlock. The live window slices the same work on a worker into 5 ms frames (T80), which this harness does not cover.
+- **First-use hitches**: each new zombie model or weapon shown for the first time costs one frame of **17 to 28 ms** in `collectVisualItems` (mesh, material and texture made on first sight: the `ZD_CPU_PROFILE visual ...` lines: 8 in the horde's 600 frames, 8 in the Circus's); a few FIRe pipelines are made on first use (0.1 to 0.6 ms each, up to 14 ms). In the quiet run the frames over 50 ms were 0 to 2 in 900.
+
+### 3.8 At the display's native size
+
+A fullscreen window on this Air is 2560 x 1664 pixels (a 2560 x 1440 view with bars). The same scenes there, on the build with the vignette fix (7 to 17 % fewer instructions than the baseline):
+
+| scene | main thread ms | GPU ms | GPU at 2000 x 1300 | Minstr | Mcycles | instructions per cycle |
+|---|--:|--:|--:|--:|--:|--:|
+| circus | 17.9 | 11.4 | 8.0 | 71 | 38 | 1.9 |
+| tower | 14.5 | 11.5 | 6.6 | 67 | 30 | 2.2 |
+| safehouse | 12.4 | 8.2 | 4.4 | 57 | 25 | 2.3 |
+| nursery | 11.7 | 10.2 | 4.3 | 66 | 23 | 2.9 |
+| menu | 10.3 | 11.8 | 7.8 | 7 | 5 | 1.5 |
+
+The GPU grows 1.4 to 2.4 times for 1.64 times the pixels, and the CPU, for the same instructions, took **more cycles**: 1.9 to 2.3 instructions per cycle in three of the scenes where the 2000 x 1300 runs had 2.8 to 3.2. The CPU and GPU share one memory and one power and heat budget, so a frame that moves more pixels plausibly slows the CPU's cache misses and its clock (not isolated here: it may also be the scheduler or the machine's warmth after an hour of runs). At this size the Circus's frame is 17.9 ms on the main thread (56 fps, with 11.4 ms of GPU behind it), which is within 1.4 times of the user's 24.4 ms. The per-pass shares at this size (`ZD_PROFILE`, Circus / Nursery, ms): shadow maps 3.4 / 2.2, deferred lights 3.2 / 1.8, the rest under 0.7 each, busy 10.6 / 7.9. **The CPU's frame, not only the GPU's, is what the user's heat and 41 fps are made of**, and it is made worse by the GPU's traffic; so the CPU findings (F1 to F4) and the GPU's (F7, F8) both matter.
+
+## 4. Where the CPU goes: the main thread's profile
+
+`sample` on the running benchmark, 12 s (about 6,000 to 7,500 samples of the main thread) per scene, symbolised with the build's `-g`. The top 25 functions by self time and by inclusive time for each scene are in [performance_profiles.md](performance_profiles.md). The inclusive shares of the code that matters, from the same samples (the audio mixer is on the main thread here and on the audio thread in the game; `Viewer::update` and the encode do not add to 100 % because the mixer and the harness's frame bookkeeping are the rest):
+
+| inclusive share of the main thread | safehouse | horde | circus | nursery | palace | tower | rain | street | menu |
+|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|
+| `Viewer::update` (the game and the hand-over) | 53.0 % | 62.2 % | 47.1 % | 50.0 % | 53.1 % | 43.0 % | 57.8 % | 59.9 % | 42.4 % |
+| the renderer's encode | 33.9 % | 25.7 % | 37.0 % | 40.1 % | 35.1 % | 39.7 % | 28.1 % | 23.0 % | 36.4 % |
+| audio mixer | 10.3 % | 9.1 % | 12.2 % | 6.9 % | 9.1 % | 15.0 % | 11.9 % | 14.6 % | 5.3 % |
+| inside Apple's Metal driver (`AGX*`) | 20.4 % | 13.3 % | 17.1 % | 18.9 % | 16.7 % | 19.9 % | 13.8 % | 12.7 % | 24.9 % |
+| `dynamic_cast` | 9.8 % | 10.4 % | 9.9 % | 10.1 % | 10.4 % | 7.4 % | 10.2 % | 8.0 % | 1.6 % |
+| `resolveSettings` (F2: fixed in section 8) | 7.5 % | 4.5 % | 5.5 % | 6.0 % | 9.1 % | 12.1 % | 5.7 % | 11.0 % | **28.4 %** |
+| `Objects::placements` | 3.2 % | 3.2 % | 3.4 % | 3.5 % | 3.5 % | 2.4 % | 3.5 % | 2.7 % | 0.9 % |
+| `Objects::visualItems` | 3.9 % | 3.6 % | 1.8 % | 0.9 % | 1.9 % | 0.8 % | 2.7 % | 2.6 % | 0.0 % |
+| `Objects::renderUpdate` | 4.4 % | 3.6 % | 1.5 % | 1.7 % | 1.6 % | 2.7 % | 4.0 % | 3.5 % | 0.1 % |
+| `Objects::pass` (gamecode, AI, animation) | 9.5 % | 14.2 % | 6.7 % | 10.9 % | 10.6 % | 6.1 % | 11.0 % | 10.0 % | 3.4 % |
+| MOTION physics | 3.9 % | 9.9 % | 8.5 % | 11.0 % | 5.7 % | 4.8 % | 7.3 % | 7.6 % | 0.1 % |
+| animation (`act::Modifier::apply`) | 1.3 % | 4.3 % | 0.9 % | 2.4 % | 1.9 % | 1.5 % | 2.3 % | 2.5 % | 0.0 % |
+| FIRe (`fire::`) | 5.2 % | 5.9 % | 4.0 % | 3.6 % | 5.7 % | 3.7 % | 6.0 % | 6.0 % | 11.4 % |
+| the HUD's encode (`FirePass`) | 1.3 % | 1.4 % | 1.3 % | 0.7 % | 1.8 % | 1.3 % | 1.1 % | 2.0 % | 4.9 % |
+| `SectorView::accepts` (visibility tests) | 4.1 % | 4.4 % | 8.6 % | 11.0 % | 7.6 % | 9.1 % | 4.1 % | 2.6 % | 0.0 % |
+| `renderShadowMaps` (CPU) | 7.4 % | 3.3 % | 16.4 % | 17.8 % | 9.2 % | 18.4 % | 5.7 % | 1.4 % | 0.0 % |
+| `drawItem` (every draw's constants and binds) | 8.1 % | 3.3 % | 11.6 % | 12.7 % | 6.3 % | 13.5 % | 4.5 % | 3.3 % | 0.0 % |
+| `collectVisualItems` | 10.2 % | 7.9 % | 3.7 % | 3.3 % | 3.9 % | 4.7 % | 6.8 % | 6.9 % | 0.0 % |
+| `newBufferWithBytes` (a new GPU buffer) | 5.1 % | 4.5 % | 2.0 % | 2.1 % | 3.7 % | 3.1 % | 3.9 % | 3.8 % | 6.3 % |
+| particles (`vfx::`) | 0.6 % | 2.5 % | 1.8 % | 1.6 % | 4.4 % | 1.3 % | 4.2 % | 2.6 % | 8.7 % |
+| `getenv` | 0.0 % | 0.0 % | 0.1 % | 0.1 % | 0.1 % | 0.1 % | 0.0 % | 0.1 % | 0.4 % |
+
+What this says:
+
+- **Nothing dominates, and the game's own logic is small.** The gamecode, AI and animation are 6 to 14 %, the physics 4 to 11 %. A fifth to a quarter of the thread is the *hand-over*: copying the game's state into the renderer's lists and constants (`dynamic_cast` 7 to 10 %, `placements`, `visualItems`, `renderUpdate`, `collectVisualItems`, `resolveSettings`, new buffers).
+- **The shadow maps cost the CPU as much as the GPU**: `renderShadowMaps` is 16 to 18 % of the thread in the Circus, Nursery and Tower, and the visibility tests that decide each map's casters (`SectorView::accepts`, 8 to 11 %) are mostly its. Drawing fewer maps (F7) saves both.
+- **A fifth of the thread is inside Metal's driver** (13 to 25 %): 345 to 3,900 draws, 1,100 to 5,100 texture binds and up to 4,100 buffer binds a frame, 35 to 52 % of the texture binds and 45 to 60 % of the pipeline sets re-setting what was already set (3.4).
+- **`resolveSettings` is a defect, not a cost of the design**: it re-scanned the whole blank vignette texture for every settings block every frame; 28 % of the menu's thread, 4 to 12 % elsewhere. Fixed (section 8).
+- The mixer is 5 to 15 % of this thread; in the game it is on the audio thread, which it does not slow.
+- FIRe is 4 to 6 % in play (the HUD) and 11 % in the menu, most of it the ActionScript timelines' own scan (`TimelineScripts::runFrame`, 2.5 to 4.4 %), not the drawing; particles 1 to 4 % (9 % in the menu), stepped for every system whether seen or not, as the exe's frame function does (`0x538480`), which a faithful port keeps.
+- The `getenv` calls in the per-frame paths are free (0.0 to 0.4 %): not worth touching.
+- The samples were taken with the benchmark's `malloc` counting on (about 1 % of the thread, the `app::bench::hook` entries); the frame counters were off.
+
+## 5. The live loop: what limits the frame rate
+
+Read from `platform/sdl/app.mm` and `app/viewer.cpp` (the window itself could not be run, section 10):
+
+- **Pacing**: one `CAMetalLayer` (BGRA8, sRGB colour space, `framebufferOnly = NO` for the P capture) with `displaySyncEnabled = YES` and `maximumDrawableCount = 3`. A frame starts with `nextDrawable`, which blocks until one of the three drawables is free; that wait, and the display's 60 Hz (the Air's panel is not ProMotion), are the only limiter. No frame limiter, no sleep, no spin loop anywhere (`SDL_WaitEventTimeout` only while the window is hidden or minimised).
+- **Cadence**: one `update` and one `render` a frame, the update's dt the time since the last frame (the game clamps it at 1/6 s, `TIME` `0x469930`). No fixed step, no second update, no sub-stepping: MOTION steps once with that dt.
+- **Overlap**: the CPU encodes frame N + 1 while the GPU draws frame N, up to three deep. On the CPU, **the update and the encode run one after the other on the main thread**; there is no render thread. The other threads are the CoreAudio callback (mixing), the sound streamer (wakes every 5 ms for ever), the level loader's prepare worker (`std::async`), the save jobs, and Metal's own. So the frame time is `max(CPU frame, GPU frame)` while both keep up, and when the GPU is the longer, the CPU waits in `nextDrawable` and idles: on a throttled GPU that is the 24 ms.
+- **Where the two sit**, cool, at 2000 x 1300: the CPU frame (main thread on a P core) is 4 to 9 ms and the GPU's 2.5 to 8 ms (section 3), each 15 to 50 % of a 16.7 ms frame, and at the native size 12 to 18 ms and 8 to 12 ms (3.8), so at the display's size neither idles for long and both draw power continuously: that is the "maximizes all of my PC". A fanless chip holds boost clocks for a while and then drops both; every pixel and instruction saved delays that.
+- Per-frame work that is the same frame after frame (from the profiles; each is a finding in section 6): the sweeps over every object that rebuild lists unchanged; the settings blocks resolved again; the shadow maps redrawn for lights nothing moved near; FIRe's display list re-walked; 40 to 140 GPU buffers made and thrown away; state set again to what it already was.
+- What does **not** repeat: the pipelines are all made at start (FIRe's are made on first use: the hitches in 6, F13), the scene's mesh and material caches are filled before a level swap, the cubemaps are captured once.
+
+## 6. Findings, ranked
+
+Cost is measured (sections 3 and 4) unless marked [E] (estimated). Gain is in main-thread CPU, GPU time or RAM as named. Risk is to the faithful output: **none** means the change cannot alter a pixel or a number by construction. Size: S a day or less, M a few days, L a week or more.
+
+| # | Finding | Measured cost | Where | Fix | Est. gain | Risk | Size |
+|---|---|---|---|---|---|---|---|
+| F1 | Eight sweeps over every object and modifier each frame, with `dynamic_cast` per modifier; `placements()` builds an `unordered_map` of all objects every frame | the "state to renderer" phase (the sweeps and their lists handed to the renderer) 0.8 to 2.0 ms a frame, 16 to 25 % of the main thread; `__dynamic_cast` and `type_info::operator==` 6 to 16 % of the samples; `placements` about 1,000 allocations a frame | `wor/objects.cpp`: `placements` (826), `visualItems` (1477), `particleItems` (1501), `trailItems`, `effectItems`, `eventVideoFrames` (1532), `renderUpdate` (1556), `lightItems` (1580) | per-kind lists kept when a modifier registers (the exe's own K3D item lists, `0x538420`), in the same order; `placements` updated for the objects that moved | 8 to 15 % of the CPU (1 to 2 ms) | none (the lists are the same vectors; compare them in a debug build) | M |
+| F2 | `setRenderParams` resolves every settings block every frame, and `isBlank` scans the whole blank `LGT_vignette` for each | `resolveSettings` 4.5 to 12 % of the main thread (28 % in the menu) | `view_settings.mm`, `renderer.mm:1436` | **done**: the scan once per texture (section 8). Next: re-resolve a block only when its settings changed | 5 %, then 1 to 2 % | none | S |
+| F3 | A new `MTLBuffer` per skinned part per frame (the bone palette), per particle, trail, effect and sprite stream, per light list, per FIRe display | 138 buffers, 164 KiB a frame (Safe House); horde 134 and 490 KiB; `newBufferWithBytes` 4 to 5 % of the main thread | `visual_items.mm:190`, `particles.mm:57`, `trails.mm`, `gpu_sprites.mm`, `lights.mm`, `fire.mm:293` | one ring of three shared buffers (one per frame in flight), sub-allocated by offset; palettes bound at an offset | 3 to 5 % of the CPU | none | M |
+| F4 | The driver's share: sets of state that change nothing, and a bind per texture | 20 % of the main thread inside `AGX*` (Safe House); 1,176 draws, 3,386 texture binds, 473 pipeline sets a frame, and 45 to 60 % of the pipeline sets, 90 % of the depth-stencil sets, 35 to 52 % of the texture binds and 30 to 40 % of the buffer binds set what the encoder already had (counts run) | `gbuffer.mm`, `forward.mm`, `shadows.mm`: `setRenderPipelineState` per draw, `setFragmentTexture` per draw | a small state cache per encoder (skip a set equal to the last); bind a material's textures once per material | 5 to 10 % of the CPU | none | S to M |
+| F5 | Texture pixels kept after the upload | **480 to 510 MB** of the heap (the `parseTdt` blocks in `k3d::Assets`), a quarter of the footprint | `k3d/scene.h` `Assets::textures_`, `resources.mm` `uploadTexture` | free the levels' pixels once the texture is on the GPU (the renderer reads them only to upload and to test the vignette); load again from the archive for the rare second upload (`rawTexture`) | **0.5 GB** of RAM; faster level change | none (a reload makes the same bytes) | M |
+| F6 | Caches that never shrink: the renderer's `textures`, `rawTextures`, `meshes`, `materials`, `sfxMaterials` (updated every frame), `Assets`' every map, the archives' decoded chunks (6 per archive), the resident PCM | chunk cache 110 to 135 MB; meshes 50 MB (CPU) and the GPU's; the level change kept all of it: after the subway door's load the footprint fell 24 MB of 2.3 GB | `renderer.mm` `setScene`, `resources.mm`, `big/archive.cpp`, `snd/slib/stream.cpp` | drop what the new level state does not name; one chunk cache shared, sized in bytes | 150 to 300 MB, and no growth across levels | none | M |
+| F7 | Spot shadow maps redrawn every frame | **up to 4.8 ms of GPU** (4 to 20 maps a frame; 39 % of the Circus's and the Nursery's profiled GPU time, 35 % of the Tower's); with the maps off (`ZD_NO_SHADOWS=1`, output changed, a measurement only) the instructions fall **25 to 31 %** (Circus 70.6 to 52.9 million, Nursery 66.1 to 46.3, Tower 67.3 to 46.5; Safe House 9 %) and the GPU's busy time 25 to 28 % (Circus 8.2 to 6.0 ms, Nursery 6.0 to 4.5, Tower 6.9 to 5.0; Safe House 2 %) | `renderer.mm:526` (any moving caster redraws every map), `shadows.mm` | redraw a map when its signature changed or a moving caster's sphere reaches its frustum and its sectors; a conservative test cannot change the map | half of the ceiling [E]: 12 to 15 % of the CPU and of the GPU in the lit levels | none if the test is conservative (the map is the same bytes) | M |
+| F8 | Deferred lighting at the full drawable | 1.1 to 3.6 ms of GPU (15 to 30 %) after the tile culling | `lighting/deferredLight.metal` | read the G-buffer from tile memory in one render pass (programmable blending) instead of storing 29 bytes a pixel and reading them back; fewer lights per tile | 10 to 20 % of the GPU, and its bandwidth [E] | low (the same shader maths) | L |
+| F9 | The display path | `display: viewport` 0.12 to 0.21 ms and `gamma ramp` 0.22 to 0.31 ms (2 to 5 % of the GPU) | `renderer.mm` `encode` (the letterbox target, the gamma target) | draw the viewport into the drawable with a viewport and scissor; fold the ramp into the last post pass | 2 to 4 % of the GPU | low (the ramp must keep its 8-bit step) | S to M |
+| F10 | The audio mixer | 1.1 to 2.5 ms per 16.7 ms of sound (6 to 15 % of a core); 10 % of the Safe House's main-thread samples where the bench runs it inline | `snd/slib/mixer.cpp` | block processing in place of a `std::fill`, `std::copy` and a branch per sample, the filters' states in registers, the 16 taps vectorised, silent voices skipped: all in the arithmetic order of today, so bit exact. (A no-resample path for a step of exactly 1 is not exact: the kernel's row 0 is the identity only to about 1e-17, not to the bit, so it would change the output's last bits; the sound cases would have to accept that.) | 2 to 4 x the mixer | none for the bit-exact steps | S to M |
+| F11 | FIRe, the HUD | 3 to 6 % of the main thread in play, 11 % in the menu: `TimelineScripts::runFrame` alone 2.5 to 4.4 % in its own code (the timelines of every clip, every frame), the encode 1.3 to 1.4 % (4.9 % in the menu); a render pass per player with a stencil clear | `ui/fire/as` (`TimelineScripts`), `fire.mm` | find why `runFrame` scans so much (clips with no frame script to run, an index of the ones that have); keep a movie's tessellated vertices until its clip changes; one render pass for all players | 2 to 4 % of the CPU (6 to 8 % in the menu) | none | M |
+| F12 | Per-frame allocations | 4,700 to 6,900 a frame, 2.8 to 4 MB, on the main thread | `MatAnimInstance::draw` (a `MatAnimDraw` copy per visual per frame: 190 allocations and 1 MB a frame), `paletteBuild`, `act::Modifier::apply` (`JointPose` vectors), `edge::Animation::evaluate`, `encodeScene`'s lists | scratch vectors kept between frames; reserve once | 2 to 4 % of the CPU | none | S |
+| F13 | First-use hitches | 17 to 28 ms for each new visual's mesh and material (a zombie's first appearance; 8 in the horde's 600 frames); FIRe pipelines made on first use; 0 to 2 frames over 50 ms per 900 when the machine was quiet, 2 to 6 when it was busy | `visual_items.mm:59` (the `ZD_CPU_PROFILE visual` lines), `fire.mm:186` | prepare the level's zombie kits' visuals and FIRe's pipelines while loading (the loader already prepares meshes, materials and lightmaps) | the 20 to 100 ms spikes gone | none | M |
+| F14 | Start-up and level change | 2.7 s on a quiet P core, 4 to 8 s loaded, 17 to 32 billion instructions before the first frame; a synchronous change is one frame of 380 to 880 ms (the live window's worker slices it) | `big/archive.cpp` (open, `pread`, close and an LZO decode per chunk, then a copy into the caller's vector), `k3d::parseTdt` copies | keep the archive files open, decode on worker threads, read straight into the destination | 30 to 50 % of the load [E] | none | M |
+| F15 | The compiler | -O3 2 to 4 % fewer instructions; ThinLTO 3 to 5 % | section 7 | LTO for release builds only | 3 to 5 % | none (identical on 25 cases) | S |
+| F16 | Threads' priority | the loader, streamer and save workers inherit the main thread's quality of service; the streamer wakes 200 times a second whatever it does | `snd/slib/stream.cpp:143`, `player_session_level.cpp:39`, `savegame/jobs.cpp:27` | `QOS_CLASS_UTILITY` for them (E cores), the streamer on a condition without the 5 ms poll | a little power | none | S |
+| F17 | The log | a line to stderr for each settings block every frame (gone with F2); stderr goes through the console's unbuffered capture (a `write` per piece) | `view_settings.mm:90`, `devconsole/log_capture.cpp` | **done** with F2 | small | none | S |
+| F18 | The window's display path | `framebufferOnly = NO` (for the P capture) and an sRGB colour space tag on a P3 display ask the compositor for a conversion and keep the layer out of direct scan-out | `platform/sdl/app.mm` `setUpLayer` | `framebufferOnly = YES` except for the capture frame; tag the layer with the display's colour space only if the output can stay bit-identical | unmeasured (the window) [E] | low | S |
+
+**Metal practices already followed**: the PC's block-compressed textures (DXT1/3/5, BC4/5) go to the GPU as native `MTLPixelFormatBC*` with their mips (Apple silicon samples BC); every pipeline but FIRe's is made once, at start; the G-buffer and post targets are private; no `waitUntilCompleted` in the live loop (only the pick and the capture); three frames in flight; the light culling is tiled; frustum culling and sector visibility are in; there is no texture staging buffer (the pixels go in by `replaceRegion`).
+
+**Not followed, no measured gain yet** (to try inside P2-B and P2-D, each behind the identical-output check): argument buffers and indirect command buffers (the CPU cost of binds is 13 to 25 % of the thread, F4, but the draw order is the original's depth sort and cannot be regrouped); heaps and residency sets (the driver's per-command-buffer resource list, `MTLResourceListAddResource`, shows at about 1 % self); the game's textures as shared storage with no `optimizeContentsForGPUAccess` (a GPU-side layout choice: measure the G-buffer's pass before and after); anisotropic filtering at 8x on every main sampler (`device.mm:481`, an opt-in quality option if anything, not a faithful change).
+
+**Faithful by design, not findings**: all particle systems step every 1/30 s whether seen or not, as the exe's frame function (`0x538480`) does, and the shadow maps redraw "as the original always does" (the F7 change keeps the result, not the work); the transparency list's order and the G-buffer's front-to-back sort are the exe's.
+
+### 6.1 Notes on the largest findings
+
+**F1, the hand-over.** Every frame `Viewer::update` asks the objects for what the renderer must draw: `lightItems`, `visualItems`, the view masks, `particleItems`, `trailItems`, `effectItems`, `spritePacks`, `eventVideoFrames`, `textureProjectors`, `renderParams`, `placements`. Each of the ones in `wor/objects.cpp` walks `objects_` and every modifier of every object (1,362 objects in the Safe House) and tries `dynamic_cast` to the one class it wants; `placements` tries four classes per modifier and `renderUpdate` three. Libc++'s `dynamic_cast` across a multiple-inheritance modifier hierarchy is the slow path (`search_above_dst`, `dyn_cast_slow`, `type_info::operator==`): 7 to 10 % of the thread on its own. The exe does not do this: its K3D items register with the render list when they are made (`0x538420`, the "render update of the registered K3D items" in `player_session.cpp`). The fix is the same shape: a modifier adds itself to a per-kind list when it registers (it already has a `registered()` flag for particles, trails and effects), the sweeps walk that list in the same order, `placements()` keeps its parent index instead of rebuilding a hash map of every object each frame. The lists' contents and order are the same, so the renderer's inputs are bit-identical; a debug build can compare each list with the old sweep's every frame in the eight scenes.
+
+**F5 and F6, the retained pixels.** `k3d::Assets::texture` caches the parsed `.tex` and its `.tdt` pixel levels for ever (`parseTdt`: 480 to 510 MB held in the Safe House and Circus, about 1,500 to 3,000 textures). The renderer reads them in `uploadTexture` (once per texture and colour space), in `isBlank` (the vignette, now once) and FIRe's ramps; nothing else outside the format module touches `levels[].pixels`. Free the levels once the GPU texture exists, keep the descriptor and the format, and let `Assets::texture` read the file again for the rare second upload (`rawTexture`: the HUD's and the lens dirt's textures). The same pass should let go of the other caches when the level state changes: the renderer's `textures`, `rawTextures`, `meshes`, `skinnedMeshes`, `materials` and `sfxMaterials` (which `Renderer::advance` also updates every frame, whether the level shows them or not), `Assets`' maps, the archives' chunk caches (6 decompressed chunks per archive: 110 to 135 MB held), and `Streamer::resident_`'s decoded waves. A level change in the soak left 2.29 GB resident for an airlock that needs half the frame work of the room it left.
+
+**F7, the shadow maps.** `encodeView` redraws every spot map every frame when any moving caster exists (`!shadowSfx.empty() || !itemShadowSolid.empty() || !itemShadowMasked.empty() || ...`, `renderer.mm:526`), with the comment "as the original always does": the *result* is the original's, the work is not required. In every play scene `itemShadowSolid` holds the survivor's body and the zombies, so the Safe House redraws 5 maps a frame, the Circus 20, the Tower 15, each with the sector test of every caster (`SectorView::accepts`, 8 to 11 % of the thread) and every draw's constants. A map is a function of its camera and of the casters drawn into it; a moving caster that the map's own visibility test (`sectorVisible`, the predicate the draw already uses) rejects cannot change it, and one that is rejected now and was at the last draw leaves it as it was. So: redraw when the static signature changed (as today), or when a moving caster passes the test now or did at the last draw; skip otherwise. The maps' bytes stay identical (`ZD_SHADOW_DUMP` compares them), so nothing downstream moves. The ceiling was measured by switching the maps off (`ZD_NO_SHADOWS=1`, which changes the picture: a measurement, not a candidate): in the Circus, Nursery and Tower **the instructions a frame fall 25 to 31 % and the GPU's busy time 25 to 28 %**. How much of that the test removes depends on how many lights a zombie or the survivor is near, which this report did not measure; half is the estimate in the table.
+
+**F8, tile memory.** The deferred pass stores 29 bytes a pixel in the G-buffer (albedo RGBA8, normal and precomputed lighting RGBA16F, light parameters RGBA8, depth 32, stencil 8), then the lighting pass reads them all back: 130 MB a frame at 2000 x 1125, of which none is needed again afterwards. Apple GPUs can read the attachments in the same render pass from tile memory (programmable blending, `[[color(n)]]` and a depth attachment's value written to a colour attachment), which removes that round trip and the pass boundary; the shaders' maths stays the same. It is the biggest GPU change on the list and the riskiest to get identical, which is why it is last in P2-D.
+
+**F10, the mixer.** One voice, one output sample: a 16-tap windowed-sinc interpolated from a 129-row table (`rows[p]`, `rows[p+1]`, a lerp per tap), then the two state-variable filters, the gains, the reverb and echo sends, with a `std::fill`, a `std::copy` and several vector index computations per sample. With dozens of voices playing in a horde that is the 1 to 2.5 ms. Hoisting the per-voice invariants out of the per-sample loop and processing a block of samples at a time keeps every sum in the same order.
+
+**F11 and F9.** FIRe runs its ActionScript timelines (`TimelineScripts::runFrame`: 2.5 to 4.4 % of the thread in its own code, the largest FIRe cost), re-walks its display list and builds each shape's triangles again every frame, then encodes a render pass per player with a stencil clear; the letterbox target and the gamma ramp are two full-size passes after the post chain, 0.4 ms of the GPU between them, and the ramp needs the 8-bit quantisation the exe's hardware ramp applies.
+
+
+## 7. Compiler and build experiments
+
+Four builds of the same sources, each changing one thing from the baseline (`-O2 -g -DNDEBUG`, RelWithDebInfo): `-O3`; `-O2 -flto=thin` (ThinLTO, at compile and link); `-O2 -mcpu=apple-m4`. The same scenes, **instructions per frame** (millions; the cycle counts of these runs moved 10 % between two runs of one binary, so they cannot show a 3 % change):
+
+| scene | -O2 | -O2 again | -O3 | ThinLTO | -mcpu=apple-m4 |
+|---|--:|--:|--:|--:|--:|
+| safehouse | 62.4 | 62.9 (+0.7 %) | 61.4 (-1.6 %) | 60.8 (-2.5 %) | 62.3 (+0.2 %) |
+| horde | 85.7 | 85.9 (+0.2 %) | 82.6 (-3.6 %) | 81.1 (-5.3 %) | 85.3 (-0.1 %) |
+| rain | 68.4 | 68.8 (+0.6 %) | 66.1 (-3.4 %) | 65.4 (-4.3 %) | 68.3 (0.0 %) |
+| palace | 42.5 | 42.8 (+0.7 %) | 41.5 (-2.3 %) | 40.5 (-4.7 %) | 42.5 (0.0 %) |
+
+(-O2 runs differ from one another by 0.2 to 0.7 %: that is the noise of the instruction counter. The apple-m4 column is against an -O2 run of the same day, with the final instrumentation: 62.2, 85.4, 68.3 and 42.5.)
+
+**Output.** `tools/perf_identical.py` runs 25 of regress.sh's cases on two builds and compares them byte for byte: 14 bit-exact goldens against the exe's own arithmetic (MOTION's tri-box, pairs, ray, CCD and reaper checks, the sound RNG and kits, FIRe's tessellation, ramp, number and matrix tests, the render sort, the occluders, the nav edges), six headless gameplay runs (walking, sprinting, the torch, a vault, pad aiming, the wire sparks, 46 to 188 lines each) and five renders (the Safe House, the Nursery's decals, heavy rain, the Tower's helicopter flare, the thunder strike). **-O3 and ThinLTO: 25 of 25 identical.** -mcpu=apple-m4: 25 of 25 identical too. Floating point stays safe on these two for stated reasons, not only by the test: there is no `-ffast-math`, so the vectoriser does not reassociate a float sum; the per-file `-ffp-contract=off` of the bit-exact files is kept, because clang decides a fused multiply-add where the front end emits it, and inlining under LTO keeps an unfused operation unfused.
+
+| | -O2 | -O3 | ThinLTO |
+|---|--:|--:|--:|
+| `ZOMBI` executable | 9.02 MB | 9.22 MB (+2 %) | 8.67 MB (-4 %) |
+| `librabbids.dylib` (the gamecode) | 4.34 MB | 4.47 MB | 4.48 MB |
+| `libzd_engine.a` | 306 MB | 307 MB | 401 MB (bitcode) |
+| objects, summed step times (a shared machine) | 2,172 s | 2,075 s | 1,623 s |
+| a link of `ZOMBI`, `librabbids` and each of the 8 tools | under 1 s | under 1 s | **31 to 37 s** |
+
+**Verdicts.**
+
+- **-O3**: free in output, 2 to 4 % fewer instructions, no clear cycle gain, the same build time, 2 % larger. Harmless; take it with LTO or not at all.
+- **ThinLTO**: free in output, 3 to 5 % fewer instructions, 4 % smaller executable. Each link takes 30 to 37 s (ten binaries, in parallel), so an edit-and-run loop gets slower: **release and CI builds only**, as an option (`ZD_LTO`), not the default.
+- **`-mcpu=apple-m4`**: clang's default for arm64 macOS is already `apple-m1` (`-target-cpu apple-m1`), the safe baseline for every Apple silicon Mac. `apple-m4` assumes the newer ARM extensions (BF16, I8MM and more: ARMv8.7) that an M1 lacks, so a binary built for it may trap on an M1 or M2, and it buys nothing here: its instruction counts equal the baseline's to 0.2 % (the target changes the scheduler's model, not the work), cycles within the noise. **Never for a distributed build**; at most for the user's own.
+- **Not applicable**: `-fno-plt` (Mach-O has stubs, no PLT); `-fvisibility=hidden` (already on for the gamecode dylib, no code change in static libraries); stripping `-g` (no run-time effect, the debug info stays in the object files and the executable holds a map; it only shrinks the file); unity builds and precompiled headers (build time only, not measured); `-fno-exceptions` (the loaders throw `core::LoadError`); `-fno-rtti` (the sweeps in F1 use `dynamic_cast`; most go away with F1, not all). `-ffast-math` never.
+
+Total: the compiler is worth 3 to 5 % at the price of the link time; the findings in section 6 are worth ten times that.
+
+## 8. Changes made: the zero-risk ones
+
+One, in its own commit, proven identical: **`view_settings.mm`, `Renderer::Impl::resolveSettings`**. For every settings block with a vignette texture, every frame, the renderer scanned the whole level 0 of the texture (`isBlank`; `LGT_vignette` is blank, every DXT5 block zero, so the scan never stopped early) and logged a line; `setRenderParams` does this for every block of every settings source, every frame. Now the answer is kept per texture key the first time (a pure function of immutable data) and the note is logged once. It also reads `options.restoreVignette` before it scans, which is cheaper still when the option is off.
+
+- Why it cannot change the output: `isBlank` has no side effects and its input (a texture's decoded pixels) never changes; the cached value is the one the scan returned; the branch taken is the same; only the log's repeats are gone.
+- Evidence, instructions per frame (millions), the baseline build against the fixed one, 900 frames each (two runs of the fixed build agree to 0.1 %):
+
+| scene | before | after | change |
+|---|--:|--:|--:|
+| safehouse | 62.2 | 56.5 | -9.2 % |
+| horde | 85.4 | 79.6 | -6.8 % |
+| circus | 76.2 | 70.6 | -7.4 % |
+| rain | 68.3 | 62.6 | -8.4 % |
+| palace | 42.5 | 36.8 | -13.4 % |
+| nursery | 71.7 | 66.0 | -7.9 % |
+| tower | 78.7 | 67.3 | -14.5 % |
+| street | 66.3 | 54.8 | -17.3 % |
+| menu | 12.9 | 7.2 | **-44.1 %** |
+
+- Evidence, output: `tools/perf_identical.py --a <baseline build> --b <fixed build>`, the 25 cases (14 bit-exact goldens, six headless gameplay runs, five renders): **25 of 25 identical**, every render pixel for pixel. The change is host-side and only reads a texture's pixels; regress.sh's full suite was not run (the lead runs it).
+
+Not changed, though noticed: `getenv` calls in per-frame paths (`FirePass::encode`, `pickForwardLights`) measured at 0.0 to 0.1 % of the thread, and several are the developer console's live switches, so they stay.
+
+
+## 9. Phase 2: the work, as independent agent tasks
+
+Each task names the files it owns so two agents do not edit the same ones, what it changes, how to prove it, and the regression to run ([roadmap.md](roadmap.md), How to work). Every task starts and ends with `tools/perf_bench.py` on its scenes (instructions per frame, GPU ms, footprint: the metrics of record) and `tools/perf_identical.py` on the cases it can affect, and records the conditions. None changes a pixel or a number: a task that finds it must change either one stops and reports.
+
+| Task | Findings | Owns | Does | Prove | Regress |
+|---|---|---|---|---|---|
+| **P2-A Objects and the renderer's inputs** (game thread) | F1, F12, F2 (the change check) | `engine/world/wor/objects.cpp`, the modifiers' registration (`k3d/*_modifier.*`, `vfx/modifier.*`, `eve`), `k3d/material_anim`, `animation/act`, `edge` | per-kind registration lists in the order the sweeps give today; `placements()` updated for what moved; scratch vectors for the per-frame lists | in a debug build compare each new list with the old sweep's, every frame, in the eight scenes; `perf_bench` instructions: `-8` to `-15 %` | `--renders` and `--texts` |
+| **P2-B Renderer CPU** | F3, F4, F11's encode half | `host/render/metal/{gbuffer,forward,shadows,particles,trails,gpu_sprites,visual_items,fire}.mm` (not `shadows.mm`'s redraw rule: P2-D) | a frame-in-flight linear buffer allocator; a per-encoder state cache; texture binds once per material; one FIRe pass | the counts run: new buffers per frame 0, redundant sets 0; `-5` to `-10 %` instructions | `--renders` |
+| **P2-C Streaming and RAM** | F5, F6, F13, F14, F16 | `engine/graphics/k3d/scene.*` (`Assets`), `resources.mm` (upload), `renderer.mm` `setScene`, `big/archive.*`, `snd/slib/stream.*`, `host/tools/player_session_level.cpp` | free the pixels after the upload (reload for `rawTexture`); drop the caches a level state no longer names; one chunk cache; keep archive files open and decode on workers; prewarm the level's visuals and FIRe pipelines; QoS | footprint after the first frame `-0.5 GB`; `subway_stay` against `door_load` shows the old level's resources go; the `ZD_CPU_PROFILE visual` hitches gone; load instructions `-30 %` | `--texts` (the loader and flow checks), `--renders` |
+| **P2-D Renderer GPU** | F7, F9, F8, F18 | `shadows.mm` (redraw), `lights.mm`, `sun.mm`, `renderer.mm` `encode` (display path), `lighting/*.metal`, `platform/sdl/app.mm` `setUpLayer` | a shadow map redraws only when its casters changed or a moving caster reaches it; the viewport and gamma folded; `framebufferOnly`; then, as the large step, deferred lighting from tile memory | GPU ms per frame in the lit scenes (`ZD_PROFILE`, the command buffers' own time); the maps' bytes identical (`ZD_SHADOW_DUMP`) | `--renders` |
+| **P2-E Sound thread** | F10, F16 | `engine/sound/snd/slib/mixer.cpp`, `stream.cpp` | block processing, hoisted loop state and vector loops in today's arithmetic order; streamer without the poll | the mixer's ms per frame; the sound goldens and `sound_*` cases byte-identical | `--texts` (sound) |
+| **P2-F FIRe** | F11 | `engine/ui/fire/*`, `fire.mm` | retained vertices for unchanged clips | the FIRe goldens (`fire_*`) and the menu/HUD renders identical | `--renders`, `fire_*` |
+| **P2-G Build** | F15 | `engine/CMakeLists.txt`, `tools/` | `ZD_LTO` (ThinLTO) and `-O3` as options for release builds, off for development; `perf_identical.py` as the gate | the 25 cases, plus `--renders` once | full once |
+
+Order: **A, B and C in parallel** (they share no files), because they are the CPU and RAM and most of the user's heat once the GPU's passes are lighter; **D next** (it needs B's changes to `drawItem` in; the shadow redraw rule alone can start at once), **E and F** after, **G last**, so it measures the finished code. A first pass of A and B alone is worth about a fifth of the CPU; with C the footprint falls to 1.5 GB; with D the GPU's busy time falls by an estimated 20 to 30 % in the lit levels.
+
+Enhancements that would cut the heat more, and are not faithful, belong to the enhancements branch as opt-in options ([after-finishing/enhancements.md](after-finishing/enhancements.md)): a render scale and MetalFX upscaling, a frame cap (30 or 45 fps, in the menus and the pause), fewer or smaller shadow maps, anisotropy, dropping the top texture mip (about half the GPU memory), a thermal governor that lowers the scale when the GPU time rises.
+
+## 10. What could not be measured
+
+- **The live window.** The harness does not open one: no vsync, no `nextDrawable` wait, no present, no compositor (the sRGB tag and `framebufferOnly` may cost it a conversion: F18), no SDL event or pad poll, no Game Mode, no display link. The loop was read (section 5) and its encoded work measured; the window's own overhead and the real frame pacing were not.
+- **Sustained thermal behaviour.** No `powermetrics` (it needs root) and no half-hour run: the soaks (3.5 to 4.9 minutes) show the instructions and the CPU time per frame steady, with no creep, and the GPU's side was not held for minutes. The native-size runs (3.8) put the Circus at 17.9 ms on the main thread and 11.4 ms of GPU, within 1.4 times of the user's 24.4 ms; the rest (the compositor, a warm chip, the live window) the harness cannot reproduce.
+- **The audio thread** as CoreAudio runs it: its callback sizes, its deadline margin and the lock it shares with the main thread. The mixer's cost per frame of sound is measured; its worst callback is not.
+- **Worker-loaded levels.** The offscreen loop loads a level state in one frame; the window loads it on a worker in 5 ms slices (T80). The load's instructions are the same; the hitch profile of the slices is not.
+- **Late-game load**: the horde and the Circus were measured at their first waves; a ten-minute fight with many corpses and decals is only approximated by the soaks.
+- **GPU counters**: only timestamps; no ALU, bandwidth or occupancy (Instruments' Metal System Trace and GPU counters need an interactive session).
+- Memory pressure from other applications: the first Safe House runs were made with 1 GB of the process compressed by the system.
+
+Found on the way (not performance; the main checkout's build of 2026-11-12 22:55 does it too): `ZOMBI --data <Data> --wog M02_SupermarketSAS1 --play --front-end-play "100 ." --size 960x540 --screenshot x.png` ends in `EXC_BAD_ACCESS` at the first frame: `snd::System::setListener` is called with a `this` of 0xADD17233, an address that looks like a key, in `Viewer::update` after the level state's load (the same state loaded by a door, as `door_load` does, runs fine). Probably a sound world or system pointer that a `--wog` start of an airlock state leaves dangling; worth an open trace.
+
+## 11. Reproduce
+
+```
+cmake -S engine -B engine/build -G Ninja && ninja -C engine/build
+tools/perf_bench.py                                   # every scene: CPU, draw counts, GPU passes
+tools/perf_bench.py --scene safehouse --sample        # the hot spots (macOS sample)
+tools/perf_bench.py --scene safehouse --large         # who holds the memory
+tools/perf_bench.py --scene soak_circus --no-gpu --no-counts
+tools/perf_bench.py --compare out/perf/a.json out/perf/b.json
+tools/perf_identical.py --a engine/build --b engine/build-o3
+```
+
+`ZD_SAVE_DIR` and `ZD_CONFIG_DIR` go on the command line as the project's rules say; the harness gives the game scratch ones of its own either way. Results are in `out/perf/<label>.json` with the raw output in `out/perf/raw/`. Each build used is `cmake -S engine -B engine/build-x -G Ninja -DFETCHCONTENT_SOURCE_DIR_SDL3=<an existing sdl3-src>` plus the flags of section 7.
+

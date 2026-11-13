@@ -1203,6 +1203,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/debug.mm
   src/host/render/debug_collision.cpp
   src/host/render/metal/gpu_profiler.mm
+  src/host/render/metal/bench_support.mm
   src/host/render/metal/fire.mm
   src/host/render/metal/str.mm
 )
