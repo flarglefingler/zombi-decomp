@@ -1262,6 +1262,9 @@ TEXTS=(
   # Propagation's keyed probes (SA-016, 0x5CFC50 / 0x5D06E0 / 0x5D00C0): the sounds that follow one object share one probe, kept 5 s after the last
   # of them (taken back by a new one), 0x40 of them at most
   "sound_keyed_probes|zd_sound --selftest-keyed-probes"
+  # The probe's perceived point (0x5D0310: the sound is heard from where the path leaves the listener, turned towards it a cycle at a time)
+  # and the followers by angle (0x5CF960 / 0x5CD610: probes within 15 degrees of a leader share its direction for up to 2 s; SA-016)
+  "sound_propagation_followers|zd_sound --selftest-propagation-followers"
   # The probe made ahead of any sound (slib::ai vt+0x150 = 0xC33640 -> 0x5CD200, SA-021): the door's first shake makes its keyed probe at
   # the frame of its Shake sound, a second shake none (selftest above: the grace list, the cap)
   "sound_door_probe|check_sound_door_probe.py"

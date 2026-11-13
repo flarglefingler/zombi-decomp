@@ -80,7 +80,12 @@ private:
     zd_OBJ* environmentListener_ = nullptr;
     // The instances following an object, by the object's reference: [I] one destroyed (an
     // explosion's zone, a zombie taken away) leaves its sounds where it last was
-    std::vector<std::pair<System::InstanceId, zd_OBJRef*>> following_;
+    struct Following {
+        System::InstanceId instance;
+        zd_OBJRef* object;
+        u32 bone;  // the bone its position follows (0xFF: the object), 0x5D5700's +0x90
+    };
+    std::vector<Following> following_;
     std::vector<System::InstanceId> started_;
 };
 

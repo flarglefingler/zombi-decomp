@@ -719,6 +719,11 @@ void System::registerPropagation(const Instance& inst, SetPlay& sp) {
     if (live >= kMaxProbes) return;
     sp.propagationRegistered = true;
     sp.propagation = Propagation::Probe{};  // the probe's reset, 0x5E7860: state 1, no cutoff yet
+    // 0x5CFBA0: the probe stands at the instance's place (its +0x3C) and is put on the list of those that step
+    sp.propagation.source = sp.propagation.perceived = inst.params.position;
+    sp.probeListed = true;
+    ++instanceProbes_;
+    probes_.push_back(&sp.propagation);
     // 0x5F5250 then writes 0xFFFFD8F0 (-10000 mB) to the insert instance's +0xC: until the probe
     // has its first cutoff the voice is silent
     sp.propagationMb = -10000;
@@ -1102,7 +1107,11 @@ void System::setPosition(InstanceId id, core::Vec3 position) {
     if (!inst) return;
     // 0x5C8370 (vt+0x1C) first lets go of the keyed probe the set shares (0x5D01C0 with no object: the set's own probe
     // runs again), then 0x5D58A0 stores the position and clears the position object (+0x9C = 0, bone 0xFF)
-    for (SetPlay& sp : inst->sets) probeLetGo(sp);
+    if (inst->positionObject)
+        for (SetPlay& sp : inst->sets)
+            if (sp.probeListed) keyedFollow(sp, nullptr, 0xFF, nullptr);
+    inst->positionObject = nullptr;
+    inst->positionBone = 0xFF;
     inst->params.position = position;
 }
 
@@ -1190,10 +1199,10 @@ Millibel System::fade(const Instance& inst, const SetPlay& sp) const {
 // start (accumulated per update), 2 the speed of the instance (|+0x78|, its position's change
 // per second: an instance following the player moves with it), 0x33 the distance to the
 // listener, 3..18 instance parameter 0..15 (+0xDC), 0x13..0x32 global parameter 0..31.
-f32 System::userSource(const Instance& inst, const UserState& u) const {
+f32 System::userSource(const Instance& inst, const SetPlay& sp, const UserState& u) const {
     const u32 source = u.in->userSource();
-    if (source == 2) return core::length(inst.velocity);
-    if (source == 0x33) return inst.params.positioned ? core::length(inst.params.position - listener_.position) : 0.0f;
+    if (source == 2) return core::length(sp.velocity);
+    if (source == 0x33) return inst.params.positioned ? core::length(soundPosition(inst, sp) - listener_.position) : 0.0f;
     if (source - 3 < 16) return inst.instanceParams[source - 3];
     if (source - 0x13 < 32) return gameParams_[source - 0x13];
     return 0.0f;
@@ -1300,7 +1309,7 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
     switch (event) {
         case 0: {  // init: the source's value, clamped to the curve, and its y
             const u32 source = in.userSource();
-            u.x = source == 1 ? 0.0f : userSource(inst, u);
+            u.x = source == 1 ? 0.0f : userSource(inst, sp, u);
             u.x = std::min(std::max(u.x, c.minX), c.maxX);
             u.y = c.evaluate(u.x);
             break;
@@ -1330,12 +1339,12 @@ void System::userEvent(Instance& inst, SetPlay& sp, UserState& u, int event) {
         case 1: {  // live (0x5CBF30)
             if (in.userSource() == 0x33) {
                 // 0x5CC3A0: the distance to each micro, unsmoothed; one micro here.
-                u.x = userSource(inst, u);
+                u.x = userSource(inst, sp, u);
                 evaluate(u.x);
                 userApply(sp, u);
                 break;
             }
-            u.x = in.userSource() == 1 ? u.x + dt_ : userSource(inst, u);
+            u.x = in.userSource() == 1 ? u.x + dt_ : userSource(inst, sp, u);
             u.s += (u.x - u.s) * in.smooth;
             evaluate(u.s);
             if (u.state != 0) userApply(sp, u);
@@ -1375,12 +1384,12 @@ void System::applyDoppler(Instance& inst, SetPlay& sp, const Insert& in) {
     // The exe takes the instance's +0x3C as the source whatever it is; an instance without a position (a sound of
     // the menus) is [I] taken to have none to move relative to
     if (!inst.params.positioned) return;
-    const core::Vec3 d = inst.params.position - listener_.position;
+    const core::Vec3 d = soundPosition(inst, sp) - listener_.position;
     const f32 length = core::length(d);
     f32 factor = 1.0f;
     f32 speed = 0.0f;
     if (length >= 1e-5f) {
-        const core::Vec3 rel = micVelocity_ - inst.velocity;
+        const core::Vec3 rel = micVelocity_ - sp.velocity;
         const f32 along = core::dot(rel, d);
         speed = core::length(rel);
         if (along < 0.0f) speed = -speed;
@@ -1413,7 +1422,7 @@ void System::applyCone(Instance& inst, SetPlay& sp, const Insert& in) {
     core::Vec3 axis = axes[0] * o.x + axes[1] * o.y + axes[2] * o.z;
     const f32 axisLength = core::length(axis);
     axis = axisLength != 0.0f ? axis * (1.0f / axisLength) : core::Vec3{};
-    const core::Vec3 toMicro = listener_.position - inst.params.position;
+    const core::Vec3 toMicro = listener_.position - soundPosition(inst, sp);
     const f32 length = core::length(toMicro);
     const f32 cosine = length > 1e-7f ? core::dot(axis, toMicro * (1.0f / length)) : 1.0f;
     const auto volumeCurve = in.coneVolumeCurve ? curve(in.coneVolumeCurve) : nullptr;
@@ -1647,6 +1656,7 @@ Millibel System::setBusLevel(u32 group, u32 setKey) const {
 
 void System::applyGains(Instance& inst) {
     for (SetPlay& sp : inst.sets) {
+        const core::Vec3 where = soundPosition(inst, sp);  // +0x3C: the probe's perceived point once it has one (0x5D5CE0)
         const Insert* v3 = sp.set ? sp.set->insert(Insert::kVolume3d) : nullptr;
         const Insert* panInsert = sp.set ? sp.set->insert(Insert::kPan) : nullptr;
         const Insert* filter = sp.set ? sp.set->insert(Insert::kFilter) : nullptr;
@@ -1664,7 +1674,7 @@ void System::applyGains(Instance& inst) {
                 const auto c = curve(send.curveKey);
                 if (!c) return send.level;
                 // 0x5C9F10 / 0x5E10A0: loudest micro's distance curve, in dB.
-                const f32 distance = core::length(inst.params.position - listener_.position);
+                const f32 distance = core::length(where - listener_.position);
                 return roundAway(c->evaluate(std::clamp(distance, c->minX, c->maxX)) * 100.0f);
             };
             const i64 level = (group.present && (group.flags & 1) ? sendLevel(group)
@@ -1693,7 +1703,7 @@ void System::applyGains(Instance& inst) {
                     scaled = true;
                 }
             }
-            mb += attenuation(v3->volume3d, inst.params.position, inst.params.axes, listener_.position, config_.rolloff,
+            mb += attenuation(v3->volume3d, where, inst.params.axes, listener_.position, config_.rolloff,
                               axisCurves, scaled ? &scale : nullptr);
         }
         const bool matrixPan = panInsert != nullptr;
@@ -1707,7 +1717,7 @@ void System::applyGains(Instance& inst) {
             }
         }
         const auto positioned = matrixPan && inst.params.positioned ?
-            positionedPan(panInsert->pan, panInsert->flags, inst.params.position,
+            positionedPan(panInsert->pan, panInsert->flags, where,
             listener_.position, listener_.forward, listener_.up, panThresholds_,
             v3 ? &v3->volume3d : nullptr, inst.params.axes, panOverridden ? &panOverride : nullptr)
             : std::array<PanPair, 8>{};
@@ -1721,7 +1731,7 @@ void System::applyGains(Instance& inst) {
                 if (!curveKey || !inst.params.positioned) return base;
                 const auto c = curve(curveKey);
                 if (!c) return base;
-                const f32 distance = std::max(0.01f, core::length(inst.params.position - listener_.position));
+                const f32 distance = std::max(0.01f, core::length(where - listener_.position));
                 return u32(std::clamp(roundAway(c->evaluate(std::clamp(distance, c->minX, c->maxX))), 0, 20000));
             };
             if (mode == 0 || mode == 2)
@@ -1730,7 +1740,7 @@ void System::applyGains(Instance& inst) {
                 highpass = cutoff(filter->filterFrequencies[2], filter->highCurveKey);
         }
         if (filter && (filter->insertFlag & 0x80000000u) && inst.params.positioned && occlusion_) {
-            if (const u32 fieldHz = occlusion_(inst.params.position)) {
+            if (const u32 fieldHz = occlusion_(where)) {
                 // 0x5F52A0: the callback's value is clamped to the insert's floor and 20 kHz,
                 // then the lowest of it and the set's own low-frequency cut wins.
                 lowpass = std::min(lowpass, std::clamp(fieldHz, filter->occlusionFrequency, 20000u));
@@ -1750,7 +1760,7 @@ void System::applyGains(Instance& inst) {
             // The micros' angle insert (0x5F6450, its update event): a level on the micro and a cutoff
             Millibel angleLevel = 0;
             u32 angleCutoff = 0;
-            if (microAngle(*sp.set, inst.params.positioned ? inst.params.position : core::Vec3{}, angleLevel, angleCutoff)) {
+            if (microAngle(*sp.set, inst.params.positioned ? where : core::Vec3{}, angleLevel, angleCutoff)) {
                 mb += angleLevel;
                 lowpass = std::min(lowpass, angleCutoff);
             }
@@ -1843,14 +1853,7 @@ void System::update(f32 dt, f32 wallDt) {
     // update (0x5C24E0), which starts a deferred instance and runs the filters (0x5F52A0): a voice's probe
     // has its first step on the update after the one its filter insert registered it in, and a voice
     // started by the gamecode before this call has it on this one
-    for (auto& ip : instances_) {
-        Instance& inst = *ip;
-        if (inst.ended || inst.pending || !inst.params.positioned) continue;
-        for (SetPlay& sp : inst.sets)
-            if (!sp.finished && sp.propagationRegistered && !sp.probeObject)  // (a follower's cutoff is its keyed probe's)
-                propagation_.step(sp.propagation, listener_.position, inst.params.position, dt);
-    }
-    keyedStep(dt);  // 0x5CD310: the keyed probes step after the instances', the followers take their cutoff, the grace runs
+    propagationUpdate(dt);
     // 0x5C24E0's start requests: a deferred instance (play flag 0x20) starts on an update after its
     // play, the first its start delay (+0xD0) is over at; a held one (pause flags) waits
     for (auto& ip : instances_) {
@@ -1919,14 +1922,18 @@ void System::update(f32 dt, f32 wallDt) {
                 inst.hole.playing = false;
             }
         }
-        // 0x5D5CE0 (SLib +0x1830 taken as 1 / frame time).
-        if (inst.hasLastPosition && dt > 0) {
-            inst.velocity = (inst.params.position - inst.lastPosition) * (1.0f / dt);
-        } else {
-            inst.velocity = {};
-            inst.hasLastPosition = true;
+        // 0x5D5CE0 (SLib +0x1830 taken as 1 / frame time), per set instance, from the place it has (its probe's perceived
+        // point once it has one).
+        for (SetPlay& sp : inst.sets) {
+            const core::Vec3 where = soundPosition(inst, sp);
+            if (sp.hasLastPosition && dt > 0) {
+                sp.velocity = (where - sp.lastPosition) * (1.0f / dt);
+            } else {
+                sp.velocity = {};
+                sp.hasLastPosition = true;
+            }
+            sp.lastPosition = where;
         }
-        inst.lastPosition = inst.params.position;
         if (inst.params.positioned)
             for (SetPlay& sp : inst.sets) {
                 if (sp.finished || !sp.propagationRegistered) continue;
@@ -2036,7 +2043,7 @@ void System::update(f32 dt, f32 wallDt) {
         for (SetPlay& sp : inst->sets)
             if (sp.finished || inst->ended) {
                 signalsEnd(sp);
-                probeLetGo(sp);  // 0x5C72C9 / 0x5C74E8 -> 0x5D0630: the instance's probe goes, a keyed one is let go of
+                probeRelease(sp);  // 0x5C72C9 / 0x5C74E8 -> 0x5D0630: the instance's probe goes, a keyed one is let go of
             }
     instances_.erase(std::remove_if(instances_.begin(), instances_.end(), [](const auto& i) { return i->ended; }),
                      instances_.end());
@@ -2079,7 +2086,7 @@ std::string System::describe(InstanceId id) const {
     if (!inst) return "";
     std::string s;
     for (const SetPlay& sp : inst->sets) {
-        if (!sp.admitted) continue;
+        if (!sp.admitted && !inst->pending) continue;  // (a deferred play names its sets before its start admits them)
         if (!s.empty()) s += ", ";
         s += lib_.nameOf(sp.key);
         if (sp.set) s += core::format(" (%d mB, bus %u)", sp.volume, sp.set->group);
@@ -2121,7 +2128,7 @@ std::vector<System::VoiceInfo> System::voices(InstanceId id) const {
             v.echoSend = sp.echoSend;
             if (sp.propagationRegistered) {
                 v.probed = true;
-                v.keyed = sp.probeObject != nullptr;
+                v.keyed = sp.propagation.keyObject != nullptr;
                 v.blocked = sp.propagation.blocked;
                 v.probeCutoff = sp.propagation.cutoff;
                 v.probeState = sp.propagation.state;

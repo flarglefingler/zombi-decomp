@@ -215,10 +215,14 @@ public:
     // `keyedGrace` seconds after the last of them goes (system_keyed_probes.cpp). A bone other than 0xFF [I] keeps the
     // instance's own probe. `ref` is the object's handle (GameObject::ref), which gives the probe its position.
     void followObject(InstanceId id, const void* object, zd_OBJRef* ref, u32 bone, bool position);
+    // 0x5CD8E0: where an object's bone is (0xFF: the object itself), false and `out` left as it was when it has no such
+    // bone. The place an instance that follows an object with a bone is put at each update (SlibAi::update)
+    bool objectPoint(zd_OBJRef* ref, u32 bone, core::Vec3& out) const;
     // slib::ai vt+0x150 (0x5CD200): the keyed probe of (object, bone) made ahead, held by no sound (on the grace list)
     void keyedWarm(const void* object, u32 bone, zd_OBJRef* ref);
     size_t keyedProbeCount() const { return keyed_.size(); }  // tools
     f32 propagationGrace() const { return propagation_.config().keyedGrace; }  // tools
+    const Propagation::Config& propagationConfig() const { return propagation_.config(); }  // tools
     size_t keyedGraceCount() const;
     bool probeFollowsKeyed(InstanceId id) const;  // tools: one of the instance's sets follows a keyed probe
     bool stopRequested(InstanceId id) const;      // tools: SND_InstanceStop (or an object event) has been asked of the instance
@@ -378,25 +382,41 @@ private:
     void registerPropagation(const Instance& inst, SetPlay& sp);  // 0x5F5250 event 0 -> 0x5CFBA0
     // The set's insert type 27 (system_micro.cpp, 0x5F6450): the instance's level on the micro and its angle cutoff
     bool microAngle(const SoundSet& set, core::Vec3 source, Millibel& level, u32& cutoff) const;
-    // The keyed probes (system_keyed_probes.cpp: 0x5CFC50 find or make, 0x5D06E0 let go, 0x5CEE90 free, 0x5CD310's loops)
+    // The keyed probes (system_keyed_probes.cpp: 0x5CFC50 find or make, 0x5D06E0 let go, 0x5CEE90 free) and the propagation
+    // update over the lists (system_propagation.cpp, 0x5CD310)
     struct KeyedProbe {
         const void* object = nullptr;
         u32 bone = 0xFF;
         zd_OBJRef* ref = nullptr;
         Propagation::Probe probe;
-        core::Vec3 position;
-        i32 refs = 0;          // +0x1FC: the sets that follow it
-        bool graced = false;   // on the grace list (+0x120): nobody follows it, it goes when `grace` runs out
-        f32 grace = 0;
+        i32 refs = 0;  // +0x1FC: the sets that follow it
     };
+    // The grace list (+0x120): a keyed probe nobody follows goes when its time runs out
+    struct GraceEntry {
+        const void* object = nullptr;
+        u32 bone = 0xFF;
+        f32 time = 0;
+    };
+    KeyedProbe* keyedFind(const void* object, u32 bone);
+    bool keyedGraced(const void* object, u32 bone) const;
+    bool graceAdd(const void* object, u32 bone);         // 0x5CF550
+    void graceRemove(const void* object, u32 bone);      // 0x5CFF50
     bool keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref);
     bool keyedMakeRoom();
     KeyedProbe& keyedMake(const void* object, u32 bone, zd_OBJRef* ref, i32 refs);
     void keyedRelease(const void* object, u32 bone);
+    void keyedFree(const void* object, u32 bone);  // 0x5CEE90
+    // 0x5D01C0: the set's probe follows the keyed probe of (object, bone), none: runs its own again
     void keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* ref);
     void keyedDestroyObject(const void* object);  // 0x5D00C0
-    void keyedStep(f32 dt);
-    void probeLetGo(SetPlay& sp);                 // the set let go of its keyed probe (0x5D0630)
+    void probeRelease(SetPlay& sp);               // 0x5D0630: the set's probe goes (a keyed one let go of)
+    void propagationUpdate(f32 dt);               // 0x5CD310
+    void probeSources();                          // 0x5D0790
+    void probeFollowers();                        // 0x5CDCA0
+    void probeListRemove(Propagation::Probe* probe, std::vector<Propagation::Probe*>& list);
+    void probeStepsOff(Propagation::Probe* probe);  // 0x5CFE20: a probe off the list of those that step, its followers freed
+    // The position a set instance has (+0x3C, 0x5D5CE0): its probe's perceived point once it has one, else the instance's
+    core::Vec3 soundPosition(const Instance& inst, const SetPlay& sp) const;
     bool admitSet(Instance& inst, SetPlay& sp);  // 0x5C9030: per-set and category limits
     void urgentStop(SetPlay& sp);                // 0x5C8500: the set stolen by a limit fades out over 2^SND_UrgentFadeOutFrames updates
     void urgentUpdate(SetPlay& sp);              // 0x5C8A20's end: the step added to the level, doubled; the set ends at -10000
@@ -421,7 +441,7 @@ private:
     void chainStop(SetPlay& sp);
     bool modeStop(SetPlay& sp);                     // a set instance's stop by its play mode (0x5C85F0)
     Millibel fade(const Instance& inst, const SetPlay& sp) const;
-    f32 userSource(const Instance& inst, const UserState& u) const;
+    f32 userSource(const Instance& inst, const SetPlay& sp, const UserState& u) const;
     void userEvent(Instance& inst, SetPlay& sp, UserState& u, int event);
     void userApply(SetPlay& sp, const UserState& u);
     void applyDoppler(Instance& inst, SetPlay& sp, const Insert& in);  // 0x5F44E0: the Doppler insert's update
@@ -458,7 +478,14 @@ private:
     Listener listener_;
     PanThresholds panThresholds_;
     MicroConfig microConfig_;  // _Mic_Config.mic (0x5EAC20)
-    std::vector<KeyedProbe> keyed_;  // the keyed probes (+0xC0), in the order they were made
+    std::vector<std::unique_ptr<KeyedProbe>> keyed_;  // the keyed probes (+0xC0), in the order they were made
+    std::vector<GraceEntry> grace_;                    // +0x120
+    // The propagation object's lists: the probes that step themselves, instance probes and keyed ones in the order they
+    // were put there (+0xDC); the instance probes that follow a keyed probe (+0xEC); the leaders (+0xFC). The followers'
+    // timer (+0x118) is not initialised in the exe's object that has been read: [I] 0, so it draws at the first update
+    std::vector<Propagation::Probe*> probes_, followers_, leaders_;
+    f32 leaderTimer_ = 0;
+    size_t instanceProbes_ = 0;  // +0xAC: the instance probes live (0x5CD310 does nothing with this and the keyed count at 0)
     std::shared_ptr<const k3d::Curve> micCurves_[4];  // micro 0's type 1 insert: vol / filter by angle, then by distance
     Propagation propagation_{Propagation::Config{}};
     std::function<u32(core::Vec3)> occlusion_;

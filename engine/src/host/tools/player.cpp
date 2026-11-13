@@ -3044,11 +3044,16 @@ int headlessMain(int argc, char** argv) {
             // and the globals 10, the fall's height, and 11, the speed, as the frame left
             // them), then the sound system's update with the listener at the eye
             const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
+            // (a play of the game's is a deferred start, SA-035: the instance's sets are there once the update below has
+            // started them, so the line names them after it; the switch value and the globals are taken now)
+            std::vector<std::string> startLines;
             for (snd::System::InstanceId id : started)
-                if (soundStarts)
-                    std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
-                            sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
-                            sound->gameParam(11));
+                if (soundStarts) {
+                    char tail[96];
+                    std::snprintf(tail, sizeof tail, " Material %u g10 %.4f g11 %.4f", sound->switchValue(sound->owner(id), 4),
+                                  sound->gameParam(10), sound->gameParam(11));
+                    startLines.emplace_back(tail);
+                }
             const core::Mat4& cam = player.viewMatrix();
             const snd::Listener listener{{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}};
             if (rows && soundProbeKey && (frame - 1) % soundProbeEvery == 0) {
@@ -3065,6 +3070,13 @@ int headlessMain(int argc, char** argv) {
             } else {
                 sound->setListener(listener);
                 sound->update(dt);
+            }
+            for (size_t i = 0; i < startLines.size(); i++) {
+                // (a deferred play whose sets the start refused is over with no name: no line, where the play of an
+                // immediate start gave no instance)
+                const std::string what = sound->describe(started[i]);
+                if (what.empty() && !sound->playing(started[i])) continue;
+                std::printf("%6u %7.3f sound %s%s\n", frame, frame * dt, what.c_str(), startLines[i].c_str());
             }
             if (!soundWatch.empty() && rows && frame % u32(std::max(every, 1)) == 0) {
                 const auto instances = sound->instances(lib.keyByName(soundWatch));
