@@ -863,6 +863,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     bool frontEndPlayStalls = false;    // --front-end-play-stalls: the frames whose update took over 250 ms
     bool frontEndPlayAsync = false;     // --front-end-play-async: the live window's worker loads (timing varies)
     bool frontEndPlaySounds = false;    // --front-end-play-sounds: the sounds the gamecode starts
+    std::vector<snd::System::InstanceId> frontEndPlayUnnamed;  // those whose start has not come yet
     bool frontEndPlayFire = false;      // --front-end-play-fire: the FIRe events the gamecode sends
     bool frontEndPlayWallDt = false;    // --front-end-play-wall-dt: each frame's time from the wall clock, as the window's
     bool frontEndPlayFlow = false;      // --front-end-play-flow: the sequences and the missions (headless --seq, --missions)
@@ -1836,8 +1837,18 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             }
             if (frontEndPlayStalls && updateMs > 250.0) std::printf("front-end-play frame %u held %.0f ms\n", frame, updateMs);
             for (snd::System::InstanceId id : playState.player->takeStartedSounds())
-                if (frontEndPlaySounds && soundSystem)
-                    std::printf("front-end-play frame %u sound %s\n", frame, soundSystem->describe(id).c_str());
+                if (frontEndPlaySounds && soundSystem) frontEndPlayUnnamed.push_back(id);
+            // (a deferred play, SA-035, is named once its start came)
+            for (auto it = frontEndPlayUnnamed.begin(); it != frontEndPlayUnnamed.end();) {
+                if (soundSystem->pending(*it)) {
+                    ++it;
+                    continue;
+                }
+                const std::string what = soundSystem->describe(*it);
+                if (!what.empty() || soundSystem->playing(*it))
+                    std::printf("front-end-play frame %u sound %s\n", frame, what.c_str());
+                it = frontEndPlayUnnamed.erase(it);
+            }
             // With the worker's loads the frames keep the wall clock's pace, as the window's do
             // (paced at --front-end-play-dt's time, which the wall clock's frame times then follow)
             if (frontEndPlayAsync && updateMs < f64(frontEndPlayDt) * 1000.0)

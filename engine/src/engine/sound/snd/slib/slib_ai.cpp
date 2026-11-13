@@ -22,12 +22,15 @@ void SlibAi::zd_SwitchSet(zd_MDF* owner, i32 variable, i32 value) {
 
 i32 SlibAi::zd_Play(const zd_SLIB_Sound* sound, u32 flags, zd_MDF* owner) {
     // 0xC33040: the resource's play parameters with the kit as the switch owner (vt+0x10), played
-    // by SLib (vt+4), the instance's handle. [I] The play flags aren't mirrored (the torch's sounds
-    // are one-shots either way), and the position is the kit's object's until something makes the
-    // instance follow it (vt+0x90).
+    // by SLib (vt+4) with the flags the game's give (bit 2 SLib's 0x20, bit 8 -> 4, bit 4 -> 1, no bit 1 -> 2, bit 0x20 ->
+    // 0x10) and always 0x20, the instance's handle: the start waits for SLib's next update (SA-035), so the follow that
+    // comes after the play (SND_Play, the kit helper) joins no keyed probe. [I] The other flags aren't mirrored (the
+    // game's calls pass only bits 1 and 2: no looping, no destroy-on-end handle), and the position is the kit's
+    // object's until something makes the instance follow it (vt+0x90).
     if (!system_ || !sound) return 0;
     const auto* item = reinterpret_cast<const Bank::Item*>(sound);
     PlayParams params;
+    params.deferred = true;  // 0xC33040: flags | 0x20
     params.owner = ownerOf(owner);
     if (const obj::Modifier* kit = obj::Modifier::from(owner); kit && kit->owner()) {
         params.positioned = true;
@@ -52,7 +55,8 @@ void SlibAi::zd_InstanceOwnerSet(i32 instance, zd_OBJ* object, i32 position, i32
     system_->trackObject(System::InstanceId(instance), obj::GameObject::from(object));
     system_->followObject(System::InstanceId(instance), obj::GameObject::from(object), obj::GameObject::from(object)->ref(),
                           u32(mode), position != 0);  // the instance's +0x84 (vt+0x2C's first argument)
-    following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref()});
+    // (the instance's position object and bone, 0x5D5700: the object when the position is not asked for, or the bone)
+    following_.push_back({System::InstanceId(instance), obj::GameObject::from(object)->ref(), u32(mode)});
 }
 
 f32 SlibAi::zd_SoundDurationGet(const zd_SLIB_Sound* sound) {
@@ -83,7 +87,7 @@ void SlibAi::zd_InstancePosSet(i32 instance, const core::Vec3* position) {
     // position object, 0x5C8370 the keyed probe)
     if (!system_ || !position) return;
     following_.erase(std::remove_if(following_.begin(), following_.end(),
-                                    [&](const auto& f) { return f.first == System::InstanceId(instance); }),
+                                    [&](const Following& f) { return f.instance == System::InstanceId(instance); }),
                      following_.end());
     system_->setPosition(System::InstanceId(instance), *position);
 }
@@ -141,8 +145,8 @@ void SlibAi::zd_Stop(const zd_SLIB_Sound* sound, zd_OBJ* owner) {
     const obj::GameObject* wanted = owner ? obj::GameObject::from(owner) : nullptr;
     for (const System::InstanceId id : system_->instances(item->key)) {
         const obj::GameObject* follows = nullptr;
-        for (const auto& [f, ref] : following_)
-            if (f == id) follows = obj::GameObject::resolve(ref);
+        for (const Following& f : following_)
+            if (f.instance == id) follows = obj::GameObject::resolve(f.object);
         if (follows == wanted) system_->stop(id);
     }
 }
@@ -156,11 +160,15 @@ void SlibAi::stop(i32 instance) {
 void SlibAi::update() {
     if (!system_) return;
     following_.erase(std::remove_if(following_.begin(), following_.end(),
-                                    [&](const auto& f) {
-                                        return !system_->playing(f.first) || !obj::GameObject::resolve(f.second);
+                                    [&](const Following& f) {
+                                        return !system_->playing(f.instance) || !obj::GameObject::resolve(f.object);
                                     }),
                      following_.end());
-    for (const auto& [id, ref] : following_) system_->followPosition(id, obj::GameObject::resolve(ref)->zd_PosGet());
+    // 0x5D6220: the place of the instance's position object (0x5CD8E0: its bone's, when it has the bone)
+    for (const Following& f : following_) {
+        core::Vec3 where;
+        if (system_->objectPoint(f.object, f.bone, where)) system_->followPosition(f.instance, where);  // else it stays
+    }
 }
 
 }  // namespace snd

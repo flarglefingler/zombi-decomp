@@ -42,7 +42,9 @@ System::InstanceId playBed(System& system, SoundWorld::Field& f, u32 layer, int 
     if (area < 0 || (f.bedsMuted && layer == 0) || !f.banks[layer] || size_t(area) >= f.banks[layer]->items.size()) return 0;
     const Bank::Item& item = f.banks[layer]->items[size_t(area)];
     if (!item.key) return 0;
-    const System::InstanceId id = system.play(item.key, item.type, PlayParams{});
+    PlayParams params;
+    params.deferred = true;  // 0x6DF3A0: SLib's vt+4 with the flag 0x20, the start waits for the next update (SA-035)
+    const System::InstanceId id = system.play(item.key, item.type, params);
     if (id) system.volumeAdd(id, kMute);
     if (id && std::getenv("ZD_SND_LOG")) LOG_INFO("sound: area %d plays %s", area, system.describe(id).c_str());
     return id;

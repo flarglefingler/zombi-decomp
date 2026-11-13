@@ -24,6 +24,7 @@
 //   --selftest-chain            the chain queue's gapless hand-over, flush and cut (no data needed)
 //   --selftest-echo             the echo effect's repeats for an impulse (no data needed)
 //   --selftest-keyed-probes     the keyed propagation probes: one probe for the sounds that follow an object, the grace list, the 64 cap
+//   --selftest-propagation-followers  the probes' perceived point (0x5D0310) and the followers by angle (0x5CF960, 0x5CD610)
 //   --selftest-object-events    SLib's object events (an instance that follows an object is stopped or held by its set's flags)
 //   --selftest-mic-angle        the sets' insert type 27: a voice heard from behind is 12 dB down and low-passed to 5 kHz
 //   --selftest-mix-state        the scene-mix group states (a dialogue line on bus 35 makes 35 and the DIALOGS bus above
@@ -734,6 +735,26 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     const f32 grace = system.propagationGrace();
     expect(grace > 4.9f && grace < 5.1f, "the config's grace time is 5 s");
     int objects[80];
+    {
+        // SA-035: a deferred play (SLib's flag 0x20: the kits' player, SND_Play) starts at the next update, so the follow
+        // that comes right after it (0x5C82B0 tests the instance's flag 0x80000, which the filter insert's start event
+        // sets) joins no keyed probe; a follow of the started instance does
+        snd::PlayParams params;
+        params.positioned = true;
+        params.deferred = true;
+        const snd::System::InstanceId late = system.play(key, u32(snd::SlibType::Set), params);
+        if (late) system.followObject(late, &objects[75], nullptr, 0xFF, true);
+        expect(late && system.keyedProbeCount() == 0 && !system.probeFollowsKeyed(late), "a follow before a deferred play's start joins no keyed probe");
+        system.update(1.0f / 60);
+        expect(system.keyedProbeCount() == 0 && !system.probeFollowsKeyed(late), "...the started instance has its own probe");
+        system.followObject(late, &objects[75], nullptr, 0xFF, true);
+        expect(system.keyedProbeCount() == 0, "...a follow of the same object changes nothing (0x5C82B0 tests the position object)");
+        system.followObject(late, &objects[76], nullptr, 0xFF, true);
+        expect(system.keyedProbeCount() == 1 && system.probeFollowsKeyed(late), "a follow of the started instance to another object joins its keyed probe");
+        system.destroy(late);
+        settle(6.0f);
+        expect(system.keyedProbeCount() == 0 && system.keyedGraceCount() == 0, "...and it goes with the instance after the grace time");
+    }
     const void* x = &objects[0];
     snd::System::InstanceId a = follow(x), b = follow(x);
     expect(a && b && system.keyedProbeCount() == 1, "two sounds that follow one object share one keyed probe");
@@ -805,6 +826,81 @@ int selfTestKeyedProbes(const big::Library& lib, snd::System& system) {
     expect(!system.probeFollowsKeyed(moved) && system.keyedGraceCount() == graced + 1,
            "a position set ends the follow: its keyed probe is let go of (the grace list)");
     expect(system.probeFollowsKeyed(carried) && system.keyedGraceCount() == graced + 1, "the object's own follow keeps its probe");
+    return failures ? 1 : 0;
+}
+
+// --selftest-propagation-followers: a probe's perceived point (0x5D0310, the listener's plane: it turns towards the point the
+// path gives by what the config's +0x20 does not keep of the angle) and the followers by angle (0x5CF960 joins the first
+// leader within the config's 15 degrees, only while both results are paths; 0x5CD610 takes the leader's direction at its
+// own distance and lets go after the config's 2 s)
+int selfTestPropagationFollowers(snd::System& system) {
+    int failures = 0;
+    auto expect = [&](bool ok, const char* what) {
+        std::printf("%s %s\n", ok ? "ok  " : "FAIL", what);
+        if (!ok) failures++;
+    };
+    snd::Propagation propagation(system.propagationConfig());
+    const snd::Propagation::Config& c = propagation.config();
+    std::printf("config: perceived angle %.3f distance %.3f, follow every %.2f s for %.2f s within %.1f degrees, height %.3f\n",
+                c.perceivedAngle, c.perceivedDistance, c.followInterval, c.followTime, c.followAngle, c.listenerHeight);
+    const f32 pi = 3.14159265f;
+    // The point heard 10 m east, the path pointing north: it turns towards it by (1 - angle share) of 90 degrees
+    {
+        core::Vec3 perceived{10, 0, 0};
+        propagation.perceive(perceived, {0, 10, 0}, {10, 0, 1.5f}, {0, 0, 0});
+        const f32 angle = std::atan2(perceived.y, perceived.x) * 180.0f / pi;
+        const f32 wanted = (1.0f - c.perceivedAngle) * 90.0f;
+        expect(std::fabs(angle - wanted) < 0.01f, "the perceived point turns towards the target by (1 - the angle share) of the angle");
+        expect(std::fabs(std::hypot(perceived.x, perceived.y) - 10.0f) < 0.01f, "...at the same distance when the target is as far");
+        expect(perceived.z == 1.5f, "...at the source's height");
+        core::Vec3 south{10, 0, 0};
+        propagation.perceive(south, {0, -10, 0}, {10, 0, 1.5f}, {0, 0, 0});
+        expect(std::fabs(std::atan2(south.y, south.x) * 180.0f / pi + wanted) < 0.01f, "...and the other way for a target the other side");
+        core::Vec3 far{10, 0, 0};
+        propagation.perceive(far, {0, 20, 0}, {10, 0, 1.5f}, {0, 0, 0});
+        const f32 scale = ((400.0f - 100.0f) * c.perceivedDistance + 100.0f) / 100.0f;
+        expect(std::fabs(std::hypot(far.x, far.y) - 10.0f * scale) < 0.01f, "...and its distance changes by the config's share of the change of squared distance");
+    }
+    // The followers by angle
+    auto probe = [&](f32 degrees, f32 distance, u32 result) {
+        snd::Propagation::Probe p;
+        p.listener = {0, 0, 0};
+        const f32 radians = degrees * pi / 180.0f;
+        p.perceived = {distance * std::cos(radians), distance * std::sin(radians), 0};
+        p.source = p.perceived;
+        p.result = result;
+        p.state = 5;
+        return p;
+    };
+    std::vector<snd::Propagation::Probe*> leaders;
+    snd::Propagation::Probe first = probe(0, 10, 0), near = probe(10, 14, 1), far = probe(40, 8, 0), clear = probe(5, 6, 3), blocked = probe(2, 9, 2);
+    propagation.join(first, leaders);
+    expect(leaders.size() == 1 && first.leading && !first.leader, "a probe with no leader to follow leads");
+    propagation.join(near, leaders);
+    expect(near.leader == &first && near.fresh && !near.leading && leaders.size() == 1, "one within 15 degrees of a leader follows it");
+    propagation.join(far, leaders);
+    expect(!far.leader && far.leading && leaders.size() == 2, "one 40 degrees off leads");
+    propagation.join(clear, leaders);
+    expect(!clear.leader && clear.leading, "a clear line (result 3) follows none and leads");
+    propagation.join(blocked, leaders);
+    expect(blocked.leader == &first, "...but one whose result is a path follows the first leader in range, not the clear one");
+    // Following: the leader's direction at the follower's own distance, its result and listener
+    first.listener = {1, 2, 0};
+    first.perceived = {1, 2 + 10, 0};  // due north of its listener
+    near.perceived = {1 + 14, 2, 0};
+    near.source = {20, 5, 0};
+    near.timer = 0;
+    propagation.follow(near, first, 0.5f);
+    expect(near.leader == &first && std::fabs(near.perceived.x - 1) < 1e-4f && std::fabs(near.perceived.y - (2 + 14)) < 1e-4f,
+           "a follower is put on its leader's direction from the leader's listener, at its own distance");
+    expect(near.listener.x == 1 && near.listener.y == 2 && near.result == first.result, "...with the leader's listener and result");
+    expect(std::fabs(near.distance - std::hypot(19.0f, 3.0f)) < 1e-4f, "...and its distance is its source's from that listener");
+    propagation.follow(near, first, c.followTime);
+    expect(!near.leader, "after the config's follow time it lets go");
+    near.leader = &first;
+    first.result = 3;
+    propagation.follow(near, first, 0.01f);
+    expect(!near.leader, "a leader whose line turned clear lets go of its followers");
     return failures ? 1 : 0;
 }
 
@@ -1392,7 +1488,7 @@ int main(int argc, char** argv) {
     bool source2d = false;
     bool scanPan = false, probePropagation = false, music = false, probeReverb = false, scanModes = false, scanLimits = false, scanVoiceSlots_ = false,
          selfTest = false, selfTestEchoOnly = false, scanAux = false, scanCensus_ = false, selfTestMix = false,
-         selfTestMixerFlag = false, scanMixTagsFlag = false, selfTestMic = false, selfTestEvents = false, selfTestKeyed = false,
+         selfTestMixerFlag = false, scanMixTagsFlag = false, selfTestMic = false, selfTestEvents = false, selfTestKeyed = false, selfTestFollowers = false,
          selfTestVoicesFlag = false;
     std::string rngFile, kitFile;
     std::vector<std::string> snapshots;
@@ -1442,6 +1538,7 @@ int main(int argc, char** argv) {
         else if (a == "--selftest-mic-angle") selfTestMic = true;
         else if (a == "--selftest-object-events") selfTestEvents = true;
         else if (a == "--selftest-keyed-probes") selfTestKeyed = true;
+        else if (a == "--selftest-propagation-followers") selfTestFollowers = true;
         else if (a == "--selftest-mixer") selfTestMixerFlag = true;
         else if (a == "--selftest-voices") selfTestVoicesFlag = true;
         else if (a == "--scan-mix-tags") scanMixTagsFlag = true;
@@ -1476,6 +1573,7 @@ int main(int argc, char** argv) {
     if (selfTestMic) return selfTestMicAngle(lib, system);
     if (selfTestEvents) return selfTestObjectEvents(lib, system);
     if (selfTestKeyed) return selfTestKeyedProbes(lib, system);
+    if (selfTestFollowers) return selfTestPropagationFollowers(system);
     if (selfTestMixerFlag) return selfTestMixer(lib, system);
     if (selfTestVoicesFlag) return selfTestVoices(lib, system);
     if (scanMixTagsFlag) return scanMixTags(lib, system);

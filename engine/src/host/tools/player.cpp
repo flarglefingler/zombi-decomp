@@ -1143,6 +1143,7 @@ int headlessMain(int argc, char** argv) {
     // --music alone plays the sounds without printing the gamecode's (their Material column reads a
     // switch by an owner's address, which a run can reuse)
     const bool soundStarts = withSound;
+    std::vector<std::pair<snd::System::InstanceId, std::string>> soundStartLines;  // the starts waiting to be named (SA-035)
     withSound = withSound || musicLog;
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     if (withSound) {
@@ -1222,6 +1223,7 @@ int headlessMain(int argc, char** argv) {
         std::array<f32, 3> pointerShown{-1, -1, 0};
         // --front-end-input with --sound: the started sounds, to log when each ends (a stop's or its own)
         std::vector<std::pair<snd::System::InstanceId, std::string>> soundsLive;
+        std::vector<snd::System::InstanceId> soundsUnnamed;  // the plays whose start (SA-035) has not come yet
         bool quitShown = false;
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
@@ -1377,12 +1379,21 @@ int headlessMain(int argc, char** argv) {
                                 view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
             }
             if (sound) {
-                for (snd::System::InstanceId id : player.takeStartedSounds()) {
-                    const std::string what = sound->describe(id);
-                    std::printf("front sound frame %u %s\n", frame, what.c_str());
-                    if (verbose) soundsLive.emplace_back(id, what.substr(0, what.find(' ')));
-                }
+                for (snd::System::InstanceId id : player.takeStartedSounds()) soundsUnnamed.push_back(id);
                 sound->update(dt);
+                // (a deferred play is named once its start came, after its update and its delay)
+                for (auto it = soundsUnnamed.begin(); it != soundsUnnamed.end();) {
+                    if (sound->pending(*it)) {
+                        ++it;
+                        continue;
+                    }
+                    const std::string what = sound->describe(*it);
+                    if (!what.empty() || sound->playing(*it)) {
+                        std::printf("front sound frame %u %s\n", frame, what.c_str());
+                        if (verbose) soundsLive.emplace_back(*it, what.substr(0, what.find(' ')));
+                    }
+                    it = soundsUnnamed.erase(it);
+                }
                 for (auto it = soundsLive.begin(); it != soundsLive.end();) {
                     if (sound->playing(it->first)) {
                         ++it;
@@ -3048,11 +3059,15 @@ int headlessMain(int argc, char** argv) {
             // and the globals 10, the fall's height, and 11, the speed, as the frame left
             // them), then the sound system's update with the listener at the eye
             const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
+            // (a play of the game's is a deferred start, SA-035: the instance's sets are there once the update below has
+            // started them, so the line names them after it; the switch value and the globals are taken now)
             for (snd::System::InstanceId id : started)
-                if (soundStarts)
-                    std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
-                            sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
-                            sound->gameParam(11));
+                if (soundStarts) {
+                    char tail[96];
+                    std::snprintf(tail, sizeof tail, " Material %u g10 %.4f g11 %.4f", sound->switchValue(sound->owner(id), 4),
+                                  sound->gameParam(10), sound->gameParam(11));
+                    soundStartLines.emplace_back(id, tail);
+                }
             const core::Mat4& cam = player.viewMatrix();
             const snd::Listener listener{{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}};
             if (rows && soundProbeKey && (frame - 1) % soundProbeEvery == 0) {
@@ -3069,6 +3084,19 @@ int headlessMain(int argc, char** argv) {
             } else {
                 sound->setListener(listener);
                 sound->update(dt);
+            }
+            // (a play that waits for its start delay is named when it starts)
+            for (auto it = soundStartLines.begin(); it != soundStartLines.end();) {
+                if (sound->pending(it->first)) {
+                    ++it;
+                    continue;
+                }
+                // a deferred play whose sets the start refused is over with no name: no line, where the play of an
+                // immediate start gave no instance
+                const std::string what = sound->describe(it->first);
+                if (!what.empty() || sound->playing(it->first))
+                    std::printf("%6u %7.3f sound %s%s\n", frame, frame * dt, what.c_str(), it->second.c_str());
+                it = soundStartLines.erase(it);
             }
             if (!soundWatch.empty() && rows && frame % u32(std::max(every, 1)) == 0) {
                 const auto instances = sound->instances(lib.keyByName(soundWatch));

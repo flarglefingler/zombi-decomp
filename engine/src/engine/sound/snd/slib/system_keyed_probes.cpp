@@ -7,54 +7,80 @@
 // SLib's propagation: the keyed probes (docs/formats/sound.md, Field cutoff and propagation, "The keyed probes"). A sound
 // that follows an object (slib::ai's InstanceOwnerSet, every kit's start: the instance's vt+0x2C -> 0x5D01C0) does not
 // run a probe of its own: it takes the cutoff of the probe of (object, bone), one probe for all the sounds of that
-// object, which sits at the object, steps like any other (0x5CE550) and outlives its last sound by a grace time. Zombies
-// are objects that follow their voices, steps and cloth, so what a wall does to one of them is decided once.
+// object, which sits at the object (or its bone), steps like any other (0x5CE550) and outlives its last sound by a
+// grace time. Zombies are objects that follow their voices (by the neck), steps and cloth, so what a wall does to one of
+// them is decided once.
 namespace snd {
 
 namespace {
 constexpr size_t kMaxKeyed = 0x40;  // 0x5CFC50: 0x3F < the count (+0xCC) evicts
 }
 
-size_t System::keyedGraceCount() const {
-    return size_t(std::count_if(keyed_.begin(), keyed_.end(), [](const KeyedProbe& k) { return k.graced; }));
+System::KeyedProbe* System::keyedFind(const void* object, u32 bone) {
+    for (auto& k : keyed_)
+        if (k->object == object && k->bone == bone) return k.get();  // 0x5CF5F0
+    return nullptr;
+}
+
+size_t System::keyedGraceCount() const { return grace_.size(); }
+
+bool System::keyedGraced(const void* object, u32 bone) const {
+    return std::any_of(grace_.begin(), grace_.end(), [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
 }
 
 bool System::probeFollowsKeyed(InstanceId id) const {
     const Instance* inst = find(id);
-    return inst && std::any_of(inst->sets.begin(), inst->sets.end(), [](const SetPlay& sp) { return sp.probeObject != nullptr; });
+    return inst && std::any_of(inst->sets.begin(), inst->sets.end(),
+                               [](const SetPlay& sp) { return sp.propagation.keyObject != nullptr; });
 }
 
-// 0x5CFC50 and 0x5CD200 make room the same way: at 0x40 live probes the one on the grace list with the least time left
-// is freed (0x5CEE90); with none on it there is no room
-bool System::keyedMakeRoom() {
-    if (keyed_.size() < kMaxKeyed) return true;
-    auto least = keyed_.end();
-    for (auto it = keyed_.begin(); it != keyed_.end(); ++it)
-        if (it->graced && (least == keyed_.end() || it->grace < least->grace)) least = it;
-    if (least == keyed_.end()) return false;
-    keyed_.erase(least);
+// 0x5CF550: onto the grace list for `keyedGrace` seconds, refused when `keyedGraceMax` are on it already
+bool System::graceAdd(const void* object, u32 bone) {
+    if (grace_.size() >= propagation_.config().keyedGraceMax) return false;
+    grace_.push_back({object, bone, propagation_.config().keyedGrace});
     return true;
 }
 
-// The probe made at the object (the reset, 0x5E7860), held by `refs` sets
+// 0x5CFF50
+void System::graceRemove(const void* object, u32 bone) {
+    const auto it = std::find_if(grace_.begin(), grace_.end(), [&](const GraceEntry& g) { return g.object == object && g.bone == bone; });
+    if (it != grace_.end()) grace_.erase(it);
+}
+
+// 0x5CFC50 and 0x5CD200 make room the same way: at 0x40 live probes the one on the grace list with the least time left
+// (the first of them, in the list's order) is freed (0x5CEE90); with none on it there is no room
+bool System::keyedMakeRoom() {
+    if (keyed_.size() < kMaxKeyed) return true;
+    const GraceEntry* least = nullptr;
+    f32 time = 1e+07f;
+    for (const GraceEntry& g : grace_)
+        if (g.time < time) { least = &g; time = g.time; }
+    if (!least) return false;
+    const GraceEntry entry = *least;
+    keyedFree(entry.object, entry.bone);
+    return true;
+}
+
+// The probe made at the object (the reset, 0x5E7860, then 0x5CD8E0 for its place, its perceived point the same), put on
+// the list of the probes that step (0x5CF4D0), held by `refs` sets
 System::KeyedProbe& System::keyedMake(const void* object, u32 bone, zd_OBJRef* ref, i32 refs) {
-    KeyedProbe k;
-    k.object = object;
-    k.bone = bone;
-    k.ref = ref;
-    k.probe = Propagation::Probe{};
-    k.refs = refs;
-    if (const obj::GameObject* o = obj::GameObject::resolve(ref)) k.position = o->zd_PosGet();
-    keyed_.push_back(k);
-    return keyed_.back();
+    auto k = std::make_unique<KeyedProbe>();
+    k->object = object;
+    k->bone = bone;
+    k->ref = ref;
+    k->refs = refs;
+    objectPoint(ref, bone, k->probe.source);
+    k->probe.perceived = k->probe.source;
+    probes_.push_back(&k->probe);
+    keyed_.push_back(std::move(k));
+    return *keyed_.back();
 }
 
 // 0x5CFC50: the keyed probe of (object, bone) counted one more, made when there is none. At 0x40 live ones the one on
 // the grace list with the least time left is freed (0x5CEE90), none: refused, and the set keeps its own probe.
 bool System::keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref) {
-    for (KeyedProbe& k : keyed_) {
-        if (k.object != object || k.bone != bone) continue;
-        if (++k.refs == 1) k.graced = false;  // taken back from the grace list (0x5CFF50)
+    if (KeyedProbe* k = keyedFind(object, bone)) {
+        if (++k->refs == 1) graceRemove(object, bone);  // taken back from the grace list (0x5CFF50)
         return true;
     }
     if (!keyedMakeRoom()) return false;
@@ -69,122 +95,142 @@ bool System::keyedAcquire(const void* object, u32 bone, zd_OBJRef* ref) {
 // the object for SLib's events (0x5E6700); here the part always exists and every object's death event reaches
 // keyedDestroyObject, which frees the probe.
 void System::keyedWarm(const void* object, u32 bone, zd_OBJRef* ref) {
-    for (const KeyedProbe& k : keyed_)
-        if (k.object == object && k.bone == bone) return;  // 0x5CF5F0
+    if (keyedFind(object, bone)) return;  // 0x5CF5F0
     if (!keyedMakeRoom()) return;
-    if (keyedGraceCount() >= propagation_.config().keyedGraceMax) return;  // 0x5CF550
-    KeyedProbe& k = keyedMake(object, bone, ref, 0);
-    k.graced = true;
-    k.grace = propagation_.config().keyedGrace;
+    if (!graceAdd(object, bone)) return;  // 0x5CF550
+    keyedMake(object, bone, ref, 0);
+}
+
+// 0x5CEE90: the probe freed. The sets that followed it step again, in the order they were on the followers' list, and
+// its grace entry, its place on the list of the probes that step and its query holder go.
+void System::keyedFree(const void* object, u32 bone) {
+    const auto it = std::find_if(keyed_.begin(), keyed_.end(), [&](const auto& k) { return k->object == object && k->bone == bone; });
+    if (it == keyed_.end()) return;
+    for (auto f = followers_.begin(); f != followers_.end();) {
+        if ((*f)->keyObject == object && (*f)->keyBone == bone) {
+            (*f)->keyObject = nullptr;
+            (*f)->keyBone = 0xFF;
+            probes_.push_back(*f);
+            f = followers_.erase(f);
+        } else {
+            ++f;
+        }
+    }
+    graceRemove(object, bone);
+    probeStepsOff(&(*it)->probe);
+    propagation_.release((*it)->probe);
+    keyed_.erase(it);
 }
 
 // 0x5D06E0: a set let go of the probe. The last one's puts it on the grace list (up to `keyedGraceMax` of them,
 // `keyedGrace` seconds), where it keeps stepping so that a new sound of the object finds it warm; when the time is
 // out the same call frees it (the count goes under 0, 0x5CD310's loop), and so does a full grace list at once.
 void System::keyedRelease(const void* object, u32 bone) {
-    const auto it = std::find_if(keyed_.begin(), keyed_.end(),
-                                 [&](const KeyedProbe& k) { return k.object == object && k.bone == bone; });
-    if (it == keyed_.end()) return;
-    if (--it->refs == 0) {
-        if (keyedGraceCount() < propagation_.config().keyedGraceMax) {  // 0x5CF550
-            it->graced = true;
-            it->grace = propagation_.config().keyedGrace;
-            return;
-        }
-    } else if (it->refs > 0) {
+    KeyedProbe* k = keyedFind(object, bone);
+    if (!k) return;
+    if (--k->refs == 0) {
+        if (graceAdd(object, bone)) return;  // 0x5CF550
+    } else if (k->refs > 0) {
         return;
     }
-    keyed_.erase(it);
+    keyedFree(object, bone);
 }
 
-// 0x5D01C0: the set's probe follows the keyed probe of (object, bone), or, with none, runs its own again
+// 0x5CFE20: a probe off the list of those that step. A leader's followers lose it (their leader pointers, +0x1E0, are
+// cleared); [I] the exe leaves the leader list as it was, so that a freed leader may still be looked at until the next
+// draw, which would read a probe the pool may have reused: here it leaves the list too.
+void System::probeStepsOff(Propagation::Probe* probe) {
+    if (probe->leading) {
+        for (Propagation::Probe* q : probes_)
+            if (q->leader == probe) q->leader = nullptr;
+        for (Propagation::Probe* q : followers_)
+            if (q->leader == probe) q->leader = nullptr;
+        probeListRemove(probe, leaders_);
+        probe->leading = false;
+    }
+    probeListRemove(probe, probes_);
+}
+
+void System::probeListRemove(Propagation::Probe* probe, std::vector<Propagation::Probe*>& list) {
+    list.erase(std::remove(list.begin(), list.end(), probe), list.end());
+}
+
+// 0x5D01C0 (from 0x5C82B0 when the instance's position object or bone changes, and 0x5C8370 with none): the set's
+// probe follows the keyed probe of (object, bone), none: runs its own again. A follower leaves the list of the
+// probes that step for the followers' list and takes the keyed probe's place (plus its own offset) and cutoff.
 void System::keyedFollow(SetPlay& sp, const void* object, u32 bone, zd_OBJRef* ref) {
-    const void* oldObject = sp.probeObject;
-    const u32 oldBone = sp.probeBone;
-    sp.probeObject = object;
-    sp.probeBone = bone;
-    // [I] A bone's position (0x5CD8E0 through the skeleton) isn't mirrored: such a set keeps its own probe
-    const bool wanted = object && bone == 0xFF;
+    Propagation::Probe& p = sp.propagation;
+    const void* oldObject = p.keyObject;
+    const u32 oldBone = p.keyBone;
+    p.keyObject = object;
+    p.keyBone = bone;
     if (!oldObject) {
-        if (!wanted) {
-            sp.probeObject = nullptr;
-            sp.probeBone = 0xFF;
+        if (!object) {
+            p.keyObject = nullptr;
+            p.keyBone = 0xFF;
             return;
         }
         if (keyedAcquire(object, bone, ref)) {
-            // the cutoff the keyed probe has, at once (0x5D01C0 copies +0x1D0)
-            for (const KeyedProbe& k : keyed_)
-                if (k.object == object && k.bone == bone) sp.propagation.cutoff = k.probe.cutoff;
+            followers_.push_back(&p);  // 0x5CF510
+            probeStepsOff(&p);         // 0x5CFE20
+            if (const KeyedProbe* k = keyedFind(object, bone)) {
+                p.perceived = k->probe.perceived + (p.source - k->probe.source);
+                p.cutoff = k->probe.cutoff;  // the cutoff the keyed probe has, at once (0x5D01C0 copies +0x1D0)
+            }
             return;
         }
     } else {
         keyedRelease(oldObject, oldBone);
-        if (wanted && keyedAcquire(object, bone, ref)) return;
+        if (object && keyedAcquire(object, bone, ref)) return;
+        probeListRemove(&p, followers_);  // 0x5CFEF0
+        probes_.push_back(&p);            // 0x5CF4D0
     }
-    sp.probeObject = nullptr;
-    sp.probeBone = 0xFF;
+    p.keyObject = nullptr;
+    p.keyBone = 0xFF;
 }
 
-// 0x5D01C0 for each of the instance's sets that has a probe
+// slib::ai's InstanceOwnerSet and every kit's start (the instance's vt+0x2C, 0x5C82B0): the instance's position follows the
+// object's bone. A set that has a probe (the instance's flag 0x80000, which only a started instance has: a follow that
+// comes before the start joins none) takes the keyed probe of the object and bone when they differ from what the instance
+// followed; the position object and bone are the instance's from then on (0x5D5700).
 void System::followObject(InstanceId id, const void* object, zd_OBJRef* ref, u32 bone, bool position) {
     Instance* inst = find(id);
     if (!inst) return;
-    for (SetPlay& sp : inst->sets) {
-        if (!sp.propagationRegistered || sp.finished) continue;
-        keyedFollow(sp, position ? object : nullptr, position ? bone : 0xFF, ref);
-    }
+    const void* wantedObject = position ? object : nullptr;
+    const u32 wantedBone = position ? bone : 0xFF;
+    if (wantedObject != inst->positionObject || wantedBone != inst->positionBone)
+        for (SetPlay& sp : inst->sets)
+            if (sp.probeListed) keyedFollow(sp, wantedObject, wantedBone, ref);
+    inst->positionObject = wantedObject;
+    inst->positionBone = wantedBone;
 }
 
-// 0x5D0630: the instance's probe is released, a keyed one let go of (the probe's own state goes with the set)
-void System::probeLetGo(SetPlay& sp) {
-    if (!sp.probeObject) return;
-    keyedRelease(sp.probeObject, sp.probeBone);
-    sp.probeObject = nullptr;
-    sp.probeBone = 0xFF;
+// 0x5D0630 (the set instance's release, 0x5C72C9 / 0x5C74E8): its probe goes, a keyed one is let go of
+void System::probeRelease(SetPlay& sp) {
+    if (!sp.probeListed) return;
+    Propagation::Probe& p = sp.propagation;
+    if (!p.keyObject) {
+        probeStepsOff(&p);
+    } else {
+        keyedRelease(p.keyObject, p.keyBone);
+        probeListRemove(&p, followers_);
+        p.keyObject = nullptr;
+        p.keyBone = 0xFF;
+    }
+    propagation_.release(p);
+    sp.probeListed = false;
+    --instanceProbes_;
 }
 
 // 0x5D00C0 (from the object's death event, 0x5E6C10): the object's keyed probes freed (0x5CEE90); the sets that
-// followed them go back to probes of their own, with the cutoff they had
+// followed them step on their own again, with the cutoff they had. [I] The exe frees a probe that one set follows without
+// giving that set back its own (0x5CEE90 does so only for a count still over 0 after the free); here every follower
+// does, as the sets of an object that is gone are stopped or let go of by its event too.
 void System::keyedDestroyObject(const void* object) {
-    bool any = false;
-    for (const KeyedProbe& k : keyed_) any = any || k.object == object;
-    if (!any) return;
-    for (auto& inst : instances_)
-        for (SetPlay& sp : inst->sets)
-            if (sp.probeObject == object) {
-                sp.probeObject = nullptr;
-                sp.probeBone = 0xFF;
-            }
-    keyed_.erase(std::remove_if(keyed_.begin(), keyed_.end(), [&](const KeyedProbe& k) { return k.object == object; }),
-                 keyed_.end());
-}
-
-// The keyed probes' part of 0x5CD310: each one at its object steps, the sets that follow one take its cutoff, and the
-// grace list counts down (a probe whose time is out is let go of once more, which frees it)
-void System::keyedStep(f32 dt) {
-    for (KeyedProbe& k : keyed_) {
-        // 0x5CD8E0: the object's position (bone 0xFF); an object that is gone leaves the probe where it was
-        if (const obj::GameObject* o = obj::GameObject::resolve(k.ref)) k.position = o->zd_PosGet();
-        propagation_.step(k.probe, listener_.position, k.position, dt);
-    }
-    for (auto& inst : instances_) {
-        if (inst->ended) continue;
-        for (SetPlay& sp : inst->sets) {
-            if (!sp.probeObject || sp.finished) continue;
-            for (const KeyedProbe& k : keyed_)
-                if (k.object == sp.probeObject && k.bone == sp.probeBone) sp.propagation.cutoff = k.probe.cutoff;
-        }
-    }
-    for (size_t i = 0; i < keyed_.size();) {
-        KeyedProbe& k = keyed_[i];
-        if (k.graced) {
-            k.grace -= dt;
-            if (k.grace <= 0.0f) {
-                keyed_.erase(keyed_.begin() + long(i));
-                continue;
-            }
-        }
-        ++i;
+    for (;;) {
+        const auto it = std::find_if(keyed_.begin(), keyed_.end(), [&](const auto& k) { return k->object == object; });
+        if (it == keyed_.end()) return;
+        keyedFree((*it)->object, (*it)->bone);
     }
 }
 
