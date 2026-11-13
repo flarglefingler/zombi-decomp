@@ -95,7 +95,10 @@ id<MTLTexture> Renderer::Impl::texture(u32 texKey, k3d::Assets& assets) {
                 }
             } else if (!t->data.levels.empty()) {
                 const bool srgb = (t->desc.flags & 0x2) || (srgbAllGammaTextures && (t->desc.flags & 0x100000));
-                tex = uploadTexture(t->data, srgb);
+                // The pixels go to the GPU and the CPU's copy is let go: nothing reads them again but another
+                // upload of this texture (rawTexture), which reads the file again (Assets::texturePixels)
+                if (auto full = assets.texturePixels(texKey)) tex = uploadTexture(full->data, srgb);
+                assets.releaseTexturePixels(texKey);
             }
         }
         it = textures.emplace(texKey, tex).first;
@@ -583,11 +586,52 @@ void Renderer::Impl::setupDecal(GpuMaterial& gm, const k3d::MaterialLayer& l, k3
     }
 }
 
+// A visual of an object the gamecode spawns (Scene::kitVisuals), prepared as collectVisualItems makes it the
+// first time one shows (visual_items.mm): its mesh (the skinned vertices with their blend data for a skinned
+// mesh, else the rigid mesh), then, as further steps of the prewarm, the materials of its parts' list. The
+// mesh and the material steps are the ones that took 17 to 28 ms of a frame.
+void Renderer::Impl::warmKitVisual(u32 viiKey, k3d::Assets& assets) {
+    auto vi = assets.visualInstance(viiKey);
+    if (!vi || !vi->visualKey) return;
+    auto mesh = assets.mesh(vi->visualKey);
+    if (!mesh || (!mesh->materialListKey && !vi->materialListKey)) return;
+    const bool skinned = !mesh->skinned.vertices.empty();
+    const k3d::RenderMesh& rm = skinned ? mesh->skinned : mesh->render;
+    if (rm.vertices.empty()) return;
+    if (skinned) {
+        uploadSkinnedMesh(vi->visualKey, rm);
+        sweepCandidates.skinnedMeshes.erase(vi->visualKey);
+    } else {
+        uploadMesh(vi->visualKey, *mesh);
+        sweepKeepMesh(vi->visualKey);
+    }
+    const u32 listKey = vi->materialListKey ? vi->materialListKey : mesh->materialListKey;
+    auto list = listKey ? assets.materialList(listKey) : nullptr;
+    if (!list) return;
+    for (u32 mtaKey : *list)
+        if (mtaKey) warmMaterials.push_back(mtaKey);
+}
+
+// A material the level draws, made as the first draw would (scene.mm, addInstance): each layer it draws with, and
+// its refraction layers.
+void Renderer::Impl::warmMaterial(u32 mtaKey, k3d::Assets& assets) {
+    for (int layer : drawnLayers(mtaKey, assets)) {
+        gpuMaterial(mtaKey, layer, assets);
+        sweepKeepMaterial(mtaKey, layer);
+    }
+    refractionLayers(mtaKey, assets);
+    if (auto material = assets.material(mtaKey))
+        for (size_t layer = 0; layer < material->layers.size(); layer++) sweepKeepMaterial(mtaKey, int(layer));
+}
+
 id<MTLTexture> Renderer::Impl::rawTexture(u32 texKey, k3d::Assets& assets) {
     auto it = rawTextures.find(texKey);
     if (it == rawTextures.end()) {
         id<MTLTexture> tex = nil;
-        if (auto t = assets.texture(texKey)) tex = uploadTexture(t->data, false);
+        if (assets.texture(texKey)) {
+            if (auto full = assets.texturePixels(texKey)) tex = uploadTexture(full->data, false);
+            assets.releaseTexturePixels(texKey);
+        }
         it = rawTextures.emplace(texKey, tex).first;
     }
     return it->second;

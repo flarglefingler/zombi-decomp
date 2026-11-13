@@ -50,6 +50,7 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     };
     library = &assets.library();
     this->assets = &assets;
+    sweepBegin(scene, assets);  // (a no-op when the prewarm began it)
     opaque.clear();
     mask.clear();
     decals.clear();
@@ -166,6 +167,20 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
                 if (d.material->alpha == k3d::AlphaMode::Blend) report(d, "forward, mask");
         }
     }
+    if (warmedScene != &scene) {
+        // Nothing prepared this scene's kit visuals (the boot's scene, a load without the worker): now
+        warmMaterials.clear();
+        for (u32 viiKey : scene.kitVisuals) warmKitVisual(viiKey, assets);
+        for (size_t at = 0; at < warmMaterials.size(); at++) warmMaterial(warmMaterials[at], assets);
+        if (std::getenv("ZD_LOAD_PROFILE"))
+            LOG_INFO("ZD_LOAD_PROFILE renderer kit visuals: %zu visuals, %zu materials", scene.kitVisuals.size(),
+                     warmMaterials.size());
+        warmMaterials.clear();
+    }
+    warmedScene = nullptr;
+    sweepScene = nullptr;
+    sweepArmed = true;  // the earlier states' resources go some frames from now (sweepStep)
+    sweepFrames = 0;
     LOG_INFO("renderer: %zu meshes, %zu textures, %zu materials; draws: %zu opaque, %zu mask, %zu decal, %zu blend "
              "(%zu SplashRabbids, %zu lit BasicRabbids), %zu SplashRabbids G-buffer, %zu sky, %zu refraction; spot shadow "
              "casters: %zu solid (%zu depth batch), %zu alpha-tested, %zu SplashRabbids with their own shader or a "
@@ -180,12 +195,14 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
 // here: no draw list, sector, light or view state may change until setScene at the commit.
 bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets& assets, u64 generation) {
     if (warmScene != &scene || warmGeneration != generation) {
+        sweepBegin(scene, assets);
         warmScene = &scene;
         warmGeneration = generation;
         warmMeshes.clear();
         warmLightmaps.clear();
         warmMaterials.clear();
-        warmMeshAt = warmLightmapAt = warmMaterialAt = 0;
+        warmVisuals = scene.kitVisuals;
+        warmMeshAt = warmLightmapAt = warmMaterialAt = warmVisualAt = 0;
         warmSteps = 0;
         warmMaxStepMs = 0;
         std::unordered_set<u32> seenMeshes, seenLightmaps, seenMaterials;
@@ -217,18 +234,23 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
         if (warmMeshAt < warmMeshes.size()) {
             const u32 key = warmMeshes[warmMeshAt++];
             if (auto mesh = assets.mesh(key); mesh && !mesh->render.vertices.empty()) uploadMesh(key, *mesh);
+            sweepKeepMesh(key);
         } else if (warmLightmapAt < warmLightmaps.size()) {
-            texture(warmLightmaps[warmLightmapAt++], assets);
+            const u32 key = warmLightmaps[warmLightmapAt++];
+            texture(key, assets);
+            sweepKeepTexture(key);
         } else if (warmMaterialAt < warmMaterials.size()) {
             const u32 key = warmMaterials[warmMaterialAt++];
-            for (int layer : drawnLayers(key, assets)) gpuMaterial(key, layer, assets);
-            refractionLayers(key, assets);
+            warmMaterial(key, assets);
+        } else if (warmVisualAt < warmVisuals.size()) {
+            warmKitVisual(warmVisuals[warmVisualAt++], assets);
         } else {
             if (std::getenv("ZD_LOAD_PROFILE"))
                 LOG_INFO("ZD_LOAD_PROFILE renderer prewarm: %zu meshes, %zu lightmaps, %zu materials, "
                          "%zu slices, max %.1f ms", warmMeshes.size(), warmLightmaps.size(), warmMaterials.size(),
                          warmSteps + 1, std::max(warmMaxStepMs,
                              std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count()));
+            warmedScene = &scene;
             warmScene = nullptr;
             return true;
         }
@@ -248,6 +270,7 @@ void Renderer::Impl::advance(f32 dt) {
     globalTime += dt;
     uvClock += dt;
     for (const auto& m : sfxMaterials) updateSfx(*m, dt);
+    sweepStep();
     for (auto& [key, video] : videoTextures) {
         if (!video.eventFrame && video.player && video.player->update(dt)) {
             uploadVideoPlanes(video, video.player->frame());

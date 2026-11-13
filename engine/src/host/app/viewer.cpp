@@ -92,6 +92,7 @@
 #include "fire/movie_element.h"
 #include "fire/player.h"
 #include "k3d/scene.h"
+#include "k3d/world_visuals.h"
 #include "res/resource.h"
 #include "wor/group.h"
 #include "platform/app.h"
@@ -916,6 +917,8 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
     u32 playShots = 0;      // --play-shots N: with --screenshot, every Nth frame of the script
     std::string playStart;  // --play-start x,y,z,yawDeg: the player's feet and sight (the headless mode's --start)
     struct PlayTeleport { f32 time, x, y, z, yaw; bool camera = false; };
+    struct PlayLoad { f32 time; std::string state; };
+    std::vector<PlayLoad> playLoads;  // --play-load T,state: a level state loaded at T s (the loops of the memory checks)
     std::vector<PlayTeleport> playTeleports;  // --play-teleport T,x,y,z,yawDeg (the headless mode's --teleport)
     std::string playGive;   // --play-give weapon (the headless mode's --give)
     std::vector<std::pair<i32, i32>> playGiveItems;  // --play-give-item type,count (the headless mode's --give-item)
@@ -1023,6 +1026,18 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
             }
             t.camera = a == "--play-fly-to";
             playTeleports.push_back(t);
+        }
+        else if (a == "--play-load") {
+            PlayLoad l{};
+            const std::string v = value();
+            const size_t comma = v.find(',');
+            if (comma == std::string::npos) {
+                LOG_ERROR("--play-load needs T,level state");
+                return 2;
+            }
+            l.time = std::strtof(v.c_str(), nullptr);
+            l.state = v.substr(comma + 1);
+            playLoads.push_back(l);
         }
         else if (a == "--play-give") playGive = value();
         else if (a == "--play-weather") {
@@ -1209,6 +1224,7 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
 
     k3d::Assets assets(library);
     k3d::Scene scene = k3d::buildScene(assets, worlds);
+    if (bootState) scene.kitVisuals = k3d::stateVisuals(library, bootState);
     LOG_INFO("%zu objects, %zu drawn, %zu without a mesh, %zu failed; %zu from %zu prefab groups, %zu hierarchy "
              "children, %zu helper meshes skipped",
              scene.objectCount, scene.instances.size(), scene.objectsWithoutMesh, scene.objectsFailed, scene.groupMembers,
@@ -1861,6 +1877,11 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     target.position = {t.x, t.y, t.z};
                     target.yaw = t.yaw * kDegToRad;
                     playState.player->teleport(cameraStart(target));
+                }
+            for (const PlayLoad& l : playLoads)
+                if (frame == u32(std::lround(l.time / frontEndPlayDt))) {
+                    u32 key = findByName(library, l.state, ".wog");
+                    if (!key || !playState.player->levelRequest(key)) LOG_ERROR("--play-load %s: not loaded", l.state.c_str());
                 }
             { core::perf::Scope scope(core::perf::Update); viewer.update(dt, in); }
             // --bench: the frame the window would draw, committed offscreen with three in flight
