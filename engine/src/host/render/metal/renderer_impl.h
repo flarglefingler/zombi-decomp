@@ -4,7 +4,9 @@
 // helpers its files share (render/metal/*.mm; docs/engine.md, Renderer, lists which file holds what).
 
 #include "render/renderer.h"
+#include "render/metal/encoder_state.h"
 #include "render/metal/fire_pass.h"
+#include "render/metal/frame_buffers.h"
 #include "render/metal/gpu_profiler.h"
 
 #import <Metal/Metal.h>
@@ -923,7 +925,9 @@ struct Renderer::Impl {
     k3d::RenderParamsManager::View renderParams;
     id<MTLTexture> noiseTexture;
     u32 frameIndex = 0;
-    u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp
+    u64 shFrameStamp = 0;  // [I] T21: render-frame stand-in for 0x529FF0's update frame stamp (also the frame of frameBuffers)
+    // The buffers the frame makes for itself (palettes, particle, trail, effect and sprite vertices), recycled
+    FrameBuffers frameBuffers;
     // The view's precomputed-light factors this frame (its settings' +0xB0..+0xBC, 0x480D30), which
     // the visual's update gives each render instance by its group (0x529FF0, the instance's +0xC0)
     // and its constants scale the lightmap's scale and offset or the SH by (0x5AF630)
@@ -1365,7 +1369,11 @@ struct Renderer::Impl {
     void setPassViewProj(const core::Mat4& proj, const core::Mat4& view);
     void worldViewProj(const f32 model[16], f32 out[16]) const;
     void passInverseViewProj(f32 out[16]) const;
+    // For a caller that sets textures and the skinning's vertex slots on the encoder itself first (the
+    // G-buffer pass, the sun's map, the refraction pass); drawIndexedCached for one that sets all through
+    // EncoderState (encoder_state.h)
     void drawIndexed(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats);
+    void drawIndexedCached(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats);
     void drawItems(id<MTLRenderCommandEncoder> enc, const std::vector<DrawItem>& items, FrameStats& stats,
                    bool bindTextures, const Frustum* frustum = nullptr);
     bool visible(const Frustum& frustum, const DrawItem& d) const;

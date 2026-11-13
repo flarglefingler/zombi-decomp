@@ -1207,6 +1207,8 @@ set(ZD_RENDER_SOURCES
   src/host/render/metal/gpu_profiler.mm
   src/host/render/metal/bench_support.mm
   src/host/render/metal/fire.mm
+  src/host/render/metal/encoder_state.mm
+  src/host/render/metal/frame_buffers.mm
   src/host/render/metal/str.mm
 )
 add_library(zd_render STATIC ${ZD_RENDER_SOURCES})

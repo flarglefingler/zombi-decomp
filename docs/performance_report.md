@@ -294,6 +294,8 @@ Cost is measured (sections 3 and 4) unless marked [E] (estimated). Gain is in ma
 | F17 | The log | a line to stderr for each settings block every frame (gone with F2); stderr goes through the console's unbuffered capture (a `write` per piece) | `view_settings.mm:90`, `devconsole/log_capture.cpp` | **done** with F2 | small | none | S |
 | F18 | The window's display path | `framebufferOnly = NO` (for the P capture) and an sRGB colour space tag on a P3 display ask the compositor for a conversion and keep the layer out of direct scan-out | `platform/sdl/app.mm` `setUpLayer` | `framebufferOnly = YES` except for the capture frame; tag the layer with the display's colour space only if the output can stay bit-identical | unmeasured (the window) [E] | low | S |
 
+**Status**: F2 done (section 8); F3, F4 and the encode half of F11 done by P2-B (section 12; what is left of F4, the G-buffer pass's own pipeline and depth sets in `renderer.mm`, is named there).
+
 **Metal practices already followed**: the PC's block-compressed textures (DXT1/3/5, BC4/5) go to the GPU as native `MTLPixelFormatBC*` with their mips (Apple silicon samples BC); every pipeline but FIRe's is made once, at start; the G-buffer and post targets are private; no `waitUntilCompleted` in the live loop (only the pick and the capture); three frames in flight; the light culling is tiled; frustum culling and sector visibility are in; there is no texture staging buffer (the pixels go in by `replaceRegion`).
 
 **Not followed, no measured gain yet** (to try inside P2-B and P2-D, each behind the identical-output check): argument buffers and indirect command buffers (the CPU cost of binds is 13 to 25 % of the thread, F4, but the draw order is the original's depth sort and cannot be regrouped); heaps and residency sets (the driver's per-command-buffer resource list, `MTLResourceListAddResource`, shows at about 1 % self); the game's textures as shared storage with no `optimizeContentsForGPUAccess` (a GPU-side layout choice: measure the G-buffer's pass before and after); anisotropic filtering at 8x on every main sampler (`device.mm:481`, an opt-in quality option if anything, not a faithful change).
@@ -427,7 +429,7 @@ Enhancements that would cut the heat more, and are not faithful, belong to the e
 - **GPU counters**: only timestamps; no ALU, bandwidth or occupancy (Instruments' Metal System Trace and GPU counters need an interactive session).
 - Memory pressure from other applications: the first Safe House runs were made with 1 GB of the process compressed by the system.
 
-Found on the way (not performance; the main checkout's build of 2026-11-12 22:55 does it too): `ZOMBI --data <Data> --wog M02_SupermarketSAS1 --play --front-end-play "100 ." --size 960x540 --screenshot x.png` ends in `EXC_BAD_ACCESS` at the first frame: `snd::System::setListener` is called with a `this` of 0xADD17233, an address that looks like a key, in `Viewer::update` after the level state's load (the same state loaded by a door, as `door_load` does, runs fine). Probably a sound world or system pointer that a `--wog` start of an airlock state leaves dangling; worth an open trace.
+Found on the way (not performance; the main checkout's build of 2026-11-12 22:55 does it too): `ZOMBI --data <Data> --wog M02_SupermarketSAS1 --play --front-end-play "100 ." --size 960x540 --screenshot x.png` ends in `EXC_BAD_ACCESS` at the first frame: `snd::System::setListener` is called with a `this` of 0xADD17233, an address that looks like a key, in `Viewer::update` after the level state's load (the same state loaded by a door, as `door_load` does, runs fine). Probably a sound world or system pointer that a `--wog` start of an airlock state leaves dangling; worth an open trace. Fixed afterwards: the viewer's constructor (`--play`) starts the session, whose first frames commit the state and replace the sound world before the viewer was told of the new one; it now reads the world's owner each time (`play_start_commit`, `tools/check_play_start_commit.py`).
 
 ## 11. Reproduce
 
@@ -443,3 +445,47 @@ tools/perf_identical.py --a engine/build --b engine/build-o3
 
 `ZD_SAVE_DIR` and `ZD_CONFIG_DIR` go on the command line as the project's rules say; the harness gives the game scratch ones of its own either way. Results are in `out/perf/<label>.json` with the raw output in `out/perf/raw/`. Each build used is `cmake -S engine -B engine/build-x -G Ninja -DFETCHCONTENT_SOURCE_DIR_SDL3=<an existing sdl3-src>` plus the flags of section 7.
 
+
+## 12. Phase 2 progress: P2-B, the renderer's encode side (F3, F4, the encode half of F11)
+
+2026-11-13. Output unchanged by construction and by test; the same machine, 2000 x 1300, 900 frames a scene, baseline = the build of main at `993d367f`.
+
+**What changed** (`engine/src/host/render/metal`):
+
+- **`encoder_state.h` / `.mm`: a per-encoder state cache (F4).** `EncoderState::of(enc)` remembers the pipeline, depth-stencil state, cull mode, stencil reference, fragment textures and samplers and vertex buffers that the renderer's files set on the encoder, and skips a set of the value already there. A different encoder starts empty (the cache holds the encoder, so a new one cannot take an old one's address). `gbuffer.mm` (`drawItem`, `drawIndexed`, `setCull`), `forward.mm` (the whole transparency pass, `bindSfx`), `shadows.mm` (the spot maps), `particles.mm`, `visual_items.mm` (`drawVisualItem`, the G-buffer depth) and `fire.mm` set through it. A material's textures are bound once per run of draws that share them: a part drawn after another of the same material binds nothing. **Correctness rests on who else sets state on the same encoders**: the audit is at the head of `encoder_state.mm` (the G-buffer pass sets the pipeline, depth state and vertex slot 3 itself, which `drawItem` never touches; `sun.mm` sets sampler 0 and texture 0 itself, so `drawItem` remembers only the default sampler and the public `drawIndexed` forgets the textures and the skinning slots first; `effects.mm`'s refraction pass sets textures before `drawIndexed`/`drawParticles`; `projector_material.mm` sets the pipeline, depth state, textures and skin slots inside the forward pass, which forgets them after the call). A new direct set on one of these encoders has to forget. `ZD_NO_STATE_CACHE=1` turns the cache off (every set goes through).
+- **`frame_buffers.h` / `.mm`: recycled per-frame buffers (F3).** The buffers a frame makes for itself (a skinned part's bone palette, the particle, trail, effect and GPU sprite vertices, FIRe's display list) come from a free list by capacity (a power of two from 256 bytes) and go back when the frame's command buffer has completed (`attach` in `encodeForward`, `renderShadowMaps`, `encodeGBufferDepth` and FIRe's flush; the free list's mutex because the completion handler runs on Metal's thread). A frame is `Impl::shFrameStamp`. Nothing is overwritten while the GPU can read it however many frames are in flight (the window and the benchmark keep three, `--path` sequences commit without waiting: the free list simply grows to the depth the host uses; a frame whose command buffer is never attached lets its buffers go and the command buffer keeps them alive, which is what every frame did before). The free list holds at most 96 MiB. It is whole buffers by size class, not one linear buffer with offsets: the palettes (`DrawItem::palette`, bound at offset 0 by `renderer.mm`'s G-buffer path and by `projector_material.mm`) and the vertex streams (passed as `id<MTLBuffer>` through `renderer.mm`) have no offset to carry, and those two files are not P2-B's.
+- **One FIRe pass (F11, encode half).** `Impl::encodeFire` encodes its players' displays into one render pass where the stencil's clear at the start of a pass cannot be seen (a display whose first draws, up to its first stencil clear, use no stencil: such a display's draws go on in the open pass with its own scissor) and ends it with `FirePass::finish()`; an empty pass (a clear followed at once by another clear) is not made. The stencil is cleared exactly where a mask begins, as before. Not changed: FIRe's timelines (`TimelineScripts::runFrame`) and display list (P2-F).
+
+**What the counters say** (per frame, `ZD_BENCH_COUNTERS`, before and after; "same" is a set that reached Metal with the value the encoder already had):
+
+| scene | texture binds (same) | buffer binds (same) | sampler sets | pipeline sets (same) | depth-stencil sets (same) | new buffers (KiB) | render passes |
+|---|--:|--:|--:|--:|--:|--:|--:|
+| safehouse | 3386 (1210) to 2195 (19) | 1202 (363) to 832 (2) | 691 to 46 | 473 (268) to 438 (232) | 409 (389) to 374 (354) | 138 (164) to 3.1 (32) | 38 to 37 |
+| horde | 2165 (1008) to 1159 (3) | 733 (262) to 449 (1) | 442 to 44 | 372 (180) to 308 (116) | 318 (293) to 250 (226) | 134 (490) to 2.7 (34) | 39 to 37 |
+| circus | 4249 (1687) to 2562 (0) | 2509 (924) to 1570 (0) | 901 to 87 | 370 (219) to 250 (100) | 201 (158) to 168 (126) | 41 (224) to 3.0 (43) | 61 to 59 |
+| nursery | 3470 (1675) to 1801 (6) | 3078 (896) to 2176 (0) | 702 to 54 | 337 (168) to 282 (114) | 210 (182) to 176 (149) | 40 (183) to 3.0 (47) | 46 to 45 |
+| palace | 1108 (486) to 622 (0) | 1053 (438) to 602 (0) | 253 to 35 | 169 (86) to 116 (34) | 92 (70) to 80 (59) | 34 (402) to 3.0 (46) | 35 to 33 |
+| tower | 5068 (2618) to 2458 (8) | 4068 (1701) to 2353 (0) | 1047 to 51 | 449 (276) to 338 (166) | 249 (217) to 223 (191) | 68 (172) to 2.8 (38) | 48 to 46 |
+| rain | 2784 (1347) to 1440 (2) | 1010 (370) to 628 (0) | 532 to 54 | 409 (196) to 324 (112) | 350 (320) to 253 (223) | 81 (427) to 3.0 (14) | 45 to 43 |
+| street | 1452 (664) to 791 (4) | 367 (127) to 222 (0) | 306 to 31 | 286 (168) to 267 (149) | 231 (212) to 200 (181) | 83 (315) to 3.0 (27) | 30 to 28 |
+| menu | 346 (254) to 92 (0) | 53 (17) to 19 (0) | 72 to 25 | 68 (33) to 36 (0) | 52 (47) to 5 (0) | 3.0 (248) to 1.0 (0) | 23 to 23 |
+
+Every redundant texture and buffer bind is gone (0 to 19 left, all in the G-buffer pass's `bindSfx`, which sets its textures after `drawIndexed` has forgotten them, and one lens flare bind). **The redundant pipeline and depth-stencil sets that remain are all in the G-buffer pass's own loop in `renderer.mm` (`encodeScene`: `[enc setDepthStencilState:...]` and `[enc setRenderPipelineState:...]` per draw entry, lines 956 to 1046 as of this commit), measured by labelling the redundant sets by pass: the G-buffer pass holds 100 % of them in the Safe House (232 pipeline and 354 depth-stencil sets a frame) and the Circus (100 and 126).** Every other pass (the shadow maps, the forward pass, FIRe, the G-buffer depth) has none left. The pass's loop is not P2-B's file; it goes through `EncoderState::of(enc).pipeline(...)` / `.depthStencil(...)` in a two-line change per set, which takes both columns to 0 (it is the one change to make in P2-D's pass over `renderer.mm`). The buffers still made each frame are `renderer.mm:704`'s `frameLights` (1), `lights.mm:190`'s light bounds when they pass 4 KiB (1) and `lights.mm:661`'s light buffer when the light count changes: they go through `frameBuffers.take(device, shFrameStamp, ...)` the same way.
+
+**Instructions per frame** (millions, retired, main process; the counter's noise is 0.2 to 0.7 %; two builds of the same sources, run in the same hour):
+
+| scene | before | after | change |
+|---|--:|--:|--:|
+| safehouse | 56.67 | 53.28 | -6.0 % |
+| horde | 80.15 | 76.06 | -5.1 % |
+| circus | 71.37 | 69.95 | -2.0 % |
+| rain | 63.55 | 60.37 | -5.0 % |
+| street | 55.29 | 52.47 | -5.1 % |
+| menu | 7.31 | 6.97 | -4.6 % |
+| palace | 37.20 | 35.75 | -3.9 % |
+| tower | 67.79 | 65.58 | -3.3 % |
+| nursery | 66.64 | 65.42 | -1.8 % |
+
+The gain is 2 to 6 %, below the estimate (5 to 10 %): the Circus, Nursery and Tower, where the shadow maps' casters dominate the encode (`drawItem` builds a draw's constants, which Metal copies with `setVertexBytes`, for every caster in every map), gain least; the redundant binds were a smaller share of the instructions than of the driver's time. What the numbers do not show is the driver's share (`AGX*`, 13 to 25 % of the main thread): fewer calls into it (a third fewer texture binds, 5 to 8 times fewer sampler sets) are in the wall-clock, which this machine's load does not let a number carry. The rest of the encode is the per-draw constants (`drawItem` is still 13 % of the Circus's main thread, half of it Metal's `drawIndexedPrimitives`), which changing would change the shaders' inputs.
+
+**Output**: `tools/perf_identical.py` against the baseline build, the 25 cases: **25 of 25 identical** (14 goldens, six headless gameplay runs, five renders). `tools/regress.sh --renders -j 2` against the main checkout's baselines (not updated): **PASS, all 248 renders 0 pixels differing (max 0)**. A frame with `MTL_DEBUG_LAYER=1` runs through every pass of this change; the layer's only assertion is the STR text pass's `VS_STR` (a 56-byte argument bound to a 64-byte declaration), which the baseline build raises too.
