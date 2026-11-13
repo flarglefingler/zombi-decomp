@@ -1776,6 +1776,10 @@ int headlessMain(int argc, char** argv) {
             for (int i = 0; i < 19; i++)
                 if (d.quest[i].type != -1) line += core::format(" %d:%d/%d", i, d.quest[i].type, d.quest[i].count);
         }
+        // The GamePad tutorials' states (+0x6C4..+0x6D4), when any isn't 0
+        if (d.present && (d.tutorials[0] | d.tutorials[1] | d.tutorials[2] | d.tutorials[3] | d.tutorials[4]))
+            line += core::format(" | tutorials %d %d %d %d %d", d.tutorials[0], d.tutorials[1], d.tutorials[2],
+                                 d.tutorials[3], d.tutorials[4]);
         if (d.pickingPin >= 0) line += core::format(" | lockpick pin %d goal %.5f", d.pickingPin, d.pickingGoal);
         if (d.keypadDigits >= 0) line += core::format(" | keypad digits %d accepted %d", d.keypadDigits, int(d.keypadAccepted));
         if (line == drcLast) return;

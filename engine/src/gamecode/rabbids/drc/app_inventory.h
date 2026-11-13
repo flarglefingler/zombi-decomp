@@ -73,6 +73,8 @@ public:
     // first (vt+0x94(0)) and an inventory, the HUD's GamePad part (+0x9E0); the inventory (+0x90C)
     // taken; the screen's elements made once (screenElementsMake)
     bool ready() override;
+    // 0x101FFB30's GamePad tutorials part: the states of slot 1 (the inventory's) and slot 4 (the badge's)
+    void tutorialStates();
     // vt+0x70 (0x101F9ED0): on or off: the base's (0x101CF350: for the inventory the controller's
     // action set only), the game player found; on: the DRC manager's "entering" event (+0x6E0's
     // 0x800, Test_EnterInventory's a frame later), off: its "exiting" (0x1000); changed: off with

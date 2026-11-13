@@ -517,6 +517,8 @@ struct zd_DrcInfo {
     i32 hotkeys[4] = {-1, -1, -1, -1};
     i32 current = -1, level = 0, actionSet = 0;
     u32 events = 0;
+    // the GamePad tutorials' states (+0x6C4..+0x6D4)
+    i32 tutorials[5] = {};
     // Read-only lock minigame state for --drc.
     i32 pickingPin = -1, keypadDigits = -1;
     f32 pickingGoal = 0;

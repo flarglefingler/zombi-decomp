@@ -180,7 +180,8 @@ void AppInventory::drag() {
                 }
             }
             if (pressedSlot_ == -1) {
-                // (The DRC manager's tutorials' state +0x6D4 4 from 2 or 3: [I] not mirrored)
+                // Nothing pressed on the slots: the badge's GamePad tutorial (+0x6D4) active goes to 4
+                if (manager_ && manager_->tutorialActive(4)) manager_->tutorialStateSet(4, 4);
                 if (looting_ && lootRight_)
                     for (i32 i = 0; on_ && i < lootCount_ && pressedLoot_ == -1; i++)
                         if (lootScreen_[size_t(i)].element->zonePressed()) {  // 0x101F7600
@@ -261,7 +262,11 @@ bool AppInventory::dropAt(bool asked) {
             if (!slotScreen_[size_t(i)].element->zoneReleased()) continue;  // 0x101F7650
             target_ = i;
             dropAt_ = in->touchScreen();
-            // (Dragging: the DRC manager's tutorials' state +0x6C8 5: [I] not mirrored)
+            // Dragging an entry onto a slot: the inventory's GamePad tutorial (+0x6C8) active goes to
+            // the TV (5). (The holsters' zones before the slots', 0x101FDB74 and 0x101FDC37 in the
+            // m_NbHolster loop, never run: no holster)
+            if (dragged_ != -1 && manager_ && !manager_->tutorialShown(1) && manager_->tutorialActive(1))
+                manager_->tutorialStateSet(1, 5);
         }
         if (target_ != -1 && target_ < nbSlot_ && dragged_ != -1 && dragged_ == equipped_) target_ = -1;
     }

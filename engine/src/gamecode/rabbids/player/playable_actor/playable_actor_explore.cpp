@@ -129,7 +129,10 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     const f32 fromForward = vecAngle(v, kY, kZ);  // positive when the stick is right of forward
     // Running: a full stick, pushed forward, with the run action held
     run_ = false;
-    if (0.8f <= mag && tw.runYmaxValue < blendY_) run_ = in.run;
+    if (0.8f <= mag && tw.runYmaxValue < blendY_) {
+        shotReleaseLatch(true);  // 0x100EF10B: the result is not used
+        run_ = in.run;
+    }
     // 0x100EEBC0: the U-turn action (V, action 32) just pressed (held and changed), not in deep
     // water (0x10273F60 on the puppet of kind 0, vt+0x94(0)) and unblocked (FUN_100EC380); the
     // run-strafe branch below asks for it too
@@ -212,6 +215,27 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
         puppet.accelScaleSet(step * (diff < 0.0f ? -1.0f : 1.0f) + current);
     }
     moveVelocity_ = dir * f;
+}
+
+bool PlayableActor::shotReleaseLatch(bool start) {
+    // 0x100DD0E0. The puppet's (vt+0xA8(0)) signal list 6012 (0x177C: authored on 15 animations of
+    // 0.77 to 1.67 s, among them the Remington 870's shot, action 40; the weapon switches also wait
+    // on it, inventory.md)
+    HumanPuppet* p = puppet();
+    const bool live = p && p->signalNow(0x177C);
+    if (!shotLatchSeen_) {
+        shotLatchSeen_ = live;
+        if (!live) return false;
+    }
+    shotLatchNow_ = !live;
+    if (!live && !shotLatchReleased_ && start) {
+        // The release (0x100D8570 -> 0x10253DA0) into a handle let go at once (0x10024360)
+        zd_BehaviourHandle h;
+        startResumable(h, 0x21);
+        shotLatchReleased_ = true;
+        return true;
+    }
+    return false;
 }
 
 core::Vec2 PlayableActor::lookInput(const ControlInput& in) {

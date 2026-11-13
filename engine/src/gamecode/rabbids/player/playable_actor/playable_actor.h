@@ -214,6 +214,12 @@ public:
     // --- The controller's input and the locomotion behaviours' work (playable_actor_explore.cpp) ---
     // 0x100EEBC0: the move input (+0x864), the run key and the U-turn
     void moveInput(f32 dt, const ControlInput& in);
+    // 0x100DD0E0 (called by the move input's full-stick branch with start = 1): the shot's latch on
+    // the puppet's signal list 6012 (0x177C): once it has been live (+0xBC0) and is not now (+0xBC1)
+    // the continuous attack's release (behaviour 0x21) is started once per latch (+0xBC2).
+    // 0x100E22D0 clears the latch at a gun's shot start
+    bool shotReleaseLatch(bool start);
+    void shotReleaseLatchClear() { shotLatchSeen_ = false; shotLatchNow_ = false; shotLatchReleased_ = false; }
     // 0x100EFA70: the look input (+0x880 yaw, +0x894 pitch); returns the controller's look
     // (its +0x198 / +0x19C)
     core::Vec2 lookInput(const ControlInput& in);
@@ -740,6 +746,9 @@ private:
     std::vector<Shake> shakes_;  // +0xC0C, newest first (0x100D8CF0)
     bool staminaRumbleQueued_ = false;  // +0xC51, 0x100E7C70
     core::Vec2 padRate_{};      // 0x100EFA70's smoothed horizontal and vertical angular speed
+    bool shotLatchSeen_ = false;      // +0xBC0 (0x100DD0E0)
+    bool shotLatchNow_ = false;       // +0xBC1
+    bool shotLatchReleased_ = false;  // +0xBC2
     f32 lastPadYaw_ = 0;        // +0xC14
     f32 uturnStep_ = 0;         // +0xC4C
     // 0x100DC8B0 (vt+0x50's, 0x100DB2E0): the listed blood effects fathered to the camera's object,

@@ -774,6 +774,7 @@ public:
         out.backpack = d->hasBackpack();
         out.prepperPad = d->hasPrepperPad();
         out.events = d->events();
+        for (i32 i = 0; i < 5; i++) out.tutorials[i] = d->tutorialState(i);
         if (auto* app = dynamic_cast<const AppDoorPicking*>(d->applicationAt(17)); app && app->on()) {
             out.pickingPin = i32(app->zd_Pin());
             out.pickingGoal = app->zd_Goal();

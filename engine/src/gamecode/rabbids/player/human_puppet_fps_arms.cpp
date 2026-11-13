@@ -126,15 +126,32 @@ bool HumanPuppetFPS::armsOffset(f32 dt, core::Vec3& arms) {
         arms = {f * z.x + arms.x, z.y * f + arms.y, z.z * f + arms.z};
     }
     // The jump's camera curve along world Z at +0x724, which starts (0) the first time the puppet is
-    // in the air (vt+0x180, 0x1007A570: [I] the landing's stand-in, no ground report in the DYN's
-    // last apply) and plays to its last x; no other writer of +0x724 is known, so it plays once
-    if (jumpT_ < 0.0f && ai.DYN_HasGroundReport(dyn_) == 0) jumpT_ = 0.0f;
+    // in the air (vt+0x180, 0x1007A570) and plays to its last x; no other writer of +0x724 is known,
+    // so it plays once
+    if (jumpT_ < 0.0f && inAir()) jumpT_ = 0.0f;
     if (0.0f <= jumpT_ && jumpT_ <= ai.MTH_FloatCurveMaxXGet(jumpingCamera_)) {
         const f32 f = ai.MTH_FloatCurve(jumpingCamera_, jumpT_);
         arms = {f * 0.0f + arms.x, f * 0.0f + arms.y, f * 1.0f + arms.z};
         jumpT_ = dt + jumpT_;
     }
     return force;
+}
+
+bool HumanPuppetFPS::inAir() {
+    // 0x1007A570
+    if (g_AIFunctionTable->DYN_HasGroundReport(dyn_) != 0) return jumped_;
+    jumped_ = false;
+    return true;
+}
+
+void HumanPuppetFPS::jumpSpeedSet(f32 z) {
+    // 0x1007A500: +0x6D4 set, then the DYN's speed with z replaced
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    jumped_ = true;
+    core::Vec3 speed;
+    ai.DYN_SpeedGet(dyn_, &speed);
+    speed.z = z;
+    ai.DYN_SpeedSet(dyn_, &speed);
 }
 
 }  // namespace rabbids
