@@ -77,8 +77,11 @@ protected:
 class zd_CapsuleSweep {
 public:
     // vt+0xC: a capsule of `radius` round the segment through `centre` along `axis` (± halfLength),
-    // swept along the unit `direction` over `length`. [I] The order of the setter's arguments is
-    // the one the two callers (0x10066970, 0x100676F0) push them in
+    // swept along the unit `direction` over `length`. [V] The order of the setter's arguments is the
+    // callers' (0x10066970, 0x100676F0): 0x645D20 keeps them as axis, radius, half-length, centre, direction,
+    // length, and 0x733F00 / 0x732260 copy them into the library's descriptor with the half-length and
+    // the radius swapped in place; the library's sweep (0x87D810) scales the axis by the descriptor's
+    // first number (the half-length) and adds the second (the radius) to each half-extent
     virtual void zd_Set(const core::Vec3* axis, f32 radius, f32 halfLength, const core::Vec3* centre,
                         const core::Vec3* direction, f32 length) = 0;
     // vt+0x10: committed into the library's descriptor before the cast.

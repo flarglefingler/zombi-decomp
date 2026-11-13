@@ -652,6 +652,8 @@ private:
     void readPadActions(f32 dt);
     // The double presses' updates (0x10005B80), after their reads (player_manager_pad.cpp)
     void doublePressUpdate(f32 dt);
+    // The keys (readActions) leave the actions whose binding is a short trigger press to its state
+    bool keyBypassed(u32 action) const;
 
     std::vector<std::vector<u32>> bindings_;  // per key slot, the actions it drives
     // The pads' tables: per button group, the actions it drives (m_PadMapping_Xbox360Pad +0x8B0,
@@ -704,8 +706,34 @@ private:
     void zonesUpdate();              // 0x10199200
     bool pointerInputUsed() const;   // 0x10197080: a menu key, the stick or the pad's pointer used
     std::array<bool, 28> padGroupHeld_{};
-    f32 rightTriggerTime_ = 0;
-    bool rightTriggerWasHeld_ = false;
+    // Groups 20 and 21, the trigger presses: one binding per action of the group (0x102D90A0 makes
+    // each action's binding by vt+0x94 of the first group listing it), the short press
+    // (0x10004BA0, vtable 0x10319590: the trigger let go after at most 0.5 s) and the long press
+    // (0x10004B40, vtable 0x103195C0: held past 0.5 s), each with its timer (+0x14) and result
+    // (+0x18) as its update (vt+0x2C: 0x10005CC0, 0x10005C30, at the controller's update's end)
+    // leaves them. Both are listeners (vt+0x28, 0x10254C80: true), like the double presses
+    struct zd_TriggerPress {
+        u32 group = 0;       // 20 short, 21 long
+        u32 action = 0;
+        f32 timer = 0;       // +0x14: the time the button is held
+        bool result = false; // +0x18
+    };
+    std::vector<zd_TriggerPress> triggerPress_;
+    // The controller's listeners (+0x240, 0x10197FE0's end: each one's vt+0x2C): the trigger presses'
+    // and the double presses' updates
+    void listenersUpdate(f32 dt);
+    void triggerPressUpdate(f32 dt);
+    // The trigger presses of the pad's table (0x102D90A0), made at the first read
+    void triggerPressMake();
+    // Their reads into the actions' held and changed (the pad's groups 20 and 21)
+    void triggerPressApply();
+    // 0x10001A80's key half for an action (its key by 0x10001710 through IO) and the changed test's
+    // (0x10001840 | 0x10001960)
+    bool actionKeyHeld(u32 action) const;
+    bool actionKeyChanged(u32 action) const;
+    // The group of the Xbox table whose binding the action got (0x102D90A0: the first group listing
+    // it), −1 for none
+    i32 padBindingGroup(u32 action) const;
     // Groups 23 (right twice) and 24 (left twice): the double press's binding (0x10004AC0, vtable
     // 0x103195F0, 0x1C bytes; its button part at +4 with the mask at +8), its state as its update
     // (vt+0x2C, 0x10005B80, at the controller's update's end) leaves it

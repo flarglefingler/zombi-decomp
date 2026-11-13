@@ -132,7 +132,8 @@ void MiniMap::zd_Init() {
     zone1_ = zone2_ = PlayerManager::kZones;
     trustZones_[0] = trustZones_[1] = PlayerManager::kZones;
     shown_ = false;
-    // (The save's floors' reveal lists, +0x268 and +0x258, emptied: [I] no saves, docs/deviations.md T220)
+    // (The floors' reveal lists, +0x268 and +0x258, emptied by the reset 0x101EDDC0: nothing in the DLL ever
+    // puts an entry in them, T220 (1))
     renderParams_ = nullptr;
     touchRectsReset();  // 0x101EB830
     state_ &= ~0x800u;
@@ -405,8 +406,9 @@ void MiniMap::zd_Update(f32 dt) {
                     }
             }
         }
-        // (+0x444's 0x3C0: the save's floors' reveal through their VIF instances, +0x258 / +0x274: [I] no
-        // saves, the count stays 0, docs/deviations.md T220)
+        // (+0x444's 0x3C0, the delayed reveal of the floors' VIF instances at 0x101EE3A0..0x101EE4D0 (the
+        // lists +0x258 / +0x274): the count is never set from 0 and the lists are never filled anywhere in the
+        // DLL, so the step never runs: nothing to mirror, T220 (1))
     }
     for (auto& e : exits_) e->update(dt);  // vt+0x10
 }

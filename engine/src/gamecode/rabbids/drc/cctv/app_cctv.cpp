@@ -335,6 +335,38 @@ void APP_CCTV::popupSet(i32 row) {
     screenRefresh();
 }
 
+void APP_CCTV::popupListsAnimate() {
+    // 0x1022A330, from 0x10225110 when no press ended the popup or pinned: each of the four lists
+    // (+0x2D4..+0x2E0, the flags +0x1C4..+0x1C7) whose width, read again from FIRe, passes its limit
+    // (442.4; 85 more for the second list) moves 1.6 a frame and turns back at the ends of its range.
+    // The 85 and 48 are the DRC layout's centring ((854 - 684) / 2, (480 - 384) / 2) the position
+    // call adds to every move; the position it sets is the one the next frame reads (0x10125500 marks
+    // the place set and nothing clears it), so the offset adds up: the original's, kept. Whether a
+    // shipped popup list is ever wider than its limit isn't measured (docs/deviations.md T286)
+    constexpr f32 kOffsetX = (854.0f - 684.0f) * 0.5f, kOffsetY = (480.0f - 384.0f) * 0.5f;
+    constexpr f32 kStep = 1.6f, kLimit = 442.4f, kRight = kOffsetX + 154.4f, kLeft = 150.4f;
+    for (size_t i = 0; i < 4; ++i) {
+        zd_HudElement& list = clips_[PopupGuns + i];
+        list.sizeForget();  // 0x10125420
+        f32 width = 0, height = 0;
+        list.sizeGet(&width, &height);  // 0x101254E0
+        const f32 limit = i == 1 ? kOffsetX + kLimit : kLimit;
+        if (!(limit < width)) continue;
+        list.placeKnow();
+        const f32 y = list.y();
+        list.placeKnow();
+        const f32 x = listBack_[i] ? list.x() + kStep : list.x() - kStep;
+        list.positionSet(x + kOffsetX, y + kOffsetY);  // vt+4
+        list.placeKnow();
+        if (list.x() > kRight) {
+            listBack_[i] = false;
+        } else {
+            list.placeKnow();
+            if (kLeft - (width - kLimit) + kOffsetX > list.x()) listBack_[i] = true;
+        }
+    }
+}
+
 void APP_CCTV::pinToggle(i32 level) {
     // 0x10224550 / 0x10225110 -> 0x10228FE0: replace or remove the pin, with a quick
     // view only for a newly placed pin. APPMacroMap already captures visible pins in the profile.
@@ -364,6 +396,7 @@ void APP_CCTV::zd_Update(f32 dt) {
     if (popup_ >= 0) {
         if (back || pressed(PopupBack)) popupSet(-1);
         else if (pressed(PopupPin) || controller_->menuPressed(0x101)) pinToggle(areas_[size_t(popup_)].level);
+        else popupListsAnimate();  // 0x10225B6E
         return;
     }
     if (back) {

@@ -38,6 +38,7 @@ private:
     void areasRead();
     void screenRefresh();
     void popupSet(i32 row);
+    void popupListsAnimate();
     void pinToggle(i32 level);
     void zonesClear();
     bool pressed(Clip clip) const;
@@ -56,6 +57,7 @@ private:
     i32 category_ = -1; // +0x158: all, or 0 various, 1 ammo, 2 weapons, 4 letters
     bool closeAsked_ = false; // +0x155
     bool lettersUnlocked_ = false; // +0x1C9
+    std::array<bool, 4> listBack_{{true, true, true, true}};  // +0x1C4..+0x1C7 (the constructor, 0x10228B5E): moving back
     zd_SoundKitPlayer audio_;
 };
 

@@ -24,7 +24,7 @@ By module group (the six groups are also the six agents of category A):
 | physics-world | 38 | 77 | 16 | 3 | 26 |
 | rendering | 92 | 63 | 35 | 15 | 8 |
 | sound-misc | 41 | 49 | 36 | 69 | 41 |
-| player-ui | 89 | 51 | 32 | 21 | 8 |
+| player-ui | 78 | 53 | 35 | 21 | 8 |
 | enemies-combat | 18 | 46 | 29 | 19 | 2 |
 | flow-gpe | 6 | 59 | 50 | 39 | 23 |
 
@@ -50,7 +50,7 @@ IDs are `OT-0001` and up, numbered by category, group and source, and are stable
 | Agent A1: physics, world, navigation, AI, data | [a-physics-world.md](open-traces/a-physics-world.md) | 38 | 15 / 11 / 12 | `engine/world/wor` 20, `engine/physics/mot` 9, `engine/world/obj` 8, `engine/physics/motion` 4, `engine/physics/dyn` 3, `engine/data/txt` 3 |
 | Agent A2: rendering and effects | [a-rendering.md](open-traces/a-rendering.md) | 93 | 43 / 40 / 10 | `host/render/metal` 23, `engine/graphics/k3d` 19, `engine/graphics/vfx` 14, `engine/graphics/render` 8, `gamecode/rabbids/vfx` 5, `engine/graphics/cam` 3 |
 | Agent A3: sound, animation, base, host, tools, abi, reflection | [a-sound-misc.md](open-traces/a-sound-misc.md) | 63 | 48 / 13 / 2 | `engine/sound/snd` 30, `engine/animation/act` 11, `engine/animation/eve` 6, `engine/animation/skl` 3, `host/tools` 2, `gamecode/reflx` 2 |
-| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 89 | 58 / 30 / 1 | `gamecode/rabbids/player` 30, `engine/ui/fire` 22, `gamecode/rabbids/drc` 20, `gamecode/rabbids/camera` 2, `gamecode/rabbids/player (player_manager_touch)` 2, `gamecode/rabbids/inventory` 2 |
+| Agent A4: player, GamePad and UI | [a-player-ui.md](open-traces/a-player-ui.md) | 78 | 58 / 30 / 1 | `gamecode/rabbids/player` 30, `engine/ui/fire` 22, `gamecode/rabbids/drc` 20, `gamecode/rabbids/camera` 2, `gamecode/rabbids/player (player_manager_touch)` 2, `gamecode/rabbids/inventory` 2 |
 | Agent A5: enemies and combat | [a-enemies-combat.md](open-traces/a-enemies-combat.md) | 18 | 15 / 3 / 0 | `gamecode/rabbids/bunny` 12, `gamecode/rabbids/weapons` 7, `gamecode/rabbids/behaviours` 6, `gamecode/rabbids/entity` 5, `gamecode/rabbids/puppet` 4, `gamecode/rabbids/projectiles` 1 |
 | Agent A6: game flow, world gameplay and scripts | [a-flow-gpe.md](open-traces/a-flow-gpe.md) | 6 | 5 / 0 / 1 | `gamecode/rabbids/gpe` 15, `gamecode/rabbids/managers` 13, `gamecode/rabbids/flow` 13, `gamecode/rabbids/scripts` 6, `gamecode/rabbids/missions` 4, `gamecode/rabbids/gpe (door_blocker)` 2 |
 
@@ -78,7 +78,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 
 ## 4. Category C: retail checks (the user)
 
-197 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
+200 checks in [c.md](open-traces/c.md), grouped by level or area so one session can run through them (each line has the steps and what to look for):
 
 | Area | Checks |
 |---|---:|
@@ -91,7 +91,7 @@ Proposed split: three agents, (physics-world + sound-misc), (rendering + player-
 | Window, display, menus, options and input | 22 |
 | Audio (any level) | 2 |
 | Rendering look (any level) | 15 |
-| Any level (general) | 29 |
+| Any level (general) | 32 |
 
 How to use it: play with the checklist open, tick a line when done, and note the result as one of *same as ours* (close the doc text, no code), *differs* (give the observation; it becomes an A item) or *cannot tell*. The areas with the most value for the least time are the ones where several checks share one spot (the Safe House subway, the Front Gates tunnels, the supermarket). Checks marked size S are quick, a few minutes each; M need a prepared save or a short play. Several are live reports that are not reproduced (the hanged-corpse loot stall, John Doe after the M02 round trip, the wet arms below the Front Gates manhole, the Tower helicopter at arrival, the water flicker): run those with `ZD_LOOT_TRACE=1` or the notes in the spec and keep the trace.
 

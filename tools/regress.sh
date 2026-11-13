@@ -1394,6 +1394,9 @@ TEXTS=(
   # the markup of every language of every text line (the HTML the movies' text fields would parse, fire.md 8.10): tags,
   # attributes, the <img> sources and the one file that holds them (Multiplayer_texts.txd), the entities
   "text_markup|zd_dump --check-text-markup"
+  # every .lig parses; the lights with the flag 0x10000 (the torch's spots) are given their kept values back by the
+  # light modifier's init (0x505910, docs/player.md Shadow): the totals and that each one is restored
+  "lights_initial|zd_dump --check-lights"
   "fire_run_all|zd_fire --run-all 300"
   "fire_run_prompt|zd_fire --run HUD --frames 2 --event setInitalizeEvent 0 0 --event setKeyMappingEvent 2 E --event displayActiveTextEvent 1 0 OPEN '' '' '' --frames 1 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 7 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --frames 10 --tree mc_cross_hud.cross_hud.button_down --tree mc_cross_hud.cross_hud.mc_down --get mc_cross_hud.cross_hud.button_down.easing --event displayActiveTextEvent 0 0 '' '' '' '' --frames 15 --get mc_cross_hud.cross_hud.button_down._y --get mc_cross_hud.cross_hud.button_down._alpha --get mc_cross_hud.cross_hud._visible"
   # FIRe's own mouse feed (docs/formats/fire.md 8.12): a pointer move in the stage's pixels reads back as _xmouse /

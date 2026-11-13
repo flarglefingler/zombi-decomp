@@ -456,6 +456,34 @@ bool zd_KeySlotJustPressed(i32 slot, bool force) {
     return ai.IO_KeyboardKeyJustPressed(key) != 0;
 }
 
+bool PlayerManager::actionKeyHeld(u32 action) const {
+    // 0x10001A80's key half: the action's key (0x10001710: its slot in the action table, then
+    // 0x10355000), a key by IO_KeyboardKeyPressed, a mouse button by IO_MouseButtonPressed
+    const i32 slot = keySlot(i32(action));
+    if (slot < 0 || slot >= 128) return false;
+    const i32 key = kSlotKeys[slot];
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (key > 0) return ai.IO_KeyboardKeyPressed(key) != 0;
+    if (key < 0) return ai.IO_MouseButtonPressed(-key) != 0;
+    return false;
+}
+
+bool PlayerManager::actionKeyChanged(u32 action) const {
+    // 0x10001840 | 0x10001960's key half: just pressed or just released, Tab not counting with a
+    // Shift held (DAT_10355078 = 9, DAT_10355080 / 84 = 160 / 161)
+    const i32 slot = keySlot(i32(action));
+    if (slot < 0 || slot >= 128) return false;
+    const i32 key = kSlotKeys[slot];
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    if (key > 0) {
+        const bool shift = ai.IO_KeyboardKeyPressed(160) != 0 || ai.IO_KeyboardKeyPressed(161) != 0;
+        return (ai.IO_KeyboardKeyJustPressed(key) != 0 || ai.IO_KeyboardKeyJustReleased(key) != 0) &&
+               !(key == 9 && shift);
+    }
+    if (key < 0) return ai.IO_MouseButtonJustPressed(-key) != 0 || ai.IO_MouseButtonJustReleased(-key) != 0;
+    return false;
+}
+
 zd_Player* PlayerManager::nearestPlayer(core::Vec3 pos, f32* distance) {
     // 0x102DB110: the four slots (+0x10C4 active, +0x10C8 the player), each player's actor's object
     // (0x1019A080: +0x44's +0x1C) at its position (vt+0x18)
@@ -738,6 +766,10 @@ void PlayerManager::readActions() {
                 if (changed) group2Changed_[a - 0x200] = true;
             }
             if (a >= action::kCount) continue;
+            // An action whose binding is a short trigger press (action 9, the push) reads its
+            // listener's state, which the pad's read below sets, whatever its key does
+            // (0x10005070, 0x10005A50); the key only feeds that listener's timer
+            if (keyBypassed(a)) continue;
             if (down) held_[a] = true;
             if (changed) changed_[a] = true;
         }
@@ -835,6 +867,10 @@ ControlInput PlayerManager::controlInput() {
     const DRCManager* drc = DRCManager::instance();
     const bool padLookAllowed = actionSet_ == 0 ||
         (actionSet_ == 1 && drc && drc->current() == DRCManager::kSniper);
+    // The look reads the mouse the same way (0x100F17F9..0x100F1802: 0x10196E70(out, 1, action) with
+    // action 0x11, or 0x107 under the same sniper condition): with the game's window the active one
+    // (0x10001BB0) and the action allowed in the current set (0x1000A7B0)
+    if (!(g_io_Interface && g_io_Interface->zd_WindowActive() && padLookAllowed)) c.mouse = {};
     core::Vec3 look;
     if (g_io_Interface && padLookAllowed)
         g_io_Interface->zd_PadStick(&look, player_.pad, options.leftHanded ? 0 : 1);

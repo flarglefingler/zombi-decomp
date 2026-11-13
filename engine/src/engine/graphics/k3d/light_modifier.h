@@ -39,6 +39,10 @@ public:
     // 0x7592F0 -> 0x63EBC0: +0xC bit 8): the scene's lights are the ones that render from it
     bool fileRendered() const { return (file_->header.flags & 4) != 0; }
     void enterWorld() override;
+    // vt+0x1C (0x7592F0): a light with the flag 0x10000 takes back the values it kept (0x505910;
+    // its flags, colour, mask, multiplier and, past the types with none, its type data), then
+    // 0x63EBC0 (the object's init, the render flag from the file: made by the constructor here)
+    void init() override;
     // vt+0x4C (0x7671E0): +0x90, the light item's volume (its +0x60: 0x506800, k3d::lightVolume)
     std::optional<ObjectVolume> zd_Volume() const override;
     // MDF_Seti (0x7E9060): 1 the colour (not done), 2 enables (flag bit 0 |= value & 1), 3
@@ -60,6 +64,11 @@ public:
 private:
     std::shared_ptr<const Light> file_;  // the .lig's values
     std::shared_ptr<Light> current_;     // the modifier's mutable light data (+0x30 in the exe)
+    // The record of a light with the flag 0x10000 (+0xDC in the light, 0x18 bytes, made by 0x505890 at
+    // the file's load and by the copy constructor 0x505690, both through 0x506690): the light as it was
+    // then, flags and multiplier included
+    std::unique_ptr<Light> initial_;
+    void initialKeep();
     u32 flags_ = 0;                      // +0xD4 (the light's +0xA4)
     f32 multiplier_ = 0;                 // +0xE0 (the light's +0xB0)
     bool inactive_ = false;              // modifier flag 0x1000 (0x759340)

@@ -10,32 +10,26 @@
 
 namespace rabbids {
 
+namespace {
+// The Xbox table's groups 20 and 21 (0x10005210: cases 0x14 and 0x15) and their threshold (+0x10,
+// 0x3F000000)
+constexpr u32 kShortTriggerGroup = 20, kLongTriggerGroup = 21;
+constexpr f32 kTriggerLong = 0.5f;
+}  // namespace
+
 void PlayerManager::readPadActions(f32 dt) {
     io::Interface* io = g_io_Interface;
     const i32 pad = player_.pad;
+    if (triggerPress_.empty()) triggerPressMake();
     if (!io || !io->zd_WindowActive() || !io->zd_PadExists(pad)) {
         padGroupHeld_.fill(false);
-        rightTriggerTime_ = 0;
-        rightTriggerWasHeld_ = false;
-        doublePressUpdate(dt);  // (the update reads io without the window's test)
+        triggerPressApply();  // (their reads don't depend on a pad)
+        listenersUpdate(dt);  // (the updates read io with their own window test)
         return;
     }
 
     const auto button = [&](u32 mask) { return io->zd_PadHeld(pad, mask); };
     const bool rt = button(0x80);
-    bool shortRT = false, longRT = false;
-    // 0x10005CC0 / 0x10005C30: group 20 emits a short RT pulse on release at <= 0.5 s;
-    // group 21 emits when the hold crosses 0.5 s (its group has no default actions).
-    if (rt) {
-        const f32 before = rightTriggerTime_;
-        rightTriggerTime_ += dt;
-        longRT = before <= 0.5f && rightTriggerTime_ > 0.5f;
-    } else if (rightTriggerWasHeld_) {
-        shortRT = rightTriggerTime_ > 0 && rightTriggerTime_ <= 0.5f;
-        longRT = rightTriggerTime_ > 0.5f;
-        rightTriggerTime_ = 0;
-    }
-    rightTriggerWasHeld_ = rt;
 
     // Groups 23 and 24, the double presses: read as their update left them (0x10004DB0 held: the
     // button held while pressed twice; 0x100057F0 changed: the button just pressed at that update
@@ -79,8 +73,9 @@ void PlayerManager::readPadActions(f32 dt) {
             case 17: down = left.x != 0 || left.y != 0; break;
             case 18: down = right.x != 0 || right.y != 0; break;
             case 19: down = button(0x10) && button(0x20); break;    // LB + RB (0x10004D50)
-            case 20: down = shortRT; break;                         // tap RT, <= 0.5 s
-            case 21: down = longRT; break;                          // long RT
+            case 20: case 21:  // the trigger presses: their listeners' state (triggerPressApply)
+                padGroupHeld_[group] = false;
+                continue;
             case 22: down = rt || button(0x800); break;             // 0x10004B80's two alternatives
             case 23: down = doubleHeld[0]; break;
             case 24: down = doubleHeld[1]; break;
@@ -111,8 +106,41 @@ void PlayerManager::readPadActions(f32 dt) {
             if (changed) changed_[action] = true;
         }
     }
-    // The bindings' updates at the controller's update's end (0x10197FE0: each one's vt+0x2C)
-    doublePressUpdate(dt);
+    triggerPressApply();
+    // The listeners' updates at the controller's update's end (0x10197FE0: each one's vt+0x2C)
+    listenersUpdate(dt);
+}
+
+void PlayerManager::triggerPressApply() {
+    // Groups 20 and 21, the trigger presses, read as their update left them, like the double
+    // presses (readPadActions): the short press's held test 0x10005070 (the result with a time past
+    // 0) and changed test 0x10005A50 (the result, so for the two frames the result stays set); the
+    // long press's 0x10004FC0 (a time past 0.5 s, or its action's key held) and 0x10005940 (its
+    // action's key just pressed or released, or the result). Each action has its binding; the read
+    // doesn't depend on a pad
+    for (const zd_TriggerPress& t : triggerPress_) {
+        bool down = false, changed = false;
+        if (t.group == kShortTriggerGroup) {
+            down = t.result && 0 < t.timer;
+            changed = t.result;
+        } else {
+            down = kTriggerLong < t.timer || actionKeyHeld(t.action);
+            changed = actionKeyChanged(t.action) || t.result;
+        }
+        padGroupHeld_[t.group] = padGroupHeld_[t.group] || down;
+        const u32 action = t.action;
+        if (action - 0x100 < 0x21) {
+            if (down) menuHeld_[action - 0x100] = menuPadHeld_[action - 0x100] = true;
+            if (changed) menuChanged_[action - 0x100] = menuPadChanged_[action - 0x100] = true;
+        }
+        if (action - 0x200 < 0x21) {
+            if (down) group2Held_[action - 0x200] = true;
+            if (changed) group2Changed_[action - 0x200] = true;
+        }
+        if (action >= action::kCount) continue;
+        if (down) held_[action] = true;
+        if (changed) changed_[action] = true;
+    }
 }
 
 void PlayerManager::actionSetSet(i32 set) {
@@ -121,15 +149,18 @@ void PlayerManager::actionSetSet(i32 set) {
     actionSet_ = set;
     // vt+0x24 of the bindings that keep a history: 0x10005B40 (the double presses: timer, waiting,
     // pressed twice and the just-pressed flag cleared) and 0x10005B60 (the trigger's short and long
-    // presses: timer and result cleared; one timer here stands for both)
+    // presses: timer and result cleared)
     for (zd_DoublePress& d : dpadDouble_) {
         d.timer = 0;
         d.waiting = false;
         d.active = false;
         d.justPressed = false;
     }
-    rightTriggerTime_ = 0;
-    rightTriggerWasHeld_ = false;
+    // 0x10005B60: the trigger presses' timer and result cleared
+    for (zd_TriggerPress& t : triggerPress_) {
+        t.timer = 0;
+        t.result = false;
+    }
 }
 
 void PlayerManager::doublePressUpdate(f32 dt) {
@@ -154,6 +185,77 @@ void PlayerManager::doublePressUpdate(f32 dt) {
         } else if (d.justPressed) {
             d.timer = 0;
             d.active = true;
+        }
+    }
+}
+
+i32 PlayerManager::padBindingGroup(u32 action) const {
+    // 0x102D90A0: the groups in order, an action's binding is the first one's that lists it (the
+    // later groups find it set already)
+    for (size_t g = 0; g < padXbox360_.size(); g++)
+        for (u32 a : padXbox360_[g])
+            if (a == action) return i32(g);
+    return -1;
+}
+
+void PlayerManager::triggerPressMake() {
+    // 0x102D90A0 makes a binding per action (vt+0x94: 0x10004BA0 for group 20, 0x10004B40 for
+    // group 21), each one a listener (0x10197D40: vt+0x28 true puts it in the list at +0x240)
+    for (u32 group : {kShortTriggerGroup, kLongTriggerGroup}) {
+        if (group >= padXbox360_.size()) continue;
+        for (u32 action : padXbox360_[group])
+            if (padBindingGroup(action) == i32(group)) triggerPress_.push_back({group, action, 0, false});
+    }
+}
+
+bool PlayerManager::keyBypassed(u32 action) const {
+    // A short trigger press reads no key in its held and changed tests (0x10005070, 0x10005A50): its
+    // action's key only feeds its timer (0x10005CC0 -> 0x10004E00 -> 0x10001A80)
+    return padBindingGroup(action) == i32(kShortTriggerGroup);
+}
+
+void PlayerManager::listenersUpdate(f32 dt) {
+    // 0x10197FE0's end: every listener's vt+0x2C(controller, pad); the listeners are independent
+    // of each other, so the list's order (the bindings' creation order) does not show
+    triggerPressUpdate(dt);
+    doublePressUpdate(dt);
+}
+
+void PlayerManager::triggerPressUpdate(f32 dt) {
+    io::Interface* io = g_io_Interface;
+    // The binding's button part (0x10004E00 -> 0x10001A80): its action's key or the pad's button
+    // 0x80 (RT), read only while the game's window is the active one
+    const bool windowActive = io && io->zd_WindowActive();
+    for (zd_TriggerPress& t : triggerPress_) {
+        const bool held = windowActive && (actionKeyHeld(t.action) || io->zd_PadHeld(player_.pad, 0x80));
+        if (t.group == kShortTriggerGroup) {
+            // 0x10005CC0: held, the time counted; let go within the threshold, the result set (the
+            // time kept); the result seen for a frame, then the time cleared, then the result taken back
+            if (!t.result) {
+                if (held) {
+                    t.timer = dt + t.timer;  // (TIME_GetDT)
+                    continue;
+                }
+                if (0 < t.timer && t.timer <= kTriggerLong) {
+                    t.result = true;
+                    continue;
+                }
+            } else if (t.timer <= 0) {
+                t.result = false;
+                continue;
+            }
+            t.timer = 0;
+        } else {
+            // 0x10005C30: the result is set in the update that takes the time past the threshold,
+            // or that finds the button let go after it was passed
+            t.result = false;
+            if (held) {
+                if (t.timer <= kTriggerLong && kTriggerLong < dt + t.timer) t.result = true;
+                t.timer = dt + t.timer;
+                continue;
+            }
+            if (kTriggerLong < t.timer) t.result = true;
+            t.timer = 0;
         }
     }
 }

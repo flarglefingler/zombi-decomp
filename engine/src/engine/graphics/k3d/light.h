@@ -42,6 +42,7 @@ constexpr u32 kEnabled = 0x1;
 constexpr u32 kBakeOnly = 0x4;                    // lightmap/probe baking only, never live
 constexpr u32 kScaleByWorldFactor = 0x8;          // intensity *= world light factor
 constexpr u32 kShadowDistAttenuation = 0x10;      // SHADOW_USE_DIST_ATTENUATION
+constexpr u32 kKeepsInitial = 0x10000;            // keeps a record of its values, restored by the modifier's init
 constexpr u32 kCastShadows = 0x40;
 constexpr u32 kLightShaft = 0x200;                // with kCastShadows: volumetric shaft
 constexpr u32 kVsm = 0x400000;                    // m_vsmEpsilon / m_vsmLightBleedingScale follow
