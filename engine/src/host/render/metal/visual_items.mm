@@ -185,9 +185,11 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
             du.params[3] = cut;  // the G-buffer's normal w (rabbids/basic.metal)
         }
         id<MTLBuffer> palette = nil;
+        u32 paletteBytes = 0;
         if (skinned) {
             // A recycled buffer for this frame (frame_buffers.h); an empty palette is 16 zeroed bytes
             const size_t bytes = std::max<size_t>(it.palette.size() * sizeof(f32), 16);
+            paletteBytes = u32(bytes);
             if (it.palette.size() * sizeof(f32) >= bytes) {
                 palette = frameBuffers.take(device, shFrameStamp, it.palette.data(), bytes);
             } else {
@@ -288,6 +290,7 @@ void Renderer::Impl::collectVisualItems(f32 cameraDepthFactor) {
                 item.boxVolume = stored ? !vol.sphere : true;
                 if (item.boxVolume) volumeWorldBox(cullMatrix, stored ? vol : boundsVolume, item.boundsMin, item.boundsMax);
                 item.palette = palette;
+                item.paletteBytes = paletteBytes;
                 item.maxZ = maxZ;
                 if (!(mta && mta->doubleSided())) item.cull = maskCull;
                 // The spot shadow maps (pass 2), as addInstance: the depth batch once, material-less,

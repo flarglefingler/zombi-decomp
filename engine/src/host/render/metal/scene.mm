@@ -447,7 +447,6 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
                     light.position[2] = pos.z;
                     lightBounds[index].min = lightBounds[index].max = pos;
                     lightBounds[index].radius = lightRadius[index];
-                    placedOmniMoved = true;
                 }
                 lightSectors[index] = p.sectors;
             }
@@ -459,7 +458,7 @@ void Renderer::Impl::setObjectPlacements(const std::vector<k3d::ObjectPlacement>
             po.transform = p.transform;
             for (DrawItem* d : po.items) {
                 placeItem(*d, p.transform);
-                if (d->castsShadow && d->spotShadow) placedCastersMoved = true;
+                d->placedAt = ++placementSeq;
             }
         }
         // Its sectors (placed by its volume, as the scene placed it): its draws in an entry of

@@ -104,6 +104,17 @@ id<MTLSamplerState> FirePass::sampler(bool smooth, bool repeat) {
     return s;
 }
 
+// The key of a pipeline: the vertex format, BC4, mask and blend (a mask's draws have no blend of their own)
+u32 FirePass::pipelineKey(fire::VertexFormat format, const fire::DrawState& s, bool mask) {
+    const bool bc4 = !mask && s.textureBc4;
+    const u32 blend = mask ? 0xFF : u32(s.blend);
+    return u32(format) | u32(bc4) << 2 | u32(mask) << 3 | blend << 4;
+}
+
+bool FirePass::pipelineMade(fire::VertexFormat format, const fire::DrawState& s, bool mask) const {
+    return pipelines_.count(pipelineKey(format, s, mask)) != 0;
+}
+
 // The shader table (obj+0xAC, 0x4C1910): a draw's technique and defines by its vertex format
 // (tech_FireBasicTexUVGen for 0 and 2, tech_FireBasicTex for 1 and 3; the vertex inputs by
 // format), FIRE_USE_TEX | FIRE_USE_COLOR always, FIRE_USE_MULT_ALPHABLEND for the multiply blend
@@ -115,8 +126,7 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
     const bool colorInput = format == fire::VertexFormat::XYColor || format == fire::VertexFormat::XYUVColor;
     const bool defines = !mask;
     const bool bc4 = defines && s.textureBc4, multiply = defines && s.blend == fire::BlendMode::Multiply;
-    const u32 blend = mask ? 0xFF : u32(s.blend);
-    const u32 key = u32(format) | u32(bc4) << 2 | u32(mask) << 3 | blend << 4;
+    const u32 key = pipelineKey(format, s, mask);
     auto it = pipelines_.find(key);
     if (it != pipelines_.end()) return it->second;
     const auto compileStart = std::chrono::steady_clock::now();
@@ -186,10 +196,47 @@ id<MTLRenderPipelineState> FirePass::pipeline(fire::VertexFormat format, const f
     }
     id<MTLRenderPipelineState> p = [device_ newRenderPipelineStateWithDescriptor:pd error:&error];
     if (std::getenv("ZD_CPU_PROFILE"))
-        LOG_INFO("ZD_CPU_PROFILE FIRe pipeline key %08X: %.1f ms", key,
+        LOG_INFO("ZD_CPU_PROFILE FIRe pipeline key %08X (%s): %.1f ms", key, preparing_ ? "prepared" : "made at a draw",
                  std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - compileStart).count());
     if (!p) LOG_ERROR("fire: pipeline: %s", error.localizedDescription.UTF8String);
     return pipelines_[key] = p;
+}
+
+// The pipelines the movies draw with (docs/formats/fire.md, the shaders by draw and the blend modes): the player
+// computes the UVs itself, so the vertices carry them (formats 1 and 3), and the movies use the normal blend and,
+// for the HUD's two clips, multiply; a bitmap is either a .tex or, for the fonts' pages, a BC4 coverage texture; a
+// mask's draws take no defines and no blend of their own. The key is pipeline()'s. A draw outside this table (a
+// movie with another blend mode, the formats the player never asks for) still makes its pipeline when it draws.
+bool FirePass::prepare() {
+    struct Wanted {
+        fire::VertexFormat format;
+        bool bc4;
+        fire::BlendMode blend;
+        bool mask;
+    };
+    static const Wanted kWanted[] = {
+        {fire::VertexFormat::XYUV, false, fire::BlendMode::Normal, false},
+        {fire::VertexFormat::XYUV, true, fire::BlendMode::Normal, false},
+        {fire::VertexFormat::XYUVColor, false, fire::BlendMode::Normal, false},
+        {fire::VertexFormat::XYUVColor, true, fire::BlendMode::Normal, false},
+        {fire::VertexFormat::XYUV, false, fire::BlendMode::Multiply, false},
+        {fire::VertexFormat::XYUV, true, fire::BlendMode::Multiply, false},
+        {fire::VertexFormat::XYUVColor, false, fire::BlendMode::Multiply, false},
+        {fire::VertexFormat::XYUVColor, true, fire::BlendMode::Multiply, false},
+        {fire::VertexFormat::XYUV, false, fire::BlendMode::Normal, true},
+        {fire::VertexFormat::XYUVColor, false, fire::BlendMode::Normal, true},
+    };
+    for (const Wanted& w : kWanted) {
+        fire::DrawState s;
+        s.textureBc4 = w.bc4;
+        s.blend = w.blend;
+        if (pipelineMade(w.format, s, w.mask)) continue;
+        preparing_ = true;
+        pipeline(w.format, s, w.mask);
+        preparing_ = false;
+        return false;
+    }
+    return true;
 }
 
 void FirePass::encode(id<MTLCommandBuffer> cb, id<MTLTexture> target, u32 w, u32 h, u32 ratio, fire::Player& player,
@@ -384,13 +431,23 @@ void FirePass::flush() {
 // and the cinematic bars (0x47FD00 -> 0x4C1050 -> 0x62A6D0)
 void Renderer::Impl::encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h,
                                 const std::vector<fire::Player*>& players, const f32 rect[4], const f32* clip) {
+    FirePass& fire = fireDevice();
+    for (fire::Player* p : players)
+        fire.encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip, shFrameStamp);
+    fire.finish();  // (the players' displays share a pass where they can: the next pass starts after it)
+}
+
+FirePass& Renderer::Impl::fireDevice() {
     if (!firePass)
         firePass = std::make_unique<FirePass>(device, shaderLibrary("material/G0/basic_Rendering"),
                                               [this](u32 key) -> id<MTLTexture> { return assets ? rawTexture(key, *assets) : nil; },
                                               frameBuffers);
-    for (fire::Player* p : players)
-        firePass->encode(cb, output.colorAttachments[0].texture, w, h, k3d::renderGlobals().ratio, *p, rect, clip, shFrameStamp);
-    firePass->finish();  // (the players' displays share a pass where they can: the next pass starts after it)
+    return *firePass;
+}
+
+bool Renderer::Impl::prepareFirePipelines() {
+    if (!firePrepared) firePrepared = fireDevice().prepare();
+    return firePrepared;
 }
 
 }  // namespace render

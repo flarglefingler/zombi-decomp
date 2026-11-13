@@ -37,6 +37,11 @@ public:
                 const f32 rect[4], const f32* clip, u64 frame);
     void finish();
 
+    // Makes the next of the pipelines the game's movies draw with that isn't made yet (the ones a draw makes on
+    // its first use otherwise, 0.1 to 14 ms each in the middle of a frame); true once all of them are made. The
+    // loader's prewarm calls it a pipeline at a time, in its slices, so no FIRe pipeline is made at a draw.
+    bool prepare();
+
     // fire::RenderDevice
     void displaySize(u32& width, u32& height) const override;
     void beginDisplay() override;
@@ -60,6 +65,8 @@ private:
         u8 reference;
         bool clearStencil;  // before it (0x5A0460 flag 0x20)
     };
+    static u32 pipelineKey(fire::VertexFormat format, const fire::DrawState& s, bool mask);
+    bool pipelineMade(fire::VertexFormat format, const fire::DrawState& s, bool mask) const;
     id<MTLRenderPipelineState> pipeline(fire::VertexFormat format, const fire::DrawState& s, bool mask);
     id<MTLSamplerState> sampler(bool smooth, bool repeat);
     void flush();
@@ -69,6 +76,7 @@ private:
     id<MTLLibrary> library_;
     std::function<id<MTLTexture>(u32)> textures_;
     std::map<u32, id<MTLRenderPipelineState>> pipelines_;
+    bool preparing_ = false;  // prepare() is making a pipeline (the profile's log says which)
     id<MTLSamplerState> samplers_[2][2] = {};
     id<MTLDepthStencilState> stencilStates_[4] = {};
     id<MTLTexture> stencil_;
