@@ -47,7 +47,7 @@ std::unique_ptr<zd_NmobModifier> zd_NmobModifier::load(const big::Library& libra
 
 std::unique_ptr<obj::Modifier> zd_NmobModifier::copy() const {
     // 0x76C630: copied components get a new actor id from CRT rand() (0x76C080), the game thread's
-    // sequence the gamecode's draws share (core/crt_rand.h, T334). The creation (0x76CA00, from the
+    // sequence the gamecode's draws share (core/crt_rand.h, T335). The creation (0x76CA00, from the
     // loader) draws one too, on the loader thread's own state, and the file's id replaces it.
     Nmob file = file_;
     file.id = u16(core::crtRand().next() & 0x7FFF);

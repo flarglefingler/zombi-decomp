@@ -199,7 +199,7 @@ extern "C" __attribute__((visibility("default"))) int rabbids_Library_start(void
     g_savegame_SaveInterface = static_cast<savegame::SaveInterface*>(registry.zd_InterfaceGet("savegame::SaveInterface"));
     g_bootEnvironment_Interface =
         static_cast<bootEnvironment::Interface*>(registry.zd_InterfaceGet("bootEnvironment::Interface"));
-    // [I] The CRT's rand(), shared with the exe through MSVCR110.DLL in the original (T334)
+    // [I] The CRT's rand(), shared with the exe through MSVCR110.DLL in the original (T335)
     g_msvcr110_Interface = static_cast<msvcr110::Interface*>(registry.zd_InterfaceGet("msvcr110::Interface"));
     g_AIFunctionTable = g_ai_EngineInterface->zd_FunctionTableGet();  // vt+0xC -> 0x1035C308
     g_reflx_ClassRegistratorInterface->zd_TriggerStockRegister(&ai::zd_TriggerStockCreate);

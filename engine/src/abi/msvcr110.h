@@ -7,7 +7,7 @@
 // (_holdrand, 1 at the thread's start) is shared by the engine's and the gamecode's callers. The
 // engine and the gamecode library are two images here with no common C runtime state, so the
 // engine keeps the state (core::crtRand) and hands this to the gamecode under a zd_ name. The
-// original asks no such interface (the import resolves in the loader): docs/deviations.md T334.
+// original asks no such interface (the import resolves in the loader): docs/deviations.md T335.
 namespace msvcr110 {
 
 class Interface {

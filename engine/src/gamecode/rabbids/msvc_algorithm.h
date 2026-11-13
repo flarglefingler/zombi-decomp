@@ -13,7 +13,7 @@ namespace rabbids {
 // rand(), the C runtime's (imported from MSVCR110.DLL like the exe's, its state the calling thread's):
 // holdrand × 214013 + 2531011, bits 16..30, from the engine's one game-thread state, so the exe's
 // draws before the DLL's (the post chain's table, 0x520DF0: 0x24C2 words at the start) count
-// (core/crt_rand.h, abi/msvcr110.h, docs/deviations.md T334)
+// (core/crt_rand.h, abi/msvcr110.h, docs/deviations.md T335)
 struct zd_CrtRand {
     i32 next() { return g_msvcr110_Interface->zd_Rand(); }
 };

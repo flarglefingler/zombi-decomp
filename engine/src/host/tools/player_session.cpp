@@ -108,7 +108,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
     registry_.add("lynutils::DisplayInterface", static_cast<lynutils::DisplayInterface*>(&displays_));
     registry_.add("savegame::SaveInterface", static_cast<savegame::SaveInterface*>(&saves_));
     registry_.add("bootEnvironment::Interface", static_cast<bootEnvironment::Interface*>(&bootEnvironment_));
-    registry_.add("msvcr110::Interface", static_cast<msvcr110::Interface*>(&msvcr110_));  // [I] T334
+    registry_.add("msvcr110::Interface", static_cast<msvcr110::Interface*>(&msvcr110_));  // [I] T335
     wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     objects_.setRenderParams(&renderParams_);
     objects_.setNavigationEditor(&navEditor_);

@@ -562,7 +562,7 @@ TEXTS=(
   # The resources manager's save (loot.md 8): a bed save's deal restored by a continue in the supermarket
   # and handed out there; a known Magnum held nowhere dealt as a lost weapon to area 1 at a death
   "ressources_save|check_ressources.py"
-  # the C runtime's rand() the DLL shares with the exe (core/crt_rand.h, T334): the engine's draws start after the
+  # the C runtime's rand() the DLL shares with the exe (core/crt_rand.h, T335): the engine's draws start after the
   # post chain's 0x24C2 table words, recomputed independently
   "crt_rand|check_crt_rand.py"
   # the AI manager's init runs the AI director's start: the seeded generator reseeded with MTH_IntRand(0, 100000)

@@ -14,7 +14,7 @@ command the puppet sent, its bodies' modes and its behaviours, so the commands' 
     powers bodies 0 to 6, 8 and 10 only, so it leaves the arms as they were (motion.md 6, Hung zombies).
 The 0x3D reaches the ragdoll twice, 2 frames apart (frames 1 and 3 of the load, 245 and 247 of the scare; the
 subway's hanged man has both in its first frame): the list holds it once, the cause of the second is not traced
-(docs/deviations.md T335); the mode it sets is the same.
+(docs/deviations.md T336); the mode it sets is the same.
 Isolated save folders; nothing is written into the repository."""
 import os
 from pathlib import Path

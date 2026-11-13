@@ -28,7 +28,7 @@ By module group (the six groups are also the six agents of category A):
 | enemies-combat | 18 | 46 | 29 | 19 | 2 |
 | flow-gpe | 2 | 59 | 52 | 39 | 23 |
 
-Category A by size (S about an agent-hour, M a few hours, L a day or more): S 191, M 100, L 26 (Round 4 of the flow-gpe group closed 27 of its 33: 18 S, 9 M; Round 5, 2026-11-12, closed 5 of its 6 and moved the sixth to C, closed OT-0184 of the sound-misc group and OT-0613 of B, and found OT-1201 and OT-1203).
+Category A by size (S about an agent-hour, M a few hours, L a day or more): S 191, M 100, L 26 (Round 4 of the flow-gpe group closed 27 of its 33: 18 S, 9 M; Round 5, 2026-11-12, closed 5 of its 6 and moved the sixth to C, closed OT-0184 of the sound-misc group and OT-0613 of B, and found OT-1207 and OT-1209).
 
 IDs are `OT-0001` and up, numbered by category, group and source, and are stable: when an item closes, delete its row and leave the number unused (do not renumber).
 
