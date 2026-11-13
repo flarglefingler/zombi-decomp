@@ -380,6 +380,9 @@ add_library(zd_engine STATIC
   src/engine/sound/snd/slib/pan.cpp
   src/engine/sound/snd/slib/category.cpp
   src/engine/sound/snd/slib/mixer.cpp
+  src/engine/sound/snd/slib/mixer/kernel.cpp
+  src/engine/sound/snd/slib/mixer/voice.cpp
+  src/engine/sound/snd/slib/mixer/stats.cpp
   src/engine/sound/snd/slib/reverb.cpp
   src/engine/sound/snd/slib/echo.cpp
   src/engine/sound/snd/slib/stream.cpp
@@ -1210,6 +1213,7 @@ set(ZD_RENDER_SOURCES
   src/host/render/debug_collision.cpp
   src/host/render/metal/gpu_profiler.mm
   src/host/render/metal/bench_support.mm
+  src/host/render/metal/frame_pool.mm
   src/host/render/metal/fire.mm
   src/host/render/metal/encoder_state.mm
   src/host/render/metal/frame_buffers.mm

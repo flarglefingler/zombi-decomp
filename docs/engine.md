@@ -178,7 +178,7 @@ and `--play-camera x,y,z,yaw,pitch` for its final capture, allowing a copied-sav
 arrival to be captured while the asynchronous loader runs. `--play-load T,<level state>`
 (any number) loads a level state at T seconds, as the gamecode's loading manager requests and
 commits one (the synchronous host path only), for the memory loops of the performance work: A, B, A, B...
-(`ZD_LOAD_PROFILE=1` then prints each commit's and sweep's lines).
+(`ZD_LOAD_PROFILE=1` then prints each commit's and sweep's lines; `ZD_BENCH_TICK=N` adds the malloc zones' live bytes and blocks and what they have taken from the system to its line, which is what tells a leak from the allocator's retained free memory; the perf_bench scene `load_loop` runs twelve cycles of two loads and prints the slope per cycle). The loop's frame is an autorelease pool like the window's (`render::inFramePool`, `render/frame_pool.h`): the load's texture descriptors, which the first measurements counted as 3,000 kept per cycle, are the window's per frame.
 **Tool and headless failures.** The headless mode and every command-line tool (`zd_*`) install `core::installFatalHandler()` (`src/core/fatal.cpp`): an uncaught exception prints `fatal: <what>` and exits with status 3, rather than aborting, which makes macOS open its crash window over whatever the user is doing. The windowed game doesn't install it, so a real crash there leaves its report.
 
 
@@ -295,7 +295,7 @@ Inside a module, the files of one class split over several files, or a family of
 | `mot/joints/` | the constraint base and the joints (point-to-point, hinge, spherical), the cone and their rows (5) |
 | `mot/queries/` | the queries on the world (9): the record and its filter, each shape's ray cast and any-hit test (`ray_sphere`, `ray_box`, `ray_capsule`, `ray_hull`, `ray_mesh`, with `ray_near`), the sweeps (`conservative_advance`, `sweep_convex`, `sweep_shapes`, `sweep_mesh`), and the world's casts (`world_query`, `world_sweeps`: the candidates, each body's test, the sorted hits) |
 | `motion/mtn/` | MTN: the `.mtn` file and the modifier with its run-time objects (`MotionBody`, `MtnConstraint`, `MtnEffector`; [formats/motion.md](formats/motion.md) 1, 4.5); the manager, its worlds, entities, body wrappers, shapes, joints and contacts stay in `motion/` |
-| `snd/` | SND: the natives and the sound world; `slib/`: LyN's SLib (waves, sets, multi-players, scene mixes, attenuation, volumes, the mixer, streaming, the system, `slib::ai`); `snk/`: the sound kits, their modifier and `snk::Interface`; `snf/`: the sound fields, their bind shapes and `snf::Interface` |
+| `snd/` | SND: the natives and the sound world; `slib/`: LyN's SLib (waves, sets, multi-players, scene mixes, attenuation, volumes, the mixer (`mixer/`: its voice, kernels, command queue and statistics), streaming, the system, `slib::ai`); `snk/`: the sound kits, their modifier and `snk::Interface`; `snf/`: the sound fields, their bind shapes and `snf::Interface` |
 | `fire/swf/` | the SWF records and the tags the movies are made of (shapes, morph shapes, DefineEditText, PlaceObject) |
 | `fire/display_list/` | the display list: `DisplayObject`, `MovieClip`, `TextField` |
 | `fire/as/` | the movies' ActionScript; `builtins/`: its built-in classes |
@@ -371,6 +371,8 @@ Performance work that changes no pixels:
 ### Profiling and loading
 
 `ZD_CPU_PROFILE=1` reports CPU-phase median, p95, p99 and maximum every 240 live frames.
+`ZD_AUDIO_STATS=1` (default off; a number above 1 is the period in seconds, else 10) checks the audio callback for crackle on your own machine: every period the game thread prints `ZD_AUDIO_STATS callbacks N, max X ms (of Y ms), max lock wait Z us, over half the budget K, over it J` (the worst `Mixer::render` against the time its block lasts, the worst wait for the lock the game thread's calls take, the callbacks that took more than half their budget and more than all of it: a dropout), and `ZD_AUDIO_STATS total: ...` when the mixer ends (`snd/slib/mixer/stats.h`). Nothing it records reaches the output.
+`ZD_PREWARM_OUTFITS=1` (default off) has the level load prepare the zombie outfits' body parts of the state's kit as well as the heads and accessories (`k3d::stateVisuals`): the Front Gates horde's first-use stalls fall from about 40 to about 10 lines and 260 to 55 ms in 600 frames, for +330 MiB and +3.75 billion instructions at the load ([performance_report.md](performance_report.md), section 15.2).
 `ZD_PROFILE=1` reports GPU passes; compare steady frames separately from first-use uploads and shader setup.
 Use the same save, camera, resolution and inputs on a cool machine for an A/B comparison.
 

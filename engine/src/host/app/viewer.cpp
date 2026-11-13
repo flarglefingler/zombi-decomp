@@ -100,6 +100,7 @@
 #include "app/bench_stats.h"
 #include "app/mouse_log.h"
 #include "platform/audio.h"
+#include "render/frame_pool.h"
 #include "render/renderer.h"
 #include "snd/world.h"
 #include "snd/propagation_world.h"
@@ -1756,9 +1757,13 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
         if (std::getenv("ZD_SND_LIST")) soundWorld->list();
         snd::System* system = soundSystem.get();
         if (frontEndPlay.empty()) {  // (--front-end-play pulls the audio itself, below)
+            // The mixer's calls from the game thread queue, and its blocks on the audio thread take the queue
+            // (snd/slib/mixer.h); a run with no device keeps the mixer's own-thread calls
+            system->mixer().setRenderOnAudioThread(true);
             audio = platform::AudioOutput::open(system->outputRate(), [system](f32* out, u32 n) { system->render(out, n); });
             if (!audio) {
                 LOG_WARN("no audio output: sound is off");
+                system->mixer().setRenderOnAudioThread(false);
                 system->setOutputPresent(false);  // nothing pulls the mixer: no playback clock for the events to follow
             }
         }
@@ -1872,12 +1877,16 @@ int viewerMain(int argc, char** argv, const char* windowTitle) {
                     target.yaw = t.yaw * kDegToRad;
                     playState.player->teleport(cameraStart(target));
                 }
-            for (const PlayLoad& l : playLoads)
-                if (frame == u32(std::lround(l.time / frontEndPlayDt))) {
-                    u32 key = findByName(library, l.state, ".wog");
-                    if (!key || !playState.player->levelRequest(key)) LOG_ERROR("--play-load %s: not loaded", l.state.c_str());
-                }
-            { core::perf::Scope scope(core::perf::Update); viewer.update(dt, in); }
+            // (the window's frame is an autorelease pool around its update and its render, platform/sdl/app.mm: what a
+            // load's uploads autorelease goes at the end of the frame, not at the end of the run)
+            render::inFramePool([&] {
+                for (const PlayLoad& l : playLoads)
+                    if (frame == u32(std::lround(l.time / frontEndPlayDt))) {
+                        u32 key = findByName(library, l.state, ".wog");
+                        if (!key || !playState.player->levelRequest(key)) LOG_ERROR("--play-load %s: not loaded", l.state.c_str());
+                    }
+                { core::perf::Scope scope(core::perf::Update); viewer.update(dt, in); }
+            });
             // --bench: the frame the window would draw, committed offscreen with three in flight
             if (bench)
                 bench->gpuWait(renderer.submitOffscreenFrame(width, height, [&](void* commandBuffer, void* pass) {
