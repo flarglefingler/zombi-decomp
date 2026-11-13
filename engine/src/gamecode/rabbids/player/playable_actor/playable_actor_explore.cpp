@@ -6,6 +6,7 @@
 #include <cmath>
 
 #include "rabbids/curves.h"
+#include "rabbids/flow/cheat_gate.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -95,7 +96,15 @@ void PlayableActor::moveInput(f32 dt, const ControlInput& in) {
     const bool canRun = true;
     const MoveTweakData& tw = tweak_;
     const bool canMove = true;   // FUN_100F38C0
-    const bool blocked = false;  // FUN_100EC380: no running (and no U-turn) while set
+    // FUN_100EC380: the Fly cheat's combination (0x100DD180: action 1, LB and RB, with m_CheatMode_Fly) blocks
+    // the run and the U-turn while it is held and, every frame, tells the first-person puppet (vt+0xDC, 0x10072530)
+    // whether the steering runs unbound: 3D, without the DYN. Its selector over the Cheat menu's list of objects
+    // (+0x64: three lines of text and a teleport to the chosen one) has no list to show, nothing fills it
+    // (docs/debug_features.md, Fly); with the flag off the whole function is the one false and a vt+0xDC(0) that
+    // finds nothing to undo
+    const bool blocked = zd_CheatFlyHeld(manager());
+    if (HumanPuppet* first = static_cast<HumanPuppet*>(puppet.puppetOfKind(0)))
+        if (blocked || first->unbound()) first->unboundSet(blocked);
     const bool runAllowed = canRun && !blocked;
     rawStick_ = {};
     core::Vec3 v = in.stick;  // (the calibration curve's factor, FUN_100E3290: 1 without one)

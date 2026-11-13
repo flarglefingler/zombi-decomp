@@ -6,6 +6,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/drc/app_aim.h"
 #include "rabbids/entity/entity_command.h"
+#include "rabbids/flow/cheat_gate.h"
 #include "rabbids/interfaces.h"
 #include "rabbids/matrix.h"
 #include "rabbids/managers/drc_manager.h"
@@ -49,9 +50,11 @@ void zd_BehaviourScanner::modelUnlink() {
 
 bool zd_BehaviourScanner::keyHeld(const PlayableActor& a) {
     // 0x100E2350
+    const PlayerManager* in = a.manager();
+    // The Fly cheat's combination (LB and RB, action 1) answers "not held" first (0x100DD180, 0x101242A0)
+    if (zd_CheatFlyHeld(in)) return false;
     const HumanPuppet* p = a.puppet();
     if (!p || !p->onGround()) return false;  // (vt+0xCC)
-    const PlayerManager* in = a.manager();
     return in && in->held(action::Scanner);
 }
 

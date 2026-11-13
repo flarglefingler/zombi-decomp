@@ -6,6 +6,8 @@
 #include "rabbids/flow/developer_menus/developer_menus.h"
 #include "rabbids/flow/universe.h"
 #include "rabbids/player/player_manager.h"
+#include "rabbids/player/playable_actor/playable_actor.h"
+#include "rabbids/puppet/human_puppet.h"
 
 namespace rabbids {
 
@@ -18,6 +20,14 @@ CheatModes* modes() {
     return universe ? &universe->cheats() : nullptr;
 }
 const char* onOff(bool on) { return on ? "On" : "Off"; }
+
+// 0x101242B0's argument: player 0's puppet of kind 0 (0x102DB320(0): the actor, its +0xBC table's vt+0x94(0)),
+// whose ignoring pafs (0x10273FC0) also counts as God Mode
+const Puppet* firstPersonPuppet() {
+    const PlayerManager* players = PlayerManager::instance();
+    const PlayableActor* actor = players ? players->actor() : nullptr;
+    return actor && actor->puppet() ? actor->puppet()->puppetOfKind(0) : nullptr;
+}
 }  // namespace
 
 void CheatMenu::start() {
@@ -44,6 +54,9 @@ void CheatMenu::update() {
     }
     // 0x101244A0: B (0x201) goes back to the pause menu's list (event 6, then 0x10123B10)
     if (DebugInput::pressed(DebugInput::kBack)) {
+        // (the function goes on to print the page this frame, 0x101244A0; the pause list's text comes with
+        // its state's next update: no frame is left without text)
+        draw();
         active_ = false;
         owner_.pause().show();
         owner_.pause().resume();
@@ -71,7 +84,7 @@ std::string CheatMenu::value(i32 item) const {
     const CheatModes* c = modes();
     if (!c) return "";
     switch (item) {
-    case 0: return onOff(zd_CheatProtected(nullptr));  // 0x101242B0
+    case 0: return onOff(zd_CheatProtected(firstPersonPuppet()));  // 0x101242B0
     case 1: return onOff(c->buddha);
     case 2: return onOff(c->invisible);
     case 3: return onOff(c->fly);
@@ -115,7 +128,7 @@ void CheatMenu::change(i32 item) {
     CheatModes* c = modes();
     if (!c) return;
     switch (item) {
-    case 0: c->god = !zd_CheatProtected(nullptr); break;  // +0x106B = (0x101242B0() == 0)
+    case 0: c->god = !zd_CheatProtected(firstPersonPuppet()); break;  // +0x106B = (0x101242B0() == 0)
     case 1: c->buddha = !c->buddha; break;
     case 2: c->invisible = !c->invisible; break;
     case 3: c->fly = !c->fly; break;
