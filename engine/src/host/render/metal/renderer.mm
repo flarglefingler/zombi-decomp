@@ -448,7 +448,7 @@ FrameStats Renderer::Impl::encode(id<MTLCommandBuffer> cb, MTLRenderPassDescript
             // rectangle is stretched over, so its places are fractions of the display
             u32 dw = 0, dh = 0;
             fire::zd_FireDisplaySize(globals.ratio, w, h, w, h, dw, dh);
-            const fire::Matrix fit = fire::stageMatrix(stage, dw, dh);
+            const fire::Affine fit = fire::stageFit(stage, dw, dh);
             const f32 x = stage.xMin * fit.a + fit.tx;
             const f32 y = stage.yMin * fit.d + fit.ty;
             const f32 width = (stage.xMax - stage.xMin) * fit.a;

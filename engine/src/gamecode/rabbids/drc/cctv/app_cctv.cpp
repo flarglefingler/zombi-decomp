@@ -274,7 +274,9 @@ void APP_CCTV::screenRefresh() {
                 list[2] = std::to_string(letters);
                 list[3] = letters ? text(0x1D) : "0 " + text(10);
             } else {
-                const auto& entries = loot[category_ == 0 ? 3 : category_ == 1 ? 1 : 0];
+                // 0x10229820: the filter's own list (local_cc[filter]): 0 the guns, 1 the ammunition,
+                // 2 the supplies (the various, loot[3], are only counted in the summary)
+                const auto& entries = loot[size_t(category_)];
                 list[1] = std::to_string(category_ + 2);
                 list[2] = std::to_string(entries.size());
                 if (entries.empty()) list[3] = "0 " + text(10);
@@ -310,7 +312,9 @@ void APP_CCTV::screenRefresh() {
     clips_[Various].visibleSet(true);
     clips_[Weapon].visibleSet(true);
     clips_[Letters].visibleSet(lettersUnlocked_);
-    for (const auto& [clip, id] : {std::pair{All, -1}, {Various, 0}, {Ammo, 1}, {Weapon, 2}, {Letters, 4}})
+    // 0x10227FC0: each picto's frame, 1 lit for its filter else 2 (+0x294 all -1, +0x298 ammunition 1,
+    // +0x29C Letters of Dee 4, +0x2A0 supplies 2, +0x2A4 guns 0)
+    for (const auto& [clip, id] : {std::pair{All, -1}, {Weapon, 0}, {Ammo, 1}, {Various, 2}, {Letters, 4}})
         clips_[clip].framePlaySet(category_ == id ? 1 : 2, false);
     clips_[Left].visibleSet(wards_.size() > 1);
     clips_[Right].visibleSet(wards_.size() > 1);
@@ -320,6 +324,10 @@ void APP_CCTV::screenRefresh() {
     for (size_t kind = 0; kind < 4; ++kind)
         clips_[PopupGuns + kind].visibleSet(popup_ >= 0);
     for (auto& clip : clips_) clip.update(0);
+}
+
+void APP_CCTV::pictoFrames(i32 (&out)[5]) const {
+    for (size_t i = 0; i < 5; ++i) out[i] = clips_[std::array{All, Weapon, Ammo, Various, Letters}[i]].frame();
 }
 
 void APP_CCTV::popupSet(i32 row) {
@@ -333,6 +341,38 @@ void APP_CCTV::popupSet(i32 row) {
         for (size_t i = 0; i < 4; ++i) clips_[PopupGuns + i].positionSet(235.4f, kListY[i]);
     }
     screenRefresh();
+}
+
+void APP_CCTV::popupListsAnimate() {
+    // 0x1022A330, from 0x10225110 when no press ended the popup or pinned: each of the four lists
+    // (+0x2D4..+0x2E0, the flags +0x1C4..+0x1C7) whose width, read again from FIRe, passes its limit
+    // (442.4; 85 more for the second list) moves 1.6 a frame and turns back at the ends of its range.
+    // The 85 and 48 are the DRC layout's centring ((854 - 684) / 2, (480 - 384) / 2) the position
+    // call adds to every move; the position it sets is the one the next frame reads (0x10125500 marks
+    // the place set and nothing clears it), so the offset adds up: the original's, kept. Whether a
+    // shipped popup list is ever wider than its limit isn't measured (docs/deviations.md T286)
+    constexpr f32 kOffsetX = (854.0f - 684.0f) * 0.5f, kOffsetY = (480.0f - 384.0f) * 0.5f;
+    constexpr f32 kStep = 1.6f, kLimit = 442.4f, kRight = kOffsetX + 154.4f, kLeft = 150.4f;
+    for (size_t i = 0; i < 4; ++i) {
+        zd_HudElement& list = clips_[PopupGuns + i];
+        list.sizeForget();  // 0x10125420
+        f32 width = 0, height = 0;
+        list.sizeGet(&width, &height);  // 0x101254E0
+        const f32 limit = i == 1 ? kOffsetX + kLimit : kLimit;
+        if (!(limit < width)) continue;
+        list.placeKnow();
+        const f32 y = list.y();
+        list.placeKnow();
+        const f32 x = listBack_[i] ? list.x() + kStep : list.x() - kStep;
+        list.positionSet(x + kOffsetX, y + kOffsetY);  // vt+4
+        list.placeKnow();
+        if (list.x() > kRight) {
+            listBack_[i] = false;
+        } else {
+            list.placeKnow();
+            if (kLeft - (width - kLimit) + kOffsetX > list.x()) listBack_[i] = true;
+        }
+    }
 }
 
 void APP_CCTV::pinToggle(i32 level) {
@@ -364,6 +404,7 @@ void APP_CCTV::zd_Update(f32 dt) {
     if (popup_ >= 0) {
         if (back || pressed(PopupBack)) popupSet(-1);
         else if (pressed(PopupPin) || controller_->menuPressed(0x101)) pinToggle(areas_[size_t(popup_)].level);
+        else popupListsAnimate();  // 0x10225B6E
         return;
     }
     if (back) {
@@ -403,18 +444,25 @@ void APP_CCTV::zd_Update(f32 dt) {
             return;
         }
     }
-    // 0x10224550: C/V move the category carousel, clamped to the unlocked filters.
-    constexpr std::pair<Clip, i32> kFilters[] = {{All, -1}, {Various, 0}, {Ammo, 1}, {Weapon, 2}, {Letters, 4}};
+    // 0x10224550: C (0x11B) steps the filter to the one before, else V (0x11C) to the one after, clamped
+    // (no wrap) to the summary at the start and to the supplies, or the Letters of Dee once unlocked
+    // (+0x1C9), at the end; the filters run -1, 0, 1, 2, 4 (the pictos left to right: all, guns,
+    // ammunition, supplies, Letters of Dee), the previous of 4 being 2 and the next of 2 being 4 (3 isn't
+    // a filter). The pictos' zones (0x10225110: +0x178 -1, +0x17C 1, +0x180 4, +0x184 2, +0x188 0, built
+    // from the clips +0x294, +0x298, +0x29C, +0x2A0, +0x2A4 by 0x10226230) pick theirs.
+    constexpr std::pair<Clip, i32> kFilters[] = {{All, -1}, {Weapon, 0}, {Ammo, 1}, {Various, 2}, {Letters, 4}};
     i32 filter = category_;
     const size_t count = std::size(kFilters) - (lettersUnlocked_ ? 0 : 1);
-    for (size_t i = 0; i < count; ++i) {
-        const auto [clip, id] = kFilters[i];
-        if (pressed(clip)) filter = id;
-        else if (id == category_) {
-            if (i > 0 && controller_->menuPressed(0x11B)) filter = kFilters[i - 1].second;
-            if (i + 1 < count && controller_->menuPressed(0x11C)) filter = kFilters[i + 1].second;
-        }
+    const size_t at = size_t(std::find_if(std::begin(kFilters), std::end(kFilters),
+                                          [this](const auto& f) { return f.second == category_; }) -
+                             std::begin(kFilters));
+    if (controller_->menuPressed(0x11B)) {
+        if (at > 0) filter = kFilters[at - 1].second;
+    } else if (controller_->menuPressed(0x11C)) {
+        if (at + 1 < count) filter = kFilters[at + 1].second;
     }
+    for (size_t i = 0; i < count; ++i)
+        if (pressed(kFilters[i].first)) filter = kFilters[i].second;
     if (filter != category_) {
         category_ = filter;
         audio_.playItem(10, false, nullptr, 0, false, 0xFFFFFFFFu);

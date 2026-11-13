@@ -177,7 +177,9 @@ struct AIFunctionTable {
     i64 (*MTH_IntRandSeed)(i64 min, i64 max);  // 782, exe 0x651750: the seeded generator's next value modulo (max - min), plus min (mth::randomSeed, DAT_00D91EB8 vt+0x2C)
     void* zd_unused_783_788[6];
     void (*MTH_M44FromRotation)(const core::Vec3* axis, f32 angle, core::Mat4* out);  // 789, exe 0x651CB0: the rotation of the angle about the unit axis as a matrix (0xB62C90: through its quaternion)
-    void* zd_unused_790_811[22];
+    void* zd_unused_790_804[15];
+    void (*MTH_RandSeedSet)(i64 seed);  // 805, exe 0x652630: the seeded generator seeded with the low word (mth::randomSeed, DAT_00D91EB8 vt+0x10, 0xB92C10)
+    void* zd_unused_806_811[6];
     void (*MTH_VecBlendRotate)(const core::Vec3* from, const core::Vec3* to, f32 t, core::Vec3* out);  // 812, exe 0x652DE0: from turned toward to by t of the angle between them (0xB6C220 -> 0xB6BE70, t clamped to 0..1), its length the lerp of theirs
     void* zd_unused_813_813[1];
     f32 (*MTH_VecDistance)(core::Vec3* a, core::Vec3* b);  // 814, exe 0x652FA0: the distance: a − b's length (single precision, 0x478EA0's (x² + y²) + z², then its square root)
@@ -297,7 +299,8 @@ struct AIFunctionTable {
     void* zd_unused_1614_1615[2];
     f32 (*TIME_Get)();  // 1616, exe 0x677430: the game clock, seconds (DAT_00D93A58: + dt each frame)
     f32 (*TIME_GetDT)();  // 1617, exe 0x6773F0: the frame's dt (DAT_00D93A64)
-    void* zd_unused_1618_1692[75];
+    void* zd_unused_1618_1691[74];
+    u32 (*VIS_DrawMaskGet)(zd_MDF* visual);  // 1692, exe 0x7DA590: the visual instance's draw mask (vi +0x18)
     void (*VIS_DrawMaskSet)(zd_MDF* visual, i64 set, i64 clear);  // 1693, exe 0x7DA740: the visual instance's draw mask (vi +0x18) |= set, &= ~clear
     void* zd_unused_1694_1751[58];
     void (*VIS_InstanceColorSet)(zd_MDF* visual, u32 rgba);  // 1752, exe 0x7DB1E0: the render instance's packed RGBA colour (0x4D3300)
@@ -558,6 +561,7 @@ static_assert(offsetof(AIFunctionTable, MTH_IntMax) == 778 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntRand) == 781 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_IntRandSeed) == 782 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_M44FromRotation) == 789 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, MTH_RandSeedSet) == 805 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecBlendRotate) == 812 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecDistance) == 814 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, MTH_VecNorm) == 823 * sizeof(void*));
@@ -630,6 +634,7 @@ static_assert(offsetof(AIFunctionTable, TBL_SetShape) == 1605 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Elapsed) == 1613 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_Get) == 1616 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, TIME_GetDT) == 1617 * sizeof(void*));
+static_assert(offsetof(AIFunctionTable, VIS_DrawMaskGet) == 1692 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_DrawMaskSet) == 1693 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_InstanceColorSet) == 1752 * sizeof(void*));
 static_assert(offsetof(AIFunctionTable, VIS_InstanceExtraSet) == 1756 * sizeof(void*));

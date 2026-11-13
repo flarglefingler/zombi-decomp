@@ -60,4 +60,6 @@ RandomSeed& randomSeed() {
 
 i64 MTH_IntRandSeed(i64 min, i64 max) { return randomSeed().range(i32(min), i32(max)); }
 
+void MTH_RandSeedSet(i64 seed) { randomSeed().seed(u32(seed)); }
+
 }  // namespace mth

@@ -108,6 +108,13 @@ std::vector<TutorialManager::Record> TutorialManager::capture() const {
     return records;
 }
 
+bool TutorialManager::canBeTriggered(i32 id) const {
+    // 0x102F1890
+    for (const Tutorial& t : tutorials_)
+        if (t.id == id) return t.canBeTriggered;
+    return false;
+}
+
 bool TutorialManager::display(bool visible, i32 id, f32 time) {
     // 0x102F1410
     Tutorial* t = nullptr;

@@ -138,7 +138,12 @@ ones the gamecode doesn't register: after the registrations of 2026-11-10 (`Exec
   answer 1.
 
 Check: `event_execs` (`tools/check_event_execs.py`) runs the first napalm event, the
-Nightmare's fall and the end video's event with their own cues.
+Nightmare's fall and the end video's event with their own cues. The napalm's last shake (animation 14, 2.5 s)
+leaves the camera's list 150 frames after its cue (frame 587); the burning zombies reach the player about then and
+their hit queues the player's own shake (animation 1), which the list puts first, so the check reads the entry's
+leaving from the list's count (it falls at frame 587), not from its first action. Where the zombie arrives follows the
+AI generator the AI director reseeds at the world's init (`0x1029F3C0`): frame 586 before the director was mirrored,
+571 since (the hit marks line), with the napalm's entry second in the list (2026-11-12).
 
 **`Exec_SendPaf` and the Front Gates' napalm** [V DLL and data, 2026-11-10]. What sets the Front Gates' zombies
 alight is not the napalm *event* (`CineEVT_RTC_BuckFG_Napalm` / `…_2nd_…` start when the player, carrying item 522

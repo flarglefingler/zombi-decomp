@@ -27,6 +27,7 @@
 #include "rabbids/class_registration.h"
 #include "rabbids/scripts/sequencer_ld.h"
 #include "rabbids/drc/app_inventory.h"
+#include "rabbids/drc/cctv/app_cctv.h"
 #include "rabbids/drc/macro_map/app_macro_map.h"
 #include "rabbids/drc/app_quest_items.h"
 #include "rabbids/inventory/inventory.h"
@@ -801,6 +802,7 @@ public:
         out.backpack = d->hasBackpack();
         out.prepperPad = d->hasPrepperPad();
         out.events = d->events();
+        for (i32 i = 0; i < 5; i++) out.tutorials[i] = d->tutorialState(i);
         if (auto* app = dynamic_cast<const AppDoorPicking*>(d->applicationAt(17)); app && app->on()) {
             out.pickingPin = i32(app->zd_Pin());
             out.pickingGoal = app->zd_Goal();
@@ -820,6 +822,7 @@ public:
             out.touchFlags = m->touchFlags();
             out.touchDown = m->touching();
             out.pointerShown = m->zd_PointerShown();
+            out.zonesUsed = m->zonesUsed();
             out.touchX = m->zd_TouchPosition().x;
             out.touchY = m->zd_TouchPosition().y;
         }
@@ -903,6 +906,21 @@ public:
             if (m->zd_Sewer(i)) out.sewers |= 1u << i;
             if (m->zd_ShelterFlag(i)) out.shelters |= 1u << i;
         }
+        return out;
+    }
+    zd_CctvInfo zd_CctvGet() override {
+        zd_CctvInfo out;
+        const DRCManager* d = DRCManager::instance();
+        const auto* app = d ? dynamic_cast<const APP_CCTV*>(d->applicationAt(27)) : nullptr;
+        if (!app) return out;
+        out.present = true;
+        out.on = app->on();
+        out.lettersUnlocked = app->lettersUnlocked();
+        out.category = app->category();
+        out.ward = app->ward();
+        out.row = app->row();
+        out.popup = app->popup();
+        app->pictoFrames(out.pictoFrames);
         return out;
     }
     bool zd_ShortcutDiscover(i32 shortcutId) override {

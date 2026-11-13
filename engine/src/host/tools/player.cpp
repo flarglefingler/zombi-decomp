@@ -3,7 +3,7 @@
 //           [--zombies] [--zombie NAME] [--outfits] [--omniscient NAME] [--local-second N] [--interact] [--doors] [--commodes] [--hud] [--melee] [--rumble]
 //           [--paf type,damage,period] [--give NAME[,clip,reserve]] [--zplace NAME,x,y,z,yawDeg] [--zapply NAME] [--gore] [--ray ...] [--ray-eye ...]
 //           [--matanim target,channel,on,start] [--profile rebirth|new] [--inventory] [--drc] [--give-item type,count[,frame[,capacityMax]]]
-//           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--shortcut id,frame]
+//           [--drc-level level,frame] [--scanner] [--scanner-channels] [--view] [--mouse] [--displays] [--fire-players] [--macro-map] [--cctv] [--shortcut id,frame]
 //           [--workbench NAME]
 //           [--splashes] [--particles name] [--sound-watch set] [--sound-spans set[,set...]] [--shakes]
 //           [--script-methods] [--script-classes]
@@ -136,6 +136,9 @@
 // precision's and capacity's, 1 available, 2 can't, 3 on, 4 being fitted; each kit as
 // index:type count available), and the weapon in hand (its type, its perks' bits, its damage, timer,
 // opening angles, capacity and clip).
+// --cctv prints the Safe House CCTV application (27) whenever its state changes: open, the Letters of Dee
+// unlocked, the category filter (-1 the summary, 0 guns, 1 ammunition, 2 supplies, 4 the Letters of Dee), the
+// ward, the row, the popup, and the frames of the five pictos (docs/gameplay/flow/macro_map.md 9).
 // --macro-map prints the GamePad's macro map (application 24) whenever its state changes: travel,
 // quick view, travel chosen, the popup and its choice, the current place, the selection, the
 // destination, the levels' visited, sewer and shelter flags (a bit each), the shelter and the scroll
@@ -227,6 +230,7 @@
 #include "motion/physics_entity.h"
 #include "obj/game_object.h"
 #include "vfx/modifier.h"
+#include "core/crt_rand.h"
 #include "core/log.h"
 #include "k3d/gpu_sprite/shape_sprite_gen_modifier.h"
 #include "k3d/scene.h"
@@ -413,6 +417,7 @@ int headlessMain(int argc, char** argv) {
     bool drcLog = false;        // --drc
     bool scoreLog = false;      // --score
     bool mouseLog = false;      // --mouse
+    bool mouseZones = false;    // --mouse-zones: --mouse with the controller's touch zones in use
     bool displaysLog = false;   // --displays
     bool firePlayersLog = false;  // --fire-players
     struct ItemGive {
@@ -423,6 +428,7 @@ int headlessMain(int argc, char** argv) {
     std::vector<ItemGive> drcLevels;  // --drc-level level,frame (the type the level)
     std::vector<ItemGive> shortcuts;  // --shortcut id,frame (the type the shortcut's id)
     bool macroMapLog = false;         // --macro-map
+    bool cctvLog = false;             // --cctv
     std::string workbenchName;        // --workbench
     bool haveStart = false;
     f32 startX = 0, startY = 0, startZ = 0, startYaw = 0;
@@ -967,6 +973,8 @@ int headlessMain(int argc, char** argv) {
             inventoryLog = true;
         } else if (a == "--mouse") {
             mouseLog = true;
+        } else if (a == "--mouse-zones") {
+            mouseLog = mouseZones = true;
         } else if (a == "--displays") {
             displaysLog = true;
         } else if (a == "--fire-players") {
@@ -985,6 +993,8 @@ int headlessMain(int argc, char** argv) {
             shortcuts.push_back(g);
         } else if (a == "--macro-map") {
             macroMapLog = true;
+        } else if (a == "--cctv") {
+            cctvLog = true;
         } else if (a == "--workbench") {
             workbenchName = value();
         } else if (a == "--give-item") {
@@ -1013,6 +1023,12 @@ int headlessMain(int argc, char** argv) {
             torchFull = true;
         } else if (a == "--kit-triggers") {
             kitTriggers = true;
+        } else if (a == "--crt-rand") {
+            // The first N draws of the game thread's C runtime rand() the gamecode shares with the
+            // engine (core/crt_rand.h; tools/check_crt_rand.py), then exit
+            const int count = std::atoi(value().c_str());
+            for (int i = 0; i < count; i++) std::printf("crt-rand %d %d\n", i, core::crtRand().next());
+            return 0;
         } else if (a == "--sound") {
             withSound = true;
         } else if (a == "--sound-keyed") {
@@ -1146,6 +1162,7 @@ int headlessMain(int argc, char** argv) {
     // --music alone plays the sounds without printing the gamecode's (their Material column reads a
     // switch by an owner's address, which a run can reuse)
     const bool soundStarts = withSound;
+    std::vector<std::pair<snd::System::InstanceId, std::string>> soundStartLines;  // the starts waiting to be named (SA-035)
     withSound = withSound || musicLog;
     // --sound: the gamecode's sounds play in a sound system without a device (the torch's On / Off)
     if (withSound) {
@@ -1225,6 +1242,7 @@ int headlessMain(int argc, char** argv) {
         std::array<f32, 3> pointerShown{-1, -1, 0};
         // --front-end-input with --sound: the started sounds, to log when each ends (a stop's or its own)
         std::vector<std::pair<snd::System::InstanceId, std::string>> soundsLive;
+        std::vector<snd::System::InstanceId> soundsUnnamed;  // the plays whose start (SA-035) has not come yet
         bool quitShown = false;
         for (u32 frame = 1; frame <= frontEndFrames; ++frame) {
             io::Input input;
@@ -1380,12 +1398,21 @@ int headlessMain(int argc, char** argv) {
                                 view->matrix.at(0, 1), view->matrix.at(1, 1), view->matrix.at(2, 1));
             }
             if (sound) {
-                for (snd::System::InstanceId id : player.takeStartedSounds()) {
-                    const std::string what = sound->describe(id);
-                    std::printf("front sound frame %u %s\n", frame, what.c_str());
-                    if (verbose) soundsLive.emplace_back(id, what.substr(0, what.find(' ')));
-                }
+                for (snd::System::InstanceId id : player.takeStartedSounds()) soundsUnnamed.push_back(id);
                 sound->update(dt);
+                // (a deferred play is named once its start came, after its update and its delay)
+                for (auto it = soundsUnnamed.begin(); it != soundsUnnamed.end();) {
+                    if (sound->pending(*it)) {
+                        ++it;
+                        continue;
+                    }
+                    const std::string what = sound->describe(*it);
+                    if (!what.empty() || sound->playing(*it)) {
+                        std::printf("front sound frame %u %s\n", frame, what.c_str());
+                        if (verbose) soundsLive.emplace_back(*it, what.substr(0, what.find(' ')));
+                    }
+                    it = soundsUnnamed.erase(it);
+                }
                 for (auto it = soundsLive.begin(); it != soundsLive.end();) {
                     if (sound->playing(it->first)) {
                         ++it;
@@ -1779,11 +1806,30 @@ int headlessMain(int argc, char** argv) {
             for (int i = 0; i < 19; i++)
                 if (d.quest[i].type != -1) line += core::format(" %d:%d/%d", i, d.quest[i].type, d.quest[i].count);
         }
+        // The GamePad tutorials' states (+0x6C4..+0x6D4), when any isn't 0
+        if (d.present && (d.tutorials[0] | d.tutorials[1] | d.tutorials[2] | d.tutorials[3] | d.tutorials[4]))
+            line += core::format(" | tutorials %d %d %d %d %d", d.tutorials[0], d.tutorials[1], d.tutorials[2],
+                                 d.tutorials[3], d.tutorials[4]);
         if (d.pickingPin >= 0) line += core::format(" | lockpick pin %d goal %.5f", d.pickingPin, d.pickingGoal);
         if (d.keypadDigits >= 0) line += core::format(" | keypad digits %d accepted %d", d.keypadDigits, int(d.keypadAccepted));
         if (line == drcLast) return;
         drcLast = line;
         std::printf("%6u %7.3f drc %s\n", frame, frame * dt, line.c_str());
+    };
+    // --cctv: a line whenever the CCTV application's (27) state changes: open, filter, ward, row, popup, and
+    // the pictos' frames (all, guns, ammunition, supplies, Letters of Dee; 1 lit, 2 off)
+    std::string cctvLast;
+    auto cctvCheck = [&](u32 frame) {
+        if (!cctvLog) return;
+        const zd_CctvInfo c = player.cctv();
+        const std::string line =
+            !c.present ? std::string("none")
+                       : core::format("on %d letters %d | filter %d ward %d row %d popup %d | pictos %d %d %d %d %d", int(c.on),
+                                      int(c.lettersUnlocked), c.category, c.ward, c.row, c.popup, c.pictoFrames[0],
+                                      c.pictoFrames[1], c.pictoFrames[2], c.pictoFrames[3], c.pictoFrames[4]);
+        if (line == cctvLast) return;
+        cctvLast = line;
+        std::printf("%6u %7.3f cctv %s\n", frame, frame * dt, line.c_str());
     };
     // --macro-map: a line whenever the GamePad's macro map's state changes
     std::string macroMapLast;
@@ -1827,16 +1873,18 @@ int headlessMain(int argc, char** argv) {
     };
     // --mouse: a line whenever the keyboard input's mouse hold (+0x428), the cursor's recentring
     // (0x10004500 this frame: the host's capture), the controller's touch and pointer, or the
-    // inventory screen's selection, dragged entry, trash and quick slots change
+    // inventory screen's selection, dragged entry, trash and quick slots change (--mouse-zones adds the
+    // touch zones in use)
     std::string mouseLast;
     auto mouseCheck = [&](u32 frame) {
         if (!mouseLog) return;
         const zd_DrcInfo d = player.drc();
-        const std::string line =
+        std::string line =
             core::format("held %d centred %d touch %X down %d at %.3f %.3f pointer %d | sel %d drag %d%s trash %d hk %d %d %d %d",
                          int(d.mouseHeld), int(player.cursorCentredTake()), d.touchFlags, int(d.touchDown), d.touchX, d.touchY,
                          int(d.pointerShown), d.selection, d.dragged, d.draggedLoot ? "L" : "", int(d.trashShown), d.hotkeys[0],
                          d.hotkeys[1], d.hotkeys[2], d.hotkeys[3]);
+        if (mouseZones) line += core::format(" | zones %u", d.zonesUsed);  // --mouse-zones: of 128 (all taken: no UI answers)
         if (line == mouseLast) return;
         mouseLast = line;
         std::printf("%6u %7.3f mouse %s\n", frame, frame * dt, line.c_str());
@@ -3015,6 +3063,7 @@ int headlessMain(int argc, char** argv) {
         drcCheck(frame);
         scoreCheck(frame);
         macroMapCheck(frame);
+        cctvCheck(frame);
         workbenchCheck(frame);
         mouseCheck(frame);
         displaysCheck(frame);
@@ -3066,11 +3115,15 @@ int headlessMain(int argc, char** argv) {
             // and the globals 10, the fall's height, and 11, the speed, as the frame left
             // them), then the sound system's update with the listener at the eye
             const std::vector<snd::System::InstanceId> started = player.takeStartedSounds();
+            // (a play of the game's is a deferred start, SA-035: the instance's sets are there once the update below has
+            // started them, so the line names them after it; the switch value and the globals are taken now)
             for (snd::System::InstanceId id : started)
-                if (soundStarts)
-                    std::printf("%6u %7.3f sound %s Material %u g10 %.4f g11 %.4f\n", frame, frame * dt,
-                            sound->describe(id).c_str(), sound->switchValue(sound->owner(id), 4), sound->gameParam(10),
-                            sound->gameParam(11));
+                if (soundStarts) {
+                    char tail[96];
+                    std::snprintf(tail, sizeof tail, " Material %u g10 %.4f g11 %.4f", sound->switchValue(sound->owner(id), 4),
+                                  sound->gameParam(10), sound->gameParam(11));
+                    soundStartLines.emplace_back(id, tail);
+                }
             const core::Mat4& cam = player.viewMatrix();
             const snd::Listener listener{{cam.at(0, 3), cam.at(1, 3), cam.at(2, 3)}, {cam.at(0, 1), cam.at(1, 1), cam.at(2, 1)}, {0, 0, 1}};
             if (rows && soundProbeKey && (frame - 1) % soundProbeEvery == 0) {
@@ -3087,6 +3140,19 @@ int headlessMain(int argc, char** argv) {
             } else {
                 sound->setListener(listener);
                 sound->update(dt);
+            }
+            // (a play that waits for its start delay is named when it starts)
+            for (auto it = soundStartLines.begin(); it != soundStartLines.end();) {
+                if (sound->pending(it->first)) {
+                    ++it;
+                    continue;
+                }
+                // a deferred play whose sets the start refused is over with no name: no line, where the play of an
+                // immediate start gave no instance
+                const std::string what = sound->describe(it->first);
+                if (!what.empty() || sound->playing(it->first))
+                    std::printf("%6u %7.3f sound %s%s\n", frame, frame * dt, what.c_str(), it->second.c_str());
+                it = soundStartLines.erase(it);
             }
             if (!soundWatch.empty() && rows && frame % u32(std::max(every, 1)) == 0) {
                 const auto instances = sound->instances(lib.keyByName(soundWatch));

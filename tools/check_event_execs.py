@@ -66,12 +66,16 @@ def shake(root):
     # Three are queued at once (the third cue), and the list empties once the last one's time is over
     assert max(s[1] for s in states) == 3, states
     last = notes[-1][0]
-    # The last shake's entry leaves the list when its time is over. Since SEQ_OnFire's burn paf (Exec_SendPaf) the
-    # yard's zombies are alight and one reaches the player about then (frame 586): its hit queues the player's own
-    # shake (animation 1), so the list needn't be empty, only free of the napalm's entry
-    emptied = next((s for s in states if s[0] > last and s[2] != NAPALM_SHAKES[-1][0]), None)
-    assert emptied and abs(emptied[0] - last - 150) <= 2 and emptied[3] != NAPALM_SHAKES[-1][0], \
-        f"the list after the last shake: {emptied}"
+    # The last shake's entry leaves the list when its time is over (2.5 s, 150 frames after the cue). Since
+    # SEQ_OnFire's burn paf (Exec_SendPaf) the yard's zombies are alight and one reaches the player about then: its
+    # hit (the "hit marks" line) queues the player's own shake (animation 1), which the list puts first, so the list
+    # needn't be empty and its first action can't tell. Where the zombie arrives depends on the AI generator the AI
+    # director reseeds at the world's init (0x1029F3C0): at frame 586 before it was mirrored, at 571 since (the napalm's
+    # entry, 14, was still second). The count tells: it falls when the entry leaves, and the camera kit then plays
+    # no napalm shake
+    emptied = next((b for a, b in zip(states, states[1:]) if b[0] > last and b[1] < a[1] and abs(b[0] - last - 150) <= 2),
+                   None)
+    assert emptied and emptied[3] != NAPALM_SHAKES[-1][0], f"the list after the last shake: {emptied}"
     cues = trigger_results(trace, "A6D02CEC")
     assert sorted(r for results in cues.values() for r in results) == [1] * 5, cues
     print(f"ok  Exec_ShakeCamOfPlayer: the napalm event queues {len(notes)} shakes from frame {frames[0]} "

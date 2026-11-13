@@ -1,5 +1,7 @@
 #include "k3d/light_modifier.h"
 
+#include <algorithm>
+#include <iterator>
 #include <set>
 #include <string>
 #include <utility>
@@ -25,6 +27,7 @@ LightModifier::LightModifier(u32 fileKey, u32 objectKey, std::shared_ptr<const L
     // 0x7592F0 -> 0x63EBC0 (vt+0x1C, the object's init 0x632250): the render flag (+0xC & 8) the
     // header's bit 2
     renderedSet(fileRendered());
+    initialKeep();  // 0x505890 (the .lig's load), 0x506690
 }
 
 std::unique_ptr<LightModifier> LightModifier::load(const big::Library& library, u32 ligKey, u32 objectKey) {
@@ -41,7 +44,71 @@ std::unique_ptr<obj::Modifier> LightModifier::copy() const {
     *m->current_ = *current_;
     m->inactive_ = inactive_;
     m->matrix_ = matrix_;
+    m->initialKeep();  // 0x505690 keeps the copied light's values, whatever the file's were
     return m;
+}
+
+void LightModifier::initialKeep() {
+    // 0x506690: with the flag 0x10000 the record takes the flags, the colour (+0xA8), the mask
+    // (+0xAC), +0xAD, the multiplier, +0xB4 and the type data
+    initial_.reset();
+    if (!(flags_ & LightFlags::kKeepsInitial)) return;
+    initial_ = std::make_unique<Light>(*current_);
+    initial_->flags = flags_;
+    initial_->multiplier = multiplier_;
+}
+
+void LightModifier::init() {
+    // 0x505910 (from 0x7592F0): a light with the flag 0x10000 and a record gets back its flags
+    // (+0xA4), colour (+0xA8), mask (+0xAC) and multiplier (+0xB0) and, by its type, the type data's
+    // bytes (the record's +0x14, the sizes 0x20 omni and direct, 0x34 spot, 0x24 box direction,
+    // 0x50 / 0x58 / 0x38 the environments, 0x68 sun, 0x1C type 10; none for the types 1 and 2, nor
+    // past 10). The record's +0xAD and +0xB4 are kept and not given back (0x506690, 0x505910).
+    // The environments' +0x30 (their texture) is zeroed in the record: the restored light has none
+    if (!initial_ || !(flags_ & LightFlags::kKeepsInitial)) return;
+    flags_ = current_->flags = initial_->flags;
+    multiplier_ = current_->multiplier = initial_->multiplier;
+    current_->color = initial_->color;
+    current_->lightMask = initial_->lightMask;
+    switch (current_->type) {
+        case LightType::Omni:
+        case LightType::Direct:
+        case LightType::Spot:
+        case LightType::BoxDir:
+        case LightType::BoxEnv:
+        case LightType::SphericEnv:
+        case LightType::InfiniteEnv:
+        case LightType::Sun: {
+            const Light& r = *initial_;
+            Light& l = *current_;
+            l.nearRadius = r.nearRadius;
+            l.farRadius = r.farRadius;
+            l.littleAlpha = r.littleAlpha;
+            l.bigAlpha = r.bigAlpha;
+            std::copy(std::begin(r.shaft), std::end(r.shaft), l.shaft);
+            l.boxNear = r.boxNear;
+            l.boxFar = r.boxFar;
+            l.env = r.env;
+            l.sunMaxShadowDist = r.sunMaxShadowDist;
+            l.sunCascadeFactor = r.sunCascadeFactor;
+            l.sunThresholdFarCulling = r.sunThresholdFarCulling;
+            l.sunCascades = r.sunCascades;
+            l.sunEveryFrame = r.sunEveryFrame;
+            l.sunFarShadow = r.sunFarShadow;
+            l.sunMode = r.sunMode;
+            l.sunVolumeMin = r.sunVolumeMin;
+            l.sunVolumeMax = r.sunVolumeMax;
+            std::copy(std::begin(r.sunBiasBase), std::end(r.sunBiasBase), l.sunBiasBase);
+            std::copy(std::begin(r.sunBiasSlope), std::end(r.sunBiasSlope), l.sunBiasSlope);
+            std::copy(std::begin(r.sunBiasDist), std::end(r.sunBiasDist), l.sunBiasDist);
+            std::copy(std::begin(r.sunCascadeSplit), std::end(r.sunCascadeSplit), l.sunCascadeSplit);
+            break;
+        }
+        default:
+            break;
+    }
+    // (0x505A80: the light's shadow map and textures let go; the renderer takes them again. The change
+    // flags the object's init queued reach stateChange at the flush, 0x759340)
 }
 
 std::optional<ObjectVolume> LightModifier::zd_Volume() const {

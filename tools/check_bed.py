@@ -144,19 +144,29 @@ def main():
         print(f"ok  refused: \"It's not safe to sleep!\" at frame {refusal[0][0]}, hidden at {hidden[0]}, no sleep")
 
         # The Front Gates shelter twice: each sleep plays the cinematic's sound and saves, and the
-        # player walks afterwards (the cinematic leaves no lock behind)
+        # player walks afterwards (the cinematic leaves no lock behind). The bed's zone is a 15 m box over
+        # the shelter's yard (WP_LD_Trigg_REST: x from 1.67 to 16.9) and a living zombie in it refuses the
+        # sleep (0x1017C8D0). The neighbour world's roamer AI_SpawnT_Seq04_BuckDoor_D_0 spawns 2 cm outside
+        # the box and wanders along its edge; since the AI director reseeds the AI generator at the world's
+        # init (0x1029F3C0) it stands 0.3 m inside from frame 150 to about 1340 (the sleep freezes it, as
+        # every cinematic does), so the sleeps are at the two times it is out of the box: the teleports at
+        # 22 s and 40 s and the presses 62 frames after each. The check asserts there was no refusal, so a
+        # later change of the roamer's walk reads as that and not as a missing sleep.
         folder = base / "front_gates"
         out = run(folder, "--wog", "M04M05_FrontGatesSASshelter", "--profile", "rebirth", "--sound",
                   "--teleport", "2,16.0,22.4,-0.09,90", "--teleport", "22,16.0,22.4,-0.09,90",
-                  "--input", "240 .;2 E;1140 .;2 E;1100 .;90 W;30 .", "--interact", "--flow", "--dialogs",
+                  "--teleport", "40,16.0,22.4,-0.09,90",
+                  "--input", "1380 .;2 E;1080 .;2 E;1100 .;90 W;30 .", "--interact", "--flow", "--dialogs", "--hud",
                   "--every", "60", env={"ZD_SND_LOG": "1", "ZD_LOG_UNLOADED": "1"})
+        assert "It's not safe to sleep!" not in out, "a zombie of the yard in the bed's zone refused a sleep"
         spans = summary("Front Gates shelter bed", out)
         assert len(spans) == 2, f"two sleeps expected: {spans}"
         sounds = re.findall(r"sound: event 87D11E6C track \d+ plays (\S+)", out)
         assert sounds.count("EVT_Save_Shelter.set") == 2, f"the shelter's sound {sounds}"
         rows = [(int(m.group(1)), float(m.group(2)), float(m.group(3))) for m in ROW.finditer(out)]
-        before = [r for r in rows if r[0] <= 2484]  # the W from frame 2484
-        walked = [r for r in rows if r[0] >= 2580]
+        walk = 1380 + 2 + 1080 + 2 + 1100  # the W's first frame
+        before = [r for r in rows if r[0] <= walk]
+        walked = [r for r in rows if r[0] >= walk + 96]
         assert before and walked, "rows"
         moved = abs(walked[0][1] - before[-1][1]) + abs(walked[0][2] - before[-1][2])
         assert moved > 0.5, f"didn't walk after the second sleep: {before[-1]} -> {walked[0]}"

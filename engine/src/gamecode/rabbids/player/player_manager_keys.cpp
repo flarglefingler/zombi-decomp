@@ -86,7 +86,6 @@ void send(u32 player, const char* event, const std::string& a, const std::string
 }  // namespace
 
 void PlayerManager::zd_Reset() {
-    PadRumble::reset();
     preparedCinePlayer_ = nullptr;
     // 0x102DDC30 clears +0x1110 so the saved CCTV result waits for the new floors to register.
     minimapTime_ = 0.0f;

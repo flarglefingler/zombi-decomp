@@ -41,7 +41,7 @@ BlendMode blendModeOf(u8 swfBlendMode);
 struct DrawState {
     // The vertices' coordinates (twips) to the display's pixels: the node's matrix after the
     // stage's (0xADF8F0: scaled to fit and centred, docs/formats/fire.md 8.2)
-    Matrix matrix;
+    Affine matrix;
     // VS_FireConst.colorTransformMul = SetColor's colour (vt+0x28, the draw's +0x50) times
     // SetColorTransform's multipliers (vt+0x38, +0x60); PS_ElemConst.colorTransformAdd its
     // additions (+0x90); 0-1 units
@@ -54,7 +54,7 @@ struct DrawState {
     // texture is the render target)
     const GradientRamp* ramp = nullptr;
     bool textureBc4 = false;  // TEX_IN_BC4: coverage in red (the font pages; texture flag 0x400)
-    Matrix uvMatrix;          // VertexFormat::XY: the vertices' coordinates (twips) to (u, v)
+    Affine uvMatrix;          // VertexFormat::XY: the vertices' coordinates (twips) to (u, v)
     bool smooth = true;       // SetBitmap's (vt+0x2C): bilinear, else nearest
     bool repeat = false;      // SetWrap's (vt+0x34): wrap, else clamp
     BlendMode blend = BlendMode::Normal;

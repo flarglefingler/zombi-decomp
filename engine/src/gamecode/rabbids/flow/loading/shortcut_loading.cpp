@@ -25,7 +25,7 @@ ShortcutLoading::ShortcutLoading(const reflx::View& values)
 }
 
 void ShortcutLoading::zd_Reset() {
-    // 0x101B3C50 (+0x98 0: [I] the template's field there isn't mirrored)
+    // 0x101B3C50 (+0x98 0: a word nothing reads, T223)
     InteractiveCallback::zd_Reset();  // 0x1015E440
     enabledSet(true);                 // +0xA1
     if (object) baseSet(object->zd_PosGet(), object->zd_SightGet());  // +0x228, +0x21C (vt+0x18, vt+0x2C)

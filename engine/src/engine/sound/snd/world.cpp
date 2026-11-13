@@ -554,6 +554,7 @@ void SoundWorld::playKit(Emitter& e) {
     runTrigger(e, SoundKit::PlayExec);  // 0x6E0C20: before starting the sound, result ignored
     PlayParams p;
     p.positioned = true;
+    p.deferred = true;  // 0x6E0D70: SLib's vt+4 with the flag 0x20, the start waits for the next update (SA-035)
     p.position = e.position;
     // 0x6E0D70: the localizer places the sound as it starts (modes 3, 4, 7: the localizer objects, held silent when
     // there are none); the other modes put it at the object
@@ -571,9 +572,9 @@ void SoundWorld::playKit(Emitter& e) {
             // (a scene object the gamecode doesn't run has none: the player stands for it in the sector events,
             // sectorsPass)
             system_.trackObject(id, follows ? static_cast<const void*>(follows) : static_cast<const void*>(&e));
-            // [I] The exe plays with SLib's flag 0x20 (vt+4 with 0x20, 0x5C3860), so its start waits for the next update
-            // and this follow comes before the filter insert registered a probe, which 0x5C82B0 tests (flag 0x80000):
-            // it joins no keyed probe there. Here the play starts at once and the follow joins one (T331)
+            // The exe plays with SLib's flag 0x20, so the start waits for the next update (0x5C24E0) and this follow comes
+            // before the filter insert registered a probe, which 0x5C82B0 tests (flag 0x80000): it joins no keyed probe
+            // (followObject only sets the instance's position object); a re-follow of a started instance does
             if (follows) system_.followObject(id, follows, follows->ref(), 0xFF, true);
             if (placed) localizerApply(e, id);
             if (e.kit.localizerMode == 1) zoneOffsetApply(e, id);

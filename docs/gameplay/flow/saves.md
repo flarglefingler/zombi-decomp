@@ -23,6 +23,18 @@ The beds' objects: the Safe House's (`51113C5B`, control `0xC51`) starts off and
 
 **The use**: E on the "SAVE" prompt (the callback's single press, `0x101614C0`) starts the callback (`0x1015E300`), whose begin check (`0x1017C8D0`) runs `m_TriggerTest` when it has a method: all four are `Test_PivotInBV` in mode 1, key type 1 (a `rabbids::BunnyPuppet` in the zone), life type 2 (alive), on the bed's own zone, inverted. A living zombie in the bed's zone makes it 0: the bed makes the player the callback's user (`+0xD8`), shows the menu bank's file 5 entry `0x89` "It's not safe to sleep!" for 1.5 s (`0x1015DF70`: the HUD's message, `displayActiveText2Event`), forgets the user and refuses. Otherwise the interaction (behaviour `0x34`) uses the callback, whose activation (`0x1017C9A0`) starts the sleep: behaviour `0x4A` from the user's actor's table (`+0x324`; its own class, 0x14 bytes, vtable `0x1031AAA4`, when the table has no factory for it) holding the bed's object's reference (`OBJ_ObjRefGet`, `+0xC`), started direct (`0x10253F60`).
 
+**The Front Gates shelter's zone is the whole yard** [V data, traced 2026-11-12]. The bed's `m_TriggerTest` zone
+(`WP_LD_Trigg_REST($95D)`'s own ZDE, at (16.03, 23.76, 0.82), local box -14.36..0.82 by -8.84..9.36 by -3.04..2.96) is a
+15 by 18 m box, x 1.67 to 16.85, so a living zombie anywhere in the yard refuses the sleep, 14 m from the bed included.
+The roamer `AI_SpawnT_Seq04_BuckDoor_D_0` of the neighbour world (`M04M05_FrontGatesSASsheltertoFrontGates`, loaded at
+frame 18) spawns at x 1.648, 2 cm outside the box, and wanders along its edge. Which way it wanders is the AI
+generator's, which the AI director reseeds at the world's init (`0x1029F3C0`, mirrored 2026-11-12): since then it stands
+at x 1.96 (0.3 m inside) from frame 150 to about 1340 in the headless runs, where before it walked out west, so E at
+frame 240 now shows "It's not safe to sleep!" at the Front Gates shelter (the same retail rule as the refusal above;
+the zombie is frozen while a cinematic plays and walks away after the wake-up). Not a defect: `bed_sleep` and
+`wake_landing` take the Front Gates sleeps after the teleports at 22 s and 40 s, when the roamer is out of the box
+(and `bed_sleep` asserts there was no refusal). The bed render cases (`--play`) are unchanged.
+
 **The sleep** (behaviour `0x4A`, priority 3, channel 1; `rabbids/behaviours/player/behaviour_sleep.cpp`):
 
 - *enter* (`0x100F81A0`): the game manager's HUD's `displayFadeEvent("1")` (`0x1012EC70`), the actor's game player's controller in action set 3 (`0x10196A90`: no gameplay action reads), the time and the one-shot cleared; the bed (the reference resolved, `0x100F45A0`: its object's first `InteractiveBed`) off (`+0x338` 0, so its prompt goes) and its cinematic's object applied (`0x1017CA40`: the object's vt+`0x6C(1)`), which starts the event (its start test passes): the cinematic camera, the survivor hidden in the bed's animation (`Shelter_Exp_SleepInBed`), the inputs and the NPCs locked, the HUD hidden, and its sound tracks: `EVT_Save_Safehouse.set` at frame 0 and `EVT_Save_Safehouse.smx` at frame 359 in the Safe House, `EVT_Save_Shelter.set` in the shelters (the music the user remembers);

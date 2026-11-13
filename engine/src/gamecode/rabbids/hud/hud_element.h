@@ -43,6 +43,14 @@ public:
     // 0x101253C0: the size read from its movie element unless known (+0x35), the place unless set
     // (+0x34), then both known
     void placeKnow();
+    // 0x10125420: the size to be read again by the next 0x101253C0
+    void sizeForget() { sizeKnown_ = false; }
+    // 0x101254E0: the size (0x101253C0, then +0x20 / +0x24)
+    void sizeGet(f32* width, f32* height) {
+        placeKnow();
+        *width = width_;
+        *height = height_;
+    }
     // 0x10125430: its place (0x101253C0) as a ratio of the screen: without `ratio` of 1280 × 720,
     // else of the layout 0 (684 × 384), 1 (854 × 480) or another (1280 × 720)
     void positionGetRatio(f32* x, f32* y, i32 layout, bool ratio);

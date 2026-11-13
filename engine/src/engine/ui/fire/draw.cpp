@@ -75,14 +75,30 @@ void colorConstants(const ColorTransform& cx, const Rgba& c, bool premultiply, D
     }
 }
 
-// A matrix's a b c d as the exe's, twips to quarter pixels in 16.16 (the matrices are floats here:
-// docs/deviations.md T30 (2))
-void fixedElements(const Matrix& m, i32 out[4]) {
-    const f32 e[4] = {m.a, m.b, m.c, m.d};
-    for (int i = 0; i < 4; i++) {
-        const f64 v = std::nearbyint(f64(e[i]) * 4.0 * 65536.0);
-        out[i] = i32(std::clamp(v, -2147483648.0, 2147483647.0));
+// The inverse of a fill's matrix as floats, twips of the shape to the fill's own space (a bitmap's
+// pixels, the gradient square's twips). [I] The exe inverts the fill matrix concatenated with the
+// node's world matrix, both in 16.16, with a snap of a near 1:1 bitmap to exact scale and whole
+// pixels (0xAEE230, docs/formats/fire.md 8.13); the UVs here come from the fill matrix alone in
+// floats, which the world matrix's own 16.16 doesn't touch (docs/deviations.md T30 (6)).
+Affine floatInverse(const Matrix& m) {
+    const f32 a = f32(m.a) / 65536.0f, b = f32(m.b) / 65536.0f, c = f32(m.c) / 65536.0f, d = f32(m.d) / 65536.0f;
+    const f32 tx = f32(m.tx), ty = f32(m.ty);
+    const f32 det = a * d - b * c;
+    Affine r;
+    if (det == 0) {
+        r.a = r.d = 0;
+        r.tx = -tx;
+        r.ty = -ty;
+        return r;
     }
+    const f32 inv = 1.0f / det;
+    r.a = d * inv;
+    r.b = -b * inv;
+    r.c = -c * inv;
+    r.d = a * inv;
+    r.tx = -(r.a * tx + r.c * ty);
+    r.ty = -(r.b * tx + r.d * ty);
+    return r;
 }
 
 // A gradient fill (0xAD7FD0, then 0xB3C4B0 for two stops or more) [V, docs/formats/fire.md 8.9]: up
@@ -92,7 +108,7 @@ void fixedElements(const Matrix& m, i32 out[4]) {
 // sampled linearly with the wrap sampler (0x4BF660). 0xB3C4B0 sets the texture matrix to the fill
 // matrix's inverse (0xAEE230) with its elements x 2^-17 and translation x 2^-23 + 0.5, over the
 // vertices x 2^-14: the gradient square's 32768 twips across the texture, from its centre.
-void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx, DrawState& s, Matrix& uv) {
+void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx, DrawState& s, Affine& uv) {
     const std::vector<GradientRecord>& stops = f.gradient.records;
     const u32 count = u32(std::min<size_t>(stops.size(), 16));
     if (count < 2) {
@@ -113,7 +129,7 @@ void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx
     s.ramp = &ctx.player.ramp(key);
     s.repeat = true;
     s.smooth = true;
-    const Matrix inverse = f.matrix.inverse();
+    const Affine inverse = floatInverse(f.matrix);
     uv.a = inverse.a / 32768.0f;
     uv.b = inverse.b / 32768.0f;
     uv.c = inverse.c / 32768.0f;
@@ -124,16 +140,16 @@ void drawGradientFill(Context& ctx, const FillStyle& f, const ColorTransform& cx
 
 void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matrix& m, const ColorTransform& cx,
                BlendMode blend) {
-    i32 elements[4];
-    fixedElements(m, elements);
+    // the world matrix's elements are the tessellator's scale as they stand (16.16 quarter pixels per twip)
+    const i32 elements[4] = {m.a, m.b, m.c, m.d};
     const ShapeMesh* mesh = ctx.player.mesh(shape, elements);
     if (!mesh) return;
     std::vector<VertexXYUV> verts;
     for (const ShapeMesh::Batch& b : mesh->batches) {
         DrawState s;
-        s.matrix = m;
+        s.matrix = deviceMatrix(m);
         s.blend = blend;
-        Matrix uv;  // the vertices' UVs, computed here (0xC3BC70: formats 1 and 3)
+        Affine uv;  // the vertices' UVs, computed here (0xC3BC70: formats 1 and 3)
         uv.a = uv.d = 0;
         if (ctx.submittingMask) {
             colorConstants(ColorTransform{}, Rgba{255, 255, 255, 255}, true, s);  // masks: white, identity
@@ -159,10 +175,15 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
                 s.texture = bm->textureKey;
                 // the UVs (0xB3BE40): scale(1 / w, 1 / h) x the fill matrix's inverse, w and h
                 // the bitmap's [I: the tag's size; the texture's isn't read on the player's side]
-                Matrix scale;
-                scale.a = bm->width ? 1.0f / bm->width : 0.0f;
-                scale.d = bm->height ? 1.0f / bm->height : 0.0f;
-                uv = scale * f.matrix.inverse();
+                const Affine inverse = floatInverse(f.matrix);
+                const f32 scaleX = bm->width ? 1.0f / bm->width : 0.0f;
+                const f32 scaleY = bm->height ? 1.0f / bm->height : 0.0f;
+                uv.a = scaleX * inverse.a;
+                uv.b = scaleY * inverse.b;
+                uv.c = scaleX * inverse.c;
+                uv.d = scaleY * inverse.d;
+                uv.tx = scaleX * inverse.tx;
+                uv.ty = scaleY * inverse.ty;
                 // fill + 0x70: bit 0 clipped (clamp), bit 1 not smoothed [I: the type - 0x40]; the
                 // device smooths every bitmap anyway (0x4BF700, the players' flag 4)
                 s.repeat = !((f.type - FillStyle::kRepeatingBitmap) & 1);
@@ -179,10 +200,10 @@ void drawShape(Context& ctx, const Shape& shape, const Movie& movie, const Matri
         // alone (0xB3DD30)
         const f32 unit = b.line ? 1.0f : mesh->toTwips;
         if (b.line) {
-            s.matrix = Matrix{};
+            s.matrix = Affine{};
             s.matrix.a = s.matrix.d = 0.25f;
-            s.matrix.tx = m.tx;
-            s.matrix.ty = m.ty;
+            s.matrix.tx = f32(m.tx) / f32(1 << kSubPixelShift);
+            s.matrix.ty = f32(m.ty) / f32(1 << kSubPixelShift);
         }
         verts.resize(b.xy.size() / 2);
         for (size_t i = 0; i < verts.size(); i++) {
@@ -222,7 +243,7 @@ void drawText(Context& ctx, const TextField& field, const Matrix& m, const Color
             continue;
         }
         DrawState s;
-        s.matrix = m;
+        s.matrix = deviceMatrix(m);
         s.blend = blend;
         // [I] state +0x2F is the font's +0x4E (0xAD28D0), whose value isn't known: taken as 0, so
         // the colour is premultiplied like a shape's
@@ -385,15 +406,14 @@ void drawObject(Context& ctx, const DisplayObject& obj, const Matrix& parent, co
 
 Matrix stageMatrix(const Rect& stage, u32 width, u32 height) {
     // 0xADF8F0: the stage scaled to the display by the scale mode (root +0xCA8 & 0xF: 0 showAll,
-    // which no movie changes), centred, the translation floored to a whole pixel; no safe area
-    const f32 sw = (stage.xMax - stage.xMin) / 20.0f, sh = (stage.yMax - stage.yMin) / 20.0f;
-    const f32 scale = std::min(width / std::max(sw, 1.0f), height / std::max(sh, 1.0f));
-    Matrix m;
-    m.a = m.d = scale / 20.0f;
-    m.tx = std::floor((width - sw * scale) * 0.5f) - stage.xMin / 20.0f * scale;
-    m.ty = std::floor((height - sh * scale) * 0.5f) - stage.yMin / 20.0f * scale;
-    return m;
+    // which no movie changes), centred, the translation floored to a whole pixel, in quarter pixels
+    // (the sub-pixel shift +0xC80, 2); the player's own matrix (+0x124) is the identity
+    const StageRect twips{stage.xMin, stage.xMax, stage.yMin, stage.yMax};
+    const StageRect display{0, i32(width), 0, i32(height)};
+    return computeStageMatrix(twips, display, kSubPixelShift, 0, Matrix::identity());
 }
+
+Affine stageFit(const Rect& stage, u32 width, u32 height) { return deviceMatrix(stageMatrix(stage, width, height)); }
 
 void zd_FireDisplaySize(u32 ratio, u32 viewportWidth, u32 viewportHeight, u32 targetWidth, u32 targetHeight, u32& width,
                         u32& height) {
@@ -411,6 +431,7 @@ void drawPlayer(Player& player, RenderDevice& device) {
     Context ctx{player, device, {}, false, {}};
     u32 w = 0, h = 0;
     device.displaySize(w, h);
+    player.setDisplay(w, h);
     const Matrix stage = stageMatrix(player.movie().stage(), w, h);
     ctx.stage = stage;
     device.beginDisplay();

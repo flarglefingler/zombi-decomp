@@ -61,6 +61,7 @@ int motionCensus(const big::Library& lib) {
     std::vector<Seen> all;
     std::map<std::string, size_t> counts;
     std::map<std::string, std::set<std::string>> ccdFiles;
+    std::map<std::string, std::set<std::string>> flagFiles;  // body flags 0x2 and 0x1000: the files that set them
 
     for (const auto& archive : lib.archives()) {
         for (const big::Entry& e : archive->entries()) {
@@ -73,6 +74,13 @@ int motionCensus(const big::Library& lib) {
                 continue;
             }
             for (const motion::Body& b : f.bodies) {
+                // The body flags whose meaning isn't decoded (docs/formats/motion.md 9, 2): 0x2, 0x1000, and
+                // any bit beyond the documented ones (0x1, 0x4, 0x8, 0x20, 0x40, 0x80, 0x400, 0x800, 0x2000)
+                if (b.flags & 0x2) counts["body flag 0x2 (wrapper flag 4)"]++;
+                if (b.flags & 0x1000) counts["body flag 0x1000 (library +0x6E bit 6)"]++;
+                if (b.flags & ~0x3CEFu) counts["body flag outside the documented ones and 0x2, 0x1000"]++;
+                if (b.flags & 0x2) flagFiles["0x2"].insert(e.name);
+                if (b.flags & 0x1000) flagFiles["0x1000"].insert(e.name);
                 for (const motion::Shape& s : b.shapes) {
                     Seen x;
                     x.file = e.name;
@@ -107,6 +115,14 @@ int motionCensus(const big::Library& lib) {
 
     std::printf("shapes: %zu\n", all.size());
     for (const auto& [name, n] : counts) std::printf("  %-64s %zu\n", name.c_str(), n);
+    for (const auto& [flag, files] : flagFiles) {
+        std::printf("body flag %s files: %zu\n", flag.c_str(), files.size());
+        size_t shown = 0;
+        for (const std::string& f : files) {
+            if (shown++ >= (flag == "0x2" ? 40u : 12u)) break;
+            std::printf("    %s\n", f.c_str());
+        }
+    }
     for (const auto& [kind, files] : ccdFiles) {
         std::printf("CCD files (%s): %zu\n", kind.c_str(), files.size());
         size_t shown = 0;

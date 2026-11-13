@@ -15,6 +15,7 @@
 #include "ai/engine.h"
 #include "ai/interface_registry.h"
 #include "ai/library.h"
+#include "ai/msvcr110.h"
 #include "ai/universe.h"
 #include "big/archive.h"
 #include "core/math.h"
@@ -472,6 +473,7 @@ public:
     zd_PlayerScore score() const { return tools_->zd_PlayerScoreGet(); }
     // ZOMBI --headless --macro-map, --shortcut (abi/tools.h)
     zd_MacroMapInfo macroMap() const { return tools_->zd_MacroMapGet(); }
+    zd_CctvInfo cctv() const { return tools_->zd_CctvGet(); }
     zd_WorkbenchInfo workbench(u32 benchKey) const { return tools_->zd_WorkbenchGet(benchKey); }
     bool shortcutDiscover(i32 id) { return tools_->zd_ShortcutDiscover(id); }
     // ZOMBI --headless --matanim, ZOMBI --play-matanim: a material animation channel switched on a
@@ -557,6 +559,7 @@ private:
     ai::ClassRegistrator classes_;
     reflx::IdentifiableServices identifiableServices_{classes_};
     bootEnvironment::Implementation bootEnvironment_;
+    ai::Msvcr110 msvcr110_;  // the C runtime's rand() the gamecode shares with the engine (T335)
     lyn::UserManager users_;
     cam::DisplayInterface displays_;  // lynutils::DisplayInterface: the views' displays
     // K3D's render parameters: before the objects, whose worlds' blocks register with it

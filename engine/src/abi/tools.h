@@ -516,6 +516,7 @@ struct zd_DrcInfo {
     // the controller's touch (+0x33A8 flags, +0x29, +0x2C68) and its pointer shown (+0x33A4)
     u32 touchFlags = 0;
     bool touchDown = false, pointerShown = false;
+    u32 zonesUsed = 0;  // the controller's touch zones in use (of 128)
     f32 touchX = 0, touchY = 0;
     // the inventory application's screen: its selection (+0x878), the dragged entry (+0x854, from
     // the loot +0x85C), the quick slots (+0x894) and the trash shown (+0x920)
@@ -524,6 +525,8 @@ struct zd_DrcInfo {
     i32 hotkeys[4] = {-1, -1, -1, -1};
     i32 current = -1, level = 0, actionSet = 0;
     u32 events = 0;
+    // the GamePad tutorials' states (+0x6C4..+0x6D4)
+    i32 tutorials[5] = {};
     // Read-only lock minigame state for --drc.
     i32 pickingPin = -1, keypadDigits = -1;
     f32 pickingGoal = 0;
@@ -578,6 +581,16 @@ struct zd_MacroMapInfo {
     i32 currentPlace = -1, selection = -1, destination = -1, popupChoice = 0, shelter = 0;
     u32 visited = 0, sewers = 0, shelters = 0;
     f32 scrollX = 0, scrollY = 0;
+};
+
+// The Safe House CCTV application (rabbids::APP_CCTV, the DRC manager's application 27): its open state, the
+// category filter (+0x158: -1 the summary, 0 guns, 1 ammunition, 2 supplies, 4 the Letters of Dee), the ward
+// (+0x14C), the selected row (+0x160), the popup's row (+0x15C) and the frame of each category's picto
+// (1 lit, 2 off) in the order all, guns, ammunition, supplies, Letters of Dee; ZOMBI --headless --cctv
+struct zd_CctvInfo {
+    bool present = false, on = false, lettersUnlocked = false;
+    i32 category = -1, ward = 0, row = 0, popup = -1;
+    i32 pictoFrames[5] = {0, 0, 0, 0, 0};
 };
 
 struct zd_WeatherInfo {
@@ -898,6 +911,8 @@ public:
     virtual zd_DrcInfo zd_DrcGet() = 0;
     virtual zd_PlayerScore zd_PlayerScoreGet() = 0;
     virtual zd_MacroMapInfo zd_MacroMapGet() = 0;
+    // The CCTV application's state (zd_CctvInfo; ZOMBI --headless --cctv)
+    virtual zd_CctvInfo zd_CctvGet() = 0;
     // The workbench's state (zd_WorkbenchInfo) with the bench of that level object (0: none)
     virtual zd_WorkbenchInfo zd_WorkbenchGet(u32 benchKey) = 0;
     // A shortcut (the game manager's m_ShortcutMap item of that m_ShortcutId) discovered as a manhole's

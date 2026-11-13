@@ -151,9 +151,9 @@ public:
     // pause this frame. The current application's entry (+0x5C + type × 0x1C: its m_Group) holds 2 or more
     // (the minimap's), or the type is 0x12 or 0x13; an application of group 0 or 1 (the backpack's group, the
     // sniper's, the workbench's, the digicode's...) takes the key itself (0x102AD320 closes a group-1 one on Esc).
-    // [I] With none current (−1) the DLL reads 0x1C bytes before the table, the manager's +0x40 (the application
-    // list's own header word, in front of its data pointer +0x44 and count +0x48): taken as 2 or more, as any
-    // list of the campaign's 28 entries leaves it
+    // With none current (−1) the DLL reads 0x1C bytes before the table, the manager's +0x40 (the application
+    // list's allocator slot, in front of its data pointer +0x44 and count +0x48): 0 (the allocator zeroes the
+    // instance, nothing writes the slot), so the gate is false with nothing current
     bool pauseMayCome() const;
     // 0x102AC480 / 0x102ACBB0: the aim behaviour's held sniper Pad application.
     void sniperOpen();
@@ -252,6 +252,13 @@ public:
     zd_SoundKitPlayer& sounds() { return sounds_; }
     // 0x102ABF40: a request to open or close (+0x62B, +0x62A)
     bool requestPending() const { return open_ || close_; }
+    // The GamePad tutorials' states (+0x6C4 + slot × 4; slot n is the TV tutorial 10 + n, 0x102AAF90):
+    // 0x101EE790 whether `slot` is active (2 or 3), 0x101EE5F0 whether it is shown on the TV (5 or 6)
+    i32 tutorialState(i32 slot) const { return tutorials_[size_t(slot)]; }
+    bool tutorialActive(i32 slot) const { return tutorials_[size_t(slot)] == 2 || tutorials_[size_t(slot)] == 3; }
+    bool tutorialShown(i32 slot) const { return tutorials_[size_t(slot)] == 5 || tutorials_[size_t(slot)] == 6; }
+    // The screens' writes (the inventory's 0x101F31E0, 0x101FD700 and 0x101FFB30): the state set
+    void tutorialStateSet(i32 slot, i32 state) { tutorials_[size_t(slot)] = state; }
     // The minimap's sonar used (0x101ECBE0): the sonar's GamePad tutorial (+0x6CC, slot 2) hidden (5) when
     // shown (2 or 3: 0x101EE790, not 5 or 6: 0x101EE5F0)
     void sonarTutorialUsed() {
@@ -314,8 +321,9 @@ private:
     // inventory, the HUD its GamePad part and the player its controller: its six touch zones made
     // once (0x10196AF0, each while −1: zones_), FIRe's elements on player 2 (dps_call, shown,
     // dps_call_txt, dps_call_back, dps_call_back_txt, dps_carousel, dps_fade_screen), the current
-    // application none, the asked one 12, the cursor (0x100044E0(1)). [I] The tutorials' states
-    // (+0x6C4..+0x6D4) aren't mirrored
+    // application none, the asked one 12, the cursor (0x100044E0(1)), and each GamePad tutorial's state
+    // (+0x6C4..+0x6D4): 0, or 6 (done) when the tutorial manager's tutorial 10 + slot can no longer be
+    // triggered (0x102F1890)
     bool readyTest();
     // 0x102AE9B0
     void prepperPadUpdate();
@@ -329,9 +337,11 @@ private:
     // 0x102AEA00: the requests (paused: nothing). Neither shown (the current one of group 1, or the
     // inventory looting) nor allowed (groupOneMayOpen): the close asked. An open (+0x62B): the
     // current one the asked one (+0x650). A close (+0x62A): the current one the minimap when one of
-    // group 1 was shown; the requests cleared; the screen's elements (0x102AF880: [I]). [I] The
-    // GamePad's carousel (+0x62C, +0x62D, +0x5C4), its touch zones' requests (+0x628, +0x629) and the
-    // tutorials' state (+0x6C4) aren't mirrored
+    // group 1 was shown; the requests cleared; the screen's elements (0x102AF880: [I]). An open
+    // (+0x62B) also puts the first GamePad tutorial (+0x6C4) on the TV (5) from the states 1 to 4
+    // (the byte +0x6D8 that would stop it is only ever cleared: the reset and the mission recap's
+    // opening). [I] The GamePad's carousel (+0x62C, +0x62D, +0x5C4) and its touch zones' requests
+    // (+0x628, +0x629) aren't mirrored
     void requests();
     // 0x102AD010: with no current application, the minimap on and current; the present
     // applications other than the current one switched off (vt+0x70(0); +0x6C0 whether that one was

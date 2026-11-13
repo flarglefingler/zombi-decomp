@@ -61,6 +61,13 @@ int main(int argc, char** argv) {
     const bool headless = argc > 1 && std::strcmp(argv[1], "--headless") == 0;
     if (headless) return runHeadless(argc, argv);
 
+    // A screenshot or front-end-play run is offline too: it must not write the player's real saves
+    for (int i = 1; i < argc; i++)
+        if (!std::strcmp(argv[i], "--screenshot") || !std::strcmp(argv[i], "--front-end-play")) {
+            core::installFatalHandler();
+            break;
+        }
+
     // The window's title is the game's name alone; the version is in Info.plist and the console's overlay
     return viewerMain(argc, argv, "ZOMBI");
 }

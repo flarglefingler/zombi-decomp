@@ -210,7 +210,7 @@ void Crossable_Gen::typeSet(i32 type) {
 
 void Crossable_Gen::flagsSet(u16 flags) {
     // 0x1014BA40
-    flags = crosser_ ? u16(flags | 8) : u16(flags & 0xFFF7);
+    flags = crosserObject() ? u16(flags | 8) : u16(flags & 0xFFF7);
     if (flags_ == flags) return;
     flags_ = flags;
     if (g_navigation_Interface) g_navigation_Interface->zd_LinkStateSet(clientId_, flags);  // vt+0x28
@@ -225,11 +225,18 @@ void Crossable_Gen::uniDirectionalSet(bool on) {
 
 void Crossable_Gen::crosserSet(zd_OBJ* o) {
     // 0x1014C780
-    crosser_ = o;
-    const u16 flags = crosser_ ? u16(flags_ | 8) : u16(flags_ & 0xFFF7);
+    crosser_ = o ? g_AIFunctionTable->OBJ_ObjRefGet(o) : nullptr;  // 0x1000B810
+    const u16 flags = crosserObject() ? u16(flags_ | 8) : u16(flags_ & 0xFFF7);
     if (flags_ == flags) return;
     flags_ = flags;
     if (g_navigation_Interface) g_navigation_Interface->zd_LinkStateSet(clientId_, flags);
+}
+
+zd_OBJ* Crossable_Gen::crosserObject() const {
+    // 0x1014C670 / 0x1014C780 / 0x1014BA40 read the handle at +0x104 the same way: valid (its count
+    // above 0) and holding an object. A crosser destroyed meanwhile (an explosive zombie killed
+    // on the link vanishes) leaves it invalid, and the link is free again
+    return crosser_ ? g_AIFunctionTable->SCR_ObjRefResolve(crosser_) : nullptr;
 }
 
 Crossable_Gen* Crossable_Gen::byClientId(u64 id) {

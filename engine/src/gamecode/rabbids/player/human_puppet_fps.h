@@ -151,6 +151,15 @@ public:
     void kitMerge() override;
 
     f32 airTime() const { return airTime_; }  // +0x734
+    // vt+0x180 (0x1007A570): in the air. The DYN's newest ground report (kind 2, n 0) without a COB (field
+    // 206) is the air, and clears the jump flag (+0x6D4); with one it answers that flag, which only the
+    // jump sets (vt+0x17C, 0x1007A500, called by the player's jump 0x100DD520, the behaviour 0x1C that
+    // nothing starts, player.md Movement). [I] A ground report always has its COB (the report is made with
+    // it, DYN_HasGroundReport is the test here: the engine's field 206 is the COB's modifier, which a
+    // level's COB may lack)
+    bool inAir();
+    // vt+0x17C (0x1007A500): the jump flag set and the DYN's vertical speed set to `z`
+    void jumpSpeedSet(f32 z);
     u32 handIkRuns() const { return handIkRuns_; }
     f32 handIkGap() const { return handIkGap_; }
     f32 landingTime() const { return landT_; }  // +0x728: the landing curves' time, −1 when none
@@ -358,6 +367,7 @@ private:
     f32 landT_ = -1;        // +0x728: the landing curves' time, -1 when not landing
     f32 landCoef_ = -1;     // +0x730: the fall speed, then Landing_Coef of it
     f32 airTime_ = 0;       // +0x734
+    bool jumped_ = false;   // +0x6D4: set by vt+0x17C, cleared by vt+0x180 in the air
 };
 
 }  // namespace rabbids

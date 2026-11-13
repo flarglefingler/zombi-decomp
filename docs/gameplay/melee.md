@@ -84,7 +84,7 @@ The input object (actor `+0x328` → `+0x34`) has, per action, an enabled mask a
 - **Push** (action 9): only **without** aim, outside the lock-out, not while crouched; buffered 0.3 s; `CanDo(0x2B)` → the boots armed (vt+`0x14C`), behaviour **`0x2B`** started resumably.
 - **Aim** with the bat is behaviour `0x32` (prio 3, channels `0x31`): 47 `NeutreToAim` / 51 `TakeOutToAim`.
 
-On PC the left mouse carries actions 6, 9, 267, 22 and 4 (`Mng_Player.reflx`'s slot), the right mouse 7 and 266: **right mouse held + left click swings; left click alone shoves** [V code; I that the enabled masks mean "enabled"]. Every test of actions 6, 7 and 9 requires the input object's page (`+0x250`) to be 0; the page-1 actions (266 aim, 267 attack, 268, 269) are read only when the weapon in use has `m_DRC_HaveAimApplication` (`WE+0x286`) and the GamePad's application 7 runs (`0x102ABD10`): the Wii U GamePad's aiming screen, not the PC's [V `0x100F1AD9`..`0x100F1EED`, `0x100F1FD9`..`0x100F2083`].
+On PC the left mouse carries actions 6, 9, 267, 22 and 4 (`Mng_Player.reflx`'s slot), the right mouse 7 and 266: **right mouse held + left click swings; left click alone shoves** [V code]. The shove is action 9, whose binding is the trigger's short press (player.md, The controller's listeners): the click only drives that binding's timer, so the shove starts the frame after the click is let go, when it lasted at most 0.5 s (a held click never shoves; open-traces C OT-1201). Every test of actions 6, 7 and 9 requires the input object's page (`+0x250`) to be 0; the page-1 actions (266 aim, 267 attack, 268, 269) are read only when the weapon in use has `m_DRC_HaveAimApplication` (`WE+0x286`) and the GamePad's application 7 runs (`0x102ABD10`): the Wii U GamePad's aiming screen, not the PC's [V `0x100F1AD9`..`0x100F1EED`, `0x100F1FD9`..`0x100F2083`].
 
 ### 3.2 The behaviours (the player's table `0x1000CF80`) [V]
 
@@ -480,9 +480,13 @@ multiple targets and the low-frame-rate shove-window regression (§4.3.1).
 
 The controls are traced and confirmed: left click alone shoves; holding right mouse
 and clicking left swings the melee weapon (`0x100F1FD9`..`0x100F2083`).
-The distinction between an input mask meaning "enabled" and "active this frame"
-remains a trace question (`0x10001840` / `0x10001960`). The capsule setter's
-argument order is still inferred from its callers; T37 retains that distinction.
+The key tests `0x10001840` / `0x10001960` take the key slot (-1 unbound) and the pad's mask and
+report "just pressed" / "just released" only while the game's window is the active one (traced;
+`PlayerManager::actionKeyChanged`, `zd_WindowActive`). The capsule setter's argument order is
+traced (2026-11-12): `0x645D20` keeps axis, radius, half-length, centre, direction, length;
+`0x733F00` / `0x732260` copy them into the library's descriptor, whose sweep `0x87D810` scales the
+axis by the half-length and adds the radius to each half-extent; the callers' order is the
+setter's.
 The old body-part-index question is resolved there: kind is the object's MTN rank
 (`0x72DE40` → `0x7510C0`), part is its body index (`0x725990`).
 

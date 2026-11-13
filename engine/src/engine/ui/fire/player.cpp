@@ -67,11 +67,7 @@ struct Player::Host : as::Host {
         const std::optional<std::string> text = player.localize_(strings);
         return text ? as::Value(*text) : as::Value();
     }
-    bool pointer(i32& x, i32& y) override {
-        x = player.pointer_.x;
-        y = player.pointer_.y;
-        return player.pointer_.valid;
-    }
+    bool pointerInto(const DisplayObject& d, i32& x, i32& y) override { return player.pointerInto(d, x, y); }
     void dpsRegister(const std::string& name, DisplayObject& d) override { player.dps_.registerObject(name, d); }
     void dpsUnregister(DisplayObject& d) override {
         player.dps_.forget(d);  // 0xAC34D0: clear the entry's object and its back link
@@ -153,16 +149,31 @@ void Player::pointerArea(i32& width, i32& height) const {
 // 0xAD2640: refused while an event call runs; the pointer's place goes to the movie, which keeps
 // it (for _xmouse) and sends the mouse events to the clips and listeners that ask for them: none of
 // the nine movies does (no onPress, onMouseMove, Mouse.addListener), so only the position is kept.
-// The place is taken as stage pixels x 20 [I: the units 0xAD1D90 and 0xAFB1B0 pass on]. The call
-// ends with the queue's flush at 64-bit precision (0xAC05A0 -> 0xABFC30).
+// The place is the pointer area's pixels plus the display rectangle's top-left corner (0xAD1D90,
+// whose rectangle is the one 0xADF8F0 fits the stage to), in pixels as the stage's matrix takes
+// them (0xAF90B0 inverts it); the call ends with the queue's flush at 64-bit precision
+// (0xAC05A0 -> 0xABFC30).
 bool Player::pointerEvent(PointerEvent kind, i32 x, i32 y) {
     if (!runtime_ || eventDepth_ > 0) return false;
     (void)kind;
     pointer_.valid = true;
-    pointer_.x = x * 20;
-    pointer_.y = y * 20;
+    pointer_.x = x;  // the display rectangle's corner is (0, 0) here
+    pointer_.y = y;
     const as::x87::PrecisionScope extended(as::x87::Precision::Extended);
     runtime_->queue().run(*runtime_);
+    return true;
+}
+
+// 0xAF90B0 with its flag set (0xAF79F0 case 0x14 / 0x15): the matrices from the object up to the root
+// (each one's own, the child's first), then the stage's matrix in pixels (0xADCE50: the quarter pixels
+// of 0xADF8F0 scaled by 0x4000), inverted (0xB03510), and the pointer through it (0xB03BC0)
+bool Player::pointerInto(const DisplayObject& d, i32& x, i32& y) const {
+    if (!pointer_.valid) return false;
+    Matrix chain = Matrix::identity();
+    for (const DisplayObject* node = &d; node; node = node->parent()) chain = Matrix::concat(chain, node->matrix());
+    const Matrix stage = stageMatrix(movie_->stage(), displayWidth_, displayHeight_).scaled(0x10000 >> (1 << kSubPixelShift >> 1));
+    chain = Matrix::concat(chain, stage);
+    chain.inverse().apply(pointer_.x, pointer_.y, x, y);
     return true;
 }
 

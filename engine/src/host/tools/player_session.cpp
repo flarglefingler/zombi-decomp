@@ -109,6 +109,7 @@ PlayerSession::PlayerSession(const big::Library& library, cob::World* collision,
     registry_.add("lynutils::DisplayInterface", static_cast<lynutils::DisplayInterface*>(&displays_));
     registry_.add("savegame::SaveInterface", static_cast<savegame::SaveInterface*>(&saves_));
     registry_.add("bootEnvironment::Interface", static_cast<bootEnvironment::Interface*>(&bootEnvironment_));
+    registry_.add("msvcr110::Interface", static_cast<msvcr110::Interface*>(&msvcr110_));  // [I] T335
     wor::nativesSet(&objects_);  // PTR_DAT_00D32724: the WOR_* natives' world
     objects_.setRenderParams(&renderParams_);
     objects_.setNavigationEditor(&navEditor_);
@@ -419,6 +420,9 @@ void PlayerSession::kitLoad(bool defaultBank) {
         // The level manager (Mng_Level.obj, in _kit_interne, [I] by name): the player spawns the
         // MapOverwriters set and the game flow's start places the player at
         if (!loadKitObject(requireKey(library, "Mng_Level.obj"))) LOG_WARN("player: no level manager");
+        // The AI director (AIDirector.obj, in _kit_interne, [I] by name): the AI manager's init runs its
+        // start, which reseeds the seeded generator (rabbids/managers/ai_director.h, T87 (6))
+        if (!loadKitObject(requireKey(library, "AIDirector.obj"))) LOG_WARN("player: no AI director");
         // _kit_interne's first-update dead-survivor spawner (0x10237C10). The host loads
         // individual kit objects here, so it must include this one as well.
         if (!loadKitObject(requireKey(library, "PlayerZombieSpawner.obj")))

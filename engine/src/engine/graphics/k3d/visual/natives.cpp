@@ -8,6 +8,12 @@
 
 namespace k3d {
 
+u32 VIS_DrawMaskGet(zd_MDF* m) {
+    // 0x7DA590 reads the instance's +0x18 unchecked
+    const VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual);
+    return v ? v->drawMask() : 0;
+}
+
 void VIS_DrawMaskSet(zd_MDF* m, i64 set, i64 clear) {
     if (VisualModifier* v = obj::modifierOf<VisualModifier>(m, kComponentVisual)) v->drawMaskSet(u32(set), u32(clear));
 }

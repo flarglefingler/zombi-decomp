@@ -78,6 +78,7 @@
 #include "fire/tessellator.h"
 #include "fire/display_list/text_field.h"
 #include "res/resource.h"
+#include "tools/fire_matrix.h"
 #include "tools/fire_number.h"
 #include "tools/fire_ramp.h"
 #include "tools/fire_tess.h"
@@ -386,7 +387,7 @@ void printTree(const fire::Movie& movie, const fire::DisplayObject& obj, const f
     const std::string exportName = movie.exportName(obj.characterId());
     if (!exportName.empty()) std::printf(" '%s'", exportName.c_str());
     if (!obj.name().empty()) std::printf(" name=%s", obj.name().c_str());
-    std::printf(" at (%.2f, %.2f) m=(%.3f %.3f %.3f %.3f)", m.tx / 20.0, m.ty / 20.0, m.a, m.b, m.c, m.d);
+    std::printf(" at (%.2f, %.2f) m=(%.3f %.3f %.3f %.3f)", m.tx / 20.0, m.ty / 20.0, m.aReal(), m.bReal(), m.cReal(), m.dReal());
     if (!c.isIdentity())
         std::printf(" cx=(%d %d %d %d | %d %d %d %d)", c.mult[0], c.mult[1], c.mult[2], c.mult[3], c.add[0], c.add[1], c.add[2],
                     c.add[3]);
@@ -409,7 +410,13 @@ void printTree(const fire::Movie& movie, const fire::DisplayObject& obj, const f
 // stage's size (pixels)
 class PrintDevice : public fire::RenderDevice {
 public:
-    PrintDevice(u32 w, u32 h) : w_(w), h_(h) {}
+    PrintDevice(u32 w, u32 h) : w_(w), h_(h) {
+        // ZD_FIRE_DISPLAY=WxH: the display the stage is fitted to (the game's is 800 x 450, 0x4C1620), not the stage's size
+        if (const char* v = std::getenv("ZD_FIRE_DISPLAY")) {
+            unsigned dw = 0, dh = 0;
+            if (std::sscanf(v, "%ux%u", &dw, &dh) == 2) w_ = dw, h_ = dh;
+        }
+    }
     void displaySize(u32& w, u32& h) const override {
         w = w_;
         h = h_;
@@ -651,6 +658,9 @@ int main(int argc, char** argv) {
     // FIRe's number arithmetic and conversions against the exe's: no data needed (docs/formats/fire.md 8.11)
     for (int i = 1; i + 1 < argc && i < 3; i++)
         if (std::string(argv[i]) == "--number-check") return tools::fireNumberCheck(argv[i + 1]);
+    // FIRe's 16.16 matrices against the exe's: no data needed (docs/formats/fire.md 8.13)
+    for (int i = 1; i + 1 < argc && i < 3; i++)
+        if (std::string(argv[i]) == "--matrix-check") return tools::fireMatrixCheck(argv[i + 1]);
     // FIRe's gradient ramp against the exe's, and one ramp printed (docs/formats/fire.md 8.9)
     for (int i = 1; i + 1 < argc && i < 3; i++) {
         if (std::string(argv[i]) == "--ramp-check") return tools::fireRampCheck(argv[i + 1]);

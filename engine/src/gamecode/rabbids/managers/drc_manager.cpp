@@ -16,6 +16,7 @@
 #include "rabbids/interfaces.h"
 #include "rabbids/managers/ai_manager.h"
 #include "rabbids/managers/game_manager.h"
+#include "rabbids/managers/tutorial_manager.h"
 #include "rabbids/camera/cam_playable_actor_camera.h"
 #include "rabbids/player/human_puppet_fps.h"
 #include "rabbids/player/playable_actor/playable_actor.h"
@@ -366,6 +367,11 @@ bool DRCManager::readyTest() {
     current_ = -1;
     asked_ = 12;
     pm->zd_MouseHeldSet(true);  // the keyboard input's +0x428 (DAT_1035C184, 0x100044E0(1))
+    // Each GamePad tutorial's state (+0x6C4 + slot × 4): 0, or 6 when the tutorial manager's tutorial
+    // 10 + slot can't be triggered again (0x102AAF90 gives the id, 0x102F1890 the answer)
+    const TutorialManager* tutorials = TutorialManager::instance();
+    for (size_t slot = 0; slot < tutorials_.size(); slot++)
+        tutorials_[slot] = !tutorials || tutorials->canBeTriggered(10 + i32(slot)) ? 0 : 6;  // ([I] no manager: 0)
     hudDrc_ = hud->drcPart();
     ready_ = true;
     return true;
@@ -531,8 +537,13 @@ bool DRCManager::appsUsable() const {
 }
 
 bool DRCManager::pauseMayCome() const {
-    // 0x102AA5C0
-    if (current_ < 0 || current_ >= kTypes) return true;
+    // 0x102AA5C0 (unsigned compare, JA): with none current (-1) the word read is the manager's +0x40, the
+    // application list's allocator slot in front of its data pointer (+0x44): the instance allocator 0x704520
+    // zeroes the whole object, the constructor 0x102A9EB0 writes only +0x44, +0x48 and +0x4C of the list, and the
+    // reflection loader (0xBB2570: data +4, count +8, capacity +0xC of the field) never touches its +0, so the
+    // word is 0, below 2: no pause comes between applications (the minimap, group 2, is current in play)
+    if (current_ < 0) return false;
+    if (current_ >= kTypes) return true;  // (unreachable: the table has kTypes entries)
     return entries_[size_t(current_)].group >= 2 || current_ == 0x12 || current_ == 0x13;
 }
 
@@ -568,7 +579,9 @@ void DRCManager::requests() {
         zd_LootTrace("open request taken");
         current_ = asked_;
         close_ = open_ = false;
-        // (+0x6C4, the tutorials' state, 5 unless 5, 6 or 0 or +0x6D8: [I])
+        // The first GamePad tutorial (+0x6C4) on the TV (5) from the states 1 to 4: unless 5, 6, 0 or
+        // the byte +0x6D8, which nothing sets (the reset and the mission recap's opening clear it)
+        if (tutorials_[0] != 5 && tutorials_[0] != 6 && tutorials_[0] != 0) tutorials_[0] = 5;
     } else if (close_) {
         if (current_ != -1 && held) current_ = kMiniMap;
         close_ = open_ = false;

@@ -61,10 +61,13 @@ struct System::SetPlay {
     // insert instance's +0xC (propagationMb) starts at -10000 and, once the probe has a cutoff, loses
     // two bits a frame (0x5F52A0); it is added to the voice's level register all the while
     bool propagationRegistered = false;
-    // 0x5D01C0: the object (+0x1F4) and bone (+0x1F8) whose keyed probe this set's probe follows, none: its own
-    const void* probeObject = nullptr;
-    u32 probeBone = 0xFF;
+    // The probe is on the propagation object's lists (the instance's flag 0x80000, set by 0x5CFBA0, cleared by 0x5D0630)
+    bool probeListed = false;
     Millibel propagationMb = 0;
+    // 0x5D5CE0, each update: +0x78 = (position - last position) / frame time, 0 on the first update (flag 0x2000000);
+    // +0x6C the last position. The position is the set instance's (+0x3C): the probe's perceived point when it has one.
+    core::Vec3 velocity, lastPosition;
+    bool hasLastPosition = false;
     // The bus's low-pass insert (group insert type 1, 0x5F52A0's last step) as last applied, for tools: the cutoff before
     // it, its frequency (0: none on the set's buses) and its snapshot weight
     u32 preBusLowpass = 20000, busInsertHz = 0;
@@ -163,10 +166,10 @@ struct System::Instance {
     // 0x6E0D70), which the object system's events name (0xC31AA0's cases 0xE..0x12, system_objects.cpp); an opaque handle
     const void* trackedObject = nullptr;
     f32 instanceParams[16] = {};  // +0xDC (a multi-player copies them to its children, 0x5DAD30)
-    // 0x5D5CE0, each update: +0x78 = (position - last position) / frame time, 0 on the first
-    // update (flag 0x2000000); +0x6C the last position.
-    core::Vec3 velocity, lastPosition;
-    bool hasLastPosition = false;
+    // +0x9C / +0x90: the object the instance's position follows and its bone (the instance's vt+0x2C, 0x5D5700), none /
+    // 0xFF; a position set clears them (0x5D58A0)
+    const void* positionObject = nullptr;
+    u32 positionBone = 0xFF;
     f32 age = 0;
     bool stopping = false;
     f32 stopAge = 0;

@@ -83,6 +83,9 @@ public:
     i32 attachIndex() const;
     // vt+0xBC -> vt+0x94(kind): the weapon puppet of a kind (0x1005E880)
     Weapon_Puppet* weaponPuppet(int kind) const;
+    // 0x100541F0: whether the weapon puppet's first visual (+0x354) has the depth range (draw mask
+    // bit 0x100); none without a puppet or a visual
+    bool hasDepthRange() const;
 
     // --- Shots ---
     // vt+0x110 (0x10053480): the attack of an index (0: m_Attack_Primary)

@@ -185,8 +185,8 @@ void zd_PlayerController::weaponControl(f32 dt) {
                     // (0x10072470, 0x100542C0: types 2, 0x11, 0x12, a shot whose chambering wasn't
                     // seen through): behaviour
                     // 0x5F started directly; else the shot, behaviour 0x20 (0x100EB5A0), started resumably into
-                    // +0x88. Then PA vt+0x12C -> 0x100E22D0: +0xBC0 / +0xBC2 cleared ([I] their
-                    // reader, 0x100DD0E0's latch on signal list 6012, isn't mirrored)
+                    // +0x88. Then PA vt+0x12C (the actor itself) -> 0x100E22D0: the release latch
+                    // (+0xBC0 / +0xBC2, PlayableActor::shotReleaseLatch) cleared
                     ammunitionAtShot_ = w->ammunition();
                     if (!(w->autoRefireReady() && !w->clipEmpty())) {
                         auto b = std::make_unique<zd_BehaviourShoot>();
@@ -199,6 +199,7 @@ void zd_PlayerController::weaponControl(f32 dt) {
                         a.startDirect(h, std::make_unique<zd_BehaviourRefire>());
                     }
                 }
+                if (!h2h) a.shotReleaseLatchClear();  // 0x100F27DE (the melee branch jumps past it)
                 attackPress_ = -1.0f;
                 pushPress_ = -1.0f;
             }

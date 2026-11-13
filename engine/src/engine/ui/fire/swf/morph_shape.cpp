@@ -104,12 +104,12 @@ Rgba lerp(const Rgba& a, const Rgba& b, f32 t) {
 
 Matrix lerp(const Matrix& a, const Matrix& b, f32 t) {
     Matrix m;
-    m.a = lerp(a.a, b.a, t);
-    m.b = lerp(a.b, b.b, t);
-    m.c = lerp(a.c, b.c, t);
-    m.d = lerp(a.d, b.d, t);
-    m.tx = lerp(a.tx, b.tx, t);
-    m.ty = lerp(a.ty, b.ty, t);
+    m.a = i32(std::lround(lerp(f32(a.a), f32(b.a), t)));
+    m.b = i32(std::lround(lerp(f32(a.b), f32(b.b), t)));
+    m.c = i32(std::lround(lerp(f32(a.c), f32(b.c), t)));
+    m.d = i32(std::lround(lerp(f32(a.d), f32(b.d), t)));
+    m.tx = i32(std::lround(lerp(f32(a.tx), f32(b.tx), t)));
+    m.ty = i32(std::lround(lerp(f32(a.ty), f32(b.ty), t)));
     return m;
 }
 

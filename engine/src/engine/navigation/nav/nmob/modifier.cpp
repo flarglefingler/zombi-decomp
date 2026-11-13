@@ -4,6 +4,7 @@
 #include <chrono>
 
 #include "big/archive.h"
+#include "core/crt_rand.h"
 #include "navigation/editor_implementation.h"
 #include "obj/game_object.h"
 #include "obj/modifier_header.h"
@@ -45,10 +46,11 @@ std::unique_ptr<zd_NmobModifier> zd_NmobModifier::load(const big::Library& libra
 }
 
 std::unique_ptr<obj::Modifier> zd_NmobModifier::copy() const {
-    // 0x76C630: copied components get a new actor id from CRT rand() (0x76C080).
-    // [I] T31: the shared Windows CRT sequence is not mirrored; use the host draw.
+    // 0x76C630: copied components get a new actor id from CRT rand() (0x76C080), the game thread's
+    // sequence the gamecode's draws share (core/crt_rand.h, T335). The creation (0x76CA00, from the
+    // loader) draws one too, on the loader thread's own state, and the file's id replaces it.
     Nmob file = file_;
-    file.id = u16(std::rand() & 0x7FFF);
+    file.id = u16(core::crtRand().next() & 0x7FFF);
     auto result = std::make_unique<zd_NmobModifier>(fileKey(), objectKey(), file);
     // The common modifier copy (0x63EB50) carries flags and the modifier id too.
     result->appliedSet(applied());

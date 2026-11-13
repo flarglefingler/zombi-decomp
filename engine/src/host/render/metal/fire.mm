@@ -326,9 +326,9 @@ void FirePass::flush() {
         id<MTLTexture> tex = s.ramp ? rampTexture(*s.ramp) : s.texture ? textures_(s.texture) : white_;
         if (!tex) continue;  // [I] a texture that didn't load: the draw is skipped
         FireConst k{};
-        const fire::Matrix& m = s.matrix;
+        const fire::Affine& m = s.matrix;
         affine4x4(kx * m.a, ky * m.b, kx * m.c, ky * m.d, kx * m.tx + bx, ky * m.ty + by, k.wvp);
-        const fire::Matrix& u = s.uvMatrix;
+        const fire::Affine& u = s.uvMatrix;
         affine4x4(u.a, u.b, u.c, u.d, u.tx, u.ty, k.uv);
         for (int i = 0; i < 4; i++) {
             k.colorTransformMul[i] = s.color[i] * s.mult[i];  // 0x4C0800: +0x50 x +0x60

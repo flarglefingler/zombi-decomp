@@ -97,8 +97,7 @@ void AppInventory::zd_Update(f32 dt) {
     }
     iconsUpdate();  // vt+0x64 (0x101FD160)
     if (!inventory_ && player_ && player_->actor) inventory_ = player_->actor->inventory();
-    // (On or asked: the DRC manager's tutorials' states +0x6C8 / +0x6D4 (2 / 4, 0x101EE790): [I]
-    // not mirrored)
+    tutorialStates();
     screenLayout(dt);  // 0x101FCC40
     if (controller_) {
         drag();        // 0x101FD700
@@ -115,6 +114,37 @@ void AppInventory::zd_Update(f32 dt) {
             const i32 type = slots_[size_t(i)].type;
             if ((0xC9 <= type && type <= 0xD0) || (0xD3 <= type && type <= 0xD5)) use(i, false);
         }
+    }
+}
+
+void AppInventory::tutorialStates() {
+    // 0x101FFB30's tutorial part (before the layout): the DRC manager's GamePad tutorials of the
+    // inventory (slot 1, TV tutorial 11) and of the badge (slot 4, TV tutorial 14, +0x6D4)
+    if (!manager_) return;
+    DRCManager& m = *manager_;
+    const bool touching = controller_ && (controller_->touchFlags() & 0x10) != 0;  // +0xA0's +0x33A8
+    bool skip = false;
+    if (on_) {
+        if (!m.requestPending()) {  // 0x102ABF40
+            if (!looting_) {
+                // Open and not looting: the inventory's own tutorial active (2) unless shown or active
+                if (!m.tutorialShown(1) && !m.tutorialActive(1)) m.tutorialStateSet(1, 2);
+            } else if (!m.tutorialShown(4) && !m.tutorialActive(4) && loot_[0].type == 0x20B && !touching &&
+                       lootRight_) {
+                // Looting a container whose first entry is the badge (523), on the loot's side
+                m.tutorialStateSet(4, 2);
+            }
+        }
+        skip = !m.requestPending();
+    }
+    if (!skip) {
+        // Closed or a request pending: an active tutorial goes on to 4
+        if (m.tutorialActive(1)) m.tutorialStateSet(1, 4);
+        if (m.tutorialActive(4)) m.tutorialStateSet(4, 4);
+    }
+    // (LAB_101ffc97) Not on the loot's side, or the touch held: the badge's goes on to 4
+    if (!lootRight_ || touching) {
+        if (m.tutorialActive(4)) m.tutorialStateSet(4, 4);
     }
 }
 

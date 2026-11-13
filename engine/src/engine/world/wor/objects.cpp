@@ -162,8 +162,8 @@ std::unique_ptr<obj::GameObject> Objects::read(u32 key, bool inWorld) {
     // The run-time control flags (0x632250): the file's, with bit 8 (apply) from 4, bit 0x20
     // (render) from 0x10 (rendered from load, 0x6322AC), bit 0x40000 (active whatever the sectors)
     // from 0x20000, and 0x1000 cleared; then the applied bit 0x400 from 8 (0x632BA0: the fathers'
-    // too, which these objects don't have), whatever the file's 0x400 says. [I] The rendered bit 0x40 stays
-    // the file's: 0x632D10 isn't run here (docs/deviations.md T22 (6); a copy's is, GameObject::duplicate)
+    // too, which these objects don't have), whatever the file's 0x400 says. The rendered bit 0x40 is the
+    // init's (initialise: 0x632D10, GameObject::zd_RenderedUpdate), as a copy's is (GameObject::duplicate)
     u32 control = file.controlFlags;
     control = (control & 4) ? (control | 8) : (control & ~8u);
     control = (control & obj::kControlRenderInit) ? (control | obj::GameObject::kControlRender)
@@ -1134,11 +1134,15 @@ void Objects::worldFrameEnd() {
         // every OBJ_Duplicate copy without an owner (+0x60) for removal; that includes the
         // previous life's player and every spawned zombie. Without the sweep, the spawners'
         // reinit made another set of zombies while the old MOTION bodies kept stepping.
+        // 0x601BC0 queues each such copy (+0x60 zero, +0x18 & 0x10000000, not & 4) and deletes it by
+        // 0x6311A0(copy, 0, 0) directly: not OBJ_DestroyRequest's path (0x6CDCF0), so the copy's apply
+        // bit stays, its modifiers' callbacks of 0xCFFFF aren't run and the run-time control 0x1000000
+        // isn't set, which the deletion tests for the callbacks of 0xEFFFF (an entity's
+        // BeforeDestroy_CB teardown): only those of 0xDFFFF run, in the flush. The managers' lists
+        // are reset by the reinit that follows. (A table-linked copy is first let go by 0x6A0910,
+        // the flush's table teardown.)
         for (const auto& o : objects_)
-            if (!o->destroyed && o->duplicated && !o->zd_appliedByOwner) {
-                o->control |= obj::GameObject::kControlDestroyRequested;
-                destroy(*o);
-            }
+            if (!o->destroyed && o->duplicated && !o->zd_appliedByOwner) destroy(*o);
         flush();
         // 0x601CF0 -> 0x632250: every retained object's modifiers receive reinit (vt+0x1C),
         // then init (vt+0xCC). This rearms _kit_interne's PlayerZombieSpawner +0x120 for the
@@ -1410,6 +1414,10 @@ void Objects::flush() {
             // [I] Told here, at the deletion, rather than in the destructors
             if (users_)
                 for (const auto& m : o->modifiers()) users_->modifierDestroyed(m->handle());
+            // A COB modifier's destructor (0x6B9A50) frees its sweep-and-prune reference (0xBB66D0): the
+            // instance leaves the DYN's pairs
+            for (const auto& m : o->modifiers())
+                if (auto* c = dynamic_cast<cob::Modifier*>(m.get())) c->zd_Release();
         }
     }
     // Out of the level's list too (a picked-up item is the first level object a run destroys), its

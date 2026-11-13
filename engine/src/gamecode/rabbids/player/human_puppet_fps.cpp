@@ -413,7 +413,7 @@ void HumanPuppetFPS::ik(f32 dt) {
     // carry the upper body: Spine2 and CamProp1 are under them
     core::Vec3 hips;
     crouchUpdate(hips);
-    const bool inAir = ai.DYN_HasGroundReport(dyn_) == 0;  // (vt+0x180)
+    const bool inAir = this->inAir();  // vt+0x180
     if (inAir) airTime_ += dt;
     if (landT_ < 0.0f) {
         if (!inAir) {

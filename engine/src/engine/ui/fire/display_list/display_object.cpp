@@ -46,19 +46,16 @@ void DisplayObject::unlinkMask() {
     maskPartner_ = nullptr;
 }
 
-// Ruffle's cache_scale_rotation (core/src/display_object.rs, MIT): the x axis' length and angle,
-// the y axis' length, and the y axis' angle beyond the x axis' as the skew
-const DisplayObject::ScaleRotation& DisplayObject::scaleRotation() {
-    if (!scaleRotationCached_) {
-        const f64 a = matrix_.a, b = matrix_.b, c = matrix_.c, d = matrix_.d;
-        const f64 rx = std::atan2(b, a), ry = std::atan2(-c, d);
-        scaleRotation_.rotation = rx * 180.0 / 3.14159265358979323846;
-        scaleRotation_.xscale = std::sqrt(a * a + b * b) * 100.0;
-        scaleRotation_.yscale = std::sqrt(c * c + d * d) * 100.0;
-        scaleRotation_.skew = ry - rx;
-        scaleRotationCached_ = true;
+// 0xB0E5D0: the node's matrix from the timeline or the interface. With the same four elements only the
+// translation is taken; else all six, and the script side's scale and rotation are refreshed (0xAEA030)
+void DisplayObject::setMatrix(const Matrix& m) {
+    if (matrix_.a == m.a && matrix_.b == m.b && matrix_.c == m.c && matrix_.d == m.d) {
+        matrix_.tx = m.tx;
+        matrix_.ty = m.ty;
+        return;
     }
-    return scaleRotation_;
+    matrix_ = m;
+    scaleRotation_ = scaleRotationOf(matrix_);
 }
 
 }  // namespace fire

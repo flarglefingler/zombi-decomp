@@ -4,35 +4,11 @@
 #include <cstdlib>
 
 #include "core/log.h"
+#include "fire/as/stage_object.h"
 #include "fire/display_list/movie_clip.h"
 #include "fire/display_list/text_field.h"
 
 namespace fire {
-
-namespace {
-
-// Flash's _xscale, _yscale and _rotation over a matrix: the columns' lengths and the first's angle
-struct Decomposed {
-    f64 xscale, yscale, rotation, skew;
-};
-
-Decomposed decompose(const Matrix& m) {
-    Decomposed d;
-    d.xscale = std::sqrt(f64(m.a) * m.a + f64(m.b) * m.b);
-    d.yscale = std::sqrt(f64(m.c) * m.c + f64(m.d) * m.d);
-    d.rotation = std::atan2(f64(m.b), f64(m.a));
-    d.skew = std::atan2(-f64(m.c), f64(m.d)) - d.rotation;  // the y axis's turn beyond the x axis's
-    return d;
-}
-
-void compose(Matrix& m, const Decomposed& d) {
-    m.a = f32(d.xscale * std::cos(d.rotation));
-    m.b = f32(d.xscale * std::sin(d.rotation));
-    m.c = f32(-d.yscale * std::sin(d.rotation + d.skew));
-    m.d = f32(d.yscale * std::cos(d.rotation + d.skew));
-}
-
-}  // namespace
 
 bool setElementProperty(MovieClip& root, const std::string& path, const std::string& property, const std::string& value) {
     DisplayObject* obj = root.find(path);
@@ -40,19 +16,21 @@ bool setElementProperty(MovieClip& root, const std::string& path, const std::str
     const f64 v = std::strtod(value.c_str(), nullptr);
     Matrix m = obj->matrix();
     if (property == "x" || property == "y") {
-        (property == "x" ? m.tx : m.ty) = f32(v * 20.0);
+        (property == "x" ? m.tx : m.ty) = toTwips(v);
         obj->setMatrix(m);
         obj->markScripted();
         return true;
     }
-    if (property == "xscale" || property == "yscale" || property == "rotation") {
-        Decomposed d = decompose(m);
-        if (property == "xscale") d.xscale = v / 100.0;
-        if (property == "yscale") d.yscale = v / 100.0;
-        if (property == "rotation") d.rotation = v * 3.14159265358979323846 / 180.0;
-        compose(m, d);
-        obj->setMatrix(m);
-        obj->markScripted();
+    if (property == "xscale") {
+        as::setScaleX(*obj, v);  // the scripts' own property setters (0xAFDAE0 -> 0xAED0A0)
+        return true;
+    }
+    if (property == "yscale") {
+        as::setScaleY(*obj, v);
+        return true;
+    }
+    if (property == "rotation") {
+        as::setRotation(*obj, v);
         return true;
     }
     if (property == "visible") {

@@ -39,7 +39,7 @@ PYTHON = sys.executable
 UNREGISTERED = {
     "rabbids::Section_LD", "rabbids::AutoTestPathNode",
     "rabbids::RTSPickableObject", "rabbids::TextDisplayer", "rabbids::SoundLimit", "rabbids::AimingHelper",
-    "rabbids::Crystal", "rabbids::CrystalPuppet", "rabbids::CrateItem", "rabbids::EnergyItem", "rabbids::AIDirector",
+    "rabbids::Crystal", "rabbids::CrystalPuppet", "rabbids::CrateItem", "rabbids::EnergyItem",
     "rabbids::AI_Spawner_Multiple", "rabbids::APPDefend", "rabbids::APPDoorHacking", "rabbids::APPOnline",
     "rabbids::APPPaintSpray", "rabbids::AimingHelpManager", "rabbids::AppDRC", "rabbids::AppFPS",
     "rabbids::AppRadar", "rabbids::AsyncDownloadManager", "rabbids::BonjourMadame", "rabbids::CAM_DebugEntityCamera",
@@ -94,16 +94,16 @@ def methods_and_bindings(out):
 
 def classes(out):
     listed = set(re.findall(r"^\s*\d+ objects \(\d+ applied at load\),\s+\d+ level states\s+(\S+)\s+e\.g\.", out, re.M))
-    assert re.search(r"^47 of the classes are not registered by the gamecode$", out, re.M), out[-300:]
+    assert re.search(r"^46 of the classes are not registered by the gamecode$", out, re.M), out[-300:]
     assert listed == UNREGISTERED, (sorted(listed - UNREGISTERED), sorted(UNREGISTERED - listed))
     assert not listed & {"rabbids::CheckPoint", "rabbids::SFX_MaterialSetup", "rabbids::ProhibitedPlayerZombie"}
-    print("ok  classes: 169 in the data, 47 not registered (census.md 2); CheckPoint, SFX_MaterialSetup and "
+    print("ok  classes: 169 in the data, 46 not registered (census.md 2); CheckPoint, SFX_MaterialSetup and "
           "ProhibitedPlayerZombie are")
 
 
 def data_censuses():
     out, _ = run(PYTHON, str(ROOT / "tools/data_census.py"), str(DATA), "animation", "modifiers", "zones", "fields",
-                 "movers", "skips", "scr", "hordes", "ladders", "dynamics", "groups", "controls", "worldmods")
+                 "movers", "skips", "scr", "hordes", "ladders", "dynamics", "groups", "controls", "worldmods", "fauna")
     assert "bit-packed channels (header +0x26 != 0): 0" in out
     assert "per-joint weight bytes (+0x28 != 0): 2" in out
     assert "constant user channels: 0; animated user channels: 0" in out
@@ -161,6 +161,12 @@ def data_censuses():
     assert "objects with a DYN and an AI instance: 10, the AI listed first in 6" in out, "frame order"
     # the worlds list RDP, AI, SCR (loaded), NET, NAV_ and LML modifiers: the gamecode asks for class 0x28 (RDP) only
     assert "world modifiers by tag: {'AI': 111, 'LML': 52, 'NAV_': 120, 'NET': 3, 'RDP': 141, 'SCR': 23}" in out, "worldmods"
+    # open-traces OT-0394: no animal has a zone, so no zone paf reaches one (the zone queries answer zone pairs only);
+    # OT-0388: no object starts in the engine's list 2 (the AI director's update waits on one) or 1, 3, 4
+    assert "GPE_Raven objects: 237, with a ZDE zone (role 19): 0" in out, "fauna"
+    assert "41326 objects; list bits set (m_ListFlagInit): {0: 307, 5: 92, 6: 29, 7: 9, 15: 2}" in out, "list bits"
+    print("ok  fauna: none of the 237 animals has a zone (no zone paf reaches one); no object starts in the object lists "
+          "1 to 4 (the AI director's update never runs)")
     print("ok  open traces: 11 .dyn files hold 16 spheres on their axis; 804 group objects carry no AI instance; no "
           "object has control bit 26; header bit 6 only in sound kits; worlds list 141 RDP, 111 AI, 23 SCR (loaded) "
           "and 120 NAV_, 52 LML, 3 NET modifiers")
