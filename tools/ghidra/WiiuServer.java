@@ -8,6 +8,9 @@
 //   /disasm?addr=HEX&n=COUNT       COUNT instructions from HEX (default 40)
 //   /xrefs?addr=HEX                the references to HEX (from, type, the function it sits in)
 //   /callers?addr=HEX              the functions that call the function at HEX
+//   /mkfunc?addr=HEX               disassemble at HEX and create a function there (no analysis seeded it: a
+//                                  stripped build, or an exported / never-called function); /decompile and
+//                                  /disasm do this themselves when nothing contains HEX
 //   /funcs?min=HEX&max=HEX         the functions in a range (address, size)
 //   /bytes?addr=HEX&n=COUNT        raw bytes
 //   /name?addr=HEX&name=NAME       label an address (in the open copy only)
@@ -74,6 +77,23 @@ public class WiiuServer extends GhidraScript {
         return currentProgram.getAddressFactory().getDefaultAddressSpace().getAddress(Long.parseLong(hex.replace("0x", ""), 16));
     }
 
+    // The stripped builds (the demo) have no symbol table, so the function starts are derived (bl targets, data
+    // pointers, prologues) and miss some: make one on demand.
+    private Function ensureFunction(Address a) throws Exception {
+        Function f = getFunctionContaining(a);
+        if (f != null) {
+            return f;
+        }
+        int tx = currentProgram.startTransaction("wiiu mkfunc");
+        try {
+            disassemble(a);
+            f = createFunction(a, null);
+        } finally {
+            currentProgram.endTransaction(tx, true);
+        }
+        return f;
+    }
+
     private String funcName(Address a) {
         Function f = getFunctionContaining(a);
         return f == null ? "-" : String.format("%08x", f.getEntryPoint().getOffset());
@@ -87,7 +107,7 @@ public class WiiuServer extends GhidraScript {
             StringBuilder sb = new StringBuilder();
             switch (path) {
                 case "/decompile": {
-                    Function f = getFunctionContaining(addr(q.get("addr")));
+                    Function f = ensureFunction(addr(q.get("addr")));
                     if (f == null) {
                         sb.append("no function at ").append(q.get("addr"));
                     } else {
@@ -98,8 +118,14 @@ public class WiiuServer extends GhidraScript {
                     }
                     break;
                 }
+                case "/mkfunc": {
+                    Function f = ensureFunction(addr(q.get("addr")));
+                    sb.append(f == null ? "failed" : String.format("%08x %d", f.getEntryPoint().getOffset(), f.getBody().getNumAddresses()));
+                    break;
+                }
                 case "/disasm": {
                     int n = q.containsKey("n") ? Integer.parseInt(q.get("n")) : 40;
+                    ensureFunction(addr(q.get("addr")));
                     InstructionIterator it = currentProgram.getListing().getInstructions(addr(q.get("addr")), true);
                     while (it.hasNext() && n-- > 0) {
                         Instruction in = it.next();
