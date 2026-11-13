@@ -164,7 +164,7 @@ public:
     void setApplied(bool on);
     // 0x729D10
     void updateActive();
-    void setFlag4(bool on);                  // vt+0xE4 (0x79BA40): the .mtn body flag 0x2 [open]
+    void setFlag4(bool on);                  // vt+0xE4 (0x79BA40): the .mtn body flag 0x2 (contact analysis, read in updateLists)
     void setContactReports(bool on);         // vt+0xEC (0x79B930): flag 8
     bool contactReports() const { return flags & 8; }  // vt+0xF0
     void setEffectorOnContact(bool on);      // 0x79B9B0: flag 0x10

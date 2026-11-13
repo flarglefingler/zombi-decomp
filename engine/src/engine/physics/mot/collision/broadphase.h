@@ -29,7 +29,7 @@ struct PairEntry {
 class BroadPhase {
 public:
     void add(Body& body);     // vt+4
-    void remove(Body& body);  // vt+8 (its pairs out of the lists too)
+    void remove(Body& body);  // vt+8 (0x9154B0)
 
     // vt+0x4C (0x913230), with the step stamp the world left (+4)
     void update();
@@ -62,6 +62,7 @@ private:
     std::vector<Body*> proxies_;
     std::vector<PairEntry> current_, old_, added_, removed_;
     std::vector<std::pair<u32, u32>> excluded_;  // sorted (serial A, serial B)
+    std::vector<u32> gone_;                      // +0x6EC: the serials of the bodies removed since the last update, sorted
 };
 
 }  // namespace mot

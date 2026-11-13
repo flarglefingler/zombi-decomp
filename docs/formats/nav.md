@@ -21,7 +21,7 @@ The zombies find their way on navmeshes built by **Pilot** (version 3.18.01), a 
 | 6 | MiniMap | 0.1 / 0.75 | 0.125 / 0.1 | 35 |
 | 7 | Sound | 0.2 / 0.75 | 0.125 / 0.1 | 47 |
 
-  Layer 0 is the zombies' (the brain's requests carry `m_PathFindLayer`, 0 for zombies; [../gameplay/zombies.md](../gameplay/zombies.md)) [I: by the name and the layer value; the request's layer byte is traced, Pilot's use of it isn't]. Layer 7 carries the sound-propagation links (the doors' second `Crossable_Gen`, [../gpe/doors.md](../gpe/doors.md)). Objects' `mu8_generateNavmeshLayerMask` (bit i = layer i: doors `0xE0`, so layer 0 is generated through doorways) is read and discarded by the object loader (`0x6E9CF5`): it matters only to the editor [V].
+  Layer 0 is the zombies' (the brain's requests carry `m_PathFindLayer`, 0 for zombies; [../gameplay/zombies.md](../gameplay/zombies.md)) [V: the request's layer byte is traced, and Pilot's use of it: the meshes of a request are the manager's whose layer equals it (`0x4125A0`, each mesh's vt+0x18; `0x40F9B0` -> `0x423590` for a segment); that layer 0 is the zombies' is the DLL's value]. Layer 7 carries the sound-propagation links (the doors' second `Crossable_Gen`, [../gpe/doors.md](../gpe/doors.md)). Objects' `mu8_generateNavmeshLayerMask` (bit i = layer i: doors `0xE0`, so layer 0 is generated through doorways) is read and discarded by the object loader (`0x6E9CF5`): it matters only to the editor [V].
 
 ## 2. Layout (loader `0x76A690`, version 17)
 
