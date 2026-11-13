@@ -79,7 +79,8 @@ std::pair<std::shared_future<ChunkCache::Data>, std::shared_ptr<std::promise<Chu
     return {entry.future, promise};
 }
 
-void ChunkCache::decodeInto(const ChunkKey& key, const Decode& decode, const std::shared_ptr<std::promise<Data>>& promise) {
+void ChunkCache::decodeInto(const ChunkKey& key, const Decode& decode,
+                            const std::shared_ptr<std::promise<Data>>& promise) {
     Data data;
     try {
         data = decode();

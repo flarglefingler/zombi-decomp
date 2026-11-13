@@ -609,18 +609,22 @@ void Renderer::Impl::warmKitVisual(u32 viiKey, k3d::Assets& assets) {
     auto list = listKey ? assets.materialList(listKey) : nullptr;
     if (!list) return;
     for (u32 mtaKey : *list)
-        if (mtaKey) warmMaterials.push_back(mtaKey);
+        if (mtaKey) warmKitMaterials.push_back(mtaKey);
 }
 
 // A material the level draws, made as the first draw would (scene.mm, addInstance): each layer it draws with, and
-// its refraction layers.
-void Renderer::Impl::warmMaterial(u32 mtaKey, k3d::Assets& assets) {
+// its refraction layers. A kit's material (Scene::kitVisuals) leaves its SplashRabbids layers: their clock runs
+// from the moment they are made (updateSfx), which for the zombies' is the first draw, as it always was.
+void Renderer::Impl::warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit) {
+    const auto material = assets.material(mtaKey);
     for (int layer : drawnLayers(mtaKey, assets)) {
+        if (kit && material && size_t(layer) < material->layers.size() && material->layers[layer].isClass("SplashRabbids"))
+            continue;
         gpuMaterial(mtaKey, layer, assets);
         sweepKeepMaterial(mtaKey, layer);
     }
     refractionLayers(mtaKey, assets);
-    if (auto material = assets.material(mtaKey))
+    if (material)
         for (size_t layer = 0; layer < material->layers.size(); layer++) sweepKeepMaterial(mtaKey, int(layer));
 }
 

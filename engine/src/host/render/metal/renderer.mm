@@ -169,13 +169,13 @@ void Renderer::Impl::setScene(const k3d::Scene& scene, k3d::Assets& assets) {
     }
     if (warmedScene != &scene) {
         // Nothing prepared this scene's kit visuals (the boot's scene, a load without the worker): now
-        warmMaterials.clear();
+        warmKitMaterials.clear();
         for (u32 viiKey : scene.kitVisuals) warmKitVisual(viiKey, assets);
-        for (size_t at = 0; at < warmMaterials.size(); at++) warmMaterial(warmMaterials[at], assets);
+        for (size_t at = 0; at < warmKitMaterials.size(); at++) warmMaterial(warmKitMaterials[at], assets, true);
         if (std::getenv("ZD_LOAD_PROFILE"))
             LOG_INFO("ZD_LOAD_PROFILE renderer kit visuals: %zu visuals, %zu materials", scene.kitVisuals.size(),
-                     warmMaterials.size());
-        warmMaterials.clear();
+                     warmKitMaterials.size());
+        warmKitMaterials.clear();
     }
     warmedScene = nullptr;
     sweepScene = nullptr;
@@ -202,7 +202,8 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
         warmLightmaps.clear();
         warmMaterials.clear();
         warmVisuals = scene.kitVisuals;
-        warmMeshAt = warmLightmapAt = warmMaterialAt = warmVisualAt = 0;
+        warmKitMaterials.clear();
+        warmMeshAt = warmLightmapAt = warmMaterialAt = warmVisualAt = warmKitMaterialAt = 0;
         warmSteps = 0;
         warmMaxStepMs = 0;
         std::unordered_set<u32> seenMeshes, seenLightmaps, seenMaterials;
@@ -242,6 +243,8 @@ bool Renderer::Impl::prepareSceneResources(const k3d::Scene& scene, k3d::Assets&
         } else if (warmMaterialAt < warmMaterials.size()) {
             const u32 key = warmMaterials[warmMaterialAt++];
             warmMaterial(key, assets);
+        } else if (warmKitMaterialAt < warmKitMaterials.size()) {
+            warmMaterial(warmKitMaterials[warmKitMaterialAt++], assets, true);
         } else if (warmVisualAt < warmVisuals.size()) {
             warmKitVisual(warmVisuals[warmVisualAt++], assets);
         } else {

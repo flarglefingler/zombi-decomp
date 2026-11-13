@@ -757,10 +757,11 @@ struct Renderer::Impl {
     u64 warmGeneration = 0;
     std::vector<u32> warmMeshes, warmLightmaps, warmMaterials;
     std::vector<u32> warmVisuals;  // Scene::kitVisuals: the .vii keys of the objects the gamecode spawns
-    size_t warmMeshAt = 0, warmLightmapAt = 0, warmMaterialAt = 0, warmVisualAt = 0;
+    std::vector<u32> warmKitMaterials;  // their parts' materials
+    size_t warmMeshAt = 0, warmLightmapAt = 0, warmMaterialAt = 0, warmVisualAt = 0, warmKitMaterialAt = 0;
     const k3d::Scene* warmedScene = nullptr;  // the scene whose prewarm ran to its end (the next setScene)
     void warmKitVisual(u32 viiKey, k3d::Assets& assets);  // (resources.mm)
-    void warmMaterial(u32 mtaKey, k3d::Assets& assets);
+    void warmMaterial(u32 mtaKey, k3d::Assets& assets, bool kit = false);
     size_t warmSteps = 0;
     double warmMaxStepMs = 0;
     GpuMaterial fallbackMaterial;
