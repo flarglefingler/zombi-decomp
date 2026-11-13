@@ -1,18 +1,30 @@
 // The G-buffer draws (BasicRabbids and CrackDirt decals), also used by the other passes that draw
 // scene items.
 #include "render/metal/renderer_impl.h"
+#include "render/metal/encoder_state.h"
 
 namespace render {
 
 // D3D culls clockwise triangles (the back faces); Metal's front face is clockwise by default,
 // so culling "front" keeps the outward faces
 void Renderer::Impl::setCull(id<MTLRenderCommandEncoder> enc, const DrawItem& d) {
-    [enc setCullMode:d.cull == 0 ? MTLCullModeNone : d.cull == 1 ? MTLCullModeFront : MTLCullModeBack];
+    EncoderState::of(enc).cullMode(d.cull == 0 ? MTLCullModeNone : d.cull == 1 ? MTLCullModeFront : MTLCullModeBack);
 }
 
+// For callers outside the encoder cache (renderer.mm's G-buffer pass, sun.mm, effects.mm, the pick and
+// projector draws), which set textures and the skinning's vertex slots on the encoder themselves before
+// this call: those slots are forgotten first (encoder_state.mm lists who sets what).
 void Renderer::Impl::drawIndexed(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats) {
+    EncoderState& state = EncoderState::of(enc);
+    state.forgetFragmentBindings();
+    state.forgetVertexBuffers(kSkinVertexSlots);
+    drawIndexedCached(enc, d, stats);
+}
+
+// The same, for callers that set everything through EncoderState (forward.mm, shadows.mm)
+void Renderer::Impl::drawIndexedCached(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats) {
     setCull(enc, d);
-    [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
+    EncoderState::of(enc).vertexBuffer(d.mesh->vertices, 0, 0);
     [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
                     indexCount:d.part->indexCount
                      indexType:MTLIndexTypeUInt32
@@ -33,7 +45,8 @@ void Renderer::Impl::drawItems(id<MTLRenderCommandEncoder> enc, const std::vecto
 void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d, FrameStats& stats, bool bindTextures) {
     setCull(enc, d);
     {
-        [enc setVertexBuffer:d.mesh->vertices offset:0 atIndex:0];
+        EncoderState& state = EncoderState::of(enc);
+        state.vertexBuffer(d.mesh->vertices, 0, 0);
         DrawUniforms u = d.uniforms;
         scalePrecomp(u, precompFactor(d));  // 0x5AF630
         worldViewProj(u.model, u.modelViewProj);
@@ -78,13 +91,22 @@ void Renderer::Impl::drawItem(id<MTLRenderCommandEncoder> enc, const DrawItem& d
                 u.decalFade[1] = -(u.decalFade[0] * farD * farD);
             }
             [enc setFragmentBytes:&u length:sizeof(DrawUniforms) atIndex:2];
-            [enc setFragmentTexture:d.material->diffuse atIndex:0];
-            // The diffuse's own address modes (0x54D430), set for every draw: the next may not have any
-            [enc setFragmentSamplerState:d.material->diffuseSampler ? d.material->diffuseSampler : sampler atIndex:0];
-            [enc setFragmentTexture:m.selfIllum ? (m.selfIllumMaskTexture ? m.selfIllumMaskTexture : white) : d.lightmap atIndex:1];
-            [enc setFragmentTexture:d.material->uv1Params ? d.material->uv1Params : white atIndex:2];
-            [enc setFragmentTexture:d.material->rgbao ? d.material->rgbao : white atIndex:3];
-            [enc setFragmentTexture:d.material->normalMap ? d.material->normalMap : white atIndex:4];
+            // Each texture is bound when the encoder doesn't already have it in that slot (a part of the same
+            // material, or the same white, binds nothing)
+            state.fragmentTexture(d.material->diffuse, 0);
+            // The diffuse's own address modes (0x54D430), set for every draw: the next may not have any. Only the
+            // default sampler is remembered: sun.mm sets it itself on its encoder, and a draw's own would then
+            // be taken for the one that's bound
+            if (d.material->diffuseSampler) {
+                [enc setFragmentSamplerState:d.material->diffuseSampler atIndex:0];
+                state.forgetFragmentSampler(0);
+            } else {
+                state.fragmentSampler(sampler, 0);
+            }
+            state.fragmentTexture(m.selfIllum ? (m.selfIllumMaskTexture ? m.selfIllumMaskTexture : white) : d.lightmap, 1);
+            state.fragmentTexture(d.material->uv1Params ? d.material->uv1Params : white, 2);
+            state.fragmentTexture(d.material->rgbao ? d.material->rgbao : white, 3);
+            state.fragmentTexture(d.material->normalMap ? d.material->normalMap : white, 4);
         }
         [enc setVertexBytes:&u length:sizeof(DrawUniforms) atIndex:2];
         [enc drawIndexedPrimitives:MTLPrimitiveTypeTriangle
