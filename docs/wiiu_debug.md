@@ -16,7 +16,7 @@ The Wii U release is a **final** build (`_f`), and **it has the same holes as th
 | (f) switches | one parser, the same switches; Wii U-only `/wifiKey`, `/wifiPrivacy`, `/wifiSSID`, `/lang`; the exe reads **`Cafe_CommandLine.txt`** and holds a dead default line ending in `/aicmd[MAPLAUNCHER]` | high |
 | (g) other | Wii U-only developer texts, MP maps, the `Nightmare_AutoTest` and `09_Test_Menu` maps in the binarizer log | medium |
 
-What the Wii U adds for the implementation is limited to three things: the printer's exact call contract (printf-style, colour bytes, flags always 0), a handful of Wii U-only draws that the PC DLL does not have, and confirmation that nothing else exists to be found. The glyph size and font of the printer cannot be recovered from either build.
+What the Wii U adds for the implementation is limited to three things: the printer's exact call contract (printf-style, colour bytes, flags always 0), a handful of Wii U-only draws that the PC DLL does not have, and confirmation that nothing else exists to be found. ~~The glyph size and font of the printer cannot be recovered from either build.~~ **Corrected by the demo work ([demo_debug.md](demo_debug.md) 3):** the exe (PC and Wii U) holds the printer's font (a 256 x 256 atlas, 7 x 14 pixel glyphs), its shader and its `vsnprintf` front end; only the provider pointer is missing.
 
 ## 1. How it was read
 
@@ -135,7 +135,7 @@ The switch names compared with [debug_features.md](debug_features.md) 6:
 
 ## 9. What stays unreachable
 
-1. The printer provider itself, its font, glyph size, alignment and shadow: in neither shipped binary. Only a `_d` / `_r` / `_o` gamecode and a debug exe would have them. The three call details in section 2 are all the Wii U adds.
+1. The printer provider's pointer (and the exe class it names): in neither shipped binary. **Its font, glyph size, alignment and the lack of a shadow are in the exe** after all ([demo_debug.md](demo_debug.md) 3).
 2. Who enters the developer pause: not in the DLL on either machine; possibly the exe (unexcluded), a script or MapOverwriter in the data, or the debug builds.
 3. The Wii U data (`BinCafe/*.lin.bfz`, big-endian): the Universe object's instance values (are any `m_CheatMode_*` / `m_DebugMode_*` bytes set?), the `MapOverwriter`s, the scripts that could post `0xE`, the `09_Test_Menu` maps. This work did not open them; a big-endian BIG reader is the missing tool (the PC reader's byte-swap for the `.geo` GPU data is the only big-endian path in the repo).
 4. Real bodies of the DBG natives: only in debug exes.
