@@ -8,6 +8,8 @@ namespace scr { class Registry; }
 
 namespace k3d {
 
+// 1692 (0x7DA590): the instance's draw mask (vi +0x18); 0 for a handle that isn't a visual modifier
+u32 VIS_DrawMaskGet(zd_MDF* visual);
 // 1693 (0x7DA740 -> 0x4C2E50): the instance's draw mask (vi +0x18) |= set, &= ~clear
 void VIS_DrawMaskSet(zd_MDF* visual, i64 set, i64 clear);
 void VIS_InstanceColorSet(zd_MDF* visual, u32 rgba);

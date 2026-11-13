@@ -40,6 +40,25 @@ void PlayableActor::weaponRenderFollow() {
     }
 }
 
+void PlayableActor::armsDepthRangeFollow() {
+    // 0x100DB340, from 0x100DBFC7 (after weaponRenderFollow, before the corpse loot's frame): the
+    // actor's puppet of kind 0 (vt+0x94(0)) takes the weapon in use's depth range every frame, so the
+    // arms are ranged exactly while the weapon they hold is. It runs only with a first-person puppet
+    // among the actor's (vt+0x94(1)), a weapon in use (+0xDE0) whose own puppet has one of kind 1 and
+    // is rendered (the object's vt+0x70); the call is vt+0x14C(wanted, 0), made only on a difference
+    // (0x10275210 against 0x100541F0). This is what puts the range back on the first-person puppet
+    // after the take-out of a weapon, a puppet swap or a lowering with no raise (the capture
+    // cinematic's), where SetupPuppets (0x100E47B0) found no weapon in use.
+    if (!puppet_ || !puppet()->puppetOfKind(1)) return;
+    Weapon_Entity* weapon = weaponInUse_;
+    if (!weapon || !weapon->puppet() || !weapon->puppet()->puppetOfKind(1)) return;  // +0xBC, vt+0x94(1)
+    Puppet* weaponPuppet = weapon->puppet()->puppetOfKind(0);
+    if (!weaponPuppet->object->zd_ControlRenderGet()) return;  // object vt+0x70
+    Puppet* main = puppet()->puppetOfKind(0);
+    const bool wanted = weapon->hasDepthRange();
+    if (main->hasDepthRange() != wanted) main->depthRangeSet(wanted, false);  // vt+0x14C
+}
+
 void PlayableActor::weatherWeaponSet(bool exposed, i32 weatherState) {
     // 0x100E1EC0 stores +0xF89/+0xF8C and calls 0x100E1EF0 only on a
     // change. Without a weapon puppet it clears +0xF89 so the next one can

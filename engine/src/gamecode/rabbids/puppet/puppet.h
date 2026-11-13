@@ -184,6 +184,9 @@ public:
     // first person's 0x1007B210: its table's shape objects; the third person's 0x1007F7D0): the
     // depth range (VIS_DrawMaskSet 0x100) set or cleared
     virtual void depthRangeSet(bool on, bool shapes);
+    // 0x10275210: whether any visual (class 3) of the table's shape objects, or without a table of
+    // the object's own, has the depth range (draw mask bit 0x100) -- what depthRangeSet reads back
+    bool hasDepthRange() const;
     // vt+0x190 (vt+0x194, 0x1005D330, reaches it): the kit merge (the survivors': the held weapon's
     // kit into theirs); nothing in the base
     virtual void kitMerge() {}

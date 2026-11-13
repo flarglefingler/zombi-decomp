@@ -344,6 +344,14 @@ Weapon_Puppet* Weapon_Entity::weaponPuppet(int kind) const {
     return p ? dynamic_cast<Weapon_Puppet*>(p->puppetOfKind(kind)) : nullptr;
 }
 
+bool Weapon_Entity::hasDepthRange() const {
+    // 0x100541F0: the byte it returns is bit 8 of VIS_DrawMaskGet (`>> 8 & 0xFFFF01`)
+    const auto* p = dynamic_cast<const Weapon_Puppet*>(puppet_);
+    zd_MDF* visual = p ? p->visual() : nullptr;
+    if (!visual) return false;
+    return (g_AIFunctionTable->VIS_DrawMaskGet(visual) >> 8 & 1) != 0;
+}
+
 f32 Weapon_Entity::footkickSpeed(f32 ratio, f32 strain) const {
     // 0x10052FC0
     if (!footkickSpeedCurve_) return -1.0f;

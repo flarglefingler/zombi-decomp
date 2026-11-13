@@ -122,6 +122,29 @@ void Puppet::depthRangeSet(bool on, bool) {
             ai.VIS_DrawMaskSet(m, on ? 0x100 : 0, on ? 0 : 0x100);
 }
 
+bool Puppet::hasDepthRange() const {
+    // 0x10275210: the first visual (class 3) with draw mask bit 0x100, among the table's shape objects
+    // (+0x200) or, without a table, the object's own (+0x1C)
+    const ai::AIFunctionTable& ai = *g_AIFunctionTable;
+    constexpr u32 kDepthRange = 0x100;
+    auto ranged = [&](zd_OBJ* o) {
+        const i64 n = ai.OBJ_MdfCountGet(o);
+        for (i64 r = 0; r < n; r++) {
+            zd_MDF* m = ai.OBJ_MdfByRankGet(o, r);
+            if (m && ai.MDF_GetType(m) == 3 && (ai.VIS_DrawMaskGet(m) & kDepthRange) != 0) return true;
+        }
+        return false;
+    };
+    if (!table_) return ranged(object);
+    const i64 count = ai.TBL_NumShapeObjsGet(table_);
+    if (count <= 0) return false;
+    std::vector<zd_OBJ*> objs(size_t(count), nullptr);
+    ai.TBL_ShapeObjsGet(table_, objs.data(), count);
+    for (zd_OBJ* o : objs)
+        if (o && ranged(o)) return true;
+    return false;
+}
+
 void Puppet::stateFrom(Puppet& old) {
     // 0x1005EE10
     nextItem_ = old.nextItem_;
