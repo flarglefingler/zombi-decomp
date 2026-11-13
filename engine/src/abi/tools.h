@@ -573,6 +573,16 @@ struct zd_MacroMapInfo {
     f32 scrollX = 0, scrollY = 0;
 };
 
+// The Safe House CCTV application (rabbids::APP_CCTV, the DRC manager's application 27): its open state, the
+// category filter (+0x158: -1 the summary, 0 guns, 1 ammunition, 2 supplies, 4 the Letters of Dee), the ward
+// (+0x14C), the selected row (+0x160), the popup's row (+0x15C) and the frame of each category's picto
+// (1 lit, 2 off) in the order all, guns, ammunition, supplies, Letters of Dee; ZOMBI --headless --cctv
+struct zd_CctvInfo {
+    bool present = false, on = false, lettersUnlocked = false;
+    i32 category = -1, ward = 0, row = 0, popup = -1;
+    i32 pictoFrames[5] = {0, 0, 0, 0, 0};
+};
+
 struct zd_WeatherInfo {
     bool present = false, covered = false;
     i32 target = 0;
@@ -880,6 +890,8 @@ public:
     virtual zd_DrcInfo zd_DrcGet() = 0;
     virtual zd_PlayerScore zd_PlayerScoreGet() = 0;
     virtual zd_MacroMapInfo zd_MacroMapGet() = 0;
+    // The CCTV application's state (zd_CctvInfo; ZOMBI --headless --cctv)
+    virtual zd_CctvInfo zd_CctvGet() = 0;
     // The workbench's state (zd_WorkbenchInfo) with the bench of that level object (0: none)
     virtual zd_WorkbenchInfo zd_WorkbenchGet(u32 benchKey) = 0;
     // A shortcut (the game manager's m_ShortcutMap item of that m_ShortcutId) discovered as a manhole's

@@ -462,6 +462,7 @@ public:
     zd_PlayerScore score() const { return tools_->zd_PlayerScoreGet(); }
     // ZOMBI --headless --macro-map, --shortcut (abi/tools.h)
     zd_MacroMapInfo macroMap() const { return tools_->zd_MacroMapGet(); }
+    zd_CctvInfo cctv() const { return tools_->zd_CctvGet(); }
     zd_WorkbenchInfo workbench(u32 benchKey) const { return tools_->zd_WorkbenchGet(benchKey); }
     bool shortcutDiscover(i32 id) { return tools_->zd_ShortcutDiscover(id); }
     // ZOMBI --headless --matanim, ZOMBI --play-matanim: a material animation channel switched on a
