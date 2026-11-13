@@ -9,6 +9,8 @@
 
 #include "cob/cob.h"
 #include "core/log.h"
+#include "core/thread_qos.h"
+#include "k3d/world_visuals.h"
 #include "abi/ai_model.h"
 #include "ai/modifier.h"
 #include "tools/player_session.h"
@@ -21,6 +23,12 @@ void PlayerSession::setLevelState(u32 state, const std::vector<u32>& worlds) {
     stateWorlds_ = worlds;
     if (levelWorlds_.empty()) levelWorlds_ = worlds;
     objects_.loadedObjectsSet(wor::loadedObjects(objects_.library(), state));
+}
+
+bool PlayerSession::levelRequest(u32 state) {
+    loading_.zd_Request(&state, 1);
+    loading_.zd_CommitAllow();
+    return state_ == state;
 }
 
 void PlayerSession::enableAsyncLoading() {
@@ -37,6 +45,9 @@ void PlayerSession::levelPrepBegin(u32 state) {
     const big::Library* library = &objects_.library();
     const std::vector<u32> currentWorlds = levelWorlds_;
     levelPrep_ = std::async(std::launch::async, [library, state, currentWorlds] {
+        // The player waits for this load, so not the background class (the streamer's), but below the
+        // main thread's: the window keeps its frames while it runs
+        core::setThreadQos(core::ThreadQos::UserInitiated);
         const auto start = std::chrono::steady_clock::now();
         PreparedLevel out;
         out.state = state;
@@ -52,6 +63,7 @@ void PlayerSession::levelPrepBegin(u32 state) {
             // renderer's Assets mutex during a visible loading frame.
             k3d::Assets assets(*library);
             out.scene = std::make_unique<k3d::Scene>(k3d::buildScene(assets, out.worlds));
+            out.scene->kitVisuals = k3d::stateVisuals(*library, state);
             out.collision = std::make_unique<cob::World>(cob::buildWorld(*library, out.scene->collisionObjects));
         }
         out.elapsedMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
@@ -159,6 +171,9 @@ bool PlayerSession::levelSwap(u32 state) {
         }
     }
     std::erase_if(levelBodies_, [&](const k3d::SceneAiObject& b) { return dropped.count(b.worldKey) != 0; });
+    // The engine's world's assets follow the level state: what the new state's objects ask for in this
+    // commit is the new generation's, and what no object holds and nothing asked for goes at its end
+    objects_.assets().beginGeneration();
     const double dropMs = mark();
 
     // [I] The level built again for the kept and new worlds (the exe adds the new worlds with their
@@ -167,6 +182,7 @@ bool PlayerSession::levelSwap(u32 state) {
                           preparedLevel_->scene && preparedLevel_->collision;
     auto scene = prebuilt ? std::move(preparedLevel_->scene)
                           : std::make_unique<k3d::Scene>(k3d::buildScene(objects_.assets(), worlds));
+    if (!prebuilt) scene->kitVisuals = k3d::stateVisuals(library, state);
     const double sceneMs = mark();
     auto collision = prebuilt ? std::move(preparedLevel_->collision)
                               : std::make_unique<cob::World>(cob::buildWorld(library, scene->collisionObjects));
@@ -257,6 +273,7 @@ bool PlayerSession::levelSwap(u32 state) {
     levelWorlds_ = std::move(worlds);
     levelScenes_.push_back(std::move(scene));
     levelCollisions_.push_back(std::move(collision));
+    objects_.assets().dropUnused();
     if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
     if (std::getenv("ZD_LOAD_PROFILE"))
         LOG_INFO("ZD_LOAD_PROFILE %s: total %.1f ms; drop %.1f, scene %.1f, collision %.1f, nav %.1f, "
@@ -359,6 +376,7 @@ bool PlayerSession::levelSwapStep() {
             levelWorlds_ = std::move(p.worlds);
             levelScenes_.push_back(std::move(p.scene));
             levelCollisions_.push_back(std::move(p.collision));
+            objects_.assets().dropUnused();
             const auto callbackStart = std::chrono::steady_clock::now();
             if (levelChanged_) levelChanged_(*levelScenes_.back(), *levelCollisions_.back());
             const double callbackMs = std::chrono::duration<double, std::milli>(

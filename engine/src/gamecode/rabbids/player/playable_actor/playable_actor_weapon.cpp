@@ -81,6 +81,11 @@ void PlayableActor::weatherWeaponApply(bool exposed) {
     }
     const ai::AIFunctionTable& ai = *g_AIFunctionTable;
     zd_OBJ* weapon = puppet->object;
+    // 0x10010E20(object, 0, 1, on) then (.., 2, on): the first visual's group 1 (light) and group 2
+    // (heavy) levels, each on only while the weapon is exposed to that state. [I] One pass over the
+    // entries for both groups: the DLL walks them twice, and its second MATANIM_CreateInstanceAnim
+    // of a never-wetted weapon (before the first instance's registration, the render's next start)
+    // makes a second instance, which the render never draws (docs/deviations.md T348)
     if (zd_MDF* visual = ai.OBJ_MDFGet(weapon, 3, 0)) {
         if (zd_MAT* material = ai.VIS_MaterialGet(visual)) {
             const i64 subs = ai.MAT_SubCountGet(material);
@@ -197,13 +202,18 @@ void PlayableActor::switchWeapon() {
 }
 
 void PlayableActor::takeOut(i32 action, i32 how) {
-    // 0x100E6170: the weapon in use put away (vt+0x150; +0xF89's 0x100E1EF0, [I] never set), the
+    // 0x100E6170: the weapon in use put away (while +0xF89 is set, 0x100E1EF0(0) dries it first, so a
+    // weapon never stays wet in the holster; vt+0x150), the
     // puppet's weapon none (vt+0x188(0)), +0xE0C = 4; the weapon in hand in use (+0xDE0), re-equipped
-    // (0x100E5E00); the puppet asked for the kit merge (vt+0x198(1)); unless `how` is 2, 30
+    // (0x100E5E00, which wets it again while +0xF89 is set); the puppet asked for the kit merge
+    // (vt+0x198(1)); unless `how` is 2, 30
     // Weapon_TakeOut at 1.75 when it's the front kick again, else the new weapon in use's handling
     // modifiers' Switch_Out (+8; 1 without)
     (void)action;
-    if (weaponInUse_) weaponInUse_->disarmed();
+    if (weaponInUse_) {
+        if (weatherWeaponOn_) weatherWeaponApply(false);  // 0x100E618B
+        weaponInUse_->disarmed();
+    }
     if (puppet_) puppet()->weaponSet(nullptr);
     weaponState_ = 4;
     const bool again = weaponInUse_ && weaponInUse_ == frontKick_;
@@ -233,11 +243,14 @@ void PlayableActor::throwableFinished(i32 type, i32 count, bool forced) {
 void PlayableActor::reEquip() {
     // 0x100E5E00: the HUD's ammunition gauge (0x100E2860) unless the GamePad's application showed
     // it (+0xE0A), the weapon in use armed by the actor (vt+0x14C) and held by the puppet
-    // (vt+0x188); with a handling category, its level into +0xE0C (0x1019ABE0 on +0x328)
+    // (vt+0x188); while +0xF89 is set the weather's wet state on the new weapon's puppet
+    // (0x100E1EF0(1), 0x100E5E6B); with a handling category, its level into +0xE0C (0x1019ABE0 on
+    // +0x328)
     if (!weaponReEquipped_) ammoDisplay();
     weaponReEquipped_ = false;  // +0xE0A
     if (weaponInUse_) weaponInUse_->armedBy(this);
     if (puppet_) puppet()->weaponSet(weaponInUse_);
+    if (weaponInUse_ && weatherWeaponOn_) weatherWeaponApply(true);
     if (weaponInUse_ && weaponInUse_->handlingCategory() != -1)
         weaponState_ = i32(player_ ? player_->weaponLevel(u32(weaponInUse_->handlingCategory())) : 0);
 }
@@ -303,10 +316,14 @@ bool PlayableActor::loweredOrNone() const {
 }
 
 void PlayableActor::weaponLowered() {
-    // 0x100E62B0: the weapon in use put away (vt+0x150; +0xF89's 0x100E1EF0, [I] never set), the
+    // 0x100E62B0: the weapon in use put away (while +0xF89 is set, 0x100E1EF0(0) dries it first,
+    // 0x100E62C7; vt+0x150), the
     // puppet's weapon none (vt+0x188(0)), +0xE0C = 4, the first-person puppet's vt+0x14C(0, 0): the
     // body's depth range off
-    if (weaponInUse_) weaponInUse_->disarmed();
+    if (weaponInUse_) {
+        if (weatherWeaponOn_) weatherWeaponApply(false);
+        weaponInUse_->disarmed();
+    }
     if (puppet_) puppet()->weaponSet(nullptr);
     weaponState_ = 4;
     if (puppet_) puppet()->depthRangeSet(false, false);

@@ -291,6 +291,7 @@ int headlessMain(int argc, char** argv) {
     bool breath = false;
     bool switches = false;   // --switches: the enemy manager's sound switches (MC_State, Weapon_Level)
     bool anim = false;
+    i64 animSignalList = -1;  // --anim-signals LIST: with --anim, the action kit's live signals of that list each frame
     bool interact = false;
     bool renderParamsLog = false;  // --render-params: each parameter group's block and cross-fade as it changes
     bool reports = false;  // --reports: the puppet DYN's spheres and kept contact reports
@@ -693,6 +694,8 @@ int headlessMain(int argc, char** argv) {
             noCollision = true;
         } else if (a == "--anim") {
             anim = true;
+        } else if (a == "--anim-signals") {
+            animSignalList = std::atoll(value().c_str());
         } else if (a == "--doors") {
             doors = true;
         } else if (a == "--skin-placement") {
@@ -2062,6 +2065,14 @@ int headlessMain(int argc, char** argv) {
                             p.action, p.animSpeed, describe(kit->tree().root).c_str(), cp.at(0, 3), cp.at(1, 3), cp.at(2, 3),
                             cp.at(0, 1), cp.at(1, 1), cp.at(2, 1), leaves.empty() ? "-" : leaves.c_str(),
                             branches.empty() ? "-" : branches.c_str());
+                if (animSignalList >= 0) {
+                    // The live signals of a list: 6009 (0x1779) is the one that keeps the crouch's hips curve off
+                    // (0x10075D00), which the crouch grab's three actions carry (docs/gameplay/zombies.md, the
+                    // crouch-area grab's gaps)
+                    const auto* live = kit->signals().list(u32(animSignalList));
+                    std::printf("%6s signals %lld live %zu\n", "", static_cast<long long>(animSignalList),
+                                live ? live->size() : size_t(0));
+                }
             }
         }
         if (interact) {
@@ -3374,7 +3385,13 @@ int headlessMain(int argc, char** argv) {
                 u32 armsWet = 0, armsLayers = 0, weaponWet = 0, weaponLayers = 0;
                 for (const k3d::VisualItem& item : player.visualItems()) {
                     if (!(item.drawMask & 0x100)) continue;
+                    // The renderer draws a part's first registered instance (0x4EAAA0, render/metal/
+                    // visual_items.mm): a second one made for the same entry before the first was
+                    // registered is never drawn, so it isn't counted
+                    std::vector<u32> subsSeen;
                     for (const k3d::MatAnimDraw& material : item.matAnims) {
+                        if (std::find(subsSeen.begin(), subsSeen.end(), material.sub) != subsSeen.end()) continue;
+                        subsSeen.push_back(material.sub);
                         for (const auto& layer : material.layers) {
                             const std::string name = lib.nameOf(layer.mtaKey);
                             if (name.find("Rain") == std::string::npos) continue;

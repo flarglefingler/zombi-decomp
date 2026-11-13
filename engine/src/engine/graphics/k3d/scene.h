@@ -11,6 +11,7 @@
 #include "big/archive.h"
 #include "core/math.h"
 #include "eve/track_list.h"
+#include "k3d/asset_cache.h"
 #include "k3d/curve.h"
 #include "k3d/lensflare.h"
 #include "k3d/occluder/occluder_file.h"
@@ -42,17 +43,35 @@ public:
         // skeleton poses (`render` is its bind pose, as the scene draws it)
         std::shared_ptr<const Skin> skin;
         RenderMesh skinned;
+        std::shared_ptr<const LodSet> lod;  // the .lod this key named, nullptr for a plain mesh
     };
 
     std::shared_ptr<const Mesh> mesh(u32 visualKey);  // follows .lod to its first level
-    std::shared_ptr<const LodSet> lodSet(u32 visualKey);  // nullptr: not a LOD set
+    std::shared_ptr<const LodSet> lodSet(u32 visualKey);  // nullptr: not a LOD set (Mesh::lod)
     std::shared_ptr<const std::vector<u32>> materialList(u32 key);
     std::shared_ptr<const Material> material(u32 key);
     struct Texture {
         TextureDesc desc;
         TextureData data;
+        // The pixels were let go (releaseTexturePixels): `data` keeps its format, faces, mips and the
+        // levels' sizes, and every level's `pixels` is empty
+        bool pixelsReleased = false;
     };
-    std::shared_ptr<const Texture> texture(u32 texKey);  // .tex + its .tdt pixels
+    // .tex + its .tdt pixels (until the texture's pixels are released: then the same without them, for
+    // whoever only needs the description or the format)
+    std::shared_ptr<const Texture> texture(u32 texKey);
+    // The texture with its pixels: texture()'s own while it still has them, else read again from the
+    // archive (not kept). For what uploads or reads the pixels.
+    std::shared_ptr<const Texture> texturePixels(u32 texKey);
+    // The texture's pixels are on the GPU: let the CPU copy go (about half a GB over a level's
+    // textures); texturePixels() brings them back if something asks again
+    void releaseTexturePixels(u32 texKey);
+
+    // The caches follow the level state: beginGeneration() when a new state starts to load, and
+    // dropUnused() once it runs lets go of what it never asked for (an entry some other holder
+    // still uses stays). Returns how many entries went.
+    void beginGeneration();
+    size_t dropUnused();
     std::shared_ptr<const Light> light(u32 ligKey);
     std::shared_ptr<const Curve> curve(u32 crvKey);
     std::shared_ptr<const LensFlare> lensFlare(u32 lnsKey);
@@ -67,16 +86,16 @@ private:
 
     const big::Library& lib_;
     std::mutex mutex_;
-    std::unordered_map<u32, std::shared_ptr<const Mesh>> meshes_;
-    std::unordered_map<u32, std::shared_ptr<const LodSet>> lodSets_;  // nullptr for plain meshes
-    std::unordered_map<u32, std::shared_ptr<const std::vector<u32>>> materialLists_;
-    std::unordered_map<u32, std::shared_ptr<const Material>> materials_;
-    std::unordered_map<u32, std::shared_ptr<const Texture>> textures_;
-    std::unordered_map<u32, std::shared_ptr<const Light>> lights_;
-    std::unordered_map<u32, std::shared_ptr<const Curve>> curves_;
-    std::unordered_map<u32, std::shared_ptr<const LensFlare>> lensFlares_;
-    std::unordered_map<u32, std::shared_ptr<const OccluderFile>> occluders_;
-    std::unordered_map<u32, std::shared_ptr<const VisualInstance>> visualInstances_;
+    u64 generation_ = 1;  // beginGeneration's count
+    AssetCache<Mesh> meshes_;
+    AssetCache<std::vector<u32>> materialLists_;
+    AssetCache<Material> materials_;
+    AssetCache<Texture> textures_;
+    AssetCache<Light> lights_;
+    AssetCache<Curve> curves_;
+    AssetCache<LensFlare> lensFlares_;
+    AssetCache<OccluderFile> occluders_;
+    AssetCache<VisualInstance> visualInstances_;
     std::unordered_set<u32> failed_;
 };
 
@@ -332,6 +351,10 @@ struct Scene {
     // not drawn: the renderer adds them hidden, for the level objects the engine's world runs and
     // the gamecode shows (OBJ_ControlRenderSet, k3d::ObjectPlacement; a door's commode)
     std::vector<DrawInstance> hiddenInstances;
+    // The visual instances of the objects the gamecode spawns that no world places (the zombie kit's
+    // heads, outfits and accessories: k3d::worldVisuals), which the renderer prepares with the level so
+    // that the first of each doesn't hitch a frame. Filled by whoever knows the level state's kit.
+    std::vector<u32> kitVisuals;
     std::vector<SceneLight> lights;
     std::vector<SceneParticles> particles;
     std::vector<SceneLensFlare> lensFlares;

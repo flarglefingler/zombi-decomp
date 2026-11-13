@@ -49,11 +49,11 @@ void Assets::markFailed(u32 key, const char* what, const std::exception& e) {
 
 std::shared_ptr<const VisualInstance> Assets::visualInstance(u32 viiKey) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (auto it = visualInstances_.find(viiKey); it != visualInstances_.end()) return it->second;
+    if (const auto* hit = visualInstances_.find(viiKey, generation_)) return *hit;
     if (failedBefore(viiKey)) return nullptr;
     try {
         auto vi = std::make_shared<const VisualInstance>(parseVisualInstance(*load(viiKey)));
-        visualInstances_.emplace(viiKey, vi);
+        visualInstances_.put(viiKey, vi, generation_);
         return vi;
     } catch (const std::exception& e) {
         markFailed(viiKey, "visual instance", e);
@@ -63,20 +63,22 @@ std::shared_ptr<const VisualInstance> Assets::visualInstance(u32 viiKey) {
 
 std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (auto it = meshes_.find(visualKey); it != meshes_.end()) return it->second;
+    if (const auto* hit = meshes_.find(visualKey, generation_)) return *hit;
     if (failedBefore(visualKey)) return nullptr;
     try {
         u32 key = visualKey;
+        std::shared_ptr<const LodSet> lod;
         auto resource = load(key);
         Visual visual = parseVisual(*resource);
         if (visual.type == VisualType::Lod) {
-            lodSets_[visualKey] = std::make_shared<LodSet>(visual.lod);
+            lod = std::make_shared<LodSet>(visual.lod);
             key = visual.lod.levels[0];
             resource = load(key);
             visual = parseVisual(*resource);
             if (visual.type != VisualType::Mesh) throw core::LoadError("LOD level isn't a mesh");
         }
         auto m = std::make_shared<Mesh>();
+        m->lod = std::move(lod);
         m->render = buildRenderMesh(visual.mesh);
         if (visual.mesh.skin) {
             m->skin = visual.mesh.skin;
@@ -89,7 +91,7 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
                 break;
             }
         }
-        meshes_[visualKey] = m;
+        meshes_.put(visualKey, m, generation_);
         return m;
     } catch (const std::exception& e) {
         markFailed(visualKey, "mesh", e);
@@ -98,19 +100,17 @@ std::shared_ptr<const Assets::Mesh> Assets::mesh(u32 visualKey) {
 }
 
 std::shared_ptr<const LodSet> Assets::lodSet(u32 visualKey) {
-    if (!mesh(visualKey)) return nullptr;  // which reads the set
-    std::lock_guard<std::mutex> lock(mutex_);
-    auto it = lodSets_.find(visualKey);
-    return it != lodSets_.end() ? it->second : nullptr;
+    const auto m = mesh(visualKey);  // which reads the set
+    return m ? m->lod : nullptr;
 }
 
 std::shared_ptr<const std::vector<u32>> Assets::materialList(u32 key) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (auto it = materialLists_.find(key); it != materialLists_.end()) return it->second;
+    if (const auto* hit = materialLists_.find(key, generation_)) return *hit;
     if (failedBefore(key)) return nullptr;
     try {
         auto list = std::make_shared<std::vector<u32>>(parseMaterialList(*load(key)));
-        materialLists_[key] = list;
+        materialLists_.put(key, list, generation_);
         return list;
     } catch (const std::exception& e) {
         markFailed(key, "material list", e);
@@ -120,11 +120,11 @@ std::shared_ptr<const std::vector<u32>> Assets::materialList(u32 key) {
 
 std::shared_ptr<const Material> Assets::material(u32 key) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (auto it = materials_.find(key); it != materials_.end()) return it->second;
+    if (const auto* hit = materials_.find(key, generation_)) return *hit;
     if (failedBefore(key)) return nullptr;
     try {
         auto m = std::make_shared<Material>(parseMaterial(*load(key)));
-        materials_[key] = m;
+        materials_.put(key, m, generation_);
         return m;
     } catch (const std::exception& e) {
         markFailed(key, "material", e);
@@ -134,13 +134,13 @@ std::shared_ptr<const Material> Assets::material(u32 key) {
 
 std::shared_ptr<const Assets::Texture> Assets::texture(u32 texKey) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (auto it = textures_.find(texKey); it != textures_.end()) return it->second;
+    if (const auto* hit = textures_.find(texKey, generation_)) return *hit;
     if (failedBefore(texKey)) return nullptr;
     try {
         auto t = std::make_shared<Texture>();
         t->desc = parseTex(*load(texKey));
         if (!t->desc.videoKey) t->data = parseTdt(*load(t->desc.tdtKey));
-        textures_[texKey] = t;
+        textures_.put(texKey, t, generation_);
         return t;
     } catch (const std::exception& e) {
         markFailed(texKey, "texture", e);
@@ -148,13 +148,74 @@ std::shared_ptr<const Assets::Texture> Assets::texture(u32 texKey) {
     }
 }
 
+std::shared_ptr<const Assets::Texture> Assets::texturePixels(u32 texKey) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    if (const auto* hit = textures_.find(texKey, generation_)) {
+        if (!(*hit)->pixelsReleased) return *hit;
+    } else if (failedBefore(texKey)) {
+        return nullptr;
+    }
+    // The pixels went to the GPU and were let go (releaseTexturePixels), or the texture was never
+    // asked for: read the file again. The same bytes come out; the copy isn't kept.
+    try {
+        auto t = std::make_shared<Texture>();
+        t->desc = parseTex(*load(texKey));
+        if (!t->desc.videoKey) t->data = parseTdt(*load(t->desc.tdtKey));
+        return t;
+    } catch (const std::exception& e) {
+        markFailed(texKey, "texture", e);
+        return nullptr;
+    }
+}
+
+void Assets::releaseTexturePixels(u32 texKey) {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto* hit = textures_.find(texKey, generation_);
+    if (!hit || (*hit)->pixelsReleased) return;
+    // A copy with everything but the pixels; the old object goes with the last caller that holds it:
+    // the description, the format and every level's size stay
+    auto stripped = std::make_shared<Texture>();
+    stripped->desc = (*hit)->desc;
+    stripped->data.format = (*hit)->data.format;
+    stripped->data.faces = (*hit)->data.faces;
+    stripped->data.mips = (*hit)->data.mips;
+    for (const TextureLevel& level : (*hit)->data.levels) {
+        TextureLevel kept;
+        kept.width = level.width;
+        kept.height = level.height;
+        stripped->data.levels.push_back(std::move(kept));
+    }
+    stripped->pixelsReleased = true;
+    textures_.replace(texKey, std::move(stripped));
+}
+
+void Assets::beginGeneration() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    generation_++;
+}
+
+size_t Assets::dropUnused() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    size_t dropped = 0;
+    dropped += visualInstances_.dropUnused(generation_);
+    dropped += meshes_.dropUnused(generation_);
+    dropped += materialLists_.dropUnused(generation_);
+    dropped += materials_.dropUnused(generation_);
+    dropped += textures_.dropUnused(generation_);
+    dropped += lights_.dropUnused(generation_);
+    dropped += lensFlares_.dropUnused(generation_);
+    dropped += occluders_.dropUnused(generation_);
+    dropped += curves_.dropUnused(generation_);
+    return dropped;
+}
+
 std::shared_ptr<const Light> Assets::light(u32 ligKey) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (auto it = lights_.find(ligKey); it != lights_.end()) return it->second;
+    if (const auto* hit = lights_.find(ligKey, generation_)) return *hit;
     if (failedBefore(ligKey)) return nullptr;
     try {
         auto l = std::make_shared<Light>(parseLight(*load(ligKey)));
-        lights_[ligKey] = l;
+        lights_.put(ligKey, l, generation_);
         return l;
     } catch (const std::exception& e) {
         markFailed(ligKey, "light", e);
@@ -164,11 +225,11 @@ std::shared_ptr<const Light> Assets::light(u32 ligKey) {
 
 std::shared_ptr<const LensFlare> Assets::lensFlare(u32 lnsKey) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (auto it = lensFlares_.find(lnsKey); it != lensFlares_.end()) return it->second;
+    if (const auto* hit = lensFlares_.find(lnsKey, generation_)) return *hit;
     if (failedBefore(lnsKey)) return nullptr;
     try {
         auto f = std::make_shared<const LensFlare>(parseLensFlare(*load(lnsKey)));
-        lensFlares_.emplace(lnsKey, f);
+        lensFlares_.put(lnsKey, f, generation_);
         return f;
     } catch (const std::exception& e) {
         markFailed(lnsKey, "lens flare", e);
@@ -178,11 +239,11 @@ std::shared_ptr<const LensFlare> Assets::lensFlare(u32 lnsKey) {
 
 std::shared_ptr<const OccluderFile> Assets::occluder(u32 occKey) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (auto it = occluders_.find(occKey); it != occluders_.end()) return it->second;
+    if (const auto* hit = occluders_.find(occKey, generation_)) return *hit;
     if (failedBefore(occKey)) return nullptr;
     try {
         auto f = std::make_shared<const OccluderFile>(parseOccluder(*load(occKey)));
-        occluders_.emplace(occKey, f);
+        occluders_.put(occKey, f, generation_);
         return f;
     } catch (const std::exception& e) {
         markFailed(occKey, "occluder", e);
@@ -192,11 +253,11 @@ std::shared_ptr<const OccluderFile> Assets::occluder(u32 occKey) {
 
 std::shared_ptr<const Curve> Assets::curve(u32 crvKey) {
     std::lock_guard<std::mutex> lock(mutex_);
-    if (auto it = curves_.find(crvKey); it != curves_.end()) return it->second;
+    if (const auto* hit = curves_.find(crvKey, generation_)) return *hit;
     if (failedBefore(crvKey)) return nullptr;
     try {
         auto c = std::make_shared<Curve>(parseCurve(*load(crvKey)));
-        curves_[crvKey] = c;
+        curves_.put(crvKey, c, generation_);
         return c;
     } catch (const std::exception& e) {
         markFailed(crvKey, "curve", e);

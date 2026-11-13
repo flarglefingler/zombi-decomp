@@ -980,6 +980,7 @@ void System::pauseStep(f32 dt) {
 }
 
 void System::worldReinit() {
+    streamer_.levelChanged();  // (the resident waves the new state doesn't open again are let go later)
     // 0x5C0D60 (SLib's reset, unless SLib runs without its engine: the command line's soundnoengine,
     // flag 1 of DAT_00D9B7C0). 0x5C3E60: per level, a fade-in's instances lose its fade, the fades
     // stop and their levels are 0; the paused levels (+0x68 & 0xE) unpaused and every instance

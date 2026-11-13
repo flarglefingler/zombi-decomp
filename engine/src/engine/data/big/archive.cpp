@@ -1,13 +1,13 @@
 #include "big/archive.h"
 
-#include <fcntl.h>
-#include <unistd.h>
-
 #include <algorithm>
+#include <atomic>
 #include <cctype>
 #include <cstring>
 
+#include "big/chunk_cache.h"
 #include "big/lzo.h"
+#include "big/open_files.h"
 #include "core/bytes.h"
 #include "core/log.h"
 
@@ -15,39 +15,14 @@ namespace big {
 namespace {
 
 constexpr u32 kUnusedChunkRow = 0xF8F8F8F8;
-constexpr size_t kChunkCacheSize = 6;
 
-// Opens per read: there are 531 archives, more than the default open-file limit.
-class File {
-public:
-    explicit File(const std::filesystem::path& path) : fd_(::open(path.c_str(), O_RDONLY)) {
-        if (fd_ < 0) throw core::LoadError("can't open " + path.string());
-    }
-    ~File() {
-        if (fd_ >= 0) ::close(fd_);
-    }
-    File(const File&) = delete;
-    File& operator=(const File&) = delete;
-
-    std::vector<u8> read(u64 offset, size_t size) const {
-        std::vector<u8> buf(size);
-        size_t done = 0;
-        while (done < size) {
-            ssize_t n = ::pread(fd_, buf.data() + done, size - done, off_t(offset + done));
-            if (n <= 0) throw core::LoadError("short read");
-            done += size_t(n);
-        }
-        return buf;
-    }
-
-private:
-    int fd_;
-};
+std::atomic<u64> nextArchiveId{1};
 
 }  // namespace
 
-Archive::Archive(std::filesystem::path path) : path_(std::move(path)) {
-    File f(path_);
+Archive::Archive(std::filesystem::path path) : id_(nextArchiveId++), path_(std::move(path)) {
+    const std::shared_ptr<const OpenFile> file = OpenFiles::shared().get(path_);
+    const OpenFile& f = *file;
     std::vector<u8> header = f.read(0, 0x70);
     if (std::memcmp(header.data(), "ABE\0", 4) != 0) throw core::LoadError(path_.string() + ": bad magic");
 
@@ -98,24 +73,25 @@ Archive::Archive(std::filesystem::path path) : path_(std::move(path)) {
               [](const Chunk& a, const Chunk& b) { return a.unpackedOffset < b.unpackedOffset; });
 }
 
-std::shared_ptr<const std::vector<u8>> Archive::chunkData(const Chunk& chunk) const {
-    {
-        std::lock_guard<std::mutex> lock(cacheMutex_);
-        for (auto& [offset, data] : cache_) {
-            if (offset == chunk.unpackedOffset) return data;
+Archive::~Archive() { ChunkCache::shared().forget(id_); }
+
+// The chunk's packed bytes, read from the archive's (kept open) file, and their LZO decode. Runs on
+// whichever thread the shared cache gives it, and holds nothing of the archive but a copy of what it needs.
+std::function<std::shared_ptr<const std::vector<u8>>()> Archive::chunkDecoder(const Chunk& chunk) const {
+    return [path = path_, chunk] {
+        std::vector<u8> packed = OpenFiles::shared().get(path)->read(chunk.fileOffset, chunk.packedSize);
+        auto data = std::make_shared<std::vector<u8>>(chunk.size);
+        long n = lzo1xDecompress(packed.data(), packed.size(), data->data(), data->size());
+        if (n != long(chunk.size)) {
+            throw core::LoadError(core::format("%s: bad LZO chunk at 0x%llx", path.filename().c_str(),
+                                               (unsigned long long)chunk.fileOffset));
         }
-    }
-    std::vector<u8> packed = File(path_).read(chunk.fileOffset, chunk.packedSize);
-    auto data = std::make_shared<std::vector<u8>>(chunk.size);
-    long n = lzo1xDecompress(packed.data(), packed.size(), data->data(), data->size());
-    if (n != long(chunk.size)) {
-        throw core::LoadError(core::format("%s: bad LZO chunk at 0x%llx", path_.filename().c_str(),
-                                           (unsigned long long)chunk.fileOffset));
-    }
-    std::lock_guard<std::mutex> lock(cacheMutex_);
-    cache_.insert(cache_.begin(), {chunk.unpackedOffset, data});
-    if (cache_.size() > kChunkCacheSize) cache_.pop_back();
-    return data;
+        return std::shared_ptr<const std::vector<u8>>(std::move(data));
+    };
+}
+
+std::shared_ptr<const std::vector<u8>> Archive::chunkData(const Chunk& chunk) const {
+    return ChunkCache::shared().get({id_, chunk.unpackedOffset}, chunkDecoder(chunk));
 }
 
 std::vector<u8> Archive::read(const Entry& entry) const { return read(entry, 0, entry.size); }
@@ -128,20 +104,33 @@ std::vector<u8> Archive::read(const Entry& entry, u64 offset, u64 size) const {
     u64 pos = entry.offset + offset;
     const u64 end = pos + size;
     if (size == 0) return out;
+    // The chunks that cover [pos, end)
+    std::vector<const Chunk*> covering;
+    u64 covered = pos;
     for (const Chunk& c : chunks_) {
         u64 cEnd = c.unpackedOffset + c.size;
-        if (cEnd <= pos || c.unpackedOffset >= end) continue;
-        if (c.unpackedOffset > pos) break;
-        auto data = chunkData(c);
-        u64 take = std::min(end, cEnd) - pos;
+        if (cEnd <= covered || c.unpackedOffset >= end) continue;
+        if (c.unpackedOffset > covered) break;
+        covering.push_back(&c);
+        covered = std::min(end, cEnd);
+        if (covered == end) break;
+    }
+    if (covered != end) {
+        throw core::LoadError(core::format("%s: %s not mapped by the chunk table", path_.filename().c_str(),
+                                           entry.name.c_str()));
+    }
+    // A file over several chunks has them decoded side by side on the cache's workers
+    std::vector<std::shared_future<ChunkCache::Data>> pending;
+    if (covering.size() > 1) {
+        for (const Chunk* c : covering) pending.push_back(ChunkCache::shared().request({id_, c->unpackedOffset}, chunkDecoder(*c)));
+    }
+    for (size_t i = 0; i < covering.size(); i++) {
+        const Chunk& c = *covering[i];
+        const ChunkCache::Data data = pending.empty() ? chunkData(c) : pending[i].get();
+        u64 take = std::min(end, c.unpackedOffset + c.size) - pos;
         const u8* src = data->data() + (pos - c.unpackedOffset);
         out.insert(out.end(), src, src + take);
         pos += take;
-        if (pos == end) break;
-    }
-    if (pos != end) {
-        throw core::LoadError(core::format("%s: %s not mapped by the chunk table", path_.filename().c_str(),
-                                           entry.name.c_str()));
     }
     return out;
 }

@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "core/log.h"
+#include "core/thread_qos.h"
 
 namespace snd {
 
@@ -12,6 +13,7 @@ namespace {
 constexpr size_t kRingSamples = size_t(1) << 17;  // 2 s of 32 kHz stereo
 constexpr size_t kReadBytes = 32 * 1024;           // one streaming read
 constexpr u32 kStreamAboveBytes = 4 * 1024 * 1024; // longer waves are streamed wherever they live
+constexpr auto kTrimDelay = std::chrono::seconds(30);  // a new level state opens its waves within this
 }  // namespace
 
 // A wave loaded whole.
@@ -20,6 +22,7 @@ struct Streamer::Pcm {
     u32 channels = 0;
     u32 rate = 0;
     WaveFormat format;
+    u64 generation = 0;  // the Streamer's generation when a voice last opened it (under its mutex)
     std::atomic<bool> loaded{false};
     std::atomic<bool> failed{false};
 };
@@ -171,16 +174,25 @@ std::shared_ptr<Source> Streamer::open(u32 waveKey, const WaveFormat& format, bo
         return s;
     }
     auto& pcm = resident_[waveKey];
+    if (pcm) pcm->generation = generation_;
     if (!pcm) {
         pcm = std::make_shared<Pcm>();
         pcm->channels = format.channels;
         pcm->rate = format.sampleRate;
         pcm->format = format;
+        pcm->generation = generation_;
         loads_.push_back({waveKey, pcm});
         lock.unlock();
         wake_.notify_all();
     }
     return std::make_shared<ResidentSource>(pcm, loop);
+}
+
+void Streamer::levelChanged() {
+    std::lock_guard<std::mutex> lock(mutex_);
+    generation_++;
+    trimAt_ = std::chrono::steady_clock::now() + kTrimDelay;
+    trimPending_ = true;
 }
 
 size_t Streamer::activeStreams() const {
@@ -231,10 +243,22 @@ void Streamer::flush() {
 }
 
 void Streamer::run() {
+    core::setThreadQos(core::ThreadQos::Utility);
     for (;;) {
         {
             std::unique_lock<std::mutex> lock(mutex_);
             if (quit_) return;
+            if (trimPending_ && std::chrono::steady_clock::now() >= trimAt_) {
+                trimPending_ = false;
+                // The waves no voice holds (the map's pointer is the only one) and no open() asked
+                // for since the level state changed
+                for (auto it = resident_.begin(); it != resident_.end();) {
+                    if (it->second.use_count() == 1 && it->second->generation < generation_)
+                        it = resident_.erase(it);
+                    else
+                        ++it;
+                }
+            }
         }
         if (!work()) {
             std::unique_lock<std::mutex> lock(mutex_);
