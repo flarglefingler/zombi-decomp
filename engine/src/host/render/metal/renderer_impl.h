@@ -598,6 +598,7 @@ struct DrawItem {
     // A run-time object's skinned draw (visual_items.mm): its palette (3 float4 per skin bone), nil
     // otherwise; and the viewport's MaxZ it takes (the render instance's +0xBC, draw mask 0x100)
     id<MTLBuffer> palette = nil;
+    u32 paletteBytes = 0;    // what of it the draw reads
     f32 maxZ = 1;
     // A run-time object's layer of a material animation instance (k3d/material_anim/material_anim.h): its
     // SplashRabbids values (f4_Curves at its own clock, f4_Color.w), which replace the material's
@@ -610,6 +611,7 @@ struct DrawItem {
     // no view, like an item of no reached sector)
     u32 viiKey = 0, meshKey = 0, instanceMeshKey = 0;
     bool dynamicSh = false;
+    u64 placedAt = 0;        // placementSeq when setObjectPlacements last moved it: the shadow maps that keep it redraw
     bool hidden = false;
     // Its render instance's viewport bits (+0x1C: the .vii's viewportVisibilityFlags, then its
     // object's OBJ_SetViewportVisibility, setObjectPlacements), which a view's collection tests
@@ -897,6 +899,9 @@ struct Renderer::Impl {
     f32 globalTime = 0, uvClock = 0;
 
     std::vector<GpuLight> lights;
+    // A one-light placeholder bound as the frame's light list when the frame has no lights (the shaders read
+    // the list only up to the counts and indices of the frame's lights, none then). The frame's lights go in a
+    // buffer of the frame's own, taken in encodeView (FrameBuffers)
     id<MTLBuffer> lightBuffer;
     id<MTLComputePipelineState> lightCullPass;
     id<MTLBuffer> tileMasks;  // cs_cull_lights' output: per 16x16 tile, a bit per light (debug.lightCulling)
@@ -920,7 +925,12 @@ struct Renderer::Impl {
         // The sectors the caster collection reaches (0x4B4150): traversed from this map's
         // light camera with its frustum, every frame (updateShadowCasters)
         k3d::SectorView sectors;
-        u64 casterSignature = 0;  // which casters that keeps; a change redraws the map
+        u64 casterSignature = 0;  // which casters that keeps, and their LOD levels shown; a change redraws the map
+        u64 placementSeen = 0;    // placementSeq when it last looked at the kept casters' placements
+        // What the run-time casters would draw into it this frame (updateShadowRedraws): its camera and the kept
+        // casters' draws, hashed; and the same when it was last drawn
+        u64 signature = 0, drawnSignature = 0;
+        bool drawn = false;       // drawnSignature is a drawn map's
     };
     std::vector<ShadowJob> shadowJobs;
     // Lights an event track turns (eve/track_list.h, the Ravens Flat disco lights): their axes at load
@@ -1129,12 +1139,11 @@ struct Renderer::Impl {
     };
     std::vector<LightSource> lightSources;
     void staticLightMultiplierSet(size_t index, f32 multiplier);
-    bool placedOmniMoved = false;
     // The scene's lightmaps by .vii (its worlds' .lml entries: a visual instance's +0xC0), which a
     // run-time item drawing a level visual (a posed skin, a material animation) takes as the scene's
     // draw does (0x5297C0, visual_items.mm)
     std::unordered_map<u32, u32> viiLightmaps;
-    bool placedCastersMoved = false;  // a placed object's caster moved: every spot shadow map redraws
+    u64 placementSeq = 0;  // counts the draws setObjectPlacements has moved (DrawItem::placedAt)
     void setObjectPlacements(const std::vector<k3d::ObjectPlacement>& placements);
     void placeItem(DrawItem& d, const core::Mat4& m);
     u32 sectorListIndex(const k3d::SectorList& s);
@@ -1333,6 +1342,12 @@ struct Renderer::Impl {
     // The later display entries (Renderer::setDisplays)
     std::vector<Renderer::Display> displays;
     std::unique_ptr<FirePass> firePass;
+    // The FIRe device, made on first use (the loader's prewarm, or the first display)
+    FirePass& fireDevice();
+    // The loader's prewarm makes the pipelines FIRe draws with, one a call: true once they are all made (they
+    // are the same for every level state, so once is enough)
+    bool prepareFirePipelines();
+    bool firePrepared = false;
     static constexpr f32 kFullRect[4] = {0, 0, 1, 1};
     // The players over the frame in a view's rectangle of the window (x, y, width, height)
     void encodeFire(id<MTLCommandBuffer> cb, MTLRenderPassDescriptor* output, u32 w, u32 h,
@@ -1435,9 +1450,14 @@ struct Renderer::Impl {
                             std::vector<DrawItem>& sfxOpaqueOut, std::vector<DrawItem>* refractionOut = nullptr);
     void setParticles(const vfx::ParticleWorld* world, k3d::Assets& assets);
     void setRuntimeParticles(const std::vector<vfx::ParticleItem>& items);
-    bool updateSpinningLights(f32 time);
-    void updateShadowLevels(core::Vec3 camera, bool changed);
+    void updateSpinningLights(f32 time);
+    void updateShadowLevels(core::Vec3 camera);
     void updateShadowCasters();
+    // Which maps the run-time casters (the items' visuals, SplashRabbids casters) make draw again this frame
+    void updateShadowRedraws();
+    u64 shadowItemHash(const DrawItem& d) const;
+    u64 shadowSfxHash(const SfxCaster& c) const;
+    std::vector<u64> itemShadowSolidHash, itemShadowMaskedHash, shadowSfxHashes;  // (scratch: updateShadowRedraws)
     bool shadowLightCollected(const ShadowJob& s) const;
     void lightSwitchedOn(size_t index);
 
@@ -1608,6 +1628,10 @@ struct Renderer::Impl {
     // ZD_SHADOW_DUMP=prefix[:text] (debug.mm): each spot shadow map as the last frame left it (of
     // the lights whose object's name contains the text), its depths stretched over their range
     void dumpShadowMaps(const std::string& spec);
+    // ZD_SHADOW_HASH=file (debug.mm): every frame, after its shadow pass, a hash of each spot shadow map's texels
+    // (the maps the lighting pass reads) as the frame's command buffer completes, one line per map in the file:
+    // frame, slice, resolution, hash. Two builds that leave the same maps give the same lines
+    void hashShadowMaps(id<MTLCommandBuffer> cb, const char* path);
 };
 
 }  // namespace render

@@ -21,7 +21,7 @@ std::vector<u32> worldVisuals(const big::Library& library, const std::vector<u32
 // instructions at the load, and the first-use stalls of the horde's first 600 frames fall from 46 (496 ms) to 16
 // (144 ms). Which of them a state's zombies will wear is the gamecode's choice (its family table, the weights and
 // the random table), so the kit's list is the best the data says without it. Not the player's own puppet either,
-// which the gamecode picks from the profile (docs/performance_report.md, section 14).
+// which the gamecode picks from the profile (docs/performance_report.md, section 15.2).
 std::vector<u32> stateVisuals(const big::Library& library, u32 state);
 
 }  // namespace k3d

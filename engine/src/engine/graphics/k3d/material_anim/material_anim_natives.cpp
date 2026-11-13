@@ -55,21 +55,34 @@ i64 MATANIM_GetInt(i64 inst, i64 level, i64 param) {
 void MATANIM_SetFloat(i64 inst, i64 level, i64 param, f32 value) {
     if (!inst) return;
     // command 4: {instance, level, parameter, value} (0x4EAF10)
-    post(instanceOf(inst), [l = u32(level), p = u32(param), value](MatAnimInstance& i) { i.setFloat(l, p, value); });
+    MatAnimInstance* i = instanceOf(inst);
+    if (zd_MatAnimCommands* commands = i->commands()) {
+        commands->postSetFloat(i->shared_from_this(), u32(level), u32(param), value);
+    } else {
+        i->setFloat(u32(level), u32(param), value);
+    }
 }
 
 void MATANIM_SetFloat4(i64 inst, i64 level, i64 param, f32 x, f32 y, f32 z, f32 w) {
     if (!inst) return;
     const std::array<f32, 4> value{x, y, z, w};
-    post(instanceOf(inst), [l = u32(level), p = u32(param), value](MatAnimInstance& i) {
-        i.setFloat4(l, p, value.data());
-    });
+    MatAnimInstance* i = instanceOf(inst);
+    if (zd_MatAnimCommands* commands = i->commands()) {
+        commands->postSetFloat4(i->shared_from_this(), u32(level), u32(param), value.data());
+    } else {
+        i->setFloat4(u32(level), u32(param), value.data());
+    }
 }
 
 void MATANIM_SetInt(i64 inst, i32 level, i64 param, i32 value) {
     if (!inst) return;
     // command 7: {instance, level, parameter, value} (0x4EAF40)
-    post(instanceOf(inst), [l = u32(level), p = u32(param), value](MatAnimInstance& i) { i.setInt(l, p, value); });
+    MatAnimInstance* i = instanceOf(inst);
+    if (zd_MatAnimCommands* commands = i->commands()) {
+        commands->postSetInt(i->shared_from_this(), u32(level), u32(param), value);
+    } else {
+        i->setInt(u32(level), u32(param), value);
+    }
 }
 
 i64 MATANIM_CustomBitsGet(zd_MDF* m, i64 sub, i64 level) {

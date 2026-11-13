@@ -2,6 +2,10 @@
 #include "render/metal/renderer_impl.h"
 #include "render/metal/encoder_state.h"
 
+#include <algorithm>
+#include <cstdlib>
+#include <cstring>
+
 namespace render {
 
 id<MTLTexture> Renderer::Impl::makeShadowMaps(u32 slices) {
@@ -26,9 +30,8 @@ id<MTLTexture> Renderer::Impl::makeShadowMaps(u32 slices) {
 // event once per loop, which turns the object's rows about its local X, then Y, then Z axis
 // (0x6D7D30, 0x6D7E60, 0x6D7F90). At 60 fps or less each run turns by the full step; above
 // that the event runs with the fraction of it the frame covers (DAT_00DAD3BC) and the spin
-// slows down, which isn't modelled. Returns whether a light changed.
-bool Renderer::Impl::updateSpinningLights(f32 time) {
-    bool changed = false;
+// slows down, which isn't modelled.
+void Renderer::Impl::updateSpinningLights(f32 time) {
     using M3 = std::array<f32, 9>;  // row-major, acting on the rows (X, Y, Z axes)
     auto mul = [](const M3& a, const M3& b) {
         M3 r{};
@@ -72,9 +75,7 @@ bool Renderer::Impl::updateSpinningLights(f32 time) {
                 copyMatrix(job.viewProj, shaft.lightProj);
             }
         }
-        changed = true;
     }
-    return changed;
 }
 
 // Whether the view's lists hold a shadowed spot: a light too dark at load, or hidden by its object, has
@@ -91,7 +92,7 @@ void Renderer::Impl::lightSwitchedOn(size_t index) {
     }
 }
 
-void Renderer::Impl::updateShadowLevels(core::Vec3 camera, bool changed) {
+void Renderer::Impl::updateShadowLevels(core::Vec3 camera) {
     for (ShadowJob& s : shadowJobs) {
         const f32 d = core::length(camera - s.position);
         const f32 f = s.lodDist > 0 ? (2.0f * s.lodDist - d) / s.lodDist : -1.0f;
@@ -108,9 +109,8 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera, bool changed) {
             s.resolution = resolution;
             s.redraw = resolution != 0;
             shadowsDirty |= s.redraw;
-            changed = true;
         }
-        if (fade != s.fade) s.fade = fade, changed = true;
+        s.fade = fade;
         GpuLight& g = lights[s.light];
         g.color[3] = fade;
         g.normalAtt[1] = f32(resolution);
@@ -120,9 +120,6 @@ void Renderer::Impl::updateShadowLevels(core::Vec3 camera, bool changed) {
             j.lightPos[3] = f32(resolution);
         }
     }
-    if (changed && !lights.empty())
-        lightBuffer = [device newBufferWithBytes:lights.data() length:lights.size() * sizeof(GpuLight)
-                                         options:MTLResourceStorageModeShared];
 }
 
 // The casters are collected like a view's items, with the shadow camera as the view (0x4B3A90 ->
@@ -142,18 +139,147 @@ void Renderer::Impl::updateShadowCasters() {
         if (!s.resolution || !shadowLightCollected(s)) continue;
         k3d::SectorView view;
         if (sectors) sectorSystem->traverse(k3d::SectorCamera::fromViewProj(s.viewProj, s.position, s.zNear, s.zFar), view);
-        u64 h = 0xcbf29ce484222325ull;  // FNV-1a over the kept casters' positions in their lists
+        u64 h = 0xcbf29ce484222325ull;  // FNV-1a over the kept casters' positions in their lists, and their LOD levels shown
         auto add = [&](u64 v) { h = (h ^ v) * 0x100000001b3ull; };
-        for (size_t i = 0; i < shadowSolid.size(); i++) if (casterKept(shadowSolid[i], view)) add(i);
+        // A kept caster that a level object's placement moved since this map last looked (a door, an animated
+        // prop) is drawn somewhere else: the map redraws; one that is not kept changes nothing in it
+        bool moved = false;
+        auto keep = [&](const DrawItem& d, size_t i) {
+            if (!casterKept(d, view)) return;
+            add(i * 2 + (lodShown(d) ? 1 : 0));
+            moved |= d.placedAt > s.placementSeen;
+        };
+        for (size_t i = 0; i < shadowSolid.size(); i++) keep(shadowSolid[i], i);
         add(~0ull);
-        for (size_t i = 0; i < shadowMasked.size(); i++) if (casterKept(shadowMasked[i], view)) add(i);
+        for (size_t i = 0; i < shadowMasked.size(); i++) keep(shadowMasked[i], i);
         add(~0ull);
-        for (size_t i = 0; i < shadowSfx.size(); i++) if (casterKept(shadowSfx[i].item, view)) add(i);
-        if (h != s.casterSignature) {
+        for (size_t i = 0; i < shadowSfx.size(); i++) keep(shadowSfx[i].item, i);
+        s.placementSeen = placementSeq;
+        if (h != s.casterSignature || moved) {
             s.casterSignature = h;
             if (s.resolution) s.redraw = true, shadowsDirty = true;
         }
         s.sectors = std::move(view);
+    }
+}
+
+namespace {
+
+// A 64-bit hash of bytes, mixed into `h`, a word at a time (the tail zero-padded)
+u64 hashBytes(u64 h, const void* data, size_t length) {
+    const u8* bytes = static_cast<const u8*>(data);
+    auto mix = [&](u64 word) {
+        h = (h ^ word) * 0xBF58476D1CE4E5B9ull;
+        h ^= h >> 31;
+    };
+    for (; length >= 8; bytes += 8, length -= 8) {
+        u64 word;
+        std::memcpy(&word, bytes, 8);
+        mix(word);
+    }
+    if (length) {
+        u64 word = 0;
+        std::memcpy(&word, bytes, length);
+        mix(word);
+    }
+    return h;
+}
+
+template <typename T>
+u64 hashValue(u64 h, const T& value) {
+    return hashBytes(h, &value, sizeof(value));
+}
+
+}  // namespace
+
+// Everything a run-time caster's draw into a spot shadow map reads (renderShadowMaps; the shaders
+// lighting/shadowMap.metal): the draw's mesh, part and material (the mask's texture and threshold), its constants
+// (the whole block: the model matrix the vertices take, the rest conservatively), its cull mode and depth range, and
+// the bone palette's bytes. A caster whose hash is the one it had when a map was drawn draws the same thing again.
+u64 Renderer::Impl::shadowItemHash(const DrawItem& d) const {
+    u64 h = 0xCBF29CE484222325ull;
+    h = hashValue(h, d.mesh);
+    h = hashValue(h, d.part);
+    h = hashValue(h, d.material);
+    h = hashValue(h, d.material ? (__bridge const void*)d.material->diffuse : nullptr);
+    h = hashValue(h, d.cull);
+    h = hashValue(h, d.spotShadow);
+    h = hashValue(h, d.maxZ);
+    h = hashValue(h, d.paletteBytes);
+    h = hashBytes(h, &d.uniforms, sizeof(d.uniforms));
+    if (d.palette) h = hashBytes(h, d.palette.contents, std::min<size_t>(d.paletteBytes, d.palette.length));
+    return h;
+}
+
+// A SplashRabbids caster's draw (renderShadowMaps): its mesh, its constants (the block ZOnly_vs_Main reads: every
+// field but the ones of the camera's view, the lighting's precomputed light and the lightmap's scale, which no
+// caster shader reads), which of the shaders and whether the mask's, its texture, and the global clock when its
+// noise moves the vertices with it (ZOnly_vs_Main's own shader only).
+u64 Renderer::Impl::shadowSfxHash(const SfxCaster& c) const {
+    const DrawItem& d = c.item;
+    const SfxMaterial& m = *d.material->sfx;
+    SfxUniforms u = sfxUniforms(m, d.uniforms, ForwardLights{}, false);
+    std::fill(std::begin(u.modelViewProj), std::end(u.modelViewProj), 0.0f);
+    std::fill(std::begin(u.sh), std::end(u.sh), 0.0f);
+    std::fill(std::begin(u.lmScale), std::end(u.lmScale), 0.0f);
+    std::fill(std::begin(u.lmOffset), std::end(u.lmOffset), 0.0f);
+    u64 h = 0xCBF29CE484222325ull;
+    h = hashValue(h, d.mesh);
+    h = hashValue(h, d.part);
+    h = hashValue(h, d.cull);
+    h = hashValue(h, c.mode);
+    h = hashValue(h, d.material->shadowMask);
+    h = hashValue(h, (__bridge const void*)m.diffuse);
+    h = hashBytes(h, &u, sizeof(u));
+    if (c.mode == 0 && (u.features[0] & (Sfx::kNoiseX | Sfx::kNoiseY | Sfx::kNoiseZ))) h = hashValue(h, globalTime);
+    return h;
+}
+
+// The run-time casters (the items' visuals: the survivor's body, the zombies; the SplashRabbids casters with their
+// clocks) redrew every map every frame, "as the original always does". A map is a function of its camera and of the
+// draws its kept casters make (renderShadowMaps), so a map whose camera and kept run-time casters' draws are what
+// they were when it was drawn comes out as it is: it is left. Everything else that redraws a map (a level
+// change, a light turning, a LOD level, a moved level object, a change in which scene casters it keeps) still does,
+// and a map that was never drawn and every map of a frame without run-time casters (nothing redraws it then, as
+// before) are as they were. (The exe redraws them all every frame; the maps' bytes are the same, which
+// ZD_SHADOW_HASH compares.)
+// ZD_SHADOW_REDRAW_ALL=1 turns the rule off (every map redraws while a run-time caster exists, the old rule).
+void Renderer::Impl::updateShadowRedraws() {
+    static const bool all = std::getenv("ZD_SHADOW_REDRAW_ALL") != nullptr;
+    itemShadowSolidHash.resize(itemShadowSolid.size());
+    itemShadowMaskedHash.resize(itemShadowMasked.size());
+    for (size_t i = 0; i < itemShadowSolid.size(); i++) itemShadowSolidHash[i] = shadowItemHash(itemShadowSolid[i]);
+    for (size_t i = 0; i < itemShadowMasked.size(); i++) itemShadowMaskedHash[i] = shadowItemHash(itemShadowMasked[i]);
+    shadowSfxHashes.assign(shadowSfx.size(), 0);
+    for (size_t i = 0; i < shadowSfx.size(); i++)
+        if (lodShown(shadowSfx[i].item)) shadowSfxHashes[i] = shadowSfxHash(shadowSfx[i]);
+    const bool casters = !shadowSfx.empty() || !itemShadowSolid.empty() || !itemShadowMasked.empty();
+    for (size_t slice = 0; slice < shadowJobs.size(); slice++) {
+        ShadowJob& s = shadowJobs[slice];
+        if (!s.resolution || !shadowLightCollected(s)) continue;  // (drawn by renderShadowMaps only when it is)
+        // Its camera and bias, the texture it is drawn into, and which run-time casters it keeps (the draw's own
+        // test, sectorVisible against the map's sectors) with theirs
+        u64 h = 0x6A09E667F3BCC909ull;
+        h = hashValue(h, slice);
+        h = hashValue(h, (__bridge const void*)shadowMaps);
+        h = hashBytes(h, s.viewProj.m, sizeof(s.viewProj.m));
+        h = hashValue(h, s.position);
+        h = hashValue(h, s.resolution);
+        h = hashValue(h, s.biasTexels);
+        for (size_t i = 0; i < itemShadowSolid.size(); i++)
+            if (sectorVisible(itemShadowSolid[i], s.sectors)) h = hashValue(hashValue(h, i), itemShadowSolidHash[i]);
+        h = hashValue(h, ~0ull);
+        for (size_t i = 0; i < itemShadowMasked.size(); i++)
+            if (sectorVisible(itemShadowMasked[i], s.sectors)) h = hashValue(hashValue(h, i), itemShadowMaskedHash[i]);
+        h = hashValue(h, ~1ull);
+        for (size_t i = 0; i < shadowSfx.size(); i++)
+            if (lodShown(shadowSfx[i].item) && casterKept(shadowSfx[i].item, s.sectors))
+                h = hashValue(hashValue(h, i), shadowSfxHashes[i]);
+        s.signature = h;
+        if (casters && (all || !s.drawn || h != s.drawnSignature)) {
+            s.redraw = true;
+            shadowsDirty = true;
+        }
     }
 }
 
@@ -163,6 +289,8 @@ void Renderer::Impl::renderShadowMaps(id<MTLCommandBuffer> cb, FrameStats& stats
         ShadowJob& s = shadowJobs[i];
         if (!s.redraw || !shadowLightCollected(s)) continue;  // (a light the lists leave out keeps its redraw)
         s.redraw = false;
+        s.drawnSignature = s.signature;
+        s.drawn = true;
         // The casters: the items whose sectors this map's traversal reached (updateShadowCasters)
         const k3d::SectorView& casters = s.sectors;
         if (debug.logSectors && sectorSystem && !sectorSystem->empty() && library) {  // ZD_LOG_SECTORS

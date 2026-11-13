@@ -1,9 +1,12 @@
-// Debug output: ZD_PICK, ZD_SHOW_COLLISION, ZD_SHOW_NAVMESH, ZD_ENV_DUMP and ZD_SHADOW_DUMP.
+// Debug output: ZD_PICK, ZD_SHOW_COLLISION, ZD_SHOW_NAVMESH, ZD_ENV_DUMP, ZD_SHADOW_DUMP and ZD_SHADOW_HASH.
 #include "render/metal/renderer_impl.h"
 
 #include "cob/cob.h"
 #include "pilot/nav_mesh_manager.h"
 #include "render/debug_collision.h"
+
+#include <cstdio>
+#include <mutex>
 
 namespace render {
 
@@ -482,6 +485,50 @@ void Renderer::Impl::dumpShadowMaps(const std::string& spec) {
             LOG_INFO("renderer: %s's shadow map (%u texels, the light at %.2f %.2f %.2f) in %s", name.c_str(), n, s.position.x,
                      s.position.y, s.position.z, path.c_str());
     }
+}
+
+// ZD_SHADOW_HASH=file (debug): see renderer_impl.h. Each map's corner of its slice is copied to a buffer of its
+// own after the frame's shadow pass, and hashed (every 32-bit texel, in order) when the command buffer completes.
+void Renderer::Impl::hashShadowMaps(id<MTLCommandBuffer> cb, const char* path) {
+    struct Copy {
+        id<MTLBuffer> buffer;
+        size_t slice;
+        u32 resolution;
+    };
+    auto copies = std::make_shared<std::vector<Copy>>();
+    id<MTLBlitCommandEncoder> blit = nil;
+    for (size_t i = 0; i < shadowJobs.size(); i++) {
+        const ShadowJob& s = shadowJobs[i];
+        if (!s.resolution || !shadowLightCollected(s)) continue;  // (the maps the lighting pass reads)
+        const u32 n = s.resolution;
+        id<MTLBuffer> buffer = [device newBufferWithLength:size_t(n) * n * 4 options:MTLResourceStorageModeShared];
+        if (!blit) blit = [cb blitCommandEncoder];
+        [blit copyFromTexture:shadowMaps sourceSlice:i sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
+                   sourceSize:MTLSizeMake(n, n, 1) toBuffer:buffer destinationOffset:0 destinationBytesPerRow:n * 4
+         destinationBytesPerImage:size_t(n) * n * 4];
+        copies->push_back({buffer, i, n});
+    }
+    if (blit) [blit endEncoding];
+    const u64 frame = shFrameStamp;
+    const std::string file = path;
+    [cb addCompletedHandler:^(id<MTLCommandBuffer>) {
+        static std::mutex mutex;
+        static FILE* out = nullptr;
+        std::lock_guard<std::mutex> lock(mutex);
+        if (!out) out = std::fopen(file.c_str(), "w");
+        if (!out) return;
+        for (const Copy& c : *copies) {
+            const u64* words = static_cast<const u64*>(c.buffer.contents);
+            const size_t count = size_t(c.resolution) * c.resolution / 2;
+            u64 h = 0x9E3779B97F4A7C15ull;
+            for (size_t k = 0; k < count; k++) {
+                h = (h ^ words[k]) * 0xBF58476D1CE4E5B9ull;
+                h ^= h >> 31;
+            }
+            std::fprintf(out, "%llu %zu %u %016llx\n", (unsigned long long)frame, c.slice, c.resolution, (unsigned long long)h);
+        }
+        std::fflush(out);
+    }];
 }
 
 }  // namespace render

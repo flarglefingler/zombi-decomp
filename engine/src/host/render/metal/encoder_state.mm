@@ -3,12 +3,12 @@
 // Who sets state on the encoders that go through the cache, which is what the cache's correctness
 // rests on (every set below is by a renderer file; none is the exe's, this is the host layer):
 //
-// - The G-buffer pass (renderer.mm, encodeScene) sets the pipeline, the depth-stencil state, the
-//   stencil reference and vertex slot 3 itself, before its draws, and sampler 0 and the cull mode once
-//   at the start of the pass, before any set through the cache; the draw functions (gbuffer.mm,
-//   forward.mm's bindSfx, visual_items.mm) set only the textures, sampler 0, vertex slots 0, 5 and 6 and
-//   the cull mode. Its SplashRabbids path sets slots 5 and 6 itself and calls drawIndexed, which forgets
-//   them first (see there).
+// - The G-buffer pass (renderer.mm, encodeScene) is this cache's own: its pipeline, depth-stencil state,
+//   stencil reference, cull mode, sampler 0, vertex slot 3 (the frame's lights) and the SplashRabbids skin
+//   slots all go through it, as do the draw functions' (gbuffer.mm, forward.mm's bindSfx, visual_items.mm,
+//   particles.mm), and its SplashRabbids draws use drawIndexedCached, which forgets nothing. The only
+//   direct sets left on its encoder are the viewport, the bytes slots (1 and 2: never cached) and the
+//   diffuse's own sampler in drawItem, which forgets sampler 0 after it.
 // - The sun's shadow map (sun.mm) sets sampler 0 to the default sampler before its alpha-tested
 //   casters, and texture 0 before a SplashRabbids caster's drawIndexed. drawItem remembers no sampler but
 //   the default (the other value sampler 0 can take is the diffuse's own address modes: gbuffer.mm), and
@@ -18,6 +18,8 @@
 // - The forward pass (forward.mm) is this cache's own, but for drawProjector (projector_material.mm),
 //   which sets the pipeline, depth state, textures 0 to 5 and vertex slots 5 and 6: the pass forgets
 //   them after the call.
+// - The lens flares' pass (effects.mm, encodeLensFlares) is this cache's own: its pipeline, vertex slot 3,
+//   sampler 0 and textures 1 and 2 go through it.
 // - The pick pass (debug.mm) and the smog objects (renderer.mm) set a texture or the cull mode once before
 //   any set through the cache.
 // A new set of state outside the cache on one of these encoders goes through here, or forgets.

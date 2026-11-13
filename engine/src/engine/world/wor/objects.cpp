@@ -77,7 +77,7 @@ Objects::~Objects() {
 
 u32 Objects::sectorUpdateApply(core::Vec3 point, u32 max, u32* previous, u32 previousCount) {
     if (!sectors_ || !previous) return previousCount;
-    const std::vector<u16> found = sectors_->applyQuery(point, std::min(max, 10u));
+    const k3d::SectorSystem::Found found = sectors_->applyQuery(point, std::min(max, 10u));
     if (!sectorRefresh_ && found.size() == previousCount &&
         std::equal(found.begin(), found.end(), previous)) return previousCount;
     auto adjust = [this](u32 sector, i32 step) {
@@ -1329,11 +1329,11 @@ void Objects::pass(f32 dt, bool loadingSession) {
     // one, after the object that made it (a thrown projectile, made at rank 30, starts at its rank
     // 32 before the physics step), and in the next pass otherwise
     core::perf::Scope objectScope(core::perf::WorldObjects);
-    struct Listed {
-        obj::GameObject* object;
-        bool applied;  // applied at the pass's start, or made during it
-    };
-    std::vector<std::vector<Listed>> lists(256);
+    // (the lists of the last pass, emptied, with their storage; a pass reached from inside the pass finds them
+    // taken and makes its own)
+    std::vector<std::vector<PassEntry>> lists = std::move(passLists_);
+    lists.resize(256);
+    for (auto& list : lists) list.clear();
     size_t seen = objects_.size();
     for (size_t i = 0; i < seen; i++)
         lists[objects_[i]->applyRank].push_back({objects_[i].get(), applies(*objects_[i])});
@@ -1359,6 +1359,7 @@ void Objects::pass(f32 dt, bool loadingSession) {
             }
         }
     }
+    passLists_ = std::move(lists);
     // (the physics steps, 0xB690A0 / 0xB68FA0 / 0xB68CA0: MOTION isn't implemented)
     if (users_) users_->objectPassEnd();  // 0x4632E0
 }

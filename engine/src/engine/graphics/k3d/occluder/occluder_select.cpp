@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "core/inline_vec.h"
 #include "crt/qsort.h"
 
 namespace k3d {
@@ -25,8 +26,9 @@ void gatherOccluders(const OcclusionView& view, const std::vector<Occluder*>& in
                      u32 stamp, std::vector<Occluder*>& list) {
     if (!(-0.9f <= view.direction[2] && view.direction[2] <= 0.9f)) return;
     // the volume's planes as a flat array for 0x4A5B70
-    std::vector<f32> flat;
-    for (const auto& p : *volume.planes) flat.insert(flat.end(), p.begin(), p.end());
+    core::InlineVec<f32, 64> flat;  // (on the stack: a volume has a few planes)
+    for (const auto& p : *volume.planes)
+        for (f32 v : p) flat.push_back(v);
     const u8 count = u8(volume.planes->size());
     for (Occluder* occ : inSector) {
         if (occ->stamp == stamp) continue;

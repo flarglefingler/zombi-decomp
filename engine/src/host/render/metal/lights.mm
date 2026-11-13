@@ -187,8 +187,8 @@ void Renderer::Impl::cullLights(id<MTLCommandBuffer> cb, const std::vector<GpuLi
     if (bounds.size() * sizeof(bounds[0]) <= 4096) {
         [ce setBytes:bounds.data() length:bounds.size() * sizeof(bounds[0]) atIndex:1];
     } else {
-        [ce setBuffer:[device newBufferWithBytes:bounds.data() length:bounds.size() * sizeof(bounds[0])
-                                         options:MTLResourceStorageModeShared]
+        // (a buffer of the frame's own: the spheres of more than 4 KiB's worth of lights are too many for setBytes)
+        [ce setBuffer:frameBuffers.take(device, shFrameStamp, bounds.data(), bounds.size() * sizeof(bounds[0]))
                offset:0
               atIndex:1];
     }
@@ -509,7 +509,6 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     placedOmniLights.clear();
     placedStaticLights.clear();
     sceneLightMasks.clear();
-    placedOmniMoved = false;
     shadowJobs.clear();
     envLights.clear();
     for (EnvCube& c : envPool) c.lastUsed = 0, c.serial++;  // every capture is stale
@@ -574,11 +573,6 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
     lightBounds.resize(lights.size());
     lightSectors.resize(lights.size());
     lightViewports.resize(lights.size(), kItemViewports);
-    if (!lights.empty()) {
-        lightBuffer = [device newBufferWithBytes:lights.data()
-                                          length:lights.size() * sizeof(GpuLight)
-                                         options:MTLResourceStorageModeShared];
-    }
     shadowMaps = makeShadowMaps(u32(shadowJobs.size()));
     shadowSlices = std::max<u32>(u32(shadowJobs.size()), 1);
     shadowsDirty = false;  // the first frame's updateShadowLevels picks the resolutions
@@ -626,7 +620,6 @@ void Renderer::Impl::setLights(const k3d::Scene& scene, k3d::Assets& assets) {
 // kind); a sun item (a level sun a script renders: SUN_Thunder) is a candidate for the view's sun
 // (sun.mm pickSun).
 void Renderer::Impl::collectLightItems() {
-    const size_t before = lights.size();
     lights.resize(sceneLights.lights);
     lightRadius.resize(sceneLights.lights);
     lightRenderMask.resize(sceneLights.lights);
@@ -657,10 +650,6 @@ void Renderer::Impl::collectLightItems() {
         for (ShadowJob& s : shadowJobs) s.redraw = s.resolution > 0;
         shadowsDirty = true;
     }
-    if ((lights.size() != before || lights.size() > sceneLights.lights || placedOmniMoved) && !lights.empty())
-        lightBuffer = [device newBufferWithBytes:lights.data() length:lights.size() * sizeof(GpuLight)
-                                         options:MTLResourceStorageModeShared];
-    placedOmniMoved = false;
 }
 
 void Renderer::Impl::swapSceneTargets(SceneTargets& t) {
